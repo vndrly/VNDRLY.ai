@@ -1,5 +1,8 @@
 # AGENTS.md
 
+**Canonical repository:** `https://github.com/vndrly/Field-Operations-Manager`  
+**Org contact:** `v@vndrly.ai` — do not use personal fork aliases in docs, remotes, or metadata.
+
 ## Cursor Cloud specific instructions
 
 ### Stack overview
