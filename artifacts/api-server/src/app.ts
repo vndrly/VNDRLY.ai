@@ -67,6 +67,7 @@ app.use(
 );
 const allowedOrigins = [
   "http://localhost:5173",
+  "http://localhost:23539",
   "http://localhost:3000",
   "https://vndry.ai" // change later
 ];
@@ -209,7 +210,10 @@ const { enforceTenant } = require("./lib/tenantGuard");
 
 const { getSessionFromRequest } = require("./lib/session");
 
-app.use("/api", requireSession, (req, res, next) => {
+// Public auth/health/visit bootstrap routes must stay reachable without a
+// session. Individual routers enforce auth where needed; this layer only
+// applies optional tenant filtering on JSON responses when a session exists.
+app.use("/api", (req, res, next) => {
   const session = getSessionFromRequest(req);
 
   const originalJson = res.json;

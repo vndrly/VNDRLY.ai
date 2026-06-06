@@ -41,6 +41,7 @@
     "drizzle-orm": "catalog:",
     "express": "^5",
     "google-auth-library": "^10.6.2",
+    "helmet": "^8.2.0",
     "ioredis": "^5.10.1",
     "jszip": "^3.10.1",
     "pdfkit": "^0.18.0",
