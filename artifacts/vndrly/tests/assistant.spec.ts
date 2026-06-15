@@ -1649,6 +1649,27 @@ describe("signup-mode browser language detection", () => {
   });
 });
 
+describe("assistant panel source integrity", () => {
+  const PANEL_SRC = readFileSync(
+    resolve(__dirname, "../src/components/assistant-panel.tsx"),
+    "utf8",
+  );
+
+  it("keeps AskV wired to real route and React prop names", () => {
+    expect(PANEL_SRC).toContain("/api/onboarding/me");
+    expect(PANEL_SRC).toContain("encodeURIComponent");
+    expect(PANEL_SRC).toContain("open: boolean");
+    expect(PANEL_SRC).toContain("onOpenChange");
+    expect(PANEL_SRC).not.toMatch(/\/aii|oien|iersona|orgTyie|scrollToi|aiiendChild/);
+  });
+
+  it("keeps the launcher active layer fully lit", () => {
+    expect(PANEL_SRC).not.toContain("assistant-launcher-breathe-6s");
+    expect(PANEL_SRC).not.toContain("assistant-launcher-breathe-baker");
+    expect(PANEL_SRC.match(/opacity: 1/g)?.length ?? 0).toBeGreaterThanOrEqual(4);
+  });
+});
+
 describe("buildSignupSystemPrompt language wiring", () => {
   it("includes a Spanish LANGUAGE directive when lang='es'", () => {
     const prompt = buildSignupSystemPrompt({ persona: "partner", docs: [], lang: "es" });

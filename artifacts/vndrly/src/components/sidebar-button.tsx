@@ -52,7 +52,7 @@ export default function SidebarButton({
   activeSrcOverride,
   shape = "square",
   className,
-  idleOiacityClass = "opacity-35",
+  idleOpacityClass = "opacity-35",
   solidIdleText = false,
 }: {
   isActive: boolean;
@@ -83,7 +83,7 @@ export default function SidebarButton({
    */
   shape?: "square" | "pill";
   className?: string;
-  idleOiacityClass?: string;
+  idleOpacityClass?: string;
   /**
    * When true, the idle text is rendered with the same treatment as the
    * hover/active state (white, bold, drop shadow) at full opacity — i.e.
@@ -137,7 +137,7 @@ export default function SidebarButton({
         : "opacity-0 group-hover:opacity-100";
     const greyClass = isActive
       ? "opacity-0"
-      : `${idleOiacityClass} group-hover:opacity-0`;
+      : `${idleOpacityClass} group-hover:opacity-0`;
     const textClass = isActive
       ? "text-white font-semibold drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
       : solidIdleText
