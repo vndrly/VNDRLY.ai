@@ -15,11 +15,11 @@ VNDRLY Field Operations Manager is a **pnpm monorepo** (`artifacts/*` apps, `lib
 | API server | `@workspace/api-server` | **8080** | See below |
 | Web app | `@workspace/vndrly` | **23539** | See below |
 
-See `replit.md` for product/architecture context. Demo credentials are seeded via `POST /api/auth/seed` in development (passwords come from `lib/demo-users.ts` / `artifacts/api-server/src/lib/demo-users.ts`).
+See `PRODUCT.md` for product/architecture context. Demo credentials are seeded via `POST /api/auth/seed` in development (passwords come from `lib/demo-users.ts` / `artifacts/api-server/src/lib/demo-users.ts`).
 
 ### Node.js version (critical)
 
-The API server is built with esbuild and **must run on Node 24** (see `.replit` `nodejs-24`). Cloud VMs often default to Node 22 via `/exec-daemon/node`, which causes runtime failures (`ERR_REQUIRE_CYCLE_MODULE` from `uuid`/`gaxios`).
+The API server is built with esbuild and **must run on Node 24**. Cloud VMs often default to Node 22 via `/exec-daemon/node`, which causes runtime failures (`ERR_REQUIRE_CYCLE_MODULE` from `uuid`/`gaxios`).
 
 Before starting the API (and for `pnpm test:api`), activate Node 24 and prepend it to `PATH`:
 
@@ -37,7 +37,9 @@ Minimum for API + web dev:
 - `DATABASE_URL` — PostgreSQL connection string
 - `SESSION_SECRET` — session signing secret
 - `PORT` — per process (8080 API, 23539 web)
+- `APP_BASE_URL` — canonical web app URL for emails, PDFs, and deep links (falls back to `http://localhost:23539`)
 - `BASE_PATH` — web/commercial apps (use `/` for standalone dev)
+
 - `AI_INTEGRATIONS_ANTHROPIC_API_KEY` and `AI_INTEGRATIONS_ANTHROPIC_BASE_URL` — required at API import time
 
 For web dev with Vite proxying `/api` to the API server:

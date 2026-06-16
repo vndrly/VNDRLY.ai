@@ -15,29 +15,14 @@
  * Run with:
  *   pnpm --filter @workspace/api-server exec tsx scripts/seed-vendor-branding.ts
  */
-import { Storage } from "@google-cloud/storage";
+import { createGcsClient } from "../src/lib/gcs";
 import { eq } from "drizzle-orm";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import { db, vendorsTable } from "@workspace/db";
 
-const REPLIT_SIDECAR_ENDPOINT = "http://127.0.0.1:1106";
-
-const storage = new Storage({
-  credentials: {
-    audience: "replit",
-    subject_token_type: "access_token",
-    token_url: `${REPLIT_SIDECAR_ENDPOINT}/token`,
-    type: "external_account",
-    credential_source: {
-      url: `${REPLIT_SIDECAR_ENDPOINT}/credential`,
-      format: { type: "json", subject_token_field_name: "access_token" },
-    },
-    universe_domain: "googleapis.com",
-  },
-  projectId: "",
-});
+const storage = createGcsClient();
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ASSETS_DIR = path.join(__dirname, "assets");

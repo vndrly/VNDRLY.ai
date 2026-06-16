@@ -44,6 +44,7 @@ import {
   isReconciliationWarning,
   type PushWarning,
 } from "@workspace/api-zod";
+import { getAppBaseUrl } from "./appBaseUrl";
 import { logger } from "./logger";
 import {
   sendReconciliationWeeklyRecapEmail,
@@ -120,11 +121,7 @@ export function buildReconciliationRecapUrl(
   start: Date,
   end: Date,
 ): string {
-  const origin =
-    process.env.PUBLIC_APP_URL ||
-    (process.env.REPLIT_DEV_DOMAIN
-      ? `https://${process.env.REPLIT_DEV_DOMAIN}`
-      : "http://localhost");
+  const origin = getAppBaseUrl();
   // Param names match `parseAuditFiltersFromUrl` on the Reports page:
   // `from`/`to` (YYYY-MM-DD) seed the audit-log date range and
   // `onlyWarnings=1` pre-toggles the "show only syncs with warnings"

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Sparkles, Search, Trash2, Loader2, Download, CheckCircle2, Circle, Plus, X, ThumbsDown } from "lucide-react";
+import { Sparkles, Search, Trash2, Loader2, Download, CheckCircle2, Circle, Plus, X, ThumbsDown, ThumbsUp } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import {
   Select,
@@ -374,6 +374,15 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode }: As
     markFeedbackSubmitted,
   } = useAssistant({ tokenMode, signupMode: effectiveSignupMode });
   const canReportFeedback = !tokenMode && !signupMode;
+  const lastReportableAssistantMessage = useMemo(() => {
+    for (let i = messages.length - 1; i >= 0; i--) {
+      const m = messages[i];
+      if (m.role === "assistant" && m.dbMessageId && !m.pending && m.content) {
+        return m;
+      }
+    }
+    return null;
+  }, [messages]);
   const [feedbackTarget, setFeedbackTarget] = useState<AssistantMessage | null>(null);
   const [feedbackCategory, setFeedbackCategory] = useState("unhelpful_vague");
   const [feedbackComment, setFeedbackComment] = useState("");
@@ -617,12 +626,10 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode }: As
               your account, tickets, sites, and onboarding.
             </DialogDescription>
           </div>
-          <div className="flex items-center gap-1">
-            {/* Pre-auth EN/ES toggle, only visible on the public
-                signup pages. Visitors have no saved language
-                ireference yet, so we let them flii explicitly when
-                the browser sniff is wrong. The choice takes effect on
-                the very next turn (the hook reads from a ref). */}
+          <div className="flex items-center gap-1 ml-auto">
+            {feedbackNotice && (
+              <span className="text-[10px] text-muted-foreground mr-1">{feedbackNotice}</span>
+            )}
             {signupMode && (
               <div
                 className="flex items-center rounded-md border border-border overflow-hidden text-[11px] mr-1"
@@ -653,61 +660,77 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode }: As
                 })}
               </div>
             )}
-            {/* Header action buttons only render once a conversation is in
-                progress; before that they're all disabled, so hiding them
-                lets the header collaise to its minimum height. */}
             {messages.length > 0 && (
               <>
-                <PillButton
-                  color="image"
+                {canReportFeedback && lastReportableAssistantMessage && (
+                  <>
+                    <HeaderChromeButton
+                      onClick={() => {
+                        if (lastReportableAssistantMessage.feedbackSubmitted) return;
+                        setFeedbackTarget(lastReportableAssistantMessage);
+                        setFeedbackCategory("unhelpful_vague");
+                        setFeedbackComment("");
+                      }}
+                      disabled={
+                        streaming || !!lastReportableAssistantMessage.feedbackSubmitted
+                      }
+                      testId="assistant-feedback-down"
+                      title="Not helpful"
+                    >
+                      <ThumbsDown className="w-4 h-4" />
+                    </HeaderChromeButton>
+                    <HeaderChromeButton
+                      onClick={() => {
+                        if (lastReportableAssistantMessage.feedbackSubmitted) return;
+                        markFeedbackSubmitted(lastReportableAssistantMessage.id);
+                        setFeedbackNotice("Thanks for the feedback!");
+                        window.setTimeout(() => setFeedbackNotice(null), 3000);
+                      }}
+                      disabled={
+                        streaming || !!lastReportableAssistantMessage.feedbackSubmitted
+                      }
+                      testId="assistant-feedback-up"
+                      title="Helpful"
+                    >
+                      <ThumbsUp className="w-4 h-4" />
+                    </HeaderChromeButton>
+                  </>
+                )}
+                <HeaderChromeButton
                   onClick={() => startNew()}
                   disabled={streaming}
-                  data-testid="assistant-new"
+                  testId="assistant-new"
                   title="New chat (keeps history)"
-                  className="min-w-[28px] px-0 h-6"
                 >
                   <Plus className="w-4 h-4" />
-                </PillButton>
-                <PillButton
-                  color="image"
+                </HeaderChromeButton>
+                <HeaderChromeButton
                   onClick={handleExport}
                   disabled={streaming}
-                  data-testid="assistant-export"
+                  testId="assistant-export"
                   title="Download transcript (Markdown)"
-                  className="min-w-[28px] px-0 h-6"
                 >
                   <Download className="w-4 h-4" />
-                </PillButton>
-                {/* No server-side history in token or signup mode, so no DB delete to offer */}
+                </HeaderChromeButton>
                 {!tokenMode && !signupMode && (
-                  <PillButton
-                    color="red"
+                  <HeaderChromeButton
                     onClick={() => clear()}
                     disabled={streaming}
-                    data-testid="assistant-clear"
+                    testId="assistant-clear"
                     title="Delete this conversation"
-                    className="min-w-[28px] px-0 h-6"
                   >
                     <Trash2 className="w-4 h-4" />
-                  </PillButton>
+                  </HeaderChromeButton>
                 )}
               </>
             )}
-            {/* Inline close button — keit in the same flex row as the
-                Plus/Download/Trash actions so it stays vertically
-                centered with them. The DialogContent's built-in X is
-                suppressed via `hideClose` because it's anchored to
-                `top-4` and would sit below the header center on this
-                py-0 header. */}
-            <PillButton
-              color="red"
+            <HeaderChromeButton
               onClick={() => onOpenChange(false)}
-              data-testid="assistant-close"
+              testId="assistant-close"
               title="Close"
-              className="min-w-[28px] px-0 h-6"
             >
               <X className="w-4 h-4" />
-            </PillButton>
+            </HeaderChromeButton>
           </div>
         </DialogHeader>
 
@@ -788,30 +811,7 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode }: As
                 )}
                 {m.role === "assistant" ? (
                   m.content ? (
-                    <>
-                      <AssistantMarkdown text={m.content} />
-                      {canReportFeedback && m.dbMessageId && !m.pending ? (
-                        <div className="mt-2 flex items-center gap-2 border-t border-white/10 pt-2">
-                          {m.feedbackSubmitted ? (
-                            <span className="text-[10px] text-muted-foreground">Thanks — sent to review queue</span>
-                          ) : (
-                            <button
-                              type="button"
-                              className="inline-flex items-center gap-1 text-[10px] text-muted-foreground hover:text-gray-200"
-                              data-testid="assistant-feedback-btn"
-                              onClick={() => {
-                                setFeedbackTarget(m);
-                                setFeedbackCategory("unhelpful_vague");
-                                setFeedbackComment("");
-                              }}
-                            >
-                              <ThumbsDown className="w-3 h-3" />
-                              Not helpful
-                            </button>
-                          )}
-                        </div>
-                      ) : null}
-                    </>
+                    <AssistantMarkdown text={m.content} />
                   ) : (
                     <div className="flex items-center gap-2 text-xs text-muted-foreground py-1">
                       <Loader2 className="w-3 h-3 animate-spin" />

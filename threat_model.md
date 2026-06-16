@@ -19,7 +19,7 @@ Production scope for this scan is the API server plus the primary web and mobile
 - **Browser/mobile client → API** -- all client input is untrusted. The API must authenticate and authorize every state-changing or data-returning endpoint server-side.
 - **API → PostgreSQL** -- route handlers translate user requests into database reads and writes. Broken authorization here becomes direct cross-tenant data access or tampering.
 - **API → object storage** -- uploaded files and object fetches cross a boundary where private/public visibility and per-object ACLs must be enforced server-side.
-- **API → external services** -- QuickBooks, OpenAccountant, SendGrid, Expo push, weather APIs, and Replit sidecars all receive data or credentials from trusted server code.
+- **API → external services** -- QuickBooks, OpenAccountant, SendGrid, Expo push, weather APIs, and Google Cloud Storage all receive data or credentials from trusted server code.
 - **Public / guest / authenticated / admin roles** -- the app has meaningful privilege separation between unauthenticated visitors, guest check-in users, field employees, vendor users, partner users, and system admins.
 - **Vendor / partner tenant boundary** -- authenticated users must only access the organizations and records tied to their active membership or role.
 

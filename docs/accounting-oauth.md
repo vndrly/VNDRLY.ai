@@ -41,8 +41,8 @@ In the OpenAccountant admin console:
      https://<your-vndrly-host>/api/accounting/oa/callback
      ```
 
-     For Replit deployments use the published domain
-     (`$REPLIT_DOMAINS`) — for example
+     For production deployments use your published domain (`APP_BASE_URL`) —
+     for example
      `https://vndrly.example.com/api/accounting/oa/callback`. The path
      `/api/accounting/oa/callback` is fixed; only the host changes per
      environment.
@@ -60,8 +60,8 @@ and use the matching redirect URI.
 
 ## 2. Set the environment variables
 
-Set the following on the API server via the Replit secrets pane (or
-your deployment's environment configuration). The first three are
+Set the following on the API server via your deployment's environment
+configuration (or secrets manager). The first three are
 **required**; the last two are optional and have safe defaults.
 
 | Variable | Required | Description |

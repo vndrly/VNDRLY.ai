@@ -33,7 +33,7 @@ import QRCode from "qrcode";
 import { getStateFromCoordinates } from "../utils/latlong-to-state";
 import { sendApiError } from "../lib/apiError";
 
-import { sendValidationFailed } from "../lib/validation-error";
+import { getAppBaseUrl } from "../lib/appBaseUrl";
 const router: IRouter = Router();
 
 function generateSiteCode(): string {
@@ -555,8 +555,7 @@ router.get("/site-locations/:id/qr-code", async (req, res): Promise<void> => {
   }
   if (!(await verifySiteReadAccess(session, req, res, site.partnerId, site.id))) return;
 
-  const host = process.env.REPLIT_DEV_DOMAIN || "localhost";
-  const portalUrl = `https://${host}/portal/${site.siteCode}`;
+  const portalUrl = `${getAppBaseUrl()}/portal/${site.siteCode}`;
   const qrCodeUrl = await QRCode.toDataURL(portalUrl, { width: 300, margin: 2 });
 
   sendResponse(res, GetSiteLocationQrCodeResponse, {

@@ -23,6 +23,7 @@ import {
 import { SESSION_SECRET, getSessionFromRequest } from "../lib/session";
 import { addMembership } from "../lib/membership-sync";
 import { logger } from "../lib/logger";
+import { getAppBaseUrl } from "../lib/appBaseUrl";
 import { ObjectStorageService } from "../lib/objectStorage";
 import { normalizeVendorName } from "../lib/vendor-match";
 
@@ -150,9 +151,7 @@ async function issueAndEmailVerification(args: {
     return { tokenIssued: false, emailSent: false };
   }
 
-  const baseUrl =
-    process.env.APP_BASE_URL ||
-    `https://${process.env.REPLIT_DEV_DOMAIN ?? "localhost"}`;
+  const baseUrl = getAppBaseUrl();
   const url = `${baseUrl}/api/onboarding/verify-email/${encodeURIComponent(token)}`;
   const escapeHtml = (s: string) =>
     s
@@ -715,7 +714,7 @@ async function issueAndEmailFieldInvite(employeeId: number): Promise<{ token: st
     defaultStep: "personal-info",
   });
 
-  const baseUrl = process.env.APP_BASE_URL || `https://${process.env.REPLIT_DEV_DOMAIN ?? "localhost"}`;
+  const baseUrl = getAppBaseUrl();
   const url = `${baseUrl}/onboarding/field/${token}`;
 
   const [employee] = await db
@@ -1047,7 +1046,7 @@ async function issueAndEmailPartnerContactInvite(contactId: number): Promise<{ t
     .set({ inviteToken: token, inviteSentAt: new Date(), acceptedAt: null })
     .where(eq(partnerContactsTable.id, contactId));
 
-  const baseUrl = process.env.APP_BASE_URL || `https://${process.env.REPLIT_DEV_DOMAIN ?? "localhost"}`;
+  const baseUrl = getAppBaseUrl();
   const url = `${baseUrl}/onboarding/partner-contact/${token}`;
 
   const [contact] = await db
@@ -1669,9 +1668,7 @@ router.post("/onboarding/refer", async (req: Request, res: Response): Promise<vo
     return;
   }
 
-  const baseUrl =
-    process.env.APP_BASE_URL ||
-    `https://${process.env.REPLIT_DEV_DOMAIN ?? "localhost"}`;
+  const baseUrl = getAppBaseUrl();
   const url = `${baseUrl}/signup`;
 
   const referrerName =
