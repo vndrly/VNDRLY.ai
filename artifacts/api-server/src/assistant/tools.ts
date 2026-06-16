@@ -130,6 +130,37 @@ export const TOOLS: Anthropic.Tool[] = [
     },
   },
   {
+    name: "query_ticket_summary",
+    description:
+      "Returns a structured summary for ONE ticket by id: status, site, partner, vendor, work type, AFE code, field employee, description/notes, kickback reason, schedule, check-in/out timeline, odometer miles, payment dispersal, partner rating, linked invoice (if any), and counts for line items / comments / GPS points. Use for 'summarize ticket #123', 'what's the status of ticket 123', 'who is on ticket 123', 'what's the AFE on ticket 123', 'why was ticket 123 kicked back', or any single-ticket overview. Always call this (not deep_link_to alone) before answering.",
+    input_schema: {
+      type: "object",
+      properties: {
+        ticketId: { type: "number", description: "The ticket id, e.g. 242." },
+      },
+      required: ["ticketId"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "query_ticket_audit_trail",
+    description:
+      "Returns the chronological audit trail (status transitions) for ONE ticket: from/to status, transition kind (created, accepted, denied, reinvited, cancelled, reopened, etc.), actor name/role, reason, timestamp. Use for 'audit trail for ticket #123', 'history of ticket 123', 'who approved ticket 123', 'was ticket 123 denied'. Optional kinds filter (comma-separated): created, invite_sent, accepted, denied, reinvited, cancelled, reactivated, reopened, other.",
+    input_schema: {
+      type: "object",
+      properties: {
+        ticketId: { type: "number" },
+        limit: { type: "number", description: "Max events to return (1-30, default 30)." },
+        kinds: {
+          type: "string",
+          description: "Optional comma-separated kind filter, e.g. 'denied,kicked_back' — use transition kinds from the tool description.",
+        },
+      },
+      required: ["ticketId"],
+      additionalProperties: false,
+    },
+  },
+  {
     name: "query_gps_trail",
     description:
       "Returns a summary of the mobile GPS trail captured during a single ticket: number of points, first/last timestamps, max speed (m/s), lowest battery level seen, and the most recent (lat, lng). Caller must be able to see the ticket in their scope. Use for 'where is the crew on ticket #123', 'how long was the drive', or to verify a vendor was actually on site.",

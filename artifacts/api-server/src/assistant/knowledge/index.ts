@@ -89,9 +89,16 @@ export function getSignupPublicDocIds(): ReadonlySet<string> {
   return SIGNUP_PUBLIC_DOC_IDS;
 }
 
-/** Heuristic: user message looks like it wants a live DB number/metric. */
+/** Heuristic: user message looks like it wants a live DB number/metric or single-ticket fact. */
 export function looksLikeDataQuestion(query: string): boolean {
   const q = query.toLowerCase();
+  if (
+    /\b(ticket|job)\s*#?\s*\d+\b/.test(q) ||
+    /\b(summarize|summary|audit\s*trail|history\s+of|afe\s+on|kickback\s+reason)\b.*\b(ticket|job)\b/.test(q) ||
+    /\b(ticket|job)\b.*\b(summarize|summary|audit|history|afe|kickback)\b/.test(q)
+  ) {
+    return true;
+  }
   return /\b(how many|how much|count|total|number of|average|avg|rate|rating|open tickets|completion|kickback|billed|paid|past due|visitors?|guests?|gps|miles|on[- ]site|hours|invoices?|metrics?|kpi)\b/.test(
     q,
   );

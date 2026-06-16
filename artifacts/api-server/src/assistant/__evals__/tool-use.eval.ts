@@ -250,6 +250,45 @@ const TOOL_PROMPTS: ToolPrompt[] = [
       return null;
     },
   },
+  {
+    q: "Can you summarize ticket 242 for me?",
+    role: "partner",
+    expectTool: "query_ticket_summary",
+    validateInput: (input) => {
+      if (!input || typeof input !== "object") return "input is not an object";
+      const ticketId = (input as { ticketId?: unknown }).ticketId;
+      if (ticketId !== 242) {
+        return `expected ticketId 242 (got ${JSON.stringify(ticketId)})`;
+      }
+      return null;
+    },
+  },
+  {
+    q: "Show me the audit trail for ticket #242.",
+    role: "vendor",
+    expectTool: "query_ticket_audit_trail",
+    validateInput: (input) => {
+      if (!input || typeof input !== "object") return "input is not an object";
+      const ticketId = (input as { ticketId?: unknown }).ticketId;
+      if (typeof ticketId !== "number" || ticketId !== 242) {
+        return `expected numeric ticketId 242 (got ${JSON.stringify(ticketId)})`;
+      }
+      return null;
+    },
+  },
+  {
+    q: "What's the AFE number on ticket 242?",
+    role: "partner",
+    expectTool: "query_ticket_summary",
+    validateInput: (input) => {
+      if (!input || typeof input !== "object") return "input is not an object";
+      const ticketId = (input as { ticketId?: unknown }).ticketId;
+      if (ticketId !== 242) {
+        return `expected ticketId 242 (got ${JSON.stringify(ticketId)})`;
+      }
+      return null;
+    },
+  },
 ];
 
 function buildContext(role: KnowledgeRole) {

@@ -34,6 +34,10 @@ import {
 } from "@workspace/db";
 import type { SessionPayload } from "../lib/session";
 import { resolveDataToolSession } from "./session-scope";
+import {
+  queryTicketSummary,
+  queryTicketAuditTrail,
+} from "./ticket-intel";
 
 // ─────────────────────────────────────────────────────────────────
 // Helpers
@@ -522,6 +526,8 @@ async function queryInvoiceSummary(
 
 export const DATA_TOOL_NAMES = [
   "query_tickets",
+  "query_ticket_summary",
+  "query_ticket_audit_trail",
   "query_gps_trail",
   "query_vendor_performance",
   "query_visits",
@@ -545,6 +551,10 @@ export async function runDataTool(
   switch (name) {
     case "query_tickets":
       return queryTickets(args as QueryTicketsInput, scoped);
+    case "query_ticket_summary":
+      return queryTicketSummary(args, scoped);
+    case "query_ticket_audit_trail":
+      return queryTicketAuditTrail(args, scoped);
     case "query_gps_trail":
       return queryGpsTrail(args as QueryGpsTrailInput, scoped);
     case "query_vendor_performance":
