@@ -77,7 +77,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          # Match the Replit runtime pinned in .replit (modules = ["nodejs-24", ...]).
+          # API server requires Node 24 (esbuild bundle + uuid/gaxios).
           node-version: 24
           cache: pnpm
 

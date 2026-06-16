@@ -1,4 +1,4 @@
-// SendGrid integration via Replit Connectors
+// SendGrid integration — configure via SENDGRID_API_KEY + SENDGRID_FROM_EMAIL.
 import sgMail from "@sendgrid/mail";
 import {
   formatPushWarningLine,
@@ -6,56 +6,22 @@ import {
   type PushWarning,
 } from "@workspace/api-zod";
 
-interface SendGridConnectionSettings {
-  api_key?: string;
-  from_email?: string;
-}
-
-interface SendGridConnection {
-  settings: SendGridConnectionSettings;
-}
-
-interface ConnectionsResponse {
-  items?: SendGridConnection[];
-}
-
-let connectionSettings: SendGridConnection | undefined;
+let cachedFromEmail: string | undefined;
 
 async function getCredentials() {
-  const hostname = process.env.REPLIT_CONNECTORS_HOSTNAME;
-  const xReplitToken = process.env.REPL_IDENTITY
-    ? "repl " + process.env.REPL_IDENTITY
-    : process.env.WEB_REPL_RENEWAL
-    ? "depl " + process.env.WEB_REPL_RENEWAL
-    : null;
+  const apiKey = process.env.SENDGRID_API_KEY?.trim();
+  const fromEmail =
+    process.env.SENDGRID_FROM_EMAIL?.trim() ??
+    process.env.OPS_ALERT_EMAIL?.trim() ??
+    cachedFromEmail;
 
-  if (!xReplitToken) {
-    throw new Error("X-Replit-Token not found for repl/depl");
+  if (!apiKey || !fromEmail) {
+    throw new Error(
+      "SendGrid not configured. Set SENDGRID_API_KEY and SENDGRID_FROM_EMAIL.",
+    );
   }
-
-  const response = await fetch(
-    "https://" + hostname + "/api/v2/connection?include_secrets=true&connector_names=sendgrid",
-    {
-      headers: {
-        Accept: "application/json",
-        "X-Replit-Token": xReplitToken,
-      },
-    },
-  );
-  const data = (await response.json()) as ConnectionsResponse;
-  connectionSettings = data.items?.[0];
-
-  if (
-    !connectionSettings ||
-    !connectionSettings.settings.api_key ||
-    !connectionSettings.settings.from_email
-  ) {
-    throw new Error("SendGrid not connected");
-  }
-  return {
-    apiKey: connectionSettings.settings.api_key,
-    email: connectionSettings.settings.from_email,
-  };
+  cachedFromEmail = fromEmail;
+  return { apiKey, email: fromEmail };
 }
 
 export async function getUncachableSendGridClient() {

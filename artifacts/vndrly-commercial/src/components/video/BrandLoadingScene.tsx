@@ -2,7 +2,7 @@
 
 import { motion } from 'framer-motion';
 
-export function ReplitLoadingScene() {
+export function BrandLoadingScene() {
   return (
     <motion.div
       className="absolute inset-0 flex flex-col items-center justify-center bg-[#0D101E]"
@@ -28,7 +28,7 @@ export function ReplitLoadingScene() {
             ease: "easeInOut"
           }}
         >
-          <ReplitLogo size={120} />
+          <VndrlyMark size={120} />
         </motion.div>
 
         <motion.div
@@ -53,28 +53,29 @@ export function ReplitLoadingScene() {
   );
 }
 
-function ReplitLogo({ size = 64, className = '' }: { size?: number; className?: string }) {
+function VndrlyMark({ size = 64, className = '' }: { size?: number; className?: string }) {
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 32 32"
+      viewBox="0 0 64 64"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
+      aria-hidden="true"
     >
-      <path
-        d="M7 5.5C7 4.67157 7.67157 4 8.5 4H15.5C16.3284 4 17 4.67157 17 5.5V12H8.5C7.67157 12 7 11.3284 7 10.5V5.5Z"
-        fill="#F26207"
-      />
-      <path
-        d="M17 12H25.5C26.3284 12 27 12.6716 27 13.5V18.5C27 19.3284 26.3284 20 25.5 20H17V12Z"
-        fill="#F26207"
-      />
-      <path
-        d="M7 21.5C7 20.6716 7.67157 20 8.5 20H17V28H8.5C7.67157 28 7 27.3284 7 26.5V21.5Z"
-        fill="#F26207"
-      />
+      <rect width="64" height="64" rx="12" fill="#1E293B" />
+      <text
+        x="32"
+        y="40"
+        textAnchor="middle"
+        fill="#38BDF8"
+        fontSize="22"
+        fontWeight="700"
+        fontFamily="system-ui, sans-serif"
+      >
+        V
+      </text>
     </svg>
   );
 }
@@ -85,7 +86,7 @@ function LoadingDots() {
       {[0, 1, 2].map((i) => (
         <motion.div
           key={i}
-          className="w-2 h-2 rounded-full bg-[#F26207]"
+          className="w-2 h-2 rounded-full bg-sky-400"
           animate={{
             scale: [1, 1.3, 1],
             opacity: [0.5, 1, 0.5],
@@ -102,4 +103,4 @@ function LoadingDots() {
   );
 }
 
-export default ReplitLoadingScene;
+export default BrandLoadingScene;

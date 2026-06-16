@@ -17,26 +17,14 @@ import { db } from "@workspace/db";
 import { sql } from "drizzle-orm";
 import { Storage } from "@google-cloud/storage";
 
-const REPLIT_SIDECAR_ENDPOINT = "http://127.0.0.1:1106";
 const ACL_POLICY_METADATA_KEY = "custom:aclPolicy";
 
-const storage = new Storage({
-  credentials: {
-    audience: "replit",
-    subject_token_type: "access_token",
-    token_url: `${REPLIT_SIDECAR_ENDPOINT}/token`,
-    type: "external_account",
-    credential_source: {
-      url: `${REPLIT_SIDECAR_ENDPOINT}/credential`,
-      format: {
-        type: "json",
-        subject_token_field_name: "access_token",
-      },
-    },
-    universe_domain: "googleapis.com",
-  },
-  projectId: "",
-});
+const projectId =
+  process.env.GCS_PROJECT_ID ??
+  process.env.GOOGLE_CLOUD_PROJECT ??
+  process.env.GCP_PROJECT ??
+  undefined;
+const storage = new Storage(projectId ? { projectId } : undefined);
 
 function privateDir(): string {
   const d = process.env.PRIVATE_OBJECT_DIR;
