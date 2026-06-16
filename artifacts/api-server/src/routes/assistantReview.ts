@@ -5,7 +5,7 @@ import {
   assistantReviewItemsTable,
   usersTable,
 } from "@workspace/db";
-import { getSession, requireSession } from "../lib/session";
+import { getSessionFromRequest as getSession, requireSession } from "../lib/session";
 import { submitUserReviewReport } from "../assistant/quality-review";
 import {
   isReviewCategory,
