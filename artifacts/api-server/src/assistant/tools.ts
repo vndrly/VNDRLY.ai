@@ -110,7 +110,7 @@ export const TOOLS: Anthropic.Tool[] = [
   // Read-only DATA tools. All scoped to the caller's role + org by
   // ../assistant/data-tools.ts (defense-in-depth) — admin sees
   // everything, partner/vendor are clamped to their org, field
-  // employees are blocked from aggregate metrics.
+  // employees see only their assigned tickets / related sites.
   // ─────────────────────────────────────────────────────────────
   {
     name: "query_tickets",
@@ -130,6 +130,65 @@ export const TOOLS: Anthropic.Tool[] = [
     },
   },
   {
+    name: "query_ticket_summary",
+    description:
+      "Returns a structured summary for ONE ticket by id: status, site, partner, vendor, work type, AFE code, field employee, description/notes, kickback reason, schedule, check-in/out timeline, odometer miles, payment dispersal, partner rating, linked invoice (if any), and counts for line items / comments / GPS points. Use for 'summarize ticket #123', 'what's the status of ticket 123', 'who is on ticket 123', 'what's the AFE on ticket 123', 'why was ticket 123 kicked back', or any single-ticket overview. Always call this (not deep_link_to alone) before answering.",
+    input_schema: {
+      type: "object",
+      properties: {
+        ticketId: { type: "number", description: "The ticket id, e.g. 242." },
+      },
+      required: ["ticketId"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "query_ticket_audit_trail",
+    description:
+      "Returns the chronological audit trail (status transitions) for ONE ticket: from/to status, transition kind (created, accepted, denied, reinvited, cancelled, reopened, etc.), actor name/role, reason, timestamp. Use for 'audit trail for ticket #123', 'history of ticket 123', 'who approved ticket 123', 'was ticket 123 denied'. Optional kinds filter (comma-separated): created, invite_sent, accepted, denied, reinvited, cancelled, reactivated, reopened, other.",
+    input_schema: {
+      type: "object",
+      properties: {
+        ticketId: { type: "number" },
+        limit: { type: "number", description: "Max events to return (1-30, default 30)." },
+        kinds: {
+          type: "string",
+          description: "Optional comma-separated kind filter, e.g. 'denied,kicked_back' — use transition kinds from the tool description.",
+        },
+      },
+      required: ["ticketId"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "query_ticket_line_items",
+    description:
+      "Returns parts & labor line items for ONE ticket: type, description, quantity, unit price, tax rate, per-line subtotal/tax, and rolled-up ticket subtotal/tax/total. Use for 'what are we billing on ticket 123', 'line items for ticket #123', 'labor and materials on this job'.",
+    input_schema: {
+      type: "object",
+      properties: {
+        ticketId: { type: "number" },
+        limit: { type: "number", description: "Max rows (1-50, default 50)." },
+      },
+      required: ["ticketId"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "query_ticket_comments",
+    description:
+      "Returns recent comment thread entries for ONE ticket: author, role, timestamp, and a short text preview (deleted comments show [removed] unless caller is admin). Use for 'what did the crew say on ticket 123', 'latest comments on ticket #123', 'any updates on this job'.",
+    input_schema: {
+      type: "object",
+      properties: {
+        ticketId: { type: "number" },
+        limit: { type: "number", description: "Max comments (1-20, default 20)." },
+      },
+      required: ["ticketId"],
+      additionalProperties: false,
+    },
+  },
+  {
     name: "query_gps_trail",
     description:
       "Returns a summary of the mobile GPS trail captured during a single ticket: number of points, first/last timestamps, max speed (m/s), lowest battery level seen, and the most recent (lat, lng). Caller must be able to see the ticket in their scope. Use for 'where is the crew on ticket #123', 'how long was the drive', or to verify a vendor was actually on site.",
@@ -145,7 +204,7 @@ export const TOOLS: Anthropic.Tool[] = [
   {
     name: "query_vendor_performance",
     description:
-      "Returns vendor performance numbers in the window: count + avg/min/max of partner-submitted ratings (1-5), and the kickback rate (share of tickets sent back for rework). Vendors see only their own; partners see only the vendors who worked their sites; field employees are blocked.",
+      "Returns vendor performance numbers in the window: count + avg/min/max of partner-submitted ratings (1-5), and the kickback rate (share of tickets sent back for rework). Vendors see only their own; partners see only the vendors who worked their sites; field employees see metrics scoped to their assigned tickets.",
     input_schema: {
       type: "object",
       properties: {
@@ -158,7 +217,7 @@ export const TOOLS: Anthropic.Tool[] = [
   {
     name: "query_visits",
     description:
-      "Returns visitor (guest) check-in counts in the caller's scope. Filters: siteId, sinceDays (default 7), activeOnly (still on site, no check-out yet). Returns total visits + how many included a safety acknowledgment. Field employees are blocked.",
+      "Returns visitor (guest) check-in counts in the caller's scope. Filters: siteId, sinceDays (default 7), activeOnly (still on site, no check-out yet). Returns total visits + how many included a safety acknowledgment.",
     input_schema: {
       type: "object",
       properties: {
@@ -172,7 +231,7 @@ export const TOOLS: Anthropic.Tool[] = [
   {
     name: "query_field_metrics",
     description:
-      "Aggregate operational KPIs in the caller's scope: ticket counts by status bucket (open/completed/kicked_back/cancelled), completion rate, kickback rate, average on-site minutes (check-in to check-out), total miles logged via odometer, and how many tickets had a mobile GPS trail or odometer reading. Use for 'how are we doing', 'what's our completion rate', 'how much driving did the crew do this week'. Field employees are blocked.",
+      "Aggregate operational KPIs in the caller's scope: ticket counts by status bucket (open/completed/kicked_back/cancelled), completion rate, kickback rate, average on-site minutes (check-in to check-out), total miles logged via odometer, and how many tickets had a mobile GPS trail or odometer reading. Use for 'how are we doing', 'what's our completion rate', 'how much driving did the crew do this week'. Field employees receive KPIs for their own assigned tickets only.",
     input_schema: {
       type: "object",
       properties: {

@@ -224,6 +224,97 @@ const TOOL_PROMPTS: ToolPrompt[] = [
       return null;
     },
   },
+  {
+    q: "How many open tickets do we have right now?",
+    role: "partner",
+    expectTool: "query_tickets",
+    validateInput: (input) => {
+      if (!input || typeof input !== "object") return "input is not an object";
+      const countOnly = (input as { countOnly?: unknown }).countOnly;
+      if (countOnly !== true) {
+        return `expected countOnly:true for a pure count question (got ${JSON.stringify(countOnly)})`;
+      }
+      return null;
+    },
+  },
+  {
+    q: "What's our ticket completion rate over the last 30 days?",
+    role: "vendor",
+    expectTool: "query_field_metrics",
+    validateInput: (input) => {
+      if (!input || typeof input !== "object") return "input is not an object";
+      const sinceDays = (input as { sinceDays?: unknown }).sinceDays;
+      if (sinceDays !== undefined && typeof sinceDays !== "number") {
+        return `sinceDays must be a number when provided (got ${JSON.stringify(sinceDays)})`;
+      }
+      return null;
+    },
+  },
+  {
+    q: "Can you summarize ticket 242 for me?",
+    role: "partner",
+    expectTool: "query_ticket_summary",
+    validateInput: (input) => {
+      if (!input || typeof input !== "object") return "input is not an object";
+      const ticketId = (input as { ticketId?: unknown }).ticketId;
+      if (ticketId !== 242) {
+        return `expected ticketId 242 (got ${JSON.stringify(ticketId)})`;
+      }
+      return null;
+    },
+  },
+  {
+    q: "Show me the audit trail for ticket #242.",
+    role: "vendor",
+    expectTool: "query_ticket_audit_trail",
+    validateInput: (input) => {
+      if (!input || typeof input !== "object") return "input is not an object";
+      const ticketId = (input as { ticketId?: unknown }).ticketId;
+      if (typeof ticketId !== "number" || ticketId !== 242) {
+        return `expected numeric ticketId 242 (got ${JSON.stringify(ticketId)})`;
+      }
+      return null;
+    },
+  },
+  {
+    q: "What's the AFE number on ticket 242?",
+    role: "partner",
+    expectTool: "query_ticket_summary",
+    validateInput: (input) => {
+      if (!input || typeof input !== "object") return "input is not an object";
+      const ticketId = (input as { ticketId?: unknown }).ticketId;
+      if (ticketId !== 242) {
+        return `expected ticketId 242 (got ${JSON.stringify(ticketId)})`;
+      }
+      return null;
+    },
+  },
+  {
+    q: "What line items are on ticket 242?",
+    role: "vendor",
+    expectTool: "query_ticket_line_items",
+    validateInput: (input) => {
+      if (!input || typeof input !== "object") return "input is not an object";
+      const ticketId = (input as { ticketId?: unknown }).ticketId;
+      if (ticketId !== 242) {
+        return `expected ticketId 242 (got ${JSON.stringify(ticketId)})`;
+      }
+      return null;
+    },
+  },
+  {
+    q: "What did the crew say on ticket 242?",
+    role: "partner",
+    expectTool: "query_ticket_comments",
+    validateInput: (input) => {
+      if (!input || typeof input !== "object") return "input is not an object";
+      const ticketId = (input as { ticketId?: unknown }).ticketId;
+      if (ticketId !== 242) {
+        return `expected ticketId 242 (got ${JSON.stringify(ticketId)})`;
+      }
+      return null;
+    },
+  },
 ];
 
 function buildContext(role: KnowledgeRole) {

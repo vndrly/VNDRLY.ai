@@ -15,9 +15,8 @@
 //                     ratings; cross-vendor reads are filtered to
 //                     vendors that have worked at this partner's sites
 //   vendor          → only their own vendorId's tickets/ratings/crew
-//   field_employee  → only their own assigned tickets; aggregated KPIs
-//                     are refused (privacy: a single field employee
-//                     shouldn't see crew-wide numbers)
+//   field_employee  → only their own assigned tickets; visit counts
+//                     limited to sites they have worked
 //
 // Every result is capped (LIMIT 50 max) and date ranges are clamped
 // to [1, 365] days so a runaway model call can't OOM the DB pool.
@@ -34,6 +33,13 @@ import {
   invoicesTable,
 } from "@workspace/db";
 import type { SessionPayload } from "../lib/session";
+import { resolveDataToolSession } from "./session-scope";
+import {
+  queryTicketSummary,
+  queryTicketAuditTrail,
+  queryTicketLineItems,
+  queryTicketComments,
+} from "./ticket-intel";
 
 // ─────────────────────────────────────────────────────────────────
 // Helpers
@@ -66,12 +72,37 @@ function err(message: string): string {
   return JSON.stringify({ error: message });
 }
 
-// Block field employees from aggregate org-wide metrics — they should
-// never see crew-wide numbers from a chat surface, only their own
-// ticket data.
-function blockFieldEmployee(session: SessionPayload, capability: string): string | null {
+// Block field employees from org-wide invoice totals only — billing
+// is outside the field portal. Ticket-level and scoped KPI tools
+// still run with ticketScopeFilters limited to their assignments.
+function blockFieldEmployeeInvoices(session: SessionPayload): string | null {
   if (session.role === "field_employee") {
-    return err(`The '${capability}' tool is not available to field employees. Open the field portal home to see your own tickets.`);
+    return err("Field employees don't see invoice totals.");
+  }
+  return null;
+}
+
+// Build visit scoping filters. Field employees see check-ins at sites
+// where they have (or had) assigned tickets — never partner-wide totals.
+function visitScopeFilters(session: SessionPayload): unknown[] | null {
+  if (session.role === "admin") return [];
+  if (session.role === "partner" && session.partnerId) {
+    return [
+      sql`${siteVisitsTable.siteLocationId} IN (SELECT id FROM site_locations WHERE partner_id = ${session.partnerId})`,
+    ];
+  }
+  if (session.role === "vendor" && session.vendorId) {
+    return [eq(siteVisitsTable.hostVendorId, session.vendorId)];
+  }
+  if (session.role === "field_employee" && session.vendorPeopleId) {
+    return [
+      sql`${siteVisitsTable.siteLocationId} IN (
+        SELECT DISTINCT site_location_id FROM tickets
+        WHERE field_employee_id IN (
+          SELECT id FROM field_employees WHERE vendor_people_id = ${session.vendorPeopleId}
+        )
+      )`,
+    ];
   }
   return null;
 }
@@ -236,9 +267,6 @@ async function queryVendorPerformance(
   input: QueryVendorPerformanceInput,
   session: SessionPayload,
 ): Promise<string> {
-  const refusal = blockFieldEmployee(session, "query_vendor_performance");
-  if (refusal) return refusal;
-
   const days = clampSinceDays(input.sinceDays ?? DEFAULT_SINCE_DAYS);
   const since = sinceDate(days);
 
@@ -334,23 +362,13 @@ interface QueryVisitsInput {
 }
 
 async function queryVisits(input: QueryVisitsInput, session: SessionPayload): Promise<string> {
-  const refusal = blockFieldEmployee(session, "query_visits");
-  if (refusal) return refusal;
+  const scope = visitScopeFilters(session);
+  if (scope === null) return err("No org scope on this session.");
 
   const days = clampSinceDays(input.sinceDays ?? 7);
   const since = sinceDate(days);
 
-  const filters: unknown[] = [gte(siteVisitsTable.checkInTime, since)];
-
-  if (session.role === "partner" && session.partnerId) {
-    filters.push(
-      sql`${siteVisitsTable.siteLocationId} IN (SELECT id FROM site_locations WHERE partner_id = ${session.partnerId})`,
-    );
-  } else if (session.role === "vendor" && session.vendorId) {
-    filters.push(eq(siteVisitsTable.hostVendorId, session.vendorId));
-  } else if (session.role !== "admin") {
-    return err("No org scope on this session.");
-  }
+  const filters: unknown[] = [...scope, gte(siteVisitsTable.checkInTime, since)];
 
   if (typeof input.siteId === "number") {
     filters.push(eq(siteVisitsTable.siteLocationId, input.siteId));
@@ -391,9 +409,6 @@ async function queryFieldMetrics(
   input: QueryFieldMetricsInput,
   session: SessionPayload,
 ): Promise<string> {
-  const refusal = blockFieldEmployee(session, "query_field_metrics");
-  if (refusal) return refusal;
-
   const scope = ticketScopeFilters(session);
   if (scope === null) return err("No org scope on this session.");
 
@@ -470,9 +485,8 @@ async function queryInvoiceSummary(
   input: QueryInvoiceSummaryInput,
   session: SessionPayload,
 ): Promise<string> {
-  if (session.role === "field_employee") {
-    return err("Field employees don't see invoice totals.");
-  }
+  const refusal = blockFieldEmployeeInvoices(session);
+  if (refusal) return refusal;
   const days = clampSinceDays(input.sinceDays ?? DEFAULT_SINCE_DAYS);
   const since = sinceDate(days);
   const filters: unknown[] = [gte(invoicesTable.createdAt, since)];
@@ -514,6 +528,10 @@ async function queryInvoiceSummary(
 
 export const DATA_TOOL_NAMES = [
   "query_tickets",
+  "query_ticket_summary",
+  "query_ticket_audit_trail",
+  "query_ticket_line_items",
+  "query_ticket_comments",
   "query_gps_trail",
   "query_vendor_performance",
   "query_visits",
@@ -532,19 +550,28 @@ export async function runDataTool(
   input: unknown,
   session: SessionPayload,
 ): Promise<string> {
+  const scoped = await resolveDataToolSession(session);
   const args = (input ?? {}) as Record<string, unknown>;
   switch (name) {
     case "query_tickets":
-      return queryTickets(args as QueryTicketsInput, session);
+      return queryTickets(args as QueryTicketsInput, scoped);
+    case "query_ticket_summary":
+      return queryTicketSummary(args, scoped);
+    case "query_ticket_audit_trail":
+      return queryTicketAuditTrail(args, scoped);
+    case "query_ticket_line_items":
+      return queryTicketLineItems(args, scoped);
+    case "query_ticket_comments":
+      return queryTicketComments(args, scoped);
     case "query_gps_trail":
-      return queryGpsTrail(args as QueryGpsTrailInput, session);
+      return queryGpsTrail(args as QueryGpsTrailInput, scoped);
     case "query_vendor_performance":
-      return queryVendorPerformance(args as QueryVendorPerformanceInput, session);
+      return queryVendorPerformance(args as QueryVendorPerformanceInput, scoped);
     case "query_visits":
-      return queryVisits(args as QueryVisitsInput, session);
+      return queryVisits(args as QueryVisitsInput, scoped);
     case "query_field_metrics":
-      return queryFieldMetrics(args as QueryFieldMetricsInput, session);
+      return queryFieldMetrics(args as QueryFieldMetricsInput, scoped);
     case "query_invoice_summary":
-      return queryInvoiceSummary(args as QueryInvoiceSummaryInput, session);
+      return queryInvoiceSummary(args as QueryInvoiceSummaryInput, scoped);
   }
 }
