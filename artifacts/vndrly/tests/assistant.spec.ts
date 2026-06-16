@@ -22,6 +22,7 @@ import {
   selectDocs,
   selectSignupDocs,
   getSignupPublicDocIds,
+  looksLikeDataQuestion,
   type KnowledgeRole,
 } from "../../api-server/src/assistant/knowledge";
 import {
@@ -76,6 +77,18 @@ describe("knowledge corpus", () => {
     for (const d of KNOWLEDGE_DOCS) {
       expect(d.body.trim().length, `${d.id} body too short`).toBeGreaterThan(40);
     }
+  });
+
+  it("looksLikeDataQuestion detects numeric/KPI phrasing", () => {
+    expect(looksLikeDataQuestion("How many open tickets do we have?")).toBe(true);
+    expect(looksLikeDataQuestion("What's our completion rate this month?")).toBe(true);
+    expect(looksLikeDataQuestion("Where is the onboarding wizard?")).toBe(false);
+  });
+
+  it("selectDocs always includes data-tool docs for numeric questions", () => {
+    const docs = selectDocs("partner", "how many visitors checked in this week", 3);
+    const ids = docs.map((d) => d.id);
+    expect(ids).toContain("data-tools-overview");
   });
 
   it("covers the major feature surfaces", () => {
@@ -999,6 +1012,18 @@ describe("first-turn language adherence", () => {
     expect(langIdx).toBeGreaterThan(-1);
     expect(groundIdx).toBeGreaterThan(-1);
     expect(langIdx).toBeLessThan(groundIdx);
+  });
+
+  it("DATA QUESTIONS block appears before GROUND RULES (answer numbers before navigation)", () => {
+    const prompt = buildPromptForLang("en");
+    const dataIdx = prompt.indexOf("DATA QUESTIONS");
+    const groundIdx = prompt.indexOf("GROUND RULES");
+    expect(dataIdx).toBeGreaterThan(-1);
+    expect(groundIdx).toBeGreaterThan(-1);
+    expect(dataIdx).toBeLessThan(groundIdx);
+    expect(prompt).toMatch(/state the number or metric in the first sentence/i);
+    expect(prompt).toMatch(/never a substitute for the lookup/i);
+    expect(prompt).toMatch(/navigation never replaces the lookup/i);
   });
 
   it("buildLanguagePrimerMessages is empty for English (default)", () => {

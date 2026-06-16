@@ -110,7 +110,7 @@ export const TOOLS: Anthropic.Tool[] = [
   // Read-only DATA tools. All scoped to the caller's role + org by
   // ../assistant/data-tools.ts (defense-in-depth) — admin sees
   // everything, partner/vendor are clamped to their org, field
-  // employees are blocked from aggregate metrics.
+  // employees see only their assigned tickets / related sites.
   // ─────────────────────────────────────────────────────────────
   {
     name: "query_tickets",
@@ -145,7 +145,7 @@ export const TOOLS: Anthropic.Tool[] = [
   {
     name: "query_vendor_performance",
     description:
-      "Returns vendor performance numbers in the window: count + avg/min/max of partner-submitted ratings (1-5), and the kickback rate (share of tickets sent back for rework). Vendors see only their own; partners see only the vendors who worked their sites; field employees are blocked.",
+      "Returns vendor performance numbers in the window: count + avg/min/max of partner-submitted ratings (1-5), and the kickback rate (share of tickets sent back for rework). Vendors see only their own; partners see only the vendors who worked their sites; field employees see metrics scoped to their assigned tickets.",
     input_schema: {
       type: "object",
       properties: {
@@ -158,7 +158,7 @@ export const TOOLS: Anthropic.Tool[] = [
   {
     name: "query_visits",
     description:
-      "Returns visitor (guest) check-in counts in the caller's scope. Filters: siteId, sinceDays (default 7), activeOnly (still on site, no check-out yet). Returns total visits + how many included a safety acknowledgment. Field employees are blocked.",
+      "Returns visitor (guest) check-in counts in the caller's scope. Filters: siteId, sinceDays (default 7), activeOnly (still on site, no check-out yet). Returns total visits + how many included a safety acknowledgment.",
     input_schema: {
       type: "object",
       properties: {
@@ -172,7 +172,7 @@ export const TOOLS: Anthropic.Tool[] = [
   {
     name: "query_field_metrics",
     description:
-      "Aggregate operational KPIs in the caller's scope: ticket counts by status bucket (open/completed/kicked_back/cancelled), completion rate, kickback rate, average on-site minutes (check-in to check-out), total miles logged via odometer, and how many tickets had a mobile GPS trail or odometer reading. Use for 'how are we doing', 'what's our completion rate', 'how much driving did the crew do this week'. Field employees are blocked.",
+      "Aggregate operational KPIs in the caller's scope: ticket counts by status bucket (open/completed/kicked_back/cancelled), completion rate, kickback rate, average on-site minutes (check-in to check-out), total miles logged via odometer, and how many tickets had a mobile GPS trail or odometer reading. Use for 'how are we doing', 'what's our completion rate', 'how much driving did the crew do this week'. Field employees receive KPIs for their own assigned tickets only.",
     input_schema: {
       type: "object",
       properties: {

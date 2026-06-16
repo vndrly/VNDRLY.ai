@@ -89,6 +89,16 @@ export function getSignupPublicDocIds(): ReadonlySet<string> {
   return SIGNUP_PUBLIC_DOC_IDS;
 }
 
+/** Heuristic: user message looks like it wants a live DB number/metric. */
+export function looksLikeDataQuestion(query: string): boolean {
+  const q = query.toLowerCase();
+  return /\b(how many|how much|count|total|number of|average|avg|rate|rating|open tickets|completion|kickback|billed|paid|past due|visitors?|guests?|gps|miles|on[- ]site|hours|invoices?|metrics?|kpi)\b/.test(
+    q,
+  );
+}
+
+const DATA_DOC_IDS = ["data-tools-overview", "metrics-collected"] as const;
+
 /**
  * Return the docs relevant to a given role + (optional) keyword query.
  * The "any" role bucket always shows up first as it covers cross-cutting
@@ -110,6 +120,21 @@ export function selectDocs(role: KnowledgeRole, query: string, max = 8): Knowled
   // as a baseline floor.
   scored.sort((a, b) => b.score - a.score);
   const picked = scored.slice(0, max).map((s) => s.doc);
+
+  // Numeric / KPI questions must always see the data-tool docs even
+  // when keyword overlap is weak — otherwise the model falls back to
+  // navigation copy from tickets-list / reports docs.
+  if (looksLikeDataQuestion(query)) {
+    for (const id of DATA_DOC_IDS) {
+      const doc = KNOWLEDGE_DOCS.find((d) => d.id === id);
+      if (!doc) continue;
+      if (!(doc.roles.includes(role) || doc.roles.includes("any"))) continue;
+      if (!picked.some((d) => d.id === id)) {
+        picked.unshift(doc);
+      }
+    }
+  }
+
   // Deduplicate while preserving order in case max>length.
   const seen = new Set<string>();
   return picked.filter((d) => (seen.has(d.id) ? false : (seen.add(d.id), true)));
