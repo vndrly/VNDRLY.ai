@@ -37,6 +37,8 @@ import { resolveDataToolSession } from "./session-scope";
 import {
   queryTicketSummary,
   queryTicketAuditTrail,
+  queryTicketLineItems,
+  queryTicketComments,
 } from "./ticket-intel";
 
 // ─────────────────────────────────────────────────────────────────
@@ -528,6 +530,8 @@ export const DATA_TOOL_NAMES = [
   "query_tickets",
   "query_ticket_summary",
   "query_ticket_audit_trail",
+  "query_ticket_line_items",
+  "query_ticket_comments",
   "query_gps_trail",
   "query_vendor_performance",
   "query_visits",
@@ -555,6 +559,10 @@ export async function runDataTool(
       return queryTicketSummary(args, scoped);
     case "query_ticket_audit_trail":
       return queryTicketAuditTrail(args, scoped);
+    case "query_ticket_line_items":
+      return queryTicketLineItems(args, scoped);
+    case "query_ticket_comments":
+      return queryTicketComments(args, scoped);
     case "query_gps_trail":
       return queryGpsTrail(args as QueryGpsTrailInput, scoped);
     case "query_vendor_performance":

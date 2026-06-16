@@ -94,8 +94,8 @@ export function looksLikeDataQuestion(query: string): boolean {
   const q = query.toLowerCase();
   if (
     /\b(ticket|job)\s*#?\s*\d+\b/.test(q) ||
-    /\b(summarize|summary|audit\s*trail|history\s+of|afe\s+on|kickback\s+reason)\b.*\b(ticket|job)\b/.test(q) ||
-    /\b(ticket|job)\b.*\b(summarize|summary|audit|history|afe|kickback)\b/.test(q)
+    /\b(summarize|summary|audit\s*trail|history\s+of|afe\s+on|kickback\s+reason|line\s*items?|comments?)\b.*\b(ticket|job)\b/.test(q) ||
+    /\b(ticket|job)\b.*\b(summarize|summary|audit|history|afe|kickback|line\s*items?|comments?)\b/.test(q)
   ) {
     return true;
   }

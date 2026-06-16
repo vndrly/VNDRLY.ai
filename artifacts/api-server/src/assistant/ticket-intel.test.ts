@@ -34,5 +34,6 @@ describe("looksLikeDataQuestion ticket intents", () => {
     expect(looksLikeDataQuestion("can you summarize ticket 242")).toBe(true);
     expect(looksLikeDataQuestion("audit trail for ticket #242")).toBe(true);
     expect(looksLikeDataQuestion("what is the AFE on ticket 242")).toBe(true);
+    expect(looksLikeDataQuestion("what line items are on ticket 242")).toBe(true);
   });
 });

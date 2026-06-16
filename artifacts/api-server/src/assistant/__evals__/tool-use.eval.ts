@@ -289,6 +289,32 @@ const TOOL_PROMPTS: ToolPrompt[] = [
       return null;
     },
   },
+  {
+    q: "What line items are on ticket 242?",
+    role: "vendor",
+    expectTool: "query_ticket_line_items",
+    validateInput: (input) => {
+      if (!input || typeof input !== "object") return "input is not an object";
+      const ticketId = (input as { ticketId?: unknown }).ticketId;
+      if (ticketId !== 242) {
+        return `expected ticketId 242 (got ${JSON.stringify(ticketId)})`;
+      }
+      return null;
+    },
+  },
+  {
+    q: "What did the crew say on ticket 242?",
+    role: "partner",
+    expectTool: "query_ticket_comments",
+    validateInput: (input) => {
+      if (!input || typeof input !== "object") return "input is not an object";
+      const ticketId = (input as { ticketId?: unknown }).ticketId;
+      if (ticketId !== 242) {
+        return `expected ticketId 242 (got ${JSON.stringify(ticketId)})`;
+      }
+      return null;
+    },
+  },
 ];
 
 function buildContext(role: KnowledgeRole) {

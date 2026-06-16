@@ -2,11 +2,13 @@
 // Mirrors the ticket-detail read shape and GET /tickets/:id/transitions
 // enrichment without pulling in the Express router.
 
-import { aliasedTable, and, asc, eq, sql } from "drizzle-orm";
+import { aliasedTable, and, asc, desc, eq, sql } from "drizzle-orm";
 import {
   db,
   ticketsTable,
   ticketStatusHistoryTable,
+  ticketLineItemsTable,
+  ticketNoteLogsTable,
   siteLocationsTable,
   siteWorkAssignmentsTable,
   vendorsTable,
@@ -26,6 +28,9 @@ import {
 import type { SessionPayload } from "../lib/session";
 
 const MAX_AUDIT_ROWS = 30;
+const MAX_LINE_ITEMS = 50;
+const MAX_COMMENTS = 20;
+const COMMENT_PREVIEW_CHARS = 280;
 const REINVITE_PATTERN = /^reassigned from vendor #(\d+) to vendor #(\d+)$/i;
 
 function ticketScopeFilters(session: SessionPayload): unknown[] | null {
@@ -478,5 +483,150 @@ export async function queryTicketAuditTrail(
     totalEvents: filtered.length,
     returned: events.length,
     events,
+  });
+}
+
+function previewComment(content: string): string {
+  const trimmed = content.trim();
+  if (trimmed.length <= COMMENT_PREVIEW_CHARS) return trimmed;
+  return `${trimmed.slice(0, COMMENT_PREVIEW_CHARS)}…`;
+}
+
+export interface QueryTicketLineItemsInput {
+  ticketId?: number;
+  limit?: number;
+}
+
+export async function queryTicketLineItems(
+  input: QueryTicketLineItemsInput,
+  session: SessionPayload,
+): Promise<string> {
+  if (typeof input.ticketId !== "number") {
+    return JSON.stringify({ error: "Missing 'ticketId'." });
+  }
+  const gate = await assertTicketVisible(session, input.ticketId);
+  if (!gate.ok) return JSON.stringify({ error: gate.message });
+
+  const ticketId = input.ticketId;
+  const limitRaw = Number(input.limit);
+  const limit =
+    Number.isFinite(limitRaw) && limitRaw > 0
+      ? Math.min(MAX_LINE_ITEMS, Math.floor(limitRaw))
+      : MAX_LINE_ITEMS;
+
+  const rows = await db
+    .select({
+      id: ticketLineItemsTable.id,
+      type: ticketLineItemsTable.type,
+      description: ticketLineItemsTable.description,
+      quantity: ticketLineItemsTable.quantity,
+      unitPrice: ticketLineItemsTable.unitPrice,
+      taxRate: ticketLineItemsTable.taxRate,
+      createdAt: ticketLineItemsTable.createdAt,
+    })
+    .from(ticketLineItemsTable)
+    .where(eq(ticketLineItemsTable.ticketId, ticketId))
+    .orderBy(desc(ticketLineItemsTable.createdAt))
+    .limit(limit);
+
+  let subtotal = 0;
+  let taxTotal = 0;
+  const lineItems = rows.map((row) => {
+    const qty = Number(row.quantity);
+    const unit = Number(row.unitPrice);
+    const rate = row.taxRate != null ? Number(row.taxRate) : 0;
+    const lineSub = Number.isFinite(qty) && Number.isFinite(unit) ? qty * unit : 0;
+    const lineTax =
+      Number.isFinite(rate) && rate > 0 ? lineSub * rate : 0;
+    subtotal += lineSub;
+    taxTotal += lineTax;
+    return {
+      id: row.id,
+      type: row.type,
+      description: row.description,
+      quantity: row.quantity,
+      unitPrice: row.unitPrice,
+      taxRate: row.taxRate,
+      lineSubtotal: lineSub,
+      lineTax,
+      createdAt: row.createdAt,
+    };
+  });
+
+  return JSON.stringify({
+    ticketId,
+    count: lineItems.length,
+    subtotal,
+    taxTotal,
+    total: subtotal + taxTotal,
+    lineItems,
+  });
+}
+
+export interface QueryTicketCommentsInput {
+  ticketId?: number;
+  limit?: number;
+}
+
+export async function queryTicketComments(
+  input: QueryTicketCommentsInput,
+  session: SessionPayload,
+): Promise<string> {
+  if (typeof input.ticketId !== "number") {
+    return JSON.stringify({ error: "Missing 'ticketId'." });
+  }
+  const gate = await assertTicketVisible(session, input.ticketId);
+  if (!gate.ok) return JSON.stringify({ error: gate.message });
+
+  const ticketId = input.ticketId;
+  const limitRaw = Number(input.limit);
+  const limit =
+    Number.isFinite(limitRaw) && limitRaw > 0
+      ? Math.min(MAX_COMMENTS, Math.floor(limitRaw))
+      : MAX_COMMENTS;
+  const isAdmin = session.role === "admin";
+
+  const [totalRow] = await db
+    .select({
+      total: sql<number>`count(*)::int`,
+      active: sql<number>`count(*) filter (where ${ticketNoteLogsTable.deletedAt} is null)::int`,
+    })
+    .from(ticketNoteLogsTable)
+    .where(eq(ticketNoteLogsTable.ticketId, ticketId));
+
+  const rows = await db
+    .select({
+      id: ticketNoteLogsTable.id,
+      content: ticketNoteLogsTable.content,
+      deletedAt: ticketNoteLogsTable.deletedAt,
+      createdAt: ticketNoteLogsTable.createdAt,
+      createdByName: usersTable.displayName,
+      createdByRole: usersTable.role,
+    })
+    .from(ticketNoteLogsTable)
+    .leftJoin(usersTable, eq(ticketNoteLogsTable.createdById, usersTable.id))
+    .where(eq(ticketNoteLogsTable.ticketId, ticketId))
+    .orderBy(desc(ticketNoteLogsTable.createdAt))
+    .limit(limit);
+
+  const comments = rows.map((row) => {
+    const isDeleted = row.deletedAt != null;
+    const redact = isDeleted && !isAdmin;
+    return {
+      id: row.id,
+      createdAt: row.createdAt,
+      authorName: row.createdByName,
+      authorRole: row.createdByRole,
+      isDeleted,
+      preview: redact ? "[removed]" : previewComment(row.content),
+    };
+  });
+
+  return JSON.stringify({
+    ticketId,
+    totalComments: Number(totalRow?.total ?? 0),
+    activeComments: Number(totalRow?.active ?? 0),
+    returned: comments.length,
+    comments,
   });
 }
