@@ -8,6 +8,9 @@ export interface AssistantMessage {
   id: string;
   role: "user" | "assistant";
   content: string;
+  /** Server row id when persisted (authenticated chat). */
+  dbMessageId?: number;
+  feedbackSubmitted?: boolean;
   // Tool calls only attached to assistant messages once the stream
   // finishes. Used by the panel to render a "Used tool: …" footer.
   toolCalls?: Array<{ name: string; input: unknown; output: string }>;
@@ -99,7 +102,7 @@ export interface ConversationSummary {
 type StreamEvent =
   | { type: "token"; delta: string }
   | { type: "tool"; name: string; status: "start" | "end" }
-  | { type: "done"; content: string }
+  | { type: "done"; content: string; assistantMessageId?: number | null }
   | { type: "error"; message: string };
 
 export interface AssistantOptions {
@@ -255,6 +258,7 @@ export function useAssistant(opts: AssistantOptions = {}) {
           id: `db-${m.id}`,
           role: m.role,
           content: m.content,
+          dbMessageId: m.role === "assistant" ? m.id : undefined,
         }));
       setConversationId(detail.id);
       setMessages(restored);
@@ -354,7 +358,12 @@ export function useAssistant(opts: AssistantOptions = {}) {
             setMessages((prev) =>
               prev.map((m) =>
                 m.id === assistantId
-                  ? { ...m, content: evt.content || m.content, pending: false }
+                  ? {
+                      ...m,
+                      content: evt.content || m.content,
+                      pending: false,
+                      dbMessageId: evt.assistantMessageId ?? m.dbMessageId,
+                    }
                   : m,
               ),
             );
@@ -477,6 +486,40 @@ export function useAssistant(opts: AssistantOptions = {}) {
     [stateless],
   );
 
+  const reportFeedback = useCallback(
+    async (args: {
+      assistantMessageId: number;
+      category: string;
+      comment?: string;
+    }): Promise<{ ok: boolean; error?: string }> => {
+      try {
+        const res = await fetch(`${BASE}/api/assistant/messages/${args.assistantMessageId}/review`, {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ category: args.category, comment: args.comment ?? "" }),
+        });
+        if (res.status === 409) {
+          return { ok: true };
+        }
+        if (!res.ok) {
+          const body = (await res.json().catch(() => ({}))) as { error?: string };
+          return { ok: false, error: body.error ?? `HTTP ${res.status}` };
+        }
+        return { ok: true };
+      } catch {
+        return { ok: false, error: "Network error" };
+      }
+    },
+    [],
+  );
+
+  const markFeedbackSubmitted = useCallback((clientMessageId: string) => {
+    setMessages((prev) =>
+      prev.map((m) => (m.id === clientMessageId ? { ...m, feedbackSubmitted: true } : m)),
+    );
+  }, []);
+
   return {
     conversationId,
     messages,
@@ -489,6 +532,8 @@ export function useAssistant(opts: AssistantOptions = {}) {
     loadLatest,
     resetRestoreGuard,
     adoptSignupHistory,
+    reportFeedback,
+    markFeedbackSubmitted,
   };
 }
 
@@ -533,7 +578,14 @@ async function consumeSse(
       }
       if (eventName === "token") onEvent({ type: "token", delta: (parsed as { delta: string }).delta });
       else if (eventName === "tool") onEvent({ type: "tool", ...(parsed as { name: string; status: "start" | "end" }) });
-      else if (eventName === "done") onEvent({ type: "done", content: (parsed as { content: string }).content });
+      else if (eventName === "done") {
+        const payload = parsed as { content: string; assistantMessageId?: number | null };
+        onEvent({
+          type: "done",
+          content: payload.content,
+          assistantMessageId: payload.assistantMessageId,
+        });
+      }
       else if (eventName === "error") onEvent({ type: "error", message: (parsed as { message: string }).message });
     }
   }

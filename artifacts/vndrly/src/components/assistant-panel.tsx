@@ -1,6 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Sparkles, Search, Trash2, Loader2, Download, CheckCircle2, Circle, Plus, X } from "lucide-react";
+import { Sparkles, Search, Trash2, Loader2, Download, CheckCircle2, Circle, Plus, X, ThumbsDown } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import askVBlank from "@assets/VNDRLYai-Button-blank_1777659893758.png";
 import askVBlank2 from "@assets/VNDRLYai-Button-blank2_1777659893758.png";
 import askVHighlightLegacy from "@assets/askV_highlight2_1777663120407.png";
@@ -38,6 +45,17 @@ import {
   type PendingSignupChat,
 } from "@/hooks/use-assistant";
 import { AssistantMarkdown } from "@/components/assistant-markdown";
+
+const FEEDBACK_CATEGORIES: Array<{ id: string; label: string }> = [
+  { id: "wrong_fact_or_number", label: "Wrong fact or number" },
+  { id: "navigation_not_data", label: "Told me where to click instead of answering" },
+  { id: "no_tool_when_needed", label: "Should have looked up my data" },
+  { id: "tool_error_or_empty", label: "Lookup failed or returned nothing" },
+  { id: "unhelpful_vague", label: "Unhelpful or too vague" },
+  { id: "wrong_scope_or_refusal", label: "Wrong refusal or scope" },
+  { id: "language_or_tone", label: "Language or tone" },
+  { id: "other", label: "Other" },
+];
 
 /**
  * Pick the initial signup-mode language from the visitor's browser.
@@ -352,7 +370,15 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode }: As
     loadLatest,
     resetRestoreGuard,
     adoptSignupHistory,
+    reportFeedback,
+    markFeedbackSubmitted,
   } = useAssistant({ tokenMode, signupMode: effectiveSignupMode });
+  const canReportFeedback = !tokenMode && !signupMode;
+  const [feedbackTarget, setFeedbackTarget] = useState<AssistantMessage | null>(null);
+  const [feedbackCategory, setFeedbackCategory] = useState("unhelpful_vague");
+  const [feedbackComment, setFeedbackComment] = useState("");
+  const [feedbackSending, setFeedbackSending] = useState(false);
+  const [feedbackNotice, setFeedbackNotice] = useState<string | null>(null);
   const [input, setInput] = useState("");
   const [progress, setProgress] = useState<OnboardingProgress | null>(null);
   const [tokenName, setTokenName] = useState<string | null>(null);
@@ -762,7 +788,30 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode }: As
                 )}
                 {m.role === "assistant" ? (
                   m.content ? (
-                    <AssistantMarkdown text={m.content} />
+                    <>
+                      <AssistantMarkdown text={m.content} />
+                      {canReportFeedback && m.dbMessageId && !m.pending ? (
+                        <div className="mt-2 flex items-center gap-2 border-t border-white/10 pt-2">
+                          {m.feedbackSubmitted ? (
+                            <span className="text-[10px] text-muted-foreground">Thanks — sent to review queue</span>
+                          ) : (
+                            <button
+                              type="button"
+                              className="inline-flex items-center gap-1 text-[10px] text-muted-foreground hover:text-gray-200"
+                              data-testid="assistant-feedback-btn"
+                              onClick={() => {
+                                setFeedbackTarget(m);
+                                setFeedbackCategory("unhelpful_vague");
+                                setFeedbackComment("");
+                              }}
+                            >
+                              <ThumbsDown className="w-3 h-3" />
+                              Not helpful
+                            </button>
+                          )}
+                        </div>
+                      ) : null}
+                    </>
                   ) : (
                     <div className="flex items-center gap-2 text-xs text-muted-foreground py-1">
                       <Loader2 className="w-3 h-3 animate-spin" />
@@ -835,6 +884,70 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode }: As
             Replies are AI-generated. Verify important details before acting on them.
           </i>
         </form>
+
+        <Dialog open={!!feedbackTarget} onOpenChange={(v) => !v && setFeedbackTarget(null)}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>Report this answer</DialogTitle>
+              <DialogDescription>
+                Helps us improve AskV. Your report goes to the admin review queue on the dashboard.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-3">
+              <div>
+                <label className="text-xs font-medium text-muted-foreground">What went wrong?</label>
+                <Select value={feedbackCategory} onValueChange={setFeedbackCategory}>
+                  <SelectTrigger className="mt-1">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {FEEDBACK_CATEGORIES.map((c) => (
+                      <SelectItem key={c.id} value={c.id}>
+                        {c.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <label className="text-xs font-medium text-muted-foreground">Details (optional)</label>
+                <Textarea
+                  className="mt-1"
+                  rows={3}
+                  value={feedbackComment}
+                  onChange={(e) => setFeedbackComment(e.target.value)}
+                  placeholder="What did you expect instead?"
+                />
+              </div>
+              {feedbackNotice ? (
+                <p className="text-xs text-destructive">{feedbackNotice}</p>
+              ) : null}
+              <PillButton
+                color="blue"
+                disabled={feedbackSending || !feedbackTarget?.dbMessageId}
+                onClick={async () => {
+                  if (!feedbackTarget?.dbMessageId) return;
+                  setFeedbackSending(true);
+                  setFeedbackNotice(null);
+                  const result = await reportFeedback({
+                    assistantMessageId: feedbackTarget.dbMessageId,
+                    category: feedbackCategory,
+                    comment: feedbackComment,
+                  });
+                  setFeedbackSending(false);
+                  if (result.ok) {
+                    markFeedbackSubmitted(feedbackTarget.id);
+                    setFeedbackTarget(null);
+                  } else {
+                    setFeedbackNotice(result.error ?? "Could not send report");
+                  }
+                }}
+              >
+                {feedbackSending ? "Sending…" : "Send to review queue"}
+              </PillButton>
+            </div>
+          </DialogContent>
+        </Dialog>
       </DialogContent>
     </Dialog>
   );

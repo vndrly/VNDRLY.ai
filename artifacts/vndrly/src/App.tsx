@@ -68,6 +68,7 @@ import AdminVndrly from "@/pages/admin-vndrly";
 import AdminRateLimits from "@/pages/admin-rate-limits";
 import AdminVendorMerges from "@/pages/admin-vendor-merges";
 import AdminRemovedComments from "@/pages/admin-removed-comments";
+import AdminAssistantReviews from "@/pages/admin-assistant-reviews";
 import Admin1099Transmitter from "@/pages/admin-1099-transmitter";
 
 const queryClient = new QueryClient();
@@ -108,6 +109,7 @@ function AdminRoutes() {
         <Route path="/admin/rate-limits" component={AdminRateLimits} />
         <Route path="/admin/vendor-merges" component={AdminVendorMerges} />
         <Route path="/admin/removed-comments" component={AdminRemovedComments} />
+        <Route path="/admin/assistant-reviews" component={AdminAssistantReviews} />
         <Route path="/admin/1099-transmitter" component={Admin1099Transmitter} />
         <Route component={NotFound} />
       </Switch>

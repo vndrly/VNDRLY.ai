@@ -81,6 +81,7 @@ export * from "./fireTransmitterSettings";
 export * from "./fireTransmitterSettingsAuditLog";
 export * from "./assistantConversations";
 export * from "./assistantMessages";
+export * from "./assistantReviewItems";
 export * from "./eventSequences";
 export * from "./signupAssistantCounters";
 export * from "./demoUserLabels";
