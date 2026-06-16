@@ -58,11 +58,33 @@ PORT=8080 NODE_ENV=development pnpm --filter @workspace/api-server run dev
 PORT=23539 BASE_PATH=/ VITE_API_PROXY_TARGET=http://localhost:8080 pnpm --filter @workspace/vndrly run dev
 ```
 
-Open `http://localhost:23539/`. Seed demo users once per fresh DB:
+Open `http://localhost:23539/`. For a **fresh DB**, run the full demo seed (below) — `POST /api/auth/seed` alone is not enough for tickets/metrics AskV needs.
+
+### Full demo / prod-style seed (required for AskV numbers + Tracking data)
+
+`pnpm dev:bootstrap` + `seed-permian-basin` alone leaves vendor #3 named "Baker Hughes" and **zero tickets**. The demo contract uses **Winchester = vendor id 3**, **Baker Hughes Field Svcs = id 2**, **Precision Drilling = id 1**, plus 13 lifecycle tickets from `demo-prod-seed-data.ts`.
+
+One command (after Postgres + `pnpm dev:bootstrap`, with API running):
 
 ```bash
-curl -X POST http://localhost:8080/api/auth/seed
+export ENABLE_DEMO_PROD_SEED=1   # required — mounts POST /api/demo/seed-prod-demo
+PORT=8080 NODE_ENV=development pnpm --filter @workspace/api-server run dev
+
+# separate terminal:
+export DATABASE_URL=postgresql://vndrly:vndrly_dev@localhost:5432/vndrly_dev
+bash scripts/dev-demo-seed.sh
 ```
+
+The script runs `seed:permian-realdata`, renames demo vendors, inserts work-type + vendor_people stubs, calls `POST /api/demo/seed-prod-demo`, then `POST /api/auth/seed`. Passwords: `winchester2` for demo accounts (see `docs/canonical-credentials.md`).
+
+Verify Winchester:
+
+```bash
+psql "$DATABASE_URL" -c "SELECT id, name FROM vendors WHERE id = 3;"
+psql "$DATABASE_URL" -c "SELECT COUNT(*) FROM tickets WHERE vendor_id = 3;"
+```
+
+Use **`psql "$DATABASE_URL" -c "..."`** for SQL — do not paste SQL into bash directly.
 
 ### Database bootstrap
 
