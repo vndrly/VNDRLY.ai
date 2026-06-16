@@ -35,6 +35,7 @@ import HotlistSection from "@/components/hotlist-section";
 import PillBg from "@/components/pill-bg";
 import FinishSetupWidget from "@/components/finish-setup-widget";
 import { AssistantMetricsCard } from "@/components/assistant-metrics-card";
+import { AssistantReviewCard } from "@/components/assistant-review-card";
 import { RateLimitBudgetsCard } from "@/components/rate-limit-budgets-card";
 import { RateLimitTripsCard } from "@/components/rate-limit-trips-card";
 import { VerticalPillBarShape } from "@/components/vertical-pill-bar-shape";
@@ -733,7 +734,12 @@ export default function Dashboard() {
         />
       )}
 
-      {isAdmin && <AssistantMetricsCard />}
+      {isAdmin && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <AssistantMetricsCard />
+          <AssistantReviewCard />
+        </div>
+      )}
       {isAdmin && <RateLimitBudgetsCard />}
       {isAdmin && <RateLimitTripsCard />}
       {isAdmin && (

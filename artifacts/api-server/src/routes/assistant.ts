@@ -41,6 +41,7 @@ import { buildDeepLink } from "../assistant/deep-links";
 import { classifyRefusal } from "../assistant/refusal";
 import { TOOLS } from "../assistant/tools";
 import { isDataTool, runDataTool } from "../assistant/data-tools";
+import { recordAutoQualitySignals, insertReviewItem } from "../assistant/quality-review";
 import {
   consumeDailyBudget,
   getClientIp,
@@ -1116,7 +1117,8 @@ async function handleConversationMessage(
     // separately as the trace). firstTokenMs and refusal are
     // best-effort telemetry feeding the admin metrics card; failing
     // to record them must not change user-visible behaviour.
-    await db
+    const refusal = classifyRefusal(finalText);
+    const [assistantRow] = await db
       .insert(assistantMessagesTable)
       .values({
         conversationId: conv.id,
@@ -1124,8 +1126,9 @@ async function handleConversationMessage(
         content: finalText,
         toolCalls: toolCallTrace,
         firstTokenMs: firstTokenMs,
-        refusal: classifyRefusal(finalText),
-      });
+        refusal,
+      })
+      .returning({ id: assistantMessagesTable.id });
     // Bump conversation updatedAt for sidebar ordering.
     await db
       .update(assistantConversationsTable)
@@ -1139,16 +1142,50 @@ async function handleConversationMessage(
       logger.warn({ err, conversationId: conv.id }, "pruneOldMessages failed"),
     );
 
-    send("done", { content: finalText, userMessageId: savedUserMsg.id });
+    if (assistantRow?.id) {
+      recordAutoQualitySignals({
+        assistantMessageId: assistantRow.id,
+        conversationId: conv.id,
+        userMessageId: savedUserMsg.id,
+        userRole: session.role ?? null,
+        userMessage,
+        assistantReply: finalText,
+        toolCalls: toolCallTrace,
+        refusal,
+      }).catch((err) =>
+        logger.warn({ err, messageId: assistantRow.id }, "recordAutoQualitySignals failed"),
+      );
+    }
+
+    send("done", {
+      content: finalText,
+      userMessageId: savedUserMsg.id,
+      assistantMessageId: assistantRow?.id ?? null,
+    });
     res.end();
   } catch (err) {
     logger.error({ err, conversationId: conv.id }, "assistant stream failed");
     // Best-effort persist whatever we have so the user can retry.
     if (finalText) {
       try {
-        await db
+        const [row] = await db
           .insert(assistantMessagesTable)
-          .values({ conversationId: conv.id, role: "assistant", content: finalText, toolCalls: toolCallTrace });
+          .values({ conversationId: conv.id, role: "assistant", content: finalText, toolCalls: toolCallTrace })
+          .returning({ id: assistantMessagesTable.id });
+        if (row?.id) {
+          await insertReviewItem({
+            assistantMessageId: row.id,
+            conversationId: conv.id,
+            userMessageId: savedUserMsg.id,
+            source: "auto_heuristic",
+            category: "stream_or_truncated",
+            autoRule: "stream_error_partial_persist",
+            userPrompt: userMessage,
+            assistantReply: finalText,
+            userRole: session.role ?? null,
+            detailJson: { toolCalls: toolCallTrace },
+          });
+        }
       } catch {}
     }
     send("error", { message: "Something went wrong while answering. Please try again." });

@@ -21,6 +21,7 @@ import {
   Gauge,
   GitMerge,
   MessageSquareOff,
+  ClipboardList,
 } from "lucide-react";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -115,6 +116,7 @@ function useNavItems(user: { role: string; vendorId: number | null; partnerId: n
       // admins see who removed a comment, view the original content,
       // and (from the parent record's comments panel) restore it.
       { href: "/admin/removed-comments", label: "Removed comments", icon: MessageSquareOff, key: "admin-removed-comments" },
+      { href: "/admin/assistant-reviews", label: "AskV review", icon: ClipboardList, key: "admin-assistant-reviews" },
       // Edits the singleton fire_transmitter_settings row used as the
       // T-record source on every IRS 1099 FIRE submission. See
       // artifacts/api-server/src/routes/fireTransmitterSettings.ts.

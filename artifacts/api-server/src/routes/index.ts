@@ -35,6 +35,7 @@ import accountingConnectionsRouter from "./accountingConnections";
 import accountManagementRouter from "./accountManagement";
 import onboardingRouter from "./onboarding";
 import assistantRouter from "./assistant";
+import assistantReviewRouter from "./assistantReview";
 import demoProdSeedRouter from "./demoProdSeed";
 import adminRecoveryRouter from "./adminRecovery";
 import platformSettingsRouter from "./platformSettings";
@@ -97,6 +98,7 @@ router.use(platformSettingsRouter);
 router.use(fireTransmitterSettingsRouter);
 router.use(onboardingRouter);
 router.use(assistantRouter);
+router.use(assistantReviewRouter);
 router.use(webhooksSendgridRouter);
 
 export default router;
