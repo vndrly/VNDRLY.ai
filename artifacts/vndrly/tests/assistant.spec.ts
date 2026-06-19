@@ -1143,6 +1143,29 @@ describe("askV page context and metric tools", () => {
     expect(parsePageContext({ path: "/catalog-health" })).toEqual({ path: "/catalog-health" });
   });
 
+  it("buildSystemPrompt injects LINK-FIRST guidance", () => {
+    const prompt = buildSystemPrompt({
+      user: {
+        userId: 1,
+        role: "partner",
+        displayName: "Test",
+        partnerId: 1,
+        vendorId: null,
+        preferredLanguage: "en",
+      },
+      docs: [],
+      onboarding: {
+        active: false,
+        orgType: null,
+        currentStep: null,
+        completedSteps: [],
+        skippedSteps: [],
+      },
+    });
+    expect(prompt).toMatch(/LINK-FIRST/);
+    expect(prompt).toMatch(/Do not append navigation coaching/);
+  });
+
   it("buildSystemPrompt injects CURRENT PAGE when pageContext is set", () => {
     const prompt = buildSystemPrompt({
       user: {

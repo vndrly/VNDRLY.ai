@@ -409,7 +409,7 @@ export const TOOLS: Anthropic.Tool[] = [
   {
     name: "deep_link_to",
     description:
-      "Returns a URL the user can navigate to in this web app for a given screen. Use this instead of describing 'click X then Y' when a single link will do. Detail screens (ticket-detail, vendor-detail, partner-detail, invoice-detail, vendor-analytics, partner-analytics, crew-replay) require `id`. Field-employee onboarding requires the invite `token`. For Reports, pass reportCard (e.g. salesTaxByState) and optional reportPreset (ytd, this_year, …) plus highlightState (e.g. TX) to open the matching card scrolled into view.",
+      "Returns a URL the user can click in this web app. This is the default way to finish an answer — call it and paste the returned path as a markdown link. Do NOT narrate sidebar clicks or 'that screen will show…' after the link. Detail screens (ticket-detail, vendor-detail, partner-detail, invoice-detail, vendor-analytics, partner-analytics, crew-replay) require `id`. Field-employee onboarding requires the invite `token`. For Reports, pass reportCard (e.g. salesTaxByState) and optional reportPreset (ytd, this_year, …) plus highlightState (e.g. TX) to open the matching card scrolled into view.",
     input_schema: {
       type: "object",
       properties: {

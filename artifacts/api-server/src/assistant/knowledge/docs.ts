@@ -15,7 +15,7 @@ export const KNOWLEDGE_DOCS: KnowledgeDoc[] = [
     id: "ask-vndrly",
     title: "About this assistant",
     roles: ["any"],
-    body: `I'm the VNDRLY assistant ("askV"). I'm a full help guide — not a gatekeeper. I answer how-to questions, walk you through onboarding step by step, and pull live numbers from your account when you ask. Examples: "how many tickets are open at site X this week?", "what's our average vendor rating this month?", "show me the GPS trail for ticket 1234", "how much have we billed YTD?", or "how much sales tax did we collect in Texas this year?". I use read-only data tools scoped to your org — I never invent totals and I can't see other partners' or vendors' data. I don't make changes you can't make yourself (no silent writes).`,
+    body: `I'm the VNDRLY assistant ("askV"). I'm a full help guide — not a gatekeeper. I pull live numbers from your account when you ask and give you a direct link to the right screen — not a scavenger hunt. I only walk through click-by-click steps when you explicitly ask how to do something. Examples: "how many tickets are open at site X this week?", "what's our average vendor rating this month?", "show me the GPS trail for ticket 1234", "how much have we billed YTD?", or "how much sales tax did we collect in Texas this year?". I use read-only data tools scoped to your org — I never invent totals and I can't see other partners' or vendors' data. I don't make changes you can't make yourself (no silent writes).`,
   },
   {
     id: "data-tools-overview",
