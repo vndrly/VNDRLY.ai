@@ -278,7 +278,7 @@ async function probeAudio(filePath) {
   }
 }
 
-function inspectPcmTimeline(buffer, expectedSceneDurations) {
+function inspectPcmTimeline(buffer, expectedSceneDurations, cueRanges) {
   if (buffer.toString("ascii", 0, 4) !== "RIFF" || buffer.toString("ascii", 8, 12) !== "WAVE") {
     fail("voiceover must be a RIFF/WAVE file");
   }
@@ -302,15 +302,41 @@ function inspectPcmTimeline(buffer, expectedSceneDurations) {
     fail(`voiceover timeline must contain exactly ${expectedFrames} frames, found ${dataLength / bytesPerFrame}`);
   }
   let sceneEndFrame = 0;
-  for (const scene of expectedSceneDurations) {
-    sceneEndFrame += scene.durationMs / 1_000 * 48_000;
-    const breathingStartFrame = sceneEndFrame - 24_000;
+  function peakBetween(startFrame, endFrame) {
     let peak = 0;
-    for (let frame = breathingStartFrame; frame < sceneEndFrame; frame += 1) {
+    for (let frame = Math.max(0, startFrame); frame < Math.min(expectedFrames, endFrame); frame += 1) {
       const frameOffset = dataOffset + frame * bytesPerFrame;
       peak = Math.max(peak, Math.abs(buffer.readInt16LE(frameOffset)), Math.abs(buffer.readInt16LE(frameOffset + 2)));
     }
+    return peak;
+  }
+  for (const scene of expectedSceneDurations) {
+    sceneEndFrame += scene.durationMs / 1_000 * 48_000;
+    const breathingStartFrame = sceneEndFrame - 24_000;
+    const peak = peakBetween(breathingStartFrame, sceneEndFrame);
     if (peak > 64) fail(`${scene.id} does not preserve 500 ms of silent breathing room (peak sample ${peak})`);
+  }
+
+  const alignmentWindowFrames = Math.round(0.12 * 48_000);
+  const timestampRoundingFrames = Math.round(0.005 * 48_000);
+  let previousEndFrame = 0;
+  for (let index = 0; index < cueRanges.length; index += 1) {
+    const cue = cueRanges[index];
+    const startFrame = Math.round(cue.startMs / 1_000 * 48_000);
+    const endFrame = Math.round(cue.endMs / 1_000 * 48_000);
+    if (peakBetween(startFrame, startFrame + alignmentWindowFrames) < 256) {
+      fail(`caption cue ${index + 1} leads detected speech by more than 120 ms`);
+    }
+    if (peakBetween(endFrame - alignmentWindowFrames, endFrame) < 256) {
+      fail(`caption cue ${index + 1} ends before its detected speech`);
+    }
+    if (startFrame - previousEndFrame > timestampRoundingFrames * 2 && peakBetween(previousEndFrame + timestampRoundingFrames, startFrame - timestampRoundingFrames) > 256) {
+      fail(`uncaptioned speech detected before cue ${index + 1}`);
+    }
+    previousEndFrame = endFrame;
+  }
+  if (peakBetween(previousEndFrame + timestampRoundingFrames, expectedFrames) > 256) {
+    fail("uncaptioned speech detected after the final cue");
   }
 }
 
@@ -412,7 +438,11 @@ async function validateAudio() {
     }
     expectedStartSample += expectedSamples;
   }
-  inspectPcmTimeline(await readFile(voiceoverPath), expectedSceneDurations);
+  inspectPcmTimeline(
+    await readFile(voiceoverPath),
+    expectedSceneDurations,
+    cues.map((cue) => ({ startMs: parseVttTimestamp(cue[1]), endMs: parseVttTimestamp(cue[2]) })),
+  );
   for (const phrase of ["scratch", "not final", "user listening approval required", "repository-created"]) {
     if (!credits.toLowerCase().includes(phrase)) fail(`audio credits must disclose: ${phrase}`);
   }
