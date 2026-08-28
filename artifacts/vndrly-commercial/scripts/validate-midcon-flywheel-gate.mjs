@@ -16,13 +16,19 @@ const FINAL_SENTENCE =
 const FORBIDDEN_CLAIMS = ["guarantees safety", "SOC 2 certified", "eliminates all risk", "fully autonomous"];
 
 const scriptPath = fileURLToPath(new URL("../SCRIPT-MIDCON-FLYWHEEL-GATE.md", import.meta.url));
+const narrationSourcePath = fileURLToPath(
+  new URL("../src/campaigns/midcon-flywheel-gate/script.ts", import.meta.url),
+);
 
 function fail(message) {
   throw new Error(`Midcon Flywheel Gate validation failed: ${message}`);
 }
 
 async function main() {
-  const script = await readFile(scriptPath, "utf8");
+  const [script, narrationSource] = await Promise.all([
+    readFile(scriptPath, "utf8"),
+    readFile(narrationSourcePath, "utf8"),
+  ]);
 
   for (const scene of REQUIRED_SCENES) {
     if (!script.includes(`<!-- scene: ${scene} -->`)) {
@@ -55,11 +61,16 @@ async function main() {
     fail(`expected total duration ${EXPECTED_DURATION_MS}, found ${totalDurationMs}`);
   }
 
-  const narration = sceneMarkers
-    .map((marker, index) => {
+  const narrationByScene = new Map(
+    sceneMarkers.map((marker, index) => {
       const start = marker.index + marker[0].length;
       const end = sceneMarkers[index + 1]?.index ?? script.length;
-      return script.slice(start, end).trim();
+      return [marker[1], script.slice(start, end).trim()];
+    }),
+  );
+  const narration = sceneMarkers
+    .map((marker) => {
+      return narrationByScene.get(marker[1]);
     })
     .join(" ");
   const wordCount = narration.match(/[A-Za-z0-9]+(?:['’-][A-Za-z0-9]+)*/g)?.length ?? 0;
@@ -77,7 +88,27 @@ async function main() {
     }
   }
 
-  console.log(`Midcon Flywheel Gate script validation passed: 120 seconds, ${wordCount} words.`);
+  const sourceScenes = [
+    ...narrationSource.matchAll(
+      /\{\s*id:\s*"([a-z-]+)",\s*voiceover:\s*"([^"]*)",?\s*\}/g,
+    ),
+  ];
+  if (sourceScenes.length !== REQUIRED_SCENES.length) {
+    fail(`expected exactly ${REQUIRED_SCENES.length} TypeScript narration scenes, found ${sourceScenes.length}`);
+  }
+
+  const sourceNarrationByScene = new Map(sourceScenes.map((scene) => [scene[1], scene[2]]));
+  for (const scene of REQUIRED_SCENES) {
+    const sourceNarration = sourceNarrationByScene.get(scene);
+    if (sourceNarration === undefined) {
+      fail(`missing TypeScript narration scene: ${scene}`);
+    }
+    if (sourceNarration !== narrationByScene.get(scene)) {
+      fail(`TypeScript narration does not match Markdown for scene: ${scene}`);
+    }
+  }
+
+  console.log(`Midcon Flywheel Gate script validation passed: 120 seconds, ${wordCount} words, source in sync.`);
 }
 
 main().catch((error) => {

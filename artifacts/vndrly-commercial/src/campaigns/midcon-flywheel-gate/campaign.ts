@@ -32,6 +32,14 @@ export interface CampaignDefinition {
 
 const voiceoverByScene = new Map(MIDCON_FLYWHEEL_GATE_SCRIPT.map((scene) => [scene.id, scene.voiceover]));
 
+function getVoiceover(sceneId: MidconFlywheelGateSceneId): string {
+  const voiceover = voiceoverByScene.get(sceneId);
+  if (voiceover === undefined) {
+    throw new Error(`Midcon Flywheel Gate script is missing voiceover for scene: ${sceneId}`);
+  }
+  return voiceover;
+}
+
 export const MIDCON_FLYWHEEL_GATE_CAMPAIGN: CampaignDefinition = {
   slug: "midcon-flywheel-gate",
   title: "Mid Consolutions × Flywheel Energy — Vendorly Gate",
@@ -43,6 +51,6 @@ export const MIDCON_FLYWHEEL_GATE_CAMPAIGN: CampaignDefinition = {
   },
   scenes: MIDCON_FLYWHEEL_GATE_SCENES.map((scene) => ({
     ...scene,
-    voiceover: voiceoverByScene.get(scene.id) ?? "",
+    voiceover: getVoiceover(scene.id),
   })),
 };
