@@ -31,11 +31,11 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const DIST_DIR = path.join(ROOT, 'dist');
 const VIDEO_OUT_DIR = path.join(DIST_DIR, 'video');
-const RAW_DIR = path.join(VIDEO_OUT_DIR, 'raw');
+const DEFAULT_RAW_DIR = path.join(VIDEO_OUT_DIR, 'raw');
 const BASE_PATH = '/vndrly-commercial/';
 
 // Must match SCENE_DURATIONS in src/components/video/VideoTemplate.tsx (ms).
-const SCENE_DURATIONS_MS = [
+const DEFAULT_DURATIONS = [
   12000, // 0  hook
   20000, // 1  pain
   10000, // 2  enter
@@ -53,15 +53,31 @@ const SCENE_DURATIONS_MS = [
   14000, // 14 analytics
   14000, // 15 trust
 ];
-const TOTAL_MS = SCENE_DURATIONS_MS.reduce((a, b) => a + b, 0); // 240000
-
 // Scene-aligned chunks (each <=95 s of recording so we fit in bash's 120 s
 // foreground timeout). { startScene inclusive, endScene exclusive }
-const CHUNKS = [
+const DEFAULT_CHUNKS = [
   { id: 1, startScene: 0, endScene: 6 },   // 89 s
   { id: 2, startScene: 6, endScene: 10 },  // 74 s
   { id: 3, startScene: 10, endScene: 16 }, // 77 s
 ];
+
+const EXPORT_CAMPAIGNS = {
+  default: {
+    query: '',
+    durations: DEFAULT_DURATIONS,
+    output: 'vndrly-commercial.mp4',
+    chunks: DEFAULT_CHUNKS,
+  },
+  'midcon-flywheel-gate': {
+    query: 'campaign=midcon-flywheel-gate',
+    durations: [15_000, 17_000, 26_000, 20_000, 24_000, 18_000],
+    output: 'midcon-flywheel-vendorly-gate.mp4',
+    chunks: [
+      { id: 1, startScene: 0, endScene: 3 },
+      { id: 2, startScene: 3, endScene: 6 },
+    ],
+  },
+};
 
 // Small lead so the first frame of each chunk is fully painted before we
 // start using its frames. Discarded by ffmpeg trim. No tail needed.
@@ -105,25 +121,50 @@ async function findLatestWebm(dir) {
   return webms[0] ?? null;
 }
 
-function chunkDurationMs(chunk) {
+function chunkDurationMs(chunk, durations) {
   let ms = 0;
-  for (let i = chunk.startScene; i < chunk.endScene; i++) ms += SCENE_DURATIONS_MS[i];
+  for (let i = chunk.startScene; i < chunk.endScene; i++) ms += durations[i];
   return ms;
 }
 
-function resolveChromiumExecutable() {
-  if (process.env.CHROMIUM_EXECUTABLE_PATH) return process.env.CHROMIUM_EXECUTABLE_PATH;
-  try {
-    const { execSync } = require('node:child_process');
-    return execSync('command -v chromium', { encoding: 'utf8' }).trim();
-  } catch {
-    return undefined;
+function resolveExportConfiguration(campaign = 'default') {
+  const definition = EXPORT_CAMPAIGNS[campaign];
+  if (!definition) {
+    throw new Error(`unknown campaign: ${campaign} (use default | midcon-flywheel-gate)`);
   }
+  const durations = [...definition.durations];
+  const chunks = definition.chunks.map((chunk) => ({
+    ...chunk,
+    durationMs: chunkDurationMs(chunk, durations),
+  }));
+  return {
+    campaign,
+    query: definition.query,
+    durations,
+    output: definition.output,
+    chunks,
+    totalMs: durations.reduce((sum, duration) => sum + duration, 0),
+  };
 }
 
-async function captureChunk(chunkId) {
-  const chunk = CHUNKS.find((c) => c.id === chunkId);
-  if (!chunk) throw new Error(`unknown chunk id ${chunkId} (use 1, 2, or 3)`);
+function buildCaptureUrl(baseUrl, config, startScene) {
+  const url = new URL(baseUrl);
+  const campaignParams = new URLSearchParams(config.query);
+  for (const [key, value] of campaignParams) url.searchParams.set(key, value);
+  url.searchParams.set('capture', '1');
+  url.searchParams.set('startScene', String(startScene));
+  return url.toString();
+}
+
+function rawDirectoryFor(config) {
+  return config.campaign === 'default'
+    ? DEFAULT_RAW_DIR
+    : path.join(DEFAULT_RAW_DIR, config.campaign);
+}
+
+async function captureChunk(chunkId, config) {
+  const chunk = config.chunks.find((candidate) => candidate.id === chunkId);
+  if (!chunk) throw new Error(`unknown chunk id ${chunkId} (use ${config.chunks.map((candidate) => candidate.id).join(', ')})`);
 
   const baseUrl = process.env.EXPORT_BASE_URL || `http://127.0.0.1:80${BASE_PATH}`;
   const probe = await fetch(baseUrl, { method: 'GET' }).catch(() => null);
@@ -131,12 +172,16 @@ async function captureChunk(chunkId) {
     throw new Error(`expected 200 from ${baseUrl} — is the vndrly-commercial workflow running?`);
   }
 
-  await mkdir(RAW_DIR, { recursive: true });
-  const chunkDir = path.join(RAW_DIR, `chunk-${chunk.id}`);
+  const rawDir = rawDirectoryFor(config);
+  await mkdir(rawDir, { recursive: true });
+  // A newly captured chunk invalidates any previous completed output. Finalize
+  // publishes atomically from a .partial file only after every stage succeeds.
+  await rm(path.join(VIDEO_OUT_DIR, config.output), { force: true });
+  const chunkDir = path.join(rawDir, `chunk-${chunk.id}`);
   await rm(chunkDir, { recursive: true, force: true });
   await mkdir(chunkDir, { recursive: true });
 
-  const recordMs = chunkDurationMs(chunk);
+  const recordMs = chunk.durationMs;
   log(`chunk ${chunk.id}: scenes [${chunk.startScene}..${chunk.endScene}) → ${(recordMs / 1000).toFixed(1)}s`);
 
   const { execSync } = await import('node:child_process');
@@ -168,7 +213,7 @@ async function captureChunk(chunkId) {
     page.on('console', (m) => {
       if (m.type() === 'error') log(`PAGE CONSOLE ERR: ${m.text()}`);
     });
-    const targetUrl = `${baseUrl}?capture=1&startScene=${chunk.startScene}`;
+    const targetUrl = buildCaptureUrl(baseUrl, config, chunk.startScene);
     log(`opening ${targetUrl}`);
     await page.goto(targetUrl, { waitUntil: 'load', timeout: 60_000 });
     await page.waitForTimeout(LEAD_MS);
@@ -190,25 +235,31 @@ async function captureChunk(chunkId) {
 
   const recorded = await findLatestWebm(chunkDir);
   if (!recorded) throw new Error(`no .webm produced for chunk ${chunk.id}`);
-  const finalPath = path.join(RAW_DIR, `chunk-${chunk.id}.webm`);
+  const finalPath = path.join(rawDir, `chunk-${chunk.id}.webm`);
+  await rm(finalPath, { force: true });
   await rename(recorded.path, finalPath);
   await rm(chunkDir, { recursive: true, force: true });
   log(`✓ chunk ${chunk.id} → ${finalPath} (${(recorded.size / 1024 / 1024).toFixed(2)} MB)`);
 }
 
-async function finalize() {
+function ffmpegConcatPath(filePath) {
+  return filePath.replaceAll('\\', '/').replaceAll("'", "'\\''");
+}
+
+async function finalize(config) {
+  const rawDir = rawDirectoryFor(config);
   // Verify all chunks present
-  for (const c of CHUNKS) {
-    const p = path.join(RAW_DIR, `chunk-${c.id}.webm`);
+  for (const c of config.chunks) {
+    const p = path.join(rawDir, `chunk-${c.id}.webm`);
     if (!existsSync(p)) throw new Error(`missing chunk file: ${p}`);
   }
 
   // Step 1: each chunk webm → silent mp4 (trimmed to LEAD_MS offset, exact scene duration)
   const partMp4s = [];
-  for (const c of CHUNKS) {
-    const inWebm = path.join(RAW_DIR, `chunk-${c.id}.webm`);
-    const outMp4 = path.join(RAW_DIR, `chunk-${c.id}.mp4`);
-    const dur = chunkDurationMs(c) / 1000;
+  for (const c of config.chunks) {
+    const inWebm = path.join(rawDir, `chunk-${c.id}.webm`);
+    const outMp4 = path.join(rawDir, `chunk-${c.id}.mp4`);
+    const dur = c.durationMs / 1000;
     log(`transcoding chunk ${c.id} → ${outMp4} (trim ${LEAD_MS}ms, ${dur}s)`);
     await run('ffmpeg', [
       '-y',
@@ -227,9 +278,9 @@ async function finalize() {
   }
 
   // Step 2: concat the part mp4s into one silent mp4
-  const concatList = path.join(RAW_DIR, 'concat.txt');
-  await writeFile(concatList, partMp4s.map((p) => `file '${p}'`).join('\n'));
-  const silentMp4 = path.join(VIDEO_OUT_DIR, 'silent.mp4');
+  const concatList = path.join(rawDir, 'concat.txt');
+  await writeFile(concatList, partMp4s.map((partPath) => `file '${ffmpegConcatPath(partPath)}'`).join('\n'));
+  const silentMp4 = path.join(rawDir, 'silent.mp4');
   log(`concatenating ${partMp4s.length} parts → ${silentMp4}`);
   await run('ffmpeg', [
     '-y',
@@ -241,42 +292,80 @@ async function finalize() {
   ]);
 
   // Step 3: mux voiceover + ducked music
-  const finalMp4 = path.join(VIDEO_OUT_DIR, 'vndrly-commercial.mp4');
+  const finalMp4 = path.join(VIDEO_OUT_DIR, config.output);
+  const partialMp4 = path.join(rawDir, `${config.output}.partial.mp4`);
+  await rm(partialMp4, { force: true });
   log('muxing voiceover + ducked music ...');
-  await run('bash', [path.join(__dirname, 'mux-final.sh'), silentMp4, finalMp4]);
+  if (config.campaign === 'midcon-flywheel-gate') {
+    const campaignAudio = path.join(ROOT, 'public', 'campaigns', config.campaign, 'audio');
+    await run('ffmpeg', [
+      '-y', '-i', silentMp4,
+      '-i', path.join(campaignAudio, 'music.wav'),
+      '-i', path.join(campaignAudio, 'voiceover.wav'),
+      '-filter_complex', '[1:a]volume=0.55[music];[2:a]volume=1.0,asplit=2[vo1][vo2];[music][vo1]sidechaincompress=threshold=0.05:ratio=8:attack=20:release=600[ducked];[ducked][vo2]amix=inputs=2:duration=first:dropout_transition=0,alimiter=limit=0.95[outa]',
+      '-map', '0:v:0', '-map', '[outa]',
+      '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2',
+      '-shortest', partialMp4,
+    ]);
+  } else {
+    await run('bash', [path.join(__dirname, 'mux-final.sh'), silentMp4, partialMp4]);
+  }
+  await rm(finalMp4, { force: true });
+  await rename(partialMp4, finalMp4);
 
   const sz = (await stat(finalMp4)).size;
   log(`✓ wrote ${finalMp4} (${(sz / 1024 / 1024).toFixed(1)} MB)`);
 }
 
-async function main() {
-  const mode = process.argv[2];
+function parseArguments(argv) {
+  const args = [...argv];
+  let campaign = 'default';
+  const campaignIndex = args.indexOf('--campaign');
+  if (campaignIndex !== -1) {
+    if (!args[campaignIndex + 1]) throw new Error('--campaign requires a value');
+    campaign = args[campaignIndex + 1];
+    args.splice(campaignIndex, 2);
+  }
+  return { config: resolveExportConfiguration(campaign), mode: args[0], modeArgs: args.slice(1) };
+}
+
+async function main(argv = process.argv.slice(2)) {
+  const { config, mode, modeArgs } = parseArguments(argv);
   if (mode === 'chunk') {
-    const id = parseInt(process.argv[3], 10);
-    await captureChunk(id);
+    const id = parseInt(modeArgs[0], 10);
+    await captureChunk(id, config);
     return;
   }
   if (mode === 'finalize') {
-    await finalize();
+    await finalize(config);
     return;
   }
   if (mode === 'reset') {
-    await rm(VIDEO_OUT_DIR, { recursive: true, force: true });
-    await mkdir(RAW_DIR, { recursive: true });
-    log('reset dist/video/');
+    const rawDir = rawDirectoryFor(config);
+    await rm(rawDir, { recursive: true, force: true });
+    await rm(path.join(VIDEO_OUT_DIR, config.output), { force: true });
+    await mkdir(rawDir, { recursive: true });
+    log(`reset ${path.relative(ROOT, rawDir)}/ and ${config.output}`);
     return;
   }
   if (mode === 'all' || !mode) {
-    await rm(VIDEO_OUT_DIR, { recursive: true, force: true });
-    await mkdir(RAW_DIR, { recursive: true });
-    for (const c of CHUNKS) await captureChunk(c.id);
-    await finalize();
+    const rawDir = rawDirectoryFor(config);
+    await rm(rawDir, { recursive: true, force: true });
+    await rm(path.join(VIDEO_OUT_DIR, config.output), { force: true });
+    await mkdir(rawDir, { recursive: true });
+    for (const c of config.chunks) await captureChunk(c.id, config);
+    await finalize(config);
     return;
   }
   throw new Error(`unknown mode: ${mode} (use chunk <id> | finalize | reset | all)`);
 }
 
-main().catch((err) => {
-  console.error('[export-video] FAILED:', err);
-  process.exit(1);
-});
+export { buildCaptureUrl, parseArguments, resolveExportConfiguration };
+
+const invokedDirectly = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (invokedDirectly) {
+  main().catch((err) => {
+    console.error('[export-video] FAILED:', err);
+    process.exit(1);
+  });
+}
