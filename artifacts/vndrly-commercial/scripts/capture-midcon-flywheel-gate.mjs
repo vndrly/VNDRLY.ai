@@ -73,6 +73,15 @@ async function createPage(context, baseUrl, persona, externalResponses, blockedE
   return page;
 }
 
+async function configureControlledGeolocation(context, baseUrl) {
+  await context.grantPermissions(["geolocation"], { origin: baseUrl.origin });
+  await context.setGeolocation({
+    latitude: DEMO_CONTEXT.site.latitude,
+    longitude: DEMO_CONTEXT.site.longitude,
+    accuracy: 8,
+  });
+}
+
 async function capture(page, name) {
   await page.screenshot({ path: `${outputDirectory}/${name}`, fullPage: false });
   assertNoDemoCredentials(await page.locator("body").innerText(), name);
@@ -136,6 +145,7 @@ async function verifyDryRun(baseUrl) {
   const blockedExternalOrigins = new Set();
   try {
     const context = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
+    await configureControlledGeolocation(context, baseUrl);
     const page = await createPage(context, baseUrl, "gatekeeper", externalResponses, blockedExternalOrigins);
     await openGate(page, baseUrl);
     await waitForHealthyLiveConnection(page);
@@ -162,6 +172,7 @@ async function main() {
   const blockedExternalOrigins = new Set();
   try {
     const context = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
+    await configureControlledGeolocation(context, baseUrl);
 
     const entry = await createPage(context, baseUrl, "gatekeeper", externalResponses, blockedExternalOrigins);
     await openGate(entry, baseUrl);
@@ -171,8 +182,6 @@ async function main() {
     await entry.getByTestId("input-gate-company").fill(DEMO_CONTEXT.visitor.company);
     await entry.getByTestId("input-gate-plate").fill(DEMO_CONTEXT.visitor.vehiclePlate);
     await entry.locator("textarea").fill(DEMO_CONTEXT.visitor.purpose);
-    await capture(entry, "staffed-entry.png");
-
     const plateInput = entry.locator('input[type="file"]').first();
     await plateInput.setInputFiles({
       name: "demo-plate.png",
@@ -181,6 +190,11 @@ async function main() {
     });
     await entry.getByText(`Read ${DEMO_CONTEXT.visitor.vehiclePlate} from the photo.`, { exact: true }).waitFor();
     await capture(entry, "plate-ocr.png");
+    await entry.getByRole("button", { name: "Check in visitor" }).click();
+    const checkedInFlash = entry.getByTestId("gate-live-flash");
+    await checkedInFlash.waitFor();
+    await checkedInFlash.getByText(`${DEMO_CONTEXT.visitor.firstName} ${DEMO_CONTEXT.visitor.lastName}`, { exact: false }).waitFor();
+    await capture(entry, "staffed-entry.png");
 
     const roster = await createPage(context, baseUrl, "gatekeeper", externalResponses, blockedExternalOrigins);
     await openGate(roster, baseUrl);

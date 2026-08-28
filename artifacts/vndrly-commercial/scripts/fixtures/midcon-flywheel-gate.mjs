@@ -1,7 +1,13 @@
 export const DEMO_CONTEXT = Object.freeze({
   vendor: { name: "Mid Consolutions", primaryColor: "#275F7A" },
   partner: { name: "Flywheel Energy", primaryColor: "#28769B" },
-  site: { name: "Flywheel Energy Spur", siteCode: "SITE-B40D77D2" },
+  site: {
+    name: "Flywheel Energy Spur",
+    siteCode: "SITE-B40D77D2",
+    latitude: 31.9973,
+    longitude: -102.0779,
+    siteRadiusMeters: 500,
+  },
   visitor: {
     firstName: "Jordan",
     lastName: "Reed",
@@ -59,9 +65,9 @@ const site = {
   id: IDS.site,
   name: DEMO_CONTEXT.site.name,
   address: "4800 Spur Road, Midland, TX 79701",
-  latitude: 31.9973,
-  longitude: -102.0779,
-  siteRadiusMeters: 500,
+  latitude: DEMO_CONTEXT.site.latitude,
+  longitude: DEMO_CONTEXT.site.longitude,
+  siteRadiusMeters: DEMO_CONTEXT.site.siteRadiusMeters,
   siteCode: DEMO_CONTEXT.site.siteCode,
 };
 
@@ -111,6 +117,17 @@ function json(route, payload, status = 200) {
     contentType: "application/json; charset=utf-8",
     body: JSON.stringify(payload),
   });
+}
+
+function assertInsideFixtureGeofence(payload) {
+  const latitude = Number(payload?.latitude);
+  const longitude = Number(payload?.longitude);
+  const latMeters = (latitude - site.latitude) * 111_320;
+  const lonMeters = (longitude - site.longitude) * 111_320 * Math.cos(site.latitude * Math.PI / 180);
+  const distanceMeters = Math.hypot(latMeters, lonMeters);
+  if (!Number.isFinite(distanceMeters) || distanceMeters > site.siteRadiusMeters) {
+    throw new Error(`controlled check-in must be inside the fixture geofence; received ${distanceMeters}m`);
+  }
 }
 
 /**
@@ -163,7 +180,14 @@ export async function installMidconFlywheelGateRoutes(page, { persona = "gatekee
     if (pathname === "/api/visits/gate/read-plate" && method === "POST") {
       return json(route, { plate: DEMO_CONTEXT.visitor.vehiclePlate });
     }
-    if (pathname === "/api/visits/gate/check-in" && method === "POST") return json(route, liveVisit);
+    if (pathname === "/api/visits/gate/check-in" && method === "POST") {
+      assertInsideFixtureGeofence(request.postDataJSON());
+      await json(route, liveVisit);
+      await page.evaluate((visit) => {
+        window.__emitHealthyGateEvent?.("visit.checked_in", { type: "visit.checked_in", visit });
+      }, liveVisit);
+      return;
+    }
     if (/^\/api\/visits\/gate\/\d+\/check-out$/.test(pathname) && method === "POST") {
       return json(route, { ...liveVisit, checkOutTime: CHECKED_OUT_AT });
     }
@@ -194,6 +218,12 @@ export async function installMidconFlywheelGateRoutes(page, { persona = "gatekee
 export async function installHealthyGateEventSource(page) {
   await page.addInitScript(() => {
     const NativeEventSource = window.EventSource;
+    const healthySources = new Set();
+    window.__emitHealthyGateEvent = (type, payload) => {
+      for (const source of healthySources) {
+        source.dispatchEvent(new MessageEvent(type, { data: JSON.stringify(payload) }));
+      }
+    };
     function HealthyGateEventSource(url, options) {
       const resolved = new URL(String(url), window.location.href);
       if (resolved.pathname !== "/api/visits/events") return new NativeEventSource(url, options);
@@ -204,7 +234,9 @@ export async function installHealthyGateEventSource(page) {
       source.readyState = 0;
       source.close = () => {
         source.readyState = 2;
+        healthySources.delete(source);
       };
+      healthySources.add(source);
       queueMicrotask(() => {
         if (source.readyState === 2) return;
         source.readyState = 1;

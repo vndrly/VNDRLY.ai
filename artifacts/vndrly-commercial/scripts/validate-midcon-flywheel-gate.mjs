@@ -104,6 +104,15 @@ async function validateCapturePolicy() {
   if (!captureScript.includes("verifyExportPreviewFirewall")) {
     fail("capture script must regression-test the export preview firewall");
   }
+  if (!fixture.includes("assertInsideFixtureGeofence")) {
+    fail("fixture must reject check-ins without in-geofence coordinates");
+  }
+  if (!captureScript.includes('grantPermissions(["geolocation"]')) {
+    fail("capture script must grant controlled geolocation permission");
+  }
+  if (!captureScript.includes('getByTestId("gate-live-flash")')) {
+    fail("capture script must wait for the real checked-in confirmation state");
+  }
 
   console.log("Midcon Flywheel Gate capture policy validation passed.");
 }
@@ -157,7 +166,7 @@ async function validateScenes() {
   if (!commercial.includes('params.get("startScene")') || !commercial.includes("startScene,")) {
     fail("campaign player must parse and pass the startScene query parameter");
   }
-  for (const contradictedOverlay of ["CASEY MORGAN", "PURPOSE • DELIVERY", "GEOFENCE CONFIRMED"]) {
+  for (const contradictedOverlay of ["CASEY MORGAN", "PURPOSE • DELIVERY", "LOCATION PERMISSION REQUIRED"]) {
     if (allSceneSource.includes(contradictedOverlay)) {
       fail(`verified-entry overlay contradicts capture: ${contradictedOverlay}`);
     }
@@ -165,7 +174,7 @@ async function validateScenes() {
   for (const capturedEvidence of [
     "HOST • FLYWHEEL ENERGY",
     "PURPOSE • COMPRESSOR INSPECTION",
-    "LOCATION PERMISSION REQUIRED",
+    "GEOFENCE VERIFIED • CHECKED IN",
   ]) {
     if (!allSceneSource.includes(capturedEvidence)) {
       fail(`verified-entry overlay omits visible capture evidence: ${capturedEvidence}`);
