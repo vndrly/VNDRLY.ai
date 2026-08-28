@@ -19,12 +19,65 @@ const scriptPath = fileURLToPath(new URL("../SCRIPT-MIDCON-FLYWHEEL-GATE.md", im
 const narrationSourcePath = fileURLToPath(
   new URL("../src/campaigns/midcon-flywheel-gate/script.ts", import.meta.url),
 );
+const fixturePath = fileURLToPath(
+  new URL("./fixtures/midcon-flywheel-gate.mjs", import.meta.url),
+);
+const captureScriptPath = fileURLToPath(
+  new URL("./capture-midcon-flywheel-gate.mjs", import.meta.url),
+);
+const CAPTURE_POLICY_FORBIDDEN = [
+  "vndrly.ai",
+  "DATABASE_URL",
+  "SUPABASE_SERVER_KEY",
+  "storageState",
+];
 
 function fail(message) {
   throw new Error(`Midcon Flywheel Gate validation failed: ${message}`);
 }
 
+async function validateCapturePolicy() {
+  let fixture;
+  let captureScript;
+  try {
+    [fixture, captureScript] = await Promise.all([
+      readFile(fixturePath, "utf8"),
+      readFile(captureScriptPath, "utf8"),
+    ]);
+  } catch (error) {
+    const target = error instanceof Error && "path" in error ? error.path : "capture fixture files";
+    fail(`could not read capture fixture policy input: ${target}`);
+  }
+
+  const sources = [
+    ["fixture", fixture],
+    ["capture script", captureScript],
+  ];
+  for (const [label, source] of sources) {
+    for (const forbidden of CAPTURE_POLICY_FORBIDDEN) {
+      if (source.includes(forbidden)) fail(`${label} includes forbidden token: ${forbidden}`);
+    }
+    if (/\b(?:cookies|addCookies|setCookie)\s*\(/i.test(source)) {
+      fail(`${label} includes a cookie-loading call`);
+    }
+  }
+
+  if (!fixture.includes("page.route(") || !fixture.includes("route.fulfill(")) {
+    fail("fixture must fulfill API responses from page.route() handlers");
+  }
+  if (!captureScript.includes("page.route(") || !captureScript.includes("route.abort(")) {
+    fail("capture script must reject requests outside the fixture and local assets");
+  }
+
+  console.log("Midcon Flywheel Gate capture policy validation passed.");
+}
+
 async function main() {
+  if (process.argv.includes("--capture-policy")) {
+    await validateCapturePolicy();
+    return;
+  }
+
   const [script, narrationSource] = await Promise.all([
     readFile(scriptPath, "utf8"),
     readFile(narrationSourcePath, "utf8"),
