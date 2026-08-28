@@ -71,6 +71,18 @@ const CAPTURE_POLICY_FORBIDDEN = [
   "SUPABASE_SERVER_KEY",
   "storageState",
 ];
+const REVIEW_AUDIO = new Map([
+  ["audio-scratch-voiceover", {
+    path: "artifacts/vndrly-commercial/public/campaigns/midcon-flywheel-gate/audio/voiceover.wav",
+    sourceUrl: "repository://windows-offline-scratch-voice",
+    license: "Local scratch synthesis; not approved for final delivery",
+  }],
+  ["audio-original-music", {
+    path: "artifacts/vndrly-commercial/public/campaigns/midcon-flywheel-gate/audio/music.wav",
+    sourceUrl: "repository://original-synthesized-music",
+    license: "Repository-created original instrumental",
+  }],
+]);
 
 function fail(message) {
   throw new Error(`Midcon Flywheel Gate validation failed: ${message}`);
@@ -87,6 +99,7 @@ async function validateAssets() {
   const requiredFields = ["id", "kind", "path", "sourceUrl", "license", "licenseEvidence", "approved", "usedInScenes"];
   const ids = new Set();
   const paths = new Set();
+  const seenReviewAudio = new Set();
   const sceneSources = new Map();
   for (const component of REQUIRED_SCENE_COMPONENTS) {
     const sceneId = component.replace(/Scene$/, "").replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
@@ -100,7 +113,13 @@ async function validateAssets() {
     if (paths.has(asset.path)) fail(`duplicate asset path: ${asset.path}`);
     ids.add(asset.id);
     paths.add(asset.path);
-    const isReviewAudio = asset.kind === "audio" && asset.approved === false;
+    const expectedReviewAudio = REVIEW_AUDIO.get(asset.id);
+    const isReviewAudio = asset.kind === "audio" && asset.approved === false &&
+      expectedReviewAudio?.path === asset.path &&
+      expectedReviewAudio?.sourceUrl === asset.sourceUrl &&
+      expectedReviewAudio?.license === asset.license;
+    if (expectedReviewAudio && !isReviewAudio) fail(`review audio provenance/status is invalid: ${asset.id}`);
+    if (isReviewAudio) seenReviewAudio.add(asset.id);
     if (asset.approved !== true && !isReviewAudio) fail(`asset is not approved: ${asset.id}`);
     if (!Array.isArray(asset.usedInScenes)) fail(`usedInScenes must be an array: ${asset.id}`);
     const isRepositoryAsset = asset.sourceUrl.startsWith("repository://");
@@ -125,6 +144,9 @@ async function validateAssets() {
       const licenseToken = asset.license.toLowerCase().match(/(?:public domain|cc0|creative commons)/)?.[0];
       if (!licenseToken || !evidence.toLowerCase().includes(licenseToken)) fail(`license evidence does not name the recorded license: ${asset.id}`);
     }
+  }
+  for (const id of REVIEW_AUDIO.keys()) {
+    if (!seenReviewAudio.has(id)) fail(`required review audio provenance is missing: ${id}`);
   }
   const footage = manifest.filter((asset) => asset.kind === "footage");
   if (footage.length !== 4) fail(`expected exactly four footage records, found ${footage.length}`);
@@ -256,6 +278,42 @@ async function probeAudio(filePath) {
   }
 }
 
+function inspectPcmTimeline(buffer, expectedSceneDurations) {
+  if (buffer.toString("ascii", 0, 4) !== "RIFF" || buffer.toString("ascii", 8, 12) !== "WAVE") {
+    fail("voiceover must be a RIFF/WAVE file");
+  }
+  let offset = 12;
+  let dataOffset = -1;
+  let dataLength = -1;
+  while (offset + 8 <= buffer.length) {
+    const chunkId = buffer.toString("ascii", offset, offset + 4);
+    const chunkLength = buffer.readUInt32LE(offset + 4);
+    if (chunkId === "data") {
+      dataOffset = offset + 8;
+      dataLength = chunkLength;
+      break;
+    }
+    offset += 8 + chunkLength + (chunkLength % 2);
+  }
+  if (dataOffset < 0 || dataLength < 0) fail("voiceover WAV has no data chunk");
+  const bytesPerFrame = 4;
+  const expectedFrames = EXPECTED_DURATION_MS / 1_000 * 48_000;
+  if (dataLength !== expectedFrames * bytesPerFrame) {
+    fail(`voiceover timeline must contain exactly ${expectedFrames} frames, found ${dataLength / bytesPerFrame}`);
+  }
+  let sceneEndFrame = 0;
+  for (const scene of expectedSceneDurations) {
+    sceneEndFrame += scene.durationMs / 1_000 * 48_000;
+    const breathingStartFrame = sceneEndFrame - 24_000;
+    let peak = 0;
+    for (let frame = breathingStartFrame; frame < sceneEndFrame; frame += 1) {
+      const frameOffset = dataOffset + frame * bytesPerFrame;
+      peak = Math.max(peak, Math.abs(buffer.readInt16LE(frameOffset)), Math.abs(buffer.readInt16LE(frameOffset + 2)));
+    }
+    if (peak > 64) fail(`${scene.id} does not preserve 500 ms of silent breathing room (peak sample ${peak})`);
+  }
+}
+
 async function validateAudio() {
   const voiceoverPath = resolve(audioRootPath, "voiceover.wav");
   const musicPath = resolve(audioRootPath, "music.wav");
@@ -278,7 +336,7 @@ async function validateAudio() {
   }
   const voiceDuration = Number(voiceover.format?.duration);
   const musicDuration = Number(music.format?.duration);
-  if (voiceDuration < 115 || voiceDuration > 125) fail(`voiceover duration must be 115–125 seconds, found ${voiceDuration}`);
+  if (Math.abs(voiceDuration - 120) > 1 / 48_000) fail(`voiceover duration must be exactly 120 seconds, found ${voiceDuration}`);
   if (musicDuration < voiceDuration) fail(`music must cover the voiceover (${musicDuration}s < ${voiceDuration}s)`);
 
   if (!captions.startsWith("WEBVTT")) fail("captions must begin with WEBVTT");
@@ -294,6 +352,24 @@ async function validateAudio() {
   }
   if (previousEnd > EXPECTED_DURATION_MS) fail(`final caption ends after 120 seconds: ${previousEnd}ms`);
 
+  const captionCountsByScene = [3, 3, 4, 3, 3, 5];
+  const sceneDurationsMs = [15_000, 17_000, 26_000, 20_000, 24_000, 18_000];
+  let cueIndex = 0;
+  let sceneStartMs = 0;
+  for (let sceneIndex = 0; sceneIndex < captionCountsByScene.length; sceneIndex += 1) {
+    const sceneEndMs = sceneStartMs + sceneDurationsMs[sceneIndex];
+    for (let count = 0; count < captionCountsByScene[sceneIndex]; count += 1) {
+      const cue = cues[cueIndex];
+      const start = parseVttTimestamp(cue[1]);
+      const end = parseVttTimestamp(cue[2]);
+      if (start < sceneStartMs || end > sceneEndMs - 500) {
+        fail(`caption cue ${cueIndex + 1} drifts outside scene ${REQUIRED_SCENES[sceneIndex]} or its breathing room`);
+      }
+      cueIndex += 1;
+    }
+    sceneStartMs = sceneEndMs;
+  }
+
   const normalizedCaptionText = cues.map((cue) => cue[3]).join(" ").replace(/[\u2018\u2019]/g, "'").replace(/\u2014/g, "—");
   const source = await readFile(narrationSourcePath, "utf8");
   const sourceNarration = [...source.matchAll(/voiceover:\s*\n?\s*"([^"]*)"/g)].map((match) => match[1]).join(" ");
@@ -308,7 +384,7 @@ async function validateAudio() {
     if (!asset || !asset.path.endsWith(suffix)) fail(`missing audio provenance record: ${id}`);
     if (asset.approved !== false) fail(`${id} must remain unapproved until user listening review`);
     const filename = suffix.split("/").at(-1);
-    const metadata = audioMetadata.find((entry) => entry.file === filename);
+    const metadata = audioMetadata.files?.find((entry) => entry.file === filename);
     if (!metadata) fail(`audio metadata is missing: ${filename}`);
     const sha256 = createHash("sha256").update(await readFile(resolve(audioRootPath, filename))).digest("hex");
     if (metadata.sha256 !== sha256) fail(`audio checksum does not match durable metadata: ${filename}`);
@@ -316,6 +392,27 @@ async function validateAudio() {
       fail(`audio metadata is invalid: ${filename}`);
     }
   }
+  const expectedSceneDurations = [
+    { id: "problem", durationMs: 15_000 },
+    { id: "answer", durationMs: 17_000 },
+    { id: "verified-entry", durationMs: 26_000 },
+    { id: "live-awareness", durationMs: 20_000 },
+    { id: "intelligence", durationMs: 24_000 },
+    { id: "pilot-close", durationMs: 18_000 },
+  ];
+  if (audioMetadata.timelineSampleCount !== 5_760_000 || audioMetadata.scenes?.length !== expectedSceneDurations.length) {
+    fail("audio metadata does not describe the exact 120-second scene timeline");
+  }
+  let expectedStartSample = 0;
+  for (const expected of expectedSceneDurations) {
+    const scene = audioMetadata.scenes.find((entry) => entry.id === expected.id);
+    const expectedSamples = expected.durationMs / 1_000 * 48_000;
+    if (!scene || scene.sampleCount !== expectedSamples || scene.startSample !== expectedStartSample || scene.endSample !== expectedStartSample + expectedSamples || scene.duration !== expected.durationMs / 1_000) {
+      fail(`audio metadata has timeline drift for scene: ${expected.id}`);
+    }
+    expectedStartSample += expectedSamples;
+  }
+  inspectPcmTimeline(await readFile(voiceoverPath), expectedSceneDurations);
   for (const phrase of ["scratch", "not final", "user listening approval required", "repository-created"]) {
     if (!credits.toLowerCase().includes(phrase)) fail(`audio credits must disclose: ${phrase}`);
   }

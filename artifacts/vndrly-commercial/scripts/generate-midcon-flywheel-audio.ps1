@@ -21,6 +21,7 @@ New-Item -ItemType Directory -Force -Path $audioRoot, $scratchRoot | Out-Null
 $source = Get-Content -LiteralPath $scriptPath -Raw
 $matches = [regex]::Matches($source, 'voiceover:\s*\r?\n?\s*"([^"]*)"')
 $sceneDurations = @(15, 17, 26, 20, 24, 18)
+$sceneIds = @("problem", "answer", "verified-entry", "live-awareness", "intelligence", "pilot-close")
 if ($matches.Count -ne $sceneDurations.Count) {
   throw "Expected six approved narration scenes, found $($matches.Count)."
 }
@@ -47,8 +48,8 @@ try {
     if ($tempo -lt 0.5 -or $tempo -gt 2.0) {
       throw "Scene $($index + 1) needs unsupported timing adjustment $tempo."
     }
-    $filter = "atempo=$($tempo.ToString('0.000000', [Globalization.CultureInfo]::InvariantCulture)),aresample=48000,aformat=sample_fmts=s16:channel_layouts=stereo,asetpts=N/SR/TB,adelay=300|300,apad=pad_dur=2,atrim=duration=$($sceneDurations[$index])"
-    & $FfmpegPath -hide_banner -loglevel error -y -i $rawPath -af $filter -c:a pcm_s16le $scenePath
+    $filter = "[1:a]atempo=$($tempo.ToString('0.000000', [Globalization.CultureInfo]::InvariantCulture)),aresample=48000,aformat=sample_fmts=s16:channel_layouts=stereo,asetpts=N/SR/TB,adelay=300|300[speech];[0:a][speech]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,atrim=duration=$($sceneDurations[$index]),asetpts=N/SR/TB[out]"
+    & $FfmpegPath -hide_banner -loglevel error -y -f lavfi -t $sceneDurations[$index] -i "anullsrc=r=48000:cl=stereo" -i $rawPath -filter_complex $filter -map "[out]" -t $sceneDurations[$index] -c:a pcm_s16le -ar 48000 -ac 2 $scenePath
     if ($LASTEXITCODE -ne 0) { throw "ffmpeg failed while timing scene $($index + 1)." }
     $sceneFiles += $scenePath
   }
@@ -68,7 +69,7 @@ $musicFilter = "aevalsrc='0.055*sin(2*PI*55*t)+0.028*sin(2*PI*82.41*t)+0.018*sin
 & $FfmpegPath -hide_banner -loglevel error -y -f lavfi -i $musicFilter -c:a pcm_s16le -ar 48000 -ac 2 $musicPath
 if ($LASTEXITCODE -ne 0) { throw "ffmpeg failed while creating repository-original music." }
 
-$metadata = @($voiceoverPath, $musicPath) | ForEach-Object {
+$metadataFiles = @($voiceoverPath, $musicPath) | ForEach-Object {
   $probe = (& $FfprobePath -v error -show_entries format=duration:stream=codec_name,sample_rate,channels -of json $_ | ConvertFrom-Json)
   [ordered]@{
     file = Split-Path -Leaf $_
@@ -78,6 +79,25 @@ $metadata = @($voiceoverPath, $musicPath) | ForEach-Object {
     channels = [int]$probe.streams[0].channels
     sha256 = (Get-FileHash -LiteralPath $_ -Algorithm SHA256).Hash.ToLowerInvariant()
   }
+}
+$sceneStartSample = [int64]0
+$sceneMetadata = for ($index = 0; $index -lt $sceneFiles.Count; $index++) {
+  $sceneProbe = (& $FfprobePath -v error -show_entries format=duration:stream=sample_rate,channels -of json $sceneFiles[$index] | ConvertFrom-Json)
+  $sceneSampleCount = [int64]($sceneDurations[$index] * 48000)
+  $entry = [ordered]@{
+    id = $sceneIds[$index]
+    duration = [math]::Round([double]$sceneProbe.format.duration, 6)
+    sampleCount = $sceneSampleCount
+    startSample = $sceneStartSample
+    endSample = $sceneStartSample + $sceneSampleCount
+  }
+  $sceneStartSample += $sceneSampleCount
+  $entry
+}
+$metadata = [ordered]@{
+  files = $metadataFiles
+  scenes = $sceneMetadata
+  timelineSampleCount = [int64](120 * 48000)
 }
 $metadataPath = Join-Path $audioRoot "audio-metadata.json"
 [IO.File]::WriteAllText($metadataPath, ($metadata | ConvertTo-Json -Depth 4), (New-Object Text.UTF8Encoding($false)))
