@@ -40,6 +40,11 @@ export function useCaptureHandshake(isCapture: boolean, handshakeRequired: boole
     window.__VNDRLY_CAPTURE_START__ = () => new Promise<number>((resolve) => {
       resolveStart.current = resolve;
       setHasStarted(true);
+      // Resolve from the paint clock even if React batches the scene-player
+      // effect. Two frames ensure the first capture scene has committed.
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        window.__VNDRLY_CAPTURE_MARK_STARTED__?.();
+      }));
     });
     window.__VNDRLY_CAPTURE_MARK_STARTED__ = () => {
       const resolve = resolveStart.current;
@@ -101,7 +106,7 @@ export function useVideoPlayer(options: UseVideoPlayerOptions): UseVideoPlayerRe
     window.__VNDRLY_CAPTURE_MARK_STARTED__?.();
 
     return () => clearTimeout(timer);
-  }, [currentScene, totalScenes, durationsArray, hasEnded, loop, onVideoEnd]);
+  }, [autoStart, currentScene, totalScenes, durationsArray, hasEnded, loop, onVideoEnd]);
 
   return {
     currentScene,

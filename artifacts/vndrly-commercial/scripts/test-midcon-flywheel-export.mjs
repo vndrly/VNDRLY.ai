@@ -6,6 +6,7 @@ import path from "node:path";
 
 const exportScriptUrl = new URL("./export-video.mjs", import.meta.url);
 const source = await readFile(exportScriptUrl, "utf8");
+const captureHooks = await readFile(new URL("../src/lib/video/hooks.ts", import.meta.url), "utf8");
 
 assert.match(source, /export\s*\{[^}]*resolveExportConfiguration/s, "exporter must expose its deterministic configuration contract");
 
@@ -93,5 +94,11 @@ try {
 }
 
 assert.match(source, /rename\(partialMp4, finalMp4\)/, "only a completed partial file may become official output");
+assert.match(captureHooks, /requestAnimationFrame\(\(\) => requestAnimationFrame\(\(\) => \{/,
+  "capture handshake must resolve from a committed browser paint");
+assert.match(captureHooks, /window\.__VNDRLY_CAPTURE_MARK_STARTED__\?\.\(\)/,
+  "paint fallback must complete the existing measured capture marker");
+assert.match(captureHooks, /\[autoStart, currentScene, totalScenes, durationsArray, hasEnded, loop, onVideoEnd\]/,
+  "scene advancement must begin when capture autoStart changes");
 
 console.log("Midcon Flywheel Gate export contract passed.");
