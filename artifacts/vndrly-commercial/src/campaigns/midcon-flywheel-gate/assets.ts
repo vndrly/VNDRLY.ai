@@ -8,18 +8,17 @@ export const CAMPAIGN_ASSET_PATHS = {
   "footage-field-crew": "campaigns/midcon-flywheel-gate/footage/field-crew.mp4",
   "footage-active-site": "campaigns/midcon-flywheel-gate/footage/active-site.mp4",
   "footage-site-wide": "campaigns/midcon-flywheel-gate/footage/site-wide.mp4",
-  "brand-flywheel-pill": "attached_assets/pills/pill_flywheel_blue.png",
-  "brand-flywheel-square": "attached_assets/button-palette/900x229_flywheel_blue_square-v2.png",
-  "brand-flywheel-askv": "attached_assets/askv/AskV_VNDRLY_flywheel_Blue_v1.png",
-  "brand-midcon-pill": "attached_assets/pills/pill_midcon_blue.png",
-  "brand-midcon-square": "attached_assets/button-palette/900x229_midcon_blue_square-v2.png",
-  "brand-midcon-askv": "attached_assets/askv/AskV_VNDRLY_midcon_Blue_v1.png",
+  "brand-flywheel-pill": "campaigns/midcon-flywheel-gate/brands/flywheel-pill.png",
+  "brand-flywheel-square": "campaigns/midcon-flywheel-gate/brands/flywheel-square.png",
+  "brand-flywheel-askv": "campaigns/midcon-flywheel-gate/brands/flywheel-askv.png",
+  "brand-midcon-pill": "campaigns/midcon-flywheel-gate/brands/midcon-pill.png",
+  "brand-midcon-square": "campaigns/midcon-flywheel-gate/brands/midcon-square.png",
+  "brand-midcon-askv": "campaigns/midcon-flywheel-gate/brands/midcon-askv.png",
 } as const;
 
 export type CampaignAssetId = keyof typeof CAMPAIGN_ASSET_PATHS;
 
 export function resolveCampaignAsset(id: CampaignAssetId): string {
   const path = CAMPAIGN_ASSET_PATHS[id];
-  if (path.startsWith("campaigns/")) return `${import.meta.env.BASE_URL}${path}`;
-  return `${import.meta.env.BASE_URL}../../../${path}`;
+  return `${import.meta.env.BASE_URL}${path}`;
 }

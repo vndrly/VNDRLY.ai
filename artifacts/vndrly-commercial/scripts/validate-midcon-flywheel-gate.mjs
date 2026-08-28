@@ -1,6 +1,11 @@
 import { access, readdir, readFile } from "node:fs/promises";
+import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+
+const execFileAsync = promisify(execFile);
 
 const REQUIRED_SCENES = [
   "problem",
@@ -37,6 +42,7 @@ const assetResolverPath = fileURLToPath(
   new URL("../src/campaigns/midcon-flywheel-gate/assets.ts", import.meta.url),
 );
 const commercialPublicRoot = dirname(assetManifestPath);
+const mediaMetadataPath = resolve(commercialPublicRoot, "footage", "media-metadata.json");
 const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
 const REQUIRED_FOOTAGE = ["gate-arrival.mp4", "field-crew.mp4", "active-site.mp4", "site-wide.mp4"];
 const REQUIRED_SCENE_COMPONENTS = [
@@ -78,6 +84,12 @@ async function validateAssets() {
   const requiredFields = ["id", "kind", "path", "sourceUrl", "license", "licenseEvidence", "approved", "usedInScenes"];
   const ids = new Set();
   const paths = new Set();
+  const sceneSources = new Map();
+  for (const component of REQUIRED_SCENE_COMPONENTS) {
+    const sceneId = component.replace(/Scene$/, "").replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
+    sceneSources.set(sceneId, await readFile(resolve(campaignRootPath, "scenes", `${component}.tsx`), "utf8"));
+  }
+  const commercialSource = await readFile(resolve(campaignRootPath, "MidconFlywheelGateCommercial.tsx"), "utf8");
   for (const asset of manifest) {
     for (const field of requiredFields) if (!(field in asset)) fail(`asset record is missing ${field}: ${asset.id ?? "unknown"}`);
     if (typeof asset.id !== "string" || !asset.id) fail("asset id must be a non-empty string");
@@ -86,12 +98,29 @@ async function validateAssets() {
     ids.add(asset.id);
     paths.add(asset.path);
     if (asset.approved !== true) fail(`asset is not approved: ${asset.id}`);
-    if (!Array.isArray(asset.usedInScenes) || asset.usedInScenes.length === 0) fail(`asset must be assigned to at least one scene: ${asset.id}`);
+    if (!Array.isArray(asset.usedInScenes)) fail(`usedInScenes must be an array: ${asset.id}`);
     const isRepositoryAsset = asset.sourceUrl.startsWith("repository://");
+    if (!isRepositoryAsset && asset.usedInScenes.length === 0) fail(`external asset must be assigned to at least one scene: ${asset.id}`);
+    for (const sceneId of asset.usedInScenes) {
+      if (!REQUIRED_SCENES.includes(sceneId)) fail(`asset uses unknown scene ${sceneId}: ${asset.id}`);
+      const sceneSource = sceneSources.get(sceneId);
+      if (asset.kind === "footage" && !sceneSource.includes(JSON.stringify(asset.id))) fail(`declared footage use is not rendered in ${sceneId}: ${asset.id}`);
+      if (asset.kind === "capture") {
+        const alias = commercialSource.match(new RegExp(`(\\w+):\\s*resolveCampaignAsset\\(${JSON.stringify(asset.id).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\)`))?.[1];
+        if (!alias || !sceneSource.includes(`captures.${alias}`)) fail(`declared capture use is not rendered in ${sceneId}: ${asset.id}`);
+      }
+    }
     if (!isRepositoryAsset && !/^https:\/\//.test(asset.sourceUrl)) fail(`external asset needs an HTTPS source URL: ${asset.id}`);
     if (typeof asset.license !== "string" || !asset.license.trim()) fail(`asset needs a named license: ${asset.id}`);
-    await access(resolve(repoRoot, asset.licenseEvidence)).catch(() => fail(`license evidence does not resolve: ${asset.id}`));
+    const evidencePath = resolve(repoRoot, asset.licenseEvidence);
+    await access(evidencePath).catch(() => fail(`license evidence does not resolve: ${asset.id}`));
     await access(resolve(repoRoot, asset.path)).catch(() => fail(`approved asset does not resolve: ${asset.id}`));
+    if (!isRepositoryAsset) {
+      const evidence = await readFile(evidencePath, "utf8").catch(() => fail(`external license evidence must be readable text: ${asset.id}`));
+      if (!evidence.includes(asset.sourceUrl)) fail(`license evidence does not include source URL: ${asset.id}`);
+      const licenseToken = asset.license.toLowerCase().match(/(?:public domain|cc0|creative commons)/)?.[0];
+      if (!licenseToken || !evidence.toLowerCase().includes(licenseToken)) fail(`license evidence does not name the recorded license: ${asset.id}`);
+    }
   }
   const footage = manifest.filter((asset) => asset.kind === "footage");
   if (footage.length !== 4) fail(`expected exactly four footage records, found ${footage.length}`);
@@ -99,16 +128,43 @@ async function validateAssets() {
     if (!footage.some((asset) => asset.path.endsWith(`/footage/${filename}`))) fail(`missing required footage: ${filename}`);
   }
   const publicFiles = [];
-  for (const folder of ["captures", "footage"]) {
-    for (const entry of await readdir(resolve(commercialPublicRoot, folder), { withFileTypes: true })) {
-      if (entry.isFile() && /\.(?:png|mp4)$/i.test(entry.name)) publicFiles.push(relative(repoRoot, resolve(commercialPublicRoot, folder, entry.name)).replaceAll("\\", "/"));
+  async function collectMedia(folder) {
+    for (const entry of await readdir(folder, { withFileTypes: true })) {
+      const entryPath = resolve(folder, entry.name);
+      if (entry.isDirectory()) await collectMedia(entryPath);
+      else if (/\.(?:png|jpe?g|webp|gif|mp4|mov|webm|m4v|wav|mp3|m4a|aac)$/i.test(entry.name)) publicFiles.push(relative(repoRoot, entryPath).replaceAll("\\", "/"));
     }
   }
+  await collectMedia(commercialPublicRoot);
   for (const file of publicFiles) if (!paths.has(file)) fail(`campaign media has no provenance record: ${file}`);
   const assetResolver = await readFile(assetResolverPath, "utf8");
   for (const asset of manifest) {
     const publicPath = asset.path.replace(/^artifacts\/vndrly-commercial\/public\//, "");
     if (!assetResolver.includes(JSON.stringify(asset.id)) || !assetResolver.includes(JSON.stringify(publicPath))) fail(`asset resolver is not synchronized with manifest: ${asset.id}`);
+  }
+  const metadata = JSON.parse(await readFile(mediaMetadataPath, "utf8"));
+  const metadataByFile = new Map(metadata.map((entry) => [entry.file, entry]));
+  const ffprobePath = process.env.FFPROBE_PATH || "ffprobe";
+  for (const asset of footage) {
+    const filePath = resolve(repoRoot, asset.path);
+    const filename = asset.path.split("/").at(-1);
+    const expected = metadataByFile.get(filename);
+    if (!expected) fail(`durable ffprobe metadata is missing: ${filename}`);
+    let probe;
+    try {
+      const { stdout } = await execFileAsync(ffprobePath, ["-v", "error", "-show_entries", "format=duration:stream=codec_name,width,height,r_frame_rate,pix_fmt,codec_type", "-of", "json", filePath]);
+      probe = JSON.parse(stdout);
+    } catch {
+      fail(`ffprobe is required for --assets; set FFPROBE_PATH to a working executable (${ffprobePath})`);
+    }
+    const video = probe.streams.find((stream) => stream.codec_type === "video");
+    const audioStreams = probe.streams.filter((stream) => stream.codec_type === "audio").length;
+    const actual = { duration: Number(Number(probe.format.duration).toFixed(3)), codec: video?.codec_name, width: video?.width, height: video?.height, fps: video?.r_frame_rate, pixelFormat: video?.pix_fmt, audioStreams };
+    for (const [field, value] of Object.entries({ duration: 8, codec: "h264", width: 1920, height: 1080, fps: "30/1", pixelFormat: "yuv420p", audioStreams: 0 })) {
+      if (actual[field] !== value || expected[field] !== value) fail(`footage ${filename} has invalid ${field}: ${actual[field]}`);
+    }
+    const sha256 = createHash("sha256").update(await readFile(filePath)).digest("hex");
+    if (sha256 !== expected.sha256) fail(`footage checksum does not match durable metadata: ${filename}`);
   }
   console.log(`Midcon Flywheel Gate asset validation passed: ${manifest.length} provenance records, exactly four approved footage clips.`);
 }

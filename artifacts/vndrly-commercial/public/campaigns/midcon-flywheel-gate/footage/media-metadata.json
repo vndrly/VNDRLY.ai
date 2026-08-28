@@ -1,0 +1,6 @@
+[
+  { "file": "active-site.mp4", "duration": 8, "codec": "h264", "width": 1920, "height": 1080, "fps": "30/1", "pixelFormat": "yuv420p", "audioStreams": 0, "sha256": "50fa2db9267673480be8e20d951d58e2c30317fafe177919f9159d44b94271f2" },
+  { "file": "field-crew.mp4", "duration": 8, "codec": "h264", "width": 1920, "height": 1080, "fps": "30/1", "pixelFormat": "yuv420p", "audioStreams": 0, "sha256": "195dc0e118233e30891e0d46a5e90d6ac9c989ceefa7972b99d8d1d22439b877" },
+  { "file": "gate-arrival.mp4", "duration": 8, "codec": "h264", "width": 1920, "height": 1080, "fps": "30/1", "pixelFormat": "yuv420p", "audioStreams": 0, "sha256": "42838eea9c89e54d399130ee5ca4371736dba1e8278ffb80924ead748cefe267" },
+  { "file": "site-wide.mp4", "duration": 8, "codec": "h264", "width": 1920, "height": 1080, "fps": "30/1", "pixelFormat": "yuv420p", "audioStreams": 0, "sha256": "0e44d575937a854949e9dd13bdf337ea7a6736dc6b8af0045a35463ba8791a71" }
+]

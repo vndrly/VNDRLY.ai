@@ -11,4 +11,4 @@ The four local MP4 files are approved, muted production derivatives. They are in
 
 Normalization: H.264 High Profile, 1920×1080, 30 fps, 8 seconds, yuv420p, no audio, fast-start MP4. Each representative midpoint frame was visually checked for plausible operations and absence of campaign-conflicting company marks. The field-crew clip retains only generic safety messaging; the site-wide clip retains its NOAA/CIRA source bug as required attribution context.
 
-License and attribution details are preserved under `licenses/`. The CC BY-SA pumpjack adaptation must retain its attribution and ShareAlike notice in final credits.
+License and provenance details are preserved under `licenses/`. All four footage sources are public domain or CC0; source and creator credits remain recommended for transparency.
