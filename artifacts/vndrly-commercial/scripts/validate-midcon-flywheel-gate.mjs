@@ -43,6 +43,9 @@ const assetResolverPath = fileURLToPath(
 );
 const commercialPublicRoot = dirname(assetManifestPath);
 const mediaMetadataPath = resolve(commercialPublicRoot, "footage", "media-metadata.json");
+const audioRootPath = resolve(commercialPublicRoot, "audio");
+const audioMetadataPath = resolve(audioRootPath, "audio-metadata.json");
+const captionsPath = resolve(commercialPublicRoot, "captions.vtt");
 const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
 const REQUIRED_FOOTAGE = ["gate-arrival.mp4", "field-crew.mp4", "active-site.mp4", "site-wide.mp4"];
 const REQUIRED_SCENE_COMPONENTS = [
@@ -97,7 +100,8 @@ async function validateAssets() {
     if (paths.has(asset.path)) fail(`duplicate asset path: ${asset.path}`);
     ids.add(asset.id);
     paths.add(asset.path);
-    if (asset.approved !== true) fail(`asset is not approved: ${asset.id}`);
+    const isReviewAudio = asset.kind === "audio" && asset.approved === false;
+    if (asset.approved !== true && !isReviewAudio) fail(`asset is not approved: ${asset.id}`);
     if (!Array.isArray(asset.usedInScenes)) fail(`usedInScenes must be an array: ${asset.id}`);
     const isRepositoryAsset = asset.sourceUrl.startsWith("repository://");
     if (!isRepositoryAsset && asset.usedInScenes.length === 0) fail(`external asset must be assigned to at least one scene: ${asset.id}`);
@@ -233,6 +237,91 @@ function countWords(value) {
   return value.match(/[A-Za-z0-9]+(?:['’-][A-Za-z0-9]+)*/g)?.length ?? 0;
 }
 
+function parseVttTimestamp(value) {
+  const match = value.match(/^(\d{2}):(\d{2}):(\d{2})\.(\d{3})$/);
+  if (!match) fail(`invalid WebVTT timestamp: ${value}`);
+  return ((Number(match[1]) * 60 + Number(match[2])) * 60 + Number(match[3])) * 1_000 + Number(match[4]);
+}
+
+async function probeAudio(filePath) {
+  const ffprobePath = process.env.FFPROBE_PATH || "ffprobe";
+  try {
+    const { stdout } = await execFileAsync(ffprobePath, [
+      "-v", "error", "-show_entries", "format=duration:stream=codec_name,codec_type,sample_rate,channels",
+      "-of", "json", filePath,
+    ]);
+    return JSON.parse(stdout);
+  } catch {
+    fail(`ffprobe is required for --audio; set FFPROBE_PATH to a working executable (${ffprobePath})`);
+  }
+}
+
+async function validateAudio() {
+  const voiceoverPath = resolve(audioRootPath, "voiceover.wav");
+  const musicPath = resolve(audioRootPath, "music.wav");
+  const creditsPath = resolve(audioRootPath, "CREDITS.md");
+  const [voiceover, music, captions, credits, manifest, audioMetadata] = await Promise.all([
+    probeAudio(voiceoverPath),
+    probeAudio(musicPath),
+    readFile(captionsPath, "utf8").catch(() => fail(`captions are missing: ${captionsPath}`)),
+    readFile(creditsPath, "utf8").catch(() => fail(`audio credits are missing: ${creditsPath}`)),
+    readFile(assetManifestPath, "utf8").then(JSON.parse).catch(() => fail("asset manifest is absent or invalid")),
+    readFile(audioMetadataPath, "utf8").then(JSON.parse).catch(() => fail("audio metadata is absent or invalid")),
+  ]);
+
+  for (const [label, probe] of [["voiceover", voiceover], ["music", music]]) {
+    const stream = probe.streams?.find((entry) => entry.codec_type === "audio");
+    if (!stream) fail(`${label} has no audio stream`);
+    if (stream.codec_name !== "pcm_s16le") fail(`${label} must be 16-bit PCM WAV, found ${stream.codec_name}`);
+    if (Number(stream.sample_rate) !== 48_000) fail(`${label} must be 48 kHz, found ${stream.sample_rate}`);
+    if (Number(stream.channels) !== 2) fail(`${label} must be stereo, found ${stream.channels} channels`);
+  }
+  const voiceDuration = Number(voiceover.format?.duration);
+  const musicDuration = Number(music.format?.duration);
+  if (voiceDuration < 115 || voiceDuration > 125) fail(`voiceover duration must be 115–125 seconds, found ${voiceDuration}`);
+  if (musicDuration < voiceDuration) fail(`music must cover the voiceover (${musicDuration}s < ${voiceDuration}s)`);
+
+  if (!captions.startsWith("WEBVTT")) fail("captions must begin with WEBVTT");
+  const cues = [...captions.matchAll(/^(\d{2}:\d{2}:\d{2}\.\d{3}) --> (\d{2}:\d{2}:\d{2}\.\d{3})\r?\n([^\r\n]+)$/gm)];
+  if (cues.length === 0) fail("captions contain no valid cues");
+  let previousEnd = -1;
+  for (const cue of cues) {
+    const start = parseVttTimestamp(cue[1]);
+    const end = parseVttTimestamp(cue[2]);
+    if (start < previousEnd) fail(`caption cue overlaps or moves backward at ${cue[1]}`);
+    if (end <= start) fail(`caption cue has a non-positive duration at ${cue[1]}`);
+    previousEnd = end;
+  }
+  if (previousEnd > EXPECTED_DURATION_MS) fail(`final caption ends after 120 seconds: ${previousEnd}ms`);
+
+  const normalizedCaptionText = cues.map((cue) => cue[3]).join(" ").replace(/[\u2018\u2019]/g, "'").replace(/\u2014/g, "—");
+  const source = await readFile(narrationSourcePath, "utf8");
+  const sourceNarration = [...source.matchAll(/voiceover:\s*\n?\s*"([^"]*)"/g)].map((match) => match[1]).join(" ");
+  if (normalizedCaptionText !== sourceNarration) fail("captions do not exactly match the approved narration source");
+
+  const requiredAudioAssets = new Map([
+    ["audio-scratch-voiceover", "audio/voiceover.wav"],
+    ["audio-original-music", "audio/music.wav"],
+  ]);
+  for (const [id, suffix] of requiredAudioAssets) {
+    const asset = manifest.find((entry) => entry.id === id);
+    if (!asset || !asset.path.endsWith(suffix)) fail(`missing audio provenance record: ${id}`);
+    if (asset.approved !== false) fail(`${id} must remain unapproved until user listening review`);
+    const filename = suffix.split("/").at(-1);
+    const metadata = audioMetadata.find((entry) => entry.file === filename);
+    if (!metadata) fail(`audio metadata is missing: ${filename}`);
+    const sha256 = createHash("sha256").update(await readFile(resolve(audioRootPath, filename))).digest("hex");
+    if (metadata.sha256 !== sha256) fail(`audio checksum does not match durable metadata: ${filename}`);
+    if (metadata.sampleRate !== 48_000 || metadata.channels !== 2 || metadata.codec !== "pcm_s16le") {
+      fail(`audio metadata is invalid: ${filename}`);
+    }
+  }
+  for (const phrase of ["scratch", "not final", "user listening approval required", "repository-created"]) {
+    if (!credits.toLowerCase().includes(phrase)) fail(`audio credits must disclose: ${phrase}`);
+  }
+  console.log(`Midcon Flywheel Gate audio validation passed: ${voiceDuration.toFixed(3)}s scratch voice, ${musicDuration.toFixed(3)}s music, ${cues.length} exact caption cues.`);
+}
+
 async function validateScenes() {
   const commercialPath = `${campaignRootPath}/MidconFlywheelGateCommercial.tsx`;
   let commercial;
@@ -298,6 +387,10 @@ async function validateScenes() {
 }
 
 async function main() {
+  if (process.argv.includes("--audio")) {
+    await validateAudio();
+    return;
+  }
   if (process.argv.includes("--assets")) {
     await validateAssets();
     return;

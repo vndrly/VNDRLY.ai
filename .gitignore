@@ -75,3 +75,5 @@ lib/e2e/scripts/.replit-profile/
 eval-summary.json
 vitest-results.json
 .claude/
+# Regenerable, unapproved scratch campaign audio
+artifacts/vndrly-commercial/public/campaigns/midcon-flywheel-gate/audio/*.wav

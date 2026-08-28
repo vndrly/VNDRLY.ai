@@ -14,6 +14,8 @@ export const CAMPAIGN_ASSET_PATHS = {
   "brand-midcon-pill": "campaigns/midcon-flywheel-gate/brands/midcon-pill.png",
   "brand-midcon-square": "campaigns/midcon-flywheel-gate/brands/midcon-square.png",
   "brand-midcon-askv": "campaigns/midcon-flywheel-gate/brands/midcon-askv.png",
+  "audio-scratch-voiceover": "campaigns/midcon-flywheel-gate/audio/voiceover.wav",
+  "audio-original-music": "campaigns/midcon-flywheel-gate/audio/music.wav",
 } as const;
 
 export type CampaignAssetId = keyof typeof CAMPAIGN_ASSET_PATHS;

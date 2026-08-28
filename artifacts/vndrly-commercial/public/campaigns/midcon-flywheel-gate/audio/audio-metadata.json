@@ -1,0 +1,18 @@
+[
+    {
+        "file":  "voiceover.wav",
+        "duration":  118.456,
+        "codec":  "pcm_s16le",
+        "sampleRate":  48000,
+        "channels":  2,
+        "sha256":  "492223407691a09071507c0e76d1cbf475982570ceb5f82fc107331986fb2b70"
+    },
+    {
+        "file":  "music.wav",
+        "duration":  120,
+        "codec":  "pcm_s16le",
+        "sampleRate":  48000,
+        "channels":  2,
+        "sha256":  "a31cb4ee83e65a57fdec783a2b5d6cdc5c8967b4780e118149deb5de894377f2"
+    }
+]
