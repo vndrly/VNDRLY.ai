@@ -23,8 +23,9 @@ const scenes = [ProblemScene, AnswerScene, VerifiedEntryScene, LiveAwarenessScen
 export default function MidconFlywheelGateCommercial() {
   const params = new URLSearchParams(window.location.search);
   const isCapture = params.get("capture") === "1";
+  const startScene = Math.max(0, parseInt(params.get("startScene") || "0", 10) || 0);
   const [hasStarted, setHasStarted] = useState(isCapture);
-  const { currentScene } = useVideoPlayer({ durations, loop: !isCapture, autoStart: hasStarted });
+  const { currentScene } = useVideoPlayer({ durations, startScene, loop: !isCapture, autoStart: hasStarted });
   const Scene = scenes[currentScene];
   return <main className="relative h-screen w-full overflow-hidden bg-slate-950 text-white" aria-label={MIDCON_FLYWHEEL_GATE_CAMPAIGN.title}>
     <AnimatePresence mode="wait"><Scene key={MIDCON_FLYWHEEL_GATE_CAMPAIGN.scenes[currentScene].id} palette={MIDCON_FLYWHEEL_GATE_CAMPAIGN.palette} captures={captures} /></AnimatePresence>

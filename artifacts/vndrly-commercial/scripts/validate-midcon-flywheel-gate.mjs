@@ -154,6 +154,23 @@ async function validateScenes() {
     fail("missing one or more pilot measures");
   }
   if (!app.includes('campaign === "midcon-flywheel-gate"')) fail("campaign query routing is missing");
+  if (!commercial.includes('params.get("startScene")') || !commercial.includes("startScene,")) {
+    fail("campaign player must parse and pass the startScene query parameter");
+  }
+  for (const contradictedOverlay of ["CASEY MORGAN", "PURPOSE • DELIVERY", "GEOFENCE CONFIRMED"]) {
+    if (allSceneSource.includes(contradictedOverlay)) {
+      fail(`verified-entry overlay contradicts capture: ${contradictedOverlay}`);
+    }
+  }
+  for (const capturedEvidence of [
+    "HOST • FLYWHEEL ENERGY",
+    "PURPOSE • COMPRESSOR INSPECTION",
+    "LOCATION PERMISSION REQUIRED",
+  ]) {
+    if (!allSceneSource.includes(capturedEvidence)) {
+      fail(`verified-entry overlay omits visible capture evidence: ${capturedEvidence}`);
+    }
+  }
 
   console.log("Midcon Flywheel Gate scene validation passed: six scenes, five captures, approved palette and CTA.");
 }
