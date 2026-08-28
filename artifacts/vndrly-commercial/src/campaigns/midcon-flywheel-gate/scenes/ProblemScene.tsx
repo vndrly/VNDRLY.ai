@@ -2,9 +2,10 @@ import { motion } from "framer-motion";
 import { FloatingClaim } from "../components/FloatingClaim";
 import type { SceneProps } from "./scene-types";
 
-export function ProblemScene({ palette }: SceneProps) {
+export function ProblemScene({ palette, footage }: SceneProps) {
   const colors = { flywheel: palette.flywheelBlue, midcon: palette.midconBlue, amber: palette.vendorlyAmber };
   return <motion.section className="absolute inset-0 overflow-hidden bg-slate-950" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+    <video className="absolute inset-0 h-full w-full object-cover opacity-40 saturate-50" src={footage.arrival} autoPlay muted loop playsInline aria-label="Oilfield truck arrival footage" />
     <div className="absolute inset-0 opacity-40" style={{ background: `radial-gradient(circle at 75% 30%, ${palette.flywheelBlue}, transparent 42%), linear-gradient(125deg, #020617, ${palette.midconBlue})` }} />
     <div className="absolute inset-0 grid place-items-center px-[8vw] text-center">
       <div><p className="text-[1.15vw] uppercase tracking-[0.32em] text-slate-400">Shift changes. Trucks arriving. Crews moving.</p><h1 className="mt-5 text-[5vw] font-black leading-[0.96]">A busy gate cannot become<br />an operational blind spot.</h1></div>

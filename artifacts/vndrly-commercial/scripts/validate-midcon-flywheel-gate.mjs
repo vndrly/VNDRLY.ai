@@ -1,4 +1,5 @@
-import { readFile } from "node:fs/promises";
+import { access, readdir, readFile } from "node:fs/promises";
+import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const REQUIRED_SCENES = [
@@ -29,6 +30,15 @@ const campaignRootPath = fileURLToPath(
   new URL("../src/campaigns/midcon-flywheel-gate", import.meta.url),
 );
 const appPath = fileURLToPath(new URL("../src/App.tsx", import.meta.url));
+const assetManifestPath = fileURLToPath(
+  new URL("../public/campaigns/midcon-flywheel-gate/assets.json", import.meta.url),
+);
+const assetResolverPath = fileURLToPath(
+  new URL("../src/campaigns/midcon-flywheel-gate/assets.ts", import.meta.url),
+);
+const commercialPublicRoot = dirname(assetManifestPath);
+const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
+const REQUIRED_FOOTAGE = ["gate-arrival.mp4", "field-crew.mp4", "active-site.mp4", "site-wide.mp4"];
 const REQUIRED_SCENE_COMPONENTS = [
   "ProblemScene",
   "AnswerScene",
@@ -55,6 +65,52 @@ const CAPTURE_POLICY_FORBIDDEN = [
 
 function fail(message) {
   throw new Error(`Midcon Flywheel Gate validation failed: ${message}`);
+}
+
+async function validateAssets() {
+  let manifest;
+  try {
+    manifest = JSON.parse(await readFile(assetManifestPath, "utf8"));
+  } catch {
+    fail(`asset manifest is absent or invalid: ${assetManifestPath}`);
+  }
+  if (!Array.isArray(manifest)) fail("asset manifest must be an array");
+  const requiredFields = ["id", "kind", "path", "sourceUrl", "license", "licenseEvidence", "approved", "usedInScenes"];
+  const ids = new Set();
+  const paths = new Set();
+  for (const asset of manifest) {
+    for (const field of requiredFields) if (!(field in asset)) fail(`asset record is missing ${field}: ${asset.id ?? "unknown"}`);
+    if (typeof asset.id !== "string" || !asset.id) fail("asset id must be a non-empty string");
+    if (ids.has(asset.id)) fail(`duplicate asset id: ${asset.id}`);
+    if (paths.has(asset.path)) fail(`duplicate asset path: ${asset.path}`);
+    ids.add(asset.id);
+    paths.add(asset.path);
+    if (asset.approved !== true) fail(`asset is not approved: ${asset.id}`);
+    if (!Array.isArray(asset.usedInScenes) || asset.usedInScenes.length === 0) fail(`asset must be assigned to at least one scene: ${asset.id}`);
+    const isRepositoryAsset = asset.sourceUrl.startsWith("repository://");
+    if (!isRepositoryAsset && !/^https:\/\//.test(asset.sourceUrl)) fail(`external asset needs an HTTPS source URL: ${asset.id}`);
+    if (typeof asset.license !== "string" || !asset.license.trim()) fail(`asset needs a named license: ${asset.id}`);
+    await access(resolve(repoRoot, asset.licenseEvidence)).catch(() => fail(`license evidence does not resolve: ${asset.id}`));
+    await access(resolve(repoRoot, asset.path)).catch(() => fail(`approved asset does not resolve: ${asset.id}`));
+  }
+  const footage = manifest.filter((asset) => asset.kind === "footage");
+  if (footage.length !== 4) fail(`expected exactly four footage records, found ${footage.length}`);
+  for (const filename of REQUIRED_FOOTAGE) {
+    if (!footage.some((asset) => asset.path.endsWith(`/footage/${filename}`))) fail(`missing required footage: ${filename}`);
+  }
+  const publicFiles = [];
+  for (const folder of ["captures", "footage"]) {
+    for (const entry of await readdir(resolve(commercialPublicRoot, folder), { withFileTypes: true })) {
+      if (entry.isFile() && /\.(?:png|mp4)$/i.test(entry.name)) publicFiles.push(relative(repoRoot, resolve(commercialPublicRoot, folder, entry.name)).replaceAll("\\", "/"));
+    }
+  }
+  for (const file of publicFiles) if (!paths.has(file)) fail(`campaign media has no provenance record: ${file}`);
+  const assetResolver = await readFile(assetResolverPath, "utf8");
+  for (const asset of manifest) {
+    const publicPath = asset.path.replace(/^artifacts\/vndrly-commercial\/public\//, "");
+    if (!assetResolver.includes(JSON.stringify(asset.id)) || !assetResolver.includes(JSON.stringify(publicPath))) fail(`asset resolver is not synchronized with manifest: ${asset.id}`);
+  }
+  console.log(`Midcon Flywheel Gate asset validation passed: ${manifest.length} provenance records, exactly four approved footage clips.`);
 }
 
 async function validateCapturePolicy() {
@@ -151,9 +207,10 @@ async function validateScenes() {
     }
   }
   const allSceneSource = sceneSources.join("\n");
+  const assetResolver = await readFile(assetResolverPath, "utf8");
 
   for (const capture of REQUIRED_CAPTURES) {
-    if (!commercial.includes(capture)) fail(`missing capture filename: ${capture}`);
+    if (!assetResolver.includes(capture)) fail(`missing capture filename: ${capture}`);
   }
   for (const color of REQUIRED_PALETTE) {
     if (!campaign.includes(color)) fail(`missing manifest palette value: ${color}`);
@@ -185,6 +242,10 @@ async function validateScenes() {
 }
 
 async function main() {
+  if (process.argv.includes("--assets")) {
+    await validateAssets();
+    return;
+  }
   if (process.argv.includes("--scenes")) {
     await validateScenes();
     return;
