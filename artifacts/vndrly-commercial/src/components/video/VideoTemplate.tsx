@@ -1,6 +1,6 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { useEffect, useRef, useState } from 'react';
-import { useVideoPlayer } from '@/lib/video';
+import { useEffect, useRef } from 'react';
+import { useCaptureHandshake, useVideoPlayer } from '@/lib/video';
 import { Scene1 } from './video_scenes/Scene1';
 import { Scene2 } from './video_scenes/Scene2';
 import { Scene3 } from './video_scenes/Scene3';
@@ -45,11 +45,12 @@ export default function VideoTemplate() {
       ? new URLSearchParams(window.location.search)
       : new URLSearchParams();
   const isCapture = params.get('capture') === '1';
+  const handshakeRequired = isCapture && params.get('captureHandshake') === '1';
   const startScene = Math.max(0, parseInt(params.get('startScene') || '0', 10) || 0);
   // Capture mode renders for screen recording and must auto-start. Interactive
   // preview waits for an explicit user click so the canvas/iframe doesn't
   // start blasting audio + animation the moment it loads.
-  const [hasStarted, setHasStarted] = useState(isCapture);
+  const { hasStarted, setHasStarted } = useCaptureHandshake(isCapture, handshakeRequired);
   const { currentScene } = useVideoPlayer({
     durations: SCENE_DURATIONS,
     startScene,
@@ -108,14 +109,14 @@ export default function VideoTemplate() {
       )}
 
       {/* Persistent Background FX */}
-      <div className="absolute inset-0 pointer-events-none mix-blend-screen z-0">
+      {hasStarted && <div className="absolute inset-0 pointer-events-none mix-blend-screen z-0">
          <motion.div className="absolute w-[800px] h-[800px] rounded-full opacity-10 blur-[120px]"
           style={{ background: 'radial-gradient(circle, #38bdf8, transparent)' }}
           animate={{ x: ['-10%', '60%', '20%'], y: ['10%', '50%', '30%'], scale: [1, 1.3, 0.9] }}
           transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }} />
-      </div>
+      </div>}
 
-      <AnimatePresence initial={false} mode="wait">
+      {hasStarted && <AnimatePresence initial={false} mode="wait">
         {currentScene === 0 && <Scene1 key="hook" />}
         {currentScene === 1 && <Scene2 key="pain" />}
         {currentScene === 2 && <Scene3 key="enter" />}
@@ -132,7 +133,7 @@ export default function VideoTemplate() {
         {currentScene === 13 && <Scene14 key="accounting" />}
         {currentScene === 14 && <Scene15 key="analytics" />}
         {currentScene === 15 && <Scene16 key="trust" />}
-      </AnimatePresence>
+      </AnimatePresence>}
 
       {!hasStarted && !isCapture && (
         <button

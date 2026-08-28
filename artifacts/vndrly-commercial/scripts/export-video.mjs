@@ -8,8 +8,8 @@
  *
  * Workaround: split the timeline into 3 scene-aligned chunks of <=95 s each.
  * Every chunk is a self-contained Playwright session that:
- *   1. Loads the dev server with ?capture=1&startScene=N
- *   2. Records exactly the duration of the included scenes
+ *   1. Loads the dev server with a paused capture handshake at startScene=N
+ *   2. Starts on an explicit scene-boundary marker and records the exact duration
  *   3. Cleanly closes the context so the .webm is finalized
  *   4. Returns within ~110 s, well under the bash limit
  *
@@ -21,7 +21,7 @@
  * Output: artifacts/vndrly-commercial/dist/video/vndrly-commercial.mp4
  */
 import { spawn } from 'node:child_process';
-import { mkdir, rm, readdir, stat, writeFile, rename } from 'node:fs/promises';
+import { mkdir, rm, readdir, stat, writeFile, rename, readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -79,9 +79,8 @@ const EXPORT_CAMPAIGNS = {
   },
 };
 
-// Small lead so the first frame of each chunk is fully painted before we
-// start using its frames. Discarded by ffmpeg trim. No tail needed.
-const LEAD_MS = 800;
+// A short encoded tail protects the last boundary frame; finalize discards it.
+const CAPTURE_TAIL_MS = 500;
 
 function log(msg) {
   process.stdout.write(`[export-video] ${msg}\n`);
@@ -152,6 +151,7 @@ function buildCaptureUrl(baseUrl, config, startScene) {
   const campaignParams = new URLSearchParams(config.query);
   for (const [key, value] of campaignParams) url.searchParams.set(key, value);
   url.searchParams.set('capture', '1');
+  url.searchParams.set('captureHandshake', '1');
   url.searchParams.set('startScene', String(startScene));
   return url.toString();
 }
@@ -209,6 +209,7 @@ async function captureChunk(chunkId, config) {
       recordVideo: { dir: chunkDir, size: { width: 1280, height: 720 } },
     });
     const page = await context.newPage();
+    const videoEpochMs = await page.evaluate(() => performance.timeOrigin);
     page.on('pageerror', (e) => log(`PAGE ERROR: ${e.message}`));
     page.on('console', (m) => {
       if (m.type() === 'error') log(`PAGE CONSOLE ERR: ${m.text()}`);
@@ -216,19 +217,31 @@ async function captureChunk(chunkId, config) {
     const targetUrl = buildCaptureUrl(baseUrl, config, chunk.startScene);
     log(`opening ${targetUrl}`);
     await page.goto(targetUrl, { waitUntil: 'load', timeout: 60_000 });
-    await page.waitForTimeout(LEAD_MS);
+    const markerEpochMs = await startCaptureTimeline(page);
+    const trimLeadMs = Math.max(0, markerEpochMs - videoEpochMs);
 
-    log(`recording ${(recordMs / 1000).toFixed(1)}s ...`);
+    log(`recording ${(recordMs / 1000).toFixed(1)}s after measured ${(trimLeadMs / 1000).toFixed(3)}s lead ...`);
     const t0 = Date.now();
     const tick = setInterval(() => {
       const elapsed = Math.round((Date.now() - t0) / 1000);
       log(`  ${elapsed}s / ${Math.round(recordMs / 1000)}s`);
     }, 5000);
-    await page.waitForTimeout(recordMs);
-    clearInterval(tick);
+    try {
+      await page.waitForTimeout(recordMs + CAPTURE_TAIL_MS);
+    } finally {
+      clearInterval(tick);
+    }
 
     log('closing context to flush webm ...');
     await context.close();
+    await writeFile(path.join(rawDir, `chunk-${chunk.id}.json`), `${JSON.stringify({
+      campaign: config.campaign,
+      chunkId: chunk.id,
+      startScene: chunk.startScene,
+      endScene: chunk.endScene,
+      durationMs: recordMs,
+      trimLeadMs,
+    }, null, 2)}\n`);
   } finally {
     await browser.close().catch(() => {});
   }
@@ -242,28 +255,64 @@ async function captureChunk(chunkId, config) {
   log(`✓ chunk ${chunk.id} → ${finalPath} (${(recorded.size / 1024 / 1024).toFixed(2)} MB)`);
 }
 
+async function startCaptureTimeline(page) {
+  await page.waitForFunction(() => typeof window.__VNDRLY_CAPTURE_START__ === 'function', null, { timeout: 30_000 });
+  const markerEpochMs = await page.evaluate(() => window.__VNDRLY_CAPTURE_START__());
+  if (!Number.isFinite(markerEpochMs)) throw new Error('capture-start handshake returned an invalid timing marker');
+  return markerEpochMs;
+}
+
 function ffmpegConcatPath(filePath) {
   return filePath.replaceAll('\\', '/').replaceAll("'", "'\\''");
 }
 
-async function finalize(config) {
-  const rawDir = rawDirectoryFor(config);
+function resolveAudioInputs(config) {
+  if (config.campaign === 'midcon-flywheel-gate') {
+    const campaignAudio = path.join(ROOT, 'public', 'campaigns', config.campaign, 'audio');
+    return {
+      mode: 'wav',
+      music: path.join(campaignAudio, 'music.wav'),
+      voiceover: path.join(campaignAudio, 'voiceover.wav'),
+    };
+  }
+  return { mode: 'legacy', muxScript: path.join(__dirname, 'mux-final.sh') };
+}
+
+async function invalidateOfficialOutput(config, directories = {}) {
+  const videoOutDir = directories.videoOutDir ?? VIDEO_OUT_DIR;
+  const rawDir = directories.rawDir ?? rawDirectoryFor(config);
+  const finalMp4 = path.join(videoOutDir, config.output);
+  const partialMp4 = path.join(rawDir, `${config.output}.partial.mp4`);
+  await mkdir(rawDir, { recursive: true });
+  await Promise.all([rm(finalMp4, { force: true }), rm(partialMp4, { force: true })]);
+  return { finalMp4, partialMp4 };
+}
+
+async function finalize(config, directories = {}) {
+  const rawDir = directories.rawDir ?? rawDirectoryFor(config);
+  const videoOutDir = directories.videoOutDir ?? VIDEO_OUT_DIR;
+  const { finalMp4, partialMp4 } = await invalidateOfficialOutput(config, { rawDir, videoOutDir });
   // Verify all chunks present
   for (const c of config.chunks) {
     const p = path.join(rawDir, `chunk-${c.id}.webm`);
     if (!existsSync(p)) throw new Error(`missing chunk file: ${p}`);
+    const metadata = JSON.parse(await readFile(path.join(rawDir, `chunk-${c.id}.json`), 'utf8'));
+    if (metadata.campaign !== config.campaign || metadata.chunkId !== c.id || metadata.durationMs !== c.durationMs || metadata.startScene !== c.startScene || metadata.endScene !== c.endScene || !Number.isFinite(metadata.trimLeadMs) || metadata.trimLeadMs < 0) {
+      throw new Error(`chunk timing metadata does not match export configuration: chunk ${c.id}`);
+    }
+    c.trimLeadMs = metadata.trimLeadMs;
   }
 
-  // Step 1: each chunk webm → silent mp4 (trimmed to LEAD_MS offset, exact scene duration)
+  // Step 1: each chunk webm → silent mp4, trimmed to its measured handshake marker.
   const partMp4s = [];
   for (const c of config.chunks) {
     const inWebm = path.join(rawDir, `chunk-${c.id}.webm`);
     const outMp4 = path.join(rawDir, `chunk-${c.id}.mp4`);
     const dur = c.durationMs / 1000;
-    log(`transcoding chunk ${c.id} → ${outMp4} (trim ${LEAD_MS}ms, ${dur}s)`);
+    log(`transcoding chunk ${c.id} → ${outMp4} (trim ${c.trimLeadMs.toFixed(1)}ms, ${dur}s)`);
     await run('ffmpeg', [
       '-y',
-      '-ss', (LEAD_MS / 1000).toFixed(3),
+      '-ss', (c.trimLeadMs / 1000).toFixed(6),
       '-i', inWebm,
       '-t', dur.toFixed(3),
       '-vf', 'scale=1920:1080:flags=lanczos,fps=30',
@@ -292,23 +341,20 @@ async function finalize(config) {
   ]);
 
   // Step 3: mux voiceover + ducked music
-  const finalMp4 = path.join(VIDEO_OUT_DIR, config.output);
-  const partialMp4 = path.join(rawDir, `${config.output}.partial.mp4`);
-  await rm(partialMp4, { force: true });
   log('muxing voiceover + ducked music ...');
-  if (config.campaign === 'midcon-flywheel-gate') {
-    const campaignAudio = path.join(ROOT, 'public', 'campaigns', config.campaign, 'audio');
+  const audio = resolveAudioInputs(config);
+  if (audio.mode === 'wav') {
     await run('ffmpeg', [
       '-y', '-i', silentMp4,
-      '-i', path.join(campaignAudio, 'music.wav'),
-      '-i', path.join(campaignAudio, 'voiceover.wav'),
+      '-i', audio.music,
+      '-i', audio.voiceover,
       '-filter_complex', '[1:a]volume=0.55[music];[2:a]volume=1.0,asplit=2[vo1][vo2];[music][vo1]sidechaincompress=threshold=0.05:ratio=8:attack=20:release=600[ducked];[ducked][vo2]amix=inputs=2:duration=first:dropout_transition=0,alimiter=limit=0.95[outa]',
       '-map', '0:v:0', '-map', '[outa]',
       '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2',
       '-shortest', partialMp4,
     ]);
   } else {
-    await run('bash', [path.join(__dirname, 'mux-final.sh'), silentMp4, partialMp4]);
+    await run('bash', [audio.muxScript, silentMp4, partialMp4]);
   }
   await rm(finalMp4, { force: true });
   await rename(partialMp4, finalMp4);
@@ -360,7 +406,16 @@ async function main(argv = process.argv.slice(2)) {
   throw new Error(`unknown mode: ${mode} (use chunk <id> | finalize | reset | all)`);
 }
 
-export { buildCaptureUrl, parseArguments, resolveExportConfiguration };
+export {
+  buildCaptureUrl,
+  ffmpegConcatPath,
+  finalize,
+  invalidateOfficialOutput,
+  parseArguments,
+  resolveAudioInputs,
+  resolveExportConfiguration,
+  startCaptureTimeline,
+};
 
 const invokedDirectly = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (invokedDirectly) {

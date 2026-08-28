@@ -6,6 +6,8 @@ declare global {
   interface Window {
     startRecording?: () => Promise<void>;
     stopRecording?: () => void;
+    __VNDRLY_CAPTURE_START__?: () => Promise<number>;
+    __VNDRLY_CAPTURE_MARK_STARTED__?: () => void;
   }
 }
 
@@ -27,6 +29,32 @@ export interface UseVideoPlayerReturn {
   totalScenes: number;
   currentSceneKey: string;
   hasEnded: boolean;
+}
+
+export function useCaptureHandshake(isCapture: boolean, handshakeRequired: boolean) {
+  const [hasStarted, setHasStarted] = useState(isCapture && !handshakeRequired);
+  const resolveStart = useRef<((startedAtEpochMs: number) => void) | null>(null);
+
+  useEffect(() => {
+    if (!isCapture || !handshakeRequired) return;
+    window.__VNDRLY_CAPTURE_START__ = () => new Promise<number>((resolve) => {
+      resolveStart.current = resolve;
+      setHasStarted(true);
+    });
+    window.__VNDRLY_CAPTURE_MARK_STARTED__ = () => {
+      const resolve = resolveStart.current;
+      if (!resolve) return;
+      resolveStart.current = null;
+      resolve(performance.timeOrigin + performance.now());
+    };
+    return () => {
+      delete window.__VNDRLY_CAPTURE_START__;
+      delete window.__VNDRLY_CAPTURE_MARK_STARTED__;
+      resolveStart.current = null;
+    };
+  }, [handshakeRequired, isCapture]);
+
+  return { hasStarted, setHasStarted };
 }
 
 export function useVideoPlayer(options: UseVideoPlayerOptions): UseVideoPlayerReturn {
@@ -70,6 +98,7 @@ export function useVideoPlayer(options: UseVideoPlayerOptions): UseVideoPlayerRe
         setCurrentScene(prev => prev + 1);
       }
     }, currentDuration);
+    window.__VNDRLY_CAPTURE_MARK_STARTED__?.();
 
     return () => clearTimeout(timer);
   }, [currentScene, totalScenes, durationsArray, hasEnded, loop, onVideoEnd]);
