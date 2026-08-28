@@ -68,6 +68,18 @@ async function validateCapturePolicy() {
   if (!captureScript.includes("page.route(") || !captureScript.includes("route.abort(")) {
     fail("capture script must reject requests outside the fixture and local assets");
   }
+  if (!fixture.includes("installHealthyGateEventSource")) {
+    fail("fixture must keep the mocked Gate live connection healthy");
+  }
+  if (!captureScript.includes("isLoopbackCaptureOrigin")) {
+    fail("capture script must restrict captures to a loopback origin");
+  }
+  if (!captureScript.includes("waitForEvent(\"download\")")) {
+    fail("capture script must invoke and verify a real Gate export");
+  }
+  if (!captureScript.includes("verifyDryRun")) {
+    fail("capture script dry run must exercise the route firewall");
+  }
 
   console.log("Midcon Flywheel Gate capture policy validation passed.");
 }

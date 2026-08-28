@@ -80,6 +80,7 @@ const liveVisit = {
   hostType: "partner",
   hostPartnerId: IDS.partner,
   hostVendorId: null,
+  hostName: DEMO_CONTEXT.visitor.hostName,
   hostPartnerName: DEMO_CONTEXT.visitor.hostName,
   hostVendorName: null,
   siteLocationId: IDS.site,
@@ -137,7 +138,7 @@ export async function installMidconFlywheelGateRoutes(page, { persona = "gatekee
         site,
         partner: {
           id: IDS.partner,
-          name: DEMO_CONTEXT.visitor.hostName,
+          name: DEMO_CONTEXT.partner.name,
           logoUrl: null,
           logoSquareUrl: null,
           brandPrimaryColor: DEMO_CONTEXT.partner.primaryColor,
@@ -186,5 +187,36 @@ export async function installMidconFlywheelGateRoutes(page, { persona = "gatekee
     }
 
     return json(route, {});
+  });
+}
+
+/** Keeps the browser-side EventSource open for the synthetic Gate stream. */
+export async function installHealthyGateEventSource(page) {
+  await page.addInitScript(() => {
+    const NativeEventSource = window.EventSource;
+    function HealthyGateEventSource(url, options) {
+      const resolved = new URL(String(url), window.location.href);
+      if (resolved.pathname !== "/api/visits/events") return new NativeEventSource(url, options);
+
+      const source = new EventTarget();
+      source.url = resolved.href;
+      source.withCredentials = Boolean(options?.withCredentials);
+      source.readyState = 0;
+      source.close = () => {
+        source.readyState = 2;
+      };
+      queueMicrotask(() => {
+        if (source.readyState === 2) return;
+        source.readyState = 1;
+        const event = new Event("open");
+        source.dispatchEvent(event);
+        source.onopen?.(event);
+      });
+      return source;
+    }
+    HealthyGateEventSource.CONNECTING = 0;
+    HealthyGateEventSource.OPEN = 1;
+    HealthyGateEventSource.CLOSED = 2;
+    window.EventSource = HealthyGateEventSource;
   });
 }

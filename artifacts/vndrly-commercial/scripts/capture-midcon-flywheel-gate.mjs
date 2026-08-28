@@ -1,13 +1,19 @@
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
-import { DEMO_CONTEXT, installMidconFlywheelGateRoutes } from "./fixtures/midcon-flywheel-gate.mjs";
+import {
+  DEMO_CONTEXT,
+  installHealthyGateEventSource,
+  installMidconFlywheelGateRoutes,
+} from "./fixtures/midcon-flywheel-gate.mjs";
 
 const CAPTURE_NAMES = ["staffed-entry.png", "plate-ocr.png", "live-roster.png", "gate-log.png", "exports.png"];
 const CANONICAL_DEMO_USERNAMES = ["admin", "baker", "winchester", "mach", "exxon", "joe.boggs"];
 const DEFAULT_BASE_URL = "http://127.0.0.1:5173";
+const LOOPBACK_CAPTURE_HOSTS = new Set(["127.0.0.1", "localhost", "::1"]);
 const LOCAL_CHROMIUM_PATHS = [
   "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
   "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
@@ -26,7 +32,14 @@ function safeBaseUrl(value) {
   if (url.protocol !== "http:" && url.protocol !== "https:") {
     throw new Error("--base-url must be an http or https URL");
   }
+  if (!isLoopbackCaptureOrigin(url)) {
+    throw new Error("--base-url must use a loopback-only capture origin");
+  }
   return url;
+}
+
+function isLoopbackCaptureOrigin(url) {
+  return LOOPBACK_CAPTURE_HOSTS.has(url.hostname.toLowerCase());
 }
 
 function assertNoDemoCredentials(text, captureName) {
@@ -53,6 +66,7 @@ async function createPage(context, baseUrl, persona, externalResponses) {
     }
     await route.continue();
   });
+  await installHealthyGateEventSource(page);
   await installMidconFlywheelGateRoutes(page, { persona });
   return page;
 }
@@ -68,24 +82,70 @@ async function openGate(page, baseUrl) {
   await page.getByTestId("input-gate-first-name").waitFor();
 }
 
+async function waitForHealthyLiveConnection(page) {
+  const liveConnection = page.getByTestId("live-connection-pill").first();
+  await liveConnection.waitFor();
+  await page.waitForFunction(() => {
+    return document.querySelector('[data-testid="live-connection-pill"]')?.getAttribute("data-status") === "live";
+  });
+}
+
+function assertNoExternalResponses(externalResponses) {
+  if (externalResponses.size > 0) {
+    throw new Error(`external responses reached the capture: ${[...externalResponses].join(", ")}`);
+  }
+}
+
+async function assertDistinctCaptures() {
+  const hashes = await Promise.all(
+    CAPTURE_NAMES.map(async (name) => {
+      const contents = await readFile(`${outputDirectory}/${name}`);
+      return [name, createHash("sha256").update(contents).digest("hex")];
+    }),
+  );
+  if (new Set(hashes.map(([, hash]) => hash)).size !== CAPTURE_NAMES.length) {
+    throw new Error("capture proof failed: required PNG views must be meaningfully distinct");
+  }
+}
+
+async function launchBrowser() {
+  const executablePath = LOCAL_CHROMIUM_PATHS.find((candidate) => existsSync(candidate));
+  return chromium.launch({ headless: true, ...(executablePath ? { executablePath } : {}) });
+}
+
+async function verifyDryRun(baseUrl) {
+  const browser = await launchBrowser();
+  const externalResponses = new Set();
+  try {
+    const context = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
+    const page = await createPage(context, baseUrl, "gatekeeper", externalResponses);
+    await openGate(page, baseUrl);
+    await waitForHealthyLiveConnection(page);
+    assertNoExternalResponses(externalResponses);
+  } finally {
+    await browser.close();
+  }
+  console.log(`Dry-run fixture/firewall validation passed: ${CAPTURE_NAMES.join(", ")}`);
+  console.log("External requests: 0");
+}
+
 async function main() {
   const dryRun = process.argv.includes("--dry-run");
   const baseUrl = safeBaseUrl(argValue("--base-url"));
   if (dryRun) {
-    console.log(`Dry run: ${CAPTURE_NAMES.join(", ")}`);
-    console.log("External requests: 0");
+    await verifyDryRun(baseUrl);
     return;
   }
 
   await mkdir(outputDirectory, { recursive: true });
-  const executablePath = LOCAL_CHROMIUM_PATHS.find((candidate) => existsSync(candidate));
-  const browser = await chromium.launch({ headless: true, ...(executablePath ? { executablePath } : {}) });
+  const browser = await launchBrowser();
   const externalResponses = new Set();
   try {
     const context = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
 
     const entry = await createPage(context, baseUrl, "gatekeeper", externalResponses);
     await openGate(entry, baseUrl);
+    await waitForHealthyLiveConnection(entry);
     await entry.getByTestId("input-gate-first-name").fill(DEMO_CONTEXT.visitor.firstName);
     await entry.getByTestId("input-gate-last-name").fill(DEMO_CONTEXT.visitor.lastName);
     await entry.getByTestId("input-gate-company").fill(DEMO_CONTEXT.visitor.company);
@@ -99,11 +159,12 @@ async function main() {
       mimeType: "image/png",
       buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9r6zQAAAAASUVORK5CYII=", "base64"),
     });
-    await entry.getByText(DEMO_CONTEXT.visitor.vehiclePlate, { exact: false }).last().waitFor();
+    await entry.getByText(`Read ${DEMO_CONTEXT.visitor.vehiclePlate} from the photo.`, { exact: true }).waitFor();
     await capture(entry, "plate-ocr.png");
 
     const roster = await createPage(context, baseUrl, "gatekeeper", externalResponses);
     await openGate(roster, baseUrl);
+    await waitForHealthyLiveConnection(roster);
     await roster.getByText(`${DEMO_CONTEXT.visitor.firstName} ${DEMO_CONTEXT.visitor.lastName}`, { exact: true }).first().waitFor();
     await capture(roster, "live-roster.png");
 
@@ -111,16 +172,26 @@ async function main() {
     await log.goto(new URL("/gate-log", baseUrl).href, { waitUntil: "networkidle" });
     await log.getByTestId("gate-log-page").waitFor();
     await log.getByTestId("gate-log-on-site").waitFor();
+    await waitForHealthyLiveConnection(log);
     await capture(log, "gate-log.png");
 
     const exports = await createPage(context, baseUrl, "gatekeeper", externalResponses);
     await openGate(exports, baseUrl);
-    await exports.getByRole("button", { name: "PDF" }).waitFor();
-    await capture(exports, "exports.png");
-
-    if (externalResponses.size > 0) {
-      throw new Error(`external responses reached the capture: ${[...externalResponses].join(", ")}`);
+    await waitForHealthyLiveConnection(exports);
+    const downloadPromise = exports.waitForEvent("download");
+    await exports.getByRole("button", { name: "Word" }).click();
+    const download = await downloadPromise;
+    if (download.suggestedFilename() !== "vndrly-gate-log.doc") {
+      throw new Error(`unexpected Gate export filename: ${download.suggestedFilename()}`);
     }
+    const exportPath = await download.path();
+    if (!exportPath) throw new Error("Gate export did not produce a local file");
+    const exportPage = await context.newPage();
+    await exportPage.setContent(await readFile(exportPath, "utf8"), { waitUntil: "load" });
+    await capture(exportPage, "exports.png");
+
+    assertNoExternalResponses(externalResponses);
+    await assertDistinctCaptures();
     console.log(`Captured ${CAPTURE_NAMES.length} PNGs at 1920x1080.`);
     console.log("External requests: 0");
   } finally {
