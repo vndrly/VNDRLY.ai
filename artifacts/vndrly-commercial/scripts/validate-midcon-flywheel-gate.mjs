@@ -25,6 +25,27 @@ const fixturePath = fileURLToPath(
 const captureScriptPath = fileURLToPath(
   new URL("./capture-midcon-flywheel-gate.mjs", import.meta.url),
 );
+const campaignRootPath = fileURLToPath(
+  new URL("../src/campaigns/midcon-flywheel-gate", import.meta.url),
+);
+const appPath = fileURLToPath(new URL("../src/App.tsx", import.meta.url));
+const REQUIRED_SCENE_COMPONENTS = [
+  "ProblemScene",
+  "AnswerScene",
+  "VerifiedEntryScene",
+  "LiveAwarenessScene",
+  "IntelligenceScene",
+  "PilotCloseScene",
+];
+const REQUIRED_CAPTURES = [
+  "staffed-entry.png",
+  "plate-ocr.png",
+  "live-roster.png",
+  "gate-log.png",
+  "exports.png",
+];
+const REQUIRED_PALETTE = ["#005DAA", "#0B4F7C", "#F5A623"];
+const PILOT_CTA = "APPROVE THE VENDORLY GATE PILOT AT FLYWHEEL ENERGY SPUR.";
 const CAPTURE_POLICY_FORBIDDEN = [
   "vndrly.ai",
   "DATABASE_URL",
@@ -87,7 +108,61 @@ async function validateCapturePolicy() {
   console.log("Midcon Flywheel Gate capture policy validation passed.");
 }
 
+function countWords(value) {
+  return value.match(/[A-Za-z0-9]+(?:['’-][A-Za-z0-9]+)*/g)?.length ?? 0;
+}
+
+async function validateScenes() {
+  const commercialPath = `${campaignRootPath}/MidconFlywheelGateCommercial.tsx`;
+  let commercial;
+  let campaign;
+  let app;
+  try {
+    [commercial, campaign, app] = await Promise.all([
+      readFile(commercialPath, "utf8"),
+      readFile(`${campaignRootPath}/campaign.ts`, "utf8"),
+      readFile(appPath, "utf8"),
+    ]);
+  } catch (error) {
+    const target = error instanceof Error && "path" in error ? error.path : "campaign scene files";
+    fail(`could not read scene validation input: ${target}`);
+  }
+
+  const sceneSources = [];
+  for (const component of REQUIRED_SCENE_COMPONENTS) {
+    if (!new RegExp(`import\\s+(?:\\{\\s*)?${component}(?:\\s*\\})?\\s+from`).test(commercial)) {
+      fail(`missing scene import: ${component}`);
+    }
+    const source = await readFile(`${campaignRootPath}/scenes/${component}.tsx`, "utf8");
+    sceneSources.push(source);
+    const floatingClaims = [...source.matchAll(/<FloatingClaim[^>]*>([^<]+)<\/FloatingClaim>/g)];
+    for (const claim of floatingClaims) {
+      const words = countWords(claim[1]);
+      if (words > 18) fail(`${component} floating copy exceeds 18 words: ${words}`);
+    }
+  }
+  const allSceneSource = sceneSources.join("\n");
+
+  for (const capture of REQUIRED_CAPTURES) {
+    if (!commercial.includes(capture)) fail(`missing capture filename: ${capture}`);
+  }
+  for (const color of REQUIRED_PALETTE) {
+    if (!campaign.includes(color)) fail(`missing manifest palette value: ${color}`);
+  }
+  if (!allSceneSource.includes(PILOT_CTA)) fail("missing exact pilot call to action");
+  if (!allSceneSource.includes("Check-in time") || !allSceneSource.includes("Live visibility") || !allSceneSource.includes("Reporting quality")) {
+    fail("missing one or more pilot measures");
+  }
+  if (!app.includes('campaign === "midcon-flywheel-gate"')) fail("campaign query routing is missing");
+
+  console.log("Midcon Flywheel Gate scene validation passed: six scenes, five captures, approved palette and CTA.");
+}
+
 async function main() {
+  if (process.argv.includes("--scenes")) {
+    await validateScenes();
+    return;
+  }
   if (process.argv.includes("--capture-policy")) {
     await validateCapturePolicy();
     return;
