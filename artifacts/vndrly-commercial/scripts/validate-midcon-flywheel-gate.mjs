@@ -80,6 +80,9 @@ async function validateCapturePolicy() {
   if (!captureScript.includes("verifyDryRun")) {
     fail("capture script dry run must exercise the route firewall");
   }
+  if (!captureScript.includes("verifyExportPreviewFirewall")) {
+    fail("capture script must regression-test the export preview firewall");
+  }
 
   console.log("Midcon Flywheel Gate capture policy validation passed.");
 }

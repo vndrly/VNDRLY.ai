@@ -14,6 +14,7 @@ const CAPTURE_NAMES = ["staffed-entry.png", "plate-ocr.png", "live-roster.png", 
 const CANONICAL_DEMO_USERNAMES = ["admin", "baker", "winchester", "mach", "exxon", "joe.boggs"];
 const DEFAULT_BASE_URL = "http://127.0.0.1:5173";
 const LOOPBACK_CAPTURE_HOSTS = new Set(["127.0.0.1", "localhost", "::1"]);
+const EXPORT_PREVIEW_PROBE_ORIGIN = "https://export-preview.invalid";
 const LOCAL_CHROMIUM_PATHS = [
   "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
   "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
@@ -48,7 +49,7 @@ function assertNoDemoCredentials(text, captureName) {
   if (match) throw new Error(`redaction check failed for ${captureName}: found ${match}`);
 }
 
-async function createPage(context, baseUrl, persona, externalResponses) {
+async function createPage(context, baseUrl, persona, externalResponses, blockedExternalOrigins) {
   const page = await context.newPage();
   page.on("response", (response) => {
     const responseUrl = new URL(response.url());
@@ -57,6 +58,7 @@ async function createPage(context, baseUrl, persona, externalResponses) {
   await page.route("**/*", async (route) => {
     const requestUrl = new URL(route.request().url());
     if (requestUrl.origin !== baseUrl.origin) {
+      blockedExternalOrigins.add(requestUrl.origin);
       await route.abort();
       return;
     }
@@ -96,6 +98,21 @@ function assertNoExternalResponses(externalResponses) {
   }
 }
 
+async function verifyExportPreviewFirewall(context, baseUrl, externalResponses, blockedExternalOrigins) {
+  const preview = await createPage(context, baseUrl, "gatekeeper", externalResponses, blockedExternalOrigins);
+  const failedRequest = preview.waitForEvent(
+    "requestfailed",
+    (request) => request.url().startsWith(EXPORT_PREVIEW_PROBE_ORIGIN),
+  );
+  await preview.setContent(`<img src="${EXPORT_PREVIEW_PROBE_ORIGIN}/firewall-probe.png" alt="">`);
+  await failedRequest;
+  if (!blockedExternalOrigins.has(EXPORT_PREVIEW_PROBE_ORIGIN)) {
+    throw new Error("export preview firewall did not abort the off-origin regression probe");
+  }
+  assertNoExternalResponses(externalResponses);
+  await preview.close();
+}
+
 async function assertDistinctCaptures() {
   const hashes = await Promise.all(
     CAPTURE_NAMES.map(async (name) => {
@@ -116,11 +133,13 @@ async function launchBrowser() {
 async function verifyDryRun(baseUrl) {
   const browser = await launchBrowser();
   const externalResponses = new Set();
+  const blockedExternalOrigins = new Set();
   try {
     const context = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
-    const page = await createPage(context, baseUrl, "gatekeeper", externalResponses);
+    const page = await createPage(context, baseUrl, "gatekeeper", externalResponses, blockedExternalOrigins);
     await openGate(page, baseUrl);
     await waitForHealthyLiveConnection(page);
+    await verifyExportPreviewFirewall(context, baseUrl, externalResponses, blockedExternalOrigins);
     assertNoExternalResponses(externalResponses);
   } finally {
     await browser.close();
@@ -140,10 +159,11 @@ async function main() {
   await mkdir(outputDirectory, { recursive: true });
   const browser = await launchBrowser();
   const externalResponses = new Set();
+  const blockedExternalOrigins = new Set();
   try {
     const context = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
 
-    const entry = await createPage(context, baseUrl, "gatekeeper", externalResponses);
+    const entry = await createPage(context, baseUrl, "gatekeeper", externalResponses, blockedExternalOrigins);
     await openGate(entry, baseUrl);
     await waitForHealthyLiveConnection(entry);
     await entry.getByTestId("input-gate-first-name").fill(DEMO_CONTEXT.visitor.firstName);
@@ -162,20 +182,20 @@ async function main() {
     await entry.getByText(`Read ${DEMO_CONTEXT.visitor.vehiclePlate} from the photo.`, { exact: true }).waitFor();
     await capture(entry, "plate-ocr.png");
 
-    const roster = await createPage(context, baseUrl, "gatekeeper", externalResponses);
+    const roster = await createPage(context, baseUrl, "gatekeeper", externalResponses, blockedExternalOrigins);
     await openGate(roster, baseUrl);
     await waitForHealthyLiveConnection(roster);
     await roster.getByText(`${DEMO_CONTEXT.visitor.firstName} ${DEMO_CONTEXT.visitor.lastName}`, { exact: true }).first().waitFor();
     await capture(roster, "live-roster.png");
 
-    const log = await createPage(context, baseUrl, "office", externalResponses);
+    const log = await createPage(context, baseUrl, "office", externalResponses, blockedExternalOrigins);
     await log.goto(new URL("/gate-log", baseUrl).href, { waitUntil: "networkidle" });
     await log.getByTestId("gate-log-page").waitFor();
     await log.getByTestId("gate-log-on-site").waitFor();
     await waitForHealthyLiveConnection(log);
     await capture(log, "gate-log.png");
 
-    const exports = await createPage(context, baseUrl, "gatekeeper", externalResponses);
+    const exports = await createPage(context, baseUrl, "gatekeeper", externalResponses, blockedExternalOrigins);
     await openGate(exports, baseUrl);
     await waitForHealthyLiveConnection(exports);
     const downloadPromise = exports.waitForEvent("download");
@@ -186,7 +206,7 @@ async function main() {
     }
     const exportPath = await download.path();
     if (!exportPath) throw new Error("Gate export did not produce a local file");
-    const exportPage = await context.newPage();
+    const exportPage = await createPage(context, baseUrl, "gatekeeper", externalResponses, blockedExternalOrigins);
     await exportPage.setContent(await readFile(exportPath, "utf8"), { waitUntil: "load" });
     await capture(exportPage, "exports.png");
 
