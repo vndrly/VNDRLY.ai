@@ -10,9 +10,9 @@
   },
   "video": {
     "path": "artifacts/vndrly-commercial/dist/video/midcon-flywheel-vndrly-ai-gate-final-candidate.mp4",
-    "bytes": 28160250,
-    "sha256": "e41b2178b0a5ceefe4a246703daa71f8f247ab8c479345f5e77a043da279e22b",
-    "durationSeconds": 119.933333,
+    "bytes": 28416747,
+    "sha256": "f915b6bcc036e0771f7eacf284a92c7a76bb2ca67d75616ea94ed4de7e767c47",
+    "durationSeconds": 119.893333,
     "video": "H.264 High, 1920x1080, 30 fps, yuv420p",
     "audio": "AAC LC, 48 kHz, stereo; Kokoro am_fenrir user-selected narrator",
     "integratedLoudnessLufs": -24.8,
@@ -20,15 +20,15 @@
   },
   "contactSheet": {
     "path": "artifacts/vndrly-commercial/dist/video/midcon-flywheel-vndrly-ai-gate-final-candidate-contact-sheet.jpg",
-    "sha256": "5567619e257e41ff5738cda3f11c548f6e15b245659a0f6ecbaedb8622417e1f"
+    "sha256": "31bc399ce602092525d022a6814b28d2b9da2c8ae1c341b97034376260c47401"
   },
   "boundarySheet": {
     "path": "artifacts/vndrly-commercial/dist/video/raw/midcon-flywheel-gate/qa-final/boundary-sheet.jpg",
-    "sha256": "9590dc36ec9cd382bc3e5a54efd5ca66c7f9cb302b516fcd66ea71441eb4983c"
+    "sha256": "faaf3677cc2c93e678bd53e06d4c6ed3a516c9427a8ade58326288d6901b5472"
   },
   "captionSafeSheet": {
     "path": "artifacts/vndrly-commercial/dist/video/raw/midcon-flywheel-gate/qa-final/caption-safe-sheet.jpg",
-    "sha256": "6185841a92adb4449436efb98e9ef5aa2b2614051255d88297ec23808365bd33"
+    "sha256": "fe716f1d5b5f308606fb5a1316b6ab00fcd2724f3db2af54d2bb7d23a6b192fb"
   },
   "captions": "artifacts/vndrly-commercial/public/campaigns/midcon-flywheel-gate/captions.vtt",
   "priorReviewPreserved": "artifacts/vndrly-commercial/dist/video/midcon-flywheel-vndrly-ai-gate-review-v2.mp4",

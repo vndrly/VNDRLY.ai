@@ -75,7 +75,7 @@ export function buildExcelXml(rows: GateLogExportRow[]): string {
 export function buildWordHtml(rows: GateLogExportRow[]): string {
   const header = columns.map(({ label }) => `<th>${xml(label)}</th>`).join("");
   const body = rows.map((row) => `<tr>${columns.map(({ key }) => `<td>${xml(row[key])}</td>`).join("")}</tr>`).join("");
-  return `<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif;color:#172033}h1{color:#163b63}table{border-collapse:collapse;width:100%;font-size:9pt}th{background:#d9eaf7}th,td{border:1px solid #9aa9b8;padding:5px;text-align:left;vertical-align:top}</style></head><body><h1>VNDRLY Gate Log</h1><p>Generated ${xml(new Date().toLocaleString())}</p><table><thead><tr>${header}</tr></thead><tbody>${body}</tbody></table></body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif;color:#172033}h1{color:#163b63}table{border-collapse:collapse;width:100%;font-size:9pt}th{background:#d9eaf7}th,td{border:1px solid #9aa9b8;padding:5px;text-align:left;vertical-align:top}</style></head><body><h1>VNDRLY.ai Gate Log</h1><p>Generated ${xml(new Date().toLocaleString())}</p><table><thead><tr>${header}</tr></thead><tbody>${body}</tbody></table></body></html>`;
 }
 
 export function downloadBlob(contents: BlobPart, type: string, filename: string): void {
@@ -104,7 +104,7 @@ export async function exportPdf(rows: GateLogExportRow[]): Promise<void> {
   const margin = 24;
   let y = 54;
   const drawHeader = () => {
-    document.setFont("helvetica", "bold"); document.setFontSize(16); document.text("VNDRLY Gate Log", margin, 28);
+    document.setFont("helvetica", "bold"); document.setFontSize(16); document.text("VNDRLY.ai Gate Log", margin, 28);
     document.setFontSize(7); document.setFillColor(217, 234, 247);
     let x = margin;
     for (let i = 0; i < columns.length; i += 1) { document.rect(x, y - 12, widths[i], 20, "F"); document.text(columns[i].label, x + 3, y); x += widths[i]; }

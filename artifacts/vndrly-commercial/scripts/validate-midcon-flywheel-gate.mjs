@@ -233,6 +233,9 @@ async function validateCapturePolicy() {
   if (!captureScript.includes("verifyExportPreviewFirewall")) {
     fail("capture script must regression-test the export preview firewall");
   }
+  if (!captureScript.includes('name: "VNDRLY.ai Gate Log"') || !captureScript.includes("stale VNDRLY Gate Log branding")) {
+    fail("capture path must enforce exact VNDRLY.ai Gate Log export branding");
+  }
   if (!fixture.includes("assertInsideFixtureGeofence")) {
     fail("fixture must reject check-ins without in-geofence coordinates");
   }

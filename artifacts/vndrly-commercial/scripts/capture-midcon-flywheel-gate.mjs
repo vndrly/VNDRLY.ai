@@ -233,6 +233,10 @@ async function main() {
     if (!exportPath) throw new Error("Gate export did not produce a local file");
     const exportPage = await createPage(context, baseUrl, "gatekeeper", externalResponses, blockedExternalOrigins);
     await exportPage.setContent(await readFile(exportPath, "utf8"), { waitUntil: "load" });
+    await exportPage.getByRole("heading", { name: "VNDRLY.ai Gate Log", exact: true }).waitFor();
+    if (await exportPage.getByRole("heading", { name: "VNDRLY Gate Log", exact: true }).count()) {
+      throw new Error("controlled export preview contains stale VNDRLY Gate Log branding");
+    }
     await capture(exportPage, "exports.png");
 
     assertNoExternalResponses(externalResponses);

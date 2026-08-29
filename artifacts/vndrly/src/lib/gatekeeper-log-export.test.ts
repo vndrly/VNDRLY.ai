@@ -55,5 +55,7 @@ describe("gatekeeper log exports", () => {
     expect(excel).toContain("Delivery &lt;priority&gt;");
     expect(word).toContain("Acme &amp; Sons");
     expect(word).not.toContain("Delivery <priority>");
+    expect(word).toContain("<h1>VNDRLY.ai Gate Log</h1>");
+    expect(word).not.toContain("<h1>VNDRLY Gate Log</h1>");
   });
 });
