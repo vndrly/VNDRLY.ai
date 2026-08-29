@@ -6,6 +6,7 @@ import { chromium } from "playwright";
 
 import {
   DEMO_CONTEXT,
+  DEMO_VEHICLE_ACTIVITY,
   installHealthyGateEventSource,
   installMidconFlywheelGateRoutes,
 } from "./fixtures/midcon-flywheel-gate.mjs";
@@ -91,6 +92,11 @@ async function openGate(page, baseUrl) {
   await page.goto(new URL("/gate", baseUrl).href, { waitUntil: "networkidle" });
   await page.getByTestId("gatekeeper-page").waitFor();
   await page.getByTestId("input-gate-first-name").waitFor();
+  const voiceButton = page.getByTestId("button-gate-voice");
+  await voiceButton.waitFor();
+  if (!(await voiceButton.locator("svg").isVisible())) {
+    throw new Error("current Gate microphone graphic is missing from the controlled capture");
+  }
 }
 
 async function waitForHealthyLiveConnection(page) {
@@ -207,6 +213,11 @@ async function main() {
     await log.getByTestId("gate-log-page").waitFor();
     await log.getByTestId("gate-log-on-site").waitFor();
     await waitForHealthyLiveConnection(log);
+    if (DEMO_VEHICLE_ACTIVITY.length < 12) throw new Error("controlled activity fixture must include at least twelve vehicles");
+    await log.getByText("Jordan Reed", { exact: true }).first().waitFor();
+    await log.getByText("Dakota Shaw", { exact: true }).first().waitFor();
+    await log.evaluate(() => { document.body.style.zoom = "0.75"; });
+    await log.getByTestId("gate-log-history").scrollIntoViewIfNeeded();
     await capture(log, "gate-log.png");
 
     const exports = await createPage(context, baseUrl, "gatekeeper", externalResponses, blockedExternalOrigins);

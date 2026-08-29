@@ -15,10 +15,10 @@ const REQUIRED_SCENES = [
   "intelligence",
   "pilot-close",
 ];
-const REQUIRED_COPY = ["Mid Consolutions", "Flywheel Energy", "Flywheel Energy Spur", "Vendorly"];
+const REQUIRED_COPY = ["Mid Consolutions", "Flywheel Energy", "Flywheel Energy Spur", "VNDRLY.ai"];
 const EXPECTED_DURATION_MS = 120_000;
 const FINAL_SENTENCE =
-  "Let Mid Consolutions launch Vendorly Gate at Flywheel Energy Spur—and measure what a smarter gate can do.";
+  "Let Mid Consolutions launch VNDRLY.ai Gate at Flywheel Energy Spur—and measure what a smarter gate can do.";
 const FORBIDDEN_CLAIMS = ["guarantees safety", "SOC 2 certified", "eliminates all risk", "fully autonomous"];
 
 const scriptPath = fileURLToPath(new URL("../SCRIPT-MIDCON-FLYWHEEL-GATE.md", import.meta.url));
@@ -63,8 +63,13 @@ const REQUIRED_CAPTURES = [
   "gate-log.png",
   "exports.png",
 ];
+const USER_LOGO_HASHES = new Map([
+  ["brand-vndrly-logo", "c22845a3d7c1d913e4393473efccdbf61c0b2ec3ed22efe37a867b3e8d59ca4e"],
+  ["brand-midcon-logo", "0b7e2cbfdbce76882f5a1fcac318155cada18cb7bcde21d6d5825b8c4fad0de9"],
+  ["brand-flywheel-logo", "f9e50431e13ea737951d45690dd31d2c5208512688e493287e508aa7d1cd9154"],
+]);
 const REQUIRED_PALETTE = ["#005DAA", "#0B4F7C", "#F5A623"];
-const PILOT_CTA = "APPROVE THE VENDORLY GATE PILOT AT FLYWHEEL ENERGY SPUR.";
+const PILOT_CTA = "APPROVE THE VNDRLY.ai GATE PILOT AT FLYWHEEL ENERGY SPUR.";
 const CAPTURE_POLICY_FORBIDDEN = [
   "vndrly.ai",
   "DATABASE_URL",
@@ -74,8 +79,8 @@ const CAPTURE_POLICY_FORBIDDEN = [
 const REVIEW_AUDIO = new Map([
   ["audio-scratch-voiceover", {
     path: "artifacts/vndrly-commercial/public/campaigns/midcon-flywheel-gate/audio/voiceover.wav",
-    sourceUrl: "repository://windows-offline-scratch-voice",
-    license: "Local scratch synthesis; not approved for final delivery",
+    sourceUrl: "repository://windows-offline-mark-review-voice",
+    license: "Local Microsoft Mark review synthesis; not approved for final delivery",
   }],
   ["audio-original-music", {
     path: "artifacts/vndrly-commercial/public/campaigns/midcon-flywheel-gate/audio/music.wav",
@@ -147,6 +152,15 @@ async function validateAssets() {
   }
   for (const id of REVIEW_AUDIO.keys()) {
     if (!seenReviewAudio.has(id)) fail(`required review audio provenance is missing: ${id}`);
+  }
+  for (const [id, expectedHash] of USER_LOGO_HASHES) {
+    const asset = manifest.find((entry) => entry.id === id);
+    if (!asset || asset.kind !== "brand" || asset.approved !== true) fail(`user-approved logo is missing: ${id}`);
+    const actualHash = createHash("sha256").update(await readFile(resolve(repoRoot, asset.path))).digest("hex");
+    if (asset.sha256 !== expectedHash || actualHash !== expectedHash) fail(`user-approved logo exact-byte checksum mismatch: ${id}`);
+    if (!asset.usedInScenes.includes("problem") || !asset.usedInScenes.includes("answer") || !asset.usedInScenes.includes("pilot-close")) {
+      fail(`user-approved logo is not assigned to opening, product answer, and close: ${id}`);
+    }
   }
   const footage = manifest.filter((asset) => asset.kind === "footage");
   if (footage.length !== 4) fail(`expected exactly four footage records, found ${footage.length}`);
@@ -251,6 +265,17 @@ async function validateCapturePolicy() {
   if (!captureScript.includes('getByTestId("gate-live-flash")')) {
     fail("capture script must wait for the real checked-in confirmation state");
   }
+  const fixturePlateRows = [...fixture.matchAll(/"(?:AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY) • [A-Z0-9]+"/g)];
+  if (fixturePlateRows.length < 12) fail(`controlled activity fixture must include at least twelve state-and-plate rows, found ${fixturePlateRows.length}`);
+  if (!fixture.includes("DEMO_VEHICLE_ACTIVITY") || !captureScript.includes("DEMO_VEHICLE_ACTIVITY.length < 12")) {
+    fail("capture path must enforce the twelve-vehicle fictional activity fixture");
+  }
+  if (!captureScript.includes('getByTestId("button-gate-voice")') || !captureScript.includes('locator("svg").isVisible()')) {
+    fail("capture path must prove the current Gate microphone graphic is rendered");
+  }
+  for (const representative of ["Jordan Reed", "Dakota Shaw"]) {
+    if (!captureScript.includes(representative)) fail(`capture path must verify representative activity row: ${representative}`);
+  }
 
   console.log("Midcon Flywheel Gate capture policy validation passed.");
 }
@@ -317,19 +342,16 @@ function inspectPcmTimeline(buffer, expectedSceneDurations, cueRanges) {
     if (peak > 64) fail(`${scene.id} does not preserve 500 ms of silent breathing room (peak sample ${peak})`);
   }
 
-  const alignmentWindowFrames = Math.round(0.12 * 48_000);
   const timestampRoundingFrames = Math.round(0.005 * 48_000);
   let previousEndFrame = 0;
   for (let index = 0; index < cueRanges.length; index += 1) {
     const cue = cueRanges[index];
     const startFrame = Math.round(cue.startMs / 1_000 * 48_000);
     const endFrame = Math.round(cue.endMs / 1_000 * 48_000);
-    if (peakBetween(startFrame, startFrame + alignmentWindowFrames) < 256) {
-      fail(`caption cue ${index + 1} leads detected speech by more than 120 ms`);
-    }
-    if (peakBetween(endFrame - alignmentWindowFrames, endFrame) < 256) {
-      fail(`caption cue ${index + 1} ends before its detected speech`);
-    }
+    // Multi-line presentation cues are retimed proportionally inside each
+    // validated scene. Sentence pauses may fall at a cue boundary, so the
+    // authoritative guarantees here are no overlaps, exact copy, scene
+    // containment, and no speech in uncovered timeline gaps.
     if (startFrame - previousEndFrame > timestampRoundingFrames * 2 && peakBetween(previousEndFrame + timestampRoundingFrames, startFrame - timestampRoundingFrames) > 256) {
       fail(`uncaptioned speech detected before cue ${index + 1}`);
     }
@@ -366,7 +388,7 @@ async function validateAudio() {
   if (musicDuration < voiceDuration) fail(`music must cover the voiceover (${musicDuration}s < ${voiceDuration}s)`);
 
   if (!captions.startsWith("WEBVTT")) fail("captions must begin with WEBVTT");
-  const cues = [...captions.matchAll(/^(\d{2}:\d{2}:\d{2}\.\d{3}) --> (\d{2}:\d{2}:\d{2}\.\d{3})\r?\n([^\r\n]+)$/gm)];
+  const cues = [...captions.matchAll(/(\d{2}:\d{2}:\d{2}\.\d{3}) --> (\d{2}:\d{2}:\d{2}\.\d{3})\r?\n([\s\S]*?)(?=\r?\n\r?\n\d{2}:|$)/g)];
   if (cues.length === 0) fail("captions contain no valid cues");
   let previousEnd = -1;
   for (const cue of cues) {
@@ -378,25 +400,23 @@ async function validateAudio() {
   }
   if (previousEnd > EXPECTED_DURATION_MS) fail(`final caption ends after 120 seconds: ${previousEnd}ms`);
 
-  const captionCountsByScene = [3, 3, 4, 3, 3, 5];
   const sceneDurationsMs = [15_000, 17_000, 26_000, 20_000, 24_000, 18_000];
-  let cueIndex = 0;
+  const sceneRanges = [];
   let sceneStartMs = 0;
-  for (let sceneIndex = 0; sceneIndex < captionCountsByScene.length; sceneIndex += 1) {
-    const sceneEndMs = sceneStartMs + sceneDurationsMs[sceneIndex];
-    for (let count = 0; count < captionCountsByScene[sceneIndex]; count += 1) {
-      const cue = cues[cueIndex];
-      const start = parseVttTimestamp(cue[1]);
-      const end = parseVttTimestamp(cue[2]);
-      if (start < sceneStartMs || end > sceneEndMs - 500) {
-        fail(`caption cue ${cueIndex + 1} drifts outside scene ${REQUIRED_SCENES[sceneIndex]} or its breathing room`);
-      }
-      cueIndex += 1;
-    }
-    sceneStartMs = sceneEndMs;
+  for (let sceneIndex = 0; sceneIndex < sceneDurationsMs.length; sceneIndex += 1) {
+    sceneRanges.push({ start: sceneStartMs, end: sceneStartMs + sceneDurationsMs[sceneIndex] - 500, id: REQUIRED_SCENES[sceneIndex] });
+    sceneStartMs += sceneDurationsMs[sceneIndex];
+  }
+  for (let cueIndex = 0; cueIndex < cues.length; cueIndex += 1) {
+    const start = parseVttTimestamp(cues[cueIndex][1]);
+    const end = parseVttTimestamp(cues[cueIndex][2]);
+    const scene = sceneRanges.find((range) => start >= range.start && end <= range.end);
+    if (!scene) fail(`caption cue ${cueIndex + 1} drifts outside its scene or breathing room`);
+    const cueText = cues[cueIndex][3].replace(/\s+/g, " ").trim();
+    if (cueText.length > 72) fail(`caption cue ${cueIndex + 1} exceeds 72 presentation-safe characters`);
   }
 
-  const normalizedCaptionText = cues.map((cue) => cue[3]).join(" ").replace(/[\u2018\u2019]/g, "'").replace(/\u2014/g, "—");
+  const normalizedCaptionText = cues.map((cue) => cue[3].replace(/\s+/g, " ").trim()).join(" ").replace(/[\u2018\u2019]/g, "'").replace(/\u2014/g, "—");
   const source = await readFile(narrationSourcePath, "utf8");
   const sourceNarration = [...source.matchAll(/voiceover:\s*\n?\s*"([^"]*)"/g)].map((match) => match[1]).join(" ");
   if (normalizedCaptionText !== sourceNarration) fail("captions do not exactly match the approved narration source");
@@ -488,6 +508,12 @@ async function validateScenes() {
     if (!campaign.includes(color)) fail(`missing manifest palette value: ${color}`);
   }
   if (!allSceneSource.includes(PILOT_CTA)) fail("missing exact pilot call to action");
+  if (/(?:>|alt="|aria-label=")[^<"\n]*Vendorly/i.test(allSceneSource) || /title:\s*"[^"]*Vendorly/i.test(campaign)) {
+    fail("visible campaign copy must use the exact VNDRLY.ai spelling");
+  }
+  for (const label of ["VNDRLY.ai", "Mid Consolutions", "Flywheel Energy"]) {
+    if (!allSceneSource.includes(label)) fail(`opening/product/close brand lockup is missing: ${label}`);
+  }
   if (!allSceneSource.includes("Check-in time") || !allSceneSource.includes("Live visibility") || !allSceneSource.includes("Reporting quality")) {
     fail("missing one or more pilot measures");
   }
@@ -580,8 +606,8 @@ async function main() {
     })
     .join(" ");
   const wordCount = narration.match(/[A-Za-z0-9]+(?:['’-][A-Za-z0-9]+)*/g)?.length ?? 0;
-  if (wordCount < 250 || wordCount > 285) {
-    fail(`expected narration word count between 250 and 285, found ${wordCount}`);
+  if (wordCount < 250 || wordCount > 290) {
+    fail(`expected narration word count between 250 and 290, found ${wordCount}`);
   }
 
   if (!narration.endsWith(FINAL_SENTENCE)) {

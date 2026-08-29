@@ -111,6 +111,37 @@ const completedVisit = {
   checkOutTime: CHECKED_OUT_AT,
 };
 
+const activitySeeds = [
+  ["Jordan", "Reed", "Red Mesa Services", "TX • 8LX231", "Compressor inspection"],
+  ["Avery", "Cole", "High Plains Electric", "OK • JKR614", "Electrical walkdown"],
+  ["Taylor", "Brooks", "Blue Mesa Hauling", "NM • 7PG402", "Water delivery"],
+  ["Cameron", "Lane", "Prairie Valve Co.", "KS • 382NQF", "Valve service"],
+  ["Quinn", "Hayes", "Gulf Safety Supply", "LA • Z518742", "Safety equipment"],
+  ["Parker", "Dunn", "Frontier Instrument", "CO • BQH913", "Meter calibration"],
+  ["Morgan", "Blake", "Crosswind Transport", "CA • 9RZK214", "Material delivery"],
+  ["Riley", "Stone", "Atlantic Pump Service", "FL • KDM7P", "Pump inspection"],
+  ["Sawyer", "Grant", "Lone Star Welding", "AZ • CNA4821", "Welding support"],
+  ["Reese", "Dalton", "Heartland Controls", "IL • 48173TX", "Controls startup"],
+  ["Emerson", "Frost", "Coastal Crane Group", "WA • C51293V", "Lift planning"],
+  ["Dakota", "Shaw", "Eastern Line Services", "NY • KFW8214", "Line locating"],
+];
+
+export const DEMO_VEHICLE_ACTIVITY = Object.freeze(activitySeeds.map((seed, index) => {
+  const checkedIn = new Date(Date.parse(CHECKED_IN_AT) - index * 19 * 60_000).toISOString();
+  const isLive = index < 6;
+  return {
+    ...liveVisit,
+    id: IDS.visitor + index,
+    firstName: seed[0],
+    lastName: seed[1],
+    company: seed[2],
+    vehiclePlate: seed[3],
+    purpose: seed[4],
+    checkInTime: checkedIn,
+    checkOutTime: isLive ? null : new Date(Date.parse(checkedIn) + (55 + index * 4) * 60_000).toISOString(),
+  };
+}));
+
 function json(route, payload, status = 200) {
   return route.fulfill({
     status,
@@ -167,12 +198,9 @@ export async function installMidconFlywheelGateRoutes(page, { persona = "gatekee
     if (pathname === "/api/visits/gate/ops") {
       return json(route, {
         enabled: true,
-        visits: [liveVisit, completedVisit],
+        visits: DEMO_VEHICLE_ACTIVITY,
         staff: [{ employeeId: 9101, userId: 8101, firstName: "Riley", lastName: "Hart", vendorName: DEMO_CONTEXT.vendor.name }],
-        recordedVisits: [
-          { recordedByUserId: 8101, checkInTime: liveVisit.checkInTime, checkOutTime: liveVisit.checkOutTime },
-          { recordedByUserId: 8101, checkInTime: completedVisit.checkInTime, checkOutTime: completedVisit.checkOutTime },
-        ],
+        recordedVisits: DEMO_VEHICLE_ACTIVITY.map((visit) => ({ recordedByUserId: 8101, checkInTime: visit.checkInTime, checkOutTime: visit.checkOutTime })),
         checkIns: [{ employeeId: 9101, checkInAt: "2026-08-28T08:00:00.000Z", checkOutAt: null }],
       });
     }
@@ -198,7 +226,7 @@ export async function installMidconFlywheelGateRoutes(page, { persona = "gatekee
         body: 'event: visit.hello\ndata: {"gap":false}\n\n',
       });
     }
-    if (pathname === "/api/visits" && method === "GET") return json(route, [liveVisit, completedVisit]);
+    if (pathname === "/api/visits" && method === "GET") return json(route, DEMO_VEHICLE_ACTIVITY);
     if (pathname === "/api/storage/uploads/request-url" && method === "POST") {
       return json(route, { uploadURL: "/api/capture-fixture-upload/plate", objectPath: "/objects/demo/gate-plate.png" });
     }
@@ -207,7 +235,7 @@ export async function installMidconFlywheelGateRoutes(page, { persona = "gatekee
     if (pathname === "/api/storage/uploads" && method === "DELETE") return json(route, {});
     if (pathname === "/api/notifications") return json(route, { items: [], unreadCount: 0 });
     if (pathname === "/api/public/platform-brand") {
-      return json(route, { name: "Vendorly", brandPrimaryColor: "#e6ac00", brandAccentColor: "#616161", logoUrl: null, logoSquareUrl: null });
+      return json(route, { name: "VNDRLY.ai", brandPrimaryColor: "#e6ac00", brandAccentColor: "#616161", logoUrl: null, logoSquareUrl: null });
     }
 
     return json(route, {});

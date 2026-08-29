@@ -1,13 +1,13 @@
 # Audio credits and approval status
 
-## Scratch review narration — not final
+## Local Microsoft Mark review narration — not final
 
-- **Source:** Windows offline speech synthesis, Microsoft David Desktop
+- **Source:** Windows offline speech synthesis, Microsoft Mark
 - **Text:** Exact approved narration in `src/campaigns/midcon-flywheel-gate/script.ts`
 - **Generation:** Repository script `scripts/generate-midcon-flywheel-audio.ps1`
-- **Status:** Scratch timing voice only; unapproved and not final. User listening approval required before this may be called a final voice.
+- **Status:** Stronger local comparison voice only; unapproved and not final. The machine exposes no installed neural/natural male voice, so user listening approval or authorization for an external natural-voice provider is still required before this may be called final.
 - **Pronunciation direction:** `VNDRLY` is rendered as “Vendorly.” The source says “Mid Consolutions,” “Flywheel Energy,” “geofence,” and “Flywheel Energy Spur” explicitly. Those pronunciations still require user listening approval.
-- **Distribution:** Local review render only. No paid or externally licensed voice was purchased or used.
+- **Distribution:** Local review render only. No paid API, network voice service, or externally licensed voice was purchased or used.
 
 ## “Low Derrick Pulse” — repository-created instrumental
 

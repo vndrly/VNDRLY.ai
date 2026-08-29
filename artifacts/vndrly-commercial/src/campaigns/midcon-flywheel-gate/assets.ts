@@ -14,6 +14,9 @@ export const CAMPAIGN_ASSET_PATHS = {
   "brand-midcon-pill": "campaigns/midcon-flywheel-gate/brands/midcon-pill.png",
   "brand-midcon-square": "campaigns/midcon-flywheel-gate/brands/midcon-square.png",
   "brand-midcon-askv": "campaigns/midcon-flywheel-gate/brands/midcon-askv.png",
+  "brand-vndrly-logo": "campaigns/midcon-flywheel-gate/brands/vndrly-logo-v7.png",
+  "brand-midcon-logo": "campaigns/midcon-flywheel-gate/brands/midcon-solutions-icon.png",
+  "brand-flywheel-logo": "campaigns/midcon-flywheel-gate/brands/flywheel-energy-icon.png",
   "audio-scratch-voiceover": "campaigns/midcon-flywheel-gate/audio/voiceover.wav",
   "audio-original-music": "campaigns/midcon-flywheel-gate/audio/music.wav",
 } as const;

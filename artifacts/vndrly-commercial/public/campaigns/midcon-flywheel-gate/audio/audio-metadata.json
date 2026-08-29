@@ -1,65 +1,65 @@
 {
-    "files":  [
-                  {
-                      "file":  "voiceover.wav",
-                      "duration":  120,
-                      "codec":  "pcm_s16le",
-                      "sampleRate":  48000,
-                      "channels":  2,
-                      "sha256":  "0f629746d0b9a3d139d75632c1fe44be4d63712a1ab24104b9af7ef329c3e295"
-                  },
-                  {
-                      "file":  "music.wav",
-                      "duration":  120,
-                      "codec":  "pcm_s16le",
-                      "sampleRate":  48000,
-                      "channels":  2,
-                      "sha256":  "a31cb4ee83e65a57fdec783a2b5d6cdc5c8967b4780e118149deb5de894377f2"
-                  }
-              ],
-    "scenes":  [
-                   {
-                       "id":  "problem",
-                       "duration":  15,
-                       "sampleCount":  720000,
-                       "startSample":  0,
-                       "endSample":  720000
-                   },
-                   {
-                       "id":  "answer",
-                       "duration":  17,
-                       "sampleCount":  816000,
-                       "startSample":  720000,
-                       "endSample":  1536000
-                   },
-                   {
-                       "id":  "verified-entry",
-                       "duration":  26,
-                       "sampleCount":  1248000,
-                       "startSample":  1536000,
-                       "endSample":  2784000
-                   },
-                   {
-                       "id":  "live-awareness",
-                       "duration":  20,
-                       "sampleCount":  960000,
-                       "startSample":  2784000,
-                       "endSample":  3744000
-                   },
-                   {
-                       "id":  "intelligence",
-                       "duration":  24,
-                       "sampleCount":  1152000,
-                       "startSample":  3744000,
-                       "endSample":  4896000
-                   },
-                   {
-                       "id":  "pilot-close",
-                       "duration":  18,
-                       "sampleCount":  864000,
-                       "startSample":  4896000,
-                       "endSample":  5760000
-                   }
-               ],
-    "timelineSampleCount":  5760000
+  "files": [
+    {
+      "file": "voiceover.wav",
+      "duration": 120.0,
+      "codec": "pcm_s16le",
+      "sampleRate": 48000,
+      "channels": 2,
+      "sha256": "49ae5f39df34fbd577440835074e2e5e6ee4b62e5a362c008871d4194b4ca444"
+    },
+    {
+      "file": "music.wav",
+      "duration": 120.0,
+      "codec": "pcm_s16le",
+      "sampleRate": 48000,
+      "channels": 2,
+      "sha256": "bfd0282909a436b26e8898d3f9b8cf39c2afbc6a2833127404d9c3f118c2dc1a"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "problem",
+      "duration": 15.0,
+      "sampleCount": 720000,
+      "startSample": 0,
+      "endSample": 720000
+    },
+    {
+      "id": "answer",
+      "duration": 17.0,
+      "sampleCount": 816000,
+      "startSample": 720000,
+      "endSample": 1536000
+    },
+    {
+      "id": "verified-entry",
+      "duration": 26.0,
+      "sampleCount": 1248000,
+      "startSample": 1536000,
+      "endSample": 2784000
+    },
+    {
+      "id": "live-awareness",
+      "duration": 20.0,
+      "sampleCount": 960000,
+      "startSample": 2784000,
+      "endSample": 3744000
+    },
+    {
+      "id": "intelligence",
+      "duration": 24.0,
+      "sampleCount": 1152000,
+      "startSample": 3744000,
+      "endSample": 4896000
+    },
+    {
+      "id": "pilot-close",
+      "duration": 18.0,
+      "sampleCount": 864000,
+      "startSample": 4896000,
+      "endSample": 5760000
+    }
+  ],
+  "timelineSampleCount": 5760000
 }

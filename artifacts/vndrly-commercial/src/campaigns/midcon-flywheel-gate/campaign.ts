@@ -42,7 +42,7 @@ function getVoiceover(sceneId: MidconFlywheelGateSceneId): string {
 
 export const MIDCON_FLYWHEEL_GATE_CAMPAIGN: CampaignDefinition = {
   slug: "midcon-flywheel-gate",
-  title: "Mid Consolutions × Flywheel Energy — Vendorly Gate",
+  title: "Mid Consolutions × Flywheel Energy — VNDRLY.ai Gate",
   durationMs: 120_000,
   palette: {
     flywheelBlue: "#005DAA",

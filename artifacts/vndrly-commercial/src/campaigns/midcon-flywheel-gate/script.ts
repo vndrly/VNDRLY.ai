@@ -14,7 +14,7 @@ export const MIDCON_FLYWHEEL_GATE_SCRIPT = [
   {
     id: "answer",
     voiceover:
-      "Flywheel, Mid Consolutions proposes Vendorly Gate: one workflow for every arrival and departure at Flywheel Energy Spur. Staffed gate teams and visitor self-service create a live record, capturing the visitor, company, host, purpose, vehicle, and time.",
+      "Flywheel, Mid Consolutions proposes VNDRLY.ai Gate: one workflow for every arrival and departure at Flywheel Energy Spur. Staffed gate teams and visitor self-service create a live record, capturing the visitor, company, host, purpose, vehicle, and time.",
   },
   {
     id: "verified-entry",
@@ -34,6 +34,6 @@ export const MIDCON_FLYWHEEL_GATE_SCRIPT = [
   {
     id: "pilot-close",
     voiceover:
-      "Mid Consolutions will lead a focused Vendorly Gate pilot at Flywheel Energy Spur. Together, we will measure visitor and vehicle check-in time, live on-site visibility, and the completeness and usefulness of gate records and exports. Flywheel receives a managed rollout built around the work your site does. Let Mid Consolutions launch Vendorly Gate at Flywheel Energy Spur—and measure what a smarter gate can do.",
+      "Mid Consolutions will lead a focused VNDRLY.ai Gate pilot at Flywheel Energy Spur. Together, we will measure visitor and vehicle check-in time, live on-site visibility, and the completeness and usefulness of gate records and exports. Flywheel receives a managed rollout built around the work your site does. Let Mid Consolutions launch VNDRLY.ai Gate at Flywheel Energy Spur—and measure what a smarter gate can do.",
   },
 ] as const satisfies readonly ScriptScene[];

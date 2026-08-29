@@ -1,6 +1,7 @@
 param(
   [string]$FfmpegPath = $env:FFMPEG_PATH,
-  [string]$FfprobePath = $env:FFPROBE_PATH
+  [string]$FfprobePath = $env:FFPROBE_PATH,
+  [string]$VoiceName = "Microsoft David Desktop"
 )
 
 $ErrorActionPreference = "Stop"
@@ -28,8 +29,8 @@ if ($matches.Count -ne $sceneDurations.Count) {
 
 Add-Type -AssemblyName System.Speech
 $synth = New-Object System.Speech.Synthesis.SpeechSynthesizer
-$synth.SelectVoice("Microsoft David Desktop")
-$synth.Rate = 1
+$synth.SelectVoice($VoiceName)
+$synth.Rate = 0
 $synth.Volume = 100
 
 $sceneFiles = @()
@@ -37,7 +38,8 @@ try {
   for ($index = 0; $index -lt $matches.Count; $index++) {
     $rawPath = Join-Path $scratchRoot ("scene-{0}-raw.wav" -f ($index + 1))
     $scenePath = Join-Path $scratchRoot ("scene-{0}.wav" -f ($index + 1))
-    $spokenText = $matches[$index].Groups[1].Value
+    # Branding stays visually exact while the spoken form is intentionally "Vendor-ly."
+    $spokenText = $matches[$index].Groups[1].Value.Replace("VNDRLY.ai", "Vendorly")
     $synth.SetOutputToWaveFile($rawPath)
     $synth.Speak($spokenText)
     $synth.SetOutputToNull()

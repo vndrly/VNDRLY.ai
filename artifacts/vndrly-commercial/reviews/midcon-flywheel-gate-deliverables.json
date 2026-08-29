@@ -1,0 +1,25 @@
+{
+  "campaign": "midcon-flywheel-gate",
+  "status": "review-only",
+  "finalDeliveryBlocked": true,
+  "blocker": "No installed or authorized genuinely natural male narration voice; Microsoft Mark is comparison-only and unapproved.",
+  "video": {
+    "path": "artifacts/vndrly-commercial/dist/video/midcon-flywheel-vndrly-ai-gate-review-v2.mp4",
+    "bytes": 28159741,
+    "sha256": "760697871722f12c2b38366b749a0033c17f5b162e3385219d4fd30fa35aec1f",
+    "durationSeconds": 119.933,
+    "video": "H.264 High, 1920x1080, 30 fps, yuv420p",
+    "audio": "AAC, 48 kHz, stereo; Microsoft Mark local comparison voice, unapproved"
+  },
+  "contactSheet": {
+    "path": "artifacts/vndrly-commercial/dist/video/midcon-flywheel-vndrly-ai-gate-review-v2-contact-sheet.jpg",
+    "bytes": 90065,
+    "sha256": "5567619e257e41ff5738cda3f11c548f6e15b245659a0f6ecbaedb8622417e1f"
+  },
+  "captions": "artifacts/vndrly-commercial/public/campaigns/midcon-flywheel-gate/captions.vtt",
+  "voiceSamples": [
+    "artifacts/vndrly-commercial/dist/audio/voice-samples/microsoft-mark-measured.wav",
+    "artifacts/vndrly-commercial/dist/audio/voice-samples/microsoft-mark-business.wav"
+  ],
+  "published": false
+}
