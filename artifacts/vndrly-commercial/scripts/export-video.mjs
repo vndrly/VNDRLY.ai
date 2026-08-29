@@ -71,7 +71,7 @@ const EXPORT_CAMPAIGNS = {
   'midcon-flywheel-gate': {
     query: 'campaign=midcon-flywheel-gate',
     durations: [15_000, 17_000, 26_000, 20_000, 24_000, 18_000],
-    output: 'midcon-flywheel-vndrly-ai-gate-review-v2.mp4',
+    output: 'midcon-flywheel-vndrly-ai-gate-final-candidate.mp4',
     chunks: [
       { id: 1, startScene: 0, endScene: 3 },
       { id: 2, startScene: 3, endScene: 6 },

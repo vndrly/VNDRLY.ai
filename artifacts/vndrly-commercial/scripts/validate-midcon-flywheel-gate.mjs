@@ -76,18 +76,6 @@ const CAPTURE_POLICY_FORBIDDEN = [
   "SUPABASE_SERVER_KEY",
   "storageState",
 ];
-const REVIEW_AUDIO = new Map([
-  ["audio-scratch-voiceover", {
-    path: "artifacts/vndrly-commercial/public/campaigns/midcon-flywheel-gate/audio/voiceover.wav",
-    sourceUrl: "repository://windows-offline-mark-review-voice",
-    license: "Local Microsoft Mark review synthesis; not approved for final delivery",
-  }],
-  ["audio-original-music", {
-    path: "artifacts/vndrly-commercial/public/campaigns/midcon-flywheel-gate/audio/music.wav",
-    sourceUrl: "repository://original-synthesized-music",
-    license: "Repository-created original instrumental",
-  }],
-]);
 
 function fail(message) {
   throw new Error(`Midcon Flywheel Gate validation failed: ${message}`);
@@ -104,7 +92,6 @@ async function validateAssets() {
   const requiredFields = ["id", "kind", "path", "sourceUrl", "license", "licenseEvidence", "approved", "usedInScenes"];
   const ids = new Set();
   const paths = new Set();
-  const seenReviewAudio = new Set();
   const sceneSources = new Map();
   for (const component of REQUIRED_SCENE_COMPONENTS) {
     const sceneId = component.replace(/Scene$/, "").replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
@@ -118,14 +105,7 @@ async function validateAssets() {
     if (paths.has(asset.path)) fail(`duplicate asset path: ${asset.path}`);
     ids.add(asset.id);
     paths.add(asset.path);
-    const expectedReviewAudio = REVIEW_AUDIO.get(asset.id);
-    const isReviewAudio = asset.kind === "audio" && asset.approved === false &&
-      expectedReviewAudio?.path === asset.path &&
-      expectedReviewAudio?.sourceUrl === asset.sourceUrl &&
-      expectedReviewAudio?.license === asset.license;
-    if (expectedReviewAudio && !isReviewAudio) fail(`review audio provenance/status is invalid: ${asset.id}`);
-    if (isReviewAudio) seenReviewAudio.add(asset.id);
-    if (asset.approved !== true && !isReviewAudio) fail(`asset is not approved: ${asset.id}`);
+    if (asset.approved !== true) fail(`asset is not approved: ${asset.id}`);
     if (!Array.isArray(asset.usedInScenes)) fail(`usedInScenes must be an array: ${asset.id}`);
     const isRepositoryAsset = asset.sourceUrl.startsWith("repository://");
     if (!isRepositoryAsset && asset.usedInScenes.length === 0) fail(`external asset must be assigned to at least one scene: ${asset.id}`);
@@ -146,12 +126,9 @@ async function validateAssets() {
     if (!isRepositoryAsset) {
       const evidence = await readFile(evidencePath, "utf8").catch(() => fail(`external license evidence must be readable text: ${asset.id}`));
       if (!evidence.includes(asset.sourceUrl)) fail(`license evidence does not include source URL: ${asset.id}`);
-      const licenseToken = asset.license.toLowerCase().match(/(?:public domain|cc0|creative commons)/)?.[0];
+      const licenseToken = asset.license.toLowerCase().match(/(?:public domain|cc0|creative commons|apache-2\.0)/)?.[0];
       if (!licenseToken || !evidence.toLowerCase().includes(licenseToken)) fail(`license evidence does not name the recorded license: ${asset.id}`);
     }
-  }
-  for (const id of REVIEW_AUDIO.keys()) {
-    if (!seenReviewAudio.has(id)) fail(`required review audio provenance is missing: ${id}`);
   }
   for (const [id, expectedHash] of USER_LOGO_HASHES) {
     const asset = manifest.find((entry) => entry.id === id);
@@ -422,13 +399,13 @@ async function validateAudio() {
   if (normalizedCaptionText !== sourceNarration) fail("captions do not exactly match the approved narration source");
 
   const requiredAudioAssets = new Map([
-    ["audio-scratch-voiceover", "audio/voiceover.wav"],
+    ["audio-final-voiceover", "audio/voiceover.wav"],
     ["audio-original-music", "audio/music.wav"],
   ]);
   for (const [id, suffix] of requiredAudioAssets) {
     const asset = manifest.find((entry) => entry.id === id);
     if (!asset || !asset.path.endsWith(suffix)) fail(`missing audio provenance record: ${id}`);
-    if (asset.approved !== false) fail(`${id} must remain unapproved until user listening review`);
+    if (asset.approved !== true) fail(`${id} must be approved for the final candidate`);
     const filename = suffix.split("/").at(-1);
     const metadata = audioMetadata.files?.find((entry) => entry.file === filename);
     if (!metadata) fail(`audio metadata is missing: ${filename}`);
@@ -449,6 +426,13 @@ async function validateAudio() {
   if (audioMetadata.timelineSampleCount !== 5_760_000 || audioMetadata.scenes?.length !== expectedSceneDurations.length) {
     fail("audio metadata does not describe the exact 120-second scene timeline");
   }
+  const narrator = audioMetadata.narrator;
+  if (narrator?.engine !== "kokoro-js" || narrator?.model !== "onnx-community/Kokoro-82M-v1.0-ONNX" || narrator?.voice !== "am_fenrir" || narrator?.license !== "Apache-2.0" || narrator?.userApproved !== true) {
+    fail("audio metadata must record the user-approved Kokoro Fenrir narrator and Apache-2.0 provenance");
+  }
+  if (narrator.visibleBrandForm !== "VNDRLY.ai" || narrator.speechBrandForm !== "Vendorly") {
+    fail("audio metadata must preserve visible VNDRLY.ai and spoken Vendorly forms");
+  }
   let expectedStartSample = 0;
   for (const expected of expectedSceneDurations) {
     const scene = audioMetadata.scenes.find((entry) => entry.id === expected.id);
@@ -463,10 +447,10 @@ async function validateAudio() {
     expectedSceneDurations,
     cues.map((cue) => ({ startMs: parseVttTimestamp(cue[1]), endMs: parseVttTimestamp(cue[2]) })),
   );
-  for (const phrase of ["scratch", "not final", "user listening approval required", "repository-created"]) {
+  for (const phrase of ["kokoro", "am_fenrir", "apache-2.0", "selected and approved by the user", "repository-created"]) {
     if (!credits.toLowerCase().includes(phrase)) fail(`audio credits must disclose: ${phrase}`);
   }
-  console.log(`Midcon Flywheel Gate audio validation passed: ${voiceDuration.toFixed(3)}s scratch voice, ${musicDuration.toFixed(3)}s music, ${cues.length} exact caption cues.`);
+  console.log(`Midcon Flywheel Gate audio validation passed: ${voiceDuration.toFixed(3)}s approved Fenrir voice, ${musicDuration.toFixed(3)}s music, ${cues.length} waveform-window cues.`);
 }
 
 async function validateScenes() {

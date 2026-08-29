@@ -4,10 +4,13 @@ import { fileURLToPath } from "node:url";
 
 const captionsPath = fileURLToPath(new URL("../public/campaigns/midcon-flywheel-gate/captions.vtt", import.meta.url));
 const narrationPath = fileURLToPath(new URL("../src/campaigns/midcon-flywheel-gate/script.ts", import.meta.url));
+const audioMetadataPath = fileURLToPath(new URL("../public/campaigns/midcon-flywheel-gate/audio/audio-metadata.json", import.meta.url));
 const sceneDurations = [15_000, 17_000, 26_000, 20_000, 24_000, 18_000];
 const narrationSource = await readFile(narrationPath, "utf8");
 const scenes = [...narrationSource.matchAll(/voiceover:\s*\r?\n?\s*"([^"]*)"/g)].map((match) => match[1]);
 if (scenes.length !== sceneDurations.length) throw new Error(`expected six narration scenes, found ${scenes.length}`);
+const audioMetadata = JSON.parse(await readFile(audioMetadataPath, "utf8"));
+if (audioMetadata.scenes?.length !== scenes.length) throw new Error("audio metadata must contain six waveform timing windows");
 
 function splitCues(text, max = 72) {
   const words = text.split(" ");
@@ -50,8 +53,8 @@ const blocks = ["WEBVTT"];
 let sceneStart = 0;
 for (let sceneIndex = 0; sceneIndex < sceneDurations.length; sceneIndex += 1) {
   const sceneCues = splitCues(scenes[sceneIndex]);
-  const speechStart = sceneStart + 250;
-  const speechEnd = sceneStart + sceneDurations[sceneIndex] - 1_000;
+  const speechStart = Math.round(audioMetadata.scenes[sceneIndex].speechStartSample / 48);
+  const speechEnd = Math.round(audioMetadata.scenes[sceneIndex].speechEndSample / 48);
   const weights = sceneCues.map((text) => text.match(/[A-Za-z0-9]+(?:['’-][A-Za-z0-9]+)*/g)?.length ?? 1);
   const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
   let cueStart = speechStart;

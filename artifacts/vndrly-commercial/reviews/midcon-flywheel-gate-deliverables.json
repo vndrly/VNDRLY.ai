@@ -1,25 +1,36 @@
 {
   "campaign": "midcon-flywheel-gate",
-  "status": "review-only",
-  "finalDeliveryBlocked": true,
-  "blocker": "No installed or authorized genuinely natural male narration voice; Microsoft Mark is comparison-only and unapproved.",
+  "status": "final-candidate-ready",
+  "finalDeliveryBlocked": false,
+  "approval": {
+    "narrator": "Kokoro am_fenrir",
+    "narratorApprovedByUser": true,
+    "wholeVideoReviewPending": true,
+    "published": false
+  },
   "video": {
-    "path": "artifacts/vndrly-commercial/dist/video/midcon-flywheel-vndrly-ai-gate-review-v2.mp4",
-    "bytes": 28159741,
-    "sha256": "760697871722f12c2b38366b749a0033c17f5b162e3385219d4fd30fa35aec1f",
-    "durationSeconds": 119.933,
+    "path": "artifacts/vndrly-commercial/dist/video/midcon-flywheel-vndrly-ai-gate-final-candidate.mp4",
+    "bytes": 28160250,
+    "sha256": "e41b2178b0a5ceefe4a246703daa71f8f247ab8c479345f5e77a043da279e22b",
+    "durationSeconds": 119.933333,
     "video": "H.264 High, 1920x1080, 30 fps, yuv420p",
-    "audio": "AAC, 48 kHz, stereo; Microsoft Mark local comparison voice, unapproved"
+    "audio": "AAC LC, 48 kHz, stereo; Kokoro am_fenrir user-selected narrator",
+    "integratedLoudnessLufs": -24.8,
+    "truePeakDbfs": -7.6
   },
   "contactSheet": {
-    "path": "artifacts/vndrly-commercial/dist/video/midcon-flywheel-vndrly-ai-gate-review-v2-contact-sheet.jpg",
-    "bytes": 90065,
+    "path": "artifacts/vndrly-commercial/dist/video/midcon-flywheel-vndrly-ai-gate-final-candidate-contact-sheet.jpg",
     "sha256": "5567619e257e41ff5738cda3f11c548f6e15b245659a0f6ecbaedb8622417e1f"
   },
+  "boundarySheet": {
+    "path": "artifacts/vndrly-commercial/dist/video/raw/midcon-flywheel-gate/qa-final/boundary-sheet.jpg",
+    "sha256": "9590dc36ec9cd382bc3e5a54efd5ca66c7f9cb302b516fcd66ea71441eb4983c"
+  },
+  "captionSafeSheet": {
+    "path": "artifacts/vndrly-commercial/dist/video/raw/midcon-flywheel-gate/qa-final/caption-safe-sheet.jpg",
+    "sha256": "6185841a92adb4449436efb98e9ef5aa2b2614051255d88297ec23808365bd33"
+  },
   "captions": "artifacts/vndrly-commercial/public/campaigns/midcon-flywheel-gate/captions.vtt",
-  "voiceSamples": [
-    "artifacts/vndrly-commercial/dist/audio/voice-samples/microsoft-mark-measured.wav",
-    "artifacts/vndrly-commercial/dist/audio/voice-samples/microsoft-mark-business.wav"
-  ],
+  "priorReviewPreserved": "artifacts/vndrly-commercial/dist/video/midcon-flywheel-vndrly-ai-gate-review-v2.mp4",
   "published": false
 }

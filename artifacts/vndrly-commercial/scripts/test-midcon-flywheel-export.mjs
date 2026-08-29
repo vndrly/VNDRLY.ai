@@ -25,7 +25,7 @@ const campaign = resolveExportConfiguration("midcon-flywheel-gate");
 assert.equal(campaign.campaign, "midcon-flywheel-gate");
 assert.deepEqual(campaign.durations, [15_000, 17_000, 26_000, 20_000, 24_000, 18_000]);
 assert.equal(campaign.totalMs, 120_000);
-assert.equal(campaign.output, "midcon-flywheel-vndrly-ai-gate-review-v2.mp4");
+assert.equal(campaign.output, "midcon-flywheel-vndrly-ai-gate-final-candidate.mp4");
 assert.equal(campaign.chunks.length, 2);
 assert.deepEqual(campaign.chunks.map(({ startScene, endScene }) => [startScene, endScene]), [[0, 3], [3, 6]]);
 assert.deepEqual(campaign.chunks.map(({ durationMs }) => durationMs), [58_000, 62_000]);
@@ -37,7 +37,7 @@ assert.equal(captureUrl.searchParams.get("capture"), "1");
 assert.equal(captureUrl.searchParams.get("captureHandshake"), "1");
 assert.equal(captureUrl.searchParams.get("startScene"), "3");
 assert.equal(parseArguments(["--campaign", "midcon-flywheel-gate", "all"]).mode, "all");
-assert.equal(parseArguments(["--campaign", "midcon-flywheel-gate", "all"]).config.output, "midcon-flywheel-vndrly-ai-gate-review-v2.mp4");
+assert.equal(parseArguments(["--campaign", "midcon-flywheel-gate", "all"]).config.output, "midcon-flywheel-vndrly-ai-gate-final-candidate.mp4");
 
 const defaults = resolveExportConfiguration();
 assert.equal(defaults.campaign, "default");

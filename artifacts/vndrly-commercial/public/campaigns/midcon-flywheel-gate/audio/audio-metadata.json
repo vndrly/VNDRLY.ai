@@ -1,16 +1,29 @@
 {
+  "narrator": {
+    "engine": "kokoro-js",
+    "packageVersion": "1.2.1",
+    "model": "onnx-community/Kokoro-82M-v1.0-ONNX",
+    "modelVariant": "model_quantized.onnx",
+    "modelSha256": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
+    "voice": "am_fenrir",
+    "voiceSha256": "c27989f741f7ee34d273a39d8a595cc0837d35f5ced9a29b7cc162614616df43",
+    "license": "Apache-2.0",
+    "userApproved": true,
+    "speechBrandForm": "Vendorly",
+    "visibleBrandForm": "VNDRLY.ai"
+  },
   "files": [
     {
       "file": "voiceover.wav",
-      "duration": 120.0,
+      "duration": 120,
       "codec": "pcm_s16le",
       "sampleRate": 48000,
       "channels": 2,
-      "sha256": "49ae5f39df34fbd577440835074e2e5e6ee4b62e5a362c008871d4194b4ca444"
+      "sha256": "376cb0b30a647bc8ef67e5d48a3f2797f40630c1a7c714ab0efc854648ba49e4"
     },
     {
       "file": "music.wav",
-      "duration": 120.0,
+      "duration": 120,
       "codec": "pcm_s16le",
       "sampleRate": 48000,
       "channels": 2,
@@ -20,45 +33,81 @@
   "scenes": [
     {
       "id": "problem",
-      "duration": 15.0,
+      "duration": 15,
       "sampleCount": 720000,
       "startSample": 0,
-      "endSample": 720000
+      "endSample": 720000,
+      "speechStartSample": 12000,
+      "speechEndSample": 684000,
+      "baselineDuration": 14,
+      "synthesisSpeed": 0.96,
+      "rawDuration": 14,
+      "atempo": 1
     },
     {
       "id": "answer",
-      "duration": 17.0,
+      "duration": 17,
       "sampleCount": 816000,
       "startSample": 720000,
-      "endSample": 1536000
+      "endSample": 1536000,
+      "speechStartSample": 732000,
+      "speechEndSample": 1500000,
+      "baselineDuration": 17.075,
+      "synthesisSpeed": 1.0245,
+      "rawDuration": 16.625,
+      "atempo": 1.0390625
     },
     {
       "id": "verified-entry",
-      "duration": 26.0,
+      "duration": 26,
       "sampleCount": 1248000,
       "startSample": 1536000,
-      "endSample": 2784000
+      "endSample": 2784000,
+      "speechStartSample": 1548000,
+      "speechEndSample": 2748000,
+      "baselineDuration": 20.475,
+      "synthesisSpeed": 0.78624,
+      "rawDuration": 26.325,
+      "atempo": 1.053
     },
     {
       "id": "live-awareness",
-      "duration": 20.0,
+      "duration": 20,
       "sampleCount": 960000,
       "startSample": 2784000,
-      "endSample": 3744000
+      "endSample": 3744000,
+      "speechStartSample": 2796000,
+      "speechEndSample": 3708000,
+      "baselineDuration": 19.125,
+      "synthesisSpeed": 0.96631579,
+      "rawDuration": 19.1,
+      "atempo": 1.00526316
     },
     {
       "id": "intelligence",
-      "duration": 24.0,
+      "duration": 24,
       "sampleCount": 1152000,
       "startSample": 3744000,
-      "endSample": 4896000
+      "endSample": 4896000,
+      "speechStartSample": 3756000,
+      "speechEndSample": 4860000,
+      "baselineDuration": 20.05,
+      "synthesisSpeed": 0.83686957,
+      "rawDuration": 21.975,
+      "atempo": 0.95543478
     },
     {
       "id": "pilot-close",
-      "duration": 18.0,
+      "duration": 18,
       "sampleCount": 864000,
       "startSample": 4896000,
-      "endSample": 5760000
+      "endSample": 5760000,
+      "speechStartSample": 4908000,
+      "speechEndSample": 5724000,
+      "baselineDuration": 21.75,
+      "synthesisSpeed": 1.22823529,
+      "rawDuration": 18.6,
+      "atempo": 1.09411765
     }
   ],
   "timelineSampleCount": 5760000
