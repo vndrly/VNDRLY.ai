@@ -57,6 +57,10 @@ export interface SessionPayload {
   exp?: number;
   /** Session version — must match users.session_version in the DB. */
   sv?: number;
+  demoWorkspaceId?: string;
+  demoAudience?: "public" | "apple_review";
+  demoGeneration?: number;
+  demoSessionId?: string;
 }
 
 export function decodeSession(token: string | undefined | null): SessionPayload | null {

@@ -24,6 +24,10 @@ import {
 } from "./lib/session";
 import { requireTenant } from "./lib/requireTenant";
 import { isAllowedCorsOrigin } from "./lib/corsOrigins";
+import {
+  DemoSessionExpiredError,
+  validateDemoSessionClaimsForUser,
+} from "./lib/demo-scope";
 import helmet from "helmet";
 
 const app: Express = express();
@@ -194,6 +198,8 @@ app.use(async (req: Request, res: Response, next: NextFunction) => {
       });
     }
 
+    await validateDemoSessionClaimsForUser(session.userId, session);
+
     // Reject legacy tokens that predate the membershipRole field. Partner
     // and vendor sessions must carry membershipRole so that the per-org
     // admin/member distinction is enforced on write routes. Without it the
@@ -211,6 +217,13 @@ app.use(async (req: Request, res: Response, next: NextFunction) => {
       });
     }
   } catch (err) {
+    if (err instanceof DemoSessionExpiredError) {
+      res.clearCookie("vndrly_session", { path: "/" });
+      return res.status(401).json({
+        message: "Demo session has expired",
+        code: "demo.session_expired",
+      });
+    }
     // On a transient DB error let the request through; route-level
     // auth still validates the token signature and expiry.
     if (session.managedSubcontractor) return res.status(503).json({ message: "Unable to verify access", code: "auth.access_unavailable" });

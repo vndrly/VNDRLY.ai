@@ -101,3 +101,10 @@ export function buildTestCookie(
   const name = opts.cookieName ?? DEFAULT_TEST_COOKIE_NAME;
   return `${name}=${signTestSession(payload, opts)}`;
 }
+
+export interface TestDemoScopeClaims {
+  demoWorkspaceId: string;
+  demoAudience: "public" | "apple_review";
+  demoGeneration: number;
+  demoSessionId: string;
+}

@@ -21,9 +21,15 @@ import crypto from "crypto";
 import { DEMO_USERS } from "../lib/demo-users";
 import { syncDemoUsersInDatabase } from "../lib/demo-user-seed-db";
 import { logger } from "../lib/logger";
-import { SESSION_SECRET } from "../lib/session";
+import { SESSION_SECRET, type SessionPayload } from "../lib/session";
 import { loginBrandQueryFromContext } from "../lib/loginBrandQuery";
 import { requireIsolatedFixtureContext } from "../lib/isolated-fixture-guard";
+import {
+  DemoSessionExpiredError,
+  demoScopeMatchesSession,
+  resolveDemoScopeForUser,
+  type DemoScope,
+} from "../lib/demo-scope";
 
 const router = Router();
 
@@ -35,6 +41,14 @@ const COOKIE_OPTIONS = {
   path: "/",
   maxAge: SESSION_TTL_SECS * 1000,
 };
+
+function respondDemoSessionExpired(res: import("express").Response) {
+  res.clearCookie(COOKIE_NAME, { path: "/" });
+  return res.status(401).json({
+    message: "Demo session has expired",
+    code: "demo.session_expired",
+  });
+}
 
 function signPayload(payload: string): string {
   const sig = crypto
@@ -343,6 +357,7 @@ export async function resolveContext(
 export function buildSessionCookie(
   user: typeof usersTable.$inferSelect,
   ctx: ResolvedContext,
+  demoScope: DemoScope | null = null,
 ): string {
   const nowSecs = Math.floor(Date.now() / 1000);
   const payload = Buffer.from(
@@ -360,6 +375,14 @@ export function buildSessionCookie(
       iat: nowSecs,
       exp: nowSecs + SESSION_TTL_SECS,
       sv: user.sessionVersion ?? 1,
+      ...(demoScope
+        ? {
+            demoWorkspaceId: demoScope.workspaceId,
+            demoAudience: demoScope.audience,
+            demoGeneration: demoScope.generation,
+            demoSessionId: demoScope.sessionId,
+          }
+        : {}),
     }),
   ).toString("base64");
   return signPayload(payload);
@@ -433,7 +456,8 @@ router.post("/auth/login", async (req, res) => {
         .where(eq(usersTable.id, user.id));
     }
 
-    const signed = buildSessionCookie(user, ctx);
+    const demoScope = await resolveDemoScopeForUser(user.id);
+    const signed = buildSessionCookie(user, ctx, demoScope);
     res.cookie(COOKIE_NAME, signed, COOKIE_OPTIONS);
 
     let preferredLanguage = normalizeLanguage(user.preferredLanguage);
@@ -481,6 +505,9 @@ router.post("/auth/login", async (req, res) => {
       token: signed,
     });
   } catch (error) {
+    if (error instanceof DemoSessionExpiredError) {
+      return respondDemoSessionExpired(res);
+    }
     logger.error({ err: error }, "Login error");
     return res.status(500).json({
       message: "Internal server error",
@@ -541,10 +568,14 @@ router.post("/auth/change-password", async (req, res) => {
       sessionVersion: (user.sessionVersion ?? 1) + 1,
     };
     const ctx = await resolveContext(refreshed);
-    const signed = buildSessionCookie(refreshed, ctx);
+    const demoScope = await resolveDemoScopeForUser(refreshed.id);
+    const signed = buildSessionCookie(refreshed, ctx, demoScope);
     res.cookie(COOKIE_NAME, signed, COOKIE_OPTIONS);
     return res.json({ ok: true, token: signed });
   } catch (error) {
+    if (error instanceof DemoSessionExpiredError) {
+      return respondDemoSessionExpired(res);
+    }
     logger.error({ err: error }, "Change password error");
     return res.status(500).json({
       message: "Internal server error",
@@ -581,7 +612,7 @@ router.post("/auth/logout", async (req, res) => {
 
 function readSession(
   req: import("express").Request,
-): { userId: number; [k: string]: unknown } | null {
+): (SessionPayload & { userId: number }) | null {
   const headerToken = (() => {
     const h = req.headers.authorization;
     if (!h) return null;
@@ -598,7 +629,7 @@ function readSession(
     if (!obj || typeof obj !== "object") return null;
     const now = Math.floor(Date.now() / 1000);
     if (typeof obj.exp !== "number" || obj.exp < now) return null;
-    return obj;
+    return obj as SessionPayload & { userId: number };
   } catch {
     return null;
   }
@@ -630,6 +661,10 @@ router.get("/auth/me", async (req, res) => {
       });
     }
 
+    const demoScope = await resolveDemoScopeForUser(user.id);
+    if (!demoScopeMatchesSession(demoScope, session)) {
+      throw new DemoSessionExpiredError();
+    }
     const ctx = await resolveContext(user);
     const requiresContextChoice =
       user.activeMembershipId === null && ctx.availableMemberships.length >= 2;
@@ -648,8 +683,11 @@ router.get("/auth/me", async (req, res) => {
       preferredLanguage: normalizeLanguage(user.preferredLanguage ?? null),
       mustChangePassword: !!user.mustChangePassword,
     });
-  } catch {
+  } catch (error) {
     res.clearCookie(COOKIE_NAME, { path: "/" });
+    if (error instanceof DemoSessionExpiredError) {
+      return respondDemoSessionExpired(res);
+    }
     return res.status(401).json({
       message: "Invalid session",
       code: "auth.invalid_session",
@@ -745,7 +783,8 @@ router.post("/auth/switch-context", async (req, res) => {
 
     const refreshedUser = { ...user, activeMembershipId: membership.id };
     const ctx = await resolveContext(refreshedUser);
-    const signed = buildSessionCookie(refreshedUser, ctx);
+    const demoScope = await resolveDemoScopeForUser(refreshedUser.id);
+    const signed = buildSessionCookie(refreshedUser, ctx, demoScope);
     res.cookie(COOKIE_NAME, signed, COOKIE_OPTIONS);
 
     const preferredLanguage = normalizeLanguage(user.preferredLanguage);
@@ -770,6 +809,9 @@ router.post("/auth/switch-context", async (req, res) => {
       token: signed,
     });
   } catch (error) {
+    if (error instanceof DemoSessionExpiredError) {
+      return respondDemoSessionExpired(res);
+    }
     logger.error({ err: error }, "Switch context error");
     return res
       .status(500)
