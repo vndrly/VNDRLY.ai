@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Synthetic VNDRLY demo QR sample">
+  <rect width="256" height="256" rx="20" fill="#1f2429"/><rect x="16" y="16" width="224" height="224" rx="12" fill="#fff"/>
+  <g fill="#111820"><path d="M32 32h56v56H32zm16 16v24h24V48zM168 32h56v56h-56zm16 16v24h24V48zM32 168h56v56H32zm16 16v24h24v-24z"/><path d="M112 32h24v16h-8v16h24v24h-16V72h-24V56h8V48h-8zM104 104h24v16h16v-16h16v32h-24v16h-32zm72 0h48v16h-16v16h16v16h-48v-16h16v-16h-16zM104 176h16v-16h16v24h16v40h-16v-24h-16v24h-16zm56-16h16v16h16v-16h32v64h-16v-16h-16v16h-32v-16h16v-16h-16z"/></g>
+  <rect x="96" y="116" width="64" height="28" rx="14" fill="#ff9d00"/><text x="128" y="135" text-anchor="middle" font-family="Arial" font-size="12" font-weight="700" fill="#111820">DEMO</text>
+</svg>
