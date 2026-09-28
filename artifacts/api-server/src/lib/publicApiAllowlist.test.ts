@@ -31,3 +31,17 @@ describe("public invitation activation boundary", () => {
     }
   });
 });
+
+describe("public Ask V authentication boundary", () => {
+  it("allows only POST /api/public/askv without a staff session", () => {
+    const allows = (method: string, path: string) =>
+      PUBLIC_UNAUTHENTICATED_ALLOWLIST.some(
+        (rule) => rule.method === method && rule.pattern.test(path),
+      );
+
+    expect(allows("POST", "/api/public/askv")).toBe(true);
+    expect(allows("POST", "/api/public/askv/")).toBe(true);
+    expect(allows("GET", "/api/public/askv")).toBe(false);
+    expect(allows("POST", "/api/public/askv/private")).toBe(false);
+  });
+});

@@ -109,6 +109,7 @@ export const PUBLIC_UNAUTHENTICATED_ALLOWLIST: ApiAllowRule[] = [
   },
   { method: "POST", pattern: /^\/api\/onboarding\/refer\/?$/ },
   { method: "POST", pattern: /^\/api\/assistant\/signup\/[^/]+\/chat\/?$/ },
+  { method: "POST", pattern: /^\/api\/public\/askv\/?$/ },
   { method: "GET", pattern: /^\/api\/storage\/public-objects\/.+$/ },
   // Public ACL uploads (logos) must load on the sign-in page after logout.
   { method: "GET", pattern: /^\/api\/storage\/objects\/.+$/ },
