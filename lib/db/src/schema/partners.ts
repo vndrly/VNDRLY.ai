@@ -1,4 +1,4 @@
-import { pgTable, text, serial, timestamp, integer, uniqueIndex, foreignKey } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, timestamp, integer, uniqueIndex, foreignKey, uuid } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
@@ -48,6 +48,7 @@ export const partnersTable = pgTable("partners", {
   platformEulaHash: text("platform_eula_hash"),
   platformEulaAcceptedByUserId: integer("platform_eula_accepted_by_user_id"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  demoWorkspaceId: uuid("demo_workspace_id"),
 }, (t) => ({
   // Case-insensitive uniqueness on the trimmed display name. Mirrors
   // vendors_canonical_name_unique on the vendors table — same problem

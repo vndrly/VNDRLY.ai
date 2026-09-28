@@ -125,5 +125,6 @@ export * from "./safetyResponse";
 
 export * from "./workerSubscriptions";
 export * from "./operationsDisplays";
+export * from "./demoWorkspaces";
 export * from "./gateChangeOver";
 export * from "./gateOperations";
