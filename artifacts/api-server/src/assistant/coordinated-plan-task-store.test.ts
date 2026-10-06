@@ -14,7 +14,7 @@ it("persists and resumes through canonical task envelopes with version and opera
  expect(request.mock.calls[0][2]).toMatchObject({operationId,expectedVersion:null,owner,context:{kind:"organization",id:7}});
  const resumed=await readCoordinatedPlan(request,identity,owner,saved.task.id);expect(resumed.plan).toEqual(plan);
  const next=checkpointPlan(plan,identity,1,"review",{state:"completed",resultReferences:["ticket:123"]});
- await persistCoordinatedPlan(request,identity,owner,next,{operationId,taskId:saved.task.id,expectedVersion:1});
+ await persistCoordinatedPlan(request,identity,owner,next,{operationId:"33333333-3333-4333-8333-333333333333",taskId:saved.task.id,expectedVersion:1});
  expect(request.mock.calls[2][0]).toBe("PATCH");expect(request.mock.calls[2][2].expectedVersion).toBe(1);
 });
 it("refuses cross-company storage before making a request", async()=>{
