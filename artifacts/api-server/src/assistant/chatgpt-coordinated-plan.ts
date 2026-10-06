@@ -2,7 +2,7 @@ import { z } from "zod/v4";
 import { decodePlanDescription, eligiblePlanSteps } from "./coordinated-plan";
 export const RESUME_PLAN_TOOL = {
  name:"v_resume_work_plan",description:"Resume a saved coordinated Work Hub plan for this connected user and company. Returns recorded checkpoints and currently available next steps; does not execute work. Recorded completion is not proof: verify referenced canonical records before reporting success.",
- inputSchema:{type:"object",properties:{taskId:{type:"string",format:"uuid"}},required:["taskId"],additionalProperties:false},
+ inputSchema:{type:"object" as const,properties:{taskId:{type:"string",format:"uuid"}},required:["taskId"],additionalProperties:false},
  annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false},
 };
 export function resumedWorkPlan(value:unknown,taskId:string,identity:{userId:number;organizationKey:string},availableTools:ReadonlySet<string>){
