@@ -57,7 +57,7 @@ const persistedStep = z.object({
 const persistedPlan = z.object({schemaVersion:z.literal(1),id:z.string().uuid(),version:z.number().int().positive(),identity:z.object({userId:z.number().int().positive(),organizationKey:z.string().trim().min(1).max(500)}).strict(),steps:z.array(persistedStep).min(1).max(100)}).strict();
 /** Stored descriptions are untrusted input; validate before using any checkpoint or dependency. */
 export function decodePlanDescription(description:string,identity:PlanIdentity):CoordinatedPlan {
- if(description.length>65536)throw Error("Plan description too large");
+ if(description.length>20000)throw Error("Plan description too large");
  const plan=persistedPlan.parse(JSON.parse(description));assertIdentity(plan,identity);validateGraph(plan.steps);
  for(const step of plan.steps)if(step.state==="completed" && (!step.resultReferences.length || step.dependsOn.some(id=>plan.steps.find(s=>s.id===id)?.state!=="completed")))throw Error("Invalid completed checkpoint");
  return plan;
