@@ -1,3 +1,4 @@
+import { z } from "zod/v4";
 import { randomUUID } from "node:crypto";
 export type PlanIdentity = { userId: number; organizationKey: string };
 export type PlanStepInput = { id: string; specialist: string; toolNames: string[]; dependsOn: string[] };
@@ -44,4 +45,23 @@ export function checkpointPlan(plan: CoordinatedPlan, identity: PlanIdentity, ex
   if(step.dependsOn.some(id=>plan.steps.find(s=>s.id===id)?.state!=="completed"))throw Error("Unfinished prerequisite");
  }
  return {...plan,version:plan.version+1,identity:{...plan.identity},steps:plan.steps.map(s=>({...s,toolNames:[...s.toolNames],dependsOn:[...s.dependsOn],resultReferences:s.id===stepId?[...result.resultReferences]:[...s.resultReferences],...(s.id===stepId?{state:result.state,detail:result.detail}:{})}))};
+}
+
+const persistedStep = z.object({
+ id:z.string().trim().min(1).max(100),specialist:z.string().trim().min(1).max(100),
+ toolNames:z.array(z.string().trim().min(1).max(150)).min(1).max(50),
+ dependsOn:z.array(z.string().trim().min(1).max(100)).max(100),
+ state:z.enum(["pending","completed","failed","waiting","cancelled"]),
+ resultReferences:z.array(z.string().trim().min(1).max(500)).max(100),detail:z.string().max(2000).optional(),
+}).strict();
+const persistedPlan = z.object({schemaVersion:z.literal(1),id:z.string().uuid(),version:z.number().int().positive(),identity:z.object({userId:z.number().int().positive(),organizationKey:z.string().trim().min(1).max(500)}).strict(),steps:z.array(persistedStep).min(1).max(100)}).strict();
+/** Stored descriptions are untrusted input; validate before using any checkpoint or dependency. */
+export function decodePlanDescription(description:string,identity:PlanIdentity):CoordinatedPlan {
+ if(description.length>65536)throw Error("Plan description too large");
+ const plan=persistedPlan.parse(JSON.parse(description));assertIdentity(plan,identity);validateGraph(plan.steps);
+ for(const step of plan.steps)if(step.state==="completed" && (!step.resultReferences.length || step.dependsOn.some(id=>plan.steps.find(s=>s.id===id)?.state!=="completed")))throw Error("Invalid completed checkpoint");
+ return plan;
+}
+export function encodePlanDescription(plan:CoordinatedPlan):string {
+ const description=JSON.stringify(plan);decodePlanDescription(description,plan.identity);return description;
 }

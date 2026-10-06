@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createCoordinatedPlan, eligiblePlanSteps, checkpointPlan } from "./coordinated-plan";
+import { createCoordinatedPlan, eligiblePlanSteps, checkpointPlan, encodePlanDescription, decodePlanDescription } from "./coordinated-plan";
 const identity = { userId: 10, organizationKey: "vendor:7" };
 const steps = [{ id: "review", specialist: "Finn", toolNames: ["query_tickets"], dependsOn: [] }, { id: "brief", specialist: "V", toolNames: ["get_work_hub_briefing"], dependsOn: ["review"] }];
 describe("coordinated work dependencies and resumed authorization", () => {
@@ -29,4 +29,12 @@ describe("coordinated work dependencies and resumed authorization", () => {
  it("cannot complete a step whose prerequisites remain unfinished", () => {
   expect(()=>checkpointPlan(createCoordinatedPlan(identity,steps),identity,1,"brief",{state:"completed",resultReferences:["briefing:1"]})).toThrow("prerequisite");
  });
+});
+
+it("round-trips a saved plan and rejects changed identity or malformed persisted data", () => {
+ const plan=createCoordinatedPlan(identity,steps);
+ expect(decodePlanDescription(encodePlanDescription(plan),identity)).toEqual(plan);
+ expect(()=>decodePlanDescription(encodePlanDescription(plan),{...identity,userId:11})).toThrow("identity");
+ expect(()=>decodePlanDescription('{"schemaVersion":1}',identity)).toThrow();
+ expect(()=>decodePlanDescription(JSON.stringify({...plan,steps:[{...plan.steps[0],state:"made_up"}]}),identity)).toThrow();
 });
