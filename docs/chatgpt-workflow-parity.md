@@ -44,6 +44,10 @@ Acceptance requires executing this scenario with synthetic records across invoic
 
 ## Validation status
 
+### Live Hotlist checkpoint persistence — 2026-10-07 02:16 UTC
+
+Actual ChatGPT resumed the synthetic plan, ran eligible `query_hotlist_jobs {}` and prepared its genuine server-issued receipt. Embedded action `1069.xXBHqRURk38G_G5Q7LnOFdB3iOOzp59BapJj-jNAMng` completed. Independent installed-connector readback confirms task version 7, plan version 6, Hotlist state waiting and the observed lookup at 02:16:48.339Z. Calendar and payment review remain eligible. No bid, message or business-completion claim was made. Evidence: `V-Connection-Runtime/synthetic-hotlist-checkpoint-saved.png`. The rendered summary exposed serialized plan JSON; a local follow-up displays version and per-step state instead, preserving the full canonical payload under Record details. The follow-up passes 68 focused panel/connection tests and still requires full validation and deployment.
+
 ### Refreshed ticket-entry tool — 2026-10-07
 
 An actual ChatGPT conversation confirmed Synthetic OpenAI Reviewer user 1069, partner 609, then successfully called `v_open_ticket_entry` for fictional ticket 100007 and photo entry. The response returned an account-bound device link and explicitly reported `entrySaved: false` and `deviceCaptureStarted: false`. Evidence: `V-Connection-Runtime/synthetic-ticket-entry-tool-live.png`. This proves refreshed tool discovery and handoff preparation, not device capture. The current desktop browser's VNDRLY session belongs to MidCon and was not used to edit the fictional ticket. Opening the returned link created a blank tab which browser security policy refused to inspect; no workaround was attempted. Actual photo entry remains unverified.
