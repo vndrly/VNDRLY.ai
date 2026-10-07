@@ -151,3 +151,7 @@ Synthetic OpenAI Reviewer prepared and approved a zero-value part on fictional t
 ### Validated Gate release advancement — 2026-10-07
 
 Full validation37562047713 passed for4beef90b080cb04da8c1e90e1d0a904257988745. Main advanced non-force from74d0f5d653f5563bfcfc141255d6c97f1f480ed0. Publication37564093031, API37564092962, OTA37564098011 and TestFlight37564101251 started. Deployment and submission are still pending; dispatch is not ship completion. The v4 action-recovery candidate remains in validation37563570580 and is not part of this release.
+
+### Exact-tag inventory history in ChatGPT — 2026-10-07
+
+Actual ChatGPT lookup under Synthetic Reviewer resolved asset_tag SYNTHETIC-CUSTODY-REVIEW-01 to c72dbf37-47fd-4922-babd-47a36068cfbe. It reported available, current holder none, condition good, version5, and last holder Synthetic OpenAI Reviewer user1069 from the saved return event at2026-10-06T23:38:13.341Z. These values agree with the previously verified custody round trip. No new custody mutation occurred. An independent connector re-read during the API deployment returned an internal error; a fresh post-deployment check remains necessary. This verifies the observed exact-identifier/history presentation, not every inventory function or stale-custody reporting.
