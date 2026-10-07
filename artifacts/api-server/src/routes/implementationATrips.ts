@@ -216,6 +216,18 @@ router.post("/implementation-a/trips/:tripId/pause", async (req, res) => {
   } catch (error) { return sendError(res, error); }
 });
 
+router.post("/implementation-a/trips/:tripId/resume", async (req, res) => {
+  try {
+    const context = actor(req);
+    const tripId = IdSchema.parse(req.params.tripId);
+    const trip = await databaseFieldTripRepository.get(tripId);
+    if (!trip) throw new FieldTripError("trip.not_found", 404);
+    assertTripAccess(trip, context);
+    const input = z.object({ expectedVersion: z.number().int().positive() }).parse(req.body);
+    return res.json(await service.resumeWorkTracking({ tripId, expectedVersion: input.expectedVersion, actorUserId: context.session.userId! }));
+  } catch (error) { return sendError(res, error); }
+});
+
 router.post("/implementation-a/trips/:tripId/complete", async (req, res) => {
   try {
     const context = actor(req);
