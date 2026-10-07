@@ -44,6 +44,12 @@ Acceptance requires executing this scenario with synthetic records across invoic
 
 ## Validation status
 
+### Refreshed ticket-entry tool — 2026-10-07
+
+An actual ChatGPT conversation confirmed Synthetic OpenAI Reviewer user 1069, partner 609, then successfully called `v_open_ticket_entry` for fictional ticket 100007 and photo entry. The response returned an account-bound device link and explicitly reported `entrySaved: false` and `deviceCaptureStarted: false`. Evidence: `V-Connection-Runtime/synthetic-ticket-entry-tool-live.png`. This proves refreshed tool discovery and handoff preparation, not device capture. The current desktop browser's VNDRLY session belongs to MidCon and was not used to edit the fictional ticket. Opening the returned link created a blank tab which browser security policy refused to inspect; no workaround was attempted. Actual photo entry remains unverified.
+
+The current action-resource regression correction is remote commit `74d0f5d653f5563bfcfc141255d6c97f1f480ed0`. Its 67 focused connection/panel tests pass, including current v3 and legacy v1/v2 resource reads. Full validation runs under `37560846975`; the duplicate queued manual run `37560851941` was cancelled. Earlier deadline and terminal-plan candidates passed full validation runs `37558768266` and `37558941748`; these results do not substitute for the current exact-tree validation.
+
 ### Release c61cfd10 and device-entry verification — 2026-10-07 02:05 UTC
 
 Verify release 37557226386 passed for c61cfd106df0f6b2e8a7ee084acd19e4aa9b18ae. Web Publish 37559218274 and API Deploy 37559218286 passed, and public API health recovered to 200. OTA 37559219331 published runtime 1.0.2 update group da1fd52c-bee9-4d98-ba88-da13ffe2620f. TestFlight 37559221528 succeeded: EAS build 1d22c238-96a6-459c-bf92-6053da65b68e, iOS build 203, submission b69ce6d8-2358-4c4b-9ce9-9deab045ec18, confirmed upload at 2026-10-07T02:05:24.092Z. Apple processing and external tester availability are not established by upload. Private package 1.8.4 is installed; a live pending task panel still used an older cached summary. The resource-version correction is published separately in candidate edc7284699a298fe675521b6800c5724b61b17b7, whose full validation remains active.
