@@ -14,3 +14,11 @@ Local screenshot: `.local/chatgpt-ticket-create-edit-cancel.jpg` (ignored eviden
 This verifies partner-admin ticket creation, description editing, and cancellation. It does not verify worker acceptance, device location/photo capture, parts/labor entry, submission, approval, or payment. Ticket 100005 was used only for reference reads and was not mutated by this workflow.
 
 The same chat read Gate stations for site 392. All three returned no active shift; unavailable shift snapshots must not be interpreted as proof that nobody is on site. This was not a gatekeeper-account check-in/out test.
+
+## Durable planned-read checkpoint
+
+After production API deployment and ChatGPT tool refresh, the same synthetic account resumed task `23598d53-27fd-4eb6-bf6b-4e32ec7f443a` at task version 5 / plan version 4. Its eligible communications step ran `get_work_hub_briefing` successfully and received a signed read receipt. The authenticated embedded action panel saved that exact receipt at 2026-10-07T00:42:48.082Z, operation `06db0930-0183-427e-82f9-8dcc6e393c1e`.
+
+A separate read-only resume confirmed task version 6 / plan version 5, communications state waiting, observed timestamp 2026-10-07T00:41:55.884Z, and the persisted `plan-read:aa94fbdd-e399-4394-9cfb-183ab9652407:get_work_hub_briefing:5923f2775ac286cddf6b4ab32007c3a3b74460199f896f1e616b4cbe761c1a32` reference. Business work remained incomplete. No messages, schedules, or other plan steps were executed. Local proof: `.local/chatgpt-plan-read-checkpoint-resumed.jpg`.
+
+This proves read → authenticated checkpoint → independent resume in ChatGPT. It does not establish an unattended background executor.
