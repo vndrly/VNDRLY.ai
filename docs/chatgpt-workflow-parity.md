@@ -68,6 +68,10 @@ Acceptance: synthetic exact match across two isolated companies creates one priv
 
 `v_prepare_work_plan_control` prepares one step's waiting, pending (retry), or cancelled state through canonical Work Hub task updates and the existing authorization panel. It requires both task reads and writes, the linked plan user/company, and the exact fetched task version. It preserves the task's current status and refuses terminal steps/tasks. Retry checks currently permitted tools. It cannot manufacture completed checkpoints, run external work, cancel already-running provider actions, or start unattended monitoring. Canonical update readback and full deployment verification remain required.
 
+#### Live persistence verification — 2026-10-07 00:06 UTC
+
+The deployed payload correction passed an actual ChatGPT embedded-panel execution using only Synthetic OpenAI Reviewer. Action `1069.CQqwIkYfoHAZJ83OjjxKPn4VRvJ6h-6ITPkVZ-QBPl8` completed with operation `add98ef7-2eaf-4f07-83d0-073e039a87fd`. Independent `list_work_hub_tasks` readback confirms task `23598d53-27fd-4eb6-bf6b-4e32ec7f443a` version 5, embedded plan version 4, and `gate_coverage` state `waiting` with the exact synthetic persistence-check detail. Other steps retain their previous states. This proves the plan-step pause was saved; it does not prove background execution, calendar recovery or Gate coverage completion. The new scoped Gate access and staff-qualification fixes remain in separate validation candidates.
+
 ### Dictated safety drafts (candidate)
 The ChatGPT safety read family can prepare dictated safety-report fields through the existing pure draft helper. Results explicitly state that no report was submitted, no form was populated, and site access has not been verified. Saving the report still uses the authorized safety workflow. This addition is pending full release validation and live ChatGPT verification.
 
