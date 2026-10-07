@@ -44,6 +44,12 @@ Acceptance requires executing this scenario with synthetic records across invoic
 
 ## Validation status
 
+### Live readable action panel — 2026-10-07 01:20 UTC
+
+Release `278bb9e706ab8bf3e4092cc2f05fe61e41622772` passed web and API deployment; public API health recovered to HTTP 200. An actual ChatGPT action panel rendered a description-only readable summary for new fictional task creation using Synthetic OpenAI Reviewer. Action `1069.w5GfINuvZEwJ3dayQdBEdnbSHSyYPir5-Mij9tuqw-Q` was submitted through the embedded approval control and displayed “The change completed.” Canonical cookie-authenticated GET /work-hub/tasks independently returned exactly one matching task, `c33e5e14-d6e8-452a-a6d9-48a6277fcdcf`, version 1, open, with the exact fictional title and description and no due date. The existing coordinated plan task remained version 6 with its serialized description preserved. Evidence: `V-Connection-Runtime/synthetic-readable-action-readback.json` and local screenshot `chatgpt-readable-action-completed.jpg`. This proves the deployed readable panel and one canonical task creation, not full domain parity, notification delivery or unattended orchestration.
+
+The ticket device retry in a fresh tab rendered the authenticated synthetic partner navigation and onboarding stepper but no ticket content. No browser console errors were returned. Reloading that ticket tab again stalled browser observation; the underlying rendering cause remains unresolved. This is not evidence of successful photo entry or a repaired ticket handoff.
+
 ### Live Gate role boundary — 2026-10-07 00:19 UTC
 
 Production web and API deployment of `301bf03d745c57c0342e746a54d7e582adf68b62` passed, with public health returning 200 after restart. The fictional relationship for Vendor 1107 and Partner 609 was restored through the canonical approval endpoint without changing its existing fictional agreement. Canonical role updates tested worker 1073/person 969 as both gatekeeper and gate supervisor: each returned exactly Site 392 and HTTP 200 from the Gate review queue. Original gatekeeper access was restored and reread. Only fictional records were changed; passwords were unchanged. Evidence: `V-Connection-Runtime/synthetic-gate-role-boundaries-postdeploy.json`. This proves live API site/read boundaries, not an actual ChatGPT worker account connection or complete check-in/out workflow. Later access-migration replay and planned-read checkpoint candidates remain in validation.
