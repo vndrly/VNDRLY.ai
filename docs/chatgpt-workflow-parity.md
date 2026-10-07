@@ -44,6 +44,10 @@ Acceptance requires executing this scenario with synthetic records across invoic
 
 ## Validation status
 
+### Live long-held equipment lookup — 2026-10-07 01:32 UTC
+
+The installed ChatGPT connection answered a read-only Synthetic Reviewer request for custody older than 90 days, reporting no matching assets and no unknown checkout dates, evaluated at 01:32:48.798Z. No mutation was requested. This is an empty-result interaction check, not proof that a populated overdue report correctly identifies a holder, checkout date or due date. Positive-record and cross-company behavior still require their corresponding regression and live fixture evidence.
+
 ### Live readable action panel — 2026-10-07 01:20 UTC
 
 Release `278bb9e706ab8bf3e4092cc2f05fe61e41622772` passed web and API deployment; public API health recovered to HTTP 200. An actual ChatGPT action panel rendered a description-only readable summary for new fictional task creation using Synthetic OpenAI Reviewer. Action `1069.w5GfINuvZEwJ3dayQdBEdnbSHSyYPir5-Mij9tuqw-Q` was submitted through the embedded approval control and displayed “The change completed.” Canonical cookie-authenticated GET /work-hub/tasks independently returned exactly one matching task, `c33e5e14-d6e8-452a-a6d9-48a6277fcdcf`, version 1, open, with the exact fictional title and description and no due date. The existing coordinated plan task remained version 6 with its serialized description preserved. Evidence: `V-Connection-Runtime/synthetic-readable-action-readback.json` and local screenshot `chatgpt-readable-action-completed.jpg`. This proves the deployed readable panel and one canonical task creation, not full domain parity, notification delivery or unattended orchestration.
