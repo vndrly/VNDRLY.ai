@@ -44,6 +44,10 @@ Acceptance requires executing this scenario with synthetic records across invoic
 
 ## Validation status
 
+### Local coordinated-plan deadlines
+
+Plan steps can now retain an optional resolved UTC deadlineAt. Resume reports overdueStepIds for unfinished work while preserving current tool permissions and dependency eligibility. Completed/cancelled steps are excluded; unresolved natural-language dates, timezone-free timestamps and invalid observation times are rejected. Existing plans without deadlines remain readable. Sixteen focused plan/checkpoint tests and API typechecking pass. This local candidate does not start an executor, schedule a notification or establish that deadline-based work runs unattended; full validation and deployment remain required.
+
 ### Release 7963c661 — post-deployment verification
 
 The exact candidate passed Verify release run 37556275705 and advanced main without force. Web Publish 37557743051 and API Deploy 37557743061 succeeded. Public API health returned 200 OK after deployment. Production iOS OTA run 37557756195 published update group 0e11dacc-9969-45ed-833a-a7c67c6c6fd9 for runtime 1.0.2. TestFlight run 37557756701 was still building at this checkpoint; submission is not established.
