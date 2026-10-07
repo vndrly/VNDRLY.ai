@@ -44,6 +44,10 @@ Acceptance requires executing this scenario with synthetic records across invoic
 
 ## Validation status
 
+### Live Gate role boundary — 2026-10-07 00:19 UTC
+
+Production web and API deployment of `301bf03d745c57c0342e746a54d7e582adf68b62` passed, with public health returning 200 after restart. The fictional relationship for Vendor 1107 and Partner 609 was restored through the canonical approval endpoint without changing its existing fictional agreement. Canonical role updates tested worker 1073/person 969 as both gatekeeper and gate supervisor: each returned exactly Site 392 and HTTP 200 from the Gate review queue. Original gatekeeper access was restored and reread. Only fictional records were changed; passwords were unchanged. Evidence: `V-Connection-Runtime/synthetic-gate-role-boundaries-postdeploy.json`. This proves live API site/read boundaries, not an actual ChatGPT worker account connection or complete check-in/out workflow. Later access-migration replay and planned-read checkpoint candidates remain in validation.
+
 Candidate API typecheck and focused authorization, workspace, runtime and connection tests pass locally. Full repository validation, deployment and live ChatGPT verification remain required before calling this expansion released. No live records were changed by these local tests.
 ### Ticket crew acknowledgement
 
