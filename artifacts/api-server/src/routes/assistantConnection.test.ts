@@ -60,6 +60,51 @@ async function tokens(scope = auth.scope) {
   return response.body;
 }
 describe("ChatGPT account connection boundary", () => {
+  it("prepares separately consented onboarding changes without private audit values or legal acceptance", async () => {
+    mocks.validate.mockImplementation(async (value) => ({ ...value, membershipRole: "admin", exp: Math.floor(Date.now() / 1000) + 60 }));
+    const read = await tokens("onboarding:read");
+    const call = (access: string, path: string) => request(app).post(`${base}/mcp`).set("Authorization", `Bearer ${access}`).send({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "set_onboarding_field", arguments: { path, value: "synthetic-private-value" } } });
+    expect((await call(read.access_token, "taxIds.federalTaxId")).body.result.isError).toBe(true);
+    const write = await tokens("onboarding:write");
+    expect((await call(write.access_token, "legalConsent.accepted")).body.result.isError).toBe(true);
+    const prepared = await call(write.access_token, "taxIds.federalTaxId");
+    expect(JSON.parse(prepared.body.result.content[0].text)).toMatchObject({ status: "pending", requiresConfirmation: true });
+    expect(mocks.run).not.toHaveBeenCalled();
+    expect(JSON.stringify(mocks.audit.mock.calls)).not.toContain("synthetic-private-value");
+  });
+  it("projects final onboarding completion before durable execution and result readback", async () => {
+    mocks.validate.mockImplementation(async (value) => ({ ...value, membershipRole: "admin", exp: Math.floor(Date.now() / 1000) + 60 }));
+    const credentials = await tokens("onboarding:write");
+    const response = await request(app).post(`${base}/mcp`).set("Authorization", `Bearer ${credentials.access_token}`).send({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "finalize_onboarding", arguments: {} } });
+    const prepared = JSON.parse(response.body.result.content[0].text);
+    const actionPath = new URL(prepared.approvalUrl).pathname;
+    const approval = await request(app).get(actionPath).set("Cookie", cookie());
+    const nonce = /name="nonce" value="([^"]+)"/.exec(approval.text)![1];
+    const actionCookie = approval.headers["set-cookie"][0].split(";")[0];
+    mocks.run.mockResolvedValue(JSON.stringify({ ok: true, response: JSON.stringify({ orgType: "vendor", currentStep: "done", completedAt: "2026-10-06", payload: { taxId: "synthetic-private-value" } }) }));
+    const result = await request(app).post(actionPath).set("Origin", "https://vndrly.ai").set("Cookie", `${cookie()}; ${actionCookie}`).type("form").send({ nonce });
+    expect(result.status).toBe(200);
+    expect(result.text).not.toContain("synthetic-private-value");
+    expect(result.text).toContain("done");
+    expect(JSON.stringify(grants)).not.toContain("synthetic-private-value");
+    expect(JSON.stringify(mocks.audit.mock.calls)).not.toContain("synthetic-private-value");
+  });
+  it("requires onboarding scope and omits private setup fields from workspace output and audit", async () => {
+    const deniedCredentials = await tokens("work_hub:read");
+    const message = { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "v_show_workspace", arguments: { view: "onboarding" } } };
+    expect((await request(app).post(`${base}/mcp`).set("Authorization", `Bearer ${deniedCredentials.access_token}`).send(message)).body.result.isError).toBe(true);
+    expect(mocks.run).not.toHaveBeenCalled();
+    const memberCredentials = await tokens("onboarding:read");
+    expect((await request(app).post(`${base}/mcp`).set("Authorization", `Bearer ${memberCredentials.access_token}`).send(message)).body.result.isError).toBe(true);
+    mocks.validate.mockImplementation(async (value) => ({ ...value, membershipRole: "admin", exp: Math.floor(Date.now() / 1000) + 60 }));
+    const credentials = await tokens("onboarding:read");
+    mocks.run.mockResolvedValue(JSON.stringify({ progress: { orgType: "vendor", currentStep: "branding", completedSteps: [], skippedSteps: [], payload: { taxId: "private-tax-value" } } }));
+    const result = await request(app).post(`${base}/mcp`).set("Authorization", `Bearer ${credentials.access_token}`).send(message);
+    expect(result.body.result.isError).toBe(false);
+    expect(result.body.result.structuredContent.availableViews).toContain("onboarding");
+    expect(JSON.stringify(result.body)).not.toContain("private-tax-value");
+    expect(JSON.stringify(mocks.audit.mock.calls)).not.toContain("private-tax-value");
+  });
   it("keeps workspace reads within granted scopes and hides unassigned Gate navigation", async () => {
     const credentials = await tokens("work_hub:read");
     mocks.run.mockResolvedValue(JSON.stringify({ tasks: [], shifts: [], meetings: [], announcements: [] }));
@@ -70,6 +115,11 @@ describe("ChatGPT account connection boundary", () => {
     mocks.run.mockClear();
     expect((await call("gate_board")).body.result.isError).toBe(true);
     expect(mocks.run).not.toHaveBeenCalled();
+  });
+  it.each(["tickets:read", "operations:read"])("advertises workspace for standalone %s access", async scope => {
+    const credentials = await tokens(scope);
+    const result = await request(app).post(`${base}/mcp`).set("Authorization", `Bearer ${credentials.access_token}`).send({ jsonrpc: "2.0", id: 1, method: "tools/list" });
+    expect(result.body.result.tools.map((tool: { name: string }) => tool.name)).toContain("v_show_workspace");
   });
   it("requires account authentication even for static workspace resources", async () => {
     const resource = { jsonrpc: "2.0", id: 1, method: "resources/read", params: { uri: "ui://vndrly/workspace/v1.html" } };
@@ -133,7 +183,7 @@ describe("ChatGPT account connection boundary", () => {
   });
   it("prepares a write without executing, strips model authority/GPS, and deduplicates retries", async () => {
     const credentials = await tokens("gate:read gate:write work_hub:read work_hub:write");
-    const prepare = () => request(app).post(`${base}/mcp`).set("Authorization", `Bearer ${credentials.access_token}`).send({ jsonrpc: "2.0", id: 8, method: "tools/call", params: { name: "v_prepare_action", arguments: { toolName: "assume_gate_shift", arguments: { stationId: "test-station", confirmed: true, idempotencyKey: "model-key", latitude: 10, longitude: 20 } } } });
+    const prepare = () => request(app).post(`${base}/mcp`).set("Authorization", `Bearer ${credentials.access_token}`).send({ jsonrpc: "2.0", id: 8, method: "tools/call", params: { name: "v_prepare_action", arguments: { toolName: "assume_gate_shift", arguments: { stationId: "test-station", confirmed: true, idempotencyKey: "model-key", operationId: "model-operation", latitude: 10, longitude: 20 } } } });
     const first = await prepare(), second = await prepare();
     expect(first.body.result.isError).toBe(false);
     const prepared = JSON.parse(first.body.result.content[0].text);
@@ -160,9 +210,44 @@ describe("ChatGPT account connection boundary", () => {
     expect((await submit("https://vndrly.ai")).status).toBe(200);
     expect((await submit("https://vndrly.ai")).status).toBe(200);
     expect(mocks.bound).toHaveBeenCalledTimes(1);
+    expect(mocks.bound.mock.calls[0][0].input.operationId).toMatch(/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-8[a-f0-9]{3}-[a-f0-9]{12}$/);
     expect(mocks.bound).toHaveBeenCalledWith(expect.objectContaining({ phrase: "confirm", session: expect.objectContaining({ userId: 17 }) }));
     const status = await request(app).post(`${base}/mcp`).set("Authorization", `Bearer ${credentials.access_token}`).send({ jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "v_action_status", arguments: { reference: prepared.reference } } });
     expect(JSON.parse(status.body.result.content[0].text)).toMatchObject({ state: "completed", result: { ok: true, action: "gate_coverage_updated" } });
+  });
+  it("records invitation revocation success and does not repeat it on approval retry", async () => {
+    mocks.validate.mockImplementation(async value => ({ ...value, membershipRole: "admin" }));
+    const credentials = await tokens("invitations:read invitations:write");
+    const response = await request(app).post(`${base}/mcp`).set("Authorization", `Bearer ${credentials.access_token}`).send({ jsonrpc: "2.0", id: 8, method: "tools/call", params: { name: "v_prepare_action", arguments: { toolName: "confirm_account_invitations_action", arguments: { action: "revoke", resourceId: "synthetic-invitation" } } } });
+    const prepared = JSON.parse(response.body.result.content[0].text);
+    const actionPath = new URL(prepared.approvalUrl).pathname;
+    const approval = await request(app).get(actionPath).set("Cookie", cookie());
+    const nonce = /name="nonce" value="([^"]+)"/.exec(approval.text)![1];
+    const actionCookie = approval.headers["set-cookie"][0].split(";")[0];
+    mocks.run.mockResolvedValueOnce(JSON.stringify({ ok: true, status: "applied" }));
+    const submit = () => request(app).post(actionPath).set("Cookie", `${cookie()}; ${actionCookie}`).set("Origin", "https://vndrly.ai").type("form").send({ nonce });
+    expect((await submit()).status).toBe(200);
+    expect((await submit()).status).toBe(200);
+    expect(mocks.run).toHaveBeenCalledTimes(1);
+    const status = await request(app).post(`${base}/mcp`).set("Authorization", `Bearer ${credentials.access_token}`).send({ jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "v_action_status", arguments: { reference: prepared.reference } } });
+    expect(JSON.parse(status.body.result.content[0].text)).toMatchObject({ state: "completed", result: { ok: true, status: "applied" } });
+  });
+  it("uses approval-device location for a trip update and discards model telemetry", async () => {
+    const credentials = await tokens("crew:read trips:write");
+    const response = await request(app).post(`${base}/mcp`).set("Authorization", `Bearer ${credentials.access_token}`).send({ jsonrpc: "2.0", id: 8, method: "tools/call", params: { name: "v_prepare_action", arguments: { toolName: "confirm_field_trips_action", arguments: { action: "location", resourceId: "synthetic-trip", payload: { expectedVersion: 1, latitude: 1, longitude: 2, accuracyMeters: 3, recordedAt: "fake", speedMps: 99, operationId: "fake" } } } } });
+    const prepared = JSON.parse(response.body.result.content[0].text);
+    expect(grants[0].actions![0].arguments).toMatchObject({ payload: { expectedVersion: 1 } });
+    expect(grants[0].actions![0].arguments.payload).not.toHaveProperty("latitude");
+    const actionPath = new URL(prepared.approvalUrl).pathname;
+    const approval = await request(app).get(actionPath).set("Cookie", cookie());
+    expect(approval.text).toContain('data-location="required"');
+    const nonce = /name="nonce" value="([^"]+)"/.exec(approval.text)![1];
+    const actionCookie = approval.headers["set-cookie"][0].split(";")[0];
+    mocks.run.mockResolvedValueOnce(JSON.stringify({ ok: true }));
+    await request(app).post(actionPath).set("Cookie", `${cookie()}; ${actionCookie}`).set("Origin", "https://vndrly.ai").type("form").send({ nonce, latitude: 31, longitude: -98, accuracyMeters: 5 }).expect(200);
+    expect(mocks.run.mock.calls[0][1].payload).toMatchObject({ expectedVersion: 1, latitude: 31, longitude: -98, accuracyMeters: 5, speedMps: null });
+    expect(Number.isFinite(Date.parse(mocks.run.mock.calls[0][1].payload.recordedAt))).toBe(true);
+    expect(grants[0].actions![0].result).toContain('"trackingCollectorStarted":false');
   });
   it("retains uncertain writes across delayed retries and reconciles durable results without execution", async () => {
     const credentials = await tokens("gate:read gate:write");

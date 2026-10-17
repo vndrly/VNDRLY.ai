@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./realm": "./src/database-realm.ts",
     "./schema": "./src/schema/index.ts",
     "./format": "./src/format/index.ts",
     "./line-types": "./src/line-types/index.ts",

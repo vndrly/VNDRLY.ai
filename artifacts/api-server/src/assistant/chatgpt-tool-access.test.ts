@@ -13,6 +13,23 @@ describe("ChatGPT assistant tool access", () => {
     expect(chatGptReadableTools(session, [])).toEqual([]);
     expect(chatGptReadableTools(session, ["*"])).toEqual([]);
   });
+  it("requires separate invitation consent and a vendor administrator", () => {
+    const admin = { ...session, membershipRole: "admin" };
+    expect(() => requireChatGptReadableTool(admin, ["operations:read"], "query_account_invitations")).toThrow();
+    expect(requireChatGptReadableTool(admin, ["invitations:read"], "query_account_invitations").name).toBe("query_account_invitations");
+    expect(() => requireChatGptReadableTool(session, ["invitations:read"], "query_account_invitations")).toThrow();
+    expect(() => requireChatGptReadableTool({ userId: 17, role: "partner", partnerId: 4, membershipRole: "admin" }, ["invitations:read"], "query_account_invitations")).toThrow();
+    expect(() => requireChatGptReadableTool(admin, ["operations:read"], "query_workforce_coverage")).toThrow();
+    expect(chatGptReadToolDescription(requireChatGptReadableTool(admin, ["invitations:read"], "prepare_account_invitations_action"))).toContain("No bound action");
+  });
+  it("advertises onboarding only for a resolvable administrator or field-self scope", () => {
+    const has = (identity: Parameters<typeof chatGptReadableTools>[0]) => chatGptReadableTools(identity, ["onboarding:read"]).some(tool => tool.name === "lookup_user_progress");
+    expect(has(session)).toBe(false);
+    expect(has({ ...session, membershipRole: "admin" })).toBe(true);
+    expect(has({ userId: 1, role: "admin", membershipRole: "admin" })).toBe(false);
+    expect(has({ userId: 1, role: "field_employee", vendorPeopleId: null })).toBe(false);
+    expect(has({ userId: 1, role: "field_employee", vendorPeopleId: 8 })).toBe(true);
+  });
   it("keeps Gate and Work Hub grants separate", () => {
     const gate = chatGptReadableTools(session, ["gate:read"]);
     const hub = chatGptReadableTools(session, ["work_hub:read"]);
@@ -52,14 +69,14 @@ describe("ChatGPT assistant tool access", () => {
     expect(() => requireChatGptReadableTool(session, ["tickets:read"], "query_gps_trail")).toThrow();
     expect(requireChatGptReadableTool(session, ["crew:read"], "query_gps_trail").name).toBe("query_gps_trail");
   });
-  it("maps only explicit known server reads and excludes the legacy unscoped worker lookup", () => {
+  it("maps only explicit known server reads including the repaired scoped worker lookup", () => {
     for (const capability of Object.values(CHATGPT_READ_CAPABILITIES)) for (const name of capability.tools) {
       const tool = findAskVTool(name);
       expect(tool, name).not.toBeNull();
       expect(tool, name).toMatchObject({ mutating: false, confirmation: "none", execution: "server" });
     }
     const all = chatGptReadableTools({ userId: 1, role: "admin", membershipRole: "admin" }, Object.keys(CHATGPT_READ_CAPABILITIES));
-    expect(all.some(tool => tool.name === "lookup_open_tickets")).toBe(false);
+    expect(all.some(tool => tool.name === "lookup_open_tickets")).toBe(true);
     expect(all.some(tool => tool.name === "launch_camera")).toBe(false);
     expect(all.some(tool => tool.name === "set_ticket_lifecycle")).toBe(false);
   });
