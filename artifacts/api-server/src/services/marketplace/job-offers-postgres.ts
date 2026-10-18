@@ -23,6 +23,7 @@ import { MarketplaceError } from "./vendor-store";
 import { createTicketWithHistory } from "../../lib/create-ticket";
 import { logger } from "../../lib/logger";
 import type { JobOfferPersistence, JobOfferTransaction } from "./job-offers";
+import { peakReservedCrews } from "./crew-capacity";
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 function adapter(tx: Transaction): JobOfferTransaction {
@@ -165,7 +166,11 @@ function adapter(tx: Transaction): JobOfferTransaction {
       };
       // A scheduled accepted offer reserves crew capacity until its canonical ticket terminates.
       const reservations = await tx
-        .select({ crews: offers.crewCount })
+        .select({
+          crews: offers.crewCount,
+          start: offers.scheduledStartAt,
+          end: offers.scheduledEndAt,
+        })
         .from(offers)
         .innerJoin(tickets, eq(tickets.id, offers.createdTicketId))
         .where(
@@ -185,7 +190,11 @@ function adapter(tx: Transaction): JobOfferTransaction {
           ),
         );
       if (
-        reservations.reduce((sum, row) => sum + row.crews, 0) +
+        peakReservedCrews(
+          new Date(input.requestedStartAt),
+          new Date(input.requestedEndAt),
+          reservations,
+        ) +
           input.crewCount >
         candidate.eligibility.facts.availableCapacity
       )

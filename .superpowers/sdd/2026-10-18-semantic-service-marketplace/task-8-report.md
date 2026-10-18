@@ -28,3 +28,20 @@ Status: implementation complete; local fixture/pure/UI verification passed. Real
 Run job-offers.database.test.ts under the repository fresh-local isolated DB wrapper only (VNDRLY_TEST_DB_MODE=fresh-local and verified VNDRLY_ISOLATED_TEST_DB=1). It checks database identity before fixtures. Eleven authored tests cover simultaneous same-offer accepts, cross-offer capacity races, rollback, current membership revocation, changed compliance/coverage/capacity/rate/mapping/authorization/credentials, pending-review engagement visibility, and post-accept rate edits. They were NOT executed here; in-memory serialization is not PostgreSQL concurrency evidence.
 
 Automatic labor/accounting remains hourly USD with simple base-rate terms. Other terms require manual billing; this is explicit in the API/UI, not silently coerced. Existing manual accounting workflows are retained, not a new multicurrency accounting engine. Task 9 should complete route/worker flag-gating integration, and Task 12 should run full mandatory API/e2e gates plus real browser workflow verification. No browser-live or end-to-end release claims are made.
+
+## Review fixes — round 1/5
+
+Both Important findings addressed:
+
+- Ordinary ticket reinvite now reads jobOfferId and returns HTTP 409 / marketplace.ticket_reinvite_not_allowed after ownership authorization, before vendor lookup or any transaction, for marketplace-linked tickets. The response explicitly directs cancellation and a new job offer. This applies to admins as well as owning partners; original vendor, accepted snapshot lineage, and capacity reservation are not mutated. Existing non-marketplace reinvite behavior is unchanged.
+- Reservation capacity now uses a pure boundary sweep over clipped half-open intervals. Changes at equal timestamps are grouped before measuring occupancy, so a crew ending at 10:00 can be reused at 10:00. PostgreSQL persistence selects start/end alongside crew counts and compares the peak plus the requested crews against authoritative available capacity. Capability locks, serializable retries, and the reservation status filter remain unchanged.
+
+Regression evidence:
+
+- Red: partner/admin marketplace reinvite tests reached the old write transaction and returned ticket.state_changed instead of the new precise rejection. After the guard they pass and assert no transaction occurs.
+- Red: extracting the existing sum-of-intersections behavior produced peak 2 rather than 1 for adjacent 09–10 / 10–11 reservations; another clipped-window case returned 5 rather than 3. Boundary sweep fixes both. Pure cases also cover actual overlap, weighted nesting, boundary touches, empty bookings, and order independence.
+- Added two real persistence cases: capacity 2 with one-crew 09–10 and 10–11 accepts one crew 09–11; changing the first end to 10:30 rejects the spanning acceptance with capacity_changed and creates no ticket. These are authored but NOT executed here. Total marketplace PostgreSQL cases now 13, awaiting the verified fresh-local wrapper at Task 12.
+- Final focused API: 17 files passed, 197 tests passed; 2 files / 17 tests skipped (13 marketplace DB + 4 existing DB site cases). Includes both added regression files plus Task 8 domain/HTTP/billing/legacy ticket/crew/site checks.
+- Final focused web: all 3 marketplace files / 38 tests passed. Root pnpm run typecheck passed across generated libraries and all eight artifact/script projects. No UI or locale source changed this round.
+- The existing handshake test's repeated module imports emit MaxListenersExceededWarning (11 process exit listeners); tests pass. No suppression or production listener-limit change was introduced. Full API/e2e remains deferred because the required safe isolated database is unavailable; no shared/live database or original environment file was used.
+- Self-review checked authorization ordering, absence of reinvite writes, selected schedule columns, clipping, equal-boundary semantics, request crew inclusion, unchanged concurrency locks, and preservation of normal reinvite behavior.

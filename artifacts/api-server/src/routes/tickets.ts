@@ -3625,6 +3625,7 @@ router.post("/tickets/:id/reinvite", async (req, res): Promise<void> => {
   const [existing] = await db
     .select({
       id: ticketsTable.id,
+      jobOfferId: ticketsTable.jobOfferId,
       status: ticketsTable.status,
       vendorId: ticketsTable.vendorId,
       siteLocationId: ticketsTable.siteLocationId,
@@ -3650,6 +3651,16 @@ router.post("/tickets/:id/reinvite", async (req, res): Promise<void> => {
       code: "ticket.forbidden_not_owning_partner",
       error: "forbidden_not_owning_partner",
       message: "Only the owning partner may reinvite a vendor",
+    });
+    return;
+  }
+  // Accepted marketplace terms and capacity belong to the original vendor.
+  // Reassignment must create a new offer, not mutate that accepted engagement.
+  if (existing.jobOfferId != null) {
+    res.status(409).json({
+      code: "marketplace.ticket_reinvite_not_allowed",
+      error: "marketplace_ticket_reinvite_not_allowed",
+      message: "Cancel this marketplace ticket and create a new job offer to engage another vendor.",
     });
     return;
   }

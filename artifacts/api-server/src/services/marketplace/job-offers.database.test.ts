@@ -430,6 +430,63 @@ describe.skipIf(!enabled)("job offers on isolated PostgreSQL", () => {
     expect(results.filter((row) => row.status === "fulfilled")).toHaveLength(1);
     expect(results.filter((row) => row.status === "rejected")).toHaveLength(1);
   });
+  it.each([
+    { firstEnd: "10:00", allowed: true },
+    { firstEnd: "10:30", allowed: false },
+  ])(
+    "persists peak concurrency rather than summed intersecting crews ($firstEnd, allowed=$allowed)",
+    async ({ firstEnd, allowed }) => {
+      const f = await fixture();
+      const prepare = async (start: string, end: string) => {
+        const draft = await f.api.createJobOffer(
+          {
+            ...f.input,
+            crewCount: 1,
+            requestedStartAt: `2026-11-01T${start}:00Z`,
+            requestedEndAt: `2026-11-01T${end}:00Z`,
+          },
+          f.actor,
+          randomUUID(),
+        );
+        const sent = await f.api.sendJobOffer({
+          offerId: draft.id,
+          version: draft.version,
+          session: f.actor,
+        });
+        return {
+          offerId: sent.id,
+          version: sent.version,
+          session: f.actor,
+          idempotencyKey: randomUUID(),
+        };
+      };
+      const first = await prepare("09:00", firstEnd);
+      const second = await prepare("10:00", "11:00");
+      const spanning = await prepare("09:00", "11:00");
+      await f.api.acceptJobOffer(first);
+      await f.api.acceptJobOffer(second);
+      if (allowed) {
+        const accepted = await f.api.acceptJobOffer(spanning);
+        expect(accepted.ticketId).toBeGreaterThan(0);
+        expect(
+          (await f.api.getJobOffer(spanning.offerId, f.actor)).createdTicketId,
+        ).toBe(accepted.ticketId);
+      } else {
+        await expect(f.api.acceptJobOffer(spanning)).rejects.toThrow(
+          "marketplace.capacity_changed",
+        );
+        expect(
+          (await f.api.getJobOffer(spanning.offerId, f.actor)).status,
+        ).toBe("offered");
+        expect(
+          await db
+            .select()
+            .from(s.ticketsTable)
+            .where(eq(s.ticketsTable.jobOfferId, spanning.offerId)),
+        ).toHaveLength(0);
+      }
+    },
+  );
   it("checks current partner/vendor membership and rejects a revoked vendor admin session", async () => {
     const f = await fixture();
     async function member(side: "partner" | "vendor") {
