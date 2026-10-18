@@ -63,6 +63,208 @@ tags:
       object is readable through `GET /storage/objects/*`.
 
 paths:
+  /admin/canonical-services:
+    get:
+      operationId: listAdminCanonicalServices
+      tags: [platform]
+      summary: List canonical services and aliases (identified admin only)
+      parameters:
+        - $ref: '#/components/parameters/MarketplaceLimit'
+        - $ref: '#/components/parameters/MarketplaceOffset'
+      responses:
+        '200':
+          description: Canonical services, including archived concepts
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total, limit, offset]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/AdminCanonicalService' } }
+                  total: { type: integer }
+                  limit: { type: integer }
+                  offset: { type: integer }
+        '403': { description: Identified admin required }
+    post:
+      operationId: createAdminCanonicalService
+      tags: [platform]
+      summary: Create a canonical service (identified admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminCanonicalServiceInput' }
+      responses:
+        '201':
+          description: Saved canonical service
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminCanonicalService' }
+        '400': { description: Invalid service }
+        '403': { description: Identified admin required }
+        '409': { description: Duplicate stable service code }
+  /admin/canonical-services/{id}:
+    parameters:
+      - $ref: '#/components/parameters/MarketplaceId'
+    patch:
+      operationId: updateAdminCanonicalService
+      tags: [platform]
+      summary: Update canonical wording while preserving its stable code (identified admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminCanonicalServicePatch' }
+      responses:
+        '200':
+          description: Saved canonical service
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminCanonicalService' }
+        '400': { description: Invalid service }
+        '403': { description: Identified admin required }
+        '404': { description: Service not found }
+    delete:
+      operationId: archiveAdminCanonicalService
+      tags: [platform]
+      summary: Archive a canonical service without deleting historical references (identified admin only)
+      responses:
+        '200':
+          description: Archived canonical service
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminCanonicalService' }
+        '403': { description: Identified admin required }
+        '404': { description: Service not found }
+  /admin/canonical-services/{id}/aliases:
+    parameters:
+      - $ref: '#/components/parameters/MarketplaceId'
+    post:
+      operationId: addAdminCanonicalServiceAlias
+      tags: [platform]
+      summary: Add reviewed retrieval vocabulary (identified admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminCanonicalAliasInput' }
+      responses:
+        '201':
+          description: Saved alias
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminCanonicalAlias' }
+        '400': { description: Invalid alias }
+        '403': { description: Identified admin required }
+        '404': { description: Service not found }
+        '409': { description: Archived service }
+  /admin/canonical-services/{id}/aliases/{aliasId}:
+    parameters:
+      - $ref: '#/components/parameters/MarketplaceId'
+      - name: aliasId
+        in: path
+        required: true
+        schema: { type: integer, minimum: 1 }
+    patch:
+      operationId: updateAdminCanonicalServiceAlias
+      tags: [platform]
+      summary: Update or deactivate an alias (identified admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminCanonicalAliasPatch' }
+      responses:
+        '200':
+          description: Saved alias
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminCanonicalAlias' }
+        '400': { description: Invalid alias }
+        '403': { description: Identified admin required }
+        '404': { description: Alias or service not found }
+        '409': { description: Archived service }
+  /admin/service-mappings:
+    get:
+      operationId: listAdminServiceMappings
+      tags: [platform]
+      summary: List the latest pending or conflicting mapping per subject (identified admin only)
+      parameters:
+        - $ref: '#/components/parameters/MarketplaceLimit'
+        - $ref: '#/components/parameters/MarketplaceOffset'
+      responses:
+        '200':
+          description: Pending review queue
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminServiceMappingPage' }
+        '400': { description: Invalid pagination }
+        '403': { description: Identified admin required }
+  /admin/service-mappings/{id}/review:
+    parameters:
+      - $ref: '#/components/parameters/MarketplaceId'
+    post:
+      operationId: reviewAdminServiceMapping
+      tags: [platform]
+      summary: Append an audited approval, rejection or remap (identified admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [action, reason]
+              properties:
+                action: { type: string, enum: [approve, reject, remap] }
+                reason: { type: string, minLength: 1, maxLength: 2000 }
+                canonicalServiceId: { type: integer, minimum: 1, description: Required only for remap }
+      responses:
+        '200':
+          description: Decision and current active mapping readback; identical retries reuse the decision
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminServiceMappingResult' }
+        '400': { description: Invalid review }
+        '403': { description: Identified admin required }
+        '404': { description: Mapping not found }
+        '409': { description: 'Stale review, inactive subject, or archived concept' }
+  /admin/service-subjects/{subjectType}/{subjectId}/mappings:
+    parameters:
+      - $ref: '#/components/parameters/MarketplaceSubjectType'
+      - $ref: '#/components/parameters/MarketplaceSubjectId'
+    get:
+      operationId: listAdminServiceMappingHistory
+      tags: [platform]
+      summary: Read immutable mapping history and the current active mapping (identified admin only)
+      parameters:
+        - $ref: '#/components/parameters/MarketplaceLimit'
+        - $ref: '#/components/parameters/MarketplaceOffset'
+      responses:
+        '200':
+          description: Mapping history, newest version first
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminServiceMappingPage' }
+        '403': { description: Identified admin required }
+  /admin/service-subjects/{subjectType}/{subjectId}/reclassify:
+    parameters:
+      - $ref: '#/components/parameters/MarketplaceSubjectType'
+      - $ref: '#/components/parameters/MarketplaceSubjectId'
+    post:
+      operationId: reclassifyAdminServiceSubject
+      tags: [platform]
+      summary: Classify saved subject text using the shared versioned matching engine (identified admin only)
+      responses:
+        '200':
+          description: Idempotent recorded classification or retryable pending state
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminServiceMappingResult' }
+        '403': { description: Identified admin required }
+        '404': { description: Subject not found }
+        '409': { description: Inactive subject }
+        '503': { description: Matching configuration unavailable }
   /healthz:
     get:
       operationId: healthCheck
@@ -1365,15 +1567,31 @@ paths:
           description: When true, returns only tickets that are approved and not yet funds_dispersed (the AP queue).
           schema:
             type: boolean
+        - name: limit
+          in: query
+          schema: { type: number }
+        - name: offset
+          in: query
+          schema: { type: number }
+        - name: search
+          in: query
+          schema: { type: string }
+        - name: lifecycleState
+          in: query
+          schema: { type: string }
+        - name: sortBy
+          in: query
+          schema: { type: string, enum: [ticket, site, vendor, fieldEmployee, status, created, daysWaiting] }
+        - name: sortDir
+          in: query
+          schema: { type: string, enum: [asc, desc] }
       responses:
         "200":
-          description: List of tickets
+          description: Paginated tickets with the total matching count
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/Ticket"
+                $ref: "#/components/schemas/ListTicketsResponse"
     post:
       operationId: createTicket
       tags: [tickets]
@@ -3795,7 +4013,166 @@ paths:
           description: Email already exists
 
 components:
+  parameters:
+    MarketplaceId:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    MarketplaceSubjectType:
+      name: subjectType
+      in: path
+      required: true
+      schema: { type: string, enum: [partner_work_type, vendor_capability] }
+    MarketplaceSubjectId:
+      name: subjectId
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    MarketplaceLimit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+    MarketplaceOffset:
+      name: offset
+      in: query
+      schema: { type: integer, minimum: 0, default: 0 }
   schemas:
+    ListTicketsResponse:
+      type: object
+      required: [items, total]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Ticket' } }
+        total: { type: number, description: Total rows matching filters before pagination. }
+    AdminCanonicalServicePatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        category: { type: string, minLength: 1, maxLength: 200 }
+        definition: { type: string, minLength: 1, maxLength: 2000 }
+        inclusionGuidance: { type: string, nullable: true, minLength: 1, maxLength: 2000 }
+        exclusionGuidance: { type: string, nullable: true, minLength: 1, maxLength: 2000 }
+    AdminCanonicalServiceInput:
+      type: object
+      additionalProperties: false
+      required: [code, name, category, definition]
+      properties:
+        code: { type: string, pattern: '^[a-z][a-z0-9_]{1,99}$' }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        category: { type: string, minLength: 1, maxLength: 200 }
+        definition: { type: string, minLength: 1, maxLength: 2000 }
+        inclusionGuidance: { type: string, nullable: true, minLength: 1, maxLength: 2000 }
+        exclusionGuidance: { type: string, nullable: true, minLength: 1, maxLength: 2000 }
+    AdminCanonicalService:
+      type: object
+      required: [id, code, name, category, definition, active]
+      properties:
+        id: { type: integer }
+        code: { type: string }
+        name: { type: string }
+        category: { type: string }
+        definition: { type: string }
+        inclusionGuidance: { type: string, nullable: true }
+        exclusionGuidance: { type: string, nullable: true }
+        active: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        aliases: { type: array, items: { $ref: '#/components/schemas/AdminCanonicalAlias' } }
+    AdminCanonicalAliasPatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        alias: { type: string, minLength: 1, maxLength: 200 }
+        industry: { type: string, nullable: true, minLength: 1, maxLength: 200 }
+        region: { type: string, nullable: true, minLength: 1, maxLength: 200 }
+        provenance: { type: string, enum: [platform, partner_usage, vendor_usage, reviewed_ai] }
+        active: { type: boolean }
+    AdminCanonicalAliasInput:
+      type: object
+      additionalProperties: false
+      required: [alias]
+      properties:
+        alias: { type: string, minLength: 1, maxLength: 200 }
+        industry: { type: string, nullable: true, minLength: 1, maxLength: 200 }
+        region: { type: string, nullable: true, minLength: 1, maxLength: 200 }
+        provenance: { type: string, enum: [platform, partner_usage, vendor_usage, reviewed_ai], default: platform }
+        active: { type: boolean, default: true }
+    AdminCanonicalAlias:
+      type: object
+      required: [id, canonicalServiceId, alias, active, provenance]
+      properties:
+        id: { type: integer }
+        canonicalServiceId: { type: integer }
+        alias: { type: string }
+        industry: { type: string, nullable: true }
+        region: { type: string, nullable: true }
+        provenance: { type: string, enum: [platform, partner_usage, vendor_usage, reviewed_ai] }
+        active: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    AdminServiceMappingRow:
+      type: object
+      required: [id, subjectType, subjectId, canonicalServiceId, status, confidence, evidenceSummary, explanation, evidence, modelVersion, mappingVersion]
+      properties:
+        id: { type: integer }
+        subjectType: { type: string, enum: [partner_work_type, vendor_capability] }
+        subjectId: { type: integer }
+        workTypeId: { type: integer, nullable: true }
+        vendorCapabilityId: { type: integer, nullable: true }
+        canonicalServiceId: { type: integer, nullable: true }
+        status: { type: string, enum: [active, review_required, rejected, superseded] }
+        confidence: { type: number, minimum: 0, maximum: 1 }
+        evidenceSummary: { type: string }
+        explanation: { type: string }
+        evidence: { type: object, additionalProperties: true }
+        modelVersion: { type: string }
+        mappingVersion: { type: integer }
+        actorUserId: { type: integer, nullable: true }
+        actorProcess: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        reviewedAt: { type: string, format: date-time, nullable: true }
+        supersededAt: { type: string, format: date-time, nullable: true }
+        subject:
+          type: object
+          nullable: true
+          required: [name]
+          properties:
+            name: { type: string }
+            description: { type: string, nullable: true }
+            category: { type: string, nullable: true }
+        canonicalService:
+          allOf:
+            - $ref: '#/components/schemas/AdminCanonicalService'
+          nullable: true
+    AdminServiceMappingPage:
+      type: object
+      required: [items, total, limit, offset]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/AdminServiceMappingRow' } }
+        total: { type: integer }
+        limit: { type: integer }
+        offset: { type: integer }
+        currentMapping:
+          allOf:
+            - $ref: '#/components/schemas/AdminServiceMappingRow'
+          nullable: true
+    AdminServiceMappingResult:
+      type: object
+      required: [mapping, currentMapping]
+      properties:
+        mapping:
+          allOf:
+            - $ref: '#/components/schemas/AdminServiceMappingRow'
+          nullable: true
+        currentMapping:
+          allOf:
+            - $ref: '#/components/schemas/AdminServiceMappingRow'
+          nullable: true
+        status: { type: string, enum: [recorded, pending] }
+        retryable: { type: boolean }
     HealthStatus:
       type: object
       properties:

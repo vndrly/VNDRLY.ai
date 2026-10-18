@@ -21,7 +21,15 @@ import type {
   AddCrewRosterEntryBody,
   AddOrgMemberBody,
   AddOrgMemberResponse,
+  AdminCanonicalAlias,
+  AdminCanonicalAliasInput,
+  AdminCanonicalAliasPatch,
+  AdminCanonicalService,
+  AdminCanonicalServiceInput,
+  AdminCanonicalServicePatch,
   AdminReassignmentAggregate,
+  AdminServiceMappingPage,
+  AdminServiceMappingResult,
   AdminUser,
   AwaitingPaymentSummary,
   BulkFieldEmployeeLoginBody,
@@ -97,6 +105,10 @@ import type {
   HealthStatus,
   KickbackBody,
   LaborSummary,
+  ListAdminCanonicalServices200,
+  ListAdminCanonicalServicesParams,
+  ListAdminServiceMappingHistoryParams,
+  ListAdminServiceMappingsParams,
   ListDirectAssignmentsParams,
   ListFieldEmployeesParams,
   ListFireTransmitterSettingsHistoryParams,
@@ -131,6 +143,7 @@ import type {
   RespondDirectAssignmentBody,
   ReverseDispersalBody,
   ReverseFundsDispersalBody,
+  ReviewAdminServiceMappingBody,
   SetFieldEmployeeLoginBody,
   SetFieldEmployeeLoginResponse,
   SetVendorWorkTypeCatalogBody,
@@ -184,6 +197,999 @@ type AwaitedInput<T> = PromiseLike<T> | T;
 type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+/**
+ * @summary List canonical services and aliases (identified admin only)
+ */
+export const getListAdminCanonicalServicesUrl = (
+  params?: ListAdminCanonicalServicesParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/admin/canonical-services?${stringifiedParams}`
+    : `/api/admin/canonical-services`;
+};
+
+export const listAdminCanonicalServices = async (
+  params?: ListAdminCanonicalServicesParams,
+  options?: RequestInit,
+): Promise<ListAdminCanonicalServices200> => {
+  return customFetch<ListAdminCanonicalServices200>(
+    getListAdminCanonicalServicesUrl(params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListAdminCanonicalServicesQueryKey = (
+  params?: ListAdminCanonicalServicesParams,
+) => {
+  return [
+    `/api/admin/canonical-services`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getListAdminCanonicalServicesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listAdminCanonicalServices>>,
+  TError = ErrorType<void>,
+>(
+  params?: ListAdminCanonicalServicesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listAdminCanonicalServices>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListAdminCanonicalServicesQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listAdminCanonicalServices>>
+  > = ({ signal }) =>
+    listAdminCanonicalServices(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listAdminCanonicalServices>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListAdminCanonicalServicesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listAdminCanonicalServices>>
+>;
+export type ListAdminCanonicalServicesQueryError = ErrorType<void>;
+
+/**
+ * @summary List canonical services and aliases (identified admin only)
+ */
+
+export function useListAdminCanonicalServices<
+  TData = Awaited<ReturnType<typeof listAdminCanonicalServices>>,
+  TError = ErrorType<void>,
+>(
+  params?: ListAdminCanonicalServicesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listAdminCanonicalServices>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListAdminCanonicalServicesQueryOptions(
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create a canonical service (identified admin only)
+ */
+export const getCreateAdminCanonicalServiceUrl = () => {
+  return `/api/admin/canonical-services`;
+};
+
+export const createAdminCanonicalService = async (
+  adminCanonicalServiceInput: AdminCanonicalServiceInput,
+  options?: RequestInit,
+): Promise<AdminCanonicalService> => {
+  return customFetch<AdminCanonicalService>(
+    getCreateAdminCanonicalServiceUrl(),
+    {
+      ...options,
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...options?.headers },
+      body: JSON.stringify(adminCanonicalServiceInput),
+    },
+  );
+};
+
+export const getCreateAdminCanonicalServiceMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createAdminCanonicalService>>,
+    TError,
+    { data: BodyType<AdminCanonicalServiceInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createAdminCanonicalService>>,
+  TError,
+  { data: BodyType<AdminCanonicalServiceInput> },
+  TContext
+> => {
+  const mutationKey = ["createAdminCanonicalService"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createAdminCanonicalService>>,
+    { data: BodyType<AdminCanonicalServiceInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createAdminCanonicalService(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateAdminCanonicalServiceMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createAdminCanonicalService>>
+>;
+export type CreateAdminCanonicalServiceMutationBody =
+  BodyType<AdminCanonicalServiceInput>;
+export type CreateAdminCanonicalServiceMutationError = ErrorType<void>;
+
+/**
+ * @summary Create a canonical service (identified admin only)
+ */
+export const useCreateAdminCanonicalService = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createAdminCanonicalService>>,
+    TError,
+    { data: BodyType<AdminCanonicalServiceInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createAdminCanonicalService>>,
+  TError,
+  { data: BodyType<AdminCanonicalServiceInput> },
+  TContext
+> => {
+  return useMutation(getCreateAdminCanonicalServiceMutationOptions(options));
+};
+
+/**
+ * @summary Update canonical wording while preserving its stable code (identified admin only)
+ */
+export const getUpdateAdminCanonicalServiceUrl = (id: number) => {
+  return `/api/admin/canonical-services/${id}`;
+};
+
+export const updateAdminCanonicalService = async (
+  id: number,
+  adminCanonicalServicePatch: AdminCanonicalServicePatch,
+  options?: RequestInit,
+): Promise<AdminCanonicalService> => {
+  return customFetch<AdminCanonicalService>(
+    getUpdateAdminCanonicalServiceUrl(id),
+    {
+      ...options,
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", ...options?.headers },
+      body: JSON.stringify(adminCanonicalServicePatch),
+    },
+  );
+};
+
+export const getUpdateAdminCanonicalServiceMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateAdminCanonicalService>>,
+    TError,
+    { id: number; data: BodyType<AdminCanonicalServicePatch> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateAdminCanonicalService>>,
+  TError,
+  { id: number; data: BodyType<AdminCanonicalServicePatch> },
+  TContext
+> => {
+  const mutationKey = ["updateAdminCanonicalService"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateAdminCanonicalService>>,
+    { id: number; data: BodyType<AdminCanonicalServicePatch> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateAdminCanonicalService(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateAdminCanonicalServiceMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateAdminCanonicalService>>
+>;
+export type UpdateAdminCanonicalServiceMutationBody =
+  BodyType<AdminCanonicalServicePatch>;
+export type UpdateAdminCanonicalServiceMutationError = ErrorType<void>;
+
+/**
+ * @summary Update canonical wording while preserving its stable code (identified admin only)
+ */
+export const useUpdateAdminCanonicalService = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateAdminCanonicalService>>,
+    TError,
+    { id: number; data: BodyType<AdminCanonicalServicePatch> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateAdminCanonicalService>>,
+  TError,
+  { id: number; data: BodyType<AdminCanonicalServicePatch> },
+  TContext
+> => {
+  return useMutation(getUpdateAdminCanonicalServiceMutationOptions(options));
+};
+
+/**
+ * @summary Archive a canonical service without deleting historical references (identified admin only)
+ */
+export const getArchiveAdminCanonicalServiceUrl = (id: number) => {
+  return `/api/admin/canonical-services/${id}`;
+};
+
+export const archiveAdminCanonicalService = async (
+  id: number,
+  options?: RequestInit,
+): Promise<AdminCanonicalService> => {
+  return customFetch<AdminCanonicalService>(
+    getArchiveAdminCanonicalServiceUrl(id),
+    {
+      ...options,
+      method: "DELETE",
+    },
+  );
+};
+
+export const getArchiveAdminCanonicalServiceMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof archiveAdminCanonicalService>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof archiveAdminCanonicalService>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["archiveAdminCanonicalService"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof archiveAdminCanonicalService>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return archiveAdminCanonicalService(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ArchiveAdminCanonicalServiceMutationResult = NonNullable<
+  Awaited<ReturnType<typeof archiveAdminCanonicalService>>
+>;
+
+export type ArchiveAdminCanonicalServiceMutationError = ErrorType<void>;
+
+/**
+ * @summary Archive a canonical service without deleting historical references (identified admin only)
+ */
+export const useArchiveAdminCanonicalService = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof archiveAdminCanonicalService>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof archiveAdminCanonicalService>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getArchiveAdminCanonicalServiceMutationOptions(options));
+};
+
+/**
+ * @summary Add reviewed retrieval vocabulary (identified admin only)
+ */
+export const getAddAdminCanonicalServiceAliasUrl = (id: number) => {
+  return `/api/admin/canonical-services/${id}/aliases`;
+};
+
+export const addAdminCanonicalServiceAlias = async (
+  id: number,
+  adminCanonicalAliasInput: AdminCanonicalAliasInput,
+  options?: RequestInit,
+): Promise<AdminCanonicalAlias> => {
+  return customFetch<AdminCanonicalAlias>(
+    getAddAdminCanonicalServiceAliasUrl(id),
+    {
+      ...options,
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...options?.headers },
+      body: JSON.stringify(adminCanonicalAliasInput),
+    },
+  );
+};
+
+export const getAddAdminCanonicalServiceAliasMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addAdminCanonicalServiceAlias>>,
+    TError,
+    { id: number; data: BodyType<AdminCanonicalAliasInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof addAdminCanonicalServiceAlias>>,
+  TError,
+  { id: number; data: BodyType<AdminCanonicalAliasInput> },
+  TContext
+> => {
+  const mutationKey = ["addAdminCanonicalServiceAlias"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof addAdminCanonicalServiceAlias>>,
+    { id: number; data: BodyType<AdminCanonicalAliasInput> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return addAdminCanonicalServiceAlias(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AddAdminCanonicalServiceAliasMutationResult = NonNullable<
+  Awaited<ReturnType<typeof addAdminCanonicalServiceAlias>>
+>;
+export type AddAdminCanonicalServiceAliasMutationBody =
+  BodyType<AdminCanonicalAliasInput>;
+export type AddAdminCanonicalServiceAliasMutationError = ErrorType<void>;
+
+/**
+ * @summary Add reviewed retrieval vocabulary (identified admin only)
+ */
+export const useAddAdminCanonicalServiceAlias = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addAdminCanonicalServiceAlias>>,
+    TError,
+    { id: number; data: BodyType<AdminCanonicalAliasInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof addAdminCanonicalServiceAlias>>,
+  TError,
+  { id: number; data: BodyType<AdminCanonicalAliasInput> },
+  TContext
+> => {
+  return useMutation(getAddAdminCanonicalServiceAliasMutationOptions(options));
+};
+
+/**
+ * @summary Update or deactivate an alias (identified admin only)
+ */
+export const getUpdateAdminCanonicalServiceAliasUrl = (
+  id: number,
+  aliasId: number,
+) => {
+  return `/api/admin/canonical-services/${id}/aliases/${aliasId}`;
+};
+
+export const updateAdminCanonicalServiceAlias = async (
+  id: number,
+  aliasId: number,
+  adminCanonicalAliasPatch: AdminCanonicalAliasPatch,
+  options?: RequestInit,
+): Promise<AdminCanonicalAlias> => {
+  return customFetch<AdminCanonicalAlias>(
+    getUpdateAdminCanonicalServiceAliasUrl(id, aliasId),
+    {
+      ...options,
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", ...options?.headers },
+      body: JSON.stringify(adminCanonicalAliasPatch),
+    },
+  );
+};
+
+export const getUpdateAdminCanonicalServiceAliasMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateAdminCanonicalServiceAlias>>,
+    TError,
+    { id: number; aliasId: number; data: BodyType<AdminCanonicalAliasPatch> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateAdminCanonicalServiceAlias>>,
+  TError,
+  { id: number; aliasId: number; data: BodyType<AdminCanonicalAliasPatch> },
+  TContext
+> => {
+  const mutationKey = ["updateAdminCanonicalServiceAlias"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateAdminCanonicalServiceAlias>>,
+    { id: number; aliasId: number; data: BodyType<AdminCanonicalAliasPatch> }
+  > = (props) => {
+    const { id, aliasId, data } = props ?? {};
+
+    return updateAdminCanonicalServiceAlias(id, aliasId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateAdminCanonicalServiceAliasMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateAdminCanonicalServiceAlias>>
+>;
+export type UpdateAdminCanonicalServiceAliasMutationBody =
+  BodyType<AdminCanonicalAliasPatch>;
+export type UpdateAdminCanonicalServiceAliasMutationError = ErrorType<void>;
+
+/**
+ * @summary Update or deactivate an alias (identified admin only)
+ */
+export const useUpdateAdminCanonicalServiceAlias = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateAdminCanonicalServiceAlias>>,
+    TError,
+    { id: number; aliasId: number; data: BodyType<AdminCanonicalAliasPatch> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateAdminCanonicalServiceAlias>>,
+  TError,
+  { id: number; aliasId: number; data: BodyType<AdminCanonicalAliasPatch> },
+  TContext
+> => {
+  return useMutation(
+    getUpdateAdminCanonicalServiceAliasMutationOptions(options),
+  );
+};
+
+/**
+ * @summary List the latest pending or conflicting mapping per subject (identified admin only)
+ */
+export const getListAdminServiceMappingsUrl = (
+  params?: ListAdminServiceMappingsParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/admin/service-mappings?${stringifiedParams}`
+    : `/api/admin/service-mappings`;
+};
+
+export const listAdminServiceMappings = async (
+  params?: ListAdminServiceMappingsParams,
+  options?: RequestInit,
+): Promise<AdminServiceMappingPage> => {
+  return customFetch<AdminServiceMappingPage>(
+    getListAdminServiceMappingsUrl(params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListAdminServiceMappingsQueryKey = (
+  params?: ListAdminServiceMappingsParams,
+) => {
+  return [`/api/admin/service-mappings`, ...(params ? [params] : [])] as const;
+};
+
+export const getListAdminServiceMappingsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listAdminServiceMappings>>,
+  TError = ErrorType<void>,
+>(
+  params?: ListAdminServiceMappingsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listAdminServiceMappings>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListAdminServiceMappingsQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listAdminServiceMappings>>
+  > = ({ signal }) =>
+    listAdminServiceMappings(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listAdminServiceMappings>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListAdminServiceMappingsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listAdminServiceMappings>>
+>;
+export type ListAdminServiceMappingsQueryError = ErrorType<void>;
+
+/**
+ * @summary List the latest pending or conflicting mapping per subject (identified admin only)
+ */
+
+export function useListAdminServiceMappings<
+  TData = Awaited<ReturnType<typeof listAdminServiceMappings>>,
+  TError = ErrorType<void>,
+>(
+  params?: ListAdminServiceMappingsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listAdminServiceMappings>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListAdminServiceMappingsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Append an audited approval, rejection or remap (identified admin only)
+ */
+export const getReviewAdminServiceMappingUrl = (id: number) => {
+  return `/api/admin/service-mappings/${id}/review`;
+};
+
+export const reviewAdminServiceMapping = async (
+  id: number,
+  reviewAdminServiceMappingBody: ReviewAdminServiceMappingBody,
+  options?: RequestInit,
+): Promise<AdminServiceMappingResult> => {
+  return customFetch<AdminServiceMappingResult>(
+    getReviewAdminServiceMappingUrl(id),
+    {
+      ...options,
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...options?.headers },
+      body: JSON.stringify(reviewAdminServiceMappingBody),
+    },
+  );
+};
+
+export const getReviewAdminServiceMappingMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reviewAdminServiceMapping>>,
+    TError,
+    { id: number; data: BodyType<ReviewAdminServiceMappingBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof reviewAdminServiceMapping>>,
+  TError,
+  { id: number; data: BodyType<ReviewAdminServiceMappingBody> },
+  TContext
+> => {
+  const mutationKey = ["reviewAdminServiceMapping"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof reviewAdminServiceMapping>>,
+    { id: number; data: BodyType<ReviewAdminServiceMappingBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return reviewAdminServiceMapping(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ReviewAdminServiceMappingMutationResult = NonNullable<
+  Awaited<ReturnType<typeof reviewAdminServiceMapping>>
+>;
+export type ReviewAdminServiceMappingMutationBody =
+  BodyType<ReviewAdminServiceMappingBody>;
+export type ReviewAdminServiceMappingMutationError = ErrorType<void>;
+
+/**
+ * @summary Append an audited approval, rejection or remap (identified admin only)
+ */
+export const useReviewAdminServiceMapping = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reviewAdminServiceMapping>>,
+    TError,
+    { id: number; data: BodyType<ReviewAdminServiceMappingBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof reviewAdminServiceMapping>>,
+  TError,
+  { id: number; data: BodyType<ReviewAdminServiceMappingBody> },
+  TContext
+> => {
+  return useMutation(getReviewAdminServiceMappingMutationOptions(options));
+};
+
+/**
+ * @summary Read immutable mapping history and the current active mapping (identified admin only)
+ */
+export const getListAdminServiceMappingHistoryUrl = (
+  subjectType: "partner_work_type" | "vendor_capability",
+  subjectId: number,
+  params?: ListAdminServiceMappingHistoryParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/admin/service-subjects/${subjectType}/${subjectId}/mappings?${stringifiedParams}`
+    : `/api/admin/service-subjects/${subjectType}/${subjectId}/mappings`;
+};
+
+export const listAdminServiceMappingHistory = async (
+  subjectType: "partner_work_type" | "vendor_capability",
+  subjectId: number,
+  params?: ListAdminServiceMappingHistoryParams,
+  options?: RequestInit,
+): Promise<AdminServiceMappingPage> => {
+  return customFetch<AdminServiceMappingPage>(
+    getListAdminServiceMappingHistoryUrl(subjectType, subjectId, params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListAdminServiceMappingHistoryQueryKey = (
+  subjectType: "partner_work_type" | "vendor_capability",
+  subjectId: number,
+  params?: ListAdminServiceMappingHistoryParams,
+) => {
+  return [
+    `/api/admin/service-subjects/${subjectType}/${subjectId}/mappings`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getListAdminServiceMappingHistoryQueryOptions = <
+  TData = Awaited<ReturnType<typeof listAdminServiceMappingHistory>>,
+  TError = ErrorType<void>,
+>(
+  subjectType: "partner_work_type" | "vendor_capability",
+  subjectId: number,
+  params?: ListAdminServiceMappingHistoryParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listAdminServiceMappingHistory>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getListAdminServiceMappingHistoryQueryKey(subjectType, subjectId, params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listAdminServiceMappingHistory>>
+  > = ({ signal }) =>
+    listAdminServiceMappingHistory(subjectType, subjectId, params, {
+      signal,
+      ...requestOptions,
+    });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!(subjectType && subjectId),
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listAdminServiceMappingHistory>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListAdminServiceMappingHistoryQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listAdminServiceMappingHistory>>
+>;
+export type ListAdminServiceMappingHistoryQueryError = ErrorType<void>;
+
+/**
+ * @summary Read immutable mapping history and the current active mapping (identified admin only)
+ */
+
+export function useListAdminServiceMappingHistory<
+  TData = Awaited<ReturnType<typeof listAdminServiceMappingHistory>>,
+  TError = ErrorType<void>,
+>(
+  subjectType: "partner_work_type" | "vendor_capability",
+  subjectId: number,
+  params?: ListAdminServiceMappingHistoryParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listAdminServiceMappingHistory>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListAdminServiceMappingHistoryQueryOptions(
+    subjectType,
+    subjectId,
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Classify saved subject text using the shared versioned matching engine (identified admin only)
+ */
+export const getReclassifyAdminServiceSubjectUrl = (
+  subjectType: "partner_work_type" | "vendor_capability",
+  subjectId: number,
+) => {
+  return `/api/admin/service-subjects/${subjectType}/${subjectId}/reclassify`;
+};
+
+export const reclassifyAdminServiceSubject = async (
+  subjectType: "partner_work_type" | "vendor_capability",
+  subjectId: number,
+  options?: RequestInit,
+): Promise<AdminServiceMappingResult> => {
+  return customFetch<AdminServiceMappingResult>(
+    getReclassifyAdminServiceSubjectUrl(subjectType, subjectId),
+    {
+      ...options,
+      method: "POST",
+    },
+  );
+};
+
+export const getReclassifyAdminServiceSubjectMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reclassifyAdminServiceSubject>>,
+    TError,
+    {
+      subjectType: "partner_work_type" | "vendor_capability";
+      subjectId: number;
+    },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof reclassifyAdminServiceSubject>>,
+  TError,
+  { subjectType: "partner_work_type" | "vendor_capability"; subjectId: number },
+  TContext
+> => {
+  const mutationKey = ["reclassifyAdminServiceSubject"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof reclassifyAdminServiceSubject>>,
+    {
+      subjectType: "partner_work_type" | "vendor_capability";
+      subjectId: number;
+    }
+  > = (props) => {
+    const { subjectType, subjectId } = props ?? {};
+
+    return reclassifyAdminServiceSubject(
+      subjectType,
+      subjectId,
+      requestOptions,
+    );
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ReclassifyAdminServiceSubjectMutationResult = NonNullable<
+  Awaited<ReturnType<typeof reclassifyAdminServiceSubject>>
+>;
+
+export type ReclassifyAdminServiceSubjectMutationError = ErrorType<void>;
+
+/**
+ * @summary Classify saved subject text using the shared versioned matching engine (identified admin only)
+ */
+export const useReclassifyAdminServiceSubject = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reclassifyAdminServiceSubject>>,
+    TError,
+    {
+      subjectType: "partner_work_type" | "vendor_capability";
+      subjectId: number;
+    },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof reclassifyAdminServiceSubject>>,
+  TError,
+  { subjectType: "partner_work_type" | "vendor_capability"; subjectId: number },
+  TContext
+> => {
+  return useMutation(getReclassifyAdminServiceSubjectMutationOptions(options));
+};
 
 /**
  * Returns server health status
