@@ -202,6 +202,28 @@ describe("semantic service matching", () => {
     expect(await invalid.classify()).toMatchObject({ outcome: "pending", retryable: true });
   });
 
+  it.each(["name", "description", "category"] as const)("preserves the active mapping when a meaningful %s edit arrives during classification", async (field) => {
+    const repository = new MemoryRepository();
+    const original = { ...subject, [field]: "Only pressure > 5000 psi" };
+    repository.savedSubject = { ...original };
+    let editDuringClassification = false;
+    const engine = createServiceMatching({
+      repository, activationThreshold: 0.9,
+      candidateProvider: { findCandidates: async () => [gate] },
+      classifier: { classify: async () => {
+        if (editDuringClassification) repository.savedSubject[field] = "Only pressure < 5000 psi";
+        return classification({ modelVersion: editDuringClassification ? "fake:v2" : "fake:v1" });
+      } },
+    });
+    await engine.recordClassification({ subject: original, classification: await engine.classifyServiceSubject(original), actorProcess: "catalog-classifier" });
+    editDuringClassification = true;
+    const stale = await engine.classifyServiceSubject(original);
+    const result = await engine.recordClassification({ subject: original, classification: stale, actorProcess: "catalog-classifier" });
+    expect(result).toMatchObject({ status: "pending", mapping: null, retryable: true, currentMapping: { id: 1, status: "active", modelVersion: "fake:v1" } });
+    expect(repository.rows).toHaveLength(1);
+    expect(repository.rows[0].status).toBe("active");
+  });
+
   it("cannot activate a match when the provider retrieved no candidates", async () => {
     const { classify, repository } = setup(classification(), []);
     expect(await classify()).toMatchObject({ outcome: "pending", retryable: true });

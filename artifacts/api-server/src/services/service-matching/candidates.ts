@@ -8,9 +8,13 @@ export function normalizeServiceText(text: string): string {
 }
 
 export function subjectFingerprint(input: ServiceSubjectInput): string {
+  // Retrieval normalization intentionally erases punctuation and case. Snapshot
+  // identity must preserve the complete saved text: `>`, `<`, signs, and other
+  // characters can change operational meaning. Only absent nullable fields are
+  // canonicalized to null so omitted fields match their database representation.
   return createHash("sha256").update(JSON.stringify([
-    input.subjectType, input.subjectId, normalizeServiceText(input.name),
-    normalizeServiceText(input.description ?? ""), normalizeServiceText(input.category ?? ""),
+    input.subjectType, input.subjectId, input.name,
+    input.description ?? null, input.category ?? null,
   ])).digest("hex");
 }
 
