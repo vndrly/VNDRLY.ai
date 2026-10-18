@@ -1,4 +1,36 @@
 {
+  "jobOffers": {
+    "manualBillingRequired": "Estas unidades, moneda o componentes de tarifa aceptados requieren facturación manual. Los cálculos automáticos por hora en USD no están disponibles.",
+    "rateComponents": "Componentes adicionales de tarifa",
+    "overtimeTerms": "Horas extra después de {{dailyOtHours}} horas/día o {{weeklyOtHours}} horas/semana a {{overtimeMultiplier}}× la tarifa por hora.",
+    "inbox": "Ofertas de trabajo",
+    "confirmSend": "Confirmar oferta de trabajo",
+    "confirmAccept": "Confirmar aceptación",
+    "send": "Confirmar y enviar",
+    "sent": "Oferta de trabajo enviada.",
+    "accept": "Confirmar y aceptar",
+    "decline": "Rechazar oferta",
+    "withdraw": "Retirar oferta",
+    "withdrawn": "Oferta de trabajo retirada.",
+    "review": "Revisar oferta",
+    "refresh": "Actualizar ofertas",
+    "loading": "Cargando ofertas de trabajo…",
+    "empty": "No hay ofertas de trabajo.",
+    "changed": "No se pudo confirmar la oferta. Actualiza los datos guardados y revisa las condiciones actuales antes de reintentar.",
+    "openTicket": "Abrir ticket de seguimiento",
+    "identity": "Oferta #{{offer}} · Socio #{{partner}} · Sitio #{{site}} · Servicio #{{service}}",
+    "offerNumber": "Oferta #{{number}}",
+    "attachment": "Archivo adjunto {{number}}",
+    "status": {
+      "draft": "Borrador",
+      "offered": "Ofrecida",
+      "vendor_reviewing": "En revisión",
+      "accepted": "Aceptada",
+      "declined": "Rechazada",
+      "expired": "Vencida",
+      "withdrawn": "Retirada"
+    }
+  },
   "partnerMarketplace": {
     "title": "Buscar proveedores para este servicio",
     "site": "Sitio de trabajo",

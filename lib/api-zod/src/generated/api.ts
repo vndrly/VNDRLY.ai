@@ -8,6 +8,385 @@
 import * as zod from "zod";
 
 /**
+ * @summary Prepare a draft with authoritative saved rates
+ */
+export const createMarketplaceJobOfferHeaderIdempotencyKeyMax = 200;
+
+export const CreateMarketplaceJobOfferHeader = zod.object({
+  "Idempotency-Key": zod
+    .string()
+    .min(1)
+    .max(createMarketplaceJobOfferHeaderIdempotencyKeyMax),
+});
+
+export const createMarketplaceJobOfferBodyScopeMax = 10000;
+
+export const createMarketplaceJobOfferBodyCrewCountMax = 100000;
+
+export const createMarketplaceJobOfferBodyAfeCodeMax = 200;
+
+export const createMarketplaceJobOfferBodyPoNumberMax = 200;
+
+export const createMarketplaceJobOfferBodyAttachmentUrlsItemRegExp = new RegExp(
+  "^https:\/",
+);
+export const createMarketplaceJobOfferBodyAttachmentUrlsMax = 20;
+
+export const CreateMarketplaceJobOfferBody = zod.object({
+  partnerId: zod.number().min(1),
+  workTypeId: zod.number().min(1),
+  vendorId: zod.number().min(1),
+  vendorCapabilityId: zod.number().min(1),
+  vendorPartnerServiceOfferId: zod.number().min(1),
+  siteLocationId: zod.number().min(1),
+  scope: zod.string().min(1).max(createMarketplaceJobOfferBodyScopeMax),
+  requestedStartAt: zod.coerce.date(),
+  requestedEndAt: zod.coerce.date(),
+  crewCount: zod.number().min(1).max(createMarketplaceJobOfferBodyCrewCountMax),
+  afeCode: zod.string().max(createMarketplaceJobOfferBodyAfeCodeMax).optional(),
+  poNumber: zod
+    .string()
+    .max(createMarketplaceJobOfferBodyPoNumberMax)
+    .optional(),
+  attachmentUrls: zod
+    .array(
+      zod
+        .string()
+        .url()
+        .regex(createMarketplaceJobOfferBodyAttachmentUrlsItemRegExp),
+    )
+    .max(createMarketplaceJobOfferBodyAttachmentUrlsMax),
+  expiresAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Read an offer in the active organization
+ */
+
+export const GetMarketplaceJobOfferParams = zod.object({
+  offerId: zod.coerce.number().min(1),
+});
+
+export const GetMarketplaceJobOfferResponse = zod.object({
+  id: zod.number(),
+  partnerId: zod.number(),
+  vendorId: zod.number(),
+  workTypeId: zod.number(),
+  vendorCapabilityId: zod.number(),
+  vendorPartnerServiceOfferId: zod.number(),
+  siteLocationId: zod.number(),
+  canonicalServiceId: zod.number(),
+  scope: zod.string(),
+  crewCount: zod.number(),
+  status: zod.enum([
+    "draft",
+    "offered",
+    "vendor_reviewing",
+    "accepted",
+    "declined",
+    "expired",
+    "withdrawn",
+  ]),
+  version: zod.number(),
+  commercialSnapshot: zod.record(zod.string(), zod.unknown()),
+  scheduledStartAt: zod.coerce.date().nullish(),
+  scheduledEndAt: zod.coerce.date().nullish(),
+  expiresAt: zod.coerce.date().nullish(),
+  afeReference: zod.string().nullish(),
+  poReference: zod.string().nullish(),
+  attachments: zod.array(zod.string()).nullish(),
+  createdTicketId: zod.number().nullish(),
+});
+
+/**
+ * @summary Read the latest 100 organization offers
+ */
+
+export const ListPartnerMarketplaceJobOffersParams = zod.object({
+  orgId: zod.coerce.number().min(1),
+});
+
+export const ListPartnerMarketplaceJobOffersResponse = zod.object({
+  items: zod.array(
+    zod.object({
+      id: zod.number(),
+      partnerId: zod.number(),
+      vendorId: zod.number(),
+      workTypeId: zod.number(),
+      vendorCapabilityId: zod.number(),
+      vendorPartnerServiceOfferId: zod.number(),
+      siteLocationId: zod.number(),
+      canonicalServiceId: zod.number(),
+      scope: zod.string(),
+      crewCount: zod.number(),
+      status: zod.enum([
+        "draft",
+        "offered",
+        "vendor_reviewing",
+        "accepted",
+        "declined",
+        "expired",
+        "withdrawn",
+      ]),
+      version: zod.number(),
+      commercialSnapshot: zod.record(zod.string(), zod.unknown()),
+      scheduledStartAt: zod.coerce.date().nullish(),
+      scheduledEndAt: zod.coerce.date().nullish(),
+      expiresAt: zod.coerce.date().nullish(),
+      afeReference: zod.string().nullish(),
+      poReference: zod.string().nullish(),
+      attachments: zod.array(zod.string()).nullish(),
+      createdTicketId: zod.number().nullish(),
+    }),
+  ),
+});
+
+/**
+ * @summary Read the latest 100 organization offers
+ */
+
+export const ListVendorMarketplaceJobOffersParams = zod.object({
+  orgId: zod.coerce.number().min(1),
+});
+
+export const ListVendorMarketplaceJobOffersResponse = zod.object({
+  items: zod.array(
+    zod.object({
+      id: zod.number(),
+      partnerId: zod.number(),
+      vendorId: zod.number(),
+      workTypeId: zod.number(),
+      vendorCapabilityId: zod.number(),
+      vendorPartnerServiceOfferId: zod.number(),
+      siteLocationId: zod.number(),
+      canonicalServiceId: zod.number(),
+      scope: zod.string(),
+      crewCount: zod.number(),
+      status: zod.enum([
+        "draft",
+        "offered",
+        "vendor_reviewing",
+        "accepted",
+        "declined",
+        "expired",
+        "withdrawn",
+      ]),
+      version: zod.number(),
+      commercialSnapshot: zod.record(zod.string(), zod.unknown()),
+      scheduledStartAt: zod.coerce.date().nullish(),
+      scheduledEndAt: zod.coerce.date().nullish(),
+      expiresAt: zod.coerce.date().nullish(),
+      afeReference: zod.string().nullish(),
+      poReference: zod.string().nullish(),
+      attachments: zod.array(zod.string()).nullish(),
+      createdTicketId: zod.number().nullish(),
+    }),
+  ),
+});
+
+/**
+ * @summary send the current saved offer version
+ */
+
+export const SendMarketplaceJobOfferParams = zod.object({
+  offerId: zod.coerce.number().min(1),
+});
+
+export const SendMarketplaceJobOfferBody = zod.object({
+  version: zod.number().min(1),
+});
+
+export const SendMarketplaceJobOfferResponse = zod.object({
+  id: zod.number(),
+  partnerId: zod.number(),
+  vendorId: zod.number(),
+  workTypeId: zod.number(),
+  vendorCapabilityId: zod.number(),
+  vendorPartnerServiceOfferId: zod.number(),
+  siteLocationId: zod.number(),
+  canonicalServiceId: zod.number(),
+  scope: zod.string(),
+  crewCount: zod.number(),
+  status: zod.enum([
+    "draft",
+    "offered",
+    "vendor_reviewing",
+    "accepted",
+    "declined",
+    "expired",
+    "withdrawn",
+  ]),
+  version: zod.number(),
+  commercialSnapshot: zod.record(zod.string(), zod.unknown()),
+  scheduledStartAt: zod.coerce.date().nullish(),
+  scheduledEndAt: zod.coerce.date().nullish(),
+  expiresAt: zod.coerce.date().nullish(),
+  afeReference: zod.string().nullish(),
+  poReference: zod.string().nullish(),
+  attachments: zod.array(zod.string()).nullish(),
+  createdTicketId: zod.number().nullish(),
+});
+
+/**
+ * @summary review the current saved offer version
+ */
+
+export const ReviewMarketplaceJobOfferParams = zod.object({
+  offerId: zod.coerce.number().min(1),
+});
+
+export const ReviewMarketplaceJobOfferBody = zod.object({
+  version: zod.number().min(1),
+});
+
+export const ReviewMarketplaceJobOfferResponse = zod.object({
+  id: zod.number(),
+  partnerId: zod.number(),
+  vendorId: zod.number(),
+  workTypeId: zod.number(),
+  vendorCapabilityId: zod.number(),
+  vendorPartnerServiceOfferId: zod.number(),
+  siteLocationId: zod.number(),
+  canonicalServiceId: zod.number(),
+  scope: zod.string(),
+  crewCount: zod.number(),
+  status: zod.enum([
+    "draft",
+    "offered",
+    "vendor_reviewing",
+    "accepted",
+    "declined",
+    "expired",
+    "withdrawn",
+  ]),
+  version: zod.number(),
+  commercialSnapshot: zod.record(zod.string(), zod.unknown()),
+  scheduledStartAt: zod.coerce.date().nullish(),
+  scheduledEndAt: zod.coerce.date().nullish(),
+  expiresAt: zod.coerce.date().nullish(),
+  afeReference: zod.string().nullish(),
+  poReference: zod.string().nullish(),
+  attachments: zod.array(zod.string()).nullish(),
+  createdTicketId: zod.number().nullish(),
+});
+
+/**
+ * @summary withdraw the current saved offer version
+ */
+
+export const WithdrawMarketplaceJobOfferParams = zod.object({
+  offerId: zod.coerce.number().min(1),
+});
+
+export const WithdrawMarketplaceJobOfferBody = zod.object({
+  version: zod.number().min(1),
+});
+
+export const WithdrawMarketplaceJobOfferResponse = zod.object({
+  id: zod.number(),
+  partnerId: zod.number(),
+  vendorId: zod.number(),
+  workTypeId: zod.number(),
+  vendorCapabilityId: zod.number(),
+  vendorPartnerServiceOfferId: zod.number(),
+  siteLocationId: zod.number(),
+  canonicalServiceId: zod.number(),
+  scope: zod.string(),
+  crewCount: zod.number(),
+  status: zod.enum([
+    "draft",
+    "offered",
+    "vendor_reviewing",
+    "accepted",
+    "declined",
+    "expired",
+    "withdrawn",
+  ]),
+  version: zod.number(),
+  commercialSnapshot: zod.record(zod.string(), zod.unknown()),
+  scheduledStartAt: zod.coerce.date().nullish(),
+  scheduledEndAt: zod.coerce.date().nullish(),
+  expiresAt: zod.coerce.date().nullish(),
+  afeReference: zod.string().nullish(),
+  poReference: zod.string().nullish(),
+  attachments: zod.array(zod.string()).nullish(),
+  createdTicketId: zod.number().nullish(),
+});
+
+/**
+ * @summary decline the current saved offer version
+ */
+
+export const DeclineMarketplaceJobOfferParams = zod.object({
+  offerId: zod.coerce.number().min(1),
+});
+
+export const DeclineMarketplaceJobOfferBody = zod.object({
+  version: zod.number().min(1),
+});
+
+export const DeclineMarketplaceJobOfferResponse = zod.object({
+  id: zod.number(),
+  partnerId: zod.number(),
+  vendorId: zod.number(),
+  workTypeId: zod.number(),
+  vendorCapabilityId: zod.number(),
+  vendorPartnerServiceOfferId: zod.number(),
+  siteLocationId: zod.number(),
+  canonicalServiceId: zod.number(),
+  scope: zod.string(),
+  crewCount: zod.number(),
+  status: zod.enum([
+    "draft",
+    "offered",
+    "vendor_reviewing",
+    "accepted",
+    "declined",
+    "expired",
+    "withdrawn",
+  ]),
+  version: zod.number(),
+  commercialSnapshot: zod.record(zod.string(), zod.unknown()),
+  scheduledStartAt: zod.coerce.date().nullish(),
+  scheduledEndAt: zod.coerce.date().nullish(),
+  expiresAt: zod.coerce.date().nullish(),
+  afeReference: zod.string().nullish(),
+  poReference: zod.string().nullish(),
+  attachments: zod.array(zod.string()).nullish(),
+  createdTicketId: zod.number().nullish(),
+});
+
+/**
+ * @summary accept the current saved offer version
+ */
+
+export const AcceptMarketplaceJobOfferParams = zod.object({
+  offerId: zod.coerce.number().min(1),
+});
+
+export const acceptMarketplaceJobOfferHeaderIdempotencyKeyMax = 200;
+
+export const AcceptMarketplaceJobOfferHeader = zod.object({
+  "Idempotency-Key": zod
+    .string()
+    .min(1)
+    .max(acceptMarketplaceJobOfferHeaderIdempotencyKeyMax),
+});
+
+export const AcceptMarketplaceJobOfferBody = zod.object({
+  version: zod.number().min(1),
+});
+
+export const AcceptMarketplaceJobOfferResponse = zod.object({
+  offerId: zod.number(),
+  ticketId: zod.number(),
+  replayed: zod.boolean(),
+  automaticBilling: zod
+    .enum(["hourly_usd", "manual_billing_required"])
+    .optional(),
+});
+
+/**
  * Active partner membership or identified system admin required. Eligibility is evaluated before ranking and pagination. Missing evidence stays null. Private terms, internal notes, and other partner assessments are excluded. Price factors are unavailable when currencies or units differ.
  * @summary Compare current matching vendor offers for an owned work type and saved site
  */
@@ -4176,6 +4555,13 @@ export const GetPortalOpenTicketsQueryParams = zod.object({
 export const getPortalOpenTicketsResponseUnreadCommentCountMin = 0;
 
 export const GetPortalOpenTicketsResponseItem = zod.object({
+  jobOfferId: zod.number().nullish(),
+  marketplaceCommercialTerms: zod
+    .record(zod.string(), zod.unknown())
+    .nullish()
+    .describe(
+      "Immutable accepted terms and automaticBilling mode; populated on single-ticket GET only.",
+    ),
   id: zod.number(),
   siteLocationId: zod.number(),
   vendorId: zod.number(),
@@ -4403,6 +4789,13 @@ export const listTicketsResponseItemsItemUnreadCommentCountMin = 0;
 export const ListTicketsResponse = zod.object({
   items: zod.array(
     zod.object({
+      jobOfferId: zod.number().nullish(),
+      marketplaceCommercialTerms: zod
+        .record(zod.string(), zod.unknown())
+        .nullish()
+        .describe(
+          "Immutable accepted terms and automaticBilling mode; populated on single-ticket GET only.",
+        ),
       id: zod.number(),
       siteLocationId: zod.number(),
       vendorId: zod.number(),
@@ -4645,6 +5038,13 @@ export const GetTicketParams = zod.object({
 export const getTicketResponseUnreadCommentCountMin = 0;
 
 export const GetTicketResponse = zod.object({
+  jobOfferId: zod.number().nullish(),
+  marketplaceCommercialTerms: zod
+    .record(zod.string(), zod.unknown())
+    .nullish()
+    .describe(
+      "Immutable accepted terms and automaticBilling mode; populated on single-ticket GET only.",
+    ),
   id: zod.number(),
   siteLocationId: zod.number(),
   vendorId: zod.number(),
@@ -4832,6 +5232,13 @@ export const UpdateTicketBody = zod.object({
 export const updateTicketResponseUnreadCommentCountMin = 0;
 
 export const UpdateTicketResponse = zod.object({
+  jobOfferId: zod.number().nullish(),
+  marketplaceCommercialTerms: zod
+    .record(zod.string(), zod.unknown())
+    .nullish()
+    .describe(
+      "Immutable accepted terms and automaticBilling mode; populated on single-ticket GET only.",
+    ),
   id: zod.number(),
   siteLocationId: zod.number(),
   vendorId: zod.number(),
@@ -5019,6 +5426,13 @@ export const enRouteTicketResponseTicketUnreadCommentCountMin = 0;
 
 export const EnRouteTicketResponse = zod.object({
   ticket: zod.object({
+    jobOfferId: zod.number().nullish(),
+    marketplaceCommercialTerms: zod
+      .record(zod.string(), zod.unknown())
+      .nullish()
+      .describe(
+        "Immutable accepted terms and automaticBilling mode; populated on single-ticket GET only.",
+      ),
     id: zod.number(),
     siteLocationId: zod.number(),
     vendorId: zod.number(),
@@ -5207,6 +5621,13 @@ export const CheckInTicketBody = zod.object({
 export const checkInTicketResponseUnreadCommentCountMin = 0;
 
 export const CheckInTicketResponse = zod.object({
+  jobOfferId: zod.number().nullish(),
+  marketplaceCommercialTerms: zod
+    .record(zod.string(), zod.unknown())
+    .nullish()
+    .describe(
+      "Immutable accepted terms and automaticBilling mode; populated on single-ticket GET only.",
+    ),
   id: zod.number(),
   siteLocationId: zod.number(),
   vendorId: zod.number(),
@@ -5395,6 +5816,13 @@ export const CheckOutTicketBody = zod.object({
 export const checkOutTicketResponseUnreadCommentCountMin = 0;
 
 export const CheckOutTicketResponse = zod.object({
+  jobOfferId: zod.number().nullish(),
+  marketplaceCommercialTerms: zod
+    .record(zod.string(), zod.unknown())
+    .nullish()
+    .describe(
+      "Immutable accepted terms and automaticBilling mode; populated on single-ticket GET only.",
+    ),
   id: zod.number(),
   siteLocationId: zod.number(),
   vendorId: zod.number(),
@@ -5576,6 +6004,13 @@ export const SubmitTicketParams = zod.object({
 export const submitTicketResponseUnreadCommentCountMin = 0;
 
 export const SubmitTicketResponse = zod.object({
+  jobOfferId: zod.number().nullish(),
+  marketplaceCommercialTerms: zod
+    .record(zod.string(), zod.unknown())
+    .nullish()
+    .describe(
+      "Immutable accepted terms and automaticBilling mode; populated on single-ticket GET only.",
+    ),
   id: zod.number(),
   siteLocationId: zod.number(),
   vendorId: zod.number(),
@@ -5757,6 +6192,13 @@ export const ApproveTicketParams = zod.object({
 export const approveTicketResponseUnreadCommentCountMin = 0;
 
 export const ApproveTicketResponse = zod.object({
+  jobOfferId: zod.number().nullish(),
+  marketplaceCommercialTerms: zod
+    .record(zod.string(), zod.unknown())
+    .nullish()
+    .describe(
+      "Immutable accepted terms and automaticBilling mode; populated on single-ticket GET only.",
+    ),
   id: zod.number(),
   siteLocationId: zod.number(),
   vendorId: zod.number(),
@@ -5958,6 +6400,13 @@ export const DisperseFundsTicketBody = zod.object({
 export const disperseFundsTicketResponseUnreadCommentCountMin = 0;
 
 export const DisperseFundsTicketResponse = zod.object({
+  jobOfferId: zod.number().nullish(),
+  marketplaceCommercialTerms: zod
+    .record(zod.string(), zod.unknown())
+    .nullish()
+    .describe(
+      "Immutable accepted terms and automaticBilling mode; populated on single-ticket GET only.",
+    ),
   id: zod.number(),
   siteLocationId: zod.number(),
   vendorId: zod.number(),
@@ -6151,6 +6600,13 @@ export const ReverseFundsDispersalBody = zod.object({
 export const reverseFundsDispersalResponseUnreadCommentCountMin = 0;
 
 export const ReverseFundsDispersalResponse = zod.object({
+  jobOfferId: zod.number().nullish(),
+  marketplaceCommercialTerms: zod
+    .record(zod.string(), zod.unknown())
+    .nullish()
+    .describe(
+      "Immutable accepted terms and automaticBilling mode; populated on single-ticket GET only.",
+    ),
   id: zod.number(),
   siteLocationId: zod.number(),
   vendorId: zod.number(),
@@ -6351,6 +6807,13 @@ export const ReverseDispersalBody = zod.object({
 export const reverseDispersalResponseUnreadCommentCountMin = 0;
 
 export const ReverseDispersalResponse = zod.object({
+  jobOfferId: zod.number().nullish(),
+  marketplaceCommercialTerms: zod
+    .record(zod.string(), zod.unknown())
+    .nullish()
+    .describe(
+      "Immutable accepted terms and automaticBilling mode; populated on single-ticket GET only.",
+    ),
   id: zod.number(),
   siteLocationId: zod.number(),
   vendorId: zod.number(),
@@ -6536,6 +6999,13 @@ export const KickbackTicketBody = zod.object({
 export const kickbackTicketResponseUnreadCommentCountMin = 0;
 
 export const KickbackTicketResponse = zod.object({
+  jobOfferId: zod.number().nullish(),
+  marketplaceCommercialTerms: zod
+    .record(zod.string(), zod.unknown())
+    .nullish()
+    .describe(
+      "Immutable accepted terms and automaticBilling mode; populated on single-ticket GET only.",
+    ),
   id: zod.number(),
   siteLocationId: zod.number(),
   vendorId: zod.number(),
@@ -6723,6 +7193,13 @@ export const UnlockTicketBody = zod.object({
 export const unlockTicketResponseUnreadCommentCountMin = 0;
 
 export const UnlockTicketResponse = zod.object({
+  jobOfferId: zod.number().nullish(),
+  marketplaceCommercialTerms: zod
+    .record(zod.string(), zod.unknown())
+    .nullish()
+    .describe(
+      "Immutable accepted terms and automaticBilling mode; populated on single-ticket GET only.",
+    ),
   id: zod.number(),
   siteLocationId: zod.number(),
   vendorId: zod.number(),
@@ -7103,6 +7580,13 @@ export const AcceptTicketParams = zod.object({
 export const acceptTicketResponseUnreadCommentCountMin = 0;
 
 export const AcceptTicketResponse = zod.object({
+  jobOfferId: zod.number().nullish(),
+  marketplaceCommercialTerms: zod
+    .record(zod.string(), zod.unknown())
+    .nullish()
+    .describe(
+      "Immutable accepted terms and automaticBilling mode; populated on single-ticket GET only.",
+    ),
   id: zod.number(),
   siteLocationId: zod.number(),
   vendorId: zod.number(),
@@ -7290,6 +7774,13 @@ export const DenyTicketBody = zod.object({
 export const denyTicketResponseUnreadCommentCountMin = 0;
 
 export const DenyTicketResponse = zod.object({
+  jobOfferId: zod.number().nullish(),
+  marketplaceCommercialTerms: zod
+    .record(zod.string(), zod.unknown())
+    .nullish()
+    .describe(
+      "Immutable accepted terms and automaticBilling mode; populated on single-ticket GET only.",
+    ),
   id: zod.number(),
   siteLocationId: zod.number(),
   vendorId: zod.number(),
@@ -7475,6 +7966,13 @@ export const ReinviteTicketBody = zod.object({
 export const reinviteTicketResponseUnreadCommentCountMin = 0;
 
 export const ReinviteTicketResponse = zod.object({
+  jobOfferId: zod.number().nullish(),
+  marketplaceCommercialTerms: zod
+    .record(zod.string(), zod.unknown())
+    .nullish()
+    .describe(
+      "Immutable accepted terms and automaticBilling mode; populated on single-ticket GET only.",
+    ),
   id: zod.number(),
   siteLocationId: zod.number(),
   vendorId: zod.number(),
@@ -7784,6 +8282,13 @@ export const CancelTicketParams = zod.object({
 export const cancelTicketResponseUnreadCommentCountMin = 0;
 
 export const CancelTicketResponse = zod.object({
+  jobOfferId: zod.number().nullish(),
+  marketplaceCommercialTerms: zod
+    .record(zod.string(), zod.unknown())
+    .nullish()
+    .describe(
+      "Immutable accepted terms and automaticBilling mode; populated on single-ticket GET only.",
+    ),
   id: zod.number(),
   siteLocationId: zod.number(),
   vendorId: zod.number(),
@@ -7965,6 +8470,13 @@ export const ReactivateTicketParams = zod.object({
 export const reactivateTicketResponseUnreadCommentCountMin = 0;
 
 export const ReactivateTicketResponse = zod.object({
+  jobOfferId: zod.number().nullish(),
+  marketplaceCommercialTerms: zod
+    .record(zod.string(), zod.unknown())
+    .nullish()
+    .describe(
+      "Immutable accepted terms and automaticBilling mode; populated on single-ticket GET only.",
+    ),
   id: zod.number(),
   siteLocationId: zod.number(),
   vendorId: zod.number(),

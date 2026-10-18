@@ -1,5 +1,6 @@
 import { Router, type IRouter, type Request, type Response } from "express";
 import { z } from "zod";
+import { createJobOfferInput, getJobOfferService, type JobOfferService } from "../services/marketplace/job-offers";
 import { getSessionFromRequest, type SessionPayload } from "../lib/session";
 import { sendValidationFailed } from "../lib/validation-error";
 import { logger } from "../lib/logger";
@@ -126,6 +127,7 @@ export function createServiceMarketplaceRouter(
     store?: VendorMarketplaceStore;
     classifyCapability?: typeof classifyCapability;
     partnerStore?: PartnerMarketplaceStore;
+    jobOffers?: JobOfferService;
     now?: () => Date;
     previewCapability?: (
       input: CapabilityPreviewInput,
@@ -133,6 +135,46 @@ export function createServiceMarketplaceRouter(
   } = { store: createPostgresVendorMarketplaceStore(), classifyCapability },
 ): IRouter {
   const router = Router();
+  const offerHandler = (run: (req: Request, res: Response, service: JobOfferService, session: SessionPayload) => Promise<void>) => async (req: Request, res: Response) => {
+    try {
+      const session = getSessionFromRequest(req);
+      if (!session?.userId) { res.status(401).json({ code: "auth.required", error: "Authentication required" }); return; }
+      await run(req, res, dependencies.jobOffers ?? await getJobOfferService(), session);
+    } catch (error) {
+      if (error instanceof z.ZodError) { sendValidationFailed(res, error); return; }
+      if (error instanceof MarketplaceError) { res.status(error.status).json({ error: error.message, code: error.code }); return; }
+      logger.error({ err: error }, "Job offer request failed");
+      res.status(503).json({ error: "Marketplace unavailable", code: "marketplace.unavailable" });
+    }
+  };
+  const publicOffer = (row: Awaited<ReturnType<JobOfferService["getJobOffer"]>>) => {
+    const { idempotencyKey: _key, commercialSnapshot, ...offer } = row;
+    const { requestFingerprint: _fingerprint, ...commercial } = commercialSnapshot;
+    return { ...offer, commercialSnapshot: commercial };
+  };
+  const offerBase = "/service-marketplace/job-offers";
+  router.post(offerBase, offerHandler(async (req, res, service, session) => {
+    const body = createJobOfferInput.parse(req.body);
+    const key = z.string().trim().min(1).max(200).parse(req.get("Idempotency-Key"));
+    res.status(201).json(publicOffer(await service.createJobOffer(body, session, key)));
+  }));
+  router.get(`${offerBase}/:offerId`, offerHandler(async (req, res, service, session) => {
+    res.json(publicOffer(await service.getJobOffer(id.parse(req.params.offerId), session)));
+  }));
+  for (const side of ["partner", "vendor"] as const) router.get(`/service-marketplace/${side}s/:orgId/job-offers`, offerHandler(async (req, res, service, session) => {
+    res.json({ items: (await service.listJobOffers(side, id.parse(req.params.orgId), session)).map(publicOffer) });
+  }));
+  for (const action of ["send", "review", "withdraw", "decline", "accept"] as const) router.post(`${offerBase}/:offerId/${action}`, offerHandler(async (req, res, service, session) => {
+    const { version } = z.object({ version: z.number().int().positive() }).strict().parse(req.body);
+    const input = { offerId: id.parse(req.params.offerId), version, session };
+    if (action === "accept") {
+      const idempotencyKey = z.string().trim().min(1).max(200).parse(req.get("Idempotency-Key"));
+      res.json(await service.acceptJobOffer({ ...input, idempotencyKey }));
+    } else {
+      const methods = { send: service.sendJobOffer, review: service.reviewJobOffer, withdraw: service.withdrawJobOffer, decline: service.declineJobOffer };
+      res.json(publicOffer(await methods[action](input)));
+    }
+  }));
   const store = dependencies.store ?? createPostgresVendorMarketplaceStore();
   const partnerStore =
     dependencies.partnerStore ?? createPostgresPartnerMarketplaceStore();

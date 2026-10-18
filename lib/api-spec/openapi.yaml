@@ -63,6 +63,199 @@ tags:
       object is readable through `GET /storage/objects/*`.
 
 paths:
+  /service-marketplace/job-offers:
+    post:
+      operationId: createMarketplaceJobOffer
+      tags: [ServiceMarketplace]
+      summary: Prepare a draft with authoritative saved rates
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarketplaceJobOfferDraft'
+      responses:
+        '201':
+          description: Saved job offer result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketplaceJobOffer'
+  /service-marketplace/job-offers/{offerId}:
+    get:
+      operationId: getMarketplaceJobOffer
+      tags: [ServiceMarketplace]
+      summary: Read an offer in the active organization
+      parameters:
+        - name: offerId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: Saved job offer result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketplaceJobOffer'
+  /service-marketplace/partners/{orgId}/job-offers:
+    get:
+      operationId: listPartnerMarketplaceJobOffers
+      tags: [ServiceMarketplace]
+      summary: Read the latest 100 organization offers
+      parameters:
+        - name: orgId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: Saved job offer result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketplaceJobOfferList'
+  /service-marketplace/vendors/{orgId}/job-offers:
+    get:
+      operationId: listVendorMarketplaceJobOffers
+      tags: [ServiceMarketplace]
+      summary: Read the latest 100 organization offers
+      parameters:
+        - name: orgId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: Saved job offer result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketplaceJobOfferList'
+  /service-marketplace/job-offers/{offerId}/send:
+    post:
+      operationId: sendMarketplaceJobOffer
+      tags: [ServiceMarketplace]
+      summary: send the current saved offer version
+      parameters:
+        - name: offerId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarketplaceJobOfferVersion'
+      responses:
+        '200':
+          description: Saved job offer result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketplaceJobOffer'
+  /service-marketplace/job-offers/{offerId}/review:
+    post:
+      operationId: reviewMarketplaceJobOffer
+      tags: [ServiceMarketplace]
+      summary: review the current saved offer version
+      parameters:
+        - name: offerId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarketplaceJobOfferVersion'
+      responses:
+        '200':
+          description: Saved job offer result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketplaceJobOffer'
+  /service-marketplace/job-offers/{offerId}/withdraw:
+    post:
+      operationId: withdrawMarketplaceJobOffer
+      tags: [ServiceMarketplace]
+      summary: withdraw the current saved offer version
+      parameters:
+        - name: offerId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarketplaceJobOfferVersion'
+      responses:
+        '200':
+          description: Saved job offer result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketplaceJobOffer'
+  /service-marketplace/job-offers/{offerId}/decline:
+    post:
+      operationId: declineMarketplaceJobOffer
+      tags: [ServiceMarketplace]
+      summary: decline the current saved offer version
+      parameters:
+        - name: offerId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarketplaceJobOfferVersion'
+      responses:
+        '200':
+          description: Saved job offer result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketplaceJobOffer'
+  /service-marketplace/job-offers/{offerId}/accept:
+    post:
+      operationId: acceptMarketplaceJobOffer
+      tags: [ServiceMarketplace]
+      summary: accept the current saved offer version
+      parameters:
+        - name: offerId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 200 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarketplaceJobOfferVersion'
+      responses:
+        '200':
+          description: Saved job offer result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketplaceJobOfferAcceptance'
   /service-marketplace/partners/{partnerId}/work-types/{workTypeId}/vendors:
     parameters:
       - $ref: '#/components/parameters/MarketplacePartnerId'
@@ -4397,6 +4590,83 @@ components:
       in: query
       schema: { type: integer, minimum: 0, default: 0 }
   schemas:
+    MarketplaceJobOfferDraft:
+      type: object
+      additionalProperties: false
+      required: [partnerId, workTypeId, vendorId, vendorCapabilityId, vendorPartnerServiceOfferId, siteLocationId, scope, requestedStartAt, requestedEndAt, crewCount, attachmentUrls, expiresAt]
+      properties:
+        partnerId: { type: integer, minimum: 1 }
+        workTypeId: { type: integer, minimum: 1 }
+        vendorId: { type: integer, minimum: 1 }
+        vendorCapabilityId: { type: integer, minimum: 1 }
+        vendorPartnerServiceOfferId: { type: integer, minimum: 1 }
+        siteLocationId: { type: integer, minimum: 1 }
+        scope: { type: string, minLength: 1, maxLength: 10000 }
+        requestedStartAt: { type: string, format: date-time }
+        requestedEndAt: { type: string, format: date-time }
+        crewCount: { type: integer, minimum: 1, maximum: 100000 }
+        afeCode: { type: string, maxLength: 200 }
+        poNumber: { type: string, maxLength: 200 }
+        attachmentUrls:
+          type: array
+          maxItems: 20
+          items: { type: string, format: uri, pattern: '^https://' }
+        expiresAt: { type: string, format: date-time }
+    MarketplaceJobOfferVersion:
+      type: object
+      additionalProperties: false
+      required: [version]
+      properties:
+        version: { type: integer, minimum: 1 }
+    MarketplaceJobOfferAcceptance:
+      type: object
+      required: [offerId, ticketId, replayed]
+      properties:
+        offerId: { type: integer }
+        ticketId: { type: integer }
+        replayed: { type: boolean }
+        automaticBilling:
+          type: string
+          enum: [hourly_usd, manual_billing_required]
+    MarketplaceJobOfferList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MarketplaceJobOffer'
+    MarketplaceJobOffer:
+      type: object
+      required: [id, partnerId, vendorId, workTypeId, vendorCapabilityId, vendorPartnerServiceOfferId, siteLocationId, canonicalServiceId, scope, crewCount, commercialSnapshot, status, version]
+      properties:
+        id: { type: integer }
+        partnerId: { type: integer }
+        vendorId: { type: integer }
+        workTypeId: { type: integer }
+        vendorCapabilityId: { type: integer }
+        vendorPartnerServiceOfferId: { type: integer }
+        siteLocationId: { type: integer }
+        canonicalServiceId: { type: integer }
+        scope: { type: string }
+        crewCount: { type: integer }
+        status:
+          type: string
+          enum: [draft, offered, vendor_reviewing, accepted, declined, expired, withdrawn]
+        version: { type: integer }
+        commercialSnapshot:
+          type: object
+          additionalProperties: true
+        scheduledStartAt: { type: string, format: date-time, nullable: true }
+        scheduledEndAt: { type: string, format: date-time, nullable: true }
+        expiresAt: { type: string, format: date-time, nullable: true }
+        afeReference: { type: string, nullable: true }
+        poReference: { type: string, nullable: true }
+        attachments:
+          type: array
+          nullable: true
+          items: { type: string }
+        createdTicketId: { type: integer, nullable: true }
     MarketplaceRankingFactor:
       type: object
       additionalProperties: false
@@ -6788,6 +7058,12 @@ components:
     Ticket:
       type: object
       properties:
+        jobOfferId:
+          type: [integer, "null"]
+        marketplaceCommercialTerms:
+          type: [object, "null"]
+          additionalProperties: true
+          description: Immutable accepted terms and automaticBilling mode; populated on single-ticket GET only.
         id:
           type: integer
         siteLocationId:

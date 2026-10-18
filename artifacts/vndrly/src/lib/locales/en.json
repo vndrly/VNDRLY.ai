@@ -1,4 +1,36 @@
 {
+  "jobOffers": {
+    "manualBillingRequired": "Manual billing is required for these accepted units, currency, or rate components. Automatic hourly USD calculations are unavailable.",
+    "rateComponents": "Additional rate components",
+    "overtimeTerms": "Overtime after {{dailyOtHours}} hours/day or {{weeklyOtHours}} hours/week at {{overtimeMultiplier}}× the hourly rate.",
+    "inbox": "Job offers",
+    "confirmSend": "Confirm job offer",
+    "confirmAccept": "Confirm acceptance",
+    "send": "Confirm and send",
+    "sent": "Job offer sent.",
+    "accept": "Confirm and accept",
+    "decline": "Decline offer",
+    "withdraw": "Withdraw offer",
+    "withdrawn": "Job offer withdrawn.",
+    "review": "Review offer",
+    "refresh": "Refresh offers",
+    "loading": "Loading job offers…",
+    "empty": "No job offers yet.",
+    "changed": "The offer could not be confirmed. Refresh the saved facts and review the current terms before trying again.",
+    "openTicket": "Open tracking ticket",
+    "identity": "Offer #{{offer}} · Partner #{{partner}} · Site #{{site}} · Service #{{service}}",
+    "offerNumber": "Offer #{{number}}",
+    "attachment": "Attachment {{number}}",
+    "status": {
+      "draft": "Draft",
+      "offered": "Offered",
+      "vendor_reviewing": "Under review",
+      "accepted": "Accepted",
+      "declined": "Declined",
+      "expired": "Expired",
+      "withdrawn": "Withdrawn"
+    }
+  },
   "partnerMarketplace": {
     "title": "Find vendors for this service",
     "site": "Job site",

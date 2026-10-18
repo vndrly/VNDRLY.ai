@@ -205,8 +205,8 @@ const currentMapping = and(
 );
 
 /** Lazy persistence adapter. Search never invokes the classifier and never writes records. */
-export function createPostgresPartnerMarketplaceStore(): PartnerMarketplaceStore {
-  const database = async () => (await import("@workspace/db")).db;
+export function createPostgresPartnerMarketplaceStore(connection?: Pick<typeof import("@workspace/db").db, "select">): PartnerMarketplaceStore {
+  const database = async () => connection ?? (await import("@workspace/db")).db;
   return {
     async authorize(session, partnerId) {
       const db = await database();

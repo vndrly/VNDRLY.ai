@@ -1,6 +1,8 @@
 import { Router, type IRouter } from "express";
 import { eq, and, or, ne, sql, desc, asc, isNull, aliasedTable } from "drizzle-orm";
 import { decodeSession } from "../lib/session";
+import { hasAcceptedMarketplaceAccess } from "../lib/accepted-marketplace-access";
+import { ticketCrewTable } from "@workspace/db/schema";
 
 import { SESSION_SECRET } from "../lib/session";
 
@@ -274,6 +276,7 @@ async function ensureFieldAssignmentForFieldEmployee(
   if (!session || session.role !== "field_employee") return true;
   const [ticket] = await db
     .select({
+      jobOfferId: ticketsTable.jobOfferId,
       vendorId: ticketsTable.vendorId,
       siteLocationId: ticketsTable.siteLocationId,
       workTypeId: ticketsTable.workTypeId,
@@ -304,6 +307,9 @@ async function ensureFieldAssignmentForFieldEmployee(
       eq(siteWorkAssignmentsTable.workTypeId, ticket.workTypeId),
     ));
   if (assignment) return true;
+  // Ownership/crew membership was checked first. This grant is for this one
+  // accepted engagement; it does not permit opening unrelated site tickets.
+  if (ticket.jobOfferId && await hasAcceptedMarketplaceAccess(ticket.vendorId, { ticketId, siteId: ticket.siteLocationId, workTypeId: ticket.workTypeId })) return true;
   // Narrow the diagnosis with one extra read so the mobile banner can
   // tell the operator whether the site itself was pulled or just this
   // particular work type for the site. Mirrors the create-ticket
@@ -391,7 +397,7 @@ async function verifySiteAccess(
           eq(siteWorkAssignmentsTable.vendorId, session.vendorId),
         ),
       );
-    if (!assignment) {
+    if (!assignment && !(await hasAcceptedMarketplaceAccess(session.vendorId, { siteId }))) {
       res.status(403).json({ message: "Access denied", code: "site.no_access" });
       return false;
     }
@@ -413,7 +419,7 @@ async function verifySiteAccess(
           eq(siteWorkAssignmentsTable.vendorId, fe.vendorId),
         ),
       );
-    if (!assignment) {
+    if (!assignment && !(await hasAcceptedMarketplaceAccess(fe.vendorId, { siteId, employeeId: fe.id }))) {
       res.status(403).json({ message: "Access denied", code: "site.no_access" });
       return false;
     }
@@ -493,9 +499,11 @@ import { siteWorkAssignmentsTable, partnerVendorRelationshipsTable, vendorWorkTy
 import { sendResponse, sendResponseStatus } from "../lib/typed-response";
 import { sendValidationFailed } from "../lib/validation-error";
 import { notifyUsers, findVendorUserIds, findPartnerUserIds, notifyFieldEmployee } from "./notifications";
+import { createTicketWithHistory } from "../lib/create-ticket";
 import { enqueueInvoiceGenerationForTicket } from "../lib/invoice-generator";
 import { loadTicketTaxTreatmentContext } from "../lib/ticket-tax-treatment";
 import { regenerateAutoLaborLines } from "../lib/auto-labor-lines";
+import { loadTicketCommercialRate } from "../lib/ticket-commercial-rate";
 import {
   recordTicketTransition,
   aggregateVendorTransitions,
@@ -537,6 +545,7 @@ const paymentDispersedByUsersAlias = aliasedTable(usersTable, "payment_dispersed
 
 const ticketSelect = {
   id: ticketsTable.id,
+  jobOfferId: ticketsTable.jobOfferId,
   siteLocationId: ticketsTable.siteLocationId,
   vendorId: ticketsTable.vendorId,
   fieldEmployeeId: ticketsTable.fieldEmployeeId,
@@ -848,6 +857,8 @@ router.get("/portal/:siteCode", async (req, res): Promise<void> => {
   }
   if (!(await verifySiteAccess(req, res, site.partnerId, site.id))) return;
 
+  const portalVendorId = session.role === "vendor" ? session.vendorId : session.role === "field_employee" ? (await getFieldEmployeeForSession(req))?.vendorId ?? -1 : null;
+
   // Use innerJoin so the row types stay non-nullable: workTypeId and
   // vendorId are NOT NULL foreign keys on site_work_assignments, so the
   // joined rows always exist. Using leftJoin here would widen Drizzle's
@@ -868,7 +879,7 @@ router.get("/portal/:siteCode", async (req, res): Promise<void> => {
     .from(siteWorkAssignmentsTable)
     .innerJoin(workTypesTable, eq(siteWorkAssignmentsTable.workTypeId, workTypesTable.id))
     .innerJoin(vendorsTable, eq(siteWorkAssignmentsTable.vendorId, vendorsTable.id))
-    .where(eq(siteWorkAssignmentsTable.siteLocationId, site.id));
+    .where(and(eq(siteWorkAssignmentsTable.siteLocationId, site.id), portalVendorId == null ? undefined : eq(siteWorkAssignmentsTable.vendorId, portalVendorId)));
 
   // Pull the partner brand fields off `site` so the SiteLocation payload
   // stays narrow (matches the shared SiteLocation schema). The brand block
@@ -930,6 +941,16 @@ router.get("/portal/:siteCode/open-tickets", async (req, res): Promise<void> => 
     eq(ticketsTable.siteLocationId, site.id),
     sql`${ticketsTable.status} IN ('initiated', 'draft', 'in_progress', 'kicked_back')`,
   ];
+  const portalEmployee = session.role === "field_employee" ? await getFieldEmployeeForSession(req) : null;
+  const scopedVendorId = session.role === "vendor" ? session.vendorId : session.role === "field_employee" ? portalEmployee?.vendorId ?? -1 : null;
+  if (scopedVendorId != null) conditions.push(eq(ticketsTable.vendorId, scopedVendorId));
+  if (session.role === "field_employee") conditions.push(sql`(
+    ${ticketsTable.fieldEmployeeId} = ${portalEmployee?.id ?? -1}
+    OR ${ticketsTable.foremanUserId} = ${session.userId}
+    OR ${ticketsTable.actingForemanUserId} = ${session.userId}
+    OR EXISTS (SELECT 1 FROM ${ticketCrewTable} WHERE ${ticketCrewTable.ticketId} = ${ticketsTable.id}
+      AND ${ticketCrewTable.employeeId} = ${portalEmployee?.id ?? -1} AND ${ticketCrewTable.removedAt} IS NULL)
+  )`);
 
   if (query.success && query.data.vendorId) {
     conditions.push(eq(ticketsTable.vendorId, query.data.vendorId));
@@ -1425,9 +1446,7 @@ router.post("/tickets", async (req, res): Promise<void> => {
       : "ticket created";
 
   const ticket = await db.transaction(async (tx) => {
-    const [t] = await tx
-      .insert(ticketsTable)
-      .values({
+    return createTicketWithHistory(tx, {
         siteLocationId: parsed.data.siteLocationId,
         vendorId: parsed.data.vendorId,
         fieldEmployeeId: parsed.data.fieldEmployeeId ?? null,
@@ -1447,18 +1466,11 @@ router.post("/tickets", async (req, res): Promise<void> => {
           : undefined,
         scheduledDurationMinutes:
           parsed.data.scheduledDurationMinutes ?? undefined,
-      })
-      .returning();
-    await recordTicketTransition({
-      tx,
-      ticketId: t.id,
-      fromStatus: null,
-      toStatus: initialStatus,
-      actorUserId: creatorSession?.userId ?? null,
-      actorRole: creatorSession?.role ?? null,
+      }, {
+      userId: creatorSession?.userId ?? null,
+      role: creatorSession?.role ?? null,
       reason: transitionReason,
     });
-    return t;
   });
 
   if (shouldCheckIn && lat != null && lng != null) {
@@ -1585,6 +1597,7 @@ router.get("/tickets/:id", async (req, res): Promise<void> => {
   });
   sendResponse(res, GetTicketResponse, {
     ...ticket,
+    marketplaceCommercialTerms: await loadTicketCommercialRate(ticket),
     viewerCanDisperseFunds,
     viewerCanReverseDispersal,
     phoneIntakeCallerName,

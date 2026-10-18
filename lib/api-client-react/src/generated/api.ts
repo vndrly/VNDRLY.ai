@@ -129,6 +129,11 @@ import type {
   MarketplaceCapability,
   MarketplaceCapabilityInput,
   MarketplaceCapabilityPatch,
+  MarketplaceJobOffer,
+  MarketplaceJobOfferAcceptance,
+  MarketplaceJobOfferDraft,
+  MarketplaceJobOfferList,
+  MarketplaceJobOfferVersion,
   MarketplacePartnerRate,
   MarketplacePartnerRateInput,
   MarketplaceRankedVendor,
@@ -215,6 +220,830 @@ type AwaitedInput<T> = PromiseLike<T> | T;
 type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+/**
+ * @summary Prepare a draft with authoritative saved rates
+ */
+export const getCreateMarketplaceJobOfferUrl = () => {
+  return `/api/service-marketplace/job-offers`;
+};
+
+export const createMarketplaceJobOffer = async (
+  marketplaceJobOfferDraft: MarketplaceJobOfferDraft,
+  options?: RequestInit,
+): Promise<MarketplaceJobOffer> => {
+  return customFetch<MarketplaceJobOffer>(getCreateMarketplaceJobOfferUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(marketplaceJobOfferDraft),
+  });
+};
+
+export const getCreateMarketplaceJobOfferMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createMarketplaceJobOffer>>,
+    TError,
+    { data: BodyType<MarketplaceJobOfferDraft> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createMarketplaceJobOffer>>,
+  TError,
+  { data: BodyType<MarketplaceJobOfferDraft> },
+  TContext
+> => {
+  const mutationKey = ["createMarketplaceJobOffer"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createMarketplaceJobOffer>>,
+    { data: BodyType<MarketplaceJobOfferDraft> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createMarketplaceJobOffer(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateMarketplaceJobOfferMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createMarketplaceJobOffer>>
+>;
+export type CreateMarketplaceJobOfferMutationBody =
+  BodyType<MarketplaceJobOfferDraft>;
+export type CreateMarketplaceJobOfferMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Prepare a draft with authoritative saved rates
+ */
+export const useCreateMarketplaceJobOffer = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createMarketplaceJobOffer>>,
+    TError,
+    { data: BodyType<MarketplaceJobOfferDraft> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createMarketplaceJobOffer>>,
+  TError,
+  { data: BodyType<MarketplaceJobOfferDraft> },
+  TContext
+> => {
+  return useMutation(getCreateMarketplaceJobOfferMutationOptions(options));
+};
+
+/**
+ * @summary Read an offer in the active organization
+ */
+export const getGetMarketplaceJobOfferUrl = (offerId: number) => {
+  return `/api/service-marketplace/job-offers/${offerId}`;
+};
+
+export const getMarketplaceJobOffer = async (
+  offerId: number,
+  options?: RequestInit,
+): Promise<MarketplaceJobOffer> => {
+  return customFetch<MarketplaceJobOffer>(
+    getGetMarketplaceJobOfferUrl(offerId),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getGetMarketplaceJobOfferQueryKey = (offerId: number) => {
+  return [`/api/service-marketplace/job-offers/${offerId}`] as const;
+};
+
+export const getGetMarketplaceJobOfferQueryOptions = <
+  TData = Awaited<ReturnType<typeof getMarketplaceJobOffer>>,
+  TError = ErrorType<unknown>,
+>(
+  offerId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getMarketplaceJobOffer>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetMarketplaceJobOfferQueryKey(offerId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getMarketplaceJobOffer>>
+  > = ({ signal }) =>
+    getMarketplaceJobOffer(offerId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!offerId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getMarketplaceJobOffer>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetMarketplaceJobOfferQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getMarketplaceJobOffer>>
+>;
+export type GetMarketplaceJobOfferQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Read an offer in the active organization
+ */
+
+export function useGetMarketplaceJobOffer<
+  TData = Awaited<ReturnType<typeof getMarketplaceJobOffer>>,
+  TError = ErrorType<unknown>,
+>(
+  offerId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getMarketplaceJobOffer>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetMarketplaceJobOfferQueryOptions(offerId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Read the latest 100 organization offers
+ */
+export const getListPartnerMarketplaceJobOffersUrl = (orgId: number) => {
+  return `/api/service-marketplace/partners/${orgId}/job-offers`;
+};
+
+export const listPartnerMarketplaceJobOffers = async (
+  orgId: number,
+  options?: RequestInit,
+): Promise<MarketplaceJobOfferList> => {
+  return customFetch<MarketplaceJobOfferList>(
+    getListPartnerMarketplaceJobOffersUrl(orgId),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListPartnerMarketplaceJobOffersQueryKey = (orgId: number) => {
+  return [`/api/service-marketplace/partners/${orgId}/job-offers`] as const;
+};
+
+export const getListPartnerMarketplaceJobOffersQueryOptions = <
+  TData = Awaited<ReturnType<typeof listPartnerMarketplaceJobOffers>>,
+  TError = ErrorType<unknown>,
+>(
+  orgId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listPartnerMarketplaceJobOffers>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListPartnerMarketplaceJobOffersQueryKey(orgId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listPartnerMarketplaceJobOffers>>
+  > = ({ signal }) =>
+    listPartnerMarketplaceJobOffers(orgId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!orgId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listPartnerMarketplaceJobOffers>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListPartnerMarketplaceJobOffersQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listPartnerMarketplaceJobOffers>>
+>;
+export type ListPartnerMarketplaceJobOffersQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Read the latest 100 organization offers
+ */
+
+export function useListPartnerMarketplaceJobOffers<
+  TData = Awaited<ReturnType<typeof listPartnerMarketplaceJobOffers>>,
+  TError = ErrorType<unknown>,
+>(
+  orgId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listPartnerMarketplaceJobOffers>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListPartnerMarketplaceJobOffersQueryOptions(
+    orgId,
+    options,
+  );
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Read the latest 100 organization offers
+ */
+export const getListVendorMarketplaceJobOffersUrl = (orgId: number) => {
+  return `/api/service-marketplace/vendors/${orgId}/job-offers`;
+};
+
+export const listVendorMarketplaceJobOffers = async (
+  orgId: number,
+  options?: RequestInit,
+): Promise<MarketplaceJobOfferList> => {
+  return customFetch<MarketplaceJobOfferList>(
+    getListVendorMarketplaceJobOffersUrl(orgId),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListVendorMarketplaceJobOffersQueryKey = (orgId: number) => {
+  return [`/api/service-marketplace/vendors/${orgId}/job-offers`] as const;
+};
+
+export const getListVendorMarketplaceJobOffersQueryOptions = <
+  TData = Awaited<ReturnType<typeof listVendorMarketplaceJobOffers>>,
+  TError = ErrorType<unknown>,
+>(
+  orgId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listVendorMarketplaceJobOffers>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListVendorMarketplaceJobOffersQueryKey(orgId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listVendorMarketplaceJobOffers>>
+  > = ({ signal }) =>
+    listVendorMarketplaceJobOffers(orgId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!orgId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listVendorMarketplaceJobOffers>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListVendorMarketplaceJobOffersQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listVendorMarketplaceJobOffers>>
+>;
+export type ListVendorMarketplaceJobOffersQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Read the latest 100 organization offers
+ */
+
+export function useListVendorMarketplaceJobOffers<
+  TData = Awaited<ReturnType<typeof listVendorMarketplaceJobOffers>>,
+  TError = ErrorType<unknown>,
+>(
+  orgId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listVendorMarketplaceJobOffers>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListVendorMarketplaceJobOffersQueryOptions(
+    orgId,
+    options,
+  );
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary send the current saved offer version
+ */
+export const getSendMarketplaceJobOfferUrl = (offerId: number) => {
+  return `/api/service-marketplace/job-offers/${offerId}/send`;
+};
+
+export const sendMarketplaceJobOffer = async (
+  offerId: number,
+  marketplaceJobOfferVersion: MarketplaceJobOfferVersion,
+  options?: RequestInit,
+): Promise<MarketplaceJobOffer> => {
+  return customFetch<MarketplaceJobOffer>(
+    getSendMarketplaceJobOfferUrl(offerId),
+    {
+      ...options,
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...options?.headers },
+      body: JSON.stringify(marketplaceJobOfferVersion),
+    },
+  );
+};
+
+export const getSendMarketplaceJobOfferMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof sendMarketplaceJobOffer>>,
+    TError,
+    { offerId: number; data: BodyType<MarketplaceJobOfferVersion> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof sendMarketplaceJobOffer>>,
+  TError,
+  { offerId: number; data: BodyType<MarketplaceJobOfferVersion> },
+  TContext
+> => {
+  const mutationKey = ["sendMarketplaceJobOffer"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof sendMarketplaceJobOffer>>,
+    { offerId: number; data: BodyType<MarketplaceJobOfferVersion> }
+  > = (props) => {
+    const { offerId, data } = props ?? {};
+
+    return sendMarketplaceJobOffer(offerId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SendMarketplaceJobOfferMutationResult = NonNullable<
+  Awaited<ReturnType<typeof sendMarketplaceJobOffer>>
+>;
+export type SendMarketplaceJobOfferMutationBody =
+  BodyType<MarketplaceJobOfferVersion>;
+export type SendMarketplaceJobOfferMutationError = ErrorType<unknown>;
+
+/**
+ * @summary send the current saved offer version
+ */
+export const useSendMarketplaceJobOffer = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof sendMarketplaceJobOffer>>,
+    TError,
+    { offerId: number; data: BodyType<MarketplaceJobOfferVersion> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof sendMarketplaceJobOffer>>,
+  TError,
+  { offerId: number; data: BodyType<MarketplaceJobOfferVersion> },
+  TContext
+> => {
+  return useMutation(getSendMarketplaceJobOfferMutationOptions(options));
+};
+
+/**
+ * @summary review the current saved offer version
+ */
+export const getReviewMarketplaceJobOfferUrl = (offerId: number) => {
+  return `/api/service-marketplace/job-offers/${offerId}/review`;
+};
+
+export const reviewMarketplaceJobOffer = async (
+  offerId: number,
+  marketplaceJobOfferVersion: MarketplaceJobOfferVersion,
+  options?: RequestInit,
+): Promise<MarketplaceJobOffer> => {
+  return customFetch<MarketplaceJobOffer>(
+    getReviewMarketplaceJobOfferUrl(offerId),
+    {
+      ...options,
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...options?.headers },
+      body: JSON.stringify(marketplaceJobOfferVersion),
+    },
+  );
+};
+
+export const getReviewMarketplaceJobOfferMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reviewMarketplaceJobOffer>>,
+    TError,
+    { offerId: number; data: BodyType<MarketplaceJobOfferVersion> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof reviewMarketplaceJobOffer>>,
+  TError,
+  { offerId: number; data: BodyType<MarketplaceJobOfferVersion> },
+  TContext
+> => {
+  const mutationKey = ["reviewMarketplaceJobOffer"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof reviewMarketplaceJobOffer>>,
+    { offerId: number; data: BodyType<MarketplaceJobOfferVersion> }
+  > = (props) => {
+    const { offerId, data } = props ?? {};
+
+    return reviewMarketplaceJobOffer(offerId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ReviewMarketplaceJobOfferMutationResult = NonNullable<
+  Awaited<ReturnType<typeof reviewMarketplaceJobOffer>>
+>;
+export type ReviewMarketplaceJobOfferMutationBody =
+  BodyType<MarketplaceJobOfferVersion>;
+export type ReviewMarketplaceJobOfferMutationError = ErrorType<unknown>;
+
+/**
+ * @summary review the current saved offer version
+ */
+export const useReviewMarketplaceJobOffer = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reviewMarketplaceJobOffer>>,
+    TError,
+    { offerId: number; data: BodyType<MarketplaceJobOfferVersion> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof reviewMarketplaceJobOffer>>,
+  TError,
+  { offerId: number; data: BodyType<MarketplaceJobOfferVersion> },
+  TContext
+> => {
+  return useMutation(getReviewMarketplaceJobOfferMutationOptions(options));
+};
+
+/**
+ * @summary withdraw the current saved offer version
+ */
+export const getWithdrawMarketplaceJobOfferUrl = (offerId: number) => {
+  return `/api/service-marketplace/job-offers/${offerId}/withdraw`;
+};
+
+export const withdrawMarketplaceJobOffer = async (
+  offerId: number,
+  marketplaceJobOfferVersion: MarketplaceJobOfferVersion,
+  options?: RequestInit,
+): Promise<MarketplaceJobOffer> => {
+  return customFetch<MarketplaceJobOffer>(
+    getWithdrawMarketplaceJobOfferUrl(offerId),
+    {
+      ...options,
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...options?.headers },
+      body: JSON.stringify(marketplaceJobOfferVersion),
+    },
+  );
+};
+
+export const getWithdrawMarketplaceJobOfferMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof withdrawMarketplaceJobOffer>>,
+    TError,
+    { offerId: number; data: BodyType<MarketplaceJobOfferVersion> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof withdrawMarketplaceJobOffer>>,
+  TError,
+  { offerId: number; data: BodyType<MarketplaceJobOfferVersion> },
+  TContext
+> => {
+  const mutationKey = ["withdrawMarketplaceJobOffer"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof withdrawMarketplaceJobOffer>>,
+    { offerId: number; data: BodyType<MarketplaceJobOfferVersion> }
+  > = (props) => {
+    const { offerId, data } = props ?? {};
+
+    return withdrawMarketplaceJobOffer(offerId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type WithdrawMarketplaceJobOfferMutationResult = NonNullable<
+  Awaited<ReturnType<typeof withdrawMarketplaceJobOffer>>
+>;
+export type WithdrawMarketplaceJobOfferMutationBody =
+  BodyType<MarketplaceJobOfferVersion>;
+export type WithdrawMarketplaceJobOfferMutationError = ErrorType<unknown>;
+
+/**
+ * @summary withdraw the current saved offer version
+ */
+export const useWithdrawMarketplaceJobOffer = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof withdrawMarketplaceJobOffer>>,
+    TError,
+    { offerId: number; data: BodyType<MarketplaceJobOfferVersion> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof withdrawMarketplaceJobOffer>>,
+  TError,
+  { offerId: number; data: BodyType<MarketplaceJobOfferVersion> },
+  TContext
+> => {
+  return useMutation(getWithdrawMarketplaceJobOfferMutationOptions(options));
+};
+
+/**
+ * @summary decline the current saved offer version
+ */
+export const getDeclineMarketplaceJobOfferUrl = (offerId: number) => {
+  return `/api/service-marketplace/job-offers/${offerId}/decline`;
+};
+
+export const declineMarketplaceJobOffer = async (
+  offerId: number,
+  marketplaceJobOfferVersion: MarketplaceJobOfferVersion,
+  options?: RequestInit,
+): Promise<MarketplaceJobOffer> => {
+  return customFetch<MarketplaceJobOffer>(
+    getDeclineMarketplaceJobOfferUrl(offerId),
+    {
+      ...options,
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...options?.headers },
+      body: JSON.stringify(marketplaceJobOfferVersion),
+    },
+  );
+};
+
+export const getDeclineMarketplaceJobOfferMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof declineMarketplaceJobOffer>>,
+    TError,
+    { offerId: number; data: BodyType<MarketplaceJobOfferVersion> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof declineMarketplaceJobOffer>>,
+  TError,
+  { offerId: number; data: BodyType<MarketplaceJobOfferVersion> },
+  TContext
+> => {
+  const mutationKey = ["declineMarketplaceJobOffer"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof declineMarketplaceJobOffer>>,
+    { offerId: number; data: BodyType<MarketplaceJobOfferVersion> }
+  > = (props) => {
+    const { offerId, data } = props ?? {};
+
+    return declineMarketplaceJobOffer(offerId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeclineMarketplaceJobOfferMutationResult = NonNullable<
+  Awaited<ReturnType<typeof declineMarketplaceJobOffer>>
+>;
+export type DeclineMarketplaceJobOfferMutationBody =
+  BodyType<MarketplaceJobOfferVersion>;
+export type DeclineMarketplaceJobOfferMutationError = ErrorType<unknown>;
+
+/**
+ * @summary decline the current saved offer version
+ */
+export const useDeclineMarketplaceJobOffer = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof declineMarketplaceJobOffer>>,
+    TError,
+    { offerId: number; data: BodyType<MarketplaceJobOfferVersion> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof declineMarketplaceJobOffer>>,
+  TError,
+  { offerId: number; data: BodyType<MarketplaceJobOfferVersion> },
+  TContext
+> => {
+  return useMutation(getDeclineMarketplaceJobOfferMutationOptions(options));
+};
+
+/**
+ * @summary accept the current saved offer version
+ */
+export const getAcceptMarketplaceJobOfferUrl = (offerId: number) => {
+  return `/api/service-marketplace/job-offers/${offerId}/accept`;
+};
+
+export const acceptMarketplaceJobOffer = async (
+  offerId: number,
+  marketplaceJobOfferVersion: MarketplaceJobOfferVersion,
+  options?: RequestInit,
+): Promise<MarketplaceJobOfferAcceptance> => {
+  return customFetch<MarketplaceJobOfferAcceptance>(
+    getAcceptMarketplaceJobOfferUrl(offerId),
+    {
+      ...options,
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...options?.headers },
+      body: JSON.stringify(marketplaceJobOfferVersion),
+    },
+  );
+};
+
+export const getAcceptMarketplaceJobOfferMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof acceptMarketplaceJobOffer>>,
+    TError,
+    { offerId: number; data: BodyType<MarketplaceJobOfferVersion> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof acceptMarketplaceJobOffer>>,
+  TError,
+  { offerId: number; data: BodyType<MarketplaceJobOfferVersion> },
+  TContext
+> => {
+  const mutationKey = ["acceptMarketplaceJobOffer"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof acceptMarketplaceJobOffer>>,
+    { offerId: number; data: BodyType<MarketplaceJobOfferVersion> }
+  > = (props) => {
+    const { offerId, data } = props ?? {};
+
+    return acceptMarketplaceJobOffer(offerId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AcceptMarketplaceJobOfferMutationResult = NonNullable<
+  Awaited<ReturnType<typeof acceptMarketplaceJobOffer>>
+>;
+export type AcceptMarketplaceJobOfferMutationBody =
+  BodyType<MarketplaceJobOfferVersion>;
+export type AcceptMarketplaceJobOfferMutationError = ErrorType<unknown>;
+
+/**
+ * @summary accept the current saved offer version
+ */
+export const useAcceptMarketplaceJobOffer = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof acceptMarketplaceJobOffer>>,
+    TError,
+    { offerId: number; data: BodyType<MarketplaceJobOfferVersion> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof acceptMarketplaceJobOffer>>,
+  TError,
+  { offerId: number; data: BodyType<MarketplaceJobOfferVersion> },
+  TContext
+> => {
+  return useMutation(getAcceptMarketplaceJobOfferMutationOptions(options));
+};
 
 /**
  * Active partner membership or identified system admin required. Eligibility is evaluated before ranking and pagination. Missing evidence stays null. Private terms, internal notes, and other partner assessments are excluded. Price factors are unavailable when currencies or units differ.

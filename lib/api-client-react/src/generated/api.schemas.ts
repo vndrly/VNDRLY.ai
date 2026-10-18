@@ -5,6 +5,102 @@
  * VNDRLY Field Operations API
  * OpenAPI spec version: 0.1.0
  */
+export interface MarketplaceJobOfferDraft {
+  /** @minimum 1 */
+  partnerId: number;
+  /** @minimum 1 */
+  workTypeId: number;
+  /** @minimum 1 */
+  vendorId: number;
+  /** @minimum 1 */
+  vendorCapabilityId: number;
+  /** @minimum 1 */
+  vendorPartnerServiceOfferId: number;
+  /** @minimum 1 */
+  siteLocationId: number;
+  /**
+   * @minLength 1
+   * @maxLength 10000
+   */
+  scope: string;
+  requestedStartAt: string;
+  requestedEndAt: string;
+  /**
+   * @minimum 1
+   * @maximum 100000
+   */
+  crewCount: number;
+  /** @maxLength 200 */
+  afeCode?: string;
+  /** @maxLength 200 */
+  poNumber?: string;
+  /** @maxItems 20 */
+  attachmentUrls: string[];
+  expiresAt: string;
+}
+
+export interface MarketplaceJobOfferVersion {
+  /** @minimum 1 */
+  version: number;
+}
+
+export type MarketplaceJobOfferAcceptanceAutomaticBilling =
+  (typeof MarketplaceJobOfferAcceptanceAutomaticBilling)[keyof typeof MarketplaceJobOfferAcceptanceAutomaticBilling];
+
+export const MarketplaceJobOfferAcceptanceAutomaticBilling = {
+  hourly_usd: "hourly_usd",
+  manual_billing_required: "manual_billing_required",
+} as const;
+
+export interface MarketplaceJobOfferAcceptance {
+  offerId: number;
+  ticketId: number;
+  replayed: boolean;
+  automaticBilling?: MarketplaceJobOfferAcceptanceAutomaticBilling;
+}
+
+export type MarketplaceJobOfferStatus =
+  (typeof MarketplaceJobOfferStatus)[keyof typeof MarketplaceJobOfferStatus];
+
+export const MarketplaceJobOfferStatus = {
+  draft: "draft",
+  offered: "offered",
+  vendor_reviewing: "vendor_reviewing",
+  accepted: "accepted",
+  declined: "declined",
+  expired: "expired",
+  withdrawn: "withdrawn",
+} as const;
+
+export type MarketplaceJobOfferCommercialSnapshot = { [key: string]: unknown };
+
+export interface MarketplaceJobOffer {
+  id: number;
+  partnerId: number;
+  vendorId: number;
+  workTypeId: number;
+  vendorCapabilityId: number;
+  vendorPartnerServiceOfferId: number;
+  siteLocationId: number;
+  canonicalServiceId: number;
+  scope: string;
+  crewCount: number;
+  status: MarketplaceJobOfferStatus;
+  version: number;
+  commercialSnapshot: MarketplaceJobOfferCommercialSnapshot;
+  scheduledStartAt?: string | null;
+  scheduledEndAt?: string | null;
+  expiresAt?: string | null;
+  afeReference?: string | null;
+  poReference?: string | null;
+  attachments?: string[] | null;
+  createdTicketId?: number | null;
+}
+
+export interface MarketplaceJobOfferList {
+  items: MarketplaceJobOffer[];
+}
+
 export type MarketplaceRankingFactorName =
   (typeof MarketplaceRankingFactorName)[keyof typeof MarketplaceRankingFactorName];
 
@@ -517,7 +613,22 @@ export const TicketPaymentMethod = {
   other: "other",
 } as const;
 
+/**
+ * Immutable accepted terms and automaticBilling mode; populated on single-ticket GET only.
+ * @nullable
+ */
+export type TicketMarketplaceCommercialTerms = {
+  [key: string]: unknown;
+} | null;
+
 export interface Ticket {
+  /** @nullable */
+  jobOfferId?: number | null;
+  /**
+   * Immutable accepted terms and automaticBilling mode; populated on single-ticket GET only.
+   * @nullable
+   */
+  marketplaceCommercialTerms?: TicketMarketplaceCommercialTerms;
   id: number;
   siteLocationId: number;
   vendorId: number;
