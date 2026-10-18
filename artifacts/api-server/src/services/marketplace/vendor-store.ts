@@ -538,48 +538,74 @@ export function createPostgresVendorMarketplaceStore(): VendorMarketplaceStore {
         .where(eq(vendors.id, vendorId));
       if (!vendor) return [];
       const demandMapping = alias(mappings, "demand_mapping");
-      const matches = await db
-        .select({
-          capability: capabilities,
-          capabilityMapping: mappings,
-          demandMapping,
-          workType: workTypes,
-          partnerName: partners.name,
-        })
-        .from(capabilities)
-        .innerJoin(
-          mappings,
-          and(
-            eq(mappings.vendorCapabilityId, capabilities.id),
-            currentMapping(mappings),
-          ),
-        )
-        .innerJoin(
-          services,
-          and(
-            eq(services.id, mappings.canonicalServiceId),
-            eq(services.active, true),
-          ),
-        )
-        .innerJoin(
-          demandMapping,
-          and(
-            eq(demandMapping.canonicalServiceId, services.id),
-            eq(demandMapping.status, "active"),
-            isNull(demandMapping.supersededAt),
-          ),
-        )
-        .innerJoin(workTypes, eq(workTypes.id, demandMapping.workTypeId))
-        .innerJoin(partners, eq(partners.id, workTypes.partnerId))
-        .where(
-          and(
-            eq(capabilities.vendorId, vendorId),
-            eq(capabilities.active, true),
-          ),
-        )
-        .orderBy(asc(partners.id), asc(workTypes.id), asc(capabilities.id))
-        .limit(limit)
-        .offset(offset);
+      const loadMatchBatch = (scanOffset: number) =>
+        db
+          .select({
+            capability: capabilities,
+            capabilityMapping: mappings,
+            demandMapping,
+            workType: workTypes,
+            partnerName: partners.name,
+          })
+          .from(capabilities)
+          .innerJoin(
+            mappings,
+            and(
+              eq(mappings.vendorCapabilityId, capabilities.id),
+              currentMapping(mappings),
+            ),
+          )
+          .innerJoin(
+            services,
+            and(
+              eq(services.id, mappings.canonicalServiceId),
+              eq(services.active, true),
+            ),
+          )
+          .innerJoin(
+            demandMapping,
+            and(
+              eq(demandMapping.canonicalServiceId, services.id),
+              eq(demandMapping.status, "active"),
+              isNull(demandMapping.supersededAt),
+            ),
+          )
+          .innerJoin(workTypes, eq(workTypes.id, demandMapping.workTypeId))
+          .innerJoin(partners, eq(partners.id, workTypes.partnerId))
+          .where(
+            and(
+              eq(capabilities.vendorId, vendorId),
+              eq(capabilities.active, true),
+            ),
+          )
+          .orderBy(asc(partners.id), asc(workTypes.id), asc(capabilities.id))
+          .limit(100)
+          .offset(scanOffset);
+      const matches: Awaited<ReturnType<typeof loadMatchBatch>> = [];
+      let validSeen = 0;
+      let scanOffset = 0;
+      // Page the validated catalog, not the raw join: stale snapshots cannot
+      // consume a page slot or make an empty page hide later valid demand.
+      while (matches.length < limit) {
+        const batch = await loadMatchBatch(scanOffset);
+        for (const match of batch) {
+          if (
+            !mappingMatchesSavedSubject(
+              match.capabilityMapping,
+              capabilitySubject(match.capability),
+            ) ||
+            !mappingMatchesSavedSubject(
+              match.demandMapping,
+              workTypeSubject(match.workType),
+            )
+          )
+            continue;
+          if (validSeen++ >= offset) matches.push(match);
+          if (matches.length === limit) break;
+        }
+        if (batch.length < 100) break;
+        scanOffset += batch.length;
+      }
       const serviceAreas = await store.listAreas(vendorId);
       const ownOffers = await store.listRates(vendorId);
       const workerCerts = await db
@@ -616,111 +642,99 @@ export function createPostgresVendorMarketplaceStore(): VendorMarketplaceStore {
           [vendor.autoLiabilityDocumentUrl, vendor.autoLiabilityExpirationDate],
         ].every(([url, expiry]) => !!url && validDate(expiry));
       return Promise.all(
-        matches
-          .filter(
-            (match) =>
-              mappingMatchesSavedSubject(
-                match.capabilityMapping,
-                capabilitySubject(match.capability),
-              ) &&
-              mappingMatchesSavedSubject(
-                match.demandMapping,
-                workTypeSubject(match.workType),
-              ),
-          )
-          .map(async (match) => {
-            const required = [
-              ...new Set([
-                ...(match.workType.requiredCertifications ?? []),
-                ...(match.workType.blockingCertifications ?? []),
-              ]),
-            ];
-            const byWorker = new Map<number, Set<string>>();
-            for (const cert of workerCerts)
-              if (
-                cert.verifiedAt &&
-                cert.verifiedAt <= now &&
-                (!cert.expirationDate || validDate(cert.expirationDate))
-              ) {
-                const names = byWorker.get(cert.worker) ?? new Set<string>();
-                names.add(cert.name.trim().toLowerCase());
-                byWorker.set(cert.worker, names);
-              }
-            const qualified = [...byWorker.values()].some((names) =>
-              required.every((name) => names.has(name.trim().toLowerCase())),
-            );
-            const locations = await db
-              .select({ site: sites })
-              .from(workSites)
-              .innerJoin(sites, eq(sites.id, workSites.siteLocationId))
-              .where(
-                and(
-                  eq(workSites.workTypeId, match.workType.id),
-                  eq(sites.partnerId, match.workType.partnerId!),
-                  eq(sites.isActive, true),
-                  eq(sites.hidden, false),
-                  isNull(sites.supersededAt),
-                ),
-              );
-            const ownOffer =
-              ownOffers.find(
-                (offer) =>
-                  offer.vendorCapabilityId === match.capability.id &&
-                  offer.workTypeId === match.workType.id &&
-                  offer.partnerId === match.workType.partnerId,
-              ) ?? null;
-            const results = await Promise.all(
-              (locations.length ? locations.map((x) => x.site) : [null]).map(
-                (site) =>
-                  evaluateMarketplaceEligibility({
-                    vendorId,
-                    partnerId: match.workType.partnerId!,
-                    workTypeId: match.workType.id,
-                    authorized: true,
-                    companyActive: true,
-                    capability: match.capability,
-                    capabilityMapping: match.capabilityMapping,
-                    demandMapping: match.demandMapping,
-                    canonicalServiceActive: true,
-                    offer: ownOffer,
-                    serviceAreas,
-                    site,
-                    complianceCurrent,
-                    requiredCredentials: required,
-                    currentCredentials: qualified ? required : [],
-                    requestedCapacity: 1,
-                    available: ownOffer?.availability?.available !== false,
-                    now,
-                  }),
+        matches.map(async (match) => {
+          const required = [
+            ...new Set([
+              ...(match.workType.requiredCertifications ?? []),
+              ...(match.workType.blockingCertifications ?? []),
+            ]),
+          ];
+          const byWorker = new Map<number, Set<string>>();
+          for (const cert of workerCerts)
+            if (
+              cert.verifiedAt &&
+              cert.verifiedAt <= now &&
+              (!cert.expirationDate || validDate(cert.expirationDate))
+            ) {
+              const names = byWorker.get(cert.worker) ?? new Set<string>();
+              names.add(cert.name.trim().toLowerCase());
+              byWorker.set(cert.worker, names);
+            }
+          const qualified = [...byWorker.values()].some((names) =>
+            required.every((name) => names.has(name.trim().toLowerCase())),
+          );
+          const locations = await db
+            .select({ site: sites })
+            .from(workSites)
+            .innerJoin(sites, eq(sites.id, workSites.siteLocationId))
+            .where(
+              and(
+                eq(workSites.workTypeId, match.workType.id),
+                eq(sites.partnerId, match.workType.partnerId!),
+                eq(sites.isActive, true),
+                eq(sites.hidden, false),
+                isNull(sites.supersededAt),
               ),
             );
-            results.sort(
-              (a, b) =>
-                Number(b.eligible) - Number(a.eligible) ||
-                (a.facts.distanceMiles ?? Infinity) -
-                  (b.facts.distanceMiles ?? Infinity),
-            );
-            const counts = new Map<string | null, number>();
-            for (const { site } of locations)
-              counts.set(site.state, (counts.get(site.state) ?? 0) + 1);
-            return {
-              partnerId: match.workType.partnerId!,
-              partnerName: match.partnerName,
-              workTypeId: match.workType.id,
-              name: match.workType.name,
-              category: match.workType.category,
-              description: match.workType.description,
-              requiredCertifications: required,
-              locations: [...counts].map(([state, count]) => ({
-                state,
-                approximateSiteCount: bucket(count),
-              })),
-              approximateDemand: bucket(locations.length),
-              capabilityId: match.capability.id,
-              ownOffer,
-              eligibility: results[0],
-            };
-          }),
+          const ownOffer =
+            ownOffers.find(
+              (offer) =>
+                offer.vendorCapabilityId === match.capability.id &&
+                offer.workTypeId === match.workType.id &&
+                offer.partnerId === match.workType.partnerId,
+            ) ?? null;
+          const results = await Promise.all(
+            (locations.length ? locations.map((x) => x.site) : [null]).map(
+              (site) =>
+                evaluateMarketplaceEligibility({
+                  vendorId,
+                  partnerId: match.workType.partnerId!,
+                  workTypeId: match.workType.id,
+                  authorized: true,
+                  companyActive: true,
+                  capability: match.capability,
+                  capabilityMapping: match.capabilityMapping,
+                  demandMapping: match.demandMapping,
+                  canonicalServiceActive: true,
+                  offer: ownOffer,
+                  serviceAreas,
+                  site,
+                  complianceCurrent,
+                  requiredCredentials: required,
+                  currentCredentials: qualified ? required : [],
+                  requestedCapacity: 1,
+                  available: ownOffer?.availability?.available !== false,
+                  now,
+                }),
+            ),
+          );
+          results.sort(
+            (a, b) =>
+              Number(b.eligible) - Number(a.eligible) ||
+              (a.facts.distanceMiles ?? Infinity) -
+                (b.facts.distanceMiles ?? Infinity),
+          );
+          const counts = new Map<string | null, number>();
+          for (const { site } of locations)
+            counts.set(site.state, (counts.get(site.state) ?? 0) + 1);
+          return {
+            partnerId: match.workType.partnerId!,
+            partnerName: match.partnerName,
+            workTypeId: match.workType.id,
+            name: match.workType.name,
+            category: match.workType.category,
+            description: match.workType.description,
+            requiredCertifications: required,
+            locations: [...counts].map(([state, count]) => ({
+              state,
+              approximateSiteCount: bucket(count),
+            })),
+            approximateDemand: bucket(locations.length),
+            capabilityId: match.capability.id,
+            ownOffer,
+            eligibility: results[0],
+          };
+        }),
       );
     },
   };
