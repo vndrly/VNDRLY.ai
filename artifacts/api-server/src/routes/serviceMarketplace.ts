@@ -9,6 +9,16 @@ import {
 } from "../services/service-matching";
 import { activeServiceMatch } from "../services/marketplace/eligibility";
 import {
+  createPostgresPartnerMarketplaceStore,
+  discoverPartnerMarketplaceVendors,
+  type PartnerMarketplaceStore,
+} from "../services/marketplace/partner-store";
+import {
+  RANKING_FACTORS,
+  type MarketplaceSort,
+  type RankingFactorName,
+} from "../services/marketplace/ranking";
+import {
   createPostgresVendorMarketplaceStore,
   MarketplaceError,
   type VendorMarketplaceStore,
@@ -113,15 +123,127 @@ async function classifyCapability(
 
 export function createServiceMarketplaceRouter(
   dependencies: {
-    store: VendorMarketplaceStore;
-    classifyCapability: typeof classifyCapability;
+    store?: VendorMarketplaceStore;
+    classifyCapability?: typeof classifyCapability;
+    partnerStore?: PartnerMarketplaceStore;
+    now?: () => Date;
     previewCapability?: (
       input: CapabilityPreviewInput,
     ) => Promise<CapabilityPreview>;
   } = { store: createPostgresVendorMarketplaceStore(), classifyCapability },
 ): IRouter {
   const router = Router();
-  const store = dependencies.store;
+  const store = dependencies.store ?? createPostgresVendorMarketplaceStore();
+  const partnerStore =
+    dependencies.partnerStore ?? createPostgresPartnerMarketplaceStore();
+  const searchPartner = async (req: Request, res: Response) => {
+    try {
+      const partnerId = id.parse(req.params.partnerId);
+      const workTypeId = id.parse(req.params.workTypeId);
+      const session = getSessionFromRequest(req);
+      const allowed =
+        session?.role === "admin" ||
+        (session?.role === "partner" &&
+          session.partnerId === partnerId &&
+          session.vendorId == null &&
+          Number.isSafeInteger(session.activeMembershipId) &&
+          (session.activeMembershipId ?? 0) > 0);
+      if (
+        !Number.isSafeInteger(session?.userId) ||
+        (session?.userId ?? 0) <= 0 ||
+        !allowed ||
+        session?.publicDemo ||
+        !(await partnerStore.authorize(session!, partnerId))
+      )
+        throw new MarketplaceError(403, "marketplace.partner_scope_required");
+      const weightFields = Object.fromEntries(
+        RANKING_FACTORS.map((name) => [
+          `${name}Weight`,
+          z.coerce.number().finite().min(0).max(100).optional(),
+        ]),
+      ) as Record<`${RankingFactorName}Weight`, z.ZodOptional<z.ZodNumber>>;
+      const query = z
+        .object({
+          siteId: id,
+          requestedCapacity: id.max(100000).default(1),
+          sort: z
+            .enum(["recommended", ...RANKING_FACTORS])
+            .default("recommended"),
+          limit: id.max(100).default(50),
+          offset: z.coerce.number().int().min(0).default(0),
+          ...weightFields,
+        })
+        .strict()
+        .parse(req.query);
+      const context = await partnerStore.loadContext(
+        partnerId,
+        workTypeId,
+        Number(query.siteId),
+      );
+      if (
+        !context ||
+        context.partnerId !== partnerId ||
+        context.workType.partnerId !== partnerId ||
+        context.site.partnerId !== partnerId
+      )
+        throw new MarketplaceError(
+          404,
+          "marketplace.work_type_or_site_not_found",
+        );
+      const weights: Partial<Record<RankingFactorName, number>> = {};
+      for (const name of RANKING_FACTORS)
+        if (query[`${name}Weight`] !== undefined)
+          weights[name] = Number(query[`${name}Weight`]);
+      const items = await discoverPartnerMarketplaceVendors(
+        partnerStore,
+        context,
+        {
+          requestedCapacity: Number(query.requestedCapacity),
+          sort: query.sort as MarketplaceSort,
+          weights,
+        },
+        dependencies.now?.() ?? new Date(),
+      );
+      if (req.params.discoveryVendorId !== undefined) {
+        const vendorId = id.parse(req.params.discoveryVendorId);
+        const item = items.find((row) => row.vendorId === vendorId);
+        if (!item)
+          throw new MarketplaceError(404, "marketplace.vendor_not_found");
+        res.json(item);
+      } else
+        res.json({
+          items: items.slice(
+            Number(query.offset),
+            Number(query.offset) + Number(query.limit),
+          ),
+          total: items.length,
+          limit: Number(query.limit),
+          offset: Number(query.offset),
+        });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        sendValidationFailed(res, error);
+        return;
+      }
+      if (error instanceof MarketplaceError) {
+        res
+          .status(error.status)
+          .json({ error: error.message, code: error.code });
+        return;
+      }
+      logger.error({ err: error }, "Partner marketplace request failed");
+      res
+        .status(503)
+        .json({
+          error: "Marketplace unavailable",
+          code: "marketplace.unavailable",
+        });
+    }
+  };
+  const partnerBase =
+    "/service-marketplace/partners/:partnerId/work-types/:workTypeId/vendors";
+  router.get(partnerBase, searchPartner);
+  router.get(`${partnerBase}/:discoveryVendorId`, searchPartner);
   const scope = async (
     req: Request,
   ): Promise<{ vendorId: number; actor: number; session: SessionPayload }> => {
@@ -169,12 +291,10 @@ export function createServiceMarketplaceRouter(
           return;
         }
         logger.error({ err: error }, "Vendor marketplace request failed");
-        res
-          .status(503)
-          .json({
-            error: "Marketplace unavailable",
-            code: "marketplace.unavailable",
-          });
+        res.status(503).json({
+          error: "Marketplace unavailable",
+          code: "marketplace.unavailable",
+        });
       }
     };
   const found = <T>(row: T | null): T => {
@@ -236,7 +356,11 @@ export function createServiceMarketplaceRouter(
         capabilityBody.parse(req.body),
         actor,
       );
-      if (row.active) await dependencies.classifyCapability(row, actor);
+      if (row.active)
+        await (dependencies.classifyCapability ?? classifyCapability)(
+          row,
+          actor,
+        );
       audit(actor, vendorId, "capability_create", row.id);
       res.status(201).json(found(await store.getCapability(vendorId, row.id)));
     }),
@@ -259,7 +383,10 @@ export function createServiceMarketplaceRouter(
           row.description !== old.description ||
           !old.active)
       )
-        await dependencies.classifyCapability(row, actor);
+        await (dependencies.classifyCapability ?? classifyCapability)(
+          row,
+          actor,
+        );
       audit(actor, vendorId, "capability_update", row.id);
       res.json(found(await store.getCapability(vendorId, row.id)));
     }),

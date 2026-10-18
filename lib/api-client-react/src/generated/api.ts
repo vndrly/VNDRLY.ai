@@ -98,6 +98,7 @@ import type {
   GetDirectAwardCandidatesParams,
   GetExportsAuditLogParams,
   GetFieldOnboardingByToken404,
+  GetPartnerMarketplaceVendorParams,
   GetPortalOpenTicketsParams,
   GetTicketTransitionsParams,
   GpsLocationBody,
@@ -130,6 +131,7 @@ import type {
   MarketplaceCapabilityPatch,
   MarketplacePartnerRate,
   MarketplacePartnerRateInput,
+  MarketplaceRankedVendor,
   MarketplaceServiceArea,
   MatchPartnerParams,
   MatchPartnerResponse,
@@ -158,6 +160,8 @@ import type {
   ReverseFundsDispersalBody,
   ReviewAdminServiceMappingBody,
   SaveVendorMarketplaceServiceAreaBody,
+  SearchPartnerMarketplaceVendors200,
+  SearchPartnerMarketplaceVendorsParams,
   SetFieldEmployeeLoginBody,
   SetFieldEmployeeLoginResponse,
   SetVendorWorkTypeCatalogBody,
@@ -211,6 +215,274 @@ type AwaitedInput<T> = PromiseLike<T> | T;
 type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+/**
+ * Active partner membership or identified system admin required. Eligibility is evaluated before ranking and pagination. Missing evidence stays null. Private terms, internal notes, and other partner assessments are excluded. Price factors are unavailable when currencies or units differ.
+ * @summary Compare current matching vendor offers for an owned work type and saved site
+ */
+export const getSearchPartnerMarketplaceVendorsUrl = (
+  partnerId: number,
+  workTypeId: number,
+  params: SearchPartnerMarketplaceVendorsParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/service-marketplace/partners/${partnerId}/work-types/${workTypeId}/vendors?${stringifiedParams}`
+    : `/api/service-marketplace/partners/${partnerId}/work-types/${workTypeId}/vendors`;
+};
+
+export const searchPartnerMarketplaceVendors = async (
+  partnerId: number,
+  workTypeId: number,
+  params: SearchPartnerMarketplaceVendorsParams,
+  options?: RequestInit,
+): Promise<SearchPartnerMarketplaceVendors200> => {
+  return customFetch<SearchPartnerMarketplaceVendors200>(
+    getSearchPartnerMarketplaceVendorsUrl(partnerId, workTypeId, params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getSearchPartnerMarketplaceVendorsQueryKey = (
+  partnerId: number,
+  workTypeId: number,
+  params?: SearchPartnerMarketplaceVendorsParams,
+) => {
+  return [
+    `/api/service-marketplace/partners/${partnerId}/work-types/${workTypeId}/vendors`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getSearchPartnerMarketplaceVendorsQueryOptions = <
+  TData = Awaited<ReturnType<typeof searchPartnerMarketplaceVendors>>,
+  TError = ErrorType<void>,
+>(
+  partnerId: number,
+  workTypeId: number,
+  params: SearchPartnerMarketplaceVendorsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof searchPartnerMarketplaceVendors>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getSearchPartnerMarketplaceVendorsQueryKey(partnerId, workTypeId, params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof searchPartnerMarketplaceVendors>>
+  > = ({ signal }) =>
+    searchPartnerMarketplaceVendors(partnerId, workTypeId, params, {
+      signal,
+      ...requestOptions,
+    });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!(partnerId && workTypeId),
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof searchPartnerMarketplaceVendors>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type SearchPartnerMarketplaceVendorsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof searchPartnerMarketplaceVendors>>
+>;
+export type SearchPartnerMarketplaceVendorsQueryError = ErrorType<void>;
+
+/**
+ * @summary Compare current matching vendor offers for an owned work type and saved site
+ */
+
+export function useSearchPartnerMarketplaceVendors<
+  TData = Awaited<ReturnType<typeof searchPartnerMarketplaceVendors>>,
+  TError = ErrorType<void>,
+>(
+  partnerId: number,
+  workTypeId: number,
+  params: SearchPartnerMarketplaceVendorsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof searchPartnerMarketplaceVendors>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getSearchPartnerMarketplaceVendorsQueryOptions(
+    partnerId,
+    workTypeId,
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Read the highest-ranked matching capability for one vendor in the same scoped comparison
+ */
+export const getGetPartnerMarketplaceVendorUrl = (
+  partnerId: number,
+  workTypeId: number,
+  vendorId: number,
+  params: GetPartnerMarketplaceVendorParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {});
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/service-marketplace/partners/${partnerId}/work-types/${workTypeId}/vendors/${vendorId}?${stringifiedParams}`
+    : `/api/service-marketplace/partners/${partnerId}/work-types/${workTypeId}/vendors/${vendorId}`;
+};
+
+export const getPartnerMarketplaceVendor = async (
+  partnerId: number,
+  workTypeId: number,
+  vendorId: number,
+  params: GetPartnerMarketplaceVendorParams,
+  options?: RequestInit,
+): Promise<MarketplaceRankedVendor> => {
+  return customFetch<MarketplaceRankedVendor>(
+    getGetPartnerMarketplaceVendorUrl(partnerId, workTypeId, vendorId, params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getGetPartnerMarketplaceVendorQueryKey = (
+  partnerId: number,
+  workTypeId: number,
+  vendorId: number,
+  params?: GetPartnerMarketplaceVendorParams,
+) => {
+  return [
+    `/api/service-marketplace/partners/${partnerId}/work-types/${workTypeId}/vendors/${vendorId}`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getGetPartnerMarketplaceVendorQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPartnerMarketplaceVendor>>,
+  TError = ErrorType<void>,
+>(
+  partnerId: number,
+  workTypeId: number,
+  vendorId: number,
+  params: GetPartnerMarketplaceVendorParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getPartnerMarketplaceVendor>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getGetPartnerMarketplaceVendorQueryKey(
+      partnerId,
+      workTypeId,
+      vendorId,
+      params,
+    );
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getPartnerMarketplaceVendor>>
+  > = ({ signal }) =>
+    getPartnerMarketplaceVendor(partnerId, workTypeId, vendorId, params, {
+      signal,
+      ...requestOptions,
+    });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!(partnerId && workTypeId && vendorId),
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getPartnerMarketplaceVendor>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetPartnerMarketplaceVendorQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getPartnerMarketplaceVendor>>
+>;
+export type GetPartnerMarketplaceVendorQueryError = ErrorType<void>;
+
+/**
+ * @summary Read the highest-ranked matching capability for one vendor in the same scoped comparison
+ */
+
+export function useGetPartnerMarketplaceVendor<
+  TData = Awaited<ReturnType<typeof getPartnerMarketplaceVendor>>,
+  TError = ErrorType<void>,
+>(
+  partnerId: number,
+  workTypeId: number,
+  vendorId: number,
+  params: GetPartnerMarketplaceVendorParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getPartnerMarketplaceVendor>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetPartnerMarketplaceVendorQueryOptions(
+    partnerId,
+    workTypeId,
+    vendorId,
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary List own capabilities and stored mapping status (active vendor admin or system admin)

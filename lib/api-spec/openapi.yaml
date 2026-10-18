@@ -63,6 +63,80 @@ tags:
       object is readable through `GET /storage/objects/*`.
 
 paths:
+  /service-marketplace/partners/{partnerId}/work-types/{workTypeId}/vendors:
+    parameters:
+      - $ref: '#/components/parameters/MarketplacePartnerId'
+      - $ref: '#/components/parameters/MarketplaceWorkTypeId'
+      - $ref: '#/components/parameters/MarketplaceSiteId'
+      - $ref: '#/components/parameters/MarketplaceRequestedCapacity'
+      - $ref: '#/components/parameters/MarketplaceSort'
+      - $ref: '#/components/parameters/MarketplacePriceWeight'
+      - $ref: '#/components/parameters/MarketplaceRatingWeight'
+      - $ref: '#/components/parameters/MarketplaceSafetyWeight'
+      - $ref: '#/components/parameters/MarketplaceHistoryWeight'
+      - $ref: '#/components/parameters/MarketplaceOnTimeWeight'
+      - $ref: '#/components/parameters/MarketplaceDistanceWeight'
+      - $ref: '#/components/parameters/MarketplaceAvailabilityWeight'
+      - $ref: '#/components/parameters/MarketplacePriorExperienceWeight'
+    get:
+      operationId: searchPartnerMarketplaceVendors
+      tags: [partners]
+      summary: Compare current matching vendor offers for an owned work type and saved site
+      description: Active partner membership or identified system admin required. Eligibility is evaluated before ranking and pagination. Missing evidence stays null. Private terms, internal notes, and other partner assessments are excluded. Price factors are unavailable when currencies or units differ.
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+        - name: offset
+          in: query
+          schema: { type: integer, minimum: 0, default: 0 }
+      responses:
+        '200':
+          description: Ranked comparison facts, including ineligible out-of-area matches
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total, limit, offset]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/MarketplaceRankedVendor' } }
+                  total: { type: integer, minimum: 0 }
+                  limit: { type: integer, minimum: 1 }
+                  offset: { type: integer, minimum: 0 }
+        '400': { description: Invalid query or untrusted eligibility facts }
+        '403': { description: Active partner scope required }
+        '404': { description: Work type or site not owned by this partner }
+        '503': { description: Marketplace unavailable }
+  /service-marketplace/partners/{partnerId}/work-types/{workTypeId}/vendors/{vendorId}:
+    parameters:
+      - $ref: '#/components/parameters/MarketplacePartnerId'
+      - $ref: '#/components/parameters/MarketplaceWorkTypeId'
+      - $ref: '#/components/parameters/MarketplaceVendorId'
+      - $ref: '#/components/parameters/MarketplaceSiteId'
+      - $ref: '#/components/parameters/MarketplaceRequestedCapacity'
+      - $ref: '#/components/parameters/MarketplaceSort'
+      - $ref: '#/components/parameters/MarketplacePriceWeight'
+      - $ref: '#/components/parameters/MarketplaceRatingWeight'
+      - $ref: '#/components/parameters/MarketplaceSafetyWeight'
+      - $ref: '#/components/parameters/MarketplaceHistoryWeight'
+      - $ref: '#/components/parameters/MarketplaceOnTimeWeight'
+      - $ref: '#/components/parameters/MarketplaceDistanceWeight'
+      - $ref: '#/components/parameters/MarketplaceAvailabilityWeight'
+      - $ref: '#/components/parameters/MarketplacePriorExperienceWeight'
+    get:
+      operationId: getPartnerMarketplaceVendor
+      tags: [partners]
+      summary: Read the highest-ranked matching capability for one vendor in the same scoped comparison
+      responses:
+        '200':
+          description: Vendor comparison facts with fresh eligibility and transparent factors
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MarketplaceRankedVendor' }
+        '400': { description: Invalid query }
+        '403': { description: Active partner scope required }
+        '404': { description: 'Owned work type, site, or current matching vendor not found' }
+        '503': { description: Marketplace unavailable }
   /service-marketplace/vendors/{vendorId}/capabilities:
     parameters:
       - $ref: '#/components/parameters/MarketplaceVendorId'
@@ -4225,6 +4299,61 @@ paths:
 
 components:
   parameters:
+    MarketplacePartnerId:
+      name: partnerId
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    MarketplaceWorkTypeId:
+      name: workTypeId
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    MarketplaceSiteId:
+      name: siteId
+      in: query
+      required: true
+      schema: { type: integer, minimum: 1 }
+    MarketplaceRequestedCapacity:
+      name: requestedCapacity
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100000, default: 1 }
+    MarketplaceSort:
+      name: sort
+      in: query
+      schema: { type: string, enum: [recommended, price, rating, safety, history, onTime, distance, availability, priorExperience], default: recommended }
+    MarketplacePriceWeight:
+      name: priceWeight
+      in: query
+      schema: { type: number, minimum: 0, maximum: 100 }
+    MarketplaceRatingWeight:
+      name: ratingWeight
+      in: query
+      schema: { type: number, minimum: 0, maximum: 100 }
+    MarketplaceSafetyWeight:
+      name: safetyWeight
+      in: query
+      schema: { type: number, minimum: 0, maximum: 100 }
+    MarketplaceHistoryWeight:
+      name: historyWeight
+      in: query
+      schema: { type: number, minimum: 0, maximum: 100 }
+    MarketplaceOnTimeWeight:
+      name: onTimeWeight
+      in: query
+      schema: { type: number, minimum: 0, maximum: 100 }
+    MarketplaceDistanceWeight:
+      name: distanceWeight
+      in: query
+      schema: { type: number, minimum: 0, maximum: 100 }
+    MarketplaceAvailabilityWeight:
+      name: availabilityWeight
+      in: query
+      schema: { type: number, minimum: 0, maximum: 100 }
+    MarketplacePriorExperienceWeight:
+      name: priorExperienceWeight
+      in: query
+      schema: { type: number, minimum: 0, maximum: 100 }
     MarketplaceVendorId:
       name: vendorId
       in: path
@@ -4254,6 +4383,76 @@ components:
       in: query
       schema: { type: integer, minimum: 0, default: 0 }
   schemas:
+    MarketplaceRankingFactor:
+      type: object
+      additionalProperties: false
+      required: [name, normalized, weight, status, explanation]
+      properties:
+        name: { type: string, enum: [price, rating, safety, history, onTime, distance, availability, priorExperience] }
+        normalized: { type: ['number', 'null'], minimum: 0, maximum: 1 }
+        weight: { type: number, minimum: 0, maximum: 100 }
+        status: { type: string, enum: [available, not_yet_rated, not_comparable] }
+        explanation: { type: string }
+    MarketplaceRankedVendor:
+      type: object
+      additionalProperties: false
+      required: [vendorId, vendorName, capabilityId, capabilityName, canonicalServiceId, matchExplanation, offer, rating, reviewCount, safety, completedJobs, onTimeRate, priorPartnerJobs, complianceCurrent, relationshipStatus, eligibility, offerable, ratingStatus, safetyStatus, weightedScore, factors]
+      properties:
+        vendorId: { type: integer, minimum: 1 }
+        vendorName: { type: string }
+        capabilityId: { type: integer, minimum: 1 }
+        capabilityName: { type: string }
+        canonicalServiceId: { type: integer, minimum: 1 }
+        matchExplanation: { type: string }
+        offer:
+          type: object
+          additionalProperties: false
+          required: [id, unitPrice, unit, currency, capacity, available, commercialConditions]
+          properties:
+            id: { type: integer, minimum: 1 }
+            unitPrice: { type: number, minimum: 0 }
+            unit: { type: string }
+            currency: { type: string }
+            capacity: { type: integer, minimum: 0 }
+            available: { type: boolean }
+            commercialConditions: { type: ['string', 'null'] }
+        rating: { type: ['number', 'null'], minimum: 1, maximum: 5 }
+        reviewCount: { type: integer, minimum: 0 }
+        safety:
+          type: ['object', 'null']
+          additionalProperties: false
+          required: [score, source, refreshedAt]
+          properties:
+            score: { type: number, minimum: 0, maximum: 100 }
+            source: { type: string }
+            refreshedAt: { type: string, format: date-time }
+        completedJobs: { type: integer, minimum: 0 }
+        onTimeRate: { type: ['number', 'null'], minimum: 0, maximum: 1 }
+        priorPartnerJobs: { type: integer, minimum: 0 }
+        complianceCurrent: { type: boolean }
+        relationshipStatus: { type: ['string', 'null'] }
+        eligibility:
+          type: object
+          additionalProperties: false
+          required: [eligible, reasonCodes, facts]
+          properties:
+            eligible: { type: boolean }
+            reasonCodes: { type: array, items: { type: string } }
+            facts:
+              type: object
+              additionalProperties: false
+              required: [distanceMiles, radiusMiles, availableCapacity, requiredCapacity, missingCredentials]
+              properties:
+                distanceMiles: { type: ['number', 'null'], minimum: 0 }
+                radiusMiles: { type: ['number', 'null'], minimum: 0 }
+                availableCapacity: { type: integer, minimum: 0 }
+                requiredCapacity: { type: integer, minimum: 1 }
+                missingCredentials: { type: array, items: { type: string } }
+        offerable: { type: boolean }
+        ratingStatus: { type: string, enum: [rated, not_yet_rated] }
+        safetyStatus: { type: string, enum: [rated, not_yet_rated] }
+        weightedScore: { type: number, minimum: 0, maximum: 1 }
+        factors: { type: array, items: { $ref: '#/components/schemas/MarketplaceRankingFactor' } }
     MarketplaceCapabilityPatch:
       type: object
       additionalProperties: false

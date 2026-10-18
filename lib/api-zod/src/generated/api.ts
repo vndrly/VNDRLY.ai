@@ -8,6 +8,532 @@
 import * as zod from "zod";
 
 /**
+ * Active partner membership or identified system admin required. Eligibility is evaluated before ranking and pagination. Missing evidence stays null. Private terms, internal notes, and other partner assessments are excluded. Price factors are unavailable when currencies or units differ.
+ * @summary Compare current matching vendor offers for an owned work type and saved site
+ */
+
+export const SearchPartnerMarketplaceVendorsParams = zod.object({
+  partnerId: zod.coerce.number().min(1),
+  workTypeId: zod.coerce.number().min(1),
+});
+
+export const searchPartnerMarketplaceVendorsQueryRequestedCapacityDefault = 1;
+export const searchPartnerMarketplaceVendorsQueryRequestedCapacityMax = 100000;
+
+export const searchPartnerMarketplaceVendorsQuerySortDefault = `recommended`;
+export const searchPartnerMarketplaceVendorsQueryPriceWeightMin = 0;
+export const searchPartnerMarketplaceVendorsQueryPriceWeightMax = 100;
+
+export const searchPartnerMarketplaceVendorsQueryRatingWeightMin = 0;
+export const searchPartnerMarketplaceVendorsQueryRatingWeightMax = 100;
+
+export const searchPartnerMarketplaceVendorsQuerySafetyWeightMin = 0;
+export const searchPartnerMarketplaceVendorsQuerySafetyWeightMax = 100;
+
+export const searchPartnerMarketplaceVendorsQueryHistoryWeightMin = 0;
+export const searchPartnerMarketplaceVendorsQueryHistoryWeightMax = 100;
+
+export const searchPartnerMarketplaceVendorsQueryOnTimeWeightMin = 0;
+export const searchPartnerMarketplaceVendorsQueryOnTimeWeightMax = 100;
+
+export const searchPartnerMarketplaceVendorsQueryDistanceWeightMin = 0;
+export const searchPartnerMarketplaceVendorsQueryDistanceWeightMax = 100;
+
+export const searchPartnerMarketplaceVendorsQueryAvailabilityWeightMin = 0;
+export const searchPartnerMarketplaceVendorsQueryAvailabilityWeightMax = 100;
+
+export const searchPartnerMarketplaceVendorsQueryPriorExperienceWeightMin = 0;
+export const searchPartnerMarketplaceVendorsQueryPriorExperienceWeightMax = 100;
+
+export const searchPartnerMarketplaceVendorsQueryLimitDefault = 50;
+export const searchPartnerMarketplaceVendorsQueryLimitMax = 100;
+
+export const searchPartnerMarketplaceVendorsQueryOffsetDefault = 0;
+export const searchPartnerMarketplaceVendorsQueryOffsetMin = 0;
+
+export const SearchPartnerMarketplaceVendorsQueryParams = zod.object({
+  siteId: zod.coerce.number().min(1),
+  requestedCapacity: zod.coerce
+    .number()
+    .min(1)
+    .max(searchPartnerMarketplaceVendorsQueryRequestedCapacityMax)
+    .default(searchPartnerMarketplaceVendorsQueryRequestedCapacityDefault),
+  sort: zod
+    .enum([
+      "recommended",
+      "price",
+      "rating",
+      "safety",
+      "history",
+      "onTime",
+      "distance",
+      "availability",
+      "priorExperience",
+    ])
+    .default(searchPartnerMarketplaceVendorsQuerySortDefault),
+  priceWeight: zod.coerce
+    .number()
+    .min(searchPartnerMarketplaceVendorsQueryPriceWeightMin)
+    .max(searchPartnerMarketplaceVendorsQueryPriceWeightMax)
+    .optional(),
+  ratingWeight: zod.coerce
+    .number()
+    .min(searchPartnerMarketplaceVendorsQueryRatingWeightMin)
+    .max(searchPartnerMarketplaceVendorsQueryRatingWeightMax)
+    .optional(),
+  safetyWeight: zod.coerce
+    .number()
+    .min(searchPartnerMarketplaceVendorsQuerySafetyWeightMin)
+    .max(searchPartnerMarketplaceVendorsQuerySafetyWeightMax)
+    .optional(),
+  historyWeight: zod.coerce
+    .number()
+    .min(searchPartnerMarketplaceVendorsQueryHistoryWeightMin)
+    .max(searchPartnerMarketplaceVendorsQueryHistoryWeightMax)
+    .optional(),
+  onTimeWeight: zod.coerce
+    .number()
+    .min(searchPartnerMarketplaceVendorsQueryOnTimeWeightMin)
+    .max(searchPartnerMarketplaceVendorsQueryOnTimeWeightMax)
+    .optional(),
+  distanceWeight: zod.coerce
+    .number()
+    .min(searchPartnerMarketplaceVendorsQueryDistanceWeightMin)
+    .max(searchPartnerMarketplaceVendorsQueryDistanceWeightMax)
+    .optional(),
+  availabilityWeight: zod.coerce
+    .number()
+    .min(searchPartnerMarketplaceVendorsQueryAvailabilityWeightMin)
+    .max(searchPartnerMarketplaceVendorsQueryAvailabilityWeightMax)
+    .optional(),
+  priorExperienceWeight: zod.coerce
+    .number()
+    .min(searchPartnerMarketplaceVendorsQueryPriorExperienceWeightMin)
+    .max(searchPartnerMarketplaceVendorsQueryPriorExperienceWeightMax)
+    .optional(),
+  limit: zod.coerce
+    .number()
+    .min(1)
+    .max(searchPartnerMarketplaceVendorsQueryLimitMax)
+    .default(searchPartnerMarketplaceVendorsQueryLimitDefault),
+  offset: zod.coerce
+    .number()
+    .min(searchPartnerMarketplaceVendorsQueryOffsetMin)
+    .default(searchPartnerMarketplaceVendorsQueryOffsetDefault),
+});
+
+export const searchPartnerMarketplaceVendorsResponseItemsItemOfferUnitPriceMin = 0;
+
+export const searchPartnerMarketplaceVendorsResponseItemsItemOfferCapacityMin = 0;
+
+export const searchPartnerMarketplaceVendorsResponseItemsItemRatingMax = 5;
+
+export const searchPartnerMarketplaceVendorsResponseItemsItemReviewCountMin = 0;
+
+export const searchPartnerMarketplaceVendorsResponseItemsItemSafetyScoreMin = 0;
+export const searchPartnerMarketplaceVendorsResponseItemsItemSafetyScoreMax = 100;
+
+export const searchPartnerMarketplaceVendorsResponseItemsItemCompletedJobsMin = 0;
+
+export const searchPartnerMarketplaceVendorsResponseItemsItemOnTimeRateMin = 0;
+export const searchPartnerMarketplaceVendorsResponseItemsItemOnTimeRateMax = 1;
+
+export const searchPartnerMarketplaceVendorsResponseItemsItemPriorPartnerJobsMin = 0;
+
+export const searchPartnerMarketplaceVendorsResponseItemsItemEligibilityFactsDistanceMilesMin = 0;
+
+export const searchPartnerMarketplaceVendorsResponseItemsItemEligibilityFactsRadiusMilesMin = 0;
+
+export const searchPartnerMarketplaceVendorsResponseItemsItemEligibilityFactsAvailableCapacityMin = 0;
+
+export const searchPartnerMarketplaceVendorsResponseItemsItemWeightedScoreMin = 0;
+export const searchPartnerMarketplaceVendorsResponseItemsItemWeightedScoreMax = 1;
+
+export const searchPartnerMarketplaceVendorsResponseItemsItemFactorsItemNormalizedMin = 0;
+export const searchPartnerMarketplaceVendorsResponseItemsItemFactorsItemNormalizedMax = 1;
+
+export const searchPartnerMarketplaceVendorsResponseItemsItemFactorsItemWeightMin = 0;
+export const searchPartnerMarketplaceVendorsResponseItemsItemFactorsItemWeightMax = 100;
+
+export const searchPartnerMarketplaceVendorsResponseTotalMin = 0;
+
+export const searchPartnerMarketplaceVendorsResponseOffsetMin = 0;
+
+export const SearchPartnerMarketplaceVendorsResponse = zod.object({
+  items: zod.array(
+    zod.object({
+      vendorId: zod.number().min(1),
+      vendorName: zod.string(),
+      capabilityId: zod.number().min(1),
+      capabilityName: zod.string(),
+      canonicalServiceId: zod.number().min(1),
+      matchExplanation: zod.string(),
+      offer: zod.object({
+        id: zod.number().min(1),
+        unitPrice: zod
+          .number()
+          .min(
+            searchPartnerMarketplaceVendorsResponseItemsItemOfferUnitPriceMin,
+          ),
+        unit: zod.string(),
+        currency: zod.string(),
+        capacity: zod
+          .number()
+          .min(
+            searchPartnerMarketplaceVendorsResponseItemsItemOfferCapacityMin,
+          ),
+        available: zod.boolean(),
+        commercialConditions: zod.string().nullable(),
+      }),
+      rating: zod
+        .number()
+        .min(1)
+        .max(searchPartnerMarketplaceVendorsResponseItemsItemRatingMax)
+        .nullable(),
+      reviewCount: zod
+        .number()
+        .min(searchPartnerMarketplaceVendorsResponseItemsItemReviewCountMin),
+      safety: zod
+        .object({
+          score: zod
+            .number()
+            .min(searchPartnerMarketplaceVendorsResponseItemsItemSafetyScoreMin)
+            .max(
+              searchPartnerMarketplaceVendorsResponseItemsItemSafetyScoreMax,
+            ),
+          source: zod.string(),
+          refreshedAt: zod.coerce.date(),
+        })
+        .nullable(),
+      completedJobs: zod
+        .number()
+        .min(searchPartnerMarketplaceVendorsResponseItemsItemCompletedJobsMin),
+      onTimeRate: zod
+        .number()
+        .min(searchPartnerMarketplaceVendorsResponseItemsItemOnTimeRateMin)
+        .max(searchPartnerMarketplaceVendorsResponseItemsItemOnTimeRateMax)
+        .nullable(),
+      priorPartnerJobs: zod
+        .number()
+        .min(
+          searchPartnerMarketplaceVendorsResponseItemsItemPriorPartnerJobsMin,
+        ),
+      complianceCurrent: zod.boolean(),
+      relationshipStatus: zod.string().nullable(),
+      eligibility: zod.object({
+        eligible: zod.boolean(),
+        reasonCodes: zod.array(zod.string()),
+        facts: zod.object({
+          distanceMiles: zod
+            .number()
+            .min(
+              searchPartnerMarketplaceVendorsResponseItemsItemEligibilityFactsDistanceMilesMin,
+            )
+            .nullable(),
+          radiusMiles: zod
+            .number()
+            .min(
+              searchPartnerMarketplaceVendorsResponseItemsItemEligibilityFactsRadiusMilesMin,
+            )
+            .nullable(),
+          availableCapacity: zod
+            .number()
+            .min(
+              searchPartnerMarketplaceVendorsResponseItemsItemEligibilityFactsAvailableCapacityMin,
+            ),
+          requiredCapacity: zod.number().min(1),
+          missingCredentials: zod.array(zod.string()),
+        }),
+      }),
+      offerable: zod.boolean(),
+      ratingStatus: zod.enum(["rated", "not_yet_rated"]),
+      safetyStatus: zod.enum(["rated", "not_yet_rated"]),
+      weightedScore: zod
+        .number()
+        .min(searchPartnerMarketplaceVendorsResponseItemsItemWeightedScoreMin)
+        .max(searchPartnerMarketplaceVendorsResponseItemsItemWeightedScoreMax),
+      factors: zod.array(
+        zod.object({
+          name: zod.enum([
+            "price",
+            "rating",
+            "safety",
+            "history",
+            "onTime",
+            "distance",
+            "availability",
+            "priorExperience",
+          ]),
+          normalized: zod
+            .number()
+            .min(
+              searchPartnerMarketplaceVendorsResponseItemsItemFactorsItemNormalizedMin,
+            )
+            .max(
+              searchPartnerMarketplaceVendorsResponseItemsItemFactorsItemNormalizedMax,
+            )
+            .nullable(),
+          weight: zod
+            .number()
+            .min(
+              searchPartnerMarketplaceVendorsResponseItemsItemFactorsItemWeightMin,
+            )
+            .max(
+              searchPartnerMarketplaceVendorsResponseItemsItemFactorsItemWeightMax,
+            ),
+          status: zod.enum(["available", "not_yet_rated", "not_comparable"]),
+          explanation: zod.string(),
+        }),
+      ),
+    }),
+  ),
+  total: zod.number().min(searchPartnerMarketplaceVendorsResponseTotalMin),
+  limit: zod.number().min(1),
+  offset: zod.number().min(searchPartnerMarketplaceVendorsResponseOffsetMin),
+});
+
+/**
+ * @summary Read the highest-ranked matching capability for one vendor in the same scoped comparison
+ */
+
+export const GetPartnerMarketplaceVendorParams = zod.object({
+  partnerId: zod.coerce.number().min(1),
+  workTypeId: zod.coerce.number().min(1),
+  vendorId: zod.coerce.number().min(1),
+});
+
+export const getPartnerMarketplaceVendorQueryRequestedCapacityDefault = 1;
+export const getPartnerMarketplaceVendorQueryRequestedCapacityMax = 100000;
+
+export const getPartnerMarketplaceVendorQuerySortDefault = `recommended`;
+export const getPartnerMarketplaceVendorQueryPriceWeightMin = 0;
+export const getPartnerMarketplaceVendorQueryPriceWeightMax = 100;
+
+export const getPartnerMarketplaceVendorQueryRatingWeightMin = 0;
+export const getPartnerMarketplaceVendorQueryRatingWeightMax = 100;
+
+export const getPartnerMarketplaceVendorQuerySafetyWeightMin = 0;
+export const getPartnerMarketplaceVendorQuerySafetyWeightMax = 100;
+
+export const getPartnerMarketplaceVendorQueryHistoryWeightMin = 0;
+export const getPartnerMarketplaceVendorQueryHistoryWeightMax = 100;
+
+export const getPartnerMarketplaceVendorQueryOnTimeWeightMin = 0;
+export const getPartnerMarketplaceVendorQueryOnTimeWeightMax = 100;
+
+export const getPartnerMarketplaceVendorQueryDistanceWeightMin = 0;
+export const getPartnerMarketplaceVendorQueryDistanceWeightMax = 100;
+
+export const getPartnerMarketplaceVendorQueryAvailabilityWeightMin = 0;
+export const getPartnerMarketplaceVendorQueryAvailabilityWeightMax = 100;
+
+export const getPartnerMarketplaceVendorQueryPriorExperienceWeightMin = 0;
+export const getPartnerMarketplaceVendorQueryPriorExperienceWeightMax = 100;
+
+export const GetPartnerMarketplaceVendorQueryParams = zod.object({
+  siteId: zod.coerce.number().min(1),
+  requestedCapacity: zod.coerce
+    .number()
+    .min(1)
+    .max(getPartnerMarketplaceVendorQueryRequestedCapacityMax)
+    .default(getPartnerMarketplaceVendorQueryRequestedCapacityDefault),
+  sort: zod
+    .enum([
+      "recommended",
+      "price",
+      "rating",
+      "safety",
+      "history",
+      "onTime",
+      "distance",
+      "availability",
+      "priorExperience",
+    ])
+    .default(getPartnerMarketplaceVendorQuerySortDefault),
+  priceWeight: zod.coerce
+    .number()
+    .min(getPartnerMarketplaceVendorQueryPriceWeightMin)
+    .max(getPartnerMarketplaceVendorQueryPriceWeightMax)
+    .optional(),
+  ratingWeight: zod.coerce
+    .number()
+    .min(getPartnerMarketplaceVendorQueryRatingWeightMin)
+    .max(getPartnerMarketplaceVendorQueryRatingWeightMax)
+    .optional(),
+  safetyWeight: zod.coerce
+    .number()
+    .min(getPartnerMarketplaceVendorQuerySafetyWeightMin)
+    .max(getPartnerMarketplaceVendorQuerySafetyWeightMax)
+    .optional(),
+  historyWeight: zod.coerce
+    .number()
+    .min(getPartnerMarketplaceVendorQueryHistoryWeightMin)
+    .max(getPartnerMarketplaceVendorQueryHistoryWeightMax)
+    .optional(),
+  onTimeWeight: zod.coerce
+    .number()
+    .min(getPartnerMarketplaceVendorQueryOnTimeWeightMin)
+    .max(getPartnerMarketplaceVendorQueryOnTimeWeightMax)
+    .optional(),
+  distanceWeight: zod.coerce
+    .number()
+    .min(getPartnerMarketplaceVendorQueryDistanceWeightMin)
+    .max(getPartnerMarketplaceVendorQueryDistanceWeightMax)
+    .optional(),
+  availabilityWeight: zod.coerce
+    .number()
+    .min(getPartnerMarketplaceVendorQueryAvailabilityWeightMin)
+    .max(getPartnerMarketplaceVendorQueryAvailabilityWeightMax)
+    .optional(),
+  priorExperienceWeight: zod.coerce
+    .number()
+    .min(getPartnerMarketplaceVendorQueryPriorExperienceWeightMin)
+    .max(getPartnerMarketplaceVendorQueryPriorExperienceWeightMax)
+    .optional(),
+});
+
+export const getPartnerMarketplaceVendorResponseOfferUnitPriceMin = 0;
+
+export const getPartnerMarketplaceVendorResponseOfferCapacityMin = 0;
+
+export const getPartnerMarketplaceVendorResponseRatingMax = 5;
+
+export const getPartnerMarketplaceVendorResponseReviewCountMin = 0;
+
+export const getPartnerMarketplaceVendorResponseSafetyScoreMin = 0;
+export const getPartnerMarketplaceVendorResponseSafetyScoreMax = 100;
+
+export const getPartnerMarketplaceVendorResponseCompletedJobsMin = 0;
+
+export const getPartnerMarketplaceVendorResponseOnTimeRateMin = 0;
+export const getPartnerMarketplaceVendorResponseOnTimeRateMax = 1;
+
+export const getPartnerMarketplaceVendorResponsePriorPartnerJobsMin = 0;
+
+export const getPartnerMarketplaceVendorResponseEligibilityFactsDistanceMilesMin = 0;
+
+export const getPartnerMarketplaceVendorResponseEligibilityFactsRadiusMilesMin = 0;
+
+export const getPartnerMarketplaceVendorResponseEligibilityFactsAvailableCapacityMin = 0;
+
+export const getPartnerMarketplaceVendorResponseWeightedScoreMin = 0;
+export const getPartnerMarketplaceVendorResponseWeightedScoreMax = 1;
+
+export const getPartnerMarketplaceVendorResponseFactorsItemNormalizedMin = 0;
+export const getPartnerMarketplaceVendorResponseFactorsItemNormalizedMax = 1;
+
+export const getPartnerMarketplaceVendorResponseFactorsItemWeightMin = 0;
+export const getPartnerMarketplaceVendorResponseFactorsItemWeightMax = 100;
+
+export const GetPartnerMarketplaceVendorResponse = zod.object({
+  vendorId: zod.number().min(1),
+  vendorName: zod.string(),
+  capabilityId: zod.number().min(1),
+  capabilityName: zod.string(),
+  canonicalServiceId: zod.number().min(1),
+  matchExplanation: zod.string(),
+  offer: zod.object({
+    id: zod.number().min(1),
+    unitPrice: zod
+      .number()
+      .min(getPartnerMarketplaceVendorResponseOfferUnitPriceMin),
+    unit: zod.string(),
+    currency: zod.string(),
+    capacity: zod
+      .number()
+      .min(getPartnerMarketplaceVendorResponseOfferCapacityMin),
+    available: zod.boolean(),
+    commercialConditions: zod.string().nullable(),
+  }),
+  rating: zod
+    .number()
+    .min(1)
+    .max(getPartnerMarketplaceVendorResponseRatingMax)
+    .nullable(),
+  reviewCount: zod
+    .number()
+    .min(getPartnerMarketplaceVendorResponseReviewCountMin),
+  safety: zod
+    .object({
+      score: zod
+        .number()
+        .min(getPartnerMarketplaceVendorResponseSafetyScoreMin)
+        .max(getPartnerMarketplaceVendorResponseSafetyScoreMax),
+      source: zod.string(),
+      refreshedAt: zod.coerce.date(),
+    })
+    .nullable(),
+  completedJobs: zod
+    .number()
+    .min(getPartnerMarketplaceVendorResponseCompletedJobsMin),
+  onTimeRate: zod
+    .number()
+    .min(getPartnerMarketplaceVendorResponseOnTimeRateMin)
+    .max(getPartnerMarketplaceVendorResponseOnTimeRateMax)
+    .nullable(),
+  priorPartnerJobs: zod
+    .number()
+    .min(getPartnerMarketplaceVendorResponsePriorPartnerJobsMin),
+  complianceCurrent: zod.boolean(),
+  relationshipStatus: zod.string().nullable(),
+  eligibility: zod.object({
+    eligible: zod.boolean(),
+    reasonCodes: zod.array(zod.string()),
+    facts: zod.object({
+      distanceMiles: zod
+        .number()
+        .min(
+          getPartnerMarketplaceVendorResponseEligibilityFactsDistanceMilesMin,
+        )
+        .nullable(),
+      radiusMiles: zod
+        .number()
+        .min(getPartnerMarketplaceVendorResponseEligibilityFactsRadiusMilesMin)
+        .nullable(),
+      availableCapacity: zod
+        .number()
+        .min(
+          getPartnerMarketplaceVendorResponseEligibilityFactsAvailableCapacityMin,
+        ),
+      requiredCapacity: zod.number().min(1),
+      missingCredentials: zod.array(zod.string()),
+    }),
+  }),
+  offerable: zod.boolean(),
+  ratingStatus: zod.enum(["rated", "not_yet_rated"]),
+  safetyStatus: zod.enum(["rated", "not_yet_rated"]),
+  weightedScore: zod
+    .number()
+    .min(getPartnerMarketplaceVendorResponseWeightedScoreMin)
+    .max(getPartnerMarketplaceVendorResponseWeightedScoreMax),
+  factors: zod.array(
+    zod.object({
+      name: zod.enum([
+        "price",
+        "rating",
+        "safety",
+        "history",
+        "onTime",
+        "distance",
+        "availability",
+        "priorExperience",
+      ]),
+      normalized: zod
+        .number()
+        .min(getPartnerMarketplaceVendorResponseFactorsItemNormalizedMin)
+        .max(getPartnerMarketplaceVendorResponseFactorsItemNormalizedMax)
+        .nullable(),
+      weight: zod
+        .number()
+        .min(getPartnerMarketplaceVendorResponseFactorsItemWeightMin)
+        .max(getPartnerMarketplaceVendorResponseFactorsItemWeightMax),
+      status: zod.enum(["available", "not_yet_rated", "not_comparable"]),
+      explanation: zod.string(),
+    }),
+  ),
+});
+
+/**
  * @summary List own capabilities and stored mapping status (active vendor admin or system admin)
  */
 

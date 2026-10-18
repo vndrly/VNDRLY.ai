@@ -5,6 +5,159 @@
  * VNDRLY Field Operations API
  * OpenAPI spec version: 0.1.0
  */
+export type MarketplaceRankingFactorName =
+  (typeof MarketplaceRankingFactorName)[keyof typeof MarketplaceRankingFactorName];
+
+export const MarketplaceRankingFactorName = {
+  price: "price",
+  rating: "rating",
+  safety: "safety",
+  history: "history",
+  onTime: "onTime",
+  distance: "distance",
+  availability: "availability",
+  priorExperience: "priorExperience",
+} as const;
+
+export type MarketplaceRankingFactorStatus =
+  (typeof MarketplaceRankingFactorStatus)[keyof typeof MarketplaceRankingFactorStatus];
+
+export const MarketplaceRankingFactorStatus = {
+  available: "available",
+  not_yet_rated: "not_yet_rated",
+  not_comparable: "not_comparable",
+} as const;
+
+export interface MarketplaceRankingFactor {
+  name: MarketplaceRankingFactorName;
+  /**
+   * @minimum 0
+   * @maximum 1
+   * @nullable
+   */
+  normalized: number | null;
+  /**
+   * @minimum 0
+   * @maximum 100
+   */
+  weight: number;
+  status: MarketplaceRankingFactorStatus;
+  explanation: string;
+}
+
+export type MarketplaceRankedVendorOffer = {
+  /** @minimum 1 */
+  id: number;
+  /** @minimum 0 */
+  unitPrice: number;
+  unit: string;
+  currency: string;
+  /** @minimum 0 */
+  capacity: number;
+  available: boolean;
+  /** @nullable */
+  commercialConditions: string | null;
+};
+
+/**
+ * @nullable
+ */
+export type MarketplaceRankedVendorSafety = {
+  /**
+   * @minimum 0
+   * @maximum 100
+   */
+  score: number;
+  source: string;
+  refreshedAt: string;
+} | null;
+
+export type MarketplaceRankedVendorEligibilityFacts = {
+  /**
+   * @minimum 0
+   * @nullable
+   */
+  distanceMiles: number | null;
+  /**
+   * @minimum 0
+   * @nullable
+   */
+  radiusMiles: number | null;
+  /** @minimum 0 */
+  availableCapacity: number;
+  /** @minimum 1 */
+  requiredCapacity: number;
+  missingCredentials: string[];
+};
+
+export type MarketplaceRankedVendorEligibility = {
+  eligible: boolean;
+  reasonCodes: string[];
+  facts: MarketplaceRankedVendorEligibilityFacts;
+};
+
+export type MarketplaceRankedVendorRatingStatus =
+  (typeof MarketplaceRankedVendorRatingStatus)[keyof typeof MarketplaceRankedVendorRatingStatus];
+
+export const MarketplaceRankedVendorRatingStatus = {
+  rated: "rated",
+  not_yet_rated: "not_yet_rated",
+} as const;
+
+export type MarketplaceRankedVendorSafetyStatus =
+  (typeof MarketplaceRankedVendorSafetyStatus)[keyof typeof MarketplaceRankedVendorSafetyStatus];
+
+export const MarketplaceRankedVendorSafetyStatus = {
+  rated: "rated",
+  not_yet_rated: "not_yet_rated",
+} as const;
+
+export interface MarketplaceRankedVendor {
+  /** @minimum 1 */
+  vendorId: number;
+  vendorName: string;
+  /** @minimum 1 */
+  capabilityId: number;
+  capabilityName: string;
+  /** @minimum 1 */
+  canonicalServiceId: number;
+  matchExplanation: string;
+  offer: MarketplaceRankedVendorOffer;
+  /**
+   * @minimum 1
+   * @maximum 5
+   * @nullable
+   */
+  rating: number | null;
+  /** @minimum 0 */
+  reviewCount: number;
+  /** @nullable */
+  safety: MarketplaceRankedVendorSafety;
+  /** @minimum 0 */
+  completedJobs: number;
+  /**
+   * @minimum 0
+   * @maximum 1
+   * @nullable
+   */
+  onTimeRate: number | null;
+  /** @minimum 0 */
+  priorPartnerJobs: number;
+  complianceCurrent: boolean;
+  /** @nullable */
+  relationshipStatus: string | null;
+  eligibility: MarketplaceRankedVendorEligibility;
+  offerable: boolean;
+  ratingStatus: MarketplaceRankedVendorRatingStatus;
+  safetyStatus: MarketplaceRankedVendorSafetyStatus;
+  /**
+   * @minimum 0
+   * @maximum 1
+   */
+  weightedScore: number;
+  factors: MarketplaceRankingFactor[];
+}
+
 export type MarketplaceCapabilityPatchDefaultRateCard = {
   /**
    * @minimum 0
@@ -4092,9 +4245,169 @@ export interface OrgMemberErrorResponse {
   code: OrgMemberErrorResponseCode;
 }
 
+export type MarketplaceSiteIdParameter = number;
+
+export type MarketplaceRequestedCapacityParameter = number;
+
+export type MarketplaceSortParameter =
+  (typeof MarketplaceSortParameter)[keyof typeof MarketplaceSortParameter];
+
+export const MarketplaceSortParameter = {
+  recommended: "recommended",
+  price: "price",
+  rating: "rating",
+  safety: "safety",
+  history: "history",
+  onTime: "onTime",
+  distance: "distance",
+  availability: "availability",
+  priorExperience: "priorExperience",
+} as const;
+
+export type MarketplacePriceWeightParameter = number;
+
+export type MarketplaceRatingWeightParameter = number;
+
+export type MarketplaceSafetyWeightParameter = number;
+
+export type MarketplaceHistoryWeightParameter = number;
+
+export type MarketplaceOnTimeWeightParameter = number;
+
+export type MarketplaceDistanceWeightParameter = number;
+
+export type MarketplaceAvailabilityWeightParameter = number;
+
+export type MarketplacePriorExperienceWeightParameter = number;
+
 export type MarketplaceLimitParameter = number;
 
 export type MarketplaceOffsetParameter = number;
+
+export type SearchPartnerMarketplaceVendorsParams = {
+  /**
+   * @minimum 1
+   */
+  siteId: MarketplaceSiteIdParameter;
+  /**
+   * @minimum 1
+   * @maximum 100000
+   */
+  requestedCapacity?: MarketplaceRequestedCapacityParameter;
+  sort?: MarketplaceSortParameter;
+  /**
+   * @minimum 0
+   * @maximum 100
+   */
+  priceWeight?: MarketplacePriceWeightParameter;
+  /**
+   * @minimum 0
+   * @maximum 100
+   */
+  ratingWeight?: MarketplaceRatingWeightParameter;
+  /**
+   * @minimum 0
+   * @maximum 100
+   */
+  safetyWeight?: MarketplaceSafetyWeightParameter;
+  /**
+   * @minimum 0
+   * @maximum 100
+   */
+  historyWeight?: MarketplaceHistoryWeightParameter;
+  /**
+   * @minimum 0
+   * @maximum 100
+   */
+  onTimeWeight?: MarketplaceOnTimeWeightParameter;
+  /**
+   * @minimum 0
+   * @maximum 100
+   */
+  distanceWeight?: MarketplaceDistanceWeightParameter;
+  /**
+   * @minimum 0
+   * @maximum 100
+   */
+  availabilityWeight?: MarketplaceAvailabilityWeightParameter;
+  /**
+   * @minimum 0
+   * @maximum 100
+   */
+  priorExperienceWeight?: MarketplacePriorExperienceWeightParameter;
+  /**
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number;
+  /**
+   * @minimum 0
+   */
+  offset?: number;
+};
+
+export type SearchPartnerMarketplaceVendors200 = {
+  items: MarketplaceRankedVendor[];
+  /** @minimum 0 */
+  total: number;
+  /** @minimum 1 */
+  limit: number;
+  /** @minimum 0 */
+  offset: number;
+};
+
+export type GetPartnerMarketplaceVendorParams = {
+  /**
+   * @minimum 1
+   */
+  siteId: MarketplaceSiteIdParameter;
+  /**
+   * @minimum 1
+   * @maximum 100000
+   */
+  requestedCapacity?: MarketplaceRequestedCapacityParameter;
+  sort?: MarketplaceSortParameter;
+  /**
+   * @minimum 0
+   * @maximum 100
+   */
+  priceWeight?: MarketplacePriceWeightParameter;
+  /**
+   * @minimum 0
+   * @maximum 100
+   */
+  ratingWeight?: MarketplaceRatingWeightParameter;
+  /**
+   * @minimum 0
+   * @maximum 100
+   */
+  safetyWeight?: MarketplaceSafetyWeightParameter;
+  /**
+   * @minimum 0
+   * @maximum 100
+   */
+  historyWeight?: MarketplaceHistoryWeightParameter;
+  /**
+   * @minimum 0
+   * @maximum 100
+   */
+  onTimeWeight?: MarketplaceOnTimeWeightParameter;
+  /**
+   * @minimum 0
+   * @maximum 100
+   */
+  distanceWeight?: MarketplaceDistanceWeightParameter;
+  /**
+   * @minimum 0
+   * @maximum 100
+   */
+  availabilityWeight?: MarketplaceAvailabilityWeightParameter;
+  /**
+   * @minimum 0
+   * @maximum 100
+   */
+  priorExperienceWeight?: MarketplacePriorExperienceWeightParameter;
+};
 
 export type ListVendorMarketplaceCapabilities200 = {
   items: MarketplaceCapability[];
