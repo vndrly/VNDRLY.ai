@@ -348,7 +348,7 @@ export function useSearchPartnerMarketplaceVendors<
 }
 
 /**
- * @summary Read the highest-ranked matching capability for one vendor in the same scoped comparison
+ * @summary Read an exact vendor capability and saved partner offer with fresh site-scoped eligibility
  */
 export const getGetPartnerMarketplaceVendorUrl = (
   partnerId: number,
@@ -358,7 +358,11 @@ export const getGetPartnerMarketplaceVendorUrl = (
 ) => {
   const normalizedParams = new URLSearchParams();
 
-  Object.entries(params || {}).forEach(([key, value]) => {});
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
 
   const stringifiedParams = normalizedParams.toString();
 
@@ -449,7 +453,7 @@ export type GetPartnerMarketplaceVendorQueryResult = NonNullable<
 export type GetPartnerMarketplaceVendorQueryError = ErrorType<void>;
 
 /**
- * @summary Read the highest-ranked matching capability for one vendor in the same scoped comparison
+ * @summary Read an exact vendor capability and saved partner offer with fresh site-scoped eligibility
  */
 
 export function useGetPartnerMarketplaceVendor<

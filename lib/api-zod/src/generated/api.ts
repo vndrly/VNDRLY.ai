@@ -293,7 +293,7 @@ export const SearchPartnerMarketplaceVendorsResponse = zod.object({
 });
 
 /**
- * @summary Read the highest-ranked matching capability for one vendor in the same scoped comparison
+ * @summary Read an exact vendor capability and saved partner offer with fresh site-scoped eligibility
  */
 
 export const GetPartnerMarketplaceVendorParams = zod.object({
@@ -331,6 +331,8 @@ export const getPartnerMarketplaceVendorQueryPriorExperienceWeightMin = 0;
 export const getPartnerMarketplaceVendorQueryPriorExperienceWeightMax = 100;
 
 export const GetPartnerMarketplaceVendorQueryParams = zod.object({
+  vendorCapabilityId: zod.coerce.number().min(1),
+  vendorPartnerServiceOfferId: zod.coerce.number().min(1),
   siteId: zod.coerce.number().min(1),
   requestedCapacity: zod.coerce
     .number()

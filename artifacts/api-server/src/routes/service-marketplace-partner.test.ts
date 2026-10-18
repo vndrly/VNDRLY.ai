@@ -10,6 +10,7 @@ import { mappingMatchesSavedSubject } from "../services/marketplace/eligibility"
 import {
   SearchPartnerMarketplaceVendorsResponse,
   GetPartnerMarketplaceVendorResponse,
+  GetPartnerMarketplaceVendorQueryParams,
 } from "@workspace/api-zod";
 
 const now = new Date("2026-10-18T00:00:00Z");
@@ -163,13 +164,122 @@ describe("partner marketplace discovery", () => {
       /SECRET|INTERNAL-NOTE|PRIVATE|hiddenBudget|internalEvidence/,
     );
     const detail = await request(app)
-      .get(path + "/3?siteId=8")
+      .get(
+        path +
+          "/3?siteId=8&vendorCapabilityId=7&vendorPartnerServiceOfferId=12",
+      )
       .set("Cookie", cookie);
     expect(detail.status).toBe(200);
     expect(detail.body).toEqual(search.body.items[0]);
     expect(
       GetPartnerMarketplaceVendorResponse.safeParse(detail.body).success,
     ).toBe(true);
+  });
+  it("reads the exact lower-ranked capability and rate rather than substituting the vendor's first offer", async () => {
+    const alternative = structuredClone(rows[0]);
+    alternative.capability = {
+      ...alternative.capability,
+      id: 8,
+      name: "Surge gate crews",
+    };
+    alternative.capabilityMapping = mapping({
+      ...capSubject,
+      subjectId: 8,
+      name: "Surge gate crews",
+    });
+    alternative.offer = {
+      ...alternative.offer,
+      id: 13,
+      vendorCapabilityId: 8,
+      unitPrice: "99.00",
+    };
+    rows.push(alternative);
+    const result = await request(app)
+      .get(
+        path +
+          "/3?siteId=8&sort=price&vendorCapabilityId=8&vendorPartnerServiceOfferId=13",
+      )
+      .set("Cookie", cookie);
+    expect(result.status).toBe(200);
+    expect(result.body).toMatchObject({
+      vendorId: 3,
+      capabilityId: 8,
+      capabilityName: "Surge gate crews",
+      offer: { id: 13, unitPrice: 99 },
+    });
+    expect(
+      GetPartnerMarketplaceVendorResponse.safeParse(result.body).success,
+    ).toBe(true);
+  });
+  it("requires positive exact capability and commercial-offer identities in the generated and runtime contracts", async () => {
+    for (const query of [
+      { siteId: "8" },
+      { siteId: "8", vendorCapabilityId: "7" },
+      { siteId: "8", vendorPartnerServiceOfferId: "12" },
+      {
+        siteId: "8",
+        vendorCapabilityId: "0",
+        vendorPartnerServiceOfferId: "12",
+      },
+      {
+        siteId: "8",
+        vendorCapabilityId: "7",
+        vendorPartnerServiceOfferId: "-1",
+      },
+    ]) {
+      expect(
+        GetPartnerMarketplaceVendorQueryParams.safeParse(query).success,
+      ).toBe(false);
+      expect(
+        (
+          await request(app)
+            .get(
+              path +
+                "/3?" +
+                new URLSearchParams(query as Record<string, string>),
+            )
+            .set("Cookie", cookie)
+        ).status,
+      ).toBe(400);
+    }
+    expect(loaded).toBe(0);
+  });
+  it("never reads an exact offer under an unrelated vendor, partner, capability or work type", async () => {
+    const query =
+      "?siteId=8&vendorCapabilityId=7&vendorPartnerServiceOfferId=12";
+    for (const target of [
+      path + "/4" + query,
+      path +
+        "/3" +
+        query.replace("vendorCapabilityId=7", "vendorCapabilityId=8"),
+      path +
+        "/3" +
+        query.replace(
+          "vendorPartnerServiceOfferId=12",
+          "vendorPartnerServiceOfferId=13",
+        ),
+    ]) {
+      expect(
+        (await request(app).get(target).set("Cookie", cookie)).status,
+      ).toBe(404);
+    }
+    rows[0].offer.partnerId = 99;
+    expect(
+      (
+        await request(app)
+          .get(path + "/3" + query)
+          .set("Cookie", cookie)
+      ).status,
+    ).toBe(404);
+    rows[0].offer.partnerId = 9;
+    rows[0].offer.workTypeId = 99;
+    expect(
+      (
+        await request(app)
+          .get(path + "/3" + query)
+          .set("Cookie", cookie)
+      ).status,
+    ).toBe(404);
   });
   it("excludes stale mappings and unrelated partner offers before ranking", async () => {
     rows.push({

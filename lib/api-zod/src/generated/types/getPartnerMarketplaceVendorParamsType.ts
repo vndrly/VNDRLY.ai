@@ -6,6 +6,8 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { MarketplaceAvailabilityWeightType } from "./marketplaceAvailabilityWeightType";
+import type { MarketplaceDetailCapabilityIdType } from "./marketplaceDetailCapabilityIdType";
+import type { MarketplaceDetailPartnerOfferIdType } from "./marketplaceDetailPartnerOfferIdType";
 import type { MarketplaceDistanceWeightType } from "./marketplaceDistanceWeightType";
 import type { MarketplaceHistoryWeightType } from "./marketplaceHistoryWeightType";
 import type { MarketplaceOnTimeWeightType } from "./marketplaceOnTimeWeightType";
@@ -18,6 +20,14 @@ import type { MarketplaceSiteIdType } from "./marketplaceSiteIdType";
 import type { MarketplaceSortType } from "./marketplaceSortType";
 
 export type GetPartnerMarketplaceVendorParamsType = {
+  /**
+   * @minimum 1
+   */
+  vendorCapabilityId: MarketplaceDetailCapabilityIdType;
+  /**
+   * @minimum 1
+   */
+  vendorPartnerServiceOfferId: MarketplaceDetailPartnerOfferIdType;
   /**
    * @minimum 1
    */

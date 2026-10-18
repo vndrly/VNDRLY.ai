@@ -162,6 +162,15 @@ export function createServiceMarketplaceRouter(
           z.coerce.number().finite().min(0).max(100).optional(),
         ]),
       ) as Record<`${RankingFactorName}Weight`, z.ZodOptional<z.ZodNumber>>;
+      const detailIdentity =
+        req.params.discoveryVendorId !== undefined
+          ? z
+              .object({
+                vendorCapabilityId: id,
+                vendorPartnerServiceOfferId: id,
+              })
+              .parse(req.query)
+          : null;
       const query = z
         .object({
           siteId: id,
@@ -172,6 +181,9 @@ export function createServiceMarketplaceRouter(
           limit: id.max(100).default(50),
           offset: z.coerce.number().int().min(0).default(0),
           ...weightFields,
+          ...(detailIdentity
+            ? { vendorCapabilityId: id, vendorPartnerServiceOfferId: id }
+            : {}),
         })
         .strict()
         .parse(req.query);
@@ -206,7 +218,12 @@ export function createServiceMarketplaceRouter(
       );
       if (req.params.discoveryVendorId !== undefined) {
         const vendorId = id.parse(req.params.discoveryVendorId);
-        const item = items.find((row) => row.vendorId === vendorId);
+        const item = items.find(
+          (row) =>
+            row.vendorId === vendorId &&
+            row.capabilityId === detailIdentity!.vendorCapabilityId &&
+            row.offer.id === detailIdentity!.vendorPartnerServiceOfferId,
+        );
         if (!item)
           throw new MarketplaceError(404, "marketplace.vendor_not_found");
         res.json(item);
@@ -232,12 +249,10 @@ export function createServiceMarketplaceRouter(
         return;
       }
       logger.error({ err: error }, "Partner marketplace request failed");
-      res
-        .status(503)
-        .json({
-          error: "Marketplace unavailable",
-          code: "marketplace.unavailable",
-        });
+      res.status(503).json({
+        error: "Marketplace unavailable",
+        code: "marketplace.unavailable",
+      });
     }
   };
   const partnerBase =

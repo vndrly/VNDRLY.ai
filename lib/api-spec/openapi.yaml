@@ -112,21 +112,25 @@ paths:
       - $ref: '#/components/parameters/MarketplacePartnerId'
       - $ref: '#/components/parameters/MarketplaceWorkTypeId'
       - $ref: '#/components/parameters/MarketplaceVendorId'
-      - $ref: '#/components/parameters/MarketplaceSiteId'
-      - $ref: '#/components/parameters/MarketplaceRequestedCapacity'
-      - $ref: '#/components/parameters/MarketplaceSort'
-      - $ref: '#/components/parameters/MarketplacePriceWeight'
-      - $ref: '#/components/parameters/MarketplaceRatingWeight'
-      - $ref: '#/components/parameters/MarketplaceSafetyWeight'
-      - $ref: '#/components/parameters/MarketplaceHistoryWeight'
-      - $ref: '#/components/parameters/MarketplaceOnTimeWeight'
-      - $ref: '#/components/parameters/MarketplaceDistanceWeight'
-      - $ref: '#/components/parameters/MarketplaceAvailabilityWeight'
-      - $ref: '#/components/parameters/MarketplacePriorExperienceWeight'
     get:
       operationId: getPartnerMarketplaceVendor
       tags: [partners]
-      summary: Read the highest-ranked matching capability for one vendor in the same scoped comparison
+      summary: Read an exact vendor capability and saved partner offer with fresh site-scoped eligibility
+      # Operation-level query declarations are required by Orval's fetch serializer.
+      parameters:
+        - $ref: '#/components/parameters/MarketplaceDetailCapabilityId'
+        - $ref: '#/components/parameters/MarketplaceDetailPartnerOfferId'
+        - $ref: '#/components/parameters/MarketplaceSiteId'
+        - $ref: '#/components/parameters/MarketplaceRequestedCapacity'
+        - $ref: '#/components/parameters/MarketplaceSort'
+        - $ref: '#/components/parameters/MarketplacePriceWeight'
+        - $ref: '#/components/parameters/MarketplaceRatingWeight'
+        - $ref: '#/components/parameters/MarketplaceSafetyWeight'
+        - $ref: '#/components/parameters/MarketplaceHistoryWeight'
+        - $ref: '#/components/parameters/MarketplaceOnTimeWeight'
+        - $ref: '#/components/parameters/MarketplaceDistanceWeight'
+        - $ref: '#/components/parameters/MarketplaceAvailabilityWeight'
+        - $ref: '#/components/parameters/MarketplacePriorExperienceWeight'
       responses:
         '200':
           description: Vendor comparison facts with fresh eligibility and transparent factors
@@ -4311,6 +4315,16 @@ components:
       schema: { type: integer, minimum: 1 }
     MarketplaceSiteId:
       name: siteId
+      in: query
+      required: true
+      schema: { type: integer, minimum: 1 }
+    MarketplaceDetailCapabilityId:
+      name: vendorCapabilityId
+      in: query
+      required: true
+      schema: { type: integer, minimum: 1 }
+    MarketplaceDetailPartnerOfferId:
+      name: vendorPartnerServiceOfferId
       in: query
       required: true
       schema: { type: integer, minimum: 1 }

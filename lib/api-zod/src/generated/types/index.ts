@@ -192,6 +192,8 @@ export * from "./marketplaceCapabilityTypeMappingStatus";
 export * from "./marketplaceDemandType";
 export * from "./marketplaceDemandTypeLocationPrecision";
 export * from "./marketplaceDemandTypeLocationsItem";
+export * from "./marketplaceDetailCapabilityIdType";
+export * from "./marketplaceDetailPartnerOfferIdType";
 export * from "./marketplaceDistanceWeightType";
 export * from "./marketplaceEligibilityType";
 export * from "./marketplaceEligibilityTypeFacts";

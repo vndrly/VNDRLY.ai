@@ -4247,6 +4247,10 @@ export interface OrgMemberErrorResponse {
 
 export type MarketplaceSiteIdParameter = number;
 
+export type MarketplaceDetailCapabilityIdParameter = number;
+
+export type MarketplaceDetailPartnerOfferIdParameter = number;
+
 export type MarketplaceRequestedCapacityParameter = number;
 
 export type MarketplaceSortParameter =
@@ -4357,6 +4361,14 @@ export type SearchPartnerMarketplaceVendors200 = {
 };
 
 export type GetPartnerMarketplaceVendorParams = {
+  /**
+   * @minimum 1
+   */
+  vendorCapabilityId: MarketplaceDetailCapabilityIdParameter;
+  /**
+   * @minimum 1
+   */
+  vendorPartnerServiceOfferId: MarketplaceDetailPartnerOfferIdParameter;
   /**
    * @minimum 1
    */
