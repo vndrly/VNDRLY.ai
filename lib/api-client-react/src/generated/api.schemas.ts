@@ -5,6 +5,255 @@
  * VNDRLY Field Operations API
  * OpenAPI spec version: 0.1.0
  */
+export type MarketplaceCapabilityPatchDefaultRateCard = {
+  /**
+   * @minimum 0
+   * @maximum 9999999999.99
+   */
+  unitPrice: number;
+  /**
+   * @minLength 1
+   * @maxLength 50
+   */
+  unit: string;
+  /** @pattern ^[A-Z]{3}$ */
+  currency?: string;
+} | null;
+
+export type MarketplaceCapabilityPatchQualifications = {
+  [key: string]: unknown;
+} | null;
+
+export type MarketplaceCapabilityPatchEvidence = {
+  [key: string]: unknown;
+} | null;
+
+export interface MarketplaceCapabilityPatch {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name?: string;
+  /** @maxLength 2000 */
+  description?: string | null;
+  /** @maxLength 50 */
+  defaultUnit?: string | null;
+  defaultRateCard?: MarketplaceCapabilityPatchDefaultRateCard;
+  /**
+   * @minimum 1
+   * @maximum 100000
+   */
+  capacity?: number;
+  qualifications?: MarketplaceCapabilityPatchQualifications;
+  evidence?: MarketplaceCapabilityPatchEvidence;
+  active?: boolean;
+}
+
+export type MarketplaceCapabilityInput = MarketplaceCapabilityPatch & {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minimum 1
+   * @maximum 100000
+   */
+  capacity?: number;
+  active?: boolean;
+};
+
+export type MarketplaceCapabilityMappingStatus =
+  (typeof MarketplaceCapabilityMappingStatus)[keyof typeof MarketplaceCapabilityMappingStatus];
+
+export const MarketplaceCapabilityMappingStatus = {
+  active: "active",
+  review_required: "review_required",
+  rejected: "rejected",
+  superseded: "superseded",
+} as const;
+
+export type MarketplaceCapabilityMapping = {
+  canonicalServiceId: number | null;
+  canonicalServiceName: string | null;
+  status: MarketplaceCapabilityMappingStatus;
+  explanation: string;
+  confidence: number;
+} | null;
+
+export type MarketplaceCapability = MarketplaceCapabilityPatch & {
+  id: number;
+  vendorId: number;
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /** @minimum 1 */
+  capacity: number;
+  active: boolean;
+  createdById?: number | null;
+  createdAt: string;
+  updatedAt: string;
+  mapping?: MarketplaceCapabilityMapping;
+};
+
+export interface MarketplaceServiceArea {
+  id: number;
+  vendorId: number;
+  vendorCapabilityId: number | null;
+  address: string;
+  latitude: number;
+  longitude: number;
+  /** Decimal miles as persisted by Postgres */
+  radiusMiles: string;
+  coordinateProvenance: string;
+  verifiedAt: string;
+  active: boolean;
+  effectiveFrom: string;
+  effectiveUntil: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type MarketplacePartnerRateInputRateComponents = {
+  [key: string]: unknown;
+} | null;
+
+export type MarketplacePartnerRateInputAvailability = {
+  available: boolean;
+} | null;
+
+export interface MarketplacePartnerRateInput {
+  /** @minimum 1 */
+  vendorCapabilityId: number;
+  /** @minimum 1 */
+  workTypeId: number;
+  /**
+   * @minimum 0
+   * @maximum 9999999999.99
+   */
+  unitPrice: number;
+  /**
+   * @minLength 1
+   * @maxLength 50
+   */
+  unit: string;
+  /** @pattern ^[A-Z]{3}$ */
+  currency?: string;
+  rateComponents?: MarketplacePartnerRateInputRateComponents;
+  /** @maxLength 2000 */
+  notes?: string | null;
+  /** @maxLength 2000 */
+  commercialConditions?: string | null;
+  availability?: MarketplacePartnerRateInputAvailability;
+  /**
+   * @minimum 1
+   * @maximum 100000
+   */
+  capacity?: number;
+  active?: boolean;
+}
+
+export type MarketplacePartnerRateRateComponents = {
+  [key: string]: unknown;
+} | null;
+
+export type MarketplacePartnerRateAvailability = {
+  [key: string]: unknown;
+} | null;
+
+export interface MarketplacePartnerRate {
+  id: number;
+  vendorCapabilityId: number;
+  partnerId: number;
+  workTypeId: number;
+  sourceVendorWorkTypeId?: number | null;
+  /** Decimal currency value as persisted by Postgres */
+  unitPrice: string;
+  unit: string;
+  currency: string;
+  rateComponents?: MarketplacePartnerRateRateComponents;
+  notes?: string | null;
+  commercialConditions?: string | null;
+  availability?: MarketplacePartnerRateAvailability;
+  capacity: number;
+  active: boolean;
+  version: number;
+  effectiveFrom: string;
+  effectiveUntil: string | null;
+  createdById?: number | null;
+  updatedById?: number | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type MarketplaceEligibilityReasonCodesItem =
+  (typeof MarketplaceEligibilityReasonCodesItem)[keyof typeof MarketplaceEligibilityReasonCodesItem];
+
+export const MarketplaceEligibilityReasonCodesItem = {
+  UNAUTHORIZED: "UNAUTHORIZED",
+  COMPANY_INACTIVE: "COMPANY_INACTIVE",
+  CAPABILITY_INACTIVE: "CAPABILITY_INACTIVE",
+  SERVICE_MATCH_INACTIVE: "SERVICE_MATCH_INACTIVE",
+  OFFER_INACTIVE: "OFFER_INACTIVE",
+  SERVICE_AREA_MISSING: "SERVICE_AREA_MISSING",
+  SERVICE_AREA_AMBIGUOUS: "SERVICE_AREA_AMBIGUOUS",
+  SERVICE_AREA_INVALID: "SERVICE_AREA_INVALID",
+  SITE_COORDINATES_INVALID: "SITE_COORDINATES_INVALID",
+  OUT_OF_SERVICE_AREA: "OUT_OF_SERVICE_AREA",
+  COMPLIANCE_STALE: "COMPLIANCE_STALE",
+  CREDENTIAL_MISSING: "CREDENTIAL_MISSING",
+  INSUFFICIENT_CAPACITY: "INSUFFICIENT_CAPACITY",
+  UNAVAILABLE: "UNAVAILABLE",
+  RELATIONSHIP_REQUIRED: "RELATIONSHIP_REQUIRED",
+} as const;
+
+export type MarketplaceEligibilityFacts = {
+  /** Vendor discovery rounds upward to a 10-mile bucket; partner evaluation retains exact measured miles */
+  distanceMiles: number | null;
+  radiusMiles: number | null;
+  availableCapacity: number;
+  requiredCapacity: number;
+  missingCredentials: string[];
+};
+
+export interface MarketplaceEligibility {
+  eligible: boolean;
+  reasonCodes: MarketplaceEligibilityReasonCodesItem[];
+  facts: MarketplaceEligibilityFacts;
+}
+
+export type MarketplaceDemandLocationPrecision =
+  (typeof MarketplaceDemandLocationPrecision)[keyof typeof MarketplaceDemandLocationPrecision];
+
+export const MarketplaceDemandLocationPrecision = {
+  state: "state",
+} as const;
+
+export type MarketplaceDemandLocationsItem = {
+  state: string | null;
+  /** Site count rounded upward to a multiple of ten */
+  approximateSiteCount: number;
+};
+
+export interface MarketplaceDemand {
+  partnerId: number;
+  partnerName: string;
+  workTypeId: number;
+  name: string;
+  category: string;
+  description: string | null;
+  requiredCertifications: string[];
+  locationPrecision: MarketplaceDemandLocationPrecision;
+  locations: MarketplaceDemandLocationsItem[];
+  /** Matching active site count rounded upward to a multiple of ten */
+  approximateDemand: number;
+  capabilityId: number;
+  ownOffer: MarketplacePartnerRate | null;
+  eligibility: MarketplaceEligibility;
+}
+
 /**
  * Canonical lifecycle state of a ticket. Single source of truth
 for the office web app's ticket-status badge / action-pill
@@ -3846,6 +4095,49 @@ export interface OrgMemberErrorResponse {
 export type MarketplaceLimitParameter = number;
 
 export type MarketplaceOffsetParameter = number;
+
+export type ListVendorMarketplaceCapabilities200 = {
+  items: MarketplaceCapability[];
+};
+
+export type ListVendorMarketplaceServiceAreas200 = {
+  items: MarketplaceServiceArea[];
+};
+
+export type SaveVendorMarketplaceServiceAreaBody = {
+  /**
+   * @minimum 1
+   * @nullable
+   */
+  vendorCapabilityId?: number | null;
+  /**
+   * @maximum 20000
+   * @exclusiveMinimum 0
+   */
+  radiusMiles: number;
+};
+
+export type ListVendorMarketplacePartnerRates200 = {
+  items: MarketplacePartnerRate[];
+};
+
+export type ListVendorMarketplaceMatchingDemandParams = {
+  /**
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number;
+  /**
+   * @minimum 0
+   */
+  offset?: MarketplaceOffsetParameter;
+};
+
+export type ListVendorMarketplaceMatchingDemand200 = {
+  items: MarketplaceDemand[];
+  limit: number;
+  offset: number;
+};
 
 export type ListAdminCanonicalServicesParams = {
   /**

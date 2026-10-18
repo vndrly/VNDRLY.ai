@@ -8,6 +8,721 @@
 import * as zod from "zod";
 
 /**
+ * @summary List own capabilities and stored mapping status (active vendor admin or system admin)
+ */
+
+export const ListVendorMarketplaceCapabilitiesParams = zod.object({
+  vendorId: zod.coerce.number().min(1),
+});
+
+export const listVendorMarketplaceCapabilitiesResponseItemsItemOneNameMax = 200;
+
+export const listVendorMarketplaceCapabilitiesResponseItemsItemOneDescriptionMax = 2000;
+
+export const listVendorMarketplaceCapabilitiesResponseItemsItemOneDefaultUnitMax = 50;
+
+export const listVendorMarketplaceCapabilitiesResponseItemsItemOneDefaultRateCardUnitPriceMin = 0;
+export const listVendorMarketplaceCapabilitiesResponseItemsItemOneDefaultRateCardUnitPriceMax = 9999999999.99;
+export const listVendorMarketplaceCapabilitiesResponseItemsItemOneDefaultRateCardUnitPriceMultipleOf = 0.01;
+
+export const listVendorMarketplaceCapabilitiesResponseItemsItemOneDefaultRateCardUnitMax = 50;
+
+export const listVendorMarketplaceCapabilitiesResponseItemsItemOneDefaultRateCardCurrencyDefault = `USD`;
+export const listVendorMarketplaceCapabilitiesResponseItemsItemOneDefaultRateCardCurrencyRegExp =
+  new RegExp("^[A-Z]{3}$");
+export const listVendorMarketplaceCapabilitiesResponseItemsItemOneCapacityMax = 100000;
+
+export const listVendorMarketplaceCapabilitiesResponseItemsItemTwoNameMax = 200;
+
+export const ListVendorMarketplaceCapabilitiesResponse = zod.object({
+  items: zod.array(
+    zod
+      .object({
+        name: zod
+          .string()
+          .min(1)
+          .max(listVendorMarketplaceCapabilitiesResponseItemsItemOneNameMax)
+          .optional(),
+        description: zod
+          .string()
+          .max(
+            listVendorMarketplaceCapabilitiesResponseItemsItemOneDescriptionMax,
+          )
+          .nullish(),
+        defaultUnit: zod
+          .string()
+          .max(
+            listVendorMarketplaceCapabilitiesResponseItemsItemOneDefaultUnitMax,
+          )
+          .nullish(),
+        defaultRateCard: zod
+          .object({
+            unitPrice: zod
+              .number()
+              .min(
+                listVendorMarketplaceCapabilitiesResponseItemsItemOneDefaultRateCardUnitPriceMin,
+              )
+              .max(
+                listVendorMarketplaceCapabilitiesResponseItemsItemOneDefaultRateCardUnitPriceMax,
+              )
+              .multipleOf(
+                listVendorMarketplaceCapabilitiesResponseItemsItemOneDefaultRateCardUnitPriceMultipleOf,
+              ),
+            unit: zod
+              .string()
+              .min(1)
+              .max(
+                listVendorMarketplaceCapabilitiesResponseItemsItemOneDefaultRateCardUnitMax,
+              ),
+            currency: zod
+              .string()
+              .regex(
+                listVendorMarketplaceCapabilitiesResponseItemsItemOneDefaultRateCardCurrencyRegExp,
+              )
+              .default(
+                listVendorMarketplaceCapabilitiesResponseItemsItemOneDefaultRateCardCurrencyDefault,
+              ),
+          })
+          .nullish(),
+        capacity: zod
+          .number()
+          .min(1)
+          .max(listVendorMarketplaceCapabilitiesResponseItemsItemOneCapacityMax)
+          .optional(),
+        qualifications: zod.record(zod.string(), zod.unknown()).nullish(),
+        evidence: zod.record(zod.string(), zod.unknown()).nullish(),
+        active: zod.boolean().optional(),
+      })
+      .and(
+        zod.object({
+          id: zod.number(),
+          vendorId: zod.number(),
+          name: zod
+            .string()
+            .min(1)
+            .max(listVendorMarketplaceCapabilitiesResponseItemsItemTwoNameMax),
+          capacity: zod.number().min(1),
+          active: zod.boolean(),
+          createdById: zod.number().nullish(),
+          createdAt: zod.coerce.date(),
+          updatedAt: zod.coerce.date(),
+          mapping: zod
+            .object({
+              canonicalServiceId: zod.number().nullable(),
+              canonicalServiceName: zod.string().nullable(),
+              status: zod.enum([
+                "active",
+                "review_required",
+                "rejected",
+                "superseded",
+              ]),
+              explanation: zod.string(),
+              confidence: zod.number(),
+            })
+            .nullish(),
+        }),
+      ),
+  ),
+});
+
+/**
+ * @summary Save a capability and classify its saved wording
+ */
+
+export const CreateVendorMarketplaceCapabilityParams = zod.object({
+  vendorId: zod.coerce.number().min(1),
+});
+
+export const createVendorMarketplaceCapabilityBodyOneNameMax = 200;
+
+export const createVendorMarketplaceCapabilityBodyOneDescriptionMax = 2000;
+
+export const createVendorMarketplaceCapabilityBodyOneDefaultUnitMax = 50;
+
+export const createVendorMarketplaceCapabilityBodyOneDefaultRateCardUnitPriceMin = 0;
+export const createVendorMarketplaceCapabilityBodyOneDefaultRateCardUnitPriceMax = 9999999999.99;
+export const createVendorMarketplaceCapabilityBodyOneDefaultRateCardUnitPriceMultipleOf = 0.01;
+
+export const createVendorMarketplaceCapabilityBodyOneDefaultRateCardUnitMax = 50;
+
+export const createVendorMarketplaceCapabilityBodyOneDefaultRateCardCurrencyDefault = `USD`;
+export const createVendorMarketplaceCapabilityBodyOneDefaultRateCardCurrencyRegExp =
+  new RegExp("^[A-Z]{3}$");
+export const createVendorMarketplaceCapabilityBodyOneCapacityMax = 100000;
+
+export const createVendorMarketplaceCapabilityBodyTwoNameMax = 200;
+
+export const createVendorMarketplaceCapabilityBodyTwoCapacityDefault = 1;
+export const createVendorMarketplaceCapabilityBodyTwoCapacityMax = 100000;
+
+export const createVendorMarketplaceCapabilityBodyTwoActiveDefault = true;
+
+export const CreateVendorMarketplaceCapabilityBody = zod
+  .object({
+    name: zod
+      .string()
+      .min(1)
+      .max(createVendorMarketplaceCapabilityBodyOneNameMax)
+      .optional(),
+    description: zod
+      .string()
+      .max(createVendorMarketplaceCapabilityBodyOneDescriptionMax)
+      .nullish(),
+    defaultUnit: zod
+      .string()
+      .max(createVendorMarketplaceCapabilityBodyOneDefaultUnitMax)
+      .nullish(),
+    defaultRateCard: zod
+      .object({
+        unitPrice: zod
+          .number()
+          .min(
+            createVendorMarketplaceCapabilityBodyOneDefaultRateCardUnitPriceMin,
+          )
+          .max(
+            createVendorMarketplaceCapabilityBodyOneDefaultRateCardUnitPriceMax,
+          )
+          .multipleOf(
+            createVendorMarketplaceCapabilityBodyOneDefaultRateCardUnitPriceMultipleOf,
+          ),
+        unit: zod
+          .string()
+          .min(1)
+          .max(createVendorMarketplaceCapabilityBodyOneDefaultRateCardUnitMax),
+        currency: zod
+          .string()
+          .regex(
+            createVendorMarketplaceCapabilityBodyOneDefaultRateCardCurrencyRegExp,
+          )
+          .default(
+            createVendorMarketplaceCapabilityBodyOneDefaultRateCardCurrencyDefault,
+          ),
+      })
+      .nullish(),
+    capacity: zod
+      .number()
+      .min(1)
+      .max(createVendorMarketplaceCapabilityBodyOneCapacityMax)
+      .optional(),
+    qualifications: zod.record(zod.string(), zod.unknown()).nullish(),
+    evidence: zod.record(zod.string(), zod.unknown()).nullish(),
+    active: zod.boolean().optional(),
+  })
+  .and(
+    zod.object({
+      name: zod
+        .string()
+        .min(1)
+        .max(createVendorMarketplaceCapabilityBodyTwoNameMax),
+      capacity: zod
+        .number()
+        .min(1)
+        .max(createVendorMarketplaceCapabilityBodyTwoCapacityMax)
+        .default(createVendorMarketplaceCapabilityBodyTwoCapacityDefault),
+      active: zod
+        .boolean()
+        .default(createVendorMarketplaceCapabilityBodyTwoActiveDefault),
+    }),
+  );
+
+/**
+ * @summary Update own capability; changed wording invalidates its previous mapping
+ */
+
+export const UpdateVendorMarketplaceCapabilityParams = zod.object({
+  vendorId: zod.coerce.number().min(1),
+  capabilityId: zod.coerce.number().min(1),
+});
+
+export const updateVendorMarketplaceCapabilityBodyNameMax = 200;
+
+export const updateVendorMarketplaceCapabilityBodyDescriptionMax = 2000;
+
+export const updateVendorMarketplaceCapabilityBodyDefaultUnitMax = 50;
+
+export const updateVendorMarketplaceCapabilityBodyDefaultRateCardUnitPriceMin = 0;
+export const updateVendorMarketplaceCapabilityBodyDefaultRateCardUnitPriceMax = 9999999999.99;
+export const updateVendorMarketplaceCapabilityBodyDefaultRateCardUnitPriceMultipleOf = 0.01;
+
+export const updateVendorMarketplaceCapabilityBodyDefaultRateCardUnitMax = 50;
+
+export const updateVendorMarketplaceCapabilityBodyDefaultRateCardCurrencyDefault = `USD`;
+export const updateVendorMarketplaceCapabilityBodyDefaultRateCardCurrencyRegExp =
+  new RegExp("^[A-Z]{3}$");
+export const updateVendorMarketplaceCapabilityBodyCapacityMax = 100000;
+
+export const UpdateVendorMarketplaceCapabilityBody = zod.object({
+  name: zod
+    .string()
+    .min(1)
+    .max(updateVendorMarketplaceCapabilityBodyNameMax)
+    .optional(),
+  description: zod
+    .string()
+    .max(updateVendorMarketplaceCapabilityBodyDescriptionMax)
+    .nullish(),
+  defaultUnit: zod
+    .string()
+    .max(updateVendorMarketplaceCapabilityBodyDefaultUnitMax)
+    .nullish(),
+  defaultRateCard: zod
+    .object({
+      unitPrice: zod
+        .number()
+        .min(updateVendorMarketplaceCapabilityBodyDefaultRateCardUnitPriceMin)
+        .max(updateVendorMarketplaceCapabilityBodyDefaultRateCardUnitPriceMax)
+        .multipleOf(
+          updateVendorMarketplaceCapabilityBodyDefaultRateCardUnitPriceMultipleOf,
+        ),
+      unit: zod
+        .string()
+        .min(1)
+        .max(updateVendorMarketplaceCapabilityBodyDefaultRateCardUnitMax),
+      currency: zod
+        .string()
+        .regex(
+          updateVendorMarketplaceCapabilityBodyDefaultRateCardCurrencyRegExp,
+        )
+        .default(
+          updateVendorMarketplaceCapabilityBodyDefaultRateCardCurrencyDefault,
+        ),
+    })
+    .nullish(),
+  capacity: zod
+    .number()
+    .min(1)
+    .max(updateVendorMarketplaceCapabilityBodyCapacityMax)
+    .optional(),
+  qualifications: zod.record(zod.string(), zod.unknown()).nullish(),
+  evidence: zod.record(zod.string(), zod.unknown()).nullish(),
+  active: zod.boolean().optional(),
+});
+
+export const updateVendorMarketplaceCapabilityResponseOneNameMax = 200;
+
+export const updateVendorMarketplaceCapabilityResponseOneDescriptionMax = 2000;
+
+export const updateVendorMarketplaceCapabilityResponseOneDefaultUnitMax = 50;
+
+export const updateVendorMarketplaceCapabilityResponseOneDefaultRateCardUnitPriceMin = 0;
+export const updateVendorMarketplaceCapabilityResponseOneDefaultRateCardUnitPriceMax = 9999999999.99;
+export const updateVendorMarketplaceCapabilityResponseOneDefaultRateCardUnitPriceMultipleOf = 0.01;
+
+export const updateVendorMarketplaceCapabilityResponseOneDefaultRateCardUnitMax = 50;
+
+export const updateVendorMarketplaceCapabilityResponseOneDefaultRateCardCurrencyDefault = `USD`;
+export const updateVendorMarketplaceCapabilityResponseOneDefaultRateCardCurrencyRegExp =
+  new RegExp("^[A-Z]{3}$");
+export const updateVendorMarketplaceCapabilityResponseOneCapacityMax = 100000;
+
+export const updateVendorMarketplaceCapabilityResponseTwoNameMax = 200;
+
+export const UpdateVendorMarketplaceCapabilityResponse = zod
+  .object({
+    name: zod
+      .string()
+      .min(1)
+      .max(updateVendorMarketplaceCapabilityResponseOneNameMax)
+      .optional(),
+    description: zod
+      .string()
+      .max(updateVendorMarketplaceCapabilityResponseOneDescriptionMax)
+      .nullish(),
+    defaultUnit: zod
+      .string()
+      .max(updateVendorMarketplaceCapabilityResponseOneDefaultUnitMax)
+      .nullish(),
+    defaultRateCard: zod
+      .object({
+        unitPrice: zod
+          .number()
+          .min(
+            updateVendorMarketplaceCapabilityResponseOneDefaultRateCardUnitPriceMin,
+          )
+          .max(
+            updateVendorMarketplaceCapabilityResponseOneDefaultRateCardUnitPriceMax,
+          )
+          .multipleOf(
+            updateVendorMarketplaceCapabilityResponseOneDefaultRateCardUnitPriceMultipleOf,
+          ),
+        unit: zod
+          .string()
+          .min(1)
+          .max(
+            updateVendorMarketplaceCapabilityResponseOneDefaultRateCardUnitMax,
+          ),
+        currency: zod
+          .string()
+          .regex(
+            updateVendorMarketplaceCapabilityResponseOneDefaultRateCardCurrencyRegExp,
+          )
+          .default(
+            updateVendorMarketplaceCapabilityResponseOneDefaultRateCardCurrencyDefault,
+          ),
+      })
+      .nullish(),
+    capacity: zod
+      .number()
+      .min(1)
+      .max(updateVendorMarketplaceCapabilityResponseOneCapacityMax)
+      .optional(),
+    qualifications: zod.record(zod.string(), zod.unknown()).nullish(),
+    evidence: zod.record(zod.string(), zod.unknown()).nullish(),
+    active: zod.boolean().optional(),
+  })
+  .and(
+    zod.object({
+      id: zod.number(),
+      vendorId: zod.number(),
+      name: zod
+        .string()
+        .min(1)
+        .max(updateVendorMarketplaceCapabilityResponseTwoNameMax),
+      capacity: zod.number().min(1),
+      active: zod.boolean(),
+      createdById: zod.number().nullish(),
+      createdAt: zod.coerce.date(),
+      updatedAt: zod.coerce.date(),
+      mapping: zod
+        .object({
+          canonicalServiceId: zod.number().nullable(),
+          canonicalServiceName: zod.string().nullable(),
+          status: zod.enum([
+            "active",
+            "review_required",
+            "rejected",
+            "superseded",
+          ]),
+          explanation: zod.string(),
+          confidence: zod.number(),
+        })
+        .nullish(),
+    }),
+  );
+
+/**
+ * @summary List own company default and capability coverage history
+ */
+
+export const ListVendorMarketplaceServiceAreasParams = zod.object({
+  vendorId: zod.coerce.number().min(1),
+});
+
+export const ListVendorMarketplaceServiceAreasResponse = zod.object({
+  items: zod.array(
+    zod.object({
+      id: zod.number(),
+      vendorId: zod.number(),
+      vendorCapabilityId: zod.number().nullable(),
+      address: zod.string(),
+      latitude: zod.number(),
+      longitude: zod.number(),
+      radiusMiles: zod
+        .string()
+        .describe("Decimal miles as persisted by Postgres"),
+      coordinateProvenance: zod.string(),
+      verifiedAt: zod.coerce.date(),
+      active: zod.boolean(),
+      effectiveFrom: zod.coerce.date(),
+      effectiveUntil: zod.coerce.date().nullable(),
+      createdAt: zod.coerce.date(),
+      updatedAt: zod.coerce.date(),
+    }),
+  ),
+});
+
+/**
+ * @summary Save a radius using the company's saved geocoded base; null capability sets the default
+ */
+
+export const SaveVendorMarketplaceServiceAreaParams = zod.object({
+  vendorId: zod.coerce.number().min(1),
+});
+
+export const saveVendorMarketplaceServiceAreaBodyVendorCapabilityIdDefault =
+  null;
+
+export const saveVendorMarketplaceServiceAreaBodyRadiusMilesExclusiveMin = 0;
+export const saveVendorMarketplaceServiceAreaBodyRadiusMilesMax = 20000;
+export const saveVendorMarketplaceServiceAreaBodyRadiusMilesMultipleOf = 0.001;
+
+export const SaveVendorMarketplaceServiceAreaBody = zod.object({
+  vendorCapabilityId: zod
+    .number()
+    .min(1)
+    .nullish()
+    .default(saveVendorMarketplaceServiceAreaBodyVendorCapabilityIdDefault),
+  radiusMiles: zod
+    .number()
+    .gt(saveVendorMarketplaceServiceAreaBodyRadiusMilesExclusiveMin)
+    .max(saveVendorMarketplaceServiceAreaBodyRadiusMilesMax)
+    .multipleOf(saveVendorMarketplaceServiceAreaBodyRadiusMilesMultipleOf),
+});
+
+export const SaveVendorMarketplaceServiceAreaResponse = zod.object({
+  id: zod.number(),
+  vendorId: zod.number(),
+  vendorCapabilityId: zod.number().nullable(),
+  address: zod.string(),
+  latitude: zod.number(),
+  longitude: zod.number(),
+  radiusMiles: zod.string().describe("Decimal miles as persisted by Postgres"),
+  coordinateProvenance: zod.string(),
+  verifiedAt: zod.coerce.date(),
+  active: zod.boolean(),
+  effectiveFrom: zod.coerce.date(),
+  effectiveUntil: zod.coerce.date().nullable(),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+
+/**
+ * @summary List only the calling vendor's partner-specific terms
+ */
+
+export const ListVendorMarketplacePartnerRatesParams = zod.object({
+  vendorId: zod.coerce.number().min(1),
+});
+
+export const ListVendorMarketplacePartnerRatesResponse = zod.object({
+  items: zod.array(
+    zod.object({
+      id: zod.number(),
+      vendorCapabilityId: zod.number(),
+      partnerId: zod.number(),
+      workTypeId: zod.number(),
+      sourceVendorWorkTypeId: zod.number().nullish(),
+      unitPrice: zod
+        .string()
+        .describe("Decimal currency value as persisted by Postgres"),
+      unit: zod.string(),
+      currency: zod.string(),
+      rateComponents: zod.record(zod.string(), zod.unknown()).nullish(),
+      notes: zod.string().nullish(),
+      commercialConditions: zod.string().nullish(),
+      availability: zod.record(zod.string(), zod.unknown()).nullish(),
+      capacity: zod.number(),
+      active: zod.boolean(),
+      version: zod.number(),
+      effectiveFrom: zod.coerce.date(),
+      effectiveUntil: zod.coerce.date().nullable(),
+      createdById: zod.number().nullish(),
+      updatedById: zod.number().nullish(),
+      createdAt: zod.coerce.date(),
+      updatedAt: zod.coerce.date(),
+    }),
+  ),
+});
+
+/**
+ * @summary Save own partner rate after rechecking active semantic match; partner identity is server-derived
+ */
+
+export const SaveVendorMarketplacePartnerRateParams = zod.object({
+  vendorId: zod.coerce.number().min(1),
+});
+
+export const saveVendorMarketplacePartnerRateBodyUnitPriceMin = 0;
+export const saveVendorMarketplacePartnerRateBodyUnitPriceMax = 9999999999.99;
+export const saveVendorMarketplacePartnerRateBodyUnitPriceMultipleOf = 0.01;
+
+export const saveVendorMarketplacePartnerRateBodyUnitMax = 50;
+
+export const saveVendorMarketplacePartnerRateBodyCurrencyDefault = `USD`;
+export const saveVendorMarketplacePartnerRateBodyCurrencyRegExp = new RegExp(
+  "^[A-Z]{3}$",
+);
+export const saveVendorMarketplacePartnerRateBodyNotesMax = 2000;
+
+export const saveVendorMarketplacePartnerRateBodyCommercialConditionsMax = 2000;
+
+export const saveVendorMarketplacePartnerRateBodyCapacityDefault = 1;
+export const saveVendorMarketplacePartnerRateBodyCapacityMax = 100000;
+
+export const saveVendorMarketplacePartnerRateBodyActiveDefault = true;
+
+export const SaveVendorMarketplacePartnerRateBody = zod.object({
+  vendorCapabilityId: zod.number().min(1),
+  workTypeId: zod.number().min(1),
+  unitPrice: zod
+    .number()
+    .min(saveVendorMarketplacePartnerRateBodyUnitPriceMin)
+    .max(saveVendorMarketplacePartnerRateBodyUnitPriceMax)
+    .multipleOf(saveVendorMarketplacePartnerRateBodyUnitPriceMultipleOf),
+  unit: zod.string().min(1).max(saveVendorMarketplacePartnerRateBodyUnitMax),
+  currency: zod
+    .string()
+    .regex(saveVendorMarketplacePartnerRateBodyCurrencyRegExp)
+    .default(saveVendorMarketplacePartnerRateBodyCurrencyDefault),
+  rateComponents: zod.record(zod.string(), zod.unknown()).nullish(),
+  notes: zod
+    .string()
+    .max(saveVendorMarketplacePartnerRateBodyNotesMax)
+    .nullish(),
+  commercialConditions: zod
+    .string()
+    .max(saveVendorMarketplacePartnerRateBodyCommercialConditionsMax)
+    .nullish(),
+  availability: zod
+    .object({
+      available: zod.boolean(),
+    })
+    .nullish(),
+  capacity: zod
+    .number()
+    .min(1)
+    .max(saveVendorMarketplacePartnerRateBodyCapacityMax)
+    .default(saveVendorMarketplacePartnerRateBodyCapacityDefault),
+  active: zod
+    .boolean()
+    .default(saveVendorMarketplacePartnerRateBodyActiveDefault),
+});
+
+export const SaveVendorMarketplacePartnerRateResponse = zod.object({
+  id: zod.number(),
+  vendorCapabilityId: zod.number(),
+  partnerId: zod.number(),
+  workTypeId: zod.number(),
+  sourceVendorWorkTypeId: zod.number().nullish(),
+  unitPrice: zod
+    .string()
+    .describe("Decimal currency value as persisted by Postgres"),
+  unit: zod.string(),
+  currency: zod.string(),
+  rateComponents: zod.record(zod.string(), zod.unknown()).nullish(),
+  notes: zod.string().nullish(),
+  commercialConditions: zod.string().nullish(),
+  availability: zod.record(zod.string(), zod.unknown()).nullish(),
+  capacity: zod.number(),
+  active: zod.boolean(),
+  version: zod.number(),
+  effectiveFrom: zod.coerce.date(),
+  effectiveUntil: zod.coerce.date().nullable(),
+  createdById: zod.number().nullish(),
+  updatedById: zod.number().nullish(),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Discover all matching partner catalogs without a prior relationship using the approved coarse projection
+ */
+
+export const ListVendorMarketplaceMatchingDemandParams = zod.object({
+  vendorId: zod.coerce.number().min(1),
+});
+
+export const listVendorMarketplaceMatchingDemandQueryLimitDefault = 50;
+export const listVendorMarketplaceMatchingDemandQueryLimitMax = 100;
+
+export const listVendorMarketplaceMatchingDemandQueryOffsetDefault = 0;
+export const listVendorMarketplaceMatchingDemandQueryOffsetMin = 0;
+
+export const ListVendorMarketplaceMatchingDemandQueryParams = zod.object({
+  limit: zod.coerce
+    .number()
+    .min(1)
+    .max(listVendorMarketplaceMatchingDemandQueryLimitMax)
+    .default(listVendorMarketplaceMatchingDemandQueryLimitDefault),
+  offset: zod.coerce
+    .number()
+    .min(listVendorMarketplaceMatchingDemandQueryOffsetMin)
+    .default(listVendorMarketplaceMatchingDemandQueryOffsetDefault),
+});
+
+export const ListVendorMarketplaceMatchingDemandResponse = zod.object({
+  items: zod.array(
+    zod.object({
+      partnerId: zod.number(),
+      partnerName: zod.string(),
+      workTypeId: zod.number(),
+      name: zod.string(),
+      category: zod.string(),
+      description: zod.string().nullable(),
+      requiredCertifications: zod.array(zod.string()),
+      locationPrecision: zod.enum(["state"]),
+      locations: zod.array(
+        zod.object({
+          state: zod.string().nullable(),
+          approximateSiteCount: zod
+            .number()
+            .describe("Site count rounded upward to a multiple of ten"),
+        }),
+      ),
+      approximateDemand: zod
+        .number()
+        .describe(
+          "Matching active site count rounded upward to a multiple of ten",
+        ),
+      capabilityId: zod.number(),
+      ownOffer: zod
+        .object({
+          id: zod.number(),
+          vendorCapabilityId: zod.number(),
+          partnerId: zod.number(),
+          workTypeId: zod.number(),
+          sourceVendorWorkTypeId: zod.number().nullish(),
+          unitPrice: zod
+            .string()
+            .describe("Decimal currency value as persisted by Postgres"),
+          unit: zod.string(),
+          currency: zod.string(),
+          rateComponents: zod.record(zod.string(), zod.unknown()).nullish(),
+          notes: zod.string().nullish(),
+          commercialConditions: zod.string().nullish(),
+          availability: zod.record(zod.string(), zod.unknown()).nullish(),
+          capacity: zod.number(),
+          active: zod.boolean(),
+          version: zod.number(),
+          effectiveFrom: zod.coerce.date(),
+          effectiveUntil: zod.coerce.date().nullable(),
+          createdById: zod.number().nullish(),
+          updatedById: zod.number().nullish(),
+          createdAt: zod.coerce.date(),
+          updatedAt: zod.coerce.date(),
+        })
+        .nullable(),
+      eligibility: zod.object({
+        eligible: zod.boolean(),
+        reasonCodes: zod.array(
+          zod.enum([
+            "UNAUTHORIZED",
+            "COMPANY_INACTIVE",
+            "CAPABILITY_INACTIVE",
+            "SERVICE_MATCH_INACTIVE",
+            "OFFER_INACTIVE",
+            "SERVICE_AREA_MISSING",
+            "SERVICE_AREA_AMBIGUOUS",
+            "SERVICE_AREA_INVALID",
+            "SITE_COORDINATES_INVALID",
+            "OUT_OF_SERVICE_AREA",
+            "COMPLIANCE_STALE",
+            "CREDENTIAL_MISSING",
+            "INSUFFICIENT_CAPACITY",
+            "UNAVAILABLE",
+            "RELATIONSHIP_REQUIRED",
+          ]),
+        ),
+        facts: zod.object({
+          distanceMiles: zod
+            .number()
+            .nullable()
+            .describe(
+              "Vendor discovery rounds upward to a 10-mile bucket; partner evaluation retains exact measured miles",
+            ),
+          radiusMiles: zod.number().nullable(),
+          availableCapacity: zod.number(),
+          requiredCapacity: zod.number(),
+          missingCredentials: zod.array(zod.string()),
+        }),
+      }),
+    }),
+  ),
+  limit: zod.number(),
+  offset: zod.number(),
+});
+
+/**
  * @summary List canonical services and aliases (identified admin only)
  */
 export const listAdminCanonicalServicesQueryLimitDefault = 50;

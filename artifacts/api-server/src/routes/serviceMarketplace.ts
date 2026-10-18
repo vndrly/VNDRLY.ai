@@ -1,0 +1,329 @@
+import { Router, type IRouter, type Request, type Response } from "express";
+import { z } from "zod";
+import { getSessionFromRequest, type SessionPayload } from "../lib/session";
+import { sendValidationFailed } from "../lib/validation-error";
+import { logger } from "../lib/logger";
+import {
+  classifyServiceSubject,
+  recordClassification,
+} from "../services/service-matching";
+import { activeServiceMatch } from "../services/marketplace/eligibility";
+import {
+  createPostgresVendorMarketplaceStore,
+  MarketplaceError,
+  type VendorMarketplaceStore,
+} from "../services/marketplace/vendor-store";
+import type { VendorCapability } from "@workspace/db/schema";
+export type { VendorMarketplaceStore } from "../services/marketplace/vendor-store";
+
+const id = z.coerce.number().int().positive();
+const text = z.string().trim().min(1).max(2000);
+const object = z.record(z.string(), z.unknown()).nullable();
+const capabilityBody = z
+  .object({
+    name: text.max(200),
+    description: text.nullable().default(null),
+    defaultUnit: text.max(50).nullable().default(null),
+    defaultRateCard: z
+      .object({
+        unitPrice: z
+          .number()
+          .finite()
+          .min(0)
+          .max(9999999999.99)
+          .multipleOf(0.01),
+        unit: text.max(50),
+        currency: z
+          .string()
+          .regex(/^[A-Z]{3}$/)
+          .default("USD"),
+      })
+      .strict()
+      .nullable()
+      .default(null),
+    capacity: z.number().int().positive().max(100000).default(1),
+    qualifications: object.default(null),
+    evidence: object.default(null),
+    active: z.boolean().default(true),
+  })
+  .strict();
+const capabilityPatch = capabilityBody
+  .partial()
+  .refine((value) => Object.keys(value).length > 0);
+const areaBody = z
+  .object({
+    vendorCapabilityId: id.nullable().default(null),
+    radiusMiles: z.number().finite().positive().max(20000).multipleOf(0.001),
+  })
+  .strict();
+const rateBody = z
+  .object({
+    vendorCapabilityId: id,
+    workTypeId: id,
+    unitPrice: z.number().finite().min(0).max(9999999999.99).multipleOf(0.01),
+    unit: text.max(50),
+    currency: z
+      .string()
+      .regex(/^[A-Z]{3}$/)
+      .default("USD"),
+    rateComponents: object.default(null),
+    notes: text.nullable().default(null),
+    commercialConditions: text.nullable().default(null),
+    availability: z
+      .object({ available: z.boolean() })
+      .strict()
+      .nullable()
+      .default(null),
+    capacity: z.number().int().positive().max(100000).default(1),
+    active: z.boolean().default(true),
+  })
+  .strict();
+
+async function classifyCapability(
+  capability: VendorCapability,
+  actor: number,
+): Promise<void> {
+  const subject = {
+    subjectType: "vendor_capability" as const,
+    subjectId: capability.id,
+    name: capability.name,
+    description: capability.description,
+  };
+  try {
+    const classification = await classifyServiceSubject(subject);
+    await recordClassification({
+      subject,
+      classification,
+      actorUserId: actor,
+      actorProcess: "vendor-capability-save",
+    });
+  } catch {
+    // An unconfigured/offline classifier leaves the saved capability pending, never invents an active match.
+    logger.warn(
+      { capabilityId: capability.id },
+      "Capability saved pending service classification",
+    );
+  }
+}
+
+export function createServiceMarketplaceRouter(
+  dependencies: {
+    store: VendorMarketplaceStore;
+    classifyCapability: typeof classifyCapability;
+  } = { store: createPostgresVendorMarketplaceStore(), classifyCapability },
+): IRouter {
+  const router = Router();
+  const store = dependencies.store;
+  const scope = async (
+    req: Request,
+  ): Promise<{ vendorId: number; actor: number; session: SessionPayload }> => {
+    const vendorId = id.parse(req.params.vendorId);
+    const session = getSessionFromRequest(req);
+    const identified =
+      Number.isSafeInteger(session?.userId) && (session?.userId ?? 0) > 0;
+    const allowed =
+      session?.role === "admin" ||
+      (session?.role === "vendor" &&
+        session.vendorId === vendorId &&
+        session.partnerId == null &&
+        session.membershipRole === "admin" &&
+        Number.isSafeInteger(session.activeMembershipId) &&
+        (session.activeMembershipId ?? 0) > 0);
+    if (
+      !identified ||
+      !allowed ||
+      session?.publicDemo ||
+      !(await store.authorize(session!, vendorId))
+    )
+      throw new MarketplaceError(403, "marketplace.vendor_admin_required");
+    return { vendorId, actor: session!.userId!, session: session! };
+  };
+  const handle =
+    (
+      run: (
+        req: Request,
+        res: Response,
+        scope: { vendorId: number; actor: number },
+      ) => Promise<void>,
+    ) =>
+    async (req: Request, res: Response) => {
+      try {
+        await run(req, res, await scope(req));
+      } catch (error) {
+        if (error instanceof z.ZodError) {
+          sendValidationFailed(res, error);
+          return;
+        }
+        if (error instanceof MarketplaceError) {
+          res
+            .status(error.status)
+            .json({ error: error.message, code: error.code });
+          return;
+        }
+        logger.error({ err: error }, "Vendor marketplace request failed");
+        res
+          .status(503)
+          .json({
+            error: "Marketplace unavailable",
+            code: "marketplace.unavailable",
+          });
+      }
+    };
+  const found = <T>(row: T | null): T => {
+    if (row === null)
+      throw new MarketplaceError(404, "marketplace.capability_not_found");
+    return row;
+  };
+  const audit = (
+    actor: number,
+    vendorId: number,
+    action: string,
+    recordId: number,
+  ) =>
+    logger.info(
+      { actorUserId: actor, vendorId, action, recordId },
+      "Vendor marketplace changed",
+    );
+  const base = "/service-marketplace/vendors/:vendorId";
+  router.get(
+    `${base}/capabilities`,
+    handle(async (_req, res, { vendorId }) => {
+      res.json({ items: await store.listCapabilities(vendorId) });
+    }),
+  );
+  router.post(
+    `${base}/capabilities`,
+    handle(async (req, res, { vendorId, actor }) => {
+      const row = await store.saveCapability(
+        vendorId,
+        null,
+        capabilityBody.parse(req.body),
+        actor,
+      );
+      if (row.active) await dependencies.classifyCapability(row, actor);
+      audit(actor, vendorId, "capability_create", row.id);
+      res.status(201).json(found(await store.getCapability(vendorId, row.id)));
+    }),
+  );
+  router.patch(
+    `${base}/capabilities/:capabilityId`,
+    handle(async (req, res, { vendorId, actor }) => {
+      const capabilityId = id.parse(req.params.capabilityId);
+      const body = capabilityPatch.parse(req.body);
+      const old = found(await store.getCapability(vendorId, capabilityId));
+      const row = await store.saveCapability(
+        vendorId,
+        capabilityId,
+        body,
+        actor,
+      );
+      if (
+        row.active &&
+        (row.name !== old.name ||
+          row.description !== old.description ||
+          !old.active)
+      )
+        await dependencies.classifyCapability(row, actor);
+      audit(actor, vendorId, "capability_update", row.id);
+      res.json(found(await store.getCapability(vendorId, row.id)));
+    }),
+  );
+  router.get(
+    `${base}/service-areas`,
+    handle(async (_req, res, { vendorId }) => {
+      res.json({ items: await store.listAreas(vendorId) });
+    }),
+  );
+  router.put(
+    `${base}/service-areas`,
+    handle(async (req, res, { vendorId, actor }) => {
+      const body = areaBody.parse(req.body);
+      if (body.vendorCapabilityId !== null)
+        found(await store.getCapability(vendorId, body.vendorCapabilityId));
+      const row = await store.saveArea(vendorId, body, actor);
+      audit(actor, vendorId, "service_area_save", row.id);
+      res.json(row);
+    }),
+  );
+  router.get(
+    `${base}/partner-rates`,
+    handle(async (_req, res, { vendorId }) => {
+      res.json({ items: await store.listRates(vendorId) });
+    }),
+  );
+  router.put(
+    `${base}/partner-rates`,
+    handle(async (req, res, { vendorId, actor }) => {
+      const body = rateBody.parse(req.body);
+      const target = await store.getRateTarget(
+        vendorId,
+        body.vendorCapabilityId,
+        body.workTypeId,
+      );
+      if (
+        !target ||
+        !activeServiceMatch(
+          target.capabilityMapping,
+          target.demandMapping,
+          target.canonicalServiceActive,
+        )
+      )
+        throw new MarketplaceError(409, "marketplace.active_match_required");
+      const row = await store.saveRate(vendorId, body, actor);
+      audit(actor, vendorId, "partner_rate_save", row.id);
+      res.json(row);
+    }),
+  );
+  router.get(
+    `${base}/matching-demand`,
+    handle(async (req, res, { vendorId }) => {
+      const { limit, offset } = z
+        .object({
+          limit: z.coerce.number().int().min(1).max(100).default(50),
+          offset: z.coerce.number().int().min(0).default(0),
+        })
+        .strict()
+        .parse(req.query);
+      const rows = await store.listDemand(vendorId, limit, offset);
+      // Positive allowlist: the store can hold internal evidence; it must never spill into vendor discovery.
+      res.json({
+        items: rows.map((row) => ({
+          partnerId: row.partnerId,
+          partnerName: row.partnerName,
+          workTypeId: row.workTypeId,
+          name: row.name,
+          category: row.category,
+          description: row.description,
+          requiredCertifications: row.requiredCertifications,
+          locationPrecision: "state",
+          locations: row.locations.map((location) => ({
+            state: location.state,
+            approximateSiteCount: location.approximateSiteCount,
+          })),
+          approximateDemand: row.approximateDemand,
+          capabilityId: row.capabilityId,
+          ownOffer: row.ownOffer,
+          eligibility: {
+            eligible: row.eligibility.eligible,
+            reasonCodes: row.eligibility.reasonCodes,
+            facts: {
+              radiusMiles: row.eligibility.facts.radiusMiles,
+              availableCapacity: row.eligibility.facts.availableCapacity,
+              requiredCapacity: row.eligibility.facts.requiredCapacity,
+              missingCredentials: row.eligibility.facts.missingCredentials,
+              distanceMiles:
+                row.eligibility.facts.distanceMiles === null
+                  ? null
+                  : Math.ceil(row.eligibility.facts.distanceMiles / 10) * 10,
+            },
+          },
+        })),
+        limit,
+        offset,
+      });
+    }),
+  );
+  return router;
+}
+
+export default createServiceMarketplaceRouter();

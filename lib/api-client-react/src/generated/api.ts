@@ -120,6 +120,17 @@ import type {
   ListTicketsResponse,
   ListUpcomingScheduleParams,
   ListVendorContactsParams,
+  ListVendorMarketplaceCapabilities200,
+  ListVendorMarketplaceMatchingDemand200,
+  ListVendorMarketplaceMatchingDemandParams,
+  ListVendorMarketplacePartnerRates200,
+  ListVendorMarketplaceServiceAreas200,
+  MarketplaceCapability,
+  MarketplaceCapabilityInput,
+  MarketplaceCapabilityPatch,
+  MarketplacePartnerRate,
+  MarketplacePartnerRateInput,
+  MarketplaceServiceArea,
   MatchPartnerParams,
   MatchPartnerResponse,
   MatchVendorParams,
@@ -144,6 +155,7 @@ import type {
   ReverseDispersalBody,
   ReverseFundsDispersalBody,
   ReviewAdminServiceMappingBody,
+  SaveVendorMarketplaceServiceAreaBody,
   SetFieldEmployeeLoginBody,
   SetFieldEmployeeLoginResponse,
   SetVendorWorkTypeCatalogBody,
@@ -197,6 +209,829 @@ type AwaitedInput<T> = PromiseLike<T> | T;
 type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+/**
+ * @summary List own capabilities and stored mapping status (active vendor admin or system admin)
+ */
+export const getListVendorMarketplaceCapabilitiesUrl = (vendorId: number) => {
+  return `/api/service-marketplace/vendors/${vendorId}/capabilities`;
+};
+
+export const listVendorMarketplaceCapabilities = async (
+  vendorId: number,
+  options?: RequestInit,
+): Promise<ListVendorMarketplaceCapabilities200> => {
+  return customFetch<ListVendorMarketplaceCapabilities200>(
+    getListVendorMarketplaceCapabilitiesUrl(vendorId),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListVendorMarketplaceCapabilitiesQueryKey = (
+  vendorId: number,
+) => {
+  return [`/api/service-marketplace/vendors/${vendorId}/capabilities`] as const;
+};
+
+export const getListVendorMarketplaceCapabilitiesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listVendorMarketplaceCapabilities>>,
+  TError = ErrorType<void>,
+>(
+  vendorId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listVendorMarketplaceCapabilities>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getListVendorMarketplaceCapabilitiesQueryKey(vendorId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listVendorMarketplaceCapabilities>>
+  > = ({ signal }) =>
+    listVendorMarketplaceCapabilities(vendorId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!vendorId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listVendorMarketplaceCapabilities>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListVendorMarketplaceCapabilitiesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listVendorMarketplaceCapabilities>>
+>;
+export type ListVendorMarketplaceCapabilitiesQueryError = ErrorType<void>;
+
+/**
+ * @summary List own capabilities and stored mapping status (active vendor admin or system admin)
+ */
+
+export function useListVendorMarketplaceCapabilities<
+  TData = Awaited<ReturnType<typeof listVendorMarketplaceCapabilities>>,
+  TError = ErrorType<void>,
+>(
+  vendorId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listVendorMarketplaceCapabilities>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListVendorMarketplaceCapabilitiesQueryOptions(
+    vendorId,
+    options,
+  );
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Save a capability and classify its saved wording
+ */
+export const getCreateVendorMarketplaceCapabilityUrl = (vendorId: number) => {
+  return `/api/service-marketplace/vendors/${vendorId}/capabilities`;
+};
+
+export const createVendorMarketplaceCapability = async (
+  vendorId: number,
+  marketplaceCapabilityInput: MarketplaceCapabilityInput,
+  options?: RequestInit,
+): Promise<MarketplaceCapability> => {
+  return customFetch<MarketplaceCapability>(
+    getCreateVendorMarketplaceCapabilityUrl(vendorId),
+    {
+      ...options,
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...options?.headers },
+      body: JSON.stringify(marketplaceCapabilityInput),
+    },
+  );
+};
+
+export const getCreateVendorMarketplaceCapabilityMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createVendorMarketplaceCapability>>,
+    TError,
+    { vendorId: number; data: BodyType<MarketplaceCapabilityInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createVendorMarketplaceCapability>>,
+  TError,
+  { vendorId: number; data: BodyType<MarketplaceCapabilityInput> },
+  TContext
+> => {
+  const mutationKey = ["createVendorMarketplaceCapability"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createVendorMarketplaceCapability>>,
+    { vendorId: number; data: BodyType<MarketplaceCapabilityInput> }
+  > = (props) => {
+    const { vendorId, data } = props ?? {};
+
+    return createVendorMarketplaceCapability(vendorId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateVendorMarketplaceCapabilityMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createVendorMarketplaceCapability>>
+>;
+export type CreateVendorMarketplaceCapabilityMutationBody =
+  BodyType<MarketplaceCapabilityInput>;
+export type CreateVendorMarketplaceCapabilityMutationError = ErrorType<void>;
+
+/**
+ * @summary Save a capability and classify its saved wording
+ */
+export const useCreateVendorMarketplaceCapability = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createVendorMarketplaceCapability>>,
+    TError,
+    { vendorId: number; data: BodyType<MarketplaceCapabilityInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createVendorMarketplaceCapability>>,
+  TError,
+  { vendorId: number; data: BodyType<MarketplaceCapabilityInput> },
+  TContext
+> => {
+  return useMutation(
+    getCreateVendorMarketplaceCapabilityMutationOptions(options),
+  );
+};
+
+/**
+ * @summary Update own capability; changed wording invalidates its previous mapping
+ */
+export const getUpdateVendorMarketplaceCapabilityUrl = (
+  vendorId: number,
+  capabilityId: number,
+) => {
+  return `/api/service-marketplace/vendors/${vendorId}/capabilities/${capabilityId}`;
+};
+
+export const updateVendorMarketplaceCapability = async (
+  vendorId: number,
+  capabilityId: number,
+  marketplaceCapabilityPatch: MarketplaceCapabilityPatch,
+  options?: RequestInit,
+): Promise<MarketplaceCapability> => {
+  return customFetch<MarketplaceCapability>(
+    getUpdateVendorMarketplaceCapabilityUrl(vendorId, capabilityId),
+    {
+      ...options,
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", ...options?.headers },
+      body: JSON.stringify(marketplaceCapabilityPatch),
+    },
+  );
+};
+
+export const getUpdateVendorMarketplaceCapabilityMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateVendorMarketplaceCapability>>,
+    TError,
+    {
+      vendorId: number;
+      capabilityId: number;
+      data: BodyType<MarketplaceCapabilityPatch>;
+    },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateVendorMarketplaceCapability>>,
+  TError,
+  {
+    vendorId: number;
+    capabilityId: number;
+    data: BodyType<MarketplaceCapabilityPatch>;
+  },
+  TContext
+> => {
+  const mutationKey = ["updateVendorMarketplaceCapability"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateVendorMarketplaceCapability>>,
+    {
+      vendorId: number;
+      capabilityId: number;
+      data: BodyType<MarketplaceCapabilityPatch>;
+    }
+  > = (props) => {
+    const { vendorId, capabilityId, data } = props ?? {};
+
+    return updateVendorMarketplaceCapability(
+      vendorId,
+      capabilityId,
+      data,
+      requestOptions,
+    );
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateVendorMarketplaceCapabilityMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateVendorMarketplaceCapability>>
+>;
+export type UpdateVendorMarketplaceCapabilityMutationBody =
+  BodyType<MarketplaceCapabilityPatch>;
+export type UpdateVendorMarketplaceCapabilityMutationError = ErrorType<void>;
+
+/**
+ * @summary Update own capability; changed wording invalidates its previous mapping
+ */
+export const useUpdateVendorMarketplaceCapability = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateVendorMarketplaceCapability>>,
+    TError,
+    {
+      vendorId: number;
+      capabilityId: number;
+      data: BodyType<MarketplaceCapabilityPatch>;
+    },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateVendorMarketplaceCapability>>,
+  TError,
+  {
+    vendorId: number;
+    capabilityId: number;
+    data: BodyType<MarketplaceCapabilityPatch>;
+  },
+  TContext
+> => {
+  return useMutation(
+    getUpdateVendorMarketplaceCapabilityMutationOptions(options),
+  );
+};
+
+/**
+ * @summary List own company default and capability coverage history
+ */
+export const getListVendorMarketplaceServiceAreasUrl = (vendorId: number) => {
+  return `/api/service-marketplace/vendors/${vendorId}/service-areas`;
+};
+
+export const listVendorMarketplaceServiceAreas = async (
+  vendorId: number,
+  options?: RequestInit,
+): Promise<ListVendorMarketplaceServiceAreas200> => {
+  return customFetch<ListVendorMarketplaceServiceAreas200>(
+    getListVendorMarketplaceServiceAreasUrl(vendorId),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListVendorMarketplaceServiceAreasQueryKey = (
+  vendorId: number,
+) => {
+  return [
+    `/api/service-marketplace/vendors/${vendorId}/service-areas`,
+  ] as const;
+};
+
+export const getListVendorMarketplaceServiceAreasQueryOptions = <
+  TData = Awaited<ReturnType<typeof listVendorMarketplaceServiceAreas>>,
+  TError = ErrorType<void>,
+>(
+  vendorId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listVendorMarketplaceServiceAreas>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getListVendorMarketplaceServiceAreasQueryKey(vendorId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listVendorMarketplaceServiceAreas>>
+  > = ({ signal }) =>
+    listVendorMarketplaceServiceAreas(vendorId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!vendorId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listVendorMarketplaceServiceAreas>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListVendorMarketplaceServiceAreasQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listVendorMarketplaceServiceAreas>>
+>;
+export type ListVendorMarketplaceServiceAreasQueryError = ErrorType<void>;
+
+/**
+ * @summary List own company default and capability coverage history
+ */
+
+export function useListVendorMarketplaceServiceAreas<
+  TData = Awaited<ReturnType<typeof listVendorMarketplaceServiceAreas>>,
+  TError = ErrorType<void>,
+>(
+  vendorId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listVendorMarketplaceServiceAreas>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListVendorMarketplaceServiceAreasQueryOptions(
+    vendorId,
+    options,
+  );
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Save a radius using the company's saved geocoded base; null capability sets the default
+ */
+export const getSaveVendorMarketplaceServiceAreaUrl = (vendorId: number) => {
+  return `/api/service-marketplace/vendors/${vendorId}/service-areas`;
+};
+
+export const saveVendorMarketplaceServiceArea = async (
+  vendorId: number,
+  saveVendorMarketplaceServiceAreaBody: SaveVendorMarketplaceServiceAreaBody,
+  options?: RequestInit,
+): Promise<MarketplaceServiceArea> => {
+  return customFetch<MarketplaceServiceArea>(
+    getSaveVendorMarketplaceServiceAreaUrl(vendorId),
+    {
+      ...options,
+      method: "PUT",
+      headers: { "Content-Type": "application/json", ...options?.headers },
+      body: JSON.stringify(saveVendorMarketplaceServiceAreaBody),
+    },
+  );
+};
+
+export const getSaveVendorMarketplaceServiceAreaMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveVendorMarketplaceServiceArea>>,
+    TError,
+    { vendorId: number; data: BodyType<SaveVendorMarketplaceServiceAreaBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof saveVendorMarketplaceServiceArea>>,
+  TError,
+  { vendorId: number; data: BodyType<SaveVendorMarketplaceServiceAreaBody> },
+  TContext
+> => {
+  const mutationKey = ["saveVendorMarketplaceServiceArea"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof saveVendorMarketplaceServiceArea>>,
+    { vendorId: number; data: BodyType<SaveVendorMarketplaceServiceAreaBody> }
+  > = (props) => {
+    const { vendorId, data } = props ?? {};
+
+    return saveVendorMarketplaceServiceArea(vendorId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SaveVendorMarketplaceServiceAreaMutationResult = NonNullable<
+  Awaited<ReturnType<typeof saveVendorMarketplaceServiceArea>>
+>;
+export type SaveVendorMarketplaceServiceAreaMutationBody =
+  BodyType<SaveVendorMarketplaceServiceAreaBody>;
+export type SaveVendorMarketplaceServiceAreaMutationError = ErrorType<void>;
+
+/**
+ * @summary Save a radius using the company's saved geocoded base; null capability sets the default
+ */
+export const useSaveVendorMarketplaceServiceArea = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveVendorMarketplaceServiceArea>>,
+    TError,
+    { vendorId: number; data: BodyType<SaveVendorMarketplaceServiceAreaBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof saveVendorMarketplaceServiceArea>>,
+  TError,
+  { vendorId: number; data: BodyType<SaveVendorMarketplaceServiceAreaBody> },
+  TContext
+> => {
+  return useMutation(
+    getSaveVendorMarketplaceServiceAreaMutationOptions(options),
+  );
+};
+
+/**
+ * @summary List only the calling vendor's partner-specific terms
+ */
+export const getListVendorMarketplacePartnerRatesUrl = (vendorId: number) => {
+  return `/api/service-marketplace/vendors/${vendorId}/partner-rates`;
+};
+
+export const listVendorMarketplacePartnerRates = async (
+  vendorId: number,
+  options?: RequestInit,
+): Promise<ListVendorMarketplacePartnerRates200> => {
+  return customFetch<ListVendorMarketplacePartnerRates200>(
+    getListVendorMarketplacePartnerRatesUrl(vendorId),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListVendorMarketplacePartnerRatesQueryKey = (
+  vendorId: number,
+) => {
+  return [
+    `/api/service-marketplace/vendors/${vendorId}/partner-rates`,
+  ] as const;
+};
+
+export const getListVendorMarketplacePartnerRatesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listVendorMarketplacePartnerRates>>,
+  TError = ErrorType<void>,
+>(
+  vendorId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listVendorMarketplacePartnerRates>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getListVendorMarketplacePartnerRatesQueryKey(vendorId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listVendorMarketplacePartnerRates>>
+  > = ({ signal }) =>
+    listVendorMarketplacePartnerRates(vendorId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!vendorId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listVendorMarketplacePartnerRates>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListVendorMarketplacePartnerRatesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listVendorMarketplacePartnerRates>>
+>;
+export type ListVendorMarketplacePartnerRatesQueryError = ErrorType<void>;
+
+/**
+ * @summary List only the calling vendor's partner-specific terms
+ */
+
+export function useListVendorMarketplacePartnerRates<
+  TData = Awaited<ReturnType<typeof listVendorMarketplacePartnerRates>>,
+  TError = ErrorType<void>,
+>(
+  vendorId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listVendorMarketplacePartnerRates>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListVendorMarketplacePartnerRatesQueryOptions(
+    vendorId,
+    options,
+  );
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Save own partner rate after rechecking active semantic match; partner identity is server-derived
+ */
+export const getSaveVendorMarketplacePartnerRateUrl = (vendorId: number) => {
+  return `/api/service-marketplace/vendors/${vendorId}/partner-rates`;
+};
+
+export const saveVendorMarketplacePartnerRate = async (
+  vendorId: number,
+  marketplacePartnerRateInput: MarketplacePartnerRateInput,
+  options?: RequestInit,
+): Promise<MarketplacePartnerRate> => {
+  return customFetch<MarketplacePartnerRate>(
+    getSaveVendorMarketplacePartnerRateUrl(vendorId),
+    {
+      ...options,
+      method: "PUT",
+      headers: { "Content-Type": "application/json", ...options?.headers },
+      body: JSON.stringify(marketplacePartnerRateInput),
+    },
+  );
+};
+
+export const getSaveVendorMarketplacePartnerRateMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveVendorMarketplacePartnerRate>>,
+    TError,
+    { vendorId: number; data: BodyType<MarketplacePartnerRateInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof saveVendorMarketplacePartnerRate>>,
+  TError,
+  { vendorId: number; data: BodyType<MarketplacePartnerRateInput> },
+  TContext
+> => {
+  const mutationKey = ["saveVendorMarketplacePartnerRate"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof saveVendorMarketplacePartnerRate>>,
+    { vendorId: number; data: BodyType<MarketplacePartnerRateInput> }
+  > = (props) => {
+    const { vendorId, data } = props ?? {};
+
+    return saveVendorMarketplacePartnerRate(vendorId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SaveVendorMarketplacePartnerRateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof saveVendorMarketplacePartnerRate>>
+>;
+export type SaveVendorMarketplacePartnerRateMutationBody =
+  BodyType<MarketplacePartnerRateInput>;
+export type SaveVendorMarketplacePartnerRateMutationError = ErrorType<void>;
+
+/**
+ * @summary Save own partner rate after rechecking active semantic match; partner identity is server-derived
+ */
+export const useSaveVendorMarketplacePartnerRate = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveVendorMarketplacePartnerRate>>,
+    TError,
+    { vendorId: number; data: BodyType<MarketplacePartnerRateInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof saveVendorMarketplacePartnerRate>>,
+  TError,
+  { vendorId: number; data: BodyType<MarketplacePartnerRateInput> },
+  TContext
+> => {
+  return useMutation(
+    getSaveVendorMarketplacePartnerRateMutationOptions(options),
+  );
+};
+
+/**
+ * @summary Discover all matching partner catalogs without a prior relationship using the approved coarse projection
+ */
+export const getListVendorMarketplaceMatchingDemandUrl = (
+  vendorId: number,
+  params?: ListVendorMarketplaceMatchingDemandParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/service-marketplace/vendors/${vendorId}/matching-demand?${stringifiedParams}`
+    : `/api/service-marketplace/vendors/${vendorId}/matching-demand`;
+};
+
+export const listVendorMarketplaceMatchingDemand = async (
+  vendorId: number,
+  params?: ListVendorMarketplaceMatchingDemandParams,
+  options?: RequestInit,
+): Promise<ListVendorMarketplaceMatchingDemand200> => {
+  return customFetch<ListVendorMarketplaceMatchingDemand200>(
+    getListVendorMarketplaceMatchingDemandUrl(vendorId, params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListVendorMarketplaceMatchingDemandQueryKey = (
+  vendorId: number,
+  params?: ListVendorMarketplaceMatchingDemandParams,
+) => {
+  return [
+    `/api/service-marketplace/vendors/${vendorId}/matching-demand`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getListVendorMarketplaceMatchingDemandQueryOptions = <
+  TData = Awaited<ReturnType<typeof listVendorMarketplaceMatchingDemand>>,
+  TError = ErrorType<void>,
+>(
+  vendorId: number,
+  params?: ListVendorMarketplaceMatchingDemandParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listVendorMarketplaceMatchingDemand>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getListVendorMarketplaceMatchingDemandQueryKey(vendorId, params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listVendorMarketplaceMatchingDemand>>
+  > = ({ signal }) =>
+    listVendorMarketplaceMatchingDemand(vendorId, params, {
+      signal,
+      ...requestOptions,
+    });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!vendorId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listVendorMarketplaceMatchingDemand>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListVendorMarketplaceMatchingDemandQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listVendorMarketplaceMatchingDemand>>
+>;
+export type ListVendorMarketplaceMatchingDemandQueryError = ErrorType<void>;
+
+/**
+ * @summary Discover all matching partner catalogs without a prior relationship using the approved coarse projection
+ */
+
+export function useListVendorMarketplaceMatchingDemand<
+  TData = Awaited<ReturnType<typeof listVendorMarketplaceMatchingDemand>>,
+  TError = ErrorType<void>,
+>(
+  vendorId: number,
+  params?: ListVendorMarketplaceMatchingDemandParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listVendorMarketplaceMatchingDemand>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListVendorMarketplaceMatchingDemandQueryOptions(
+    vendorId,
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary List canonical services and aliases (identified admin only)

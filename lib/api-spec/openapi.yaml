@@ -63,6 +63,166 @@ tags:
       object is readable through `GET /storage/objects/*`.
 
 paths:
+  /service-marketplace/vendors/{vendorId}/capabilities:
+    parameters:
+      - $ref: '#/components/parameters/MarketplaceVendorId'
+    get:
+      operationId: listVendorMarketplaceCapabilities
+      tags: [vendors]
+      summary: List own capabilities and stored mapping status (active vendor admin or system admin)
+      responses:
+        '200':
+          description: Own capabilities
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/MarketplaceCapability' } }
+        '403': { description: Active vendor admin required }
+    post:
+      operationId: createVendorMarketplaceCapability
+      tags: [vendors]
+      summary: Save a capability and classify its saved wording
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MarketplaceCapabilityInput' }
+      responses:
+        '201':
+          description: Saved capability with active or pending stored mapping
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MarketplaceCapability' }
+        '400': { description: Invalid input }
+        '403': { description: Active vendor admin required }
+  /service-marketplace/vendors/{vendorId}/capabilities/{capabilityId}:
+    parameters:
+      - $ref: '#/components/parameters/MarketplaceVendorId'
+      - in: path
+        name: capabilityId
+        required: true
+        schema: { type: integer, minimum: 1 }
+    patch:
+      operationId: updateVendorMarketplaceCapability
+      tags: [vendors]
+      summary: Update own capability; changed wording invalidates its previous mapping
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MarketplaceCapabilityPatch' }
+      responses:
+        '200':
+          description: Saved capability
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MarketplaceCapability' }
+        '403': { description: Active vendor admin required }
+        '404': { description: Own capability not found }
+  /service-marketplace/vendors/{vendorId}/service-areas:
+    parameters:
+      - $ref: '#/components/parameters/MarketplaceVendorId'
+    get:
+      operationId: listVendorMarketplaceServiceAreas
+      tags: [vendors]
+      summary: List own company default and capability coverage history
+      responses:
+        '200':
+          description: Own service areas
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/MarketplaceServiceArea' } }
+        '403': { description: Active vendor admin required }
+    put:
+      operationId: saveVendorMarketplaceServiceArea
+      tags: [vendors]
+      summary: Save a radius using the company's saved geocoded base; null capability sets the default
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [radiusMiles]
+              properties:
+                vendorCapabilityId: { type: [integer, 'null'], minimum: 1, default: null }
+                radiusMiles: { type: number, exclusiveMinimum: 0, maximum: 20000, multipleOf: 0.001 }
+      responses:
+        '200':
+          description: Saved verified coverage
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MarketplaceServiceArea' }
+        '403': { description: Active vendor admin required }
+        '409': { description: Saved geocoded service base required }
+  /service-marketplace/vendors/{vendorId}/partner-rates:
+    parameters:
+      - $ref: '#/components/parameters/MarketplaceVendorId'
+    get:
+      operationId: listVendorMarketplacePartnerRates
+      tags: [vendors]
+      summary: List only the calling vendor's partner-specific terms
+      responses:
+        '200':
+          description: Own partner rates
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/MarketplacePartnerRate' } }
+        '403': { description: Active vendor admin required }
+    put:
+      operationId: saveVendorMarketplacePartnerRate
+      tags: [vendors]
+      summary: Save own partner rate after rechecking active semantic match; partner identity is server-derived
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MarketplacePartnerRateInput' }
+      responses:
+        '200':
+          description: Canonical saved terms
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MarketplacePartnerRate' }
+        '403': { description: Active vendor admin required }
+        '409': { description: Current active canonical match required }
+  /service-marketplace/vendors/{vendorId}/matching-demand:
+    parameters:
+      - $ref: '#/components/parameters/MarketplaceVendorId'
+    get:
+      operationId: listVendorMarketplaceMatchingDemand
+      tags: [vendors]
+      summary: Discover all matching partner catalogs without a prior relationship using the approved coarse projection
+      parameters:
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+        - $ref: '#/components/parameters/MarketplaceOffset'
+      responses:
+        '200':
+          description: Matching demand; no competitor identities, rates, budgets, private notes, or exact sites
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, limit, offset]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/MarketplaceDemand' } }
+                  limit: { type: integer }
+                  offset: { type: integer }
+        '403': { description: Active vendor admin required }
   /admin/canonical-services:
     get:
       operationId: listAdminCanonicalServices
@@ -4014,6 +4174,11 @@ paths:
 
 components:
   parameters:
+    MarketplaceVendorId:
+      name: vendorId
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
     MarketplaceId:
       name: id
       in: path
@@ -4038,6 +4203,173 @@ components:
       in: query
       schema: { type: integer, minimum: 0, default: 0 }
   schemas:
+    MarketplaceCapabilityPatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        description: { type: string, nullable: true, maxLength: 2000 }
+        defaultUnit: { type: string, nullable: true, maxLength: 50 }
+        defaultRateCard:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required: [unitPrice, unit]
+          properties:
+            unitPrice: { type: number, minimum: 0, maximum: 9999999999.99, multipleOf: 0.01 }
+            unit: { type: string, minLength: 1, maxLength: 50 }
+            currency: { type: string, pattern: '^[A-Z]{3}$', default: USD }
+        capacity: { type: integer, minimum: 1, maximum: 100000 }
+        qualifications: { type: object, nullable: true, additionalProperties: true }
+        evidence: { type: object, nullable: true, additionalProperties: true }
+        active: { type: boolean }
+    MarketplaceCapabilityInput:
+      allOf:
+        - $ref: '#/components/schemas/MarketplaceCapabilityPatch'
+        - type: object
+          required: [name]
+          properties:
+            name: { type: string, minLength: 1, maxLength: 200 }
+            capacity: { type: integer, minimum: 1, maximum: 100000, default: 1 }
+            active: { type: boolean, default: true }
+    MarketplaceCapability:
+      allOf:
+        - $ref: '#/components/schemas/MarketplaceCapabilityPatch'
+        - type: object
+          required: [id, vendorId, name, capacity, active, createdAt, updatedAt]
+          properties:
+            id: { type: integer }
+            vendorId: { type: integer }
+            name: { type: string, minLength: 1, maxLength: 200 }
+            capacity: { type: integer, minimum: 1 }
+            active: { type: boolean }
+            createdById: { type: integer, nullable: true }
+            createdAt: { type: string, format: date-time }
+            updatedAt: { type: string, format: date-time }
+            mapping:
+              type: object
+              nullable: true
+              required: [canonicalServiceId, canonicalServiceName, status, explanation, confidence]
+              properties:
+                canonicalServiceId: { type: integer, nullable: true }
+                canonicalServiceName: { type: string, nullable: true }
+                status: { type: string, enum: [active, review_required, rejected, superseded] }
+                explanation: { type: string }
+                confidence: { type: number }
+    MarketplaceServiceArea:
+      type: object
+      required: [id, vendorId, vendorCapabilityId, address, latitude, longitude, radiusMiles, coordinateProvenance, verifiedAt, active, effectiveFrom, effectiveUntil, createdAt, updatedAt]
+      properties:
+        id: { type: integer }
+        vendorId: { type: integer }
+        vendorCapabilityId: { type: integer, nullable: true }
+        address: { type: string }
+        latitude: { type: number }
+        longitude: { type: number }
+        radiusMiles: { type: string, description: Decimal miles as persisted by Postgres }
+        coordinateProvenance: { type: string }
+        verifiedAt: { type: string, format: date-time }
+        active: { type: boolean }
+        effectiveFrom: { type: string, format: date-time }
+        effectiveUntil: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    MarketplacePartnerRateInput:
+      type: object
+      additionalProperties: false
+      required: [vendorCapabilityId, workTypeId, unitPrice, unit]
+      properties:
+        vendorCapabilityId: { type: integer, minimum: 1 }
+        workTypeId: { type: integer, minimum: 1 }
+        unitPrice: { type: number, minimum: 0, maximum: 9999999999.99, multipleOf: 0.01 }
+        unit: { type: string, minLength: 1, maxLength: 50 }
+        currency: { type: string, pattern: '^[A-Z]{3}$', default: USD }
+        rateComponents: { type: object, nullable: true, additionalProperties: true }
+        notes: { type: string, nullable: true, maxLength: 2000 }
+        commercialConditions: { type: string, nullable: true, maxLength: 2000 }
+        availability:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required: [available]
+          properties:
+            available: { type: boolean }
+        capacity: { type: integer, minimum: 1, maximum: 100000, default: 1 }
+        active: { type: boolean, default: true }
+    MarketplacePartnerRate:
+      type: object
+      required: [id, vendorCapabilityId, partnerId, workTypeId, unitPrice, unit, currency, capacity, active, version, effectiveFrom, effectiveUntil, createdAt, updatedAt]
+      properties:
+        id: { type: integer }
+        vendorCapabilityId: { type: integer }
+        partnerId: { type: integer }
+        workTypeId: { type: integer }
+        sourceVendorWorkTypeId: { type: integer, nullable: true }
+        unitPrice: { type: string, description: Decimal currency value as persisted by Postgres }
+        unit: { type: string }
+        currency: { type: string }
+        rateComponents: { type: object, nullable: true, additionalProperties: true }
+        notes: { type: string, nullable: true }
+        commercialConditions: { type: string, nullable: true }
+        availability: { type: object, nullable: true, additionalProperties: true }
+        capacity: { type: integer }
+        active: { type: boolean }
+        version: { type: integer }
+        effectiveFrom: { type: string, format: date-time }
+        effectiveUntil: { type: string, format: date-time, nullable: true }
+        createdById: { type: integer, nullable: true }
+        updatedById: { type: integer, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    MarketplaceEligibility:
+      type: object
+      additionalProperties: false
+      required: [eligible, reasonCodes, facts]
+      properties:
+        eligible: { type: boolean }
+        reasonCodes:
+          type: array
+          items:
+            type: string
+            enum: [UNAUTHORIZED, COMPANY_INACTIVE, CAPABILITY_INACTIVE, SERVICE_MATCH_INACTIVE, OFFER_INACTIVE, SERVICE_AREA_MISSING, SERVICE_AREA_AMBIGUOUS, SERVICE_AREA_INVALID, SITE_COORDINATES_INVALID, OUT_OF_SERVICE_AREA, COMPLIANCE_STALE, CREDENTIAL_MISSING, INSUFFICIENT_CAPACITY, UNAVAILABLE, RELATIONSHIP_REQUIRED]
+        facts:
+          type: object
+          required: [distanceMiles, radiusMiles, availableCapacity, requiredCapacity, missingCredentials]
+          properties:
+            distanceMiles: { type: number, nullable: true, description: Vendor discovery rounds upward to a 10-mile bucket; partner evaluation retains exact measured miles }
+            radiusMiles: { type: number, nullable: true }
+            availableCapacity: { type: integer }
+            requiredCapacity: { type: integer }
+            missingCredentials: { type: array, items: { type: string } }
+    MarketplaceDemand:
+      type: object
+      additionalProperties: false
+      required: [partnerId, partnerName, workTypeId, name, category, description, requiredCertifications, locationPrecision, locations, approximateDemand, capabilityId, ownOffer, eligibility]
+      properties:
+        partnerId: { type: integer }
+        partnerName: { type: string }
+        workTypeId: { type: integer }
+        name: { type: string }
+        category: { type: string }
+        description: { type: string, nullable: true }
+        requiredCertifications: { type: array, items: { type: string } }
+        locationPrecision: { type: string, enum: [state] }
+        locations:
+          type: array
+          items:
+            type: object
+            required: [state, approximateSiteCount]
+            properties:
+              state: { type: string, nullable: true }
+              approximateSiteCount: { type: integer, description: Site count rounded upward to a multiple of ten }
+        approximateDemand: { type: integer, description: Matching active site count rounded upward to a multiple of ten, not a job commitment }
+        capabilityId: { type: integer }
+        ownOffer:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/MarketplacePartnerRate'
+        eligibility: { $ref: '#/components/schemas/MarketplaceEligibility' }
     ListTicketsResponse:
       type: object
       required: [items, total]
