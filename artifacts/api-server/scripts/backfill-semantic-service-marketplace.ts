@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import pg from "pg";
 
@@ -30,7 +29,7 @@ export interface BackfillPlan {
   mappings: Array<{ workTypeId: number; canonicalServiceId: number | null; canonicalServiceCode: string | null; status: "active" | "review_required"; confidence: number; candidateCanonicalServiceIds: number[] }>;
   capabilities: Array<{ vendorId: number; canonicalServiceId: number | null; canonicalServiceCode: string | null; sourceVendorWorkTypeId: number; workTypeId: number; name: string; description: string | null; defaultUnit: string | null; unitPrice: string | null; currency: string; notes: string | null }>;
   offers: Array<{ vendorId: number; canonicalServiceId: number | null; canonicalServiceCode: string | null; sourceVendorWorkTypeId: number; partnerId: number; workTypeId: number; unitPrice: string; unit: string; currency: string; notes: string | null }>;
-  conflicts: Array<{ workTypeId: number; candidateCanonicalServiceIds: number[] }>;
+  conflicts: Array<{ workTypeId: number; candidateCanonicalServiceIds: number[]; reason?: "ambiguous_alias" | "novel_service" | "capability_canonical_mismatch" }>;
 }
 
 export interface CountSnapshot {
@@ -40,8 +39,6 @@ export interface CountSnapshot {
 }
 
 const normalize = (value: string) => value.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-const legacyCode = (row: WorkTypeRow) => `legacy-${createHash("sha256").update(`${normalize(row.category)}\0${normalize(row.name)}`).digest("hex").slice(0, 20)}`;
-
 /**
  * Builds inserts only from current authoritative rows. It deliberately ignores
  * historical catalog snapshots so a removed vendor selection cannot reappear.
@@ -62,8 +59,6 @@ export function buildSemanticMarketplaceBackfillPlan(snapshot: BackfillSnapshot,
     if (!vocabulary.has(key)) vocabulary.set(key, new Set());
     vocabulary.get(key)!.add(alias.canonicalServiceId);
   }
-  const existingCodes = new Set(snapshot.canonicalServices.map((row) => row.code));
-  const plannedByCode = new Map<string, WorkTypeRow>();
   const resolution = new Map<number, { id: number | null; code: string | null; active: boolean }>();
 
   for (const workType of snapshot.workTypes) {
@@ -73,7 +68,7 @@ export function buildSemanticMarketplaceBackfillPlan(snapshot: BackfillSnapshot,
     const candidates = [...(vocabulary.get(normalize(workType.name)) ?? [])].sort((a, b) => a - b);
     if (candidates.length > 1) {
       plan.mappings.push({ workTypeId: workType.id, canonicalServiceId: null, canonicalServiceCode: null, status: "review_required", confidence: 0, candidateCanonicalServiceIds: candidates });
-      plan.conflicts.push({ workTypeId: workType.id, candidateCanonicalServiceIds: candidates });
+      plan.conflicts.push({ workTypeId: workType.id, candidateCanonicalServiceIds: candidates, reason: "ambiguous_alias" });
       resolution.set(workType.id, { id: null, code: null, active: false });
       continue;
     }
@@ -82,13 +77,12 @@ export function buildSemanticMarketplaceBackfillPlan(snapshot: BackfillSnapshot,
       resolution.set(workType.id, { id: candidates[0]!, code: null, active: true });
       continue;
     }
-    const code = legacyCode(workType);
-    if (!existingCodes.has(code) && !plannedByCode.has(code)) {
-      plannedByCode.set(code, workType);
-      plan.canonicalServices.push({ code, name: workType.name.trim(), category: workType.category.trim(), definition: workType.description?.trim() || `Legacy ${workType.category} service: ${workType.name}`, sourceWorkTypeId: workType.id });
-    }
-    plan.mappings.push({ workTypeId: workType.id, canonicalServiceId: null, canonicalServiceCode: code, status: "active", confidence: 1, candidateCanonicalServiceIds: [] });
-    resolution.set(workType.id, { id: null, code, active: true });
+    // Novel services may be proposed by the classifier, but only a VNDRLY
+    // administrator can create/activate the canonical concept. The backfill
+    // records review work and never mints commercial vocabulary on its own.
+    plan.mappings.push({ workTypeId: workType.id, canonicalServiceId: null, canonicalServiceCode: null, status: "review_required", confidence: 0, candidateCanonicalServiceIds: [] });
+    plan.conflicts.push({ workTypeId: workType.id, candidateCanonicalServiceIds: [], reason: "novel_service" });
+    resolution.set(workType.id, { id: null, code: null, active: false });
   }
 
   const partnerTargets = (workType: WorkTypeRow) => workType.partnerId !== null
@@ -99,6 +93,10 @@ export function buildSemanticMarketplaceBackfillPlan(snapshot: BackfillSnapshot,
     const resolved = workType ? resolution.get(workType.id) : null;
     if (!workType || !resolved?.active) continue;
     const existingCapability = snapshot.capabilities.find((row) => row.sourceVendorWorkTypeId === selection.id);
+    if (existingCapability && (resolved.id === null || existingCapability.canonicalServiceId !== resolved.id)) {
+      plan.conflicts.push({ workTypeId: workType.id, candidateCanonicalServiceIds: [existingCapability.canonicalServiceId, ...(resolved.id === null ? [] : [resolved.id])], reason: "capability_canonical_mismatch" });
+      continue;
+    }
     if (!existingCapability) {
       plan.capabilities.push({ vendorId: selection.vendorId, canonicalServiceId: resolved.id, canonicalServiceCode: resolved.code, sourceVendorWorkTypeId: selection.id, workTypeId: workType.id, name: workType.name, description: workType.description, defaultUnit: selection.unit, unitPrice: selection.unitPrice, currency: selection.currency, notes: selection.notes });
     }
@@ -123,6 +121,12 @@ export function reconcileSemanticMarketplaceBackfill(snapshot: BackfillSnapshot,
   };
   if (!Object.values(preserved).every(Boolean)) throw new Error("Legacy catalog or ticket counts changed during backfill");
   return { ...counts, preserved, lineageComplete, conflictCount: plan.conflicts.length, planned: { canonicalServices: plan.canonicalServices.length, mappings: plan.mappings.length, capabilities: plan.capabilities.length, offers: plan.offers.length } };
+}
+
+export function assertSemanticMarketplaceBackfillApplyGuard(dryRun: boolean, env: Record<string, string | undefined>): void {
+  if (!dryRun && env.APPLY_SEMANTIC_SERVICE_MARKETPLACE_BACKFILL !== "1") {
+    throw new Error("Set APPLY_SEMANTIC_SERVICE_MARKETPLACE_BACKFILL=1 after reviewing a dry run");
+  }
 }
 
 type Queryable = { query<T extends Record<string, unknown> = Record<string, unknown>>(text: string, values?: unknown[]): Promise<{ rows: T[]; rowCount: number | null }> };
@@ -227,7 +231,7 @@ export async function runSemanticServiceMarketplaceBackfill(client: Queryable, o
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const dryRun = process.argv.includes("--dry-run");
-  if (!dryRun && process.env.APPLY_SEMANTIC_SERVICE_MARKETPLACE_BACKFILL !== "1") throw new Error("Set APPLY_SEMANTIC_SERVICE_MARKETPLACE_BACKFILL=1 after reviewing a dry run");
+  assertSemanticMarketplaceBackfillApplyGuard(dryRun, process.env);
   if (!process.env.DATABASE_URL) throw new Error("Set an explicit DATABASE_URL after target review");
   const activationThreshold = Number(process.env.SERVICE_MATCHING_ACTIVATION_THRESHOLD);
   const maxConflictRate = Number(process.env.SEMANTIC_MARKETPLACE_BACKFILL_MAX_CONFLICT_RATE);

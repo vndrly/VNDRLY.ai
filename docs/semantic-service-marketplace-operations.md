@@ -42,15 +42,19 @@ pnpm --filter @workspace/api-server run backfill:semantic-service-marketplace --
 
 Archive the JSON result. Review:
 
-- planned canonical concepts, mappings, capabilities, and offers;
+- planned mappings, capabilities, and offers (the backfill never creates a
+  novel canonical concept; unmatched services require admin review);
 - every conflict and its candidate canonical service IDs;
 - the conflict rate against the approved threshold;
 - unexpected zero-price, missing-unit, or missing partner-target rows (these are
   intentionally not projected as commercial offers).
 
-Resolve incorrect or conflicting aliases through the marketplace admin review
-workflow. Repeat the dry run until the evaluation is acceptable. Do not lower a
-threshold merely to make an unsafe run pass.
+Resolve incorrect, novel, or conflicting aliases through the marketplace admin
+review workflow. A `capability_canonical_mismatch` means an earlier capability
+lineage points to a different concept than the work type's current active
+mapping; the affected commercial offer is blocked until an administrator
+reconciles that lineage. Repeat the dry run until the evaluation is acceptable.
+Do not lower a threshold merely to make an unsafe run pass.
 
 ## 3. Guarded apply
 
@@ -101,7 +105,9 @@ having count(*) > 1;
 
 All missing-lineage and duplicate queries must return zero rows/counts. Compare
 the three legacy counts with the pre-run evidence. Review every
-`review_required` mapping before enabling marketplace writes.
+`review_required` mapping, every novel-service result, and every capability
+canonical mismatch before enabling marketplace writes. The backfill must never
+auto-create or auto-activate a novel canonical service.
 
 ## 5. Feature activation and rollback
 
