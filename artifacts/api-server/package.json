@@ -59,6 +59,7 @@
     "backfill:site-assignment-afes": "tsx scripts/backfill-site-assignment-afes.ts",
     "backfill:missing-site-afes": "tsx scripts/backfill-missing-site-afes.ts",
     "backfill:hse-roles": "tsx scripts/backfill-hse-roles.ts",
+    "backfill:semantic-service-marketplace": "tsx scripts/backfill-semantic-service-marketplace.ts",
     "seed:send-to-pocs": "tsx scripts/seed-send-to-pocs.ts",
     "setup:dev-testing-access": "tsx scripts/setup-dev-testing-access.ts",
     "provision:vndrly-master-admin": "tsx scripts/provision-vndrly-master-admin.ts",
