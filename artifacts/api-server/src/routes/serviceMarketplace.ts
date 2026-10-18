@@ -14,6 +14,11 @@ import {
   type VendorMarketplaceStore,
 } from "../services/marketplace/vendor-store";
 import type { VendorCapability } from "@workspace/db/schema";
+import {
+  createConfiguredCapabilityPreview,
+  type CapabilityPreview,
+  type CapabilityPreviewInput,
+} from "../services/marketplace/capability-preview";
 export type { VendorMarketplaceStore } from "../services/marketplace/vendor-store";
 
 const id = z.coerce.number().int().positive();
@@ -110,6 +115,9 @@ export function createServiceMarketplaceRouter(
   dependencies: {
     store: VendorMarketplaceStore;
     classifyCapability: typeof classifyCapability;
+    previewCapability?: (
+      input: CapabilityPreviewInput,
+    ) => Promise<CapabilityPreview>;
   } = { store: createPostgresVendorMarketplaceStore(), classifyCapability },
 ): IRouter {
   const router = Router();
@@ -189,6 +197,34 @@ export function createServiceMarketplaceRouter(
     `${base}/capabilities`,
     handle(async (_req, res, { vendorId }) => {
       res.json({ items: await store.listCapabilities(vendorId) });
+    }),
+  );
+  router.post(
+    `${base}/capabilities/preview`,
+    handle(async (req, res) => {
+      const input = z
+        .object({
+          name: text.max(200),
+          description: text.nullable().optional(),
+        })
+        .strict()
+        .parse(req.body);
+      const preview =
+        dependencies.previewCapability ??
+        createConfiguredCapabilityPreview((id) =>
+          store.countMatchingDemand(id),
+        );
+      const result = await preview(input);
+      // Deliberate allowlist: evidence, model details, subject identities, and private catalog facts stay internal.
+      res.json({
+        provisional: true,
+        status: result.status,
+        canonicalServiceId: result.canonicalServiceId,
+        canonicalServiceName: result.canonicalServiceName,
+        explanation: result.explanation,
+        confidence: result.confidence,
+        matchingPartnerCount: result.matchingPartnerCount,
+      });
     }),
   );
   router.post(

@@ -20,15 +20,32 @@ export type ServiceAreaDraft = {
   override: boolean | null;
 };
 
+export function validServiceRadius(value: string): boolean {
+  const radius = Number(value);
+  return (
+    !!value.trim() &&
+    Number.isFinite(radius) &&
+    radius > 0 &&
+    radius <= 20000 &&
+    Math.abs(radius * 1000 - Math.round(radius * 1000)) <= 0.000001
+  );
+}
+
 /** Coordinates are read-only saved facts. Only radius and own capability identity are submitted. */
 export default function ServiceAreaEditor({
   vendorId,
   capabilityId,
   draftCache,
+  creating = false,
+  disabled = false,
+  onSaved,
 }: {
   vendorId: number;
   capabilityId?: number;
   draftCache: Map<string, ServiceAreaDraft>;
+  creating?: boolean;
+  disabled?: boolean;
+  onSaved?: () => void;
 }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
@@ -45,7 +62,7 @@ export default function ServiceAreaEditor({
     (a) =>
       a.active && !a.effectiveUntil && a.vendorCapabilityId === capabilityId,
   );
-  const cacheKey = `${vendorId}:${capabilityId ?? "company"}`;
+  const cacheKey = `${vendorId}:${creating ? "new" : (capabilityId ?? "company")}`;
   const cached = draftCache.get(cacheKey);
   const [companyDraft, setCompanyDraft] = useState<string | null>(
     cached?.company ?? null,
@@ -59,10 +76,22 @@ export default function ServiceAreaEditor({
   useEffect(() => {
     draftCache.set(cacheKey, {
       company: companyDraft,
-      service: serviceDraft,
+      service:
+        serviceDraft ??
+        ((overrideDraft ?? !!service)
+          ? (service?.radiusMiles ?? company?.radiusMiles ?? null)
+          : null),
       override: overrideDraft,
     });
-  }, [draftCache, cacheKey, companyDraft, serviceDraft, overrideDraft]);
+  }, [
+    draftCache,
+    cacheKey,
+    companyDraft,
+    serviceDraft,
+    overrideDraft,
+    service?.radiusMiles,
+    company?.radiusMiles,
+  ]);
   const [error, setError] = useState<string | null>(null);
   const mutation = useSaveVendorMarketplaceServiceArea();
   const clear = useClearVendorMarketplaceServiceAreaOverride();
@@ -84,6 +113,7 @@ export default function ServiceAreaEditor({
       setOverrideDraft(false);
       setServiceDraft(null);
       toast({ title: t("marketplace.coverageSaved") });
+      onSaved?.();
     } catch (e) {
       setError(translateApiError(e, t, t("marketplace.saveError")));
     }
@@ -107,13 +137,7 @@ export default function ServiceAreaEditor({
   const override = overrideDraft ?? !!service;
   const save = async (id: number | null, value: string) => {
     const radiusMiles = Number(value);
-    if (
-      !value.trim() ||
-      !Number.isFinite(radiusMiles) ||
-      radiusMiles <= 0 ||
-      radiusMiles > 20000 ||
-      Math.abs(radiusMiles * 1000 - Math.round(radiusMiles * 1000)) > 0.000001
-    ) {
+    if (!validServiceRadius(value)) {
       setError(t("marketplace.radiusInvalid"));
       return;
     }
@@ -129,6 +153,7 @@ export default function ServiceAreaEditor({
       });
       await refreshCoverage();
       toast({ title: t("marketplace.coverageSaved") });
+      onSaved?.();
     } catch (e) {
       setError(
         getApiErrorCode(e) === "marketplace.verified_service_base_required"
@@ -140,7 +165,7 @@ export default function ServiceAreaEditor({
   return (
     <fieldset
       className="space-y-3 border rounded p-4"
-      disabled={mutation.isPending || clear.isPending}
+      disabled={disabled || mutation.isPending || clear.isPending}
     >
       <legend className="px-1 font-semibold">
         {t("marketplace.coverage")}
@@ -185,7 +210,7 @@ export default function ServiceAreaEditor({
           >
             {t("marketplace.saveCompanyCoverage")}
           </PngPillButton>
-          {capabilityId && (
+          {(capabilityId || creating) && (
             <>
               <label className="flex gap-2 text-sm items-center">
                 <input
@@ -229,13 +254,19 @@ export default function ServiceAreaEditor({
                       </PngPillButton>
                     </>
                   )}
-                  <PngPillButton
-                    color="blue"
-                    disabled={!verified}
-                    onClick={() => void save(capabilityId, serviceRadius)}
-                  >
-                    {t("marketplace.saveServiceCoverage")}
-                  </PngPillButton>
+                  {capabilityId ? (
+                    <PngPillButton
+                      color="blue"
+                      disabled={!verified}
+                      onClick={() => void save(capabilityId, serviceRadius)}
+                    >
+                      {t("marketplace.saveServiceCoverage")}
+                    </PngPillButton>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      {t("marketplace.stagedCoverage")}
+                    </p>
+                  )}
                 </>
               )}
             </>

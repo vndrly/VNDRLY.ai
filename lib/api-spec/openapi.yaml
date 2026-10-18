@@ -98,6 +98,42 @@ paths:
               schema: { $ref: '#/components/schemas/MarketplaceCapability' }
         '400': { description: Invalid input }
         '403': { description: Active vendor admin required }
+  /service-marketplace/vendors/{vendorId}/capabilities/preview:
+    parameters:
+      - $ref: '#/components/parameters/MarketplaceVendorId'
+    post:
+      operationId: previewVendorMarketplaceCapability
+      tags: [vendors]
+      summary: Preview unsaved capability wording and matching public catalog count without creating any records
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 200 }
+                description: { type: [string, 'null'], minLength: 1, maxLength: 2000 }
+      responses:
+        '200':
+          description: Provisional preview only; actual save reclassifies its persisted wording
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [provisional, status, canonicalServiceId, canonicalServiceName, explanation, confidence, matchingPartnerCount]
+                properties:
+                  provisional: { type: boolean, const: true }
+                  status: { type: string, enum: [matched, review_required, rejected, pending] }
+                  canonicalServiceId: { type: [integer, 'null'] }
+                  canonicalServiceName: { type: [string, 'null'] }
+                  explanation: { type: string }
+                  confidence: { type: number, minimum: 0, maximum: 1 }
+                  matchingPartnerCount: { type: [integer, 'null'], minimum: 0 }
+        '400': { description: Invalid preview input }
+        '403': { description: Active vendor admin required }
   /service-marketplace/vendors/{vendorId}/capabilities/{capabilityId}:
     parameters:
       - $ref: '#/components/parameters/MarketplaceVendorId'

@@ -13,6 +13,8 @@ const state = vi.hoisted(() => ({
   matches: [] as any[],
   areas: [] as any[],
   capabilities: [] as any[],
+  previewMatches: [] as any[],
+  canonicalActive: true,
   writes: [] as string[],
 }));
 
@@ -77,16 +79,22 @@ vi.mock("@workspace/db", async () => {
               ? [structuredClone(state.vendor)]
               : name === "vendor_capabilities" && fields?.capability
                 ? state.matches
-                : name === "vendor_capabilities"
-                  ? state.capabilities.filter((row) => {
-                      const params = new PgDialect().sqlToQuery(
-                        condition,
-                      ).params;
-                      return row.vendorId === params[0] && row.id === params[1];
-                    })
-                  : name === "vendor_service_areas"
-                    ? state.areas
-                    : [];
+                : name === "canonical_services"
+                  ? [{ active: state.canonicalActive }]
+                  : name === "work_types" && fields?.mapping
+                    ? state.previewMatches
+                    : name === "vendor_capabilities"
+                      ? state.capabilities.filter((row) => {
+                          const params = new PgDialect().sqlToQuery(
+                            condition,
+                          ).params;
+                          return (
+                            row.vendorId === params[0] && row.id === params[1]
+                          );
+                        })
+                      : name === "vendor_service_areas"
+                        ? state.areas
+                        : [];
           return rows.slice(skip, take === undefined ? undefined : skip + take);
         }
         if (name === "vendors") {
@@ -176,6 +184,8 @@ beforeEach(() => {
   state.matches = [];
   state.areas = [];
   state.capabilities = [];
+  state.previewMatches = [];
+  state.canonicalActive = true;
   state.writes = [];
   app = express()
     .use(cookieParser())
@@ -196,6 +206,40 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("marketplace persisted vendor boundaries", () => {
+  it("counts only current saved demand snapshots across batches without catalog or commercial writes", async () => {
+    state.previewMatches = Array.from({ length: 102 }, (_, index) => {
+      const workType = {
+        id: index + 1,
+        partnerId: 9,
+        name: `Gate ${index}`,
+        description: "Visitor logs",
+        category: "Security",
+      };
+      return {
+        workType,
+        mapping: {
+          evidence: {
+            serviceMatching: {
+              subjectFingerprint: subjectFingerprint({
+                subjectType: "partner_work_type",
+                subjectId: workType.id,
+                name: index < 100 ? "Stale wording" : workType.name,
+                description: workType.description,
+                category: workType.category,
+              }),
+            },
+          },
+        },
+      };
+    });
+    const store = createPostgresVendorMarketplaceStore();
+    expect(await store.countMatchingDemand(5)).toBe(2);
+    expect(state.writes).toEqual([]);
+    expect(state.capabilities).toEqual([]);
+    expect(state.areas).toEqual([]);
+    state.canonicalActive = false;
+    expect(await store.countMatchingDemand(5)).toBeNull();
+  });
   it("ends only the owned service override, preserving history, defaults, and other scopes", async () => {
     state.capabilities = [
       { id: 7, vendorId: 3 },

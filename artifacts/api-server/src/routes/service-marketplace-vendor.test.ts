@@ -10,6 +10,7 @@ import {
 import {
   CreateVendorMarketplaceCapabilityBody,
   ListVendorMarketplaceCapabilitiesResponse,
+  PreviewVendorMarketplaceCapabilityResponse,
 } from "@workspace/api-zod";
 
 const vendor = buildTestCookie({
@@ -23,6 +24,7 @@ let app: express.Express;
 let records: any[];
 let authority: boolean;
 let classifications: number;
+let previews: { name: string; description?: string | null }[];
 let savedOffer: any;
 let clearedAreas: { vendorId: number; capabilityId: number; actor: number }[];
 const capability = {
@@ -50,6 +52,7 @@ beforeEach(() => {
   records = [structuredClone(capability)];
   authority = true;
   classifications = 0;
+  previews = [];
   savedOffer = null;
   clearedAreas = [];
   const store: VendorMarketplaceStore = {
@@ -63,6 +66,7 @@ beforeEach(() => {
       return row;
     },
     listAreas: async () => [],
+    countMatchingDemand: async () => 2,
     clearAreaOverride: async (vendorId, capabilityId, actor) => {
       clearedAreas.push({ vendorId, capabilityId, actor });
     },
@@ -140,6 +144,18 @@ beforeEach(() => {
       "/api",
       createServiceMarketplaceRouter({
         store,
+        previewCapability: async (input) => {
+          previews.push(input);
+          return {
+            provisional: true,
+            status: "matched",
+            canonicalServiceId: 5,
+            canonicalServiceName: "Gate and perimeter security",
+            confidence: 0.98,
+            explanation: "Controlled entry",
+            matchingPartnerCount: 2,
+          };
+        },
         classifyCapability: async () => {
           classifications++;
         },
@@ -148,6 +164,35 @@ beforeEach(() => {
 });
 
 describe("vendor marketplace", () => {
+  it("previews unsaved wording with a matching count without creating catalog or commercial records", async () => {
+    const result = await request(app)
+      .post("/api/service-marketplace/vendors/3/capabilities/preview")
+      .set("Cookie", vendor)
+      .send({ name: "Gate Services", description: "Visitor logs" });
+    expect(result.status).toBe(200);
+    expect(result.body).toMatchObject({
+      provisional: true,
+      canonicalServiceName: "Gate and perimeter security",
+      matchingPartnerCount: 2,
+    });
+    expect(
+      PreviewVendorMarketplaceCapabilityResponse.safeParse(result.body).success,
+    ).toBe(true);
+    expect(result.body).not.toHaveProperty("subjectId");
+    expect(result.body).not.toHaveProperty("evidence");
+    expect(previews).toEqual([
+      { name: "Gate Services", description: "Visitor logs" },
+    ]);
+    expect(records).toHaveLength(1);
+    expect(savedOffer).toBeNull();
+    expect(classifications).toBe(0);
+    const injected = await request(app)
+      .post("/api/service-marketplace/vendors/3/capabilities/preview")
+      .set("Cookie", vendor)
+      .send({ name: "Gate", canonicalServiceId: 5, vendorId: 99 });
+    expect(injected.status).toBe(400);
+    expect(previews).toHaveLength(1);
+  });
   it("returns an owned capability to company inheritance and keeps the clear operation idempotent", async () => {
     for (let attempt = 0; attempt < 2; attempt++) {
       const result = await request(app)
@@ -195,6 +240,7 @@ describe("vendor marketplace", () => {
       for (const [method, path] of [
         ["get", "capabilities"],
         ["post", "capabilities"],
+        ["post", "capabilities/preview"],
         ["patch", "capabilities/7"],
         ["get", "service-areas"],
         ["put", "service-areas"],

@@ -146,6 +146,8 @@ import type {
   PartnerTransitionAggregate,
   PlatformSettings,
   PortalInfo,
+  PreviewVendorMarketplaceCapability200,
+  PreviewVendorMarketplaceCapabilityBody,
   PublicPlatformBrand,
   QrCodeData,
   ReinviteTicketBody,
@@ -398,6 +400,105 @@ export const useCreateVendorMarketplaceCapability = <
 > => {
   return useMutation(
     getCreateVendorMarketplaceCapabilityMutationOptions(options),
+  );
+};
+
+/**
+ * @summary Preview unsaved capability wording and matching public catalog count without creating any records
+ */
+export const getPreviewVendorMarketplaceCapabilityUrl = (vendorId: number) => {
+  return `/api/service-marketplace/vendors/${vendorId}/capabilities/preview`;
+};
+
+export const previewVendorMarketplaceCapability = async (
+  vendorId: number,
+  previewVendorMarketplaceCapabilityBody: PreviewVendorMarketplaceCapabilityBody,
+  options?: RequestInit,
+): Promise<PreviewVendorMarketplaceCapability200> => {
+  return customFetch<PreviewVendorMarketplaceCapability200>(
+    getPreviewVendorMarketplaceCapabilityUrl(vendorId),
+    {
+      ...options,
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...options?.headers },
+      body: JSON.stringify(previewVendorMarketplaceCapabilityBody),
+    },
+  );
+};
+
+export const getPreviewVendorMarketplaceCapabilityMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof previewVendorMarketplaceCapability>>,
+    TError,
+    {
+      vendorId: number;
+      data: BodyType<PreviewVendorMarketplaceCapabilityBody>;
+    },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof previewVendorMarketplaceCapability>>,
+  TError,
+  { vendorId: number; data: BodyType<PreviewVendorMarketplaceCapabilityBody> },
+  TContext
+> => {
+  const mutationKey = ["previewVendorMarketplaceCapability"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof previewVendorMarketplaceCapability>>,
+    { vendorId: number; data: BodyType<PreviewVendorMarketplaceCapabilityBody> }
+  > = (props) => {
+    const { vendorId, data } = props ?? {};
+
+    return previewVendorMarketplaceCapability(vendorId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PreviewVendorMarketplaceCapabilityMutationResult = NonNullable<
+  Awaited<ReturnType<typeof previewVendorMarketplaceCapability>>
+>;
+export type PreviewVendorMarketplaceCapabilityMutationBody =
+  BodyType<PreviewVendorMarketplaceCapabilityBody>;
+export type PreviewVendorMarketplaceCapabilityMutationError = ErrorType<void>;
+
+/**
+ * @summary Preview unsaved capability wording and matching public catalog count without creating any records
+ */
+export const usePreviewVendorMarketplaceCapability = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof previewVendorMarketplaceCapability>>,
+    TError,
+    {
+      vendorId: number;
+      data: BodyType<PreviewVendorMarketplaceCapabilityBody>;
+    },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof previewVendorMarketplaceCapability>>,
+  TError,
+  { vendorId: number; data: BodyType<PreviewVendorMarketplaceCapabilityBody> },
+  TContext
+> => {
+  return useMutation(
+    getPreviewVendorMarketplaceCapabilityMutationOptions(options),
   );
 };
 

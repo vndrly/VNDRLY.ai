@@ -5,11 +5,15 @@ import {
   useListVendorMarketplaceCapabilities,
   useCreateVendorMarketplaceCapability,
   useUpdateVendorMarketplaceCapability,
+  usePreviewVendorMarketplaceCapability,
+  useSaveVendorMarketplaceServiceArea,
+  getListVendorMarketplaceServiceAreasQueryKey,
   useListVendorMarketplaceMatchingDemand,
   getListVendorMarketplaceCapabilitiesQueryKey,
   getListVendorMarketplaceMatchingDemandQueryKey,
   type MarketplaceCapability,
   type MarketplaceCapabilityInput,
+  type PreviewVendorMarketplaceCapability200,
 } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -18,7 +22,10 @@ import { PngPillButton } from "@/components/png-pill-rollover";
 import ImagePill from "@/components/image-pill";
 import { translateApiError } from "@/lib/api-error";
 import { useToast } from "@/hooks/use-toast";
-import ServiceAreaEditor, { type ServiceAreaDraft } from "./ServiceAreaEditor";
+import ServiceAreaEditor, {
+  validServiceRadius,
+  type ServiceAreaDraft,
+} from "./ServiceAreaEditor";
 import MatchingPartnerDemand, {
   type PartnerRateDraft,
 } from "./MatchingPartnerDemand";
@@ -54,10 +61,17 @@ export default function VendorCapabilityEditor({
   const capabilities = useListVendorMarketplaceCapabilities(vendorId);
   const create = useCreateVendorMarketplaceCapability();
   const update = useUpdateVendorMarketplaceCapability();
+  const preview = usePreviewVendorMarketplaceCapability();
+  const saveCoverage = useSaveVendorMarketplaceServiceArea();
   const [selected, setSelected] = useState<number | "new" | null>(null);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [error, setError] = useState<string | null>(null);
   const [offset, setOffset] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const [previewReadback, setPreviewReadback] = useState<{
+    key: string;
+    result: PreviewVendorMarketplaceCapability200;
+  } | null>(null);
   // Scoped to this mounted vendor editor; no browser storage or cross-company draft sharing.
   const coverageDrafts = useRef(new Map<string, ServiceAreaDraft>());
   const rateDrafts = useRef(new Map<string, PartnerRateDraft>());
@@ -85,8 +99,18 @@ export default function VendorCapabilityEditor({
   );
   const matches =
     demand.data?.items.filter((item) => item.capabilityId === saved?.id) ?? [];
-  const busy = create.isPending || update.isPending;
+  const busy =
+    saving || create.isPending || update.isPending || preview.isPending;
+  const previewKey = JSON.stringify([
+    draft?.name.trim(),
+    draft?.description.trim() || null,
+  ]);
+  const currentPreview =
+    selected === "new" && previewReadback?.key === previewKey
+      ? previewReadback.result
+      : null;
   const edit = (value: number | "new") => {
+    setPreviewReadback(null);
     setSelected(value);
     setOffset(0);
     setError(null);
@@ -98,8 +122,35 @@ export default function VendorCapabilityEditor({
         [selected]: { ...draft, [key]: value },
       }));
   };
+  const previewMatch = async () => {
+    if (!draft?.name.trim()) return;
+    setError(null);
+    try {
+      const result = await preview.mutateAsync({
+        vendorId,
+        data: {
+          name: draft.name.trim(),
+          description: draft.description.trim() || null,
+        },
+      });
+      setPreviewReadback({ key: previewKey, result });
+    } catch (e) {
+      setError(translateApiError(e, t, t("marketplace.previewError")));
+    }
+  };
   const save = async () => {
-    if (!draft) return;
+    if (!draft || busy || (selected === "new" && !currentPreview)) return;
+    const stagedCoverage =
+      selected === "new"
+        ? coverageDrafts.current.get(`${vendorId}:new`)
+        : undefined;
+    if (
+      stagedCoverage?.override &&
+      !validServiceRadius(stagedCoverage.service ?? "")
+    ) {
+      setError(t("marketplace.radiusInvalid"));
+      return;
+    }
     const capacity = Number(draft.capacity);
     if (
       !draft.name.trim() ||
@@ -134,6 +185,7 @@ export default function VendorCapabilityEditor({
       ...(selected === "new" ? { active: true } : {}),
     };
     setError(null);
+    setSaving(true);
     try {
       const result =
         selected === "new"
@@ -143,6 +195,13 @@ export default function VendorCapabilityEditor({
               capabilityId: Number(selected),
               data,
             });
+      if (selected === "new" && stagedCoverage) {
+        // Transfer before the ID-keyed editor mounts, including unsaved radius and override choice.
+        coverageDrafts.current.set(`${vendorId}:${result.id}`, {
+          ...stagedCoverage,
+        });
+        coverageDrafts.current.delete(`${vendorId}:new`);
+      }
       setSelected(result.id);
       setDrafts((current) => {
         const next: Record<string, Draft> = {
@@ -161,7 +220,23 @@ export default function VendorCapabilityEditor({
           ],
         }),
       );
+      if (selected === "new" && stagedCoverage?.override) {
+        try {
+          await saveCoverage.mutateAsync({
+            vendorId,
+            data: {
+              vendorCapabilityId: result.id,
+              radiusMiles: Number(stagedCoverage.service),
+            },
+          });
+        } catch {
+          setError(t("marketplace.coverageAfterSaveError"));
+        }
+      }
       await Promise.all([
+        qc.invalidateQueries({
+          queryKey: getListVendorMarketplaceServiceAreasQueryKey(vendorId),
+        }),
         qc.invalidateQueries({
           queryKey: getListVendorMarketplaceCapabilitiesQueryKey(vendorId),
         }),
@@ -172,6 +247,8 @@ export default function VendorCapabilityEditor({
       toast({ title: t("marketplace.capabilitySaved") });
     } catch (e) {
       setError(translateApiError(e, t, t("marketplace.saveError")));
+    } finally {
+      setSaving(false);
     }
   };
   return (
@@ -329,12 +406,58 @@ export default function VendorCapabilityEditor({
               {!saved && (
                 <p className="text-sm">{t("marketplace.matchAfterSave")}</p>
               )}
+              {selected === "new" && (
+                <>
+                  <PngPillButton
+                    color="blue"
+                    disabled={!draft.name.trim()}
+                    onClick={() => void previewMatch()}
+                  >
+                    {preview.isPending
+                      ? t("marketplace.loading")
+                      : t("marketplace.previewMatch")}
+                  </PngPillButton>
+                  {currentPreview && (
+                    <div className="space-y-2 text-sm" aria-live="polite">
+                      <p className="text-muted-foreground">
+                        {t("marketplace.previewProvisional")}
+                      </p>
+                      <ImagePill color="amber">
+                        {currentPreview.status === "matched"
+                          ? t("marketplace.previewMatched")
+                          : currentPreview.status === "rejected"
+                            ? t("marketplace.matchRejected")
+                            : t("marketplace.pendingReview")}
+                      </ImagePill>
+                      {currentPreview.canonicalServiceName && (
+                        <p className="font-medium">
+                          {currentPreview.canonicalServiceName}
+                        </p>
+                      )}
+                      {currentPreview.status !== "pending" && (
+                        <p>{currentPreview.explanation}</p>
+                      )}
+                      <p>
+                        {currentPreview.matchingPartnerCount === null
+                          ? t("marketplace.previewCountUnknown")
+                          : t("marketplace.matchCount", {
+                              count: currentPreview.matchingPartnerCount,
+                            })}
+                      </p>
+                    </div>
+                  )}
+                </>
+              )}
               {wordingDirty && (
                 <p role="status" className="text-sm">
                   {t("marketplace.wordingChanged")}
                 </p>
               )}
-              <PngPillButton color="blue" onClick={() => void save()}>
+              <PngPillButton
+                color="blue"
+                disabled={selected === "new" && !currentPreview}
+                onClick={() => void save()}
+              >
                 {busy ? t("marketplace.saving") : t("marketplace.saveAndMatch")}
               </PngPillButton>
             </fieldset>
@@ -382,7 +505,16 @@ export default function VendorCapabilityEditor({
               key={`${vendorId}:${saved?.id ?? "new"}`}
               vendorId={vendorId}
               capabilityId={saved?.id}
+              creating={selected === "new"}
+              disabled={busy}
               draftCache={coverageDrafts.current}
+              onSaved={() =>
+                setError((current) =>
+                  current === t("marketplace.coverageAfterSaveError")
+                    ? null
+                    : current,
+                )
+              }
             />
             {activeMatch && demand.data && (
               <>

@@ -120,6 +120,7 @@ let capabilities: MarketplaceCapability[];
 let areas: MarketplaceServiceArea[];
 let pending: boolean;
 let failWrites: boolean;
+let failCoverageWrites: boolean;
 let invalidBase: boolean;
 let requests: { path: string; method: string; body: any }[];
 let client: QueryClient;
@@ -135,7 +136,10 @@ function mount(page = false) {
 }
 const change = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
-const writes = () => requests.filter((r) => r.method !== "GET");
+const writes = () =>
+  requests.filter(
+    (r) => r.method !== "GET" && !r.path.endsWith("/capabilities/preview"),
+  );
 beforeEach(async () => {
   user.availableMemberships[0].role = "admin";
   await i18n.changeLanguage("en");
@@ -143,6 +147,7 @@ beforeEach(async () => {
   areas = [structuredClone(area)];
   pending = false;
   failWrites = false;
+  failCoverageWrites = false;
   invalidBase = false;
   requests = [];
   vi.stubEnv("VITE_SEMANTIC_SERVICE_MARKETPLACE_ENABLED", "true");
@@ -153,7 +158,10 @@ beforeEach(async () => {
       const method = options?.method ?? "GET";
       const body = options?.body ? JSON.parse(String(options.body)) : null;
       requests.push({ path, method, body });
-      if (method !== "GET" && failWrites)
+      if (
+        method !== "GET" &&
+        (failWrites || (failCoverageWrites && path.endsWith("/service-areas")))
+      )
         return new Response(
           JSON.stringify({
             code: "marketplace.verified_service_base_required",
@@ -162,7 +170,21 @@ beforeEach(async () => {
         );
       let result: unknown;
       if (path.includes("/service-marketplace/")) {
-        if (path.endsWith("/capabilities") && method === "POST") {
+        if (path.endsWith("/capabilities/preview"))
+          result = {
+            provisional: true,
+            status: pending ? "pending" : "matched",
+            canonicalServiceId: pending ? null : 1,
+            canonicalServiceName: pending
+              ? null
+              : "Gate and perimeter security",
+            explanation: pending
+              ? "Pending retry"
+              : "Controlled entry, visitor logging, and vehicle verification.",
+            confidence: pending ? 0 : 0.98,
+            matchingPartnerCount: pending ? null : 2,
+          };
+        else if (path.endsWith("/capabilities") && method === "POST") {
           const saved = {
             ...capability,
             ...body,
@@ -262,6 +284,130 @@ afterEach(() => {
 });
 
 describe("vendor semantic marketplace", () => {
+  it("retains staged coverage after a partial save and retries without creating a duplicate capability", async () => {
+    mount();
+    await screen.findByText("Gate Services");
+    fireEvent.click(screen.getByRole("button", { name: "Add capability" }));
+    change("Service name", "Gate Services");
+    fireEvent.click(screen.getByLabelText("Override company coverage"));
+    change("Service radius (miles)", "700");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Preview service match" }),
+    );
+    await screen.findByText("Proposed service match");
+    failCoverageWrites = true;
+    fireEvent.click(
+      screen.getByRole("button", { name: "Save and match service" }),
+    );
+    expect(
+      await screen.findByText(
+        "The capability was saved, but its coverage could not be saved. Your radius is retained below; retry Save service coverage.",
+      ),
+    ).toBeTruthy();
+    expect(
+      (screen.getByLabelText("Service radius (miles)") as HTMLInputElement)
+        .value,
+    ).toBe("700");
+    failCoverageWrites = false;
+    fireEvent.click(
+      screen.getByRole("button", { name: "Save service coverage" }),
+    );
+    await waitFor(() =>
+      expect(
+        areas.find((area) => area.vendorCapabilityId === 11)?.radiusMiles,
+      ).toBe("700"),
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByText(
+          "The capability was saved, but its coverage could not be saved. Your radius is retained below; retry Save service coverage.",
+        ),
+      ).toBeNull(),
+    );
+    expect(
+      requests.filter(
+        (r) => r.path.endsWith("/capabilities") && r.method === "POST",
+      ),
+    ).toHaveLength(1);
+  });
+  it("invalidates preview after wording changes and blocks invalid staged radius before creation", async () => {
+    mount();
+    await screen.findByText("Gate Services");
+    fireEvent.click(screen.getByRole("button", { name: "Add capability" }));
+    change("Service name", "Gate Services");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Preview service match" }),
+    );
+    await screen.findByText("Proposed service match");
+    change("Description", "Changed scope");
+    expect(screen.queryByText("Proposed service match")).toBeNull();
+    expect(
+      (
+        screen.getByRole("button", {
+          name: "Save and match service",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Preview service match" }),
+    );
+    await screen.findByText("Proposed service match");
+    fireEvent.click(screen.getByLabelText("Override company coverage"));
+    change("Service radius (miles)", "0");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Save and match service" }),
+    );
+    expect(
+      await screen.findByText(
+        "Enter a radius greater than 0 and no more than 20,000 miles, with up to three decimals.",
+      ),
+    ).toBeTruthy();
+    expect(
+      requests.filter(
+        (r) => r.path.endsWith("/capabilities") && r.method === "POST",
+      ),
+    ).toHaveLength(0);
+  });
+  it("previews canonical meaning and demand before creation and preserves a staged service radius when the ID arrives", async () => {
+    mount();
+    await screen.findByText("Gate Services");
+    fireEvent.click(screen.getByRole("button", { name: "Add capability" }));
+    change("Service name", "Gate Services");
+    change("Company radius (miles)", "600");
+    fireEvent.click(screen.getByLabelText("Override company coverage"));
+    change("Service radius (miles)", "700");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Preview service match" }),
+    );
+    expect(await screen.findByText("Gate and perimeter security")).toBeTruthy();
+    expect(screen.getByText("2 matching partner catalog entries")).toBeTruthy();
+    expect(
+      requests.filter(
+        (r) => r.path.endsWith("/capabilities") && r.method === "POST",
+      ),
+    ).toHaveLength(0);
+    expect(
+      requests.filter(
+        (r) => r.path.endsWith("/service-areas") && r.method === "PUT",
+      ),
+    ).toHaveLength(0);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Save and match service" }),
+    );
+    await waitFor(() =>
+      expect(
+        writes().find((r) => r.path.endsWith("/service-areas"))?.body,
+      ).toEqual({ vendorCapabilityId: 11, radiusMiles: 700 }),
+    );
+    expect(
+      (screen.getByLabelText("Service radius (miles)") as HTMLInputElement)
+        .value,
+    ).toBe("700");
+    expect(
+      (screen.getByLabelText("Company radius (miles)") as HTMLInputElement)
+        .value,
+    ).toBe("600");
+  });
   it("hides stale matches immediately when service wording changes", async () => {
     mount();
     fireEvent.click(
@@ -381,6 +527,10 @@ describe("vendor semantic marketplace", () => {
     change("Service name", "Gate Services");
     change("Description", "Control entry and log visitors");
     change("Available crews", "3");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Preview service match" }),
+    );
+    await screen.findByText("Proposed service match");
     fireEvent.click(
       screen.getByRole("button", { name: "Save and match service" }),
     );
@@ -540,6 +690,12 @@ describe("vendor semantic marketplace", () => {
     await screen.findByText("Gate Services");
     fireEvent.click(screen.getByRole("button", { name: "Add capability" }));
     change("Service name", "New service");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Preview service match" }),
+    );
+    await screen.findByText(
+      "Matching partner count is unavailable while classification is pending review.",
+    );
     fireEvent.click(
       screen.getByRole("button", { name: "Save and match service" }),
     );

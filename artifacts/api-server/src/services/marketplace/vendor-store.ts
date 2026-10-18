@@ -110,6 +110,7 @@ export interface VendorMarketplaceStore {
     actor: number,
   ): Promise<VendorCapability>;
   listAreas(vendorId: number): Promise<VendorServiceArea[]>;
+  countMatchingDemand(canonicalServiceId: number): Promise<number | null>;
   clearAreaOverride(
     vendorId: number,
     capabilityId: number,
@@ -295,6 +296,45 @@ export function createPostgresVendorMarketplaceStore(): VendorMarketplaceStore {
           .returning();
         return row;
       });
+    },
+    async countMatchingDemand(canonicalServiceId) {
+      const db = await database();
+      const [concept] = await db
+        .select({ active: services.active })
+        .from(services)
+        .where(eq(services.id, canonicalServiceId));
+      if (!concept?.active) return null;
+      const ids = new Set<number>();
+      let offset = 0;
+      while (true) {
+        const batch = await db
+          .select({ workType: workTypes, mapping: mappings })
+          .from(workTypes)
+          .innerJoin(
+            mappings,
+            and(
+              eq(mappings.workTypeId, workTypes.id),
+              eq(mappings.subjectType, "partner_work_type"),
+              eq(mappings.canonicalServiceId, canonicalServiceId),
+              currentMapping(mappings),
+            ),
+          )
+          .innerJoin(partners, eq(partners.id, workTypes.partnerId))
+          .orderBy(asc(workTypes.id))
+          .limit(100)
+          .offset(offset);
+        for (const row of batch)
+          if (
+            mappingMatchesSavedSubject(
+              row.mapping,
+              workTypeSubject(row.workType),
+            )
+          )
+            ids.add(row.workType.id);
+        if (batch.length < 100) break;
+        offset += batch.length;
+      }
+      return ids.size;
     },
     async listAreas(vendorId) {
       return (await database())

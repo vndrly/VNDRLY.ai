@@ -226,6 +226,48 @@ export const CreateVendorMarketplaceCapabilityBody = zod
   );
 
 /**
+ * @summary Preview unsaved capability wording and matching public catalog count without creating any records
+ */
+
+export const PreviewVendorMarketplaceCapabilityParams = zod.object({
+  vendorId: zod.coerce.number().min(1),
+});
+
+export const previewVendorMarketplaceCapabilityBodyNameMax = 200;
+
+export const previewVendorMarketplaceCapabilityBodyDescriptionMax = 2000;
+
+export const PreviewVendorMarketplaceCapabilityBody = zod.object({
+  name: zod.string().min(1).max(previewVendorMarketplaceCapabilityBodyNameMax),
+  description: zod
+    .string()
+    .min(1)
+    .max(previewVendorMarketplaceCapabilityBodyDescriptionMax)
+    .nullish(),
+});
+
+export const previewVendorMarketplaceCapabilityResponseConfidenceMin = 0;
+export const previewVendorMarketplaceCapabilityResponseConfidenceMax = 1;
+
+export const previewVendorMarketplaceCapabilityResponseMatchingPartnerCountMin = 0;
+
+export const PreviewVendorMarketplaceCapabilityResponse = zod.object({
+  provisional: zod.boolean(),
+  status: zod.enum(["matched", "review_required", "rejected", "pending"]),
+  canonicalServiceId: zod.number().nullable(),
+  canonicalServiceName: zod.string().nullable(),
+  explanation: zod.string(),
+  confidence: zod
+    .number()
+    .min(previewVendorMarketplaceCapabilityResponseConfidenceMin)
+    .max(previewVendorMarketplaceCapabilityResponseConfidenceMax),
+  matchingPartnerCount: zod
+    .number()
+    .min(previewVendorMarketplaceCapabilityResponseMatchingPartnerCountMin)
+    .nullable(),
+});
+
+/**
  * @summary Update own capability; changed wording invalidates its previous mapping
  */
 

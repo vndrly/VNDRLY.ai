@@ -4100,6 +4100,50 @@ export type ListVendorMarketplaceCapabilities200 = {
   items: MarketplaceCapability[];
 };
 
+export type PreviewVendorMarketplaceCapabilityBody = {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 1
+   * @maxLength 2000
+   * @nullable
+   */
+  description?: string | null;
+};
+
+export type PreviewVendorMarketplaceCapability200Status =
+  (typeof PreviewVendorMarketplaceCapability200Status)[keyof typeof PreviewVendorMarketplaceCapability200Status];
+
+export const PreviewVendorMarketplaceCapability200Status = {
+  matched: "matched",
+  review_required: "review_required",
+  rejected: "rejected",
+  pending: "pending",
+} as const;
+
+export type PreviewVendorMarketplaceCapability200 = {
+  provisional: true;
+  status: PreviewVendorMarketplaceCapability200Status;
+  /** @nullable */
+  canonicalServiceId: number | null;
+  /** @nullable */
+  canonicalServiceName: string | null;
+  explanation: string;
+  /**
+   * @minimum 0
+   * @maximum 1
+   */
+  confidence: number;
+  /**
+   * @minimum 0
+   * @nullable
+   */
+  matchingPartnerCount: number | null;
+};
+
 export type ListVendorMarketplaceServiceAreas200 = {
   items: MarketplaceServiceArea[];
 };
