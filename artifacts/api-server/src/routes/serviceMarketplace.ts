@@ -245,6 +245,21 @@ export function createServiceMarketplaceRouter(
       res.json(row);
     }),
   );
+  router.delete(
+    `${base}/service-areas/capabilities/:capabilityId`,
+    handle(async (req, res, { vendorId, actor }) => {
+      const capabilityId = id.parse(req.params.capabilityId);
+      found(await store.getCapability(vendorId, capabilityId));
+      await store.clearAreaOverride(vendorId, capabilityId, actor);
+      audit(
+        actor,
+        vendorId,
+        "service_area_inherit_company_default",
+        capabilityId,
+      );
+      res.status(204).end();
+    }),
+  );
   router.get(
     `${base}/partner-rates`,
     handle(async (_req, res, { vendorId }) => {

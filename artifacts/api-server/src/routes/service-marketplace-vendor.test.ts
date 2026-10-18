@@ -24,6 +24,7 @@ let records: any[];
 let authority: boolean;
 let classifications: number;
 let savedOffer: any;
+let clearedAreas: { vendorId: number; capabilityId: number; actor: number }[];
 const capability = {
   id: 7,
   vendorId: 3,
@@ -50,6 +51,7 @@ beforeEach(() => {
   authority = true;
   classifications = 0;
   savedOffer = null;
+  clearedAreas = [];
   const store: VendorMarketplaceStore = {
     authorize: async () => authority,
     listCapabilities: async () => records,
@@ -61,6 +63,9 @@ beforeEach(() => {
       return row;
     },
     listAreas: async () => [],
+    clearAreaOverride: async (vendorId, capabilityId, actor) => {
+      clearedAreas.push({ vendorId, capabilityId, actor });
+    },
     saveArea: async (_vendorId, body) => ({
       id: 1,
       vendorId: 3,
@@ -143,6 +148,36 @@ beforeEach(() => {
 });
 
 describe("vendor marketplace", () => {
+  it("returns an owned capability to company inheritance and keeps the clear operation idempotent", async () => {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const result = await request(app)
+        .delete(
+          "/api/service-marketplace/vendors/3/service-areas/capabilities/7",
+        )
+        .set("Cookie", vendor);
+      expect(result.status).toBe(204);
+    }
+    expect(clearedAreas).toEqual([
+      { vendorId: 3, capabilityId: 7, actor: 7 },
+      { vendorId: 3, capabilityId: 7, actor: 7 },
+    ]);
+    const other = await request(app)
+      .delete(
+        "/api/service-marketplace/vendors/3/service-areas/capabilities/999",
+      )
+      .set("Cookie", vendor);
+    expect(other.status).toBe(404);
+    expect(clearedAreas).toHaveLength(2);
+    expect(
+      (
+        await request(app)
+          .delete(
+            "/api/service-marketplace/vendors/3/service-areas/capabilities/0",
+          )
+          .set("Cookie", vendor)
+      ).status,
+    ).toBe(400);
+  });
   it.each([
     undefined,
     buildTestCookie({ userId: 7, role: "partner", partnerId: 9 }),
@@ -163,6 +198,7 @@ describe("vendor marketplace", () => {
         ["patch", "capabilities/7"],
         ["get", "service-areas"],
         ["put", "service-areas"],
+        ["delete", "service-areas/capabilities/7"],
         ["get", "matching-demand"],
         ["get", "partner-rates"],
         ["put", "partner-rates"],

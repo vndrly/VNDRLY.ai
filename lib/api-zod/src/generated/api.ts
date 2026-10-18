@@ -477,6 +477,15 @@ export const SaveVendorMarketplaceServiceAreaResponse = zod.object({
 });
 
 /**
+ * @summary End the own capability override and resume live company-default inheritance; history is retained
+ */
+
+export const ClearVendorMarketplaceServiceAreaOverrideParams = zod.object({
+  vendorId: zod.coerce.number().min(1),
+  capabilityId: zod.coerce.number().min(1),
+});
+
+/**
  * @summary List only the calling vendor's partner-specific terms
  */
 

@@ -163,6 +163,21 @@ paths:
               schema: { $ref: '#/components/schemas/MarketplaceServiceArea' }
         '403': { description: Active vendor admin required }
         '409': { description: Saved geocoded service base required }
+  /service-marketplace/vendors/{vendorId}/service-areas/capabilities/{capabilityId}:
+    parameters:
+      - $ref: '#/components/parameters/MarketplaceVendorId'
+      - name: capabilityId
+        in: path
+        required: true
+        schema: { type: integer, minimum: 1 }
+    delete:
+      operationId: clearVendorMarketplaceServiceAreaOverride
+      tags: [vendors]
+      summary: End the own capability override and resume live company-default inheritance; history is retained
+      responses:
+        '204': { description: 'Override ended, including when already inheriting' }
+        '403': { description: Active vendor admin required }
+        '404': { description: Own capability not found }
   /service-marketplace/vendors/{vendorId}/partner-rates:
     parameters:
       - $ref: '#/components/parameters/MarketplaceVendorId'

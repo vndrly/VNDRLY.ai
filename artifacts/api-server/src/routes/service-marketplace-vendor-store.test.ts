@@ -12,6 +12,7 @@ const state = vi.hoisted(() => ({
   vendor: {} as Record<string, unknown>,
   matches: [] as any[],
   areas: [] as any[],
+  capabilities: [] as any[],
   writes: [] as string[],
 }));
 
@@ -76,9 +77,16 @@ vi.mock("@workspace/db", async () => {
               ? [structuredClone(state.vendor)]
               : name === "vendor_capabilities" && fields?.capability
                 ? state.matches
-                : name === "vendor_service_areas"
-                  ? state.areas
-                  : [];
+                : name === "vendor_capabilities"
+                  ? state.capabilities.filter((row) => {
+                      const params = new PgDialect().sqlToQuery(
+                        condition,
+                      ).params;
+                      return row.vendorId === params[0] && row.id === params[1];
+                    })
+                  : name === "vendor_service_areas"
+                    ? state.areas
+                    : [];
           return rows.slice(skip, take === undefined ? undefined : skip + take);
         }
         if (name === "vendors") {
@@ -93,6 +101,19 @@ vi.mock("@workspace/db", async () => {
           Object.assign(state.vendor, values);
           state.writes.push(name);
           return [structuredClone(state.vendor)];
+        }
+        if (name === "vendor_service_areas" && mode === "update") {
+          const params = new PgDialect().sqlToQuery(condition).params;
+          const capabilityId = typeof params[1] === "number" ? params[1] : null;
+          for (const row of state.areas)
+            if (
+              row.vendorId === params[0] &&
+              row.vendorCapabilityId === capabilityId &&
+              row.active
+            )
+              Object.assign(row, values);
+          state.writes.push(name);
+          return [];
         }
         if (name === "vendor_service_areas" && mode === "insert") {
           const row = { id: state.areas.length + 1, ...values };
@@ -154,6 +175,7 @@ beforeEach(() => {
   };
   state.matches = [];
   state.areas = [];
+  state.capabilities = [];
   state.writes = [];
   app = express()
     .use(cookieParser())
@@ -174,6 +196,64 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("marketplace persisted vendor boundaries", () => {
+  it("ends only the owned service override, preserving history, defaults, and other scopes", async () => {
+    state.capabilities = [
+      { id: 7, vendorId: 3 },
+      { id: 8, vendorId: 4 },
+    ];
+    state.areas = [
+      {
+        id: 1,
+        vendorId: 3,
+        vendorCapabilityId: null,
+        active: true,
+        radiusMiles: "500",
+        effectiveUntil: null,
+      },
+      {
+        id: 2,
+        vendorId: 3,
+        vendorCapabilityId: 7,
+        active: true,
+        radiusMiles: "750",
+        effectiveUntil: null,
+      },
+      {
+        id: 3,
+        vendorId: 4,
+        vendorCapabilityId: 8,
+        active: true,
+        radiusMiles: "900",
+        effectiveUntil: null,
+      },
+      {
+        id: 4,
+        vendorId: 3,
+        vendorCapabilityId: 9,
+        active: true,
+        radiusMiles: "100",
+        effectiveUntil: null,
+      },
+    ];
+    const store = createPostgresVendorMarketplaceStore();
+    await store.clearAreaOverride(3, 7, 1);
+    expect(state.areas).toHaveLength(4);
+    expect(state.areas[1]).toMatchObject({
+      active: false,
+      radiusMiles: "750",
+      effectiveUntil: expect.any(Date),
+    });
+    expect(
+      state.areas.filter((row) => row.active).map((row) => row.id),
+    ).toEqual([1, 3, 4]);
+    const endedAt = state.areas[1].effectiveUntil;
+    await store.clearAreaOverride(3, 7, 1);
+    expect(state.areas[1].effectiveUntil).toEqual(endedAt);
+    await expect(store.clearAreaOverride(3, 8, 1)).rejects.toMatchObject({
+      code: "marketplace.capability_not_found",
+    });
+    expect(state.areas[2].active).toBe(true);
+  });
   it("cannot verify Oklahoma coordinates as a Texas service base after a profile address edit", async () => {
     const changed = await request(app)
       .patch("/api/vendors/3")

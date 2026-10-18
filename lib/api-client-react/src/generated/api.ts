@@ -717,6 +717,105 @@ export const useSaveVendorMarketplaceServiceArea = <
 };
 
 /**
+ * @summary End the own capability override and resume live company-default inheritance; history is retained
+ */
+export const getClearVendorMarketplaceServiceAreaOverrideUrl = (
+  vendorId: number,
+  capabilityId: number,
+) => {
+  return `/api/service-marketplace/vendors/${vendorId}/service-areas/capabilities/${capabilityId}`;
+};
+
+export const clearVendorMarketplaceServiceAreaOverride = async (
+  vendorId: number,
+  capabilityId: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(
+    getClearVendorMarketplaceServiceAreaOverrideUrl(vendorId, capabilityId),
+    {
+      ...options,
+      method: "DELETE",
+    },
+  );
+};
+
+export const getClearVendorMarketplaceServiceAreaOverrideMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof clearVendorMarketplaceServiceAreaOverride>>,
+    TError,
+    { vendorId: number; capabilityId: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof clearVendorMarketplaceServiceAreaOverride>>,
+  TError,
+  { vendorId: number; capabilityId: number },
+  TContext
+> => {
+  const mutationKey = ["clearVendorMarketplaceServiceAreaOverride"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof clearVendorMarketplaceServiceAreaOverride>>,
+    { vendorId: number; capabilityId: number }
+  > = (props) => {
+    const { vendorId, capabilityId } = props ?? {};
+
+    return clearVendorMarketplaceServiceAreaOverride(
+      vendorId,
+      capabilityId,
+      requestOptions,
+    );
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ClearVendorMarketplaceServiceAreaOverrideMutationResult =
+  NonNullable<
+    Awaited<ReturnType<typeof clearVendorMarketplaceServiceAreaOverride>>
+  >;
+
+export type ClearVendorMarketplaceServiceAreaOverrideMutationError =
+  ErrorType<void>;
+
+/**
+ * @summary End the own capability override and resume live company-default inheritance; history is retained
+ */
+export const useClearVendorMarketplaceServiceAreaOverride = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof clearVendorMarketplaceServiceAreaOverride>>,
+    TError,
+    { vendorId: number; capabilityId: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof clearVendorMarketplaceServiceAreaOverride>>,
+  TError,
+  { vendorId: number; capabilityId: number },
+  TContext
+> => {
+  return useMutation(
+    getClearVendorMarketplaceServiceAreaOverrideMutationOptions(options),
+  );
+};
+
+/**
  * @summary List only the calling vendor's partner-specific terms
  */
 export const getListVendorMarketplacePartnerRatesUrl = (vendorId: number) => {

@@ -110,6 +110,11 @@ export interface VendorMarketplaceStore {
     actor: number,
   ): Promise<VendorCapability>;
   listAreas(vendorId: number): Promise<VendorServiceArea[]>;
+  clearAreaOverride(
+    vendorId: number,
+    capabilityId: number,
+    actor: number,
+  ): Promise<void>;
   saveArea(
     vendorId: number,
     body: AreaInput,
@@ -297,6 +302,39 @@ export function createPostgresVendorMarketplaceStore(): VendorMarketplaceStore {
         .from(areas)
         .where(eq(areas.vendorId, vendorId))
         .orderBy(asc(areas.id));
+    },
+    async clearAreaOverride(vendorId, capabilityId) {
+      await (
+        await database()
+      ).transaction(async (tx) => {
+        // Use the same lock as saves, preserving history and serializing reset vs override replacement.
+        await tx.execute(
+          sql`select pg_advisory_xact_lock(hashtextextended(${`marketplace-area:${vendorId}`}, 0))`,
+        );
+        const [capability] = await tx
+          .select({ id: capabilities.id })
+          .from(capabilities)
+          .where(
+            and(
+              eq(capabilities.vendorId, vendorId),
+              eq(capabilities.id, capabilityId),
+            ),
+          )
+          .for("share");
+        if (!capability)
+          throw new MarketplaceError(404, "marketplace.capability_not_found");
+        const now = new Date();
+        await tx
+          .update(areas)
+          .set({ active: false, effectiveUntil: now, updatedAt: now })
+          .where(
+            and(
+              eq(areas.vendorId, vendorId),
+              eq(areas.vendorCapabilityId, capabilityId),
+              eq(areas.active, true),
+            ),
+          );
+      });
     },
     async saveArea(vendorId, body) {
       return (await database()).transaction(async (tx) => {
