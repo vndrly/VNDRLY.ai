@@ -8,6 +8,15 @@ servers:
   - url: /api
     description: Base API path
 tags:
+  - name: ServiceMarketplace
+    description: |
+      Shared canonical marketplace services for web, mobile, AskV and the existing
+      VNDRLY ChatGPT connection. ChatGPT marketplace:read grants approved demand
+      projections and authorized comparisons; marketplace:write separately grants
+      action preparation, followed by authenticated exact-action confirmation.
+      Assistant mutations use server-owned fingerprints and replay keys, then read
+      the canonical resource. Model coordinates, confidence and compliance never
+      replace saved facts. Accepting a job offer returns the created ticket ID.
   - name: health
     description: Health operations
   - name: partners

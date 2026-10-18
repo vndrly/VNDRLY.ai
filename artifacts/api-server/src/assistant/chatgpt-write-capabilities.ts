@@ -1,5 +1,7 @@
+import { MARKETPLACE_WRITE_TOOL_NAMES, isMarketplaceTool, sanitizeMarketplaceInput } from "./marketplace-tool-catalog";
 /** Separate write consent never follows from a read grant. */
 export const CHATGPT_WRITE_CAPABILITIES = {
+  "marketplace:write": { label: "Prepare exact capabilities, service radii, partner rates and job offers for authenticated approval", tools: MARKETPLACE_WRITE_TOOL_NAMES },
   "workforce:write": { label: "Prepare authorized shift assignments, acknowledgements, and coverage evaluation or escalation", tools: ["confirm_workforce_coverage_action"] },
   "trips:write": { label: "Prepare authorized trip start, pause, completion, or one approval-device location update", tools: ["confirm_field_trips_action"] },
   "safety:write": { label: "Prepare authorized incident response, acknowledgement, evidence, escalation, and closure", tools: ["confirm_incident_response_action"] },
@@ -14,6 +16,7 @@ export type ChatGptWriteCapabilityScope = keyof typeof CHATGPT_WRITE_CAPABILITIE
 
 /** Device telemetry and domain replay keys are supplied by the approval server. */
 export function sanitizeChatGptActionInput(name: string, input: Record<string, unknown>): Record<string, unknown> {
+  if (isMarketplaceTool(name)) return sanitizeMarketplaceInput(name, input);
   if (!/^confirm_(field_trips|workforce_coverage|worker_subscriptions|incident_response|account_invitations)_action$/.test(name)) return input;
   const payload = input.payload && typeof input.payload === "object" && !Array.isArray(input.payload) ? input.payload as Record<string, unknown> : {};
   const fields = new Set(["operationId", "confirmed", ...(name === "confirm_field_trips_action" ? ["latitude", "longitude", "accuracyMeters", "recordedAt", "speedMps"] : [])]);

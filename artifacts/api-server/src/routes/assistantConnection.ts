@@ -14,6 +14,7 @@ import { writeAskVActionAudit } from "../assistant/action-audit";
 import { CHATGPT_READ_CAPABILITIES } from "../assistant/chatgpt-read-capabilities";
 import { publicMapConfig } from "../lib/public-map-config";
 import { CHATGPT_WRITE_CAPABILITIES, validateChatGptActionInput, sanitizeChatGptActionInput, chatGptActionAuditInput, chatGptActionResult } from "../assistant/chatgpt-write-capabilities";
+import { isMarketplaceTool } from "../assistant/marketplace-tool-catalog";
 
 const router = Router();
 const origin = new URL(ASSISTANT_ISSUER).origin;
@@ -157,7 +158,7 @@ router.post("/mcp", async (req, res) => {
   if (!message || Array.isArray(message) || message.jsonrpc !== "2.0" || typeof message.method !== "string") return res.status(400).json({ error: "invalid_request" });
   const reply = (result: unknown) => res.json({ jsonrpc: "2.0", id: message.id, result });
   if (message.id === undefined) return res.status(202).end();
-  if (message.method === "initialize") return reply({ protocolVersion: "2025-06-18", capabilities: { tools: { listChanged: false }, resources: { listChanged: false }, extensions: { "io.modelcontextprotocol/ui": {} } }, serverInfo: { name: "VNDRLY.ai", version: "1.2.0" }, instructions: "These tools access live VNDRLY records within the connected account permissions." });
+  if (message.method === "initialize") return reply({ protocolVersion: "2025-06-18", capabilities: { tools: { listChanged: false }, resources: { listChanged: false }, extensions: { "io.modelcontextprotocol/ui": {} } }, serverInfo: { name: "VNDRLY.ai", version: "1.3.0" }, instructions: "These tools access live VNDRLY records within the connected account permissions." });
   if (message.method === "ping") return reply({});
   if (message.method === "resources/list") return reply({ resources: [{ uri: WORKSPACE_URI, name: "VNDRLY work desk", mimeType: "text/html;profile=mcp-app" }] });
   if (message.method === "resources/read") {
@@ -166,7 +167,7 @@ router.post("/mcp", async (req, res) => {
   }
   if (message.method === "tools/list") {
     const reads = chatGptReadableTools(authorized.session, authorized.scopes).map((tool) => ({ name: tool.name, description: chatGptReadToolDescription(tool), inputSchema: tool.inputSchema, annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false } }));
-    if (reads.some(tool => ["get_work_hub_briefing", "get_work_hub_calendar", "query_gate_stations", "lookup_user_progress", "query_tickets", "query_notifications", "query_field_trips"].includes(tool.name))) reads.push(WORKSPACE_TOOL);
+    if (reads.some(tool => ["get_work_hub_briefing", "get_work_hub_calendar", "query_gate_stations", "lookup_user_progress", "query_tickets", "query_notifications", "query_field_trips", "search_marketplace_services"].includes(tool.name))) reads.push(WORKSPACE_TOOL);
     const actions = chatGptActionTools(authorized.session, authorized.scopes);
     const preparedTools = actions.map((tool) => ({ name: tool.name, description: `${tool.description} This ChatGPT connection prepares the change and returns a VNDRLY authorization link; it does not execute until authorized there. Never claim prepared means completed.`, inputSchema: { ...tool.inputSchema, properties: Object.fromEntries(Object.entries(tool.inputSchema.properties ?? {}).filter(([key]) => !SERVER_ACTION_FIELDS.has(key))), required: (tool.inputSchema.required ?? []).filter((key) => !SERVER_ACTION_FIELDS.has(key)) }, annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false } }));
     return reply({ tools: [...reads, ...preparedTools, ...(actions.length ? [{ name: "v_prepare_action", description: "Prepare an authorized VNDRLY change and return its secure VNDRLY approval link. This tool never claims the change is completed. Model-supplied approval and GPS are ignored.", inputSchema: { type: "object", properties: { toolName: { type: "string", enum: actions.map((tool) => tool.name) }, arguments: { type: "object" } }, required: ["toolName", "arguments"], additionalProperties: false }, annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false } }, { name: "v_action_status", description: "Read the status and actual result of an action prepared by this connected account. Pending or running does not mean completed.", inputSchema: { type: "object", properties: { reference: { type: "string" } }, required: ["reference"], additionalProperties: false }, annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false } }] : [])] });
@@ -190,6 +191,7 @@ router.post("/mcp", async (req, res) => {
       if (allowedNames.has("query_tickets")) output.availableViews.push("tickets");
       if (allowedNames.has("query_notifications")) output.availableViews.push("notifications");
       if (allowedNames.has("query_field_trips")) output.availableViews.push("fleet");
+      if (allowedNames.has("search_marketplace_services")) output.availableViews.push("marketplace");
       if (allowedNames.has("query_gate_stations")) {
         const gates = request.view === "gate_board" ? raw : JSON.parse(await runTool("query_gate_stations", {}, authorized.session, ""));
         if (request.view === "gate_board" || (Array.isArray(gates.sites) && gates.sites.length > 0)) output.availableViews.push("gate_board");
@@ -332,7 +334,7 @@ router.post("/actions/:actionToken", async (req, res) => {
     const sessionId = `conversation:${reserved.action.turnId}`;
     askvPendingConfirmations.set({ userId: reserved.session.userId!, organizationKey: organizationKeyFromSession(reserved.session), sessionId, contextKey: reserved.action.tokenHash, toolName: reserved.action.toolName, arguments: input, idempotencyKey: `chatgpt:${reserved.action.tokenHash}` });
     const tool = chatGptActionTools(reserved.session, ASSISTANT_SCOPES).find((item) => item.name === reserved!.action.toolName)!;
-    const result = await runBoundTypedAskVTool({ name: tool.name, input, session: reserved.session, conversationId: reserved.action.turnId, turnId: reserved.action.turnId, contextKey: reserved.action.tokenHash, phrase: "confirm", execute: async (authorizedInput) => JSON.stringify(chatGptActionResult(tool.name, JSON.parse(await runTool(tool.name, authorizedInput, reserved!.session, "", false, Boolean(tool.workHubFamily))))) });
+    const result = await runBoundTypedAskVTool({ name: tool.name, input, session: reserved.session, conversationId: reserved.action.turnId, turnId: reserved.action.turnId, contextKey: reserved.action.tokenHash, phrase: "confirm", execute: async (authorizedInput) => JSON.stringify(chatGptActionResult(tool.name, JSON.parse(await runTool(tool.name, authorizedInput, reserved!.session, "", false, Boolean(tool.workHubFamily) || isMarketplaceTool(tool.name))))) });
     const output = chatGptActionResult(tool.name, JSON.parse(result)) as Record<string, unknown>;
     const savedResult = JSON.stringify(output);
     await withAssistantGrants(reserved.session.userId!, async (grants) => {

@@ -1,5 +1,7 @@
+import { MARKETPLACE_READ_TOOL_NAMES } from "./marketplace-tool-catalog";
 /** Explicit server-read adapters. A new registry tool is not exposed automatically. */
 export const CHATGPT_READ_CAPABILITIES = {
+  "marketplace:read": { label: "Authorized service matches, partner demand, vendor comparisons and job offers", tools: MARKETPLACE_READ_TOOL_NAMES },
   "invitations:read": { label: "Vendor administrator invitation enrollment and delivery status", tools: ["query_account_invitations", "prepare_account_invitations_action"] },
   "workforce:read": { label: "Authorized staffing coverage and assignment status", tools: ["query_workforce_coverage", "prepare_workforce_coverage_action"] },
   "tickets:read": { label: "Assigned tickets, work details, and proof", tools: ["lookup_open_tickets", "query_tickets", "query_ticket_detail", "query_ticket_proof_packet", "query_ticket_crew", "query_ticket_labor", "query_ticket_notes", "query_work_type_history", "query_flagged_tickets", "query_ticket_logged_miles", "query_ticket_mileage_audit"] },
