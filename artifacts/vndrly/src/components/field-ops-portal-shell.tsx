@@ -233,7 +233,7 @@ export function FieldOpsPortalShell({
             const isActive = tab.match(location);
             const Icon = tab.icon;
             if (tab.voiceEntry) {
-              return <AskVMuteCircle key={tab.href} testId={tab.testId} />;
+              return <GateVoiceEntryCircle key={tab.href} testId={tab.testId} />;
             }
             return (
               <Link key={tab.href} href={tab.href} onClick={() => setSidebarOpen(false)}>
@@ -379,21 +379,26 @@ export function FieldOpsPortalShell({
   );
 }
 
-function AskVMuteCircle({ testId }: { testId: string }) {
-  const { muted, state, setMuted } = useAskVVoiceSession();
-  const listening = !muted && (state === "listening" || state === "thinking" || state === "speaking");
+function GateVoiceEntryCircle({ testId }: { testId: string }) {
+  const voice = useAskVVoiceSession();
+  const listening = ["connecting", "greeting", "listening", "thinking", "speaking", "wake-idle"].includes(voice.state);
+  const toggle = () => {
+    if (listening) {
+      voice.stop();
+      return;
+    }
+    voice.setMuted(false);
+    void voice.startConversation("Gate voice entry", "/gate");
+  };
   return (
     <div className="flex flex-col items-center justify-center gap-2 py-3">
       <GateVoiceCircleButton
         active={listening}
-        onClick={() => {
-          window.dispatchEvent(new CustomEvent("askv:open-panel"));
-          setMuted(!muted);
-        }}
+        onClick={toggle}
         testId={testId}
-        label={muted ? "Unmute Ask V" : "Mute Ask V"}
+        label={listening ? "Stop Gate Voice" : "Start Gate Voice"}
       />
-      <AskVWaveform active={!muted && (state === "listening" || state === "speaking")} />
+      <AskVWaveform active={listening} />
     </div>
   );
 }

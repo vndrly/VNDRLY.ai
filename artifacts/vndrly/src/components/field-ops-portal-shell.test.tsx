@@ -7,6 +7,22 @@ const mockState = vi.hoisted(() => ({
   user: null as Record<string, unknown> | null,
   vendorRatings: null as { items: Array<{ rating: number }> } | null,
   fetchMock: vi.fn(),
+  voiceState: "stopped",
+  setMuted: vi.fn(),
+  startConversation: vi.fn(),
+  stopVoice: vi.fn(),
+}));
+
+vi.mock("@/hooks/use-askv-voice-session", () => ({
+  useAskVVoiceSession: () => ({
+    state: mockState.voiceState,
+    muted: mockState.voiceState === "muted",
+    availabilityStatus: "available",
+    error: null,
+    setMuted: mockState.setMuted,
+    startConversation: mockState.startConversation,
+    stop: mockState.stopVoice,
+  }),
 }));
 
 vi.mock("@/hooks/use-auth", () => ({
@@ -120,6 +136,7 @@ beforeEach(() => {
       lastName: "Foreman",
     }),
   });
+  mockState.voiceState = "stopped";
 });
 
 afterEach(() => {
@@ -158,7 +175,7 @@ describe("FieldOpsPortalShell", () => {
 
     const button = screen.getByTestId("button-gate-voice");
     expect(button.tagName).toBe("BUTTON");
-    expect(button.getAttribute("aria-label")).toBe("Mute Ask V");
+    expect(button.getAttribute("aria-label")).toBe("Start Gate Voice");
     expect(screen.getAllByTestId("askv-waveform").some((wave) => wave.getAttribute("data-active") === "false")).toBe(true);
     expect(button.getAttribute("aria-pressed")).toBe("false");
     expect(button.getAttribute("data-state")).toBe("idle");
@@ -171,6 +188,18 @@ describe("FieldOpsPortalShell", () => {
     expect(screen.getByTestId("gate-voice-circle").className).toContain(
       "group-hover:scale-[1.04]",
     );
-    expect(button.textContent).toContain("Mute Ask V");
+    expect(button.textContent).toContain("Start Gate Voice");
+
+    const gateVoice = vi.fn();
+    const askVOpen = vi.fn();
+    window.addEventListener("vndrly:gate-voice", gateVoice);
+    window.addEventListener("askv:open-panel", askVOpen);
+    button.click();
+    expect(gateVoice).not.toHaveBeenCalled();
+    expect(mockState.setMuted).toHaveBeenCalledWith(false);
+    expect(mockState.startConversation).toHaveBeenCalledWith("Gate voice entry", "/gate");
+    expect(askVOpen).not.toHaveBeenCalled();
+    window.removeEventListener("vndrly:gate-voice", gateVoice);
+    window.removeEventListener("askv:open-panel", askVOpen);
   });
 });
