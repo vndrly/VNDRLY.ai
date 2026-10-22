@@ -64,7 +64,15 @@
     "rating": "Calificación",
     "vndrlySafety": "Puntuación de cumplimiento de VNDRLY",
     "scoreValue": "Puntuación de cumplimiento de VNDRLY: {{score}} de 100",
-    "scoreReasons": { "missing_evidence": "Falta evidencia vigente", "expired_record": "Un registro obligatorio está vencido", "revoked_record": "Se revocó un registro obligatorio", "failed_record": "Un registro obligatorio no aprobó la revisión", "unverified_record": "Un registro obligatorio no está verificado", "excluded_record": "Un registro obligatorio está fuera del alcance actual", "requires_review": "La evidencia actual requiere revisión" },
+    "scoreReasons": {
+      "missing_evidence": "Falta evidencia vigente",
+      "expired_record": "Un registro obligatorio está vencido",
+      "revoked_record": "Se revocó un registro obligatorio",
+      "failed_record": "Un registro obligatorio no aprobó la revisión",
+      "unverified_record": "Un registro obligatorio no está verificado",
+      "excluded_record": "Un registro obligatorio está fuera del alcance actual",
+      "requires_review": "La evidencia actual requiere revisión"
+    },
     "advisoryHiring": "Información solo orientativa. VNDRLY no bloquea tickets; su empresa decide a quién contratar.",
     "notRated": "Aún sin calificación",
     "complianceUnavailable": "La puntuación de cumplimiento de VNDRLY no está disponible temporalmente. La demás información del proveedor sigue disponible.",
@@ -142,7 +150,9 @@
       "RELATIONSHIP_RESTRICTED": "El socio debe reabrir expresamente esta relación restringida antes de aceptar trabajo nuevo"
     }
   },
-  "workHubExports": { "noAccess": "No hay exportaciones disponibles para este rol." },
+  "workHubExports": {
+    "noAccess": "No hay exportaciones disponibles para este rol."
+  },
   "workHubSearch": {
     "unknownStatus": "Estado no disponible",
     "statuses": {
@@ -3885,5 +3895,12 @@
   },
   "fleet": {
     "agreementEditor": "Acuerdo de transporte"
+  },
+  "watch": {
+    "assume": "Asumir vigilancia",
+    "handover": "Entregar vigilancia",
+    "ready": "Relevo guardado. El siguiente trabajador inicia su propia sesión, revisa estas notas y asume la vigilancia.",
+    "waiting": "Esperando que el operador actual prepare el relevo.",
+    "independent": "Iniciar o cerrar sesión no inicia ni termina su turno o vigilancia."
   }
 }

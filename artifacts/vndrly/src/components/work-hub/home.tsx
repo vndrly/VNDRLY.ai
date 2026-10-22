@@ -1,3 +1,4 @@
+import WorkdayControls from "@/components/workday-controls";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -79,6 +80,7 @@ export function WorkHubHome() {
 
   return <section className="work-hub-home" aria-label="Work Hub workspace" data-testid="work-hub-activity">
     <WorkHubPageHeading module="activity" title="Work Hub" backFallbackHref="/" compact />
+    <WorkdayControls />
     {home.isPending && <p role="status">{c("Loading Work Hub…", "Cargando Work Hub…")}</p>}
     {home.isError && <p role="alert">{c("Work Hub summaries are unavailable. Open a row to check its records.", "Los resúmenes no están disponibles. Abra una fila para consultar sus registros.")}</p>}
     <div className="hub-home-columns">

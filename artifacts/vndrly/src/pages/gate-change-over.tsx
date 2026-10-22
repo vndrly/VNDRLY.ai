@@ -1,12 +1,13 @@
-import { useEffect, useState } from "react";
+import WorkdayStatusPill from "@/components/workday-status-pill";
+import WorkdayControls from "@/components/workday-controls";
+import GateWatchSummary from "@/components/gate-watch-summary";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { ClipboardList, LayoutDashboard } from "lucide-react";
 import {
-  mayTransferHandoff,
   type ChangeOverState,
   type ChangeOverSnapshot,
-  type IncomingHandoffAuth,
   type ShiftNotesResponse,
 } from "@workspace/gate-booth";
 import { useAuth } from "@/hooks/use-auth";
@@ -117,10 +118,6 @@ export default function GateChangeOverPage({
   const [reason, setReason] = useState("");
   const [itemView, setItemView] = useState<"open" | "resolved">("open");
   const [itemNotes, setItemNotes] = useState<Record<string, string>>({});
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [auth, setAuth] = useState<IncomingHandoffAuth | null>(null);
-  const [reviewedRevision, setReviewedRevision] = useState("");
   const [acknowledged, setAcknowledged] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -170,14 +167,10 @@ export default function GateChangeOverPage({
   const prep = current?.preparation;
   const revision = current?.snapshot?.revision ?? "";
   const ownShift = current?.shift?.operator_id === user?.userId;
-  const resetReview = () => {
-    setAuth(null);
-    setAcknowledged(false);
-    setReviewedRevision("");
-    setPassword("");
-  };
+  const resetReview = () => { setAcknowledged(false); };
   useEffect(() => {
     resetReview();
+    watchOperation.current = null;
     setNotes("");
     setError("");
     setBefore("");
@@ -226,14 +219,15 @@ export default function GateChangeOverPage({
     resetReview();
     await state.refetch();
   };
-  const canTransfer = mayTransferHandoff({
-    online: online && !state.isError,
-    acknowledged,
-    proof: auth?.proof ?? "",
-    reviewedRevision,
-    currentRevision: revision,
-    stale: current?.stale ?? true,
-  });
+  const watchOperation = useRef<string | null>(null);
+  const assumeWatch = async () => {
+    watchOperation.current ??= crypto.randomUUID();
+    await request(`/${stationId}/watch/assume`, { operationId: watchOperation.current, source: "web", ...(current?.shift && !ownShift ? { preparationId: prep?.id, reviewedRevision: revision, acknowledged } : {}) });
+    watchOperation.current = null; resetReview();
+    await cache.invalidateQueries({ queryKey: ["gate-watch-own-duty"] });
+    await cache.invalidateQueries({ queryKey: ["gate-watch-previous-notes"] });
+    await state.refetch();
+  };
   const loading =
     sites.isLoading ||
     stations.isLoading ||
@@ -253,6 +247,8 @@ export default function GateChangeOverPage({
           <p className="mt-1 text-sm text-muted-foreground">{t(history ? "changeOver.historyIntro" : "changeOver.intro")}</p>
         </div>
       </div>
+      {!history && <WorkdayControls watchControl={<WorkdayStatusPill active={ownShift} label={t(ownShift ? "watch.handover" : "watch.assume")} disabled={busy || !online || !current || Boolean(current.shift && !ownShift && !prep)} onClick={() => { if (ownShift) void act(() => mutate("prepare", { notes })); else if (current?.shift && !acknowledged) document.getElementById("watch-review")?.scrollIntoView({ behavior: "smooth" }); else void act(assumeWatch); }} />} />}
+      {!history && <GateWatchSummary stationId={stationId} current={current} />}
       <div
         className={history
           ? `min-h-[24rem] space-y-5 p-5 ${CARD_SURFACE_CLASS}`
@@ -416,9 +412,9 @@ export default function GateChangeOverPage({
                     <p>{t("changeOver.noShift")}</p>
                     <BrandPillButton
                       disabled={busy || !online}
-                      onClick={() => void act(() => mutate("start", {}))}
+                      onClick={() => void act(assumeWatch)}
                     >
-                      {t("changeOver.start")}
+                      {t("watch.assume")}
                     </BrandPillButton>
                   </>
                 )}
@@ -559,100 +555,12 @@ export default function GateChangeOverPage({
                       {t("changeOver.carryForward")}: {i.text}
                     </p>
                   ))}
-                  {current.stale && <p role="alert">{t("changeOver.stale")}</p>}
-                  {ownShift && !current.stale && notes === prep.notes && (
-                    <>
-                      {!auth ? (
-                        <form
-                          className="space-y-3"
-                          onSubmit={(e) => {
-                            e.preventDefault();
-                            void act(async () => {
-                              const result = await request<IncomingHandoffAuth>(
-                                `/${stationId}/authenticate`,
-                                {
-                                  username,
-                                  password,
-                                  preparationId: prep.id,
-                                  revision: prep.snapshot.revision,
-                                },
-                              );
-                              setPassword("");
-                              setAuth(result);
-                              setReviewedRevision(prep.snapshot.revision);
-                            });
-                          }}
-                        >
-                          <h3 className="font-bold">
-                            {t("changeOver.incomingLogin")}
-                          </h3>
-                          <BrandedInput
-                            aria-label={t("changeOver.username")}
-                            autoComplete="off"
-                            value={username}
-                            onChange={(e) => setUsername(e.target.value)}
-                            placeholder={t("changeOver.username")}
-                          />
-                          <BrandedInput
-                            aria-label={t("changeOver.password")}
-                            autoComplete="new-password"
-                            type="password"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            placeholder={t("changeOver.password")}
-                          />
-                          <BrandPillButton
-                            type="submit"
-                            disabled={busy || !online || !username || !password}
-                          >
-                            {t("changeOver.authenticate")}
-                          </BrandPillButton>
-                        </form>
-                      ) : (
-                        <>
-                          <p>
-                            {t("changeOver.incoming")}:{" "}
-                            <strong>{auth.incoming.displayName}</strong>
-                          </p>
-                          <label className="flex gap-2">
-                            <input
-                              type="checkbox"
-                              checked={acknowledged}
-                              onChange={(e) =>
-                                setAcknowledged(e.target.checked)
-                              }
-                            />
-                            {t("changeOver.acknowledge")}
-                          </label>
-                          {acknowledged && (
-                            <BrandPillButton
-                              tone="brand"
-                              disabled={busy || !canTransfer}
-                              onClick={() =>
-                                void act(async () => {
-                                  await request(`/${stationId}/transfer`, {
-                                    proof: auth.proof,
-                                    acknowledged: true,
-                                    operationId: crypto.randomUUID(),
-                                  });
-                                  await cache.cancelQueries();
-                                  cache.clear();
-                                  window.location.assign(
-                                    `${import.meta.env.BASE_URL.replace(/\/$/, "")}/gate/shift-notes?${new URLSearchParams({ siteId, stationId })}`,
-                                  );
-                                })
-                              }
-                            >
-                              {t("changeOver.switchUser")}
-                            </BrandPillButton>
-                          )}
-                        </>
-                      )}
-                      <p className="text-sm text-muted-foreground">
-                        {t("changeOver.recovery")}
-                      </p>
-                    </>
-                  )}
+
+                  {ownShift ? <p role="status">{t("watch.ready")}</p> : <div id="watch-review" className="space-y-3 scroll-mt-6">
+                    <label className="flex gap-2"><input type="checkbox" checked={acknowledged} onChange={e => setAcknowledged(e.target.checked)} />{t("changeOver.acknowledge")}</label>
+                    <BrandPillButton disabled={busy || !online || !acknowledged || state.isError} onClick={() => void act(assumeWatch)}>{t("watch.assume")}</BrandPillButton>
+                  </div>}
+                  <p className="text-sm text-muted-foreground">{t("watch.independent")}</p>
                   {(ownShift || current.supervisor) && (
                     <>
                       <BrandedInput

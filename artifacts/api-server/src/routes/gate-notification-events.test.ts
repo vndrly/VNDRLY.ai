@@ -140,6 +140,42 @@ beforeEach(async () => {
 });
 const post = (path: string, body: any) => request(app).post(path).set("Cookie", cookie).send(body);
 describe("real Work Hub notification producers", () => {
+  it("assumes a reviewed watch from the incoming account without switching authentication or paid shifts", async () => {
+    const { assumeGateWatch } = await import("../services/gate-change-over");
+    const { recordGateWorkday } = await import("../services/gate-workday");
+    vi.mocked(recordGateWorkday).mockClear();
+    const { assembleShiftSnapshot } = await import("../services/gate-change-over-snapshot");
+    const input = { stationId, preparationId, operationId: handoffId, acknowledged: true, source: "ios" as const, reviewedRevision: assembleShiftSnapshot([], [], "2026-09-24T08:00:00.000Z").revision };
+    const session = { userId: 2, role: "vendor", vendorId: 11, sv: 1 };
+    const result = await assumeGateWatch(session, input);
+    expect(result).toMatchObject({ id: handoffId, incoming_user_id: 2, preparation_id: preparationId });
+    expect(recordGateWorkday).not.toHaveBeenCalled();
+    expect(state.pg.mock.calls.some(([sql]) => sql.includes("UPDATE users") || sql.includes("session_version=session_version+1"))).toBe(false);
+    await assumeGateWatch(session, input);
+    expect(state.handovers).toHaveLength(1);
+  });
+  it("requires acknowledged prepared notes and a current site revision before changing watch custody", async () => {
+    const { assumeGateWatch } = await import("../services/gate-change-over");
+    const session = { userId: 2, role: "vendor", vendorId: 11, sv: 1 };
+    await expect(assumeGateWatch(session, { stationId, operationId: handoffId, source: "web" })).rejects.toMatchObject({ code: "change_over.acknowledgment_required" });
+    await expect(assumeGateWatch(session, { stationId, preparationId, operationId: handoffId, source: "web", acknowledged: true, reviewedRevision: "outdated" })).rejects.toMatchObject({ code: "change_over.stale" });
+    expect(state.handovers).toHaveLength(0);
+    expect(state.pg.mock.calls.some(([sql]) => sql.startsWith("UPDATE gate_shifts"))).toBe(false);
+  });
+  it("preserves prepared notes across a sign-out gap while checking the incoming operator's live access", async () => {
+    const { assumeGateWatch } = await import("../services/gate-change-over");
+    const { assembleShiftSnapshot } = await import("../services/gate-change-over-snapshot");
+    const original = state.pg.getMockImplementation()!;
+    state.pg.mockImplementation(async (sql, values) => {
+      const result = await original(sql, values);
+      if (sql.startsWith("SELECT * FROM gate_preparations")) result.rows[0].created_at = new Date(0);
+      return result;
+    });
+    const input = { stationId, preparationId, operationId: handoffId, source: "web" as const, acknowledged: true, reviewedRevision: assembleShiftSnapshot([], [], "2026-09-24T08:00:00.000Z").revision };
+    await expect(assumeGateWatch({ userId: 2, role: "vendor", vendorId: 11, sv: 1 }, input)).resolves.toMatchObject({ incoming_user_id: 2 });
+    state.revoked.add(2);
+    await expect(assumeGateWatch({ userId: 2, role: "vendor", vendorId: 11, sv: 1 }, input)).rejects.toMatchObject({ code: "change_over.forbidden" });
+  });
   it("blocks safety reporting and notification when the vendor relationship is unapproved", async () => {
     state.tables.partner_vendor_relationships[0].status = "pending";
     const response = await post("/safety/events", { eventType: "near_miss", title: "Synthetic stop work", siteLocationId: 3, isStopWork: true });

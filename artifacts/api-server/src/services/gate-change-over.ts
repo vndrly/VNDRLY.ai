@@ -816,6 +816,59 @@ export async function transferGateShift(
   return result;
 }
 
+/** A worker assumes a prepared watch from their own signed-in device.
+ * Authentication, paid shifts, and watch custody are separate boundaries. */
+export async function assumeGateWatch(session: SessionPayload, input: {
+  stationId: string; operationId: string; source: "web" | "ios";
+  preparationId?: string | null; reviewedRevision?: string; acknowledged?: boolean;
+}) {
+  return changeOverTransaction(async c => {
+    await c.query("LOCK TABLE site_visits, ticket_check_ins, tickets, vendor_people, users, user_org_memberships, site_work_assignments, managed_subcontractor_worker_sponsorships, managed_subcontractor_role_grants IN SHARE ROW EXCLUSIVE MODE");
+    const access = await stationAccess(c, session, input.stationId);
+    await lockStation(c, input.stationId);
+    if (access.station.active === false) return fail(409, "station_inactive", "This gate is inactive");
+    // Check receipts before the current watch: a retry must not assume a later watch.
+    const receipt = (await c.query("SELECT * FROM gate_handovers WHERE id=$1", [input.operationId])).rows[0];
+    if (receipt) {
+      if (receipt.incoming_user_id !== session.userId || receipt.preparation_id !== input.preparationId) return fail(409, "operation_conflict", "Operation already used");
+      return receipt;
+    }
+    const prior = (await c.query("SELECT * FROM gate_duty_sessions WHERE idempotency_key=$1", [input.operationId])).rows[0];
+    if (prior) {
+      if (prior.user_id !== session.userId || prior.station_id !== input.stationId) return fail(409, "operation_conflict", "Operation already used");
+      return prior;
+    }
+    const shift = await activeShift(c, input.stationId);
+    if (shift && shift.operator_id !== session.userId) {
+      if (!input.acknowledged || !input.preparationId || input.preparationId !== shift.preparation_id) return fail(409, "acknowledgment_required", "The outgoing worker must prepare the handover. Review and acknowledge its notes before assuming this watch.");
+      const prep = (await c.query("SELECT * FROM gate_preparations WHERE id=$1 AND shift_id=$2", [input.preparationId, shift.id])).rows[0];
+      const live = await snapshot(c, access.station.site_id, input.stationId, shift.started_at);
+      // Notes survive sign-out and elapsed time. Incoming review must still match
+      // the live site revision, rather than silently acknowledge new activity.
+      if (!prep || live.revision !== input.reviewedRevision) return fail(409, "stale", "Activity changed. Review the current watch and handover notes again.");
+      if (session.userId && (session.vendorId || session.partnerId)) await assertRequiredWorkClear(c, session.userId, session.partnerId ? { type: "partner", id: session.partnerId } : { type: "vendor", id: session.vendorId! });
+      const now = new Date();
+      await c.query("UPDATE gate_shifts SET ended_at=$1 WHERE id=$2 AND ended_at IS NULL", [now, shift.id]);
+      const next = (await c.query("INSERT INTO gate_shifts(station_id,operator_id,started_at) VALUES($1,$2,$3) RETURNING id", [input.stationId, session.userId, now])).rows[0];
+      const handover = (await c.query(`INSERT INTO gate_handovers(id,preparation_id,incoming_shift_id,incoming_user_id,outgoing_name,incoming_name,acknowledged_at)
+        VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *`, [input.operationId, prep.id, next.id, session.userId, shift.operator_name ?? "Gatekeeper", access.user.display_name ?? "Gatekeeper", now])).rows[0];
+      await c.query("UPDATE gate_duty_sessions SET ended_at=$3,ended_by_user_id=$2,end_reason='Completed acknowledged watch handover' WHERE station_id=$1 AND user_id=$4 AND ended_at IS NULL", [input.stationId, session.userId, now, shift.operator_id]);
+      await c.query(`INSERT INTO gate_duty_sessions(station_id,user_id,started_at,source,idempotency_key,post_coverage)
+        SELECT $1,$2,$3,$4,$5,$6::jsonb WHERE NOT EXISTS (SELECT 1 FROM gate_duty_sessions WHERE station_id=$1 AND user_id=$2 AND ended_at IS NULL)`, [input.stationId, session.userId, now, input.source, input.operationId, JSON.stringify(session.vendorId ? { vendorId: session.vendorId } : {})]);
+      return handover;
+    }
+    if (!shift) {
+      if (input.preparationId) return fail(409, "stale", "The watch changed. Refresh before assuming it.");
+      if (session.userId && (session.vendorId || session.partnerId)) await assertRequiredWorkClear(c, session.userId, session.partnerId ? { type: "partner", id: session.partnerId } : { type: "vendor", id: session.vendorId! });
+      await c.query("INSERT INTO gate_shifts(station_id,operator_id,started_at) VALUES($1,$2,$3) RETURNING id", [input.stationId, session.userId, new Date()]);
+    }
+    const own = (await c.query("SELECT * FROM gate_duty_sessions WHERE station_id=$1 AND user_id=$2 AND ended_at IS NULL", [input.stationId, session.userId])).rows[0];
+    if (own) return own;
+    return (await c.query(`INSERT INTO gate_duty_sessions(station_id,user_id,started_at,source,idempotency_key,post_coverage)
+      VALUES($1,$2,$3,$4,$5,$6::jsonb) RETURNING *`, [input.stationId, session.userId, new Date(), input.source, input.operationId, JSON.stringify(session.vendorId ? { vendorId: session.vendorId } : {})])).rows[0];
+  });
+}
+
 export async function getShiftNotes(
   session: SessionPayload,
   input: { stationId: string; days?: number; before?: string; search?: string },
