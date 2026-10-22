@@ -4,10 +4,10 @@ import { useTranslation } from "react-i18next";
 import { captureAuthScope, isAuthScopeCurrent } from "@/lib/auth";
 import { changeNativeOnCall, readNativeOperations } from "@/lib/native-operations";
 import type { NativeOperationsStatus } from "@/lib/native-operations-policy";
-import ShiftPill from "./ShiftPill";
+import WorkdayStatusText from "./WorkdayStatusText";
 
 export default function OnCallPill({ shiftActive }: { shiftActive: boolean }) {
-  const { i18n } = useTranslation(), es = (i18n.language ?? "en").startsWith("es");
+  const { i18n } = useTranslation(), es = (i18n?.language ?? "en").startsWith("es");
   const [status, setStatus] = useState<NativeOperationsStatus | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState("");
   const scope = useRef(captureAuthScope()), alive = useRef(true), lock = useRef(false), revision = useRef(0);
   const current = () => alive.current && isAuthScopeCurrent(scope.current);
@@ -26,5 +26,5 @@ export default function OnCallPill({ shiftActive }: { shiftActive: boolean }) {
     catch { if (current()) setError(es ? "No se pudo verificar el cambio." : "On-call change not verified."); }
     finally { lock.current = false; if (current()) setBusy(false); }
   }
-  return <View style={{ alignItems: "flex-end", gap: 4 }}><ShiftPill compact active={active} disabled={busy || !status || !status.policy.enabled} label={active ? (es ? "De guardia" : "On Call") : (es ? "Sin guardia" : "Not on Call")} onPress={() => void toggle()} />{error ? <Text accessibilityRole="alert" style={{ color: "#e2e8f0", fontSize: 11 }}>{error}</Text> : null}</View>;
+  return <View style={{ alignItems: "flex-end", gap: 4 }}><WorkdayStatusText active={active} disabled={busy || !status || !status.policy.enabled} label={active ? (es ? "De guardia" : "On Call") : (es ? "Sin guardia" : "Not on Call")} onPress={() => void toggle()} />{error ? <Text accessibilityRole="alert" style={{ color: "#e2e8f0", fontSize: 11 }}>{error}</Text> : null}</View>;
 }

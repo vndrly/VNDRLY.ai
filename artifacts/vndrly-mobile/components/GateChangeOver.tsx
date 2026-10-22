@@ -1,4 +1,4 @@
-import ShiftPill from "@/components/ShiftPill";
+import WorkdayStatusText from "@/components/WorkdayStatusText";
 import React, { useEffect, useRef, useState } from "react";
 import {
   AppState,
@@ -233,7 +233,7 @@ export default function GateChangeOver({
   const resetReview = () => { setAcknowledged(false); };
   useEffect(() => {
     resetReview();
-    watchOperation.current = null;
+    setPendingWatch(null);
     setNotes("");
     setError("");
     setVisibleNoteCount(10);
@@ -348,13 +348,28 @@ export default function GateChangeOver({
     await apiFetch("/api/gate-report/email", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reportKind: "shift_notes", format: reportFormat, recipientUserIds: reportRecipientIds, filters: reportFilters }) });
     setError(t("gateHistory.emailed"));
   };
-  const watchOperation = useRef<string | null>(null);
-  const scroll = useRef<ScrollView>(null), reviewY = useRef(0);
+  const [pendingWatch, setPendingWatch] = useState<{stationId:string; body:{operationId:string; source:"web"|"ios"; preparationId?:string; reviewedRevision?:string; acknowledged?:boolean}} | null>(null);
   const assumeWatch = async () => {
-    watchOperation.current ??= Crypto.randomUUID();
-    await request(`/${stationId}/watch/assume`, { operationId: watchOperation.current, source: "ios", ...(current?.shift && !ownShift ? { preparationId: prep?.id, reviewedRevision: revision, acknowledged } : {}) });
-    watchOperation.current = null; resetReview(); await state.refetch();
+    const command = pendingWatch ?? { stationId, body: { operationId: Crypto.randomUUID(), source: "ios" as const, ...(current?.shift && !ownShift ? { preparationId: prep?.id, reviewedRevision: revision, acknowledged } : {}) } };
+    setPendingWatch(command);
+    try { await request(`/${command.stationId}/watch/assume`, command.body); }
+    catch (error) {
+      const status = (error as {status?:number}).status;
+      if (status && status >= 400 && status < 500) { setPendingWatch(null); resetReview(); void state.refetch(); }
+      throw error;
+    }
+    setPendingWatch(null); resetReview();
+    await state.refetch();
   };
+  useEffect(() => {
+    if (!pendingWatch || !online) return;
+    let active = true;
+    void request<{receipt:unknown}>(`/${pendingWatch.stationId}/watch/operations/${pendingWatch.body.operationId}`).then(result => {
+      if (active && result.receipt) { setPendingWatch(null); resetReview(); void state.refetch(); }
+    }).catch(() => { /* Retain the immutable original command for explicit retry. */ });
+    return () => { active = false; };
+  }, [pendingWatch, online, state.dataUpdatedAt]);
+  const scroll = useRef<ScrollView>(null), reviewY = useRef(0);
   return (
     <ScreenSafeArea>
       <ScrollView ref={scroll}
@@ -378,7 +393,7 @@ export default function GateChangeOver({
           </View>
           <AskVVoiceIndicator inline />
         </View>
-        {!history && <WorkdayControls watchControl={<ShiftPill compact active={ownShift} label={t(ownShift ? "watch.handover" : "watch.assume")} disabled={busy || !online || !current || Boolean(current.shift && !ownShift && !prep)} onPress={() => { if (ownShift) void act(() => mutate("prepare", { notes })); else if (current?.shift && !acknowledged) scroll.current?.scrollTo({ y: reviewY.current, animated: true }); else void act(assumeWatch); }} />} />}
+        {!history && <WorkdayControls watchControl={<WorkdayStatusText active={ownShift} label={t(pendingWatch ? "watch.recover" : ownShift ? "watch.handover" : "watch.assume")} disabled={busy || !online || !current || state.isError || (!pendingWatch && Boolean(current.shift && !ownShift && !prep))} onPress={() => { if (pendingWatch) void act(assumeWatch); else if (ownShift) void act(() => mutate("prepare", { notes })); else if (current?.shift && !acknowledged) scroll.current?.scrollTo({ y: reviewY.current, animated: true }); else void act(assumeWatch); }} />} />}
         {label(t(history ? "changeOver.historyIntro" : "changeOver.intro"))}
         {params.gateMode === "1" && (
           <TogglePillButton compactOnTablet onPress={() => router.replace("/(tabs)" as never)}>
@@ -466,6 +481,7 @@ export default function GateChangeOver({
             </View>
           </ScrollView>
         </View> : null}
+        {!history && current?.shift && !ownShift && !prep && label(t("watch.waiting"))}
         {sites.isLoading && label(t("changeOver.loading"))}
         {sites.data?.sites.length === 0 && label(t("changeOver.noSites"))}
         {Boolean(loadError) && (

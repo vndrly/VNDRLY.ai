@@ -1,3 +1,4 @@
+import DashboardTasks from "@/components/work-hub/dashboard-tasks";
 import WorkdayControls from "@/components/workday-controls";
 import {
   useGetDashboardSummary,
@@ -650,6 +651,7 @@ export default function Dashboard() {
       </div>
 
       <WorkdayControls />
+      <div className="max-w-2xl"><DashboardTasks /></div>
 
       {rateLimited && (
         <div

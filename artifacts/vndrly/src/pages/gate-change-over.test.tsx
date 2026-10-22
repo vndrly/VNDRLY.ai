@@ -180,7 +180,9 @@ it("outlines each live snapshot counter in the organization brand", async () => 
   await screen.findByText("changeOver.checkIns");
   for (const metric of Object.keys(snapshot.metrics)) {
     const label = screen.getByText(`changeOver.${metric}`);
-    expect(label.parentElement?.className).toContain("border-[color:var(--brand-primary)]");
+    const row = screen.getByTestId(`dashboard-metric-${metric}`);
+    expect(row.contains(label)).toBe(true);
+    expect(row.getAttribute("href")).toContain("range=current_shift");
   }
 });
 it("limits Shift Notes to one year and uses branded compact fields", async () => {
@@ -242,4 +244,24 @@ it('prepares outgoing watch notes without ending a shift or changing accounts', 
   mount(); fireEvent.click(await screen.findByRole('button', { name: 'watch.handover' }));
   await waitFor(() => expect(api).toHaveBeenCalledWith('/gate/prepare', { notes: 'Barrier note' }));
   expect(api.mock.calls.some(([path]) => /\/(transfer|logout|end|start)$/.test(path))).toBe(false);
+});
+
+it('retains the exact original watch command when the response is lost and displayed custody changes', async () => {
+  const base=api.getMockImplementation()!;
+  let current=incomingState(), attempts=0;
+  api.mockImplementation(async (path,body) => {
+    if(path.endsWith('/state')) return current;
+    if(path.includes('/watch/operations/')) return {receipt:null};
+    if(path.endsWith('/watch/assume')) { attempts++; if(attempts===1) { current={...incomingState(),preparation:{...state().preparation,id:'later-prep'},snapshot:{...snapshot,revision:'later'}}; throw new Error('Lost response'); } return {id:'original'}; }
+    return base(path,body);
+  });
+  const cache=mount();
+  fireEvent.click(await screen.findByLabelText('changeOver.acknowledge'));
+  fireEvent.click(within(document.getElementById('watch-review')!).getByRole('button',{name:'watch.assume'}));
+  await screen.findByText('Lost response');
+  await cache.invalidateQueries({queryKey:['change-over-state']});
+  fireEvent.click(await screen.findByRole('button',{name:'watch.recover'}));
+  await waitFor(()=>expect(attempts).toBe(2));
+  const writes=api.mock.calls.filter(([path])=>path.endsWith('/watch/assume'));
+  expect(writes[1][1]).toEqual(writes[0][1]);
 });

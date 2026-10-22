@@ -976,7 +976,9 @@
       "invalid_input": "Revise los campos solicitados.",
       "busy": "La entrada está ocupada. Actualice e intente de nuevo; no se transfirió ningún turno.",
       "rate_limited": "Espere antes de intentar de nuevo.",
-      "auth_rate_limited": "Demasiados intentos de inicio de sesión. Espere cinco minutos."
+      "auth_rate_limited": "Demasiados intentos de inicio de sesión. Espere cinco minutos.",
+      "station_inactive": "Este acceso está inactivo.",
+      "duty_employer_changed": "Vuelva a la empresa original antes de cambiar esta guardia."
     },
     "public_askv": {
       "rate_limited": "AskV está recibiendo demasiadas solicitudes. Inténtalo de nuevo en breve.",
@@ -2948,7 +2950,7 @@
     "snapshot": "Ver datos registrados",
     "older": "Notas anteriores",
     "audit": "Historial operativo",
-    "noShift": "No hay un turno activo. Inicie uno para establecer su período de informe.",
+    "noShift": "No hay una guardia activa. Seleccione Asumir guardia para comenzar.",
     "start": "Iniciar mi turno",
     "reason": "Motivo de resolución o cancelación",
     "newItem": "Acción para el siguiente turno",
@@ -3901,6 +3903,7 @@
     "handover": "Entregar vigilancia",
     "ready": "Relevo guardado. El siguiente trabajador inicia su propia sesión, revisa estas notas y asume la vigilancia.",
     "waiting": "Esperando que el operador actual prepare el relevo.",
-    "independent": "Iniciar o cerrar sesión no inicia ni termina su turno o vigilancia."
+    "independent": "Iniciar o cerrar sesión no inicia ni termina su turno o vigilancia.",
+    "recover": "Recuperar acción de guardia"
   }
 }
