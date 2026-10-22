@@ -516,15 +516,18 @@ export default function GateChangeOverPage({
                     </BrandPillButton>
                   </>
                 )}
-              </div>
-            </WorkspacePanel>
-            {ownShift && (
-              <WorkspacePanel title={t("changeOver.outgoingNotes")} subtitle={t("watch.independent")} icon={NotebookPen}>
-                <div className="gate-panel-body space-y-3">
-                  <label className="block font-bold">
-                    {t("changeOver.outgoingNotes")}
+                {ownShift && (
+                  <section aria-label={t("changeOver.outgoingNotes")} className="space-y-3 border-t border-[#3a3a3a] pt-3">
+                    <div className="flex items-start gap-3">
+                      <span className="hub-card-icon"><NotebookPen aria-hidden="true" /></span>
+                      <div>
+                        <h3 className="font-bold">{t("changeOver.outgoingNotes")}</h3>
+                        <p className="text-xs text-muted-foreground">{t("watch.independent")}</p>
+                      </div>
+                    </div>
                     <textarea
-                      className={`mt-2 min-h-28 font-normal ${BRANDED_NOTES_CLASS}`}
+                      aria-label={t("changeOver.outgoingNotes")}
+                      className={`min-h-28 font-normal ${BRANDED_NOTES_CLASS}`}
                       value={notes}
                       maxLength={8000}
                       onChange={(e) => {
@@ -532,19 +535,19 @@ export default function GateChangeOverPage({
                         resetReview();
                       }}
                     />
-                  </label>
-                  <BrandPillButton
-                    disabled={busy || !online}
-                    hoverSrc={brandImagePillSrc(brand.primary, brand.name)}
-                    onClick={() => void act(() => mutate("prepare", { notes }))}
-                  >
-                    {t(
-                      prep ? "changeOver.refreshHandoff" : "changeOver.prepare",
-                    )}
-                  </BrandPillButton>
-                </div>
-              </WorkspacePanel>
-            )}
+                    <BrandPillButton
+                      disabled={busy || !online}
+                      hoverSrc={brandImagePillSrc(brand.primary, brand.name)}
+                      onClick={() => void act(() => mutate("prepare", { notes }))}
+                    >
+                      {t(
+                        prep ? "changeOver.refreshHandoff" : "changeOver.prepare",
+                      )}
+                    </BrandPillButton>
+                  </section>
+                )}
+              </div>
+            </WorkspacePanel>
             {prep && (
               <WorkspacePanel title={t("changeOver.review")} subtitle={t("changeOver.factualSummary")} icon={NotebookPen}>
                 <div className="gate-panel-body space-y-3">
