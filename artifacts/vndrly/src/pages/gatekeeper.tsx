@@ -1,10 +1,11 @@
 import WorkdayControls from "@/components/workday-controls";
 import "@/components/gate-dashboard.css";
+import { gateDeparturesForSite, gateHistoryFromIso } from "@/lib/gate-history";
+import "@/components/gate-presence-tabs.css";
 import GateGpsSelector from "@/components/gate-gps-selector";
 import GateWatchLink from "@/components/gate-watch-link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { changeOverRequest } from "@/lib/change-over-api";
-import { Link } from "wouter";
 import {
   Camera,
   ClipboardList,
@@ -43,7 +44,6 @@ import {
   CardHeader,
   CardTitle,
   CARD_INNER_TILE_CLASS,
-  CARD_TITLE_ICON_CLASS,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -267,6 +267,7 @@ export default function GatekeeperPage() {
   const [entryCategory, setEntryCategory] = useState<"" | "visitor" | "routine_vendor_work" | "partner_admin" | "vendor_admin">("");
   const [notes, setNotes] = useState("");
   const [checkOutNotes, setCheckOutNotes] = useState("");
+  const [presenceView, setPresenceView] = useState<"active" | "departures">("active");
   const [duration, setDuration] = useState("60");
   const [gps, setGps] = useState<GpsLockState>("searching");
   const [origin, setOrigin] = useState<Coordinates | null>(null);
@@ -328,6 +329,14 @@ export default function GatekeeperPage() {
     enabled: !!confirmedCode,
     retry: false,
   });
+  const departures = useQuery({
+    queryKey: ["gatekeeper-departures", user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId, site.data?.site.id],
+    queryFn: () => listAllVisits({ siteLocationId: site.data!.site.id, from: gateHistoryFromIso(), overlap: true }),
+    enabled: presenceView === "departures" && Boolean(site.data?.site.id),
+    refetchInterval: presenceView === "departures" ? 30000 : false,
+    retry: false,
+  });
+  const recentDepartures = useMemo(() => gateDeparturesForSite(departures.data ?? [], site.data?.site.id), [departures.data, site.data?.site.id]);
   const gateLocations = useQuery({
     queryKey: ["gate-visit-locations", user?.vendorId, site.data?.site.id],
     queryFn: () => changeOverRequest<{ stations: { id: string; name: string; latitude?: number | null; longitude?: number | null; geofenceRadiusM?: number }[] }>(`/stations?siteId=${site.data!.site.id}`),
@@ -876,10 +885,10 @@ export default function GatekeeperPage() {
     : fence.milesToSite != null ? t("gatekeeper.gpsDistanceEvidence", { miles: fence.milesToSite.toFixed(1), radius: fence.radiusMiles?.toFixed(1) })
     : t("gatekeeper.gpsRequiredToSubmit");
   const pendingVisits = activeVisits.filter(
-    (visit) => visit.admissionStatus === "pending",
+    (visit) => visit.siteLocationId === site.data?.site.id && visit.admissionStatus === "pending",
   );
   const onSiteVisits = activeVisits.filter(
-    (visit) => visit.admissionStatus !== "pending",
+    (visit) => visit.siteLocationId === site.data?.site.id && visit.admissionStatus !== "pending",
   );
 
   const currentPlateMatchKey = plateMatchKey(plateState, vehiclePlate);
@@ -1109,6 +1118,7 @@ export default function GatekeeperPage() {
       resetEntry();
       setVoiceResponse({ messageKey: "gatekeeper.checkedInTitle" });
       await queryClient.invalidateQueries({ queryKey: ["gatekeeper-visits"] });
+      await queryClient.invalidateQueries({ queryKey: ["gatekeeper-departures"] });
       await queryClient.invalidateQueries({
         queryKey: ["gatekeeper-recent-visits"],
       });
@@ -1142,6 +1152,7 @@ export default function GatekeeperPage() {
       setCheckOutNotes("");
       resetEntry();
       await queryClient.invalidateQueries({ queryKey: ["gatekeeper-visits"] });
+      await queryClient.invalidateQueries({ queryKey: ["gatekeeper-departures"] });
       await queryClient.invalidateQueries({
         queryKey: ["gatekeeper-recent-visits"],
       });
@@ -1183,12 +1194,6 @@ export default function GatekeeperPage() {
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
             {t("gatekeeper.title")}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {t("gatekeeper.subtitle")}
-          </p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {t("gatekeeper.handsFreeHint")}
-          </p>
           {voiceListening && (
             <p role="status" aria-live="polite" className="mt-1 text-sm font-medium text-[color:var(--brand-primary)]">
               {t("gatekeeper.voiceListening")}
@@ -1210,14 +1215,7 @@ export default function GatekeeperPage() {
           )}
           </div>
         </div>
-        <Link
-          href="/gate/history"
-          className="inline-flex shrink-0 items-center gap-2 text-sm font-semibold text-foreground underline-offset-4 hover:underline"
-          data-testid="link-gate-history"
-        >
-          <History className="h-4 w-4" />
-          {t("gatekeeper.history")}
-        </Link>
+
       </div>
 
       <WorkdayControls watchControl={
@@ -1307,13 +1305,18 @@ export default function GatekeeperPage() {
             maxHeight: "560px",
           }}
         >
-          <CardHeader className="flex-row items-center justify-between space-y-0">
-            <CardTitle className="flex items-center gap-2">
-              <Shield className={CARD_TITLE_ICON_CLASS} style={iconStyle} />
-              {t("gatekeeper.onSiteNow")}
+          <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 px-4">
+            <CardTitle className="gate-presence-tabs" role="group" aria-label={t("gatekeeper.activityViews")}>
+              <button type="button" className="gate-presence-tab" aria-pressed={presenceView === "active"} onClick={() => setPresenceView("active")}>
+                <Shield aria-hidden="true" />{t("gatekeeper.onSiteNow")}
+              </button>
+              <span className="gate-presence-divider" aria-hidden="true">|</span>
+              <button type="button" className="gate-presence-tab" aria-pressed={presenceView === "departures"} onClick={() => setPresenceView("departures")}>
+                <History aria-hidden="true" />{t("gatekeeper.recentDepartures")}
+              </button>
             </CardTitle>
-            <div className="flex items-center gap-2">
-              {!live.flash && (
+            <div className="ml-auto flex items-center gap-2">
+              {presenceView === "active" && !live.flash && (
                 <LiveConnectionPill
                   status={live.liveStatus}
                   compact
@@ -1322,8 +1325,8 @@ export default function GatekeeperPage() {
               )}
               <BrandPillButton
                 tone="brand"
-                onClick={() => void visits.refetch()}
-                disabled={visits.isFetching}
+                onClick={() => void (presenceView === "departures" ? departures.refetch() : visits.refetch())}
+                disabled={presenceView === "departures" ? departures.isFetching : visits.isFetching}
                 data-testid="button-gate-refresh"
                 title={t("common.refresh")}
               >
@@ -1334,11 +1337,22 @@ export default function GatekeeperPage() {
           </CardHeader>
           <CardContent className="flex min-h-0 flex-1 flex-col gap-3">
             <div
-              className="min-h-0 basis-3/4 space-y-3 overflow-y-auto pr-1"
-              data-testid="gate-on-site-entries"
+              className={`min-h-0 ${presenceView === "departures" ? "flex-1" : "basis-3/4"} space-y-3 overflow-y-auto pr-1`}
+              data-testid={presenceView === "departures" ? "gate-recent-departures" : "gate-on-site-entries"}
               role="region"
-              aria-label={t("gatekeeper.onSiteNow")}
+              aria-label={t(presenceView === "departures" ? "gatekeeper.recentDepartures" : "gatekeeper.onSiteNow")}
             >
+            {presenceView === "departures" ? (
+              departures.isLoading || site.isLoading ? <Loader2 className="animate-spin text-muted-foreground" />
+              : departures.isError ? <p role="alert" className="text-sm text-destructive">{t("gatekeeper.departuresLoadFailed")}</p>
+              : recentDepartures.length === 0 ? <p className="text-sm text-muted-foreground">{t("gatekeeper.noRecentDepartures")}</p>
+              : recentDepartures.map(visit => <div key={visit.id} className={`${CARD_INNER_TILE_CLASS} space-y-1`} data-testid="gate-recent-departure">
+                  <p className="font-semibold text-foreground">{visit.firstName} {visit.lastName}</p>
+                  <p className="text-xs text-muted-foreground">{[visit.company, displayPlate(visit.plateState, visit.vehiclePlate)].filter(Boolean).join(" · ")}</p>
+                  <p className="text-xs text-muted-foreground">{t("gatekeeper.historyCheckedOut")} · {new Date(visit.checkOutTime!).toLocaleString()}</p>
+                  {visit.checkOutNotes && <p className="whitespace-pre-wrap text-xs text-muted-foreground">{visit.checkOutNotes}</p>}
+                </div>)
+            ) : <>
             {pendingVisits.length > 0 && (
               <div className="space-y-2" data-testid="gate-pending-visitors">
                 <p className="text-sm font-semibold text-foreground">
@@ -1478,8 +1492,9 @@ export default function GatekeeperPage() {
                 </BlueButton>
               </div>
             )}
+            </>}
             </div>
-            <div
+            {presenceView === "active" && <div
               className="min-h-0 basis-1/4 overflow-y-auto pr-1"
               data-testid="gate-checkout-notes-region"
               role="region"
@@ -1493,7 +1508,7 @@ export default function GatekeeperPage() {
                 placeholder={t("gatekeeper.notesPlaceholder")}
                 data-testid="input-gate-checkout-notes"
               />
-            </div>
+            </div>}
             {site.data ? <div className="flex shrink-0 justify-end pt-1">
               <BrandPillButton
                 tone="brand"

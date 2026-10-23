@@ -1,0 +1,8 @@
+.gate-presence-tabs { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; }
+button.gate-presence-tab { appearance: none; display: inline-flex; align-items: center; gap: 5px; padding: 4px 0; border: 0; border-radius: 0; background: none !important; background-image: none !important; box-shadow: none !important; color: #64748b; font: inherit; font-weight: 600 !important; white-space: nowrap; cursor: pointer; }
+button.gate-presence-tab[aria-pressed=true] { color: var(--brand-primary); }
+button.gate-presence-tab:hover { color: var(--brand-primary); }
+button.gate-presence-tab:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 3px; }
+.gate-presence-tab svg { width: 16px; height: 16px; flex-shrink: 0; color: var(--brand-primary); filter: none; }
+.gate-presence-divider { color: var(--brand-primary); font-weight: 500; }
+@media (max-width: 767px) { .gate-presence-tabs { font-size: 12px; gap: 6px; } }
