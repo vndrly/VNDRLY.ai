@@ -223,6 +223,48 @@ async function activeRoster(client: Queryable, stationId: string) {
     )
   ).rows;
 }
+
+/** Names and gate assignments only, limited to the caller's authorized sites/company. */
+export async function listActiveGateWatches(session: SessionPayload) {
+  const sites = await listChangeOverSites(session);
+  const rows = (await pool.query(`SELECT d.station_id AS "stationId",g.name AS "gateName",g.site_id AS "siteId",s.name AS "siteName",
+    d.user_id AS "userId",coalesce(u.display_name,u.username) AS name,min(d.started_at) AS "startedAt"
+    FROM (SELECT station_id,user_id,started_at FROM gate_duty_sessions WHERE ended_at IS NULL
+      UNION ALL SELECT station_id,operator_id,started_at FROM gate_shifts WHERE ended_at IS NULL) d
+    JOIN gate_stations g ON g.id=d.station_id JOIN site_locations s ON s.id=g.site_id JOIN users u ON u.id=d.user_id
+    WHERE g.active=true AND g.site_id=ANY($1::int[]) AND ($2::int IS NULL OR EXISTS(
+      SELECT 1 FROM user_org_memberships m WHERE m.user_id=d.user_id AND m.vendor_id=$2 AND m.org_type='vendor'))
+    GROUP BY d.station_id,g.name,g.site_id,s.name,d.user_id,u.display_name,u.username ORDER BY s.name,g.name,name`,[sites.map(s=>s.id),session.vendorId??null])).rows;
+  return { watches: rows };
+}
+
+/** Voluntary release ends watch custody/duty only. It never changes authentication or the paid workday. */
+export async function releaseGateWatch(session: SessionPayload, input: {stationId:string; expectedShiftId:string; notes:string}) {
+  return changeOverTransaction(async c => {
+    const access=await stationAccess(c,session,input.stationId);
+    if(session.realm==="demo"||session.publicDemo)return fail(403,"read_only","Demo access is read only");
+    await lockStation(c,input.stationId);
+    const shift=(await c.query("SELECT * FROM gate_shifts WHERE id=$1 AND station_id=$2 FOR UPDATE",[input.expectedShiftId,input.stationId])).rows[0];
+    if(!shift || shift.operator_id!==session.userId)return fail(403,"owner_required","Only the current watch owner may hand off this watch");
+    // The expected watch is the idempotent boundary: a retry cannot end a later watch.
+    if(shift.ended_at)return {watchId:shift.id,endedAt:shift.ended_at,preparationId:shift.preparation_id};
+    const facts=await snapshot(c,access.station.site_id,input.stationId,shift.started_at);
+    const prep=(await c.query("INSERT INTO gate_preparations(shift_id,prepared_by,snapshot,notes,summary) VALUES($1,$2,$3,$4,$5) RETURNING id",
+      [shift.id,session.userId,JSON.stringify(facts),input.notes.trim(),JSON.stringify({source:"structured_facts",facts:facts.facts,watchReleased:true})])).rows[0];
+    const now=new Date();
+    await c.query("UPDATE gate_shifts SET ended_at=$2,preparation_id=$3 WHERE id=$1",[shift.id,now,prep.id]);
+    await c.query("UPDATE gate_duty_sessions SET ended_at=$3,ended_by_user_id=$2,end_reason='Watch handed off; paid shift remains active' WHERE station_id=$1 AND user_id=$2 AND ended_at IS NULL",[input.stationId,session.userId,now]);
+    await c.query("INSERT INTO gate_shift_actions(station_id,actor_id,item_id,kind,text) VALUES($1,$2,$3,'watch_release',$4)",[input.stationId,session.userId,shift.id,"Watch released; handoff saved. Paid shift and signed-in session unchanged."]);
+    return {watchId:shift.id,endedAt:now,preparationId:prep.id};
+  });
+}
+
+async function releasedWatch(client: Queryable, stationId:string) {
+  return (await client.query(`SELECT s.*,coalesce(u.display_name,u.username) AS operator_name FROM gate_shifts s JOIN users u ON u.id=s.operator_id
+    JOIN gate_preparations p ON p.id=s.preparation_id WHERE s.station_id=$1 AND s.ended_at IS NOT NULL
+    AND p.summary->>'watchReleased'='true' AND NOT EXISTS(SELECT 1 FROM gate_handovers h JOIN gate_preparations hp ON hp.id=h.preparation_id WHERE h.preparation_id=p.id OR hp.summary->>'originalPreparationId'=p.id::text)
+    ORDER BY s.ended_at DESC LIMIT 1`,[stationId])).rows[0]??null;
+}
 async function currentItems(
   client: Queryable,
   stationId: string,
@@ -405,28 +447,29 @@ export async function getChangeOverState(
     await c.query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ");
     const access = await stationAccess(c, session, stationId);
     const shift = await activeShift(c, stationId);
-    const preparation = shift?.preparation_id
+    const released = !shift ? await releasedWatch(c,stationId) : null;
+    const preparationId=shift?.preparation_id??released?.preparation_id;
+    const preparation = preparationId
       ? (
           await c.query("SELECT * FROM gate_preparations WHERE id=$1", [
-            shift.preparation_id,
+            preparationId,
           ])
         ).rows[0]
       : null;
     // Site activity and occupancy remain visible before anybody assumes a watch.
     const current = await snapshot(c, access.station.site_id, stationId,
-      shift?.started_at ?? new Date(Date.now() - 24 * 60 * 60_000));
+      shift?.started_at ?? released?.started_at ?? new Date(Date.now() - 24 * 60 * 60_000));
     return {
       station: access.station,
       site: access.site,
       supervisor: access.supervisor,
       shift,
+      releasedWatch: released,
       preparation,
       snapshot: current,
-      stale: Boolean(
-        preparation &&
-        (preparation.snapshot.revision !== current?.revision ||
-          Date.now() - new Date(preparation.created_at).getTime() > 5 * 60000),
-      ),
+      // Elapsed time alone does not invalidate saved notes. The incoming
+      // operation still checks the exact current facts revision transactionally.
+      stale: Boolean(preparation && !released && preparation.snapshot.revision !== current?.revision),
       items: await currentItems(c, stationId),
       roster: await activeRoster(c, stationId),
     };
@@ -863,8 +906,10 @@ export async function assumeGateWatch(session: SessionPayload, input: {
     const own = (await c.query("SELECT * FROM gate_duty_sessions WHERE station_id=$1 AND user_id=$2 AND ended_at IS NULL", [input.stationId, session.userId])).rows[0];
     if (own?.post_coverage?.vendorId && own.post_coverage.vendorId !== session.vendorId)
       return fail(409, "duty_employer_changed", "Return to the original employer before changing this watch");
-    const shift = await activeShift(c, input.stationId);
-    if (shift && shift.operator_id !== session.userId) {
+    const active = await activeShift(c, input.stationId);
+    const released = !active ? await releasedWatch(c,input.stationId) : null;
+    const shift=active??released;
+    if (shift && (released || shift.operator_id !== session.userId)) {
       if (!input.acknowledged || !input.preparationId || input.preparationId !== shift.preparation_id) return fail(409, "acknowledgment_required", "The outgoing worker must prepare the handover. Review and acknowledge its notes before assuming this watch.");
       const prep = (await c.query("SELECT * FROM gate_preparations WHERE id=$1 AND shift_id=$2", [input.preparationId, shift.id])).rows[0];
       const live = await snapshot(c, access.station.site_id, input.stationId, shift.started_at);

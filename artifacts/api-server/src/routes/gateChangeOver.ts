@@ -31,6 +31,8 @@ import {
   transferGateShift,
   assumeGateWatch,
   getGateWatchOperation,
+  listActiveGateWatches,
+  releaseGateWatch,
   getShiftNotes,
 } from "../services/gate-change-over";
 import {
@@ -78,6 +80,11 @@ router.use("/gate-change-over", async (req, res, next) => {
 });
 const sessionFor = (req: Parameters<typeof getSessionFromRequest>[0]) =>
   getSessionFromRequest(req)!;
+router.get("/gate-change-over/watches",async(req,res)=>res.json(await listActiveGateWatches(sessionFor(req))));
+router.post("/gate-change-over/:stationId/watch/release",async(req,res)=>{
+  const input=z.object({expectedShiftId:uuid,notes:z.string().trim().max(2000)}).strict().parse(req.body);
+  res.json(await releaseGateWatch(sessionFor(req),{...input,stationId:uuid.parse(req.params.stationId)}));
+});
 router.get("/gate-change-over/:stationId/watch/operations/:operationId", async (req, res) => {
   res.json(await getGateWatchOperation(sessionFor(req), uuid.parse(req.params.stationId), uuid.parse(req.params.operationId)));
 });

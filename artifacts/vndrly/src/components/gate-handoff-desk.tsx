@@ -48,7 +48,7 @@ export default function GateHandoffDesk(props: GateHandoffDeskProps) {
   const ready = freshSaved && notes === preparation?.notes;
   const blocked = busy || !online || readError || pendingWatch;
   const mayEditItems = ownWatch || current.supervisor;
-  const mayAssume = Boolean(preparation && current.shift && !ownWatch && freshSaved && !blocked);
+  const mayAssume = Boolean(preparation && (current.shift || current.releasedWatch) && !ownWatch && (current.releasedWatch || freshSaved) && !blocked);
   const pillSrc = brandImagePillSrc(brand.primary, brand.name);
   const selectedItems = current.items.filter((item) => item.status === itemView);
 

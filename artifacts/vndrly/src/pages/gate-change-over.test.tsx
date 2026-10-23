@@ -384,7 +384,7 @@ it('keeps initial no-watch assumption disabled after a lost response and failed 
     return base(path, body);
   });
   mount();
-  const assume = await screen.findByRole('button', { name: 'watch.assume' }) as HTMLButtonElement;
+  const assume = await screen.findByRole('button', { name: 'Assume Watch' }) as HTMLButtonElement;
   expect(assume.disabled).toBe(false);
   fireEvent.click(assume);
   await screen.findByText('Lost initial watch response');
@@ -466,7 +466,7 @@ it("keeps the same Dashboard panels before a company has an active watch", async
   expect(within(activity).getByTestId("dashboard-metric-checkIns").textContent).toContain("2");
   expect(within(activity).getByTestId("dashboard-metric-checkIns").getAttribute("href")).toContain("range=24h");
   const watch = screen.getByRole("region", { name: "Watch & handover" });
-  expect(within(watch).getByRole("button", { name: "watch.assume" })).toBeTruthy();
+  expect(within(watch).getByRole("button", { name: "Assume Watch" })).toBeTruthy();
 });
 
 it("preserves the Dashboard panels while site snapshot data is unavailable without inventing zeros", async () => {

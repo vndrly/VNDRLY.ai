@@ -73,6 +73,15 @@ it("identifies the actual operator while incoming waits for a saved handoff", ()
   expect(screen.queryByRole("button", { name: "handoffDesk.assume" })).toBeNull();
 });
 
+it("keeps a released watch's saved notes reviewable before the next operator assumes",()=>{
+  const current=state();current.releasedWatch=current.shift;current.shift=null;
+  const callbacks=props({current});render(<GateHandoffDesk {...callbacks}/>);
+  expect(screen.getByText("Saved notes")).toBeTruthy();
+  const action=screen.getByRole("button",{name:"handoffDesk.assume"}) as HTMLButtonElement;
+  expect(action.disabled).toBe(false);fireEvent.click(action);
+  expect(callbacks.onAssumeReviewed).toHaveBeenCalledOnce();
+});
+
 it("keeps an uncertain watch request recoverable without issuing a new assumption", () => {
   const callbacks = props({ pendingWatch: true });
   render(<GateHandoffDesk {...callbacks} />);
