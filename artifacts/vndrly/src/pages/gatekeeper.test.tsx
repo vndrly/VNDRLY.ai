@@ -15,7 +15,12 @@ const api = vi.hoisted(() => ({
   listPreferredPlateStates: vi.fn(),
   readPlate: vi.fn(),
   gateAdmit: vi.fn(),
+  get: vi.fn(),
 }));
+vi.mock("@/lib/gate-arrivals-api", () => ({ gateArrivalsApi: {
+  list: vi.fn(async () => ({ arrivals: [], truncated: false, generatedAt: "now" })),
+  visitLinks: vi.fn(async () => ({ runs: [] })),
+} }));
 const liveMonitor = vi.hoisted(() => ({
   flash: null as Record<string, unknown> | null,
 }));
@@ -189,6 +194,7 @@ beforeEach(() => {
   liveMonitor.flash = null;
   locale.spanish = false;
   api.list.mockResolvedValue([]);
+  api.get.mockImplementation(async (id: number) => recentVisit({ id, checkOutTime: null }));
   api.listAllVisits.mockResolvedValue([]);
   api.listAssignedGateSites.mockResolvedValue({
     sites: [ASSIGNED_SITE],
@@ -232,6 +238,33 @@ beforeEach(() => {
 });
 
 describe("GatekeeperPage plate state", () => {
+  it("opens an on-site record without checking it out", async () => {
+    api.list.mockResolvedValue([recentVisit({ id: 28, checkOutTime: null, admissionStatus: "admitted" })]);
+    renderPage();
+    const card = await screen.findByTestId("gate-on-site-card");
+    fireEvent.click(await within(card).findByRole("button", { name: /Oklahoma Visitor/ }));
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith(28));
+    expect(api.gateCheckOut).not.toHaveBeenCalled();
+    expect(api.gateCheckIn).not.toHaveBeenCalled();
+    expect(await screen.findByRole("dialog")).toBeTruthy();
+  });
+
+  it("shows departures newest first with check-in, check-out and dwell time", async () => {
+    api.listAllVisits.mockResolvedValue([
+      recentVisit({ id: 1, firstName: "Earlier", checkInTime: "2026-10-22T10:00:00Z", checkOutTime: "2026-10-22T10:30:00Z" }),
+      recentVisit({ id: 2, firstName: "Latest", checkInTime: "2026-10-22T11:00:00Z", checkOutTime: "2026-10-22T12:00:00Z" }),
+    ]);
+    renderPage();
+    await screen.findByTestId("button-gate-full-history");
+    fireEvent.click(screen.getByRole("button", { name: "gatekeeper.departuresTab" }));
+    const records = await screen.findAllByTestId("gate-recent-departure");
+    expect(records[0].textContent).toContain("Latest");
+    expect(records[0].textContent).toContain("gatekeeper.historyCheckedIn");
+    expect(records[0].textContent).toContain("gatekeeper.historyCheckedOut");
+    expect(records[0].textContent).toContain("gatekeeper.minutesOnSite");
+    expect(records[1].textContent).toContain("Earlier");
+  });
+
   it("submits a gate entry when GPS is unavailable", async () => {
     Object.defineProperty(navigator, "geolocation", { configurable: true, value: undefined });
     renderPage();
@@ -970,7 +1003,7 @@ describe("GatekeeperPage compact branded workspace", () => {
   it("names the independently scrollable Gate regions and associates their form labels", async () => {
     renderPage();
     const card = await screen.findByTestId("gate-on-site-card");
-    expect(within(card).getByRole("region", { name: "gatekeeper.onSiteNow" })).toBeTruthy();
+    expect(within(card).getByRole("region", { name: "gatekeeper.onSiteTab" })).toBeTruthy();
     expect(within(card).queryByRole("region", { name: "gatekeeper.checkOutNotes" })).toBeNull();
     expect(screen.queryByRole("textbox", { name: "gatekeeper.checkOutNotes" })).toBeNull();
     expect(screen.getByRole("textbox", { name: "gatekeeper.expectedMinutes" })).toBe(screen.getByTestId("input-gate-duration"));

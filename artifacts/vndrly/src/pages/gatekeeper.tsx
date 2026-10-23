@@ -4,6 +4,9 @@ import { gateDeparturesForSite, gateHistoryFromIso } from "@/lib/gate-history";
 import "@/components/gate-presence-tabs.css";
 import GateGpsSelector from "@/components/gate-gps-selector";
 import GateWatchLink from "@/components/gate-watch-link";
+import { GateArrivalsPanel, useGateArrivals } from "@/components/gate-arrivals-panel";
+import { GateArrivalDetails } from "@/components/gate-arrival-details";
+import { GateVisitDetails } from "@/components/gate-visit-details";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { changeOverRequest } from "@/lib/change-over-api";
 import {
@@ -266,7 +269,9 @@ export default function GatekeeperPage() {
   const [purpose, setPurpose] = useState("");
   const [entryCategory, setEntryCategory] = useState<"" | "visitor" | "routine_vendor_work" | "partner_admin" | "vendor_admin">("");
   const [notes, setNotes] = useState("");
-  const [presenceView, setPresenceView] = useState<"active" | "departures">("active");
+  const [presenceView, setPresenceView] = useState<"arrivals" | "active" | "departures">("active");
+  const [detailVisitId, setDetailVisitId] = useState<number | null>(null);
+  const [detailRunId, setDetailRunId] = useState<string | null>(null);
   const [duration, setDuration] = useState("60");
   const [gps, setGps] = useState<GpsLockState>("searching");
   const [origin, setOrigin] = useState<Coordinates | null>(null);
@@ -336,6 +341,11 @@ export default function GatekeeperPage() {
     retry: false,
   });
   const recentDepartures = useMemo(() => gateDeparturesForSite(departures.data ?? [], site.data?.site.id), [departures.data, site.data?.site.id]);
+  const arrivals = useGateArrivals(site.data?.site.id);
+  useEffect(() => {
+    setDetailVisitId(null);
+    setDetailRunId(null);
+  }, [site.data?.site.id, user?.activeMembershipId]);
   const gateLocations = useQuery({
     queryKey: ["gate-visit-locations", user?.vendorId, site.data?.site.id],
     queryFn: () => changeOverRequest<{ stations: { id: string; name: string; latitude?: number | null; longitude?: number | null; geofenceRadiusM?: number }[] }>(`/stations?siteId=${site.data!.site.id}`),
@@ -1306,20 +1316,24 @@ export default function GatekeeperPage() {
         >
           <CardHeader className="gate-presence-header flex-row items-center justify-between gap-2 space-y-0 px-4">
             <CardTitle className="gate-presence-tabs" role="group" aria-label={t("gatekeeper.activityViews")}>
+              <button type="button" className={`gate-presence-tab${arrivals.newInboundIds.size ? " gate-arrivals-alert" : ""}`} aria-pressed={presenceView === "arrivals"} onClick={() => setPresenceView("arrivals")}>
+                {t("gatekeeper.arrivalsTab")}
+              </button>
+              <span className="gate-presence-divider" aria-hidden="true">|</span>
               <button type="button" className="gate-presence-tab" aria-pressed={presenceView === "active"} onClick={() => setPresenceView("active")}>
-                {t("gatekeeper.onSiteNow")}
+                {t("gatekeeper.onSiteTab")}
               </button>
               <span className="gate-presence-divider" aria-hidden="true">|</span>
               <button type="button" className="gate-presence-tab" aria-pressed={presenceView === "departures"} onClick={() => setPresenceView("departures")}>
-                {t("gatekeeper.recentDepartures")}
+                {t("gatekeeper.departuresTab")}
               </button>
             </CardTitle>
             <div className="ml-auto flex items-center gap-2">
               <button
                 type="button"
                 className="gate-presence-refresh"
-                onClick={() => void (presenceView === "departures" ? departures.refetch() : visits.refetch())}
-                disabled={presenceView === "departures" ? departures.isFetching : visits.isFetching}
+                onClick={() => void (presenceView === "arrivals" ? arrivals.refetch() : presenceView === "departures" ? departures.refetch() : visits.refetch())}
+                disabled={presenceView === "arrivals" ? arrivals.isFetching : presenceView === "departures" ? departures.isFetching : visits.isFetching}
                 data-testid="button-gate-refresh"
                 aria-label={t("common.refresh")}
                 title={t("common.refresh")}
@@ -1331,20 +1345,22 @@ export default function GatekeeperPage() {
           <CardContent className="flex min-h-0 flex-1 flex-col gap-3">
             <div
               className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1"
-              data-testid={presenceView === "departures" ? "gate-recent-departures" : "gate-on-site-entries"}
+              data-testid={presenceView === "arrivals" ? "gate-arrivals" : presenceView === "departures" ? "gate-recent-departures" : "gate-on-site-entries"}
               role="region"
-              aria-label={t(presenceView === "departures" ? "gatekeeper.recentDepartures" : "gatekeeper.onSiteNow")}
+              aria-label={t(presenceView === "arrivals" ? "gatekeeper.arrivalsTab" : presenceView === "departures" ? "gatekeeper.departuresTab" : "gatekeeper.onSiteTab")}
             >
-            {presenceView === "departures" ? (
+            {presenceView === "arrivals" ? <GateArrivalsPanel query={arrivals} onOpen={setDetailRunId} /> : presenceView === "departures" ? (
               departures.isLoading || site.isLoading ? <Loader2 className="animate-spin text-muted-foreground" />
               : departures.isError ? <p role="alert" className="text-sm text-destructive">{t("gatekeeper.departuresLoadFailed")}</p>
               : recentDepartures.length === 0 ? <p className="text-sm text-muted-foreground">{t("gatekeeper.noRecentDepartures")}</p>
-              : recentDepartures.map(visit => <div key={visit.id} className={`${CARD_INNER_TILE_CLASS} space-y-1`} data-testid="gate-recent-departure">
+              : recentDepartures.map(visit => <button type="button" key={visit.id} className="gate-record-link" data-testid="gate-recent-departure" onClick={() => setDetailVisitId(visit.id)}>
                   <p className="font-semibold text-foreground">{visit.firstName} {visit.lastName}</p>
                   <p className="text-xs text-muted-foreground">{[visit.company, displayPlate(visit.plateState, visit.vehiclePlate)].filter(Boolean).join(" · ")}</p>
+                  <p className="text-xs text-muted-foreground">{t("gatekeeper.historyCheckedIn")} · {new Date(visit.checkInTime).toLocaleString()}</p>
                   <p className="text-xs text-muted-foreground">{t("gatekeeper.historyCheckedOut")} · {new Date(visit.checkOutTime!).toLocaleString()}</p>
+                  <p className="text-xs text-muted-foreground">{t("gatekeeper.minutesOnSite", { minutes: Math.max(0, Math.floor((Date.parse(visit.checkOutTime!) - Date.parse(visit.checkInTime)) / 60_000)) })}</p>
                   {visit.checkOutNotes && <p className="whitespace-pre-wrap text-xs text-muted-foreground">{visit.checkOutNotes}</p>}
-                </div>)
+                </button>)
             ) : <>
             {pendingVisits.length > 0 && (
               <div className="space-y-2" data-testid="gate-pending-visitors">
@@ -1356,7 +1372,7 @@ export default function GatekeeperPage() {
                     key={visit.id}
                     className={`${CARD_INNER_TILE_CLASS} flex items-center justify-between gap-3`}
                   >
-                    <div className="min-w-0">
+                    <button type="button" className="gate-record-link gate-record-inline min-w-0" onClick={() => setDetailVisitId(visit.id)}>
                       <p className="font-semibold text-foreground">
                         {visit.firstName} {visit.lastName}
                       {visit.reconciliationState === "observed" ||
@@ -1382,7 +1398,7 @@ export default function GatekeeperPage() {
                           .filter(Boolean)
                           .join(" · ")}
                       </p>
-                    </div>
+                    </button>
                     <GreenButton
                       onClick={() => void admitVisit(visit.id)}
                       disabled={busy}
@@ -1411,7 +1427,7 @@ export default function GatekeeperPage() {
                   key={visit.id}
                   className={`${CARD_INNER_TILE_CLASS} flex items-center justify-between gap-3 ${live.flash?.visitId === visit.id ? "ring-2 ring-amber-500" : ""}`}
                 >
-                  <div className="min-w-0">
+                  <button type="button" className="gate-record-link gate-record-inline min-w-0" onClick={() => setDetailVisitId(visit.id)}>
                     <p className="font-semibold text-foreground">
                       {visit.firstName} {visit.lastName}
                       {visit.reconciliationState === "observed" ||
@@ -1438,12 +1454,15 @@ export default function GatekeeperPage() {
                         .join(" · ")}
                     </p>
                     <p className="text-xs text-muted-foreground">
+                      {t("gatekeeper.historyCheckedIn")} · {new Date(visit.checkInTime).toLocaleString()}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
                       {t("gatekeeper.minutesOnSite", { minutes: dwell.minutesOnSite })}
                       {dwell.overdue
                         ? ` · ${t("gatekeeper.overdue", { minutes: dwell.overdueMinutes })}`
                         : ""}
                     </p>
-                  </div>
+                  </button>
                   <AmberButton
                     onClick={() => void checkOut(visit.id)}
                     disabled={busy}
@@ -1499,6 +1518,8 @@ export default function GatekeeperPage() {
             </div> : null}
           </CardContent>
         </Card>
+        <GateVisitDetails visitId={detailVisitId} onClose={() => setDetailVisitId(null)} onOpenRun={runId => { setDetailVisitId(null); setDetailRunId(runId); }} />
+        <GateArrivalDetails siteId={site.data?.site.id} runId={detailRunId} onClose={() => setDetailRunId(null)} />
         </div>
 
         <Card
