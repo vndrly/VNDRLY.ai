@@ -124,6 +124,7 @@ export default function GateChangeOverPage({
   const { t } = useTranslation();
   const { user } = useAuth();
   const cache = useQueryClient();
+  const [onDuty, setOnDuty] = useState(false);
   const [selectedSite, setSelectedSite] = useState(
     () => new URLSearchParams(window.location.search).get("siteId") ?? "",
   );
@@ -375,7 +376,7 @@ export default function GateChangeOverPage({
           <p className="mt-1 text-sm text-muted-foreground">{t(history ? "changeOver.historyIntro" : "changeOver.intro")}</p>
         </div>
       </div>
-      {!history && <WorkdayControls watchControl={locationSelectors} />}
+      {!history && <WorkdayControls watchControl={locationSelectors} onShiftChange={setOnDuty} />}
       {!history && current?.shift && !ownShift && !prep && <p role="status">{t("watch.waiting")}</p>}
       <div
         className={history
@@ -485,7 +486,7 @@ export default function GateChangeOverPage({
             <GateWatchSummary stationId={stationId} current={current} onAssume={openWatch} onHandoff={()=>void act(releaseWatch)} assumeDisabled={busy || !online || Boolean(pendingWatch) || state.isError} />
             <DashboardTasks />
             <ShiftSnapshotView snapshot={current.snapshot} activityWindow={current.shift ? undefined : "24h"} historyBaseHref={`/gate/history?${new URLSearchParams({ siteId, stationId, range: current.shift ? "current_shift" : "24h" })}`} />
-            <GateHandoffDesk key={`${user?.userId}:${stationId}:${current.shift?.id ?? "none"}`} current={current} ownWatch={ownShift} busy={busy} online={online} readError={state.isError}
+            <GateHandoffDesk key={`${user?.userId}:${stationId}:${current.shift?.id ?? "none"}`} current={current} ownWatch={ownShift} gatekeeperOnDuty={onDuty && (user?.vendorRole === "gatekeeper" || user?.vendorRole === "gate_supervisor")} busy={busy} online={online} readError={state.isError}
               notes={notes} onNotesChange={setNotes} itemText={itemText} onItemTextChange={setItemText}
               itemNotes={itemNotes} onItemNoteChange={(id, text) => setItemNotes(value => ({ ...value, [id]: text }))}
               onItemAction={(itemId, kind) => void act(async () => {

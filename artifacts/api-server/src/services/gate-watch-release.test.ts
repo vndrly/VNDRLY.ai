@@ -39,6 +39,12 @@ it("retries the same released watch without a second handoff or changes to anoth
   await releaseGateWatch(session,{stationId:"gate",expectedShiftId:"watch",notes:"Notes"});
   expect(m.query.mock.calls.filter(([sql])=>sql.startsWith("INSERT INTO gate_preparations"))).toHaveLength(1);
 });
+it("preserves the outgoing notes exactly, including whitespace and the full editor length",async()=>{
+  const notes=`  Night watch notes\n\n${"x".repeat(7900)}\n  `;
+  await releaseGateWatch(session,{stationId:"gate",expectedShiftId:"watch",notes});
+  const save=m.query.mock.calls.find(([sql])=>sql.startsWith("INSERT INTO gate_preparations"))!;
+  expect(save[1][3]).toBe(notes);
+});
 it("does not let a supervisor's own Handoff link release somebody else's watch",async()=>{
   shift.operator_id=8;
   await expect(releaseGateWatch(session,{stationId:"gate",expectedShiftId:"watch",notes:"Notes"})).rejects.toMatchObject({code:"change_over.owner_required"});

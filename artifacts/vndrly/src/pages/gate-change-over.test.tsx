@@ -10,11 +10,15 @@ import {
   act,
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider, onlineManager } from "@tanstack/react-query";
-vi.mock("@/components/workday-controls", () => ({ default: ({watchControl}: {watchControl?: React.ReactNode}) => <section aria-label="Workday"><button type="button" role="switch" aria-label="Shift" aria-checked="false" /><button type="button" role="switch" aria-label="On Call" aria-checked="false" />{watchControl}</section> }));
+const duty = vi.hoisted(() => ({ onShift: false, vendorRole: "office" }));
+vi.mock("@/components/workday-controls", () => ({ default: ({watchControl,onShiftChange}: {watchControl?: React.ReactNode;onShiftChange?:(active:boolean)=>void}) => {
+  React.useEffect(()=>{onShiftChange?.(duty.onShift);},[onShiftChange]);
+  return <section aria-label="Workday"><button type="button" role="switch" aria-label="Shift" aria-checked={duty.onShift} /><button type="button" role="switch" aria-label="On Call" aria-checked="false" />{watchControl}</section>;
+} }));
 const api = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/change-over-api", () => ({ changeOverRequest: api }));
 vi.mock("@/hooks/use-auth", () => ({
-  useAuth: () => ({ user: { userId: 1 } }),
+  useAuth: () => ({ user: { userId: 1, vendorRole: duty.vendorRole } }),
 }));
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (k: string) => k }),
@@ -65,6 +69,8 @@ const state = () => ({
   items: [],
 });
 beforeEach(() => {
+  duty.onShift = false;
+  duty.vendorRole = "office";
   api.mockReset();
   Object.defineProperty(navigator, "onLine", {
     value: true,
@@ -87,6 +93,18 @@ beforeEach(() => {
 });
 const caches: QueryClient[] = [];
 afterEach(() => { cleanup(); for (const cache of caches.splice(0)) cache.clear(); });
+it.each([
+  ["gatekeeper", true, true],
+  ["gate_supervisor", true, true],
+  ["gatekeeper", false, false],
+  ["office", true, false],
+])("limits Next Actions to on-duty gatekeepers (%s, %s)", async (vendorRole, onShift, visible) => {
+  duty.vendorRole = vendorRole as string;
+  duty.onShift = onShift as boolean;
+  mount();
+  await screen.findByRole("heading", { name: "handoffDesk.title" });
+  expect(Boolean(screen.queryByLabelText("handoffDesk.nextActions"))).toBe(visible);
+});
 it("keeps the coverage map off the Dashboard", () => {
   mount(false);
   expect(screen.queryByRole("region", { name: "Gate coverage map" })).toBeNull();
