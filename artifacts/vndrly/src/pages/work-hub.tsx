@@ -3,7 +3,6 @@ import FormCampaignsArea from "@/components/work-hub/form-campaigns";
 import { useOperationalCalendar } from "@/hooks/use-operational-calendar";
 import NativeOperations from "@/components/work-hub/native-operations";
 import WorkHubAvailability from "@/components/work-hub/work-availability";
-import ShiftOpening from "@/components/work-hub/shift-opening";
 import { ManagedCrews } from "@/components/implementation-a/managed-crews";
 import { WorkforceCoverage } from "@/components/implementation-a/workforce-coverage";
 import { Assets } from "@/components/implementation-a/assets";
@@ -923,7 +922,6 @@ function CalendarModule() {
         <ProjectTimeline unavailable={calendar.isError || calendar.isPending} items={filteredItems} canManage={canManage} onCreate={() => { setScheduling(true); setForm((current) => ({ ...current, calendarType: "project" })); requestAnimationFrame(() => document.getElementById("create-shift-card")?.scrollIntoView({ behavior: "smooth", block: "start" })); }} />
         <div className="hub-calendar-extras">
           <WorkHubAvailability />
-          <ShiftOpening shifts={calendar.data?.shifts ?? []} onSaved={() => calendar.refetch()} />
           {user?.vendorId && Boolean(hoursCompanies.data?.items.length) && <ManagedSubcontractorHoursPanel vendorId={user.vendorId} companies={hoursCompanies.data!.items} start={new Date(`${selectedDay}T00:00:00`).toISOString()} end={new Date(new Date(`${selectedDay}T00:00:00`).getTime() + 86_400_000).toISOString()} />}
         </div>
       </div>
