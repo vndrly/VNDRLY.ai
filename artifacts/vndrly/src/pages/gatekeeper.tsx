@@ -1183,10 +1183,10 @@ export default function GatekeeperPage() {
 
   return (
     <div className={FIELD_OPS_PAGE_CLASS} data-testid="gatekeeper-page">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
           <ContentPaneBackLink href="/gate/change-over" ariaLabel={t("nav.dashboard")} testId="button-back" />
-          <ClipboardList aria-hidden="true" data-testid="gate-header-icon" className="mt-2 h-5 w-5 shrink-0 text-[var(--brand-primary)]" />
+          <ClipboardList aria-hidden="true" data-testid="gate-header-icon" className="h-5 w-5 shrink-0 text-[var(--brand-primary)]" />
           <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
             {t("gatekeeper.title")}
@@ -1212,7 +1212,9 @@ export default function GatekeeperPage() {
           )}
           </div>
         </div>
-
+        <div className="gate-header-watch" data-testid="gate-watch-header">
+          <GateWatchLink stationId={selectedGateLocation?.id} siteId={site.data?.site.id} />
+        </div>
       </div>
 
       <WorkdayControls watchControl={
@@ -1497,9 +1499,6 @@ export default function GatekeeperPage() {
             </div> : null}
           </CardContent>
         </Card>
-        <div className="flex justify-center" data-testid="gate-watch-below-on-site">
-          <GateWatchLink stationId={selectedGateLocation?.id} siteId={site.data?.site.id} />
-        </div>
         </div>
 
         <Card

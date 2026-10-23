@@ -7,7 +7,9 @@ button.gate-presence-tab:focus-visible { outline: 2px solid var(--brand-primary)
 @media (max-width: 767px) { .gate-presence-tabs { font-size: 12px; gap: 6px; } }
 .gate-presence-header { flex-wrap: nowrap; }
 .gate-presence-header > .ml-auto { flex-shrink: 0; gap: 6px; }
-button.gate-presence-refresh { appearance: none; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 24px; height: 24px; padding: 4px; border: 0; border-radius: 0; background: transparent !important; background-image: none !important; box-shadow: none !important; filter: none; color: var(--brand-primary); cursor: pointer; }
-button.gate-presence-refresh:hover { color: #ececec; }
+button.gate-presence-refresh { appearance: none; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 24px; height: 24px; padding: 4px; border: 0; border-radius: 0; background: transparent !important; background-image: none !important; box-shadow: none !important; filter: none; color: #9ca3af; cursor: pointer; }
+button.gate-presence-refresh:hover:not(:disabled) { color: var(--brand-primary); }
 button.gate-presence-refresh:disabled { opacity: .5; cursor: default; }
 button.gate-presence-refresh:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
+.gate-header-watch { flex-shrink: 0; background: #242426; border: 2px solid var(--brand-primary); border-radius: 12px; padding: 2px 10px; }
+.gate-header-watch .watch-pass-control { min-height: 36px; font-size: 14px; gap: 8px; }
