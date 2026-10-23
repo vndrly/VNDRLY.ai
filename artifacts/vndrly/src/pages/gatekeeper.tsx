@@ -266,7 +266,6 @@ export default function GatekeeperPage() {
   const [purpose, setPurpose] = useState("");
   const [entryCategory, setEntryCategory] = useState<"" | "visitor" | "routine_vendor_work" | "partner_admin" | "vendor_admin">("");
   const [notes, setNotes] = useState("");
-  const [checkOutNotes, setCheckOutNotes] = useState("");
   const [presenceView, setPresenceView] = useState<"active" | "departures">("active");
   const [duration, setDuration] = useState("60");
   const [gps, setGps] = useState<GpsLockState>("searching");
@@ -946,7 +945,6 @@ export default function GatekeeperPage() {
     setPurpose("");
     setEntryCategory("");
     setNotes("");
-    setCheckOutNotes("");
     setDuration("60");
     setHostKey("");
     setPlateState(null);
@@ -1146,11 +1144,10 @@ export default function GatekeeperPage() {
         id,
         coords?.latitude,
         coords?.longitude,
-        checkOutNotes.trim() || undefined,
+        undefined,
         activeVisits.find(visit => visit.id === id)?.siteLocationId === site.data?.site.id ? selectedGateLocation?.id : undefined,
       );
-      setCheckOutNotes("");
-      resetEntry();
+        resetEntry();
       await queryClient.invalidateQueries({ queryKey: ["gatekeeper-visits"] });
       await queryClient.invalidateQueries({ queryKey: ["gatekeeper-departures"] });
       await queryClient.invalidateQueries({
@@ -1305,14 +1302,14 @@ export default function GatekeeperPage() {
             maxHeight: "560px",
           }}
         >
-          <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 px-4">
+          <CardHeader className="gate-presence-header flex-row items-center justify-between gap-2 space-y-0 px-4">
             <CardTitle className="gate-presence-tabs" role="group" aria-label={t("gatekeeper.activityViews")}>
               <button type="button" className="gate-presence-tab" aria-pressed={presenceView === "active"} onClick={() => setPresenceView("active")}>
-                <Shield aria-hidden="true" />{t("gatekeeper.onSiteNow")}
+                {t("gatekeeper.onSiteNow")}
               </button>
               <span className="gate-presence-divider" aria-hidden="true">|</span>
               <button type="button" className="gate-presence-tab" aria-pressed={presenceView === "departures"} onClick={() => setPresenceView("departures")}>
-                <History aria-hidden="true" />{t("gatekeeper.recentDepartures")}
+                {t("gatekeeper.recentDepartures")}
               </button>
             </CardTitle>
             <div className="ml-auto flex items-center gap-2">
@@ -1323,21 +1320,22 @@ export default function GatekeeperPage() {
                   onRefresh={() => void visits.refetch()}
                 />
               )}
-              <BrandPillButton
-                tone="brand"
+              <button
+                type="button"
+                className="gate-presence-refresh"
                 onClick={() => void (presenceView === "departures" ? departures.refetch() : visits.refetch())}
                 disabled={presenceView === "departures" ? departures.isFetching : visits.isFetching}
                 data-testid="button-gate-refresh"
+                aria-label={t("common.refresh")}
                 title={t("common.refresh")}
               >
                 <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                <span className="sr-only">{t("common.refresh")}</span>
-              </BrandPillButton>
+              </button>
             </div>
           </CardHeader>
           <CardContent className="flex min-h-0 flex-1 flex-col gap-3">
             <div
-              className={`min-h-0 ${presenceView === "departures" ? "flex-1" : "basis-3/4"} space-y-3 overflow-y-auto pr-1`}
+              className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1"
               data-testid={presenceView === "departures" ? "gate-recent-departures" : "gate-on-site-entries"}
               role="region"
               aria-label={t(presenceView === "departures" ? "gatekeeper.recentDepartures" : "gatekeeper.onSiteNow")}
@@ -1494,21 +1492,6 @@ export default function GatekeeperPage() {
             )}
             </>}
             </div>
-            {presenceView === "active" && <div
-              className="min-h-0 basis-1/4 overflow-y-auto pr-1"
-              data-testid="gate-checkout-notes-region"
-              role="region"
-              aria-label={t("gatekeeper.checkOutNotes")}
-            >
-              <Label htmlFor="gate-checkout-notes">{t("gatekeeper.checkOutNotes")}</Label>
-              <Textarea
-                id="gate-checkout-notes"
-                value={checkOutNotes}
-                onChange={(e) => setCheckOutNotes(e.target.value)}
-                placeholder={t("gatekeeper.notesPlaceholder")}
-                data-testid="input-gate-checkout-notes"
-              />
-            </div>}
             {site.data ? <div className="flex shrink-0 justify-end pt-1">
               <BrandPillButton
                 tone="brand"

@@ -834,7 +834,7 @@ describe("GatekeeperPage compact branded workspace", () => {
     expect((screen.getByTestId("input-gate-company") as HTMLInputElement).value).toBe("");
   });
 
-  it("constrains on-site activity to independently scrollable entry and note regions", async () => {
+  it("gives on-site entries the scrollable card area without checkout notes", async () => {
     renderPage();
 
     const card = await screen.findByTestId("gate-on-site-card");
@@ -842,11 +842,9 @@ describe("GatekeeperPage compact branded workspace", () => {
     expect(card.style.height).toBe("560px");
 
     const entries = within(card).getByTestId("gate-on-site-entries");
-    const notes = within(card).getByTestId("gate-checkout-notes-region");
-    expect(entries.className).toContain("basis-3/4");
+    expect(entries.className).toContain("flex-1");
     expect(entries.className).toContain("overflow-y-auto");
-    expect(notes.className).toContain("basis-1/4");
-    expect(notes.className).toContain("overflow-y-auto");
+    expect(within(card).queryByTestId("gate-checkout-notes-region")).toBeNull();
   });
 
   it("uses brand-aware pills for Gate actions and keeps history anchored in the on-site card", async () => {
@@ -857,8 +855,10 @@ describe("GatekeeperPage compact branded workspace", () => {
     expect(history.getAttribute("href")).toBe("/gate/history?siteLocationId=42");
     expect(history.querySelector("img")).toBeTruthy();
 
+    const refresh = screen.getByTestId("button-gate-refresh");
+    expect(refresh.querySelector("img")).toBeNull();
+    expect(refresh.querySelector("svg")).toBeTruthy();
     const actionIds = [
-      "button-gate-refresh",
       "button-gate-read-plate",
       "button-gate-vehicle-photo",
       "button-gate-duration-30m",
@@ -971,8 +971,8 @@ describe("GatekeeperPage compact branded workspace", () => {
     renderPage();
     const card = await screen.findByTestId("gate-on-site-card");
     expect(within(card).getByRole("region", { name: "gatekeeper.onSiteNow" })).toBeTruthy();
-    expect(within(card).getByRole("region", { name: "gatekeeper.checkOutNotes" })).toBeTruthy();
-    expect(screen.getByRole("textbox", { name: "gatekeeper.checkOutNotes" })).toBe(screen.getByTestId("input-gate-checkout-notes"));
+    expect(within(card).queryByRole("region", { name: "gatekeeper.checkOutNotes" })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "gatekeeper.checkOutNotes" })).toBeNull();
     expect(screen.getByRole("textbox", { name: "gatekeeper.expectedMinutes" })).toBe(screen.getByTestId("input-gate-duration"));
   });
 
