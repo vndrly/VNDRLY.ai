@@ -10,7 +10,7 @@ import {
   act,
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider, onlineManager } from "@tanstack/react-query";
-const duty = vi.hoisted(() => ({ onShift: false, vendorRole: "office" }));
+const duty = vi.hoisted(() => ({ onShift: false, vendorRole: "office", managedSiteId:null as number|null }));
 vi.mock("@/components/workday-controls", () => ({ default: ({watchControl,onShiftChange}: {watchControl?: React.ReactNode;onShiftChange?:(active:boolean)=>void}) => {
   React.useEffect(()=>{onShiftChange?.(duty.onShift);},[onShiftChange]);
   return <section aria-label="Workday"><button type="button" role="switch" aria-label="Shift" aria-checked={duty.onShift} /><button type="button" role="switch" aria-label="On Call" aria-checked="false" />{watchControl}</section>;
@@ -18,7 +18,7 @@ vi.mock("@/components/workday-controls", () => ({ default: ({watchControl,onShif
 const api = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/change-over-api", () => ({ changeOverRequest: api }));
 vi.mock("@/hooks/use-auth", () => ({
-  useAuth: () => ({ user: { userId: 1, vendorRole: duty.vendorRole } }),
+  useAuth: () => ({ user: { userId: 1, vendorRole: duty.vendorRole, ...(duty.managedSiteId?{managedSubcontractor:{siteGrants:[{siteId:duty.managedSiteId,role:"gatekeeper"}]}}:{}) } }),
 }));
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (k: string) => k }),
@@ -71,6 +71,7 @@ const state = () => ({
 beforeEach(() => {
   duty.onShift = false;
   duty.vendorRole = "office";
+  duty.managedSiteId = null;
   api.mockReset();
   Object.defineProperty(navigator, "onLine", {
     value: true,
@@ -103,6 +104,11 @@ it.each([
   duty.onShift = onShift as boolean;
   mount();
   await screen.findByRole("heading", { name: "handoffDesk.title" });
+  expect(Boolean(screen.queryByLabelText("handoffDesk.nextActions"))).toBe(visible);
+});
+it.each([[1,true],[2,false]])("shows on-duty guidance only at the managed worker's granted site (%s)",async(managedSiteId,visible)=>{
+  duty.onShift=true;duty.vendorRole="field";duty.managedSiteId=managedSiteId as number;
+  mount();await screen.findByRole("heading",{name:"handoffDesk.title"});
   expect(Boolean(screen.queryByLabelText("handoffDesk.nextActions"))).toBe(visible);
 });
 it("keeps the coverage map off the Dashboard", () => {

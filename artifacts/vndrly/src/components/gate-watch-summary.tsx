@@ -7,6 +7,7 @@ import type { ChangeOverState, ShiftNotesResponse } from "@workspace/gate-booth"
 import { useAuth } from "@/hooks/use-auth";
 import { changeOverRequest } from "@/lib/change-over-api";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import MyWatchSchedule from "./gate-my-watch-schedule";
 
 type Watch = {userId:number;name:string;stationId:string;siteName:string;gateName:string;startedAt:string;watchId?:string|null;canManage?:boolean};
 type AdminCommand = {stationId:string;body:{operationId:string;expectedShiftId:string;action:"assume"|"assign";targetMembershipId?:number}};
@@ -17,15 +18,10 @@ export default function GateWatchSummary({ stationId, current, onAssume, onHando
   const [assignGate,setAssignGate]=useState<string|null>(null),[pendingAdmin,setPendingAdmin]=useState<AdminCommand|null>(null),[adminBusy,setAdminBusy]=useState(false),[adminMessage,setAdminMessage]=useState("");
   const [assignWatchId,setAssignWatchId]=useState<string|null>(null);
   useEffect(()=>{setAssignGate(null);setPendingAdmin(null);setAdminMessage("");},[user?.userId,user?.activeMembershipId,user?.vendorId,user?.partnerId]);
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 60000); return () => clearInterval(timer); }, []);
   const notes = useQuery({ queryKey: ["gate-watch-previous-notes", user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId, stationId], queryFn: () => changeOverRequest<ShiftNotesResponse>(`/${stationId}/notes?days=30`), enabled: Boolean(stationId), retry: false, throwOnError: false });
-  const roster = useQuery({ queryKey: ["gate-watch-own-duty", user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId, stationId], queryFn: () => changeOverRequest<{ roster: { userId: number; startedAt: string }[] }>(`/${stationId}/roster`), enabled: Boolean(stationId), retry: false, throwOnError: false, refetchInterval: 30000 });
-  const own = roster.data?.roster?.find(duty => duty.userId === user?.userId);
   const watches=useQuery({queryKey:["gate-active-watches",user?.userId,user?.activeMembershipId,user?.vendorId,user?.partnerId],queryFn:()=>changeOverRequest<{watches:Watch[]}>("/watches"),retry:false,refetchInterval:15000});
   const standers=useQuery({queryKey:["gate-watch-standers",user?.userId,user?.activeMembershipId,assignGate],queryFn:()=>changeOverRequest<{operators:{userId:number;membershipId:number;name:string;companyName:string}[]}>(`/${assignGate}/watch/standers`),enabled:Boolean(assignGate),retry:false,staleTime:0});
   const ownsWatch=current?.shift?.operator_id===user?.userId;
-  const minutes = own ? Math.max(0, Math.floor((now - Date.parse(own.startedAt)) / 60000)) : null;
   const previous = notes.data?.rows?.[0];
   const followUps = previous?.snapshot.openItems.filter(item => item.status === "open") ?? [];
   const c = (en: string, spanish: string) => es ? spanish : en;
@@ -47,8 +43,7 @@ export default function GateWatchSummary({ stationId, current, onAssume, onHando
   const commandFor=(w:Watch,action:"assume"|"assign",targetMembershipId?:number):AdminCommand=>({stationId:w.stationId,body:{operationId:crypto.randomUUID(),expectedShiftId:w.watchId!,action,...(targetMembershipId?{targetMembershipId}:{})}});
   const blocked=adminBusy||Boolean(pendingAdmin)||assumeDisabled||!navigator.onLine;
   return <WorkspacePanel title={c("Watch & handover", "Vigilancia y relevo")} subtitle={c("Custody, your watch time, and the last handover", "Custodia, tiempo de vigilancia y último relevo")} icon={Clock3}>
-    <WorkspaceRow icon={Clock3} label={c("My watch", "Mi vigilancia")} value={!current || roster.isPending || roster.isError ? c("Unavailable", "No disponible") : minutes === null ? c("Not on watch", "Sin vigilancia") : minutes >= 1440 ? c("Open watch needs review", "Revisar vigilancia abierta") : `${Math.floor(minutes / 60)}h ${minutes % 60}m`} href={`/gate/history?stationId=${stationId}&range=current_shift`} />
-    {own && <p className="gate-panel-caption">{c("Assumed", "Iniciada")} {new Date(own.startedAt).toLocaleString()}</p>}
+    <MyWatchSchedule />
     {current&&!current.shift&&onAssume&&<button type="button" className="gate-watch-text-action" disabled={assumeDisabled} onClick={onAssume}>{c("Assume Watch","Asumir vigilancia")}</button>}
     <div className="gate-watch-roster-row">
       <details className="gate-panel-disclosure gate-watch-roster">

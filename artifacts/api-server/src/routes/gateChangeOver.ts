@@ -14,6 +14,7 @@ import {
   readHandoffProof,
 } from "../services/gate-change-over-auth";
 import { summarizeShiftFacts } from "../services/gate-change-over-summary";
+import { listMyScheduledWatches, respondToScheduledWatch } from "../services/gate-watch-schedule";
 import {
   ChangeOverError,
   listChangeOverSites,
@@ -80,6 +81,17 @@ router.use("/gate-change-over", async (req, res, next) => {
   if (!(await reads.enforce(req, res, { ...session, userId: session.userId })))
     return;
   next();
+});
+
+router.get("/gate-change-over/my-scheduled-watches", async(req,res)=>{
+  res.json(await listMyScheduledWatches(sessionFor(req)));
+});
+router.post("/gate-change-over/my-scheduled-watches/:shiftId/response", async(req,res)=>{
+  const input=z.discriminatedUnion("response",[
+    z.object({operationId:uuid,expectedVersion:z.number().int().positive(),assignmentId:uuid,response:z.literal("confirm")}).strict(),
+    z.object({operationId:uuid,expectedVersion:z.number().int().positive(),assignmentId:uuid,response:z.literal("conflict"),reason:z.string().trim().min(1).max(1000)}).strict(),
+  ]).parse(req.body);
+  res.json(await respondToScheduledWatch(sessionFor(req),uuid.parse(req.params.shiftId),input));
 });
 const sessionFor = (req: Parameters<typeof getSessionFromRequest>[0]) =>
   getSessionFromRequest(req)!;
