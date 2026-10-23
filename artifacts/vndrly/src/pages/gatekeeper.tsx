@@ -1313,13 +1313,6 @@ export default function GatekeeperPage() {
               </button>
             </CardTitle>
             <div className="ml-auto flex items-center gap-2">
-              {presenceView === "active" && !live.flash && (
-                <LiveConnectionPill
-                  status={live.liveStatus}
-                  compact
-                  onRefresh={() => void visits.refetch()}
-                />
-              )}
               <button
                 type="button"
                 className="gate-presence-refresh"
