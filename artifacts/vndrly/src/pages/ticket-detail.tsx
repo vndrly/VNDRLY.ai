@@ -1,8 +1,6 @@
-<<<<<<< HEAD
 import { ContentCardHeader } from "@/components/ui/card";
-=======
+
 import { useSubmittedProof, TicketSubmittedProof } from "@/components/ticket-submitted-proof";
->>>>>>> 30aa8f2e (Connect catalog matching jobs AFEs and immutable ticket proof)
 import { TicketFieldActions } from "@/components/ticket-field-actions";
 import TicketLaborFinalization from "@/components/ticket-labor-finalization";
 import { PngPillButton } from "@/components/png-pill-rollover";

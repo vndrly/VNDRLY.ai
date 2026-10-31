@@ -1,4 +1,7 @@
-<<<<<<< HEAD
+# VNDRLY plugin 1.22.15
+
+Matches capability-first vendor discovery, partner-assigned job AFEs, recurring tickets linked to the accepted job, and immutable submitted proof revisions. Service matching can return a vendor before a partner-specific rate exists; quote-required results do not authorize an award. New Gate billing setups select an accepted job with its saved daily terms and AFE and still require explicit Gate-contractor authority. Existing Gate agreements remain intact. Approval and kickback apply to the exact reviewed proof revision; unsupported conversational review must use the trusted VNDRLY review screen. Existing plugin/app identity, five service skills, branding, linked accounts and grants remain unchanged. Package validation is not deployment, submission, review approval or public availability.
+
 # VNDRLY plugin 1.22.14
 
 Parallel linked gates share authorized Site / Spur traffic, totals, task hoppers and handoff notes. Entry and exit gates remain separate evidence on one visit. The compact Site | Gate selector separates booth connectivity from GPS; unlinked gates hide the connection indicator. Existing MCP identity and grants remain unchanged.
@@ -20,11 +23,6 @@ Matches persistent Gate entry clearance, final-ten-minute incoming run lists, ex
 # VNDRLY plugin 1.22.9
 
 Matches the Gate record cards, exact Gate Log record links, source-based GPS/duration flags, combined Site | Gate selection and Gate Map staff roster. Map reads group authorized app-enabled employees by On Watch, On Call and Everyone else. Current shared locations can be focused on the map; stale, missing or revoked positions remain unavailable. Tracked incoming vehicle details remain limited to authorized runs and current consented driver-phone observations; missing speed, origin or ETA is never invented. Existing MCP tools, embedded view identities, five service skills, branding and permission grants are retained. Submission is separate from approval or public availability.
-=======
-# VNDRLY handshake release candidate
-
-Matches capability-first vendor discovery, partner-assigned job AFEs, recurring tickets linked to the accepted job, and immutable submitted proof revisions. Service matching can return a vendor before a partner-specific rate exists; quote-required results do not authorize an award. New Gate billing setups select an accepted job with its saved daily terms and AFE and still require explicit Gate-contractor authority. Existing Gate agreements remain intact. Approval and kickback apply to the exact reviewed proof revision; unsupported conversational review must use the trusted VNDRLY review screen. Existing plugin/app identity, five service skills, branding, linked accounts and grants remain unchanged. Package validation is not deployment, submission, review approval or public availability. The release version will be assigned after checking the current existing submission draft.
->>>>>>> 30aa8f2e (Connect catalog matching jobs AFEs and immutable ticket proof)
 
 # VNDRLY plugin 1.22.8
 

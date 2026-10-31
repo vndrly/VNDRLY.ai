@@ -1,9 +1,7 @@
-<<<<<<< HEAD
 import { CardHeading } from "@/components/ui/card-heading";
-=======
+
 import { TicketSubmittedProof, useSubmittedProof } from "@/components/ticket-submitted-proof";
 import { useAuth } from "@/hooks/use-auth";
->>>>>>> 30aa8f2e (Connect catalog matching jobs AFEs and immutable ticket proof)
 import { useEffect, useMemo, useState } from "react";
 import {
   useGetTicket,
