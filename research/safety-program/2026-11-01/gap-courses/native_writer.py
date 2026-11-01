@@ -1,0 +1,9 @@
+import json,pathlib
+def write(courseId,title,purpose,audience,boundary,sources,sections,items):
+ p=pathlib.Path(__file__).parent;lessons=[dict(id=f'{courseId}_{suffix}',title=t,body=b,fileIds=[],links=[]) for suffix,t,b in sections];questions=[];ex={}
+ for n,(suffix,prompt,good,bad1,bad2,why) in enumerate(items):
+  offset=n%3;options=[bad1,bad2];options.insert(offset,good);qid=f'{courseId}_{suffix}';questions.append(dict(id=qid,prompt=prompt,options=[dict(id=k,label=v) for k,v in zip('abc',options)],multiple=False,correctOptionIds=['abc'[offset]]));ex[qid]=why
+ steps=[dict(lessonId=l['id'],questionIds=[f'{courseId}_check{n}'] if 1<=n<=6 else [f'{courseId}_final{i}' for i in range(1,21)] if n==8 else []) for n,l in enumerate(lessons)]
+ c=dict(courseId=courseId,title=title,description=f'Complete original {courseId} guided knowledge course: six taught lessons, two fully worked cases and 26 individually explained questions. Practical qualification and employer-specific implementation remain separate.',purpose=purpose,audience=audience,practicalBoundary=boundary,sources=[dict(title=t,url=u) for t,u in sources],training=dict(lessons=lessons,questions=questions,guided=dict(steps=steps,explanations=ex),completionMode='both',passingPercent=100,allowRetries=True,maximumAttempts=10,refresherDays=None))
+ cov=[q for s in steps for q in s['questionIds']];assert len(lessons)==10 and len(questions)==26 and len(set(cov))==len(cov)==26 and set(cov)==set(ex)=={q['id'] for q in questions};assert all(len(l['body'])<=50000 and len(l['title'])<=200 for l in lessons);assert all(len(o['label'])<=300 for q in questions for o in q['options']);assert [len(s['questionIds']) for s in steps]==[0,1,1,1,1,1,1,0,20,0]
+ words=sum(len(l['body'].split()) for l in lessons);assert words>=2400,words;(p/(courseId+'.json')).write_text(json.dumps(c,ensure_ascii=False,indent=2),encoding='utf-8');print(courseId,words,'body words; native limits and 26-question coverage validated')

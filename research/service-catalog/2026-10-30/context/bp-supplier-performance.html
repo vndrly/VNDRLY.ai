@@ -1,0 +1,413 @@
+
+
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+
+<html xmlns="http://www.w3.org/1999/xhtml">
+
+<head><link href="Styles/MasterStyle.css" rel="stylesheet" type="text/css" /><link href="Styles/Common.css" rel="stylesheet" type="text/css" />
+    
+    <script type="text/javascript" src="Scripts/jquery-1.4.1.js"></script>
+    <script type="text/javascript" src="Scripts/jquery-1.4.1.min.js"></script>
+    <script type="text/javascript" src="Scripts/jquery-1.8.1.min.js"></script>
+    <script type="text/javascript" src="Scripts/global.js"></script>
+
+    
+    
+    <title>BP | NA Supplier Performance Management (SPM)</title>
+    
+    <style type="text/css">
+                                               
+        .pageHeader
+        {   
+            width:100%; text-align:left; margin-top:20px; padding:0;
+        }
+        
+        .hGroup
+        {
+            float:left; width:265px; position:relative; padding-left:5px;
+        }
+        
+        .inlineImage
+        {
+            float:left; position:relative; margin:0; padding:0;
+        }
+        
+        .aside
+        {
+            float:right; width:30%; position:relative; margin-left:5px; color:#99cc00;
+        }
+                     
+        .leftSection
+        {
+            width:230px; text-align:left; border:1px solid #99cc00; padding:0 10px 10px 10px; margin-top:15px; float:left; 
+        }
+        
+        .middleSection 
+        {
+            width:250px; text-align:left; float:left; margin-left: 20px; margin-top:15px;  padding:0;
+        } 
+
+        .rightSection
+        {
+            text-align:left; float:left; margin-left:25px; margin-top:15px; padding:0;
+        }    
+        
+        ul
+        {
+            list-style:none;
+            margin-top:0px; 
+        }
+                                                         
+    </style>
+
+
+
+
+            
+    
+
+
+     
+    <script type="text/javascript">
+
+       var _gaq = _gaq || [];
+       _gaq.push(['_setAccount', 'UA-37184394-2']);
+       _gaq.push(['_trackPageview']);
+
+       (function () {
+           var ga = document.createElement('script'); ga.type = 'text/javascript'; ga.async = true;
+           ga.src = ('https:' == document.location.protocol ? 'https://ssl' : 'http://www') + '.google-analytics.com/ga.js';
+           var s = document.getElementsByTagName('script')[0]; s.parentNode.insertBefore(ga, s);
+       })();
+
+    </script>
+    
+    <script type="text/javascript">
+
+        function MM_openBrWindow(theURL, winName, features) { 
+            window.open(theURL, winName, features);
+        }        
+
+    </script>
+           
+
+
+<title>
+
+</title></head>
+
+<body style="margin-left:20px">
+
+<form method="post" action="./Home.aspx" id="MasterForm">
+<div class="aspNetHidden">
+<input type="hidden" name="__VIEWSTATE" id="__VIEWSTATE" value="1/gw1gs2rNK8vNRE0G9vivxOaBkm7iEEdROZmvVTo4yqx2O1184aqvrd1htYaJ65QBdURnJEs7lyrVDKCEprbujxeSwnABiNPRUXaBMBUl26qmNQnxaiBDguXz1SgQFd0F204ZbDRUGZgrWP8sUggm5lRzDc33hOC2tEx05i/7sZfVJHhyP1shomtN5zFovp5w9FiAZZLqT3zrSKrUSQfkEms40/XiFuIpXWzHgsYs9wSjYXsTgPvAL6A0xk6WPCBKH4c0MZhgVmGiR5wj/W/50mG6uVNH2jVWW/txXGYSaFzfo0G/7u1ju4w98piElZfrjo92DC5CZAj6/k94XIhyNO1Rg9tBhnoUH/kmOCyZ82QFIHR7L2qiDmHs9SnCTzqh0sXnTE+HP4v/9xnuLHoYg+3tiwrGikQ3YmVthhhD+NGAJ3d10/C6Z/i3/0hiVOVgCUWk9c3+bjJs71e1Bs1OrM91Orf3tOd1xC9l9I45XnVoen5/96cPph+wfsbJxCZPnIogeTxKfz2DbN0U10Ok9gbx1VpsAF4FUKxs0+kUYtRQiNYSWOf07nn35XAOgKsUVRrzg0zS6MFNX5xcjk8in0kjpNEago/KivZTEElQ+zqNqEOo/kmgBToySD9ns3USZexJ5AlVODhFlCVX8i9Jeh1A3eOHjjv0f0PsEHgxkucqdLKb64wlqtlt7FJixEjNvV6BV2ZQVGlrKdG/6AMlzvqa9BKAN6ledQytTDge6ELG74TQgSyd5NkdNkSatqrlYD9UgosiX5xwt5nvhXFuSPB2Sl3dOM9JbgSNoddiagKkJ+1ORAd5yFCR+9dCMmklgHVJ5kxhQvm/haChdJjBN9w90LG1D4zcL8FeViSjHJxLKZPoltle/0jJq6B8mODBXGDXkDuRtT/02dpu2lFPpvgDBHbRvWn4npvNgS4Zt3CfSiRsUW0K4vfhFrIZPH8wVl5tzaYSRolLQ3KKRIdX063M3RlouGBp408SgjjfSUeF8V6MsjAnJcgaUjSjTowvd0dlTPc9t2bs8+LOfidpS37YntnPo+XfdVLnmDpK1LA/wWone5OX/qjEZzINOOJdutQ/kUFZQcqVHf8PmLWruDVqMadnwRgcffLKDz1mb++x05aA4uB2HMQcmIoiZW/5Q32akqBaMD6dStmKBGQM05agvm+rxgnfyP29tZL1LTJbm0XHM0g9PYDiYCi/Far/4bMvs1l5gjs+gmLEI/JTGimuZyc/E1uW4N2UsjMpxqM9UsvazL3C/5uQcYOoDhDL9APYwWRL+RMHnQi/ZSas2eXaHR946PVA8N7IFKS3BKY5KgCxSKIDfP0lVtEvhc" />
+</div>
+
+<div class="aspNetHidden">
+
+	<input type="hidden" name="__VIEWSTATEGENERATOR" id="__VIEWSTATEGENERATOR" value="8D0E13E6" />
+	<input type="hidden" name="__EVENTVALIDATION" id="__EVENTVALIDATION" value="Vo1sEvUz4uBejS3kdi5ovRBu3x8KKeyWWGu6dUPm6D8iFIVLSzrYaiBOI6dTwdhDKiRnNczMkNkf2V/XB8VB3/1cePKk2hJUTYzlDCYHBmBCCaTV7NJU0MvYJgEBQOwE10KOrcVCF5aPmyCYTc58rg==" />
+</div>
+
+    <div id="Master">
+
+        <div id="Header">
+        <a id="top"></a>
+        <table style="width:100%">
+            <tr>
+                <td style="width:auto; text-align:left">
+
+                    <a href="http://www.bp.com/home.do?categoryId=1&contentId=2006973">
+                        <img id="bpLogo" alt="BP-Logo" src="Images/bp-logo.gif" style="border-style:none; text-align:left;" />
+                    </a>
+
+                </td>
+                <td style="width:100%; text-align:right; vertical-align:top">
+
+                    <table style="width:100%">
+                        <tr>
+                            <td>
+                                <ul class="mastNavigation">
+                                    <!--<li>
+                                        <a href="SiteIndex.aspx">Site Index</a> 
+                                        <span class="greenPipe">&nbsp;|&nbsp;</span>
+                                    </li>-->
+                                    <li>
+                                        <a href="ContactUs.aspx">Contact us</a> 
+                                        <span class="greenPipe">&nbsp;|&nbsp;</span>
+                                    </li>
+                                  <!--<li>
+                                        <a href="Common/FAQs.aspx">FAQs</a>
+                                        <span class="greenPipe"> &nbsp;|&nbsp;</span> 
+                                    </li>-->
+                                    <li>
+                                        <a href="http://www.bp.com" target="_blank">bp.com</a> 
+                                        <span class="greenPipe">&nbsp;|&nbsp;</span>
+                                    </li>
+                                    <li>
+                                        <a href="Home.aspx">Home</a>
+                                    </li>                                    
+                                </ul>                             
+                            </td>
+                        </tr>                      
+                        <tr>
+                            <td>
+                                
+
+                                <span id="lblSearch" class="plainText">Search :</span>
+                                <input name="ctl00$txtSearch" type="text" id="txtSearch" class="textBox" style="width:200px;" />
+                                <input type="submit" name="ctl00$btnSearch" value="Go" id="btnSearch" class="goAnchor" />
+                            </td>            
+                        </tr>
+                    </table>
+
+                </td>
+            </tr>
+        </table>    
+    </div>
+
+
+    <div>
+        <ul class="mastNavigation">
+            <li><a href="gom/gom.aspx" id="gomTab" class="button1">Gulf of Mexico</a> </li>
+             <!--/*******************************************************
+                * Author: Shruti Joshi
+                * Created Date:3-Apr-2025
+                * Description:Since the Usland is not used and documents are not updated from 2007 hiding tab on business owner request  
+                * Reviewed By:Soupramanien, Anbukannan 
+                * Reviewed Date:3-Apr-2025
+                *******************************************************/ -->
+           <!-- <li class="padding"></li>-->
+           <!-- <li><a href="USLand/USLand.aspx" id="usTab" class="button1">US Land</a></li>-->
+           <!-- <li class="padding"></li>-->
+           <!--<li><a href="Canada/Canada.aspx" id="canadaTab" class="button1">Canada</a></li>-->
+            <!--<li class="padding"></li>-->
+            <!--<li><a href="Alaska/Alaska.aspx" id="alaskaTab" class="button1">Alaska</a></li>-->
+            <!--<li class="padding"></li>-->
+            <!--<li><a href="Common/HSSE.aspx" id="hsseTab" class="button1">Common HSSE Requirements</a></li>-->
+            <!--<li class="padding"></li>-->
+            <!--<li><a id="adminTab" class="button1" target="_blank">Administration</a></li>-->
+
+            </ul>
+    </div>
+
+    
+    <div class="fullWidth">
+        
+    </div>
+    
+    
+    <div id="pageContainer">
+        
+        <div class="clearAll">
+        </div>   
+  
+        <div class="pageHeader">            
+
+            <div class="hGroup highlighter">
+                <p class="mainHeading">Health, Safety, Information Security & Environment<br/>Resources for BP Suppliers</p>
+
+                <p class="subHeading">This site is a one-stop HSSE resource for Suppliers working at BP-controlled sites
+                    in the Gulf of Mexico.</p>
+            </div>
+            
+            <div class="inlineImage">
+                <img alt="Oilfield Workers" src="Images/guys.jpg" style="height:140px;width:265px;padding:0;" />    
+            </div>
+            
+            <div class="aside">
+
+                <p class="plainText">&nbsp;</p>                                       
+            </div>
+
+        </div>
+
+        <div class="clearAll">
+        </div>
+
+        <div>
+            <div class="leftSection">
+                <p class="mainHeading">HSSE Consistency across BP North America.</p>
+
+                <p class="plainTextMedium">
+                    Supplier Performance Management (SPM) gives BP and its suppliers the power to consistently
+                    deliver the overall best-in-class performance for HSSE, Cost, People, Efficiency
+                    (production, drilling, projects) and Innovation.</p>
+                
+                <p />
+
+                <p class="plainTextMedium">
+                    BP developed SPM to more closely align Suppliers with its business goals and to
+                    establish closer, higher-value relationships. SPM will impact all major areas of
+                    spend: operations, drilling & completions, logistics, projects and subsea.</p>
+                
+                <p />
+
+                <p class="plainTextMedium"> 
+                    We ask you to read the “Terms of Use and Legal Notices” for this site. If you have
+                    ideas about ways we can improve this site and make it a better tool for you, tell
+                    us. &#13;</p>
+
+                <p />
+
+                <div>
+                    <img alt="" src="Images/link_arrow.gif" style="height:7px;width:4px;" />
+                    <a href="ContactUs.aspx">Click here and share your thoughts.</a>
+                </div>
+
+            </div>
+
+            <div class="middleSection">
+                <div>
+                    <img alt="BP Smile" src="Images/bpgirl.jpg" style="height:86px;" />              
+                    
+                    <p></p>
+                        
+                    <p class="hGroup plainText" style="width:70%; padding-left:0;">Contractors and Suppliers make important contributions to our business performance.
+                    For this reason it is important that they should have the right capabilities and
+                    competencies to perform.</p>
+                        
+                    <p class="inlineImage" style="float:right"><img alt="SPM Logo" src="Images/logo.jpg" style="width:60px;" /></p>
+                                
+                </div>
+
+                <div class="clearAll"></div> 
+                <p></p>
+                <div>
+                    <p class="plainText">
+                        HSSE Site Requirements for all suppliers</p>
+                    <ul>
+                        <li>
+                        
+                            
+                                    <li>
+                                        <img id="ContentPlaceHolder1_HSSERequirementList_Image2_0" alt="" src="Images/link_arrow.gif" style="height:7px;width:4px;" />
+                                        
+                                        <a id="ContentPlaceHolder1_HSSERequirementList_HyperLink1_0" href="/StreamFile.ashx?path=Contract+Exhibit.pdf&amp;region=Common+HSSE+Requirements&amp;section=HSSE+Requirements+for+all+Suppliers" target="_blank">Contract Exhibit</a>
+                                    </li>
+                                
+                    </ul>
+                </div>
+
+                <div>
+                    <p class="plainText">
+                        HSSE Requirements dependent on scope of work</p>
+                    <ul>
+                        <li>
+                        
+                                <li>
+                                    <img id="ContentPlaceHolder1_HSSERequirementsDependantOnScopeOfWork_Image2_0" alt="" src="Images/link_arrow.gif" style="height:7px;width:4px;" />
+                                    
+                                    <a id="ContentPlaceHolder1_HSSERequirementsDependantOnScopeOfWork_HyperLink1_0" href="/StreamFile.ashx?path=Contractor+Environmental+Management+System.pdf&amp;region=Common+HSSE+Requirements&amp;section=HSSE+Requirements+dependant+on+scope+of+work" target="_blank">Contractor Environmental Management System</a>
+                                </li>
+                            
+                                <li>
+                                    <img id="ContentPlaceHolder1_HSSERequirementsDependantOnScopeOfWork_Image2_1" alt="" src="Images/link_arrow.gif" style="height:7px;width:4px;" />
+                                    
+                                    <a id="ContentPlaceHolder1_HSSERequirementsDependantOnScopeOfWork_HyperLink1_1" href="/StreamFile.ashx?path=Driving+Standard.pdf&amp;region=Common+HSSE+Requirements&amp;section=HSSE+Requirements+dependant+on+scope+of+work" target="_blank">Driving Standard</a>
+                                </li>
+                            
+                                <li>
+                                    <img id="ContentPlaceHolder1_HSSERequirementsDependantOnScopeOfWork_Image2_2" alt="" src="Images/link_arrow.gif" style="height:7px;width:4px;" />
+                                    
+                                    <a id="ContentPlaceHolder1_HSSERequirementsDependantOnScopeOfWork_HyperLink1_2" href="/StreamFile.ashx?path=Fit+for+Duty.pdf&amp;region=Common+HSSE+Requirements&amp;section=HSSE+Requirements+dependant+on+scope+of+work" target="_blank">Fit for Duty</a>
+                                </li>
+                            
+                    </ul>
+                </div>
+
+                <div>
+                    <p class="plainText">Site-specific HSSE Requirements</p>
+                    <p class="plainText">&nbsp;</p>
+                    <ul>
+                        <li><img alt="" src="Images/link_arrow.gif" style="height:7px;width:4px;" />
+                            <a href="GOM/gom.aspx">Gulf of Mexico </a></li>
+                    <!--/*******************************************************
+                        * Author: Shruti Joshi
+                        * Created Date:3-Apr-2025
+                        * Description:Since the Usland is not used and documents are not updated from 2007 hiding tab on business owner request  
+                        * Reviewed By:Soupramanien, Anbukannan 
+                        * Reviewed Date:3-Apr-2025
+                        *******************************************************/ -->
+<!-- <li><img alt="" src="Images/link_arrow.gif" style="height:7px;width:4px;" />
+     <a href="USLand/USLand.aspx">US Land </a>&nbsp;</li>-->
+                        <!--<li><img alt="" src="Images/link_arrow.gif" style="height:7px;width:4px;" />
+                            <a href="USLand/USLand.aspx">US Land </a>&nbsp;</li>-->
+                    </ul>
+                </div>
+                                               
+            </div>
+
+            <div class="rightSection">
+                <p class="plainText">General to all</p>
+                <ul>
+                    <li>
+                    </li>
+                    <li>
+                        <img alt="" src="Images/link_arrow.gif" style="height:7px;width:4px;" />
+                        <a href="http://www.bpulysses.com/" target="_blank">Ulysses External Site</a></li>
+                    <li>
+                        <img alt="" src="Images/link_arrow.gif" style="height:7px;width:4px;" />
+                        <a href="files/land/HSE%20Toolbox/Toolbox.htm" target="_blank">HSE Toolbox </a></li>
+                    
+                            <li>
+                                <img id="ContentPlaceHolder1_GeneralToAll_Image2_0" alt="" src="Images/link_arrow.gif" style="height:7px;width:4px;" />
+                                
+                                <a id="ContentPlaceHolder1_GeneralToAll_HyperLink1_0" href="/StreamFile.ashx?path=Quick+Reference+Card.pdf&amp;region=Common+HSSE+Requirements&amp;section=General+to+all" target="_blank">Quick Reference Card</a>
+                            </li>
+                        
+                </ul>
+            </div>
+        </div>
+
+    </div>
+
+
+
+    <div class="clearAll"></div>           
+    <p ></p>
+
+    <div id="footer">
+        <table style="width:100%">
+            <tr>
+                <td style="text-align:right;">
+                    <div class="backToTopContainer">
+                        <img alt="" src="Images/back_to_top_arrow.gif" style="height:4px;width:7px;" />
+                        <a href="#top">back to top</a>
+                    </div>
+                </td>
+            </tr>
+            <tr>
+                <td style="text-align:right;">
+                    <hr style="background-color:#009F00"/>
+                </td>              
+            </tr>
+            <tr>
+                <td style="text-align:left;" >
+                    <span class="greenPipe">&copy; 1999-2014 BP p.l.c.</span>        
+        
+                    <span class="greenPipe"> | </span>
+                
+                    <a href="javascript:win2col('http://www.bp.com/mediapopuptwocolumn.do?categoryId=437&contentId=2008121')">
+                        <noscript>
+                            <a href="http://www.bp.com/mediapopuptwocolumn.do?categoryId=437&contentId=2008121" class="links" target="_blank"></a>
+                        </noscript>
+                        Legal Notice
+                    </a>
+            
+                    <span class="greenPipe"> | </span>
+                
+                    <a href="javascript:win2col('http://www.bp.com/mediapopuptwocolumn.do?categoryId=438&contentId=2008122')">
+                            Privacy Statement
+                    </a>
+                </td> 
+            </tr>
+        </table>
+    </div>
+
+    </div>
+</form>
+
+</body>
+
+</html>

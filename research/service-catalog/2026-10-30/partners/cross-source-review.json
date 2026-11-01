@@ -1,0 +1,664 @@
+{
+  "review_scope": "Read all 1008 preliminary master names, duplicate candidate pairs, all 110 vendor source rows and all four preserved vendor text files. No master/source files edited.",
+  "aliases": {
+    "Air Freight services": "Air Cargo Transport",
+    "Rail Freight": "Rail Cargo Transport",
+    "Railway Freight services": "Rail Cargo Transport",
+    "Road Freight services": "Road Cargo Transport",
+    "Intermodal Freight": "Intermodal Cargo Transport",
+    "Auditing Services": "Audit services",
+    "Casing / Tubing Running Services": "Tubing and Casing Running Services",
+    "Non-Destructive Testing (NDT) Services": "Non-destructive testing",
+    "Rental of Equipment": "Equipment rental",
+    "Fracturating Services": "Well Fracturing Services",
+    "Perforation Services": "Well Perforating Services",
+    "Powder Painting": "Powder coating services",
+    "Powdercoat Coating Service": "Powder coating services",
+    "Machining Services (in situ and general machining)": "Machining services",
+    "Well Testing Services (Surface and Downhole)": "Well Testing Services",
+    "Rope Access Work Positioning Service": "Rope Access Services"
+  },
+  "decisions": [
+    {
+      "left": "2D / 3D / 4D Seismic Data Acquisition Services",
+      "right": "2D / 3D / 4D Seismic Data Interpretation Services",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "2D / 3D / 4D Seismic Data Acquisition Services",
+      "right": "2D / 3D / 4D Seismic Data Processing Services",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "2D / 3D / 4D Seismic Data Interpretation Services",
+      "right": "2D / 3D / 4D Seismic Data Processing Services",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Air Cargo Transport",
+      "right": "Marine Cargo Transport",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Air Cargo Transport",
+      "right": "Rail Cargo Transport",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Air Cargo Transport",
+      "right": "Road Cargo Transport",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Air Freight services",
+      "right": "Rail Freight",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Air Pollution",
+      "right": "Water Pollution",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Asset Integrity Management Services",
+      "right": "Integrity Management Services",
+      "decision": "context_review",
+      "reason": "Short classification label depends on parent context; defer to industry hierarchy review rather than merge from name alone."
+    },
+    {
+      "left": "Aviation Consultancy Services",
+      "right": "Simulation Consultancy",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Bobtail truck with operator",
+      "right": "Tank truck with operator",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Bulldozer with ripper and operator",
+      "right": "Bulldozer with winch and operator",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Carbon capture and storage (CCS) consultancy services",
+      "right": "Carbon capture and storage (CCS) engineering services",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Cased Hole Well Logging Services",
+      "right": "Open Hole Well Logging Services",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Casing / Tubing Running Services",
+      "right": "Tubing and Casing Running Services",
+      "decision": "merge",
+      "reason": "Equivalent service wording; original label/code retained in crosswalk."
+    },
+    {
+      "left": "Centrifugal Pump Maintenance or Repair Service",
+      "right": "Rotary Pump Maintenance or Repair Service",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Chemical Engineering",
+      "right": "Mechanical Engineering",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Cloud-Based Hardware as a Service",
+      "right": "Cloud-Based Infrastructure as a Service",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Cloud-Based Hardware as a Service",
+      "right": "Cloud-Based Software as a Service",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Cloud-Based Infrastructure as a Service",
+      "right": "Cloud-Based Software as a Service",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Computer and IT equipment maintenance and repair",
+      "right": "Equipment maintenance and repair",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Construction Site Clean Up Service",
+      "right": "Site Clean-up Services",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Crane Maintenance and Repair Service",
+      "right": "Vehicle Maintenance and Repair Services",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Data Management Services",
+      "right": "Debt Management",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Data Management Services",
+      "right": "Oilfield Data Management Services",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Diving / ROV operations",
+      "right": "Diving / ROV / Submersible operations",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Drilling Equipment Maintenance and reapair",
+      "right": "Equipment maintenance and repair",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Drilling Equipment Maintenance and reapair",
+      "right": "Manufacturing Equipment Maintenance and Repair Services",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Dump truck with backhoe and operator",
+      "right": "Dump truck with operator",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Electrical services High Tension including testing and commissioning",
+      "right": "Electrical services Low Tension including testing and commissioning",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Energy Conservation",
+      "right": "Energy Conservation Consultancy",
+      "decision": "context_review",
+      "reason": "Short classification label depends on parent context; defer to industry hierarchy review rather than merge from name alone."
+    },
+    {
+      "left": "Equipment maintenance and repair",
+      "right": "Manufacturing Equipment Maintenance and Repair Services",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Equipment / Mechanical Services",
+      "right": "Mechanical equipment services",
+      "decision": "context_review",
+      "reason": "Short classification label depends on parent context; defer to industry hierarchy review rather than merge from name alone."
+    },
+    {
+      "left": "Equipment rental",
+      "right": "Rental of Equipment",
+      "decision": "merge",
+      "reason": "Equivalent service wording; original label/code retained in crosswalk."
+    },
+    {
+      "left": "Events Management",
+      "right": "Fleet Management Services",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Fabrication / erection of boilers",
+      "right": "Fabrication / erection of bullets",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Fabrication / erection of boilers",
+      "right": "Fabrication / erection of sphere",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Fabrication / erection of bullets",
+      "right": "Fabrication/erection of spheres/bullets",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Fabrication / erection of fixed roof tank",
+      "right": "Fabrication / erection of floating roof tank",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Fabrication / erection of sphere",
+      "right": "Fabrication/erection of spheres/bullets",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Fabrication / Maintenance / repair of Dispensers",
+      "right": "Fabrication / Maintenance / repair of Refuellers",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Financial Management Consultancy Services",
+      "right": "IT Management Consultancy Services",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Geophysical Interpretation Services",
+      "right": "Petrophysical Interpretation Services",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Hazardous Waste Disposal",
+      "right": "Non Hazardous Waste Disposal",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Health and Safety Management and Consultancy Services",
+      "right": "Safety, Health and Environment Consultancy",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Heat exchanger retubing services",
+      "right": "Heat exchanger testing services",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Heavy Equipment Installation and Maintenance Services",
+      "right": "Hydraulic Equipment Installation and Maintenance Service",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Heavy Equipment Installation and Maintenance Services",
+      "right": "Service Station Equipment Installation and Maintenance Services",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Hydraulic Equipment Installation and Maintenance Service",
+      "right": "Service Station Equipment Installation and Maintenance Services",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Hydrocarbon Allocation, Accounting, and Measurement Audits",
+      "right": "Hydrocarbon Allocation and Accounting",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "IBR piping maintenance and repair",
+      "right": "Non-IBR piping maintenance and repair",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Instrumentation Installation Maintenance and Repair Services",
+      "right": "Instrumentation maintenance and repair",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Instrumentation Installation Maintenance and Repair Services",
+      "right": "Machine Installation and Maintenance and Repair Services",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Interior decoration services",
+      "right": "Interior decoration consultancy",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Leak Sealing",
+      "right": "Online leak sealing services",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Life Insurance Services",
+      "right": "Non-Life Insurance Services",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "LPG Pressure Testing services",
+      "right": "Pressure Testing Services",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Management and Operation of all Facilities, Engineering, Modification and Maintenance Services for a Site or Platform",
+      "right": "Management and Provision of all Facilities, Engineering, Modification and Maintenance Services for a Site or Platform",
+      "decision": "context_review",
+      "reason": "Short classification label depends on parent context; defer to industry hierarchy review rather than merge from name alone."
+    },
+    {
+      "left": "Manpower Supply, Temporary Staff Hiring – Administration",
+      "right": "Manpower Supply, Temporary Staff Hiring – Technical",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Marine Cargo Transport",
+      "right": "Rail Cargo Transport",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Mooring System Services",
+      "right": "Mooring System Inspection Services",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Non-destructive testing",
+      "right": "Non-Destructive Testing (NDT) Services",
+      "decision": "merge",
+      "reason": "Equivalent service wording; original label/code retained in crosswalk."
+    },
+    {
+      "left": "Offshore Rig Positioning Service",
+      "right": "Rig Positioning Services",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Oil Spill Cleanup",
+      "right": "Toxic Spill Cleanup",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Oilfield Data Management Services",
+      "right": "Oilfield Waste Management Services",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Oilfield Production Engineering Management",
+      "right": "Oilfield Production Operations Management",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Oilfield Project Management Services",
+      "right": "Project Management",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Oilfield Waste Management Services",
+      "right": "Waste Management Services",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Online leak sealing services",
+      "right": "Online steam leak sealing services",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Painting services",
+      "right": "Printing",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Passenger Air Transportation",
+      "right": "Passenger Marine Transportation",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Passenger Air Transportation",
+      "right": "Passenger Railway Transportation",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Passenger Air Transportation",
+      "right": "Passenger Road Transportation",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Passenger Marine Transportation",
+      "right": "Passenger Railway Transportation",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Passenger Marine Transportation",
+      "right": "Passenger Road Transportation",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Passenger Railway Transportation",
+      "right": "Passenger Road Transportation",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Pension Funding Services",
+      "right": "Pension Funds",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Pickup truck hire",
+      "right": "Truck hire",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Pipe trailer hire",
+      "right": "Trailer hire",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Quality Management Systems Certification",
+      "right": "Safety Management Systems Certification",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Rail Cargo Transport",
+      "right": "Road Cargo Transport",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Rail Freight",
+      "right": "Railway Freight services",
+      "decision": "merge",
+      "reason": "Equivalent service wording; original label/code retained in crosswalk."
+    },
+    {
+      "left": "Refractory lining services",
+      "right": "Refractory lining fabrication services",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Rental of Equipment",
+      "right": "Rental of Seismic Equipment",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Repair of ht motors including rewinding",
+      "right": "Repair of lt motors including rewinding",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Repair / testing of boilers",
+      "right": "Repair / testing of bullets",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Retail Auto LPG civil services",
+      "right": "Retail Auto LPG services other than civil",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Retail Auto LPG services other than civil",
+      "right": "Retail Canopy services other than civil",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Service Station Pumps Maintenance / Services",
+      "right": "Service Station Tanks Maintenance / Services",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Structural steel services",
+      "right": "Structural steel fabrication services",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Tank truck with operator",
+      "right": "Winch truck with operator",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Tiller hire",
+      "right": "Trailer hire",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Truck and tank wagon loading automation",
+      "right": "Truck and tank wagon loading automation maintenance and repair",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Waterproofing services",
+      "right": "Weather Proofing",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Welding and Jointing Services",
+      "right": "Welding and Jointing Consultancy",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Well Construction Services",
+      "right": "Well Construction Management Services",
+      "decision": "retain_distinct",
+      "reason": "Different scope, qualifier, asset, activity or bundle; lexical similarity alone does not establish equivalence. Preserve broader/narrower and bundled categories separately."
+    },
+    {
+      "left": "Well Construction Services",
+      "right": "Well Management / Construction Services",
+      "decision": "context_review",
+      "reason": "Short classification label depends on parent context; defer to industry hierarchy review rather than merge from name alone."
+    },
+    {
+      "left": "Well Construction Management Services",
+      "right": "Well Management / Construction Services",
+      "decision": "context_review",
+      "reason": "Short classification label depends on parent context; defer to industry hierarchy review rather than merge from name alone."
+    }
+  ],
+  "vendor_completeness": {
+    "original_vendor_rows": 110,
+    "nonservice_consumables": "WT pipe dope, absorbent booms/pads, branded absorbents, salvage bags, dump truck liners correctly absent from service extract. Room/board expense is excluded as expense, not a service.",
+    "rental_interpretation": "WT time-priced equipment is labelled hire as generic paid-use service. No operator inclusion is inferred. Explicit rentals retain rental. Consumables are not converted to rentals.",
+    "correction": "WT line 37 source must remain 2 – 34 ft Pipe Skid Rental (now reviewed); preserve pipe skid quantity/length as variant.",
+    "variant_gap": "WT line 73 contains Ford F-550 with optional gooseneck trailer at a distinct hourly rate; original extracted name omits the option. Preserve full source variant text including w/gooseneck trailer; do not infer capacity or operator.",
+    "additional_source_labels": [
+      {
+        "generic_name": "Water hauling",
+        "original_name": "Water Hauling",
+        "locator": "adt.txt line 26",
+        "reason": "Published service listing outside pricing table; broader than freshwater hauling.",
+        "source_id": "ADT"
+      },
+      {
+        "generic_name": "Mud hauling",
+        "original_name": "Mud Hauling",
+        "locator": "adt.txt line 28",
+        "reason": "Published service listing outside pricing table.",
+        "source_id": "ADT"
+      },
+      {
+        "generic_name": "Vacuum truck service",
+        "original_name": "Vacuum Trucking",
+        "locator": "adt.txt line 30",
+        "reason": "Published service listing; maps to existing WT generic service.",
+        "source_id": "ADT"
+      },
+      {
+        "generic_name": "Dirt and rock hauling",
+        "original_name": "Dirt & Rock Hauling",
+        "locator": "adt.txt line 32",
+        "reason": "Published service listing outside pricing table.",
+        "source_id": "ADT"
+      },
+      {
+        "generic_name": "Winch truck service",
+        "original_name": "Winch Truck Services",
+        "locator": "adt.txt line 34",
+        "reason": "Published service listing; maps to existing Mongoose generic service.",
+        "source_id": "ADT"
+      }
+    ]
+  },
+  "quality_flags": [
+    "Geological Evaluation Services ends with Fluid Characterisation, and unclosed parenthesis; check PDF wrap before including.",
+    "Students Organisations, Banking Institutions, Pension Funds, Retirement Funds and similar entity/financial-product labels should be held or qualified using explicit source service context, not invented into service descriptions.",
+    "Fracturating is source wording; generic Well Fracturing Services is traceable synonym.",
+    "Construction Site Clean Up vs Site Clean-up, Air compressor rental vs Portable air compressor hire, and well/asset-specific maintenance versus broad maintenance intentionally remain broader/narrower categories, not assumed synonyms.",
+    "Welding labor remains distinct from Welding and Jointing Services and Welding/Brazing/Soldering bundle; field labor line is not evidence of every process.",
+    "Winch truck with operator remains distinct from Winch truck service because latter source does not explicitly include operator.",
+    "Generic categories and specific service variants coexist hierarchically; do not represent this as exhaustive proof of no semantic overlap."
+  ]
+}

@@ -1,0 +1,23 @@
+[
+  {
+    "source_url": "https://corporate.exxonmobil.com/-/media/global/files/procurement/service-confirmation-training-package-supplier-guide.pdf",
+    "note": "ExxonMobil supplier instructions document the Catalog > Download All Lines workflow for service numbers (SMCs) in agreements. This is not a service catalog and contributes zero master entries.",
+    "status": "download_failed",
+    "error": "HTTP Error 403: Forbidden"
+  },
+  {
+    "source_url": "https://www.shell.com/business-customers/powering-progress-in-supply-chain/sourcing-with-shell.html",
+    "note": "Official sourcing process, not a catalog. No services extracted.",
+    "original_file": "operator/originals/shell-sourcing.html",
+    "sha256": "272f0e9d001df84589a6e6b3954501a71261208f8b05c615b41b2555b72085b8",
+    "bytes": 9839,
+    "retrieved_at_utc": "2026-10-31T00:12:05.266173+00:00",
+    "status": "preserved"
+  },
+  {
+    "source_url": "https://nasupplierhsse.bpglobal.com/Home.aspx",
+    "note": "Official supplier resources; not a service master. No services extracted.",
+    "status": "download_failed",
+    "error": "HTTP Error 403: Forbidden"
+  }
+]

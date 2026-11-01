@@ -1,0 +1,663 @@
+{
+  "WT|wt.txt line 30; section WORKOVER RIG/COMPLETION RIG RATES": {
+    "generic_name": "Workover/completion rig operating time",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Rig Time",
+    "include": true
+  },
+  "WT|wt.txt line 31; section WORKOVER RIG/COMPLETION RIG RATES": {
+    "generic_name": "Workover/completion crew travel without rig",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Crew Travel Time w/o Rig",
+    "include": true
+  },
+  "WT|wt.txt line 32; section WORKOVER RIG/COMPLETION RIG RATES": {
+    "generic_name": "Blowout preventer hire",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "BOP’s",
+    "include": true
+  },
+  "WT|wt.txt line 33; section WORKOVER RIG/COMPLETION RIG RATES": {
+    "generic_name": "Power swivel hire",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Power Swivel",
+    "include": true
+  },
+  "WT|wt.txt line 34; section WORKOVER RIG/COMPLETION RIG RATES": {
+    "generic_name": "Washout head and rudder hire",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Washout Head & Rudder",
+    "include": true
+  },
+  "WT|wt.txt line 35; section WORKOVER RIG/COMPLETION RIG RATES": {
+    "generic_name": "Triplex mud pump hire",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Triplex Mud Pump",
+    "include": true
+  },
+  "WT|wt.txt line 36; section WORKOVER RIG/COMPLETION RIG RATES": {
+    "generic_name": "Mud tank rental",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "193 bbl and/or 150 bbl Mud Tank Rental",
+    "include": true
+  },
+  "WT|wt.txt line 37; section WORKOVER RIG/COMPLETION RIG RATES": {
+    "generic_name": "Pipe skid rental",
+    "reason": "Extraction error: split on dash reduced label to 2; preserved text explicitly says 2 – 34 ft Pipe Skid Rental.",
+    "source_variant": "2 – 34 ft Pipe Skid Rental",
+    "include": true,
+    "original_name_correction": "2 – 34 ft Pipe Skid Rental"
+  },
+  "WT|wt.txt line 39; section WORKOVER RIG/COMPLETION RIG RATES": {
+    "generic_name": "Fishing tool rental",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Fishing Tool rental",
+    "include": true
+  },
+  "WT|wt.txt line 40; section WORKOVER RIG/COMPLETION RIG RATES": {
+    "generic_name": "Rod tongs hire",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Rod Tongs",
+    "include": true
+  },
+  "WT|wt.txt line 41; section WORKOVER RIG/COMPLETION RIG RATES": {
+    "generic_name": "Vacuum truck service",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Vacuum Truck",
+    "include": true
+  },
+  "WT|wt.txt line 42; section WORKOVER RIG/COMPLETION RIG RATES": {
+    "generic_name": "Rig-up mat hire",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "24 ft Rig-up Mat",
+    "include": true
+  },
+  "WT|wt.txt line 44; section WORKOVER RIG/COMPLETION RIG RATES": {
+    "generic_name": "Workover/completion rig supervision",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Rig Field Supervisor (If requested)",
+    "include": true
+  },
+  "WT|wt.txt line 45; section WORKOVER RIG/COMPLETION RIG RATES": {
+    "generic_name": "Accumulator hire",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Accumulator",
+    "include": true
+  },
+  "WT|wt.txt line 47; section ROUSTABOUT CREW LABOR RATES": {
+    "generic_name": "Roustabout crew foreman",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Crew Foreman",
+    "include": true
+  },
+  "WT|wt.txt line 48; section ROUSTABOUT CREW LABOR RATES": {
+    "generic_name": "Roustabout crew labor",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Crew Labor",
+    "include": true
+  },
+  "WT|wt.txt line 49; section ROUSTABOUT CREW LABOR RATES": {
+    "generic_name": "Roustabout truck and tools",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Truck & tools",
+    "include": true
+  },
+  "WT|wt.txt line 50; section ROUSTABOUT CREW LABOR RATES": {
+    "generic_name": "Generator hire",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Honda Generator (3,000 watts)",
+    "include": true
+  },
+  "WT|wt.txt line 51; section ROUSTABOUT CREW LABOR RATES": {
+    "generic_name": "Portable air compressor hire",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Portable Air Compressors (9 cu ft/min)",
+    "include": true
+  },
+  "WT|wt.txt line 52; section ROUSTABOUT CREW LABOR RATES": {
+    "generic_name": "Field superintendent supervision",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Field Superintendent for Supervision (If requested)",
+    "include": true
+  },
+  "WT|wt.txt line 54; section ROUSTABOUT CREW LABOR RATES": {
+    "generic_name": "String trimmer hire",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Weed Eater",
+    "include": true
+  },
+  "WT|wt.txt line 55; section ROUSTABOUT CREW LABOR RATES": {
+    "generic_name": "Tiller hire",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Tiller",
+    "include": true
+  },
+  "WT|wt.txt line 56; section ROUSTABOUT CREW LABOR RATES": {
+    "generic_name": "Leaf blower hire",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Leaf Blower",
+    "include": true
+  },
+  "WT|wt.txt line 57; section ROUSTABOUT CREW LABOR RATES": {
+    "generic_name": "Chainsaw hire",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Chainsaw",
+    "include": true
+  },
+  "WT|wt.txt line 58; section ROUSTABOUT CREW LABOR RATES": {
+    "generic_name": "Roustabout travel time",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Travel Time",
+    "include": true
+  },
+  "WT|wt.txt line 59; section ROUSTABOUT CREW LABOR RATES": {
+    "generic_name": "Welding labor",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Welder Time",
+    "include": true
+  },
+  "WT|wt.txt line 61; section CONSTRUCTION EQUIPMENT RATES": {
+    "generic_name": "Bulldozer hire",
+    "reason": "Same generic service concept; model, configuration, wheel count or crew count belongs in source variant. Preserve explicit operator distinction.",
+    "source_variant": "Caterpillar D6MXL Bulldozer",
+    "include": true
+  },
+  "WT|wt.txt line 62; section CONSTRUCTION EQUIPMENT RATES": {
+    "generic_name": "Bulldozer hire",
+    "reason": "Same generic service concept; model, configuration, wheel count or crew count belongs in source variant. Preserve explicit operator distinction.",
+    "source_variant": "Caterpillar D5LGP Bulldozer",
+    "include": true
+  },
+  "WT|wt.txt line 63; section CONSTRUCTION EQUIPMENT RATES": {
+    "generic_name": "Excavator hire",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Caterpillar 315CL Excavator",
+    "include": true
+  },
+  "WT|wt.txt line 64; section CONSTRUCTION EQUIPMENT RATES": {
+    "generic_name": "Backhoe hire",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Caterpillar 410F Backhoe",
+    "include": true
+  },
+  "WT|wt.txt line 65; section CONSTRUCTION EQUIPMENT RATES": {
+    "generic_name": "Skid steer hire",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Caterpillar 246 Skid Steer",
+    "include": true
+  },
+  "WT|wt.txt line 66; section CONSTRUCTION EQUIPMENT RATES": {
+    "generic_name": "Bulldozer hire",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Caterpillar D5/D6 Rental",
+    "include": true
+  },
+  "WT|wt.txt line 67; section CONSTRUCTION EQUIPMENT RATES": {
+    "generic_name": "Telehandler hire",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Caterpillar TH 560b Telehandler (Articulated Forklift 46’ reach, 15,000# capacity)",
+    "include": true
+  },
+  "WT|wt.txt line 68; section CONSTRUCTION EQUIPMENT RATES": {
+    "generic_name": "Heavy tractor-trailer truck service",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "18-Wheeler Tractor Trailer Trucks (Heavy w/float, lowboy or dump bed trailer)",
+    "include": true
+  },
+  "WT|wt.txt line 69; section CONSTRUCTION EQUIPMENT RATES": {
+    "generic_name": "Tractor with rotary cutter hire",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Kubota 9000 tractor w/Bush Hog",
+    "include": true
+  },
+  "WT|wt.txt line 70; section CONSTRUCTION EQUIPMENT RATES": {
+    "generic_name": "Side boom cutter hire",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Terrain King Side Boom cutter",
+    "include": true
+  },
+  "WT|wt.txt line 71; section CONSTRUCTION EQUIPMENT RATES": {
+    "generic_name": "Pickup truck hire",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Pick-up Truck",
+    "include": true
+  },
+  "WT|wt.txt line 72; section CONSTRUCTION EQUIPMENT RATES": {
+    "generic_name": "Truck hire",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Ford F-750 (6-yard bed)",
+    "include": true
+  },
+  "WT|wt.txt line 73; section CONSTRUCTION EQUIPMENT RATES": {
+    "generic_name": "Truck hire",
+    "reason": "Generic truck hire retained; optional gooseneck configuration preserved from the same original source row.",
+    "source_variant": "Ford F-550; optional gooseneck trailer (separately priced in original row)",
+    "include": true
+  },
+  "WT|wt.txt line 74; section CONSTRUCTION EQUIPMENT RATES": {
+    "generic_name": "Pressure washer hire",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Pressure Washer",
+    "include": true
+  },
+  "WT|wt.txt line 75; section CONSTRUCTION EQUIPMENT RATES": {
+    "generic_name": "Pipe trailer hire",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Pipe Trailer",
+    "include": true
+  },
+  "WT|wt.txt line 76; section CONSTRUCTION EQUIPMENT RATES": {
+    "generic_name": "Trailer hire",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "18 ft Trailer",
+    "include": true
+  },
+  "WT|wt.txt line 77; section CONSTRUCTION EQUIPMENT RATES": {
+    "generic_name": "Trailer hire",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Small Trailer",
+    "include": true
+  },
+  "WT|wt.txt line 79; section OIL SPILL EQUIPMENT RATES": {
+    "generic_name": "Oil spill containment boom hire",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Oil spill containment Booms",
+    "include": true
+  },
+  "WT|wt.txt line 86; section OIL SPILL EQUIPMENT RATES": {
+    "generic_name": "Boat hire",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Boat",
+    "include": true
+  },
+  "WT|wt.txt line 87; section OIL SPILL EQUIPMENT RATES": {
+    "generic_name": "Four-wheel-drive ATV hire",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Honda 500 4WD Four-wheeler",
+    "include": true
+  },
+  "WT|wt.txt line 88; section OIL SPILL EQUIPMENT RATES": {
+    "generic_name": "Utility terrain vehicle hire",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Polaris Ranger UTV",
+    "include": true
+  },
+  "RBC|rbc.txt line 13; section Disposal services": {
+    "generic_name": "Clean flowback/freshwater disposal",
+    "reason": "Disposal or rinse-out scope comes directly from source section; retain material distinctions. Source restrictions remain in original. No rates generalized.",
+    "source_variant": "Clean Flow-back/Fresh Water",
+    "include": true
+  },
+  "RBC|rbc.txt line 15; section Disposal services": {
+    "generic_name": "Dirty water/flowback disposal",
+    "reason": "Disposal or rinse-out scope comes directly from source section; retain material distinctions. Source restrictions remain in original. No rates generalized.",
+    "source_variant": "Dirty Water/Flow-back",
+    "include": true
+  },
+  "RBC|rbc.txt line 17; section Disposal services": {
+    "generic_name": "Gel/water mixture disposal",
+    "reason": "Disposal or rinse-out scope comes directly from source section; retain material distinctions. Source restrictions remain in original. No rates generalized.",
+    "source_variant": "Gel/Water Mixtures ***",
+    "include": true
+  },
+  "RBC|rbc.txt line 19; section Disposal services": {
+    "generic_name": "Water-based drilling fluid disposal",
+    "reason": "Disposal or rinse-out scope comes directly from source section; retain material distinctions. Source restrictions remain in original. No rates generalized.",
+    "source_variant": "Water Based Drilling Fluids",
+    "include": true
+  },
+  "RBC|rbc.txt line 21; section Disposal services": {
+    "generic_name": "Tank bottoms/basic sediment disposal",
+    "reason": "Disposal or rinse-out scope comes directly from source section; retain material distinctions. Source restrictions remain in original. No rates generalized.",
+    "source_variant": "Tank Bottoms/Basic Sediments",
+    "include": true
+  },
+  "RBC|rbc.txt line 23; section Disposal services": {
+    "generic_name": "Oil/synthetic-based drilling fluid disposal",
+    "reason": "Disposal or rinse-out scope comes directly from source section; retain material distinctions. Source restrictions remain in original. No rates generalized.",
+    "source_variant": "Oil/Synthetic Based Drilling Fluids",
+    "include": true
+  },
+  "RBC|rbc.txt line 25; section Disposal services": {
+    "generic_name": "Heavy-material-bearing vacuum truck fluid disposal",
+    "reason": "Disposal or rinse-out scope comes directly from source section; retain material distinctions. Source restrictions remain in original. No rates generalized.",
+    "source_variant": "Fluids Hauled in Vacuum Trucks Containing Heavier Material ****",
+    "include": true
+  },
+  "RBC|rbc.txt line 27; section Disposal services": {
+    "generic_name": "Containerized fluid waste disposal",
+    "reason": "Disposal or rinse-out scope comes directly from source section; retain material distinctions. Source restrictions remain in original. No rates generalized.",
+    "source_variant": "Other Fluid Waste Transported in Lidded/Sealed Containers",
+    "include": true
+  },
+  "RBC|rbc.txt line 34; section Rinse out services": {
+    "generic_name": "Vacuum truck tank rinse-out",
+    "reason": "Disposal or rinse-out scope comes directly from source section; retain material distinctions. Source restrictions remain in original. No rates generalized.",
+    "source_variant": "Vacuum Truck Tank",
+    "include": true
+  },
+  "RBC|rbc.txt line 37; section Rinse out services": {
+    "generic_name": "ISO tank rinse-out",
+    "reason": "Disposal or rinse-out scope comes directly from source section; retain material distinctions. Source restrictions remain in original. No rates generalized.",
+    "source_variant": "ISO Tank",
+    "include": true
+  },
+  "RBC|rbc.txt line 40; section Rinse out services": {
+    "generic_name": "Lidded/sealed or trailer dump truck rinse-out",
+    "reason": "Disposal or rinse-out scope comes directly from source section; retain material distinctions. Source restrictions remain in original. No rates generalized.",
+    "source_variant": "Lidded/Sealed or Trailer Dump Truck​",
+    "include": true
+  },
+  "RBC|rbc.txt line 43; section Rinse out services": {
+    "generic_name": "Frac tank rinse-out",
+    "reason": "Disposal or rinse-out scope comes directly from source section; retain material distinctions. Source restrictions remain in original. No rates generalized.",
+    "source_variant": "500 Barrel Frac-Tank",
+    "include": true
+  },
+  "ADT|adt.txt line 45; section Heavy Equipment": {
+    "generic_name": "Bulldozer with operator",
+    "reason": "Same generic service concept; model, configuration, wheel count or crew count belongs in source variant. Preserve explicit operator distinction.",
+    "source_variant": "D8T Dozer w/ Operator",
+    "include": true
+  },
+  "ADT|adt.txt line 46; section Heavy Equipment": {
+    "generic_name": "Bulldozer with winch and operator",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "D6R/T (Winch) Operator",
+    "include": true
+  },
+  "ADT|adt.txt line 47; section Heavy Equipment": {
+    "generic_name": "Bulldozer with ripper and operator",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "D6R/T (Ripper) w/ Op.",
+    "include": true
+  },
+  "ADT|adt.txt line 48; section Heavy Equipment": {
+    "generic_name": "Bulldozer with operator",
+    "reason": "Same generic service concept; model, configuration, wheel count or crew count belongs in source variant. Preserve explicit operator distinction.",
+    "source_variant": "D4 Dozer w/ Operator",
+    "include": true
+  },
+  "ADT|adt.txt line 49; section Heavy Equipment": {
+    "generic_name": "Motor grader with operator",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Motograder w/ Operator",
+    "include": true
+  },
+  "ADT|adt.txt line 50; section Heavy Equipment": {
+    "generic_name": "Scraper with operator",
+    "reason": "Same generic service concept; model, configuration, wheel count or crew count belongs in source variant. Preserve explicit operator distinction.",
+    "source_variant": "613 Scraper w/ Operator",
+    "include": true
+  },
+  "ADT|adt.txt line 51; section Heavy Equipment": {
+    "generic_name": "Scraper with operator",
+    "reason": "Same generic service concept; model, configuration, wheel count or crew count belongs in source variant. Preserve explicit operator distinction.",
+    "source_variant": "623 Scraper w/ Operator",
+    "include": true
+  },
+  "ADT|adt.txt line 52; section Heavy Equipment": {
+    "generic_name": "Tracked excavator with operator",
+    "reason": "Same generic service concept; model, configuration, wheel count or crew count belongs in source variant. Preserve explicit operator distinction.",
+    "source_variant": "325 CAT Trackhoe w/ Op.",
+    "include": true
+  },
+  "ADT|adt.txt line 53; section Heavy Equipment": {
+    "generic_name": "Tracked excavator with operator",
+    "reason": "Same generic service concept; model, configuration, wheel count or crew count belongs in source variant. Preserve explicit operator distinction.",
+    "source_variant": "330 CAT Trackhoe w/ Op.",
+    "include": true
+  },
+  "ADT|adt.txt line 56; section Trucking Services": {
+    "generic_name": "Wheel loader service",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Wheel Loader",
+    "include": true
+  },
+  "ADT|adt.txt line 57; section Trucking Services": {
+    "generic_name": "Dump truck with backhoe and operator",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Dump Truck w/ Backhoe & Op.",
+    "include": true
+  },
+  "ADT|adt.txt line 58; section Trucking Services": {
+    "generic_name": "Tank truck with operator",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Transport Tank Truck & Op.",
+    "include": true
+  },
+  "ADT|adt.txt line 59; section Trucking Services": {
+    "generic_name": "Winch truck with operator",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Winch Truck w/ Operator",
+    "include": true
+  },
+  "ADT|adt.txt line 60; section Trucking Services": {
+    "generic_name": "Bobtail truck with operator",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Bobtail Truck w/ Operator",
+    "include": true
+  },
+  "ADT|adt.txt line 61; section Trucking Services": {
+    "generic_name": "Dump truck with operator",
+    "reason": "Same generic service concept; model, configuration, wheel count or crew count belongs in source variant. Preserve explicit operator distinction.",
+    "source_variant": "10 Wheel Dump Truck & Op.",
+    "include": true
+  },
+  "ADT|adt.txt line 62; section Trucking Services": {
+    "generic_name": "Dump truck with operator",
+    "reason": "Same generic service concept; model, configuration, wheel count or crew count belongs in source variant. Preserve explicit operator distinction.",
+    "source_variant": "18 Wheel Dump Truck & Op.",
+    "include": true
+  },
+  "ADT|adt.txt line 63; section Trucking Services": {
+    "generic_name": "Saltwater and flowback hauling",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Saltwater & Flowback",
+    "include": true
+  },
+  "ADT|adt.txt line 64; section Trucking Services": {
+    "generic_name": "Potassium chloride transportation",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "KCL Transportation",
+    "include": true
+  },
+  "ADT|adt.txt line 67; section Oilfield Services": {
+    "generic_name": "Soil mixer/stabilizer hire",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Mixer / Soil Stabilizer",
+    "include": true
+  },
+  "ADT|adt.txt line 68; section Oilfield Services": {
+    "generic_name": "Tractor and scraper pans service",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Tractor & Pans",
+    "include": true
+  },
+  "ADT|adt.txt line 69; section Oilfield Services": {
+    "generic_name": "Rubber-tired backhoe with operator",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Rubber Tire Backhoe & Op.",
+    "include": true
+  },
+  "ADT|adt.txt line 70; section Oilfield Services": {
+    "generic_name": "Drum roller with operator",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "84″ Drum Roller & Operator",
+    "include": true
+  },
+  "ADT|adt.txt line 71; section Oilfield Services": {
+    "generic_name": "Padfoot roller with operator",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "84″ Pad Foot Roller & Op.",
+    "include": true
+  },
+  "ADT|adt.txt line 72; section Oilfield Services": {
+    "generic_name": "Frac tank rental",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Frac Tank Rental",
+    "include": true
+  },
+  "ADT|adt.txt line 73; section Oilfield Services": {
+    "generic_name": "Mud pit rental",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Mud Pit Rental",
+    "include": true
+  },
+  "ADT|adt.txt line 74; section Oilfield Services": {
+    "generic_name": "Freshwater hauling",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Fresh Water Hauling",
+    "include": true
+  },
+  "ADT|adt.txt line 75; section Oilfield Services": {
+    "generic_name": "Roustabout services",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Roustabout Services",
+    "include": true
+  },
+  "ADT|adt.txt line 78; section Roustabout Services": {
+    "generic_name": "Roustabout crew with truck",
+    "reason": "Same generic service concept; model, configuration, wheel count or crew count belongs in source variant. Preserve explicit operator distinction.",
+    "source_variant": "2 Man Crew With Truck",
+    "include": true
+  },
+  "ADT|adt.txt line 79; section Roustabout Services": {
+    "generic_name": "Roustabout crew with truck",
+    "reason": "Same generic service concept; model, configuration, wheel count or crew count belongs in source variant. Preserve explicit operator distinction.",
+    "source_variant": "3 Man Crew With Truck",
+    "include": true
+  },
+  "ADT|adt.txt line 80; section Roustabout Services": {
+    "generic_name": "Roustabout crew with truck",
+    "reason": "Same generic service concept; model, configuration, wheel count or crew count belongs in source variant. Preserve explicit operator distinction.",
+    "source_variant": "4 Man Crew With Truck",
+    "include": true
+  },
+  "ADT|adt.txt line 81; section Roustabout Services": {
+    "generic_name": "Welding labor",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Experienced Welder",
+    "include": true
+  },
+  "ADT|adt.txt line 82; section Roustabout Services": {
+    "generic_name": "Trencher labor",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Trencher Labor Services",
+    "include": true
+  },
+  "ADT|adt.txt line 83; section Roustabout Services": {
+    "generic_name": "Skid steer with operator",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Skid Steer With Operator",
+    "include": true
+  },
+  "ADT|adt.txt line 84; section Roustabout Services": {
+    "generic_name": "Steamer with crew",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Steamer With Crew",
+    "include": true
+  },
+  "ADT|adt.txt line 85; section Roustabout Services": {
+    "generic_name": "Mower with operator",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Mower & Operator",
+    "include": true
+  },
+  "ADT|adt.txt line 86; section Roustabout Services": {
+    "generic_name": "Tractor with shredder and operator",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Tractor & Shredder & Operator",
+    "include": true
+  },
+  "MONGOOSE|mongoose.txt line 44; section Trucking and field services": {
+    "generic_name": "Truck with flatbed service",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Truck & Flatbed",
+    "include": true
+  },
+  "MONGOOSE|mongoose.txt line 45; section Trucking and field services": {
+    "generic_name": "Wellsite service work",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Service Work at Well Site",
+    "include": true
+  },
+  "MONGOOSE|mongoose.txt line 46; section Trucking and field services": {
+    "generic_name": "Super Suckers",
+    "reason": "Ambiguous shorthand/trade term lacks explanation in preserved source. Exclude from generic master rather than invent service scope.",
+    "source_variant": "Super Suckers",
+    "include": false
+  },
+  "MONGOOSE|mongoose.txt line 47; section Trucking and field services": {
+    "generic_name": "Winch truck service",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Winch Truck",
+    "include": true
+  },
+  "MONGOOSE|mongoose.txt line 48; section Trucking and field services": {
+    "generic_name": "Winch truck with trailer service",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Winch Truck & Trailer",
+    "include": true
+  },
+  "MONGOOSE|mongoose.txt line 49; section Trucking and field services": {
+    "generic_name": "Mechanic labor",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Mechanic",
+    "include": true
+  },
+  "MONGOOSE|mongoose.txt line 50; section Trucking and field services": {
+    "generic_name": "Pusher",
+    "reason": "Ambiguous shorthand/trade term lacks explanation in preserved source. Exclude from generic master rather than invent service scope.",
+    "source_variant": "Pusher",
+    "include": false
+  },
+  "MONGOOSE|mongoose.txt line 51; section Trucking and field services": {
+    "generic_name": "Frac/hotshot standby",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Standby (Frac & Hotshot)",
+    "include": true
+  },
+  "MONGOOSE|mongoose.txt line 52; section Trucking and field services": {
+    "generic_name": "Flowback standby",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Standby (Flowback)",
+    "include": true
+  },
+  "MONGOOSE|mongoose.txt line 53; section Trucking and field services": {
+    "generic_name": "Crude oil truck service",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Crude Oil Truck",
+    "include": true
+  },
+  "MONGOOSE|mongoose.txt line 54; section Trucking and field services": {
+    "generic_name": "Rig move loader service",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Rig Move Loader",
+    "include": true
+  },
+  "MONGOOSE|mongoose.txt line 55; section Trucking and field services": {
+    "generic_name": "Hydrovac service",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Hydro Vac",
+    "include": true
+  },
+  "MONGOOSE|mongoose.txt line 56; section Trucking and field services": {
+    "generic_name": "Hydrovac travel/standby",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Hydro Vac Travel Time/Standby",
+    "include": true
+  },
+  "MONGOOSE|mongoose.txt line 57; section Trucking and field services": {
+    "generic_name": "Lowboy service",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Low Boy",
+    "include": true
+  },
+  "MONGOOSE|mongoose.txt line 58; section Trucking and field services": {
+    "generic_name": "Side dump service",
+    "reason": "Source label and section reviewed; normalize wording, preserve original equipment/configuration as source variant; never infer operator inclusion.",
+    "source_variant": "Side Dump",
+    "include": true
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "origin": "http://localhost:5173",
+  "url": "http://localhost:5173/safety-score",
+  "body": "Create PIN\n\nChoose four digits for Go to Admin.\n\nCreate PIN\nConfirm PIN\nSave PIN",
+  "pageErrors": []
+}

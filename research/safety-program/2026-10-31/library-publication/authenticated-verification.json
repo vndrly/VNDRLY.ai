@@ -1,0 +1,124 @@
+{
+  "inspectedAt": "2026-11-01T02:15:16.783Z",
+  "environments": [
+    {
+      "origin": "http://localhost:5173",
+      "libraryResources": 236,
+      "linkedFamilies": 59,
+      "verifiedDirectoryLinks": 236,
+      "safetyPageRequirements": 59,
+      "safetyPageDirectLinks": 236,
+      "score": 87.5,
+      "policiesRead": [
+        {
+          "family": "L01",
+          "id": "ed1aad70-0371-40af-8b0f-c3676eba4c29",
+          "kind": "policy",
+          "authoredBody": true
+        },
+        {
+          "family": "H04",
+          "id": "552a3e07-53a8-408f-8cd6-5551b64331b3",
+          "kind": "policy",
+          "authoredBody": true
+        },
+        {
+          "family": "H21",
+          "id": "e849c17c-9be1-4fad-8396-eb4856264e26",
+          "kind": "policy",
+          "authoredBody": true
+        },
+        {
+          "family": "C06",
+          "id": "244badca-6d7f-4b2b-8300-a9cb48ca6785",
+          "kind": "policy",
+          "authoredBody": true
+        },
+        {
+          "family": "E02",
+          "id": "3e7e322e-d1ae-4a0a-886c-b860265fae34",
+          "kind": "policy",
+          "authoredBody": true
+        },
+        {
+          "family": "I03",
+          "id": "48e323bc-92d1-4d4a-8359-110b3a29aa37",
+          "kind": "policy",
+          "authoredBody": true
+        },
+        {
+          "family": "R03",
+          "id": "52bc0f3d-6452-4c1f-8ccc-32c13622b179",
+          "kind": "policy",
+          "authoredBody": true
+        },
+        {
+          "family": "R07",
+          "id": "30e0d66c-c470-4522-8e5e-4a1cddf63382",
+          "kind": "policy",
+          "authoredBody": true
+        }
+      ],
+      "renderedPolicy": false
+    },
+    {
+      "origin": "https://vndrly.ai",
+      "libraryResources": 236,
+      "linkedFamilies": 59,
+      "verifiedDirectoryLinks": 236,
+      "safetyPageRequirements": 0,
+      "safetyPageDirectLinks": 0,
+      "policiesRead": [
+        {
+          "family": "L01",
+          "id": "ed1aad70-0371-40af-8b0f-c3676eba4c29",
+          "kind": "policy",
+          "authoredBody": true
+        },
+        {
+          "family": "H04",
+          "id": "552a3e07-53a8-408f-8cd6-5551b64331b3",
+          "kind": "policy",
+          "authoredBody": true
+        },
+        {
+          "family": "H21",
+          "id": "e849c17c-9be1-4fad-8396-eb4856264e26",
+          "kind": "policy",
+          "authoredBody": true
+        },
+        {
+          "family": "C06",
+          "id": "244badca-6d7f-4b2b-8300-a9cb48ca6785",
+          "kind": "policy",
+          "authoredBody": true
+        },
+        {
+          "family": "E02",
+          "id": "3e7e322e-d1ae-4a0a-886c-b860265fae34",
+          "kind": "policy",
+          "authoredBody": true
+        },
+        {
+          "family": "I03",
+          "id": "48e323bc-92d1-4d4a-8359-110b3a29aa37",
+          "kind": "policy",
+          "authoredBody": true
+        },
+        {
+          "family": "R03",
+          "id": "52bc0f3d-6452-4c1f-8ccc-32c13622b179",
+          "kind": "policy",
+          "authoredBody": true
+        },
+        {
+          "family": "R07",
+          "id": "30e0d66c-c470-4522-8e5e-4a1cddf63382",
+          "kind": "policy",
+          "authoredBody": true
+        }
+      ],
+      "renderedPolicy": false
+    }
+  ]
+}

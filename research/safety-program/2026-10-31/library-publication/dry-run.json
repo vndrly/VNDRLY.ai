@@ -1,0 +1,944 @@
+{
+  "mode": "dry-run",
+  "inspectedAt": "2026-11-01T02:06:50.498Z",
+  "families": 59,
+  "resourcesPerCompany": 236,
+  "requirementLinksPerCompany": 236,
+  "companies": 155,
+  "resourcesVerified": 36580,
+  "changed": 0,
+  "assignmentsCreated": 0,
+  "maturityCreditAwarded": 0,
+  "results": [
+    {
+      "kind": "partner",
+      "id": 1,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 2,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 3,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 4,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 6,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 7,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 8,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 9,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 10,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 11,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 12,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 13,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 14,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 16,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 18,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 19,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 20,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 45,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 78,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 79,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 80,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 81,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 82,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 83,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 84,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 85,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 86,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 87,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 88,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 89,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 96,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 98,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 99,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 100,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 101,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 109,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 111,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 123,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 125,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 139,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 141,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 153,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 155,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 167,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 169,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 181,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 183,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 195,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 197,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 209,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 211,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 225,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 227,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 235,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 237,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 260,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 271,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 273,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 288,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 298,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 314,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 316,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 348,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 352,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 357,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 566,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 607,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 609,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 613,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "partner",
+      "id": 614,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 1,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 2,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 3,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 4,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 5,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 6,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 7,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 8,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 9,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 10,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 11,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 12,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 13,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 14,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 15,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 16,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 18,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 19,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 20,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 21,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 22,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 23,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 24,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 25,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 26,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 27,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 28,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 29,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 30,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 31,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 32,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 33,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 34,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 35,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 36,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 37,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 38,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 50,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 51,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 143,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 144,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 145,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 146,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 169,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 171,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 195,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 197,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 225,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 227,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 258,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 260,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 288,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 290,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 318,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 320,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 348,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 350,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 378,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 380,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 408,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 410,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 442,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 444,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 457,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 459,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 489,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 500,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 511,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 513,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 528,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 538,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 580,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 582,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 606,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 610,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 615,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 646,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 648,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 671,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 1054,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 1107,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 1112,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 1113,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 1114,
+      "resources": 236,
+      "links": 236
+    },
+    {
+      "kind": "vendor",
+      "id": 1115,
+      "resources": 236,
+      "links": 236
+    }
+  ]
+}

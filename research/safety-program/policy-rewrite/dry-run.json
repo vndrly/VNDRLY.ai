@@ -1,0 +1,788 @@
+{
+  "mode": "dry-run",
+  "policies": 59,
+  "companies": 155,
+  "verified": 9145,
+  "changed": 0,
+  "assignmentsCreated": 0,
+  "trainingRecordsChanged": 0,
+  "companySettingsChanged": 0,
+  "results": [
+    {
+      "company": "partner:1",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:2",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:3",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:4",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:6",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:7",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:8",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:9",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:10",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:11",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:12",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:13",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:14",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:16",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:18",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:19",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:20",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:45",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:78",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:79",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:80",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:81",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:82",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:83",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:84",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:85",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:86",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:87",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:88",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:89",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:96",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:98",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:99",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:100",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:101",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:109",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:111",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:123",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:125",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:139",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:141",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:153",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:155",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:167",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:169",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:181",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:183",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:195",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:197",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:209",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:211",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:225",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:227",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:235",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:237",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:260",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:271",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:273",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:288",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:298",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:314",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:316",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:348",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:352",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:357",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:566",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:607",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:609",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:613",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "partner:614",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:1",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:2",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:3",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:4",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:5",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:6",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:7",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:8",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:9",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:10",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:11",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:12",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:13",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:14",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:15",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:16",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:18",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:19",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:20",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:21",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:22",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:23",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:24",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:25",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:26",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:27",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:28",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:29",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:30",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:31",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:32",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:33",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:34",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:35",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:36",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:37",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:38",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:50",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:51",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:143",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:144",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:145",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:146",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:169",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:171",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:195",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:197",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:225",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:227",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:258",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:260",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:288",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:290",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:318",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:320",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:348",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:350",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:378",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:380",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:408",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:410",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:442",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:444",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:457",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:459",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:489",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:500",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:511",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:513",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:528",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:538",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:580",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:582",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:606",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:610",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:615",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:646",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:648",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:671",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:1054",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:1107",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:1112",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:1113",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:1114",
+      "policies": 59,
+      "changed": 0
+    },
+    {
+      "company": "vendor:1115",
+      "policies": 59,
+      "changed": 0
+    }
+  ],
+  "verifiedAt": "2026-11-01T14:25:30.400Z"
+}

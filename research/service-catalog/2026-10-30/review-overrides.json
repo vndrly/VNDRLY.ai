@@ -1,0 +1,42 @@
+{
+  "aliases": {
+    "Air Freight services": "Air freight services",
+    "Rail Freight": "Rail freight services",
+    "Railway Freight services": "Rail freight services",
+    "Road Freight services": "Road freight services",
+    "Intermodal Freight": "Intermodal Cargo Transport",
+    "Auditing Services": "Auditing services",
+    "Casing / Tubing Running Services": "Tubing and casing running services",
+    "Non-Destructive Testing (NDT) Services": "Non-destructive testing services",
+    "Rental of Equipment": "Equipment rental services",
+    "Fracturating Services": "Well Fracturing Services",
+    "Perforation Services": "Well Perforating Services",
+    "Powder Painting": "Powder coating services",
+    "Powdercoat Coating Service": "Powder coating services",
+    "Machining Services (in situ and general machining)": "Machining services",
+    "Tubing and Casing Running Services": "Tubing and casing running services",
+    "Equipment rental": "Equipment rental services",
+    "Non-destructive testing": "Non-destructive testing services",
+    "Rail Cargo Transport": "Rail freight services",
+    "Air Cargo Transport": "Air freight services",
+    "Road Cargo Transport": "Road freight services",
+    "Audit services": "Auditing services",
+    "Machining services": "Machining services",
+    "Hiring of manpower": "General manpower supply services",
+    "Manpower Supply - General": "General manpower supply services",
+    "Medical Professional Services": "Medical services",
+    "Medical Services": "Medical services",
+    "Soil exploration": "Soil investigation services",
+    "Soil Investigation Services": "Soil investigation services",
+    "Equipment / Mechanical Services": "Mechanical equipment services",
+    "Mechanical equipment services": "Mechanical equipment services",
+    "Events Management": "Event management services",
+    "Event management services \u2014 exhibitions, conferences, seminars, product launches and meetings": "Event management services",
+    "Well Management / Construction Services": "Well Construction Management Services"
+  },
+  "holds": {},
+  "review_notes": [
+    "Accepted independently reviewed equivalent labels. Broader/narrower services and service bundles retained separately.",
+    "User confirmed on 2026-10-30 that the previous catalog was a quick boilerplate to build around. It is excluded as evidence."
+  ]
+}

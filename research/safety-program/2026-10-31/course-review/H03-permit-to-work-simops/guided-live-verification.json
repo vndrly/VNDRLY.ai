@@ -1,0 +1,63 @@
+{
+  "verifiedAt": "2026-11-01T05:31:16.540Z",
+  "courseId": "021a3c43-1586-4783-8266-1601e420589d",
+  "instanceId": "8a89d6fc-0601-40ff-9a3e-ba203e4147e4",
+  "syntheticLearner": "vendor_admin@fleetgo.com",
+  "liveUrl": "https://vndrly.ai/work-hub/training/8a89d6fc-0601-40ff-9a3e-ba203e4147e4",
+  "courseStatus": "completed",
+  "questionCount": 26,
+  "scores": {
+    "total": 26,
+    "originalCorrect": 25,
+    "remediatedCorrect": 26,
+    "originalPercent": 96.15384615384616,
+    "remediatedPercent": 100,
+    "remediationCount": 1
+  },
+  "originalWrongAnswer": {
+    "originalOptionIds": [
+      "a"
+    ],
+    "correctedOptionIds": [
+      "c"
+    ],
+    "correct": false,
+    "answeredAt": "2026-11-01T05:26:19.576Z",
+    "remediatedAt": "2026-11-01T05:26:23.612Z"
+  },
+  "popupVerified": true,
+  "refreshPreservedPendingCorrection": true,
+  "completionSurvivesRefresh": true,
+  "adminScoresVerified": true,
+  "adminOriginalAndCorrectedAnswersVerified": true,
+  "companyRequirementRendered": true,
+  "trainingBefore": {
+    "id": "training",
+    "completed": 0,
+    "required": 826,
+    "unknown": 0,
+    "outstanding": 826,
+    "points": 0,
+    "maximumPoints": 0,
+    "provisional": false
+  },
+  "trainingAfter": {
+    "id": "training",
+    "completed": 1,
+    "required": 826,
+    "unknown": 0,
+    "outstanding": 825,
+    "points": 0.012106537530266344,
+    "maximumPoints": 0.012106537530266344,
+    "provisional": false
+  },
+  "h03Before": {
+    "required": 14,
+    "completed": 0
+  },
+  "h03After": {
+    "required": 14,
+    "completed": 1
+  },
+  "pageErrors": []
+}

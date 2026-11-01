@@ -1,0 +1,42 @@
+03
+SERVICES
+CODE DESCRIPTION CODE DESCRIPTION
+3.14.20.2 Payroll Services 3.15.1.16 Structural engineering
+3.14.21.0 Auditing Services 3.15.2.0 Marine Services
+3.14.30.0 Life Insurance Services 3.15.2.1 Auctioneers
+3.14.30.1 Claims 3.15.2.2 Barges
+3.14.31.0 Pension Funding Services 3.15.2.3 Buoyancy systems
+3.14.32.0 Non-Life Insurance Services 3.15.2.4 Deballasting
+3.14.32.1 Claims 3.15.2.5 Equipment brokers (platform re-use)
+3.14.33.0 Insurance Broking Services 3.15.2.6 Excavation
+3.14.39.0 Other Insurance Services 3.15.2.7 Flotels Lifting
+3.14.39.1 Aviation 3.15.2.8 Lifting vessels
+3.14.39.2 Claims 3.15.2.9 Marine surveys
+3.14.39.3 Construction all risks 3.15.2.10 Mattress removal
+3.14.39.4 Employer liability 3.15.2.11 Mooring systems
+3.14.39.5 Marine risk 3.15.2.12 Navigational aids
+3.14.39.6 Operating 3.15.2.13 Oil spill dispersant
+3.14.39.7 Pollution 3.15.2.14 Positioning expertise
+3.14.39.8 Public liability 3.15.2.15 Rock dump removal
+3.14.39.9 Professional indemnity 3.15.2.16 Rope access
+3.14.39.10 Vessel 3.15.2.17 Support vessels
+DECOMMISSIONING AND ABANDONMENT
+3.15.0.0 SERVICES See also Consultancy code 3.15.2.18 Tankers
+3.2.19
+3.15.1.0 Project Management Services 3.15.2.19 Towline installation
+3.15.1.1 Archiving 3.15.2.20 Transportation
+3.15.1.2 Concept development engineering 3.15.2.21 Vessel brokers
+3.15.1.3 Detailed engineering 3.15.2.22 Warning systems
+3.15.1.4 Document control 3.15.2.23 Rig moves
+3.15.1.5 Environmental management 3.15.2.24 Ice breakers
+3.15.1.6 Evacuation management 3.15.2.25 Jetty operations
+3.15.1.7 Government liaison 3.15.2.26 Floating Storage
+3.15.1.8 Marine contracting 3.15.2.27 Well Intervention Vessel
+3.15.1.9 Preservation management 3.15.3.0 Subsea Services
+3.15.1.10 Project management 3.15.3.1 Deballasting equipment
+3.15.1.11 Reuse / resale 3.15.3.2 Diving
+3.15.1.12 Reverse engineering 3.15.3.3 Flushing
+3.15.1.13 Safety engineering 3.15.3.4 Photographic records
+3.15.1.14 Safety management 3.15.3.5 Pigging
+3.15.1.15 Stakeholder consultation 3.15.3.6 Pipeline retrieval
+Version 1.0 | © Achilles Information Limited 2021. All rights reserved 72

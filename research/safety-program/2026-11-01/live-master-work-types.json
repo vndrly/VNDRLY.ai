@@ -1,0 +1,673 @@
+{
+  "exportedAt": "2026-11-01T05:44:37.828Z",
+  "source": "Production work_types where partner_id IS NULL",
+  "rows": [
+    {
+      "id": 1,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Drilling Operations",
+      "category": "Phase 2: Drilling Operations",
+      "description": "Standard drilling operations and well boring",
+      "required_certifications": [
+        "Drilling Operator"
+      ],
+      "blocking_certifications": null
+    },
+    {
+      "id": 2,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Mud Logging",
+      "category": "Phase 2: Drilling Operations",
+      "description": "Monitoring and logging drilling mud properties",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 3,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Directional Drilling",
+      "category": "Phase 2: Drilling Operations",
+      "description": "Directional and horizontal drilling services",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 4,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Cementing",
+      "category": "Phase 3: Completions (Fracking)",
+      "description": "Well cementing and casing operations",
+      "required_certifications": [
+        "Cementing Tech",
+        "H2S Awareness"
+      ],
+      "blocking_certifications": null
+    },
+    {
+      "id": 5,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Perforating",
+      "category": "Phase 3: Completions (Fracking)",
+      "description": "Well perforation services",
+      "required_certifications": [
+        "Perforating Specialist"
+      ],
+      "blocking_certifications": null
+    },
+    {
+      "id": 6,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Fracturing",
+      "category": "Phase 3: Completions (Fracking)",
+      "description": "Hydraulic fracturing operations",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 7,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Wellhead Installation",
+      "category": "Phase 3: Completions (Fracking)",
+      "description": "Wellhead and christmas tree installation",
+      "required_certifications": [
+        "Wellhead Tech II"
+      ],
+      "blocking_certifications": null
+    },
+    {
+      "id": 8,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Pipeline Maintenance",
+      "category": "Maintenance",
+      "description": "Pipeline inspection and repair",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 9,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Pump Repair",
+      "category": "Maintenance",
+      "description": "Pump and compressor maintenance",
+      "required_certifications": [
+        "Pump Mechanic"
+      ],
+      "blocking_certifications": null
+    },
+    {
+      "id": 10,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Tank Cleaning",
+      "category": "Phase 4: Production & Long-Term Facilities",
+      "description": "Storage tank cleaning and inspection",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 11,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Hot Oil Treatment",
+      "category": "Production",
+      "description": "Hot oil well treatment services",
+      "required_certifications": [
+        "Hot Oil Operator"
+      ],
+      "blocking_certifications": null
+    },
+    {
+      "id": 12,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Chemical Treatment",
+      "category": "Production",
+      "description": "Chemical injection and treatment",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 13,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Wireline Services",
+      "category": "Logging",
+      "description": "Wireline logging and perforating",
+      "required_certifications": [
+        "Wireline Operator"
+      ],
+      "blocking_certifications": null
+    },
+    {
+      "id": 14,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Well Testing",
+      "category": "Phase 4: Production & Long-Term Facilities",
+      "description": "Well testing and evaluation",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 15,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Environmental Cleanup",
+      "category": "Environmental",
+      "description": "Spill cleanup and environmental remediation",
+      "required_certifications": [
+        "HazWoper 40"
+      ],
+      "blocking_certifications": null
+    },
+    {
+      "id": 16,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Waste Disposal",
+      "category": "Environmental",
+      "description": "Oilfield waste hauling and disposal",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 17,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Rig Moving",
+      "category": "Transport",
+      "description": "Rig transport and setup",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 18,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Water Hauling",
+      "category": "Phase 4: Production & Long-Term Facilities",
+      "description": "Produced water and freshwater hauling",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 19,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Safety Inspection",
+      "category": "Support & Safety Services (All Phases)",
+      "description": "HSE inspections and compliance",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 20,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Equipment Rental",
+      "category": "Support & Safety Services (All Phases)",
+      "description": "Oilfield equipment rental and delivery",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 22,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Pipe Welding",
+      "category": "Phase 1: Civil Construction & Site Preparation",
+      "description": null,
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 23,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Pad Construction & Leveling",
+      "category": "Phase 1: Civil Construction & Site Preparation",
+      "description": "Lump Sum",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 24,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Access Road Construction",
+      "category": "Phase 1: Civil Construction & Site Preparation",
+      "description": "Per Mile",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 25,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Well Staking & Boundary Survey",
+      "category": "Phase 1: Civil Construction & Site Preparation",
+      "description": "Per Site",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 26,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Perimeter Fencing (Temporary)",
+      "category": "Phase 1: Civil Construction & Site Preparation",
+      "description": "Per Month",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 27,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Light Towers & Generators",
+      "category": "Phase 1: Civil Construction & Site Preparation",
+      "description": "Per Week",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 28,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Water Well Drilling (for rig use)",
+      "category": "Phase 1: Civil Construction & Site Preparation",
+      "description": "Per Well",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 29,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Rig Day Rate (1500HP AC Triple)",
+      "category": "Phase 2: Drilling Operations",
+      "description": "Per Day",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 30,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Mobilization / Demobilization",
+      "category": "Phase 2: Drilling Operations",
+      "description": "Lump Sum",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 31,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Directional Drilling Services",
+      "category": "Phase 2: Drilling Operations",
+      "description": "Per Day",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 32,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Logging While Drilling (LWD)",
+      "category": "Phase 2: Drilling Operations",
+      "description": "Per Day",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 33,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Cementing Services (Surface/Long String)",
+      "category": "Phase 2: Drilling Operations",
+      "description": "Per Stage",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 34,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Drilling Fluids (Mud) & Chemicals",
+      "category": "Phase 2: Drilling Operations",
+      "description": "Per Day",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 35,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Drill Bit Consumables",
+      "category": "Phase 2: Drilling Operations",
+      "description": "Per Bit",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 36,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "EDR (Electronic Drilling Recorder)",
+      "category": "Phase 2: Drilling Operations",
+      "description": "Per Day",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 37,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Frac Fleet Day Rate (Pumping)",
+      "category": "Phase 3: Completions (Fracking)",
+      "description": "Per Day",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 38,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Proppant (Sand)",
+      "category": "Phase 3: Completions (Fracking)",
+      "description": "Per Ton",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 39,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Wireline & Perforating",
+      "category": "Phase 3: Completions (Fracking)",
+      "description": "Per Stage",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 40,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Water Transfer & Storage",
+      "category": "Phase 3: Completions (Fracking)",
+      "description": "Per Day",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 41,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Plug Drill-out (Coiled Tubing)",
+      "category": "Phase 3: Completions (Fracking)",
+      "description": "Per Day",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 42,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Electric Submersible Pump (ESP)",
+      "category": "Phase 4: Production & Long-Term Facilities",
+      "description": "Equipment",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 43,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "ESP Maintenance/Service",
+      "category": "Phase 4: Production & Long-Term Facilities",
+      "description": "Per Visit",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 44,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Three-Phase Separator",
+      "category": "Phase 4: Production & Long-Term Facilities",
+      "description": "Per Unit",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 45,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Storage Tank Battery (Set of 4)",
+      "category": "Phase 4: Production & Long-Term Facilities",
+      "description": "Lump Sum",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 46,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Control Valves & Regulators",
+      "category": "Phase 4: Production & Long-Term Facilities",
+      "description": "Per Unit",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 47,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Gas Sampling & Analysis",
+      "category": "Phase 4: Production & Long-Term Facilities",
+      "description": "Per Month",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 48,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "H2S Monitoring & Safety Trailer",
+      "category": "Support & Safety Services (All Phases)",
+      "description": "Per Day",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 49,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Cuttings Hauling & Disposal",
+      "category": "Support & Safety Services (All Phases)",
+      "description": "Per Load",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 50,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Man Camps / Housing Trailers",
+      "category": "Support & Safety Services (All Phases)",
+      "description": "Per Month",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 51,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Site High-Speed Internet",
+      "category": "Support & Safety Services (All Phases)",
+      "description": "Per Month",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 52,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Playwright Test Item A",
+      "category": "QA Testing",
+      "description": "Created via e2e test",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 53,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Playwright Test Item B",
+      "category": "QA Testing",
+      "description": "Another item",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 54,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Playwright Item Alpha",
+      "category": "QA Testing",
+      "description": "E2E created",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 55,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Playwright Item Beta",
+      "category": "QA Testing",
+      "description": "Another item",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 56,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Tx Test One",
+      "category": "Verification",
+      "description": "Tx test row",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 57,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Tx Test Two",
+      "category": "Verification",
+      "description": "Second row",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 58,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "Admin Guard Probe",
+      "category": "QA",
+      "description": "admin can write",
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 81,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "E522 Work Type 1777486485597",
+      "category": "general",
+      "description": null,
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 89,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "E522 Work Type 1777514701772",
+      "category": "general",
+      "description": null,
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 91,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "E522 Work Type 1777514800063",
+      "category": "general",
+      "description": null,
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 99,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "E522 Work Type mol2rpzmkb3x",
+      "category": "general",
+      "description": null,
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 106,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "E522 Work Type mol3relnbzct",
+      "category": "general",
+      "description": null,
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 131,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "E522 Work Type molp3odiw2dj",
+      "category": "general",
+      "description": null,
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 134,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "E522 Work Type molpo30gkalc",
+      "category": "general",
+      "description": null,
+      "required_certifications": null,
+      "blocking_certifications": null
+    },
+    {
+      "id": 535995,
+      "source_work_type_id": null,
+      "partner_id": null,
+      "name": "iPhone Test Transport - NOT BILLABLE",
+      "category": "Test only",
+      "description": null,
+      "required_certifications": null,
+      "blocking_certifications": null
+    }
+  ]
+}

@@ -1,0 +1,289 @@
+{
+  "aliases": {
+    "Casing / Tubing Running Services": "Tubing and casing running services",
+    "Tubing and Casing Running Services": "Tubing and casing running services",
+    "Equipment rental": "Equipment rental services",
+    "Rental of Equipment": "Equipment rental services",
+    "Non-destructive testing": "Non-destructive testing services",
+    "Non-Destructive Testing (NDT) Services": "Non-destructive testing services",
+    "Rail Freight": "Rail freight services",
+    "Rail Cargo Transport": "Rail freight services",
+    "Railway Freight services": "Rail freight services",
+    "Air Freight services": "Air freight services",
+    "Air Cargo Transport": "Air freight services",
+    "Road Freight services": "Road freight services",
+    "Road Cargo Transport": "Road freight services",
+    "Audit services": "Auditing services",
+    "Auditing Services": "Auditing services",
+    "Machining services": "Machining services",
+    "Machining Services (in situ and general machining)": "Machining services",
+    "Hiring of manpower": "General manpower supply services",
+    "Manpower Supply - General": "General manpower supply services",
+    "Medical Professional Services": "Medical services",
+    "Medical Services": "Medical services",
+    "Soil exploration": "Soil investigation services",
+    "Soil Investigation Services": "Soil investigation services",
+    "Equipment / Mechanical Services": "Mechanical equipment services",
+    "Mechanical equipment services": "Mechanical equipment services",
+    "Events Management": "Event management services",
+    "Event management services — exhibitions, conferences, seminars, product launches and meetings": "Event management services"
+  },
+  "decisions": [
+    {
+      "left": "Air Freight services",
+      "right": "Rail Freight",
+      "decision": "keep_distinct",
+      "reason": "Different task, equipment, mode, system, bundle or breadth; similarity alone does not establish equivalence."
+    },
+    {
+      "left": "Casing / Tubing Running Services",
+      "right": "Tubing and Casing Running Services",
+      "decision": "merge",
+      "reason": "Equivalent factual service scope; naming/order/acronym variant."
+    },
+    {
+      "left": "Computer and IT equipment maintenance and repair",
+      "right": "Equipment maintenance and repair",
+      "decision": "keep_distinct",
+      "reason": "Different task, equipment, mode, system, bundle or breadth; similarity alone does not establish equivalence."
+    },
+    {
+      "left": "Drilling Equipment Maintenance and reapair",
+      "right": "Equipment maintenance and repair",
+      "decision": "keep_distinct",
+      "reason": "Different task, equipment, mode, system, bundle or breadth; similarity alone does not establish equivalence."
+    },
+    {
+      "left": "Electrical services High Tension including testing and commissioning",
+      "right": "Electrical services Low Tension including testing and commissioning",
+      "decision": "keep_distinct",
+      "reason": "Different task, equipment, mode, system, bundle or breadth; similarity alone does not establish equivalence."
+    },
+    {
+      "left": "Equipment maintenance and repair",
+      "right": "Manufacturing Equipment Maintenance and Repair Services",
+      "decision": "keep_distinct",
+      "reason": "Different task, equipment, mode, system, bundle or breadth; similarity alone does not establish equivalence."
+    },
+    {
+      "left": "Equipment / Mechanical Services",
+      "right": "Mechanical equipment services",
+      "decision": "merge",
+      "reason": "Equivalent factual service scope; naming/order/acronym variant."
+    },
+    {
+      "left": "Equipment rental",
+      "right": "Rental of Equipment",
+      "decision": "merge",
+      "reason": "Equivalent factual service scope; naming/order/acronym variant."
+    },
+    {
+      "left": "Fabrication / erection of boilers",
+      "right": "Fabrication / erection of bullets",
+      "decision": "keep_distinct",
+      "reason": "Different task, equipment, mode, system, bundle or breadth; similarity alone does not establish equivalence."
+    },
+    {
+      "left": "Fabrication / erection of boilers",
+      "right": "Fabrication / erection of sphere",
+      "decision": "keep_distinct",
+      "reason": "Different task, equipment, mode, system, bundle or breadth; similarity alone does not establish equivalence."
+    },
+    {
+      "left": "Fabrication / erection of bullets",
+      "right": "Fabrication/erection of spheres/bullets",
+      "decision": "keep_distinct",
+      "reason": "Different task, equipment, mode, system, bundle or breadth; similarity alone does not establish equivalence."
+    },
+    {
+      "left": "Fabrication / erection of fixed roof tank",
+      "right": "Fabrication / erection of floating roof tank",
+      "decision": "keep_distinct",
+      "reason": "Different task, equipment, mode, system, bundle or breadth; similarity alone does not establish equivalence."
+    },
+    {
+      "left": "Fabrication / erection of sphere",
+      "right": "Fabrication/erection of spheres/bullets",
+      "decision": "keep_distinct",
+      "reason": "Different task, equipment, mode, system, bundle or breadth; similarity alone does not establish equivalence."
+    },
+    {
+      "left": "Fabrication / Maintenance / repair of Dispensers",
+      "right": "Fabrication / Maintenance / repair of Refuellers",
+      "decision": "keep_distinct",
+      "reason": "Different task, equipment, mode, system, bundle or breadth; similarity alone does not establish equivalence."
+    },
+    {
+      "left": "Heat exchanger retubing services",
+      "right": "Heat exchanger testing services",
+      "decision": "keep_distinct",
+      "reason": "Different task, equipment, mode, system, bundle or breadth; similarity alone does not establish equivalence."
+    },
+    {
+      "left": "IBR piping maintenance and repair",
+      "right": "Non-IBR piping maintenance and repair",
+      "decision": "keep_distinct",
+      "reason": "Different task, equipment, mode, system, bundle or breadth; similarity alone does not establish equivalence."
+    },
+    {
+      "left": "Instrumentation Installation Maintenance and Repair Services",
+      "right": "Instrumentation maintenance and repair",
+      "decision": "keep_distinct",
+      "reason": "Different task, equipment, mode, system, bundle or breadth; similarity alone does not establish equivalence."
+    },
+    {
+      "left": "Interior decoration services",
+      "right": "Interior decoration consultancy",
+      "decision": "keep_distinct",
+      "reason": "Different task, equipment, mode, system, bundle or breadth; similarity alone does not establish equivalence."
+    },
+    {
+      "left": "Leak Sealing",
+      "right": "Online leak sealing services",
+      "decision": "keep_distinct",
+      "reason": "Different task, equipment, mode, system, bundle or breadth; similarity alone does not establish equivalence."
+    },
+    {
+      "left": "LPG Pressure Testing services",
+      "right": "Pressure Testing Services",
+      "decision": "keep_distinct",
+      "reason": "Different task, equipment, mode, system, bundle or breadth; similarity alone does not establish equivalence."
+    },
+    {
+      "left": "Non-destructive testing",
+      "right": "Non-Destructive Testing (NDT) Services",
+      "decision": "merge",
+      "reason": "Equivalent factual service scope; naming/order/acronym variant."
+    },
+    {
+      "left": "Online leak sealing services",
+      "right": "Online steam leak sealing services",
+      "decision": "keep_distinct",
+      "reason": "Different task, equipment, mode, system, bundle or breadth; similarity alone does not establish equivalence."
+    },
+    {
+      "left": "Painting services",
+      "right": "Printing",
+      "decision": "keep_distinct",
+      "reason": "Different task, equipment, mode, system, bundle or breadth; similarity alone does not establish equivalence."
+    },
+    {
+      "left": "Rail Freight",
+      "right": "Railway Freight services",
+      "decision": "merge",
+      "reason": "Equivalent factual service scope; naming/order/acronym variant."
+    },
+    {
+      "left": "Refractory lining services",
+      "right": "Refractory lining fabrication services",
+      "decision": "keep_distinct",
+      "reason": "Different task, equipment, mode, system, bundle or breadth; similarity alone does not establish equivalence."
+    },
+    {
+      "left": "Repair of ht motors including rewinding",
+      "right": "Repair of lt motors including rewinding",
+      "decision": "keep_distinct",
+      "reason": "Different task, equipment, mode, system, bundle or breadth; similarity alone does not establish equivalence."
+    },
+    {
+      "left": "Repair / testing of boilers",
+      "right": "Repair / testing of bullets",
+      "decision": "keep_distinct",
+      "reason": "Different task, equipment, mode, system, bundle or breadth; similarity alone does not establish equivalence."
+    },
+    {
+      "left": "Retail Auto LPG civil services",
+      "right": "Retail Auto LPG services other than civil",
+      "decision": "keep_distinct",
+      "reason": "Different task, equipment, mode, system, bundle or breadth; similarity alone does not establish equivalence."
+    },
+    {
+      "left": "Retail Auto LPG services other than civil",
+      "right": "Retail Canopy services other than civil",
+      "decision": "keep_distinct",
+      "reason": "Different task, equipment, mode, system, bundle or breadth; similarity alone does not establish equivalence."
+    },
+    {
+      "left": "Structural steel services",
+      "right": "Structural steel fabrication services",
+      "decision": "keep_distinct",
+      "reason": "Different task, equipment, mode, system, bundle or breadth; similarity alone does not establish equivalence."
+    },
+    {
+      "left": "Truck and tank wagon loading automation",
+      "right": "Truck and tank wagon loading automation maintenance and repair",
+      "decision": "keep_distinct",
+      "reason": "Different task, equipment, mode, system, bundle or breadth; similarity alone does not establish equivalence."
+    },
+    {
+      "left": "Waterproofing services",
+      "right": "Weather Proofing",
+      "decision": "keep_distinct",
+      "reason": "Different task, equipment, mode, system, bundle or breadth; similarity alone does not establish equivalence."
+    },
+    {
+      "left": "Air Freight services",
+      "right": "Air Cargo Transport",
+      "decision": "merge",
+      "reason": "Manual comparison: equivalent service; generic wording retains source scope.",
+      "canonical_name": "Air freight services"
+    },
+    {
+      "left": "Audit services",
+      "right": "Auditing Services",
+      "decision": "merge",
+      "reason": "Manual comparison: equivalent service; generic wording retains source scope.",
+      "canonical_name": "Auditing services"
+    },
+    {
+      "left": "Events Management",
+      "right": "Event management services — exhibitions, conferences, seminars, product launches and meetings",
+      "decision": "merge",
+      "reason": "Manual comparison: equivalent service; generic wording retains source scope.",
+      "canonical_name": "Event management services"
+    },
+    {
+      "left": "Hiring of manpower",
+      "right": "Manpower Supply - General",
+      "decision": "merge",
+      "reason": "Manual comparison: equivalent service; generic wording retains source scope.",
+      "canonical_name": "General manpower supply services"
+    },
+    {
+      "left": "Machining services",
+      "right": "Machining Services (in situ and general machining)",
+      "decision": "merge",
+      "reason": "Manual comparison: equivalent service; generic wording retains source scope.",
+      "canonical_name": "Machining services"
+    },
+    {
+      "left": "Medical Professional Services",
+      "right": "Medical Services",
+      "decision": "merge",
+      "reason": "Manual comparison: equivalent service; generic wording retains source scope.",
+      "canonical_name": "Medical services"
+    },
+    {
+      "left": "Rail Freight",
+      "right": "Rail Cargo Transport",
+      "decision": "merge",
+      "reason": "Manual comparison: equivalent service; generic wording retains source scope.",
+      "canonical_name": "Rail freight services"
+    },
+    {
+      "left": "Road Freight services",
+      "right": "Road Cargo Transport",
+      "decision": "merge",
+      "reason": "Manual comparison: equivalent service; generic wording retains source scope.",
+      "canonical_name": "Road freight services"
+    },
+    {
+      "left": "Soil exploration",
+      "right": "Soil Investigation Services",
+      "decision": "merge",
+      "reason": "Manual comparison: equivalent service; generic wording retains source scope.",
+      "canonical_name": "Soil investigation services"
+    }
+  ],
+  "review_note": "Reviewed all 32 similarity candidate pairs involving operator concepts and manually compared operator labels against full preliminary non-operator list. Conservative: broad/narrow scopes, maintenance versus installation, and service bundles retained separately. Aliases only apply to exact current strings."
+}

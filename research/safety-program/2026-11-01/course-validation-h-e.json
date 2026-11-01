@@ -1,0 +1,200 @@
+{
+  "courseCount": 19,
+  "questionCount": 494,
+  "bodyWords": 46740,
+  "minimumBodyWords": 2404,
+  "results": [
+    {
+      "familyId": "H01",
+      "bodyWords": 2590,
+      "sections": 10,
+      "lessonChecks": 6,
+      "finalQuestions": 20,
+      "totalQuestions": 26,
+      "explanations": 26,
+      "mappingCoverage": "exactly once"
+    },
+    {
+      "familyId": "H02",
+      "bodyWords": 2470,
+      "sections": 10,
+      "lessonChecks": 6,
+      "finalQuestions": 20,
+      "totalQuestions": 26,
+      "explanations": 26,
+      "mappingCoverage": "exactly once"
+    },
+    {
+      "familyId": "H04",
+      "bodyWords": 2590,
+      "sections": 10,
+      "lessonChecks": 6,
+      "finalQuestions": 20,
+      "totalQuestions": 26,
+      "explanations": 26,
+      "mappingCoverage": "exactly once"
+    },
+    {
+      "familyId": "H05",
+      "bodyWords": 2535,
+      "sections": 10,
+      "lessonChecks": 6,
+      "finalQuestions": 20,
+      "totalQuestions": 26,
+      "explanations": 26,
+      "mappingCoverage": "exactly once"
+    },
+    {
+      "familyId": "H06",
+      "bodyWords": 2512,
+      "sections": 10,
+      "lessonChecks": 6,
+      "finalQuestions": 20,
+      "totalQuestions": 26,
+      "explanations": 26,
+      "mappingCoverage": "exactly once"
+    },
+    {
+      "familyId": "H07",
+      "bodyWords": 2447,
+      "sections": 10,
+      "lessonChecks": 6,
+      "finalQuestions": 20,
+      "totalQuestions": 26,
+      "explanations": 26,
+      "mappingCoverage": "exactly once"
+    },
+    {
+      "familyId": "H08",
+      "bodyWords": 2477,
+      "sections": 10,
+      "lessonChecks": 6,
+      "finalQuestions": 20,
+      "totalQuestions": 26,
+      "explanations": 26,
+      "mappingCoverage": "exactly once"
+    },
+    {
+      "familyId": "H09",
+      "bodyWords": 2444,
+      "sections": 10,
+      "lessonChecks": 6,
+      "finalQuestions": 20,
+      "totalQuestions": 26,
+      "explanations": 26,
+      "mappingCoverage": "exactly once"
+    },
+    {
+      "familyId": "H10",
+      "bodyWords": 2444,
+      "sections": 10,
+      "lessonChecks": 6,
+      "finalQuestions": 20,
+      "totalQuestions": 26,
+      "explanations": 26,
+      "mappingCoverage": "exactly once"
+    },
+    {
+      "familyId": "H11",
+      "bodyWords": 2443,
+      "sections": 10,
+      "lessonChecks": 6,
+      "finalQuestions": 20,
+      "totalQuestions": 26,
+      "explanations": 26,
+      "mappingCoverage": "exactly once"
+    },
+    {
+      "familyId": "H12",
+      "bodyWords": 2440,
+      "sections": 10,
+      "lessonChecks": 6,
+      "finalQuestions": 20,
+      "totalQuestions": 26,
+      "explanations": 26,
+      "mappingCoverage": "exactly once"
+    },
+    {
+      "familyId": "H13",
+      "bodyWords": 2431,
+      "sections": 10,
+      "lessonChecks": 6,
+      "finalQuestions": 20,
+      "totalQuestions": 26,
+      "explanations": 26,
+      "mappingCoverage": "exactly once"
+    },
+    {
+      "familyId": "E01",
+      "bodyWords": 2441,
+      "sections": 10,
+      "lessonChecks": 6,
+      "finalQuestions": 20,
+      "totalQuestions": 26,
+      "explanations": 26,
+      "mappingCoverage": "exactly once"
+    },
+    {
+      "familyId": "E02",
+      "bodyWords": 2417,
+      "sections": 10,
+      "lessonChecks": 6,
+      "finalQuestions": 20,
+      "totalQuestions": 26,
+      "explanations": 26,
+      "mappingCoverage": "exactly once"
+    },
+    {
+      "familyId": "E03",
+      "bodyWords": 2426,
+      "sections": 10,
+      "lessonChecks": 6,
+      "finalQuestions": 20,
+      "totalQuestions": 26,
+      "explanations": 26,
+      "mappingCoverage": "exactly once"
+    },
+    {
+      "familyId": "E04",
+      "bodyWords": 2407,
+      "sections": 10,
+      "lessonChecks": 6,
+      "finalQuestions": 20,
+      "totalQuestions": 26,
+      "explanations": 26,
+      "mappingCoverage": "exactly once"
+    },
+    {
+      "familyId": "E05",
+      "bodyWords": 2409,
+      "sections": 10,
+      "lessonChecks": 6,
+      "finalQuestions": 20,
+      "totalQuestions": 26,
+      "explanations": 26,
+      "mappingCoverage": "exactly once"
+    },
+    {
+      "familyId": "E06",
+      "bodyWords": 2413,
+      "sections": 10,
+      "lessonChecks": 6,
+      "finalQuestions": 20,
+      "totalQuestions": 26,
+      "explanations": 26,
+      "mappingCoverage": "exactly once"
+    },
+    {
+      "familyId": "E07",
+      "bodyWords": 2404,
+      "sections": 10,
+      "lessonChecks": 6,
+      "finalQuestions": 20,
+      "totalQuestions": 26,
+      "explanations": 26,
+      "mappingCoverage": "exactly once"
+    }
+  ],
+  "limitation": "Body counts include shared course administration and role-boundary instructions. They are total body words, not a claim of2400 unique course-specific words. Technical lessons and expansions are original topic-specific teaching. Practical competence and site authorization remain separate.",
+  "serviceMappingRows": 321
+}

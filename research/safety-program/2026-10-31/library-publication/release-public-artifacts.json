@@ -1,0 +1,25 @@
+{
+  "commit": "34968df417f9ee1a668ba0c2d736f394c4d31d13",
+  "workflow": 41266183345,
+  "artifactId": 13066959699,
+  "artifactDigest": "d042c822e211c55a284e485230af7d3492ad01062c5994f37164feeba55083e7",
+  "publicPageReferencesReleaseBundle": true,
+  "assets": [
+    {
+      "asset": "assets/index-C3lqFXeV.js",
+      "sha256": "4a68355649afca12d0d09667a4c049dcddb6650f83bc43d25161bca1346f97b5",
+      "publicMatch": true
+    },
+    {
+      "asset": "assets/safety-score-CFWehLyB.js",
+      "sha256": "93393912977dfa60b70b687efaaf735ed320b06278579a004d273ac98ad7fa70",
+      "publicMatch": true
+    },
+    {
+      "asset": "assets/work-hub-library-CbnMc8pM.js",
+      "sha256": "4e2261f9419a8a30f27ac52079e884242a52a76bff9f8dc9819346c583aa4e53",
+      "publicMatch": true
+    }
+  ],
+  "verifiedAt": "2026-11-01T02:45:59.471Z"
+}

@@ -1,0 +1,56 @@
+03
+SERVICES
+CODE DESCRIPTION CODE DESCRIPTION
+3.0.0.0 SERVICES 3.1.11.0 Weight Control Services
+3.1.0.0 ENGINEERING SERVICES 3.1.11.1 Incline
+3.1.1.0 Project Administration Services 3.1.11.2 Reduction
+3.1.1.1 Contracting 3.1.12.0 Telecommunication Services
+3.1.1.2 Engineering 3.1.12.1 LF
+3.1.1.3 Multi-discipline 3.1.12.2 HF
+Steel / Construction / Architectural
+3.1.2.0 3.1.12.3 VHF
+Services
+3.1.2.1 Fabrication 3.1.12.4 UHF
+3.1.2.2 Structural design 3.1.12.5 Meteorological
+Process / Utilities / Piping / HVAC
+3.1.3.0 3.1.12.6 Satellite
+Services
+Material Technology / Anti-Corrosion /
+3.1.3.1 Modification 3.1.13.0
+Surface Protection Services
+3.1.4.0 Equipment / Mechanical Services 3.1.13.1 Coatings
+3.1.4.1 Engineering 3.1.13.2 Failure investigation
+3.1.4.2 Layout Studies 3.1.13.3 Inhibitors
+3.1.5.0 Electro / Control Instrumentation Services 3.1.13.4 Linings
+3.1.5.1 Analyser surveys 3.1.13.5 Testing
+3.1.5.2 Control engineering 3.1.13.6 Treatment
+Marine Technology / Hydrodynamic /
+3.1.5.3 Control loop surveys 3.1.14.0
+Aerodynamic Services
+3.1.5.4 Electrical engineering 3.1.14.1 Ballasting
+3.1.5.5 Instrument engineering 3.1.14.2 Fluid dynamics
+3.1.6.0 Pipeline Services 3.1.14.3 Hydrostatics
+3.1.6.1 Design 3.1.14.4 Model testing
+3.1.6.2 Pollution control 3.1.14.5 Mooring
+3.1.6.3 Routing 3.1.14.6 Naval architecture
+3.1.6.4 Maintenance 3.1.14.7 Stability
+Subsea / Diving / ROV Technology
+3.1.7.0 3.1.14.8 Vessel conversion
+Services
+Drilling / Completion Engineering
+3.1.8.0 3.1.15.0 Fire and Gas Protection System Services
+Services
+3.1.8.1 Integrated Services Packages 3.1.15.1 Alarm
+3.1.8.2 Ops Base and Logistics 3.1.15.2 Deluge
+Civil Engineering / Concrete Structure
+3.1.9.0 3.1.15.3 Halon replacement
+Services
+3.1.9.1 Feasibility 3.1.15.4 Sprinkler
+3.1.10.0 Waste Water Treatment Services 3.1.15.5 Shutdown
+Production / Petroleum Engineering
+3.1.10.1 Effluent 3.1.16.0
+Services
+Petrochemical Production/Chemical
+3.1.10.2 Sewage 3.1.16.1
+Products and Fertilizers/Rubber
+Version 1.0 | © Achilles Information Limited 2021. All rights reserved 57

@@ -1,0 +1,684 @@
+[
+  {
+    "table": 1,
+    "row": 1,
+    "page": 1,
+    "cells": [
+      "A. Civil and Building works"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 2,
+    "page": 1,
+    "cells": [
+      "Civil Works",
+      "Structural Works and Building\rSite Grading and Roads\rPainting works \rWater proofing works\rDrainage work / Plumbing work \rPVC water tank \rInterior works / furnishing\rDrilling of Tube well \rCivil works for Refractory lining\rAMC / Maintenance / repair activity / Site clearing / Anti termite work \rMaintenance of Transit Flats, Holiday homes, Beach huts.\rIntegrated Facility Management\rRain water Harvesting\rPiling Works\rBitumastic Flooring\rWeather Proofing"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 3,
+    "page": 1,
+    "cells": [
+      "Str Steel Works- Cvl",
+      "Civil works associated with structural steel works\rPainting / Sand Blasting of structural steel work\rPainting of LPG Cylinders"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 1,
+    "page": 1,
+    "cells": [
+      "B. Cleaning works"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 2,
+    "page": 1,
+    "cells": [
+      "General Cleaning",
+      "Cleaning works\rPest Control woks\rHouse keeping works\rSump/drain cleaning\rGarbage disposal"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 3,
+    "page": 1,
+    "cells": [
+      "Tank Cln/Sldg Rmvl",
+      "Tank cleaning and sludge removal works\rSludge disposal\rFilter cleaning"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 4,
+    "page": 1,
+    "cells": [
+      "Desilting",
+      "Desilting works"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 5,
+    "page": 1,
+    "cells": [
+      "Chemical Cleaning",
+      "Chemical cleaning works"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 6,
+    "page": 1,
+    "cells": [
+      "C. Electrical works"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 7,
+    "page": 1,
+    "cells": [
+      "Electrical Works HT",
+      "Electrical works High Tension including testing and commissioning\rMaintenance and repair of HT supply"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 8,
+    "page": 1,
+    "cells": [
+      "Electrical Works LT",
+      "Electrical works Low Tension including testing and commissioning\rElectrical Fittings and Fixtures-Industrial type\rMaintenance and repair activity for above works"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 9,
+    "page": 1,
+    "cells": [
+      "High Mast Towers",
+      "High Mast Towers"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 10,
+    "page": 1,
+    "cells": [
+      "D. Freight services"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 11,
+    "page": 1,
+    "cells": [
+      "Road / Air Freight ",
+      "Road Freight services\rAir Freight services"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 12,
+    "page": 1,
+    "cells": [
+      "Rlway Frt Containers",
+      "Railway Freight services"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 13,
+    "page": 1,
+    "cells": [
+      "Shipping – Services        ",
+      "Shipping services"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 14,
+    "page": 2,
+    "cells": [
+      "E. Hiring work"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 15,
+    "page": 2,
+    "cells": [
+      "Hiring of comm Vehcl",
+      "Hiring of commercial vehicles"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 16,
+    "page": 2,
+    "cells": [
+      "Hiring of Equipments",
+      "Hiring of equipments\rHiring of Fork lifts etc.\rHiring of Tank / Pipeline "
+    ]
+  },
+  {
+    "table": 2,
+    "row": 17,
+    "page": 2,
+    "cells": [
+      "Hiring of manpower",
+      "Hiring of manpower"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 18,
+    "page": 2,
+    "cells": [
+      "Hiring of Asst-Opr",
+      "Hiring of assistant operators (for refinery)"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 19,
+    "page": 2,
+    "cells": [
+      "F. Instrumentation works"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 20,
+    "page": 2,
+    "cells": [
+      "General Instr. Works",
+      "General instrumentation works\rAMC/ Maintenance/ repair for above works"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 21,
+    "page": 2,
+    "cells": [
+      "\fTerminal Automation",
+      "Terminal automation including tank farm automation\rAMC / Maintenance / repair activity for above works"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 22,
+    "page": 2,
+    "cells": [
+      "\fTruck/Tank Wagon Loading  Automation",
+      "Truck/Tank Wagon Loading  Automation automation \rAMC / Maintenance / repair activity for above works"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 23,
+    "page": 2,
+    "cells": [
+      "PC/IT Equipment Rpr",
+      "PC / Laptops works\rAccess Control works\rOther IT equipments works including wiring etc.\rAMC / Maintenance / repair activity for above works"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 24,
+    "page": 2,
+    "cells": [
+      "Lab Instruments",
+      "LAB instruments works\rAMC / Maintenance / repair activity for above works"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 25,
+    "page": 2,
+    "cells": [
+      "Programmable Logic Controller",
+      "Programmable Logic Controller"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 26,
+    "page": 2,
+    "cells": [
+      "G. LPG works"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 27,
+    "page": 2,
+    "cells": [
+      "LPG Hot Repairs",
+      "LPG Hot Repair works"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 28,
+    "page": 2,
+    "cells": [
+      "LPG Pressure Testing",
+      "LPG Pressure Testing works"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 29,
+    "page": 2,
+    "cells": [
+      "LPG Cyld. Handling",
+      "LPG Cylinder Handling works\rLPG Contract service for production lines"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 30,
+    "page": 2,
+    "cells": [
+      "Conveyor Systems",
+      "Conveyor System"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 31,
+    "page": 2,
+    "cells": [
+      "H. Mechanical works"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 32,
+    "page": 2,
+    "cells": [
+      "Refract. Lin Wrk-P&M",
+      "Refractory lining fabrication works"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 33,
+    "page": 3,
+    "cells": [
+      "Fb/Er StrVsl/MSV/BOL",
+      "Fabrication / erection of sphere\rFabrication / erection of underground tank\rFabrication / erection of fixed roof tank\rFabrication / erection of floating roof tank\rStructural Steel Fabricators\rFabrication / erection of bullets\rFabrication / erection of boilers\rFabrication / erection of Mounted Storage Vessels"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 34,
+    "page": 3,
+    "cells": [
+      "Rp/Ts StrVsl/MSV/BOL",
+      "Repair / testing of sphere\rRepair / testing of tanks\rRepair / testing of bullets\rRepair / testing of boilers\rRepair / testing of Mounted Storage Vessels"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 35,
+    "page": 3,
+    "cells": [
+      "Str Steel Works- P&M",
+      "Structural steel fabrication works\rAC ducting works"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 36,
+    "page": 3,
+    "cells": [
+      "Inst/Main of Equip.",
+      "Electrical equipment works\rMechanical equipment works\rLift work\rConveyor work\rRail Tracks work\rHeat Exchangers work\rAutomobile work (incld company cars)\rAir conditioner work\rValves, NRV etc. work\rAir compressor work\rGeysers\rAMC / Maintenance / repair activity \rInstallation / Repair / Maintenance of captive power generators\rInstallation / Repair / Maintenance of DG Sets\rAviation Equipment\rLPG Bottling Plant Equipment\rWeigh Bridge\rPollution Control Equipment"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 37,
+    "page": 3,
+    "cells": [
+      "Fire and Safety Serv",
+      "Fire fighting works\rFire detection works\rFire Protection works\rAMC / Maintenance / repair activity"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 38,
+    "page": 3,
+    "cells": [
+      "Fab/Ere of Piping",
+      "Fabrication and erection of LPG Pipeline\rFabrication and erection of POL / Fire Fighting Pipeline\rFabrication and erection of Cross Country / Jetty Pipeline\rFabrication and erection of any piping other than IBR piping\rAMC / Maintenance / repair activity for above works\rHydro testing / Pressure Testing of pipelines/ Valves / rubber hoses."
+    ]
+  },
+  {
+    "table": 2,
+    "row": 39,
+    "page": 3,
+    "cells": [
+      "Fab/Ere of IBR Pipin",
+      "Fabrication and erection of IBR (Indian Boiler Regulation) piping\rAMC / Maintenance / repair activity for above works\rTesting of IBR piping"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 40,
+    "page": 3,
+    "cells": [
+      "Fb/Rp TankLor/Reful. ",
+      "Fabrication / Maintenance / repair of Tank Lorries\rFabrication / Maintenance / repair of Refuellers"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 41,
+    "page": 3,
+    "cells": [
+      "Fb/Rp Dispenser ",
+      "Fabrication / Maintenance / repair of Dispensers"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 42,
+    "page": 3,
+    "cells": [
+      "",
+      ""
+    ]
+  },
+  {
+    "table": 2,
+    "row": 43,
+    "page": 4,
+    "cells": [
+      "Professional services"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 44,
+    "page": 4,
+    "cells": [
+      "Consultancy/Prof Ser.",
+      "Architecture Consultancy services\rStructural Consultancy services\rElectrical Consultancy services\rMechanical Consultancy services\rInterior Decoration\rRisk Analysis / EIA Study\rHorticulture & Landscaping Consultancy services\rPort and Jetties Consultancy services\rRailway Siding / Yard Consultancy services\rPR Agency services\rAudit services\rValuation services\rSurvey services\rPhotographer services\rTraining from Institution / Professional\rMedical Professional Services\rSoftware Development"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 45,
+    "page": 4,
+    "cells": [
+      "Inspection Serv.",
+      "Inspection services\rTesting and certification services\rChemical Analysis services\rRadiography services\rUltrasound services\rAlignment / Vibration analysis\rSoil Investigation and Foundation"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 46,
+    "page": 4,
+    "cells": [
+      "Legal Services",
+      "Legal Services"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 47,
+    "page": 4,
+    "cells": [
+      "J. Retail works"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 48,
+    "page": 4,
+    "cells": [
+      "Canop-other than cvl",
+      "Retail Canopy works other than civil."
+    ]
+  },
+  {
+    "table": 2,
+    "row": 49,
+    "page": 4,
+    "cells": [
+      "Canopy Civil Works",
+      "Retail Canopy civil works"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 50,
+    "page": 4,
+    "cells": [
+      "AuLPG-other than cvl",
+      "Retail Auto LPG works other than civil"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 51,
+    "page": 4,
+    "cells": [
+      "Auto LPG- civil works",
+      "Retail Auto LPG civil works"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 52,
+    "page": 4,
+    "cells": [
+      "Retail Automation",
+      "Retail Automation works"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 53,
+    "page": 4,
+    "cells": [
+      "Disp Pumps (Ret Sal)",
+      "Retail dispensing pump works"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 54,
+    "page": 4,
+    "cells": [
+      "Signages(Ret Sales)",
+      "Retail Signage works"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 55,
+    "page": 4,
+    "cells": [
+      "Tanks & P/L(Ret Sal)",
+      "Retail Tanks and pipeline works"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 56,
+    "page": 4,
+    "cells": [
+      "K. Specialized works"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 57,
+    "page": 4,
+    "cells": [
+      "AFMS services",
+      "Aviation Fuel Management System woks"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 58,
+    "page": 4,
+    "cells": [
+      "Advertising Serv.",
+      "Advertising and Campaign"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 59,
+    "page": 4,
+    "cells": [
+      "Catalyst Handl. Serv.",
+      "Catalyst handling services (for Refinery)"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 60,
+    "page": 4,
+    "cells": [
+      "C&F",
+      "C&F"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 61,
+    "page": 4,
+    "cells": [
+      "FRP/FRE Lining works",
+      "Fibre Reinforced Polymer / Fibre Reinforced Epoxy (FRP/FRE) lining works"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 62,
+    "page": 4,
+    "cells": [
+      "Cathodic Protection",
+      "Cathodic Protection works"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 63,
+    "page": 5,
+    "cells": [
+      "Hydroblasting",
+      "Hydro blasting works"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 64,
+    "page": 5,
+    "cells": [
+      "Online Leak Sealing",
+      "Online leak sealing works"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 65,
+    "page": 5,
+    "cells": [
+      "Printing, Binding etc",
+      "Printing & Binding works"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 66,
+    "page": 5,
+    "cells": [
+      "Insurance ",
+      "Insurance services"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 67,
+    "page": 5,
+    "cells": [
+      "Catering /Cant. Serv.",
+      "Catering works"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 68,
+    "page": 5,
+    "cells": [
+      "Communication",
+      "EPABX works\rSCADA and Telecommunication system\rAMC / Maintenance / repair activity \rSoftware maintenance / AMC"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 69,
+    "page": 5,
+    "cells": [
+      "Event Management",
+      "Event Management Services – exhibitions, conference, seminars, product launch, meetings etc."
+    ]
+  },
+  {
+    "table": 2,
+    "row": 70,
+    "page": 5,
+    "cells": [
+      "Travel Services",
+      "Travel Services"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 71,
+    "page": 5,
+    "cells": [
+      "Security / CISF",
+      "Security / CISF"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 72,
+    "page": 5,
+    "cells": [
+      "Ref Ppl./Tank Insul.",
+      "Refinery pipeline / tank insulation works"
+    ]
+  },
+  {
+    "table": 2,
+    "row": 73,
+    "page": 5,
+    "cells": [
+      "Horticulture Works",
+      "Horticulture "
+    ]
+  },
+  {
+    "table": 2,
+    "row": 74,
+    "page": 5,
+    "cells": [
+      "Borewell",
+      "Borewell"
+    ]
+  }
+]

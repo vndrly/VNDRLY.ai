@@ -1,0 +1,89 @@
+﻿left,right,token_overlap,text_similarity
+2D / 3D / 4D Seismic Data Acquisition Services,2D / 3D / 4D Seismic Data Interpretation Services,0.714,0.783
+2D / 3D / 4D Seismic Data Acquisition Services,2D / 3D / 4D Seismic Data Processing Services,0.714,0.8
+2D / 3D / 4D Seismic Data Interpretation Services,2D / 3D / 4D Seismic Data Processing Services,0.714,0.706
+Air freight services,Rail freight services,0.333,0.87
+Air Pollution,Water Pollution,0.333,0.857
+Aviation Consultancy Services,Simulation Consultancy,0.333,0.857
+Bobtail truck with operator,Tank truck with operator,0.6,0.863
+Bulldozer with ripper and operator,Bulldozer with winch and operator,0.667,0.866
+Carbon capture and storage (CCS) consultancy services,Carbon capture and storage (CCS) engineering services,0.714,0.786
+Cased Hole Well Logging Services,Open Hole Well Logging Services,0.6,0.844
+Cathodic protection services,Cathodic Protection Engineering Services,0.667,0.76
+Centrifugal Pump Maintenance or Repair Service,Rotary Pump Maintenance or Repair Service,0.667,0.817
+Chemical Engineering,Mechanical Engineering,0.333,0.857
+Cloud-Based Hardware as a Service,Cloud-Based Infrastructure as a Service,0.667,0.75
+Cloud-Based Hardware as a Service,Cloud-Based Software as a Service,0.667,0.84
+Cloud-Based Infrastructure as a Service,Cloud-Based Software as a Service,0.667,0.75
+Computer and IT equipment maintenance and repair,Equipment maintenance and repair,0.667,0.8
+Construction Site Clean Up Service,Site Clean-up Services,0.75,0.667
+Crane Maintenance and Repair Service,Vehicle Maintenance and Repair Services,0.6,0.862
+Data Management Services,Debt Management,0.333,0.867
+Data Management Services,Oilfield Data Management Services,0.667,0.769
+Decommissioning Project Management Services,Decommissioning Waste Management Services,0.5,0.848
+Decommissioning Project Management Services,Project Management,0.667,0.692
+Diving / ROV / Submersible Installation Operations,Diving / ROV / Submersible Maintenance Operations,0.667,0.857
+Drilling Equipment Maintenance and Repair,Equipment maintenance and repair,0.8,0.877
+Drilling Equipment Maintenance and Repair,Manufacturing Equipment Maintenance and Repair Services,0.667,0.851
+Dump truck with backhoe and operator,Dump truck with operator,0.667,0.8
+Electrical services High Tension including testing and commissioning,Electrical services Low Tension including testing and commissioning,0.75,0.94
+Energy Conservation,Energy Conservation Consultancy,0.667,0.76
+Equipment maintenance and repair,Manufacturing Equipment Maintenance and Repair Services,0.8,0.821
+Equipment / Mechanical Engineering Services,Mechanical Engineering,0.667,0.815
+Equipment / Mechanical Engineering Services,Mechanical equipment services,0.667,0.5
+Event management services,Fleet Management Services,0.333,0.875
+Fabrication / erection of boilers,Fabrication / erection of bullets,0.6,0.903
+Fabrication / erection of boilers,Fabrication / erection of sphere,0.6,0.852
+Fabrication / erection of bullets,Fabrication/erection of spheres/bullets,0.8,0.886
+Fabrication / erection of fixed roof tank,Fabrication / erection of floating roof tank,0.714,0.889
+Fabrication / erection of sphere,Fabrication/erection of spheres/bullets,0.5,0.87
+Fabrication / Maintenance / repair of Dispensers,Fabrication / Maintenance / repair of Refuellers,0.667,0.864
+Financial Management Consultancy Services,IT Management Consultancy Services,0.5,0.842
+Geophysical Interpretation Services,Petrophysical Interpretation Services,0.333,0.926
+Hazardous Waste Disposal,Non Hazardous Waste Disposal,0.75,0.923
+Health and Safety Management and Consultancy Services,"Safety, Health and Environment Consultancy",0.667,0.682
+Heat exchanger retubing services,Heat exchanger testing services,0.5,0.889
+Heavy Equipment Installation and Maintenance Services,Hydraulic Equipment Installation and Maintenance Service,0.667,0.891
+Heavy Equipment Installation and Maintenance Services,Service Station Equipment Installation and Maintenance Services,0.667,0.889
+Hydraulic Equipment Installation and Maintenance Service,Service Station Equipment Installation and Maintenance Services,0.667,0.872
+"Hydrocarbon Allocation, Accounting, and Measurement Audits",Hydrocarbon Allocation and Accounting,0.667,0.71
+IBR piping maintenance and repair,Non-IBR piping maintenance and repair,0.833,0.943
+Instrumentation Installation Maintenance and Repair Services,Instrumentation maintenance and repair,0.8,0.854
+Instrumentation Installation Maintenance and Repair Services,Machine Installation and Maintenance and Repair Services,0.667,0.796
+Interior decoration services,Interior decoration consultancy,0.667,0.76
+Leak Sealing,Online leak sealing services,0.667,0.774
+Life Insurance Services,Non-Life Insurance Services,0.667,0.875
+LPG Pressure Testing services,Pressure Testing Services,0.667,0.889
+"Management and Operation of all Facilities, Engineering, Modification and Maintenance Services for a Site or Platform","Management and Provision of all Facilities, Engineering, Modification and Maintenance Services for a Site or Platform",0.867,0.953
+Mooring System Inspection Services,Mooring System Installation Services,0.5,0.846
+Offshore Rig Positioning Service,Rig Positioning Services,0.667,0.769
+Oil Spill Cleanup,Toxic Spill Cleanup,0.5,0.889
+Oilfield Data Management Services,Oilfield Waste Management Services,0.5,0.898
+Oilfield Production Engineering Management,Oilfield Production Operations Management,0.6,0.843
+Oilfield Project Management Services,Project Management,0.667,0.8
+Online leak sealing services,Online steam leak sealing services,0.75,0.864
+Painting services,Printing,0.0,0.875
+Passenger Air Transportation,Passenger Marine Transportation,0.5,0.915
+Passenger Air Transportation,Passenger Railway Transportation,0.5,0.9
+Passenger Air Transportation,Passenger Road Transportation,0.5,0.912
+Passenger Marine Transportation,Passenger Railway Transportation,0.5,0.857
+Passenger Marine Transportation,Passenger Road Transportation,0.5,0.867
+Passenger Railway Transportation,Passenger Road Transportation,0.5,0.885
+Pickup truck hire,Truck hire,0.667,0.741
+Pipe trailer hire,Trailer hire,0.667,0.828
+Quality Management Systems Certification,Safety Management Systems Certification,0.6,0.911
+Refractory lining services,Refractory lining fabrication services,0.667,0.739
+Repair of ht motors including rewinding,Repair of lt motors including rewinding,0.714,0.974
+Repair / testing of boilers,Repair / testing of bullets,0.6,0.88
+Retail Auto LPG civil services,Retail Auto LPG services other than civil,0.667,0.792
+Retail Auto LPG services other than civil,Retail Canopy services other than civil,0.571,0.871
+Service Station Pumps Maintenance / Services,Service Station Tanks Maintenance / Services,0.5,0.84
+Structural steel services,Structural steel fabrication services,0.667,0.727
+Tank truck with operator,Winch truck with operator,0.6,0.857
+Temporary Administrative Personnel Services,Temporary Personnel Services,0.667,0.717
+Temporary Personnel Services,Temporary Technical Personnel Services,0.667,0.792
+Tiller hire,Trailer hire,0.333,0.87
+Truck and tank wagon loading automation,Truck and tank wagon loading automation maintenance and repair,0.75,0.772
+Waterproofing services,Weather Proofing,0.0,0.897
+Welding and Jointing Services,Welding and Jointing Consultancy,0.75,0.769
+Well Construction Engineering Services,Well Service Engineering,0.667,0.711

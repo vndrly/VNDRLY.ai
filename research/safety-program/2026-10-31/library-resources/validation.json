@@ -1,0 +1,21 @@
+{
+  "status": "passed",
+  "families": 59,
+  "primary_resources": 236,
+  "editable_markdown_resources": 236,
+  "html_resources": 236,
+  "csv_forms": 59,
+  "unique_family_specific_controls": 295,
+  "unique_teaching_cases": 59,
+  "knowledge_questions": 295,
+  "answer_key_entries": 295,
+  "worked_credit_stages": 295,
+  "local_links_checked": 3686,
+  "errors": [],
+  "scope": "Authoring completeness, content structure and local links. This is not legal, engineering, medical or independent operational approval. Browser checks are recorded separately when performed.",
+  "browser_forms": {
+    "status": "passed",
+    "representative_families_tested": 8,
+    "report": "verification/browser-checks.json"
+  }
+}

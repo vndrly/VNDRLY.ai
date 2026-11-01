@@ -1,0 +1,42 @@
+[
+  {
+    "source_id": "EXXON-GUIDE",
+    "publisher": "ExxonMobil",
+    "title": "Service confirmation supplier guide",
+    "source_url": "https://corporate.exxonmobil.com/-/media/global/files/procurement/service-confirmation-training-package-supplier-guide.pdf",
+    "source_type": "context_only",
+    "notes": "Explains agreement catalog download; not the actual service master.",
+    "download_error": "HTTP Error 403: Forbidden"
+  },
+  {
+    "source_id": "SHELL-SOURCING",
+    "publisher": "Shell",
+    "title": "Sourcing with Shell",
+    "source_url": "https://www.shell.com/business-customers/powering-progress-in-supply-chain/sourcing-with-shell.html",
+    "original_file": "context/shell-sourcing.html",
+    "sha256": "cb295f0f79733d36d68a72332fa6d36a96d56244afe6b7bed84b07bfad119f1c",
+    "retrieved_at_utc": "2026-10-31T00:11:54.058592+00:00",
+    "source_type": "context_only",
+    "notes": "Supplier sourcing portal information; no public complete service master obtained."
+  },
+  {
+    "source_id": "BP-SPM",
+    "publisher": "BP",
+    "title": "Supplier Performance Management",
+    "source_url": "https://nasupplierhsse.bpglobal.com/Home.aspx",
+    "original_file": "context/bp-supplier-performance.html",
+    "sha256": "1dff0d2f8528b737b391d961069acf3c031ca52ca51e8da5d2d5a7eb9b2f6ad7",
+    "retrieved_at_utc": "2026-10-31T00:11:54.268112+00:00",
+    "source_type": "context_only",
+    "notes": "Supplier scope and requirements; not a service catalog."
+  },
+  {
+    "source_id": "AFE-INTEGRA",
+    "publisher": "Avatar Systems",
+    "title": "JIB AFE Categories",
+    "source_url": "https://integrahelp.avatarsystems.net/html/AFEJIBCategories.htm",
+    "source_type": "context_only",
+    "notes": "AFE accounting categories are not individual billable services. No AFE mappings inferred.",
+    "download_error": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'integrahelp.avatarsystems.net'. (_ssl.c:1010)>"
+  }
+]

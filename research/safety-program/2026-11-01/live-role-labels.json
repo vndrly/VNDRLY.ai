@@ -1,0 +1,1205 @@
+{
+  "exportedAt": "2026-11-01T06:13:00.139Z",
+  "roles": [
+    {
+      "vendor_role": "admin",
+      "roles": [],
+      "job_title": "Account Executive"
+    },
+    {
+      "vendor_role": "admin",
+      "roles": [],
+      "job_title": "Applications Engineer"
+    },
+    {
+      "vendor_role": "admin",
+      "roles": [],
+      "job_title": "Area Manager"
+    },
+    {
+      "vendor_role": "admin",
+      "roles": [],
+      "job_title": "Branch Manager"
+    },
+    {
+      "vendor_role": "admin",
+      "roles": [],
+      "job_title": "Chemical Sales Rep"
+    },
+    {
+      "vendor_role": "admin",
+      "roles": [],
+      "job_title": "Completions Manager"
+    },
+    {
+      "vendor_role": "admin",
+      "roles": [],
+      "job_title": "Compression Engineer"
+    },
+    {
+      "vendor_role": "admin",
+      "roles": [],
+      "job_title": "Developer"
+    },
+    {
+      "vendor_role": "admin",
+      "roles": [],
+      "job_title": "District Engineer"
+    },
+    {
+      "vendor_role": "admin",
+      "roles": [],
+      "job_title": "District Manager"
+    },
+    {
+      "vendor_role": "admin",
+      "roles": [],
+      "job_title": "Enterprise Account Mgr"
+    },
+    {
+      "vendor_role": "admin",
+      "roles": [],
+      "job_title": "Frac Ops Manager"
+    },
+    {
+      "vendor_role": "admin",
+      "roles": [],
+      "job_title": "HBIC"
+    },
+    {
+      "vendor_role": "admin",
+      "roles": [],
+      "job_title": "Lead Engineer"
+    },
+    {
+      "vendor_role": "admin",
+      "roles": [],
+      "job_title": "Operations "
+    },
+    {
+      "vendor_role": "admin",
+      "roles": [],
+      "job_title": "Operations Director"
+    },
+    {
+      "vendor_role": "admin",
+      "roles": [],
+      "job_title": "Owner/Operator"
+    },
+    {
+      "vendor_role": "admin",
+      "roles": [],
+      "job_title": "Product Line Manager"
+    },
+    {
+      "vendor_role": "admin",
+      "roles": [],
+      "job_title": "Project Manager"
+    },
+    {
+      "vendor_role": "admin",
+      "roles": [],
+      "job_title": "Regional Director"
+    },
+    {
+      "vendor_role": "admin",
+      "roles": [],
+      "job_title": "Regional Sales Mgr"
+    },
+    {
+      "vendor_role": "admin",
+      "roles": [],
+      "job_title": "Rig Manager"
+    },
+    {
+      "vendor_role": "admin",
+      "roles": [],
+      "job_title": "Safety Director"
+    },
+    {
+      "vendor_role": "admin",
+      "roles": [],
+      "job_title": "Sampling Lead"
+    },
+    {
+      "vendor_role": "admin",
+      "roles": [],
+      "job_title": "Site Services Mgr"
+    },
+    {
+      "vendor_role": "admin",
+      "roles": [],
+      "job_title": "Terminal Manager"
+    },
+    {
+      "vendor_role": "admin",
+      "roles": [],
+      "job_title": "Water Transfer Supervisor"
+    },
+    {
+      "vendor_role": "both",
+      "roles": [],
+      "job_title": ""
+    },
+    {
+      "vendor_role": "both",
+      "roles": [],
+      "job_title": null
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Backhoe Operator"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Blender Operator"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "BOP Tech"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [
+        "Driver",
+        "field_employee"
+      ],
+      "job_title": "CDL Driver"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Cementing Operator"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Cementing Tech"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Chemical Additive Tech"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Chemical Tech"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Civil Inspector"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Coiled Tubing Operator"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Completions Engineer"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Compressor Mechanic"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Compressor Operator"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Controls Tech"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "CT Supervisor"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Data Acquisition Tech"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Derrickhand"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Directional Driller"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Driller"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Drilling Fluid Engineer"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "EDR Tech"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Environmental Tech"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Equipment Delivery Driver"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Equipment Operator"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [
+        "Field Worker",
+        "field_employee"
+      ],
+      "job_title": "Equipment Operator"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Excavator Operator"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Field Service Tech"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Field Surveyor"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Field Tech"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Fire Watch"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Floorhand"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Flowback Operator"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Frac Crew Chief"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Frac Operator"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Generator Operator"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Generator Tech"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "H2S Tech"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Installation Tech"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [
+        "Field Worker",
+        "field_employee"
+      ],
+      "job_title": "Instrumentation Technician"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Lab Field Tech"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Laborer"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Light Tower Tech"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Loader Operator"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Logging Engineer"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Motorhand"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "MWD Operator"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Network Specialist"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Operator"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Perforating Specialist"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Pipeline Welder"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Processing Tech"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Pump Down Operator"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Pump Operator"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [
+        "Field Worker",
+        "field_employee"
+      ],
+      "job_title": "Pumping Unit Technician"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Reel Operator"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Rig Mechanic"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Rig Welder"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Roll-off Driver"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [
+        "Field Worker",
+        "field_employee"
+      ],
+      "job_title": "Roustabout"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [
+        "Field Worker",
+        "field_employee"
+      ],
+      "job_title": "Roustabout Lead"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Safety Man"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Sampling Tech"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Sand Coordinator"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Sand Hauler"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Service Technician"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Solids Control Tech"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Terminal Operator"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Testing Engineer"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Toolpusher"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Top Drive Tech"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Truck Driver"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Turbine Tech"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Vacuum Truck Driver"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Valve Tech"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Water Transfer Tech"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [
+        "Field Worker",
+        "field_employee"
+      ],
+      "job_title": "Welder Helper"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Well Test Operator"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [
+        "Field Worker",
+        "field_employee"
+      ],
+      "job_title": "Wellhead Technician"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Wellsite Installer"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": "Wireline Operator"
+    },
+    {
+      "vendor_role": "field",
+      "roles": [],
+      "job_title": null
+    },
+    {
+      "vendor_role": "foreman",
+      "roles": [
+        "Field Worker",
+        "Foreman",
+        "field_employee",
+        "foreman"
+      ],
+      "job_title": "Crew A Foreman"
+    },
+    {
+      "vendor_role": "foreman",
+      "roles": [
+        "Field Worker",
+        "Foreman",
+        "HSE / Safety Officer",
+        "field_employee",
+        "foreman"
+      ],
+      "job_title": "Crew B Foreman / HSE"
+    },
+    {
+      "vendor_role": "foreman",
+      "roles": [],
+      "job_title": "Drilling Manager"
+    },
+    {
+      "vendor_role": "foreman",
+      "roles": [],
+      "job_title": "Foreman"
+    },
+    {
+      "vendor_role": "foreman",
+      "roles": [
+        "foreman"
+      ],
+      "job_title": null
+    },
+    {
+      "vendor_role": "foreman",
+      "roles": [
+        "HSE / Safety Officer"
+      ],
+      "job_title": null
+    },
+    {
+      "vendor_role": "foreman",
+      "roles": [],
+      "job_title": null
+    },
+    {
+      "vendor_role": "gate_supervisor",
+      "roles": [
+        "Gate Supervisor",
+        "Gatekeeper",
+        "gate_supervisor",
+        "gatekeeper"
+      ],
+      "job_title": "Gate Supervisor"
+    },
+    {
+      "vendor_role": "gate_supervisor",
+      "roles": [
+        "gate_supervisor"
+      ],
+      "job_title": null
+    },
+    {
+      "vendor_role": "gatekeeper",
+      "roles": [
+        "Visitor Notifications"
+      ],
+      "job_title": "Gatekeeper"
+    },
+    {
+      "vendor_role": "gatekeeper",
+      "roles": [],
+      "job_title": "Gatekeeper"
+    },
+    {
+      "vendor_role": "gatekeeper",
+      "roles": [
+        "Gatekeeper",
+        "gatekeeper"
+      ],
+      "job_title": "Gatekeeper"
+    },
+    {
+      "vendor_role": "gatekeeper",
+      "roles": [],
+      "job_title": null
+    },
+    {
+      "vendor_role": "office",
+      "roles": [
+        "HSE / Safety Officer"
+      ],
+      "job_title": "Accounts Manager"
+    },
+    {
+      "vendor_role": "office",
+      "roles": [
+        "Visitor Notifications"
+      ],
+      "job_title": "Accounts Manager"
+    },
+    {
+      "vendor_role": "office",
+      "roles": [],
+      "job_title": "Accounts Payable"
+    },
+    {
+      "vendor_role": "office",
+      "roles": [
+        "Dispatch",
+        "Driver",
+        "office"
+      ],
+      "job_title": "Billing"
+    },
+    {
+      "vendor_role": "office",
+      "roles": [
+        "Office Staff",
+        "accounts_payable",
+        "office"
+      ],
+      "job_title": "Billing & AR"
+    },
+    {
+      "vendor_role": "office",
+      "roles": [],
+      "job_title": "Billing Specialist"
+    },
+    {
+      "vendor_role": "office",
+      "roles": [
+        "HSE / Safety Officer"
+      ],
+      "job_title": "Contract Admin"
+    },
+    {
+      "vendor_role": "office",
+      "roles": [
+        "HSE / Safety Officer"
+      ],
+      "job_title": "Customer Service Rep"
+    },
+    {
+      "vendor_role": "office",
+      "roles": [
+        "HSE / Safety Officer"
+      ],
+      "job_title": "Deployment Specialist"
+    },
+    {
+      "vendor_role": "office",
+      "roles": [
+        "HSE / Safety Officer"
+      ],
+      "job_title": "Design Coordinator"
+    },
+    {
+      "vendor_role": "office",
+      "roles": [
+        "HSE / Safety Officer"
+      ],
+      "job_title": "Dispatch Coordinator"
+    },
+    {
+      "vendor_role": "office",
+      "roles": [
+        "Dispatch",
+        "Driver",
+        "office"
+      ],
+      "job_title": "Dispatcher"
+    },
+    {
+      "vendor_role": "office",
+      "roles": [],
+      "job_title": "Dispatcher"
+    },
+    {
+      "vendor_role": "office",
+      "roles": [
+        "HSE / Safety Officer"
+      ],
+      "job_title": "Field Coordinator"
+    },
+    {
+      "vendor_role": "office",
+      "roles": [
+        "HSE / Safety Officer"
+      ],
+      "job_title": "Field Planner"
+    },
+    {
+      "vendor_role": "office",
+      "roles": [],
+      "job_title": "Finance Manager"
+    },
+    {
+      "vendor_role": "office",
+      "roles": [
+        "Office Staff",
+        "office"
+      ],
+      "job_title": "Fleet Manager"
+    },
+    {
+      "vendor_role": "office",
+      "roles": [],
+      "job_title": "HR Business Partner"
+    },
+    {
+      "vendor_role": "office",
+      "roles": [
+        "HSE / Safety Officer"
+      ],
+      "job_title": "HSE Coordinator"
+    },
+    {
+      "vendor_role": "office",
+      "roles": [
+        "HSE / Safety Officer"
+      ],
+      "job_title": "Inside Sales Rep"
+    },
+    {
+      "vendor_role": "office",
+      "roles": [
+        "HSE / Safety Officer"
+      ],
+      "job_title": "Inventory Analyst"
+    },
+    {
+      "vendor_role": "office",
+      "roles": [
+        "HSE / Safety Officer"
+      ],
+      "job_title": "Logistics Admin"
+    },
+    {
+      "vendor_role": "office",
+      "roles": [
+        "HSE / Safety Officer"
+      ],
+      "job_title": "Logistics Coordinator"
+    },
+    {
+      "vendor_role": "office",
+      "roles": [
+        "HSE / Safety Officer"
+      ],
+      "job_title": "Logistics Lead"
+    },
+    {
+      "vendor_role": "office",
+      "roles": [
+        "HSE / Safety Officer"
+      ],
+      "job_title": "Office Admin"
+    },
+    {
+      "vendor_role": "office",
+      "roles": [
+        "HSE / Safety Officer"
+      ],
+      "job_title": "Office Manager"
+    },
+    {
+      "vendor_role": "office",
+      "roles": [
+        "Office Staff",
+        "office"
+      ],
+      "job_title": "Office Manager"
+    },
+    {
+      "vendor_role": "office",
+      "roles": [
+        "HSE / Safety Officer"
+      ],
+      "job_title": "Operations Analyst"
+    },
+    {
+      "vendor_role": "office",
+      "roles": [
+        "HSE / Safety Officer"
+      ],
+      "job_title": "Operations Manager"
+    },
+    {
+      "vendor_role": "office",
+      "roles": [
+        "Office Staff",
+        "office"
+      ],
+      "job_title": "Owner"
+    },
+    {
+      "vendor_role": "office",
+      "roles": [
+        "HSE / Safety Officer"
+      ],
+      "job_title": "QA Analyst"
+    },
+    {
+      "vendor_role": "office",
+      "roles": [
+        "HSE / Safety Officer"
+      ],
+      "job_title": "Rental Coordinator"
+    },
+    {
+      "vendor_role": "office",
+      "roles": [
+        "HSE / Safety Officer"
+      ],
+      "job_title": "Route Coordinator"
+    },
+    {
+      "vendor_role": "office",
+      "roles": [],
+      "job_title": "Safety Compliance Officer"
+    },
+    {
+      "vendor_role": "office",
+      "roles": [
+        "Office Staff",
+        "Scheduler",
+        "office"
+      ],
+      "job_title": "Scheduler"
+    },
+    {
+      "vendor_role": "office",
+      "roles": [
+        "HSE / Safety Officer"
+      ],
+      "job_title": "Scheduling Coordinator"
+    },
+    {
+      "vendor_role": "office",
+      "roles": [
+        "Office Staff",
+        "office"
+      ],
+      "job_title": "Shop Mechanic"
+    },
+    {
+      "vendor_role": "office",
+      "roles": [],
+      "job_title": "Supervisor"
+    },
+    {
+      "vendor_role": "office",
+      "roles": [
+        "HSE / Safety Officer"
+      ],
+      "job_title": "Support Specialist"
+    },
+    {
+      "vendor_role": "office",
+      "roles": [
+        "HSE / Safety Officer"
+      ],
+      "job_title": "Technical Writer"
+    },
+    {
+      "vendor_role": "office",
+      "roles": [
+        "HSE / Safety Officer"
+      ],
+      "job_title": "Training Coordinator"
+    },
+    {
+      "vendor_role": "office",
+      "roles": [],
+      "job_title": null
+    },
+    {
+      "vendor_role": "office",
+      "roles": [
+        "office"
+      ],
+      "job_title": null
+    }
+  ],
+  "catalogs": [
+    {
+      "staff_role_catalog": {
+        "entries": [
+          {
+            "id": "common:Team Member",
+            "group": "General",
+            "label": "Team Member",
+            "aliases": []
+          },
+          {
+            "id": "common:Office Staff",
+            "group": "General",
+            "label": "Office Staff",
+            "aliases": []
+          },
+          {
+            "id": "common:Owner",
+            "group": "Leadership & Management",
+            "label": "Owner",
+            "aliases": []
+          },
+          {
+            "id": "common:President",
+            "group": "Leadership & Management",
+            "label": "President",
+            "aliases": []
+          },
+          {
+            "id": "common:Vice President",
+            "group": "Leadership & Management",
+            "label": "Vice President",
+            "aliases": []
+          },
+          {
+            "id": "common:Chief Executive Officer",
+            "group": "Leadership & Management",
+            "label": "Chief Executive Officer",
+            "aliases": []
+          },
+          {
+            "id": "common:Chief Operating Officer",
+            "group": "Leadership & Management",
+            "label": "Chief Operating Officer",
+            "aliases": []
+          },
+          {
+            "id": "common:General Manager",
+            "group": "Leadership & Management",
+            "label": "General Manager",
+            "aliases": []
+          },
+          {
+            "id": "common:Operations Manager",
+            "group": "Leadership & Management",
+            "label": "Operations Manager",
+            "aliases": []
+          },
+          {
+            "id": "common:Office Manager",
+            "group": "Leadership & Management",
+            "label": "Office Manager",
+            "aliases": []
+          },
+          {
+            "id": "common:Branch Manager",
+            "group": "Leadership & Management",
+            "label": "Branch Manager",
+            "aliases": []
+          },
+          {
+            "id": "common:Administrative Assistant",
+            "group": "Office & Administration",
+            "label": "Administrative Assistant",
+            "aliases": []
+          },
+          {
+            "id": "common:Executive Assistant",
+            "group": "Office & Administration",
+            "label": "Executive Assistant",
+            "aliases": []
+          },
+          {
+            "id": "common:Receptionist",
+            "group": "Office & Administration",
+            "label": "Receptionist",
+            "aliases": []
+          },
+          {
+            "id": "common:Customer Service",
+            "group": "Office & Administration",
+            "label": "Customer Service",
+            "aliases": []
+          },
+          {
+            "id": "common:Records Coordinator",
+            "group": "Office & Administration",
+            "label": "Records Coordinator",
+            "aliases": []
+          },
+          {
+            "id": "common:Contract Administrator",
+            "group": "Office & Administration",
+            "label": "Contract Administrator",
+            "aliases": []
+          },
+          {
+            "id": "common:Payroll",
+            "group": "Accounting & Purchasing",
+            "label": "Payroll",
+            "aliases": []
+          },
+          {
+            "id": "common:Accounts Payable",
+            "group": "Accounting & Purchasing",
+            "label": "Accounts Payable",
+            "aliases": []
+          },
+          {
+            "id": "common:Accounts Receivable",
+            "group": "Accounting & Purchasing",
+            "label": "Accounts Receivable",
+            "aliases": []
+          },
+          {
+            "id": "common:Accountant",
+            "group": "Accounting & Purchasing",
+            "label": "Accountant",
+            "aliases": []
+          },
+          {
+            "id": "common:Bookkeeper",
+            "group": "Accounting & Purchasing",
+            "label": "Bookkeeper",
+            "aliases": []
+          },
+          {
+            "id": "common:Controller",
+            "group": "Accounting & Purchasing",
+            "label": "Controller",
+            "aliases": []
+          },
+          {
+            "id": "common:Billing",
+            "group": "Accounting & Purchasing",
+            "label": "Billing",
+            "aliases": []
+          },
+          {
+            "id": "common:Invoicing",
+            "group": "Accounting & Purchasing",
+            "label": "Invoicing",
+            "aliases": []
+          },
+          {
+            "id": "common:Purchasing",
+            "group": "Accounting & Purchasing",
+            "label": "Purchasing",
+            "aliases": []
+          },
+          {
+            "id": "common:Procurement",
+            "group": "Accounting & Purchasing",
+            "label": "Procurement",
+            "aliases": []
+          },
+          {
+            "id": "common:Human Resources",
+            "group": "People, Safety & Training",
+            "label": "Human Resources",
+            "aliases": []
+          },
+          {
+            "id": "common:Recruiter",
+            "group": "People, Safety & Training",
+            "label": "Recruiter",
+            "aliases": []
+          },
+          {
+            "id": "common:Training Coordinator",
+            "group": "People, Safety & Training",
+            "label": "Training Coordinator",
+            "aliases": []
+          },
+          {
+            "id": "common:Safety Coordinator",
+            "group": "People, Safety & Training",
+            "label": "Safety Coordinator",
+            "aliases": []
+          },
+          {
+            "id": "common:Compliance Coordinator",
+            "group": "People, Safety & Training",
+            "label": "Compliance Coordinator",
+            "aliases": []
+          },
+          {
+            "id": "common:Scheduler",
+            "group": "Planning & Support",
+            "label": "Scheduler",
+            "aliases": []
+          },
+          {
+            "id": "common:Project Coordinator",
+            "group": "Planning & Support",
+            "label": "Project Coordinator",
+            "aliases": []
+          },
+          {
+            "id": "common:Inventory Coordinator",
+            "group": "Planning & Support",
+            "label": "Inventory Coordinator",
+            "aliases": []
+          },
+          {
+            "id": "common:Warehouse Coordinator",
+            "group": "Planning & Support",
+            "label": "Warehouse Coordinator",
+            "aliases": []
+          },
+          {
+            "id": "common:IT Support",
+            "group": "Planning & Support",
+            "label": "IT Support",
+            "aliases": []
+          },
+          {
+            "id": "common:Quality Assurance",
+            "group": "Planning & Support",
+            "label": "Quality Assurance",
+            "aliases": []
+          }
+        ],
+        "version": 1
+      }
+    }
+  ]
+}

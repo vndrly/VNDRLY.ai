@@ -1,0 +1,412 @@
+{
+  "at": "2026-11-01T06:17:47.857Z",
+  "purpose": "Find repeated teaching for human review; counts do not certify instructional quality.",
+  "records": [
+    {
+      "familyId": "E02",
+      "bodyWords": 1727,
+      "courseSpecificParagraphWords": 1348,
+      "repeatedParagraphs": 14,
+      "sha256": "3b074a9abb42a99a755a711b1241fae5aef1b48b3d0ea3a3a211e138e771bffc"
+    },
+    {
+      "familyId": "E07",
+      "bodyWords": 1746,
+      "courseSpecificParagraphWords": 1367,
+      "repeatedParagraphs": 14,
+      "sha256": "db1c4c165f536d4004555dce4a3a96e35ec6f033d80db4c28638a5557e5086f0"
+    },
+    {
+      "familyId": "E04",
+      "bodyWords": 1749,
+      "courseSpecificParagraphWords": 1370,
+      "repeatedParagraphs": 14,
+      "sha256": "975d093437e4fc2b460cc20e35cc5a7ba6378456cec7e4c357bc1dbdbbd60866"
+    },
+    {
+      "familyId": "E05",
+      "bodyWords": 2368,
+      "courseSpecificParagraphWords": 1965,
+      "repeatedParagraphs": 20,
+      "sha256": "2a7ab73561edeb459a456b977088d8d38b1ab240da7cdd0053ffc9417ba8eba2"
+    },
+    {
+      "familyId": "E06",
+      "bodyWords": 2370,
+      "courseSpecificParagraphWords": 1967,
+      "repeatedParagraphs": 20,
+      "sha256": "29df7ff6f4941bd341452f363b5cba440670a1147e215f83a2f0ee26ebfcf281"
+    },
+    {
+      "familyId": "E03",
+      "bodyWords": 2378,
+      "courseSpecificParagraphWords": 1975,
+      "repeatedParagraphs": 20,
+      "sha256": "a82f3493dbd074aad493b12381f4418c6d2bf85e7898f93dd58ccb18303d4d52"
+    },
+    {
+      "familyId": "E01",
+      "bodyWords": 2396,
+      "courseSpecificParagraphWords": 1993,
+      "repeatedParagraphs": 20,
+      "sha256": "0ca6aac28c2c77e0fba1faa17b511d39b85fc24f0ae2fa5c2d388f0f96bd68f3"
+    },
+    {
+      "familyId": "H12",
+      "bodyWords": 2448,
+      "courseSpecificParagraphWords": 2045,
+      "repeatedParagraphs": 20,
+      "sha256": "befe47e731e61160230dda118726de67803c30662377191105d0b1773a0aa2c9"
+    },
+    {
+      "familyId": "H09",
+      "bodyWords": 2456,
+      "courseSpecificParagraphWords": 2053,
+      "repeatedParagraphs": 20,
+      "sha256": "f73daf60210e4bebf452f9bd7eaa22070042b3a305ed87814192f79ddffac424"
+    },
+    {
+      "familyId": "H07",
+      "bodyWords": 2457,
+      "courseSpecificParagraphWords": 2054,
+      "repeatedParagraphs": 20,
+      "sha256": "deb6ebb31fa1a53d66e1a48abbea288ae89c635ee2051cefe0f0b4a3c6bfa82d"
+    },
+    {
+      "familyId": "H11",
+      "bodyWords": 2457,
+      "courseSpecificParagraphWords": 2054,
+      "repeatedParagraphs": 20,
+      "sha256": "93dc099dd815ebc2a2517e6329d3b3aa54ae98206e5c2179c2ac85368314e8ec"
+    },
+    {
+      "familyId": "H10",
+      "bodyWords": 2458,
+      "courseSpecificParagraphWords": 2055,
+      "repeatedParagraphs": 20,
+      "sha256": "53be5bdc81b4c82b6e8e87b9e1d881f28e6a40f304cfcf517b0e18d0ff44e532"
+    },
+    {
+      "familyId": "H13",
+      "bodyWords": 2437,
+      "courseSpecificParagraphWords": 2058,
+      "repeatedParagraphs": 14,
+      "sha256": "2fe8812e6db243b220b5c63c2b77af88630a727bcad36429579dd1f5ffdb91d2"
+    },
+    {
+      "familyId": "H02",
+      "bodyWords": 2477,
+      "courseSpecificParagraphWords": 2074,
+      "repeatedParagraphs": 20,
+      "sha256": "45881ff8292b7c145d9b776f9f8caa403dd54f2e1350340a3ebccd99c22dea44"
+    },
+    {
+      "familyId": "H08",
+      "bodyWords": 2487,
+      "courseSpecificParagraphWords": 2084,
+      "repeatedParagraphs": 20,
+      "sha256": "4f79cdebd6ae54f3c710e0285782f4c9ee6a56596e4652ca03148db356593c95"
+    },
+    {
+      "familyId": "H06",
+      "bodyWords": 2522,
+      "courseSpecificParagraphWords": 2119,
+      "repeatedParagraphs": 20,
+      "sha256": "592d0924a023d403e62c322bd86980eff70d3f43494ce818292812783521ee82"
+    },
+    {
+      "familyId": "H05",
+      "bodyWords": 2544,
+      "courseSpecificParagraphWords": 2141,
+      "repeatedParagraphs": 20,
+      "sha256": "1dab6c66c21aadae6467a63ec679d3b58169f9d2383d953d054fa4b975ab879a"
+    },
+    {
+      "familyId": "H04",
+      "bodyWords": 2601,
+      "courseSpecificParagraphWords": 2198,
+      "repeatedParagraphs": 20,
+      "sha256": "23b6df9f5470a4bbc0818f9792bbfdf06eb969f9757d7a948a931f5a3725400a"
+    },
+    {
+      "familyId": "H01",
+      "bodyWords": 2602,
+      "courseSpecificParagraphWords": 2199,
+      "repeatedParagraphs": 20,
+      "sha256": "8bc60e67d9d1411cd632c4d063841a6c524a9621ce7c32b152a1d1bcf9e8100b"
+    },
+    {
+      "familyId": "R04",
+      "bodyWords": 2883,
+      "courseSpecificParagraphWords": 2423,
+      "repeatedParagraphs": 28,
+      "sha256": "af4ca49ecf646c189b80d70d8486b5445a81202713ca60b774f613c7b9265c28"
+    },
+    {
+      "familyId": "R05",
+      "bodyWords": 2883,
+      "courseSpecificParagraphWords": 2423,
+      "repeatedParagraphs": 28,
+      "sha256": "60ee948b0fcb7b9e006be9a50cd8662b5521f74de645913e743c4c7f3aa227d1"
+    },
+    {
+      "familyId": "H16",
+      "bodyWords": 2883,
+      "courseSpecificParagraphWords": 2436,
+      "repeatedParagraphs": 27,
+      "sha256": "7c4fb1ecdbabe31dd780ece62b0b0b02b5957b987f51a62ae250f8e8c607c927"
+    },
+    {
+      "familyId": "H19",
+      "bodyWords": 2868,
+      "courseSpecificParagraphWords": 2444,
+      "repeatedParagraphs": 26,
+      "sha256": "d1fd34d1a74da6462130ce91fc5da9dfde6dd6b6ddded4445dd00015761fc033"
+    },
+    {
+      "familyId": "H23",
+      "bodyWords": 2866,
+      "courseSpecificParagraphWords": 2448,
+      "repeatedParagraphs": 26,
+      "sha256": "ea366c79487c5aa183b46a7888db031b927b668366dffe57d917a4fd7c69c542"
+    },
+    {
+      "familyId": "H17",
+      "bodyWords": 2875,
+      "courseSpecificParagraphWords": 2451,
+      "repeatedParagraphs": 26,
+      "sha256": "ce265fcfd52777d1d2a462d787f4a7b8acfd5f85dd53c4645f1824dbe299a92b"
+    },
+    {
+      "familyId": "H15",
+      "bodyWords": 2896,
+      "courseSpecificParagraphWords": 2454,
+      "repeatedParagraphs": 26,
+      "sha256": "df65c1740a697629cba8b7162d5de2da029265f4ec2d83da4bd021be31d26d1f"
+    },
+    {
+      "familyId": "R01",
+      "bodyWords": 2875,
+      "courseSpecificParagraphWords": 2454,
+      "repeatedParagraphs": 27,
+      "sha256": "795939c5e2b93bdfe44ef295aeba25efad9af483a0054d430189828db84cb793"
+    },
+    {
+      "familyId": "R06",
+      "bodyWords": 2882,
+      "courseSpecificParagraphWords": 2455,
+      "repeatedParagraphs": 27,
+      "sha256": "6c54df6340886cdd604b3536501642cb89d023e0cbaa4e412bf5a33d755d9977"
+    },
+    {
+      "familyId": "E08",
+      "bodyWords": 2881,
+      "courseSpecificParagraphWords": 2460,
+      "repeatedParagraphs": 27,
+      "sha256": "2a9391c4eb0e695c77a475b2ee0433168901a9f9a699ff3809db4d920836fcdc"
+    },
+    {
+      "familyId": "R02",
+      "bodyWords": 2883,
+      "courseSpecificParagraphWords": 2462,
+      "repeatedParagraphs": 27,
+      "sha256": "db38c0f8a0144df9a141720e051deb33c9323aacf2fba924698d8f12c8549867"
+    },
+    {
+      "familyId": "R03",
+      "bodyWords": 2899,
+      "courseSpecificParagraphWords": 2472,
+      "repeatedParagraphs": 27,
+      "sha256": "176eba9f1bd8087ef4d55ce44c399f9fc2eb3b4aa04a895ebf8e00802c79656c"
+    },
+    {
+      "familyId": "H22",
+      "bodyWords": 2891,
+      "courseSpecificParagraphWords": 2473,
+      "repeatedParagraphs": 26,
+      "sha256": "3c7ebd52ce945105f0c891519163babddac88c448af7441f56676b41c4d8f465"
+    },
+    {
+      "familyId": "H18",
+      "bodyWords": 2906,
+      "courseSpecificParagraphWords": 2482,
+      "repeatedParagraphs": 26,
+      "sha256": "53cec599d5aeef60ab2519eb516554faebb85d66dba1a6d500f5450b5cacb661"
+    },
+    {
+      "familyId": "E09",
+      "bodyWords": 2908,
+      "courseSpecificParagraphWords": 2487,
+      "repeatedParagraphs": 27,
+      "sha256": "c3846380bffd744467ec8121b2d0ccac76dc252cbe29842a12622f5801d6921c"
+    },
+    {
+      "familyId": "R07",
+      "bodyWords": 2914,
+      "courseSpecificParagraphWords": 2502,
+      "repeatedParagraphs": 26,
+      "sha256": "3872989a2863943e80c9f56eb9dfc2c81f8402a05bd91beafe93d98bb96fe067"
+    },
+    {
+      "familyId": "H24",
+      "bodyWords": 2962,
+      "courseSpecificParagraphWords": 2568,
+      "repeatedParagraphs": 20,
+      "sha256": "9e7a28e1847c7f6b78345f09576d68a6be97a1325adfd58599a9d4cfbb855d94"
+    },
+    {
+      "familyId": "H14",
+      "bodyWords": 3087,
+      "courseSpecificParagraphWords": 2645,
+      "repeatedParagraphs": 26,
+      "sha256": "c8026e4d737a85b85d2adc76cea9530d01b40634c6795c92e244aba2cbf11843"
+    },
+    {
+      "familyId": "H20",
+      "bodyWords": 3483,
+      "courseSpecificParagraphWords": 3089,
+      "repeatedParagraphs": 20,
+      "sha256": "5af00fcb29d05607ecdec9e0d23b157b6184cec82fbeff6b0df0d3bd3226f03d"
+    },
+    {
+      "familyId": "C03",
+      "bodyWords": 4543,
+      "courseSpecificParagraphWords": 3230,
+      "repeatedParagraphs": 58,
+      "sha256": "92c457e54126f3c301e9938024e64e2de2f5d58ee5346d9a8306c207bd5c510c"
+    },
+    {
+      "familyId": "C04",
+      "bodyWords": 4564,
+      "courseSpecificParagraphWords": 3251,
+      "repeatedParagraphs": 58,
+      "sha256": "ed502965ab397628793a0ef91565101c11880a2f5c2cb571e31777e7ec0d034d"
+    },
+    {
+      "familyId": "H21",
+      "bodyWords": 3660,
+      "courseSpecificParagraphWords": 3266,
+      "repeatedParagraphs": 20,
+      "sha256": "96912fa398943256e99a467c2a9d6a6530eb5d607c850e0e920ef6b5b6ddc70a"
+    },
+    {
+      "familyId": "C01",
+      "bodyWords": 4600,
+      "courseSpecificParagraphWords": 3287,
+      "repeatedParagraphs": 58,
+      "sha256": "0a7bd41717ec802bbeaa5fff2d9b3625403e69d55f6a4e3be10ae8a9773a6515"
+    },
+    {
+      "familyId": "C02",
+      "bodyWords": 4612,
+      "courseSpecificParagraphWords": 3299,
+      "repeatedParagraphs": 58,
+      "sha256": "ac5d9022e6e121d6fcfb0cf8c4566608285f025ca41467645596e230061bbea0"
+    },
+    {
+      "familyId": "C05",
+      "bodyWords": 4620,
+      "courseSpecificParagraphWords": 3307,
+      "repeatedParagraphs": 58,
+      "sha256": "f8a7371a3e8b9bc16e58f8255106bb1d438a2a6edc2a4981de28fc7f6dcfbd04"
+    },
+    {
+      "familyId": "C06",
+      "bodyWords": 4622,
+      "courseSpecificParagraphWords": 3309,
+      "repeatedParagraphs": 58,
+      "sha256": "a877891ba139aa53c304c5ee2f13f019cbe13ab2d0ba549c5129a539edb4b145"
+    },
+    {
+      "familyId": "C08",
+      "bodyWords": 4626,
+      "courseSpecificParagraphWords": 3313,
+      "repeatedParagraphs": 58,
+      "sha256": "ed92fdec78781983bd043d9e0dd89f7382d2c43ed62a81cc0b1e202689fb3b5e"
+    },
+    {
+      "familyId": "C07",
+      "bodyWords": 4644,
+      "courseSpecificParagraphWords": 3331,
+      "repeatedParagraphs": 58,
+      "sha256": "4d304ce5dc386f07e69ceaf5fadae9d3977ec11492fb369b550a4e4526301b66"
+    },
+    {
+      "familyId": "I03",
+      "bodyWords": 4648,
+      "courseSpecificParagraphWords": 3335,
+      "repeatedParagraphs": 58,
+      "sha256": "26c2256557b646554362cd5ce6dafcb92fa7d6633ec6c1d5110a98864756bc50"
+    },
+    {
+      "familyId": "I05",
+      "bodyWords": 4657,
+      "courseSpecificParagraphWords": 3344,
+      "repeatedParagraphs": 58,
+      "sha256": "b9590ec21863794a78ef476e5e7d85937557930c6d5fb37ece0656f7918e3fcf"
+    },
+    {
+      "familyId": "L04",
+      "bodyWords": 4659,
+      "courseSpecificParagraphWords": 3346,
+      "repeatedParagraphs": 58,
+      "sha256": "5374472f2add6ffbe11e2f77582984a41323a9eab29e01b3b76734dda8a23d18"
+    },
+    {
+      "familyId": "I02",
+      "bodyWords": 4664,
+      "courseSpecificParagraphWords": 3351,
+      "repeatedParagraphs": 58,
+      "sha256": "c7e7a42667468556e1e651add123b540efab2bf7028908cfdfa1fd33d1488c5a"
+    },
+    {
+      "familyId": "L02",
+      "bodyWords": 4666,
+      "courseSpecificParagraphWords": 3353,
+      "repeatedParagraphs": 58,
+      "sha256": "4e065ecdf2b6f42d46f9c317de3bd6958bfe3700e997a6a43da659694ae6a908"
+    },
+    {
+      "familyId": "I01",
+      "bodyWords": 4669,
+      "courseSpecificParagraphWords": 3356,
+      "repeatedParagraphs": 58,
+      "sha256": "2a7a8ade0b1d3cad038dfc19b44db26ef5f13eb2f157cdfdce473fa408086f90"
+    },
+    {
+      "familyId": "I04",
+      "bodyWords": 4670,
+      "courseSpecificParagraphWords": 3357,
+      "repeatedParagraphs": 58,
+      "sha256": "b601859d6cbb400bb261f1390c40a5a09794555eab8440e0695e476dbf398a3a"
+    },
+    {
+      "familyId": "L01",
+      "bodyWords": 4674,
+      "courseSpecificParagraphWords": 3361,
+      "repeatedParagraphs": 58,
+      "sha256": "0e3539370373bd13c9003c63871a71d1a8c9641e85eb0ff9eea2e5a520a5fe54"
+    },
+    {
+      "familyId": "I06",
+      "bodyWords": 4683,
+      "courseSpecificParagraphWords": 3370,
+      "repeatedParagraphs": 58,
+      "sha256": "95f51d783ed2eec5d293d109310eb400b056ad96d14877a2efdb0559b00f3c27"
+    },
+    {
+      "familyId": "L05",
+      "bodyWords": 4698,
+      "courseSpecificParagraphWords": 3385,
+      "repeatedParagraphs": 58,
+      "sha256": "6ea964d5a880c56eb8d27265d4b43fa718ace2f7a5e04c088ae17c719a438003"
+    },
+    {
+      "familyId": "L03",
+      "bodyWords": 4205,
+      "courseSpecificParagraphWords": 4199,
+      "repeatedParagraphs": 2,
+      "sha256": "43037ef3ec7a0e9141b34c943d7b4a78491c5fbebcb2b221acb9f8645c6a155d"
+    }
+  ]
+}

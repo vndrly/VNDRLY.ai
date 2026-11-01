@@ -1,0 +1,48 @@
+03
+SERVICES
+CODE DESCRIPTION CODE DESCRIPTION
+Construction Management and Carbon capture and storage (CCS)
+3.1.17.0 3.1.35.0
+Supervision Services engineering services
+3.1.18.0 Mud Engineering Services 3.1.99.0 Other Engineering Services
+3.1.19.0 Basic Engineering 3.1.99.1 Analysis
+3.1.20.0 Chemical Engineering 3.1.99.2 Studies
+3.1.21.0 Naval Construction and Repairs 3.2.0.0 CONSULTANCY SERVICES
+3.1.22.0 Ice Management Technical Services 3.2.1.0 Quality Assurance QA / QC Consultancy
+3.1.23.0 LPG Equipment and Accessories 3.2.1.1 Appraisal
+Maintenance
+3.1.24.0 Luboil Services 3.2.1.2 Audit
+3.1.25.0 Fabrication/Construction / Engineering 3.2.1.3 Client representatives
+Services
+3.1.25.1 Hull 3.2.1.4 Facilitation
+3.1.25.2 Mooring 3.2.1.5 Management systems
+3.1.25.3 Topside 3.2.1.6 Site visits
+Safety, Health and Environment
+3.1.26.0 Deepwater Subsea Systems Services 3.2.2.0
+Consultancy
+3.1.26.1 Control Systems 3.2.2.1 COSHH
+Manpower Supply, Temporary Staff Hiring
+3.1.26.2 3.2.2.2 Environmental studies
+– Technical
+3.1.26.3 Offshore Support Services 3.2.2.3 Emergency
+3.1.26.4 Pipelaying / Cable Laying Services 3.2.2.4 Legislative compliance
+3.1.26.5 Project Management Services 3.2.2.5 Safety case studies
+3.1.26.6 Riser Systems Services 3.2.2.6 Statutory
+3.1.26.7 Tie-in 3.2.2.7 Technical Inspection Services
+3.1.26.8 Trees 3.2.3.0 Risk Analysis Consultancy
+3.1.26.9 Riser Installation 3.2.3.1 Assessment
+3.1.26.10 Equipment Installation 3.2.3.2 Criticality
+Engineering and Project Management
+3.1.27.0 3.2.3.3 HAZAN
+Services
+3.1.27.1 Design Engineering 3.2.3.4 HAZID
+3.1.28.0 Mechanical Maintenance Services 3.2.3.5 HAZIP
+3.1.29.0 Environmental Management Services 3.2.3.6 HAZOP
+Offshore Structure Installation - Floatover Personnel / Training System Consultancy
+3.1.30.0 3.2.5.0
+Method (For training courses select 3.99.13)
+3.1.31.0 Rail Track Repairs 3.2.5.1 Appraisal
+3.1.32.0 Cathodic Protection Services 3.2.6.0 Legal Consultancy
+3.1.33.0 Nitrogen Unit Services 3.2.6.1 Contracting
+3.1.34.0 Well Construction Services 3.2.6.2 Litigation
+Version 1.0 | © Achilles Information Limited 2021. All rights reserved 58

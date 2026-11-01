@@ -1,0 +1,3467 @@
+{
+  "sequal-v6|PDF page 24|71112000": {
+    "generic_name": "Cased Hole Well Logging Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 24|71112100": {
+    "generic_name": "Open Hole Well Logging Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 24|71112300": {
+    "generic_name": "Seismic Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 24|71121000": {
+    "generic_name": "Cement Pumping Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 24|71121100": {
+    "generic_name": "Coiled Tubing Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 24|71121200": {
+    "generic_name": "Coring Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 24|71121300": {
+    "generic_name": "Downhole Drilling Tool Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 25|71121400": {
+    "generic_name": "Oilfield Drilling Bit Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 25|71121500": {
+    "generic_name": "Drilling Measurement",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 25|71121517": {
+    "generic_name": "Well Site Geology Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 25|71121518": {
+    "generic_name": "Operations Geology Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 25|71121600": {
+    "generic_name": "Oil Well Drilling Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 25|71121700": {
+    "generic_name": "Oilfield Fishing Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 25|71121800": {
+    "generic_name": "Artificial Lift Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 25|71121900": {
+    "generic_name": "Downhole Fluid Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 25|71122000": {
+    "generic_name": "Well Perforating Services",
+    "disposition": "include",
+    "reason": "Source-supported synonym, spelling correction, or parent-category qualifier; original label retained in source records."
+  },
+  "sequal-v6|PDF page 25|71122100": {
+    "generic_name": "Oilfield Sand Control Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 25|71122200": {
+    "generic_name": "Slickline Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 26|71122300": {
+    "generic_name": "Subsea Well Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 26|71122400": {
+    "generic_name": "Well Testing Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 26|71122500": {
+    "generic_name": "Water or Gas Control Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 26|71122600": {
+    "generic_name": "Well Completion Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 26|71122700": {
+    "generic_name": "Well Maintenance Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 26|71122800": {
+    "generic_name": "Well Monitoring Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 26|71122900": {
+    "generic_name": "Oilfield Rigs",
+    "disposition": "exclude",
+    "reason": "Equipment, institution, fee, or insufficiently specified service label; preserved in source extract but not asserted as a generic service."
+  },
+  "sequal-v6|PDF page 27|71123001": {
+    "generic_name": "Management and Provision of all Facilities, Engineering, Modification and Maintenance Services for a Site or Platform",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 27|71123002": {
+    "generic_name": "Management and Operation of all Facilities, Engineering, Modification and Maintenance Services for a Site or Platform",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 27|71123003": {
+    "generic_name": "Hydrocarbon Reservoir Development and Production Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 27|71123004": {
+    "generic_name": "Well Management / Construction Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 27|71123005": {
+    "generic_name": "Management and Provision of all Catering, Cleaning, Office and Security Services at Location or Platform",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 27|71123006": {
+    "generic_name": "Field Development",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 27|71123008": {
+    "generic_name": "Asset Integrity Management Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 27|71123009": {
+    "generic_name": "Rig Cooling Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 27|71131000": {
+    "generic_name": "Well Fracturing Services",
+    "disposition": "include",
+    "reason": "Source-supported synonym, spelling correction, or parent-category qualifier; original label retained in source records."
+  },
+  "sequal-v6|PDF page 27|71131100": {
+    "generic_name": "Matrix Stimulation Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 27|71131200": {
+    "generic_name": "Oilfield Nitrogen Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 27|71131400": {
+    "generic_name": "Well Production Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 27|71141000": {
+    "generic_name": "Emergency Well Control Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 27|71141100": {
+    "generic_name": "Well Plugging and Abandonment Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 28|71141200": {
+    "generic_name": "Well Site Restoration",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 28|71141300": {
+    "generic_name": "Subsea Facilities and Infrastructure Removal",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 28|71151000": {
+    "generic_name": "Oilfield Information Management and Communications Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 28|71151100": {
+    "generic_name": "Oilfield Data Management Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 28|71151200": {
+    "generic_name": "Oilfield Economic and Risk Model Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 28|71151300": {
+    "generic_name": "Oilfield Interpretation Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 28|71151400": {
+    "generic_name": "Well Service Engineering",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 28|71151501": {
+    "generic_name": "Hydrocarbon Allocation and Accounting",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 28|71151502": {
+    "generic_name": "Hydrocarbon Measurement",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 28|71151503": {
+    "generic_name": "Hydrocarbon Allocation, Accounting, and Measurement Audits",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 28|71161000": {
+    "generic_name": "Oilfield Modeling Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 28|71161100": {
+    "generic_name": "Oilfield Production Engineering Management",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 28|71161200": {
+    "generic_name": "Oilfield Production Operations Management",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 28|71161300": {
+    "generic_name": "Oilfield Project Management Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 28|71161400": {
+    "generic_name": "Well Construction Management Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 28|71161500": {
+    "generic_name": "Well Site Operations Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 29|71161800": {
+    "generic_name": "Oilfield Waste Management Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 29|71161701": {
+    "generic_name": "Independent Well Examination Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 29|71170000": {
+    "generic_name": "Oil and Gas Laboratory Testing Services",
+    "disposition": "exclude",
+    "reason": "Umbrella/category heading rather than a sufficiently specific service entry."
+  },
+  "sequal-v6|PDF page 29|71171700": {
+    "generic_name": "Oil Condition Monitoring Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 29|72101509": {
+    "generic_name": "Fire Protection System and Equipment Maintenance or Repair Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 29|72101517": {
+    "generic_name": "Portable Generator Maintenance and / or Repair Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 29|72102100": {
+    "generic_name": "Pest Control",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 29|72102900": {
+    "generic_name": "Facility Maintenance and Repair Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 29|72103100": {
+    "generic_name": "Conveyance Systems Installation and Repair",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 29|72121500": {
+    "generic_name": "Industrial Plant Construction Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 29|72121503": {
+    "generic_name": "Oil Refinery Construction Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 29|72121510": {
+    "generic_name": "Floating Oil and Gas Production Storage and Offloading System Construction Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 30|72121511": {
+    "generic_name": "Offshore Oil and Gas Production Facility Hookup and Commissioning Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 30|72121512": {
+    "generic_name": "Offshore Oil and Gas Production Facility Equipment Installation and Integration Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 30|72121513": {
+    "generic_name": "Oil and Gas Plant Modular Fabrication Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 30|72121514": {
+    "generic_name": "Oil and Gas Production Platform and Topside Fabrication Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 30|72121515": {
+    "generic_name": "Floating Oil and Gas Production System Hull Fabrication Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 30|72121516": {
+    "generic_name": "Fixed Oil and Gas Offshore Production Facilities Fabrication Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 30|72121517": {
+    "generic_name": "Liquid Natural Gas LNG Plant Construction Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 30|72141100": {
+    "generic_name": "Infrastructure Building and Surfacing and Paving Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 30|72141113": {
+    "generic_name": "Oil and Gas Pipeline Construction Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 30|72141200": {
+    "generic_name": "Marine Construction Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 30|72141216": {
+    "generic_name": "Offshore Construction Vessel Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 30|72141702": {
+    "generic_name": "Construction Equipment Rental or Leasing Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 30|72151000": {
+    "generic_name": "Boiler and Furnace Construction and Maintenance Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 30|72151100": {
+    "generic_name": "Plumbing Construction Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 30|72151200": {
+    "generic_name": "Heating and Cooling and Air Conditioning HVAC Construction and Maintenance Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 30|72151300": {
+    "generic_name": "Painting and Paper Hanging Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 30|72151403": {
+    "generic_name": "Rope Access Work Positioning Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 30|72151500": {
+    "generic_name": "Electrical System Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 31|72151700": {
+    "generic_name": "Safety and Security System Installation Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 31|72151800": {
+    "generic_name": "Machine Installation and Maintenance and Repair Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 31|72151900": {
+    "generic_name": "Masonry and Stonework Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 31|72152100": {
+    "generic_name": "Acoustical and Insulation Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 31|72152300": {
+    "generic_name": "Carpentry Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 31|72152500": {
+    "generic_name": "Flooring Laying Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 31|72152600": {
+    "generic_name": "Roofing and Siding and Sheet Metal Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 31|72152700": {
+    "generic_name": "Concrete Installation and Repair Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 31|72153200": {
+    "generic_name": "Coating and Caulking and Weather and Water and Fireproofing",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 31|72153208": {
+    "generic_name": "Insulation of Pipes and Boilers Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 31|72153300": {
+    "generic_name": "Service Station Equipment Installation and Maintenance Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 31|72153400": {
+    "generic_name": "Rigging and Scaffolding Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 31|72153500": {
+    "generic_name": "Structural Exterior Cleaning Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 31|72153505": {
+    "generic_name": "Construction Site Clean Up Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 31|72153600": {
+    "generic_name": "Interior Finishing and Furnishing and Remodeling Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 31|72153900": {
+    "generic_name": "Building Site Preparation Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 31|72154022": {
+    "generic_name": "Hydraulic Equipment Installation and Maintenance Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 31|72154054": {
+    "generic_name": "Catalyst Loading or Removal Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 31|72154055": {
+    "generic_name": "Tank Cleaning Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 31|72154056": {
+    "generic_name": "Tank Maintenance or Repair Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 31|72154059": {
+    "generic_name": "Leak Detection, Sealing and Repair Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 31|72154064": {
+    "generic_name": "Portable Lighting Equipment Rental Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 32|72154070": {
+    "generic_name": "Thermal Imaging Survey",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 32|72154071": {
+    "generic_name": "Uncrewed Aerial Vehicle UAV or Drone Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 32|72154072": {
+    "generic_name": "Robotic Inspection Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 32|72154073": {
+    "generic_name": "Installation and Maintenance Services in Confined Spaces",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 32|72154103": {
+    "generic_name": "Rotary Pump Maintenance or Repair Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 32|72154104": {
+    "generic_name": "Gearbox Maintenance and Repair Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 32|72154105": {
+    "generic_name": "Control Valve Maintenance and Repair Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 32|72154109": {
+    "generic_name": "Centrifugal Pump Maintenance or Repair Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 32|72154110": {
+    "generic_name": "Fin Fan Cooling Tower Maintenance and Repair Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 32|72154200": {
+    "generic_name": "Instrumentation Installation Maintenance and Repair Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 32|72154301": {
+    "generic_name": "Turbine Equipment Maintenance or Repair Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 32|72154400": {
+    "generic_name": "Pipefitting Fabrication and Maintenance Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 32|72154500": {
+    "generic_name": "Heavy Equipment Installation and Maintenance Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 32|72154502": {
+    "generic_name": "Crane Maintenance and Repair Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 32|72154503": {
+    "generic_name": "Crane Rental Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 32|72154101": {
+    "generic_name": "Air Compressor Rental and Maintenance Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 32|72154102": {
+    "generic_name": "Heat Exchanger Maintenance or Repair Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 32|73121614": {
+    "generic_name": "Non-Destructive Testing (NDT) Services",
+    "disposition": "include",
+    "reason": "Source-supported synonym, spelling correction, or parent-category qualifier; original label retained in source records."
+  },
+  "sequal-v6|PDF page 32|73151500": {
+    "generic_name": "Assembly Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 32|73151600": {
+    "generic_name": "Packaging Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 32|73151700": {
+    "generic_name": "Material Treatment",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 33|73151800": {
+    "generic_name": "Converting Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 33|73151900": {
+    "generic_name": "Industrial Printing Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 33|73152000": {
+    "generic_name": "Filling Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 33|73152100": {
+    "generic_name": "Manufacturing Equipment Maintenance and Repair Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 33|73181000": {
+    "generic_name": "Machining Services",
+    "disposition": "include",
+    "reason": "Source-supported synonym, spelling correction, or parent-category qualifier; original label retained in source records."
+  },
+  "sequal-v6|PDF page 33|73181100": {
+    "generic_name": "Coating Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 33|73181119": {
+    "generic_name": "Powder Coating Services",
+    "disposition": "include",
+    "reason": "Source-supported synonym, spelling correction, or parent-category qualifier; original label retained in source records."
+  },
+  "sequal-v6|PDF page 33|73181200": {
+    "generic_name": "Forming Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 33|73181300": {
+    "generic_name": "Heat Treatment Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 33|73181900": {
+    "generic_name": "Welding and Brazing and Soldering Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 33|73182000": {
+    "generic_name": "Torquing of Tooling Equipment",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 33|73182100": {
+    "generic_name": "Pressure Testing Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 33|73182200": {
+    "generic_name": "Flushing and Cleaning Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 33|76000000": {
+    "generic_name": "Industrial Cleaning Services",
+    "disposition": "exclude",
+    "reason": "Umbrella/category heading rather than a sufficiently specific service entry."
+  },
+  "sequal-v6|PDF page 33|76101601": {
+    "generic_name": "Radioactive Decontamination Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 33|76101602": {
+    "generic_name": "Asbestos Removal or Encapsulation",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 33|76101606": {
+    "generic_name": "Chemical Based Equipment Cleaning Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 33|76121500": {
+    "generic_name": "Refuse Collection and Disposal",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 33|76121600": {
+    "generic_name": "Non Hazardous Waste Disposal",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 33|76121700": {
+    "generic_name": "Liquid Waste Treatment",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 33|76121800": {
+    "generic_name": "Refuse Treatment",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 34|76121900": {
+    "generic_name": "Hazardous Waste Disposal",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 34|76122000": {
+    "generic_name": "Landfill Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 34|76122100": {
+    "generic_name": "Waste to Fuel Blending Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 34|76122200": {
+    "generic_name": "Waste Incineration Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 34|76122300": {
+    "generic_name": "Recycling Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 34|76122400": {
+    "generic_name": "Refuse Disposal and Treatment Fees",
+    "disposition": "exclude",
+    "reason": "Equipment, institution, fee, or insufficiently specified service label; preserved in source extract but not asserted as a generic service."
+  },
+  "sequal-v6|PDF page 34|76131500": {
+    "generic_name": "Nuclear Waste Treatment",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 34|76131600": {
+    "generic_name": "Toxic Spill Cleanup",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 34|76131700": {
+    "generic_name": "Oil Spill Cleanup",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 34|77101500": {
+    "generic_name": "Environmental Impact Assessment",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 34|77101600": {
+    "generic_name": "Environmental Planning",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 34|77101700": {
+    "generic_name": "Environmental Advisory Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 34|77101800": {
+    "generic_name": "Environmental Auditing",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 34|77101900": {
+    "generic_name": "Pollution Investigation Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 34|77102000": {
+    "generic_name": "Environmental Reporting Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 34|77111500": {
+    "generic_name": "Environmental Safety Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 34|77121500": {
+    "generic_name": "Air Pollution",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 34|77121600": {
+    "generic_name": "Soil Pollution",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 34|77121700": {
+    "generic_name": "Water Pollution",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 34|77141700": {
+    "generic_name": "Soil or Sludge or Solid Waste Testing",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 35|78101500": {
+    "generic_name": "Air Cargo Transport",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 35|78101600": {
+    "generic_name": "Rail Cargo Transport",
+    "disposition": "include",
+    "reason": "Source-supported synonym, spelling correction, or parent-category qualifier; original label retained in source records."
+  },
+  "sequal-v6|PDF page 35|78101700": {
+    "generic_name": "Marine Cargo Transport",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 35|78101706": {
+    "generic_name": "Oil and Gas Offshore Platform Supply Vessel Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 35|78101712": {
+    "generic_name": "Marine Cargo Assurance, Loss Control, and Expediting Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 35|78101800": {
+    "generic_name": "Road Cargo Transport",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 35|78101804": {
+    "generic_name": "Relocation Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 35|78101805": {
+    "generic_name": "Tanker Truck and Trailer Rental Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 35|78101900": {
+    "generic_name": "Intermodal Cargo Transport",
+    "disposition": "include",
+    "reason": "Source-supported synonym, spelling correction, or parent-category qualifier; original label retained in source records."
+  },
+  "sequal-v6|PDF page 35|78102100": {
+    "generic_name": "Pipeline Transportation Services",
+    "disposition": "include",
+    "reason": "Source-supported synonym, spelling correction, or parent-category qualifier; original label retained in source records."
+  },
+  "sequal-v6|PDF page 35|78102103": {
+    "generic_name": "Pipeline Inline Inspection Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 35|78102200": {
+    "generic_name": "Postal and Small Parcel and Courier Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 35|78111500": {
+    "generic_name": "Passenger Air Transportation",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 35|78111501": {
+    "generic_name": "Helicopter Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 35|78111505": {
+    "generic_name": "Passenger Aircraft Rental or Leasing Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 35|78111600": {
+    "generic_name": "Passenger Railway Transportation",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 35|78111700": {
+    "generic_name": "Passenger Marine Transportation",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 35|78111800": {
+    "generic_name": "Passenger Road Transportation",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 35|78131500": {
+    "generic_name": "Farm Products Warehousing",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 35|78131600": {
+    "generic_name": "General Goods Storage",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 35|78131700": {
+    "generic_name": "Bulk Storage",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 35|78131800": {
+    "generic_name": "Specialised Warehousing Storage",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 36|78141500": {
+    "generic_name": "Transport Arranging Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 36|78141501": {
+    "generic_name": "Freight Forwarders Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 36|78141502": {
+    "generic_name": "Customs Brokerage Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 36|78141600": {
+    "generic_name": "Transport Inspection Services",
+    "disposition": "include",
+    "reason": "Source-supported synonym, spelling correction, or parent-category qualifier; original label retained in source records."
+  },
+  "sequal-v6|PDF page 36|78141700": {
+    "generic_name": "Navigational Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 36|78141800": {
+    "generic_name": "Terminal Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 36|78141900": {
+    "generic_name": "Transport Container Rental Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 36|78142005": {
+    "generic_name": "Ship Brokerage Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 36|78142100": {
+    "generic_name": "Logistics Operations Management",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 36|78181500": {
+    "generic_name": "Vehicle Maintenance and Repair Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 36|78181600": {
+    "generic_name": "Panel and Paint Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 36|78181700": {
+    "generic_name": "Transport Fuelling and Vehicle Storage and Support Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 36|78182002": {
+    "generic_name": "Coastal and Transoceanic Water Vessel Salvage and Refloating Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 36|80101500": {
+    "generic_name": "Business and Corporate Management Consultation Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 36|80101600": {
+    "generic_name": "Project Management",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 36|80101700": {
+    "generic_name": "Industrial Management",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 37|80101801": {
+    "generic_name": "Health and Safety Management and Consultancy Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 37|80101803": {
+    "generic_name": "Incident Investigation Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 37|80111500": {
+    "generic_name": "Human Resource Development",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 37|80111600": {
+    "generic_name": "Temporary Personnel Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 37|80111700": {
+    "generic_name": "Personnel Recruitment",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 37|80120000": {
+    "generic_name": "Legal Services",
+    "disposition": "exclude",
+    "reason": "Umbrella/category heading rather than a sufficiently specific service entry."
+  },
+  "sequal-v6|PDF page 37|80131500": {
+    "generic_name": "Lease or Rental of Property or Building",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 37|80131600": {
+    "generic_name": "Sale of Property and Building",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 37|80131700": {
+    "generic_name": "Escrow and Title Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 37|80131800": {
+    "generic_name": "Real Estate Management Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 37|80141500": {
+    "generic_name": "Market Research",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 37|80141600": {
+    "generic_name": "Sales and Business Promotion Activities",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 37|80141607": {
+    "generic_name": "Events Management",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 37|80141700": {
+    "generic_name": "Distribution",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 37|80141800": {
+    "generic_name": "Mailing Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 37|80141900": {
+    "generic_name": "Trade Shows and Exhibits",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 38|80151605": {
+    "generic_name": "Customs Consulting Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 38|80161505": {
+    "generic_name": "Fleet Management Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 38|80161507": {
+    "generic_name": "Audio Visual Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 38|80161508": {
+    "generic_name": "Document Destruction Services, including Magnetic Media",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 38|80161604": {
+    "generic_name": "Information Technology IT Management Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 38|80171600": {
+    "generic_name": "Publicity and Marketing Support Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 38|80172100": {
+    "generic_name": "Issues and Crisis Management Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 38|81101500": {
+    "generic_name": "Civil Engineering",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 38|81101512": {
+    "generic_name": "Geographic Information System GIS Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 38|81101600": {
+    "generic_name": "Mechanical Engineering",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 38|81101700": {
+    "generic_name": "Electrical and Electronic Engineering",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 38|81101800": {
+    "generic_name": "Chemical Engineering",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 38|81101900": {
+    "generic_name": "Oil and Gas Engineering",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 38|81102000": {
+    "generic_name": "Mining Engineering",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 38|81102100": {
+    "generic_name": "Ocean Engineering",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 38|81102200": {
+    "generic_name": "Transportation Engineering",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 38|81102300": {
+    "generic_name": "Aeronautical Engineering",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 38|81102400": {
+    "generic_name": "Electrical Power Transmission Engineering",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 38|81102500": {
+    "generic_name": "Permitting Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 38|81102600": {
+    "generic_name": "Sampling Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 39|81102700": {
+    "generic_name": "Instrumented Control Systems Design and Engineering Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 39|81103001": {
+    "generic_name": "Under Water Inspection in lieu of Dry-Docking Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 39|81103002": {
+    "generic_name": "In Water Survey",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 39|81103003": {
+    "generic_name": "Special Periodic Survey",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 39|81103004": {
+    "generic_name": "Mooring Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 39|81103005": {
+    "generic_name": "Marine Heavy Lifting service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 39|81103006": {
+    "generic_name": "Offshore Standby and Support Vessel Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 39|81103007": {
+    "generic_name": "Offshore Rig Positioning Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 39|81103008": {
+    "generic_name": "Marine Consultancy Services",
+    "disposition": "include",
+    "reason": "Source-supported synonym, spelling correction, or parent-category qualifier; original label retained in source records."
+  },
+  "sequal-v6|PDF page 39|81103009": {
+    "generic_name": "Anchor Handling Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 39|81103010": {
+    "generic_name": "Marine Inspection Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 39|81103011": {
+    "generic_name": "Mooring System Inspection Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 39|81103101": {
+    "generic_name": "Aviation Consultancy Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 39|81103102": {
+    "generic_name": "Aviation Inspection and Audit Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 39|81111500": {
+    "generic_name": "Software or Hardware Engineering",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 39|81111600": {
+    "generic_name": "Computer Programmers",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 39|81111700": {
+    "generic_name": "Management Information Systems MIS",
+    "disposition": "exclude",
+    "reason": "Equipment, institution, fee, or insufficiently specified service label; preserved in source extract but not asserted as a generic service."
+  },
+  "sequal-v6|PDF page 39|81111800": {
+    "generic_name": "System and System Component Administration Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 40|81111900": {
+    "generic_name": "Information Retrieval Systems",
+    "disposition": "exclude",
+    "reason": "Equipment, institution, fee, or insufficiently specified service label; preserved in source extract but not asserted as a generic service."
+  },
+  "sequal-v6|PDF page 40|81112000": {
+    "generic_name": "Data Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 40|81112100": {
+    "generic_name": "Internet Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 40|81112200": {
+    "generic_name": "Software Maintenance and Support",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 40|81112300": {
+    "generic_name": "Computer Hardware Maintenance and Support",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 40|81112701": {
+    "generic_name": "Cybersecurity Management Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 40|81112708": {
+    "generic_name": "Cybersecurity Operations Centre Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 40|81121500": {
+    "generic_name": "Economic Analysis",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 40|81121600": {
+    "generic_name": "Monetary Systems and Issues",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 41|81141500": {
+    "generic_name": "Quality Control",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 41|81141600": {
+    "generic_name": "Supply Chain Management",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 41|81141700": {
+    "generic_name": "Production Planning and Control",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 41|81141800": {
+    "generic_name": "Facilities Management",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 41|81151500": {
+    "generic_name": "Meteorology",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 41|81151600": {
+    "generic_name": "Cartography and Surveying",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 41|81151700": {
+    "generic_name": "Geology",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 41|81151703": {
+    "generic_name": "Geological Surveys",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 41|81151800": {
+    "generic_name": "Oceanography and Hydrology",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 41|81151900": {
+    "generic_name": "Geophysics",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 41|81161500": {
+    "generic_name": "Access Management Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 41|81161600": {
+    "generic_name": "Electronic Mail and Messaging Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 41|81161700": {
+    "generic_name": "Telecommunication Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 41|81161900": {
+    "generic_name": "Cloud-Based Hardware as a Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 42|81162000": {
+    "generic_name": "Cloud-Based Software as a Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 42|81162200": {
+    "generic_name": "Cloud-Based Infrastructure as a Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 42|81162306": {
+    "generic_name": "Help Desk Process as a Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 42|82121500": {
+    "generic_name": "Printing",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 42|82121600": {
+    "generic_name": "Engraving",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 42|82121700": {
+    "generic_name": "Photocopying",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 42|82121800": {
+    "generic_name": "Publishing",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 42|82121900": {
+    "generic_name": "Bookbinding",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 42|82131500": {
+    "generic_name": "Film Processing Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 42|82131600": {
+    "generic_name": "Photographers and Cinematographers",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 42|82141700": {
+    "generic_name": "Three Dimensional 3D Visualisation Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 42|83101500": {
+    "generic_name": "Water and Sewer Utilities",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 42|83101600": {
+    "generic_name": "Oil and Gas Utilities",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 42|83101800": {
+    "generic_name": "Electric Utilities",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 42|83101900": {
+    "generic_name": "Energy Conservation",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 42|84000000": {
+    "generic_name": "Financial and Insurance Services",
+    "disposition": "exclude",
+    "reason": "Umbrella/category heading rather than a sufficiently specific service entry."
+  },
+  "sequal-v6|PDF page 42|84101500": {
+    "generic_name": "Development Assistance",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 42|84101600": {
+    "generic_name": "Aid Financing",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 42|84101700": {
+    "generic_name": "Debt Management",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 43|84111500": {
+    "generic_name": "Accounting Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 43|84111600": {
+    "generic_name": "Accounting Audit Services",
+    "disposition": "include",
+    "reason": "Source-supported synonym, spelling correction, or parent-category qualifier; original label retained in source records."
+  },
+  "sequal-v6|PDF page 43|84111700": {
+    "generic_name": "Corporate Finance",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 43|84111800": {
+    "generic_name": "Taxation issues and Preparation",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 43|84121500": {
+    "generic_name": "Banking Institutions",
+    "disposition": "exclude",
+    "reason": "Equipment, institution, fee, or insufficiently specified service label; preserved in source extract but not asserted as a generic service."
+  },
+  "sequal-v6|PDF page 43|84121600": {
+    "generic_name": "Funds Transfer and Clearance and Exchange Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 43|84121700": {
+    "generic_name": "Investment Advice",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 43|84121800": {
+    "generic_name": "Securities and Commodities Markets Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 43|84121900": {
+    "generic_name": "Mortgage Banking",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 43|84131500": {
+    "generic_name": "Insurance Services for Structures and Property and Possessions",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 43|84131600": {
+    "generic_name": "Life and Health and Accident Insurance",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 43|84131700": {
+    "generic_name": "Pension Funds",
+    "disposition": "exclude",
+    "reason": "Equipment, institution, fee, or insufficiently specified service label; preserved in source extract but not asserted as a generic service."
+  },
+  "sequal-v6|PDF page 43|84131800": {
+    "generic_name": "Retirement Funds",
+    "disposition": "exclude",
+    "reason": "Equipment, institution, fee, or insufficiently specified service label; preserved in source extract but not asserted as a generic service."
+  },
+  "sequal-v6|PDF page 43|84141700": {
+    "generic_name": "Business Credit Agencies",
+    "disposition": "exclude",
+    "reason": "Equipment, institution, fee, or insufficiently specified service label; preserved in source extract but not asserted as a generic service."
+  },
+  "sequal-v6|PDF page 43|85101502": {
+    "generic_name": "Private Specialised Clinic Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 43|85171500": {
+    "generic_name": "Funeral and Associated Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 43|85121505": {
+    "generic_name": "Offshore or Site-Based Medic Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 43|86000000": {
+    "generic_name": "Education and Training Services",
+    "disposition": "exclude",
+    "reason": "Umbrella/category heading rather than a sufficiently specific service entry."
+  },
+  "sequal-v6|PDF page 43|86141500": {
+    "generic_name": "Educational Guidance Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 43|86141600": {
+    "generic_name": "Students Organisations",
+    "disposition": "exclude",
+    "reason": "Equipment, institution, fee, or insufficiently specified service label; preserved in source extract but not asserted as a generic service."
+  },
+  "sequal-v6|PDF page 43|86141700": {
+    "generic_name": "Educational Technology",
+    "disposition": "exclude",
+    "reason": "Equipment, institution, fee, or insufficiently specified service label; preserved in source extract but not asserted as a generic service."
+  },
+  "sequal-v6|PDF page 44|90101603": {
+    "generic_name": "Catering Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 44|90101700": {
+    "generic_name": "Cafeteria Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 44|90111500": {
+    "generic_name": "Hotels and Motels and Inns",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 44|90111600": {
+    "generic_name": "Meeting Facilities",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 44|90111700": {
+    "generic_name": "Camping and Wilderness Facilities",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 44|90111800": {
+    "generic_name": "Hotel Rooms",
+    "disposition": "exclude",
+    "reason": "Equipment, institution, fee, or insufficiently specified service label; preserved in source extract but not asserted as a generic service."
+  },
+  "sequal-v6|PDF page 44|90111900": {
+    "generic_name": "Specialised Accommodation Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 44|90121500": {
+    "generic_name": "Travel Agents",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 44|90121600": {
+    "generic_name": "Travel Document Assistance",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 44|90121700": {
+    "generic_name": "Guides and Interpreters",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 44|91111500": {
+    "generic_name": "Laundering Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 44|91111600": {
+    "generic_name": "Household Assistance and Care",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 44|91111700": {
+    "generic_name": "Consumer Buying and Bartering Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 44|91111800": {
+    "generic_name": "Personal Item Care and Storage",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 44|91111900": {
+    "generic_name": "Personal Care Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 44|92121500": {
+    "generic_name": "Guard Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 44|92121600": {
+    "generic_name": "Detective Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 44|92121700": {
+    "generic_name": "Security Systems Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "sequal-v6|PDF page 44|95121814": {
+    "generic_name": "Data Centre",
+    "disposition": "exclude",
+    "reason": "Equipment, institution, fee, or insufficiently specified service label; preserved in source extract but not asserted as a generic service."
+  },
+  "achilles-global-energy-2022|PDF page 58|3.1.1.0": {
+    "generic_name": "Project Administration Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 58|3.1.2.0": {
+    "generic_name": "Steel / Construction / Architectural Engineering Services",
+    "disposition": "include",
+    "reason": "Source parent classification supplies explicit engineering, consultancy, maintenance, or installation scope; retained to prevent false equivalence with execution or other lifecycle services."
+  },
+  "achilles-global-energy-2022|PDF page 58|3.1.3.0": {
+    "generic_name": "Process / Utilities / Piping / HVAC Engineering Services",
+    "disposition": "include",
+    "reason": "Source parent classification supplies explicit engineering, consultancy, maintenance, or installation scope; retained to prevent false equivalence with execution or other lifecycle services."
+  },
+  "achilles-global-energy-2022|PDF page 58|3.1.4.0": {
+    "generic_name": "Equipment / Mechanical Engineering Services",
+    "disposition": "include",
+    "reason": "Source-supported synonym, spelling correction, or parent-category qualifier; original label retained in source records."
+  },
+  "achilles-global-energy-2022|PDF page 58|3.1.5.0": {
+    "generic_name": "Electrical / Control Instrumentation Engineering Services",
+    "disposition": "include",
+    "reason": "Source-supported synonym, spelling correction, or parent-category qualifier; original label retained in source records."
+  },
+  "achilles-global-energy-2022|PDF page 58|3.1.6.0": {
+    "generic_name": "Pipeline Engineering Services",
+    "disposition": "include",
+    "reason": "Source-supported synonym, spelling correction, or parent-category qualifier; original label retained in source records."
+  },
+  "achilles-global-energy-2022|PDF page 58|3.1.7.0": {
+    "generic_name": "Subsea / Diving / ROV Technology Engineering Services",
+    "disposition": "include",
+    "reason": "Source-supported synonym, spelling correction, or parent-category qualifier; original label retained in source records."
+  },
+  "achilles-global-energy-2022|PDF page 58|3.1.8.0": {
+    "generic_name": "Drilling / Completion Engineering Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 58|3.1.9.0": {
+    "generic_name": "Civil Engineering / Concrete Structure Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 58|3.1.10.0": {
+    "generic_name": "Waste Water Treatment Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 58|3.1.11.0": {
+    "generic_name": "Weight Control Engineering Services",
+    "disposition": "include",
+    "reason": "Source parent classification supplies explicit engineering, consultancy, maintenance, or installation scope; retained to prevent false equivalence with execution or other lifecycle services."
+  },
+  "achilles-global-energy-2022|PDF page 58|3.1.12.0": {
+    "generic_name": "Telecommunication Engineering Services",
+    "disposition": "include",
+    "reason": "Source-supported synonym, spelling correction, or parent-category qualifier; original label retained in source records."
+  },
+  "achilles-global-energy-2022|PDF page 58|3.1.13.0": {
+    "generic_name": "Material Technology / Anti-Corrosion / Surface Protection Engineering Services",
+    "disposition": "include",
+    "reason": "Source parent classification supplies explicit engineering, consultancy, maintenance, or installation scope; retained to prevent false equivalence with execution or other lifecycle services."
+  },
+  "achilles-global-energy-2022|PDF page 58|3.1.14.0": {
+    "generic_name": "Marine Technology / Hydrodynamic / Aerodynamic Engineering Services",
+    "disposition": "include",
+    "reason": "Source parent classification supplies explicit engineering, consultancy, maintenance, or installation scope; retained to prevent false equivalence with execution or other lifecycle services."
+  },
+  "achilles-global-energy-2022|PDF page 58|3.1.15.0": {
+    "generic_name": "Fire and Gas Protection System Engineering Services",
+    "disposition": "include",
+    "reason": "Source parent classification supplies explicit engineering, consultancy, maintenance, or installation scope; retained to prevent false equivalence with execution or other lifecycle services."
+  },
+  "achilles-global-energy-2022|PDF page 58|3.1.16.0": {
+    "generic_name": "Production / Petroleum Engineering Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 59|3.1.17.0": {
+    "generic_name": "Construction Management and Supervision Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 59|3.1.18.0": {
+    "generic_name": "Mud Engineering Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 59|3.1.19.0": {
+    "generic_name": "Basic Engineering",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 59|3.1.20.0": {
+    "generic_name": "Chemical Engineering",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 59|3.1.21.0": {
+    "generic_name": "Naval Construction and Repairs",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 59|3.1.22.0": {
+    "generic_name": "Ice Management Technical Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 59|3.1.23.0": {
+    "generic_name": "LPG Equipment and Accessories Maintenance",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 59|3.1.24.0": {
+    "generic_name": "Luboil Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 59|3.1.25.0": {
+    "generic_name": "Fabrication/Construction / Engineering Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 59|3.1.26.0": {
+    "generic_name": "Deepwater Subsea Systems Engineering Services",
+    "disposition": "include",
+    "reason": "Source parent classification supplies explicit engineering, consultancy, maintenance, or installation scope; retained to prevent false equivalence with execution or other lifecycle services."
+  },
+  "achilles-global-energy-2022|PDF page 59|3.1.27.0": {
+    "generic_name": "Engineering and Project Management Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 59|3.1.28.0": {
+    "generic_name": "Mechanical Maintenance Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 59|3.1.29.0": {
+    "generic_name": "Environmental Management Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 59|3.1.30.0": {
+    "generic_name": "Offshore Structure Installation - Floatover Method",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 59|3.1.31.0": {
+    "generic_name": "Rail Track Repairs",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 59|3.1.32.0": {
+    "generic_name": "Cathodic Protection Engineering Services",
+    "disposition": "include",
+    "reason": "Source parent classification supplies explicit engineering, consultancy, maintenance, or installation scope; retained to prevent false equivalence with execution or other lifecycle services."
+  },
+  "achilles-global-energy-2022|PDF page 59|3.1.33.0": {
+    "generic_name": "Nitrogen Unit Engineering Services",
+    "disposition": "include",
+    "reason": "Source parent classification supplies explicit engineering, consultancy, maintenance, or installation scope; retained to prevent false equivalence with execution or other lifecycle services."
+  },
+  "achilles-global-energy-2022|PDF page 59|3.1.34.0": {
+    "generic_name": "Well Construction Engineering Services",
+    "disposition": "include",
+    "reason": "Source parent classification supplies explicit engineering, consultancy, maintenance, or installation scope; retained to prevent false equivalence with execution or other lifecycle services."
+  },
+  "achilles-global-energy-2022|PDF page 59|3.1.35.0": {
+    "generic_name": "Carbon capture and storage (CCS) engineering services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 59|3.2.1.0": {
+    "generic_name": "Quality Assurance QA / QC Consultancy",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 59|3.2.2.0": {
+    "generic_name": "Safety, Health and Environment Consultancy",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 59|3.2.3.0": {
+    "generic_name": "Risk Analysis Consultancy",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 59|3.2.5.0": {
+    "generic_name": "Personnel / Training System Consultancy",
+    "disposition": "include",
+    "reason": "Source-supported synonym, spelling correction, or parent-category qualifier; original label retained in source records."
+  },
+  "achilles-global-energy-2022|PDF page 59|3.2.6.0": {
+    "generic_name": "Legal Consultancy",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 60|3.2.7.0": {
+    "generic_name": "Purchasing and Contracting Consultancy",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 60|3.2.8.0": {
+    "generic_name": "Cost and Planning Consultancy",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 60|3.2.9.0": {
+    "generic_name": "Material Administration Consultancy",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 60|3.2.10.0": {
+    "generic_name": "Technical Documentation / Document Control Consultancy",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 60|3.2.11.0": {
+    "generic_name": "Advertising / Public Affairs / Public Relations Consultancy",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 60|3.2.12.0": {
+    "generic_name": "Marketing and Market Research Consultancy",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 60|3.2.13.0": {
+    "generic_name": "Translation and Manual Writing Consultancy",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 60|3.2.14.0": {
+    "generic_name": "Welding and Jointing Consultancy",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 60|3.2.15.0": {
+    "generic_name": "Warranty Surveyor Consultancy Services",
+    "disposition": "include",
+    "reason": "Source parent classification supplies explicit engineering, consultancy, maintenance, or installation scope; retained to prevent false equivalence with execution or other lifecycle services."
+  },
+  "achilles-global-energy-2022|PDF page 60|3.2.16.0": {
+    "generic_name": "Third Party Evaluation / Verification Consultancy",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 60|3.2.17.0": {
+    "generic_name": "Energy Conservation Consultancy",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 60|3.2.18.0": {
+    "generic_name": "Simulation Consultancy",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 60|3.2.19.0": {
+    "generic_name": "Decommissioning and Abandonment Consultancy",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 60|3.2.20.0": {
+    "generic_name": "Meteorological Consultancy",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 60|3.2.21.0": {
+    "generic_name": "Staff Search / Selection Consultancy",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 60|3.2.22.0": {
+    "generic_name": "Sub-surface Consultancy (Geological, Geophysical, Reservoir)",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 60|3.2.23.0": {
+    "generic_name": "Design Consultancy (Industrial Design, Web Design etc.)",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 60|3.2.24.0": {
+    "generic_name": "Marine Consultancy Services",
+    "disposition": "include",
+    "reason": "Source-supported synonym, spelling correction, or parent-category qualifier; original label retained in source records."
+  },
+  "achilles-global-energy-2022|PDF page 60|3.2.25.0": {
+    "generic_name": "Subsea Consultancy",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 61|3.2.26.0": {
+    "generic_name": "Career / Outplacement Consultancy",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 61|3.2.27.0": {
+    "generic_name": "Business Process Re-engineering Consultancy",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 61|3.2.28.0": {
+    "generic_name": "Organisation Review Consultancy",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 61|3.2.29.0": {
+    "generic_name": "Brand Marketing Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 61|3.2.30.0": {
+    "generic_name": "Sponsorship Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 61|3.2.31.0": {
+    "generic_name": "Environmental Conservation Consultancy",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 61|3.2.32.0": {
+    "generic_name": "Carbon capture and storage (CCS) consultancy services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 61|3.2.98.0": {
+    "generic_name": "General Management and Business Development Consultancy",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 61|3.3.1.0": {
+    "generic_name": "Engineering (R & D) Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 61|3.3.2.0": {
+    "generic_name": "Geological and Geophysical (R & D) Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 61|3.3.3.0": {
+    "generic_name": "Drilling (R & D) Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 61|3.3.4.0": {
+    "generic_name": "Subsea (R & D) Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 61|3.3.5.0": {
+    "generic_name": "Safety and Environmental (R & D) Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 61|3.3.6.0": {
+    "generic_name": "Information Technology (R & D) Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 61|3.3.7.0": {
+    "generic_name": "Oil and Gas Production (R & D) Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 61|3.3.8.0": {
+    "generic_name": "Refinery / Downstream Technology (R & D) Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 61|3.3.9.0": {
+    "generic_name": "Petrochemicals (R & D) Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 61|3.3.10.0": {
+    "generic_name": "Materials (R & D) Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 61|3.3.11.0": {
+    "generic_name": "Reservoir (R&D) Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 61|3.3.12.0": {
+    "generic_name": "Carbon capture and storage (CCS) R&D services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 61|3.4.1.0": {
+    "generic_name": "Drilling Rigs (Semisubmersibles / Jackups / Others)",
+    "disposition": "exclude",
+    "reason": "Equipment, institution, fee, or insufficiently specified service label; preserved in source extract but not asserted as a generic service."
+  },
+  "achilles-global-energy-2022|PDF page 61|3.4.2.0": {
+    "generic_name": "Production Drilling Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 61|3.4.3.0": {
+    "generic_name": "Conductor Piling Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 62|3.4.4.0": {
+    "generic_name": "Cementing Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 62|3.4.5.0": {
+    "generic_name": "Casing / Tubing Running Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 62|3.4.6.0": {
+    "generic_name": "Casing Cutting Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 62|3.4.7.0": {
+    "generic_name": "Mud Logging Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 62|3.4.8.0": {
+    "generic_name": "MWD / LWD Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 62|3.4.9.0": {
+    "generic_name": "Turbine Drilling / Down Hole Motor Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 62|3.4.10.0": {
+    "generic_name": "Electrical Logging / Calibration Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 62|3.4.11.0": {
+    "generic_name": "Coring Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 62|3.4.12.0": {
+    "generic_name": "Fishing / Wireline Fishing Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 62|3.4.13.0": {
+    "generic_name": "Well Workover Services",
+    "disposition": "include",
+    "reason": "Source-supported synonym, spelling correction, or parent-category qualifier; original label retained in source records."
+  },
+  "achilles-global-energy-2022|PDF page 62|3.4.14.0": {
+    "generic_name": "Snubbing Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 62|3.4.15.0": {
+    "generic_name": "Drilling Fluids / Mud Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 62|3.4.16.0": {
+    "generic_name": "Well Testing Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 62|3.4.17.0": {
+    "generic_name": "Underreaming Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 62|3.4.18.0": {
+    "generic_name": "Exploration and Development Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 62|3.4.19.0": {
+    "generic_name": "Liner Float, Hangers and Running Equipment Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 62|3.4.20.0": {
+    "generic_name": "Reservoir Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 62|3.4.21.0": {
+    "generic_name": "Well Completion Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 62|3.4.22.0": {
+    "generic_name": "Well Overhauling / Stimulation Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 62|3.4.23.0": {
+    "generic_name": "Wellhead Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 62|3.4.24.0": {
+    "generic_name": "Wireline Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 62|3.4.25.0": {
+    "generic_name": "Directional Surveying Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 62|3.4.26.0": {
+    "generic_name": "Cutting Injections / Cutting Disposal Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 62|3.4.27.0": {
+    "generic_name": "Recutting Inspection Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 62|3.4.28.0": {
+    "generic_name": "Rental of Drill Pipe",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 63|3.4.29.0": {
+    "generic_name": "Cased Hole Logging Services (Gyro, Perforation, PLT, Gauges)",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 63|3.4.30.0": {
+    "generic_name": "Drill Stem Testing Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 63|3.4.31.0": {
+    "generic_name": "Directional Drilling Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 63|3.4.32.0": {
+    "generic_name": "Well Perforating Services",
+    "disposition": "include",
+    "reason": "Source-supported synonym, spelling correction, or parent-category qualifier; original label retained in source records."
+  },
+  "achilles-global-energy-2022|PDF page 63|3.4.33.0": {
+    "generic_name": "Gravel Packing Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 63|3.4.34.0": {
+    "generic_name": "Well Fracturing Services",
+    "disposition": "include",
+    "reason": "Source-supported synonym, spelling correction, or parent-category qualifier; original label retained in source records."
+  },
+  "achilles-global-energy-2022|PDF page 63|3.4.35.0": {
+    "generic_name": "Plugging Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 63|3.4.36.0": {
+    "generic_name": "Well Wash Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 63|3.4.37.0": {
+    "generic_name": "Coiled Tubing Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 63|3.4.38.0": {
+    "generic_name": "Pumping Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 63|3.4.39.0": {
+    "generic_name": "Fluid / Bottom Hole Sampling Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 63|3.4.40.0": {
+    "generic_name": "OCTG Services (Cleaning, hardbanding, recutting, rethreading, storage)",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 63|3.4.41.0": {
+    "generic_name": "Well Crisis Management Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 63|3.4.43.0": {
+    "generic_name": "Gas Treatment and Compression",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 63|3.4.44.0": {
+    "generic_name": "Drilling Optimisation Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 63|3.4.45.0": {
+    "generic_name": "Whipstock Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 63|3.4.46.0": {
+    "generic_name": "Pipeline Transportation Services",
+    "disposition": "include",
+    "reason": "Equivalent pipeline transport / asset-integrity concept; original label retained."
+  },
+  "achilles-global-energy-2022|PDF page 63|3.5.1.0": {
+    "generic_name": "Steel / Piping / Mechanical Maintenance Services",
+    "disposition": "include",
+    "reason": "Source parent classification supplies explicit engineering, consultancy, maintenance, or installation scope; retained to prevent false equivalence with execution or other lifecycle services."
+  },
+  "achilles-global-energy-2022|PDF page 63|3.5.2.0": {
+    "generic_name": "Electrical / Instrument Maintenance Services",
+    "disposition": "include",
+    "reason": "Source parent classification supplies explicit engineering, consultancy, maintenance, or installation scope; retained to prevent false equivalence with execution or other lifecycle services."
+  },
+  "achilles-global-energy-2022|PDF page 63|3.5.3.0": {
+    "generic_name": "Ventilation / Heating / Sanitary Maintenance Services",
+    "disposition": "include",
+    "reason": "Source parent classification supplies explicit engineering, consultancy, maintenance, or installation scope; retained to prevent false equivalence with execution or other lifecycle services."
+  },
+  "achilles-global-energy-2022|PDF page 63|3.5.4.0": {
+    "generic_name": "Waste Disposal / Drainage Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 63|3.5.5.0": {
+    "generic_name": "Insulation Maintenance Services",
+    "disposition": "include",
+    "reason": "Source parent classification supplies explicit engineering, consultancy, maintenance, or installation scope; retained to prevent false equivalence with execution or other lifecycle services."
+  },
+  "achilles-global-energy-2022|PDF page 63|3.5.6.0": {
+    "generic_name": "Surface Treatment, Sandblasting, Painting, Coating and Fireproofing Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 64|3.5.7.0": {
+    "generic_name": "Scaffolding / Rigging / Covering Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 64|3.5.8.0": {
+    "generic_name": "Civil Works / Building Contracting Services including Drilling / Tunnelling",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 64|3.5.9.0": {
+    "generic_name": "Diving / ROV / Submersible Maintenance Operations",
+    "disposition": "include",
+    "reason": "Source-supported synonym, spelling correction, or parent-category qualifier; original label retained in source records."
+  },
+  "achilles-global-energy-2022|PDF page 64|3.5.10.0": {
+    "generic_name": "Subsea Construction Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 64|3.5.11.0": {
+    "generic_name": "Generator Maintenance Services",
+    "disposition": "include",
+    "reason": "Source parent classification supplies explicit engineering, consultancy, maintenance, or installation scope; retained to prevent false equivalence with execution or other lifecycle services."
+  },
+  "achilles-global-energy-2022|PDF page 64|3.5.12.0": {
+    "generic_name": "Pipe Cutting and Bending Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 64|3.5.13.0": {
+    "generic_name": "Industrial Cleaning Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 64|3.5.14.0": {
+    "generic_name": "Catalyst Handling / Regeneration Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 64|3.5.15.0": {
+    "generic_name": "Bolt Tensioning Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 64|3.5.16.0": {
+    "generic_name": "Rope Access Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 64|3.5.17.0": {
+    "generic_name": "Welding and Jointing Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 64|3.5.18.0": {
+    "generic_name": "Safety / Protection / Security / Firefighting System Maintenance Services",
+    "disposition": "include",
+    "reason": "Source parent classification supplies explicit engineering, consultancy, maintenance, or installation scope; retained to prevent false equivalence with execution or other lifecycle services."
+  },
+  "achilles-global-energy-2022|PDF page 64|3.5.19.0": {
+    "generic_name": "Preservation of Mechanical and Electrical Components Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 64|3.5.20.0": {
+    "generic_name": "Maintenance and Modification of Pumps and Rotating Equipment",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 64|3.5.21.0": {
+    "generic_name": "Heat Treating and Demagnetising Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 64|3.5.22.0": {
+    "generic_name": "Vehicle Maintenance and Repair Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 64|3.5.23.0": {
+    "generic_name": "Machining Services",
+    "disposition": "include",
+    "reason": "Source-supported synonym, spelling correction, or parent-category qualifier; original label retained in source records."
+  },
+  "achilles-global-energy-2022|PDF page 65|3.5.24.0": {
+    "generic_name": "Site Clean-up Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 65|3.5.25.0": {
+    "generic_name": "Biological Sludge Treatment Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 65|3.5.26.0": {
+    "generic_name": "Tank Bottom Sludge Treatment Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 65|3.5.27.0": {
+    "generic_name": "Piling Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 65|3.5.30.0": {
+    "generic_name": "Valve Management Services including testing and repair",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 65|3.5.31.0": {
+    "generic_name": "Crane Management Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 65|3.5.32.0": {
+    "generic_name": "Leak Sealing",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 65|3.5.33.0": {
+    "generic_name": "Waterproofing undersealing",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 65|3.5.34.0": {
+    "generic_name": "Drilling Equipment Maintenance and Repair",
+    "disposition": "include",
+    "reason": "Source-supported synonym, spelling correction, or parent-category qualifier; original label retained in source records."
+  },
+  "achilles-global-energy-2022|PDF page 65|3.5.35.0": {
+    "generic_name": "Tank Construction and Maintenance",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 65|3.5.36.0": {
+    "generic_name": "Dust Suppression",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 65|3.5.37.0": {
+    "generic_name": "Fencing Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 65|3.6.1.0": {
+    "generic_name": "Pipelaying / Cable Laying Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 65|3.6.2.0": {
+    "generic_name": "Trenching and Excavation Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 65|3.6.3.0": {
+    "generic_name": "Diving / ROV / Submersible Installation Operations",
+    "disposition": "include",
+    "reason": "Source-supported synonym, spelling correction, or parent-category qualifier; original label retained in source records."
+  },
+  "achilles-global-energy-2022|PDF page 65|3.6.4.0": {
+    "generic_name": "Cranes / Crane Barges / Heavy Lift Vessels",
+    "disposition": "exclude",
+    "reason": "Equipment, institution, fee, or insufficiently specified service label; preserved in source extract but not asserted as a generic service."
+  },
+  "achilles-global-energy-2022|PDF page 65|3.6.5.0": {
+    "generic_name": "Hook-up and Commissioning including Marine Installation Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 65|3.6.6.0": {
+    "generic_name": "Mobile Production Units",
+    "disposition": "exclude",
+    "reason": "Equipment, institution, fee, or insufficiently specified service label; preserved in source extract but not asserted as a generic service."
+  },
+  "achilles-global-energy-2022|PDF page 65|3.6.7.0": {
+    "generic_name": "Dredging Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 66|3.6.8.0": {
+    "generic_name": "Gravel and Rock Dumping Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 66|3.6.9.0": {
+    "generic_name": "Floating Storage Units (FSU)",
+    "disposition": "exclude",
+    "reason": "Equipment, institution, fee, or insufficiently specified service label; preserved in source extract but not asserted as a generic service."
+  },
+  "achilles-global-energy-2022|PDF page 66|3.6.10.0": {
+    "generic_name": "Subsea Pipeline Protection Installation Services",
+    "disposition": "include",
+    "reason": "Source parent classification supplies explicit engineering, consultancy, maintenance, or installation scope; retained to prevent false equivalence with execution or other lifecycle services."
+  },
+  "achilles-global-energy-2022|PDF page 66|3.6.11.0": {
+    "generic_name": "Installation of Subsea Packages",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 66|3.6.13.0": {
+    "generic_name": "Mooring System Installation Services",
+    "disposition": "include",
+    "reason": "Source parent classification supplies explicit engineering, consultancy, maintenance, or installation scope; retained to prevent false equivalence with execution or other lifecycle services."
+  },
+  "achilles-global-energy-2022|PDF page 66|3.7.1.0": {
+    "generic_name": "Non-Destructive Testing (NDT) Services",
+    "disposition": "include",
+    "reason": "Source-supported synonym, spelling correction, or parent-category qualifier; original label retained in source records."
+  },
+  "achilles-global-energy-2022|PDF page 66|3.7.2.0": {
+    "generic_name": "Pipeline Flushing, External / Internal Inspection, Pigging Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 66|3.7.3.0": {
+    "generic_name": "Surface Treatment Inspection Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 66|3.7.4.0": {
+    "generic_name": "Pressure Testing Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 66|3.7.5.0": {
+    "generic_name": "Instrument Testing / Calibration Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 66|3.7.6.0": {
+    "generic_name": "Load Testing Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 66|3.7.7.0": {
+    "generic_name": "Diving / ROV Inspection Operations",
+    "disposition": "include",
+    "reason": "Source-supported synonym, spelling correction, or parent-category qualifier; original label retained in source records."
+  },
+  "achilles-global-energy-2022|PDF page 66|3.7.8.0": {
+    "generic_name": "Laboratory Testing Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 66|3.7.10.0": {
+    "generic_name": "Dimensional Control / Verification Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 66|3.7.12.0": {
+    "generic_name": "Third Party Measurement Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 66|3.7.13.0": {
+    "generic_name": "Lands Measurement Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 66|3.7.14.0": {
+    "generic_name": "Pond and dam inspection and testing",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 67|3.8.1.0": {
+    "generic_name": "Tugs / ROV Support / Diving Support Vessels",
+    "disposition": "exclude",
+    "reason": "Equipment, institution, fee, or insufficiently specified service label; preserved in source extract but not asserted as a generic service."
+  },
+  "achilles-global-energy-2022|PDF page 67|3.8.2.0": {
+    "generic_name": "Barges",
+    "disposition": "exclude",
+    "reason": "Equipment, institution, fee, or insufficiently specified service label; preserved in source extract but not asserted as a generic service."
+  },
+  "achilles-global-energy-2022|PDF page 67|3.8.3.0": {
+    "generic_name": "Air Transport Services of Passengers and Freight",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 67|3.8.4.0": {
+    "generic_name": "Accommodation Platforms / Vessels",
+    "disposition": "exclude",
+    "reason": "Equipment, institution, fee, or insufficiently specified service label; preserved in source extract but not asserted as a generic service."
+  },
+  "achilles-global-energy-2022|PDF page 67|3.8.5.0": {
+    "generic_name": "Rental - Containers, Baskets etc",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 67|3.8.6.0": {
+    "generic_name": "Disposal / Distribution and Waste Transport Services etc",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 67|3.8.7.0": {
+    "generic_name": "Salvage Services etc",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 67|3.8.8.0": {
+    "generic_name": "Rental of Cranes and Special Vehicles",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 67|3.8.9.0": {
+    "generic_name": "Courier Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 67|3.8.10.0": {
+    "generic_name": "Freight Forwarding / Logistics Management Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 67|3.8.11.0": {
+    "generic_name": "Transport Broker and Agent Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 68|3.8.12.0": {
+    "generic_name": "Supply Base / Warehouse / Storage Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 68|3.8.13.0": {
+    "generic_name": "Ship Chandler Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 68|3.8.14.0": {
+    "generic_name": "Bulk Truck Transportation Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 68|3.8.15.0": {
+    "generic_name": "Truck Package / Product Transportation Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 68|3.8.16.0": {
+    "generic_name": "Moving Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 68|3.8.17.0": {
+    "generic_name": "Supply Vessels",
+    "disposition": "exclude",
+    "reason": "Equipment, institution, fee, or insufficiently specified service label; preserved in source extract but not asserted as a generic service."
+  },
+  "achilles-global-energy-2022|PDF page 68|3.8.18.0": {
+    "generic_name": "Stand-by Vessels",
+    "disposition": "exclude",
+    "reason": "Equipment, institution, fee, or insufficiently specified service label; preserved in source extract but not asserted as a generic service."
+  },
+  "achilles-global-energy-2022|PDF page 68|3.8.19.0": {
+    "generic_name": "Rail Cargo Transport",
+    "disposition": "include",
+    "reason": "Source-supported synonym, spelling correction, or parent-category qualifier; original label retained in source records."
+  },
+  "achilles-global-energy-2022|PDF page 68|3.8.20.0": {
+    "generic_name": "Intermodal Cargo Transport",
+    "disposition": "include",
+    "reason": "Source-supported synonym, spelling correction, or parent-category qualifier; original label retained in source records."
+  },
+  "achilles-global-energy-2022|PDF page 68|3.8.21.0": {
+    "generic_name": "Boat Hire Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 68|3.8.22.0": {
+    "generic_name": "FPSO",
+    "disposition": "exclude",
+    "reason": "Equipment, institution, fee, or insufficiently specified service label; preserved in source extract but not asserted as a generic service."
+  },
+  "achilles-global-energy-2022|PDF page 68|3.8.23.0": {
+    "generic_name": "Ship Inspection Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 68|3.8.24.0": {
+    "generic_name": "Refuelling Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 68|3.8.25.0": {
+    "generic_name": "Passenger Transport Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 68|3.8.26.0": {
+    "generic_name": "Freight Transport Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 68|3.8.27.0": {
+    "generic_name": "Lighters",
+    "disposition": "exclude",
+    "reason": "Equipment, institution, fee, or insufficiently specified service label; preserved in source extract but not asserted as a generic service."
+  },
+  "achilles-global-energy-2022|PDF page 68|3.8.28.0": {
+    "generic_name": "Barges, Installation",
+    "disposition": "exclude",
+    "reason": "Equipment, institution, fee, or insufficiently specified service label; preserved in source extract but not asserted as a generic service."
+  },
+  "achilles-global-energy-2022|PDF page 68|3.8.29.0": {
+    "generic_name": "Club Boats",
+    "disposition": "exclude",
+    "reason": "Equipment, institution, fee, or insufficiently specified service label; preserved in source extract but not asserted as a generic service."
+  },
+  "achilles-global-energy-2022|PDF page 68|3.8.30.0": {
+    "generic_name": "Hover Boats",
+    "disposition": "exclude",
+    "reason": "Equipment, institution, fee, or insufficiently specified service label; preserved in source extract but not asserted as a generic service."
+  },
+  "achilles-global-energy-2022|PDF page 68|3.8.31.0": {
+    "generic_name": "Customs clearance",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 68|3.8.32.0": {
+    "generic_name": "Land rig moving",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 68|3.9.1.0": {
+    "generic_name": "Soil Investigation Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 68|3.9.2.0": {
+    "generic_name": "Navigation / Positioning Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 68|3.9.3.0": {
+    "generic_name": "Geotechnical Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 69|3.9.4.0": {
+    "generic_name": "Geophysical and Hydrographic Site Survey Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 69|3.9.5.0": {
+    "generic_name": "Oceanographic Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 69|3.9.6.0": {
+    "generic_name": "Rig Positioning Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 69|3.9.7.0": {
+    "generic_name": "Photogrammetry Surveying Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 69|3.9.8.0": {
+    "generic_name": "Chart and Map Production Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 69|3.9.9.0": {
+    "generic_name": "Rental of Surveying / Positioning Equipment Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 69|3.9.10.0": {
+    "generic_name": "Survey and Positioning Support Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 69|3.9.11.0": {
+    "generic_name": "Surveying Concessions",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 69|3.9.12.0": {
+    "generic_name": "Shallow Geophysical Exploration",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 69|3.10.1.0": {
+    "generic_name": "2D / 3D / 4D Seismic Data Acquisition Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 70|3.10.2.0": {
+    "generic_name": "2D / 3D / 4D Seismic Data Processing Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 70|3.10.3.0": {
+    "generic_name": "Site Survey Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 70|3.10.4.0": {
+    "generic_name": "Well Velocity Survey Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 70|3.10.5.0": {
+    "generic_name": "Rental of Seismic Equipment",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 70|3.10.6.0": {
+    "generic_name": "2D / 3D / 4D Seismic Data Interpretation Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 71|3.11.1.0": {
+    "generic_name": "Network Installation / Support Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 71|3.11.2.0": {
+    "generic_name": "Software Development and Support Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 71|3.11.3.0": {
+    "generic_name": "Computer Based Modelling Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 71|3.11.4.0": {
+    "generic_name": "Computer Based Simulation / Training Programs Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 71|3.11.5.0": {
+    "generic_name": "CAD / CAP Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 71|3.11.6.0": {
+    "generic_name": "Hardware Installation Support Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 71|3.11.7.0": {
+    "generic_name": "Operating Systems Installation / Support Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 71|3.11.8.0": {
+    "generic_name": "User Support / Help Desk Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 71|3.11.9.0": {
+    "generic_name": "IT Management Consultancy Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 71|3.11.10.0": {
+    "generic_name": "Data Management Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 71|3.11.11.0": {
+    "generic_name": "General IS / IT Consultancy Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 71|3.11.12.0": {
+    "generic_name": "IT Licence Fees",
+    "disposition": "exclude",
+    "reason": "Equipment, institution, fee, or insufficiently specified service label; preserved in source extract but not asserted as a generic service."
+  },
+  "achilles-global-energy-2022|PDF page 71|3.11.20.0": {
+    "generic_name": "Telecommunication Installation / Support Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 71|3.11.21.0": {
+    "generic_name": "Data and Message Transmitting Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 71|3.11.22.0": {
+    "generic_name": "Rental of Telecom Lines",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 71|3.11.23.0": {
+    "generic_name": "Telecom Subscription Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 71|3.11.24.0": {
+    "generic_name": "Public Address System Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 71|3.12.7.0": {
+    "generic_name": "Geophysical Interpretation Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 71|3.12.8.0": {
+    "generic_name": "Petrophysical Interpretation Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 72|3.12.9.0": {
+    "generic_name": "Geological Evaluation Services (Organic Geochemistry, Petrology, Diagenesis, Biostratigraphy, Fluid Characterisation, PVT, Core Analysis, Flooding)",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 72|3.12.10.0": {
+    "generic_name": "Reservoir Evaluation Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 72|3.13.1.0": {
+    "generic_name": "Quality Management Systems Certification",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 72|3.13.2.0": {
+    "generic_name": "Environmental Management Systems Certification",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 72|3.13.3.0": {
+    "generic_name": "Safety Management Systems Certification",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 72|3.13.4.0": {
+    "generic_name": "Information Security Management Systems Certification",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 72|3.13.5.0": {
+    "generic_name": "Certification of Welders",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 72|3.13.6.0": {
+    "generic_name": "Certification of NDT Personnel",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 72|3.13.7.0": {
+    "generic_name": "Certification of Machinery",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 72|3.13.8.0": {
+    "generic_name": "Certification of Cranes and Lifting Appliances",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 72|3.13.9.0": {
+    "generic_name": "Certification of Pressurised Equipment",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 72|3.13.10.0": {
+    "generic_name": "Evaluation and Certification of Software and Electronics (IT)",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 72|3.13.11.0": {
+    "generic_name": "Notified Body for Machinery",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 72|3.13.12.0": {
+    "generic_name": "Notified Body for simple Pressure Vessels",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 72|3.13.13.0": {
+    "generic_name": "Notified Body for Telecommunication Terminal Equipment",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 72|3.13.14.0": {
+    "generic_name": "Notified Body for Medical Equipment",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 72|3.13.15.0": {
+    "generic_name": "Notified Body for Personal Protection Equipment",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 72|3.13.16.0": {
+    "generic_name": "Notified Body for Lifts",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 72|3.13.17.0": {
+    "generic_name": "Notified Body for Pressure Containing Equipment",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 72|3.13.30.0": {
+    "generic_name": "Asset Integrity Management Services",
+    "disposition": "include",
+    "reason": "Equivalent pipeline transport / asset-integrity concept; original label retained."
+  },
+  "achilles-global-energy-2022|PDF page 72|3.14.1.0": {
+    "generic_name": "Banking Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 72|3.14.2.0": {
+    "generic_name": "Monetary Intermediation Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 72|3.14.3.0": {
+    "generic_name": "Credit Granting Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 72|3.14.4.0": {
+    "generic_name": "Financial Markets Administration Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 72|3.14.5.0": {
+    "generic_name": "Security Broking and Fund Management Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 72|3.14.6.0": {
+    "generic_name": "Procurement/Trading Houses Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 72|3.14.18.0": {
+    "generic_name": "Financial Management Consultancy Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 72|3.14.20.0": {
+    "generic_name": "Accounting Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 73|3.14.21.0": {
+    "generic_name": "Accounting Audit Services",
+    "disposition": "include",
+    "reason": "Source-supported synonym, spelling correction, or parent-category qualifier; original label retained in source records."
+  },
+  "achilles-global-energy-2022|PDF page 73|3.14.30.0": {
+    "generic_name": "Life Insurance Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 73|3.14.31.0": {
+    "generic_name": "Pension Funding Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 73|3.14.32.0": {
+    "generic_name": "Non-Life Insurance Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 73|3.14.33.0": {
+    "generic_name": "Insurance Broking Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 73|3.15.1.0": {
+    "generic_name": "Decommissioning Project Management Services",
+    "disposition": "include",
+    "reason": "Source-supported synonym, spelling correction, or parent-category qualifier; original label retained in source records."
+  },
+  "achilles-global-energy-2022|PDF page 73|3.15.2.0": {
+    "generic_name": "Marine Services",
+    "disposition": "exclude",
+    "reason": "Umbrella/category heading rather than a sufficiently specific service entry."
+  },
+  "achilles-global-energy-2022|PDF page 73|3.15.3.0": {
+    "generic_name": "Subsea Services",
+    "disposition": "exclude",
+    "reason": "Umbrella/category heading rather than a sufficiently specific service entry."
+  },
+  "achilles-global-energy-2022|PDF page 74|3.15.4.0": {
+    "generic_name": "Well Services",
+    "disposition": "exclude",
+    "reason": "Umbrella/category heading rather than a sufficiently specific service entry."
+  },
+  "achilles-global-energy-2022|PDF page 74|3.15.5.0": {
+    "generic_name": "Decommissioning Cutting Services",
+    "disposition": "include",
+    "reason": "Source-supported synonym, spelling correction, or parent-category qualifier; original label retained in source records."
+  },
+  "achilles-global-energy-2022|PDF page 74|3.15.6.0": {
+    "generic_name": "Site Services",
+    "disposition": "exclude",
+    "reason": "Umbrella/category heading rather than a sufficiently specific service entry."
+  },
+  "achilles-global-energy-2022|PDF page 75|3.15.7.0": {
+    "generic_name": "Decommissioning Waste Management Services",
+    "disposition": "include",
+    "reason": "Source-supported synonym, spelling correction, or parent-category qualifier; original label retained in source records."
+  },
+  "achilles-global-energy-2022|PDF page 75|3.15.8.0": {
+    "generic_name": "Decommissioning Integrity / Legislation Services",
+    "disposition": "include",
+    "reason": "Source-supported synonym, spelling correction, or parent-category qualifier; original label retained in source records."
+  },
+  "achilles-global-energy-2022|PDF page 75|3.16.1.0": {
+    "generic_name": "Community Development Planning and Coordination",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 75|3.16.2.0": {
+    "generic_name": "Community Basic Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 75|3.16.3.0": {
+    "generic_name": "Community Economic Empowerment",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 75|3.16.4.0": {
+    "generic_name": "Community Human Capital Development",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 75|3.16.5.0": {
+    "generic_name": "Cultural Heritage Service",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 75|3.16.6.0": {
+    "generic_name": "Archeological Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 75|3.20.1.0": {
+    "generic_name": "Car Wash Equipment Maintenance / Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 75|3.20.2.0": {
+    "generic_name": "Canopy Equipment Maintenance / Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 75|3.20.3.0": {
+    "generic_name": "Signs and Accessories Maintenance / Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 75|3.20.4.0": {
+    "generic_name": "Service Station Pumps Maintenance / Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 75|3.20.5.0": {
+    "generic_name": "Payment Terminal Maintenance / Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 75|3.20.6.0": {
+    "generic_name": "Service Station Tanks Maintenance / Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 75|3.20.7.0": {
+    "generic_name": "Phonecards/Phone/Wireless Related Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 76|3.50.01": {
+    "generic_name": "Relining of Electrolytic Reduction Cells, Anode Baking Furnaces, Casthouse Furnaces and Auxiliary Equipment",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 76|3.50.02": {
+    "generic_name": "Scrap Conversion",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 76|3.50.03": {
+    "generic_name": "Anodizing",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 76|3.50.04": {
+    "generic_name": "Powder Coating Services",
+    "disposition": "include",
+    "reason": "Source-supported synonym, spelling correction, or parent-category qualifier; original label retained in source records."
+  },
+  "achilles-global-energy-2022|PDF page 76|3.50.05": {
+    "generic_name": "Mechanical Fabricating",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 76|3.90.1.0": {
+    "generic_name": "Exchange and Throughput Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 76|3.91.1.0": {
+    "generic_name": "CO2 sequestration",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 76|3.91.2.0": {
+    "generic_name": "CO2 transportation",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 76|3.99.2.0": {
+    "generic_name": "Temporary Accommodation / Camp Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 76|3.99.3.0": {
+    "generic_name": "Catering Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 76|3.99.4.0": {
+    "generic_name": "Cleaning and Laundry Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 76|3.99.5.0": {
+    "generic_name": "Security Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 76|3.99.6.0": {
+    "generic_name": "Rental of Equipment",
+    "disposition": "exclude",
+    "reason": "Equipment, institution, fee, or insufficiently specified service label; preserved in source extract but not asserted as a generic service."
+  },
+  "achilles-global-energy-2022|PDF page 76|3.99.7.0": {
+    "generic_name": "Printing and Copying Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 76|3.99.8.0": {
+    "generic_name": "Photographic / Film / Video Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 76|3.99.9.0": {
+    "generic_name": "Technical Drafting Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 76|3.99.10.0": {
+    "generic_name": "Travel Agency, Car Rental Services etc",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 76|3.99.12.0": {
+    "generic_name": "Medical Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 77|3.99.13.0": {
+    "generic_name": "Training Course / Seminar Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 77|3.99.14.0": {
+    "generic_name": "Recreational Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 77|3.99.15.0": {
+    "generic_name": "Hotel and Conference Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 77|3.99.16.0": {
+    "generic_name": "Rental of Housing and Office Space etc",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 77|3.99.17.0": {
+    "generic_name": "Energy / Electrical Power Supply Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 77|3.99.18.0": {
+    "generic_name": "Temporary Technical Personnel Services",
+    "disposition": "include",
+    "reason": "Source-supported synonym, spelling correction, or parent-category qualifier; original label retained in source records."
+  },
+  "achilles-global-energy-2022|PDF page 77|3.99.19.0": {
+    "generic_name": "Temporary Administrative Personnel Services",
+    "disposition": "include",
+    "reason": "Source-supported synonym, spelling correction, or parent-category qualifier; original label retained in source records."
+  },
+  "achilles-global-energy-2022|PDF page 77|3.99.20.0": {
+    "generic_name": "Library Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 77|3.99.21.0": {
+    "generic_name": "Equipment Brokerage Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 77|3.99.22.0": {
+    "generic_name": "Horticultural / Grounds Maintenance Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 77|3.99.23.0": {
+    "generic_name": "Installation Facility Management Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 77|3.99.24.0": {
+    "generic_name": "Plumbing Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 77|3.99.25.0": {
+    "generic_name": "Buildings Maintenance including offices, lifts",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 77|3.99.26.0": {
+    "generic_name": "Pest Control",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 77|3.99.27.0": {
+    "generic_name": "Emergency Response Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 77|3.99.28.0": {
+    "generic_name": "Subscription Fee Services - Institutes /Associations",
+    "disposition": "exclude",
+    "reason": "Equipment, institution, fee, or insufficiently specified service label; preserved in source extract but not asserted as a generic service."
+  },
+  "achilles-global-energy-2022|PDF page 77|3.99.29.0": {
+    "generic_name": "Manpower Supply - General",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 77|3.99.30.0": {
+    "generic_name": "Manpower Supply - IT contractors",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 77|3.99.31.0": {
+    "generic_name": "Property/Land Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 77|3.99.32.0": {
+    "generic_name": "Hard Service, Space Planning, Office Moves",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 77|3.99.33.0": {
+    "generic_name": "Real Estate Consultancy",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 77|3.99.34.0": {
+    "generic_name": "Credit Card Production Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 77|3.99.35.0": {
+    "generic_name": "Card Merchant Fee Services",
+    "disposition": "exclude",
+    "reason": "Equipment, institution, fee, or insufficiently specified service label; preserved in source extract but not asserted as a generic service."
+  },
+  "achilles-global-energy-2022|PDF page 78|3.99.36.0": {
+    "generic_name": "Supply Chain/Wholesale Services",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 78|3.99.37.0": {
+    "generic_name": "Supply Chain Management",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  },
+  "achilles-global-energy-2022|PDF page 78|3.99.38.0": {
+    "generic_name": "Road maintenance",
+    "disposition": "include",
+    "reason": "Source service label retained; whitespace normalized only."
+  }
+}

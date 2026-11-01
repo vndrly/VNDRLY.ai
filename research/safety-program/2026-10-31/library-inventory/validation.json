@@ -1,0 +1,24 @@
+{
+  "status": "passed",
+  "requirement_families": 59,
+  "resource_specifications": 236,
+  "source_count": 42,
+  "category_counts": {
+    "L": 5,
+    "H": 24,
+    "C": 8,
+    "E": 9,
+    "I": 6,
+    "R": 7
+  },
+  "checks": [
+    "JSON parsed",
+    "source references resolved",
+    "all 236 resource anchors resolved",
+    "Markdown local links resolved",
+    "six categories present",
+    "priority/applicability/evidence fields populated"
+  ],
+  "errors": [],
+  "limitation": "Source availability/access depth reflects web research, not automated freshness or independent verification of company implementation."
+}

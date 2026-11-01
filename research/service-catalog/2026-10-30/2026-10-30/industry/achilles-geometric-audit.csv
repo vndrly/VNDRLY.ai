@@ -1,0 +1,1416 @@
+﻿page,code,name
+58,3.0.0.0,SERVICES
+58,3.1.0.0,ENGINEERING SERVICES
+58,3.1.1.0,Project Administration Services
+58,3.1.1.1,Contracting
+58,3.1.1.2,Engineering
+58,3.1.1.3,Multi-discipline
+58,3.1.2.0,Steel / Construction / Architectural Services
+58,3.1.2.1,Fabrication
+58,3.1.2.2,Structural design
+58,3.1.3.0,Process / Utilities / Piping / HVAC Services
+58,3.1.3.1,Modification
+58,3.1.4.0,Equipment / Mechanical Services
+58,3.1.4.1,Engineering
+58,3.1.4.2,Layout Studies
+58,3.1.5.0,Electro / Control Instrumentation Services
+58,3.1.5.1,Analyser surveys
+58,3.1.5.2,Control engineering
+58,3.1.5.3,Control loop surveys
+58,3.1.5.4,Electrical engineering
+58,3.1.5.5,Instrument engineering
+58,3.1.6.0,Pipeline Services
+58,3.1.6.1,Design
+58,3.1.6.2,Pollution control
+58,3.1.6.3,Routing
+58,3.1.6.4,Maintenance
+58,3.1.7.0,Subsea / Diving / ROV Technology Services
+58,3.1.8.0,Drilling / Completion Engineering Services
+58,3.1.8.1,Integrated Services Packages
+58,3.1.8.2,Ops Base and Logistics
+58,3.1.9.0,Civil Engineering / Concrete Structure Services
+58,3.1.9.1,Feasibility
+58,3.1.10.0,Waste Water Treatment Services
+58,3.1.10.1,Effluent
+58,3.1.10.2,Sewage
+58,3.1.11.0,Weight Control Services
+58,3.1.11.1,Incline
+58,3.1.11.2,Reduction
+58,3.1.12.0,Telecommunication Services
+58,3.1.12.1,LF
+58,3.1.12.2,HF
+58,3.1.12.3,VHF
+58,3.1.12.4,UHF
+58,3.1.12.5,Meteorological
+58,3.1.12.6,Satellite
+58,3.1.13.0,Material Technology / Anti-Corrosion / Surface Protection Services
+58,3.1.13.1,Coatings
+58,3.1.13.2,Failure investigation
+58,3.1.13.3,Inhibitors
+58,3.1.13.4,Linings
+58,3.1.13.5,Testing
+58,3.1.13.6,Treatment
+58,3.1.14.0,Marine Technology / Hydrodynamic / Aerodynamic Services
+58,3.1.14.1,Ballasting
+58,3.1.14.2,Fluid dynamics
+58,3.1.14.3,Hydrostatics
+58,3.1.14.4,Model testing
+58,3.1.14.5,Mooring
+58,3.1.14.6,Naval architecture
+58,3.1.14.7,Stability
+58,3.1.14.8,Vessel conversion
+58,3.1.15.0,Fire and Gas Protection System Services
+58,3.1.15.1,Alarm
+58,3.1.15.2,Deluge
+58,3.1.15.3,Halon replacement
+58,3.1.15.4,Sprinkler
+58,3.1.15.5,Shutdown
+58,3.1.16.0,Production / Petroleum Engineering Services
+58,3.1.16.1,Petrochemical Production/Chemical Products and Fertilizers/Rubber
+59,3.1.17.0,Construction Management and Supervision Services
+59,3.1.18.0,Mud Engineering Services
+59,3.1.19.0,Basic Engineering
+59,3.1.20.0,Chemical Engineering
+59,3.1.21.0,Naval Construction and Repairs
+59,3.1.22.0,Ice Management Technical Services
+59,3.1.23.0,LPG Equipment and Accessories Maintenance
+59,3.1.24.0,Luboil Services
+59,3.1.25.0,Fabrication/Construction / Engineering Services
+59,3.1.25.1,Hull
+59,3.1.25.2,Mooring
+59,3.1.25.3,Topside
+59,3.1.26.0,Deepwater Subsea Systems Services
+59,3.1.26.1,Control Systems
+59,3.1.26.2,"Manpower Supply, Temporary Staff Hiring – Technical"
+59,3.1.26.3,Offshore Support Services
+59,3.1.26.4,Pipelaying / Cable Laying Services
+59,3.1.26.5,Project Management Services
+59,3.1.26.6,Riser Systems Services
+59,3.1.26.7,Tie-in
+59,3.1.26.8,Trees
+59,3.1.26.9,Riser Installation
+59,3.1.26.10,Equipment Installation
+59,3.1.27.0,Engineering and Project Management Services
+59,3.1.27.1,Design Engineering
+59,3.1.28.0,Mechanical Maintenance Services
+59,3.1.29.0,Environmental Management Services
+59,3.1.30.0,Offshore Structure Installation - Floatover Method
+59,3.1.31.0,Rail Track Repairs
+59,3.1.32.0,Cathodic Protection Services
+59,3.1.33.0,Nitrogen Unit Services
+59,3.1.34.0,Well Construction Services
+59,3.1.35.0,Carbon capture and storage (CCS) engineering services
+59,3.1.99.0,Other Engineering Services
+59,3.1.99.1,Analysis
+59,3.1.99.2,Studies
+59,3.2.0.0,CONSULTANCY SERVICES
+59,3.2.1.0,Quality Assurance QA / QC Consultancy
+59,3.2.1.1,Appraisal
+59,3.2.1.2,Audit
+59,3.2.1.3,Client representatives
+59,3.2.1.4,Facilitation
+59,3.2.1.5,Management systems
+59,3.2.1.6,Site visits
+59,3.2.2.0,"Safety, Health and Environment Consultancy"
+59,3.2.2.1,COSHH
+59,3.2.2.2,Environmental studies
+59,3.2.2.3,Emergency
+59,3.2.2.4,Legislative compliance
+59,3.2.2.5,Safety case studies
+59,3.2.2.6,Statutory
+59,3.2.2.7,Technical Inspection Services
+59,3.2.3.0,Risk Analysis Consultancy
+59,3.2.3.1,Assessment
+59,3.2.3.2,Criticality
+59,3.2.3.3,HAZAN
+59,3.2.3.4,HAZID
+59,3.2.3.5,HAZIP
+59,3.2.3.6,HAZOP
+59,3.2.5.0,Personnel / Training System Consultancy (For training courses select 3.99.13)
+59,3.2.5.1,Appraisal
+59,3.2.6.0,Legal Consultancy
+59,3.2.6.1,Contracting
+59,3.2.6.2,Litigation
+60,3.2.6.3,Secretarial
+60,3.2.7.0,Purchasing and Contracting Consultancy
+60,3.2.7.1,Buying
+60,3.2.7.2,Contract analyst/engineer
+60,3.2.7.3,Expediting
+60,3.2.7.4,E-commerce
+60,3.2.7.5,Procurement advice
+60,3.2.8.0,Cost and Planning Consultancy
+60,3.2.8.1,Cost engineering studies
+60,3.2.8.2,Estimating
+60,3.2.8.3,Scheduling
+60,3.2.9.0,Material Administration Consultancy
+60,3.2.9.1,Cataloguing
+60,3.2.9.2,Inventory management
+60,3.2.9.3,Logistics
+60,3.2.10.0,Technical Documentation / Document Control Consultancy
+60,3.2.10.1,Article preparation
+60,3.2.10.2,Author
+60,3.2.10.3,Data management
+60,3.2.10.4,Media representation
+60,3.2.10.5,Technical editing
+60,3.2.11.0,Advertising / Public Affairs / Public Relations Consultancy
+60,3.2.11.1,Artwork
+60,3.2.11.2,Brochures
+60,3.2.11.3,Graphic design
+60,3.2.12.0,Marketing and Market Research Consultancy
+60,3.2.12.1,Data analysis
+60,3.2.12.2,Opinion polls
+60,3.2.12.3,Surveys
+60,3.2.12.4,Sales and Distribution
+60,3.2.13.0,Translation and Manual Writing Consultancy
+60,3.2.13.1,Editing
+60,3.2.13.2,Languages
+60,3.2.13.3,Procedures
+60,3.2.13.4,Transcription
+60,3.2.14.0,Welding and Jointing Consultancy
+60,3.2.14.1,Competence assessment
+60,3.2.14.2,Qualifications
+60,3.2.15.0,Warranty Surveyors
+60,3.2.16.0,Third Party Evaluation / Verification Consultancy
+60,3.2.16.1,Design & construction regulations
+60,3.2.17.0,Energy Conservation Consultancy
+60,3.2.18.0,Simulation Consultancy
+60,3.2.18.1,Process
+60,3.2.18.2,Production efficiency
+60,3.2.18.3,Reservoirs
+60,3.2.18.4,Structural
+60,3.2.19.0,Decommissioning and Abandonment Consultancy
+60,3.2.19.1,Environmental
+60,3.2.19.2,Public relations
+60,3.2.19.3,Safety
+60,3.2.20.0,Meteorological Consultancy
+60,3.2.20.1,Weather forecasting
+60,3.2.21.0,Staff Search / Selection Consultancy
+60,3.2.21.1,Executive
+60,3.2.22.0,"Sub-surface Consultancy (Geological, Geophysical, Reservoir)"
+60,3.2.22.1,Economics
+60,3.2.22.2,Evaluation
+60,3.2.22.3,Geology
+60,3.2.22.4,Geophysics
+60,3.2.22.5,Petrophysics
+60,3.2.22.6,Reservoir engineering
+60,3.2.22.7,Petroleum engineering
+60,3.2.23.0,"Design Consultancy (Industrial Design, Web Design etc.)"
+60,3.2.23.1,Industrial
+60,3.2.23.2,Website
+60,3.2.24.0,Marine Consultancy
+60,3.2.24.1,Marine audits
+60,3.2.24.2,Mooring analysis
+60,3.2.24.3,Vessel audits
+60,3.2.25.0,Subsea Consultancy
+60,3.2.25.1,Cables
+61,3.2.25.2,Controls
+61,3.2.25.3,Flowlines
+61,3.2.25.4,Manifolds
+61,3.2.25.5,Pipelines and risers
+61,3.2.25.6,Risers
+61,3.2.25.7,Subsea production systems
+61,3.2.25.8,Trees
+61,3.2.25.9,Umbilicals
+61,3.2.25.10,Valves
+61,3.2.26.0,Career / Outplacement Consultancy
+61,3.2.27.0,Business Process Re-engineering Consultancy
+61,3.2.28.0,Organisation Review Consultancy
+61,3.2.29.0,Brand Marketing Services
+61,3.2.30.0,Sponsorship Services
+61,3.2.31.0,Environmental Conservation Consultancy
+61,3.2.32.0,Carbon capture and storage (CCS) consultancy services
+61,3.2.98.0,General Management and Business Development Consultancy
+61,3.2.98.1,Benchmarking
+61,3.2.99.0,Other Consultancy Services
+61,3.3.0.0,RESEARCH & DEVELOPMENT SERVICES (R & D)
+61,3.3.1.0,Engineering (R & D) Services
+61,3.3.2.0,Geological and Geophysical (R & D) Services
+61,3.3.2.1,Facies modeling
+61,3.3.2.2,Faulted frameworks
+61,3.3.2.3,Fracture models
+61,3.3.2.4,Geostatistical
+61,3.3.2.5,Reservoir modelling
+61,3.3.3.0,Drilling (R & D) Services
+61,3.3.4.0,Subsea (R & D) Services
+61,3.3.5.0,Safety and Environmental (R & D) Services
+61,3.3.6.0,Information Technology (R & D) Services
+61,3.3.7.0,Oil and Gas Production (R & D) Services
+61,3.3.8.0,Refinery / Downstream Technology (R & D) Services
+61,3.3.9.0,Petrochemicals (R & D) Services
+61,3.3.10.0,Materials (R & D) Services
+61,3.3.11.0,Reservoir (R&D) Services
+61,3.3.12.0,Carbon capture and storage (CCS) R&D services
+61,3.3.99.0,Other Research and Development Services
+61,3.3.99.1,Joint industry projects
+61,3.3.99.2,Exploration
+61,3.3.99.3,Marketing
+61,3.3.99.4,Maintenance Services
+61,3.3.99.5,Third Parties
+61,3.4.0.0,EXPLORATION AND PRODUCTION DRILLING SERVICES
+61,3.4.1.0,Drilling Rigs (Semisubmersibles / Jackups / Others)
+61,3.4.1.1,Barges
+61,3.4.1.2,Deepwater
+61,3.4.1.3,Drillships
+61,3.4.1.4,Jack-up
+61,3.4.1.5,Land
+61,3.4.1.6,Mobile rig
+61,3.4.1.7,Portable
+61,3.4.1.8,Rig rental
+61,3.4.1.9,Semi-submersible
+61,3.4.1.10,Rig agent
+61,3.4.1.11,Rig owner
+61,3.4.1.12,Platform
+61,3.4.1.13,Land rig
+61,3.4.1.14,Swamp Barges
+61,3.4.1.15,Fabrication
+61,3.4.1.16,Rig Construction
+61,3.4.2.0,Production Drilling Services
+61,3.4.2.1,Over-balance
+61,3.4.2.2,Platform drilling
+61,3.4.2.3,Under-balance
+61,3.4.2.4,"Maintenance of Oil Wells (Pulling, Snubbing)"
+61,3.4.3.0,Conductor Piling Services
+61,3.4.3.1,Hammers
+62,3.4.4.0,Cementing Services
+62,3.4.4.1,Cement engineering
+62,3.4.5.0,Casing / Tubing Running Services
+62,3.4.5.1,Conductor
+62,3.4.5.2,Liner
+62,3.4.5.3,Expandable
+62,3.4.6.0,Casing Cutting Services
+62,3.4.6.1,Chemical
+62,3.4.6.2,Cold
+62,3.4.6.3,Explosive
+62,3.4.7.0,Mud Logging Services
+62,3.4.7.1,Gas detection
+62,3.4.8.0,MWD / LWD Services
+62,3.4.8.1,Logging While Drilling
+62,3.4.8.2,Measuring While Drilling
+62,3.4.9.0,Turbine Drilling / Down Hole Motor Services
+62,3.4.9.1,Repair
+62,3.4.9.2,Running
+62,3.4.10.0,Electrical Logging / Calibration Services
+62,3.4.10.1,Open hole
+62,3.4.10.2,Cased hole
+62,3.4.10.3,Slim hole
+62,3.4.11.0,Coring Services
+62,3.4.11.1,Sidewall
+62,3.4.12.0,Fishing / Wireline Fishing Services
+62,3.4.12.1,Hydraulic
+62,3.4.12.2,Stimulation
+62,3.4.12.3,Thru Tubing Services
+62,3.4.13.0,Work-over Services
+62,3.4.14.0,Snubbing Services
+62,3.4.15.0,Drilling Fluids / Mud Services
+62,3.4.15.1,Cleaning
+62,3.4.15.2,Filtration
+62,3.4.15.3,Mixing
+62,3.4.15.4,Solid Control Equipment
+62,3.4.15.5,Hydraulic Workover Unit Services
+62,3.4.16.0,Well Testing Services
+62,3.4.16.1,Burner booms
+62,3.4.16.2,Live wells
+62,3.4.17.0,Underreaming Services
+62,3.4.18.0,Exploration and Development Services
+62,3.4.19.0,"Liner Float, Hangers and Running Equipment Services"
+62,3.4.20.0,Reservoir Services
+62,3.4.20.1,Depletion surveys
+62,3.4.20.2,Formation evaluation
+62,3.4.21.0,Well Completion Services
+62,3.4.21.1,Sand management
+62,3.4.22.0,Well Overhauling / Stimulation Services
+62,3.4.23.0,Wellhead Services
+62,3.4.23.1,Maintenance
+62,3.4.23.2,Mudline Systems
+62,3.4.24.0,Wireline Services
+62,3.4.24.1,Electric
+62,3.4.24.2,Slickline
+62,3.4.24.3,Open Hole
+62,3.4.24.4,Slim and Hostile Services
+62,3.4.24.5,Testing/Sampling Services
+62,3.4.24.6,Seismic Services
+62,3.4.24.7,Mechanical and Auxiliary Services
+62,3.4.24.8,Cased Hole Tool
+62,3.4.24.9,Perforating
+62,3.4.24.10,Data Processing
+62,3.4.24.11,Lost in Hole/Damaged Equipment
+62,3.4.24.12,Integrated Services Packages
+62,3.4.24.13,Ops Base and Logistics
+62,3.4.25.0,Directional Surveying Services
+62,3.4.25.1,Inertial systems
+62,3.4.26.0,Cutting Injections / Cutting Disposal Services
+62,3.4.26.1,Re-injection units
+62,3.4.26.2,Total containment
+62,3.4.27.0,Recutting Inspection Services
+62,3.4.28.0,Rental of Drill Pipe
+63,3.4.29.0,"Cased Hole Logging Services (Gyro, Perforation, PLT, Gauges)"
+63,3.4.29.1,Gauges
+63,3.4.29.2,Gyro
+63,3.4.29.3,PLT
+63,3.4.29.4,Perforation
+63,3.4.30.0,Drill Stem Testing Services
+63,3.4.31.0,Directional Drilling Services
+63,3.4.32.0,Perforation Services
+63,3.4.33.0,Gravel Packing Services
+63,3.4.34.0,Fracturating Services
+63,3.4.35.0,Plugging Services
+63,3.4.36.0,Well Wash Services
+63,3.4.37.0,Coiled Tubing Services
+63,3.4.38.0,Pumping Services
+63,3.4.39.0,Fluid / Bottom Hole Sampling Services
+63,3.4.39.1,Bottom hole
+63,3.4.39.2,Fluid
+63,3.4.39.3,Analysis
+63,3.4.40.0,"OCTG Services (Cleaning, hardbanding, recutting, rethreading, storage)"
+63,3.4.40.1,Cleaning
+63,3.4.40.2,Hard banding
+63,3.4.40.3,Management
+63,3.4.40.4,Recutting
+63,3.4.40.5,Rethreading
+63,3.4.40.6,Refurbishment
+63,3.4.40.7,Storage
+63,3.4.41.0,Well Crisis Management Services
+63,3.4.42.0,"Fluids Transport ( Oil, Gas, Other)"
+63,3.4.43.0,Gas Treatment and Compression
+63,3.4.44.0,Drilling Optimisation Services
+63,3.4.45.0,Whipstock Services
+63,3.4.46.0,Distribution by Pipeline
+63,3.4.99.0,Other Drilling Services
+63,3.4.99.1,Drilling tool rental
+63,3.4.99.2,H2S services
+63,3.4.99.3,Production testing
+63,3.4.99.4,ROV support services
+63,3.4.99.5,Well engineering & maintenance
+63,3.4.99.6,Oil Wells Shellfire Services CONSTRUCTION / MODIFICATION /
+63,3.5.0.0,REPAIR / MAINTENANCE / REFURBISHMENT SERVICES
+63,3.5.1.0,Steel / Piping / Mechanical Services
+63,3.5.1.1,Erection
+63,3.5.1.2,Fabrication
+63,3.5.1.3,Forming
+63,3.5.1.4,Rolling
+63,3.5.2.0,Electrical / Instrument Services
+63,3.5.2.1,Healthcare
+63,3.5.2.2,HV
+63,3.5.2.3,LV
+63,3.5.2.4,Overhaul
+63,3.5.2.5,Motor
+63,3.5.2.6,Rewind
+63,3.5.3.0,Ventilation / Heating / Sanitary Services
+63,3.5.3.1,HVAC
+63,3.5.3.2,Refrigeration
+63,3.5.4.0,Waste Disposal / Drainage Services
+63,3.5.5.0,Insulation Services
+63,3.5.5.1,Acoustic
+63,3.5.5.2,Cladding
+63,3.5.5.3,Cold surfaces
+63,3.5.5.4,Cryogenic
+63,3.5.5.5,Hot surfaces
+63,3.5.5.6,Pipeline
+63,3.5.5.7,Thermal
+63,3.5.6.0,"Surface Treatment, Sandblasting, Painting, Coating and Fireproofing Services"
+63,3.5.6.1,Epoxy
+63,3.5.6.2,High temperature
+63,3.5.6.3,Intumescent
+64,3.5.6.4,Metallurgical
+64,3.5.6.5,Passive fire protection
+64,3.5.6.6,Spraying
+64,3.5.6.7,Shotblasting
+64,3.5.6.8,Thermal
+64,3.5.7.0,Scaffolding / Rigging / Covering Services
+64,3.5.7.1,Access towers
+64,3.5.7.2,Erection
+64,3.5.7.3,Powered
+64,3.5.8.0,Civil Works / Building Contracting Services including Drilling / Tunnelling
+64,3.5.8.1,Drilling
+64,3.5.8.2,Earthworks
+64,3.5.8.3,Landfall
+64,3.5.8.4,Marine based
+64,3.5.8.5,Road Tunneling
+64,3.5.8.6,Underground
+64,3.5.8.7,Civil Works
+64,3.5.9.0,Diving / ROV / Submersible operations
+64,3.5.9.1,ADS
+64,3.5.9.2,Air
+64,3.5.9.3,Intervention
+64,3.5.9.4,Mixed gas
+64,3.5.9.5,Saturation
+64,3.5.9.6,Surface
+64,3.5.10.0,Subsea Construction Services
+64,3.5.11.0,Generator Services
+64,3.5.11.1,Blowers
+64,3.5.11.2,Compressors
+64,3.5.11.3,Diesel
+64,3.5.11.4,Drivers
+64,3.5.11.5,Electric
+64,3.5.11.6,Engines
+64,3.5.11.7,Expanders
+64,3.5.11.8,Gas
+64,3.5.11.9,Generators
+64,3.5.11.10,Motors
+64,3.5.11.11,Steam
+64,3.5.11.12,Turbines
+64,3.5.12.0,Pipe Cutting and Bending Services
+64,3.5.12.1,Hot tapping
+64,3.5.13.0,Industrial Cleaning Services
+64,3.5.13.1,Chemicals
+64,3.5.13.2,Contact
+64,3.5.13.3,High pressure
+64,3.5.13.4,Tank
+64,3.5.14.0,Catalyst Handling / Regeneration Services
+64,3.5.15.0,Bolt Tensioning Services
+64,3.5.15.1,Hydraulic
+64,3.5.15.2,Torquing
+64,3.5.16.0,Rope Access Services
+64,3.5.16.1,Abseiling
+64,3.5.17.0,Welding and Jointing Services
+64,3.5.17.1,Hot tapping
+64,3.5.18.0,Safety / Protection / Security / Firefighting System Services
+64,3.5.18.1,Architectural refurbishment
+64,3.5.18.2,Fire & gas
+64,3.5.18.3,Halon
+64,3.5.18.4,Installation
+64,3.5.18.5,Alarm Systems
+64,3.5.19.0,Preservation of Mechanical and Electrical Components Services
+64,3.5.19.1,Mechanical Seal
+64,3.5.20.0,Maintenance and Modification of Pumps and Rotating Equipment
+64,3.5.20.1,Pump Maintenance
+64,3.5.21.0,Heat Treating and Demagnetising Services
+64,3.5.22.0,Vehicle Maintenance and Repair Services
+64,3.5.23.0,Machining Services (in situ and general machining)
+64,3.5.23.1,Boring
+64,3.5.23.2,CNC
+64,3.5.23.3,In Situ
+64,3.5.23.4,Turning
+64,3.5.23.5,Milling
+64,3.5.23.6,"Machining, Casting and Forging Services"
+65,3.5.24.0,Site Clean-up Services
+65,3.5.25.0,Biological Sludge Treatment Services
+65,3.5.26.0,Tank Bottom Sludge Treatment Services
+65,3.5.27.0,Piling Services
+65,3.5.27.1,Anchors
+65,3.5.27.2,Docking
+65,3.5.27.3,Driving
+65,3.5.27.4,Initiation
+65,3.5.27.5,Moorings
+65,3.5.30.0,Valve Management Services including testing and repair
+65,3.5.31.0,Crane Management Services
+65,3.5.31.1,Healthcare
+65,3.5.31.2,Lifting services
+65,3.5.31.3,Mechanical handling
+65,3.5.32.0,Leak Sealing
+65,3.5.33.0,Waterproofing undersealing
+65,3.5.34.0,Drilling Equipment Maintenance and reapair
+65,3.5.35.0,Tank Construction and Maintenance
+65,3.5.36.0,Dust Suppression
+65,3.5.37.0,Fencing Services
+65,3.5.37.1,Design
+65,3.5.37.2,Installation
+65,3.5.37.3,Maintenance & Repair
+65,3.5.37.4,Safety Fencing Surveys
+65,3.5.37.5,Fencing - Gas Storage
+65,3.5.99.0,Other Construction / Maintenance Services
+65,3.5.99.1,Onshore maintenance repairs
+65,3.5.99.2,Failure analysis
+65,3.5.99.3,Rig conversion
+65,3.5.99.4,Rig maintenance
+65,3.5.99.5,Piling
+65,3.5.99.6,Plant Equipment Construction/Fitting
+65,3.5.99.7,Diving Support Vessels
+65,3.5.99.8,Emergency equipment
+65,3.5.99.9,UPS Systems INSTALLATION SERVICES / MARINE
+65,3.6.0.0,CONTRACTING (For Abandonment Services see Section 3.15)
+65,3.6.1.0,Pipelaying / Cable Laying Services
+65,3.6.1.1,Carousel
+65,3.6.1.2,Conventional
+65,3.6.1.3,Deepwater
+65,3.6.1.4,Fibre optic
+65,3.6.1.5,Flexible
+65,3.6.1.6,J-lay
+65,3.6.1.7,Laybarge
+65,3.6.1.8,Reel
+65,3.6.1.9,Power Umbilical
+65,3.6.1.10,Umbilical
+65,3.6.2.0,Trenching and Excavation Services
+65,3.6.3.0,Diving / ROV / Submersible operations
+65,3.6.3.1,Air
+65,3.6.3.2,ADS
+65,3.6.3.3,Intervention
+65,3.6.3.4,Mixed gas
+65,3.6.3.5,Saturation
+65,3.6.3.6,Surface
+65,3.6.4.0,Cranes / Crane Barges / Heavy Lift Vessels
+65,3.6.4.1,Heavy lift vessels
+65,3.6.5.0,Hook-up and Commissioning including Marine Installation Services
+65,3.6.5.1,Testing
+65,3.6.5.2,Handover
+65,3.6.6.0,Mobile Production Units
+65,3.6.6.1,Conversion
+65,3.6.6.2,FPSO
+65,3.6.6.3,FPV
+65,3.6.6.4,Process systems
+65,3.6.6.5,Well tests
+65,3.6.7.0,Dredging Services
+65,3.6.7.1,Pre-sweeping
+66,3.6.7.2,Scour protection
+66,3.6.8.0,Gravel and Rock Dumping Services
+66,3.6.9.0,Floating Storage Units (FSU)
+66,3.6.10.0,Subsea Pipeline Protection Services
+66,3.6.10.1,Grout bags
+66,3.6.10.2,Mattresses
+66,3.6.10.3,Stabilisation
+66,3.6.10.4,Tunnels
+66,3.6.11.0,Installation of Subsea Packages
+66,3.6.13.0,Mooring System Services
+66,3.6.99.0,Other Installation Services
+66,3.6.99.1,Underwater engineering studies
+66,3.7.0.0,INSPECTION / CONTROL AND TESTING SERVICES
+66,3.7.1.0,Non-Destructive Testing (NDT) Services
+66,3.7.1.1,ACFM
+66,3.7.1.2,Dye penetrant
+66,3.7.1.3,Eddy current
+66,3.7.1.4,MPI
+66,3.7.1.5,Radiography
+66,3.7.1.6,Ultrasonic
+66,3.7.2.0,"Pipeline Flushing, External / Internal Inspection, Pigging Services"
+66,3.7.2.1,Acoustic
+66,3.7.2.2,Corrosion detection/monitoring
+66,3.7.2.3,Condition monitoring
+66,3.7.2.4,Crack detection
+66,3.7.2.5,Gauging
+66,3.7.2.6,Hydrostatic
+66,3.7.2.7,Leak detection
+66,3.7.2.8,Magnetic flux leakage
+66,3.7.2.9,Nitrogen
+66,3.7.2.10,Purging
+66,3.7.2.11,Repair
+66,3.7.2.12,Coating
+66,3.7.2.13,Pigging Services
+66,3.7.2.14,Pipeline Leak Sealing
+66,3.7.2.15,Flowline Inspection
+66,3.7.3.0,Surface Treatment Inspection Services
+66,3.7.3.1,Coating
+66,3.7.3.2,Curing
+66,3.7.3.3,Dry film thickness
+66,3.7.3.4,External
+66,3.7.3.5,Internal
+66,3.7.3.6,Painting
+66,3.7.4.0,Pressure Testing Services
+66,3.7.4.1,Hydrostatic
+66,3.7.4.2,Nitrogen
+66,3.7.4.3,Pipework
+66,3.7.4.4,Vessels
+66,3.7.4.5,Xmas trees
+66,3.7.5.0,Instrument Testing / Calibration Services
+66,3.7.5.1,Fiscal metering
+66,3.7.5.2,UKCAS
+66,3.7.6.0,Load Testing Services
+66,3.7.6.1,Safe working load
+66,3.7.6.2,Proof
+66,3.7.7.0,Diving / ROV operations
+66,3.7.7.1,CP
+66,3.7.7.2,Sonar
+66,3.7.7.3,Video
+66,3.7.8.0,Laboratory Testing Services
+66,3.7.8.1,Charpy
+66,3.7.8.2,Chemical
+66,3.7.8.3,Compaction
+66,3.7.8.4,Corrosion
+66,3.7.8.5,Hardness
+66,3.7.8.6,Mechanical
+66,3.7.8.7,Metallurgical
+66,3.7.8.8,Oil condition
+66,3.7.8.9,Tensile
+66,3.7.8.10,Textiles
+66,3.7.8.11,Water
+66,3.7.8.12,Yield
+66,3.7.10.0,Dimensional Control / Verification Services
+66,3.7.12.0,Third Party Measurement Services
+66,3.7.13.0,Lands Measurement Services
+66,3.7.14.0,Pond and dam inspection and testing
+67,3.7.14.1,Geomembrance testing
+67,3.7.98.0,Other Inspection Services
+67,3.7.98.1,BOP
+67,3.7.98.2,Drill rig
+67,3.7.98.3,Electrical
+67,3.7.98.4,Paint
+67,3.7.98.5,Rotating equipment
+67,3.7.98.6,Structural
+67,3.7.98.7,Tubulars
+67,3.7.98.8,Video
+67,3.7.98.9,Weld
+67,3.7.98.10,Facility
+67,3.7.98.11,Mechanical
+67,3.7.98.12,Metallurgical
+67,3.7.98.13,Tanks
+67,3.7.98.14,Cathodic
+67,3.7.98.15,Hoses
+67,3.7.99.0,Other Testing Services
+67,3.8.0.0,TRANSPORTATION / SUPPLY / DISPOSAL SERVICES
+67,3.8.1.0,Tugs / ROV Support / Diving Support Vessels
+67,3.8.1.1,Anchor handler
+67,3.8.1.2,AHTS
+67,3.8.1.3,Cargo
+67,3.8.1.4,Charter
+67,3.8.1.5,DSV
+67,3.8.1.6,Management
+67,3.8.1.7,PSV
+67,3.8.1.8,Shuttle tanker
+67,3.8.1.9,Tanker
+67,3.8.2.0,Barges
+67,3.8.2.1,Dumb
+67,3.8.2.2,Self-propelled
+67,3.8.2.3,Towage
+67,3.8.3.0,Air Transport Services of Passengers and Freight
+67,3.8.3.1,Ad-hoc flights
+67,3.8.3.2,Aircraft inspection
+67,3.8.3.3,Airport ground services
+67,3.8.3.4,Aviation
+67,3.8.3.5,Fixed wing
+67,3.8.3.6,Flight information services
+67,3.8.3.7,Helicopter
+67,3.8.3.8,Meet & carry service
+67,3.8.3.9,Offshore fuel services
+67,3.8.3.10,Rotary
+67,3.8.3.11,Refuelling
+67,3.8.3.12,Finance Costs
+67,3.8.4.0,Accommodation Platforms / Vessels
+67,3.8.4.1,DP
+67,3.8.4.2,Flotals
+67,3.8.4.3,Jack-up
+67,3.8.4.4,Moored
+67,3.8.5.0,"Rental - Containers, Baskets etc."
+67,3.8.5.1,Chemical tank
+67,3.8.5.2,Hire
+67,3.8.6.0,Disposal / Distribution and Waste Transport Services etc.
+67,3.8.7.0,Salvage Services etc.
+67,3.8.7.1,Diving
+67,3.8.7.2,Lifting
+67,3.8.7.3,Management
+67,3.8.7.4,Oil recovery
+67,3.8.8.0,Rental of Cranes and Special Vehicles
+67,3.8.9.0,Courier Services
+67,3.8.10.0,Freight Forwarding / Logistics Management Services
+67,3.8.10.1,Air
+67,3.8.10.2,Haulage
+67,3.8.10.3,Sea
+67,3.8.10.4,Secure
+67,3.8.10.5,Road
+67,3.8.10.6,Canal
+67,3.8.10.7,Land
+67,3.8.11.0,Transport Broker and Agent Services
+67,3.8.11.1,Shipping
+68,3.8.12.0,Supply Base / Warehouse / Storage Services
+68,3.8.12.1,Crane
+68,3.8.12.2,Forklift truck
+68,3.8.12.3,High security
+68,3.8.12.4,Plant
+68,3.8.12.5,Racking
+68,3.8.12.6,Tanker bunkerage
+68,3.8.12.7,Vessel discharge
+68,3.8.13.0,Ship Chandler Services
+68,3.8.14.0,Bulk Truck Transportation Services
+68,3.8.14.1,Haulage
+68,3.8.15.0,Truck Package / Product Transportation Services
+68,3.8.15.1,Haulage
+68,3.8.16.0,Moving Services
+68,3.8.17.0,Supply Vessels
+68,3.8.18.0,Stand-by Vessels
+68,3.8.19.0,Rail Freight
+68,3.8.19.1,Rail
+68,3.8.20.0,Intermodal Freight
+68,3.8.21.0,Boat Hire Service
+68,3.8.22.0,FPSO
+68,3.8.22.1,Leased FPSO
+68,3.8.22.2,FPSO Maintenance
+68,3.8.23.0,Ship Inspection Services
+68,3.8.24.0,Refuelling Services
+68,3.8.25.0,Passenger Transport Services
+68,3.8.26.0,Freight Transport Services
+68,3.8.27.0,Lighters
+68,3.8.28.0,"Barges, Installation"
+68,3.8.29.0,Club Boats
+68,3.8.30.0,Hover Boats
+68,3.8.31.0,Customs clearance
+68,3.8.32.0,Land rig moving
+68,3.8.99.0,Other Transportation / Supply and Disposal Services
+68,3.8.99.1,Customs clearance
+68,3.8.99.2,Haulage
+68,3.8.99.3,Helifuel
+68,3.8.99.4,Marine equipment hire/refurbishment
+68,3.8.99.5,Refuelling
+68,3.8.99.6,Tanker
+68,3.8.99.7,Tanker refit
+68,3.8.99.8,Transport Taxes
+68,3.8.99.9,Bus
+68,3.9.0.0,SURVEYING / POSITIONING SERVICES
+68,3.9.1.0,Soil Investigation Services
+68,3.9.1.1,Analysis
+68,3.9.1.2,Grab
+68,3.9.1.3,Samples
+68,3.9.1.4,Sampling
+68,3.9.1.5,Strength
+68,3.9.1.6,Testing
+68,3.9.2.0,Navigation / Positioning Services
+68,3.9.2.1,ARPA
+68,3.9.2.2,Acoustic
+68,3.9.2.3,Beacon
+68,3.9.2.4,DGPS
+68,3.9.2.5,EDM
+68,3.9.2.6,GPS
+68,3.9.2.7,Onshore
+68,3.9.2.8,Management
+68,3.9.2.9,Radar
+68,3.9.2.10,Satellite
+68,3.9.2.11,Ship
+68,3.9.2.12,Surface
+68,3.9.2.13,TMS
+68,3.9.2.14,Tug
+68,3.9.2.15,Survey
+68,3.9.3.0,Geotechnical Services
+68,3.9.3.1,Analysis
+68,3.9.3.2,Borehole
+68,3.9.3.3,Coring
+68,3.9.3.4,CPT
+69,3.9.3.5,Sampling
+69,3.9.3.6,Soil
+69,3.9.3.7,Strength
+69,3.9.3.8,Vibrocores
+69,3.9.4.0,Geophysical and Hydrographic Site Survey Services
+69,3.9.4.1,Cable
+69,3.9.4.2,Flowline
+69,3.9.4.3,Pipeline
+69,3.9.4.4,Route
+69,3.9.4.5,Land
+69,3.9.4.6,Marine
+69,3.9.4.7,Seabed
+69,3.9.5.0,Oceanographic Services
+69,3.9.5.1,Acquisition
+69,3.9.5.2,Coastal
+69,3.9.5.3,Current
+69,3.9.5.4,Measurements monitoring
+69,3.9.5.5,Oceanography predictions
+69,3.9.5.6,Remote sensing
+69,3.9.5.7,Routing
+69,3.9.5.8,Tidal
+69,3.9.5.9,Water temperature
+69,3.9.5.10,Wave heights
+69,3.9.6.0,Rig Positioning Services
+69,3.9.6.1,ARPA
+69,3.9.6.2,Acoustics
+69,3.9.6.3,Anchoring
+69,3.9.6.4,Management
+69,3.9.6.5,Moves
+69,3.9.6.6,Quality control
+69,3.9.6.7,Software
+69,3.9.6.8,Surface
+69,3.9.6.9,Underwater
+69,3.9.6.10,Well re-entry
+69,3.9.7.0,Photogrammetry Surveying Services
+69,3.9.7.1,Aerial
+69,3.9.7.2,Close range measurement
+69,3.9.7.3,Metrics
+69,3.9.7.4,Photography
+69,3.9.7.5,Underwater
+69,3.9.7.6,Videogrammetry
+69,3.9.8.0,Chart and Map Production Services
+69,3.9.8.1,Autocad
+69,3.9.8.2,Bathymetry mapping charting
+69,3.9.8.3,Hydrography
+69,3.9.8.4,Intergraph
+69,3.9.9.0,Rental of Surveying / Positioning Equipment Services
+69,3.9.10.0,Survey and Positioning Support Services
+69,3.9.10.1,Acoustic
+69,3.9.10.2,Anchor
+69,3.9.10.3,Construction
+69,3.9.10.4,EDM
+69,3.9.10.5,FPSO
+69,3.9.10.6,Inspection
+69,3.9.10.7,Installation
+69,3.9.10.8,Jacket
+69,3.9.10.9,Laser
+69,3.9.10.10,Mooring
+69,3.9.10.11,Platform
+69,3.9.10.12,Spool piece metrology
+69,3.9.10.13,Subsea structure
+69,3.9.10.14,Umbilical
+69,3.9.11.0,Surveying Concessions
+69,3.9.12.0,Shallow Geophysical Exploration
+69,3.9.99.0,Other Surveying / Positioning Services
+69,3.9.99.1,Air gap surveys
+69,3.9.99.2,Dimensional control
+69,3.9.99.3,Compass calibration
+69,3.9.99.4,Geographical information systems (GIS)
+69,3.9.99.5,Land surveying
+69,3.9.99.6,Platform leveling
+69,3.9.99.7,Subsidence monitoring
+69,3.10.0.0,ENGINEERING SERVICES
+69,3.10.1.0,2D / 3D / 4D Seismic Data Acquisition Services
+69,3.10.1.1,2D seismic
+69,3.10.1.2,3D seismic
+70,3.10.1.3,4C seismic
+70,3.10.1.4,4D seismic
+70,3.10.1.5,OBC
+70,3.10.1.6,OBS
+70,3.10.1.7,Speculative seismic
+70,3.10.2.0,2D / 3D / 4D Seismic Data Processing Services
+70,3.10.2.1,2D seismic
+70,3.10.2.2,3D seismic
+70,3.10.2.3,4C seismic
+70,3.10.2.4,4D seismic
+70,3.10.2.5,AVO
+70,3.10.2.6,Imaging
+70,3.10.2.7,Inversion
+70,3.10.2.8,Long offset survey
+70,3.10.2.9,Modeling
+70,3.10.2.10,Ocean bottom cable
+70,3.10.2.11,Pre-stack depth migration
+70,3.10.2.12,Pre-stack time migration
+70,3.10.3.0,Site Survey Services
+70,3.10.3.1,AVO
+70,3.10.3.2,Bathymetry
+70,3.10.3.3,Clearance
+70,3.10.3.4,Debris
+70,3.10.3.5,Dimensional control
+70,3.10.3.6,Echo sounding
+70,3.10.3.7,Gravity
+70,3.10.3.8,High resolution seismic
+70,3.10.3.9,Magnetic
+70,3.10.3.10,Pipeline route survey
+70,3.10.3.11,Platform
+70,3.10.3.12,Profiling
+70,3.10.3.13,ROTV
+70,3.10.3.14,Side scan sonar
+70,3.10.3.15,Sub bottom profiling
+70,3.10.3.16,Surveys
+70,3.10.3.17,Well site
+70,3.10.4.0,Well Velocity Survey Services
+70,3.10.4.1,Acquisition
+70,3.10.4.2,Check shot
+70,3.10.4.3,Modeling
+70,3.10.4.4,Processing
+70,3.10.4.5,Rig source
+70,3.10.4.6,Vertical incidence
+70,3.10.4.7,VSP
+70,3.10.4.8,Walkaway
+70,3.10.5.0,Rental of Seismic Equipment
+70,3.10.5.1,Workstation
+70,3.10.6.0,2D / 3D / 4D Seismic Data Interpretation Services
+70,3.10.6.1,Report
+70,3.10.6.2,Reservoir attributes
+70,3.10.6.3,Visualisation theatre
+70,3.10.6.4,Workstation
+70,3.10.07,OBC Seismic Acquisition Services
+70,3.10.08,OBC Seismic Processing Services
+70,3.10.09,"OBC Seismic Data Interpretation Services, Studies and Reports"
+70,3.10.10,Electromagnetic Seismic Acquisition Services
+70,3.10.11,Electromagnetic Seismic Processing Services
+70,3.10.12,"Electromagnetic Seismic Data Interpretation Services, Studies and Reports"
+70,3.10.13,Gravity Acquisition and Processing Services
+70,3.10.14,Magnetic Acquisition and Processing Services
+70,3.10.15,Speculative Seismic/Geophysical Studies and Reports
+70,3.10.99.0,Other Seismic Services
+70,3.10.99.1,Airborne
+70,3.10.99.2,Data recovery
+70,3.10.99.3,Data transcription
+70,3.10.99.4,Gravity
+70,3.10.99.5,Magnetics
+70,3.10.99.6,Navigation data processing
+71,3.10.99.7,Quality Control
+71,3.10.99.8,Seismic data management
+71,3.10.99.9,Seismic data brokerage
+71,3.11.0.0,INFORMATION SYSTEMS / INFORMATION TECHNOLOGY / COMMUNICATION
+71,3.11.1.0,SERVICES Network Installation / Support Services
+71,3.11.1.1,Connectivity
+71,3.11.1.2,Server
+71,3.11.2.0,Software Development and Support Services
+71,3.11.3.0,Computer Based Modelling Services
+71,3.11.3.1,Process
+71,3.11.3.2,Structural
+71,3.11.3.3,Life cycle
+71,3.11.4.0,Computer Based Simulation / Training Programs Services
+71,3.11.5.0,CAD / CAP Services
+71,3.11.5.1,2D
+71,3.11.5.2,3D
+71,3.11.6.0,Hardware Installation Support Services
+71,3.11.6.1,Leasing
+71,3.11.6.2,Maintenance
+71,3.11.7.0,Operating Systems Installation / Support Services
+71,3.11.7.1,Electronic mail
+71,3.11.7.2,EPS
+71,3.11.7.3,HP
+71,3.11.7.4,IBM
+71,3.11.7.5,Intergraph
+71,3.11.7.6,Peripherals
+71,3.11.7.7,PC's
+71,3.11.7.8,SCADA
+71,3.11.7.9,UNIX
+71,3.11.7.10,VAX
+71,3.11.7.11,Workstations
+71,3.11.8.0,User Support / Help Desk Services
+71,3.11.9.0,IT Management Consultancy Services
+71,3.11.10.0,Data Management Services
+71,3.11.11.0,General IS / IT Consultancy Services
+71,3.11.12.0,IT Licence Fees
+71,3.11.20.0,Telecommunication Installation / Support Services
+71,3.11.20.1,Audio
+71,3.11.20.2,International
+71,3.11.20.3,Mobile
+71,3.11.20.4,National
+71,3.11.20.5,Satellite
+71,3.11.20.6,Telephone
+71,3.11.20.7,Visual
+71,3.11.21.0,Data and Message Transmitting Services
+71,3.11.22.0,Rental of Telecom Lines
+71,3.11.23.0,Telecom Subscription Services
+71,3.11.24.0,Public Address System Services
+71,3.11.98.0,Other Communication Services
+71,3.11.99.0,Other Information Systems (IS) / Information Technology (IT) Services
+71,3.11.99.1,Archiving
+71,3.11.99.2,E-commerce
+71,3.11.99.3,Extranet
+71,3.11.99.4,Information management services
+71,3.11.99.5,Internet
+71,3.11.99.7,Microfilming
+71,3.12.0.0,Publication Intranet PETROLEUMTECHNOLOGY SERVICES
+71,3.12.7.0,Geophysical Interpretation Services
+71,3.12.7.1,2D
+71,3.12.7.2,3D
+71,3.12.7.3,Attributes
+71,3.12.7.4,AVO
+71,3.12.7.5,Inversion
+71,3.12.7.6,OBC
+71,3.12.7.7,Metocean Services
+71,3.12.8.0,Petrophysical Interpretation Services
+71,3.12.8.1,Cased hole logs
+71,3.12.8.2,Core analysis
+71,3.12.8.3,LWD
+71,3.12.8.4,Open hole logs
+72,3.12.9.0,"Geological Evaluation Services (Organic Geochemistry, Petrology, Diagenesis, Biostratigraphy, Fluid Characterisation,"
+72,3.12.9.1,"PVT, Core Analysis, Flooding) Treatment Works - Waste Water"
+72,3.12.9.2,Biostratigraphy
+72,3.12.9.3,Diagenesis
+72,3.12.9.4,Flooding
+72,3.12.9.5,Log interpretation
+72,3.12.9.6,Organic chemistry
+72,3.12.9.7,Petrology
+72,3.12.9.8,Volumetrics
+72,3.12.9.9,Fluid Analysis
+72,3.12.10.0,Reservoir Evaluation Services
+72,3.12.10.1,Economics
+72,3.12.10.2,Enhanced oil recovery
+72,3.12.10.3,Fluid characterisation
+72,3.12.10.4,Modeling
+72,3.12.10.5,Monitoring systems
+72,3.12.10.6,PVT
+72,3.12.10.7,Simulation
+72,3.12.10.8,Tracers
+72,3.12.99.0,Other Petroleum Technology Services
+72,3.13.0.0,CERTIFICATION AND INTEGRITY SERVICES
+72,3.13.1.0,Quality Management Systems Certification
+72,3.13.1.1,Accredited body
+72,3.13.1.2,ISO 9001
+72,3.13.2.0,Environmental Management Systems Certification
+72,3.13.2.1,EMAS
+72,3.13.2.2,ISO 14000
+72,3.13.3.0,Safety Management Systems Certification
+72,3.13.3.1,OHSAS 18001
+72,3.13.4.0,Information Security Management Systems Certification
+72,3.13.5.0,Certification of Welders
+72,3.13.5.1,Weld procedure qualification
+72,3.13.5.2,Weld procedure specification
+72,3.13.6.0,Certification of NDT Personnel
+72,3.13.6.1,ASME
+72,3.13.6.2,ASNT
+72,3.13.7.0,Certification of Machinery
+72,3.13.8.0,Certification of Cranes and Lifting Appliances
+72,3.13.9.0,Certification of Pressurised Equipment
+72,3.13.10.0,Evaluation and Certification of Software and Electronics (IT)
+72,3.13.11.0,Notified Body for Machinery
+72,3.13.12.0,Notified Body for simple Pressure Vessels
+72,3.13.13.0,Notified Body for Telecommunication Terminal Equipment
+72,3.13.14.0,Notified Body for Medical Equipment
+72,3.13.15.0,Notified Body for Personal Protection Equipment
+72,3.13.16.0,Notified Body for Lifts
+72,3.13.17.0,Notified Body for Pressure Containing Equipment
+72,3.13.30.0,Integrity Management Services
+72,3.13.99.0,Other Certification Services
+72,3.13.99.1,Equipment in explosive atmospheres
+72,3.13.99.2,Offshore platforms
+72,3.14.0.0,FINANCIAL AND INSURANCE SERVICES
+72,3.14.1.0,Banking Services
+72,3.14.2.0,Monetary Intermediation Services
+72,3.14.3.0,Credit Granting Services
+72,3.14.4.0,Financial Markets Administration Services
+72,3.14.5.0,Security Broking and Fund Management Services
+72,3.14.6.0,Procurement/Trading Houses Services
+72,3.14.18.0,Financial Management Consultancy Services
+72,3.14.18.1,Credit management
+72,3.14.19.0,Other Banking and Financial Services
+72,3.14.19.1,Financial risk analysis
+72,3.14.20.0,Accounting Services
+72,3.14.20.1,Financial statements
+73,3.14.20.2,Payroll Services
+73,3.14.21.0,Auditing Services
+73,3.14.30.0,Life Insurance Services
+73,3.14.30.1,Claims
+73,3.14.31.0,Pension Funding Services
+73,3.14.32.0,Non-Life Insurance Services
+73,3.14.32.1,Claims
+73,3.14.33.0,Insurance Broking Services
+73,3.14.39.0,Other Insurance Services
+73,3.14.39.1,Aviation
+73,3.14.39.2,Claims
+73,3.14.39.3,Construction all risks
+73,3.14.39.4,Employer liability
+73,3.14.39.5,Marine risk
+73,3.14.39.6,Operating
+73,3.14.39.7,Pollution
+73,3.14.39.8,Public liability
+73,3.14.39.9,Professional indemnity
+73,3.14.39.10,Vessel
+73,3.15.0.0,DECOMMISSIONING AND ABANDONMENT SERVICES See also Consultancy code 3.2.19
+73,3.15.1.0,Project Management Services
+73,3.15.1.1,Archiving
+73,3.15.1.2,Concept development engineering
+73,3.15.1.3,Detailed engineering
+73,3.15.1.4,Document control
+73,3.15.1.5,Environmental management
+73,3.15.1.6,Evacuation management
+73,3.15.1.7,Government liaison
+73,3.15.1.8,Marine contracting
+73,3.15.1.9,Preservation management
+73,3.15.1.10,Project management
+73,3.15.1.11,Reuse / resale
+73,3.15.1.12,Reverse engineering
+73,3.15.1.13,Safety engineering
+73,3.15.1.14,Safety management
+73,3.15.1.15,Stakeholder consultation
+73,3.15.1.16,Structural engineering
+73,3.15.2.0,Marine Services
+73,3.15.2.1,Auctioneers
+73,3.15.2.2,Barges
+73,3.15.2.3,Buoyancy systems
+73,3.15.2.4,Deballasting
+73,3.15.2.5,Equipment brokers (platform re-use)
+73,3.15.2.6,Excavation
+73,3.15.2.7,Flotels Lifting
+73,3.15.2.8,Lifting vessels
+73,3.15.2.9,Marine surveys
+73,3.15.2.10,Mattress removal
+73,3.15.2.11,Mooring systems
+73,3.15.2.12,Navigational aids
+73,3.15.2.13,Oil spill dispersant
+73,3.15.2.14,Positioning expertise
+73,3.15.2.15,Rock dump removal
+73,3.15.2.16,Rope access
+73,3.15.2.17,Support vessels
+73,3.15.2.18,Tankers
+73,3.15.2.19,Towline installation
+73,3.15.2.20,Transportation
+73,3.15.2.21,Vessel brokers
+73,3.15.2.22,Warning systems
+73,3.15.2.23,Rig moves
+73,3.15.2.24,Ice breakers
+73,3.15.2.25,Jetty operations
+73,3.15.2.26,Floating Storage
+73,3.15.2.27,Well Intervention Vessel
+73,3.15.3.0,Subsea Services
+73,3.15.3.1,Deballasting equipment
+73,3.15.3.2,Diving
+73,3.15.3.3,Flushing
+73,3.15.3.4,Photographic records
+73,3.15.3.5,Pigging
+73,3.15.3.6,Pipeline retrieval
+74,3.15.3.7,Power cable removal
+74,3.15.3.8,Purging ROV’s
+74,3.15.3.9,Seabed bathymetric surveys
+74,3.15.3.10,Seabed jetting
+74,3.15.3.11,Seabed restoration
+74,3.15.3.12,Seafastening
+74,3.15.3.13,Site leveling
+74,3.15.3.14,Soil surcharge (magnetite) system
+74,3.15.3.15,Sonar surveys
+74,3.15.3.16,Structural tubulars drilling and grout Removal
+74,3.15.3.17,Template manifold recovery
+74,3.15.3.18,Tracked seabed vehicles
+74,3.15.3.19,TV records
+74,3.15.3.20,Umbilical retrieval
+74,3.15.3.21,Underwater welding
+74,3.15.3.22,Project Storage
+74,3.15.3.23,Project SIT
+74,3.15.3.24,Project Rentals
+74,3.15.3.25,Projects Spares
+74,3.15.3.26,Projects PMPE
+74,3.15.3.27,Aftermarket Storage
+74,3.15.3.28,Aftermarket Rentals
+74,3.15.3.29,Aftermarket Offshore Support
+74,3.15.3.30,Aftermarket Purchase Tools
+74,3.15.3.31,Aftermarket Spares
+74,3.15.3.32,Aftermarket PMPE
+74,3.15.3.33,Subsea Trees
+74,3.15.3.34,Tree Mounted Controls
+74,3.15.3.35,System Distribution Hardware
+74,3.15.3.36,Manifold Controls
+74,3.15.3.37,Manifold
+74,3.15.3.38,Jumpers/Jumper Kits
+74,3.15.3.39,Sleds/ Sled Kits
+74,3.15.3.40,Topsides Controls
+74,3.15.3.41,Umbilicals Manufacturing
+74,3.15.3.42,Maintenance
+74,3.15.3.43,Control Systems
+74,3.15.4.0,Well Services
+74,3.15.4.1,Cementing
+74,3.15.4.2,Cuttings removal
+74,3.15.4.3,Downhole equipment retrieval
+74,3.15.4.4,Explosive
+74,3.15.4.5,Grout and drill mud removal / dispersion
+74,3.15.4.6,Perforating
+74,3.15.4.7,Well abandonment
+74,3.15.4.8,Well control
+74,3.15.4.9,Well plugging
+74,3.15.4.10,Wellhead equipment recovery
+74,3.15.4.11,Wellhead equipment refurbishment
+74,3.15.4.12,Testing
+74,3.15.5.0,Cutting Services
+74,3.15.5.1,Abrasive water jet
+74,3.15.5.2,Cutting technology
+74,3.15.5.3,Designed shaped charges
+74,3.15.5.4,Diamond wire
+74,3.15.5.5,Explosives
+74,3.15.5.6,Hydraulic shears
+74,3.15.5.7,Thermic lance
+74,3.15.6.0,Site Services
+74,3.15.6.1,Access systems
+74,3.15.6.2,Accommodation modules
+74,3.15.6.3,CCTV
+74,3.15.6.4,Crane removal
+74,3.15.6.5,Equipment preservation
+74,3.15.6.6,Equipment removal
+74,3.15.6.7,Equipment testing and overhaul
+74,3.15.6.8,Fabrication
+74,3.15.6.9,Flushing
+74,3.15.6.10,Heat treatment
+74,3.15.6.11,Helicopter assistance
+74,3.15.6.12,Onshore decommissioning facilities
+74,3.15.6.13,Onshore dismantling yards
+74,3.15.6.14,Pigging
+74,3.15.6.15,Portable access equipment
+74,3.15.6.16,Power generation
+74,3.15.6.17,Purging
+75,3.15.6.18,Rope access
+75,3.15.6.19,Scaffolding
+75,3.15.6.20,Security systems
+75,3.15.6.21,Soil remediation
+75,3.15.6.22,Temporary facilities
+75,3.15.6.23,Tower cranes
+75,3.15.6.24,Preparation
+75,3.15.6.25,Construct
+75,3.15.6.26,Pave
+75,3.15.6.27,Restore
+75,3.15.6.28,Painting
+75,3.15.6.29,Roofing
+75,3.15.6.30,Demolition
+75,3.15.6.31,Offshore Installation and Abandonment
+75,3.15.7.0,Waste Management Services
+75,3.15.7.1,Asbestos removal / disposal
+75,3.15.7.2,Dispersant / oil spill control
+75,3.15.7.3,Industrial chemistry
+75,3.15.7.4,LSA removal / disposal
+75,3.15.7.5,Metal recycling
+75,3.15.7.6,Pressure vessel cleaning
+75,3.15.7.7,SEPA licensed location for cutting LSA Contaminated pipelines
+75,3.15.7.8,Sludge treatment
+75,3.15.7.9,Tank cleaning
+75,3.15.7.10,Waste disposal
+75,3.15.7.11,Water filtration equipment
+75,3.15.7.12,Building Waste
+75,3.15.7.13,Environmental Cleaning and Garbage
+75,3.15.7.14,Process Waste
+75,3.15.7.15,Oil/Water Sediments
+75,3.15.8.0,Integrity / Legislation Services
+75,3.15.8.1,HAZIDS
+75,3.15.8.2,HAZOPS
+75,3.15.8.3,Inspection
+75,3.15.8.4,NDT
+75,3.15.8.5,Pre-decommissioning structural
+75,3.15.8.6,QA / QC
+75,3.15.8.7,Regulators
+75,3.15.8.8,Risk assessors
+75,3.15.8.9,Verification
+75,3.15.8.10,Warranty surveyor
+75,3.15.99.0,Other Decommissioning and Abandonment Services
+75,3.15.99.1,Technical writers
+75,3.16.0.0,Community Services
+75,3.16.1.0,Community Development Planning and Coordination
+75,3.16.2.0,Community Basic Services
+75,3.16.3.0,Community Economic Empowerment
+75,3.16.4.0,Community Human Capital Development
+75,3.16.5.0,Cultural Heritage Service
+75,3.16.6.0,Archeological Services
+75,3.20.0.0,SERVICE STATION MAINTENANCE SERVICES
+75,3.20.1.0,Car Wash Equipment Maintenance / Services
+75,3.20.2.0,Canopy Equipment Maintenance / Services
+75,3.20.3.0,Signs and Accessories Maintenance / Services
+75,3.20.4.0,Service Station Pumps Maintenance / Services
+75,3.20.5.0,Payment Terminal Maintenance / Services
+75,3.20.6.0,Service Station Tanks Maintenance / Services
+75,3.20.7.0,Phonecards/Phone/Wireless Related Services
+75,3.20.99.0,Other Service Station Maintenance / Services
+75,3.50.00,SERVICES REQUIRED FOR THE PRODUCTION OF ALUMINIUM AND ALUMINIUMPRODUCTS
+76,3.50.01,"Relining of Electrolytic Reduction Cells, Anode Baking Furnaces, Casthouse Furnaces and Auxiliary Equipment"
+76,3.50.02,Scrap Conversion
+76,3.50.03,Anodizing
+76,3.50.04,Powder Painting
+76,3.50.05,Mechanical Fabricating
+76,3.90.0.0,SURVEYING / POSITIONING SERVICES
+76,3.90.1.0,Exchange and Throughput Services
+76,3.91.0.0,Carbon Capture and Storage (CCS) Services
+76,3.91.1.0,CO2 sequestration
+76,3.91.1.1,CO2 Sequestration - dissolved
+76,3.91.1.2,CO2 Sequestration - solid
+76,3.91.1.3,CO2 storage services
+76,3.91.2.0,CO2 transportation
+76,3.91.2.1,CO2 transportation - pipeline
+76,3.91.2.2,CO2 transportation - marine vehicle
+76,3.91.2.3,CO2 transportation - land
+76,3.99.0.0,OTHER SUPPORTING SERVICES
+76,3.99.2.0,Temporary Accommodation / Camp Services
+76,3.99.2.1,Relocation
+76,3.99.2.2,Management
+76,3.99.2.3,Support
+76,3.99.3.0,Catering Services
+76,3.99.3.1,Canteen/restaurant
+76,3.99.3.2,Facilities management
+76,3.99.3.3,Onshore
+76,3.99.3.4,Offshore
+76,3.99.3.5,Steward
+76,3.99.3.6,Vending
+76,3.99.4.0,Cleaning and Laundry Services
+76,3.99.4.1,Contract
+76,3.99.4.2,Office
+76,3.99.4.3,Offshore
+76,3.99.5.0,Security Services
+76,3.99.5.1,CCTV
+76,3.99.5.2,Control room
+76,3.99.5.3,Guarding
+76,3.99.5.4,Manned
+76,3.99.5.5,Mobile patrol
+76,3.99.5.6,Personnel
+76,3.99.5.7,System
+76,3.99.5.8,Rescue and Fire Prevention
+76,3.99.6.0,Rental of Equipment
+76,3.99.6.1,Long term
+76,3.99.6.2,Short term
+76,3.99.7.0,Printing and Copying Services
+76,3.99.7.1,Binding
+76,3.99.7.2,Business cards
+76,3.99.7.3,Digital
+76,3.99.7.4,Equipment rental
+76,3.99.7.5,Equipment servicing
+76,3.99.7.6,Lithographic
+76,3.99.7.7,Scanning
+76,3.99.7.8,Screen
+76,3.99.7.9,Reprographic management
+76,3.99.8.0,Photographic / Film / Video Services
+76,3.99.8.1,Duplication
+76,3.99.8.2,Multimedia
+76,3.99.9.0,Technical Drafting Services
+76,3.99.9.1,Autocad
+76,3.99.9.2,CAD
+76,3.99.9.3,GIS
+76,3.99.9.4,Intergraph
+76,3.99.9.5,PDMS
+76,3.99.9.6,Specifications
+76,3.99.10.0,"Travel Agency, Car Rental Services etc."
+76,3.99.12.0,Medical Services
+76,3.99.12.1,Clinics
+76,3.99.12.2,First aid
+77,3.99.12.3,Occupational health & hygiene
+77,3.99.12.4,Pharmaceutical supplies
+77,3.99.12.5,Community
+77,3.99.13.0,Training Course / Seminar Services
+77,3.99.13.1,Competence
+77,3.99.13.2,Computer
+77,3.99.13.3,Development
+77,3.99.13.4,Financial
+77,3.99.13.5,Improvement
+77,3.99.13.6,Leadership
+77,3.99.13.7,Management
+77,3.99.13.8,Personal safety
+77,3.99.13.9,Technical
+77,3.99.14.0,Recreational Services
+77,3.99.14.1,Corporate entertainment
+77,3.99.14.2,Gymnasium
+77,3.99.14.3,Health
+77,3.99.14.4,Leisure centers
+77,3.99.14.5,Swimming pools
+77,3.99.15.0,Hotel and Conference Services
+77,3.99.16.0,Rental of Housing and Office Space etc.
+77,3.99.16.1,Leasing
+77,3.99.16.2,Refurbishment
+77,3.99.16.3,Relocation
+77,3.99.16.4,Space Planning
+77,3.99.17.0,Energy / Electrical Power Supply Services
+77,3.99.17.1,Electric supply
+77,3.99.17.2,Gas supply
+77,3.99.17.3,Installation
+77,3.99.17.4,Maintenance
+77,3.99.17.5,Repairs
+77,3.99.17.6,Testing
+77,3.99.17.7,Generator Rental
+77,3.99.17.8,Variable Speed Drives
+77,3.99.17.9,Switchboards
+77,3.99.18.0,"Manpower Supply, Temporary Staff Hiring – Technical"
+77,3.99.18.1,Employment agency
+77,3.99.18.2,Long term
+77,3.99.18.3,Recruitment agency
+77,3.99.18.4,Short term
+77,3.99.19.0,"Manpower Supply, Temporary Staff Hiring – Administration"
+77,3.99.19.1,Employment agency
+77,3.99.19.2,Long term
+77,3.99.19.3,Recruitment agency
+77,3.99.19.4,Short term
+77,3.99.20.0,Library Services
+77,3.99.21.0,Equipment Brokerage Services
+77,3.99.21.1,Redundant
+77,3.99.21.2,Surplus
+77,3.99.22.0,Horticultural / Grounds Maintenance Services
+77,3.99.23.0,Installation Facility Management Services
+77,3.99.24.0,Plumbing Services
+77,3.99.25.0,"Buildings Maintenance including offices, lifts"
+77,3.99.26.0,Pest Control
+77,3.99.27.0,Emergency Response Services
+77,3.99.27.1,Pollution control
+77,3.99.28.0,Subscription Fee Services - Institutes /Associations
+77,3.99.29.0,Manpower Supply - General
+77,3.99.30.0,Manpower Supply - IT contractors
+77,3.99.31.0,Property/Land Services
+77,3.99.32.0,"Hard Service, Space Planning, Office Moves"
+77,3.99.33.0,Real Estate Consultancy
+77,3.99.34.0,Credit Card Production Services
+77,3.99.35.0,Card Merchant Fee Services
+78,3.99.36.0,Supply Chain/Wholesale Services
+78,3.99.37.0,Supply Chain Management
+78,3.99.37.1,Data Validation
+78,3.99.37.2,Assessment and Audits
+78,3.99.37.3,Risk & Compliance Checking
+78,3.99.38.0,Road maintenance
+78,3.99.38.1,Water sprinkler service
+78,3.99.38.2,Dust suppression service
+78,3.99.38.3,Dust monitoring
+78,3.99.38.4,Stabilisation service
+78,3.99.38.5,Repair
+78,3.99.38.6,Surfacing
+78,3.99.38.7,Water repellant services
+78,3.99.38.8,Foundations
+78,3.99.38.9,Sub-base layers
+78,3.99.39,Water Supply Services
+78,3.99.99.0,Other Supporting Services
+78,3.99.99.1,Mail & courier
+78,3.99.99.2,Personnel
+78,3.99.99.3,Porterage
+78,3.99.99.4,Staff welfare services
+78,3.99.99.5,Packing and Packaging Service
+78,3.99.99.6,Locksmith Service
+78,3.99.99.7,Disinfection and Pest Control
+78,3.99.99.8,Office Equipment Services

@@ -1,0 +1,149 @@
+[
+  {
+    "key": "achilles-global-energy-2022|PDF page 58|3.1.2.0",
+    "prior_generic_name": "Steel / Construction / Architectural Services",
+    "generic_name": "Steel / Construction / Architectural Engineering Services",
+    "disposition": "include",
+    "reason": "Source parent classification supplies explicit engineering, consultancy, maintenance, or installation scope; retained to prevent false equivalence with execution or other lifecycle services."
+  },
+  {
+    "key": "achilles-global-energy-2022|PDF page 58|3.1.3.0",
+    "prior_generic_name": "Process / Utilities / Piping / HVAC Services",
+    "generic_name": "Process / Utilities / Piping / HVAC Engineering Services",
+    "disposition": "include",
+    "reason": "Source parent classification supplies explicit engineering, consultancy, maintenance, or installation scope; retained to prevent false equivalence with execution or other lifecycle services."
+  },
+  {
+    "key": "achilles-global-energy-2022|PDF page 58|3.1.11.0",
+    "prior_generic_name": "Weight Control Services",
+    "generic_name": "Weight Control Engineering Services",
+    "disposition": "include",
+    "reason": "Source parent classification supplies explicit engineering, consultancy, maintenance, or installation scope; retained to prevent false equivalence with execution or other lifecycle services."
+  },
+  {
+    "key": "achilles-global-energy-2022|PDF page 58|3.1.13.0",
+    "prior_generic_name": "Material Technology / Anti-Corrosion / Surface Protection Services",
+    "generic_name": "Material Technology / Anti-Corrosion / Surface Protection Engineering Services",
+    "disposition": "include",
+    "reason": "Source parent classification supplies explicit engineering, consultancy, maintenance, or installation scope; retained to prevent false equivalence with execution or other lifecycle services."
+  },
+  {
+    "key": "achilles-global-energy-2022|PDF page 58|3.1.14.0",
+    "prior_generic_name": "Marine Technology / Hydrodynamic / Aerodynamic Services",
+    "generic_name": "Marine Technology / Hydrodynamic / Aerodynamic Engineering Services",
+    "disposition": "include",
+    "reason": "Source parent classification supplies explicit engineering, consultancy, maintenance, or installation scope; retained to prevent false equivalence with execution or other lifecycle services."
+  },
+  {
+    "key": "achilles-global-energy-2022|PDF page 58|3.1.15.0",
+    "prior_generic_name": "Fire and Gas Protection System Services",
+    "generic_name": "Fire and Gas Protection System Engineering Services",
+    "disposition": "include",
+    "reason": "Source parent classification supplies explicit engineering, consultancy, maintenance, or installation scope; retained to prevent false equivalence with execution or other lifecycle services."
+  },
+  {
+    "key": "achilles-global-energy-2022|PDF page 59|3.1.26.0",
+    "prior_generic_name": "Deepwater Subsea Systems Services",
+    "generic_name": "Deepwater Subsea Systems Engineering Services",
+    "disposition": "include",
+    "reason": "Source parent classification supplies explicit engineering, consultancy, maintenance, or installation scope; retained to prevent false equivalence with execution or other lifecycle services."
+  },
+  {
+    "key": "achilles-global-energy-2022|PDF page 59|3.1.32.0",
+    "prior_generic_name": "Cathodic Protection Services",
+    "generic_name": "Cathodic Protection Engineering Services",
+    "disposition": "include",
+    "reason": "Source parent classification supplies explicit engineering, consultancy, maintenance, or installation scope; retained to prevent false equivalence with execution or other lifecycle services."
+  },
+  {
+    "key": "achilles-global-energy-2022|PDF page 59|3.1.33.0",
+    "prior_generic_name": "Nitrogen Unit Services",
+    "generic_name": "Nitrogen Unit Engineering Services",
+    "disposition": "include",
+    "reason": "Source parent classification supplies explicit engineering, consultancy, maintenance, or installation scope; retained to prevent false equivalence with execution or other lifecycle services."
+  },
+  {
+    "key": "achilles-global-energy-2022|PDF page 59|3.1.34.0",
+    "prior_generic_name": "Well Construction Services",
+    "generic_name": "Well Construction Engineering Services",
+    "disposition": "include",
+    "reason": "Source parent classification supplies explicit engineering, consultancy, maintenance, or installation scope; retained to prevent false equivalence with execution or other lifecycle services."
+  },
+  {
+    "key": "achilles-global-energy-2022|PDF page 60|3.2.15.0",
+    "prior_generic_name": "Warranty Surveyors",
+    "generic_name": "Warranty Surveyor Consultancy Services",
+    "disposition": "include",
+    "reason": "Source parent classification supplies explicit engineering, consultancy, maintenance, or installation scope; retained to prevent false equivalence with execution or other lifecycle services."
+  },
+  {
+    "key": "achilles-global-energy-2022|PDF page 63|3.4.46.0",
+    "prior_generic_name": "Distribution by Pipeline",
+    "generic_name": "Pipeline Transportation Services",
+    "disposition": "include",
+    "reason": "Equivalent pipeline transport / asset-integrity concept; original label retained."
+  },
+  {
+    "key": "achilles-global-energy-2022|PDF page 63|3.5.1.0",
+    "prior_generic_name": "Steel / Piping / Mechanical Services",
+    "generic_name": "Steel / Piping / Mechanical Maintenance Services",
+    "disposition": "include",
+    "reason": "Source parent classification supplies explicit engineering, consultancy, maintenance, or installation scope; retained to prevent false equivalence with execution or other lifecycle services."
+  },
+  {
+    "key": "achilles-global-energy-2022|PDF page 63|3.5.2.0",
+    "prior_generic_name": "Electrical / Instrument Services",
+    "generic_name": "Electrical / Instrument Maintenance Services",
+    "disposition": "include",
+    "reason": "Source parent classification supplies explicit engineering, consultancy, maintenance, or installation scope; retained to prevent false equivalence with execution or other lifecycle services."
+  },
+  {
+    "key": "achilles-global-energy-2022|PDF page 63|3.5.3.0",
+    "prior_generic_name": "Ventilation / Heating / Sanitary Services",
+    "generic_name": "Ventilation / Heating / Sanitary Maintenance Services",
+    "disposition": "include",
+    "reason": "Source parent classification supplies explicit engineering, consultancy, maintenance, or installation scope; retained to prevent false equivalence with execution or other lifecycle services."
+  },
+  {
+    "key": "achilles-global-energy-2022|PDF page 63|3.5.5.0",
+    "prior_generic_name": "Insulation Services",
+    "generic_name": "Insulation Maintenance Services",
+    "disposition": "include",
+    "reason": "Source parent classification supplies explicit engineering, consultancy, maintenance, or installation scope; retained to prevent false equivalence with execution or other lifecycle services."
+  },
+  {
+    "key": "achilles-global-energy-2022|PDF page 64|3.5.11.0",
+    "prior_generic_name": "Generator Services",
+    "generic_name": "Generator Maintenance Services",
+    "disposition": "include",
+    "reason": "Source parent classification supplies explicit engineering, consultancy, maintenance, or installation scope; retained to prevent false equivalence with execution or other lifecycle services."
+  },
+  {
+    "key": "achilles-global-energy-2022|PDF page 64|3.5.18.0",
+    "prior_generic_name": "Safety / Protection / Security / Firefighting System Services",
+    "generic_name": "Safety / Protection / Security / Firefighting System Maintenance Services",
+    "disposition": "include",
+    "reason": "Source parent classification supplies explicit engineering, consultancy, maintenance, or installation scope; retained to prevent false equivalence with execution or other lifecycle services."
+  },
+  {
+    "key": "achilles-global-energy-2022|PDF page 66|3.6.10.0",
+    "prior_generic_name": "Subsea Pipeline Protection Services",
+    "generic_name": "Subsea Pipeline Protection Installation Services",
+    "disposition": "include",
+    "reason": "Source parent classification supplies explicit engineering, consultancy, maintenance, or installation scope; retained to prevent false equivalence with execution or other lifecycle services."
+  },
+  {
+    "key": "achilles-global-energy-2022|PDF page 66|3.6.13.0",
+    "prior_generic_name": "Mooring System Services",
+    "generic_name": "Mooring System Installation Services",
+    "disposition": "include",
+    "reason": "Source parent classification supplies explicit engineering, consultancy, maintenance, or installation scope; retained to prevent false equivalence with execution or other lifecycle services."
+  },
+  {
+    "key": "achilles-global-energy-2022|PDF page 72|3.13.30.0",
+    "prior_generic_name": "Integrity Management Services",
+    "generic_name": "Asset Integrity Management Services",
+    "disposition": "include",
+    "reason": "Equivalent pipeline transport / asset-integrity concept; original label retained."
+  }
+]

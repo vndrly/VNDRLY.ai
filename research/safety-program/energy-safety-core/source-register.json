@@ -1,0 +1,904 @@
+{
+  "reviewDate": "2026-11-01T09:20:47.244Z",
+  "purpose": "Current official source retrieval for author-prepared coverage; source availability does not constitute independent legal/content review",
+  "sources": [
+    {
+      "url": "https://supabase.com/changelog.md",
+      "resolvedUrl": "https://supabase.com/changelog.md",
+      "retrievedAt": "2026-11-01T09:20:47.218Z",
+      "httpStatus": 200,
+      "sha256": "0b8e7b33a08e04aba3ee328d810aac25296e2255488a683183d64e0312729042",
+      "characters": 80452,
+      "trainingPassages": [
+        "stic/Filebeat and Syslog are in the works. Sign up via the interest form. --- ## Updated deployment instructions for supabase-grafana monitoring application 2024-05-17 · Bug Fix · Observability · [supabase.com/changelog/26421-updated-deployment-instructions-for-supabase-grafana-monitoring-application](https://supabase.com/changelog/26421-updated-deployment-in",
+        "structions-for-supabase-grafana-monitoring-application) The supabase-grafana Fly deployment instructions now add a persistent volume and disable auto-stop. Fly deployments from December 10, 2023 to May 16, 2024 should reapply the config. --- ## Dashboard Weekly Updates [06/05/24 - 13/05/24] 2024-05-15 · Improvement · Studio · [supabase.com/changelog/2"
+      ]
+    },
+    {
+      "url": "https://www.bsee.gov/sites/bsee.gov/files/2023-06/BSEE%20Safety%20Alert%20465%20-%20Improper%20Use%20High%20Pressure%20Hoses%20Leads%20to%20Injuries.pdf",
+      "resolvedUrl": "https://www.bsee.gov/sites/bsee.gov/files/2023-06/BSEE%20Safety%20Alert%20465%20-%20Improper%20Use%20High%20Pressure%20Hoses%20Leads%20to%20Injuries.pdf",
+      "retrievedAt": "2026-11-01T09:20:46.471Z",
+      "httpStatus": 200,
+      "sha256": "852c083b0575c3a2ad79f6ebf43bb1604d2dff583873e9da42175524690f306f",
+      "characters": 159170,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.epa.gov/radiation/tenorm-oil-and-gas-production-wastes",
+      "resolvedUrl": "https://www.epa.gov/radiation/tenorm-oil-and-gas-production-wastes",
+      "retrievedAt": "2026-11-01T09:20:46.743Z",
+      "httpStatus": 200,
+      "sha256": "c6f75b51d479d03a13a91ca41fef364a7e4c6d11b55ce1306596c41605449a99",
+      "characters": 17325,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.hse.gov.uk/safetybulletins/hydraulic-injection-injury.htm",
+      "resolvedUrl": "https://www.hse.gov.uk/safetybulletins/hydraulic-injection-injury.htm",
+      "retrievedAt": "2026-11-01T09:20:46.990Z",
+      "httpStatus": 200,
+      "sha256": "1dcf37cf114f6e8460a76ade7ec1fd7083258b9746f4d680fc294e4e114dbb5c",
+      "characters": 3722,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.iogp.org/workstreams/safety/safety/life-savingrules/",
+      "resolvedUrl": "https://www.iogp.org/workstreams/safety/safety/life-savingrules/",
+      "retrievedAt": "2026-11-01T09:20:46.868Z",
+      "httpStatus": 200,
+      "sha256": "4f793aa6094df2b7ccd5160be135c850d8cdfeeef2a01649b9e5f28210599949",
+      "characters": 18450,
+      "trainingPassages": [
+        "ing one of IOGP&rsquo;s Life-Saving Rules. The Rules are not a replacement for a management system, competent people, site rules or procedures &ndash; but when these barriers fail, following the Rules is a final barrier, designed for the worker to have complete control over, that will keep him or her safe. Where did these 9 Rules come from and why have they",
+        "hat has worked and not worked and why It is more time and cost efficient as we are not constantly retraining workers to follow company specific Life-Saving Rules. Are the Life-Saving Rules relevant for Contractors? Yes, IOGP&rsquo;s vision of success is for the whole industry to adopt IOGP&rsquo;s Life-Saving Rules. The contractor community asked for a sta",
+        "ecific risks that are not covered by the Life-Saving Rules in a different way, either by campaigns, training, site Rules and procedures or local activities specific to the particular risk that they need to manage. Adding extra Rules may dilute the benefit of industry standardisation. Can we change the icons or make them match our corporate colours? No. The"
+      ]
+    },
+    {
+      "url": "https://www.osha.gov/etools/oil-and-gas/general-safety/common-wellsite-incidents",
+      "resolvedUrl": "https://www.osha.gov/etools/oil-and-gas/general-safety/common-wellsite-incidents",
+      "retrievedAt": "2026-11-01T09:20:46.639Z",
+      "httpStatus": 403,
+      "sha256": "ca0ad5631efbde33545650e91f805b233af46f348099a83b3c6eb734d118dbaa",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/etools/oil-and-gas/transportation",
+      "resolvedUrl": "https://www.osha.gov/etools/oil-and-gas/transportation",
+      "retrievedAt": "2026-11-01T09:20:46.622Z",
+      "httpStatus": 403,
+      "sha256": "928b96a12f52d3c0990de0010eb3404643d66594b18c650a57a3a2e55c163b4c",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/heat-exposure",
+      "resolvedUrl": "https://www.osha.gov/heat-exposure",
+      "retrievedAt": "2026-11-01T09:20:46.555Z",
+      "httpStatus": 403,
+      "sha256": "4dd72f83a3a5eba62ffaecc236a79006ab861fd6783b097e251a9a8087b8f017",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/heat-exposure/rulemaking/",
+      "resolvedUrl": "https://www.osha.gov/heat-exposure/rulemaking/",
+      "retrievedAt": "2026-11-01T09:20:47.055Z",
+      "httpStatus": 403,
+      "sha256": "da5a4d225ef19d0e7cd2d352e7c38345d47edde6f8f476285ca05c3e48ba5a17",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/hydrogen-sulfide/evaluating-controlling-exposure",
+      "resolvedUrl": "https://www.osha.gov/hydrogen-sulfide/evaluating-controlling-exposure",
+      "retrievedAt": "2026-11-01T09:20:46.440Z",
+      "httpStatus": 403,
+      "sha256": "8f623c730d986dc0934a37fbeebc6fb0309cbd303c0eb64a2537d518474c255e",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/hydrogen-sulfide/hazards",
+      "resolvedUrl": "https://www.osha.gov/hydrogen-sulfide/hazards",
+      "retrievedAt": "2026-11-01T09:20:46.423Z",
+      "httpStatus": 403,
+      "sha256": "c976c0a9bab31dabeae658b6af8029dfc66658d7b455e8b2606c0ff0c8d3e7e8",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/incident-investigation",
+      "resolvedUrl": "https://www.osha.gov/incident-investigation",
+      "retrievedAt": "2026-11-01T09:20:46.845Z",
+      "httpStatus": 403,
+      "sha256": "3b32867c62656e2d9d8a9bd1b6ac213b022c36c2a729de76e4624677cd423022",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/ionizing-radiation",
+      "resolvedUrl": "https://www.osha.gov/ionizing-radiation",
+      "retrievedAt": "2026-11-01T09:20:46.571Z",
+      "httpStatus": 403,
+      "sha256": "150424520491ebefcc2885bb6d174d2ef2962c38258b8dc43cb5ca5a6c346cdc",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/oshact/section_11",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/oshact/section_11",
+      "retrievedAt": "2026-11-01T09:20:46.160Z",
+      "httpStatus": 403,
+      "sha256": "3d5b0ab206f58471fe857498aebad234d3acd690eadfec6d9c7c5bcda3fe60c5",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1904/1904.35",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1904/1904.35",
+      "retrievedAt": "2026-11-01T09:20:46.856Z",
+      "httpStatus": 403,
+      "sha256": "4c241a1b83def677d4344b2b4525791bd526fc5668c490b503c1481d570058c8",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1000",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1000",
+      "retrievedAt": "2026-11-01T09:20:46.948Z",
+      "httpStatus": 403,
+      "sha256": "dd18da3039ef351df7455c9710a2361bfda742436c57e77261a36e4e3a720c85",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1001",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1001",
+      "retrievedAt": "2026-11-01T09:20:46.536Z",
+      "httpStatus": 403,
+      "sha256": "16776eaf5b9d8bee6929141881df5b31176e235d2f621666150ada8581036741",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1020",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1020",
+      "retrievedAt": "2026-11-01T09:20:46.589Z",
+      "httpStatus": 403,
+      "sha256": "0ac31f15af02d6d7d5af2f82d596656e17acf1980d6e55ba796c32bc00f9c96c",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1025",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1025",
+      "retrievedAt": "2026-11-01T09:20:46.540Z",
+      "httpStatus": 403,
+      "sha256": "b9326abe8aec6dbde4ba673eb286e71ac9a419b191ef60b9a1529db5928383f6",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1026",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1026",
+      "retrievedAt": "2026-11-01T09:20:46.608Z",
+      "httpStatus": 403,
+      "sha256": "d50001d7aebe3c94bbf939803858095a3de0ded5a6e4d1b2db1f9fa009ff4766",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1030",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1030",
+      "retrievedAt": "2026-11-01T09:20:46.791Z",
+      "httpStatus": 403,
+      "sha256": "92421f72dd229fbf46e13ae79967b1db9e6f4ae2ea742781fd606957b5d7f9ce",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1053",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1053",
+      "retrievedAt": "2026-11-01T09:20:46.523Z",
+      "httpStatus": 403,
+      "sha256": "d490570dcdb76d0f3e832098ef60f6b2041cfaa7f91d8aa09c3b47076713ae58",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.106",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.106",
+      "retrievedAt": "2026-11-01T09:20:47.022Z",
+      "httpStatus": 403,
+      "sha256": "c5d68e2ac886f9b0aaf9165ed45d8da6b6ea5a556e84963ac5a90c60079f9991",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.109",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.109",
+      "retrievedAt": "2026-11-01T09:20:47.027Z",
+      "httpStatus": 403,
+      "sha256": "419f4ae4a10dd1d0b00eec18000483c7d723987dfa017e89309a6a0bda574d86",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1096",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1096",
+      "retrievedAt": "2026-11-01T09:20:46.962Z",
+      "httpStatus": 403,
+      "sha256": "a0a67e6a9ef82141f36ae3749b06a729adf44e3faf93d098b7f0800f82bb8496",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.119",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.119",
+      "retrievedAt": "2026-11-01T09:20:46.878Z",
+      "httpStatus": 403,
+      "sha256": "bb30f3f8c2518a5726ccc7983f54300a1f85634c19ae2c5d6e9709b2fc64efe6",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.120",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.120",
+      "retrievedAt": "2026-11-01T09:20:46.807Z",
+      "httpStatus": 403,
+      "sha256": "8c1bfd0f151fe1d13a6c76edffb83f144044c3358f533fe89531f6df13b3aac5",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1200",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1200",
+      "retrievedAt": "2026-11-01T09:20:46.388Z",
+      "httpStatus": 403,
+      "sha256": "e7ed020a1e4fb3c47dd61f92ab21d96bad432ce41294c4f0ee579cb8738746d5",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.132",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.132",
+      "retrievedAt": "2026-11-01T09:20:46.736Z",
+      "httpStatus": 403,
+      "sha256": "02e3e9d20e8edd172ec772de1e4ed30548778321bcfde7cbc0f1aeeb0a5be97b",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.133",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.133",
+      "retrievedAt": "2026-11-01T09:20:46.988Z",
+      "httpStatus": 403,
+      "sha256": "36af6d1f87edd053f9b807eac5cdfa25ea960b21630956a007e0a01e21af1ff7",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.134",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.134",
+      "retrievedAt": "2026-11-01T09:20:46.458Z",
+      "httpStatus": 403,
+      "sha256": "592036ae94a9625725c18666d2e8e8a63fd2788d0c3a85a36aa9b8817cbfa0d3",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.141",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.141",
+      "retrievedAt": "2026-11-01T09:20:46.972Z",
+      "httpStatus": 403,
+      "sha256": "8adbdca483f17cff6413397111c3e5c27c7cd6173e835d70c0afe58e3794538e",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.146",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.146",
+      "retrievedAt": "2026-11-01T09:20:46.256Z",
+      "httpStatus": 403,
+      "sha256": "72e2dcac3f65b36ff46f8599edb0d833fc5555cca5256c1ed052d42089299247",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.147",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.147",
+      "retrievedAt": "2026-11-01T09:20:46.209Z",
+      "httpStatus": 403,
+      "sha256": "dfdaabe1b2dc7489492582990a0b9c92a1d6d3359f352af435d2061f547f643d",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.151",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.151",
+      "retrievedAt": "2026-11-01T09:20:46.778Z",
+      "httpStatus": 403,
+      "sha256": "c687427d979fbc337875cb9234c498d532a7b7949ab362377b420641603486f1",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.157",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.157",
+      "retrievedAt": "2026-11-01T09:20:46.794Z",
+      "httpStatus": 403,
+      "sha256": "07ddbbdbb8c6214da31375a293a6be4cc083aa421d610c08bfc4457d5f747a9a",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.178",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.178",
+      "retrievedAt": "2026-11-01T09:20:46.656Z",
+      "httpStatus": 403,
+      "sha256": "5da473f46a70717ed784a8fb6b389858eef423b2f062a4e18362cc9d8ef09181",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.184",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.184",
+      "retrievedAt": "2026-11-01T09:20:46.928Z",
+      "httpStatus": 403,
+      "sha256": "38c1e82208258d6ea54f6649df05bdcb2b3e3ad40f53722e2a6dd3cec975a7dc",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.212",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.212",
+      "retrievedAt": "2026-11-01T09:20:46.687Z",
+      "httpStatus": 403,
+      "sha256": "4f6dfe318d8f23d297b8c2da335296ddab41e72cac23ede1230ae5dc69858685",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.215",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.215",
+      "retrievedAt": "2026-11-01T09:20:46.993Z",
+      "httpStatus": 403,
+      "sha256": "b8df15c6ad3d7ec982e205b9a013136c9e320b7585de85f9b4146c74a5a2344d",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.22",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.22",
+      "retrievedAt": "2026-11-01T09:20:46.757Z",
+      "httpStatus": 403,
+      "sha256": "4740c908ed1ec162790a9b57bc03804524d3569e32a39b34f96e694cda14d3a0",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.23",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.23",
+      "retrievedAt": "2026-11-01T09:20:47.003Z",
+      "httpStatus": 403,
+      "sha256": "8a234235f5324229136b5720b80f87bc7954da67d2f19b403f6be189f14f6fdb",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.243",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.243",
+      "retrievedAt": "2026-11-01T09:20:46.702Z",
+      "httpStatus": 403,
+      "sha256": "49f880601566965bbd7e3b01c9e744b4df39f196cf2f49c02cfe6af09d36f10d",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.252",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.252",
+      "retrievedAt": "2026-11-01T09:20:46.290Z",
+      "httpStatus": 403,
+      "sha256": "ab922cf4720b888877735a3dac37f4d11a09f4678abddacd2a67abfdd33e7338",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.269",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.269",
+      "retrievedAt": "2026-11-01T09:20:47.036Z",
+      "httpStatus": 403,
+      "sha256": "ba666c29730444aa861197cb92efecaca1d79393ae82e93d5fd27ec446d62210",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.28",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.28",
+      "retrievedAt": "2026-11-01T09:20:46.307Z",
+      "httpStatus": 403,
+      "sha256": "a3f262c754b0f548aa3f77d4defd6b9b1d018bf92406012a7bc8397e10e358f8",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.30",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.30",
+      "retrievedAt": "2026-11-01T09:20:46.911Z",
+      "httpStatus": 403,
+      "sha256": "c134bb1b552058062e95bf8de96044eb6bfdea96d673ada108e8f6f32c74eb0a",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.332",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.332",
+      "retrievedAt": "2026-11-01T09:20:46.892Z",
+      "httpStatus": 403,
+      "sha256": "be6c41f89157971b912ccbb85eec5af280478c5ba943de301c506ada83b0b619",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.333",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.333",
+      "retrievedAt": "2026-11-01T09:20:46.230Z",
+      "httpStatus": 403,
+      "sha256": "e1dd573a394501f01e14ab77fb7adfce8da1f13d86c9a88bef1f6dba503187d9",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.335",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.335",
+      "retrievedAt": "2026-11-01T09:20:46.896Z",
+      "httpStatus": 403,
+      "sha256": "1a9c834f8965b87ef53772083a35b67b524f75ec040c001ff6545a0f1b39d93c",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.37",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.37",
+      "retrievedAt": "2026-11-01T09:20:47.011Z",
+      "httpStatus": 403,
+      "sha256": "42de62970342ead4203deb77ff991c52d705cc7cb7b83b3e8e543ec4ca2ccff5",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.38",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.38",
+      "retrievedAt": "2026-11-01T09:20:46.763Z",
+      "httpStatus": 403,
+      "sha256": "906e8bd32d6e97b90c87a12fcfd59310d942392328be026e37b908039587e599",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.39",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.39",
+      "retrievedAt": "2026-11-01T09:20:47.008Z",
+      "httpStatus": 403,
+      "sha256": "762ea9ff494a3d84646adfa36de572edc9fa9db36ace581a145496cdb55b14cc",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.410",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.410",
+      "retrievedAt": "2026-11-01T09:20:47.038Z",
+      "httpStatus": 403,
+      "sha256": "285f07d3cfc133278f9ff54f86a64816438d8ff256b3a1c22cc960037c376553",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.95",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.95",
+      "retrievedAt": "2026-11-01T09:20:46.556Z",
+      "httpStatus": 403,
+      "sha256": "c00c26383ac924ee243e88be2ebe97eaa520d382333e1d49a7624fb6cc07f0ac",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.103",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.103",
+      "retrievedAt": "2026-11-01T09:20:46.519Z",
+      "httpStatus": 403,
+      "sha256": "9156374ddc252758024c5dd39013d692a60176f5a6f2d6087970b3378ddd3bad",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1060",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1060",
+      "retrievedAt": "2026-11-01T09:20:47.006Z",
+      "httpStatus": 403,
+      "sha256": "6bd0940cb625674e45fa525bad57596d2a08b3e8104fad29bce6233242fa2e57",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1101",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1101",
+      "retrievedAt": "2026-11-01T09:20:46.955Z",
+      "httpStatus": 403,
+      "sha256": "474b727989164ee17ea04d42847d222ccd1fc2751af00e85f626c44694b74a61",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1153",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1153",
+      "retrievedAt": "2026-11-01T09:20:46.945Z",
+      "httpStatus": 403,
+      "sha256": "89db49458ebaf9fde3eea87f09d2285f1750b49a41df13237116ed99fb13f515",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1203",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1203",
+      "retrievedAt": "2026-11-01T09:20:46.276Z",
+      "httpStatus": 403,
+      "sha256": "aab9e48f10e2e4ee78a756ad0a36547d26f9c5579a3529f1726f98d43eb70a80",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1207",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1207",
+      "retrievedAt": "2026-11-01T09:20:46.897Z",
+      "httpStatus": 403,
+      "sha256": "11de198973437e804037a0ddaba5c97aabbfecce18eda788b98aedc4b46530ce",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1425",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1425",
+      "retrievedAt": "2026-11-01T09:20:46.339Z",
+      "httpStatus": 403,
+      "sha256": "bcb5b620935f8012d6f0250de45fa9371bc95941136c3903d42963d6edad690e",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1427",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1427",
+      "retrievedAt": "2026-11-01T09:20:46.926Z",
+      "httpStatus": 403,
+      "sha256": "7c365ef6b3dbc416df98f88a37bf81bce426b94c1e66b4217168fa109e638141",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1430",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1430",
+      "retrievedAt": "2026-11-01T09:20:46.939Z",
+      "httpStatus": 403,
+      "sha256": "bd27c7bd39a95bc5b7376ca1d7d9b118d18b2ffc84d5aafe337d510900161935",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.20",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.20",
+      "retrievedAt": "2026-11-01T09:20:46.877Z",
+      "httpStatus": 403,
+      "sha256": "66445597ee1c535222c162bccdc4968fe581746bdea42a09ed5b70ccab6b1a98",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.201",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.201",
+      "retrievedAt": "2026-11-01T09:20:46.979Z",
+      "httpStatus": 403,
+      "sha256": "bd677532bedbbc479bca378bdafe4d6c349752853217e1187573ed580f7b0e15",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.21",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.21",
+      "retrievedAt": "2026-11-01T09:20:46.858Z",
+      "httpStatus": 403,
+      "sha256": "e6e4ca2cfd609a9a72a0513409885be299f30d48726e516891fb9b3372aa24b6",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.300",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.300",
+      "retrievedAt": "2026-11-01T09:20:46.719Z",
+      "httpStatus": 403,
+      "sha256": "33f8986bb1862ffe537f56f74b74455a3562b7e4f014830520352b6bf189b571",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.35",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.35",
+      "retrievedAt": "2026-11-01T09:20:46.774Z",
+      "httpStatus": 403,
+      "sha256": "98aec915abf196ff6633b405edd2724403cb8b9176b9927427d1738e70c9e355",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.352",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.352",
+      "retrievedAt": "2026-11-01T09:20:46.907Z",
+      "httpStatus": 403,
+      "sha256": "e70f7043dc9cfa7bc1fbb0281ea0e6bde1ecf1087dd598d2cb7a62fb1e46bca7",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.417",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.417",
+      "retrievedAt": "2026-11-01T09:20:46.240Z",
+      "httpStatus": 403,
+      "sha256": "afe836822ca59f0106c7a877131e0857c6eeea941236f0fd012ad71faa8639f3",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.454",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.454",
+      "retrievedAt": "2026-11-01T09:20:46.924Z",
+      "httpStatus": 403,
+      "sha256": "f87ea2ca844fbcc72a1eac8d21ac94d0861ca2a91502c4f1baa11cd3e2e0312c",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.50",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.50",
+      "retrievedAt": "2026-11-01T09:20:47.020Z",
+      "httpStatus": 403,
+      "sha256": "46d9fae880570a12deedb7e40a0105f084d62b786156ddc7af99226503abbb3c",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.501",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.501",
+      "retrievedAt": "2026-11-01T09:20:46.323Z",
+      "httpStatus": 403,
+      "sha256": "3e8b3608a0a428f042fe042a74b4d6cad2bff63f02f3e7083b987c5363d98f54",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.503",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.503",
+      "retrievedAt": "2026-11-01T09:20:46.910Z",
+      "httpStatus": 403,
+      "sha256": "de1132299f0fd0ae441b5b9dc148f8eb9cd7a1bf1d3757ce4e66bdf150b68769",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.59",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.59",
+      "retrievedAt": "2026-11-01T09:20:46.507Z",
+      "httpStatus": 403,
+      "sha256": "b39a733c7bf231311ec115db8fca8c26c92f04a58a7ca1db6a226797db92396d",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.601",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.601",
+      "retrievedAt": "2026-11-01T09:20:46.975Z",
+      "httpStatus": 403,
+      "sha256": "572a90c6c53d9aa747ef4ac9ae2f56d4aa0ff57c20ab051a1d75e25a8ae5ae1e",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.602",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.602",
+      "retrievedAt": "2026-11-01T09:20:46.670Z",
+      "httpStatus": 403,
+      "sha256": "9dfc5ad8787351d3d52f0430cf7f740597305c5cf5a671b9d9e62574d765a7ba",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.62",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.62",
+      "retrievedAt": "2026-11-01T09:20:46.958Z",
+      "httpStatus": 403,
+      "sha256": "95c864273a266ad12d9a8052810f6c4ca41b61f77d1e50bb4218040ad2517bb7",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.65",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.65",
+      "retrievedAt": "2026-11-01T09:20:47.024Z",
+      "httpStatus": 403,
+      "sha256": "fae724e50d789d347d14f7e518318c5d56ea4e29ea08137c4bd89c2274fe24f5",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.651",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.651",
+      "retrievedAt": "2026-11-01T09:20:46.355Z",
+      "httpStatus": 403,
+      "sha256": "772db576020d3d372e7434eb8dbcd0625216129137521f74a1d25bab20ae0c8c",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.652",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.652",
+      "retrievedAt": "2026-11-01T09:20:46.370Z",
+      "httpStatus": 403,
+      "sha256": "bcbca257dc1faac1bfe7e8133557e931bdac0c09e4726394cc27f360fa59495a",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.95",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.95",
+      "retrievedAt": "2026-11-01T09:20:46.992Z",
+      "httpStatus": 403,
+      "sha256": "26fd02e6fb8fbc01f6191efe5f181516aa16c44cc7f1008e2656c748a1d7c61b",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/laws-regs/regulations/standardnumber/1928",
+      "resolvedUrl": "https://www.osha.gov/laws-regs/regulations/standardnumber/1928",
+      "retrievedAt": "2026-11-01T09:20:47.042Z",
+      "httpStatus": 403,
+      "sha256": "1b5a26ad11926dfe73ea7772b3755093dfb7267a101ad85da4994724f7548b6b",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/maritime/standards",
+      "resolvedUrl": "https://www.osha.gov/maritime/standards",
+      "retrievedAt": "2026-11-01T09:20:47.040Z",
+      "httpStatus": 403,
+      "sha256": "daa8aa16f44084be8c1a8ad573d228c89e54de277694bd1b1e6f694997595702",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/oil-and-gas-extraction/standards",
+      "resolvedUrl": "https://www.osha.gov/oil-and-gas-extraction/standards",
+      "retrievedAt": "2026-11-01T09:20:47.056Z",
+      "httpStatus": 403,
+      "sha256": "457518d6c759ee502c6c0f419dbe46f703d2d679e95d8f91d213bb70488aa2ac",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/publications/OSHA3143",
+      "resolvedUrl": "https://www.osha.gov/publications/OSHA3143",
+      "retrievedAt": "2026-11-01T09:20:46.192Z",
+      "httpStatus": 403,
+      "sha256": "68fc81b33f14a4abb3a4e5d483890d5b205eb10856817ec4a887841db41c8b38",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/safety-management/hazard-identification",
+      "resolvedUrl": "https://www.osha.gov/safety-management/hazard-identification",
+      "retrievedAt": "2026-11-01T09:20:46.211Z",
+      "httpStatus": 403,
+      "sha256": "487d4fcf38ca70981304f286a4a56d1b1a21edecb3976e9b74ed2071ee712655",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/safety-management/hazard-Identification",
+      "resolvedUrl": "https://www.osha.gov/safety-management/hazard-Identification",
+      "retrievedAt": "2026-11-01T09:20:46.839Z",
+      "httpStatus": 403,
+      "sha256": "7a5f7ebc002ec1cafd6f2dfd91a9844090c5332e50b6d2380d62f7478603c4ab",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/safety-management/hazard-prevention",
+      "resolvedUrl": "https://www.osha.gov/safety-management/hazard-prevention",
+      "retrievedAt": "2026-11-01T09:20:46.175Z",
+      "httpStatus": 403,
+      "sha256": "e7bc410d9d865d4eb8d768f3ae901854ea239fd63a0f98e7bbf6f06f2ee9188f",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/safety-management/worker-participation",
+      "resolvedUrl": "https://www.osha.gov/safety-management/worker-participation",
+      "retrievedAt": "2026-11-01T09:20:46.826Z",
+      "httpStatus": 403,
+      "sha256": "e83804e7b15a3249f86fa6614cfce3bc5b70facd1c952b6c6784e3561dffb358",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/sites/default/files/publications/osha3071.pdf",
+      "resolvedUrl": "https://www.osha.gov/sites/default/files/publications/osha3071.pdf",
+      "retrievedAt": "2026-11-01T09:20:46.213Z",
+      "httpStatus": 403,
+      "sha256": "db8a45b5d1a2e07925a49048d420bbd992d146e0a4a108cff9a2d66b042d0592",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/sites/default/files/publications/OSHA3514.pdf",
+      "resolvedUrl": "https://www.osha.gov/sites/default/files/publications/OSHA3514.pdf",
+      "retrievedAt": "2026-11-01T09:20:46.403Z",
+      "httpStatus": 403,
+      "sha256": "a1efcb6f929637d58dd7d79611b3256627e992db838ba3cd7ea24f999d24acd1",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/stateplans",
+      "resolvedUrl": "https://www.osha.gov/stateplans",
+      "retrievedAt": "2026-11-01T09:20:47.051Z",
+      "httpStatus": 403,
+      "sha256": "0c2d1e7238ffa9c86e38eb43457123827c0c839d52df9687849dcddc1444c53b",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/winter-weather/cold-stress",
+      "resolvedUrl": "https://www.osha.gov/winter-weather/cold-stress",
+      "retrievedAt": "2026-11-01T09:20:46.573Z",
+      "httpStatus": 403,
+      "sha256": "6b765dc13c4a5c1da7d4d5f5709582a282b28fa4a4644e42bb79b14b3c79d5d3",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/workers",
+      "resolvedUrl": "https://www.osha.gov/workers",
+      "retrievedAt": "2026-11-01T09:20:46.140Z",
+      "httpStatus": 403,
+      "sha256": "c00c864c73991865002f75bd607ca5b0740dc463b0f210acb4e6ca4cbbf3dbeb",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/workers/right-to-refuse",
+      "resolvedUrl": "https://www.osha.gov/workers/right-to-refuse",
+      "retrievedAt": "2026-11-01T09:20:46.158Z",
+      "httpStatus": 403,
+      "sha256": "3fca7cf521a462b8a56c03a26359229c1479123ca9f699f2a5af020b01048507",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/workplace-stress",
+      "resolvedUrl": "https://www.osha.gov/workplace-stress",
+      "retrievedAt": "2026-11-01T09:20:46.822Z",
+      "httpStatus": 403,
+      "sha256": "57dea3cdc7080287db95db4af533edd65536f8572c4cbc44a8ed90ba1c22be28",
+      "characters": 553,
+      "trainingPassages": []
+    },
+    {
+      "url": "https://www.osha.gov/workplace-violence",
+      "resolvedUrl": "https://www.osha.gov/workplace-violence",
+      "retrievedAt": "2026-11-01T09:20:46.810Z",
+      "httpStatus": 403,
+      "sha256": "95bf5beb00098238947b7ee5b917e723fe1d9b2e7e4700d086c0d1d584b13a26",
+      "characters": 553,
+      "trainingPassages": []
+    }
+  ]
+}

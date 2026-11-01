@@ -1,0 +1,1742 @@
+{
+  "aramco-drilling-workover|Drilling & Workover ordered list item 1": {
+    "generic_name": "Rig services — onshore and offshore oil and gas drilling, workover and water well drilling",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 0
+  },
+  "aramco-drilling-workover|Drilling & Workover ordered list item 2": {
+    "generic_name": "Directional Drilling and Logging Services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 1
+  },
+  "aramco-drilling-workover|Drilling & Workover ordered list item 3": {
+    "generic_name": "Cementing Services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 2
+  },
+  "aramco-drilling-workover|Drilling & Workover ordered list item 4": {
+    "generic_name": "Coiled Tubing and Nitrogen Services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 3
+  },
+  "aramco-drilling-workover|Drilling & Workover ordered list item 5": {
+    "generic_name": "Slickline Services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 4
+  },
+  "aramco-drilling-workover|Drilling & Workover ordered list item 6": {
+    "generic_name": "Downhole equipment and tool rental",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 5
+  },
+  "aramco-drilling-workover|Drilling & Workover ordered list item 7": {
+    "generic_name": "Tubing and Casing Running Services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 6
+  },
+  "aramco-drilling-workover|Drilling & Workover ordered list item 8": {
+    "generic_name": "Well Testing Services (Surface and Downhole)",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 7
+  },
+  "aramco-drilling-workover|Drilling & Workover ordered list item 9": {
+    "generic_name": "Mud Engineering and Mud Plants Services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 8
+  },
+  "aramco-drilling-workover|Drilling & Workover ordered list item 10": {
+    "generic_name": "Stimulation Services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 9
+  },
+  "aramco-drilling-workover|Drilling & Workover ordered list item 11": {
+    "generic_name": "Snubbing Services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 10
+  },
+  "bpcl-refinery|page 1; table 1; row 2": {
+    "generic_name": "Design / fabrication / erection of tanks",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 11
+  },
+  "bpcl-refinery|page 1; table 1; row 3": {
+    "generic_name": "Repairs to hydrocarbon tanks",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 12
+  },
+  "bpcl-refinery|page 1; table 1; row 4": {
+    "generic_name": "Calibration of hydrocarbon tanks",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 13
+  },
+  "bpcl-refinery|page 1; table 1; row 5": {
+    "generic_name": "Inspection of lpg spheres",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 14
+  },
+  "bpcl-refinery|page 1; table 1; row 6": {
+    "generic_name": "Repair of lpg spheres",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 15
+  },
+  "bpcl-refinery|page 1; table 1; row 7": {
+    "generic_name": "Fabrication/erection of spheres/bullets",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 16
+  },
+  "bpcl-refinery|page 1; table 1; row 8": {
+    "generic_name": "Building services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 17
+  },
+  "bpcl-refinery|page 1; table 1; row 9": {
+    "generic_name": "Structural steel services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 18
+  },
+  "bpcl-refinery|page 1; table 1; row 10": {
+    "generic_name": "Miscellaneous civil services",
+    "disposition": "hold",
+    "reason": "Unspecified miscellaneous civil scope.",
+    "source_row_index": 19
+  },
+  "bpcl-refinery|page 1; table 1; row 11": {
+    "generic_name": "Soil exploration",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 20
+  },
+  "bpcl-refinery|page 1; table 1; row 12": {
+    "generic_name": "Painting and shotblasting services including building painting",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 21
+  },
+  "bpcl-refinery|page 1; table 1; row 13": {
+    "generic_name": "Hydroblasting of heat exchanger tubes",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 22
+  },
+  "bpcl-refinery|page 1; table 1; row 14": {
+    "generic_name": "Online steam leak sealing services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 23
+  },
+  "bpcl-refinery|page 1; table 1; row 15": {
+    "generic_name": "Catalyst loading / unloading services in inert atmosphere",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 24
+  },
+  "bpcl-refinery|page 1; table 1; row 16": {
+    "generic_name": "Electrical services for all medium voltages",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 25
+  },
+  "bpcl-refinery|page 1; table 1; row 17": {
+    "generic_name": "Electrical services up to 11 kv including medium voltages",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 26
+  },
+  "bpcl-refinery|page 1; table 1; row 18": {
+    "generic_name": "ELECTRICAL services FOR ALL VOLTAGES UP TO and AND ABOVE 11 KV",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 27
+  },
+  "bpcl-refinery|page 1; table 1; row 19": {
+    "generic_name": "Repair of lt motors including rewinding",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 28
+  },
+  "bpcl-refinery|page 1; table 1; row 20": {
+    "generic_name": "Repair of ht motors including rewinding",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 29
+  },
+  "bpcl-refinery|page 1; table 1; row 21": {
+    "generic_name": "OVERHAULING OF TRANSFORMERS and OIL FILTERING",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 30
+  },
+  "bpcl-refinery|page 1; table 1; row 22": {
+    "generic_name": "TRANSFORMER OIL TESTING and DGA ANALYSIS",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 31
+  },
+  "bpcl-refinery|page 1; table 1; row 23": {
+    "generic_name": "Calibration of electrical testing instruments",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 32
+  },
+  "bpcl-refinery|page 1; table 1; row 24": {
+    "generic_name": "REPAIR OF ELECTRIC STARTERS and BATTERIES OF DIESEL ENGINES",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 33
+  },
+  "bpcl-refinery|page 1; table 1; row 25": {
+    "generic_name": "General cleaning and housekeeping services",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 34
+  },
+  "bpcl-refinery|page 1; table 1; row 26": {
+    "generic_name": "Tank cleaning and sludge removal",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 35
+  },
+  "bpcl-refinery|page 1; table 1; row 27": {
+    "generic_name": "Desilting services",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 36
+  },
+  "bpcl-refinery|page 1; table 1; row 28": {
+    "generic_name": "Vessel cleaning",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 37
+  },
+  "bpcl-refinery|page 1; table 1; row 29": {
+    "generic_name": "Instrumentation services",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 38
+  },
+  "bpcl-refinery|page 1; table 1; row 30": {
+    "generic_name": "Testing of protective relays",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 39
+  },
+  "bpcl-refinery|page 1; table 1; row 31": {
+    "generic_name": "Smoke detection system services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 40
+  },
+  "bpcl-refinery|page 1; table 1; row 32": {
+    "generic_name": "FABRICATION/ERECTION OF NON IBR PIPING and STRUCTURALS,BLINDING ETC. and MISC MECHANICAL REPAIRS OF COLUMNS/VESSELS/REACTORS/HEATERS ETC. and ERECTION",
+    "disposition": "hold",
+    "reason": "Mixed miscellaneous mechanical/piping catch-all; retain original bundle pending scope review.",
+    "source_row_index": 41
+  },
+  "bpcl-refinery|page 1; table 1; row 33": {
+    "generic_name": "Critical/shutdown mechanical services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 42
+  },
+  "bpcl-refinery|page 1; table 1; row 34": {
+    "generic_name": "Ibr services like piping, boiler etc",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 43
+  },
+  "bpcl-refinery|page 1; table 1; row 35": {
+    "generic_name": "Maintenance of rotary equipment",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 44
+  },
+  "bpcl-refinery|page 1; table 1; row 36": {
+    "generic_name": "Maintenance of railway tracks",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 45
+  },
+  "bpcl-refinery|page 1; table 1; row 37": {
+    "generic_name": "Scaffolding services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 46
+  },
+  "bpcl-refinery|page 1; table 1; row 38": {
+    "generic_name": "Machining services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 47
+  },
+  "bpcl-refinery|page 1; table 1; row 39": {
+    "generic_name": "Heat exchanger retubing services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 48
+  },
+  "bpcl-refinery|page 1; table 1; row 40": {
+    "generic_name": "Heat exchanger testing services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 49
+  },
+  "bpcl-refinery|page 1; table 1; row 41": {
+    "generic_name": "Heat exchanger-high pressure-testing services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 50
+  },
+  "bpcl-refinery|page 1; table 1; row 42": {
+    "generic_name": "RELIEF VALVE SERVICING and TESTING",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 51
+  },
+  "bpcl-refinery|page 1; table 1; row 43": {
+    "generic_name": "Testing of tools/tackles/slings",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 52
+  },
+  "bpcl-refinery|page 1; table 1; row 44": {
+    "generic_name": "Testing of cranes",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 53
+  },
+  "bpcl-refinery|page 1; table 1; row 45": {
+    "generic_name": "Hdpe piping services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 54
+  },
+  "bpcl-refinery|page 1; table 1; row 46": {
+    "generic_name": "Sealing/strengthening job on tankages/pipelines",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 55
+  },
+  "bpcl-refinery|page 1; table 1; row 47": {
+    "generic_name": "Refractory lining services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 56
+  },
+  "bpcl-refinery|page 1; table 1; row 48": {
+    "generic_name": "Re-metalling of bearings",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 57
+  },
+  "bpcl-refinery|page 1; table 1; row 49": {
+    "generic_name": "Insulation services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 58
+  },
+  "bpcl-refinery|page 1; table 1; row 50": {
+    "generic_name": "Horticulture services",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 59
+  },
+  "bpcl-refinery|page 1; table 1; row 51": {
+    "generic_name": "Facility management - upkeeping of offices",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 60
+  },
+  "bpcl-refinery|page 1; table 1; row 52": {
+    "generic_name": "Interior decoration services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 61
+  },
+  "bpcl-refinery|page 1; table 1; row 53": {
+    "generic_name": "Pest control services",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 62
+  },
+  "bpcl-refinery|page 1; table 1; row 54": {
+    "generic_name": "DATA CABLING and NETWORKING",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 63
+  },
+  "bpcl-refinery|page 1; table 1; row 55": {
+    "generic_name": "SANITARY and PLUMBING services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 64
+  },
+  "bpcl-refinery|page 1; table 1; row 56": {
+    "generic_name": "Miscellaneous carpentary services",
+    "disposition": "hold",
+    "reason": "Unspecified miscellaneous carpentry scope.",
+    "source_row_index": 65
+  },
+  "bpcl-refinery|page 1; table 1; row 57": {
+    "generic_name": "MISCELLANEOUS OFFICE ASSISTANCE and ALLIED services",
+    "disposition": "hold",
+    "reason": "Miscellaneous office assistance catch-all.",
+    "source_row_index": 66
+  },
+  "bpcl-refinery|page 1; table 1; row 58": {
+    "generic_name": "Fire station operation at stf",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 67
+  },
+  "bpcl-refinery|page 1; table 1; row 59": {
+    "generic_name": "Tanker operation at jetty",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 68
+  },
+  "bpcl-refinery|page 2; table 1; row 60": {
+    "generic_name": "Conducting of hse training programme",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 69
+  },
+  "bpcl-refinery|page 2; table 1; row 61": {
+    "generic_name": "Jeep and minibus rental — air-conditioned and non-air-conditioned",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 70
+  },
+  "bpcl-refinery|page 2; table 1; row 62": {
+    "generic_name": "Economy car rental — air-conditioned and non-air-conditioned",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 71
+  },
+  "bpcl-refinery|page 2; table 1; row 63": {
+    "generic_name": "Premium vehicle rental — cars, utility vehicles and minibuses",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 72
+  },
+  "bpcl-refinery|page 2; table 1; row 64": {
+    "generic_name": "Air compressor rental",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 73
+  },
+  "bpcl-refinery|page 2; table 1; row 65": {
+    "generic_name": "Crane rental",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 74
+  },
+  "bpcl-refinery|page 2; table 1; row 66": {
+    "generic_name": "Barrier services",
+    "disposition": "hold",
+    "reason": "Barrier jobs lacks enough scope to define a service.",
+    "source_row_index": 75
+  },
+  "bpcl-refinery|page 2; table 1; row 67": {
+    "generic_name": "Consultancy services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 76
+  },
+  "bpcl-refinery|page 2; table 1; row 68": {
+    "generic_name": "Inspection services",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 77
+  },
+  "bpcl-refinery|page 2; table 1; row 69": {
+    "generic_name": "Remote field eddy current testing (rfet) services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 78
+  },
+  "bpcl-refinery|page 2; table 1; row 70": {
+    "generic_name": "Thickness survey of piping",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 79
+  },
+  "bpcl-refinery|page 2; table 1; row 71": {
+    "generic_name": "Drawing office services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 80
+  },
+  "bpcl-refinery|page 2; table 1; row 72": {
+    "generic_name": "TEST and CHEMICAL ANALYSIS OF MATERIALS",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 81
+  },
+  "bpcl-refinery|page 2; table 1; row 73": {
+    "generic_name": "Radiography/ultrasonic testing",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 82
+  },
+  "bpcl-refinery|page 2; table 1; row 74": {
+    "generic_name": "Non-destructive testing",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 83
+  },
+  "bpcl-refinery|page 2; table 1; row 75": {
+    "generic_name": "Waterproofing services",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 84
+  },
+  "bpcl-refinery|page 2; table 1; row 76": {
+    "generic_name": "FRP/FRE LINING and EPOXY COATING services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 85
+  },
+  "bpcl-refinery|page 2; table 1; row 77": {
+    "generic_name": "Cathodic protection services",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 86
+  },
+  "bpcl-refinery|page 2; table 1; row 78": {
+    "generic_name": "Chemical cleaning of boilers",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 87
+  },
+  "bpcl-refinery|page 2; table 1; row 79": {
+    "generic_name": "Mechanical repair of automobiles",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 88
+  },
+  "bpcl-refinery|page 2; table 1; row 80": {
+    "generic_name": "AUTOMOBILE BODY BUILDING and REPAIR services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 89
+  },
+  "bpcl-refinery|page 2; table 1; row 81": {
+    "generic_name": "TRANSPORTATION and HANDLING OF LPG CYLINDERS",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 90
+  },
+  "bpcl-refinery|page 2; table 1; row 82": {
+    "generic_name": "Air conditioning/refrigeration services/ducting services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 91
+  },
+  "bpcl-refinery|page 2; table 1; row 83": {
+    "generic_name": "Telecommunication services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 92
+  },
+  "bpcl-refinery|page 2; table 1; row 84": {
+    "generic_name": "Providing bus/carrier service",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 93
+  },
+  "bpcl-refinery|page 2; table 1; row 85": {
+    "generic_name": "Cable television services",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 94
+  },
+  "bpcl-refinery|page 2; table 1; row 86": {
+    "generic_name": "Cable television services",
+    "disposition": "include",
+    "reason": "Synonym/equivalent service merged with source row 94; substantive scope retained.",
+    "source_row_index": 95
+  },
+  "bpcl-refinery|page 2; table 1; row 87": {
+    "generic_name": "Lift services",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 96
+  },
+  "bpcl-refinery|page 2; table 1; row 88": {
+    "generic_name": "Telephone operations/maintenance",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 97
+  },
+  "bpcl-refinery|page 2; table 1; row 89": {
+    "generic_name": "REPAIRS and MODIFICATION OF COOLING TOWERS",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 98
+  },
+  "bpcl-refinery|page 2; table 1; row 90": {
+    "generic_name": "Marine piling services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 99
+  },
+  "bpcl-refinery|page 2; table 1; row 91": {
+    "generic_name": "PROVIDING and OPERATION OF PA SYSTEM",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 100
+  },
+  "bpcl-refinery|page 2; table 1; row 92": {
+    "generic_name": "Rla study of boilers",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 101
+  },
+  "bpcl-refinery|page 2; table 1; row 93": {
+    "generic_name": "Services for network switches",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 102
+  },
+  "bpcl-refinery|page 2; table 1; row 94": {
+    "generic_name": "Overhauling of control valves",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 103
+  },
+  "bpcl-refinery|page 2; table 1; row 95": {
+    "generic_name": "Advertising services",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 104
+  },
+  "bpcl-refinery|page 2; table 1; row 96": {
+    "generic_name": "OPERATION and maintenance OF BITUMEN FILLING PLANT",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 105
+  },
+  "bpcl-refinery|page 2; table 1; row 97": {
+    "generic_name": "Material handling services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 106
+  },
+  "bpcl-refinery|page 2; table 1; row 98": {
+    "generic_name": "Weigh bridge services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 107
+  },
+  "bpcl-refinery|page 2; table 1; row 99": {
+    "generic_name": "Testing of water samples",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 108
+  },
+  "bpcl-refinery|page 2; table 1; row 100": {
+    "generic_name": "Sample analysis of effluent/emission",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 109
+  },
+  "bpcl-refinery|page 2; table 1; row 101": {
+    "generic_name": "Marine master services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 110
+  },
+  "bpcl-refinery|page 2; table 1; row 102": {
+    "generic_name": "Videography services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 111
+  },
+  "bpcl-refinery|page 2; table 1; row 103": {
+    "generic_name": "Photography services",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 112
+  },
+  "bpcl-refinery|page 2; table 1; row 104": {
+    "generic_name": "Motor launch operation",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 113
+  },
+  "bpcl-refinery|page 2; table 1; row 105": {
+    "generic_name": "Insurance services",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 114
+  },
+  "bpcl-refinery|page 2; table 1; row 106": {
+    "generic_name": "Surveying of tanks for plt",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 115
+  },
+  "bpcl-refinery|page 2; table 1; row 107": {
+    "generic_name": "SEALING OF TANK TRUCKS and WAGONS",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 116
+  },
+  "bpcl-refinery|page 2; table 1; row 108": {
+    "generic_name": "Operation of water treatment plant",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 117
+  },
+  "bpcl-refinery|page 2; table 1; row 109": {
+    "generic_name": "Repair of canteen equipments",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 118
+  },
+  "bpcl-refinery|page 2; table 1; row 110": {
+    "generic_name": "Courier services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 119
+  },
+  "bpcl-refinery|page 2; table 1; row 111": {
+    "generic_name": "Laundering services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 120
+  },
+  "bpcl-refinery|page 2; table 1; row 112": {
+    "generic_name": "Clearing agents for coastal product tanker services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 121
+  },
+  "bpcl-refinery|page 2; table 1; row 113": {
+    "generic_name": "Tanker operation at jetty",
+    "disposition": "include",
+    "reason": "Synonym/equivalent service merged with source row 68; substantive scope retained.",
+    "source_row_index": 122
+  },
+  "bpcl-other-than-refinery|page 1; table 1; row 2; description item 1": {
+    "generic_name": "Structural services and Building",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 123
+  },
+  "bpcl-other-than-refinery|page 1; table 1; row 2; description item 2": {
+    "generic_name": "Site Grading and Roads",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 124
+  },
+  "bpcl-other-than-refinery|page 1; table 1; row 2; description item 3": {
+    "generic_name": "Painting services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 125
+  },
+  "bpcl-other-than-refinery|page 1; table 1; row 2; description item 4": {
+    "generic_name": "Waterproofing services",
+    "disposition": "include",
+    "reason": "Synonym/equivalent service merged with source row 84; substantive scope retained.",
+    "source_row_index": 126
+  },
+  "bpcl-other-than-refinery|page 1; table 1; row 2; description item 5": {
+    "generic_name": "Drainage work / Plumbing work",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 127
+  },
+  "bpcl-other-than-refinery|page 1; table 1; row 2; description item 6": {
+    "generic_name": "PVC water tank",
+    "disposition": "hold",
+    "reason": "Equipment-only or ambiguous category label; service action not stated.",
+    "source_row_index": 128
+  },
+  "bpcl-other-than-refinery|page 1; table 1; row 2; description item 7": {
+    "generic_name": "Interior services / furnishing",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 129
+  },
+  "bpcl-other-than-refinery|page 1; table 1; row 2; description item 8": {
+    "generic_name": "Drilling of Tube well",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 130
+  },
+  "bpcl-other-than-refinery|page 1; table 1; row 2; description item 9": {
+    "generic_name": "Civil services for Refractory lining",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 131
+  },
+  "bpcl-other-than-refinery|page 1; table 1; row 2; description item 10": {
+    "generic_name": "Civil works maintenance and repair, site clearing and termite treatment",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 132
+  },
+  "bpcl-other-than-refinery|page 1; table 1; row 2; description item 11": {
+    "generic_name": "Maintenance of Transit Flats, Holiday homes, Beach huts",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 133
+  },
+  "bpcl-other-than-refinery|page 1; table 1; row 2; description item 12": {
+    "generic_name": "Integrated Facility Management",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 134
+  },
+  "bpcl-other-than-refinery|page 1; table 1; row 2; description item 13": {
+    "generic_name": "Rain water Harvesting",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 135
+  },
+  "bpcl-other-than-refinery|page 1; table 1; row 2; description item 14": {
+    "generic_name": "Piling services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 136
+  },
+  "bpcl-other-than-refinery|page 1; table 1; row 2; description item 15": {
+    "generic_name": "Bitumastic Flooring",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 137
+  },
+  "bpcl-other-than-refinery|page 1; table 1; row 2; description item 16": {
+    "generic_name": "Weather Proofing",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 138
+  },
+  "bpcl-other-than-refinery|page 1; table 1; row 3; description item 1": {
+    "generic_name": "Civil services associated with structural steel services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 139
+  },
+  "bpcl-other-than-refinery|page 1; table 1; row 3; description item 2": {
+    "generic_name": "Painting / Sand Blasting of structural steel work",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 140
+  },
+  "bpcl-other-than-refinery|page 1; table 1; row 3; description item 3": {
+    "generic_name": "Painting of LPG Cylinders",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 141
+  },
+  "bpcl-other-than-refinery|page 1; table 2; row 2; description item 1": {
+    "generic_name": "General cleaning and housekeeping services",
+    "disposition": "include",
+    "reason": "Synonym/equivalent service merged with source row 34; substantive scope retained.",
+    "source_row_index": 142
+  },
+  "bpcl-other-than-refinery|page 1; table 2; row 2; description item 2": {
+    "generic_name": "Pest control services",
+    "disposition": "include",
+    "reason": "Synonym/equivalent service merged with source row 62; substantive scope retained.",
+    "source_row_index": 143
+  },
+  "bpcl-other-than-refinery|page 1; table 2; row 2; description item 3": {
+    "generic_name": "General cleaning and housekeeping services",
+    "disposition": "include",
+    "reason": "Synonym/equivalent service merged with source row 34; substantive scope retained.",
+    "source_row_index": 144
+  },
+  "bpcl-other-than-refinery|page 1; table 2; row 2; description item 4": {
+    "generic_name": "Sump/drain cleaning",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 145
+  },
+  "bpcl-other-than-refinery|page 1; table 2; row 2; description item 5": {
+    "generic_name": "Garbage disposal",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 146
+  },
+  "bpcl-other-than-refinery|page 1; table 2; row 3; description item 1": {
+    "generic_name": "Tank cleaning and sludge removal",
+    "disposition": "include",
+    "reason": "Synonym/equivalent service merged with source row 35; substantive scope retained.",
+    "source_row_index": 147
+  },
+  "bpcl-other-than-refinery|page 1; table 2; row 3; description item 2": {
+    "generic_name": "Sludge disposal",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 148
+  },
+  "bpcl-other-than-refinery|page 1; table 2; row 3; description item 3": {
+    "generic_name": "Filter cleaning",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 149
+  },
+  "bpcl-other-than-refinery|page 1; table 2; row 4; description item 1": {
+    "generic_name": "Desilting services",
+    "disposition": "include",
+    "reason": "Synonym/equivalent service merged with source row 36; substantive scope retained.",
+    "source_row_index": 150
+  },
+  "bpcl-other-than-refinery|page 1; table 2; row 5; description item 1": {
+    "generic_name": "Chemical cleaning services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 151
+  },
+  "bpcl-other-than-refinery|page 1; table 2; row 7; description item 1": {
+    "generic_name": "Electrical services High Tension including testing and commissioning",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 152
+  },
+  "bpcl-other-than-refinery|page 1; table 2; row 7; description item 2": {
+    "generic_name": "Maintenance and repair of HT supply",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 153
+  },
+  "bpcl-other-than-refinery|page 1; table 2; row 8; description item 1": {
+    "generic_name": "Electrical services Low Tension including testing and commissioning",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 154
+  },
+  "bpcl-other-than-refinery|page 1; table 2; row 8; description item 2": {
+    "generic_name": "Electrical Fittings and Fixtures-Industrial type",
+    "disposition": "hold",
+    "reason": "Equipment/product-only label; service action not stated.",
+    "source_row_index": 155
+  },
+  "bpcl-other-than-refinery|page 1; table 2; row 8; description item 3": {
+    "generic_name": "Low-tension electrical works maintenance and repair",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 156
+  },
+  "bpcl-other-than-refinery|page 1; table 2; row 9; description item 1": {
+    "generic_name": "High Mast Towers",
+    "disposition": "hold",
+    "reason": "Equipment-only or ambiguous category label; service action not stated.",
+    "source_row_index": 157
+  },
+  "bpcl-other-than-refinery|page 1; table 2; row 11; description item 1": {
+    "generic_name": "Road Freight services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 158
+  },
+  "bpcl-other-than-refinery|page 1; table 2; row 11; description item 2": {
+    "generic_name": "Air Freight services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 159
+  },
+  "bpcl-other-than-refinery|page 1; table 2; row 12; description item 1": {
+    "generic_name": "Railway Freight services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 160
+  },
+  "bpcl-other-than-refinery|page 1; table 2; row 13; description item 1": {
+    "generic_name": "Shipping services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 161
+  },
+  "bpcl-other-than-refinery|page 2; table 2; row 15; description item 1": {
+    "generic_name": "Hiring of commercial vehicles",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 162
+  },
+  "bpcl-other-than-refinery|page 2; table 2; row 16; description item 1": {
+    "generic_name": "Equipment rental",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 163
+  },
+  "bpcl-other-than-refinery|page 2; table 2; row 16; description item 2": {
+    "generic_name": "Forklift rental",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 164
+  },
+  "bpcl-other-than-refinery|page 2; table 2; row 16; description item 3": {
+    "generic_name": "Hiring of Tank / Pipeline",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 165
+  },
+  "bpcl-other-than-refinery|page 2; table 2; row 17; description item 1": {
+    "generic_name": "Hiring of manpower",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 166
+  },
+  "bpcl-other-than-refinery|page 2; table 2; row 18; description item 1": {
+    "generic_name": "Hiring of assistant operators (for refinery)",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 167
+  },
+  "bpcl-other-than-refinery|page 2; table 2; row 20; description item 1": {
+    "generic_name": "Instrumentation services",
+    "disposition": "include",
+    "reason": "Synonym/equivalent service merged with source row 38; substantive scope retained.",
+    "source_row_index": 168
+  },
+  "bpcl-other-than-refinery|page 2; table 2; row 20; description item 2": {
+    "generic_name": "Instrumentation maintenance and repair",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 169
+  },
+  "bpcl-other-than-refinery|page 2; table 2; row 21; description item 1": {
+    "generic_name": "Terminal automation including tank farm automation",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 170
+  },
+  "bpcl-other-than-refinery|page 2; table 2; row 21; description item 2": {
+    "generic_name": "Terminal and tank farm automation maintenance and repair",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 171
+  },
+  "bpcl-other-than-refinery|page 2; table 2; row 22; description item 1": {
+    "generic_name": "Truck and tank wagon loading automation",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 172
+  },
+  "bpcl-other-than-refinery|page 2; table 2; row 22; description item 2": {
+    "generic_name": "Truck and tank wagon loading automation maintenance and repair",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 173
+  },
+  "bpcl-other-than-refinery|page 2; table 2; row 23; description item 1": {
+    "generic_name": "PC / Laptops services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 174
+  },
+  "bpcl-other-than-refinery|page 2; table 2; row 23; description item 2": {
+    "generic_name": "Access Control services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 175
+  },
+  "bpcl-other-than-refinery|page 2; table 2; row 23; description item 3": {
+    "generic_name": "Other IT equipments services including wiring etc",
+    "disposition": "hold",
+    "reason": "Other IT equipment catch-all.",
+    "source_row_index": 176
+  },
+  "bpcl-other-than-refinery|page 2; table 2; row 23; description item 4": {
+    "generic_name": "Computer and IT equipment maintenance and repair",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 177
+  },
+  "bpcl-other-than-refinery|page 2; table 2; row 24; description item 1": {
+    "generic_name": "LAB instruments services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 178
+  },
+  "bpcl-other-than-refinery|page 2; table 2; row 24; description item 2": {
+    "generic_name": "Laboratory instrument maintenance and repair",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 179
+  },
+  "bpcl-other-than-refinery|page 2; table 2; row 25; description item 1": {
+    "generic_name": "Programmable Logic Controller",
+    "disposition": "hold",
+    "reason": "Equipment-only or ambiguous category label; service action not stated.",
+    "source_row_index": 180
+  },
+  "bpcl-other-than-refinery|page 2; table 2; row 27; description item 1": {
+    "generic_name": "LPG Hot Repair services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 181
+  },
+  "bpcl-other-than-refinery|page 2; table 2; row 28; description item 1": {
+    "generic_name": "LPG Pressure Testing services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 182
+  },
+  "bpcl-other-than-refinery|page 2; table 2; row 29; description item 1": {
+    "generic_name": "LPG Cylinder Handling services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 183
+  },
+  "bpcl-other-than-refinery|page 2; table 2; row 29; description item 2": {
+    "generic_name": "LPG Contract service for production lines",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 184
+  },
+  "bpcl-other-than-refinery|page 2; table 2; row 30; description item 1": {
+    "generic_name": "Conveyor System",
+    "disposition": "hold",
+    "reason": "Equipment-only or ambiguous category label; service action not stated.",
+    "source_row_index": 185
+  },
+  "bpcl-other-than-refinery|page 2; table 2; row 32; description item 1": {
+    "generic_name": "Refractory lining fabrication services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 186
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 33; description item 1": {
+    "generic_name": "Fabrication / erection of sphere",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 187
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 33; description item 2": {
+    "generic_name": "Fabrication / erection of underground tank",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 188
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 33; description item 3": {
+    "generic_name": "Fabrication / erection of fixed roof tank",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 189
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 33; description item 4": {
+    "generic_name": "Fabrication / erection of floating roof tank",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 190
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 33; description item 5": {
+    "generic_name": "Structural steel fabrication services",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 191
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 33; description item 6": {
+    "generic_name": "Fabrication / erection of bullets",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 192
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 33; description item 7": {
+    "generic_name": "Fabrication / erection of boilers",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 193
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 33; description item 8": {
+    "generic_name": "Fabrication / erection of Mounted Storage Vessels",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 194
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 34; description item 1": {
+    "generic_name": "Repair / testing of sphere",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 195
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 34; description item 2": {
+    "generic_name": "Repair / testing of tanks",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 196
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 34; description item 3": {
+    "generic_name": "Repair / testing of bullets",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 197
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 34; description item 4": {
+    "generic_name": "Repair / testing of boilers",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 198
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 34; description item 5": {
+    "generic_name": "Repair / testing of Mounted Storage Vessels",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 199
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 35; description item 1": {
+    "generic_name": "Structural steel fabrication services",
+    "disposition": "include",
+    "reason": "Synonym/equivalent service merged with source row 191; substantive scope retained.",
+    "source_row_index": 200
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 35; description item 2": {
+    "generic_name": "AC ducting services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 201
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 36; description item 1": {
+    "generic_name": "Electrical equipment services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 202
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 36; description item 2": {
+    "generic_name": "Mechanical equipment services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 203
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 36; description item 3": {
+    "generic_name": "Lift services",
+    "disposition": "include",
+    "reason": "Synonym/equivalent service merged with source row 96; substantive scope retained.",
+    "source_row_index": 204
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 36; description item 4": {
+    "generic_name": "Conveyor work",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 205
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 36; description item 5": {
+    "generic_name": "Rail Tracks work",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 206
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 36; description item 6": {
+    "generic_name": "Heat Exchangers work",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 207
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 36; description item 7": {
+    "generic_name": "Automobile work (incld company cars)",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 208
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 36; description item 8": {
+    "generic_name": "Air conditioner work",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 209
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 36; description item 9": {
+    "generic_name": "Valves, NRV etc. work",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 210
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 36; description item 10": {
+    "generic_name": "Air compressor work",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 211
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 36; description item 11": {
+    "generic_name": "Geysers",
+    "disposition": "hold",
+    "reason": "Equipment-only or ambiguous category label; service action not stated.",
+    "source_row_index": 212
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 36; description item 12": {
+    "generic_name": "Equipment maintenance and repair",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 213
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 36; description item 13": {
+    "generic_name": "Installation / Repair / Maintenance of captive power generators",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 214
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 36; description item 14": {
+    "generic_name": "Installation / Repair / Maintenance of DG Sets",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 215
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 36; description item 15": {
+    "generic_name": "Aviation Equipment",
+    "disposition": "hold",
+    "reason": "Equipment-only or ambiguous category label; service action not stated.",
+    "source_row_index": 216
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 36; description item 16": {
+    "generic_name": "LPG Bottling Plant Equipment",
+    "disposition": "hold",
+    "reason": "Equipment-only or ambiguous category label; service action not stated.",
+    "source_row_index": 217
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 36; description item 17": {
+    "generic_name": "Weigh Bridge",
+    "disposition": "hold",
+    "reason": "Equipment-only or ambiguous category label; service action not stated.",
+    "source_row_index": 218
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 36; description item 18": {
+    "generic_name": "Pollution Control Equipment",
+    "disposition": "hold",
+    "reason": "Equipment-only or ambiguous category label; service action not stated.",
+    "source_row_index": 219
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 37; description item 1": {
+    "generic_name": "Fire fighting services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 220
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 37; description item 2": {
+    "generic_name": "Fire detection services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 221
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 37; description item 3": {
+    "generic_name": "Fire Protection services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 222
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 37; description item 4": {
+    "generic_name": "Fire and safety system maintenance and repair",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 223
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 38; description item 1": {
+    "generic_name": "Fabrication and erection of LPG Pipeline",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 224
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 38; description item 2": {
+    "generic_name": "Fabrication and erection of POL / Fire Fighting Pipeline",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 225
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 38; description item 3": {
+    "generic_name": "Fabrication and erection of Cross Country / Jetty Pipeline",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 226
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 38; description item 4": {
+    "generic_name": "Fabrication and erection of any piping other than IBR piping",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 227
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 38; description item 5": {
+    "generic_name": "Non-IBR piping maintenance and repair",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 228
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 38; description item 6": {
+    "generic_name": "Hydro testing / Pressure Testing of pipelines/ Valves / rubber hoses",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 229
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 39; description item 1": {
+    "generic_name": "Fabrication and erection of IBR (Indian Boiler Regulation) piping",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 230
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 39; description item 2": {
+    "generic_name": "IBR piping maintenance and repair",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 231
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 39; description item 3": {
+    "generic_name": "Testing of IBR piping",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 232
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 40; description item 1": {
+    "generic_name": "Fabrication / Maintenance / repair of Tank Lorries",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 233
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 40; description item 2": {
+    "generic_name": "Fabrication / Maintenance / repair of Refuellers",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 234
+  },
+  "bpcl-other-than-refinery|page 3; table 2; row 41; description item 1": {
+    "generic_name": "Fabrication / Maintenance / repair of Dispensers",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 235
+  },
+  "bpcl-other-than-refinery|page 4; table 2; row 44; description item 1": {
+    "generic_name": "Architecture Consultancy services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 236
+  },
+  "bpcl-other-than-refinery|page 4; table 2; row 44; description item 2": {
+    "generic_name": "Structural Consultancy services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 237
+  },
+  "bpcl-other-than-refinery|page 4; table 2; row 44; description item 3": {
+    "generic_name": "Electrical Consultancy services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 238
+  },
+  "bpcl-other-than-refinery|page 4; table 2; row 44; description item 4": {
+    "generic_name": "Mechanical Consultancy services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 239
+  },
+  "bpcl-other-than-refinery|page 4; table 2; row 44; description item 5": {
+    "generic_name": "Interior decoration consultancy",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 240
+  },
+  "bpcl-other-than-refinery|page 4; table 2; row 44; description item 6": {
+    "generic_name": "Risk Analysis / EIA Study",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 241
+  },
+  "bpcl-other-than-refinery|page 4; table 2; row 44; description item 7": {
+    "generic_name": "Horticulture and Landscaping Consultancy services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 242
+  },
+  "bpcl-other-than-refinery|page 4; table 2; row 44; description item 8": {
+    "generic_name": "Port and Jetties Consultancy services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 243
+  },
+  "bpcl-other-than-refinery|page 4; table 2; row 44; description item 9": {
+    "generic_name": "Railway Siding / Yard Consultancy services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 244
+  },
+  "bpcl-other-than-refinery|page 4; table 2; row 44; description item 10": {
+    "generic_name": "PR Agency services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 245
+  },
+  "bpcl-other-than-refinery|page 4; table 2; row 44; description item 11": {
+    "generic_name": "Audit services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 246
+  },
+  "bpcl-other-than-refinery|page 4; table 2; row 44; description item 12": {
+    "generic_name": "Valuation services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 247
+  },
+  "bpcl-other-than-refinery|page 4; table 2; row 44; description item 13": {
+    "generic_name": "Survey services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 248
+  },
+  "bpcl-other-than-refinery|page 4; table 2; row 44; description item 14": {
+    "generic_name": "Photography services",
+    "disposition": "include",
+    "reason": "Synonym/equivalent service merged with source row 112; substantive scope retained.",
+    "source_row_index": 249
+  },
+  "bpcl-other-than-refinery|page 4; table 2; row 44; description item 15": {
+    "generic_name": "Training from Institution / Professional",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 250
+  },
+  "bpcl-other-than-refinery|page 4; table 2; row 44; description item 16": {
+    "generic_name": "Medical Professional Services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 251
+  },
+  "bpcl-other-than-refinery|page 4; table 2; row 44; description item 17": {
+    "generic_name": "Software Development",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 252
+  },
+  "bpcl-other-than-refinery|page 4; table 2; row 45; description item 1": {
+    "generic_name": "Inspection services",
+    "disposition": "include",
+    "reason": "Synonym/equivalent service merged with source row 77; substantive scope retained.",
+    "source_row_index": 253
+  },
+  "bpcl-other-than-refinery|page 4; table 2; row 45; description item 2": {
+    "generic_name": "Testing and certification services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 254
+  },
+  "bpcl-other-than-refinery|page 4; table 2; row 45; description item 3": {
+    "generic_name": "Chemical Analysis services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 255
+  },
+  "bpcl-other-than-refinery|page 4; table 2; row 45; description item 4": {
+    "generic_name": "Radiography services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 256
+  },
+  "bpcl-other-than-refinery|page 4; table 2; row 45; description item 5": {
+    "generic_name": "Ultrasonic inspection services",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 257
+  },
+  "bpcl-other-than-refinery|page 4; table 2; row 45; description item 6": {
+    "generic_name": "Alignment / Vibration analysis",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 258
+  },
+  "bpcl-other-than-refinery|page 4; table 2; row 45; description item 7": {
+    "generic_name": "Soil Investigation and Foundation",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 259
+  },
+  "bpcl-other-than-refinery|page 4; table 2; row 46; description item 1": {
+    "generic_name": "Legal Services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 260
+  },
+  "bpcl-other-than-refinery|page 4; table 2; row 48; description item 1": {
+    "generic_name": "Retail Canopy services other than civil",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 261
+  },
+  "bpcl-other-than-refinery|page 4; table 2; row 49; description item 1": {
+    "generic_name": "Retail Canopy civil services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 262
+  },
+  "bpcl-other-than-refinery|page 4; table 2; row 50; description item 1": {
+    "generic_name": "Retail Auto LPG services other than civil",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 263
+  },
+  "bpcl-other-than-refinery|page 4; table 2; row 51; description item 1": {
+    "generic_name": "Retail Auto LPG civil services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 264
+  },
+  "bpcl-other-than-refinery|page 4; table 2; row 52; description item 1": {
+    "generic_name": "Retail Automation services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 265
+  },
+  "bpcl-other-than-refinery|page 4; table 2; row 53; description item 1": {
+    "generic_name": "Retail dispensing pump services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 266
+  },
+  "bpcl-other-than-refinery|page 4; table 2; row 54; description item 1": {
+    "generic_name": "Retail Signage services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 267
+  },
+  "bpcl-other-than-refinery|page 4; table 2; row 55; description item 1": {
+    "generic_name": "Retail Tanks and pipeline services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 268
+  },
+  "bpcl-other-than-refinery|page 4; table 2; row 57; description item 1": {
+    "generic_name": "Aviation fuel management system services",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 269
+  },
+  "bpcl-other-than-refinery|page 4; table 2; row 58; description item 1": {
+    "generic_name": "Advertising services",
+    "disposition": "include",
+    "reason": "Synonym/equivalent service merged with source row 104; substantive scope retained.",
+    "source_row_index": 270
+  },
+  "bpcl-other-than-refinery|page 4; table 2; row 59; description item 1": {
+    "generic_name": "Catalyst handling services (for Refinery)",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 271
+  },
+  "bpcl-other-than-refinery|page 4; table 2; row 60; description item 1": {
+    "generic_name": "C&f",
+    "disposition": "hold",
+    "reason": "Equipment-only or ambiguous category label; service action not stated.",
+    "source_row_index": 272
+  },
+  "bpcl-other-than-refinery|page 4; table 2; row 61; description item 1": {
+    "generic_name": "Fibre Reinforced Polymer / Fibre Reinforced Epoxy (FRP/FRE) lining services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 273
+  },
+  "bpcl-other-than-refinery|page 4; table 2; row 62; description item 1": {
+    "generic_name": "Cathodic protection services",
+    "disposition": "include",
+    "reason": "Synonym/equivalent service merged with source row 86; substantive scope retained.",
+    "source_row_index": 274
+  },
+  "bpcl-other-than-refinery|page 5; table 2; row 63; description item 1": {
+    "generic_name": "Hydro blasting services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 275
+  },
+  "bpcl-other-than-refinery|page 5; table 2; row 64; description item 1": {
+    "generic_name": "Online leak sealing services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 276
+  },
+  "bpcl-other-than-refinery|page 5; table 2; row 65; description item 1": {
+    "generic_name": "Printing and Binding services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 277
+  },
+  "bpcl-other-than-refinery|page 5; table 2; row 66; description item 1": {
+    "generic_name": "Insurance services",
+    "disposition": "include",
+    "reason": "Synonym/equivalent service merged with source row 114; substantive scope retained.",
+    "source_row_index": 278
+  },
+  "bpcl-other-than-refinery|page 5; table 2; row 67; description item 1": {
+    "generic_name": "Catering services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 279
+  },
+  "bpcl-other-than-refinery|page 5; table 2; row 68; description item 1": {
+    "generic_name": "EPABX services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 280
+  },
+  "bpcl-other-than-refinery|page 5; table 2; row 68; description item 2": {
+    "generic_name": "SCADA and Telecommunication system",
+    "disposition": "hold",
+    "reason": "Equipment-only or ambiguous category label; service action not stated.",
+    "source_row_index": 281
+  },
+  "bpcl-other-than-refinery|page 5; table 2; row 68; description item 3": {
+    "generic_name": "Communication system maintenance and repair",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 282
+  },
+  "bpcl-other-than-refinery|page 5; table 2; row 68; description item 4": {
+    "generic_name": "Software maintenance",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 283
+  },
+  "bpcl-other-than-refinery|page 5; table 2; row 69; description item 1": {
+    "generic_name": "Event management services — exhibitions, conferences, seminars, product launches and meetings",
+    "disposition": "include",
+    "reason": "Source-grounded name normalization; category context supplies scope where needed; no added service.",
+    "source_row_index": 284
+  },
+  "bpcl-other-than-refinery|page 5; table 2; row 70; description item 1": {
+    "generic_name": "Travel Services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 285
+  },
+  "bpcl-other-than-refinery|page 5; table 2; row 71; description item 1": {
+    "generic_name": "Security / CISF",
+    "disposition": "hold",
+    "reason": "Equipment-only or ambiguous category label; service action not stated.",
+    "source_row_index": 286
+  },
+  "bpcl-other-than-refinery|page 5; table 2; row 72; description item 1": {
+    "generic_name": "Refinery pipeline / tank insulation services",
+    "disposition": "include",
+    "reason": "Exact source service label normalized for typography; scope and bundles preserved.",
+    "source_row_index": 287
+  },
+  "bpcl-other-than-refinery|page 5; table 2; row 73; description item 1": {
+    "generic_name": "Horticulture services",
+    "disposition": "include",
+    "reason": "Synonym/equivalent service merged with source row 59; substantive scope retained.",
+    "source_row_index": 288
+  },
+  "bpcl-other-than-refinery|page 5; table 2; row 74; description item 1": {
+    "generic_name": "Borewell",
+    "disposition": "hold",
+    "reason": "Equipment-only or ambiguous category label; service action not stated.",
+    "source_row_index": 289
+  }
+}

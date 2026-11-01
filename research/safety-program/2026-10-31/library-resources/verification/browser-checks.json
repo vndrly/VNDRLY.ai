@@ -1,0 +1,75 @@
+{
+  "status": "passed",
+  "results": [
+    {
+      "family": "L01",
+      "export": true,
+      "roundTrip": true,
+      "wrongResourceRejected": true,
+      "fields": 37,
+      "controls": 5
+    },
+    {
+      "family": "H04",
+      "export": true,
+      "roundTrip": true,
+      "wrongResourceRejected": true,
+      "fields": 38,
+      "controls": 5
+    },
+    {
+      "family": "H21",
+      "export": true,
+      "roundTrip": true,
+      "wrongResourceRejected": true,
+      "fields": 37,
+      "controls": 5
+    },
+    {
+      "family": "C06",
+      "export": true,
+      "roundTrip": true,
+      "wrongResourceRejected": true,
+      "fields": 38,
+      "controls": 5
+    },
+    {
+      "family": "E02",
+      "export": true,
+      "roundTrip": true,
+      "wrongResourceRejected": true,
+      "fields": 38,
+      "controls": 5
+    },
+    {
+      "family": "I03",
+      "export": true,
+      "roundTrip": true,
+      "wrongResourceRejected": true,
+      "fields": 39,
+      "controls": 5
+    },
+    {
+      "family": "R03",
+      "export": true,
+      "roundTrip": true,
+      "wrongResourceRejected": true,
+      "fields": 38,
+      "controls": 5
+    },
+    {
+      "family": "R07",
+      "export": true,
+      "roundTrip": true,
+      "wrongResourceRejected": true,
+      "fields": 37,
+      "controls": 5
+    }
+  ],
+  "browser": "Headless Google Chrome, isolated temporary profile, local files",
+  "visuals": [
+    "Library index desktop screenshot inspected",
+    "H21 editable form screenshot inspected"
+  ],
+  "limitations": "Eight representative forms tested for JSON export/import round trip and wrong-resource rejection. All 59 checked structurally; no claim of separate browser interaction with every form."
+}

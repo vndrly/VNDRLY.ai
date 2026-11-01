@@ -1,0 +1,26 @@
+{
+  "master_services": 963,
+  "included_source_rows": 1037,
+  "held_rows": 61,
+  "duplicate_source_rows_collapsed": 74,
+  "contributing_sources": 9,
+  "sources_by_type": {
+    "operator_service_list": 3,
+    "classification": 2,
+    "vendor_rate_sheet": 4,
+    "user_confirmed_boilerplate": 1,
+    "context_only": 4
+  },
+  "included_rows_by_source": {
+    "achilles-global-energy-2022": 328,
+    "bpcl-other-than-refinery": 152,
+    "sequal-v6": 326,
+    "WT": 47,
+    "bpcl-refinery": 107,
+    "ADT": 41,
+    "aramco-drilling-workover": 11,
+    "RBC": 12,
+    "MONGOOSE": 13
+  },
+  "validation_errors": []
+}

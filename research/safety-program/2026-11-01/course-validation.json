@@ -1,0 +1,539 @@
+{
+  "at": "2026-11-01T06:50:31.675Z",
+  "expected": 59,
+  "present": 59,
+  "missing": [],
+  "results": [
+    {
+      "familyId": "L01",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 4674,
+      "sha256": "74de6e2219c01366d41802e0b7a8201d41cc9afa0153b607b56e9a6685bf1f4a",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "L02",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 4666,
+      "sha256": "a540c60326a49e7ea48dc9819bac35f072b0edef273afe9480af1e11bd0a186f",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "L03",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 4205,
+      "sha256": "e861693a0bcc1c530e36bfa4455705f452bd252bc367553d8e5464da6dc0620f",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "L04",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 4659,
+      "sha256": "b00bbd0b6f94e7ac2b72eb34a073ea058fdf88c38f32b419279f7eeecf351016",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "L05",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 4698,
+      "sha256": "d0df061ab48bd71d6c5a548f274dc546a19ecfffd9070587efcf5adbf88bce9c",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "H01",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 2602,
+      "sha256": "2b490b9efa2a1e465d37c1074303c66042b98ef5eb8f9b34f80a6d7bd21ad833",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "H02",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 2477,
+      "sha256": "963f712fc54071e65fc34ae5ece3f837a57267b3b11920557a0e0baa67fb5872",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "H03",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 3304,
+      "sha256": "598be81c56821b43e3f25fe9ef2aa802bb76e34d8998e91cb470638d1e412855",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "H04",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 2601,
+      "sha256": "2784ed515a021fb5dd15f8b92e187932f618cc066862c91f6451df4305443c60",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "H05",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 2544,
+      "sha256": "ea00082a215c16ed8edbb584caa3b6ed2c8540aa70a7f58aa496448c40391630",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "H06",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 2522,
+      "sha256": "a985131420740999545029bc035e564262579fa314eecc8abf8ae1240fbeae49",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "H07",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 2457,
+      "sha256": "e019509f4d3459f1ccf827785c5cc718e567cb83d6a08660b4daffaf459fbb24",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "H08",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 2487,
+      "sha256": "d22d02c81e5a222d6cd2fb3edc2bfa3c7b06b61c401b3b9397748ff1cf452784",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "H09",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 2456,
+      "sha256": "1862841b5e98654d7426a6de5c05f00c3b70609688a3bf6a2eec6b007a456fc3",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "H10",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 2458,
+      "sha256": "65000131ca50e62201eeaab990f83913ae168fbf0091726f5ec2c9bc0036d819",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "H11",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 2457,
+      "sha256": "6837b597a4a96c8a2c913d16880e0cbb217ec09ef62bb7e9b06a49c48e2ffad8",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "H12",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 2448,
+      "sha256": "5f6beea5c5f3d5b6895a797a92b80cd353691764b8e134422da7b9b6bdc6d70d",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "H13",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 2437,
+      "sha256": "69e1d9d84018df0a63c09a77bd103db293504d8179cceb191425649617a5cd90",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "H14",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 3087,
+      "sha256": "6aa623fa8096e3957c5390d37c3dce74be685bf2772e1ffaf76b8e99c33c7d41",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "H15",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 2896,
+      "sha256": "4cca3c6aed911bd86f2d4a6f611fd8c37e63b87b53442f60f7c991f73111c0a0",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "H16",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 2883,
+      "sha256": "76f57737d50529260835d175ecf9331fd47a8ebd13a8a182da046411523ad00e",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "H17",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 2875,
+      "sha256": "c975d2fe2f4e3f5dc30411606e5346bcbe0eb34ebb737428231c9febe6a7f11a",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "H18",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 2906,
+      "sha256": "07cdb12f26267b548307dc96561527a8c6cd01b6b7ec0a0d094b5b6776bab6ad",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "H19",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 2868,
+      "sha256": "42ca9437d58b983bad9fc8830967aae11a373e22ca468fb60b2fdc8f4bb7d660",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "H20",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 3483,
+      "sha256": "ef54f2caaa9f74fb6f0afdf1c75930f0a1a0fe76f7062ff01ef98c474fea9d62",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "H21",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 3660,
+      "sha256": "b59efef7976ee82880d10e7b42cbbf2bb51ad72cad6268fcae2639ea18542068",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "H22",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 2891,
+      "sha256": "076a3467a8f7ea56728b48c8c35ad6cc95494a26bcdfb39cfa79ea78cfa2a5f4",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "H23",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 2866,
+      "sha256": "9e685665e1d5fab3440e89b0b5fd84e7324de5e705546a44aca21ecbf8b78e07",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "H24",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 2962,
+      "sha256": "dc2b679dcc981ca1f036b8c9df8f4fa0f8d420c4753090db813d297d23f324f0",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "C01",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 4600,
+      "sha256": "4ebe697edfd13470752824ee5caf9641f285fc109c697b65546ea920f8e1979b",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "C02",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 4612,
+      "sha256": "4ef7d0419aaaf9fba78d84b76b74ae8ee1a3b5c8b0c00b3919ecea95425bc449",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "C03",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 4543,
+      "sha256": "e768f92683404978b736774081e470b81dcc15d33a651f70289bd0fab9add46b",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "C04",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 4564,
+      "sha256": "9dcf8b6db6014db76e67edcaace1341d01e2d0667958859b86e53540e180195c",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "C05",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 4620,
+      "sha256": "0a76947dfcca722a559c217871d22f924ef3559a834148f56c9ddd09d54056f9",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "C06",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 4622,
+      "sha256": "7abfb2614d031c5e801f0838bf3c2ed67cee110e25da2c29c2bb1dbca0562174",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "C07",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 4644,
+      "sha256": "ca64d4304740aac95069b8dd48a29a9b675a738b3b8e743d6371185d9adb20de",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "C08",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 4626,
+      "sha256": "0721d121abb990e3dc69feab5d284ae1e72e7762b15f155d88cefa1f0fbed7ed",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "E01",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 2454,
+      "sha256": "34c4cbd50eb539b460d5b2599ff37ab649708fe8aff2f88641d28072b4060b62",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "E02",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 2431,
+      "sha256": "bd6b02a450ac6f320a7aa58b88ef50419347a322971765761ef51507ca77931c",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "E03",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 2435,
+      "sha256": "ded6f28965e3f2f5095906113bf6388a04094e1366f87952633e7a29eb0c2225",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "E04",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 2414,
+      "sha256": "adc22632ea199737ca3fe53fdb0b623ab4b099e207da710fa9bdda0a7dfa5177",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "E05",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 2422,
+      "sha256": "d0f972c42b0782ce7157976f17e16930dacb73e8f563d5dbeeded840a9bce09d",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "E06",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 2421,
+      "sha256": "a5b778e5a23f1324515c736895a497fdfe5b6151069942fde5e7c69cc2dcf2c9",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "E07",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 2419,
+      "sha256": "76da5bf477b6c7d922e7cd5e8f5e8d5b5c8b363212c09bd48ff342e65d1f8479",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "E08",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 2881,
+      "sha256": "028a7a69265d274ac929ea30552eaadcf69e4b493ca24b9d6e89a703a2ce8ebe",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "E09",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 2908,
+      "sha256": "3f6fc372aaf489919a86d574c93b182870d959e6ec045d46dcb52ccd9cb13a24",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "I01",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 4669,
+      "sha256": "a6c5059a23847b9856b50b7b6bd72da32b69a5bc101fb8f5a30124299f20e07a",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "I02",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 4664,
+      "sha256": "089158b6ec70a3abb7636a8efb5fc34e3cebc27e1001576e6e39d88424d0ddb5",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "I03",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 4648,
+      "sha256": "c99c931ac3a292b057865038d39058aff64712d1b174e6f1438425fa1a4d528b",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "I04",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 4670,
+      "sha256": "de7f207ab1c9b9a67087d90efdffc91b46159d0ebc2c2aac0db4fbfde5f94f93",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "I05",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 4657,
+      "sha256": "87600783da9b67b339bb1dc6993f5e2e01755b30457b477b22ce79567cc79f07",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "I06",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 4683,
+      "sha256": "5b4c6c2392f94774a7e766f695a41a08f377968c95bce35e32662ceccd9972e9",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "R01",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 2875,
+      "sha256": "7555532f9221cde911fb9a08b4018c5ed2c5710c9b365359aeddc54eea8bd15d",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "R02",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 2883,
+      "sha256": "cfacea49b056479295e27ba7fb7eba6210e2d467ce29bd31b166c91bf944383f",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "R03",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 2899,
+      "sha256": "f690e1bd9e1d7bb20798cca3b19534e90b72b754026f821cdfed2ca4a9214c51",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "R04",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 2883,
+      "sha256": "ddc4795dbcdd61cabc2a1073b7ee6bd174fd7cecfa403661ddc745e4f3848d0f",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "R05",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 2883,
+      "sha256": "e6f8409146d5e604a20a0132b06170eec7e0121f323805710290f131548afcb5",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "R06",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 2882,
+      "sha256": "53c52630e91abaf34af1f1ddbc79b3faca0a24c07b5fbff89bdc8092807d6ff7",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    },
+    {
+      "familyId": "R07",
+      "lessons": 10,
+      "questions": 26,
+      "bodyWords": 2914,
+      "sha256": "cac5869be2b7c524f03cd049a0d1609385378ad4f5a54690d29de35fdfbc3da4",
+      "structuralValidation": "passed",
+      "instructionalQualityReview": "not_certified_by_structural_validation"
+    }
+  ]
+}

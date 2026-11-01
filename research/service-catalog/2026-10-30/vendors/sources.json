@@ -1,0 +1,50 @@
+[
+  {
+    "source_id": "WT",
+    "publisher": "WT Drilling",
+    "title": "Well services rate schedule",
+    "source_url": "https://wtdrilling.com/rates/",
+    "final_url": "https://wtdrilling.com/rates/",
+    "original_file": "vendors/wt.html",
+    "sha256": "281697b6760ceb1ac9507304073c9d8be4540a27c49ed06fef8a2e35db56b5eb",
+    "retrieved_at_utc": "2026-10-31T00:10:26.316514+00:00",
+    "source_type": "vendor_rate_sheet",
+    "rights_note": "Public factual service labels extracted for research; original document remains publisher copyright. No redistribution license asserted."
+  },
+  {
+    "source_id": "RBC",
+    "publisher": "RBC Energy Services",
+    "title": "Service prices",
+    "source_url": "https://www.rbcenergyservices.com/price-list",
+    "final_url": "https://www.rbcenergyservices.com/price-list",
+    "original_file": "vendors/rbc.html",
+    "sha256": "6367f3384a49b9c0c88a00fad27ee89936c2939c0901599e4836a994af3beb1f",
+    "retrieved_at_utc": "2026-10-31T00:10:26.619294+00:00",
+    "source_type": "vendor_rate_sheet",
+    "rights_note": "Public factual service labels extracted for research; original document remains publisher copyright. No redistribution license asserted."
+  },
+  {
+    "source_id": "ADT",
+    "publisher": "Anadarko Dozer & Trucking",
+    "title": "Oilfield trucking services and equipment pricing",
+    "source_url": "https://anadarkodozer.com/oilfield-trucking-services/",
+    "final_url": "https://anadarkodozer.com/oilfield-trucking-services/",
+    "original_file": "vendors/adt.html",
+    "sha256": "4f4de4e87fe790d0abb034472447f82db20780e8cc2e079fa738756a060ebe58",
+    "retrieved_at_utc": "2026-10-31T00:10:26.979419+00:00",
+    "source_type": "vendor_rate_sheet",
+    "rights_note": "Public factual service labels extracted for research; original document remains publisher copyright. No redistribution license asserted."
+  },
+  {
+    "source_id": "MONGOOSE",
+    "publisher": "Mongoose Trucking",
+    "title": "Other services pricing summary",
+    "source_url": "https://www.mongoose-trucking.com/services/other-services/",
+    "final_url": "https://www.mongoose-trucking.com/services/other-services/",
+    "original_file": "vendors/mongoose.html",
+    "sha256": "0bfceb94d2acdf2171190ea3816a565320c265b377b994f9106e5797421e86a4",
+    "retrieved_at_utc": "2026-10-31T00:10:27.207756+00:00",
+    "source_type": "vendor_rate_sheet",
+    "rights_note": "Public factual service labels extracted for research; original document remains publisher copyright. No redistribution license asserted."
+  }
+]

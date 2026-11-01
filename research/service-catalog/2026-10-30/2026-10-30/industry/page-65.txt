@@ -1,0 +1,49 @@
+03
+SERVICES
+CODE DESCRIPTION CODE DESCRIPTION
+3.5.24.0 Site Clean-up Services 3.5.99.9 UPS Systems
+INSTALLATION SERVICES / MARINE
+3.5.25.0 Biological Sludge Treatment Services 3.6.0.0 CONTRACTING (For Abandonment
+Services see Section 3.15)
+3.5.26.0 Tank Bottom Sludge Treatment Services 3.6.1.0 Pipelaying / Cable Laying Services
+3.5.27.0 Piling Services 3.6.1.1 Carousel
+3.5.27.1 Anchors 3.6.1.2 Conventional
+3.5.27.2 Docking 3.6.1.3 Deepwater
+3.5.27.3 Driving 3.6.1.4 Fibre optic
+3.5.27.4 Initiation 3.6.1.5 Flexible
+3.5.27.5 Moorings 3.6.1.6 J-lay
+Valve Management Services including
+3.5.30.0
+testing and repair
+3.6.1.7 Laybarge
+3.5.31.0 Crane Management Services 3.6.1.8 Reel
+3.5.31.1 Healthcare 3.6.1.9 Power Umbilical
+3.5.31.2 Lifting services 3.6.1.10 Umbilical
+3.5.31.3 Mechanical handling 3.6.2.0 Trenching and Excavation Services
+3.5.32.0 Leak Sealing 3.6.3.0 Diving / ROV / Submersible operations
+3.5.33.0 Waterproofing undersealing 3.6.3.1 Air
+Drilling Equipment Maintenance and
+3.5.34.0 3.6.3.2 ADS
+reapair
+3.5.35.0 Tank Construction and Maintenance 3.6.3.3 Intervention
+3.5.36.0 Dust Suppression 3.6.3.4 Mixed gas
+3.5.37.0 Fencing Services 3.6.3.5 Saturation
+3.5.37.1 Design 3.6.3.6 Surface
+3.5.37.2 Installation 3.6.4.0 Cranes / Crane Barges / Heavy Lift Vessels
+3.5.37.3 Maintenance & Repair 3.6.4.1 Heavy lift vessels
+Hook-up and Commissioning including
+3.5.37.4 Safety Fencing Surveys 3.6.5.0
+Marine Installation Services
+3.5.37.5 Fencing - Gas Storage 3.6.5.1 Testing
+Other Construction / Maintenance
+3.5.99.0 3.6.5.2 Handover
+Services
+3.5.99.1 Onshore maintenance repairs 3.6.6.0 Mobile Production Units
+3.5.99.2 Failure analysis 3.6.6.1 Conversion
+3.5.99.3 Rig conversion 3.6.6.2 FPSO
+3.5.99.4 Rig maintenance 3.6.6.3 FPV
+3.5.99.5 Piling 3.6.6.4 Process systems
+3.5.99.6 Plant Equipment Construction/Fitting 3.6.6.5 Well tests
+3.5.99.7 Diving Support Vessels 3.6.7.0 Dredging Services
+3.5.99.8 Emergency equipment 3.6.7.1 Pre-sweeping
+Version 1.0 | © Achilles Information Limited 2021. All rights reserved 64

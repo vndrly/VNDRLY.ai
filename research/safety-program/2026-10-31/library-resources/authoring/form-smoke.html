@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Offline form verification</title>
+<h1>Offline form verification</h1><pre id="result">Running</pre><iframe id="frame" title="Form under test" style="width:100%;height:800px"></iframe>
+<script>
+(async()=>{
+const result=document.getElementById('result');const results=[];
+try{
+for(const family of ['L01','H04','H21','C06','E02','I03','R03','R07']){
+const frame=document.getElementById('frame');await new Promise((resolve,reject)=>{frame.onload=resolve;frame.onerror=reject;frame.src='../'+family+'/form.html';});
+const w=frame.contentWindow;const doc=w.document;w.alert=()=>{};
+const input=doc.querySelector('textarea');input.value='Fictional verification value — '+family;
+let captured=null;const original=w.HTMLAnchorElement.prototype.click;w.HTMLAnchorElement.prototype.click=function(){captured=this.href;};
+w.exportRecord();if(!captured)throw Error(family+' export did not create a download');
+const exported=await(await w.fetch(captured)).json();if(exported.resource!=='VNDRLY-'+family+'-FORM'||exported.values.f1!==input.value)throw Error(family+' exported data mismatch');
+input.value='cleared';await w.importRecord({files:[{text:async()=>JSON.stringify(exported)}]});
+if(input.value!==exported.values.f1)throw Error(family+' import did not restore data');
+let wrongAlert='';w.alert=x=>{wrongAlert=x;};await w.importRecord({files:[{text:async()=>JSON.stringify({...exported,resource:'WRONG'})}]});
+if(!wrongAlert.startsWith('Import failed:'))throw Error(family+' accepted wrong resource');
+w.HTMLAnchorElement.prototype.click=original;
+results.push({family,export:true,roundTrip:true,wrongResourceRejected:true,fields:doc.querySelectorAll('textarea').length,controls:doc.querySelectorAll('select').length});
+}
+result.textContent=JSON.stringify({status:'passed',results},null,2);document.documentElement.dataset.result='passed';
+}catch(e){result.textContent=JSON.stringify({status:'failed',error:String(e),results},null,2);document.documentElement.dataset.result='failed';}
+})();
+</script></html>

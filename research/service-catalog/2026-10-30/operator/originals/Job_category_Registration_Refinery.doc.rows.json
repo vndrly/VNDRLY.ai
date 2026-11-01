@@ -1,0 +1,906 @@
+[
+  {
+    "table": 1,
+    "row": 1,
+    "page": 1,
+    "cells": [
+      "CATEGORY FOR REGISTRATION - REFINERY"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 2,
+    "page": 1,
+    "cells": [
+      "DESIGN / FABRICATION / ERECTION OF TANKS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 3,
+    "page": 1,
+    "cells": [
+      "REPAIRS TO HYDRO CARBON TANKS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 4,
+    "page": 1,
+    "cells": [
+      "CALIBRATION OF HYDROCARBON TANKS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 5,
+    "page": 1,
+    "cells": [
+      "INSPECTION OF LPG SPHERES"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 6,
+    "page": 1,
+    "cells": [
+      "REPAIR OF LPG SPHERES"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 7,
+    "page": 1,
+    "cells": [
+      "FABRICATION/ERECTION OF SPHERES/BULLETS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 8,
+    "page": 1,
+    "cells": [
+      "BUILDING JOBS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 9,
+    "page": 1,
+    "cells": [
+      "STRUCTURAL  STEEL JOBS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 10,
+    "page": 1,
+    "cells": [
+      "MISCELLANEOUS CIVIL JOBS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 11,
+    "page": 1,
+    "cells": [
+      "SOIL EXPLORATION"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 12,
+    "page": 1,
+    "cells": [
+      "PAINTING AND SHOTBLASTING WORKS INCLUDING BUILDING PAINTING"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 13,
+    "page": 1,
+    "cells": [
+      "HYDROBLASTING OF HEAT EXCHANGER TUBES"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 14,
+    "page": 1,
+    "cells": [
+      "ONLINE STEAM LEAK SEALING SERVICES"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 15,
+    "page": 1,
+    "cells": [
+      "CATALYST LOADING / UNLOADING JOBS IN INERT ATMOSPHERE  "
+    ]
+  },
+  {
+    "table": 1,
+    "row": 16,
+    "page": 1,
+    "cells": [
+      "ELECTRICAL WORKS FOR ALL MEDIUM VOLTAGES"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 17,
+    "page": 1,
+    "cells": [
+      "ELECTRICAL WORKS UP TO 11 KV INCLUDING MEDIUM VOLTAGES"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 18,
+    "page": 1,
+    "cells": [
+      "ELECTRICAL WORKS FOR ALL VOLTAGES UP TO & AND ABOVE 11 KV"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 19,
+    "page": 1,
+    "cells": [
+      "REPAIR OF LT MOTORS INCLUDING REWINDING"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 20,
+    "page": 1,
+    "cells": [
+      "REPAIR OF HT MOTORS INCLUDING REWINDING"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 21,
+    "page": 1,
+    "cells": [
+      "OVERHAULING OF TRANSFORMERS & OIL FILTERING"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 22,
+    "page": 1,
+    "cells": [
+      "TRANSFORMER OIL TESTING & DGA ANALYSIS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 23,
+    "page": 1,
+    "cells": [
+      "CALIBRATION OF ELECTRICAL TESTING INSTRUMENTS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 24,
+    "page": 1,
+    "cells": [
+      "REPAIR OF ELECTRIC STARTERS & BATTERIES OF DIESEL ENGINES"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 25,
+    "page": 1,
+    "cells": [
+      "GENERAL CLEANING WORKS / HOUSEKEEPING"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 26,
+    "page": 1,
+    "cells": [
+      "TANK CLEANING AND SLUDGE REMOVAL"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 27,
+    "page": 1,
+    "cells": [
+      "DE-SILTING WORKS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 28,
+    "page": 1,
+    "cells": [
+      "VESSEL CLEANING"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 29,
+    "page": 1,
+    "cells": [
+      "INSTRUMENTATION WORKS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 30,
+    "page": 1,
+    "cells": [
+      "TESTING OF PROTECTIVE RELAYS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 31,
+    "page": 1,
+    "cells": [
+      "SMOKE DETECTION SYSTEM JOBS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 32,
+    "page": 1,
+    "cells": [
+      "FABRICATION/ERECTION OF NON IBR PIPING & STRUCTURALS,BLINDING ETC. & MISC MECHANICAL REPAIRS OF COLUMNS/VESSELS/REACTORS/HEATERS ETC. & ERECTION"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 33,
+    "page": 1,
+    "cells": [
+      "CRITICAL/SHUTDOWN MECHANICAL JOBS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 34,
+    "page": 1,
+    "cells": [
+      "IBR JOBS LIKE PIPING, BOILER ETC"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 35,
+    "page": 1,
+    "cells": [
+      "MAINTENANCE OF ROTARY EQUIPMENT"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 36,
+    "page": 1,
+    "cells": [
+      "MAINTENANCE OF RAILWAY TRACKS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 37,
+    "page": 1,
+    "cells": [
+      "SCAFFOLDING JOBS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 38,
+    "page": 1,
+    "cells": [
+      "MACHINING JOBS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 39,
+    "page": 1,
+    "cells": [
+      "HEAT EXCHANGER RETUBING JOBS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 40,
+    "page": 1,
+    "cells": [
+      "HEAT EXCHANGER TESTING JOBS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 41,
+    "page": 1,
+    "cells": [
+      "HEAT EXCHANGER-HIGH PRESSURE-TESTING JOBS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 42,
+    "page": 1,
+    "cells": [
+      "RELIEF VALVE SERVICING & TESTING"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 43,
+    "page": 1,
+    "cells": [
+      "TESTING OF TOOLS/TACKLES/SLINGS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 44,
+    "page": 1,
+    "cells": [
+      "TESTING OF CRANES"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 45,
+    "page": 1,
+    "cells": [
+      "HDPE PIPING WORKS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 46,
+    "page": 1,
+    "cells": [
+      "SEALING/STRENGTHENING JOB ON TANKAGES/PIPELINES"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 47,
+    "page": 1,
+    "cells": [
+      "REFRACTORY LINING WORKS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 48,
+    "page": 1,
+    "cells": [
+      "RE-METALLING OF BEARINGS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 49,
+    "page": 1,
+    "cells": [
+      "INSULATION JOBS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 50,
+    "page": 1,
+    "cells": [
+      "HORTICULTURE JOBS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 51,
+    "page": 1,
+    "cells": [
+      "FACILITY MANAGEMENT - UPKEEPING OF OFFICES"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 52,
+    "page": 1,
+    "cells": [
+      "INTERIOR DECORATION JOBS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 53,
+    "page": 1,
+    "cells": [
+      "PEST CONTROL JOBS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 54,
+    "page": 1,
+    "cells": [
+      "DATA CABLING & NETWORKING"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 55,
+    "page": 1,
+    "cells": [
+      "SANITARY & PLUMBING JOBS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 56,
+    "page": 1,
+    "cells": [
+      "MISCELLANEOUS CARPENTARY JOBS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 57,
+    "page": 1,
+    "cells": [
+      "MISCELLANEOUS OFFICE ASSISTANCE & ALLIED JOBS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 58,
+    "page": 1,
+    "cells": [
+      "FIRE STATION OPERATION AT STF"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 59,
+    "page": 1,
+    "cells": [
+      "TANKER OPERATION AT JETTY"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 60,
+    "page": 2,
+    "cells": [
+      "CONDUCTING OF HSE TRAINING PROGRAMME "
+    ]
+  },
+  {
+    "table": 1,
+    "row": 61,
+    "page": 2,
+    "cells": [
+      "PROVIDING AC/NON AC JEEPS / MINI BUS ON HIRE"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 62,
+    "page": 2,
+    "cells": [
+      "PROVIDING ECONOMY CARS ON HIRE (INDICA/AMBASSADOR ETC AC & NON AC)"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 63,
+    "page": 2,
+    "cells": [
+      "PROVIDING PREMIUM CARS ON HIRE (SKODA/LANCER/HONDA CITY/ IKON / INDIGO/TAVERA/SCORPIOTEMPO TRAVELLER/MINI LUXURY BUS ETC.)"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 64,
+    "page": 2,
+    "cells": [
+      "PROVIDING AIR COMPRESSORS ON HIRE"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 65,
+    "page": 2,
+    "cells": [
+      "HIRING OF CRANES"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 66,
+    "page": 2,
+    "cells": [
+      "BARRIER JOBS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 67,
+    "page": 2,
+    "cells": [
+      "CONSULTANCY SERVICES"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 68,
+    "page": 2,
+    "cells": [
+      "INSPECTION SERVICES"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 69,
+    "page": 2,
+    "cells": [
+      "REMOTE FIELD EDDY CURRENT TESTING (RFET) JOBS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 70,
+    "page": 2,
+    "cells": [
+      "THICKNESS SURVEY OF PIPING"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 71,
+    "page": 2,
+    "cells": [
+      "DRAWING OFFICE SERVICES"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 72,
+    "page": 2,
+    "cells": [
+      "TEST & CHEMICAL ANALYSIS OF MATERIALS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 73,
+    "page": 2,
+    "cells": [
+      "RADIOGRAPHY/ULTRASONIC TESTING"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 74,
+    "page": 2,
+    "cells": [
+      "NON-DESTRUCTIVE TESTING"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 75,
+    "page": 2,
+    "cells": [
+      "WATERPROOFING WORKS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 76,
+    "page": 2,
+    "cells": [
+      "FRP/FRE LINING & EPOXY COATING WORKS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 77,
+    "page": 2,
+    "cells": [
+      "CATHODIC PROTECTION SERVICES"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 78,
+    "page": 2,
+    "cells": [
+      "CHEMICAL CLEANING OF BOILERS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 79,
+    "page": 2,
+    "cells": [
+      "MECHANICAL REPAIR OF AUTOMOBILES"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 80,
+    "page": 2,
+    "cells": [
+      "AUTOMOBILE BODY BUILDING & REPAIR WORKS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 81,
+    "page": 2,
+    "cells": [
+      "TRANSPORTATION & HANDLING OF LPG CYLINDERS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 82,
+    "page": 2,
+    "cells": [
+      "AIRCONDITIONING/REFRIGERATION JOBS/DUCTING JOBS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 83,
+    "page": 2,
+    "cells": [
+      "TELECOMMUNICATION JOBS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 84,
+    "page": 2,
+    "cells": [
+      "PROVIDING BUS/CARRIER SERVICE"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 85,
+    "page": 2,
+    "cells": [
+      "CABLE TV SERVICES"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 86,
+    "page": 2,
+    "cells": [
+      "CABLE TV JOBS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 87,
+    "page": 2,
+    "cells": [
+      "LIFT WORKS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 88,
+    "page": 2,
+    "cells": [
+      "TELEPHONE OPERATIONS/MAINTENANCE"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 89,
+    "page": 2,
+    "cells": [
+      "REPAIRS & MODIFICATION OF COOLING TOWERS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 90,
+    "page": 2,
+    "cells": [
+      "MARINE PILING WORKS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 91,
+    "page": 2,
+    "cells": [
+      "PROVIDING & OPERATION OF PA SYSTEM"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 92,
+    "page": 2,
+    "cells": [
+      "RLA STUDY OF BOILERS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 93,
+    "page": 2,
+    "cells": [
+      "SERVICES FOR NETWORK SWITCHES"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 94,
+    "page": 2,
+    "cells": [
+      "OVERHAULING OF CONTROL VALVES"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 95,
+    "page": 2,
+    "cells": [
+      "ADVERTISEMENT SERVICES"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 96,
+    "page": 2,
+    "cells": [
+      "OPERATION & MAINTENACE OF BITUMEN FILLING PLANT"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 97,
+    "page": 2,
+    "cells": [
+      "MATERIAL HANDLING SERVICES"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 98,
+    "page": 2,
+    "cells": [
+      "WEIGH BRIDGE SERVICES"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 99,
+    "page": 2,
+    "cells": [
+      "TESTING OF WATER SAMPLES"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 100,
+    "page": 2,
+    "cells": [
+      "SAMPLE ANALYSIS OF EFFLUENT/EMISSION"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 101,
+    "page": 2,
+    "cells": [
+      "MARINE MASTER SERVICES"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 102,
+    "page": 2,
+    "cells": [
+      "VIDEOGRAPHY SERVICES"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 103,
+    "page": 2,
+    "cells": [
+      "PHOTOGRAPHY SERVICES"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 104,
+    "page": 2,
+    "cells": [
+      "MOTOR LAUNCH OPERATION"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 105,
+    "page": 2,
+    "cells": [
+      "INSURANCE SERVICES"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 106,
+    "page": 2,
+    "cells": [
+      "SURVEYING OF TANKS FOR PLT"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 107,
+    "page": 2,
+    "cells": [
+      "SEALING OF TANK TRUCKS & WAGONS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 108,
+    "page": 2,
+    "cells": [
+      "OPERATION OF WATER TREATMENT PLANT"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 109,
+    "page": 2,
+    "cells": [
+      "REPAIR OF CANTEEN EQUIPMENTS"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 110,
+    "page": 2,
+    "cells": [
+      "COURIER SERVICES"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 111,
+    "page": 2,
+    "cells": [
+      "LAUNDERING SERVICES"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 112,
+    "page": 2,
+    "cells": [
+      "CLEARING AGENTS FOR COASTAL PRODUCT TANKER SERVICES"
+    ]
+  },
+  {
+    "table": 1,
+    "row": 113,
+    "page": 2,
+    "cells": [
+      "SERVICES FOR TANKER OPERATION AT JETTY"
+    ]
+  }
+]

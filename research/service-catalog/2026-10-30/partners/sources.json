@@ -1,0 +1,16 @@
+[
+  {
+    "source_id": "USER-ONEDRIVE-DRILLING-OVERVIEW",
+    "title": "Drilling Location Vendor and Service List.xlsx",
+    "source_url": "https://elerick-my.sharepoint.com/personal/john_elerick_com/Documents/Desktop/Drilling%20Location%20Vendor%20and%20Service%20List.xlsx",
+    "original_file": "partners/originals/Drilling Location Vendor and Service List.xlsx",
+    "sha256": "a3478acb04cb110857dd381dc4fa7924d796150d8a512294698c562d5ffe2f4e",
+    "bytes": 7147,
+    "retrieved_date": "2026-10-30",
+    "source_type": "user_confirmed_boilerplate",
+    "included_in_master": false,
+    "exclusion_reason": "User confirmed the previous catalog was quick boilerplate created as a starting point. It contains estimated market pricing and no original-catalog provenance. Preserve only; do not use as service evidence.",
+    "access": "User-connected OneDrive; private research copy",
+    "rights": "No redistribution permission established; do not publish original."
+  }
+]

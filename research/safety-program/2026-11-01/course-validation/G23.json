@@ -1,0 +1,23 @@
+{
+  "courseId": "G23",
+  "sourceGroupId": "TG32",
+  "courseSha256": "ddf052a9d12387fc0a02dc14abde90672ec4ff2a39a39095557f4ee393c646fc",
+  "sections": 10,
+  "taughtLessons": 6,
+  "workedCases": 2,
+  "lessonAndCaseBodyWords": 3105,
+  "knowledgeChecks": 6,
+  "finalQuestions": 20,
+  "totalQuestions": 26,
+  "mapping": "26 unique questions exactly once across10guidedsteps",
+  "sizeLimits": "passed",
+  "originalAndRemediatedScores": "explicitly retained in course instructions",
+  "technicalBoundary": "Defensive knowledge only; no probing, operational change, engineering, recovery or restart qualification",
+  "sourceReview": {
+    "NIST SP800-82r3": "final publication verified; R4 currently a draft per publication page",
+    "NIST SP1339": "current final publication page verified",
+    "CISA OT mitigation fact sheet": "official primary-source search extract retrieved; direct PDF fetch returned403",
+    "CSB Bayer": "official investigation and official final-report findings retrieved; not described as cyberattack"
+  },
+  "result": "passed"
+}

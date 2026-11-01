@@ -1,0 +1,44 @@
+[
+  {
+    "source_id": "aramco-drilling-workover",
+    "source_url": "https://www.aramco.com/en/what-we-do/suppliers/contracting-opportunities/drilling-and-workover",
+    "title": "Drilling & Workover contracting opportunities",
+    "publisher": "Aramco",
+    "original_file": "operator/originals/aramco-drilling-workover.html",
+    "sha256": "84be43f548db960c0f148ed352410a8ee0d4724e495f7c5c5d6db705468370e3",
+    "bytes": 452023,
+    "retrieved_at_utc": "2026-10-31T00:11:44.926343+00:00",
+    "source_type": "operator_service_list",
+    "scope": "Eleven published opportunity groups; explicitly non-exhaustive, no rates or AFE codes.",
+    "publication_date": "Not stated in document; retrieved from current official supplier page",
+    "license_note": "Publicly accessible; rights retained by publisher. Research preservation; no redistribution license asserted."
+  },
+  {
+    "source_id": "bpcl-refinery",
+    "source_url": "https://www.bharatpetroleum.in/pdf/vendor/Job_category_Registration_Refinery.doc",
+    "title": "Category for Registration - Refinery",
+    "publisher": "Bharat Petroleum Corporation Limited (BPCL; not BP plc)",
+    "original_file": "operator/originals/Job_category_Registration_Refinery.doc",
+    "sha256": "1193af1cf4a50ab7b4837993d031588e2ee77a87cd8e0953ac15d98a5a532cf8",
+    "bytes": 84992,
+    "retrieved_at_utc": "2026-10-31T00:11:44.931403+00:00",
+    "source_type": "operator_service_list",
+    "scope": "Complete 112 service-category rows, no rates or AFE codes. Includes corporate support services.",
+    "publication_date": "Not stated in document; retrieved from current official supplier page",
+    "license_note": "Publicly accessible; rights retained by publisher. Research preservation; no redistribution license asserted."
+  },
+  {
+    "source_id": "bpcl-other-than-refinery",
+    "source_url": "https://www.bharatpetroleum.in/pdf/vendor/JobCategory_other_than_Refinery.doc",
+    "title": "Broad Head - Categories of Works for Registration (Other Than Refinery)",
+    "publisher": "Bharat Petroleum Corporation Limited (BPCL; not BP plc)",
+    "original_file": "operator/originals/JobCategory_other_than_Refinery.doc",
+    "sha256": "2780c917a5674c2113e185ef23ff115f8f0723138d8a24457499e0ed0bb64dd3",
+    "bytes": 91136,
+    "retrieved_at_utc": "2026-10-31T00:11:44.936052+00:00",
+    "source_type": "operator_service_list",
+    "scope": "Detailed activities under category headings. Ambiguous product-only/context-dependent labels retained for review, not invented into services.",
+    "publication_date": "Not stated in document; retrieved from current official supplier page",
+    "license_note": "Publicly accessible; rights retained by publisher. Research preservation; no redistribution license asserted."
+  }
+]

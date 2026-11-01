@@ -1,0 +1,72 @@
+[
+  {
+    "source_row_index": 11,
+    "original_name": "DESIGN / FABRICATION / ERECTION OF TANKS",
+    "locator": "page 1; table 1; row 2",
+    "verification": "Reopened original DOC read-only in Word; inspected corresponding table row",
+    "passed": true
+  },
+  {
+    "source_row_index": 50,
+    "original_name": "HEAT EXCHANGER-HIGH PRESSURE-TESTING JOBS",
+    "locator": "page 1; table 1; row 41",
+    "verification": "Reopened original DOC read-only in Word; inspected corresponding table row",
+    "passed": true
+  },
+  {
+    "source_row_index": 122,
+    "original_name": "SERVICES FOR TANKER OPERATION AT JETTY",
+    "locator": "page 2; table 1; row 113",
+    "verification": "Reopened original DOC read-only in Word; inspected corresponding table row",
+    "passed": true
+  },
+  {
+    "source_row_index": 123,
+    "original_name": "Structural Works and Building",
+    "locator": "page 1; table 1; row 2; description item 1",
+    "verification": "Reopened original DOC read-only in Word; inspected corresponding table row",
+    "passed": true
+  },
+  {
+    "source_row_index": 172,
+    "original_name": "Truck/Tank Wagon Loading  Automation automation",
+    "locator": "page 2; table 2; row 22; description item 1",
+    "verification": "Reopened original DOC read-only in Word; inspected corresponding table row",
+    "passed": true
+  },
+  {
+    "source_row_index": 231,
+    "original_name": "AMC / Maintenance / repair activity for above works",
+    "locator": "page 3; table 2; row 39; description item 2",
+    "verification": "Reopened original DOC read-only in Word; inspected corresponding table row",
+    "passed": true
+  },
+  {
+    "source_row_index": 270,
+    "original_name": "Advertising and Campaign",
+    "locator": "page 4; table 2; row 58; description item 1",
+    "verification": "Reopened original DOC read-only in Word; inspected corresponding table row",
+    "passed": true
+  },
+  {
+    "source_row_index": 289,
+    "original_name": "Borewell",
+    "locator": "page 5; table 2; row 74; description item 1",
+    "verification": "Reopened original DOC read-only in Word; inspected corresponding table row",
+    "passed": true
+  },
+  {
+    "source_row_index": 0,
+    "original_name": "Rigs — Onshore & Offshore, Oil & Gas, Drilling & Workover, Water Well Drilling",
+    "locator": "Drilling & Workover ordered list item 1",
+    "verification": "Checked decoded preserved original HTML list",
+    "passed": true
+  },
+  {
+    "source_row_index": 10,
+    "original_name": "Snubbing Services",
+    "locator": "Drilling & Workover ordered list item 11",
+    "verification": "Checked decoded preserved original HTML list",
+    "passed": true
+  }
+]

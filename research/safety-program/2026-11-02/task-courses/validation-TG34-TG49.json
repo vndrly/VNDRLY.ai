@@ -1,0 +1,298 @@
+{
+  "acceptedRewriteCheckpoint": [
+    {
+      "course": "G83",
+      "group": "TG34",
+      "words": 2648,
+      "questions": 26,
+      "correctCounts": {
+        "a": 7,
+        "b": 7,
+        "c": 6,
+        "d": 6
+      },
+      "problems": []
+    },
+    {
+      "course": "G84",
+      "group": "TG35",
+      "words": 2597,
+      "questions": 26,
+      "correctCounts": {
+        "a": 7,
+        "b": 7,
+        "c": 6,
+        "d": 6
+      },
+      "problems": []
+    },
+    {
+      "course": "G85",
+      "group": "TG36",
+      "words": 2678,
+      "questions": 26,
+      "correctCounts": {
+        "a": 7,
+        "b": 7,
+        "c": 6,
+        "d": 6
+      },
+      "problems": []
+    },
+    {
+      "course": "G86",
+      "group": "TG37",
+      "words": 2696,
+      "questions": 26,
+      "correctCounts": {
+        "a": 7,
+        "b": 7,
+        "c": 6,
+        "d": 6
+      },
+      "problems": []
+    },
+    {
+      "course": "G87",
+      "group": "TG38",
+      "words": 2601,
+      "questions": 26,
+      "correctCounts": {
+        "a": 7,
+        "b": 7,
+        "c": 6,
+        "d": 6
+      },
+      "problems": []
+    },
+    {
+      "course": "G88",
+      "group": "TG39",
+      "words": 2545,
+      "questions": 26,
+      "correctCounts": {
+        "a": 7,
+        "b": 7,
+        "c": 6,
+        "d": 6
+      },
+      "problems": []
+    },
+    {
+      "course": "G89",
+      "group": "TG40",
+      "words": 2536,
+      "questions": 26,
+      "correctCounts": {
+        "a": 7,
+        "b": 7,
+        "c": 6,
+        "d": 6
+      },
+      "problems": []
+    },
+    {
+      "course": "G90",
+      "group": "TG41",
+      "words": 2551,
+      "questions": 26,
+      "correctCounts": {
+        "a": 7,
+        "b": 7,
+        "c": 6,
+        "d": 6
+      },
+      "problems": []
+    },
+    {
+      "course": "G91",
+      "group": "TG42",
+      "words": 2529,
+      "questions": 26,
+      "correctCounts": {
+        "a": 7,
+        "b": 7,
+        "c": 6,
+        "d": 6
+      },
+      "problems": []
+    },
+    {
+      "course": "G92",
+      "group": "TG43",
+      "words": 2570,
+      "questions": 26,
+      "correctCounts": {
+        "a": 7,
+        "b": 7,
+        "c": 6,
+        "d": 6
+      },
+      "problems": []
+    },
+    {
+      "course": "G93",
+      "group": "TG44",
+      "words": 2559,
+      "questions": 26,
+      "correctCounts": {
+        "a": 7,
+        "b": 7,
+        "c": 6,
+        "d": 6
+      },
+      "problems": []
+    },
+    {
+      "course": "G95",
+      "group": "TG46",
+      "words": 2557,
+      "questions": 26,
+      "correctCounts": {
+        "a": 7,
+        "b": 7,
+        "c": 6,
+        "d": 6
+      },
+      "problems": []
+    },
+    {
+      "course": "G96",
+      "group": "TG47",
+      "words": 2506,
+      "questions": 26,
+      "correctCounts": {
+        "a": 7,
+        "b": 7,
+        "c": 6,
+        "d": 6
+      },
+      "problems": []
+    },
+    {
+      "course": "G97",
+      "group": "TG48",
+      "words": 2549,
+      "questions": 26,
+      "correctCounts": {
+        "a": 7,
+        "b": 7,
+        "c": 6,
+        "d": 6
+      },
+      "problems": []
+    },
+    {
+      "course": "G98",
+      "group": "TG49",
+      "words": 2568,
+      "questions": 26,
+      "correctCounts": {
+        "a": 7,
+        "b": 7,
+        "c": 6,
+        "d": 6
+      },
+      "problems": []
+    }
+  ],
+  "overlapReview": [
+    {
+      "course": "G83",
+      "teachingTokens": 2673,
+      "sharedAcross3CoursesPercent": 0,
+      "subjectSpecificTokens": 2673
+    },
+    {
+      "course": "G84",
+      "teachingTokens": 2620,
+      "sharedAcross3CoursesPercent": 0,
+      "subjectSpecificTokens": 2620
+    },
+    {
+      "course": "G85",
+      "teachingTokens": 2693,
+      "sharedAcross3CoursesPercent": 0,
+      "subjectSpecificTokens": 2693
+    },
+    {
+      "course": "G86",
+      "teachingTokens": 2724,
+      "sharedAcross3CoursesPercent": 0,
+      "subjectSpecificTokens": 2724
+    },
+    {
+      "course": "G87",
+      "teachingTokens": 2620,
+      "sharedAcross3CoursesPercent": 0,
+      "subjectSpecificTokens": 2620
+    },
+    {
+      "course": "G88",
+      "teachingTokens": 2567,
+      "sharedAcross3CoursesPercent": 0,
+      "subjectSpecificTokens": 2567
+    },
+    {
+      "course": "G89",
+      "teachingTokens": 2563,
+      "sharedAcross3CoursesPercent": 0,
+      "subjectSpecificTokens": 2563
+    },
+    {
+      "course": "G90",
+      "teachingTokens": 2575,
+      "sharedAcross3CoursesPercent": 0,
+      "subjectSpecificTokens": 2575
+    },
+    {
+      "course": "G91",
+      "teachingTokens": 2540,
+      "sharedAcross3CoursesPercent": 0,
+      "subjectSpecificTokens": 2540
+    },
+    {
+      "course": "G92",
+      "teachingTokens": 2607,
+      "sharedAcross3CoursesPercent": 0,
+      "subjectSpecificTokens": 2607
+    },
+    {
+      "course": "G93",
+      "teachingTokens": 2577,
+      "sharedAcross3CoursesPercent": 0,
+      "subjectSpecificTokens": 2577
+    },
+    {
+      "course": "G95",
+      "teachingTokens": 2587,
+      "sharedAcross3CoursesPercent": 0,
+      "subjectSpecificTokens": 2587
+    },
+    {
+      "course": "G96",
+      "teachingTokens": 2524,
+      "sharedAcross3CoursesPercent": 0,
+      "subjectSpecificTokens": 2524
+    },
+    {
+      "course": "G97",
+      "teachingTokens": 2579,
+      "sharedAcross3CoursesPercent": 0,
+      "subjectSpecificTokens": 2579
+    },
+    {
+      "course": "G98",
+      "teachingTokens": 2593,
+      "sharedAcross3CoursesPercent": 0,
+      "subjectSpecificTokens": 2593
+    }
+  ],
+  "rejectedDraftCoursesDoNotPublish": [],
+  "TG45": {
+    "serviceRows": 21,
+    "exactServiceIdCoverage": true,
+    "universalCourseAuthored": false
+  },
+  "scope": "Authoring only. No publication or qualification closure. Final JSON artifacts are authoritative after root integration."
+}

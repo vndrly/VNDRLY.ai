@@ -1,0 +1,942 @@
+{
+  "mode": "apply",
+  "at": "2026-11-01T04:52:19.294Z",
+  "family": "H03",
+  "companies": 155,
+  "lessons": 10,
+  "finalQuestions": 20,
+  "words": 5468,
+  "hash": "1d03c39abb0156e93f3b645128685fb7b8639b2f9f8a68be4f84627a9118f646",
+  "results": [
+    {
+      "company": "partner:1",
+      "id": "229e6669-b11f-476f-86e0-00be5724b1e8",
+      "previousId": "e3c5611c-5f2c-49d2-8c82-ba6aa2afa336",
+      "result": "published"
+    },
+    {
+      "company": "partner:2",
+      "id": "1e03086e-4ca0-4f0f-80c6-8be6f3592c26",
+      "previousId": "a799f1cc-3d96-442e-809d-93ad47d07e61",
+      "result": "published"
+    },
+    {
+      "company": "partner:3",
+      "id": "803d2f9a-476c-411d-857d-6e33c67503a5",
+      "previousId": "7bb4d8e8-cfff-44ac-8cc5-5d321d47960f",
+      "result": "published"
+    },
+    {
+      "company": "partner:4",
+      "id": "10ec2852-5665-47c2-8149-d5735de02807",
+      "previousId": "9f7270c9-1c3a-4ddb-8c1c-dfadd742e13a",
+      "result": "published"
+    },
+    {
+      "company": "partner:6",
+      "id": "77f8f564-ecff-428a-83b2-028382c047de",
+      "previousId": "656d4f02-70db-4cb9-8565-72dc62bf8b77",
+      "result": "published"
+    },
+    {
+      "company": "partner:7",
+      "id": "468936c8-be61-46f6-8dad-e9d87e7c7e44",
+      "previousId": "ceef24da-9d37-4601-8fbf-f9cbcd177f34",
+      "result": "published"
+    },
+    {
+      "company": "partner:8",
+      "id": "1d800cbf-99e0-417f-8b81-3b08ce128786",
+      "previousId": "666372e5-0f87-4a19-877b-f44d3b8e3645",
+      "result": "published"
+    },
+    {
+      "company": "partner:9",
+      "id": "0fcceee5-b14c-4895-8bbf-b6e99c963419",
+      "previousId": "1edf01a1-62e2-41fd-80e4-dcc3f62d53c1",
+      "result": "published"
+    },
+    {
+      "company": "partner:10",
+      "id": "055357ed-e6d4-445f-8499-b8d4c283f1ba",
+      "previousId": "b5e5a587-cda3-4caf-8312-6b2164c907bf",
+      "result": "published"
+    },
+    {
+      "company": "partner:11",
+      "id": "d31b45c7-8f11-4914-8efe-d6a666be15f4",
+      "previousId": "a375b62b-29b2-43bc-813a-baf6462eea0d",
+      "result": "published"
+    },
+    {
+      "company": "partner:12",
+      "id": "ef7d0e0e-8e9e-4648-85f0-49b575ddc095",
+      "previousId": "96a92fe5-10c0-4bda-86a5-1a4344aaa015",
+      "result": "published"
+    },
+    {
+      "company": "partner:13",
+      "id": "ba3dcd52-54b2-492e-8b9d-04e334726c72",
+      "previousId": "e356f82b-fc1e-47ce-8ff5-c31211d82563",
+      "result": "published"
+    },
+    {
+      "company": "partner:14",
+      "id": "a9bb1b6e-d3e1-4407-888d-805473518ca5",
+      "previousId": "54324cb5-fd8a-46a8-8f2e-0015eda8ad14",
+      "result": "published"
+    },
+    {
+      "company": "partner:16",
+      "id": "8c3416e9-1ce9-4389-8748-b770b5a47fba",
+      "previousId": "d6d0f6ea-750f-4c44-8387-d23e38edd3c3",
+      "result": "published"
+    },
+    {
+      "company": "partner:18",
+      "id": "1fa3a0e0-3400-44e9-874d-2a449b2c252b",
+      "previousId": "31e2cbbc-1ac8-461c-82a1-9d23be432099",
+      "result": "published"
+    },
+    {
+      "company": "partner:19",
+      "id": "2a091160-99ff-4a67-81f2-dee809d0553a",
+      "previousId": "b415d799-cc10-4c62-8b78-f02365f24a4d",
+      "result": "published"
+    },
+    {
+      "company": "partner:20",
+      "id": "35f31b7c-fa9b-47a3-8f1c-a4bb60d06ee3",
+      "previousId": "81f6afed-ffd4-4abe-8f5c-481ad3012b8d",
+      "result": "published"
+    },
+    {
+      "company": "partner:45",
+      "id": "57f9ec06-b70c-4540-8f8c-e1cb45bd4d95",
+      "previousId": "996213cd-001a-4a0c-8d9e-405415c36072",
+      "result": "published"
+    },
+    {
+      "company": "partner:78",
+      "id": "a0751e28-076f-487e-897c-47ce76ecb8fb",
+      "previousId": "ef33e07d-0c21-443a-8d85-0a54b4e31da8",
+      "result": "published"
+    },
+    {
+      "company": "partner:79",
+      "id": "1b4f13f6-c711-4855-8289-9b50e0400a94",
+      "previousId": "e4f98ee6-d947-4703-8855-3a4abf9ba25f",
+      "result": "published"
+    },
+    {
+      "company": "partner:80",
+      "id": "3e868e90-17c0-49dc-898d-425272484d60",
+      "previousId": "53ebedd6-35a3-4b61-8ebb-14e255cb241d",
+      "result": "published"
+    },
+    {
+      "company": "partner:81",
+      "id": "455c5337-887b-4540-8556-cdf475a204fc",
+      "previousId": "767c4b02-648b-4585-8675-3637c3b41e16",
+      "result": "published"
+    },
+    {
+      "company": "partner:82",
+      "id": "56d8e74e-9a9e-4461-8919-118f4d786cab",
+      "previousId": "a17b0b91-17a1-4291-881b-5e65a4b712f9",
+      "result": "published"
+    },
+    {
+      "company": "partner:83",
+      "id": "9c75058e-5b22-42e8-8c15-41707172e42d",
+      "previousId": "2586efbd-84a1-475a-8da8-da6e576559d1",
+      "result": "published"
+    },
+    {
+      "company": "partner:84",
+      "id": "81c94c7e-acbe-4354-8350-336be08a3344",
+      "previousId": "d7d35c1f-c95d-46ee-834b-34e91e67f815",
+      "result": "published"
+    },
+    {
+      "company": "partner:85",
+      "id": "840e1f0f-a222-412c-8b0f-06b5251fad22",
+      "previousId": "a0ab4a62-63f6-4935-8889-65c5f3899c4c",
+      "result": "published"
+    },
+    {
+      "company": "partner:86",
+      "id": "1198eaf7-00fb-45ac-8257-31b7181dc4af",
+      "previousId": "b703d774-3067-4be3-8135-b62986090e9e",
+      "result": "published"
+    },
+    {
+      "company": "partner:87",
+      "id": "ec2a5ac6-fd80-42b0-809b-18c3366bb95f",
+      "previousId": "48b945e3-a9bb-4c60-8c4b-00958cd56ee1",
+      "result": "published"
+    },
+    {
+      "company": "partner:88",
+      "id": "7e029e29-df7e-4199-8777-10df7e102378",
+      "previousId": "2d027d26-cdf5-45ef-8b43-de3fb1042b35",
+      "result": "published"
+    },
+    {
+      "company": "partner:89",
+      "id": "37c1d06a-9e76-4557-8d09-81e08aa80e82",
+      "previousId": "c443a662-4a99-4f53-83a5-007233c8f51a",
+      "result": "published"
+    },
+    {
+      "company": "partner:96",
+      "id": "e756982e-f4dd-4550-821a-b936dc9de552",
+      "previousId": "57a80ac1-1fcf-46af-846b-955de9ca793a",
+      "result": "published"
+    },
+    {
+      "company": "partner:98",
+      "id": "7047e078-fbcb-4620-8d2c-8d35bfafb7e3",
+      "previousId": "cf2e478c-3651-4f18-8b84-e0edf1fc9739",
+      "result": "published"
+    },
+    {
+      "company": "partner:99",
+      "id": "d0b64ae8-2f03-41cf-8206-5bc768e763af",
+      "previousId": "4af6c938-4e46-4343-88b3-6d76154d6d93",
+      "result": "published"
+    },
+    {
+      "company": "partner:100",
+      "id": "22a1d902-c80f-4422-89cc-73c66b314b1c",
+      "previousId": "449c3aab-2492-470f-8623-9e552b2c79c3",
+      "result": "published"
+    },
+    {
+      "company": "partner:101",
+      "id": "3c8551c3-fd6e-48d3-8283-e1adde2126f1",
+      "previousId": "de7e2bac-000e-4739-81d1-24bb0b7ab536",
+      "result": "published"
+    },
+    {
+      "company": "partner:109",
+      "id": "4a2e9e9e-0b2e-4048-88c2-4682922279a9",
+      "previousId": "036ee7bf-fa19-48b6-8878-3eb3363ec64c",
+      "result": "published"
+    },
+    {
+      "company": "partner:111",
+      "id": "3fba5b97-c145-495e-8857-f963b03f5daa",
+      "previousId": "569160e6-029a-4b0c-8ff1-992e55fa24bf",
+      "result": "published"
+    },
+    {
+      "company": "partner:123",
+      "id": "53621b11-ec0d-4e9a-8d8b-63ef1b600ff2",
+      "previousId": "26cb5608-7b06-4de8-8981-d91c994c6407",
+      "result": "published"
+    },
+    {
+      "company": "partner:125",
+      "id": "d7e1b2ba-352d-4a3e-8f76-5b63a54eb510",
+      "previousId": "4c9bce17-afde-4c5b-862f-38236770221b",
+      "result": "published"
+    },
+    {
+      "company": "partner:139",
+      "id": "c62ffb36-e4d8-43fb-80fd-04a3af7cd061",
+      "previousId": "b180d0d9-3fe0-45e6-8732-5f3eddb74df8",
+      "result": "published"
+    },
+    {
+      "company": "partner:141",
+      "id": "b33a31e1-94ad-4bf7-8a39-ed6a85add677",
+      "previousId": "81aaa1aa-20f2-4b56-87be-83695ac18ce2",
+      "result": "published"
+    },
+    {
+      "company": "partner:153",
+      "id": "d8262d3e-4927-4a12-882c-b6c6298ca52f",
+      "previousId": "27d931cc-72a6-4031-8246-5de02f91d38d",
+      "result": "published"
+    },
+    {
+      "company": "partner:155",
+      "id": "fb205c6c-3115-4f06-8bd1-83d5e5ff0922",
+      "previousId": "344fd3d8-74ee-49bf-8361-29e94002083d",
+      "result": "published"
+    },
+    {
+      "company": "partner:167",
+      "id": "1fdca443-cb53-4ab7-8f22-585e8ef9588f",
+      "previousId": "37972119-e5fb-408c-8f3a-31357c66ef21",
+      "result": "published"
+    },
+    {
+      "company": "partner:169",
+      "id": "31c3c57c-e12a-407b-8d4b-df8778e9699a",
+      "previousId": "b3c68eaa-01f2-4f1d-8766-dcff729ef04b",
+      "result": "published"
+    },
+    {
+      "company": "partner:181",
+      "id": "2e8b9e4c-b025-4061-873a-75cef1097fbe",
+      "previousId": "acacedd8-8031-41ce-81d8-23b6eb7dce7b",
+      "result": "published"
+    },
+    {
+      "company": "partner:183",
+      "id": "7d60d40c-ec56-4781-8980-acab1a219a98",
+      "previousId": "d7e3e1c5-afc4-4b7a-8de6-5b955785ac9a",
+      "result": "published"
+    },
+    {
+      "company": "partner:195",
+      "id": "570f9b47-4235-42e4-8a94-20b549649f7f",
+      "previousId": "7d1f7417-2dc8-414d-823b-baacbcc6670b",
+      "result": "published"
+    },
+    {
+      "company": "partner:197",
+      "id": "0cf04b28-7001-4577-8c57-9c240c426863",
+      "previousId": "dc3505f6-d4bc-4938-8543-bf0e19ab5f24",
+      "result": "published"
+    },
+    {
+      "company": "partner:209",
+      "id": "05fce1f4-b28e-406e-88a7-c504c324872d",
+      "previousId": "44b9829b-b5fa-4fea-8225-da7e9eb12df9",
+      "result": "published"
+    },
+    {
+      "company": "partner:211",
+      "id": "6874da3a-1dde-413e-8c4d-7cf9f640a51f",
+      "previousId": "9e2b572b-2518-44ee-8477-4a06df475dea",
+      "result": "published"
+    },
+    {
+      "company": "partner:225",
+      "id": "cce244b1-0aa4-429b-8976-78866836096a",
+      "previousId": "2801ce62-2f82-482b-8886-d30aaae1e3d2",
+      "result": "published"
+    },
+    {
+      "company": "partner:227",
+      "id": "8553149b-723e-4989-809f-56dc278e9a65",
+      "previousId": "56fc5621-417b-4fad-8aef-59a55f7fe9c2",
+      "result": "published"
+    },
+    {
+      "company": "partner:235",
+      "id": "ba4b67c4-847b-4d41-8a18-85397cb07d1e",
+      "previousId": "172b89ea-8b4c-4f9c-8306-5ee10d8a55f7",
+      "result": "published"
+    },
+    {
+      "company": "partner:237",
+      "id": "a5c0ac9a-50a3-4024-8de0-ce13a1882349",
+      "previousId": "22c85919-48c9-46e5-893e-d9c76cde77f9",
+      "result": "published"
+    },
+    {
+      "company": "partner:260",
+      "id": "3a0dd582-531e-49e2-835f-f163c649d66f",
+      "previousId": "9b58065c-785d-4cc0-87e7-0c2db1ed1d47",
+      "result": "published"
+    },
+    {
+      "company": "partner:271",
+      "id": "b70d739b-684b-4680-89b8-da4171a867c9",
+      "previousId": "94001743-426e-467e-88b0-c1f72afd6a48",
+      "result": "published"
+    },
+    {
+      "company": "partner:273",
+      "id": "786bac25-81fb-4843-838e-6086e92ac003",
+      "previousId": "5d21bdb8-9b78-4e46-8096-507d3f8cde2b",
+      "result": "published"
+    },
+    {
+      "company": "partner:288",
+      "id": "2974a6af-b081-43c6-8e63-cd2305030ac5",
+      "previousId": "42bf5f57-1624-4862-87b9-1197984088a8",
+      "result": "published"
+    },
+    {
+      "company": "partner:298",
+      "id": "9bb86f7f-2db7-412b-8bae-6dfb70c1f050",
+      "previousId": "e773fa78-51c3-4f78-8832-b2beed8d0bf0",
+      "result": "published"
+    },
+    {
+      "company": "partner:314",
+      "id": "8b664e34-df63-4b59-8ab6-0df009e4b283",
+      "previousId": "5735e140-f415-4282-867b-19bd0b73a429",
+      "result": "published"
+    },
+    {
+      "company": "partner:316",
+      "id": "a72bf7a3-69b6-4d9f-8064-45a2ec311361",
+      "previousId": "eae9d179-3a1a-48f9-8d61-3e3f4c697c89",
+      "result": "published"
+    },
+    {
+      "company": "partner:348",
+      "id": "a6f3178c-3117-4f9c-800e-a1c14b97831c",
+      "previousId": "a7cacbef-44c9-4340-8b2b-425158f3d5a1",
+      "result": "published"
+    },
+    {
+      "company": "partner:352",
+      "id": "e42260f3-b8ac-4159-865a-e2af0d251a4e",
+      "previousId": "a2f00f31-dcec-43d7-86b6-ce5d185b2384",
+      "result": "published"
+    },
+    {
+      "company": "partner:357",
+      "id": "73ef2bfb-7289-4c2a-849f-dd22387120fc",
+      "previousId": "a753f082-733d-4e4f-87d7-24e839fc3906",
+      "result": "published"
+    },
+    {
+      "company": "partner:566",
+      "id": "0565082b-fe0c-4f66-89f0-32e352b5c313",
+      "previousId": "011300d4-c557-43db-8e4e-1c2e01f9c465",
+      "result": "published"
+    },
+    {
+      "company": "partner:607",
+      "id": "2bae6f0a-b6d5-4c6d-8cdc-f6ff3098ac74",
+      "previousId": "9c045ee1-b876-4d29-815c-a9c31c81a21f",
+      "result": "published"
+    },
+    {
+      "company": "partner:609",
+      "id": "a38e0e6b-682a-4496-89df-91a153415b3d",
+      "previousId": "b2eceb79-a03a-46a9-89ea-e4b014c1e71d",
+      "result": "published"
+    },
+    {
+      "company": "partner:613",
+      "id": "09869b10-0de2-4a67-8400-1ee5b9d2eaaf",
+      "previousId": "a45d51da-b1d9-4355-8526-844304fa7669",
+      "result": "published"
+    },
+    {
+      "company": "partner:614",
+      "id": "1224ea4f-c2db-4e4d-8687-25dde3c7ab3a",
+      "previousId": "6adf9b2e-0c57-4d6d-8efb-ff7134493c63",
+      "result": "published"
+    },
+    {
+      "company": "vendor:1",
+      "id": "5ff3c384-4523-4dac-8eb7-706e4c8d84bb",
+      "previousId": "5f04ddd4-66f8-486b-8e92-deec90b70b80",
+      "result": "published"
+    },
+    {
+      "company": "vendor:2",
+      "id": "c6eb13de-f682-4617-8fd0-f3074d3fc751",
+      "previousId": "180fc359-45e9-43b2-8a21-6dbc870ac01f",
+      "result": "published"
+    },
+    {
+      "company": "vendor:3",
+      "id": "5ab4734d-ef29-440d-8c0a-e3a7992e8d58",
+      "previousId": "775acf0b-d105-4e57-8744-615f1467e67e",
+      "result": "published"
+    },
+    {
+      "company": "vendor:4",
+      "id": "f20b1edd-5af7-47de-8023-7c4f26a82c6e",
+      "previousId": "43ab6e9a-77b1-4c44-8f2b-eebbfa4a7bba",
+      "result": "published"
+    },
+    {
+      "company": "vendor:5",
+      "id": "356dee43-049d-4772-870f-3700c0168157",
+      "previousId": "6964d41f-1448-4377-8600-a886d598f419",
+      "result": "published"
+    },
+    {
+      "company": "vendor:6",
+      "id": "a4865d6f-9c77-4b1a-8a49-6dd70acd7a99",
+      "previousId": "4e7315e1-ae38-47c7-88ee-43024c187aba",
+      "result": "published"
+    },
+    {
+      "company": "vendor:7",
+      "id": "1074bd09-bf98-4867-8d08-6775514a73b1",
+      "previousId": "1f19d45d-df35-471d-8227-20af2781871f",
+      "result": "published"
+    },
+    {
+      "company": "vendor:8",
+      "id": "0936123f-63c5-4347-8501-98e8327d3020",
+      "previousId": "95ed28ab-76de-4fe0-8f90-c84fa1c5e614",
+      "result": "published"
+    },
+    {
+      "company": "vendor:9",
+      "id": "581728f7-d00e-4c8b-86d5-8c555d31c131",
+      "previousId": "9be8d16d-0e93-4fce-87a8-d6ab234f81c2",
+      "result": "published"
+    },
+    {
+      "company": "vendor:10",
+      "id": "26639d04-26e5-4a24-86ef-3598397a720e",
+      "previousId": "8972a554-f304-4331-8b18-508fdf64cc5a",
+      "result": "published"
+    },
+    {
+      "company": "vendor:11",
+      "id": "96000b2d-e524-4d72-820c-08c5e5bdcc8a",
+      "previousId": "494b5c5c-2faf-4ad1-8bd8-f3e6459f9224",
+      "result": "published"
+    },
+    {
+      "company": "vendor:12",
+      "id": "b8af1d95-5127-4003-80bc-abefa4a2b9f1",
+      "previousId": "a2e4f4f5-4ed7-43a8-87fb-a308356d7b02",
+      "result": "published"
+    },
+    {
+      "company": "vendor:13",
+      "id": "bd4a8144-8ecb-4105-8f7d-c1912b85586c",
+      "previousId": "d1487482-dd58-4307-8b46-652768553b7f",
+      "result": "published"
+    },
+    {
+      "company": "vendor:14",
+      "id": "76a90a6f-796b-482e-8fde-953727e7b926",
+      "previousId": "95539889-bda1-46b8-84ca-3598c6216e16",
+      "result": "published"
+    },
+    {
+      "company": "vendor:15",
+      "id": "d5f87952-ea80-46be-889d-b084f4e7e1a5",
+      "previousId": "bd830d7b-fb57-40f1-8b9a-68ac89405f1d",
+      "result": "published"
+    },
+    {
+      "company": "vendor:16",
+      "id": "fb79dd40-30aa-4349-8bef-ef29735ac986",
+      "previousId": "652889ad-c9a2-40f4-8972-144e276bb2ae",
+      "result": "published"
+    },
+    {
+      "company": "vendor:18",
+      "id": "380a1571-7443-4753-8693-bb58988a5138",
+      "previousId": "07f0701f-01bc-4980-8d15-c29f09273db3",
+      "result": "published"
+    },
+    {
+      "company": "vendor:19",
+      "id": "8d170173-101a-4524-8cf2-bfcf2314acf9",
+      "previousId": "ae77d006-b5bc-4927-8aec-7dff3464a92e",
+      "result": "published"
+    },
+    {
+      "company": "vendor:20",
+      "id": "902d91ad-dbcd-4015-87a7-f13c8f249fdd",
+      "previousId": "408ffbb2-e295-448e-891d-cc84304494f5",
+      "result": "published"
+    },
+    {
+      "company": "vendor:21",
+      "id": "a20b5219-10d6-4313-85db-7fa646301d07",
+      "previousId": "54757811-77bb-4131-85d6-693cec94d8d1",
+      "result": "published"
+    },
+    {
+      "company": "vendor:22",
+      "id": "8645f8b1-aa77-4aeb-83ec-efc79253a761",
+      "previousId": "001b2916-9d54-4432-8f11-ac85c62afaea",
+      "result": "published"
+    },
+    {
+      "company": "vendor:23",
+      "id": "57382984-638a-457c-80c8-b64e05b58ed7",
+      "previousId": "b64f343f-510a-4c0b-819e-2f7de33e5bca",
+      "result": "published"
+    },
+    {
+      "company": "vendor:24",
+      "id": "369e6b0d-b9c0-4ce1-8cc8-8a60e58faff7",
+      "previousId": "fa90718c-5b6f-4082-8f5b-f1fef6b8c90c",
+      "result": "published"
+    },
+    {
+      "company": "vendor:25",
+      "id": "f9511ec4-783f-4209-87c0-8e9794d54fe0",
+      "previousId": "9cb6599c-8ee2-47c6-8cd4-66e027b66476",
+      "result": "published"
+    },
+    {
+      "company": "vendor:26",
+      "id": "b115b462-b94c-482f-84f9-d5dfcb49c65d",
+      "previousId": "a19f4244-2096-4f09-8c34-3e99da66da8c",
+      "result": "published"
+    },
+    {
+      "company": "vendor:27",
+      "id": "3e34d1f3-0bb0-4894-8955-521e8af5dfe8",
+      "previousId": "ecedc82a-9d96-4631-81d4-b2033df30f1e",
+      "result": "published"
+    },
+    {
+      "company": "vendor:28",
+      "id": "73f298de-21a7-4b03-8d09-29482fc99656",
+      "previousId": "a0409982-25a6-4cd0-8b1e-eb6ed33cce88",
+      "result": "published"
+    },
+    {
+      "company": "vendor:29",
+      "id": "28839456-1308-4528-8d78-4fe19d38a44e",
+      "previousId": "35c4790f-03db-4394-83a4-39418ca50f55",
+      "result": "published"
+    },
+    {
+      "company": "vendor:30",
+      "id": "761df319-3dcc-44d0-8135-f0267a3f4912",
+      "previousId": "490891d3-0846-4314-8ea7-9c226fe56af6",
+      "result": "published"
+    },
+    {
+      "company": "vendor:31",
+      "id": "be282f5e-9598-44a6-86be-7ead9466ade2",
+      "previousId": "b20fc9a9-444f-4923-8aa1-84d0ae39b67e",
+      "result": "published"
+    },
+    {
+      "company": "vendor:32",
+      "id": "c0354af4-2b3b-4a9e-8c81-805bbd2e3961",
+      "previousId": "0d92f276-bc83-45e1-8325-a16f5d271235",
+      "result": "published"
+    },
+    {
+      "company": "vendor:33",
+      "id": "e5e8a4fe-0b76-403d-81f0-a518adb1ab61",
+      "previousId": "f11e0027-2fd3-4cba-8759-b0102ae8364b",
+      "result": "published"
+    },
+    {
+      "company": "vendor:34",
+      "id": "02b45db6-4f05-4776-868c-376b1318864b",
+      "previousId": "ce08e122-0950-4666-8bdd-cfb9f83d5787",
+      "result": "published"
+    },
+    {
+      "company": "vendor:35",
+      "id": "26eafcec-8277-4b16-8403-2f21c28c35a3",
+      "previousId": "5fd69be0-8daa-4865-8e0d-8a8ffc454f9e",
+      "result": "published"
+    },
+    {
+      "company": "vendor:36",
+      "id": "4554599e-dfa3-4e16-851c-abc7632a5daf",
+      "previousId": "62452a94-6888-4557-8dcf-f80ab47b8bb3",
+      "result": "published"
+    },
+    {
+      "company": "vendor:37",
+      "id": "99c0660e-f2c3-4959-8918-4f1b75718bd9",
+      "previousId": "4728046d-530f-4099-8201-15aaa19a1f03",
+      "result": "published"
+    },
+    {
+      "company": "vendor:38",
+      "id": "45a873fe-cc12-4808-876c-4f9d4c0ba761",
+      "previousId": "427d15d8-5e20-497c-8ce4-bea506f3be4d",
+      "result": "published"
+    },
+    {
+      "company": "vendor:50",
+      "id": "9eae71e9-3b4a-4b4d-8bc8-2c5393e50693",
+      "previousId": "56984dc9-d8ee-4d91-8b2c-11837d160609",
+      "result": "published"
+    },
+    {
+      "company": "vendor:51",
+      "id": "fe6d0bfe-ffed-446e-8553-c22159572ca4",
+      "previousId": "643d7977-57f0-4fb7-8d8d-57236bb3fc49",
+      "result": "published"
+    },
+    {
+      "company": "vendor:143",
+      "id": "7043fc0d-b930-43b2-8bdb-9feeba8e8e37",
+      "previousId": "a4747487-ca72-40b8-8e78-5e905574daa0",
+      "result": "published"
+    },
+    {
+      "company": "vendor:144",
+      "id": "a2689f79-c521-4338-86fe-81df44de3ef3",
+      "previousId": "115bb167-4a52-4084-82ba-24029f50fd39",
+      "result": "published"
+    },
+    {
+      "company": "vendor:145",
+      "id": "0c0eef7f-f506-4a34-8c4b-721d4054ecd9",
+      "previousId": "756139a5-980a-4f46-8ae7-6f64d86a5969",
+      "result": "published"
+    },
+    {
+      "company": "vendor:146",
+      "id": "0c373860-3b1d-4048-8793-c98656f9a05b",
+      "previousId": "95c7e39a-e0c9-4f07-86f5-5b159d07aeb1",
+      "result": "published"
+    },
+    {
+      "company": "vendor:169",
+      "id": "6475a096-6dd4-4737-8443-71453710a76e",
+      "previousId": "405dcfc9-5e9e-4901-8402-14b69ae2d241",
+      "result": "published"
+    },
+    {
+      "company": "vendor:171",
+      "id": "c087e338-3497-452a-8bd6-6743b103c02b",
+      "previousId": "4248ed55-4c25-4a99-89cd-d67ca4c99be3",
+      "result": "published"
+    },
+    {
+      "company": "vendor:195",
+      "id": "f91868c9-49c6-4ae6-8683-0cb6edb8fef0",
+      "previousId": "d20b0471-c2c2-4fe1-8676-b6b1f603f3cd",
+      "result": "published"
+    },
+    {
+      "company": "vendor:197",
+      "id": "ae0f287d-454c-49b2-8797-6edad404d4b7",
+      "previousId": "5083ae04-e76b-440c-8a2c-9912e13c5454",
+      "result": "published"
+    },
+    {
+      "company": "vendor:225",
+      "id": "e1529f8b-8b9b-4e2a-8323-6c8ee631eabb",
+      "previousId": "ec302e0e-f823-4d2a-840f-e1ebcd8500ab",
+      "result": "published"
+    },
+    {
+      "company": "vendor:227",
+      "id": "eeb523b5-3fb7-4e22-807c-a19bb52a65ef",
+      "previousId": "98ab3ad6-635f-43e7-8a66-c6af7593e0ee",
+      "result": "published"
+    },
+    {
+      "company": "vendor:258",
+      "id": "c4fa97a4-1cae-4ddd-81e1-2078e34e3fa3",
+      "previousId": "0f28e07a-ebd5-4b09-8b97-d3313e0334f5",
+      "result": "published"
+    },
+    {
+      "company": "vendor:260",
+      "id": "c8f16e05-4945-4e61-81b1-fe9f09068302",
+      "previousId": "450901d6-71df-4e85-874c-f9b1da0c9d61",
+      "result": "published"
+    },
+    {
+      "company": "vendor:288",
+      "id": "5c6a2fbd-4d7a-44a6-8710-8b5aca5ff39f",
+      "previousId": "7f6d1632-3832-48f5-8cdb-c4de4dc63908",
+      "result": "published"
+    },
+    {
+      "company": "vendor:290",
+      "id": "f7a55a41-cf4d-46a5-8005-290a3325b953",
+      "previousId": "4cfddc1e-1670-4719-88fd-25e8e3bfd158",
+      "result": "published"
+    },
+    {
+      "company": "vendor:318",
+      "id": "67556f6f-0f8d-4a3a-8491-bc68e5393a83",
+      "previousId": "e180d77a-d66e-484c-8f87-292cb80c9277",
+      "result": "published"
+    },
+    {
+      "company": "vendor:320",
+      "id": "d1ac0105-5278-429c-862a-901fd641936a",
+      "previousId": "323436db-051f-410c-83e9-f1ecc057ecad",
+      "result": "published"
+    },
+    {
+      "company": "vendor:348",
+      "id": "bfe5da75-ecfe-4a54-8c51-739bc625c98a",
+      "previousId": "a7c6e769-7598-44e5-8977-3c794d32a12e",
+      "result": "published"
+    },
+    {
+      "company": "vendor:350",
+      "id": "0bf59433-09f6-4ab3-8541-a1b25562f9c8",
+      "previousId": "872ee6af-88df-4fc0-81c6-ffd76b671265",
+      "result": "published"
+    },
+    {
+      "company": "vendor:378",
+      "id": "94f767d3-3662-4d08-8663-70a011ac30b6",
+      "previousId": "b402e634-b5d2-4901-8db2-a15f12a9f9f5",
+      "result": "published"
+    },
+    {
+      "company": "vendor:380",
+      "id": "20fa772d-6275-4baa-8ca3-c32270a64e93",
+      "previousId": "9523f817-b899-4627-8fa0-0fb4e48cf4de",
+      "result": "published"
+    },
+    {
+      "company": "vendor:408",
+      "id": "638a6ba8-3d72-4e5e-8903-5550da27e88c",
+      "previousId": "6e9756db-7ca5-4b46-8050-39b114d9f593",
+      "result": "published"
+    },
+    {
+      "company": "vendor:410",
+      "id": "440a4814-b41c-4a16-8887-72c36e75876d",
+      "previousId": "f9756751-8653-4332-8e77-a59490393e9e",
+      "result": "published"
+    },
+    {
+      "company": "vendor:442",
+      "id": "31145fc6-2c32-4717-89cc-cfb350d29723",
+      "previousId": "825982b5-05a6-45af-8716-c69832eaa105",
+      "result": "published"
+    },
+    {
+      "company": "vendor:444",
+      "id": "64575d7b-2ac5-43fb-8f2a-30496e0ac6f3",
+      "previousId": "3362930b-7a91-45e4-8dcc-b0f1fca4396f",
+      "result": "published"
+    },
+    {
+      "company": "vendor:457",
+      "id": "2c65d1e5-5e2b-4019-821f-80cb5fcec967",
+      "previousId": "c46e8c55-d36b-4670-8a98-47dc4f172998",
+      "result": "published"
+    },
+    {
+      "company": "vendor:459",
+      "id": "d18397bf-0bdd-44ee-81da-22d4ecece82a",
+      "previousId": "7e556137-8d72-4256-8fa2-bac0b7921128",
+      "result": "published"
+    },
+    {
+      "company": "vendor:489",
+      "id": "248553e2-4441-4290-84cf-8c2be2fb3bd6",
+      "previousId": "0bffc804-dd48-482b-8910-4164b483d2e6",
+      "result": "published"
+    },
+    {
+      "company": "vendor:500",
+      "id": "8c1a7add-532b-488f-8fac-3bc7c0890902",
+      "previousId": "d03defea-8a37-4419-814f-2cc444484e50",
+      "result": "published"
+    },
+    {
+      "company": "vendor:511",
+      "id": "1a89c36f-e123-4711-8c43-0af9208786b7",
+      "previousId": "d2fddd57-9fb5-410a-80e0-5a613f1d2fd0",
+      "result": "published"
+    },
+    {
+      "company": "vendor:513",
+      "id": "42732ef7-fdb8-431b-84fb-ec9df3982815",
+      "previousId": "85e7eef7-360f-47de-8062-9899ad5cfeb6",
+      "result": "published"
+    },
+    {
+      "company": "vendor:528",
+      "id": "b639f859-4ca7-4138-83a8-9d5d00964ce1",
+      "previousId": "57789dbd-31df-44ac-8e7a-975b763967b9",
+      "result": "published"
+    },
+    {
+      "company": "vendor:538",
+      "id": "70c0b605-967d-4c27-86b7-acdb84a718d6",
+      "previousId": "c304590f-4bb6-4cae-85c0-96a9ebc5b03a",
+      "result": "published"
+    },
+    {
+      "company": "vendor:580",
+      "id": "4118f359-667d-420c-8ce7-9d6fdd1927b5",
+      "previousId": "ddf4eac7-fd1c-43ea-84bd-f39f50e08033",
+      "result": "published"
+    },
+    {
+      "company": "vendor:582",
+      "id": "1ac78ff4-ca53-4fcd-88f5-f85ac679bc65",
+      "previousId": "907ddea1-b305-4ee3-8cfd-27abd2efd1f7",
+      "result": "published"
+    },
+    {
+      "company": "vendor:606",
+      "id": "12659722-d144-4c5e-858f-37967bfcd967",
+      "previousId": "80380469-7c96-43d8-8d87-8c8a1fed9e2a",
+      "result": "published"
+    },
+    {
+      "company": "vendor:610",
+      "id": "cd887815-46ff-43c3-89b9-791490c8a9f8",
+      "previousId": "0b1951fd-ebce-421c-883f-5d7169a310cb",
+      "result": "published"
+    },
+    {
+      "company": "vendor:615",
+      "id": "ab214994-74ca-4213-8781-7896ce3cfa2c",
+      "previousId": "e4fcb25e-44b8-4ab8-80f3-ded1915a600b",
+      "result": "published"
+    },
+    {
+      "company": "vendor:646",
+      "id": "66aea0e8-7574-47d0-8f9b-2802f580dffd",
+      "previousId": "9b5a5bf7-49d6-487d-8039-89e015b11ec8",
+      "result": "published"
+    },
+    {
+      "company": "vendor:648",
+      "id": "a5bf3552-bb52-4e45-87a9-383817f80e71",
+      "previousId": "b2157d31-8cca-462a-8da5-8ade0aa50b39",
+      "result": "published"
+    },
+    {
+      "company": "vendor:671",
+      "id": "67d605e0-fc63-460a-8aff-f938531e04d2",
+      "previousId": "76a3bce7-866d-4fec-8d8e-3777a563d5be",
+      "result": "published"
+    },
+    {
+      "company": "vendor:1054",
+      "id": "cca1f52b-8715-4641-8042-3ba8bb15d334",
+      "previousId": "946f9310-1ac3-4d12-8ba5-a7377476255e",
+      "result": "published"
+    },
+    {
+      "company": "vendor:1107",
+      "id": "6d5ae247-6fc9-40ca-8338-dfc88152c219",
+      "previousId": "ddcc7ecf-b263-41b7-818b-d1ec5f634f80",
+      "result": "published"
+    },
+    {
+      "company": "vendor:1112",
+      "id": "e12938fd-e7f1-4ad1-8dbf-504278e92818",
+      "previousId": "76167b80-039d-4871-84ce-e79db9b983e8",
+      "result": "published"
+    },
+    {
+      "company": "vendor:1113",
+      "id": "b338140d-c10f-4472-88c3-2dcd446d9d5f",
+      "previousId": "fd8cc2e9-26b0-4f98-82ee-837d38a41e18",
+      "result": "published"
+    },
+    {
+      "company": "vendor:1114",
+      "id": "d0ebfd2c-1092-4ee3-80e0-318ae496f46e",
+      "previousId": "600f975a-b595-42ce-80d5-02513013deb5",
+      "result": "published"
+    },
+    {
+      "company": "vendor:1115",
+      "id": "689a08be-c2b7-4dc5-8d2b-ddf3d91a506d",
+      "previousId": "e1533f47-1ba7-48a1-8762-48be9a162757",
+      "result": "published"
+    }
+  ]
+}

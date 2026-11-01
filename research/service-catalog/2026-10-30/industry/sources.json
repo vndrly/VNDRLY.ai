@@ -1,0 +1,31 @@
+[
+  {
+    "source_id": "achilles-global-energy-2022",
+    "title": "Achilles Global Energy Product and Service Code Guide, version 1.0, 2022",
+    "source_url": "https://www.achilles.com/app/uploads/2023/06/Global-Energy-Product-Codes-Guide.pdf",
+    "original_file": "research/service-catalog/2026-10-30/industry/originals/achilles-global-energy-2022.pdf",
+    "sha256": "7baba1bd8b459083a3a81df4aa657e405a466167041b9979445db54bb6c80f4a",
+    "bytes": 1665292,
+    "retrieved_at_utc": "2026-10-31T00:14:40.132582+00:00",
+    "source_type": "classification",
+    "extracted_service_rows": 350,
+    "access": "Public direct PDF download",
+    "rights": "Source document copyright retained. Public availability is not a redistribution license; source preserved locally for research. Extract contains factual service labels/codes, not descriptive narrative.",
+    "limitations": "Supplier qualification classification, not operator AFE/rate-card/billable service master. No rates, units, or operator adoption inferred."
+  },
+  {
+    "source_id": "sequal-v6",
+    "title": "SEQual Product and Service Codes, version 6, November 2022",
+    "source_url": "https://www.sequal.co.uk/wp-content/uploads/2025/03/SEQual-Product-and-Service-Codes-V6-2022-11.pdf",
+    "original_file": "research/service-catalog/2026-10-30/industry/originals/sequal-v6-2022-11.pdf",
+    "sha256": "4b612779a0ce485e9a935f1493f2f6ae7b9d010360048933cf39acd8d86939dc",
+    "bytes": 518933,
+    "retrieved_at_utc": "2026-10-31T00:14:40.132582+00:00",
+    "source_type": "classification",
+    "extracted_service_rows": 343,
+    "access": "Public direct PDF download",
+    "rights": "Source document copyright retained. Public availability is not a redistribution license; source preserved locally for research. Extract contains factual service labels/codes, not descriptive narrative.",
+    "limitations": "Supplier qualification classification, not operator AFE/rate-card/billable service master. No rates, units, or operator adoption inferred.",
+    "discovery": "Official https://www.sequal.co.uk/buyers/resources/ currently links this V6 PDF. Older V4 and alternate V7 URLs returned 404; no replacement invented."
+  }
+]
