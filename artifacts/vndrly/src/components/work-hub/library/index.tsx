@@ -5,6 +5,7 @@ import {
   Frame as View,
   Pill as TogglePillButton,
   usePalette as useColors,
+  Heading,
 } from "./editor-controls";
 import { useLocation } from "wouter";
 import { z } from "zod/v4";
@@ -12,6 +13,7 @@ import { AssignmentMetadataSchema } from "@workspace/api-zod";
 import { useTranslation } from "react-i18next";
 import { useLibrary as useFormCampaigns } from "./use-library";
 import LibraryEditor from "./library-editor";
+import {TrainingActions} from './training-actions';
 const itemsSchema = z.object({
   items: z.array(
     z.object({
@@ -153,6 +155,7 @@ export default function LibraryWorkspace({
             padding: 12,
           }}
         />
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {canManage && ["library", "bundles"].includes(tab) && (
           <>
             <TogglePillButton
@@ -178,12 +181,13 @@ export default function LibraryWorkspace({
             </TogglePillButton>
           </>
         )}
-        {!!(notice || relevant.error) && (
-          <Text style={label}>{notice || relevant.error}</Text>
-        )}
         <TogglePillButton color="brand" onPress={() => void relevant.reload()}>
           {t("workHubLibrary.refresh")}
         </TogglePillButton>
+        </View>
+        {!!(notice || relevant.error) && (
+          <Text style={label}>{notice || relevant.error}</Text>
+        )}
       </View>
       {create && (
         <View style={card}>
@@ -222,7 +226,7 @@ export default function LibraryWorkspace({
           .filter((i) => i.title.toLowerCase().includes(search.toLowerCase()))
           .map((item) => (
             <View key={item.instanceId} style={card}>
-              <Text style={{ ...label, fontWeight: "700" }}>{item.title}</Text>
+              <Heading>{item.title}</Heading>
               <Text style={label}>
                 {t(`workHubLibrary.status_${item.assignment.status}`)} ·{" "}
                 {new Date(item.assignment.dueAt).toLocaleString()}
@@ -248,13 +252,13 @@ export default function LibraryWorkspace({
           )
           .map((item) => (
             <View key={item.itemId} style={card}>
-              <Text style={{ ...label, fontWeight: "700" }}>{item.title}</Text>
+              <Heading>{item.title}</Heading>
               <Text style={label}>
                 {t(`workHubLibrary.kind_${item.kind}`)} ·{" "}
                 {t(`workHubLibrary.state_${item.state}`)} ·{" "}
                 {t("workHubLibrary.version")} {item.contentVersion}
               </Text>
-              <TogglePillButton
+              {item.kind==='training'?<TrainingActions itemId={item.itemId} canManage={canManage}/>:<TogglePillButton
                 color="brand"
                 onPress={() =>
                   router.push(
@@ -263,7 +267,7 @@ export default function LibraryWorkspace({
                 }
               >
                 {t("workHubLibrary.view")}
-              </TogglePillButton>
+              </TogglePillButton>}
             </View>
           ))}
       {tab === "assignments" &&
@@ -273,9 +277,9 @@ export default function LibraryWorkspace({
           )
           .map((item) => (
             <View key={item.instanceId} style={card}>
-              <Text style={{ ...label, fontWeight: "700" }}>
+              <Heading>
                 {item.title} · {item.name}
-              </Text>
+              </Heading>
               <Text style={label}>
                 {t(`workHubLibrary.status_${item.status}`)} ·{" "}
                 {new Date(item.dueAt).toLocaleString()}
@@ -295,7 +299,7 @@ export default function LibraryWorkspace({
       {tab === "assignments" &&
         assignments.data?.anonymous.map((item) => (
           <View key={item.itemId} style={card}>
-            <Text style={{ ...label, fontWeight: "700" }}>{item.title}</Text>
+            <Heading>{item.title}</Heading>
             <Text style={label}>
               {t("workHubLibrary.anonymous")} · {item.responded}/{item.assigned}
             </Text>
