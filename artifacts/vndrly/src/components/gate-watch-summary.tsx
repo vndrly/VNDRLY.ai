@@ -66,8 +66,16 @@ export default function GateWatchSummary({ stationId, current, onAssume, onHando
           </span>}</div><p>{w.siteName} · {w.gateName}</p>
         </div>) : <p>{c("No gatekeepers currently on watch.","No hay porteros de vigilancia.")}</p> : <p>{c("Watch roster unavailable.","Lista de vigilancia no disponible.")}</p>}</div>
       </details>
-      {current&&ownsWatch&&onHandoff&&<button type="button" className="gate-watch-text-action" data-active="true" disabled={assumeDisabled} onClick={onHandoff}>{c("Handoff","Entregar")}</button>}
+    {current&&ownsWatch&&onHandoff&&<button type="button" className="gate-watch-text-action" data-active="true" disabled={assumeDisabled} onClick={onHandoff}>{c("Release watch","Liberar guardia")}</button>}
     </div>
+    {current?.shift && <p role="status">
+      {current.preparation?.summary.signature
+        ? c("Turnover pending. The current gatekeeper holds the watch until relief assumes it.", "Relevo pendiente. El portero actual conserva la guardia hasta que el relevo la asuma.")
+        : c("Watch in progress", "Guardia en curso")}
+      {" · "}{current.shift.operator_name}
+    </p>}
+    {current?.releasedWatch && !current.shift && <p role="status">{c("Watch vacant. The saved handover is available for relief.", "Guardia vacante. El relevo guardado está disponible.")}</p>}
+    {current && ownsWatch && <a className="gate-watch-text-action" href="#gate-turnover">{c("Prepare turnover", "Preparar relevo")}</a>}
     {adminMessage&&<p role="status" className="gate-watch-admin-message">{adminMessage}</p>}
     {pendingAdmin&&!adminBusy&&<button type="button" className="gate-watch-text-action" onClick={()=>void checkAssignment()}>{c("Check assignment","Comprobar asignación")}</button>}
     <GateWatchTimeline />

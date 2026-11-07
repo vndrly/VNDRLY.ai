@@ -996,6 +996,37 @@ export async function recoverGateShift(
   });
 }
 
+export async function reportGateTurnoverDiscrepancy(
+  session: SessionPayload,
+  input: { stationId: string; expectedWatchId: string; operationId: string; text: string },
+) {
+  const text = `Turnover discrepancy: ${input.text.trim()}`;
+  return changeOverTransaction(async (client) => {
+    await stationAccess(client, session, input.stationId);
+    await lockStation(client, input.stationId);
+    const prior = (await client.query(
+      "SELECT station_id, actor_id, kind, text FROM gate_shift_actions WHERE id=$1",
+      [input.operationId],
+    )).rows[0];
+    if (prior) {
+      if (prior.station_id !== input.stationId || prior.actor_id !== session.userId ||
+        prior.kind !== "open" || prior.text !== text) {
+        return fail(409, "operation_conflict", "This request belongs to another report.");
+      }
+      return { id: input.operationId };
+    }
+    const shift = await activeShift(client, input.stationId);
+    if (shift?.id !== input.expectedWatchId) {
+      return fail(409, "shift_changed", "The watch changed. Review it again before reporting.");
+    }
+    await client.query(
+      "INSERT INTO gate_shift_actions(id,station_id,actor_id,item_id,kind,text) VALUES($1,$2,$3,$1,'open',$4)",
+      [input.operationId, input.stationId, session.userId, text],
+    );
+    return { id: input.operationId };
+  });
+}
+
 export async function actOnShiftItem(
   session: SessionPayload,
   stationId: string,
