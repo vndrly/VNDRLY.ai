@@ -1,4 +1,4 @@
-import { recordGateMovement } from '../services/gate-topology';
+import { movementPresence, recordGateMovement, type GateMovement } from '../services/gate-topology';
 import { linkedGateScope } from "../services/gate-links";
 import {offlineGateObservationService,OfflineGateError} from "../services/gate-offline-observation";
 import { gateVisitGpsEvidence } from "../lib/gate-visit-gps";
@@ -1382,7 +1382,7 @@ router.post("/visits/gate/check-in", async (req, res): Promise<void> => {
     latitude?: number;
     longitude?: number;
     gateStationId?: string;
-    destinationGateId?: string;
+    destinationGateId?: string | null;
   };
   let entryCategory;
   try { entryCategory = parseVisitEntryCategory(b.entryCategory); }
@@ -1490,6 +1490,14 @@ router.post("/visits/gate/check-in", async (req, res): Promise<void> => {
     if(!destinationGate){res.status(400).json({message:'Destination gate unavailable at this site.'});return;}
   }
   const selectedArea=(selectedGate?.topology as {area?:string}|null)?.area??'';
+  if (b.destinationGateId === undefined && selectedGate && !selectedArea) {
+    const downstream = await db.select().from(gateStationsTable).where(and(
+      eq(gateStationsTable.siteId, site.id),
+      eq(gateStationsTable.active, true),
+      sql`${gateStationsTable.topology}->>'kind' = 'series' AND ${gateStationsTable.topology}->>'parentGateId' = ${selectedGate.id}`,
+    )).limit(2);
+    if (downstream.length === 1) destinationGate = downstream[0];
+  }
   const arrivalMovement=selectedGate?{operationId:crypto.randomUUID(),kind:'enter',gateId:selectedGate.id,gateName:selectedGate.name,area:selectedArea,destinationGateId:null,destination:'remain',at:new Date().toISOString(),actorId:session.userId}:null;
   const routeMovement=selectedGate&&destinationGate?{...arrivalMovement,operationId:crypto.randomUUID(),kind:'route',destinationGateId:destinationGate.id,destination:destinationGate.name}:null;
   const initialMovements=[arrivalMovement,routeMovement].filter(Boolean);
@@ -1526,6 +1534,10 @@ router.post("/visits/gate/check-in", async (req, res): Promise<void> => {
         return { visit: arrived ?? null, reused: false };
       }
       if(same && selectedArea && arrivalMovement){
+        const lastMovement = (active.gateMovements as GateMovement[] | null)?.at(-1);
+        if (lastMovement?.kind === "enter" && lastMovement.area) {
+          return { visit: lastMovement.area === selectedArea ? active : null, reused: true };
+        }
         const [entered]=await tx.update(siteVisitsTable).set({gateMovements:sql`${siteVisitsTable.gateMovements} || ${JSON.stringify([arrivalMovement])}::jsonb`}).where(eq(siteVisitsTable.id,active.id)).returning();
         return {visit:entered,reused:true};
       }
@@ -1682,21 +1694,35 @@ router.post("/visits/gate/:id/check-out", async (req, res): Promise<void> => {
     await recordGateMovement(session,{siteId:visit.siteLocationId,gateId:selectedGate.id,visitId:id,operationId:crypto.randomUUID(),kind:'leave',destination:'site_exit'});
     const [current]=await db.select().from(siteVisitsTable).where(eq(siteVisitsTable.id,id));res.json(current);return;
   }
+  const movements = (visit.gateMovements ?? []) as GateMovement[];
+  const presence = movementPresence(movements, visit.gateStationId, false);
+  const lastConfirmedArrival = [...movements].reverse().find((movement) => movement.kind === "enter");
+  if (presence.currentGateId && lastConfirmedArrival?.area) {
+    res.status(409).json({ message: "Check out from the secure area before closing the property visit." });
+    return;
+  }
+  const exitReason = presence.expectedGateId && !movements.some((movement) => movement.kind === "enter" && movement.area)
+    ? "Exited before inner arrival"
+    : "remain";
   const gpsEvidence = gateVisitGpsEvidence(b, selectedGate);
   const [updated] = await db
     .update(siteVisitsTable)
     .set({
       checkOutTime: new Date(),
-      ...(selectedGate ? {gateMovements: sql`${siteVisitsTable.gateMovements} || ${JSON.stringify([{operationId:crypto.randomUUID(),kind:"site_exit",gateId:selectedGate.id,gateName:selectedGate.name,area:"",destinationGateId:null,destination:"remain",at:new Date().toISOString(),actorId:session.userId}])}::jsonb`} : {}),
+      ...(selectedGate ? {gateMovements: sql`${siteVisitsTable.gateMovements} || ${JSON.stringify([{operationId:crypto.randomUUID(),kind:"site_exit",gateId:selectedGate.id,gateName:selectedGate.name,area:"",destinationGateId:null,destination:exitReason,at:new Date().toISOString(),actorId:session.userId}])}::jsonb`} : {}),
       checkOutLatitude: gpsEvidence.latitude,
       checkOutLongitude: gpsEvidence.longitude,
       checkOutGpsEvidence: gpsEvidence,
       checkOutNotes: trimVisitNotes(b.notes) ?? visit.checkOutNotes,
     })
-    .where(and(eq(siteVisitsTable.id, id), isNull(siteVisitsTable.checkOutTime)))
+    .where(and(eq(siteVisitsTable.id, id), isNull(siteVisitsTable.checkOutTime), sql`${siteVisitsTable.gateMovements} = ${JSON.stringify(movements)}::jsonb`))
     .returning();
   if (!updated) {
     const [current] = await db.select().from(siteVisitsTable).where(eq(siteVisitsTable.id,id));
+    if (current && !current.checkOutTime) {
+      res.status(409).json({ message: "The visit changed. Refresh the gate list before checking out." });
+      return;
+    }
     res.json(current); return;
   }
 

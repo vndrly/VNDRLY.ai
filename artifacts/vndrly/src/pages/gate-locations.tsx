@@ -1,5 +1,5 @@
 import { CardHeading } from "@/components/ui/card-heading";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { MapPin, Plus } from "lucide-react";
 import ContentPaneBackLink from "@/components/content-pane-back-link";
@@ -26,17 +26,20 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 const emptyDraft = (): Draft => ({ name: "", latitude: "", longitude: "", radius: "500", active: true });
 
 export default function GateLocationsPage() {
-  const sites = useQuery({ queryKey: ["gate-locations", "sites"], queryFn: () => request<{ sites: Site[] }>("/sites"), retry: false });
-  const [siteId, setSiteId] = useState("");
+  const configured = useQuery({
+    queryKey: ["gate-locations", "configured"],
+    queryFn: () => request<{ gates: Gate[]; sites: Site[] }>("/configured"),
+    retry: false,
+  });
+  const [gateId, setGateId] = useState("");
   const [draft, setDraft] = useState<Draft | null>(null);
   const [review, setReview] = useState<Review | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [locating, setLocating] = useState(false);
-  useEffect(() => { if (!siteId && sites.data?.sites.length) setSiteId(String(sites.data.sites[0].id)); }, [siteId, sites.data]);
-
-  const gates = useQuery({ queryKey: ["gate-locations", siteId], queryFn: () => request<{ gates: Gate[] }>(`?siteId=${siteId}`), enabled: Boolean(siteId), retry: false });
-  const selectedSite = sites.data?.sites.find((site) => String(site.id) === siteId);
+  const selectedGate = configured.data?.gates.find((gate) => gate.id === gateId) ?? configured.data?.gates[0];
+  const siteId = selectedGate?.siteId;
+  const selectedSite = configured.data?.sites.find((site) => site.id === siteId);
   const values = useMemo<Values | null>(() => {
     if (!draft || !siteId || !draft.name.trim()) return null;
     const latitude = Number(draft.latitude), longitude = Number(draft.longitude), geofenceRadiusM = Number(draft.radius);
@@ -69,7 +72,7 @@ export default function GateLocationsPage() {
   async function confirmSave() {
     if (!review) return;
     setBusy(true); setMessage("");
-    try { await request<Gate>("", { method: "POST", body: JSON.stringify({ ...review.values, confirmation: review.confirmation, idempotencyKey: review.idempotencyKey }) }); await gates.refetch(); setReview(null); setDraft(null); setMessage("Gate location saved."); }
+    try { const saved = await request<Gate>("", { method: "POST", body: JSON.stringify({ ...review.values, confirmation: review.confirmation, idempotencyKey: review.idempotencyKey }) }); await configured.refetch(); setGateId(saved.id); setReview(null); setDraft(null); setMessage("Gate location saved."); }
     catch (error) { setMessage(error instanceof Error ? error.message : "Gate location could not be saved"); }
     finally { setBusy(false); }
   }
@@ -77,12 +80,20 @@ export default function GateLocationsPage() {
   return <div className={`${FIELD_OPS_PAGE_CLASS} space-y-5`} data-testid="gate-locations-page">
     <div className="flex items-center gap-3"><ContentPaneBackLink href="/" ariaLabel="Dashboard" testId="button-back" /><div><h1 className="text-2xl font-bold tracking-tight">Gate Locations</h1><p className="text-sm text-muted-foreground">Set gate entry points and monitor live gate coverage.</p></div></div>
     <section className="space-y-4 rounded-xl border-2 border-[color:var(--brand-primary)] bg-white p-4" aria-label="Gate location setup">
-      <div className="flex flex-wrap items-end justify-between gap-3"><div className="min-w-[240px] space-y-1"><Label>Site location</Label><Select value={siteId} onValueChange={(value) => { setSiteId(value); setDraft(null); setReview(null); setMessage(""); }}><SelectTrigger aria-label="Site location"><SelectValue placeholder="Choose a site" /></SelectTrigger><SelectContent>{sites.data?.sites.map((site) => <SelectItem key={site.id} value={String(site.id)}>{site.name}</SelectItem>)}</SelectContent></Select></div><PngPillButton color="blue" disabled={!siteId || busy} onClick={() => edit()}><Plus className="h-4 w-4" /> Add Gate Location</PngPillButton></div>
-      {sites.isPending && <p role="status">Loading authorized sites…</p>}
-      {sites.isError && <p role="alert">Gate Locations are available to the current company administrator for assigned Gate sites.</p>}
-      {siteId && gates.isPending && <p role="status">Loading gate locations…</p>}
-      {gates.data && <div className="grid gap-3 md:grid-cols-2">{gates.data.gates.map((gate) => <button key={gate.id} type="button" onClick={() => edit(gate)} className="flex min-h-20 items-center justify-between gap-3 rounded-xl border-2 border-[color:var(--brand-primary)] p-3 text-left hover:bg-muted/40"><span><strong className="block">{gate.name}</strong><span className="text-xs text-muted-foreground">{gate.latitude == null || gate.longitude == null ? "Location needed" : `${gate.latitude.toFixed(5)}, ${gate.longitude.toFixed(5)} · ${gate.geofenceRadiusM} m boundary`}</span></span><PngPill color="green" rest={!gate.active}>{gate.active ? "Active" : "Inactive"}</PngPill></button>)}</div>}
-      {gates.data && !gates.data.gates.length && <p>No gates have been mapped at {selectedSite?.name}. Add the first gate location.</p>}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0 max-w-full space-y-1">
+          <Label>Gate location</Label>
+          <Select value={selectedGate?.id ?? ""} disabled={busy} onValueChange={(value) => { setGateId(value); setDraft(null); setReview(null); setMessage(""); }}>
+            <SelectTrigger aria-label="Gate location"><SelectValue placeholder="Choose a gate" /></SelectTrigger>
+            <SelectContent>{configured.data?.gates.map((gate) => <SelectItem key={gate.id} value={gate.id}>{gate.name}</SelectItem>)}</SelectContent>
+          </Select>
+        </div>
+        <PngPillButton color="blue" disabled={!siteId || busy} onClick={() => edit()}><Plus className="h-4 w-4" /> Add Gate Location</PngPillButton>
+      </div>
+      {configured.isPending && <p role="status">Loading gate locations…</p>}
+      {configured.isError && <p role="alert">Gate locations could not be loaded.</p>}
+      {selectedGate && <div className="grid gap-3 md:grid-cols-2">{[selectedGate].map((gate) => <button key={gate.id} type="button" onClick={() => edit(gate)} className="flex min-h-20 items-center justify-between gap-3 rounded-xl border-2 border-[color:var(--brand-primary)] p-3 text-left hover:bg-muted/40"><span><strong className="block">{gate.name}</strong><span className="text-xs text-muted-foreground">{gate.latitude == null || gate.longitude == null ? "Location needed" : `${gate.latitude.toFixed(5)}, ${gate.longitude.toFixed(5)} · ${gate.geofenceRadiusM} m boundary`}</span></span><PngPill color="green" rest={!gate.active}>{gate.active ? "Active" : "Inactive"}</PngPill></button>)}</div>}
+      {configured.data && !selectedGate && <p>No gates have been mapped. Add the first gate from Gate Map.</p>}
       {draft && <div data-card-layout className="space-y-4 rounded-xl border bg-muted/20 p-4" aria-label="Gate location editor">
         <div className="flex items-center justify-between"><div><CardHeading as="h2" className="font-semibold">{draft.id ? "Edit Gate Location" : "Add Gate Location"}</CardHeading><p className="text-xs text-muted-foreground">{selectedSite?.name}</p></div><PngPillButton onClick={() => { setDraft(null); setReview(null); }}>Cancel</PngPillButton></div>
         {!review && <><div className="grid gap-3 md:grid-cols-2"><div className="space-y-1"><Label>Gate name</Label><Input aria-label="Gate name" value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} /></div><div className="space-y-1"><Label>Geofence radius (meters)</Label><Input aria-label="Geofence radius" type="number" min={1} max={10000} value={draft.radius} onChange={(event) => setDraft({ ...draft, radius: event.target.value })} /></div><div className="space-y-1"><Label>Latitude</Label><Input aria-label="Latitude" type="number" step="any" value={draft.latitude} onChange={(event) => setDraft({ ...draft, latitude: event.target.value })} /></div><div className="space-y-1"><Label>Longitude</Label><Input aria-label="Longitude" type="number" step="any" value={draft.longitude} onChange={(event) => setDraft({ ...draft, longitude: event.target.value })} /></div></div><div className="flex flex-wrap gap-2"><PngPillButton color="blue" disabled={locating} onClick={useCurrentLocation}><MapPin className="h-4 w-4" /> {locating ? "Locating…" : "Use My Current Location"}</PngPillButton><PngPillButton color={draft.active ? "red" : "green"} onClick={() => setDraft({ ...draft, active: !draft.active })}>{draft.active ? "Deactivate" : "Reactivate"}</PngPillButton><PngPillButton color="blue" disabled={!values || busy || locating} onClick={prepareReview}>Review Gate Location</PngPillButton></div></>}

@@ -22,3 +22,13 @@ it('lets multiple entrances serve one secure area and rejects cycles or cross-si
  expect(()=>validateGateTopology(gates,'main',{...topology,parentGateId:'one'})).toThrow('upstream of itself');
  expect(()=>validateGateTopology(gates,'three',{...topology,parentGateId:'outside'})).toThrow('pass through first');
 });
+
+it('keeps last confirmed gate separate from the destination across turnaround and reentry',()=>{
+ const route=movement('route','main','Area 1','area1');
+ const enter=movement('enter');
+ const leave=movement('leave','area1','site_exit');
+ expect(movementPresence([route],'main',false)).toMatchObject({lastConfirmedGateId:'main',expectedGateId:'area1'});
+ expect(movementPresence([route,movement('site_exit','main','Exited before inner arrival')],'main',true)).toMatchObject({lastConfirmedGateId:'main',expectedGateId:null,expectedSiteExit:false});
+ expect(movementPresence([route,enter,leave],'main',false)).toMatchObject({lastConfirmedGateId:'area1',currentGateId:null,expectedSiteExit:true});
+ expect(movementPresence([route,enter,leave,movement('enter')],'main',false)).toMatchObject({lastConfirmedGateId:'area1',currentGateId:'area1',expectedSiteExit:false});
+});

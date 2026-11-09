@@ -266,7 +266,8 @@ export function MapboxMap({
       mapClick.current?.(event.lngLat.lat, event.lngLat.lng);
     });
     map.on('contextmenu',event=>{
-      if(!mapContext.current)return;
+      const input = event.originalEvent as PointerEvent;
+      if (!mapContext.current || input.pointerType === "touch" || input.button !== 2) return;
       event.originalEvent.preventDefault();
       const marker=(event.originalEvent.target as Element|null)?.closest<HTMLElement>('.vndrly-mapbox-marker');
       mapContext.current(event.lngLat.lat,event.lngLat.lng,marker?.dataset.markerId);
@@ -317,13 +318,19 @@ export function MapboxMap({
     let touchStart:{x:number;y:number}|null=null;
     const cancelLongPress=()=>{clearTimeout(longPress);touchStart=null;};
     const startLongPress=(event:PointerEvent)=>{
-      if(event.pointerType!=='touch'||!mapContext.current)return;
+      if (event.pointerType !== "touch") return;
+      cancelLongPress();
+      if (!event.isPrimary || !mapContext.current) return;
+      if ((event.target as Element | null)?.closest(".mapboxgl-ctrl,.mapboxgl-popup,button:not(.vndrly-mapbox-marker)")) return;
       touchStart={x:event.clientX,y:event.clientY};
       longPress=setTimeout(()=>{const rect=container.getBoundingClientRect(),point=map.unproject([event.clientX-rect.left,event.clientY-rect.top]);const marker=(event.target as Element|null)?.closest<HTMLElement>('.vndrly-mapbox-marker');mapContext.current?.(point.lat,point.lng,marker?.dataset.markerId);cancelLongPress();},650);
     };
     const moveLongPress=(event:PointerEvent)=>{if(touchStart&&Math.hypot(event.clientX-touchStart.x,event.clientY-touchStart.y)>10)cancelLongPress();};
     container.addEventListener('pointerdown',startLongPress);container.addEventListener('pointermove',moveLongPress);container.addEventListener('pointerup',cancelLongPress);container.addEventListener('pointercancel',cancelLongPress);
     const updateLabels = () => updateMarkerLabels.current();
+    map.on("zoomstart", cancelLongPress);
+    map.on("dragstart", cancelLongPress);
+    map.on("resize", cancelLongPress);
     map.on("zoom", updateLabels);
     map.on("moveend", updateLabels);
     return () => {

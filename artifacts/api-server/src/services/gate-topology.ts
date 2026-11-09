@@ -16,7 +16,8 @@ export function movementPresence(movements:GateMovement[], entryGateId:string|nu
   const last=movements.at(-1);
   let currentGateId=entryGateId;
   for(const movement of movements){if(movement.kind==='enter')currentGateId=movement.gateId;else if(movement.kind==='leave'||movement.kind==='site_exit')currentGateId=null;}
-  return {currentGateId:closed?null:currentGateId,
+  const lastConfirmedGateId=[...movements].reverse().find(m=>m.kind!=='route')?.gateId??entryGateId;
+  return {lastConfirmedGateId,currentGateId:closed?null:currentGateId,
     expectedGateId:closed?null:last?.destinationGateId??null,
     expectedSiteExit:!closed&&last?.destination==='site_exit',
     label:closed?'Departed site':last?.kind==='enter'?(last.area?`Inside ${last.area}`:`Checked in at ${last.gateName}`):last?.destination==='site_exit'?last.kind==='leave'?`Left ${last.gateName} · Expected at Main Gate`:'On site · Expected at Main Gate':last?.destinationGateId?`On site · Heading to ${last.destination}`:last?'On site · Outside secure areas':'On site'};
@@ -60,7 +61,13 @@ export async function saveGateTopology(session:SessionPayload,siteId:number,gate
 export async function readGateMovements(session:SessionPayload,siteId:number) {
   const topology=await readGateTopology(session,siteId);
   const visits=(await pool.query(`SELECT id,first_name AS "firstName",last_name AS "lastName",company,vehicle_plate AS "vehiclePlate",gate_station_id AS "entryGateId",check_in_time AS "checkInTime",check_out_time AS "checkOutTime",gate_movements AS movements FROM site_visits WHERE site_location_id=$1 AND admission_status IS DISTINCT FROM 'pending' AND admission_status IS DISTINCT FROM 'denied' AND reconciliation_state IS DISTINCT FROM 'confirmed_off_site' AND (check_out_time IS NULL OR check_out_time>now()-interval '30 days') ORDER BY check_in_time DESC`,[siteId])).rows;
-  return {...topology,visits:visits.map(v=>({...v,presence:movementPresence(v.movements,v.entryGateId,!!v.checkOutTime)}))};
+  const actorIds=[...new Set(visits.flatMap(v=>(v.movements as GateMovement[]).map(m=>m.actorId)))];
+  const actors=actorIds.length?(await pool.query('SELECT id,coalesce(display_name,username) AS name FROM users WHERE id=ANY($1::int[])',[actorIds])).rows:[];
+  const names=new Map(actors.map(actor=>[actor.id,actor.name]));
+  return {...topology,visits:visits.map(v=>({...v,
+    movements:(v.movements as GateMovement[]).map(m=>({...m,actorName:names.get(m.actorId)??null})),
+    presence:movementPresence(v.movements,v.entryGateId,!!v.checkOutTime),
+  }))};
 }
 export const movementSchema=z.object({siteId:z.number().int().positive(),gateId:z.string().uuid(),visitId:z.number().int().positive(),operationId:z.string().uuid(),kind:z.enum(['enter','leave','route','site_exit']),destinationGateId:z.string().uuid().nullable().optional(),destination:z.enum(['site_exit','remain']).optional()}).strict();
 export async function recordGateMovement(session:SessionPayload,input:z.infer<typeof movementSchema>) {
@@ -78,6 +85,12 @@ export async function recordGateMovement(session:SessionPayload,input:z.infer<ty
       return {movement:prior};
     }
     if(visit.check_out_time)fail(409,'This site visit has already ended.');
+    const last=history.at(-1);
+    const insideArea=last?.kind==='enter'&&last.area;
+    if(input.kind==='enter'&&!gate.topology?.area)fail(400,'Choose a secure-area entrance.');
+    if(input.kind==='enter'&&insideArea)fail(409,'Record checkout from the current secure area first.');
+    if(input.kind==='leave'&&(!insideArea||last.area!==gate.topology?.area))fail(409,'This visit is not currently checked in to this secure area.');
+    if(input.kind==='route'&&insideArea)fail(409,'Record checkout from the current secure area before changing destination.');
     let destinationGateId=input.destinationGateId??null,destination=input.destination??'remain';
     if(input.kind==='enter'){destinationGateId=null;destination='remain';}
     if(input.kind==='site_exit')fail(400,'Record site departure with the site check-out control.');

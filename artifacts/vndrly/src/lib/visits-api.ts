@@ -292,7 +292,7 @@ export const visitsApi = {
     latitude?: number;
     longitude?: number;
     gateStationId?: string;
-    destinationGateId?: string;
+    destinationGateId?: string | null;
   }) =>
     jf<VisitorRow>(`/api/visits/gate/check-in`, {
       method: "POST",

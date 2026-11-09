@@ -3,7 +3,6 @@ import { Link } from "wouter";
 import { CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/hooks/use-auth";
 import { isForemanPersona } from "@/lib/portal-base";
-import { trainingProgressOptions } from "@/lib/training-progress-query";
 import { isWorkHubAdmin, ownerForUser } from "@/lib/work-hub-client";
 import "./workday-controls.css";
 
@@ -51,8 +50,6 @@ export function AccountNextSteps({ surface }: { surface: "dashboard" | "work-hub
   const identity = [user?.userId, user?.activeMembershipId, owner?.type, owner?.id];
   const fieldEmployee = user?.role === "field_employee" && !user.managedSubcontractor;
   const vendorAdmin = owner?.type === "vendor" && user?.role === "vendor" && isWorkHubAdmin(user);
-  const options = trainingProgressOptions(user, owner);
-  const training = useQuery({ ...options, enabled: options.enabled && surface === "work-hub" });
   const profile = useQuery({
     queryKey: ["next-steps-profile", ...identity],
     queryFn: () => read<{ employeeId: number | null; photoUrl?: string | null; profilePhotoPath?: string | null }>("/api/field/me"),
@@ -96,7 +93,6 @@ export function AccountNextSteps({ surface }: { surface: "dashboard" | "work-hub
       { title: "Set up gate sites", href: "/gate-locations" },
       { title: "Create shifts", href: "/work-hub/calendar" },
       { title: "Assign employees to shifts", href: "/work-hub/coverage" },
-      { title: "Assign training", href: "/work-hub/library" },
     );
   }
   if (fieldEmployee && profile.data?.employeeId) {
@@ -107,17 +103,7 @@ export function AccountNextSteps({ surface }: { surface: "dashboard" | "work-hub
     setup.push({ title: "Add or update your certifications", href: `${portal}/compliance` });
   }
 
-  const assignments = new Map<string, NextAction>();
-  for (const item of surface === "work-hub" ? training.data?.certifications ?? [] : []) {
-    if (item.userId !== user?.userId || item.complete) continue;
-    for (const step of item.steps) {
-      if (!step.complete && step.href.startsWith("/") && !step.href.startsWith("//")) {
-        assignments.set(step.href, { title: step.title, href: step.href });
-      }
-    }
-  }
-  const trainingUnavailable = surface === "work-hub" && training.isError;
-  if (!setup.length && !assignments.size && !compliance.length && !trainingUnavailable) return null;
+  if (!setup.length && !compliance.length) return null;
 
   const content = (
     <div className="space-y-3">
@@ -129,11 +115,6 @@ export function AccountNextSteps({ surface }: { surface: "dashboard" | "work-hub
         <h3 className="mb-1 text-sm font-semibold">Partner compliance</h3>
         <NextStepLinks actions={compliance} />
       </section>}
-      {!!assignments.size && <section>
-        <h3 className="mb-1 text-sm font-semibold">Assigned training</h3>
-        <NextStepLinks actions={[...assignments.values()]} />
-      </section>}
-      {trainingUnavailable && <p className="text-sm text-muted-foreground">Assigned training could not be refreshed.</p>}
     </div>
   );
   return surface === "dashboard" ? content : (

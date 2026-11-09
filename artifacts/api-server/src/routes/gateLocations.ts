@@ -145,6 +145,19 @@ export function createGateLocationsRouter(
       client.release();
     }
   });
+  router.get("/gate-locations/configured", async (req, res) => {
+    const client = await database.connect();
+    try {
+      const sites = await servicedSites(client, getSessionFromRequest(req)!);
+      const gates = (await client.query(
+        `SELECT ${columns} FROM gate_stations WHERE site_id=ANY($1::int[]) ORDER BY name,id`,
+        [sites.map((site) => site.id)],
+      )).rows;
+      res.json({ gates, sites });
+    } finally {
+      client.release();
+    }
+  });
   router.get("/gate-locations", async (req, res) => {
     const siteId = z.coerce.number().int().positive().parse(req.query.siteId);
     const client = await database.connect();

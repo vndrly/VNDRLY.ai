@@ -278,7 +278,7 @@ export default function Login({ allowAccountSwitch = false }: { allowAccountSwit
           className={cn("absolute bottom-4 right-4 z-20", "text-gray-300")}
         />
         <div className="absolute top-4 right-4 z-20">
-          <LanguageToggle />
+          <LanguageToggle className="login-language-toggle" />
         </div>
         <div className="absolute top-4 left-4 z-20">
           <LoginHomeLink />
@@ -354,7 +354,7 @@ export default function Login({ allowAccountSwitch = false }: { allowAccountSwit
           </div>
 
           <div
-            className="border-2 border-[color:var(--brand-primary)] rounded-xl p-6 shadow-xl transition-colors duration-300"
+            className="border-2 border-[color:var(--brand-primary)] bg-[#232324] rounded-xl p-6 shadow-xl transition-colors duration-300"
             data-testid="login-credentials-card"
           >
             <form id="login-form" onSubmit={handleSubmit} className="space-y-5">

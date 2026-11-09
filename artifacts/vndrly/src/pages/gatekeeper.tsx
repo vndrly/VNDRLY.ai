@@ -1131,7 +1131,7 @@ export default function GatekeeperPage() {
         latitude: origin?.latitude,
         longitude: origin?.longitude,
         gateStationId: selectedGateLocation?.id,
-        destinationGateId: areaDestination||undefined,
+        destinationGateId: areaDestination === 'remain' ? null : areaDestination || undefined,
       });
       resetEntry();
       setVoiceResponse({ messageKey: "gatekeeper.checkedInTitle" });
@@ -1527,7 +1527,7 @@ export default function GatekeeperPage() {
                 )}
               </p>
             ) : null}
-            {hasSecureAreas&&<label className="grid gap-1 text-sm">{i18n.language.startsWith('es')?'Destino previsto':'Expected destination'}<BrandedSelect value={areaDestination} onChange={e=>setAreaDestination(e.target.value)}><option value="">{i18n.language.startsWith('es')?'Sin destino especificado':'No destination specified'}</option>{areaTraffic.data?.gates.filter(g=>g.active&&g.topology?.area).map(g=><option key={g.id} value={g.id}>{g.topology?.area} · {g.name}</option>)}</BrandedSelect></label>}
+            {hasSecureAreas&&(areaTraffic.data?.gates.filter(g=>g.active&&g.topology?.area).length??0)>1&&<label className="grid gap-1 text-sm">{i18n.language.startsWith('es')?'Destino previsto':'Expected destination'}<BrandedSelect value={areaDestination} onChange={e=>setAreaDestination(e.target.value)}><option value="">{i18n.language.startsWith('es')?'Destino predeterminado':'Default destination'}</option><option value="remain">{i18n.language.startsWith('es')?'Permanecer en el sitio':'Remain on site'}</option>{areaTraffic.data?.gates.filter(g=>g.active&&g.topology?.area).map(g=><option key={g.id} value={g.id}>{g.topology?.area} · {g.name}</option>)}</BrandedSelect></label>}
             {site.isLoading && (
               <Loader2 className="animate-spin text-muted-foreground" />
             )}

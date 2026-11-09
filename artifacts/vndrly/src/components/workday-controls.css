@@ -53,3 +53,15 @@ button.workday-status-text { font-weight: 700 !important; }
     padding-inline: 1.25rem;
   }
 }
+
+.login-language-toggle button[aria-pressed] {
+  color: #e5e7eb;
+}
+
+.login-language-toggle button[aria-pressed="true"] {
+  color: white;
+  text-decoration: underline;
+  text-decoration-color: var(--brand-primary);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.3em;
+}
