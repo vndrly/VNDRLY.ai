@@ -12,6 +12,7 @@ import "@/components/gate-dashboard.css";
 import GateWatchSummary from "@/components/gate-watch-summary";
 import GateAssumeWatchFlyout from "@/components/gate-assume-watch-flyout";
 import GateGpsSelector from "@/components/gate-gps-selector";
+import { readGateSelection } from "@/lib/gate-selection";
 import GateSiteGateSelect from "@/components/gate-site-gate-select";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useSearch } from "wouter";
@@ -216,7 +217,9 @@ export default function GateChangeOverPage({
       ),
     retry: false,
   });
-  const siteId = selectedSite || String(sites.data?.sites[0]?.id ?? "");
+  const rememberedGate = history ? undefined : readGateSelection(user);
+  const rememberedSite = sites.data?.sites.find(row => row.id === rememberedGate?.siteId);
+  const siteId = selectedSite || String(rememberedSite?.id ?? sites.data?.sites[0]?.id ?? "");
   const stations = useQuery({
     queryKey: ["change-over-stations", ...gateScope, siteId, history],
     staleTime: 60_000,
@@ -227,7 +230,8 @@ export default function GateChangeOverPage({
     enabled: Boolean(siteId),
     retry: false,
   });
-  const stationId = selectedStation || stations.data?.stations[0]?.id || "";
+  const rememberedStation = !selectedSite && rememberedSite && stations.data?.stations.find(row => row.id === rememberedGate?.gateId);
+  const stationId = selectedStation || (rememberedStation && rememberedStation.id) || stations.data?.stations[0]?.id || "";
   const gpsSite=sites.data?.sites.find(s=>String(s.id)===siteId),gpsGate=stations.data?.stations.find(s=>s.id===stationId);
   const latitude=gpsGate?.latitude??gpsSite?.latitude,longitude=gpsGate?.longitude??gpsSite?.longitude;
   const gpsFence=evaluateGpsFence({gps:gpsPosition?"locked":"unavailable",origin:gpsPosition,site:latitude!=null&&longitude!=null?{latitude,longitude,siteRadiusMeters:gpsGate?.geofenceRadiusM??500}:null});
@@ -537,7 +541,7 @@ export default function GateChangeOverPage({
               })}
               onSave={() => void act(() => mutate("prepare", { notes }))}
               onEditSave={async text=>{await mutate("prepare",{notes:text});await cache.invalidateQueries({queryKey:["gate-watch-timeline"]});}}
-              onSignHandoff={async input=>{await request(`/${stationId}/handoff/sign`,input);await state.refetch({throwOnError:true});}}
+              onSignHandoff={async input=>{await request(`/${stationId}/handoff/sign`,input);void cache.invalidateQueries({queryKey:["account-next-steps"]});await state.refetch({throwOnError:true});}}
               onAddNote={async input=>{await request(`/${stationId}/notes/add`,input);await state.refetch({throwOnError:true});await cache.invalidateQueries({queryKey:["gate-watch-timeline"]});}}
               onAssumeReviewed={openWatch}
               pendingWatch={Boolean(pendingWatch)} onRecoverWatch={openWatch}

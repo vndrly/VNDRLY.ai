@@ -1,3 +1,4 @@
+import { OperationalStatusPill } from "@/components/OperationalStatusPill";
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -8,7 +9,7 @@ export default function FieldModeStatus({ snapshot, onEndWork }: { snapshot: Fie
   if (snapshot.mode === "off" || snapshot.mode === "ended") return null;
   return (
     <View accessibilityRole="summary" style={styles.container} testID="field-mode-status">
-      <Text style={styles.label}>{t("fieldMode.active")}</Text>
+      <OperationalStatusPill active label={t("fieldMode.active")} />
       <Pressable accessibilityRole="button" accessibilityLabel={t("fieldMode.endWork")} onPress={onEndWork} style={styles.button}>
         <Text style={styles.buttonText}>{t("fieldMode.endWork")}</Text>
       </Pressable>
@@ -37,7 +38,6 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 3 },
     elevation: 7,
   },
-  label: { color: "#FFFFFF", fontSize: 12, fontWeight: "700", flexShrink: 1 },
   button: { minHeight: 32, justifyContent: "center", paddingHorizontal: 10, borderRadius: 999, backgroundColor: "#FFFFFF" },
   buttonText: { color: "#103B2A", fontSize: 12, fontWeight: "800" },
 });

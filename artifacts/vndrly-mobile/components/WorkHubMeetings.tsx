@@ -1,3 +1,4 @@
+import { OperationalStatusPill } from "@/components/OperationalStatusPill";
 import { Ionicons } from "@expo/vector-icons";
 import type { LiveMeetingSummary } from "@workspace/api-zod";
 import { useTranslation } from "react-i18next";
@@ -181,12 +182,7 @@ export default function WorkHubMeetings({
                     />
                   )}
                   {["live", "active"].includes(m.status ?? "") && (
-                    <Ionicons
-                      name="ellipse"
-                      size={8}
-                      color={colors.primary}
-                      accessibilityLabel="Live"
-                    />
+                    <OperationalStatusPill active label={t("freshness.live", { defaultValue: "Live" })} />
                   )}
                   <Text style={{ color: colors.text, fontWeight: "700" }}>
                     {m.title ?? "Meeting"}

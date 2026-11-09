@@ -18,9 +18,9 @@ export function parallelGateGroup(gates:PhysicalGate[],gateId?:string) {
   return group;
 }
 export function gateCheckInDestinationDefaults(gates:PhysicalGate[],gateId?:string) {
-  const gate=gates.find(g=>g.id===gateId),named=gate?.topology?.destinations??[];
+  const gate=gates.find(g=>g.id===gateId),named=gate?.topology?.destinations?.filter(d=>!d.gateId||gates.some(g=>g.id===d.gateId&&g.active))??[];
   const children=gateId?gates.filter(g=>g.active&&g.topology?.parentGateId===gateId):[];
-  return {destinationId:named.length?(gate?.topology?.defaultDestinationId??(named.length===1?named[0].id:undefined)):undefined,destinationGateId:!named.length&&children.length===1?children[0].id:undefined};
+  return {destinationId:named.length?(named.find(d=>d.id===gate?.topology?.defaultDestinationId)?.id??(named.length===1?named[0].id:undefined)):undefined,destinationGateId:!named.length&&children.length===1?children[0].id:undefined};
 }
 type Movement={operationId:string;kind:string;gateId:string;gateName:string;area:string;destination:string;at:string;actorName?:string;actorId?:number;note?:string};
 type AreaVisit={id:number;entryGateId?:string|null;firstName:string;lastName:string;company:string|null;vehiclePlate:string|null;checkInTime?:string;checkOutTime:string|null;movements:Movement[];presence:{currentGateId:string|null;expectedGateId:string|null;expectedSiteExit:boolean;label:string;lastConfirmedGateId?:string|null;lastConfirmedLocation?:string;intendedDestination?:string|null}};
@@ -35,6 +35,10 @@ export function GateAreaTraffic({siteId,gateId,view='all',history=false}:{siteId
   const [showAll,setShowAll]=useState(false);
   const lock=useRef(false),operation=useRef<{fingerprint:string;id:string}|null>(null);
   const gates=query.data?.gates??[],gate=gates.find(g=>g.id===gateId),hasAreas=gates.some(g=>g.topology?.area||g.topology?.destinations?.length);
+  const hasActiveSecureExit = (visit: AreaVisit) => {
+    const confirmedArea = gates.find(g => g.id === visit.presence.currentGateId)?.topology?.area;
+    return Boolean(confirmedArea && gates.some(g => g.active && g.topology?.area === confirmedArea));
+  };
   const enteredSecureArea = (visit: AreaVisit) => visit.movements.some(movement => movement.kind === 'enter' && Boolean(movement.area || gates.find(g => g.id === movement.gateId)?.topology?.area));
   const helper = useNextSteps();
   const selectedVisit = (query.data?.visits ?? []).find(v => helper?.selected?.context?.vehicleId != null && String(v.id) === String(helper.selected.context.vehicleId));
@@ -96,17 +100,17 @@ export function GateAreaTraffic({siteId,gateId,view='all',history=false}:{siteId
           {(namedDestinations.some(d=>!d.gateId||gates.find(g=>g.id===d.gateId)?.topology?.area!==area)||gates.filter(g=>g.active&&g.topology?.area&&g.topology.area!==area).length>0) && <label>{t('Next destination','Próximo destino')}<BrandedSelect aria-label={`${t('Destination for','Destino para')} ${v.firstName} ${v.lastName}`} value={destinations[v.id]??'site_exit'} onChange={e=>setDestinations({...destinations,[v.id]:e.target.value})} disabled={busy!==null}><option value="site_exit">{t('Leaving site','Salir del sitio')}</option><option value="remain">{t('Remaining on site','Permanecer en el sitio')}</option>{namedDestinations.length?namedDestinations.filter(d=>!d.gateId||gates.find(g=>g.id===d.gateId)?.topology?.area!==area).map(d=><option key={d.id} value={d.id}>{d.name}</option>):gates.filter(g=>g.active&&g.topology?.area&&g.topology.area!==area).map(g=><option key={g.id} value={g.id}>{g.name}</option>)}</BrandedSelect></label>}
           <button data-guidance-id="leave" className="gate-history-filter" disabled={busy!==null} onClick={()=>void act(v.id,'leave')}>{t('Check out','Registrar salida')}</button>
         </>}
-        {root && view==='on_site' && !gates.find(g=>g.id===v.presence.currentGateId)?.topology?.area && (namedDestinations.length>0||routeGates.length>0) && <>
+        {root && view==='on_site' && !hasActiveSecureExit(v) && (namedDestinations.length>0||routeGates.length>0) && <>
           <label>{t('Next destination','Próximo destino')}<BrandedSelect aria-label={`${t('Destination for','Destino para')} ${v.firstName} ${v.lastName}`} value={destinations[v.id]??'remain'} onChange={e=>setDestinations({...destinations,[v.id]:e.target.value})} disabled={busy!==null}>
             <option value="remain">{t('Remaining on site','Permanecer en el sitio')}</option>
             {namedDestinations.length?namedDestinations.map(d=><option key={d.id} value={d.id}>{d.name}</option>):routeGates.map(g=><option key={g.id} value={g.id}>{g.topology?.area} · {g.name}</option>)}
           </BrandedSelect></label>
           <button className="gate-history-filter" disabled={busy!==null} onClick={()=>void act(v.id,'route')}>{t('Set destination','Establecer destino')}</button>
         </>}
-        {root && !gates.find(g=>g.id===v.presence.currentGateId)?.topology?.area && <button data-guidance-id="site-exit" className="gate-history-filter" disabled={busy!==null} onClick={()=>void act(v.id,'site_exit')}>{t('Check out','Registrar salida')}</button>}
+        {root && !hasActiveSecureExit(v) && <button data-guidance-id="site-exit" className="gate-history-filter" disabled={busy!==null} onClick={()=>void act(v.id,'site_exit')}>{t('Check out','Registrar salida')}</button>}
       </div>}
       {helper?.enabled && !v.checkOutTime && query.data?.canManage !== false && <div className="flex flex-wrap gap-3 border-t border-white/10 pt-2">
-        {([...(area && !isInArea(v) && v.presence.expectedGateId === gateId ? ['gate-inner-arrival'] : []), ...(area && !isInArea(v) && v.movements.some(m => m.kind === 'enter' && m.gateId === gateId) ? ['gate-return-to-inner'] : []), ...(isInArea(v) || root && !gates.find(g=>g.id===v.presence.currentGateId)?.topology?.area ? [root && v.presence.expectedGateId && !enteredSecureArea(v) ? 'gate-early-turnaround' : 'gate-vehicle-check-out'] : [])] as GateHelperKey[]).map(key => <button type="button" key={key} className="text-xs underline underline-offset-4" onClick={() => helper.startHelper(key, { siteId, stationId: gateId, stationName: gate.name, vehicleId: v.id })}>{key === 'gate-inner-arrival' ? t('Guide this arrival', 'Guiar esta llegada') : key === 'gate-return-to-inner' ? t('Guide this return', 'Guiar este regreso') : key === 'gate-early-turnaround' ? t('Guide this turnaround', 'Guiar este retorno') : t('Guide this checkout', 'Guiar esta salida')}</button>)}
+        {([...(area && !isInArea(v) && v.presence.expectedGateId === gateId ? ['gate-inner-arrival'] : []), ...(area && !isInArea(v) && v.movements.some(m => m.kind === 'enter' && m.gateId === gateId) ? ['gate-return-to-inner'] : []), ...(isInArea(v) || root && !hasActiveSecureExit(v) ? [root && v.presence.expectedGateId && !enteredSecureArea(v) ? 'gate-early-turnaround' : 'gate-vehicle-check-out'] : [])] as GateHelperKey[]).map(key => <button type="button" key={key} className="text-xs underline underline-offset-4" onClick={() => helper.startHelper(key, { siteId, stationId: gateId, stationName: gate.name, vehicleId: v.id })}>{key === 'gate-inner-arrival' ? t('Guide this arrival', 'Guiar esta llegada') : key === 'gate-return-to-inner' ? t('Guide this return', 'Guiar este regreso') : key === 'gate-early-turnaround' ? t('Guide this turnaround', 'Guiar este retorno') : t('Guide this checkout', 'Guiar esta salida')}</button>)}
       </div>}
       <details className="gate-panel-disclosure" open={history||undefined}><summary>{t('Movement history','Historial de movimientos')} ({v.movements.length})</summary><ul className="space-y-2 pt-2">{v.movements.map(m=><li key={m.operationId}><time>{new Date(m.at).toLocaleString()}</time> · {m.gateName} · {m.actorName??(m.actorId?`User ${m.actorId}`:t('Gatekeeper','Portero'))} · {m.kind==='enter'?t('Entered','Entrada'):m.kind==='leave'?t('Left area','Salida del área'):m.kind==='route'?t('Destination updated','Destino actualizado'):t('Left site','Salida del sitio')}{m.note&&<> · {m.note}</>}{m.destination!=='remain'&&<> → {m.destination==='site_exit'?t('Main Gate','Acceso principal'):m.destination}</>}</li>)}</ul></details>
     </article>})}

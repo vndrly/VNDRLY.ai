@@ -1,3 +1,4 @@
+import { rememberGateSelection } from "@/lib/gate-selection";
 import { gateLocationLabel } from "@/lib/warwick-gate-label";
 import { useId, useState } from "react";
 import { useLinkedGates } from "@/hooks/use-linked-gates";
@@ -54,7 +55,10 @@ export default function GateSiteGateSelect({ sites, siteId, gate, onChange, gpsS
           value={gate ? gate.id : ""} onChange={event => {
             if (allOptionLabel && !event.target.value) { onChange(0, ""); return; }
             const selected = gates.find(row => row.id === event.target.value);
-            if (selected) onChange(selected.siteId, selected.id);
+            if (selected) {
+              rememberGateSelection(user, selected.siteId, selected.id);
+              onChange(selected.siteId, selected.id);
+            }
           }}>
           <option value="" disabled={!allOptionLabel}>{allOptionLabel ?? t("changeOver.choose")}</option>
           {sites.flatMap(site => gates.filter(row => row.siteId === site.id).map(row =>

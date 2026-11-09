@@ -4,6 +4,7 @@ import WorkdayControls from "@/components/workday-controls";
 import "@/components/gate-dashboard.css";
 import { gateHistoryFromIso } from "@/lib/gate-history";
 import "@/components/gate-presence-tabs.css";
+import { readGateSelection } from "@/lib/gate-selection";
 import GateSiteGateSelect from "@/components/gate-site-gate-select";
 import { GateArrivalsPanel, useGateArrivals } from "@/components/gate-arrivals-panel";
 import { GateArrivalDetails } from "@/components/gate-arrival-details";
@@ -380,7 +381,7 @@ export default function GatekeeperPage() {
   useGuidedTarget({ scopeId: entryScope, targetId: `tab-${nextView}`, prompt: `Open ${nextView === "active" ? "On Site" : nextView === "arrivals" ? "Arrivals" : "Departures"} at this saved gate, then choose the actual vehicle record to guide.` }, Boolean(movementHelper && presenceView !== nextView && navigator.onLine), 20);
   useGuidedTarget({ scopeId: entryScope, targetId: "open-log", prompt: "Open the saved Gate Log to inspect the selected site's actual recorded arrivals, departures and movements." }, gateGuideMatches(helper?.selected, "gate-map-and-log", guideContext), 20);
   const checkInDestinations = areaTraffic.data?.gates.filter(g=>g.active&&g.topology?.parentGateId===selectedGateLocation?.id) ?? [];
-  const namedDestinations = selectedPhysicalGate?.topology?.destinations ?? [];
+  const namedDestinations = selectedPhysicalGate?.topology?.destinations?.filter(destination => !destination.gateId || areaTraffic.data?.gates.some(gate => gate.id === destination.gateId && gate.active)) ?? [];
   const destinationDefaults = gateCheckInDestinationDefaults(areaTraffic.data?.gates??[],selectedGateLocation?.id);
   const defaultNamedDestination = destinationDefaults.destinationId??'';
   const defaultAreaDestination = destinationDefaults.destinationGateId??'';
@@ -852,7 +853,10 @@ export default function GatekeeperPage() {
     }
     setResolvedPrefillSiteId(null);
   }, [assignedSites, resolvedPrefillSiteId]);
-  const defaultSiteCode = assigned.data?.defaultSite?.siteCode ?? assignedSites[0]?.siteCode;
+  const rememberedGate = readGateSelection(user);
+  const rememberedSiteCode = assignedSites.find(row => row.id === rememberedGate?.siteId)?.siteCode;
+  const rememberedGateId = rememberedSiteCode ? rememberedGate?.gateId : undefined;
+  const defaultSiteCode = rememberedSiteCode ?? assigned.data?.defaultSite?.siteCode ?? assignedSites[0]?.siteCode;
   const showPreviousBanner = Boolean(
     previousPlateVisit &&
     (!firstName.trim() ||
@@ -874,8 +878,9 @@ export default function GatekeeperPage() {
     appliedDefault.current = true;
     setSiteCode(defaultSiteCode!);
     setConfirmedCode(defaultSiteCode!);
+    if (rememberedGateId) setGateLocationId(rememberedGateId);
     setHostKey("");
-  }, [confirmedCode, defaultSiteCode, siteCode]);
+  }, [confirmedCode, defaultSiteCode, siteCode, rememberedGateId]);
 
   useEffect(() => {
     if (hostKey || hosts.length === 0) return;
@@ -1274,6 +1279,7 @@ export default function GatekeeperPage() {
           onChange={(nextSiteId, nextGateId) => {
             const nextSite = assignedSites.find(row => row.id === nextSiteId);
             if (!nextSite) return;
+            appliedDefault.current = true;
             setSiteCode(nextSite.siteCode); setConfirmedCode(nextSite.siteCode);
             setGateLocationId(nextGateId);
             if (nextSite.siteCode !== confirmedCode) setHostKey("");

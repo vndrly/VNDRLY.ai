@@ -164,6 +164,34 @@
 }
 
 /* Dark-mode content pane + cards */
+.operational-status[data-live] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 23px;
+  padding: 2px 10px;
+  border: 1px solid #777d86;
+  border-radius: 999px;
+  background: #393d43;
+  color: #d4d7dc;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.operational-status[data-live="true"] {
+  border-color: #41b06a;
+  background: #1a3d2a;
+  color: #86efac;
+}
+.operational-status-dot {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: currentColor;
+}
+
 .dark main {
   background-color: #d1d5db !important; /* gray-300 page surface */
 }

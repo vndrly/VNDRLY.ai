@@ -1,3 +1,4 @@
+import { operationalStatusPalette } from "@/components/OperationalStatusPill";
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, Text, View } from "react-native";
@@ -158,12 +159,7 @@ export function FreshnessPill({
   // - live      → green   (emerald, matches the web pill's "live")
   // - connecting/reconnecting → grey pulse (transient, neutral)
   // - stale     → red solid (semantic warning that data is old)
-  const dotPalette: Record<FreshnessStatus, { color: string; pulse: boolean }> = {
-    live: { color: "#22c55e", pulse: false },
-    connecting: { color: "#9ca3af", pulse: true },
-    reconnecting: { color: "#9ca3af", pulse: true },
-    stale: { color: "#dc2626", pulse: false },
-  };
+
 
   const labelByStatus: Record<FreshnessStatus, string> = {
     live: t("freshness.live", { defaultValue: "Live" }),
@@ -176,37 +172,9 @@ export function FreshnessPill({
     }),
   };
 
-  // Pill chrome (bg, border, label) tracks the dot's semantic color so the
-  // whole component reads consistently and never shows amber unless that
-  // is the brand color the admin chose.
-  const pillBgByStatus: Record<FreshnessStatus, string> = {
-    live: "rgba(34, 197, 94, 0.12)",
-    connecting: "rgba(156, 163, 175, 0.14)",
-    reconnecting: "rgba(156, 163, 175, 0.14)",
-    stale: "rgba(220, 38, 38, 0.14)",
-  };
-  const pillBorderByStatus: Record<FreshnessStatus, string> = {
-    live: "rgba(34, 197, 94, 0.4)",
-    connecting: "rgba(156, 163, 175, 0.4)",
-    reconnecting: "rgba(156, 163, 175, 0.4)",
-    stale: "rgba(220, 38, 38, 0.4)",
-  };
-  const labelColorByStatus: Record<FreshnessStatus, string> = {
-    live: "#86efac",
-    connecting: "#d1d5db",
-    reconnecting: "#d1d5db",
-    stale: "#fca5a5",
-  };
-  const pillBg = pillBgByStatus[status];
-  const pillBorder = pillBorderByStatus[status];
-  const labelColor = labelColorByStatus[status];
-
-  // The dot uses a tiny pulse via opacity (we avoid Animated to keep
-  // the component stateless beyond the tick timer). On the static
-  // states the dot is solid; on connecting/reconnecting we render a
-  // second concentric ring with reduced opacity so peripheral vision
-  // catches the activity even without animation.
-  const dot = dotPalette[status];
+  const { backgroundColor: pillBg, borderColor: pillBorder, color: labelColor } =
+    operationalStatusPalette[status === "live" ? "active" : "inactive"];
+  const dot = { color: labelColor, pulse: status === "connecting" || status === "reconnecting" };
 
   return (
     <View
@@ -279,9 +247,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
   },
   dotRing: {
     position: "absolute",
@@ -292,7 +260,7 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   label: {
-    fontFamily: "Inter_600SemiBold",
+    fontFamily: "Inter_700Bold",
     fontSize: 11,
     letterSpacing: 0.2,
   },
