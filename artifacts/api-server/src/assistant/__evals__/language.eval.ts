@@ -1,3 +1,4 @@
+import { ProductionEvalClient } from "./production-client";
 // Language-drift eval for the Ask VNDRLY assistant.
 //
 // Task #474 added unit tests that pin the system prompt's LANGUAGE
@@ -7,7 +8,7 @@
 // through the live model and asserting the response language matches
 // the user's preferredLanguage.
 //
-// The suite is OPT-IN: it skips entirely unless ANTHROPIC_API_KEY is
+// The suite is OPT-IN: it skips entirely unless OPENAI_API_KEY is
 // present in the environment. CI runs without the key (the default)
 // will still pass — the eval is meant for nightly/manual runs.
 //
@@ -18,7 +19,7 @@
 // up here as a real-world failure, not just a snapshot mismatch.
 //
 // Run locally:
-//   ANTHROPIC_API_KEY=sk-ant-... \
+//   OPENAI_API_KEY=sk-ant-... \
 //     pnpm --filter @workspace/api-server run eval
 //
 // See docs/assistant-language-eval.md for how to add prompts.
@@ -27,7 +28,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { Anthropic } from "@workspace/integrations-anthropic-ai/sdk";
+import type { Anthropic } from "@workspace/integrations-anthropic-ai/sdk";
 
 import { selectDocs, type KnowledgeRole } from "../knowledge";
 import {
@@ -38,7 +39,7 @@ import { detectLanguage } from "./language-detector";
 
 // Same model the production route uses. If the route changes models,
 // update this too — the eval should always exercise what ships.
-const MODEL = "claude-sonnet-4-5";
+const MODEL = process.env.ASKV_OPENAI_MODEL ?? "gpt-6.1-sol";
 // Bound the response so a chatty turn doesn't burn budget. 512 tokens
 // is plenty to detect language; the goal is not full answers.
 const MAX_TOKENS = 512;
@@ -46,7 +47,7 @@ const MAX_TOKENS = 512;
 // leave generous headroom so a flaky network doesn't fail the suite.
 const CALL_TIMEOUT_MS = 60_000;
 
-const HAS_KEY = Boolean(process.env.ANTHROPIC_API_KEY);
+const HAS_KEY = Boolean(process.env.OPENAI_API_KEY);
 
 // ──────────────────────────────────────────────────────────────────
 // Prompt battery. Ten realistic, persona-aligned questions covering
@@ -122,8 +123,8 @@ const SUMMARY_PATH = resolve(
   process.env.LANGUAGE_EVAL_SUMMARY_PATH ?? "./eval-summary.json",
 );
 
-describe.skipIf(!HAS_KEY)("language drift eval (live Anthropic)", () => {
-  let client: Anthropic;
+describe.skipIf(!HAS_KEY)("language drift eval (live production OpenAI)", () => {
+  let client: ProductionEvalClient;
 
   beforeAll(() => {
     // Construct a vanilla SDK client against api.anthropic.com.
@@ -133,7 +134,7 @@ describe.skipIf(!HAS_KEY)("language drift eval (live Anthropic)", () => {
     // (which is the common case for a developer running this eval
     // locally with their own raw API key). Constructing our own
     // client keeps the eval self-contained.
-    client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+    client = new ProductionEvalClient();
   });
 
   afterAll(() => {

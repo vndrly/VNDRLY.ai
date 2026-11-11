@@ -41,6 +41,7 @@ export interface AssistantMessage {
   pending?: boolean;
   recovery?: { completed: string[]; remaining: string[]; needed: string; taskId?: string | null };
   usageAlert?: string;
+  confirmationReference?: string;
   gateSetupProgress?: GateSetupProgressHint;
   gateWorkflowOffer?: GateWorkflowOffer;
 }
@@ -129,6 +130,8 @@ export interface ConversationSummary {
 }
 
 type StreamEvent =
+  | { type: "confirmation"; reference: string }
+  | { type: "progress"; message: string }
   | { type: "gate_guidance"; progress: GateSetupProgressHint }
   | { type: "gate_workflow_offer"; offer: GateWorkflowOffer }
   | { type: "token"; delta: string }
@@ -313,7 +316,7 @@ export function useAssistant(opts: AssistantOptions = {}) {
           id: number;
           role: "user" | "assistant";
           content: string;
-          feedbackRating?: AssistantFeedbackRating | null;
+          feedbackRating?: AssistantFeedbackRating | null; confirmationReference?: string;
         }>;
       };
       // Final stale-check after the second await. If anything mutated
@@ -329,7 +332,7 @@ export function useAssistant(opts: AssistantOptions = {}) {
           serverId: m.id,
           role: m.role,
           content: m.content,
-          feedbackRating: m.feedbackRating ?? null,
+          feedbackRating: m.feedbackRating ?? null, confirmationReference: m.confirmationReference ?? undefined,
         }));
       setConversationId(detail.id);
       setMessages(restored);
@@ -347,7 +350,7 @@ export function useAssistant(opts: AssistantOptions = {}) {
   }, []);
 
   const send = useCallback(
-    async (text: string) => {
+    async (text: string, inputMode: "web_text" | "web_voice" = "web_text", confirmationReference?: string) => {
       const trimmed = text.trim();
       if (!trimmed || streaming) return;
 
@@ -418,6 +421,7 @@ export function useAssistant(opts: AssistantOptions = {}) {
                 ...(pageContext || currentLocation || gateGuidanceRef.current || gateDraft
                   ? {
                       pageContext: {
+                        inputMode,
                         ...(pageContext ?? { path: "/web/askv" }),
                         ...(currentLocation ? { currentLocation } : {}),
                         ...(gateGuidanceRef.current ? { gateGuidance: gateGuidanceRef.current } : {}),
@@ -430,16 +434,21 @@ export function useAssistant(opts: AssistantOptions = {}) {
           method: "POST",
           credentials: "include",
           headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
-          body: JSON.stringify(body),
+          body: JSON.stringify({ ...body, ...(confirmationReference ? { confirmationReference } : {}) }),
           signal: ac.signal,
         });
         if (!res.ok || !res.body) {
-          throw new Error(`HTTP ${res.status}`);
+          const failure = await res.json().catch(() => null);
+          throw new Error(typeof failure?.error === "string" ? failure.error : `HTTP ${res.status}`);
         }
         let accumulatedContent = "";
         const clientResults: Array<Awaited<ReturnType<typeof applyAskVClientIntentVerified>>> = [];
         await consumeSse(res.body, ac.signal, async (evt) => {
-          if (evt.type === "token") {
+          if (evt.type === "confirmation") {
+            setMessages(prev => prev.map(message => message.id === assistantId ? { ...message, confirmationReference: evt.reference } : message));
+          } else if (evt.type === "progress") {
+            setActiveTool("request_and_available_actions");
+          } else if (evt.type === "token") {
             accumulatedContent += evt.delta;
             setMessages((prev) =>
               prev.map((m) =>
@@ -459,6 +468,9 @@ export function useAssistant(opts: AssistantOptions = {}) {
           } else if (evt.type === "usage_alert") {
             setMessages(prev => prev.map(m => m.id === assistantId ? { ...m, usageAlert: evt.message } : m));
           } else if (evt.type === "done") {
+            if (clientResults.length && evt.assistantMessageId) {
+              await fetch(`${BASE}/api/assistant/messages/${evt.assistantMessageId}/client-receipts`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ receipts: clientResults }), signal: ac.signal }).catch(() => undefined);
+            }
             const clientMessage = clientResults.map((result) => result.message).filter(Boolean).join(" ");
             const spoken = (clientMessage || evt.content || accumulatedContent).trim();
             setMessages((prev) =>
@@ -541,7 +553,7 @@ export function useAssistant(opts: AssistantOptions = {}) {
       try {
         const response = await fetch(`${BASE}/api/assistant/conversations/${remoteConversationId}`, { credentials: "include" });
         if (!response.ok || closed || myVersion !== restoreVersionRef.current) return;
-        const detail = await response.json() as { id: number; messages: Array<{ id: number; role: "user" | "assistant"; content: string; feedbackRating?: AssistantFeedbackRating | null }> };
+        const detail = await response.json() as { id: number; messages: Array<{ id: number; role: "user" | "assistant"; content: string; confirmationReference?: string | null; feedbackRating?: AssistantFeedbackRating | null }> };
         if (closed || myVersion !== restoreVersionRef.current) return;
         setConversationId(detail.id);
         setMessages(detail.messages.filter(message => message.role === "user" || message.content.trim()).map(message => ({
@@ -549,7 +561,7 @@ export function useAssistant(opts: AssistantOptions = {}) {
           serverId: message.id,
           role: message.role,
           content: message.content,
-          feedbackRating: message.feedbackRating ?? null,
+          feedbackRating: message.feedbackRating ?? null, confirmationReference: message.confirmationReference ?? undefined,
         })));
         window.dispatchEvent(new CustomEvent("askv:cross-device-state", { detail: { conversationId: detail.id } }));
       } catch {
@@ -758,6 +770,8 @@ async function consumeSse(
       }
       else if (eventName === "gate_guidance") { const progress = parseGateSetupProgressHint(parsed); if (progress) await onEvent({ type: "gate_guidance", progress }); }
       else if (eventName === "gate_workflow_offer") { const offer = parseGateWorkflowOffer(parsed); if (offer) await onEvent({ type: "gate_workflow_offer", offer }); }
+      else if (eventName === "confirmation" && parsed && typeof parsed === "object" && typeof (parsed as { reference?: unknown }).reference === "string") await onEvent({ type: "confirmation", reference: (parsed as { reference: string }).reference });
+      else if (eventName === "progress" && parsed && typeof parsed === "object" && typeof (parsed as { message?: unknown }).message === "string") await onEvent({ type: "progress", message: (parsed as { message: string }).message });
       else if (eventName === "token") await onEvent({ type: "token", delta: (parsed as { delta: string }).delta });
       else if (eventName === "tool") await onEvent({ type: "tool", ...(parsed as { name: string; status: "start" | "end" }) });
       else if (eventName === "recovery" && parsed && typeof parsed === "object") {

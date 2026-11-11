@@ -1065,7 +1065,7 @@ export const TOOLS: Anthropic.Tool[] = [
     name: "deliver_gate_report",
     description: "Email a secure Gate History or Shift Notes report link to selected eligible VNDRLY recipients. Uses the same filters and authorization as the page and never accepts free-text email addresses.",
     input_schema: { type: "object", properties: {
-      recipientUserIds: { type: "array", items: { type: "number" } }, reportKind: { type: "string", enum: ["history", "shift_notes"] }, format: { type: "string", enum: ["pdf", "excel", "word"] }, filters: { type: "object" }, idempotencyKey: { type: "string" }, confirmed: { type: "boolean" },
+      recipientUserIds: { type: "array", items: { type: "number" } }, reportKind: { type: "string", enum: ["history", "shift_notes"] }, format: { type: "string", enum: ["pdf", "excel", "word"] }, filters: {"type":"object","properties":{"siteId":{"type":"integer","minimum":1},"siteIds":{"type":"array","items":{"type":"integer","minimum":1},"minItems":1,"maxItems":100},"stationId":{"type":"string","format":"uuid"},"range":{"type":"string","enum":["current_shift","previous_shift","24h","7d","14d","30d","90d","1y"]},"recordType":{"type":"string","enum":["all","arrivals","check_ins","check_outs","on_site","visitors_on_site","employees_on_site","vehicles_on_site","pending","needs_review"]},"search":{"type":"string","maxLength":200}},"required":["siteId","range","recordType"],"additionalProperties":false}, idempotencyKey: { type: "string" }, confirmed: { type: "boolean" },
     }, required: ["recipientUserIds", "reportKind", "format", "filters", "idempotencyKey", "confirmed"], additionalProperties: false },
   },
   {
@@ -1153,10 +1153,10 @@ export const TOOLS: Anthropic.Tool[] = [
   },
   {
     name: "select_tool_pack",
-    description: "Load a focused set of permitted tools before a task. Choose onboarding to fill, advance, or finish the existing onboarding wizard, gate for visits, tickets for field work, safety for drafts, operations for crew/site status, finance or reports for existing read-only office queries, catalog for read-only Hotlist/catalog queries, marketplace for service matches and confirmation-bound capabilities, rates and job offers, market for prices, or auto for the current screen. This changes available tools without navigating or writing domain records.",
+    description: "Load the permitted tools needed for the next task. Use gate for visits/maps, tickets for field work, safety for incident workflows, onboarding for setup, operations for crew/site status, finance/reports for reads, finance_actions for confirmed billing changes, catalog/marketplace for services and offers, market for prices. Fleet has fleet, fleet_cargo, fleet_maintenance and fleet_commercial packs. Work Hub has collaboration, tasks, scheduling, calls, meetings, files and administration. Use assets for custody, workforce for coverage, trips for recorded trips, accounts for invitations/subscriptions/displays, notifications for read state, or auto for this screen. This changes the tools available on the next reasoning step; it does not navigate, execute a domain action, or grant permissions. Select the appropriate pack rather than claiming an unavailable workflow is impossible.",
     input_schema: {
       type: "object",
-      properties: { workflow: { type: "string", enum: ["auto", "gate", "tickets", "safety", "onboarding", "operations", "finance", "reports", "catalog", "marketplace", "market"] } },
+      properties: { workflow: { type: "string", enum: ["auto", "gate", "tickets", "safety", "onboarding", "operations", "finance", "reports", "catalog", "marketplace", "market", "fleet", "fleet_cargo", "fleet_maintenance", "fleet_commercial", "finance_actions", "notifications", "assets", "workforce", "trips", "accounts", "collaboration", "tasks", "scheduling", "calls", "meetings", "files", "administration"] } },
       required: ["workflow"],
       additionalProperties: false,
     },

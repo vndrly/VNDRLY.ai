@@ -5,6 +5,7 @@ import {
   runBoundTypedAskVTool,
   synchronizeTypedAskVContext,
   typedAskVPendingAction,
+  typedAskVPreviewReference,
 } from "./askv-pending-confirmation";
 const mock = vi.hoisted(() => ({
   execute: vi.fn(async (input: unknown) => JSON.stringify({ ok: true, input })),
@@ -32,7 +33,7 @@ describe("AskV typed mutation confirmation", () => {
     const action = {...base,name:"manage_work_hub_task",input,conversationId:1190,contextKey:"/work-hub/tasks",phrase:"Create a task",execute};
     expect(JSON.parse(await runBoundTypedAskVTool(action)).requiresConfirmation).toBe(true);
     const prepared=typedAskVPendingAction(base.session,1190,action.contextKey);
-    expect(prepared).toEqual({name:action.name,arguments:input});
+    expect(prepared).toEqual({name:action.name,arguments:input,confirmationReference:expect.any(String)});
     expect(execute).not.toHaveBeenCalled();
     expect(typedAskVPendingAction({...base.session,userId:11},1190,action.contextKey)).toBeNull();
     expect(typedAskVPendingAction({...base.session,vendorId:23},1190,action.contextKey)).toBeNull();
@@ -164,4 +165,15 @@ describe("AskV typed mutation confirmation", () => {
       ).requiresConfirmation,
     ).toBe(true);
   });
+});
+
+it("restores a confirmation button only on the exact still-pending preview", async () => {
+  const request = { ...base, conversationId: 1297 };
+  const output = await runBoundTypedAskVTool(request);
+  const reference = JSON.parse(output).confirmationReference;
+  expect(typedAskVPreviewReference(base.session,1297,[{output}])).toBe(reference);
+  expect(typedAskVPreviewReference(base.session,1297,[{output:JSON.stringify({requiresConfirmation:true,confirmationReference:"older-preview"})}])).toBeNull();
+  expect(typedAskVPreviewReference(base.session,1297,[])).toBeNull();
+  synchronizeTypedAskVContext(base.session,1297,base.contextKey,"Cancel");
+  expect(typedAskVPreviewReference(base.session,1297,[{output}])).toBeNull();
 });

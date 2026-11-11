@@ -38,6 +38,7 @@ const CORE_TOOLS = new Set([
 ]);
 
 const GATE_SCREEN_TOOLS = new Set([
+  "manage_gate_shift",
   "offer_gate_workflow",
   "query_gate_setup_progress",
   "query_gate_daily_billing", "configure_gate_daily_billing", "invoice_gate_post",
@@ -64,6 +65,10 @@ const GATE_SCREEN_TOOLS = new Set([
 ]);
 
 const TICKET_SCREEN_TOOLS = new Set([
+  "schedule_ticket_crew",
+  "set_ticket_flag",
+  "acknowledge_ticket_assignment",
+  "manage_ticket_record",
   "lookup_open_tickets",
   "query_gps_trail",
   "query_ticket_labor",
@@ -83,6 +88,7 @@ const TICKET_SCREEN_TOOLS = new Set([
 ]);
 
 const SAFETY_SCREEN_TOOLS = new Set([
+  ...SAFETY_CAPABILITY_TOOLS.map(tool => tool.name),
   "query_safety_events",
   "lookup_safety_metrics",
   "draft_safety_report",
@@ -107,6 +113,23 @@ export const VOICE_WORKFLOWS = [
   "catalog",
   "marketplace",
   "market",
+  "fleet",
+  "fleet_cargo",
+  "fleet_maintenance",
+  "fleet_commercial",
+  "finance_actions",
+  "notifications",
+  "assets",
+  "workforce",
+  "trips",
+  "accounts",
+  "collaboration",
+  "tasks",
+  "scheduling",
+  "calls",
+  "meetings",
+  "files",
+  "administration",
 ] as const;
 export type VoiceWorkflow = (typeof VOICE_WORKFLOWS)[number];
 export function isVoiceWorkflow(value: unknown): value is VoiceWorkflow {
@@ -116,6 +139,23 @@ export function isVoiceWorkflow(value: unknown): value is VoiceWorkflow {
   );
 }
 const WORKFLOW_TOOLS: Record<Exclude<VoiceWorkflow, "auto">, Set<string>> = {
+  assets: new Set(ASSET_CAPABILITY_TOOLS.map(tool => tool.name)),
+  workforce: new Set([...WORKFORCE_CAPABILITY_TOOLS, ...INVITATION_CAPABILITY_TOOLS].map(tool => tool.name)),
+  trips: new Set(TRIP_CAPABILITY_TOOLS.map(tool => tool.name)),
+  accounts: new Set(ACCOUNT_CAPABILITY_TOOLS.map(tool => tool.name)),
+  notifications: new Set(["query_notifications", "mark_notifications_read"]),
+  fleet: new Set(ASK_V_TOOL_REGISTRY.filter(tool => /fleet/.test(tool.name) && !/cargo|replacement|maintenance|defect|compliance|agreement|rate|invoice|billing/.test(tool.name)).map(tool => tool.name)),
+  fleet_cargo: new Set(ASK_V_TOOL_REGISTRY.filter(tool => /fleet/.test(tool.name) && /cargo|replacement/.test(tool.name)).map(tool => tool.name)),
+  fleet_maintenance: new Set(ASK_V_TOOL_REGISTRY.filter(tool => /fleet/.test(tool.name) && /maintenance|defect|compliance/.test(tool.name)).map(tool => tool.name)),
+  fleet_commercial: new Set([...FLEET_COMMERCIAL_TOOLS, ...FLEET_AUXILIARY_TOOLS].map(tool => tool.name)),
+  finance_actions: new Set(["record_ticket_payment", "reverse_ticket_payment_record", ...WORK_HUB_TOOL_NAMES_BY_FAMILY.finance]),
+  collaboration: new Set(WORK_HUB_TOOL_NAMES_BY_FAMILY.collaboration),
+  tasks: new Set(WORK_HUB_TOOL_NAMES_BY_FAMILY.tasks),
+  scheduling: new Set(WORK_HUB_TOOL_NAMES_BY_FAMILY.scheduling),
+  calls: new Set(WORK_HUB_TOOL_NAMES_BY_FAMILY.calls),
+  meetings: new Set(WORK_HUB_TOOL_NAMES_BY_FAMILY.meetings),
+  files: new Set(WORK_HUB_TOOL_NAMES_BY_FAMILY.files),
+  administration: new Set(WORK_HUB_TOOL_NAMES_BY_FAMILY.administration),
   gate: GATE_SCREEN_TOOLS,
   tickets: TICKET_SCREEN_TOOLS,
   safety: SAFETY_SCREEN_TOOLS,
@@ -190,6 +230,7 @@ const ROLE_READ_TOOLS: Record<AskVRole, Set<string>> = {
 };
 
 export function voiceWorkflowForPath(path: string): VoiceWorkflow {
+  if (/\/fleet(?:[/-]|$)/i.test(path)) return "fleet";
   if (/onboarding/i.test(path)) return "onboarding";
   if (/gate|visitor|change-over|shift-notes/i.test(path)) return "gate";
   if (/ticket/i.test(path)) return "tickets";
@@ -226,7 +267,7 @@ export function toolsForRealtime(args: {
   const role = normalizeAskVRole(args.role);
   const path = args.path ?? "";
   const allowed = new Set<string>(CORE_TOOLS);
-  for (const name of ROLE_READ_TOOLS[role] ?? []) allowed.add(name);
+  if (!args.workflow || args.workflow === "auto") for (const name of ROLE_READ_TOOLS[role] ?? []) allowed.add(name);
   const workflow =
     args.workflow && args.workflow !== "auto"
       ? args.workflow
@@ -260,11 +301,9 @@ export function toolsForRealtime(args: {
     const families =
       workHubToolFamilyForPath(path) === "command" &&
       /\/work-hub\/askv(?:[/?#]|$)/i.test(path)
-        ? WORK_HUB_TOOL_FAMILIES
+        ? ["command" as const]
         : [workHubToolFamilyForPath(path)];
     if (/\/work-hub\/askv(?:[/?#]|$)/i.test(path)) {
-      for (const tool of MARKETPLACE_TOOLS) allowed.add(tool.name);
-      for (const name of IMPLEMENTATION_A_TOOL_NAMES) allowed.add(name);
       for (const name of WORKFLOW_TOOLS.market) allowed.add(name);
     }
     for (const family of families) {

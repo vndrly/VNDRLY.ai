@@ -7,7 +7,7 @@ import { useAssistant, type AssistantMessage } from "@/hooks/use-assistant";
 import { createAskVRealtimeClient, type AskVRealtimeClient, type AskVTranscript } from "@/lib/askv-realtime-client";
 import { configureAskVAudioSession, isAskVAppActive, releaseAskVAudioSession, requestAskVMicrophonePermission, subscribeAskVAppState } from "@/lib/askv-audio-session";
 import { createLocalAskVWakeDetector, type LocalAskVWakeDetector } from "@/lib/askv-local-wake";
-import { stopAskVSpeech } from "@/lib/askv-speech";
+import { speakAskV, stopAskVSpeech } from "@/lib/askv-speech";
 import { emitAskVDataChanged, executeAskVClientIntent } from "@/lib/askv-client-tools";
 import { isAskVGpsWrite, withAskVToolLocation, type AskVCoordinates } from "@/lib/askv-tool-location";
 
@@ -121,8 +121,20 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
   const replies = useRef(new Set<(text: string) => void>());
   const contextVersion = useRef(0);
   const contextQueue = useRef<Promise<void>>(Promise.resolve());
+  const sharedVoiceTurn = useRef(false);
+  const localSpeechPending = useRef(false);
+  const sharedVoiceQueue = useRef(Promise.resolve());
   const baseAssistant = useAssistant({
-    onAssistantReply: text => replies.current.forEach(listener => listener(text)),
+    onAssistantReply: text => {
+      replies.current.forEach(listener => listener(text));
+      const active = sessionRef.current;
+      if (sharedVoiceTurn.current && active && !mutedRef.current) {
+        localSpeechPending.current = true;
+        writeState("speaking");
+        const language = userRef.current?.preferredLanguage === "es" ? "es-US" : userRef.current?.preferredLanguage === "pt" ? "pt-BR" : "en-US";
+        speakAskV(text, language, true, () => { if (sessionRef.current !== active) return; localSpeechPending.current = false; if (!mutedRef.current) writeState("listening"); });
+      }
+    },
     onClientIntent: intent => executeAskVClientIntent(intent, pathRef.current),
     onMutation: emitAskVDataChanged,
     pagePath: nativeAskVContextPath(pathname),
@@ -140,6 +152,7 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
     idleRef.current = null;
   }, []);
   const dispose = useCallback(async (next: AskVVoiceState = "stopped", keepWake = false, releaseOwner = true) => {
+    localSpeechPending.current = false;
     generation.current += 1;
     startPromise.current = null;
     abortRef.current?.abort(); abortRef.current = null;
@@ -149,6 +162,7 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
     latestUserTranscript.current = null;
     clientRef.current?.close(); clientRef.current = null;
     stopAskVSpeech();
+    assistantRef.current.stopGeneration();
     const session = sessionRef.current; sessionRef.current = null;
     if (session) {
       recordAskVMetric(session, "session_end", { durationMs: Date.now() - session.startedAt,
@@ -355,6 +369,17 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
         sessionRef.current = session;
         const toolPath = nativeAskVContextPath(path ?? pathRef.current);
         const client = await createAskVRealtimeClient({
+          onUserText: text => {
+            stopAskVSpeech();
+            const turn = sharedVoiceQueue.current.catch(() => {}).then(async () => {
+              check(); clearIdle(); writeState("thinking");
+              sharedVoiceTurn.current = true;
+              try { await assistantRef.current.send(text, "ios_voice"); }
+              finally { sharedVoiceTurn.current = false; if (valid() && stateRef.current !== "speaking") writeState("listening"); }
+            });
+            sharedVoiceQueue.current = turn;
+            return turn;
+          },
           token, sessionId: session.sessionId, conversationId: session.conversationId,
           signal: ac.signal, seedMessage: seed, path: toolPath,
           greeting: spokenGreeting, history, audioSource: detector?.audioSource,
@@ -483,6 +508,9 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
           },
           onSpeechStarted: () => {
             if (!valid()) return;
+            localSpeechPending.current = false;
+            stopAskVSpeech();
+            assistantRef.current.stopGeneration();
             turnStartedAfterUserEventId.current = latestUserTranscript.current?.sessionId === session.sessionId
               ? latestUserTranscript.current.eventId : null;
             clearIdle();
@@ -498,7 +526,7 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
             clearIdle(); writeState("speaking");
           } },
           onDone: () => {
-            if (!valid() || userSpeakingRef.current) return;
+            if (!valid() || userSpeakingRef.current || localSpeechPending.current) return;
             clearIdle(); writeState("listening");
             idleRef.current = setTimeout(() => {
               if (!valid() || stateRef.current !== "listening") return;
@@ -525,6 +553,7 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
         clientRef.current = client;
         writeState("greeting");
         await client.connect(); check();
+        speakAskV(spokenGreeting, "en-US", true, () => { if (valid()) writeState("listening"); });
         recordAskVMetric(session, "session_start");
         if (session.woke) recordAskVMetric(session, "wake");
         if (!detector && acrossRef.current) recordAskVMetric(session, "fallback", { reason: "unavailable" });
@@ -547,18 +576,18 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
   }, [clearIdle, ensurePreferences, flushTranscripts, recordTranscript, syncContext, writeState]);
   startRef.current = startConversation;
 
-  const send = useCallback(async (text: string) => {
+  const send = useCallback(async (text: string, inputMode: "ios_text" | "ios_voice" = "ios_text", confirmationReference?: string) => {
     if (!text.trim()) return;
     if (startPromise.current) await startPromise.current;
     const session = sessionRef.current;
-    const accepted = !mutedRef.current && clientRef.current?.sendText(text);
+    const accepted = !confirmationReference && !mutedRef.current && clientRef.current?.sendText(text);
     if (accepted && session) {
       session.turnStartedAt = Date.now();
       clearIdle(); writeState("thinking");
       recordTranscript({ eventId: accepted + ":user", role: "user", content: text.trim() }, session);
       return;
     }
-    try { await flushTranscripts(); await assistantRef.current.send(text); }
+    try { await flushTranscripts(); await assistantRef.current.send(text, inputMode, confirmationReference); }
     catch { if (mounted.current) setError("askv.voiceHistoryFailed"); }
   }, [clearIdle, flushTranscripts, recordTranscript, writeState]);
   const setMuted = useCallback((next: boolean) => {

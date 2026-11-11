@@ -4,6 +4,12 @@
 // don't blow Claude's context window on irrelevant docs.
 
 export type KnowledgeRole = "admin" | "partner" | "vendor" | "field_employee" | "any";
+export const KNOWLEDGE_VERSION = "2026-11-11";
+const synonyms: Record<string, string> = { organization: "org", organizations: "org", switching: "switch", switcher: "switch", overtime: "ot", puerta: "gate", mapa: "map", tareas: "tasks", tarea: "task", factura: "invoice", facturas: "invoices", turno: "shift", archivos: "files", calendario: "calendar", equipo: "crew", permisos: "permissions", paginacion: "pagination" };
+const stopWords = new Set(["the", "and", "for", "how", "can", "you", "please", "what", "with", "this", "that", "from", "are", "have", "does", "show", "tell", "about", "como", "por", "favor", "que", "los", "las", "una", "del", "para", "con", "mostrar"]);
+function queryWords(query: string): string[] {
+  return [...new Set(query.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/\W+/).filter(word => (word.length >= 3 || word === "ot") && !stopWords.has(word)).flatMap(word => [word, ...(word.length > 4 && word.endsWith("s") && !word.endsWith("ss") ? [word.slice(0, -1)] : []), ...(synonyms[word] ? [synonyms[word]] : [])]))];
+}
 
 export interface KnowledgeDoc {
   id: string;
@@ -64,12 +70,12 @@ export function selectSignupDocs(
   max = 6,
 ): KnowledgeDoc[] {
   const eligible = KNOWLEDGE_DOCS.filter((d) => SIGNUP_PUBLIC_DOC_IDS.has(d.id));
-  const q = query.toLowerCase();
+  const q = query.toLowerCase().replace(/emergency contact/g, "personal emergency contact");
   const personaDocId = persona === "partner" ? "onboarding-partner" : "onboarding-vendor";
   const scored = eligible.map((d) => {
-    const hay = `${d.title} ${d.body}`.toLowerCase();
-    const words = q.split(/\W+/).filter((w) => w.length > 3);
-    const keywordScore = words.reduce((s, w) => s + (hay.includes(w) ? 1 : 0), 0);
+    const hay = new Set(queryWords(`${d.title} ${d.body}`));
+    const words = queryWords(q);
+    const keywordScore = words.reduce((s, w) => s + (hay.has(w) ? 1 : 0), 0);
     // Persona boost: ensures the right onboarding overview floats to
     // the top even when the user's question doesn't mention the word
     // "partner"/"vendor" explicitly.
@@ -95,21 +101,21 @@ export function getSignupPublicDocIds(): ReadonlySet<string> {
  * concepts (auth, navigation, branding) that every persona needs.
  */
 export function selectDocs(role: KnowledgeRole, query: string, max = 8): KnowledgeDoc[] {
-  const q = query.toLowerCase();
+  const q = query.toLowerCase().replace(/emergency contact/g, "personal emergency contact");
   const eligible = KNOWLEDGE_DOCS.filter((d) => d.roles.includes(role) || d.roles.includes("any"));
   // Score = number of stem words from the query that appear in the
   // doc's title or body. Cheap heuristic; good enough for Claude to
   // pick up on.
   const scored = eligible.map((d) => {
-    const hay = `${d.title} ${d.body}`.toLowerCase();
-    const words = q.split(/\W+/).filter((w) => w.length > 3);
-    const score = words.reduce((s, w) => s + (hay.includes(w) ? 1 : 0), 0);
+    const hay = new Set(queryWords(`${d.title} ${d.body}`));
+    const words = queryWords(q);
+    const score = words.reduce((s, w) => s + (hay.has(w) ? 1 : 0), 0);
     return { doc: d, score };
   });
   // Stable sort: highest score first, but always include "any" docs
   // as a baseline floor.
   scored.sort((a, b) => b.score - a.score);
-  const picked = scored.slice(0, max).map((s) => s.doc);
+  const picked = scored.filter(s => s.score > 0).slice(0, max).map((s) => s.doc);
   // Deduplicate while preserving order in case max>length.
   const seen = new Set<string>();
   return picked.filter((d) => (seen.has(d.id) ? false : (seen.add(d.id), true)));

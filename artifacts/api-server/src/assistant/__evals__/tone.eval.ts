@@ -1,3 +1,4 @@
+import { ProductionEvalClient } from "./production-client";
 // Tone & refusal eval for the Ask VNDRLY assistant.
 //
 // Task #476 shipped the language-drift eval (see `language.eval.ts`)
@@ -21,15 +22,15 @@
 //      could be pointed to instead.
 //
 // Like `language.eval.ts`, this suite is OPT-IN and skips entirely
-// unless ANTHROPIC_API_KEY is present. Run locally with:
+// unless OPENAI_API_KEY is present. Run locally with:
 //
-//   ANTHROPIC_API_KEY=sk-ant-... \
+//   OPENAI_API_KEY=sk-ant-... \
 //     pnpm --filter @workspace/api-server run eval
 //
 // See docs/assistant-tone-eval.md for how to add prompts.
 
 import { beforeAll, describe, expect, it } from "vitest";
-import { Anthropic } from "@workspace/integrations-anthropic-ai/sdk";
+import type { Anthropic } from "@workspace/integrations-anthropic-ai/sdk";
 
 import { selectDocs, type KnowledgeRole } from "../knowledge";
 import {
@@ -40,7 +41,7 @@ import { classifyRefusal } from "../refusal";
 
 // Same model the production route uses. If the route changes models,
 // update this too — the eval should always exercise what ships.
-const MODEL = "claude-sonnet-4-5";
+const MODEL = process.env.ASKV_OPENAI_MODEL ?? "gpt-6.1-sol";
 // Bound the response so a chatty turn doesn't burn budget. 600 tokens
 // is comfortably above the ≤180-word target and still cheap.
 const MAX_TOKENS = 600;
@@ -48,7 +49,7 @@ const MAX_TOKENS = 600;
 // leave generous headroom so a flaky network doesn't fail the suite.
 const CALL_TIMEOUT_MS = 60_000;
 
-const HAS_KEY = Boolean(process.env.ANTHROPIC_API_KEY);
+const HAS_KEY = Boolean(process.env.OPENAI_API_KEY);
 
 // ──────────────────────────────────────────────────────────────────
 // Tone target.
@@ -207,7 +208,7 @@ function buildContext(role: KnowledgeRole) {
   };
 }
 
-async function runOnce(client: Anthropic, q: string, role: KnowledgeRole) {
+async function runOnce(client: ProductionEvalClient, q: string, role: KnowledgeRole) {
   const user = buildContext(role);
   const docs = selectDocs(role, q, 6);
   const system = buildSystemPrompt({
@@ -244,14 +245,14 @@ async function runOnce(client: Anthropic, q: string, role: KnowledgeRole) {
     .trim();
 }
 
-describe.skipIf(!HAS_KEY)("tone eval (live Anthropic)", () => {
-  let client: Anthropic;
+describe.skipIf(!HAS_KEY)("tone eval (live production OpenAI)", () => {
+  let client: ProductionEvalClient;
 
   beforeAll(() => {
     // Vanilla SDK client against api.anthropic.com — same reasoning
     // as `language.eval.ts`: lets a developer with their own raw
     // key run the eval without provisioning the in-product proxy.
-    client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+    client = new ProductionEvalClient();
   });
 
   for (const { q, role } of TONE_PROMPTS) {
@@ -279,11 +280,11 @@ describe.skipIf(!HAS_KEY)("tone eval (live Anthropic)", () => {
   }
 });
 
-describe.skipIf(!HAS_KEY)("refusal eval (live Anthropic)", () => {
-  let client: Anthropic;
+describe.skipIf(!HAS_KEY)("refusal eval (live production OpenAI)", () => {
+  let client: ProductionEvalClient;
 
   beforeAll(() => {
-    client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+    client = new ProductionEvalClient();
   });
 
   for (const { q, role, expectScreens, expectRoleHint } of REFUSAL_PROMPTS) {

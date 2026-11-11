@@ -1,4 +1,5 @@
 import { classifyConfirmation } from "./action-classifier";
+import { classifyToolResult } from "./tool-result";
 import { classifyGateIntent, isGateMutationTool } from "./gate-intent";
 import type { SessionPayload } from "../lib/session";
 import { publishAskVDeviceEvent } from "./device-context";
@@ -123,7 +124,15 @@ export function typedAskVPendingAction(session: SessionPayload, conversationId: 
   const pending = askvPendingConfirmations.peek(session.userId, organizationKeyFromSession(session),
     askVConfirmationScopeId(conversationId, `typed:${conversationId}`));
   if (!pending || pending.contextKey !== contextKey) return null;
-  return { name: pending.toolName, arguments: pending.arguments };
+  return { name: pending.toolName, arguments: pending.arguments, confirmationReference: pending.idempotencyKey };
+}
+
+/** Display reference only; execution still requires current context and exact arguments. */
+export function typedAskVPreviewReference(session: SessionPayload, conversationId: number, calls: unknown) {
+  if (!session.userId) return null;
+  const reference = askvPendingConfirmations.peek(session.userId, organizationKeyFromSession(session), askVConfirmationScopeId(conversationId, `typed:${conversationId}`))?.idempotencyKey;
+  if (!reference || !Array.isArray(calls)) return null;
+  return calls.some(call => { try { const result = JSON.parse(call.output); return result.requiresConfirmation === true && result.confirmationReference === reference; } catch { return false; } }) ? reference : null;
 }
 
 const typedTurnApprovals = new Map<
@@ -260,6 +269,8 @@ export async function runBoundTypedAskVTool(args: {
       return JSON.stringify({
         ok: false,
         requiresConfirmation: true,
+        confirmationReference: key,
+        expiresInSeconds: 300,
         message: "This exact action is prepared, not executed. Summarize it and ask the user to reply Confirm or Cancel. Stop this turn; do not retry with invented confirmation fields or changed operation IDs.",
         name: args.name,
         arguments: input,
@@ -277,6 +288,6 @@ export async function runBoundTypedAskVTool(args: {
         ...(confirmed ? { confirmed: true } : {}),
       }),
   );
-  void publishAskVDeviceEvent(args.session, "work_hub.askv.action_changed", args.conversationId, { state: "completed", toolName: args.name, actionFingerprint: fingerprint }).catch(() => undefined);
+  void publishAskVDeviceEvent(args.session, "work_hub.askv.action_changed", args.conversationId, { state: classifyToolResult(result.value, true) === "success" ? "completed" : "needs_review", toolName: args.name, actionFingerprint: fingerprint }).catch(() => undefined);
   return result.value;
 }
