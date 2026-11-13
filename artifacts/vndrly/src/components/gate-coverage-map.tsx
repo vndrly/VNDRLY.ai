@@ -1,3 +1,5 @@
+import { PngPillButton as TogglePillButton } from "./png-pill-rollover";
+import { readGateSelection, saveGateSelection, useGateSelection } from "@/lib/gate-selection";
 import { GateMovementLocationSummary } from './gate-area-traffic';
 import { gateLocationLabel } from "@/lib/warwick-gate-label";
 import { EquipmentListResponseSchema, type EquipmentItem } from "@workspace/api-zod";
@@ -35,6 +37,7 @@ import { GateMapDirections } from "./gate-map-directions";
 import { sortGateMapStaff, type StaffSort } from "@/lib/gate-map-staff-sort";
 import GateSiteGateSelect from "./gate-site-gate-select";
 import { GateMapRevealStaff, hasMapLocation, type RevealStaffPerson } from "./gate-map-reveal-staff";
+import { useCardNextSteps } from "./card-next-steps";
 import { useNextSteps } from "./next-steps";
 import { useGuidedTarget } from "./guided-target";
 import { gateGuideMatches, gateGuideScope } from "@/lib/gate-operational-helpers";
@@ -48,8 +51,9 @@ type Coverage = {
 };
 
 /** Server-authorized Gate locations and company-shared pins. */
-export function GateCoverageMap({ showGateSelector = false, expandedHeader }: { showGateSelector?: boolean; expandedHeader?: (close: () => void) => ReactNode }) {
+export function GateCoverageMap({ showGateSelector = false, pageHeader, expandedHeader }: { showGateSelector?: boolean; pageHeader?: (nextSteps: ReactNode) => ReactNode; expandedHeader?: (close: () => void, nextSteps: ReactNode) => ReactNode }) {
   const { user } = useAuth();
+  const sharedSelection=useGateSelection(user);
   const brand = useBrand();
   const [gateDraft,setGateDraft]=useState<{latitude:number;longitude:number;gateId?:string;siteId?:number}|null>(null);
   const [movingGate,setMovingGate]=useState<string|null>(null);
@@ -66,7 +70,7 @@ export function GateCoverageMap({ showGateSelector = false, expandedHeader }: { 
   const [dropping, setDropping] = useState(false);
   const [draftPin, setDraftPin] = useState<{latitude:number;longitude:number} | null>(null);
   const [selectedPinId, setSelectedPinId] = useState<string | null>(() => new URLSearchParams(window.location.search).get("pinId"));
-  const [selectionGateId,setSelectionGateId]=useState<string|null>(() => new URLSearchParams(window.location.search).get("stationId"));
+  const [selectionGateId,setSelectionGateId]=useState<string|null>(() => new URLSearchParams(window.location.search).get("stationId") ?? readGateSelection(user)?.stationId ?? null);
   const navigationSearch = useSearch();
   const [centerOnMe,setCenterOnMe]=useState(false),[centeringMe,setCenteringMe]=useState(false);
   const [centerError,setCenterError]=useState("");
@@ -79,8 +83,9 @@ export function GateCoverageMap({ showGateSelector = false, expandedHeader }: { 
   const [revealOpen,setRevealOpen]=useState(false),[revealedStaffIds,setRevealedStaffIds]=useState<number[]|null>(null);
   const [staffVisible,setStaffVisible]=useState(false);
   const [equipmentOpen,setEquipmentOpen]=useState(false),[equipmentVisible,setEquipmentVisible]=useState(()=>!!new URLSearchParams(window.location.search).get("equipmentId")),[equipmentIds,setEquipmentIds]=useState<string[]|null>(()=>{const id=new URLSearchParams(window.location.search).get("equipmentId");return id?[id]:null;}),[selectedEquipmentId,setSelectedEquipmentId]=useState<string|null>(()=>new URLSearchParams(window.location.search).get("equipmentId"));
-  const [selectedGate, setSelectedGate] = useState<string | null>(null);
-  const [focusedGateId, setFocusedGateId] = useState<string | null>(null);
+  const [selectedGate, setSelectedGate] = useState<string | null>(selectionGateId);
+  const [focusedGateId, setFocusedGateId] = useState<string | null>(selectionGateId);
+  useEffect(()=>{if(sharedSelection){setSelectionGateId(sharedSelection.stationId);setSelectedGate(sharedSelection.stationId);setFocusedGateId(sharedSelection.stationId);}},[sharedSelection]);
   const [focusedStaffId, setFocusedStaffId] = useState<number | null>(null);
   useEffect(() => {
     const stationId = new URLSearchParams(navigationSearch).get("stationId");
@@ -154,6 +159,10 @@ export function GateCoverageMap({ showGateSelector = false, expandedHeader }: { 
   const sites = [...new Map(gates.map(gate => [gate.siteId, { id: gate.siteId, name: gate.siteName, partnerName: gate.partnerName }])).values()];
   const focusedGate = gates.find(gate => gate.id === focusedGateId);
   const selectionGate = gates.find(gate => gate.id === selectionGateId);
+  useEffect(() => {
+    // Persist only an authorized gate returned by this account's map endpoint.
+    if (selectionGate && !instant) saveGateSelection(user, selectionGate.siteId, selectionGate.id);
+  }, [selectionGate?.id, selectionGate?.siteId, instant, user?.userId, user?.activeMembershipId]);
   const duties = coverage.data?.duties ?? [];
   const staff = [...(coverage.data?.staff ?? [])].sort((a,b) => a.name.localeCompare(b.name, es ? "es" : "en", { sensitivity: "base" }) || a.userId-b.userId);
   const onWatch = (person: Coverage["staff"][number]) => person.onWatch || duties.some(duty => duty.userId === person.userId);
@@ -242,18 +251,32 @@ export function GateCoverageMap({ showGateSelector = false, expandedHeader }: { 
   const scopeId = gateGuideScope("map", guideContext);
   const guided = gateGuideMatches(helper?.selected, "gate-map-and-log", guideContext);
   useGuidedTarget({ scopeId, targetId: selectionGate ? "open-log" : "choose-gate", prompt: selectionGate ? "Read the last gate-confirmed location separately from intended destination, then open this gate's recorded log. Map positions are not live vehicle GPS." : "Choose the actual authorized gate to inspect its saved locations and movements." }, guided && !coverage.isError && coverage.isSuccess, 25);
+  const cardGuide = useCardNextSteps({
+    choices: [
+      { id: "staff", title: "Reveal staff", prepare: () => { setRevealOpen(true); setEquipmentOpen(false); setSettingsOpen(false); } },
+      { id: "equipment", title: "Reveal equipment", prepare: () => { setRevealOpen(false); setEquipmentOpen(true); setSettingsOpen(false); } },
+      { id: "controls", title: "Use map controls", prepare: () => { setRevealOpen(false); setEquipmentOpen(false); setSettingsOpen(true); } },
+    ],
+    card: "gate-map", task: revealOpen ? "staff" : equipmentOpen ? "equipment" : "controls", scope: scopeId,
+    enabled: Boolean(user?.vendorId) && coverage.isSuccess,
+    title: revealOpen ? "Reveal staff" : equipmentOpen ? "Reveal equipment" : "Use the Gate Map",
+    steps: revealOpen ? ["Use SHOW to reveal staff locations, or HIDE to hide them.", "Expand a group and use its location control to focus the available people. Use All to include everyone.", "Only current, shared locations can be pinned. On Shift alone does not provide GPS. Staff without a current location remain in the list."] : equipmentOpen ? ["Use SHOW to reveal tracked equipment, or HIDE to hide it.", "Choose a category or item to focus its recorded location. Equipment must be configured for map tracking and have a recorded location.", "Check whether the position is current or last known. A last-known position is not proof that equipment is still there."] : ["Use Site | Gate to select a gate, or All for the full coverage view.", "The people and equipment icons open Reveal Staff and Reveal Equipment. SHOW/HIDE controls their pins.", "Settings controls map layers. Center on Me requests your device GPS; Center on Selection centers the chosen gate. Fit to coverage returns to the full view.", "The expand control enlarges the map. In Live mode staff and equipment refresh every 30 seconds; Day of shows a historical snapshot. Vehicle records are gate-confirmed positions, not continuous vehicle GPS."],
+    target: instant || coverage.isError ? null : revealOpen ? "staff-visibility" : equipmentOpen ? "equipment-visibility" : "map-settings",
+    prompt: instant ? "Historical view is selected. Return to Live for current equipment and automatic updates." : revealOpen ? (staffVisible ? "Staff locations are shown. A person still needs a current shared location to appear." : "Staff locations are hidden. Use SHOW in Reveal Staff.") : equipmentOpen ? (equipmentQuery.isError ? "Equipment could not load. Use Retry in the equipment menu." : equipmentVisible ? "Tracked equipment locations are shown. Read the freshness before relying on a position." : "Equipment locations are hidden. Use SHOW in Reveal Equipment.") : "Choose the map control for your task. Help follows the staff and equipment menus when you open them.",
+  });
   if (!user?.vendorId) return null;
-  return <section data-guidance-scope={scopeId} data-card-layout aria-label="Gate coverage map" data-gate-workspace-panel className="gate-map-compact space-y-3 rounded-xl border-2 border-[color:var(--brand-primary)] bg-white p-4">
+  const nextSteps = <TogglePillButton type="button" color="brand" onClick={() => cardGuide.begin(true)}>Next Steps</TogglePillButton>;
+  return <>{pageHeader?.(nextSteps)}<section onFocusCapture={() => cardGuide.begin()} onPointerDownCapture={() => cardGuide.begin()} data-guidance-scope={scopeId} data-card-layout aria-label="Gate coverage map" data-gate-workspace-panel className="gate-map-compact space-y-3 rounded-xl border-2 border-[color:var(--brand-primary)] bg-white p-4">
     <div className="gate-map-selector-row">
-    <CardHeading as="h2" className="flex items-center gap-2 text-lg font-semibold"><MapPin aria-hidden="true" className="h-5 w-5 text-[var(--brand-primary)]" />{es ? "Mapa de accesos" : "Gate Map"}</CardHeading>
+    <div className="gate-map-title-row flex items-center gap-3"><CardHeading as="h2" className="flex items-center gap-2 text-lg font-semibold"><MapPin aria-hidden="true" className="h-5 w-5 text-[var(--brand-primary)]" />{es ? "Mapa de accesos" : "Gate Map"}</CardHeading>{!pageHeader && nextSteps}</div>
     {showGateSelector && coverage.isSuccess && <GateSiteGateSelect sites={sites} siteId={selectionGate?.siteId ?? 0}
       gate={selectionGate} gateOptions={gates} gpsStatus="unavailable" gpsLabel={es ? "GPS no evaluado en este mapa" : "GPS not evaluated on this map"} allOptionLabel={c.all} testId="select-gate-map-location"
       onChange={(_siteId, gateId) => { setSelectedEquipmentId(null);setEquipmentIds(null);closeActivity(); cancelCenterRequest();setCenterOnMe(false);setSelectionGateId(gateId || null);setFitRevision(value=>value+1); setSelectedPinId(null); setFocusedGateId(gateId || null); setSelectedGate(gateId || null); setFocusedStaffId(null); }} />}
-      <button type="button" className="gate-map-control gate-map-icon-control gate-map-refresh" aria-label={c.refresh} title={c.refresh} disabled={coverage.isFetching} onClick={() => void coverage.refetch()}><RefreshCw aria-hidden="true" /></button>
+
     </div>
     <div ref={expandedFrame} className={expanded ? `gate-map-expanded${fullscreenView ? " gate-map-fullscreen" : ""} fixed inset-0 z-50 flex flex-col gap-3 p-4` : "space-y-3"}>
-      {expanded && expandedHeader?.(closeExpanded)}
-      <GateMapTimeControl instant={instant} onChange={value => setAt(value ?? "")} liveConnected={coverage.isSuccess && coverage.fetchStatus !== "paused"} es={Boolean(es)} />
+      {expanded && expandedHeader?.(closeExpanded, nextSteps)}
+      <GateMapTimeControl instant={instant} onChange={value => setAt(value ?? "")} liveConnected={coverage.isSuccess && coverage.fetchStatus !== "paused"} es={Boolean(es)} clockAction={<button type="button" className="gate-map-control gate-map-icon-control gate-map-refresh" aria-label={c.refresh} title={c.refresh} disabled={coverage.isFetching} onClick={() => void coverage.refetch()}><RefreshCw aria-hidden="true" /></button>} />
       {centerError && <p role="status">{centerError}</p>}
       {pinError && <p role="alert">{pinError}</p>}
       {removedPinId && <p role="status" className="gate-map-pin-undo">{es ? "Pin eliminado." : "Pin removed."} <button type="button" disabled={pinChanging} onClick={()=>void changePinRemoval(removedPinId,false)}>{es ? "Deshacer" : "Undo"}</button></p>}
@@ -273,7 +296,7 @@ export function GateCoverageMap({ showGateSelector = false, expandedHeader }: { 
               <WorkdayStatusSwitch active={darkMode} label={es?"Modo oscuro":"Dark Mode"} onClick={()=>setDarkMode(value=>!value)} />
             </div>
           </div>}{revealOpen&&<GateMapRevealStaff people={staff} es={Boolean(es)} staffVisible={staffVisible} onToggleVisibility={toggleStaffVisibility} onReveal={revealStaff} onClose={()=>setRevealOpen(false)}/>} {equipmentOpen&&<GateMapRevealEquipment items={trackedEquipment} visible={equipmentVisible} es={Boolean(es)} historical={!!instant} error={equipmentQuery.isError?equipmentQuery.error.message:undefined} onRetry={()=>void equipmentQuery.refetch()} onToggle={()=>{setEquipmentVisible(!equipmentVisible);setEquipmentIds(null);setSelectedEquipmentId(null);}} onReveal={revealEquipment} onClose={()=>setEquipmentOpen(false)}/>}</>} lines={[...(showLinks?linkedLines:[]),...physicalLines]} circles={showCoverage?coverageCircles:[]} bottomControls={<>
-          <div className="gate-map-control-group gate-map-settings-control"><button type="button" className="gate-map-plain-control" aria-label={es?"Configuración del mapa":"Map settings"} title={es?"Configuración del mapa":"Map settings"} aria-controls="gate-map-settings" aria-expanded={settingsOpen} onClick={()=>{setRevealOpen(false);setEquipmentOpen(false);setSettingsOpen(value=>!value);}}><Settings aria-hidden="true" /></button><button type="button" data-map-reveal-toggle className="gate-map-plain-control" aria-label={es?"Mostrar personal":"Reveal Staff"} title={es?"Mostrar personal":"Reveal Staff"} aria-expanded={revealOpen} onClick={()=>{setEquipmentOpen(false);setSettingsOpen(false);setRevealOpen(value=>!value);}}><Users aria-hidden="true"/></button><button type="button" data-map-equipment-toggle className="gate-map-plain-control" aria-label={es?"Mostrar equipos":"Reveal Equipment"} title={es?"Mostrar equipos":"Reveal Equipment"} aria-expanded={equipmentOpen} onClick={()=>{setSettingsOpen(false);setRevealOpen(false);setEquipmentOpen(value=>!value);}}><Package aria-hidden="true"/></button></div>
+          <div className="gate-map-control-group gate-map-settings-control"><button type="button" className="gate-map-plain-control" aria-label={es?"Configuración del mapa":"Map settings"} title={es?"Configuración del mapa":"Map settings"} data-guidance-id="map-settings" aria-controls="gate-map-settings" aria-expanded={settingsOpen} onClick={()=>{setRevealOpen(false);setEquipmentOpen(false);setSettingsOpen(value=>!value);}}><Settings aria-hidden="true" /></button><button type="button" data-map-reveal-toggle className="gate-map-plain-control" aria-label={es?"Mostrar personal":"Reveal Staff"} title={es?"Mostrar personal":"Reveal Staff"} aria-expanded={revealOpen} onClick={()=>{setEquipmentOpen(false);setSettingsOpen(false);setRevealOpen(value=>!value);}}><Users aria-hidden="true"/></button><button type="button" data-map-equipment-toggle className="gate-map-plain-control" aria-label={es?"Mostrar equipos":"Reveal Equipment"} title={es?"Mostrar equipos":"Reveal Equipment"} aria-expanded={equipmentOpen} onClick={()=>{setSettingsOpen(false);setRevealOpen(false);setEquipmentOpen(value=>!value);}}><Package aria-hidden="true"/></button></div>
           <div className="gate-map-tool-center"><button type="button" className="gate-map-plain-control" aria-label={es?"Centrar en mí":"Center on Me"} title={es?"Centrar en mí":"Center on Me"} disabled={centeringMe} onClick={recenterMe}><LocateFixed aria-hidden="true" /></button><button type="button" className="gate-map-plain-control" aria-label={es?"Centrar selección":"Center on Selection"} title={selectionGate?`${es?"Centrar en":"Center on"} ${selectionGate.siteName} | ${selectionGate.name}`:es?"Ver todos mis sitios":"Fit all my sites"} onClick={recenterSelection}><Crosshair aria-hidden="true" /></button>{!instant && sites.length > 0 && <button type="button" className="gate-map-plain-control" aria-label={es ? "Agregar pin" : "Drop Pin"} title={es ? "Agregar pin" : "Drop Pin"} aria-pressed={dropping} onClick={()=>{closeActivity();setSelectedPinId(null);setDropping(value=>!value);}}><MapPinned aria-hidden="true" /></button>}</div>
           <div className="gate-map-control-group gate-map-view-controls" role="group" aria-label="Map view">
             <button type="button" className="gate-map-plain-control" aria-label={fullscreenView ? (expanded ? (es ? "Salir de pantalla completa" : "Exit full screen") : (es ? "Entrar en pantalla completa" : "Enter full screen")) : expanded ? c.close : c.expand} title={fullscreenView ? (expanded ? (es ? "Salir de pantalla completa" : "Exit full screen") : (es ? "Entrar en pantalla completa" : "Enter full screen")) : expanded ? c.close : c.expand} aria-pressed={expanded} onClick={toggleExpanded}>{expanded ? <Minimize2 aria-hidden="true" /> : <Maximize2 aria-hidden="true" />}</button>
@@ -298,7 +321,7 @@ export function GateCoverageMap({ showGateSelector = false, expandedHeader }: { 
       {coverage.data.vehicleFeedUnavailable && <p role="status" className="text-xs text-amber-500">{es ? "No se pudieron cargar algunas ubicaciones de vehículos." : "Some tracked vehicle locations could not be loaded."}</p>}
       {coverage.data.vehiclesTruncated && <p className="text-xs text-muted-foreground">{es ? "Se muestran los primeros vehículos entrantes disponibles." : "Showing the first available tracked inbound vehicles."}</p>}
       <div className="gate-map-rosters">
-        <WorkspacePanel title={es ? "Ubicaciones del personal" : "Staff locations"} subtitle={es ? "Observaciones de ubicación registradas" : "Recorded location observations"} icon={Users}>
+        <WorkspacePanel title={es ? "Ubicaciones del personal" : "Staff locations"} subtitle="" icon={Users}>
           {groups.map(group => <details key={group.id} className="gate-panel-disclosure gate-map-staff-group" open={group.id === "watch" ? true : undefined}>
             <summary>{group.id === "watch" ? <ShieldCheck aria-hidden="true" /> : group.id === "call" ? <Phone aria-hidden="true" /> : <Users aria-hidden="true" />}<span>{group.title}</span>{group.id === "call" && <select className="gate-map-call-sort" aria-label={es ? "Ordenar disponibles" : "Sort On Call"} value={callSort} onClick={event=>event.stopPropagation()} onKeyDown={event=>event.stopPropagation()} onChange={event=>sortOnCall(event.target.value as StaffSort)}>
               <option value="name">{es ? "Nombre" : "Name"}</option><option value="nearest">{es ? "Más cercano" : "Nearest"}</option><option value="first">{es ? "Primero disponible" : "First on call"}</option><option value="latest">{es ? "Último disponible" : "Latest on call"}</option>
@@ -330,5 +353,5 @@ export function GateCoverageMap({ showGateSelector = false, expandedHeader }: { 
       {gateDraft.gateId&&<button className="gate-history-filter mb-3" onClick={()=>{setMovingGate(gateDraft.gateId!);setGateDraft(null);}}>{es?'Mover pin en el mapa':'Move pin on map'}</button>}
       <GateCreateCard initialLocation={{latitude:gateDraft.latitude,longitude:gateDraft.longitude}} initialSiteId={gateDraft.siteId} initialGateId={gateDraft.gateId} onSaved={()=>{setGateDraft(null);void coverage.refetch();}} />
     </VendorEditFlyout></Dialog.Root>}
-  </section>;
+  </section></>;
 }

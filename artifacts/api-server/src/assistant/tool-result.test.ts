@@ -27,3 +27,8 @@ it("does not turn a rejected operation ID into completed work", () => {
   for (const result of [{operationId:"saved-attempt",canonicalApplied:false},{id:"same-record",status:"conflict"},{ok:true,status:"blocked"}]) expect(classifyToolResult(JSON.stringify(result),true)).toBe("failure");
   expect(classifyToolResult(JSON.stringify({success:true}),true)).toBe("success");
 });
+
+it("never classifies an explicitly uncertain receipt as success even with an ID", () => {
+  for (const receipt of [{ ok: true, outcomeUnknown: true }, { id: 17, status: 503 }, { id: 17, status: 403 }])
+    expect(classifyToolResult(JSON.stringify(receipt), true)).toBe("failure");
+});
