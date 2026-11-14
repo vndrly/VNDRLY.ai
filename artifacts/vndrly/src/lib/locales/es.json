@@ -1,6 +1,7 @@
 {
   "ticketJourney": {
     "open": "Tickets abiertos",
+    "staleActive": "Trabajo activo estancado",
     "history": "Historial · Últimos 30 días",
     "more": "MÁS",
     "loading": "Cargando seguimiento del ticket…",

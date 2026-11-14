@@ -1,6 +1,7 @@
 {
   "ticketJourney": {
     "open": "Open tickets",
+    "staleActive": "Stale Active Work",
     "history": "History · Last 30 days",
     "more": "MORE",
     "loading": "Loading ticket journey…",
