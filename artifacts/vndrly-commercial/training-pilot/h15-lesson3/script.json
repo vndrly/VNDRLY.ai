@@ -1,0 +1,39 @@
+{
+  "title": "Respiratory Protection — Fit Testing & the Seal Check",
+  "courseRef": "H15_lesson3",
+  "voice": { "name": "George", "id": "JBFqnCBsd6RMkjVDRZzb" },
+  "intro": { "id": "S0", "durationMs": 3000 },
+  "outro": { "id": "S7", "durationMs": 2500 },
+  "scenes": [
+    {
+      "id": "S1",
+      "label": "hook",
+      "text": "A respirator only protects you if it seals against your face. Wear it loose, wear the wrong size, or skip the check, and you're breathing the same air as if you had nothing on at all."
+    },
+    {
+      "id": "S2",
+      "label": "fit-test-vs-seal-check",
+      "text": "There are two separate checks, and they are not the same thing. A fit test is a formal evaluation, done when you're first assigned a respirator, that confirms this exact make, model, and size actually seals to your face. A user seal check is something you do yourself, every time you put the respirator on, before you ever step into the hazard area."
+    },
+    {
+      "id": "S3",
+      "label": "what-breaks-the-seal",
+      "text": "Facial hair along the sealing surface. A stretched or broken strap. Mixing parts from a different respirator model. Any of these can break the seal, and a fit test passed on one model never transfers to a different one, even if it looks the same."
+    },
+    {
+      "id": "S4",
+      "label": "pressure-check-steps",
+      "text": "Here's the seal check, every time, before you enter. Put the respirator on and adjust the straps per the manufacturer's instructions. Cover the exhalation valve and exhale gently. That's the positive pressure check. No air should escape around the edges. Now cover the inhalation side and inhale gently. That's the negative pressure check. The facepiece should pull in slightly and hold. If either check fails, do not go in."
+    },
+    {
+      "id": "S5",
+      "label": "scenario",
+      "text": "Say a worker switches to a new half-mask model and tries to reuse last month's fit-test record from the old one. Stop. A different model needs its own fit test. A pass on one respirator says nothing about a different one, no matter how similar it looks."
+    },
+    {
+      "id": "S6",
+      "label": "close",
+      "text": "Every time you put it on, seal check. Every time the model changes, fit test. If it doesn't pass, it doesn't go on the job. Any problem goes to your program administrator before you start work."
+    }
+  ]
+}

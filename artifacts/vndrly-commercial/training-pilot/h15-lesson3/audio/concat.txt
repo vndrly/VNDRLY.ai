@@ -1,0 +1,8 @@
+file 'silence_intro.mp3'
+file 'S1.mp3'
+file 'S2.mp3'
+file 'S3.mp3'
+file 'S4.mp3'
+file 'S5.mp3'
+file 'S6.mp3'
+file 'silence_outro.mp3'
