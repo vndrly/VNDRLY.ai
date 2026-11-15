@@ -17,8 +17,11 @@ vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => (
 }[key] ?? key) }) }));
 vi.mock("@expo/vector-icons", () => ({ Feather: () => null }));
 vi.mock("@/components/TogglePillButton", () => ({ default: ({ children, onPress, ...props }: any) => <button onClick={onPress} {...props}>{children}</button> }));
-vi.mock("expo-av", () => ({ Audio: { getPermissionsAsync: async () => ({ status: "undetermined" }) } }));
-vi.mock("@/lib/askv-audio-session", () => ({ requestAskVMicrophonePermission: mocks.permission }));
+
+vi.mock("@/components/gate/GateChrome", () => ({
+  GateRow: ({ label, expanded, onPress }: { label: string; expanded: boolean; onPress: () => void }) =>
+    <button aria-expanded={expanded} onClick={onPress}>{label}</button>,
+}));
 
 import WorkHubDeviceSettings from "./WorkHubDeviceSettings";
 
@@ -27,8 +30,9 @@ describe("iPhone Work Hub device settings", () => {
     mocks.api.mockReset();
     mocks.api.mockImplementation(async (path: string) => {
       if (path === "/api/work-hub/devices") return [
-        { id: "10000000-0000-4000-8000-000000000001", friendlyName: "John's iPhone", deviceClass: "phone", capabilities: { microphone: true }, revokedAt: null, currentAudioOwner: true },
-        { id: "10000000-0000-4000-8000-000000000002", friendlyName: "Mobile device", deviceClass: "phone", capabilities: { microphone: true }, revokedAt: null },
+        { id: "10000000-0000-4000-8000-000000000001", friendlyName: "John's iPhone", deviceClass: "phone", capabilities: { microphone: true }, revokedAt: null, connected: true, currentAudioOwner: true },
+        { id: "10000000-0000-4000-8000-000000000002", friendlyName: "Mobile device", deviceClass: "phone", capabilities: { microphone: true }, revokedAt: null, connected: true },
+        { id: "old", friendlyName: "Old desktop", deviceClass: "desktop", capabilities: {}, revokedAt: null, connected: false },
       ];
       if (path === "/api/work-hub/devices/preferences") return { rankedDeviceIds: [], automaticBackupDeviceIds: [], learning: {} };
       return {};
@@ -38,14 +42,19 @@ describe("iPhone Work Hub device settings", () => {
 
   it("identifies the current audio owner and enables automatic failover", async () => {
     render(<WorkHubDeviceSettings />);
-    expect(await screen.findByText("Audio and Backup Devices")).toBeTruthy();
+    expect(screen.queryByText("Old desktop")).toBeNull();
+    const heading = screen.getByRole("button", { name: "Audio and Backup Devices" });
+    expect(heading.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(heading);
+    expect(heading.getAttribute("aria-expanded")).toBe("true");
     expect(await screen.findByText("John's iPhone · This device")).toBeTruthy();
     expect(screen.getByText("Voice active on John's iPhone")).toBeTruthy();
     expect(screen.getByText("Voice active")).toBeTruthy();
     expect(screen.getByText("Mobile device")).toBeTruthy();
+    expect(screen.queryByText("Old desktop")).toBeNull();
     expect(screen.getByText("Ready for automatic voice handoff")).toBeTruthy();
-    fireEvent.click(screen.getByRole("checkbox", { name: "Allow AskV to use this device's microphone" }));
-    await waitFor(() => expect(mocks.permission).toHaveBeenCalled());
+    fireEvent.click(heading);
+    expect(screen.queryByText("Mobile device")).toBeNull();
     await waitFor(() => expect(mocks.api).toHaveBeenCalledWith("/api/work-hub/devices/preferences", expect.objectContaining({ method: "PUT" })));
   });
 });

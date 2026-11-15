@@ -533,7 +533,7 @@
     "signInWith": "Sign in with {{label}}",
     "forget": "Forget {{label}}",
     "eulaLink": "End User License Agreement",
-    "smsEnrollmentLink": "SMS Enrollment",
+    "smsEnrollmentLink": "SMS Enrollment Policy",
     "privacyPolicyLink": "Privacy Policy",
     "termsConditionsLink": "Terms & Conditions"
   },
@@ -2516,7 +2516,7 @@
     "saved": "Employee saved",
     "certifications": {
       "title": "Existing certifications",
-      "empty": "No saved certifications. Add credentials required for Gate work.",
+      "empty": "No saved certifications.",
       "addTitle": "Add certification",
       "editTitle": "Edit certification",
       "nameLabel": "Name",

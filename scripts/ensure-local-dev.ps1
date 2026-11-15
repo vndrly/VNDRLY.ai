@@ -158,10 +158,11 @@ if ($RefreshApi -and $apiUp) {
 
 if (-not $apiUp) {
   Write-Host "Starting local API on :8080..."
+  $apiLogDir = Join-Path $Repo '.local'
+  New-Item -ItemType Directory -Path $apiLogDir -Force | Out-Null
   Start-Process powershell -WindowStyle Hidden -ArgumentList @(
-    "-NoExit", "-ExecutionPolicy", "Bypass", "-Command",
-    "`$Host.UI.RawUI.WindowTitle = 'VNDRLY API (8080)'; & '$apiScript'"
-  )
+    "-ExecutionPolicy", "Bypass", "-File", ('"' + $apiScript + '"')
+  ) -RedirectStandardOutput (Join-Path $apiLogDir 'api-startup.out.log') -RedirectStandardError (Join-Path $apiLogDir 'api-startup.err.log')
   if (-not (Wait-ForApiHealth -TimeoutSeconds 180)) {
     Write-Host "API did not become healthy on :8080 within 3 minutes." -ForegroundColor $(if ($Strict) { "Red" } else { "Yellow" })
     if ($Strict) { exit 1 }
