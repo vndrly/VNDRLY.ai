@@ -1,0 +1,1544 @@
+[
+  {
+    "name": "PEC / Veriforce Basic Orientation (SafeLandUSA)",
+    "source": "https://veriforce.com/course/basic-orientation",
+    "materials": [
+      "energy-safety-core/course.json",
+      "energy-safety-core/assessment-contract.json",
+      "energy-safety-core/benchmark-crosswalk.json",
+      "2026-11-02/prepared-course-publication.json",
+      "onshore-field-orientation.md"
+    ],
+    "sequence": [
+      "Follow the 360-minute facilitated common orientation plan. Complete the Energy Safety Core instruction and the published supporting courses C02, H01, H02, H13, H14, H19 and R01. Their course content is indexed by ID in 2026-11-02/prepared-course-publication.json.",
+      "Complete the scored first-shift briefing, four-point current-shift arrival drill and changed-route onshore walkthrough in onshore-field-orientation.md.",
+      "Require separate passes on the initial briefing, observed changed-route decisions and four-point stop-work and reporting case. Pass the occupational health walkdown, safeguard bypass case, respectful safety reporting case and SDS lookup independently, each out of five.",
+      "Retain the briefing score, original and revised routes, stop-work report, occupational health holds, safeguard disposition, fitness assignment decision and marked SDS lookup."
+    ]
+  },
+  {
+    "name": "PEC / Veriforce SafeGulf",
+    "source": "https://veriforce.com/course/basic-orientation",
+    "materials": [
+      "energy-safety-core/course.json",
+      "energy-safety-core/assessment-contract.json",
+      "energy-safety-core/benchmark-crosswalk.json",
+      "2026-11-02/prepared-course-publication.json",
+      "onshore-field-orientation.md",
+      "offshore-field-orientation.md"
+    ],
+    "sequence": [
+      "Follow the 360-minute facilitated common orientation plan. Complete Energy Safety Core and supporting courses C02, H01, H02, H13, H14, H19 and R01. Before the offshore module, pass the first-shift briefing, four-point arrival drill, changed-route walkthrough and four-point stop-work reporting case. Pass the occupational health walkdown, safeguard bypass case, respectful safety reporting case and SDS lookup independently, each out of five.",
+      "Study the offshore transfer, deck access and muster instruction.",
+      "Pass the offshore transfer and muster exercise and the observed deck-restriction shift-change and lift-route exercises independently. Pass the four-point alternate-muster transfer exercise and the separate five-point boarding hold decision. Retain the acknowledged hold and both location counts.",
+      "Retain the foundational briefing, arrival and revised-route observations, stop-work report, occupational health holds, safeguard disposition, fitness assignment decision and marked SDS lookup. Retain the transfer briefing, muster result and separate shift-change and lift-route observations."
+    ]
+  },
+  {
+    "name": "Veriforce H2S Clear",
+    "source": "https://veriforce.com/wp-content/uploads/2026/05/H2S-Syllabus-2026.pdf",
+    "materials": [
+      "certifications-50/workplace-curricula.mjs",
+      "h2s-field-readiness.md"
+    ],
+    "sequence": [
+      "Complete OG03 coursework on atmospheric readings, escape planning and respiratory equipment. Complete H2S hazard recognition, monitor readiness and alarm-response instruction. Pass the exposure time-basis and respiratory equipment role assessments independently, each out of five. Retain the marked readings, equipment decision and referral.",
+      "Pass the scored readiness cases and equipment and evacuation stations, including the four-point monitor exchange follow-up and separate five-point conflicting-alarm exercise. Retain the alarm chronology, route and muster report. Pass the five-point secondary-hazard and medical referral decision and the separate five-point telemetry change review. Retain the marked display and job disposition.",
+      "Pass the changing-wind walkthrough with a verified alternate route and accurate personnel accountability. Pass the separate five-point responder handoff and retain the annotated roster and acknowledgment.",
+      "Retain equipment readiness results, evacuation observations and the changing-wind route and accountability record."
+    ]
+  },
+  {
+    "name": "IADC RigPass",
+    "source": "https://iadc.org/accreditation/rigpass/",
+    "materials": [
+      "certifications-50/operational-curricula.mjs",
+      "drilling-site-orientation.md"
+    ],
+    "sequence": [
+      "Complete OG02 coursework and the drilling-site manuscript. Pass the site access, simultaneous operations, pressure, PPE, material handling, fire, emergency and spill stations. Pass the fitness-for-duty crew change and work authorization rebrief independently. Pass the temporary power, site conduct and first-aid support stations independently, each out of five. Retain the marked access sketch, hazard report, induction decision and witnessed responder call. Pass the five-point waste segregation station and retain the marked waste map and handoff. Complete the active-pad capstone and pass the applicable onshore or offshore endorsement assessment.",
+      "Pass the three-point endorsement evidence check. Retain separate results for core, onshore and offshore work as applicable, plus the site briefing score and the conditions for resumption."
+    ]
+  },
+  {
+    "name": "IADC WellSharp Drilling",
+    "source": "https://iadc.org/accreditation/wellsharp/",
+    "materials": [
+      "certifications-50/operational-curricula.mjs",
+      "wellsharp-drilling-trip-volume.md"
+    ],
+    "sequence": [
+      "Complete the applicable OG16 drilling instruction. Select awareness, introductory, driller or supervisor scope. Pass the corresponding assessment. For driller and supervisor, pass the written trip-volume reconciliation.",
+      "For the assigned driller or supervisor role, complete the normal and abnormal simulator exercises for the selected surface, subsea or combination stack.",
+      "For driller and supervisor, require separate passing results for the written check, observed simulator control, role-specific verification and active-tank discrepancy handover. Record the stack configuration with each result. Require every assigned role action in the simulator and active-tank handover, and fail the active-tank station for resuming on the unrelated display. Retain the worksheet, channel identifiers and handover record. Score the awareness radio role-play independently on all three actions. For the introductory track, require separate passes on the calculation and observed unresolved-discrepancy handover, with four out of four on each."
+    ]
+  },
+  {
+    "name": "IADC WellSharp Well Servicing",
+    "source": "https://iadc.org/accreditation/wellsharp/",
+    "materials": [
+      "certifications-50/operational-curricula.mjs",
+      "wellsharp-well-servicing-workover.md",
+      "well-intervention-pressure-control.md"
+    ],
+    "sequence": [
+      "Use OG16 coursework for shared well control and barrier concepts.",
+      "Select introductory training, the servicing discipline, or operator representative scope. For introductory learners, pass the barrier-record briefing. For all other tracks, administer the matching scored case.",
+      "For workover operators, pass the workover station. For wireline, coiled tubing and snubbing operators, pass the matching normal control and abnormal response simulator runs. For operator representatives, independently pass the evidence review and contractor handoff. Record the exact scope with each result."
+    ]
+  },
+  {
+    "name": "IWCF Drilling Well Control",
+    "source": "https://www.iwcf.org/programmes/drilling-well-control-programme/",
+    "materials": [
+      "certifications-50/operational-curricula.mjs",
+      "drilling-well-control-simulator.md"
+    ],
+    "sequence": [
+      "Complete OG42 drilling coursework. Independently pass the five-point equipment theory check and pressure and depth worksheet. Retain both results. For Level 2, independently pass the assurance diagram and observed briefing. For Levels 3 and 4, continue to the corresponding simulator role.",
+      "For Level 3 drillers and Level 4 supervisors, pass the assigned response on the simulator for the selected surface or combined surface-and-subsea scope, including pressure limits and handoff. Separately pass the input and control-limit worksheet and the observed circulation and limit drill. Pass the five-point unresolved-indication handover and retain the raw traces, chronology and readback. Retain the marked worksheet, stack configuration, role, separate simulator score and the timestamped handoff. For Level 2, retain the marked assurance diagram and briefing score instead."
+    ]
+  },
+  {
+    "name": "IWCF Well Intervention Pressure Control",
+    "source": "https://www.iwcf.org/programmes/well-intervention-pressure-control-programme/",
+    "materials": [
+      "certifications-50/operational-curricula.mjs",
+      "well-intervention-pressure-control.md"
+    ],
+    "sequence": [
+      "Complete the shared pressure, barrier and volume-accounting lessons in OG42. Complete the barrier and pressure worksheet for the selected conveyance and role. Pass the Level 2 assistant, Level 3 operator or Level 4 supervisor observed evidence check for that discipline. For Level 3 or 4 subsea scope, require wireline and coiled tubing modules and the separate subsea status verification station.",
+      "For Level 3 and 4 roles, pass the matching wireline, coiled tubing or snubbing verification and control run. For Level 2 assistants, require all four points on the assigned wireline, coiled tubing or snubbing discipline verification scenario. Record the Level 2 marked schematic and readback. For Level 3 and 4, complete the boundary rating and test-record reviews and independently pass the integrated uncertain-barrier simulator capstone. Use the G-7 clock reconciliation packet for reassessment and require all five criteria. Require all four criteria in the G-8 pressure-boundary follow-up and retain the schematic and both decision versions. Retain the simulator run, marked barrier diagram, pending decisions and hold or transfer records for the selected discipline and role. For snubbing, score the changed configuration and the unresolved pipe-position hold independently. For subsea, independently pass the status-verification station and the subsea shift-relief practical. Require all five shift-relief criteria. Retain both practical scores, both required module results, the superseded and current boundary diagrams, the exception entry and the acknowledged handover."
+    ]
+  },
+  {
+    "name": "OSHA Outreach 10-Hour General Industry",
+    "source": "https://www.osha.gov/sites/default/files/OTP_General_Industry_Procedures_2024.pdf",
+    "materials": [
+      "certifications-50/foundation-curricula.mjs",
+      "general-industry-hazard-assessment.md"
+    ],
+    "sequence": [
+      "Complete OG04 coursework. Follow the 600-minute facilitated schedule in general-industry-hazard-assessment.md.",
+      "Pass the worker walkthrough and practicals on machine guarding, chemical substitution, emergency evacuation and dock readiness. Identify stored energy and respect maintenance restrictions. Complete the receiving and evacuation capstone.",
+      "For worker reassessment, score the replacement cleaner exercise and verify authorization before use. Retain the initial chemical hazard review, authorization decision and receiving and evacuation capstone score."
+    ]
+  },
+  {
+    "name": "OSHA Outreach 30-Hour General Industry",
+    "source": "https://www.osha.gov/sites/default/files/OTP_General_Industry_Procedures_2024.pdf",
+    "materials": [
+      "certifications-50/foundation-curricula.mjs",
+      "general-industry-hazard-assessment.md"
+    ],
+    "sequence": [
+      "Complete OG05 coursework. Follow the 1,800-minute facilitated schedule in general-industry-hazard-assessment.md.",
+      "Pass the worker decisions and supervisor stations for evacuation accountability, dock release and continuity of isolation. Complete the packaging near-miss capstone and four extension scenarios, demonstrating verification, correction and shift handoff.",
+      "Score the job-change reassessment and follow-up separately. Verify the pedestrian bypass, record the product-specific guard test and maintain the production hold until authorized restart."
+    ]
+  },
+  {
+    "name": "OSHA Outreach 10-Hour Construction",
+    "source": "https://www.osha.gov/sites/default/files/OTP_Construction_Procedures_2024.pdf",
+    "materials": [
+      "construction-hazard-assessment.md"
+    ],
+    "sequence": [
+      "Use the 600-minute facilitated worker schedule. Study worker rights, fall hazards, electrical contact, struck-by and caught-between hazards, silica, PPE selection, excavation and scaffold readiness.",
+      "Pass all four scored decisions on trench reinspection and all four on the scaffold impact case, then demonstrate reporting, yard movement, temporary-opening control and response to a change in cutting location. Pass the four-point damaged temporary power equipment practical and complete the construction capstone.",
+      "Use the altered floor opening station for worker reassessment and score the report and verified detour. Retain the marked floor-opening route, damage report and construction capstone score."
+    ]
+  },
+  {
+    "name": "OSHA Outreach 30-Hour Construction",
+    "source": "https://www.osha.gov/sites/default/files/OTP_Construction_Procedures_2024.pdf",
+    "materials": [
+      "construction-hazard-assessment.md"
+    ],
+    "sequence": [
+      "Use the 1,800-minute facilitated supervisor schedule. Complete the worker lessons, then study supervisory verification of controls, adjacent-trade interfaces, stair and ladder access, and near-miss investigation.",
+      "Pass supervisor variants for excavation, scaffolds, yard movement, silica controls and temporary openings. Require all five scored decisions in the conflicting delivery-route case before observing the adjacent-work capstone. Complete confined-space, hot-work and hand-tool electives, then pass the observed adjacent-work supervisor capstone. Score all assigned actions, including both crew briefings and maintaining the pedestrian restriction when the revised drawing clears only the vehicle route. Retain the marked plans, correction owners, reopening evidence and observed handoff.",
+      "Pass the four-point temporary-power supervisor follow-up. For supervisor reassessment, verify that the traffic correction remains effective across shift change and document the revised briefing."
+    ]
+  },
+  {
+    "name": "HAZWOPER 40-Hour",
+    "source": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.120",
+    "materials": [
+      "hazwoper-initial-training-assessment.md"
+    ],
+    "sequence": [
+      "Complete four six-hour shared blocks and four four-hour general-worker blocks for 40 off-site instructional hours. Study assignment eligibility, exposure assessment, engineering controls, site control, contaminated equipment and medical surveillance. Pass the scored entry, reassignment and exposure decisions.",
+      "Pass the PPE, work-zone, decontamination, equipment handoff and emergency notification practicals. For the restart reassessment, score alarm reporting, withdrawal by the verified exit and named accountability. Require the candidate to update the alarm source without clearing the missing-person alert or reentry hold. Document the required three actual supervised field days separately. Pass the site-tour evidence review with five out of five and retain the source entries and disposition.",
+      "Pass all four criteria in the supervised field experience record review. Record actual supervised field days and verified task scope separately from course hours and simulation results."
+    ]
+  },
+  {
+    "name": "HAZWOPER 24-Hour",
+    "source": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.120",
+    "materials": [
+      "hazwoper-initial-training-assessment.md"
+    ],
+    "sequence": [
+      "Study limited assignment boundaries, exposure controls and supervised field experience before the cleanup scenarios.",
+      "Verify the applicable 24-hour assignment criteria. Complete the four six-hour shared blocks for 24 off-site instructional hours, including instruction and scored cases on exposure evidence, boundary controls, contaminated equipment and symptom reporting.",
+      "Pass the applicable site-control, equipment handoff and emergency notification stations within the limited assignment. Separately score the scope expansion and uncleared sampling-kit handoff. Pass all five criteria in the monitoring-change practical and retain the marked map, monitoring reports and readback. Document the required actual supervised field day separately.",
+      "Score all four role-change decisions before completing the limited-assignment pathway. Require the learner to distinguish additional off-site instruction and actual supervised field days from simulator practice.",
+      "Pass all four criteria in the supervised field experience record review. Record actual supervised field days and verified task scope separately from course hours and simulation results."
+    ]
+  },
+  {
+    "name": "HAZWOPER Annual Refresher",
+    "source": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.120",
+    "materials": [
+      "hazwoper-refresher-change-assessment.md"
+    ],
+    "sequence": [
+      "Review changed site hazards, exposure trends and task controls before the refresher decisions.",
+      "Verify the underlying cleanup training record and role. Complete four two-hour refresher blocks. Review changes to hazards and controls, critique prior incidents and demonstrate PPE and decontamination decisions after a task change.",
+      "Demonstrate the revised decontamination route and correct the incoming crew readback. Reconcile the transfer alarm records and maintain the work hold across shifts. Pass the changed-task, revised decontamination and transfer-alarm assessments under their individual rubrics. Pass all four criteria in the interrupted course-record exercise. Retain both dated entries and record actual refresher hours separately from assessment scores. Pass all five criteria in the underlying-scope assignment review. Retain both training records and the documented hold on the expanded assignment."
+    ]
+  },
+  {
+    "name": "First Aid / CPR / AED",
+    "source": "https://www.redcross.org/take-a-class/first-aid",
+    "materials": [
+      "certifications-50/operational-curricula.mjs",
+      "first-aid-cpr-aed-practical.md"
+    ],
+    "sequence": [
+      "Complete the OG06 coursework for the assessed role before the scored exercises.",
+      "Pass the scene assessment and response questions for the assigned adult or pediatric scope.",
+      "Pass hands-on CPR, AED and handoff stations for each assigned scope. Complete the applicable severe bleeding, choking, stroke, seizure, burns and anaphylaxis stations. For adult scope, pass the integrated adult response and handover capstone. Independently pass the five-point two-casualty handoff and retain the separate location records and communication notes. When reassessment is required, use the Gate D and no-shock packet and pass all four handoff observations alongside the adult skills criteria. For compression performance reassessment, require all five feedback and handoff criteria and retain both manikin records. For pediatric scope, independently pass recognition, activation, compressions, ventilation and AED use on both the child and the infant manikin. Retain separate result records and the applicable protocol and manikin feedback for each age group."
+    ]
+  },
+  {
+    "name": "Confined Space Entry Qualification",
+    "source": "https://www.osha.gov/confined-spaces",
+    "materials": [
+      "certifications-50/entry-and-energy-workplace-assessments.md",
+      "certifications-50/workplace-curricula.mjs",
+      "confined-space-entry.md"
+    ],
+    "sequence": [
+      "Complete OG07 coursework and pass the assigned entrant, attendant or entry-supervisor portion of the shared workplace assessment.",
+      "Study participant roles, permit matching, isolation evidence, rescue availability and atmospheric monitoring.",
+      "Pass the pre-entry evidence review, three-level survey and permit closeout exercises. For construction scope, pass the separate five-point coordination practical and retain both work notices and the controlling-contractor decision. For general-industry scope, pass the separate five-point host employer debrief and retain the canceled permit and acknowledgment. Separately demonstrate assigned entrant, attendant or supervisor duties, including relief and evacuation as applicable. For the attendant role, pass all five criteria in the conflicting-count relief practical and retain both records and the observed handoff.",
+      "For entry supervisors, pass all five observations on lost rescue coverage and named exits, then pass all three follow-up observations on verifying replacement coverage for the actual vessel and opening. Retain the exit log, rescue confirmation and permit disposition.",
+      "For the entrant role, pass all five observations in the alarm and directed-exit station. For the attendant role, pass the V7 roster handoff and the five-point named entry log relief exercise. Retain the verified exit log and escalation record."
+    ]
+  },
+  {
+    "name": "Confined Space Rescue Qualification",
+    "source": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.146",
+    "materials": [
+      "certifications-50/confined-space-rescue.md"
+    ],
+    "sequence": [
+      "Study response planning and pass the retrieval obstruction case. Before the entry-rescue station, pass the four-point training-site selection exercise and record how the opening, configuration and accessibility represent the assigned space.",
+      "Demonstrate the assigned rescue role on a representative trainer and record entry and non-entry performance separately. Separately score equipment compatibility at the actual opening, the alternate response decision and the observed setup and clearance check.",
+      "Pass all four casualty handoff criteria and retain the corrected readback alongside the rescue log."
+    ]
+  },
+  {
+    "name": "Lockout / Tagout Authorized Employee",
+    "source": "https://www.osha.gov/control-hazardous-energy",
+    "materials": [
+      "certifications-50/entry-and-energy-workplace-assessments.md",
+      "certifications-50/workplace-curricula.mjs",
+      "lockout-authorized-employee.md"
+    ],
+    "sequence": [
+      "Complete OG08 coursework and pass the authorized-employee portion of the shared workplace assessment.",
+      "Pass identification, stored energy reaccumulation, contractor coordination and group transfer cases. Pass the periodic inspection and tag-only setup reviews independently, each out of five. Retain both dispositions and the marked procedure and escalation.",
+      "Demonstrate isolation, verified zero-energy state, individual protection, temporary test release and re-isolation, and controlled restoration. Pass the separate five-point premature restart simulation and retain the clearance and release communication. Pass all five criteria in the shared-supply restoration review and retain the marked diagram and both notices.",
+      "Pass the independent stored-energy station. Identify the shared counterweight, verify the training restraint and record both energy sources before briefing the crew.",
+      "Pass all five observations in the C8 shift-transfer assessment and retain both isolation records and the acknowledged handover. If transfer continuity needs reassessment, require all four observations in the incoming roster case."
+    ]
+  },
+  {
+    "name": "Fall Protection Competent Person",
+    "source": "https://www.osha.gov/fall-protection",
+    "materials": [
+      "certifications-50/workplace-curricula.mjs",
+      "certifications-50/fall-protection-competent-person.md"
+    ],
+    "sequence": [
+      "Complete the OG09 coursework for the assessed role before the scored exercises.",
+      "Pass the system selection, clearance and rescue decisions. Pass the restraint reach and second-user authority reviews independently, each out of five. Retain the marked layout, design and disposition.",
+      "Demonstrate ground-level inspection and verify swing path and authorized rescue access. Pass the five-point post-event equipment disposition practical and retain the incident record and disposition log.",
+      "Pass all four actions in the relocated-work assessment and all four in the final verification. Check the signed FP-4 revision, verify clearance throughout the authorized approach, independently confirm rescue access, and obtain worker readback. Retain both drawings, the clearance worksheet and rescue confirmation.",
+      "If the equipment or clearance decision needs reassessment, use the FP-D8 substitution case and require all four observed actions."
+    ]
+  },
+  {
+    "name": "Respirator Fit Test",
+    "source": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.134",
+    "materials": [
+      "certifications-50/respirator-fit-test.md"
+    ],
+    "sequence": [
+      "Study respirator selection, fit-test prerequisites and the distinction between a fit test and a user seal check.",
+      "Pass the protocol selection and facepiece change cases. Pass the five-point complete-PPE compatibility station and retain the configuration observation and referral. Pass the separate five-point fit-change retest decision.",
+      "Demonstrate the applicable protocol and distinguish invalid tests from valid failures and passes. Pass the quantitative record review, including the harmonic mean for a complete run and the separate disposition of an interrupted run. Pass the observed facepiece identity check before transferring any result into the record.",
+      "Pass all four actions in the corrected fit-test record follow-up. Match both the participant and the exact tested facepiece before recording a result. For qualitative testing, pass the four-point sensitivity and fit-result exercise."
+    ]
+  },
+  {
+    "name": "Powered Industrial Truck Operator",
+    "source": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.178",
+    "materials": [
+      "certifications-50/workplace-curricula.mjs",
+      "certifications-50/powered-industrial-truck-workplace-assessment.md"
+    ],
+    "sequence": [
+      "Complete the OG11 coursework for the assessed role before the scored exercises.",
+      "Pass the load-center and attachment case. For dock work, pass the five-point observed restraint check and retain the door and trailer identifiers and observed handoff.",
+      "Demonstrate inspection, travel, pedestrian response and placement with the assigned truck and attachment. Pass the four-point equipment substitution exercise before accepting a different truck type or task scope.",
+      "Pass the changed lift-height station and verify the alternate rack capacity and pedestrian route before placement. Independently pass the five-point changed pedestrian route station and retain both traffic diagrams and the observed disposition. Pass the applicable energy-replenishment station, using the five-point charging setup check for electric trucks or the separate five-point fueling station for fuel-powered trucks. Retain the station result with the assessed truck scope. Pass the five-point near-miss refresher decision and retain the focused reevaluation plan. Pass all five observations in the PIT-12 repair-release reassessment and all three in the R-12 new-defect follow-up. Retain the mismatched and corrected tickets, the pre-use check and the separate leak hold."
+    ]
+  },
+  {
+    "name": "Mobile Elevating Work Platform Operator",
+    "source": "https://www.osha.gov/sites/default/files/publications/AERIAL_LIFTS.pdf",
+    "materials": [
+      "certifications-50/operational-curricula.mjs",
+      "mewp-operator-assessment.md"
+    ],
+    "sequence": [
+      "Complete OG34 coursework before the applicable assessment stations.",
+      "Pass configuration, capacity and emergency recovery decisions. Pass all five criteria in the observed option-label pre-use decision and retain the equipment disposition. Pass the five-point machine substitution decision and retain both machine records and the revised rescue disposition. Pass the five-point platform extension load exercise and retain both loading sketches.",
+      "Demonstrate normal operation and emergency lowering or escalation on the assigned machine category.",
+      "Pass all five observations in the M-12 responder substitution station before starting the separate obstructed recovery follow-up. Retain the revised rescue plan and two-way communication check.",
+      "Require five out of five on the obstructed recovery follow-up, including readback and verified hold. Retain the marked descent path and acknowledged radio instructions. Pass the separate five-point primary ground-control failure simulation and retain the simulator log and recovery decision."
+    ]
+  },
+  {
+    "name": "CCO Mobile Crane Operator",
+    "source": "https://ccocert.org/wp-content/uploads/2026/06/mobile-crane-operator-candidate-handbook_111424-en.pdf",
+    "materials": [
+      "certifications-50/operational-curricula.mjs",
+      "mobile-crane-operating-practical.md"
+    ],
+    "scope": "Score setup and load control for each supported crane designation.",
+    "sequence": [
+      "Complete OG12 coursework before the applicable assessment stations.",
+      "Select LAT, TLL, TSS or STC and identify the actual configuration. Pass the five-point designation and chart assignment case, the gross-load and full-path capacity check, and the five-point support relocation station. Keep separate practical results for each designation assessed.",
+      "Demonstrate setup, controlled pickup, travel and placement under the approved plan. Pass the revised-placement simulator exercise independently, including rejection of the mismatched outrigger chart. Retain five independent training-lift station results and the separate simulation score. Record equipment make, model, configuration and chart reference. Preserve the employer evaluation for the equipment and duties assigned."
+    ]
+  },
+  {
+    "name": "CCO Rigger Level I",
+    "source": "https://www.nccco.org/docs/default-source/2024-handbooks-forms/rigger-candidate-handbook_010824a.pdf",
+    "materials": [
+      "certifications-50/workplace-curricula.mjs",
+      "rigger-levels-workplace-assessment.md"
+    ],
+    "scope": "Observe inspection, hitch selection and execution of an assigned lift.",
+    "sequence": [
+      "Complete OG33 coursework in rigging selection, gear condition and suspended-load control.",
+      "Pass the written sling-angle calculations and both scored gear dispositions. Require correct calculations at both supplied angles and correct rejection of the unidentified sling and prohibited hook loading. Then pass observed gear identification, condition and approved hitch selection.",
+      "Demonstrate safe trial lift, landing and rigging release on the approved supports. Require every assigned Level I landing action by direct observation and fail for releasing rigging on an unstable setup. Retain the setup sketch and evaluator observations. For reassessment, use the sling identity or four-point condition variant as applicable and verify the replacement against the plan, inspection evidence and hitch rating."
+    ]
+  },
+  {
+    "name": "CCO Rigger Level II",
+    "source": "https://www.nccco.org/docs/default-source/2024-handbooks-forms/rigger-candidate-handbook_010824a.pdf",
+    "materials": [
+      "certifications-50/workplace-curricula.mjs",
+      "rigger-levels-workplace-assessment.md"
+    ],
+    "scope": "Observe independent rigging selection, load calculations and lift planning.",
+    "sequence": [
+      "Complete OG33 coursework in rigging selection, gear condition and suspended-load control.",
+      "Pass unequal reaction and sling-force calculations and verify the lift plan.",
+      "Demonstrate selection, changed load-path review, controlled landing and stop on simulated support settlement. Require independent passing evidence for level lift and rotation. Stop the practical for uncontrolled movement, entry into the exclusion zone or continued motion after a stop condition. Pass the shifted center-of-gravity reassessment and the four-point physical geometry follow-up. Verify both reactions and match the actual pick points to the signed revision before briefing the trial lift. Retain the pick-point revision and reaction calculations."
+    ]
+  },
+  {
+    "name": "CCO Signalperson",
+    "source": "https://www.nccco.org/docs/default-source/2022-handbooks-forms/signalperson---candidate-handbook_042722a.pdf",
+    "materials": [
+      "certifications-50/workplace-curricula.mjs",
+      "crane-signalperson-assessment.md"
+    ],
+    "scope": "Score hand and voice signaling and response to interrupted communication.",
+    "sequence": [
+      "Complete OG32 coursework before the applicable assessment stations.",
+      "Pass hand- and voice-signal recognition and crane identification. Demonstrate and pass each applicable cue in the two separate signaling rounds and retain both scoring records. Pass the five-point assignment review for documented signal type and the four-decision evaluator documentation follow-up. Retain the annotated records.",
+      "Demonstrate load control, blind handoff, loss-of-contact stop and verified resumption. Pass the transfer-of-signaling-role and crane dynamics simulator stations independently, each out of five. Retain the observed signals and simulator trace.",
+      "For voice-signal reassessment, score loss of radio contact, positive crane identification and verified clearance before restart. Retain the crane identification readback and clearance decision."
+    ]
+  },
+  {
+    "name": "NCCER Rigger / Signal Person",
+    "source": "https://www.nccer.org/rigger-signal-certifications/",
+    "materials": [
+      "nccer-rigging-and-signaling.md"
+    ],
+    "scope": "Assess rigger, advanced rigger and signal person independently.",
+    "sequence": [
+      "Study rigging inspection, load control and designated signaling before the role-specific practicals.",
+      "Select basic rigger, intermediate rigger, advanced rigger or signal person. Pass the matching knowledge and observed stations. For intermediate rigging, pass the shifted-center-of-gravity calculation and hitch practical. For the other tracks, pass the role-specific change-of-plan practical.",
+      "Record each chosen track's observed criteria and critical-stop performance separately."
+    ]
+  },
+  {
+    "name": "Commercial Driver License (CDL)",
+    "source": "https://www.fmcsa.dot.gov/registration/commercial-drivers-license/drivers",
+    "materials": [
+      "certifications-50/operational-curricula.mjs",
+      "class-a-vehicle-control-assessment.md",
+      "class-b-straight-truck-assessment.md",
+      "tank-vehicle-driver-assessment.md",
+      "hazmat-driver-assessment.md",
+      "passenger-vehicle-driver-assessment.md",
+      "multi-trailer-driver-assessment.md"
+    ],
+    "sequence": [
+      "Complete OG13 coursework before the applicable assessment stations.",
+      "Select the class and endorsements for the actual equipment and operation. For Class C, pass the assignment and endorsement case and the applicable passenger or hazardous-material practical.",
+      "For tank vehicle operation, require independent passes on both simulator fill states and retain the speed and acceleration traces with the observed transfer and emergency station results.",
+      "Administer the matching written assessments and observed vehicle and endorsement stations separately. For Class B, score straight-truck wheel clearance, body swing, backing and fitted brake checks. For passenger transport, score roster reconciliation after evacuation. For school bus operation, require the S endorsement and controlled loading and unloading station. For doubles and triples, score the maneuver runs independently and verify the revised release and brake checks after a trailer substitution. For combined tank and hazardous-material work, pass the X endorsement and trailer reconciliation exercise alongside both observed skills stations."
+    ]
+  },
+  {
+    "name": "Transportation Worker Identification Credential (TWIC)",
+    "source": "https://www.tsa.gov/for-industry/twic",
+    "materials": [
+      "twic-access-assessment.md"
+    ],
+    "sequence": [
+      "Study the facility access and credential verification lesson. Identify the TSA-issued credential, facility access authorization and observed screening performance as three separate pieces of evidence.",
+      "Pass the decision exercise and observed access screening on the mock facility. Complete the credential and assignment reconciliation workshop and missing-card reporting exercise. Independently score the changed-assignment scenario, including referral to the designated security officer and the access log entry.",
+      "Record the access decision under the exercise facility plan. State in the handover that the practical demonstrates screening performance and that any applicable TWIC requirement depends on the TSA credential. Record the facility authorization separately. If the worker reporting exercise needs reassessment, require all four actions on the changed-facility case. If the screening or handoff exercise needs reassessment, use the expired authorization case, require five out of five with no critical failure, and retain the fictional handoff and timestamped disposition with the original attempt."
+    ]
+  },
+  {
+    "name": "Pipeline Operator Qualification (OQ)",
+    "source": "https://www.phmsa.dot.gov/pipeline/operator-qualifications/operator-qualification",
+    "materials": [
+      "2026-11-02/prepared-course-publication.json",
+      "certifications-50/supplemental-courses.json",
+      "pipeline-oq-task-assessment.md"
+    ],
+    "sequence": [
+      "Complete G92, H04, H11, H10, C01, C04 and C10 as supporting instruction before studying the operator task definition, approved procedure and abnormal operating conditions for the selected covered task.",
+      "Identify the operator's covered task and procedure. Complete the task and abnormal-condition questions and pass the five-point covered-task revision exercise before the observed runs. For gas pipeline assignments, also pass all four criteria in the scored assignment-versus-evaluation case and retain the three personnel dispositions.",
+      "Demonstrate the applicable normal and abnormal task runs. For valve verification, score asset identity and unresolved position independently. For excavation, score contact notification and the separate simulated release escalation. Record the exact operator and task scope. Pass all five criteria in the observed cross-operator relief briefing and retain both task sheets, the evaluation excerpt and the acknowledged briefing. For revision exercise reassessment, require all five decisions in the supplemental evaluation exercise and retain the source evaluation and operator handoff."
+    ]
+  },
+  {
+    "name": "OPITO BOSIET",
+    "source": "https://opito.com/standards-and-qualifications/industry-standards-library/basic-offshore-safety-induction-and-emergency-training-bosiet-with-compressed-air-emergency-breathing-system-ca-ebs",
+    "materials": [
+      "certifications-50/operational-curricula.mjs",
+      "offshore-initial-survival.md",
+      "huet-dry-preparation.md",
+      "first-aid-cpr-aed-practical.md"
+    ],
+    "sequence": [
+      "Use the 1,240-minute CA-EBS facilitator plan and record guided theory, guided practical time and results for all four units. Complete OG17 coursework before the applicable assessment stations. Pass all five criteria in the dry participation-readiness exercise before any water station. For assigned additional shallow-water work, also pass all five criteria in the entry-route exercise and retain each disposition. Pass the breathing-system variant readiness decision before any dry or water demonstration. Record the confirmed product variant, trainer configuration and device on both evaluator records.",
+      "Complete the initial offshore safety instruction and dry escape preparation. Pass all five criteria in the induction and permit review and retain the marked plans and authorization decision.",
+      "Pass the applicable supervised helicopter escape, sea survival, fire and self-rescue, and first-aid stations independently. For fire-response decision reassessment, require all five criteria in the dry alternate-route case and retain the marked routes and acknowledged report. Record observed facility performance separately. At the offshore first-aid station, pass the manikin and AED skill criteria and each of the four communications observations in the P-9 route exercise. Keep the skills score and corrected call and handoff as separate evidence."
+    ]
+  },
+  {
+    "name": "OPITO FOET",
+    "source": "https://opito.com/standards-and-qualifications/industry-standards-library/further-offshore-emergency-training-foet-with-compressed-air-emergency-breathing-system-ca-ebs",
+    "materials": [
+      "certifications-50/operational-curricula.mjs",
+      "offshore-survival-refresher.md",
+      "huet-dry-preparation.md",
+      "first-aid-cpr-aed-practical.md"
+    ],
+    "sequence": [
+      "Use the 480-minute CA-EBS guided refresher plan, including the introduction, and retain the three unit results and actual minutes. Complete OG19 coursework before the applicable assessment stations. Pass the breathing-system variant readiness decision before any dry or water demonstration. Record the confirmed product variant, trainer configuration and device on both evaluator records.",
+      "Pass all five criteria in the entry evidence review and retain the dispositions. Review current variant and readiness, then pass the refresher briefing check.",
+      "Pass each applicable station in the supervised offshore refresher circuit.",
+      "After the water-survival station, pass all five criteria in the dry receiving-craft transfer assessment. Retain both rosters and the corrected handoff. For muster reassessment, require all five criteria in the route-closure exercise and retain the marked route and muster report."
+    ]
+  },
+  {
+    "name": "OPITO HUET",
+    "source": "https://opito.com/standards-and-qualifications/industry-standards-library/helicopter-underwater-escape-training-huet-with-compressed-air-emergency-breathing-system-ca-ebs",
+    "materials": [
+      "certifications-50/operational-curricula.mjs",
+      "huet-dry-preparation.md"
+    ],
+    "sequence": [
+      "Use the 430-minute standalone CA-EBS guided plan and retain actual minutes and assessment results by configuration. Complete OG18 coursework before the applicable assessment stations. Pass the breathing-system variant readiness decision before any dry or water demonstration. Record the confirmed product variant, trainer configuration and device on both evaluator records.",
+      "Pass the dry readiness check for the assigned breathing equipment and exit configuration.",
+      "Pass each required supervised escape configuration and surface recovery. Pass all five criteria in the dry configuration-record review and retain the corrected dispositions."
+    ]
+  },
+  {
+    "name": "API 510 Pressure Vessel Inspector",
+    "source": "https://www.api.org/-/media/Files/Certification/ICP/ICP-Certification-Programs/510/2026/Sept%202026%20510%20BOK_final.pdf",
+    "materials": [
+      "certifications-50/specialist-curricula.mjs",
+      "pressure-vessel-thickness-assessment.md"
+    ],
+    "scope": "Inspect external and internal condition, establish pressure limits, review repairs and alterations, and justify examination intervals. Thickness trends cover one input to those decisions.",
+    "sequence": [
+      "Complete OG20 coursework and the thickness and interval worksheets. Pass the observed V-18 code-navigation review and score six out of six on the candidate dossier, including the applicable edition and errata, metal-loss reference, historical calculation and hold on the interval recommendation. Pass the governing-component pressure limit review using the vessel model and signed calculations. Pass all five criteria in the joint-efficiency worksheet and retain the seam drawing and calculation input disposition. Pass the five-point external-pressure screening case and retain the marked geometry and differential-pressure disposition. On reassessment, reconcile the nozzle and gauge elevations before identifying the governing limit. Independently score the installed relief-device verification against the vessel drawing, device serial number and bench-test certificate.",
+      "Demonstrate the instrument and location checks, then assess the V-204 repair and release dossier independently. Pass all five criteria in the under-insulation coverage follow-up and retain the marked sectors and readings. Pass all five criteria in the observed shell-to-head coverage review and its wrong-nozzle follow-up. Retain both maps and the acknowledged release hold. If rate interpretation needs reassessment, require all five observations in the recent and long-term loss case. Retain the V-204 dossier and loss-rate worksheet. Pass all five criteria in the welding qualification dossier practical. Retain the marked repair records and both dispositions. Pass five out of five on the post-treatment examination sequence review and retain the drawing, original records and disposition."
+    ]
+  },
+  {
+    "name": "API 570 Piping Inspector",
+    "source": "https://www.api.org/-/media/Files/Certification/ICP/ICP-Certification-Programs/570/2026%20Files/Feburary%202026_570_BOK_final.pdf",
+    "materials": [
+      "certifications-50/specialist-curricula.mjs",
+      "piping-circuit-inspection.md"
+    ],
+    "scope": "Assess injection points, dead legs and localized damage, then distinguish inspection, repair, alteration and rerating decisions.",
+    "sequence": [
+      "Complete OG21 coursework and calculate remaining life from comparable circuit readings. Pass the five-point inspection interval worksheet and retain the calculation and corrected schedule. Pass all five points in the changed-service reference review. Pass the comparison of short- and long-term rates and the shifted-grid follow-up. Score the injection-point coverage map and follow-up independently. Independently score the temporary repair handover. Require the candidate to carry forward both the historical temperature exceedance and the overdue surveillance, with the correct clamp and circuit identifiers.",
+      "Demonstrate the injection circuit and temporary repair stations. Require separate dispositions for local damage and repair surveillance. Independently pass the conflicting thickness readings bench exercise, preserving both records and holding disposition until verification. Pass the five-point C-6 repeat measurement review and the four-point circuit revision exercise separately. Pass all five criteria in the pressure-test review and retain the calculation and test boundary. Independently pass the five-point cold-weather test review and retain the sensor identifiers and metal-temperature readings. Pass all five criteria in the flange-rating worksheet and retain the rating row and material evidence. Independently pass the five-point rerating decision and retain the limiting-component record and recommendation. Pass all five criteria in the minimum wall worksheet and retain the governing calculation and local measurement. Pass the five-point observed material verification practical and retain both identification reports and the marked spool record. Pass all five criteria in the observed C-19 repair closeout and independently pass the corrected-test follow-up while preserving the examination hold. Pass the CL-17 temporary repair service-change practical with five out of five. Retain the marked drawing, both repair records and the handover."
+    ]
+  },
+  {
+    "name": "API 653 Aboveground Storage Tank Inspector",
+    "source": "https://www.api.org/-/media/files/certification/icp/icp-certification-programs/653/2026%20files/march%202026_653_bok_final.pdf",
+    "materials": [
+      "certifications-50/specialist-curricula.mjs",
+      "tank-settlement-inspection.md"
+    ],
+    "scope": "Assess floor, shell and roof condition, settlement type, repairs and examination records before a return-to-service recommendation.",
+    "sequence": [
+      "Complete OG22 coursework and reconcile settlement data, reference benchmarks and survey conditions. Pass all five criteria in the tank-bottom projection worksheet and retain the interval disposition. Pass the five-point local floor minimum exercise and the separate five-point repeat-location follow-up. Retain the original and revised maps and reports. Pass all five criteria in the separate inspection schedule worksheet and retain both due dates and the settlement escalation. Pass the benchmark correction and independent repeat-survey follow-up. Score the floor-seam coverage map and the follow-up disposition separately. Independently score the floating-roof drain path walkdown and the scope of the prior flow test after hose replacement. Pass the five-point floating-roof clearance practical and retain the marked guide map, readings and fill-limit disposition. Pass five out of five on the applicable-reference and floor-seam dossier and retain the open-action handover.",
+      "Demonstrate the floor, shell and roof condition review and the separate repair and test closeout exercise. Pass all five criteria in the observed limiting shell-course evaluation and retain the marked shell drawing and acknowledged hold. Pass the five-point hydrotest readiness case and retain both temperature readings and the fill hold. Pass the T-14 post-test repair revision dossier independently. Score five out of five on the separate revision 3 waiver review. If the benchmark decision needs reassessment, require four out of four on the BM1/BM2 case. Retain the marked repair history and revised release recommendation."
+    ]
+  },
+  {
+    "name": "API 571 Corrosion and Materials",
+    "source": "https://www.api.org/products-and-services/individual-certification-programs/certifications/api571",
+    "materials": [
+      "certifications-50/specialist-curricula.mjs",
+      "damage-mechanism-investigation.md"
+    ],
+    "scope": "Require identification and prioritization across thinning, cracking, metallurgical damage and high-temperature service using service evidence.",
+    "sequence": [
+      "Complete OG46 coursework and discriminate among the five damage scenarios using the available service evidence. In the observed elbow investigation, map local wall loss and revise the examination brief when the internal and external evidence is disclosed. Require a separate pass on the revised evidence matrix.",
+      "Assess the examination brief and the high-temperature shell evidence without accepting routine thickness as clearance. Independently pass the service-change evidence triage dossier, including material identity, examination selection and disposition.",
+      "Pass all five criteria in the W-9 evidence follow-up and retain the revised evidence matrix and both examination dispositions."
+    ]
+  },
+  {
+    "name": "API 577 Welding Inspection and Metallurgy",
+    "source": "https://www.api.org/-/media/Files/Certification/ICP/ICP-Certification-Programs/571_577_580/2026/577_BOK_Dec%202025.pdf",
+    "materials": [
+      "welding-metallurgy-review.md"
+    ],
+    "scope": "Check procedure and performance records, consumables, preheat and heat-treatment records, inspection selection and disposition across multiple processes.",
+    "sequence": [
+      "Study weld records, thermal history and examination selection. Pass all five criteria in the qualification-record worksheet and retain the assignment decision. Pass the five-point refinery repair readiness practical and retain the component-specific holds and owners. Pass both scored dossiers and the observed W-17 production weld handoff. Score all five criteria independently, including preserving the hold for the missing monitoring trace. Retain the marked dossier, evidence register and assessor observations.",
+      "Assess weld traceability and metallurgical interpretation, then verify defect-removal and re-examination coverage. Independently score the multi-zone heat-treatment chart and joint traceability exercise. Pass the W17 repair procedure revision dossier and the four-point material and heat-treatment change review independently."
+    ]
+  },
+  {
+    "name": "API 580 Risk Based Inspection",
+    "source": "https://www.api.org/-/media/Files/Certification/ICP/ICP-Certification-Programs/571_577_580/2026/580_2026_BOK_final.pdf",
+    "materials": [
+      "certifications-50/specialist-curricula.mjs",
+      "risk-based-inspection-assessment.md"
+    ],
+    "scope": "Test scenario definition, data uncertainty, changes in risk and the effect of inspection or mitigation on the resulting plan.",
+    "sequence": [
+      "Complete OG47 coursework and calculate initial and revised risk rankings. Pass the susceptible-weld coverage review and its follow-up, documenting the unexamined weld and referring its remaining risk to the risk owner.",
+      "Pass all five criteria in the observed inspection-plan revision. Retain both risk rankings and the rejected mitigation assumption, explain the mechanism-specific coverage gap, name the evidence needed to verify mitigation, and follow the review threshold despite the approval email. Independently pass the inspection coverage and consequence-change review. Pass the five-point Building B evidence card and five-point risk register exercises separately. When reassessing the plan, require all five operating-change criteria and retain both register versions and the acknowledged review request. Retain separate likelihood, consequence and restriction evidence."
+    ]
+  },
+  {
+    "name": "API 936 Refractory Personnel",
+    "source": "https://www.api.org/products-and-services/individual-certification-programs/certifications/api936",
+    "materials": [
+      "refractory-installation-assessment.md"
+    ],
+    "scope": "Verify installation methods, sampling, curing, dryout and disposition under the applicable installation specification.",
+    "sequence": [
+      "Study installation inspection, specimen traceability, cure and dryout. Pass the material qualification case and observed lot and sample reconciliation.",
+      "Assess placement and pre-concealment checks, including location-specific thickness and inaccessible points. Score the dryout turnover separately. If reassessment is required, use the interrupted two-sensor trace and retain the revised earliest-finish calculation and closeout disposition.",
+      "Pass the four-point sample tagging check and the five-point R4 production sample handoff. Retain both tags, the laboratory reports and the bay disposition."
+    ]
+  },
+  {
+    "name": "API 1169 Pipeline Construction Inspector",
+    "source": "https://www.api.org/products-and-services/individual-certification-programs/certifications/api1169",
+    "materials": [
+      "certifications-50/specialist-curricula.mjs",
+      "mainline-pipeline-construction-inspection.md"
+    ],
+    "scope": "Audit inspection coverage across construction stages and records, including environmental controls and restoration.",
+    "sequence": [
+      "Complete OG23 coursework before the applicable assessment stations.",
+      "Study the mainline inspection and construction turnover lessons. Pass the cover calculation and coating and crossing records case. Independently score the lowering-in contact and location-specific retest decision and the post-rain drainage and restoration walkdown.",
+      "Perform the observed segment walkdown and document separate backfill and restoration dispositions. Independently pass the revised-crossing station and document the concealment hold. Score five out of five on both the 12+48 crossing closeout review and the J-84 coating repair witness. Retain the marked sketches and witness records."
+    ]
+  },
+  {
+    "name": "AWS Certified Welding Inspector (CWI)",
+    "source": "https://www.aws.org/Certification-and-Education/Professional-Certification/Certified-Welding-Inspector/",
+    "materials": [
+      "certifications-50/specialist-curricula.mjs",
+      "welding-inspector-practical.md"
+    ],
+    "scope": "Check inspection knowledge, code application and measured practical work across the selected scope.",
+    "sequence": [
+      "Complete OG24 coursework and the code and gauge case. Pass all five criteria in the destructive test evidence worksheet and retain the specimen and qualification dispositions. Pass all five criteria in the J-6 weld-symbol station and retain the marked drawing and gauge record.",
+      "Pass all five criteria in the observed pre-inspection safety briefing and retain the approach and assessor record. Demonstrate procedure review, code navigation, measurement and disposition on the assigned joint. Pass the five-point governing-edition practical for each assigned code scope and retain the cited edition and disposition. Pass all five criteria in the fabrication-change case and retain the marked documents and corrected report. Pass the fillet measurement, fit-up, temperature and repair coverage assessments independently. Pass all five criteria in the observed examination-plan briefing and retain the marked plan and both hold decisions. Use the five-point W-52 corrected-report packet for repair coverage reassessment. Retain the scored W-42 release decision, corrected-joint observations, temperature records, and separate repaired-seam capstone disposition."
+    ]
+  },
+  {
+    "name": "AWS Certified Welder",
+    "source": "https://www.aws.org/certification-and-education/professional-certification/certified-welder-program/",
+    "materials": [
+      "certifications-50/specialist-curricula.mjs",
+      "welder-performance-practical.md"
+    ],
+    "scope": "Verify performance separately by applicable welding process, position, procedure and material scope.",
+    "sequence": [
+      "Complete OG44 coursework and the applicable procedure and fit-up readiness test. Pass the four-point replacement consumable station and verify the replacement before simulated resumption.",
+      "Weld the traceable coupon in the assigned position and pass all applicable examination criteria. Pass the specimen identity and laboratory report reconciliation exercise.",
+      "Retain the procedure revision, process, position, progression, coupon ID and examination report. Pass all five observations in the WP-204 specimen traceability station. Pass the separate five-point interrupted-coupon handoff and retain the marked traveler and examiner disposition."
+    ]
+  },
+  {
+    "name": "ASNT NDT Level II",
+    "source": "https://certification.asnt.org/certification/examinations/asnt-ndt-level-ii",
+    "materials": [
+      "ndt-level-two-magnetic-particle.md",
+      "ndt-level-two-penetrant.md",
+      "ndt-level-two-radiographic-interpretation.md",
+      "ndt-level-two-eddy-current.md",
+      "ndt-level-two-visual-testing.md",
+      "ultrasonic-detection-practical.md",
+      "ultrasonic-thickness-practical.md",
+      "ndt-leak-testing.md"
+    ],
+    "scope": "Audit every offered method and certification scheme separately. Interpretation evidence applies to the technique assessed.",
+    "sequence": [
+      "Select the supported method and technique and study its process and validity controls.",
+      "Pass the selected method questions and directly observed blind examination. Use bench or yoke coupons for magnetic particle testing, separate removal techniques for penetrant testing, separate setup and image interpretation for radiography, specimen-specific detection or thickness stations for ultrasonic testing, and direct or remote specimens for visual testing. For the direct visual technique, pass the five-point transposed specimen label review and retain both report revisions. For visual testing, also pass all five criteria in the technique-boundary handoff and retain the coverage drawing and readback. Record the applicable employer written practice, method, technique and limits. Eddy current and leak testing materials support separate employer assessments when assigned under that written practice. For an eddy current retest, use the shifted reference origin practical, require all five criteria and retain the marked maps and original traces."
+    ]
+  },
+  {
+    "name": "ASNT NDT Level III",
+    "source": "https://certification.asnt.org/certification/examinations/asnt-ndt-level-iii",
+    "materials": [
+      "ndt-level-three-procedure-review.md",
+      "ndt-leak-testing.md"
+    ],
+    "scope": "Check method-specific procedural authority, technique selection, interpretation and technical oversight as well as general Level III knowledge.",
+    "sequence": [
+      "Pass technical oversight, procedure review and examiner authorization cases.",
+      "Pass the observed Level III review board. Defend the controlled revision and validation protocol, update the affected report inventory after the ninth report appears, and demonstrate all five criteria. Retain the earlier and amended inventories with the evaluator decision. For eddy current and leak testing, independently pass the five-point validation board for each selected method. For radiographic interpretation oversight, pass the changed-display review. For ultrasonic oversight, pass the five-point curved-joint validation review. For magnetic particle, liquid penetrant and visual testing, independently pass the applicable five-point surface-method case. Pass the five-point board on bounding the impact of a failed reference check. Retain the marked revision, affected-report register, disposition and oral defense notes. Pass all five criteria in the examination-date authorization board and retain the dated register and separate report dispositions."
+    ]
+  },
+  {
+    "name": "AMPP Basic Coatings Inspector",
+    "source": "https://www.ampp.org/education/education-resources/courses-by-program/coating-inspector-program/cip-1",
+    "materials": [
+      "certifications-50/specialist-curricula.mjs",
+      "coatings-inspector-level-one.md"
+    ],
+    "scope": "Climate and surface preparation checks, wet-to-dry film calculation, cured-film measurement and separate location disposition. Verify coverage of application methods and inspection instruments.",
+    "sequence": [
+      "Complete OG45 coursework on coating preparation, application and inspection before the level-specific assessments.",
+      "Study surface preparation and film build. Pass the dew-point and wet-to-dry film calculations and the four-point reference gauge bench check.",
+      "Demonstrate climate, profile and film measurements on the training panels. Require independent passes for location-specific climate, preparation, wet-film measurement and prediction, verified cured-film measurement, and the hold pending valid evidence. Fail for clearing one panel using climate evidence from another. Retain readings, instrument identifiers, the panel map and evaluator observations.",
+      "Pass all five criteria in the panel-specific climate follow-up. Retain the initial and repeat readings and the separate cleanliness disposition. Pass five out of five on the P3 surface-profile method check and retain both readings and the hold."
+    ]
+  },
+  {
+    "name": "AMPP Certified Coatings Inspector",
+    "source": "https://www.ampp.org/education/education-resources/courses-by-program/coating-inspector-program/cip-2",
+    "materials": [
+      "certifications-50/specialist-curricula.mjs",
+      "coatings-inspector-level-one.md",
+      "coatings-inspector-level-two.md"
+    ],
+    "scope": "Repair mapping, discontinuity testing and adhesion failure interpretation. Verify destructive and nondestructive method coverage and non-liquid coating systems.",
+    "sequence": [
+      "Complete OG45 coursework on coating preparation, application and inspection before the level-specific assessments.",
+      "Complete the observed bench and inspection stations assigned in coatings-inspector-level-one.md, then pass the method-selection, adhesion and discontinuity cases and the four-point recoat decision.",
+      "Map defects, assess failure planes and verify repair coverage after a simulated failed function check. Require independent passes for method selection, setup verification, defect mapping, failure-mode description, and containment and repeat of affected testing. Fail if E3 is closed without documented repair and verification. Retain the original and corrected maps, pull-off interpretation and evaluator record. Independently score spot thickness and containment after failed gauge verification. Score the thermal-sprayed metallic repair separately, including thickness before sealing and evidence traceability.",
+      "Pass the five-point metallic coating repair reinspection and retain separate M1 and M2 dispositions."
+    ]
+  },
+  {
+    "name": "AMPP Senior Certified Coatings Inspector",
+    "source": "https://www.ampp.org/education/education-resources/courses-by-program/coating-inspector-program/cip-peer-review",
+    "materials": [
+      "certifications-50/specialist-curricula.mjs",
+      "coatings-inspector-level-one.md",
+      "coatings-inspector-level-two.md",
+      "coatings-inspector-level-three.md"
+    ],
+    "scope": "Oral defense of a failure investigation and revised disposition. Verify additional substrate, coating and service cases.",
+    "sequence": [
+      "Complete OG45 coursework on coating preparation, application and inspection before the level-specific assessments.",
+      "Review the instrumentation and repair verification in coatings-inspector-level-one.md and coatings-inspector-level-two.md, then pass the blistering investigation case and the five-point inspection deviation board.",
+      "In the observed peer-review practical, defend the sampling plan and revise the disposition after the cure history changes. Require passing evidence for each of the five behaviors and fail for unsupported assignment of cause or release based on upper-zone readings. Retain the original and revised decision log and assessor observations. Independently score the concrete immersion lining investigation, including failure planes, substrate evidence and return-to-service disposition.",
+      "Pass the five-point repaired floor review board follow-up and retain both evidence matrices and the release disposition."
+    ]
+  },
+  {
+    "name": "AMPP Corrosion Technician",
+    "source": "https://ampp.org/education/education-resources/courses-by-program/general-corrosion/corrosion-technician",
+    "materials": [
+      "corrosion-technician-assessment.md"
+    ],
+    "scope": "Location-based measurements, coupon reconciliation, average penetration and independent pit reporting. Verify routine monitoring and control tasks across the applicable systems.",
+    "sequence": [
+      "Study measurement validity, material and exposure context, and verification of reported corrosion before the practical.",
+      "Pass the thickness trend and corrected coupon mass-loss exercises.",
+      "Demonstrate traceable repeat measurements, coupon reconciliation and independent escalation of deep pits. Complete coupon mass-loss, grid orientation, localized wall-loss reporting and inhibitor delivery assessments.",
+      "Pass all five points on the inhibitor refill reconciliation. Fail the station if the learner treats the net reservoir rise as proof of no delivery. Retain the trend, refill evidence and measured dose calculation."
+    ]
+  },
+  {
+    "name": "OPITO Basic H2S Training (9014)",
+    "source": "https://opito.com/standards-and-qualifications/industry-standards-library/basic-h2-s-training",
+    "materials": [
+      "h2s-escape-assessment.md"
+    ],
+    "sequence": [
+      "Study hydrogen sulfide recognition, alarms, escape devices and detector readiness. Pass the scored decisions, detector readiness and verified replacement station, and four-point escape trainer model check before the escape drill.",
+      "Demonstrate variant-specific equipment use, verified evacuation and accurate muster notification. Independently score the alternate-route drill with an unavailable wind indicator and a missing coworker.",
+      "Independently pass the five-point muster handoff and retain the roster and coordinator readback."
+    ]
+  },
+  {
+    "name": "API 1184 Pipeline Facility Construction Inspector",
+    "source": "https://www.api.org/products-and-services/individual-certification-programs/certifications/api1184",
+    "materials": [
+      "pipeline-facility-construction-inspection.md"
+    ],
+    "scope": "Verify facility installation and turnover across piping, equipment, civil and interdisciplinary hold points.",
+    "sequence": [
+      "Study compressor-station construction interfaces. Pass the anchor offset, spool fit-up and test boundary assessment.",
+      "Perform the turnover review and retain the hold until reinstatement and instrumentation evidence are verified. Independently score the civil and electrical crossing inspection before backfill and the simulated instrument loop identity and scaling check. Pass the test-water environmental case and observed discharge-control review independently.",
+      "Pass all five points in both the D3 discharge turnover follow-up and the M-12 test-boundary review. Retain the route verification, location-specific authorization, both boundary drawings and separate turnover dispositions."
+    ]
+  },
+  {
+    "name": "API 982 Refractory Inspector",
+    "source": "https://www.api.org/products-and-services/individual-certification-programs/certifications/api982",
+    "materials": [
+      "refractory-in-service-assessment.md"
+    ],
+    "scope": "Assess in-service lining condition, extent mapping, operating history and repair recommendations.",
+    "sequence": [
+      "Study in-service lining condition and temperature trend interpretation. Pass the four-point condition survey exercise, preserving the two coordinate conventions and the limits on the comparison.",
+      "Pass the scored inspection case and observed outage practical, including the condition map, hidden-sector disposition and repair boundary. Pass the repair quality-control case and observed packet review independently. Use the independent photo-registration packet for reassessment after remediation.",
+      "Pass the five-point experience evidence exercise and record unresolved issuer eligibility separately from the practical result."
+    ]
+  },
+  {
+    "name": "API BFJA Bolted Flange Joint Assembler",
+    "source": "https://www.api.org/products-and-services/individual-certification-programs/certifications/apibfja",
+    "materials": [
+      "bolted-flange-joint-assessments.md"
+    ],
+    "scope": "Score joint identification, component checks, approved tightening sequence and assembly documentation.",
+    "sequence": [
+      "Study component identification, friction and tightening controls. Pass all three assembler questions on component identity, interrupted work and replacement tool checks before beginning the practical.",
+      "Pass the observed assembler capstone on the inert joint, including the alignment check, calibrated tooling, lubricant verification and documented interrupted-pass recovery. Retain the component checklist and signed pass log. Pass the interrupted-pass recovery practical with verified tool and completion records.",
+      "Pass the gasket selection and replacement station before completing the assembly record. Score centering at all four marks and verified reseating before tightening. Pass the assembler's four-point traveler revision practical."
+    ]
+  },
+  {
+    "name": "API BFJI Bolted Flange Joint Inspector",
+    "source": "https://www.api.org/products-and-services/individual-certification-programs/certifications/apibfji",
+    "materials": [
+      "bolted-flange-joint-assessments.md"
+    ],
+    "scope": "Score independent verification of setup, inspection evidence and disposition of assembly exceptions.",
+    "sequence": [
+      "Study pre-tightening, in-process and post-assembly inspections. Pass all three inspector questions on calibration, pass evidence and tool traceability before beginning the practical.",
+      "Pass the observed inspector capstone independently. Identify the missed intermediate witness, reconcile the tool mismatch and maintain the hold when given the signed log for the wrong joint. Retain the witness log and assessor observations. Pass the three-phase inspector station, including disposition of lubricant and calibration exceptions.",
+      "Pass the independent tightening record review and retain separate tool and pass discrepancies. Score the follow-up separately: reconcile tool availability and preserve the missing third pass for disposition. Pass the inspector's four-point traveler revision practical and retain the closed-joint evidence and limited disposition."
+    ]
+  },
+  {
+    "name": "API SIFE Source Inspector - Fixed Equipment",
+    "source": "https://www.api.org/products-and-services/individual-certification-programs/certifications/apisife",
+    "materials": [
+      "fixed-equipment-source-inspection.md"
+    ],
+    "scope": "Verify document review, fabrication traceability, examination and test evidence, and release decisions.",
+    "sequence": [
+      "Study fixed-equipment material, examination and test traceability. Pass the E-42 evidence case.",
+      "Pass the observed E-42 factory release review. Score asset identity, material traceability, weld coverage, calibration and authorization, and shipment protection independently. Maintain the calibration hold after the asset identifier is corrected. Retain the evidence register and marked closeout record. Pass the applicable equipment-specific inspection stations.",
+      "Independently score five out of five on the V-60 valve dossier and four out of four on the V-15 material-heat dossier. Retain the separate test and traceability dispositions."
+    ]
+  },
+  {
+    "name": "API SIRE Source Inspector - Rotating Equipment",
+    "source": "https://www.api.org/products-and-services/individual-certification-programs/certifications/apisire",
+    "materials": [
+      "rotating-equipment-source-inspection.md"
+    ],
+    "scope": "Check the inspection plan across mechanical run, performance and shipment readiness records.",
+    "sequence": [
+      "Study pump performance and mechanical-run evidence. Pass the duty-point, vibration and run-duration case.",
+      "Pass the observed pump factory test review on all five criteria. Verify duty point, channel and units, preserve the non-drive-end exceedance, reject the P-15 record for the assigned pump, and assign closeout actions before release. Retain the annotated curve, marked logs, open-item register and evaluator observations. Pass the gear, compressor and turbine cases and observed multi-equipment review. Independently pass all five observations in the T-27 turbine trip evidence exercise and all four checks in the C-23 corrected-flow dossier. Retain the raw reports and separate witness-point dispositions."
+    ]
+  },
+  {
+    "name": "API SIEE Source Inspector - Electrical Equipment",
+    "source": "https://www.api.org/products-and-services/individual-certification-programs/certifications/apisiee",
+    "materials": [
+      "electrical-equipment-source-inspection.md"
+    ],
+    "scope": "Verify inspection and factory acceptance evidence by equipment type and configuration.",
+    "sequence": [
+      "Study transformer ratios, protection and circuit traceability. Pass the switchgear case.",
+      "Pass all five criteria in the observed de-energized factory acceptance review. Verify installed components, ratio arithmetic, drawing revision and the trace from trip command through breaker operation and status feedback. Keep release on hold when the revised drawing leaves feedback unverified. Retain the markup, exception log and assessor notes. Pass the equipment-specific factory inspection cases and applicable observed stations.",
+      "Pass all five observations in the M-4 interlock retest and retain separate dispositions for the active and clear states. Pass all four checks in the R-22 protective relay dossier and retain both settings revisions and the witness-point disposition."
+    ]
+  },
+  {
+    "name": "API QUPA Qualification of UT Examiners (Phased Array)",
+    "source": "https://www.api.org/-/media/Files/Certification/ICP/Overview/ICP%20Home/Statistics/2025/ICPST_202511_Final.pdf",
+    "relatedPerformanceBenchmark": "https://www.api.org/-/media/files/certification/icp/icp-certification-programs/ut%20programs/new%20qute/api%20qute-m%20and%20qute-pa%20candidate%20orientation.pdf",
+    "materials": [
+      "phased-array-weld-coverage.md"
+    ],
+    "scope": "Assess phased-array weld detection and coverage for the historical QUPA scope. Verify the assigned technique and procedure separately.",
+    "sequence": [
+      "Study scan-plan coverage, probe indexing and verification of the encoded weld position before beginning the scored case.",
+      "Pass the scored scan-plan and reporting checks and the observed blind plate and pipe practical. When the intended procedure uses encoded data, pass the four-point under-registration case, encoded acquisition station and separate five-point coverage record exercise. For a failed coverage decision, reassess with the reversed-origin exercise and require five out of five. Retain the source headers and reconciled map.",
+      "Score depth and through-wall sizing separately on the blind specimens. Retain the procedure, specimen identity, raw data and independent evaluator comparison for the selected technique."
+    ]
+  },
+  {
+    "name": "API QUSE Qualification of UT Examiners (Sizing)",
+    "source": "https://www.api.org/-/media/Files/Certification/ICP/Overview/ICP%20Home/Statistics/2025/ICPST_202511_Final.pdf",
+    "relatedPerformanceBenchmark": "https://www.api.org/-/media/files/certification/icp/icp-certification-programs/ut%20programs/new%20qute/api%20qute-m%20and%20qute-pa%20candidate%20orientation.pdf",
+    "materials": [
+      "ultrasonic-sizing-practical.md"
+    ],
+    "scope": "Audit sizing method, allowed tolerances, blind specimens, repeatability and reporting against the applicable scope.",
+    "sequence": [
+      "Study the conventional sizing lesson on reference surfaces, depth conversion and distinguishing geometric responses from flaw endpoints.",
+      "Pass the scored calculation and conventional sizing station. Verify accuracy against the evaluator reference and agreement between independent readings separately. For the conventional blind station, each height must be within 1.5 mm of the evaluator reference and the pair must differ by no more than 1.5 mm under the supplied exercise rules. Fail for a fabricated tip, a missed required report or an unresolved invalid reference check. Retain both readings, the reference checks and the limited report for the unresolved endpoint.",
+      "Retain the procedure, specimen identity, raw data and independent evaluator comparison for the selected technique."
+    ]
+  },
+  {
+    "name": "API QUSEPA Qualification of UT Examiners (Crack Sizing)",
+    "source": "https://www.api.org/-/media/Files/Certification/ICP/Overview/ICP%20Home/Statistics/2025/ICPST_202511_Final.pdf",
+    "relatedPerformanceBenchmark": "https://www.api.org/-/media/files/certification/icp/icp-certification-programs/ut%20programs/new%20qute/api%20qute-m%20and%20qute-pa%20candidate%20orientation.pdf",
+    "materials": [
+      "ultrasonic-sizing-practical.md",
+      "phased-array-weld-coverage.md"
+    ],
+    "scope": "Demonstrate crack-height sizing with a phased-array setup and traceable evidence of the measured crack endpoints.",
+    "sequence": [
+      "Study the crack-height lesson on tip identification, depth references and repeatability. Pass the phased-array crack-height knowledge assessment and all five criteria in the depth-reference case before the observed demonstration. Score both annotated tip assignments, height accuracy and agreement between independent passes separately. Apply the exercise limit of 1.5 mm for each height error and for the difference between passes. Fail for a fabricated tip or continued use of data after an unresolved reference check. Reassess with different blind specimens. Require valid initial and final reference checks and a limited report for the unresolved endpoint. Retain both scans and the evaluator comparison.",
+      "Retain the procedure, specimen identity, raw data and independent evaluator comparison for the selected technique."
+    ]
+  },
+  {
+    "name": "API QUTE Qualification of UT Examiners (Detection)",
+    "source": "https://www.api.org/-/media/Files/Certification/ICP/Overview/ICP%20Home/Statistics/2025/ICPST_202511_Final.pdf",
+    "relatedPerformanceBenchmark": "https://www.api.org/-/media/files/certification/icp/icp-certification-programs/ut%20programs/new%20qute/api%20qute-m%20and%20qute-pa%20candidate%20orientation.pdf",
+    "materials": [
+      "ultrasonic-detection-practical.md"
+    ],
+    "scope": "Test blind detection and false calls over the required discontinuity and geometry range.",
+    "sequence": [
+      "Study the detection lesson on flaw orientation, coverage and validity of opposing scans.",
+      "Use the flaw-orientation station and score detection, coverage and false calls on the assigned technique. Require valid reference checks, detection of both seeded indications within the announced exercise tolerance, no false calls and a traceable coverage record. Fail for clearing the restricted volume before verified reacquisition.",
+      "Retain the procedure, specimen identity, raw data and independent evaluator comparison for the selected technique.",
+      "Pass the opposing-scan registration station. Verify the datum and direction, map both distinct response locations, and repeat the examination at both locations. Pass the witness-notch follow-up by identifying the registration discrepancy and holding the unverified scan."
+    ]
+  },
+  {
+    "name": "API QUTE (M) Qualification of UT Examiners (Manual)",
+    "source": "https://www.api.org/products-and-services/individual-certification-programs/certifications/api-qute-m",
+    "materials": [
+      "ultrasonic-detection-practical.md"
+    ],
+    "scope": "Verify a manual search and calibration sequence specifically, including coverage and reporting.",
+    "sequence": [
+      "Study the manual angle-beam lesson on index, coverage and reconstruction of interrupted scan paths.",
+      "Pass the scored manual angle-beam setup check and the observed blind plate-and-pipe station. Use the blind manual station evaluator record to score verified coverage, missed indications, false calls, characterization, location, depth and through-wall sizing independently. Retain the probe positions and traces supporting each reported estimate.",
+      "Retain the procedure, specimen identity, raw data and independent evaluator comparison for the selected technique.",
+      "Pass the interrupted manual scan station and its resumed examination. Verify the restored setup, demonstrate continuous coverage and disposition any failed final reference check.",
+      "Pass the four-point failed end-check exercise independently. Retain both run logs and the coverage map showing the unresolved side B interval."
+    ]
+  },
+  {
+    "name": "API QUTE (PA) Qualification of UT Examiners (Phased Array)",
+    "source": "https://www.api.org/products-and-services/individual-certification-programs/certifications/api-qute-pa",
+    "materials": [
+      "phased-array-weld-coverage.md",
+      "ultrasonic-detection-practical.md"
+    ],
+    "scope": "Require a phased-array detection run from scan-plan verification through blind interpretation and reporting.",
+    "sequence": [
+      "Study the phased-array lessons on scan coverage, reference checks and recording indication coordinates. Pass the phased-array setup and reporting checks and the observed blind plate-and-pipe practical. For the API benchmark run, use manually applied phased array on carbon steel SMAW butt-weld specimens. Score characterization, sizing and false calls independently of detection, and collect the setup and calibration record and final indication report. For an encoded procedure, also pass the encoded acquisition and coverage verification station and score five out of five on the separate coverage record exercise. Pass all four scored decisions in the encoded under-registration calculation and retain the affected raw file pending verified reacquisition. For an encoded coverage reassessment, require five out of five on the reversed-origin exercise and retain the file headers and coverage map.",
+      "Retain the procedure, specimen identity, raw data and independent evaluator comparison for the selected technique."
+    ]
+  },
+  {
+    "name": "API QUTETM Qualification of UT Examiners (Thickness Measurement)",
+    "source": "https://www.api.org/products-and-services/individual-certification-programs/certifications/apiqute-tm",
+    "materials": [
+      "ultrasonic-thickness-practical.md"
+    ],
+    "scope": "Check repeatability, representative calibration, invalid echoes and traceable locations under realistic material and surface conditions.",
+    "sequence": [
+      "Study measurement validity, representative reference checks and comparison across changed grid origins before measuring blind specimens. If the grid comparison needs reassessment, use the separate four-point trend review with the duplicate A2 label.",
+      "Pass the scored echo-validity decisions, multi-material blind measurement station and comparison of measurements from shifted grid origins. Pass the end-check containment packet, including identification of affected data and traceable repeat measurements. Pass the four-point two-setup reassessment with separate dispositions for probes P1 and P2.",
+      "Retain the procedure, specimen identity, raw data and independent evaluator comparison for the selected technique."
+    ]
+  },
+  {
+    "name": "API LSP Long Seam Pipeline",
+    "source": "https://www.api.org/products-and-services/individual-certification-programs/lsparticle",
+    "materials": [
+      "long-seam-pipeline-practical.md"
+    ],
+    "scope": "Require a blind long-seam performance demonstration with independent scoring of coverage, detection, dimensions and reporting.",
+    "sequence": [
+      "Study seam registration and crack dimensions. Pass the common-origin and height calculations.",
+      "Complete the blind two-specimen practical and independently pass detection, characterization, sizing and reporting. Pass coverage mapping, encoder verification, repeat sizing and reverse-coordinate reconciliation. Independently pass the observed residual-gap reacquisition and evidence closeout. Verify overlap at both ends against the shared datum and retain the original, replacement and repeat scan identities.",
+      "If directional coverage or reacquisition is scored incorrectly, use the four-point opposite-direction reassessment. Require the candidate to document the remaining hold and preserve both scan directions as separate evidence."
+    ]
+  },
+  {
+    "name": "CCO Tower Crane Operator",
+    "source": "https://www.nccco.org/docs/default-source/2024-handbooks-forms/tower-crane-operator-candidate-handbook_013124a.pdf",
+    "materials": [
+      "tower-crane-operator-assessment.md"
+    ],
+    "scope": "Evaluate load control, blind placement and response to lost communications.",
+    "sequence": [
+      "Study configuration, chart limits, wind and shared airspace controls before simulator work.",
+      "Pass the configuration and gust-limit decisions.",
+      "Demonstrate blind placement, communication loss response and safe securing on a gust exceedance. Pass the shared-airspace case and observed boundary hold and clearance drill. For a failed clearance decision, use the four-point expired-clearance simulator reassessment.",
+      "Pass all five observations in the LP-19 configuration-change simulation before attempting the lift. Record the crane configuration and controls assessed in simulation. Require a separate equipment-specific workplace evaluation for assigned duties the simulator did not demonstrate."
+    ]
+  },
+  {
+    "name": "CCO Overhead Crane Operator",
+    "source": "https://www.nccco.org/docs/default-source/2024-handbooks-forms/overhead-crane-operator-candidate-handbook_013124c.pdf",
+    "materials": [
+      "overhead-crane-assessment.md"
+    ],
+    "scope": "Verify pre-use checks and controlled travel, placement and shutdown.",
+    "sequence": [
+      "Study pre-use checks, load and route planning, shared runway control and landing before the simulator assessment.",
+      "Pass pre-use capacity and shared-runway decisions.",
+      "Demonstrate controlled pickup, trolley and bridge travel, stop for conflicting traffic and verified placement. Pass the simulated brake-fault and unexpected-motion stations separately. Score four out of four on the return-to-service assessment, recording separate equipment and runway dispositions."
+    ]
+  },
+  {
+    "name": "CCO Articulating Crane Operator",
+    "source": "https://www.nccco.org/docs/default-source/2024-handbooks-forms/articulating-crane-operator-candidate-handbook_013024b.pdf",
+    "materials": [
+      "articulating-crane-operator.md"
+    ],
+    "scope": "Verify configuration, capacity and controlled operation for the assessed designation.",
+    "sequence": [
+      "Study configuration and load-chart selection, support placement and clearance before staged operation.",
+      "Verify actual stabilizer configuration and chart capacity over the full sector. Independently pass the attachment-change calculation and intermediate-reach rejection.",
+      "Demonstrate safe setup, calculate capacity through the folding-boom placement route, and verify boom and stabilizer stowage before releasing the vehicle.",
+      "Use the AC-8 transport packet for stowage reassessment and require all five observations. Retain both checklists."
+    ]
+  },
+  {
+    "name": "CCO Digger Derrick Operator",
+    "source": "https://www.nccco.org/docs/default-source/2022-handbooks-forms/digger-derrick-operator-candidate-handbook_042522a.pdf",
+    "materials": [
+      "digger-derrick-operator.md"
+    ],
+    "scope": "Evaluate setup, digging and lifting within the supported configuration.",
+    "sequence": [
+      "Study the permitted task, underground and overhead clearances, support setup and tool selection.",
+      "Pass setup and locate verification.",
+      "Demonstrate the approved bore and withdrawal sequence after the restricted first position is resolved. Pass support and chart verification, the revised utility clearance exercise, and the observed bore and pole placement capstone. Score the rigging-weight and limiting-radius calculation and supervised load handling independently.",
+      "For setup reassessment, require all five observations in the B-8 bore and support clearance packet. Retain both drawings and the acknowledged hold."
+    ]
+  },
+  {
+    "name": "CCO Drill Rig Operator",
+    "source": "https://www.nccco.org/docs/default-source/2023-handbooks-forms/drill-rig-operator-candidate-handbook_092823a.pdf",
+    "materials": [
+      "drill-rig-operator-assessment.md"
+    ],
+    "scope": "Evaluate setup, stability, drill operation and response to changing ground conditions.",
+    "sequence": [
+      "Study bore identity, approved trajectory, utility clearance and platform support before selecting the foundation or anchor assessment.",
+      "Pass setup and stability decisions.",
+      "Demonstrate normal drilling and the prescribed stop on ground settlement. Pass all five points in the support-movement simulator station and verify the new bore is inside the authorized footprint during the revised-setup reassessment.",
+      "For the anchor and micropile specialty, independently pass all five observations in bore A-14, including trajectory, bore identity and authorized disposition before restart. Retain the A-14 trajectory and restart disposition."
+    ]
+  },
+  {
+    "name": "CCO Concrete Pump Operator",
+    "source": "https://www.nccco.org/docs/default-source/2024-handbooks-forms/concrete-pump-operator-candidate-handbook_060124c.pdf",
+    "materials": [
+      "concrete-pump-operator.md"
+    ],
+    "scope": "Evaluate setup, placement and response to abnormal pumping conditions.",
+    "sequence": [
+      "Study support placement, delivery boundaries and stored-pressure hazards before the setup and blocked-line exercises.",
+      "Pass placement and blocked-line decisions and demonstrate support location revalidation after a site change.",
+      "Demonstrate the approved shutdown and maintain the pressure hold until verification. Pass the hose-segment verification follow-up and obtain relief-operator readback of the outstanding hold. Earn four out of four on the P-6 coordination case independently and retain the setup plan, delivery-route disposition and placement-lead readback."
+    ]
+  },
+  {
+    "name": "CCO Telehandler Operator",
+    "source": "https://www.nccco.org/docs/default-source/2024-handbooks-forms/telehandler-operator-candidate-handbook_012924a.pdf",
+    "materials": [
+      "telehandler-operator-assessment.md"
+    ],
+    "scope": "Assess the actual attachment, configuration and load chart used.",
+    "sequence": [
+      "Study attachment compatibility, stated capacity and travel and placement controls before the observed stations.",
+      "Pass actual attachment and load-chart selection. Pass the suspended-load proposal and fixed-versus-rotating designation decisions separately, each out of five. Retain the marked chart and both dispositions.",
+      "Demonstrate attachment lock verification, travel and controlled placement. Pass the attachment retention, configuration-specific chart and route-change stations, including all four decisions in the blocked-approach simulator follow-up. Complete the observed pallet placement and shutdown capstone. For rotating designation, also pass the five-point limiting-sector practical and retain its separate result.",
+      "For attachment-retention reassessment, use the TH-231 serial-range packet and require all three points. For load-chart reassessment, use the 32-inch load-center packet and require all four points. Retain the marked charts and hold decision."
+    ]
+  },
+  {
+    "name": "CCO Crane Inspector",
+    "source": "https://www.nccco.org/docs/default-source/2026/2026-handbooks/2026-01-13-crane-inspector-candidate-handbook.pdf",
+    "materials": [
+      "construction-crane-inspection.md"
+    ],
+    "scope": "Verify inspection scope, defect classification and reporting by designation.",
+    "sequence": [
+      "Study inspection scope, defect evidence, equipment records and disposition before the inspection stations. Pass every scored case with a correct disposition and rationale.",
+      "Select articulating, mobile, overhead or tower. Pass the matching specialty practical and defect disposition independently for each designation assessed. Stop and reassess for an unsupported return-to-service decision, missed critical defect or unsafe inspection action. Record the crane class and inspection scope.",
+      "Score repair traceability, rope and reeving, undocumented structural modifications, and safety-device testing against the actual crane configuration before recommending release. Pass the separate fleet follow-up exercise and record the evidence for each asset.",
+      "For the overhead designation, pass all five points in the O-14 repair closeout exercise. Record the inspected crane, affected function, accepted evidence and unresolved test requirement."
+    ]
+  },
+  {
+    "name": "CCO Lift Director",
+    "source": "https://www.nccco.org/docs/default-source/2023-handbooks-forms/lift-director-candidate-handbook_062323a.pdf",
+    "materials": [
+      "lift-director-assessment.md"
+    ],
+    "scope": "Assess lift planning, briefing, field verification and changes during execution.",
+    "sequence": [
+      "Study lift-plan dependencies, operator and signalperson responsibilities, and decisions after a change in conditions.",
+      "Pass lift plan review, changed-path capacity checks and all five changed-load decisions. Independently pass the mobile or tower specialty briefing for each designation assessed.",
+      "Pass the observed lift director practical with operator, rigger and signalperson role players. Lead the briefing, test signaling and document the hold for incomplete ground-support approval. Score the revised landing point, simultaneous work and shift handover, weather hold, and integrated two-position lift plan. Independently pass the multi-crane phase-by-phase plan review.",
+      "For each selected specialty, pass all five relief-handover criteria. Retain the original plan, verified correction and acknowledged restriction."
+    ]
+  },
+  {
+    "name": "IWCF Enhanced Well Control",
+    "source": "https://www.iwcf.org/programmes/enhanced-well-control/",
+    "materials": [
+      "enhanced-well-control-assessment.md"
+    ],
+    "sequence": [
+      "Study the diagnostic case, quality of well data and operating limits before the enhanced simulator assessment.",
+      "Pass the volume reconciliation and uncertainty assessment.",
+      "Complete the simulator replay with timely escalation, corrected chronology and crew readback. Complete volume reconciliation with uncertainty, timestamp alignment and backup indication verification. Pass all five criteria in the degraded-indications simulator capstone in the assigned crew role with no critical failure. Retain calculations, instrument identifiers, simulator chronology, reconciliation and evaluator findings."
+    ]
+  },
+  {
+    "name": "IWCF Well Control in Design and Lifecycle Management",
+    "source": "https://www.iwcf.org/programmes/well-control-in-design-and-lifecycle-management/",
+    "materials": [
+      "well-lifecycle-barrier-review.md"
+    ],
+    "sequence": [
+      "Pass operating-window calculations, completion evidence review, production surveillance, intervention, suspension, re-entry and permanent abandonment cases.",
+      "Pass all five criteria of the observed lifecycle design defense, including keeping the surveillance exception and shared barrier dependency open at re-entry. Retain both diagrams, assumptions, the action register and assessor record. Pass the lifecycle capstone independently. If reassessing a failed capstone, require all six decisions in the revised W-31 packet. Retain original and revised disposition registers with traceable closeout evidence."
+    ]
+  },
+  {
+    "name": "IWCF Well Operations Crew Resource Management (WOCRM)",
+    "source": "https://www.iwcf.org/programmes/well-operations-crew-resource-management-wocrm/",
+    "materials": [
+      "well-operations-crew-resource-management.md"
+    ],
+    "sequence": [
+      "Study communication and decision ownership and pass the scored handover cases.",
+      "Demonstrate timely intervention, verified readback and escalation of an unauthorized restart request. Demonstrate monitoring coverage, escalation in both crew roles and coordination of simultaneous operations. Complete the shared-picture capstone and scored debrief.",
+      "After a failed simultaneous-operations exercise, use the route revision and relief reassessment cards. Require all five criteria and retain separate evidence of route clearance, monitoring coverage and both crews' readbacks."
+    ]
+  },
+  {
+    "name": "IWCF Level 1 Well Control Awareness",
+    "source": "https://www.iwcf.org/wp-content/uploads/2025/12/EX-0206-Level-1-Well-Control-Awareness-Well-Operations-Crew-Resource-Management-WOCRM-User-Guide-1.pdf",
+    "materials": [
+      "well-control-awareness.md"
+    ],
+    "sequence": [
+      "Study barriers, warning signs and reporting responsibilities.",
+      "Pass all four decisions in the barrier handover and all four in the volume-gain timeline. Pass the fluid-loss written and observed assessment with seven out of seven. Fail for delaying the alert to determine cause or presenting an unverified cause as confirmed. Retain the calculations and evaluator observations. Demonstrate prompt radio escalation and corrected readback. Use the 11:20 fluid-loss packet for reassessment and require all five criteria.",
+      "Pass all five criteria in the conflicting-indicators radio handoff, including reporting the instrument fault and correcting the unverified zero-flow readback. Retain the conflicting readings and corrected radio handoff."
+    ]
+  },
+  {
+    "name": "OPITO International Minimum Industry Safety Training (IMIST) (5312)",
+    "source": "https://opito.com/standards-and-qualifications/industry-standards-library/international-minimum-industry-safety-training-imist-standard",
+    "materials": [
+      "offshore-permit-handoff.md",
+      "offshore-field-orientation.md",
+      "energy-safety-core/work-control-capstone.md",
+      "energy-safety-core/field-capstone.md",
+      "general-industry-hazard-assessment.md",
+      "certifications-50/fall-protection-competent-person.md"
+    ],
+    "sequence": [
+      "Complete all nine IMIST units in offshore-permit-handoff.md. Pass each unit by giving the correct decision and supporting reason. Pass all four criteria in the S-14 asset integrity record review. Retain each initial result and any scored reassessment.",
+      "Pass the permit station, manual-handling station, and joint walkthrough separately. Require all four walkthrough observations and retain both changed-condition holds and the corrected readback."
+    ]
+  },
+  {
+    "name": "OPITO Application of Insulation Systems Training (Level 1) (9116)",
+    "source": "https://opito.com/standards-and-qualifications/industry-standards-library/application-of-insulation-systems-training-level-1",
+    "materials": [
+      "industrial-insulation-application.md"
+    ],
+    "sequence": [
+      "Study insulation fit, joint treatment, and vapor-retarder continuity before the bench work.",
+      "Teach material selection and closure checks, then score the thickness and barrier case.",
+      "Demonstrate supervised cold- and hot-service fitting, jacket fabrication and preclosure verification. Pass all five observations in the Level 1 cold-service capstone. Fail for concealing the puncture before verification. Retain material identification, measurements and the assessor record. Reassess with a different mockup diameter and a missing material label.",
+      "For reassessment, use the marked vapor-retarder fixture and repair card. Verify continuous overlap before jacketing and retain the original and repeated readings."
+    ]
+  },
+  {
+    "name": "OPITO Application of Insulation Systems Competence Assessment (Level 2) (9117)",
+    "source": "https://opito.com/standards-and-qualifications/industry-standards-library/application-of-insulation-systems-competence-assessment-level-2",
+    "materials": [
+      "industrial-insulation-application.md"
+    ],
+    "sequence": [
+      "Review supervised work evidence and score the specified installation decisions.",
+      "Demonstrate independent measurement, fit and concealed-work verification. Pass all five observations in the Level 2 repair capstone and defend each section disposition. Fail for concealing wet material or an unresolved vapor-retarder break. Retain the marked drawing, measurements and disposition by section.",
+      "Independently pass the removable valve cover repair and the five-point hidden vapor barrier repair. Verify stem clearance through full travel, independent removal, and barrier continuity before concealment."
+    ]
+  },
+  {
+    "name": "OPITO Assessor Initial Training (9055)",
+    "source": "https://opito.com/standards-and-qualifications/industry-standards-library/assessor-initial-training-standard",
+    "materials": [
+      "workplace-assessor-initial.md"
+    ],
+    "sequence": [
+      "Complete evidence and assessment criteria instruction and pass the calibration case.",
+      "Demonstrate documented scoring, feedback and reassessment design. Complete the evidence planning, conflicting records and feedback stations. Independently plan, observe and defend the capstone assessment. Require five out of five and fail for a coached readback or credit that overrides the observed miss. Retain the plan, observation notes and decision records. If reassessment is required, score all five decisions in the A17 and A71 witness-discrepancy packet and preserve both attempts."
+    ]
+  },
+  {
+    "name": "OPITO Authorised Gas Tester Training (9240)",
+    "source": "https://opito.com/standards-and-qualifications/industry-standards-library/authorised-gas-tester-training-standard",
+    "materials": [
+      "certifications-50/workplace-curricula.mjs",
+      "gas-monitor-instrument-practical.md",
+      "gas-testing-permit-handoff.md"
+    ],
+    "scope": "instructor-led instrument and permit assessment",
+    "sequence": [
+      "Complete OG28 coursework on sampling design, instrument checks and interpretation.",
+      "Complete instrument and permit lessons and pass the gas decision checks.",
+      "Follow the 840-minute facilitated plan in gas-testing-permit-handoff.md. Pass the instrument simulator run sheet and its four station criteria, including the failed channel and conflicting depth readings. Separately demonstrate permit handoff and standby alarm response. Retain the instrument run sheet and permit handoff. Independently pass the five-point instrument interference exercise and retain the annotated manual excerpt and field log. Pass all five criteria in the observed stale-telemetry review and retain the raw display and acknowledged hold. Pass the moved-boundary and hot-work monitoring-loss exercises independently, each out of five. Retain the permit, marked sketch and acknowledged hold."
+    ]
+  },
+  {
+    "name": "OPITO Authorised Gas Tester Training Digital Delivery (9242)",
+    "source": "https://opito.com/standards-and-qualifications/industry-standards-library/authorised-gas-tester-training-standard-digital-delivery",
+    "materials": [
+      "certifications-50/workplace-curricula.mjs",
+      "gas-monitor-instrument-practical.md",
+      "gas-testing-permit-handoff.md"
+    ],
+    "scope": "digital knowledge checks and separately witnessed performance",
+    "sequence": [
+      "Complete OG28 coursework on sampling design, instrument checks and interpretation.",
+      "Submit all four digital cases in order, remediate incorrect decisions and independently score four out of four on the fresh P-52 reassessment.",
+      "Complete the 240-minute digital study plan and its assessment in gas-testing-permit-handoff.md. Then pass the witnessed instrument simulator run sheet and its four station criteria. Separately demonstrate permit scope, standby alarm response and traceable handoff. Retain the digital score and witnessed station results. Independently pass the five-point instrument interference exercise and retain the annotated manual excerpt and field log. Pass all five criteria in the observed stale-telemetry review and retain the raw display and acknowledged hold. Pass the moved-boundary and hot-work monitoring-loss exercises independently, each out of five. Retain the permit, marked sketch and acknowledged hold."
+    ]
+  },
+  {
+    "name": "OPITO Banksman and Slinger Initial Training (9067)",
+    "source": "https://opito.com/standards-and-qualifications/industry-standards-library/banksman-and-slinger-initial-training-previously-stage-1",
+    "materials": [
+      "banksman-slinger-initial.md"
+    ],
+    "sequence": [
+      "Study rigging inspection, agreed signals, load travel, and landing controls before the training lift. Pass all four scored decisions with reasons.",
+      "Pass initial rigging and signaling checks and demonstrate both roles on the supervised trial lift. Pass the hitch and edge protection station and score 5/5 independently as banksman and slinger in the supervised pickup-to-landing capstone. Pass the supervised workplace evidence practice entry. Retain both role score sheets and the marked L-17 practice entry with the L-18 explanation."
+    ]
+  },
+  {
+    "name": "OPITO Banksman & Slinger Competence Assessment (9068)",
+    "source": "https://opito.com/standards-and-qualifications/industry-standards-library/banksman-slinger-competence-assessment-previously-stage-3",
+    "materials": [
+      "banksman-slinger-competence.md"
+    ],
+    "sequence": [
+      "Verify the applicable supervised workplace evidence and pass the entry evidence review before assigning lifting activity.",
+      "Directly assess both lifting roles. Pass hands-free load positioning in each role and independently score rigging inspection, bridle calculations and signaling continuity.",
+      "Independently pass the changed-gear blind landing and stability check before detaching. Retain the candidate worksheet, rejected-gear disposition, signal-transfer observations and landing decision for each assessed role."
+    ]
+  },
+  {
+    "name": "OPITO Banksman & Slinger Competence Reassessment (9069)",
+    "source": "https://opito.com/standards-and-qualifications/industry-standards-library/banksman-slinger-competence-reassessment-previously-stage-4",
+    "materials": [
+      "banksman-slinger-competence.md"
+    ],
+    "sequence": [
+      "Review prior scope and equipment changes. Require all four scored decisions on the changed lift route and unverified sling before reassessing rigging selection, blind radio placement and stable landing before detachment. Repeat the hands-free positioning practical with fresh snag and clearance cues and score both roles separately.",
+      "Pass the stop-call reassessment. Confirm the person and obstruction are both clear and obtain the operator readback before resuming. Retain the separate banksman and slinger score sheets, changed rigging selection, obstruction clearance and operator readback."
+    ]
+  },
+  {
+    "name": "OPITO Blaster/Sprayer Training (Level 1) (9015)",
+    "source": "https://opito.com/standards-and-qualifications/industry-standards-library/blaster-sprayer-training-standard-level-1",
+    "materials": [
+      "blaster-sprayer-assessment.md"
+    ],
+    "sequence": [
+      "Study coating preparation, surface acceptance, and environmental checks before the application stations.",
+      "Pass the surface profile and hold-point case, then observe safe setup, controlled application and shutdown. Pass the dry blasting setup, profile measurement, dew-point, mixing and four-point mixed-material age assessments. Complete the coating coupon capstone and film-build verification. Independently pass the breathing-air readiness and simulated withdrawal station. Retain the coupon measurements and breathing-air station score."
+    ]
+  },
+  {
+    "name": "OPITO Fire Warden Competence Assessment (4552)",
+    "source": "https://opito.com/standards-and-qualifications/industry-standards-library/fire-warden-competence-assessment-standard",
+    "materials": [
+      "fire-warden-assessment.md"
+    ],
+    "sequence": [
+      "Study inspection of escape routes, partial sweeps, and reporting unresolved accountability.",
+      "Check the employer nomination and practical participation readiness. Pass the impairment inspection, partial-sweep, assisted evacuation and conflicting-muster exercises independently. Require all five observations for the conflicting-muster case and stop the assessment for unsafe entry, unsupported clearance or unauthorized return. Demonstrate accurate readback and verify post-drill correction. Retain the impairment report and corrected muster count."
+    ]
+  },
+  {
+    "name": "OPITO Further Onshore Fire/Emergency Response Team Leader (4651)",
+    "source": "https://opito.com/standards-and-qualifications/industry-standards-library/further-onshore-fire-emergency-response-team-leader",
+    "materials": [
+      "onshore-fire-response-refresher.md"
+    ],
+    "sequence": [
+      "Study withdrawal decisions, responder accountability, and command handover before the team leader drills.",
+      "Pass the resource-loss case and assess the leader's withdrawal order, accountability and command briefing.",
+      "Pass the leader withdrawal drill by reconciling both teams by name, reporting the missing member to incident command and preserving the accountability alert. Pass all four leader actions in the Checkpoint D exercise. Pass all five actions in the leader readiness reassignment practical. Retain the named team reconciliation, Checkpoint D decisions, assignment board and radio chronology."
+    ]
+  },
+  {
+    "name": "OPITO Further Onshore Fire/Emergency Response Team Member (4551)",
+    "source": "https://opito.com/standards-and-qualifications/industry-standards-library/further-onshore-fire-emergency-response-team-member",
+    "materials": [
+      "onshore-fire-response-refresher.md"
+    ],
+    "sequence": [
+      "Study assigned response boundaries, changing egress, and reporting to the team leader before the drills.",
+      "Pass the team member case and the five-point replacement-equipment readiness practical before the observed training-rig work. Retain the issue cards and observation record. Demonstrate equipment use, communication and safe withdrawal on the training rig.",
+      "Pass the member withdrawal drill by repeating the destination, reporting lost contact and last known location, and remaining at checkpoint C until directed. Pass all four member actions in the Checkpoint D exercise. Retain the last-known-location report and Checkpoint D readback."
+    ]
+  },
+  {
+    "name": "OPITO Helicopter Administrator Training (7055)",
+    "source": "https://opito.com/standards-and-qualifications/industry-standards-library/helicopter-administrator-training-standard",
+    "materials": [
+      "helicopter-administrator-assessment.md"
+    ],
+    "sequence": [
+      "Use the 240-minute initial guided delivery plan and record actual minutes and independent station scores. Study flight and cargo identification and pass the passenger substitution case.",
+      "Pass each station in the observed practical independently. In the observed desk practical, verify identity, separate passenger and baggage discrepancies, update the manifest, hold unmatched baggage and obtain readback of the correct revision. Retain both revisions, the exception log and assessor observations. Pass flight-leg check-in, baggage and cargo reconciliation and departure closeout exercises. If departure closeout requires reassessment, use the H-20 and H-02 packet and require five out of five. Retain the original radio note and acknowledged corrections."
+    ]
+  },
+  {
+    "name": "OPITO Helicopter Administrator Workplace Competence Assessment (7056)",
+    "source": "https://opito.com/standards-and-qualifications/industry-standards-library/helicopter-administrator-workplace-competence-assessment-standard",
+    "materials": [
+      "helicopter-administrator-workplace.md"
+    ],
+    "sequence": [
+      "Review actual workplace flight handling and pass the diversion case.",
+      "Demonstrate authorized release on a normal flight and preserve named accountability through the mock diversion. Demonstrate manifest mass reconciliation, cargo referral and passenger accountability across flight legs. Pass all five actions on the diverted-flight capstone and hand off unresolved arrivals. Fail for declaring arrival from a booking or marking disputed cargo as transported. Retain the fictional manifests, readbacks and assessor observations separately from the actual normal-flight evidence. When reassessing the handoff, require all five workplace observations in the HX-61 and HX-16 exercise."
+    ]
+  },
+  {
+    "name": "OPITO Helicopter Landing Officer (HLO) Workplace Competence Assessment (7046)",
+    "source": "https://opito.com/standards-and-qualifications/industry-standards-library/helicopter-landing-officer-hlo-workplace-competence-assessment-standard",
+    "materials": [
+      "helideck-landing-officer-workplace.md"
+    ],
+    "sequence": [
+      "Study deck readiness, restrictions, and verification before restoring landing status.",
+      "Pass the deck readiness exception case.",
+      "Demonstrate actual workplace checks and independently demonstrate withdrawal and restoration of deck status after a mock change. Complete the conflicting deck activity, lost-contact and passenger movement drills. Pass the five-point observed obstruction and corrected-status drill and retain both status messages and the readback. For passenger movement reassessment, use the HL-08 and HL-80 packet and require all five actions. Retain the workplace deck checklist and passenger disposition."
+    ]
+  },
+  {
+    "name": "OPITO Helicopter Landing Officer (HLO) for Normally Unattended Installation (NUI) Operations Initial Training (7048)",
+    "source": "https://opito.com/standards-and-qualifications/industry-standards-library/helicopter-landing-officer-hlo-for-normally-unattended-installation-nui-operations-initial-training",
+    "materials": [
+      "nui-helideck-initial.md"
+    ],
+    "sequence": [
+      "Use the 1,440-minute guided delivery plan and retain actual minutes and independent assessment results. Verify applicable dangerous goods by air training evidence. Study remote readiness, communications and delayed return arrangements. Pass the scored readiness case and observed disabled-aircraft emergency station. For readiness reassessment, pass all five coverage-window criteria and retain both support records and the corrected readiness message.",
+      "Pass the unverified-deck case and observe status verification and readback before any movement. Demonstrate deck status reporting, response coverage verification, passenger accountability and the integrated restriction handover."
+    ]
+  },
+  {
+    "name": "OPITO Helicopter Landing Officer (HLO) for Normally Unattended Installation (NUI) Operations Further Training (7049)",
+    "source": "https://opito.com/standards-and-qualifications/industry-standards-library/helicopter-landing-officer-hlo-for-normally-unattended-installation-nui-operations-further-training",
+    "materials": [
+      "nui-helideck-further.md"
+    ],
+    "sequence": [
+      "Use the 720-minute guided delivery plan and retain actual minutes and independent assessment results. Pass the five-point postponed-session prerequisite review and retain the revised roster disposition. Verify the applicable current NUI training record and review changes since the previous assessment. Pass the delayed departure case, change review and independent emergency communications simulation.",
+      "Demonstrate roster reconciliation, medical escalation and the revised support plan. Complete the restricted stair reassessment and verify the complete evacuation route before updating deck status.",
+      "Pass all five observations in the backup communications and support-status tabletop. Retain the timed log and both readbacks."
+    ]
+  },
+  {
+    "name": "OPITO HLO / Helicopter Emergency Response Team Leader Workplace Competence Assessment for NUIs (7051)",
+    "source": "https://opito.com/standards-and-qualifications/industry-standards-library/helicopter-landing-officer-helicopter-emergency-response-team-leader-hlo-hertl-workplace-competence-assessment-standard-for-normally-unattended-installations-nu-is",
+    "materials": [
+      "nui-helideck-emergency-lead.md"
+    ],
+    "sequence": [
+      "Study staffing and communications checks, emergency leadership, and transfer of outstanding decisions.",
+      "Pass the reduced-capability command case.",
+      "Demonstrate emergency leadership, separate staffing and radio verification, and transfer of open decisions. Pass all five criteria in the failed external handoff exercise and retain both messages and the command log. Demonstrate role continuity during delayed support, casualty accountability and acknowledged command transfer. For role continuity reassessment, use the disputed-transfer injects and require all five actions. Retain the staffing checks and accepted command handoff."
+    ]
+  },
+  {
+    "name": "OPITO Helicopter Refuelling Training (9255)",
+    "source": "https://opito.com/standards-and-qualifications/industry-standards-library/helicopter-refuelling-training-standard",
+    "materials": [
+      "helicopter-refuelling-assessment.md"
+    ],
+    "sequence": [
+      "Study fuel identity checks, transfer records, and emergency stop responsibilities before the dry exercise.",
+      "Pass fuel and equipment verification and the interrupted-transfer calculation.",
+      "Demonstrate approved shutdown, quantity reconciliation and refusal to resume with an unresolved leak. Pass the fuel batch verification, emergency stop and two-batch closeout stations. Pass every criterion in the integrated dry transfer capstone with no critical failure. Retain the fuel release, meter log, draft receipt and evaluator notes."
+    ]
+  },
+  {
+    "name": "OPITO Control Room Operator Emergency Response (9004)",
+    "source": "https://opito.com/standards-and-qualifications/industry-standards-library/control-room-operator-emergency-response-standard",
+    "materials": [
+      "offshore-control-room-response.md"
+    ],
+    "sequence": [
+      "Pass alarm chronology and standby changeover decisions.",
+      "Demonstrate the offshore simulator response, independent equipment feedback verification and emergency handoff. Complete the alarm prioritization and restart verification stations. Review employer readiness evidence and pass both the integrated response and recovery capstone and the independent loss-of-visibility simulation within three scenario attempts. If segment feedback needs reassessment, require all five observations in the V-27 and V-72 case."
+    ]
+  },
+  {
+    "name": "OPITO Major Emergency Management - Initial Response Training (7228)",
+    "source": "https://opito.com/standards-and-qualifications/industry-standards-library/major-emergency-management-initial-response-training",
+    "materials": [
+      "major-emergency-management.md"
+    ],
+    "sequence": [
+      "Study response priorities, accountability, access restrictions and transfer of command before the scored cases.",
+      "Pass initial response and command-transfer cases.",
+      "Demonstrate emergency priorities, resource status, named accountability and explicit command acceptance. Complete the first operational period exercise, including resource allocation and confirmed command transfer. Independently pass all five criteria in both the conflicting responder access and incoming command exercises. Retain the timestamped decision logs and corrected route readbacks."
+    ]
+  },
+  {
+    "name": "OPITO Offshore Muster Checker Workplace Competence Assessment (7057)",
+    "source": "https://opito.com/standards-and-qualifications/industry-standards-library/offshore-muster-checker-workplace-competence-assessment-standard",
+    "materials": [
+      "offshore-muster-checker.md"
+    ],
+    "sequence": [
+      "Study roster verification, duplicate arrivals and reporting of unconfirmed personnel before the muster exercises.",
+      "Pass the pending transfer case.",
+      "Verify a workplace muster and run the simulated duplicate or unnamed arrival drill. Pass duplicate reconciliation with five out of five and outage reconciliation with four out of four. Require five out of five on the muster relocation and medical transfer capstone. Fail for clearing an unconfirmed person on a tally or directing an unauthorized search. Retain the original and updated reports and the evaluator observation record. If transfer status needs reassessment, require all five points on the Inez and Kim evidence cards."
+    ]
+  },
+  {
+    "name": "OPITO Offshore Muster Coordinator Workplace Competence Assessment (7058)",
+    "source": "https://opito.com/standards-and-qualifications/industry-standards-library/offshore-muster-coordinator-workplace-competence-assessment-standard",
+    "materials": [
+      "offshore-muster-coordinator.md"
+    ],
+    "sequence": [
+      "Study cross-area reconciliation, assignment of checkers and transfer of unresolved accountability before the coordination exercises.",
+      "Pass the duplicate roster case.",
+      "Verify station coordination in the workplace and independently score the multi-station reconciliation and command report.",
+      "Score split-group relocation, linked station rosters, and backup-record reconciliation. Keep the missing-person alert open until every assignment is confirmed by name. For backup-record reassessment, require all five points on the Hale and Em evidence cards."
+    ]
+  },
+  {
+    "name": "OPITO OIM Controlling Emergencies (7025)",
+    "source": "https://opito.com/standards-and-qualifications/industry-standards-library/oim-controlling-emergencies",
+    "materials": [
+      "oim-emergency-command-assessment.md"
+    ],
+    "sequence": [
+      "Pass the degraded evacuation capacity calculation.",
+      "Review employer readiness evidence. Independently pass the evacuation and muster, switchgear smoke, and vessel-contact command simulations within four scenario attempts. Require five out of five per scenario and fail the scenario for ordering responder exposure to an uncleared area. Within the vessel-contact simulation, score the five-point approach-restriction handoff separately. Retain the timeline and scores from every attempt."
+    ]
+  },
+  {
+    "name": "OPITO Onshore Control Room Operator Emergency Response (7031)",
+    "source": "https://opito.com/standards-and-qualifications/industry-standards-library/onshore-control-room-operator-emergency-response-standard",
+    "materials": [
+      "onshore-control-room-response.md"
+    ],
+    "sequence": [
+      "Study the onshore emergency response instruction. Pass equipment identity and active shutdown handover decisions, then pass all four tasks in the observed mock-panel practical. Record the corrected response route, verified equipment status, incident log and relief handover.",
+      "Review employer readiness evidence and pass three independent simulations: active shutdown and final-element confirmation, concurrent alarms, and detector impairment with a personnel clearance hold. Score the five-point detector and access handoff separately. Retain separate scores and logs."
+    ]
+  },
+  {
+    "name": "OPITO Plant Manager/Incident Commander Initial Response Training (9030)",
+    "source": "https://opito.com/standards-and-qualifications/industry-standards-library/plant-manager-incident-commander-initial-response-training",
+    "materials": [
+      "plant-incident-command-initial.md"
+    ],
+    "sequence": [
+      "Study initial protective orders, responder routing, and transfer of decision ownership before the command capstone.",
+      "Pass initial response and off-site coordination decisions.",
+      "Demonstrate command briefing, revised responder routing, acknowledgment and decision ownership. Complete protective orders, mutual-aid notification and separate recovery authorization in the command capstone. If reassessment is required, use the blocked-entrance variant and require all six decisions. Retain the protective orders and recovery authorization decision."
+    ]
+  },
+  {
+    "name": "AMPP Cathodic Protection Tester (CP1)",
+    "source": "https://www.ampp.org/education/education-resources/courses-by-program/cathodic-protection/cp-tester",
+    "materials": [
+      "cathodic-protection-training.md"
+    ],
+    "scope": "Independently assess reference electrode checks, polarity, location records and repeat measurements.",
+    "sequence": [
+      "Study reference-electrode verification and polarity. Pass the reference comparison and sign decisions.",
+      "Demonstrate the tester bench route, physically trace the leads and pass all five reference and polarity decisions. Fail for relabeling a reading without repeating it under a verified setup. Retain original and repeated values and both reference checks.",
+      "Pass the suspect reference electrode station, including all five observed actions. Separately pass the three-point T4 and T5 evidence review and retain original and repeat measurements with the E2 pre- and post-route checks."
+    ]
+  },
+  {
+    "name": "AMPP Cathodic Protection Technician (CP2)",
+    "source": "https://www.ampp.org/education/education-resources/courses-by-program/cathodic-protection/cp-technician",
+    "materials": [
+      "cathodic-protection-training.md"
+    ],
+    "scope": "Independently assess rectifier output, circuit fault location and post-correction checks.",
+    "sequence": [
+      "Study rectifier indications, circuit evidence and representative measurements before the diagnostics bench.",
+      "Pass the rectifier voltage, current and apparent resistance calculations.",
+      "Locate the simulated high-resistance connection and verify correction without clearing protection from output current alone.",
+      "Independently pass the indication-fault bench station, requiring all four independent observations on branch and time identification, discrepancy reporting, indication-circuit verification, and escalation before changing output. A setting change based on the unverified indicator fails. Pass the five-point I2 indication-repair follow-up and retain separate dispositions for the indication fault and the open survey.",
+      "For a failed current measurement or sign decision, reassess with the shunt scaling and sign exercise and require four out of four. Retain the signed reading and original handoff."
+    ]
+  },
+  {
+    "name": "AMPP Cathodic Protection Technologist (CP3)",
+    "source": "https://www.ampp.org/education/education-resources/courses-by-program/cathodic-protection/cp-technologist",
+    "materials": [
+      "cathodic-protection-training.md"
+    ],
+    "scope": "Independently assess synchronized interruption, survey interpretation and interference verification.",
+    "sequence": [
+      "Study synchronized interruption, survey interpretation and interference evidence before drawing a disposition.",
+      "Pass the synchronized survey and signed interference-shift calculations. Independently assess the overlapping interruption windows and the premature OFF sample using the two source logs and raw logger trace. Require a separate three-out-of-three pass on both the unusable-window review and the synchronized repeat. Apply the exercise settling time, mark both endpoints of the valid sampling interval, and justify each accepted or excluded sample.",
+      "Pass the observed three-station interference practical. Independently score timing reconciliation, traceable paired measurements and shift calculations, bounded interpretation, authorized follow-up, and evaluation of both affected structures. Retain the original and corrected timelines and the assessor observations. Then pass the channel identity practical with five out of five. Retain both plots, the lead check and the technical handover."
+    ]
+  },
+  {
+    "name": "AMPP Cathodic Protection Specialist (CP4)",
+    "source": "https://www.ampp.org/education/education-resources/courses-by-program/cathodic-protection/cp-specialist",
+    "materials": [
+      "cathodic-protection-training.md"
+    ],
+    "scope": "Independently assess design-life calculations, sensitivity to changed demand and commissioning evidence.",
+    "sequence": [
+      "Study current demand, limiting resistance, design life and commissioning evidence before the design defense.",
+      "Pass current demand and design-life calculations, including the revised demand case.",
+      "Defend a revised design and commissioning plan with coverage at limiting locations and consistent reference conditions. Independently score peak current output at limiting resistance and usable ampere-hours over the design life. Require four out of four on the limiting-output design defense and a separate five-out-of-five pass on commissioning evidence. Verify coverage at every required station and document any unusable measurement before recommending acceptance.",
+      "Pass all five criteria in the single-source contingency design review. Retain the marked diagram, comparison table and disposition."
+    ]
+  },
+  {
+    "name": "ASNT 9712 Level II",
+    "source": "https://certification.asnt.org/certification/asnt-9712-level-ii",
+    "materials": [
+      "ndt-level-two-magnetic-particle.md",
+      "ndt-level-two-penetrant.md",
+      "ndt-level-two-radiographic-interpretation.md",
+      "ultrasonic-detection-practical.md",
+      "ultrasonic-thickness-practical.md",
+      "ndt-level-two-visual-testing.md",
+      "ndt-level-two-work-instruction.md"
+    ],
+    "scope": "Verify method, sector and technique against the selected 9712 scope and its applicable practical evidence.",
+    "sequence": [
+      "Select the applicable method, sector and technique. Complete its lesson and pass its scored knowledge and independent specimen assessments. For magnetic particle testing, pass the bench station or the scored yoke decision and two blind yoke coupons for each selected technique. For liquid penetrant testing, pass the decision and both blind coupons independently for each selected removal technique: post-emulsifiable, solvent-removable or water-washable. For visual testing, independently pass the two blind specimens for each selected direct or remote technique and retain the technique-specific evidence. For the direct visual technique, pass the five-point transposed specimen label review and retain both report revisions. For each selected radiography technique, independently pass the dry casting and weld setups and the separate blind image interpretation. For ultrasonic casting and forging work, pass the CF-6 decision and the two blind stepped-specimen examinations. Retain both straight- and angle-beam evidence where required by the exercise procedure.",
+      "Pass the four-point exam-outline exercise and the five-point technique evidence review. Retain the four-part inventory and corrected disposition. When assigned visual testing, pass all five criteria in the technique-boundary handoff and retain the coverage drawing and readback. Use the approved method procedure to prepare a written work instruction. Pass the instruction review and demonstrate that an examiner can reproduce the required work from it.",
+      "Pass the failed-reference-check record review and observed repeat examination. Retain the instruction revisions, original and repeat specimen evidence, assessor observations, and unresolved examination extent against the exact method and sector assessed."
+    ]
+  },
+  {
+    "name": "EPA Section 608 Technician Certification",
+    "source": "https://www.epa.gov/section608/section-608-technician-certification-requirements",
+    "relatedPerformanceBenchmark": "https://www.epa.gov/section608/test-topics",
+    "materials": [
+      "section-608-refrigerant-management.md"
+    ],
+    "sequence": [
+      "Study the assigned appliance type, refrigerant recovery controls and required records before the corresponding assessment.",
+      "Complete Core, including the four-point environmental impacts and phaseout cases and separate five-point dehydration, cylinder handoff, refrigerant substitution and temperature calculation exercises, and the appliance types applicable to the intended scope. Pass their scored recovery decisions. Pass the Core cylinder contents and compatibility practical with five out of five. Retain the appliance record and cylinder dispositions.",
+      "Independently pass Core and the bench station for each assigned appliance type. Universal preparation requires separate passing results for Core and Types I, II and III. For Type I, pass the recovery endpoint and equipment compatibility exercises independently, each out of five. Pass the hot-work safety case with five out of five and retain the service record and handover. When reassessing the endpoint, require all four decisions in the legacy-equipment case and keep both dispositions. Pass all five points in the separate standing-pressure bench case and retain the comparison sheet. Pass all five criteria in the disposal receiving practical and retain the intake dispositions. Pass all five points in the isolated-sides and temporary-fitting practical and retain the schematic and closeout record. If reassessment is needed, use the AC-22 and AC-23 record mismatch and require five out of five. Retain the worksheet, equipment labels and separate appliance dispositions. For Type II, pass the five-point component and refrigerant-state worksheet before the simulations. Pass all five points in the independent leak-test setup bench case and retain the marked assembly and disposition. Pass all five points in the recovery-equipment selection case and retain the equipment decision. Pass the isolated-volume and leak-repair verification simulations independently, each out of five. Retain the marked drawing, verification logs and repair disposition. If repair verification requires reassessment, use the R-21 timing case and require five out of five. Retain the operating log, follow-up form and both dispositions. For Type III, pass the pressure-reference and rebound simulation and separate loss-of-circulation simulation, each out of five. Pass all five criteria in the separate recharge-readiness simulation. Pass all five criteria in the equipment-room alarm simulation and retain the panel record and handoff. Pass five out of five on the normalized purge-activity diagnostic review and retain both logs and the handoff. For reassessment, use the maintenance-test variant, require five out of five and retain the original logs, comparable rates and both decisions. Pass all five criteria in the cutout and oil-change bench case and retain both dispositions. Retain instrument setup, flow indications, trends, marked charging diagram and dispositions. Pass every assigned row in the Type II and III evacuation endpoint lookup. For Type II and III, pass all five decisions in the leak exception case and retain the separate component dispositions. Pass the applicable non-major repair worksheet and retain the two job dispositions. Retain the marked table and inputs. Record each station and the appliance classification it covers.",
+      "Separately score the blind cylinder reconciliation and the equipment substitution dispatch practical. Retain the verified tare and net mass decision, unidentified contents disposition, and the technician and equipment scope checks."
+    ]
+  },
+  {
+    "name": "FAA Remote Pilot Certificate (Part 107)",
+    "source": "https://www.faa.gov/uas/commercial_operators/become_a_drone_pilot",
+    "materials": [
+      "remote-pilot-field-assessment.md"
+    ],
+    "sequence": [
+      "Study flight requirements and pass the mission planning case and six-point weather briefing. Before the flight stations, pass the loading and performance assessment using the aircraft envelope for the planned density altitude. Pass both the gust-limit reassessment and the return-energy dispatch decision, retaining the raw report, briefing and revised estimates.",
+      "Pass the five-point chart exercise, verifying the route and recovery against the authorization area. Pass the separate five-point airport traffic exercise and retain the marked diagram and decision log. Before the observed flight, pass the eligibility review, maintenance release case and fitness and visual-coverage briefing, each scored independently out of five. Pass the separate five-point night briefing and two impairment cases, each scored on three decisions. Retain the original and revised crew plans, fitness disposition and launch disposition.",
+      "After passing the preparation assessments, demonstrate aircraft inspection, briefing, normal flight and simulated abnormal flight and recovery separately. Independently score the occupied landing pad scenario, including verification of the alternate approach, controlled recovery and flight log entry. Pass the delayed-launch simulator practical with five out of five and no critical failure. Retain both briefings, confirmation times and the launch decision."
+    ]
+  },
+  {
+    "name": "USCG Merchant Mariner Credential (MMC)",
+    "source": "https://www.dco.uscg.mil/national_maritime_center/merchant_mariner-credential/",
+    "materials": [
+      "certifications-50/operational-curricula.mjs",
+      "merchant-mariner-assignment-assessment.md",
+      "maritime-deck-watch.md",
+      "maritime-engine-watch.md",
+      "maritime-muster-survival.md",
+      "first-aid-cpr-aed-practical.md"
+    ],
+    "sequence": [
+      "Complete OG50 coursework. Pass all four Merchant Mariner assignment cases and all observed verification criteria on both mock evidence packs. Record capacity, endorsements, route, limitations, medical validity and the disposition for each pack. Pass all five criteria in the changed relief date reassessment and retain the original and revised assignment dispositions.",
+      "Complete the four maritime basic training blocks in order: personal safety, survival, fire response and first aid. Pass each applicable scored case and observed station, including both fire-drill runs and the independent turnover assessment. Retain the muster and alarm records, drill rubrics, first-aid record and any reassessments. Before supervised water-survival exercises, pass the four-point survival equipment fit and readiness station. Before the vessel first-aid scenario, pass the first-aid, CPR and AED manikin practical.",
+      "For each assigned watch pathway, study the matching lesson and pass its scored knowledge case before the observed simulator assessment. For deck watch, independently score lookout, helm, relief and the steering fault transfer. For steering reassessment, use the conflicting control indications, require all five criteria and retain both indication records and the reported disposition. For engine watch, independently score rounds, alarm escalation, relief and the bilge-level discrepancy. For bilge-watch reassessment, use the B-7 case, require five out of five and retain the original panel capture, updated relief log and acknowledged report. Retain the written result, simulator log and assessor observations for the demonstrated watch scope."
+    ]
+  },
+  {
+    "name": "VNDRLY/U flagship",
+    "source": "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.38",
+    "materials": [
+      "energy-safety-core/field-qualification.md",
+      "energy-safety-core/course.json",
+      "energy-safety-core/assessment-contract.json",
+      "energy-safety-core/benchmark-crosswalk.json",
+      "energy-safety-core/field-capstone.md",
+      "energy-safety-core/spill-handoff-capstone.md",
+      "energy-safety-core/work-control-capstone.md"
+    ],
+    "sequence": [
+      "Complete the Energy Safety Core teaching and pass the separate G99 knowledge examination under the assessment contract. Record the form version and scored attempt. Review the exercise emergency plan, including its reporting, evacuation and accountability provisions, before the five-decision scored field capstone. Pass that case independently and score four out of four on the separate muster roster check.",
+      "Pass the critical-operation duties exercise with five out of five and retain the annotated plan and timed muster report. Pass all four observed field capstone stations, including the disputed muster count and restart handoff. For reassessment of accountability or reentry, use the alternate observed practical, require all five criteria, and retain the marked muster board and radio exchange. Pass five out of five on the stored-pressure recognition practical and retain both indications and the readback. Pass the separate spill and work-control practicals and both phases of the integrated handover exercise in field-qualification.md. Pass all four criteria in the severe-weather practical and all five in the chemical information station. Retain the marked chemical information extracts and readback. Pass all five criteria in the task PPE station and retain the hazard assessment and inspection record. Pass five out of five on the severe heat illness station and retain the timed emergency activation and handoff. Retain the individual scores, original and revised decisions, and the annotated contractor roster."
+    ]
+  }
+]
