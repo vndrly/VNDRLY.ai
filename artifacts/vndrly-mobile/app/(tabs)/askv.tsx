@@ -11,6 +11,7 @@ import {
   Platform,
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -29,6 +30,7 @@ import AssistantSendToModal, {
 import LayeredPillButton from "@/components/LayeredPillButton";
 import BrandTitleRow from "@/components/BrandTitleRow";
 import SphereBackButton from "@/components/SphereBackButton";
+import { armAskVTiming, askVTimingReport } from "@/lib/askv-turn-timing";
 import { useAskVVoiceSession } from "@/hooks/use-askv-voice-session";
 import { useAuth } from "@/hooks/use-auth";
 import {
@@ -395,6 +397,21 @@ export default function AskVScreen() {
       </View>
 
       <View style={[styles.chatCard, { borderColor: brand.primary }]}>
+        {Platform.OS === "ios" && process.env.EXPO_PUBLIC_ASKV_TIMING === "1" && (
+          <Pressable accessibilityRole="button" onPress={() => {
+            const report = askVTimingReport();
+            Alert.alert("Ask V diagnostics", report, [
+              { text: "Close", style: "cancel" },
+              { text: "Arm next turn", onPress: () => {
+                armAskVTiming();
+                Alert.alert("Ready", "After the greeting finishes, say Hi once and wait for the reply.");
+              } },
+              { text: "Share", onPress: () => { void Share.share({ message: report }); } },
+            ]);
+          }}>
+            <Text style={{ color: colors.text }}>Voice diagnostics</Text>
+          </Pressable>
+        )}
         <ScrollView
           ref={scrollRef}
           style={styles.flex}
