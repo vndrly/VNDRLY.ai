@@ -2,7 +2,7 @@ import PageHistoryLink from "@/components/page-history-link";
 import { CardHeading } from "@/components/ui/card-heading";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import Layout from "@/components/layout";
+import { FIELD_OPS_PAGE_CLASS } from "@/lib/field-ops-content-pane";
 import SphereBackButton from "@/components/sphere-back-button";
 import { useAuth } from "@/hooks/use-auth";
 import { isForemanPersona } from "@/lib/portal-base";
@@ -62,7 +62,7 @@ export default function AccountLocationPage() {
   const revoked = consents.filter((c) => c.revokedAt);
 
   return (
-    <Layout>
+    <div className={FIELD_OPS_PAGE_CLASS} data-testid="account-location">
       <div className="max-w-3xl mx-auto p-6 space-y-6">
         <div className="flex items-start gap-4">
           <PageHistoryLink
@@ -143,6 +143,6 @@ export default function AccountLocationPage() {
           </>
         )}
       </div>
-    </Layout>
+    </div>
   );
 }
