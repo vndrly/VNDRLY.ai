@@ -5,7 +5,7 @@ import { resolveFreshLocalTestDatabaseTarget, assertFreshLocalTestDatabaseEnviro
 
 const migration=await readFile(new URL('../../artifacts/api-server/scripts/migrate-assistant-plan-execution.ts',import.meta.url),'utf8');
 test('private executor migration adds only a nullable JSONB column and is rerunnable',()=>{
- const queries=[...migration.matchAll(/pool\.query\("([^"]+)"\)/g)].map(match=>match[1]);
+ const queries=[...migration.matchAll(/pool\.query\((?:guardAdditiveReplay\()?"([^"]+)"\)?\)/g)].map(match=>match[1]);
  assert.deepEqual(queries,['ALTER TABLE users ADD COLUMN IF NOT EXISTS assistant_plan_executions jsonb']);
  assert.doesNotMatch(migration,/\b(?:DROP|TRUNCATE|DELETE|INSERT|UPDATE)\s+(?:TABLE|SCHEMA|DATABASE|FROM|INTO|users)\b/i);
  assert.doesNotMatch(queries[0],/DEFAULT|NOT NULL/i);
