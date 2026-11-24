@@ -250,7 +250,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         return saved.overview;
       }
     },
-    enabled: Boolean(user), retry: false, staleTime: 30_000,
+    // Mirrors the server's fleet actor guard: only vendor-company members can
+    // read the overview, so admins and partners would always get a 403.
+    enabled: Boolean(user?.vendorId && (user.role === "vendor" || user.role === "field_employee")), retry: false, staleTime: 30_000,
   });
   const portalNavItems = useNavItems(user);
   const siteFleetAccess = useQuery({ queryKey: ["fleet-site-choices", `${user?.userId}:${user?.activeMembershipId}:${user?.partnerId}`], queryFn: fleetClient.siteChoices, enabled: Boolean(user?.partnerId), retry: false, staleTime: 30_000 });
