@@ -94,6 +94,9 @@ export default function FieldCompliance() {
           return;
         }
         setMe(meRes as FieldMe);
+        // Accounts without a field-employee record (e.g. platform admins)
+        // have no compliance card to mint a token for.
+        if (meRes.employeeId == null) return;
         const tokenRes = await fetch(`${BASE}/api/field-employees/${meRes.employeeId}/compliance-token`, { credentials: "include" }).then((r) =>
           r.ok ? r.json() : null,
         );
