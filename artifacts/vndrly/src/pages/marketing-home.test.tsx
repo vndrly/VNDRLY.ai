@@ -79,7 +79,7 @@ describe("VNDRLY public homepage", () => {
     ).toBeTruthy();
     expect(
       within(payments).getByText(
-        "Automatic invoicing prepares your work product into a electronic invoice that stays in the same workflow native to VNDRLY with a full audit trail. Partners can verify the work product before paying Vendors",
+        "Automatic invoicing prepares your work product into an electronic invoice that stays in the same workflow native to VNDRLY with a full audit trail. Partners can verify the work product before paying Vendors.",
       ),
     ).toBeTruthy();
     const comingSoonPill = within(payments).getByTestId("marketing-coming-soon-pill");
