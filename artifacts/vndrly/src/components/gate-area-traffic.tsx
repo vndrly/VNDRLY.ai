@@ -12,7 +12,7 @@ import type { GateHelperKey } from '@/lib/gate-helper-registry';
 import { gateActivityVisits } from '@/lib/gate-activity-visits';
 import { GateVisitActions } from './gate-visit-actions';
 
-import { gateRoutingDestinations, type AreaVisit, type GateAreaTrafficResponse } from "@workspace/gate-booth";
+import { gateRoutingDestinations, plainGateError, type AreaVisit, type GateAreaTrafficResponse } from "@workspace/gate-booth";
 export { parallelGateGroup, gateCheckInDestinationDefaults, gateRoutingDestinations, type PhysicalGate } from "@workspace/gate-booth";
 export function useGateAreaTraffic(siteId?:number,stationId?:string) {
   const {user}=useAuth();
@@ -68,7 +68,7 @@ export function GateAreaTraffic({siteId,gateId,view='all',history=false,checkout
           helper.updateHelperStep('gate-vehicle-check-out', { action: null, message: 'Your inner departure is saved. The outer-gate colleague must confirm final site checkout; the visit is still on site. Keep your current watch. You can stop this guide without changing saved work.' });
         }
       }
-    } catch(e){setMessage(e instanceof Error?e.message:t('Could not save movement.','No se pudo guardar el movimiento.'));await query.refetch();}
+    } catch(e){setMessage(plainGateError(e,t('Could not save movement.','No se pudo guardar el movimiento.')));await query.refetch();}
     finally{lock.current=false;setBusy(null);}
   }
   return <section data-guidance-scope={finderScope} aria-label={t('Site and secure-area movements','Movimientos del sitio y áreas seguras')} className="space-y-3 min-w-0">

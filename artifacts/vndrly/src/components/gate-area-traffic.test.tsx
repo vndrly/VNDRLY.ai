@@ -51,6 +51,11 @@ it('shows a stale-state failure and refreshes the queue',async()=>{
  mocks.request.mockRejectedValueOnce(new Error('Presence changed. Refresh and try again.'));
  mocks.data={gates,visits:[visit(11,'main','one')]};show('one','arrivals');fireEvent.click(await screen.findByRole('button',{name:'Confirm arrival'}));await screen.findByText('Presence changed. Refresh and try again.');expect(screen.getByRole('button',{name:'Confirm arrival'}).hasAttribute('disabled')).toBe(false);
 });
+it('words a failed site checkout plainly instead of showing the HTTP status',async()=>{
+ mocks.checkout.mockRejectedValueOnce(new Error('HTTP 500'));mocks.data={gates,visits:[visit(14,'main',null,true)]};show('main','departures');
+ fireEvent.click(await screen.findByRole('button',{name:'Check out'}));fireEvent.click(screen.getByRole('button',{name:'Confirm'}));
+ await screen.findByText('We hit a snag on our end. Please try again in a moment.');expect(screen.queryByText('HTTP 500')).toBeNull();
+});
 
 it('shows last confirmed location separately from intended destination and disclaims live GPS',async()=>{
  const v=visit(12,'main','one');Object.assign(v.presence,{lastConfirmedGateId:'main',lastConfirmedLocation:'Warwick Completions 1',intendedDestination:'Warwick Roman Completions 2'});mocks.data={gates,visits:[v]};
