@@ -408,6 +408,15 @@ async function resolveDatabaseAccess(userId: number, filters: GateReportFilters,
   return vendor ? { kind: "full_site" } : null;
 }
 
+/** A row the Gate Log shows with a Location Flag: missing/outside-fence GPS evidence or an overdue stay. */
+export function gateRowFlagged(row: GateReportRow, now = Date.now()): boolean {
+  const evidence = [row.checkInGpsEvidence, row.checkOutGpsEvidence] as ({ status?: string } | null | undefined)[];
+  if (evidence.some(item => ["unavailable", "mismatch", "gate_unconfigured"].includes(item?.status ?? ""))) return true;
+  const expected = Number(row.expectedMinutes), start = gateEventTime(row.checkInTime);
+  const end = row.checkOutTime != null ? gateEventTime(row.checkOutTime) : row.reconciliationState === "confirmed_off_site" ? NaN : now;
+  return row.admissionStatus !== "pending" && expected > 0 && Number.isFinite(start) && Number.isFinite(end) && end - start > expected * 60000;
+}
+
 async function queryDatabaseRows(filters: GateReportFilters, scope: GateReportScope, reportKind: GateReportKind, session?: SessionPayload) {
   if (filters.stationId) {
     const station = await pool.query("SELECT id FROM gate_stations WHERE site_id=$1 AND id::text=$2", [filters.siteId, filters.stationId]);
@@ -510,6 +519,7 @@ async function queryDatabaseRows(filters: GateReportFilters, scope: GateReportSc
       case "pending": return !checkOut && row.admissionStatus === "pending";
       // A crossing uploaded from a device that had no connection waits for review too.
       case "needs_review": return row.reconciliationState === "needs_review" || row.reconciliationState === "needs_supervisor_review";
+      case "flagged": return gateRowFlagged(row);
       default: return true;
     }
   });

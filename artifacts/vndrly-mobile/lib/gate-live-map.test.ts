@@ -55,9 +55,10 @@ describe("native Gate Map rules", () => {
   });
   it("restores only a valid saved camera", () => {
     expect(parseSavedMapView(JSON.stringify({ camera: { center: [-97.5, 35.5], zoom: 16.2 }, styleKind: "street", listOpen: true }))).toEqual({ camera: { center: [-97.5, 35.5], zoom: 16.2 }, styleKind: "street", listOpen: true });
-    expect(parseSavedMapView(JSON.stringify({ camera: { center: [-997, 35.5], zoom: 16 } }))).toEqual({ styleKind: "satellite", listOpen: false });
-    expect(parseSavedMapView("not json")).toEqual({ styleKind: "satellite", listOpen: false });
-    expect(parseSavedMapView(null)).toEqual({ styleKind: "satellite", listOpen: false });
+    expect(parseSavedMapView(JSON.stringify({ camera: { center: [-997, 35.5], zoom: 16 } }))).toEqual({ styleKind: "street", listOpen: false });
+    expect(parseSavedMapView(JSON.stringify({ styleKind: "satellite" }))).toEqual({ styleKind: "satellite", listOpen: false });
+    expect(parseSavedMapView("not json")).toEqual({ styleKind: "street", listOpen: false });
+    expect(parseSavedMapView(null)).toEqual({ styleKind: "street", listOpen: false });
   });
   it("reports an AskV map request truthfully", () => {
     expect(askVMapView({}, coverage, false)).toBeUndefined();

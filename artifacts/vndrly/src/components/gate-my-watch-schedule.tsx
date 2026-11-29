@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from "react";
+import {useEffect,useRef,useState,type ReactNode} from "react";
 import {useQuery,useQueryClient} from "@tanstack/react-query";
 import {Clock3} from "lucide-react";
 import {useTranslation} from "react-i18next";
@@ -12,18 +12,18 @@ import "./gate-my-watch-schedule.css";
 export type ScheduledWatch={id:string;assignmentId:string;version:number;title:string;startsAt:string;endsAt:string;timezone:string;siteName:string;gateName:string;stationId:string;siteId:number;scheduler:{userId:number;name:string;profileHref:string|null};response:"pending"|"confirmed"|"conflict";escalated:boolean};
 type Command={shiftId:string;body:{operationId:string;assignmentId:string;expectedVersion:number;response:"confirm"|"conflict";reason?:string}};
 
-export default function MyWatchSchedule(){
+export default function MyWatchSchedule({prepare}:{prepare?:ReactNode}={}){
   const {user}=useAuth();
-  return <Schedule key={`${user?.userId}:${user?.activeMembershipId}:${user?.vendorId}:${user?.partnerId}`}/>;
+  return <Schedule key={`${user?.userId}:${user?.activeMembershipId}:${user?.vendorId}:${user?.partnerId}`} prepare={prepare}/>;
 }
-function Schedule(){
+function Schedule({prepare}:{prepare?:ReactNode}){
   const {user}=useAuth(),{i18n}=useTranslation(),[,navigate]=useLocation(),cache=useQueryClient();
   const es=(i18n?.language??"en").startsWith("es"),c=(en:string,spanish:string)=>es?spanish:en;
   const [now,setNow]=useState(Date.now()),[conflict,setConflict]=useState<string|null>(null),[reason,setReason]=useState(""),[pending,setPending]=useState<Command|null>(null),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
   const lock=useRef(false),alive=useRef(true);
   useEffect(()=>{alive.current=true;const timer=setInterval(()=>setNow(Date.now()),60000);return()=>{alive.current=false;clearInterval(timer);};},[]);
   const schedule=useQuery({queryKey:["gate-my-scheduled-watches",user?.userId,user?.activeMembershipId,user?.vendorId,user?.partnerId],queryFn:()=>changeOverRequest<{watches:ScheduledWatch[]}>("/my-scheduled-watches"),retry:false,refetchInterval:30000});
-  const watches=schedule.data?.watches??[],next=watches.find(w=>Date.parse(w.startsAt)>=now);
+  const watches=schedule.data?.watches??[],upcoming=watches.filter(w=>Date.parse(w.startsAt)>=now).length;
   const time=(watch:ScheduledWatch,value=watch.startsAt)=>`${new Date(value).toLocaleString(es?"es":"en-US",{timeZone:watch.timezone,dateStyle:"medium",timeStyle:"short"})} (${watch.timezone})`;
   async function respond(command:Command){
     if(lock.current)return;lock.current=true;setBusy(true);setPending(command);setMessage("");
@@ -47,7 +47,7 @@ function Schedule(){
     finally{lock.current=false;if(alive.current)setBusy(false);}
   }
   return <details className="gate-panel-disclosure gate-my-watch-schedule">
-    <summary><Clock3 aria-hidden="true"/><span>{c("My Watch","Mi guardia")}</span><small>{schedule.isPending?c("Loading…","Cargando…"):schedule.isError?c("Schedule unavailable","Horario no disponible"):next?time(next):c("No upcoming watches","Sin próximas guardias")}</small></summary>
+    <summary><Clock3 aria-hidden="true"/><span>{c("My Watch","Mi guardia")}</span>{prepare}<small>{schedule.isPending?c("Loading…","Cargando…"):schedule.isError?c("Schedule unavailable","Horario no disponible"):upcoming}</small></summary>
     <div className="gate-panel-detail gate-scheduled-watch-list">
       {schedule.isError?<p role="alert">{c("Your schedule could not be loaded.","No se pudo cargar tu horario.")}</p>:!watches.length&&!schedule.isPending?<p>{c("No scheduled watches.","Sin guardias programadas.")}</p>:watches.map(w=><article className="gate-scheduled-watch" key={w.assignmentId}>
         <strong>{w.siteName} · {w.gateName}</strong><p><time dateTime={w.startsAt}>{time(w)}</time> — <time dateTime={w.endsAt}>{time(w,w.endsAt)}</time></p>

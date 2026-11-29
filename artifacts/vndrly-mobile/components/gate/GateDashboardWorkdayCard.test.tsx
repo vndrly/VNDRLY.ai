@@ -1,6 +1,6 @@
 import React from "react";
 import { afterEach, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 const request = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/change-over-api", () => ({ changeOverRequest: request }));
@@ -17,12 +17,10 @@ it("automatically recovers a site read cancelled during account hydration", asyn
   expect(await screen.findByText("Recovered gate site")).toBeTruthy();
   expect(screen.queryByText("Sites could not be loaded. Retry")).toBeNull();
 });
-it("shows a failed site read and loads gates when Retry succeeds", async () => {
-  request.mockRejectedValueOnce(Object.assign(new Error("Unavailable"), { status: 503 }))
-    .mockResolvedValueOnce({ sites: [{ id: 411, name: "Test gate site" }] });
+it("shows no error text when a site read fails", async () => {
+  request.mockRejectedValueOnce(Object.assign(new Error("Unavailable"), { status: 503 }));
   render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { gcTime: 0 } } })}><GateDashboardWorkdayCard siteId={0} stationId="" gateName="" onSelection={() => {}} onShiftChange={() => {}} /></QueryClientProvider>);
   expect(screen.getByText("Loading sites…")).toBeTruthy();
-  fireEvent.click(await screen.findByText("Sites could not be loaded. Retry"));
-  expect(await screen.findByText("Test gate site")).toBeTruthy();
+  await waitFor(() => expect(screen.queryByText("Loading sites…")).toBeNull());
   expect(screen.queryByText("Sites could not be loaded. Retry")).toBeNull();
 });

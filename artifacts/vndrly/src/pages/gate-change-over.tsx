@@ -511,7 +511,7 @@ function GateChangeOverContent({ history, selectionKey }: { history: boolean; se
   );
   return (
     <div className={history ? `${FIELD_OPS_PAGE_CLASS} space-y-5` : "gate-dashboard w-full space-y-3"} data-guidance-scope={pageHelp.scopeId}>
-      <div id={history ? linkedNote ? "gate-shift-notes-page-header-native-slot" : undefined : "gate-dashboard-header-native-slot"} data-fallback-href={history && linkedNote ? `/gate/change-over?${new URLSearchParams({ siteId, stationId })}` : undefined} data-title={!history ? new URLSearchParams(window.location.search).get("gateDashboardEmbed") === "1" ? t("changeOver.gateDashboardTitle", { defaultValue: "Gate Dashboard" }) : t("changeOver.title") : undefined} data-subtitle={!history ? t("changeOver.intro") : undefined} className={history ? "flex items-center gap-3" : "flex flex-wrap items-center gap-x-3 gap-y-1"}>
+      <div id={history ? linkedNote ? "gate-shift-notes-page-header-native-slot" : undefined : "gate-dashboard-header-native-slot"} data-fallback-href={history && linkedNote ? `/gate/change-over?${new URLSearchParams({ siteId, stationId })}` : undefined} data-title={!history ? new URLSearchParams(window.location.search).get("gateDashboardEmbed") === "1" ? t("changeOver.gateDashboardTitle", { defaultValue: "Gate Dashboard" }) : t("changeOver.title") : undefined} className={history ? "flex items-center gap-3" : "flex flex-wrap items-center gap-x-3 gap-y-1"}>
         {history
           ? <ContentPaneBackLink href="/gate/change-over" ariaLabel={t("common.back")} testId="button-back" />
           : <ContentPaneBackLink href="/work-hub" ariaLabel={t("common.back")} testId="button-back" className="h-11" />}
@@ -524,7 +524,6 @@ function GateChangeOverContent({ history, selectionKey }: { history: boolean; se
           {history && <p className="mt-1 text-sm text-muted-foreground">{t(linkedNote ? "changeOver.selectedNoteIntro" : "changeOver.historyIntro")}</p>}
         </div>
         {!history && <GateIncidentReport siteId={siteId} sites={sites.data?.sites ?? []} />}
-        {!history && <p className="basis-full pl-3 text-sm leading-5 text-muted-foreground">{t("changeOver.intro")}</p>}
       </div>
       {!history && stationId && <GateAssumeWatchFlyout stationId={stationId} open={assumeOpen} onOpenChange={setAssumeOpen} onSaved={watchSaved} onPendingChange={setPendingWatch} />}
       {!history && <div id="gate-workday-native-slot" data-site-id={siteId} data-station-id={stationId} data-gate-name={gpsGate?.name ?? ""}><WorkdayControls watchControl={locationSelectors} onShiftChange={setOnDuty} /></div>}

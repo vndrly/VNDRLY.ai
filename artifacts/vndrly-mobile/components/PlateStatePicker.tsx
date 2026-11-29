@@ -19,6 +19,7 @@ import {
 import { useTranslation } from "react-i18next";
 
 import { useColors } from "@/hooks/useColors";
+import { brandFocusRing } from "@/lib/brand-focus-ring";
 
 export const PLATE_STATE_PICKER_VISUALS = { compactHeight: 36, pillRadius: 999, borderWidth: 2, surface: "#303236" } as const;
 
@@ -166,6 +167,7 @@ export function PlateStatePicker({
                 style={[
                   styles.search,
                   { borderColor: colors.primary, color: colors.foreground, backgroundColor: PLATE_STATE_PICKER_VISUALS.surface },
+                  brandFocusRing(colors.primary),
                 ]}
                 value={query}
               />
@@ -200,7 +202,6 @@ export function PlateStatePicker({
                             styles.option,
                             {
                               backgroundColor: isSelected ? PLATE_STATE_PICKER_VISUALS.surface : colors.card,
-                              borderColor: colors.primary,
                             },
                           ]}
                         >
@@ -233,7 +234,6 @@ export function PlateStatePicker({
                             styles.option,
                             {
                               backgroundColor: isSelected ? PLATE_STATE_PICKER_VISUALS.surface : colors.card,
-                              borderColor: colors.primary,
                             },
                           ]}
                         >
@@ -304,9 +304,11 @@ const styles = StyleSheet.create({
   options: { marginTop: 12 },
   option: {
     borderBottomWidth: 1,
-    minHeight: 44,
+    borderColor: "#3a3a3a",
+    minHeight: 32,
     justifyContent: "center",
     paddingHorizontal: 12,
+    paddingVertical: 4,
   },
-  optionText: { fontFamily: "Inter_400Regular", fontSize: 16 },
+  optionText: { fontFamily: "Inter_400Regular", fontSize: 15 },
 });

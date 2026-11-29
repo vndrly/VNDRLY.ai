@@ -35,6 +35,8 @@ import { randomUUID } from "node:crypto";
 vi.mock("expo/fetch", () => ({ fetch: (...args: Parameters<typeof fetch>) => globalThis.fetch(...args) }));
 // Native Mapbox cannot load in jsdom; map-specific tests supply their own renderer.
 vi.mock("@/components/MapboxNativeMap", () => ({ default: () => null }));
+// expo-blur publishes untranspiled JSX in its .js build, which the test transform cannot parse.
+vi.mock("expo-blur", () => ({ BlurView: () => null }));
 
 const ASSETS_ROOT = path.resolve(__dirname);
 const _Module = Module as unknown as {

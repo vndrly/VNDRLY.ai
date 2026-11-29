@@ -62,6 +62,21 @@ describe("Gate reports", () => {
       expect(await databaseGateReportDependencies.queryRows({ siteId: 10, range: "7d" as const, recordType: "needs_review" }, { kind: "full_site" }, "history")).toEqual([flagged, offline]);
     } finally { query.mockRestore(); }
   });
+  it("lists only records shown with a Location Flag under Flagged records", async () => {
+    const now = Date.now(), at = (minutesAgo: number) => new Date(now - minutesAgo * 60000).toISOString();
+    const noGps = { id: "visit:1", checkInTime: at(30), checkOutTime: null, checkInGpsEvidence: { status: "unavailable" } };
+    const outside = { id: "visit:2", checkInTime: at(90), checkOutTime: at(60), checkOutGpsEvidence: { status: "mismatch" } };
+    const overdue = { id: "visit:3", checkInTime: at(120), checkOutTime: null, expectedMinutes: 30 };
+    const pendingLong = { id: "visit:4", checkInTime: at(120), checkOutTime: null, expectedMinutes: 30, admissionStatus: "pending" };
+    const clean = { id: "visit:5", checkInTime: at(20), checkOutTime: null, expectedMinutes: 60, checkInGpsEvidence: { status: "verified" } };
+    const query = vi.spyOn(pool, "query").mockResolvedValue({ rows: [noGps, outside, overdue, pendingLong, clean] } as never);
+    try {
+      expect(await databaseGateReportDependencies.queryRows({ siteId: 10, range: "7d" as const, recordType: "flagged" }, { kind: "full_site" }, "history")).toEqual([noGps, outside, overdue]);
+    } finally { query.mockRestore(); }
+  });
+  it("accepts Flagged records and an exact record in report filters", () => {
+    expect(parseGateReportFilters({ siteId: 10, range: "24h", recordType: "flagged", recordId: "visit:3" })).toMatchObject({ recordType: "flagged", recordId: "visit:3" });
+  });
   it("keeps peer gatekeepers eligible for shift handoff reports", () => {
     const source = readFileSync(new URL("./gate-reports.ts", import.meta.url), "utf8");
     const eligibleRoleClauses = source.match(

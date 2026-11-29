@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Image, ScrollView, Text, TextInput, View } from "react-native";
+import { Image, ScrollView, Text, View } from "react-native";
+import { ModalTextInput as TextInput } from "@/components/ModalDraft";
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
 import { useColors } from "@/hooks/useColors";
 

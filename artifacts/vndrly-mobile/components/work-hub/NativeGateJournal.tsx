@@ -25,17 +25,19 @@ export default function NativeGateJournal({
   visitor,
   onRecorded,
   refresh,
+  expanded,
 }: {
   siteId: number | null;
   visitor: Visitor;
   onRecorded(): void;
   /** Changes when the Gate form itself kept a check-in on this device. */
   refresh?: number;
+  /** Opened by the Gate page header's Offline Gate capture button. */
+  expanded: boolean;
 }) {
   const { user } = useAuth(),
     { t } = useTranslation(),
     colors = useColors();
-  const [expanded, setExpanded] = useState(false);
   const [busy, setBusy] = useState(false),
     [entries, setEntries] = useState<JournalEntry[]>([]);
   useEffect(() => {
@@ -105,14 +107,20 @@ export default function NativeGateJournal({
       if (isAuthScopeCurrent(scope)) setBusy(false);
     }
   }
-  if (!user || !siteId) return null;
+  const openEntries = entries.filter(
+    (entry) =>
+      (expanded || entry.state !== "synced") &&
+      (entry.payload as { direction?: string }).direction === "entry" &&
+      (entry.payload as { siteLocationId?: number }).siteLocationId === siteId &&
+      !entries.some(
+        (other) =>
+          (other.payload as { entryOperationId?: string }).entryOperationId ===
+          entry.operationId,
+      ),
+  );
+  if (!user || !siteId || (!expanded && !openEntries.length)) return null;
   return (
     <View style={{ gap: 10 }}>
-      <TogglePillButton onPress={() => setExpanded(!expanded)}>
-        {t("nativeJournal.offlineCapture", {
-          defaultValue: "Offline Gate capture",
-        })}
-      </TogglePillButton>
       {expanded && (
         <View style={{ gap: 10 }}>
           <Text accessibilityRole="alert" style={{ color: colors.text }}>
@@ -134,25 +142,7 @@ export default function NativeGateJournal({
         </View>
       )}
       {/* A visitor checked in on this device and not yet uploaded stays in view, so they can be checked out with no connection. */}
-      {entries
-        .filter(
-          (entry) =>
-            (expanded || entry.state !== "synced") &&
-            (
-              entry.payload as {
-                direction?: string;
-                siteLocationId?: number;
-              }
-            ).direction === "entry" &&
-            (entry.payload as { siteLocationId?: number }).siteLocationId ===
-              siteId &&
-            !entries.some(
-              (other) =>
-                (other.payload as { entryOperationId?: string })
-                  .entryOperationId === entry.operationId,
-            ),
-        )
-        .map((entry) => {
+      {openEntries.map((entry) => {
           const saved = entry.payload as {
             plate?: string;
             reportedVisitor?: { firstName: string; lastName: string };

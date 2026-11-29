@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, Text, View, type DimensionValue } from "react-native";
 import Mapbox, { type Camera as CameraHandle } from "@rnmapbox/maps";
 
@@ -10,6 +10,7 @@ import {
   useMapLocation,
   type MapCamera,
 } from "./MapCameraControls";
+import { MapLocationGlyph, MapPersonGlyph, type MapLocationIcon, type MapPersonColor } from "./MapMarkerGlyph";
 
 export type NativeMapPoint = {
   id: string;
@@ -19,6 +20,8 @@ export type NativeMapPoint = {
   label?: string;
   title?: string | null;
   fullLabel?: string;
+  locationIcon?: MapLocationIcon;
+  personColor?: MapPersonColor;
 };
 
 export type NativeMapLine = {
@@ -66,6 +69,8 @@ type Props = {
   /** Shows the device's own continuously updated position. */
   userLocation?: boolean;
   onUserLocation?: (center: [number, number]) => void;
+  /** Draws the device's own position with the website's compliance person icon instead of the blue dot. */
+  userPersonColor?: MapPersonColor;
   /** Milliseconds a viewKey/center camera command takes; the first frame never animates. */
   cameraAnimationDuration?: number;
 };
@@ -166,8 +171,10 @@ export default function MapboxNativeMap({
   onCameraIdle,
   userLocation = false,
   onUserLocation,
+  userPersonColor,
   cameraAnimationDuration = 0,
 }: Props) {
+  const [ownPosition, setOwnPosition] = useState<[number, number] | null>(null);
   const mapboxToken = accessToken?.startsWith("pk.") ? accessToken : token;
   if (mapboxToken) Mapbox.setAccessToken(mapboxToken);
   const colors = useColors();
@@ -362,13 +369,20 @@ export default function MapboxNativeMap({
         />
         {userLocation ? (
           <Mapbox.UserLocation
-            visible
+            visible={!userPersonColor}
             minDisplacement={3}
             onUpdate={(update) => {
               const { longitude, latitude } = update.coords;
-              if (Number.isFinite(latitude) && Number.isFinite(longitude)) onUserLocation?.([longitude, latitude]);
+              if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
+              if (userPersonColor) setOwnPosition([longitude, latitude]);
+              onUserLocation?.([longitude, latitude]);
             }}
           />
+        ) : null}
+        {userLocation && userPersonColor && ownPosition ? (
+          <PointMarker key={`own-location:${userPersonColor}`} id="own-location" coordinate={ownPosition} draggable={false} onSelected={() => {}} onDragEnd={() => {}}>
+            {refresh => <View><MapPersonGlyph color={userPersonColor} onLoad={refresh} /></View>}
+          </PointMarker>
         ) : null}
         {controls && location.location ? (
           <Mapbox.PointAnnotation
@@ -419,17 +433,22 @@ export default function MapboxNativeMap({
         {validPoints.map((point) => {
           const selected = point.id === selectedPointId;
           const color = point.color ?? colors.primary;
+          const fullLabel = point.fullLabel ? <Text numberOfLines={1} style={[styles.fullLabel, { left: point.locationIcon ? 34 : point.personColor ? 22 : 26, top: point.locationIcon ? 7 : point.personColor ? -1 : 1 }]}>{point.fullLabel}</Text> : null;
           return (
-            <Mapbox.PointAnnotation
+            <PointMarker
               // Remount when the marker's look changes so iOS redraws its image; a data refresh alone keeps it.
-              key={`${point.id}:${color}:${point.label}:${point.fullLabel}`}
+              key={`${point.id}:${color}:${point.label}:${point.fullLabel}:${point.locationIcon}:${point.personColor}:${selected}`}
               id={point.id}
               coordinate={[point.longitude, point.latitude]}
               draggable={point.id === draggablePointId}
               onSelected={() => onPointPress?.(point.id)}
-              onDragEnd={event => { const [longitude, latitude] = event.geometry.coordinates; if (Number.isFinite(latitude) && Number.isFinite(longitude)) onPointDragEnd?.(point.id, latitude, longitude); }}
+              onDragEnd={(latitude, longitude) => onPointDragEnd?.(point.id, latitude, longitude)}
             >
-              <View
+              {refresh => point.locationIcon ? (
+                <View style={{ transform: [{ scale: selected ? 1.18 : 1 }] }}><MapLocationGlyph kind={point.locationIcon} color={color} />{fullLabel}</View>
+              ) : point.personColor ? (
+                <View style={{ transform: [{ scale: selected ? 1.3 : 1 }] }}><MapPersonGlyph color={point.personColor} onLoad={refresh} />{fullLabel}</View>
+              ) : <View
                 style={[
                   styles.pin,
                   {
@@ -444,9 +463,9 @@ export default function MapboxNativeMap({
                 <Text style={styles.pinText} numberOfLines={1}>
                   {point.label ?? "•"}
                 </Text>
-                {point.fullLabel ? <Text numberOfLines={1} style={{ position: "absolute", left: 26, top: 1, maxWidth: 170, overflow: "hidden", borderRadius: 4, paddingHorizontal: 5, paddingVertical: 2, backgroundColor: "#202428", color: "#f4f4f4", fontSize: 10, fontFamily: "Inter_700Bold" }}>{point.fullLabel}</Text> : null}
-              </View>
-            </Mapbox.PointAnnotation>
+                {fullLabel}
+              </View>}
+            </PointMarker>
           );
         })}
       </Mapbox.MapView>
@@ -461,7 +480,22 @@ export default function MapboxNativeMap({
   );
 }
 
+/** iOS snapshots an annotation once; an image that finishes loading afterwards must ask for a redraw. */
+function PointMarker({ id, coordinate, draggable, onSelected, onDragEnd, children }: {
+  id: string; coordinate: [number, number]; draggable: boolean; onSelected: () => void;
+  onDragEnd: (latitude: number, longitude: number) => void; children: (refresh: () => void) => React.ReactElement;
+}) {
+  const annotation = useRef<Mapbox.PointAnnotation>(null);
+  return (
+    <Mapbox.PointAnnotation ref={annotation} id={id} coordinate={coordinate} draggable={draggable} onSelected={onSelected}
+      onDragEnd={event => { const [longitude, latitude] = event.geometry.coordinates; if (Number.isFinite(latitude) && Number.isFinite(longitude)) onDragEnd(latitude, longitude); }}>
+      {children(() => annotation.current?.refresh())}
+    </Mapbox.PointAnnotation>
+  );
+}
+
 const styles = StyleSheet.create({
+  fullLabel: { position: "absolute", maxWidth: 170, overflow: "hidden", borderRadius: 4, paddingHorizontal: 5, paddingVertical: 2, backgroundColor: "#202428", color: "#f4f4f4", fontSize: 10, fontFamily: "Inter_700Bold" },
   root: {
     minHeight: 180,
     overflow: "hidden",

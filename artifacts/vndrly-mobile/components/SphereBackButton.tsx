@@ -16,6 +16,8 @@ interface Props {
   accessibilityLabel?: string;
   style?: ViewStyle;
   testID?: string;
+  /** Drawn in place of the arrow, as on the website's card swap button. */
+  overlay?: React.ReactNode;
 }
 
 export default function SphereBackButton({
@@ -26,6 +28,7 @@ export default function SphereBackButton({
   accessibilityLabel = "Back",
   style,
   testID,
+  overlay,
 }: Props) {
   const colors = useColors();
   return (
@@ -66,7 +69,11 @@ export default function SphereBackButton({
             }}
             resizeMode="contain"
           />
-          <Image
+          {overlay ? (
+            <View style={{ position: "absolute", top: 0, left: 0, width: size, height: size, alignItems: "center", justifyContent: "center" }}>
+              {overlay}
+            </View>
+          ) : <Image
             source={arrowIcon}
             style={{
               position: "absolute",
@@ -78,7 +85,7 @@ export default function SphereBackButton({
               transform: [{ rotate: direction === "up" ? "90deg" : direction === "down" ? "270deg" : direction === "right" ? "180deg" : "0deg" }],
             }}
             resizeMode="contain"
-          />
+          />}
         </View>
       )}
     </Pressable>

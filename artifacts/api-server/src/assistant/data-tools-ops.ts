@@ -29,7 +29,8 @@ import {
 } from "@workspace/db";
 import type { SessionPayload } from "../lib/session";
 import { z } from "zod";
-import { ChangeOverError, getChangeOverState, getShiftNotes, listChangeOverSites, listChangeOverStations } from "../services/gate-change-over";
+import { ChangeOverError, getChangeOverState, getShiftNotes, listChangeOverSites, listChangeOverStations, listGateRecoveryOperators } from "../services/gate-change-over";
+import { aggregateGateSnapshots, type ChangeOverState } from "@workspace/gate-booth";
 import { companySafetyReadiness } from "../lib/company-safety-readiness";
 import { computeSafetyMetrics, loadSiteOperationalStatus } from "../lib/safety-metrics";
 import {
@@ -1466,6 +1467,35 @@ export async function runOpsDataTool(
         throw error;
       }
     }
+    case "query_all_gates_activity":
+      try {
+        const sites = await listChangeOverSites(session);
+        const gates = new Map<number, string>();
+        for (const site of sites) for (const station of await listChangeOverStations(session, site.id)) gates.set(site.id, station.id);
+        const states = await Promise.all([...gates.values()].map(id => getChangeOverState(session, id)));
+        return JSON.stringify({
+          gates: states.map(state => ({ siteId: state.site.id, siteName: state.site.name, stationId: state.station.id, stationName: state.station.name, shiftActive: Boolean(state.shift) })),
+          snapshot: aggregateGateSnapshots(states as unknown as ChangeOverState[]),
+        });
+      } catch (error) {
+        if (error instanceof ChangeOverError) return err(error.message);
+        throw error;
+      }
+    case "query_gate_staffing_alerts":
+      try {
+        const alertId = z.string().uuid().optional().parse(args.alertId ?? undefined);
+        if (alertId) return JSON.stringify(await (await import("../services/gate-staffing-contacts")).readGateStaffingContacts(session, alertId));
+        return JSON.stringify(await (await import("../services/gate-staffing-alerts")).listGateStaffingAlerts(session));
+      } catch (error) {
+        if (error instanceof ChangeOverError || error instanceof z.ZodError) return err(error instanceof ChangeOverError ? error.message : "Provide a valid staffing alert.");
+        throw error;
+      }
+    case "query_gate_recovery_operators":
+      try { return JSON.stringify(await listGateRecoveryOperators(session, z.string().uuid().parse(args.stationId))); }
+      catch (error) {
+        if (error instanceof ChangeOverError || error instanceof z.ZodError) return err(error instanceof ChangeOverError ? error.message : "Provide a valid gate.");
+        throw error;
+      }
     case "query_gate_stations":
     case "query_gate_change_over":
     case "query_shift_notes":

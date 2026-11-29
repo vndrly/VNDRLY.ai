@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import type { ChangeOverSnapshot } from "@workspace/gate-booth";
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
 import { useColors } from "@/hooks/useColors";
+import { useGateDashboardRow } from "./gate-dashboard-density";
 
 type Metric = "onSiteVisitorRecords" | "onSiteEmployeeRecords" | "onSiteVehicles" | "outstanding";
 type RecordRow = ChangeOverSnapshot["outstanding"][number] & { checkOut?: string | null };
@@ -28,6 +29,7 @@ export default function GateDashboardOnSiteCard({ snapshot, historyBaseHref, all
   const es = (i18n.language ?? "en").startsWith("es");
   const c = (en: string, spanish: string) => es ? spanish : en;
   const [expanded, setExpanded] = useState<Metric | null>(null);
+  const rowMinHeight = useGateDashboardRow().minHeight;
   const records = new Map<string, RecordRow>([...(snapshot?.records ?? []), ...(snapshot?.outstanding ?? [])].map(row => [row.id, row]));
   const subtitle = allGates
     ? c("Recorded presence across all gates", "Presencia registrada en todos los accesos")
@@ -62,7 +64,7 @@ export default function GateDashboardOnSiteCard({ snapshot, historyBaseHref, all
         : ids ? ids.map(id => records.get(id)).filter((record): record is RecordRow => Boolean(record))
           : (snapshot?.outstanding ?? []).filter(record => key === "onSiteVisitorRecords" ? record.kind === "visitor" : key === "onSiteEmployeeRecords" ? record.kind === "employee" : false);
       return <View key={key}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t(`changeOver.${key}`)} accessibilityState={{ expanded: open }} onPress={() => { setExpanded(open ? null : key); onExpandedChange?.(key); }} style={{ minHeight: 44, borderTopWidth: 1, borderTopColor: "#3a3a3a", flexDirection: "row", alignItems: "center", gap: 11 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t(`changeOver.${key}`)} accessibilityState={{ expanded: open }} onPress={() => { setExpanded(open ? null : key); onExpandedChange?.(key); }} style={{ minHeight: rowMinHeight, borderTopWidth: 1, borderTopColor: "#3a3a3a", flexDirection: "row", alignItems: "center", gap: 11 }}>
           <Feather name={icon} size={19} color={primary} />
           <Text style={{ color: "#ececec", fontSize: 14, fontWeight: "600", flex: 1 }}>{t(`changeOver.${key}`)}</Text>
           <Text style={{ color: "#b3b3b3", fontSize: 12 }}>{value ?? (key === "outstanding" ? "—" : c("Unavailable", "No disponible"))}</Text>

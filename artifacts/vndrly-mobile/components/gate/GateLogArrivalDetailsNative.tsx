@@ -8,6 +8,7 @@ import { ModalPressable as Pressable } from "@/components/ModalDraft";
 import AuthedImage from "@/components/AuthedImage";
 import { apiFetch, getApiBase } from "@/lib/api";
 import { useAuth } from "@/hooks/use-auth";
+import { useAskVSection } from "@/lib/askv-page-surface";
 import { formatPlateForDisplay } from "@/lib/plate-display";
 import type { GateArrivalDetail } from "@workspace/api-zod";
 
@@ -53,6 +54,25 @@ export default function GateLogArrivalDetailsNative({ siteId, runId, previewDeta
     [t("gatekeeper.purpose"), visit.data.purpose],
     [t("gatekeeper.notes"), visit.data.notes],
   ] : [];
+  const pairs = (list: [string, string | null | undefined][]) => list.filter(([, value]) => value).map(([label, value]) => `${label}: ${value}`);
+  useAskVSection(() => runId ? {
+    id: "arrival-details", title: visitId === null ? run.data?.title ?? t("gatekeeper.runDetails") : t("gatekeeper.recordDetails"),
+    lines: visitId === null
+      ? run.isLoading ? ["Loading the run…"] : run.isError ? [t("gatekeeper.recordLoadFailed")] : run.data ? [
+        ...pairs(fields),
+        ...run.data.loads.map(load => `${t("gatekeeper.runLoads")}: ${[load.commodity, load.quantity, load.unit].filter(value => value != null && value !== "").join(" · ")}${load.deliveredAt ? ` · ${time(load.deliveredAt)}` : ""}`),
+        ...run.data.events.map(event => `${t("gatekeeper.runTimeline")}: ${t(`gatekeeper.runEvents.${event.type}`, { defaultValue: event.type.replace(/_/g, " ") })} · ${time(event.recordedAt)}`),
+      ] : []
+      : visit.isLoading ? ["Loading the gate record…"] : visit.isError ? [t("gatekeeper.recordLoadFailed")] : [...pairs(visitFields), `${visit.data?.gateCapture?.images?.length ?? 0} crossing photo(s)`],
+    controls: [
+      ...(visitId === null && run.data?.linkedVisitIds.length ? [{ id: "arrival-linked-record", label: t("gatekeeper.linkedGateRecords"), kind: "choice" as const, options: run.data.linkedVisitIds.map(id => t("gatekeeper.gateRecordNumber", { id })), run: (value?: string) => {
+        const id = run.data?.linkedVisitIds.find(item => t("gatekeeper.gateRecordNumber", { id: item }) === value);
+        if (id == null) return "Say which linked gate record."; setVisitId(id); return true;
+      } }] : []),
+      ...(visitId !== null ? [{ id: "arrival-back-to-run", label: t("gatekeeper.runDetails"), kind: "button" as const, run: () => { setVisitId(null); setSelectedPhoto(null); return true; } }] : []),
+      { id: "arrival-close", label: c("Close", "Cerrar"), kind: "button", run: () => { close(); return true; } },
+    ],
+  } : null);
   const row = ([label, value]: [string, string | null | undefined]) => value ? <View key={label} style={{ gap: 2, borderTopWidth: 1, borderTopColor: "#3a3a3a", paddingTop: 8 }}><Text style={{ color: "#aaa", fontSize: 12 }}>{label}</Text><Text style={{ color: "white", fontSize: 14 }}>{value}</Text></View> : null;
   return <DismissibleModal visible={!!runId} transparent animationType="fade" onRequestClose={close} dismissLabel="close"><View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.72)", justifyContent: "center", padding: 16 }}><ScrollView style={{ maxHeight: "88%", borderWidth: 2, borderColor: "#08b5d5", borderRadius: 12, backgroundColor: "#242426" }} contentContainerStyle={{ padding: 18, gap: 12 }}>
     <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><Text style={{ color: "white", fontSize: 19, fontWeight: "700", flex: 1 }}>{visitId === null ? run.data?.title ?? t("gatekeeper.runDetails") : `${visit.data?.firstName ?? ""} ${visit.data?.lastName ?? ""}`.trim() || t("gatekeeper.recordDetails")}</Text><Pressable accessibilityRole="button" accessibilityLabel={c("Close", "Cerrar")} onPress={visitId !== null ? () => { setVisitId(null); setSelectedPhoto(null); } : close}><Feather name="x" size={24} color="white" /></Pressable></View>

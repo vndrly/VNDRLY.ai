@@ -13,6 +13,14 @@ export type LiveStaff = {
   onCall?: boolean;
   location: LiveLocation | null;
   lastKnownLocation?: LiveLocation | null;
+  role?: string;
+  roles?: string[];
+  membershipRole?: string | null;
+  vendorManaged?: boolean;
+  groups?: { id: string; name: string }[];
+  onShift?: boolean;
+  onCallStartedAt?: string | null;
+  compliance?: { color: "red" | "amber" | "green" } | null;
 };
 export type LiveGate = {
   id: string;
@@ -23,6 +31,10 @@ export type LiveGate = {
   longitude: number | null;
   siteLatitude?: number | null;
   siteLongitude?: number | null;
+  linkGroupId?: string | null;
+  active?: boolean;
+  siteRadiusMeters?: number | null;
+  topology?: { boundaryCenter?: "site"; parentGateId?: string | null } | null;
 };
 export type LiveCoverage = {
   gates: LiveGate[];
@@ -31,10 +43,9 @@ export type LiveCoverage = {
   pins?: { id: string; label: string; latitude: number; longitude: number }[];
   vehicles?: { runId: string; latitude: number; longitude: number; vehicleLabel?: string | null }[];
 };
-export type LiveMapPoint = { id: string; latitude: number; longitude: number; color: string; label: string; title: string; fullLabel?: string };
+export type LiveMapPoint = { id: string; latitude: number; longitude: number; color: string; label: string; title: string; fullLabel?: string; locationIcon?: "gate" | "site"; personColor?: "red" | "amber" | "green" };
 export type PersonPosition = LiveLocation & { kind: "live" | "last" | "sample" };
 export type SavedMapView = { camera?: { center: [number, number]; zoom: number }; styleKind: "satellite" | "street"; listOpen: boolean };
-
 export const LIVE_COLOR = "#22a565", LAST_COLOR = "#d97706", SAMPLE_COLOR = "#8b5cf6", GATE_COLOR = "#0f766e", EMPTY_GATE_COLOR = "#6b7280";
 
 /** A current report wins; otherwise the server's separately labeled last known position. */
@@ -70,14 +81,17 @@ export function gatePosition(gate: LiveGate): { latitude: number; longitude: num
   return plottable(latitude, longitude) ? { latitude: latitude as number, longitude: longitude as number } : null;
 }
 
-/** Stable ids keep each pin the same native marker between refreshes. */
-export function liveMapPoints(coverage: LiveCoverage, now: number, es = false): LiveMapPoint[] {
-  const staffed = new Set(coverage.duties.map(duty => duty.stationId));
+/** Stable ids keep each pin the same native marker between refreshes. Markers match the website map:
+ * brand gate silhouettes (grey when inactive), site silhouettes, and credential-compliance person icons. */
+export function liveMapPoints(coverage: LiveCoverage, now: number, es = false, brand = GATE_COLOR, showSites = false): LiveMapPoint[] {
+  const sites = showSites ? [...new Map(coverage.gates.filter(gate => plottable(gate.siteLatitude, gate.siteLongitude)).map(gate => [gate.siteId, gate])).values()] : [];
   return [
     ...coverage.gates.flatMap(gate => {
       const position = gatePosition(gate);
-      return position ? [{ id: `gate:${gate.id}`, ...position, color: staffed.has(gate.id) ? GATE_COLOR : EMPTY_GATE_COLOR, label: "G", title: gate.name, fullLabel: gate.name }] : [];
+      return position ? [{ id: `gate:${gate.id}`, ...position, color: gate.active === false ? "#9ca3af" : brand, label: "G", locationIcon: "gate" as const, title: gate.name, fullLabel: gate.name }] : [];
     }),
+    ...sites.map(gate => ({ id: `site:${gate.siteId}`, latitude: gate.siteLatitude as number, longitude: gate.siteLongitude as number,
+      color: brand, label: "S", locationIcon: "site" as const, title: gate.siteName, fullLabel: gate.siteName })),
     ...(coverage.pins ?? []).filter(pin => plottable(pin.latitude, pin.longitude)).map(pin => ({ id: `pin:${pin.id}`, latitude: pin.latitude, longitude: pin.longitude, color: "#7c3aed", label: "P", title: pin.label, fullLabel: pin.label })),
     ...(coverage.vehicles ?? []).filter(vehicle => plottable(vehicle.latitude, vehicle.longitude)).map(vehicle => ({ id: `vehicle:${vehicle.runId}`, latitude: vehicle.latitude, longitude: vehicle.longitude, color: "#f97316", label: "V", title: vehicle.vehicleLabel || (es ? "Vehículo" : "Vehicle") })),
     ...coverage.staff.flatMap(person => {
@@ -85,7 +99,7 @@ export function liveMapPoints(coverage: LiveCoverage, now: number, es = false): 
       if (!position || !plottable(position.latitude, position.longitude)) return [];
       const first = person.name.split(/\s+/)[0] || person.name;
       return [{ id: `staff:${person.userId}`, latitude: position.latitude, longitude: position.longitude,
-        color: position.kind === "live" ? LIVE_COLOR : position.kind === "last" ? LAST_COLOR : SAMPLE_COLOR, label: initials(person.name), title: person.name,
+        color: position.kind === "live" ? LIVE_COLOR : position.kind === "last" ? LAST_COLOR : SAMPLE_COLOR, label: initials(person.name), title: person.name, personColor: person.compliance?.color ?? "red",
         fullLabel: position.kind === "last" ? `${first} · ${ageText(position.capturedAt, now, es)}` : first }];
     }),
   ];
@@ -124,7 +138,7 @@ export function ownVisibility(staff: LiveStaff[], userId: number | undefined, no
 
 /** Only a complete, in-range camera is restored; anything else starts fitted to the coverage. */
 export function parseSavedMapView(raw: string | null | undefined): SavedMapView {
-  const fallback: SavedMapView = { styleKind: "satellite", listOpen: false };
+  const fallback: SavedMapView = { styleKind: "street", listOpen: false };
   if (!raw) return fallback;
   try {
     const value = JSON.parse(raw);
@@ -132,7 +146,7 @@ export function parseSavedMapView(raw: string | null | undefined): SavedMapView 
     const zoom = value?.camera?.zoom;
     return {
       ...(plottable(latitude, longitude) && typeof zoom === "number" && zoom >= 0 && zoom <= 22 ? { camera: { center: [longitude, latitude] as [number, number], zoom } } : {}),
-      styleKind: value?.styleKind === "street" ? "street" : "satellite",
+      styleKind: value?.styleKind === "satellite" ? "satellite" : "street",
       listOpen: value?.listOpen === true,
     };
   } catch {

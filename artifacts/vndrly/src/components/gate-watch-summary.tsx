@@ -51,14 +51,13 @@ export default function GateWatchSummary({ stationId, current, onAssume, onHando
   const blocked=adminBusy||Boolean(pendingAdmin)||assumePending||assumeDisabled||!navigator.onLine;
   return <WorkspacePanel title={c("Watch & handover", "Vigilancia y relevo")} subtitle={c("Custody, your watch time, and the last handover", "Custodia, tiempo de vigilancia y último relevo")} icon={Clock3}>
     <GateWatchRadar />
-    <MyWatchSchedule />
+    <MyWatchSchedule prepare={current&&ownsWatch?<a className="gate-watch-text-action gate-watch-prepare" href="#gate-turnover" onClick={event=>event.stopPropagation()}>{c("Prepare turnover", "Preparar relevo")}</a>:undefined} />
     {current&&!ownsWatch&&onAssume&&<button type="button" className="gate-watch-text-action" disabled={assumeDisabled} onClick={onAssume}>{c("Assume Watch","Asumir vigilancia")}</button>}
     {assumeTarget&&<GateAssumeWatchFlyout stationId={assumeTarget.stationId} adminWatchId={assumeTarget.watchId!} open={assumeOpen} onOpenChange={setAssumeOpen} onPendingChange={setAssumePending}/>}
     {assumePending&&!assumeOpen&&<button type="button" className="gate-watch-text-action" onClick={()=>setAssumeOpen(true)}>{c("Check assumption","Comprobar guardia")}</button>}
-    {current&&ownsWatch&&<a className="gate-watch-text-action gate-watch-prepare" href="#gate-turnover" onClick={event=>event.stopPropagation()}>{c("Prepare turnover", "Preparar relevo")}</a>}
     <div className="gate-watch-roster-row">
       <details className="gate-panel-disclosure gate-watch-roster">
-        <GateDashboardLiveSummary scope={liveScope} row="watch-roster" value={watchRevision}><UserCheck aria-hidden="true"/><span>{c("On watch", "En vigilancia")}</span><small>{watches.isSuccess && Array.isArray(watches.data?.watches) ? watches.data.watches.length : c("Unavailable","No disponible")}</small>{current&&ownsWatch&&onHandoff&&<button type="button" className="gate-watch-text-action gate-watch-release" data-active="true" disabled={assumeDisabled} onClick={event=>{event.preventDefault();event.stopPropagation();onHandoff();}}>{c("Release watch","Liberar guardia")}</button>}</GateDashboardLiveSummary>
+        <GateDashboardLiveSummary scope={liveScope} row="watch-roster" value={watchRevision}><UserCheck aria-hidden="true"/><span>{c("On watch", "En vigilancia")}</span>{current&&ownsWatch&&onHandoff&&<button type="button" className="gate-watch-text-action gate-watch-release" data-active="true" disabled={assumeDisabled} onClick={event=>{event.preventDefault();event.stopPropagation();onHandoff();}}>{c("Release watch","Liberar guardia")}</button>}<small>{watches.isSuccess && Array.isArray(watches.data?.watches) ? watches.data.watches.length : c("Unavailable","No disponible")}</small></GateDashboardLiveSummary>
         <div className="gate-panel-detail">
           {current?.shift && <p role="status" className="gate-watch-status">
             {current.coverageUnconfirmed

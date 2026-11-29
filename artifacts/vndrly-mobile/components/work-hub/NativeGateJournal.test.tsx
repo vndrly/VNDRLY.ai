@@ -23,7 +23,7 @@ it("keeps a visitor checked in on this device in view and checks them out with t
     entry("00000000-0000-4000-8000-000000000001", "pending", { reportedVisitor: { firstName: "Pat", lastName: "Offline" } }),
     entry("00000000-0000-4000-8000-000000000002", "synced", { plate: "OLD1", reportedVisitor: { firstName: "Already", lastName: "Uploaded" } }),
   ]);
-  const screen = render(<NativeGateJournal siteId={42} visitor={visitor} onRecorded={() => {}} />);
+  const screen = render(<NativeGateJournal siteId={42} visitor={visitor} onRecorded={() => {}} expanded={false} />);
   fireEvent.click(await screen.findByText("Record observed exit for Pat Offline"));
   await waitFor(() => expect(mocks.enqueue).toHaveBeenCalledTimes(1));
   const payload = mocks.enqueue.mock.calls[0][1].payload;

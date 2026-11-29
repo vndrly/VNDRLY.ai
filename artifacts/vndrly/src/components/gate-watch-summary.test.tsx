@@ -30,14 +30,14 @@ it("expands the last completed watch and its notes at each site, plus the next s
   expect(screen.queryByText("1h 30m")).toBeNull();
   const previous = screen.getByText("Previous watch").closest("details")!;
   expect(previous.open).toBe(false); fireEvent.click(screen.getByText("Previous watch"));
-  await waitFor(() => expect(within(previous).getByText("2")).toBeTruthy());
+  await waitFor(() => expect(within(previous).getByText("Previous operator, Released operator")).toBeTruthy());
   expect(await screen.findByText("West lane needs attention")).toBeTruthy();
   expect(screen.getByText("Saved before next watch arrives")).toBeTruthy();
   expect(screen.getByRole("link", { name: "Open shift notes" }).getAttribute("href")).toBe("/gate/shift-notes?siteId=21&stationId=gate-2&handoffId=handoff-1");
   expect(within(previous).getAllByText(/^Notes filed/)).toHaveLength(2);
   const next = screen.getByText("Next Watch").closest("details")!;
   expect(next.open).toBe(false); fireEvent.click(screen.getByText("Next Watch"));
-  expect(within(next).getByText("Next operator")).toBeTruthy(); expect(within(next).getByText("Unassigned")).toBeTruthy();
+  expect(within(next).getAllByText("Next operator")).toHaveLength(2); expect(within(next).getByText("Unassigned")).toBeTruthy();
   expect(m.request).toHaveBeenCalledWith("/watch-timeline");
   expect(m.request).not.toHaveBeenCalledWith("/gate-1/notes?days=30");
 });
@@ -71,7 +71,7 @@ it("separates turnover preparation from releasing the watch",async()=>{
   expect(status.compareDocumentPosition(screen.getByText("Nadia Farouk")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   const prepare = screen.getByRole("link", { name: "Prepare turnover" });
   expect(prepare.getAttribute("href")).toBe("#gate-turnover");
-  expect(prepare.closest("summary")).toBeNull();
+  expect(prepare.closest("summary")?.textContent).toContain("My Watch");
   expect(prepare.compareDocumentPosition(disclosure) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(prepare.compareDocumentPosition(screen.getByText("Nadia Farouk")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   fireEvent.click(prepare);

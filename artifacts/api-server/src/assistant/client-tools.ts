@@ -123,6 +123,8 @@ export function runClientTool(
     (typeof args.controlId !== "string" || !args.controlId.trim())
   )
     return fail("Choose a control on the current screen.");
+  if (name === "focus_control" && args.value !== undefined && (typeof args.value !== "string" || args.value.length > 500))
+    return fail("A control value must be text of at most 500 characters.");
   if (name === "prefill_draft") {
     if (!["safety-report", "gate-create"].includes(String(args.form)))
       return fail("Choose a supported draft form.");

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
@@ -9,12 +9,13 @@ import { useColors } from "@/hooks/useColors";
 import { changeOverRequest } from "@/lib/change-over-api";
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
 import TogglePillButton from "@/components/TogglePillButton";
+import { useAskVSection } from "@/lib/askv-page-surface";
 import type { ShiftNote, ShiftNotesResponse } from "@workspace/gate-booth";
 import GateShiftNoteNativeCard from "./GateShiftNoteNativeCard";
 import GateShiftNotesHeaderNative from "./GateShiftNotesHeaderNative";
 import type { GateLogExportFilters } from "./GateLogExportNative";
 
-export type GateShiftNotesGate = { id: string; name: string; siteId: number; siteName: string };
+export type GateShiftNotesGate = { id: string; name: string; siteId: number; siteName: string; latitude?: number | null; longitude?: number | null; siteLatitude?: number | null; siteLongitude?: number | null; geofenceRadiusM?: number };
 const dateLabel = (value: string, es: boolean) => new Intl.DateTimeFormat(es ? "es-US" : "en-US", { timeZone: "America/Chicago", dateStyle: "medium", timeStyle: "short" }).format(new Date(value)) + " CT";
 
 function Note({ note, gate, es }: { note: ShiftNote; gate: GateShiftNotesGate; es: boolean }) {
@@ -48,6 +49,21 @@ function Group({ gate, initialOpen, search, identity, es }: { gate: GateShiftNot
     retry: false,
   });
   const rows = [...new Map((notes.data?.pages.flatMap(page => page.rows) ?? []).map(note => [note.id, note])).values()];
+  useAskVSection(() => ({
+    id: `gate-${gate.id}`, title: `${gate.siteName} | ${gate.name}`,
+    lines: [
+      `${gate.siteName} | ${gate.name}: ${open ? "open" : "closed"}${notes.isSuccess ? `, ${rows.length}${notes.hasNextPage ? "+" : ""} shift notes` : ""}.`,
+      ...(notes.isPending ? ["Notes are loading."] : []),
+      ...(notes.isError ? ["Notes could not be loaded."] : []),
+      ...(notes.isSuccess && !rows.length ? ["No shift notes in the last 30 days."] : []),
+      ...rows.map(note => `${dateLabel(note.filed_at ?? note.created_at ?? note.acknowledged_at, es)} · ${note.station_name ? `${note.station_name} · ` : ""}${note.outgoing_name} → ${note.incoming_name}${note.summary?.facts?.length ? ` · ${note.summary.facts.map(fact => fact.text).join("; ")}` : ""}`),
+    ],
+    controls: [
+      { id: `gate-${gate.id}-open`, label: `Show notes for ${gate.siteName} | ${gate.name}`, kind: "toggle", value: open ? "on" : "off", run: value => { setOpen(value === "on"); return true; } },
+      ...(notes.hasNextPage ? [{ id: `gate-${gate.id}-load-more`, label: "Load more from the last 30 days", kind: "button" as const, disabled: notes.isFetchingNextPage, run: () => { void notes.fetchNextPage(); return true as const; } }] : []),
+      ...(notes.isError ? [{ id: `gate-${gate.id}-retry`, label: "Retry loading notes", kind: "button" as const, run: () => { void notes.refetch(); return true as const; } }] : []),
+    ],
+  }));
   return <View style={{ borderTopWidth: 1, borderTopColor: "#3a3a3a" }}>
     <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(value => !value)} style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 8 }}>
       <Feather name="map-pin" size={18} color="#08b5d5" /><Text style={{ color: "#f4f4f4", fontSize: 14, flex: 1 }}>{gate.siteName} | {gate.name}</Text><Text style={{ color: "#b3b3b3" }}>{notes.isSuccess ? `${rows.length}${notes.hasNextPage ? "+" : ""}` : ""}</Text><Feather name={open ? "chevron-down" : "chevron-right"} size={18} color="#b3b3b3" />
@@ -62,7 +78,7 @@ function Group({ gate, initialOpen, search, identity, es }: { gate: GateShiftNot
   </View>;
 }
 
-export default function GateShiftNotesListNative({ gates, sites, siteId, gateId, gateName, filters, search, loading, error, onSelect, onSearch }: {
+export default function GateShiftNotesListNative({ gates, sites, siteId, gateId, gateName, filters, search, loading, error, origin, onSelect, onSearch }: {
   gates: GateShiftNotesGate[];
   sites: { id: number; name: string }[];
   siteId: number;
@@ -72,23 +88,23 @@ export default function GateShiftNotesListNative({ gates, sites, siteId, gateId,
   search: string;
   loading: boolean;
   error: boolean;
-  onSelect: (gateId: string) => void;
+  origin?: { latitude: number; longitude: number } | null;
+  onSelect: (siteId: number, gateId: string) => void;
   onSearch: (search: string) => void;
 }) {
   const { i18n } = useTranslation();
   const { user, activeMembershipId } = useAuth();
   const { primary } = useColors();
-  const viewport = useWindowDimensions();
   const es = i18n.language?.startsWith("es") ?? false;
   const identity = JSON.stringify([user?.id, activeMembershipId, user?.vendorId, user?.partnerId]);
   const shown = gateId ? gates.filter(gate => gate.id === gateId) : gates;
   return <View accessibilityLabel={es ? "Notas de turno" : "Shift Notes"} style={{ borderWidth: 2, borderColor: primary, borderRadius: 14, backgroundColor: "#242426", padding: 16, gap: 10 }}>
-    <GateShiftNotesHeaderNative sites={sites} gates={gates} siteId={siteId} gateId={gateId} gateName={gateName} filters={filters} search={search} onSelect={onSelect} onSearch={onSearch} />
+    <GateShiftNotesHeaderNative sites={sites} gates={gates} siteId={siteId} gateId={gateId} gateName={gateName} filters={filters} search={search} origin={origin} onSelect={onSelect} onSearch={onSearch} />
     {loading && <Text style={{ color: "#b3b3b3" }}>{es ? "Cargando accesos…" : "Loading gates…"}</Text>}
     {error && <Text accessibilityRole="alert" style={{ color: "#fca5a5" }}>{es ? "No se pudieron cargar los accesos autorizados." : "Authorized gates could not be loaded."}</Text>}
     {!loading && !error && !gates.length && <Text style={{ color: "#b3b3b3" }}>{es ? "No hay accesos autorizados." : "No authorized gates."}</Text>}
-    <ScrollView style={{ maxHeight: Math.max(240, viewport.height - 260) }} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+    <View>
       {shown.map(gate => <Group key={`${identity}:${gate.id}`} gate={gate} initialOpen={gate.id === gateId} search={search} identity={identity} es={es} />)}
-    </ScrollView>
+    </View>
   </View>;
 }

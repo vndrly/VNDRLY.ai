@@ -31,7 +31,6 @@ import {
   ticketAttachmentReference,
 } from "../lib/ticket-attachment-access";
 import { canReadWorkHubFile } from "../work-hub/file-access";
-import {canReadGateIdentityObject} from "../services/gate-identity";
 import { canReadGateShiftNotePhoto } from "../services/gate-change-over";
 import { createEquipmentService } from "../services/equipment";
 import { pool } from "@workspace/db";
@@ -472,11 +471,6 @@ router.get("/storage/objects/*path", async (req: Request, res: Response) => {
     if (wildcardPath?.startsWith("fleet-compliance-private/")) { res.status(403).json({ error: "Private compliance records require designated reviewer access" }); return; }
     const objectPath = `/objects/${wildcardPath}`;
     const obj = await objectStorageService.getStoredObject(objectPath);
-
-    if(obj.acl?.purpose==="gate-id"){
-      if(!await canReadGateIdentityObject(session,objectPath)){res.status(403).json({error:"Current Gate access required or image expired"});return;}
-      res.setHeader("Content-Type",obj.contentType);res.setHeader("Cache-Control","private, no-store");res.setHeader("Content-Length",String(obj.size));res.send(obj.body);return;
-    }
 
     if (obj.acl?.purpose === "fleet-evidence" || obj.acl?.purpose === "fleet-compliance-private") { res.status(403).json({ error: "Fleet evidence requires current Fleet access" }); return; }
     const aclAccess = await objectStorageService.canAccessStoredObject({

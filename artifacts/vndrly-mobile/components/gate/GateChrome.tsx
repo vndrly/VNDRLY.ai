@@ -27,11 +27,14 @@ export function GatePage({
   title,
   children,
   back = false,
+  icon = "shield",
 }: {
   title: string;
   children: React.ReactNode;
   back?: boolean;
+  icon?: React.ComponentProps<typeof Feather>["name"];
 }) {
+  const { primary } = useColors();
   return (
     <ScreenSafeArea>
       <KeyboardAvoidingView
@@ -43,16 +46,17 @@ export function GatePage({
           contentContainerStyle={gateStyle.body}
         >
           <BrandTitleRow subtitle="VNDRLY Gate" logoTestId="gate-page-brand" />
-          <View style={gateStyle.heading}>
+          <View style={[gateStyle.heading, { gap: 10 }]}>
             {back && (
               <SphereBackButton
-                size={36}
+                size={40}
                 onPress={() => pageBack()}
               />
             )}
+            <Feather name={icon} size={20} color={primary} />
             <Text
               accessibilityRole="header"
-              style={[gateStyle.title, { fontSize: 20 }]}
+              style={[gateStyle.title, { fontFamily: "Inter_700Bold", fontSize: 20 }]}
             >
               {title}
             </Text>

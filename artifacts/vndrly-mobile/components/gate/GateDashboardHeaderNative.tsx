@@ -1,20 +1,20 @@
 import React from "react";
 import { Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
-import { ModalPressable as Pressable } from "@/components/ModalDraft";
+import ProfileMiniCardButton from "@/components/ProfileMiniCardButton";
 import SphereBackButton from "@/components/SphereBackButton";
+import StatusShield from "@/components/StatusShield";
 import { pageBack } from "@/lib/page-back";
 import { useColors } from "@/hooks/useColors";
 
-export default function GateDashboardHeaderNative({ title, subtitle, onReport }: { title: string; subtitle: string; onReport: () => void }) {
+export default function GateDashboardHeaderNative({ title, onReport }: { title: string; onReport: () => void }) {
   const { primary } = useColors();
-  return <View style={{ gap: 5, paddingHorizontal: 2, paddingTop: 3, paddingBottom: 6 }}>
+  return <View style={{ gap: 4 }}>
     <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
       <SphereBackButton onPress={() => pageBack()} size={40} />
       <Feather name="grid" color={primary} size={20} />
-      <Text accessibilityRole="header" numberOfLines={2} style={{ color: "#ececec", fontSize: 21, fontWeight: "700", flex: 1 }}>{title}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel="Report incident" onPress={onReport} style={{ borderColor: primary, borderWidth: 1, borderRadius: 8, minHeight: 42, paddingHorizontal: 10, flexDirection: "row", alignItems: "center", gap: 5 }}><Feather name="shield" color="#f04444" size={16} /><Text style={{ color: "#ececec", fontSize: 12, fontWeight: "600" }}>Report incident</Text></Pressable>
+      <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: "#ececec", fontFamily: "Inter_700Bold", fontSize: 20, fontWeight: "700", flex: 1, minWidth: 0 }}>{title}</Text>
+      <View style={{ flexShrink: 0 }}><ProfileMiniCardButton inHeader numberOfLines={1} borderColor={primary} accessibilityLabel="Report incident" icon={<StatusShield status="red" label="" />} onPress={onReport}>Report incident</ProfileMiniCardButton></View>
     </View>
-    <Text style={{ color: "#b3b3b3", fontSize: 13, paddingLeft: 13 }}>{subtitle}</Text>
   </View>;
 }

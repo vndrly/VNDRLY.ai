@@ -1,5 +1,7 @@
 import React, {createContext, forwardRef, useContext, useId, useRef, useEffect} from "react";
 import {TextInput, Pressable, type TextInputProps, type PressableProps} from "react-native";
+import {useColors} from "@/hooks/useColors";
+import {brandFocusRing} from "@/lib/brand-focus-ring";
 
 export const ModalDraftContext = createContext<{mark: (id: string, dirty: boolean) => void; touch: () => void; dismiss: (action: () => void) => void} | null>(null);
 export type ModalTextInput = TextInput;
@@ -8,7 +10,8 @@ export const ModalTextInput = forwardRef<TextInput, TextInputProps>(function Mod
   const baseline = useRef(props.value ?? props.defaultValue ?? ""), edited = useRef(false);
   if (!edited.current) baseline.current = props.value ?? props.defaultValue ?? "";
   useEffect(() => () => context?.mark(id, false), [context, id]);
-  return <TextInput {...props} ref={ref} onChangeText={text => {
+  const { primary } = useColors();
+  return <TextInput {...props} style={[brandFocusRing(primary), props.style]} ref={ref} onChangeText={text => {
     context?.touch();
     edited.current = text !== baseline.current;
     context?.mark(id, edited.current); props.onChangeText?.(text);

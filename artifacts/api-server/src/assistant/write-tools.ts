@@ -27,6 +27,8 @@ import {
   assumeGateShift,
   setGateCoverageStatus,
   deliverGateReport,
+  recoverGateWatch,
+  admitGateVisit,
   reconcileStaleGateVisit,
   reverseGateReconciliation,
   resolveGateCheckInCandidate,
@@ -492,6 +494,10 @@ export async function runWriteTool(
       return assumeGateShift(args, session);
     case "set_gate_coverage_status":
       return setGateCoverageStatus(args, session);
+    case "admit_gate_visit":
+      return admitGateVisit(args, session);
+    case "recover_gate_watch":
+      return recoverGateWatch(args, session);
     case "deliver_gate_report":
       return deliverGateReport(args, session);
     case "reconcile_stale_gate_visit":

@@ -23,7 +23,10 @@ const routerState = vi.hoisted(() => ({
   canGoBack: vi.fn(() => true),
   replace: vi.fn(),
 }));
-vi.mock("expo-router", () => ({ router: routerState, usePathname: () => "/gate" }));
+vi.mock("expo-router", async () => {
+  const { useEffect } = await import("react");
+  return { router: routerState, usePathname: () => "/gate", useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]) };
+});
 const voice = vi.hoisted(() => ({ sessions: [] as any[], speak: vi.fn(), typedSend: vi.fn(async () => undefined) }));
 const operatingContext = vi.hoisted(() => ({
   gate: { siteId: 1, stationId: "gate" } as { siteId: number; stationId: string } | null,
@@ -72,15 +75,16 @@ vi.mock("@/components/SphereBackButton", () => ({
 vi.mock("@/lib/askv-natural-voice", () => ({
   isAskVNaturalVoiceEnabled: () => voiceFeature.enabled,
 }));
-// The website page and the shift switch have their own suites; the Gate tab only places them.
-vi.mock("@/components/GateWebPage", () => ({
-  default: ({ path }: { path: string }) => <div data-testid="gate-web-page">{path}</div>,
-}));
-vi.mock("@/components/WorkdayControls", () => ({ default: () => null }));
+// The shift switch has its own suite; the Gate tab only places it.
+vi.mock("@/components/WorkdayControls", () => ({ default: ({ watchControl }: { watchControl?: React.ReactNode }) => watchControl ?? null }));
 
+const askVControls = vi.hoisted(() => new Map<string, () => boolean>());
 vi.mock("@/lib/askv-client-tools", () => ({
   subscribeAskVGatePrefill: () => () => undefined,
-  registerAskVControlAliases: () => () => undefined,
+  registerAskVControlAliases: (_paths: string[], id: string, focus: () => boolean) => {
+    askVControls.set(id, focus);
+    return () => { if (askVControls.get(id) === focus) askVControls.delete(id); };
+  },
   emitAskVDataChanged: vi.fn(),
   executeAskVClientIntent: vi.fn(),
 }));
@@ -534,7 +538,7 @@ describe("GatekeeperScreen", () => {
     expect(
       (firstByTestId("gate-vehicle-plate") as HTMLInputElement).value,
     ).toBe("ABC123");
-    expect((firstByTestId("purpose-input") as HTMLInputElement).value).toBe("");
+    expect(firstByTestId("gate-purpose").textContent).toContain("Select reason");
     expect(screen.queryByText("gatekeeper.voiceConfirmCheckIn")).toBeNull();
     expect(firstByTestId("check-in-btn")).toBeTruthy();
   });
@@ -624,13 +628,13 @@ describe("GatekeeperScreen", () => {
     ).toBe("51D-4A1");
   });
 
-  it("omits duplicate iPhone company branding and places Back immediately before Gate Portal", async () => {
+  it("omits duplicate iPhone company branding and places Back immediately before the Gate title", async () => {
     renderScreen();
     await findFirstByTestId("gate-first-name");
     expect(screen.queryByTestId("gate-brand-logo")).toBeNull();
     expect(screen.queryByTestId("gate-vndrly-logo")).toBeNull();
     const back = firstByTestId("gate-page-back");
-    const title = screen.getByRole("heading", { name: "gatekeeper.portal" });
+    const title = screen.getByRole("heading", { name: "gatekeeper.pageTitle" });
     expect(back.parentElement).toBe(title.parentElement);
     expect(Array.from(back.parentElement!.children).indexOf(back)).toBeLessThan(
       Array.from(title.parentElement!.children).indexOf(title),
@@ -639,17 +643,58 @@ describe("GatekeeperScreen", () => {
     expect(routerState.back).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps one right-aligned Submit Check-In action at the bottom of the new entry card", async () => {
+  it("puts one Start Check-in and Reset in the Gate entry header like the website", async () => {
     renderScreen();
     await findFirstByTestId("gate-first-name");
 
     const submitButtons = screen.getAllByTestId("check-in-btn");
     expect(submitButtons).toHaveLength(1);
-    const row = firstByTestId("gate-submit-row");
-    expect(row.contains(submitButtons[0])).toBe(true);
-    expect(row.getAttribute("style")).toContain("align-items: flex-end");
-    expect(submitButtons[0].getAttribute("data-height")).toBe("30");
-    expect(screen.getByText("gatekeeper.submitCheckIn")).toBeTruthy();
+    const header = firstByTestId("gate-entry-header");
+    expect(header.contains(submitButtons[0])).toBe(true);
+    expect(header.contains(firstByTestId("gate-reset-entry"))).toBe(true);
+    expect(header.textContent).toContain("Gate entry");
+    expect(submitButtons[0].textContent).toBe("Start Check-in");
+  });
+
+  it("shows one card at a time and swaps between Gate entry and the Gate log like the website", async () => {
+    renderScreen();
+    await findFirstByTestId("gate-first-name");
+    const shown = (id: string) => getComputedStyle(firstByTestId(id)).display !== "none";
+    expect(shown("gate-entry-card")).toBe(true);
+    expect(shown("gate-log-card")).toBe(false);
+    tap(firstByTestId("gate-card-switch-entry"));
+    expect(shown("gate-entry-card")).toBe(false);
+    expect(shown("gate-log-card")).toBe(true);
+    tap(firstByTestId("gate-card-switch-log"));
+    expect(shown("gate-entry-card")).toBe(true);
+    expect(shown("gate-log-card")).toBe(false);
+  });
+
+  it("lets V bring either card forward and pick a Gate log tab by voice", async () => {
+    renderScreen();
+    await findFirstByTestId("gate-first-name");
+    const shown = (id: string) => getComputedStyle(firstByTestId(id)).display !== "none";
+    act(() => { askVControls.get("gateLogDepartures")?.(); });
+    expect(shown("gate-log-card")).toBe(true);
+    expect(screen.queryAllByTestId("gate-recent-departure").length > 0 || !!screen.queryByText("No departures yet.")).toBe(true);
+    act(() => { askVControls.get("gateEntry")?.(); });
+    expect(shown("gate-entry-card")).toBe(true);
+    act(() => { askVControls.get("gateLog")?.(); });
+    expect(shown("gate-log-card")).toBe(true);
+    act(() => { askVControls.get("firstName")?.(); });
+    expect(shown("gate-entry-card")).toBe(true);
+  });
+
+  it("offers Expected Time and Visit reason as dropdowns with the website's choices", async () => {
+    renderScreen();
+    await findFirstByTestId("gate-first-name");
+    expect(firstByTestId("gate-duration").textContent).toContain("Less than 4hrs");
+    tap(firstByTestId("gate-duration"));
+    tap(firstByTestId("gate-duration-option-720"));
+    expect(firstByTestId("gate-duration").textContent).toContain("gatekeeper.durationOvernight");
+    tap(firstByTestId("gate-purpose"));
+    tap(firstByTestId("gate-purpose-option-Delivery"));
+    expect(firstByTestId("gate-purpose").textContent).toContain("Delivery");
   });
 
   it("does not show phone or email fields", async () => {
@@ -681,16 +726,14 @@ describe("GatekeeperScreen", () => {
     });
     renderScreen();
     expect(await screen.findByTestId("site-gate-selector")).toBeTruthy();
-    expect(
-      (await screen.findAllByText(/Flywheel Energy Spur/)).length,
-    ).toBeGreaterThan(0);
+    expect(screen.queryByTestId("host-picker-card")).toBeNull();
     expect(screen.queryByTestId("gate-site-code")).toBeNull();
     await waitFor(() => {
       expect(fetchSiteContextMock).toHaveBeenCalledWith("SITE-B40D77D2");
     });
   });
 
-  it("renders site-preferred plate states immediately before the plate input", async () => {
+  it("renders site-preferred plate states beside the plate input like the website", async () => {
     fetchSiteContextMock.mockResolvedValue(SITE_CTX);
     fetchPreferredPlateStatesMock.mockResolvedValue({
       preferred: ["TX"],
@@ -708,7 +751,7 @@ describe("GatekeeperScreen", () => {
     const plateInput = firstByTestId("gate-vehicle-plate");
     expect(
       trigger.compareDocumentPosition(plateInput) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
+        Node.DOCUMENT_POSITION_PRECEDING,
     ).toBeTruthy();
 
     tap(trigger);
@@ -1261,6 +1304,8 @@ describe("the iPhone Gate form with no connection", () => {
     fetchSiteContextMock.mockResolvedValue(SITE_CTX);
     renderScreen();
     tap(await findFirstByTestId("gate-checkout-88"));
+    expect(gatekeeperCheckOutMock).not.toHaveBeenCalled();
+    tap(await findFirstByTestId("gate-confirm-checkout-88"));
     await waitFor(() => expect(enqueueNativeOperationMock).toHaveBeenCalledTimes(1));
     expect(enqueueNativeOperationMock.mock.calls[0][1].payload).toMatchObject({ siteLocationId: 42, direction: "exit", originalVisitId: 88 });
     await waitFor(() => expect(Alert.alert).toHaveBeenCalledWith("gatekeeper.savedOnDeviceTitle", "gatekeeper.savedOnDeviceBody"));
@@ -1385,7 +1430,7 @@ describe("AskV on the native Gate form", () => {
     submitGatekeeperVisitMock.mockResolvedValue({ ok: true, visitId: 93 });
     await dictate({ ...BOB, destination: "pad a" });
     await waitFor(() => expect(readGateVoiceDraft()).toMatchObject({ gateStationId: "g-main", gateStationName: "Main Gate", destinationId: "g-inner", destinationName: "Pad A", destinationNeedsReview: false }));
-    expect(firstByTestId("gate-destination-g-inner").textContent).toBe("✓ Pad A");
+    expect(firstByTestId("gate-destination").textContent).toContain("Pad A");
     await act(async () => {
       await confirmGateCheckIn(gateCheckInReview(readGateVoiceDraft())!.key);
     });
@@ -1408,11 +1453,16 @@ describe("AskV on the native Gate form", () => {
 
   it("records a check-out at an inner gate as leaving the area, not as leaving the site", async () => {
     secureSite(INNER_GATE);
+    const station = vi.mocked(apiFetch).getMockImplementation()!;
+    vi.mocked(apiFetch).mockImplementation(async (path: string, init?: RequestInit) => path.startsWith("/api/gate-change-over/movements?")
+      ? { gates: [MAIN_GATE, INNER_GATE], canManage: true, movementGateIds: ["g-inner"], visits: [{ id: 88, firstName: "Taylor", lastName: "Reed", company: "Acme", vehiclePlate: "ABC123", checkInTime: "2026-08-27T12:00:00Z", checkOutTime: null, entryGateId: "g-main", movements: [], presence: { currentGateId: "g-inner", expectedGateId: null, label: "Inside Pad A" } }] }
+      : station(path, init));
     fetchSiteContextMock.mockResolvedValue(SITE_CTX);
     fetchGatekeeperVisitsMock.mockResolvedValue([{ id: 88, firstName: "Taylor", lastName: "Reed", company: "Acme", siteLocationId: 42, siteName: "Acme HQ", vehiclePlate: "ABC123", plateState: "TX", expectedDurationMinutes: 60, checkInTime: "2026-08-27T12:00:00Z", checkOutTime: null }]);
     renderScreen();
     await waitFor(() => expect(readGateVoiceDraft()?.gateStationId).toBe("g-inner"));
     tap(await findFirstByTestId("gate-checkout-88"));
+    tap(await findFirstByTestId("gate-confirm-checkout-88"));
     await waitFor(() => expect(vi.mocked(apiFetch).mock.calls.some(([path, init]) => path === "/api/gate-change-over/movements" && (init as RequestInit | undefined)?.method === "POST")).toBe(true));
     const [, init] = vi.mocked(apiFetch).mock.calls.find(([path, request]) => path === "/api/gate-change-over/movements" && (request as RequestInit | undefined)?.method === "POST")!;
     expect(JSON.parse(String((init as RequestInit).body))).toMatchObject({ siteId: 42, gateId: "g-inner", visitId: 88, kind: "leave", destination: "site_exit" });
@@ -1434,22 +1484,6 @@ describe("AskV on the native Gate form", () => {
       ["Company", false, false],
     ]);
   });
-
-  it("opens the native check-in on the Gate tab and keeps the website page one tap away", async () => {
-    render(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })}>
-        <GateTab />
-      </QueryClientProvider>,
-    );
-    await findFirstByTestId("gate-first-name");
-    expect(screen.queryByTestId("gate-web-page")).toBeNull();
-    tap(firstByTestId("gate-open-website"));
-    expect((await screen.findByTestId("gate-web-page")).textContent).toBe("/gate");
-    expect(screen.queryByTestId("gate-first-name")).toBeNull();
-    tap(firstByTestId("gate-open-native"));
-    await findFirstByTestId("gate-first-name");
-    expect(screen.queryByTestId("gate-web-page")).toBeNull();
-  });
 });
 
 describe("V on the native iPhone Gate tab", () => {
@@ -1466,6 +1500,7 @@ describe("V on the native iPhone Gate tab", () => {
     submitGatekeeperVisitMock.mockResolvedValue({ ok: true, visitId: 101 });
     vi.mocked(apiFetch).mockImplementation(async (path: string) => {
       if (path.startsWith("/api/gate-change-over/stations")) return { stations: gates.map(gate => ({ ...gate, latitude: null, longitude: null, geofenceRadiusM: 500 })) };
+      if (path.startsWith("/api/gate-change-over/sites?mode=history")) return { sites: [{ id: 42 }] };
       if (path.startsWith("/api/gate-change-over/map")) return { gates: gates.map(gate => ({ ...gate, siteId: 42 })) };
       return undefined;
     });
@@ -1484,7 +1519,7 @@ describe("V on the native iPhone Gate tab", () => {
     if (pickGateAfterV || !pickGate) await start();
     if (pickGate) {
       tap(await findFirstByTestId("site-gate-selector"));
-      tap(await screen.findByText("Acme HQ | North Gate"));
+      tap(await screen.findByText(/ \| North Gate$/));
       await waitFor(() => expect(readGateVoiceDraft()?.gateStationId).toBe("g-north"));
     }
     if (pickGate && !pickGateAfterV) await start();
@@ -1568,7 +1603,9 @@ describe("V on the native iPhone Gate tab", () => {
   it("keeps a picked gate that the loaded station list did not have yet", async () => {
     let stationReads = 0;
     vi.mocked(apiFetch).mockImplementation(async (path: string) => {
+      if (path.startsWith("/api/gate-change-over/stations") && path.includes("mode=history")) return { stations: gates };
       if (path.startsWith("/api/gate-change-over/stations")) return { stations: gates.slice(++stationReads === 1 ? 1 : 0).map(gate => ({ ...gate, latitude: null, longitude: null, geofenceRadiusM: 500 })) };
+      if (path.startsWith("/api/gate-change-over/sites?mode=history")) return { sites: [{ id: 42 }] };
       if (path.startsWith("/api/gate-change-over/map")) return { gates: gates.map(gate => ({ ...gate, siteId: 42 })) };
       return undefined;
     });
@@ -1602,6 +1639,7 @@ describe("John's spoken check-in of Mary Lamb on the iPhone Gate tab", () => {
     submitGatekeeperVisitMock.mockResolvedValue({ ok: true, visitId: 202 });
     vi.mocked(apiFetch).mockImplementation(async (path: string) => {
       if (path.startsWith("/api/gate-change-over/stations")) return { stations: gates.map(gate => ({ ...gate, latitude: null, longitude: null, geofenceRadiusM: 500 })) };
+      if (path.startsWith("/api/gate-change-over/sites?mode=history")) return { sites: [{ id: 77 }] };
       if (path.startsWith("/api/gate-change-over/map")) return { gates: gates.map(gate => ({ ...gate, siteId: 77 })) };
       return undefined;
     });
@@ -1615,7 +1653,7 @@ describe("John's spoken check-in of Mary Lamb on the iPhone Gate tab", () => {
     );
     await waitFor(() => expect(readGateVoiceDraft()?.siteLocationId).toBe(77));
     tap(await findFirstByTestId("site-gate-selector"));
-    tap(await screen.findByText("Gutter Circle | East Gate"));
+    tap(await screen.findByText(/ \| East Gate$/));
     await waitFor(() => expect(readGateVoiceDraft()?.gateStationId).toBe("g-east"));
     await act(async () => { await session.startConversation(); });
     expect(voice.sessions).toHaveLength(1);

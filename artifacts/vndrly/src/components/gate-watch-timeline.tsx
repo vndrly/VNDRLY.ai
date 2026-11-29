@@ -15,11 +15,11 @@ export default function GateWatchTimeline() {
   });
   const sites = timeline.data?.sites ?? [];
   const time = (value: string, timezone?: string) => new Date(value).toLocaleString(es ? "es" : "en-US", { dateStyle: "medium", timeStyle: "short", ...(timezone ? { timeZone: timezone } : {}) });
-  const count = (kind: "previous" | "next") => timeline.isPending ? c("Loading…", "Cargando…") : timeline.isError ? c("Unavailable", "No disponible") : sites.filter(site => site[kind]).length;
+  const names = (kind: "previous" | "next") => timeline.isPending ? c("Loading…", "Cargando…") : timeline.isError ? c("Unavailable", "No disponible") : [...new Set(sites.flatMap(site => kind === "previous" ? site.previous ? [site.previous.name] : [] : site.next?.people.map(person => person.name) ?? []))].join(", ");
   const unavailable = timeline.isPending ? <p>{c("Loading watches…", "Cargando guardias…")}</p> : timeline.isError ? <p role="status">{c("Watch history and schedule unavailable.", "Historial y horario de guardias no disponibles.")}</p> : !sites.length ? <p>{c("No gate sites available.", "No hay sitios de acceso disponibles.")}</p> : null;
   return <>
     <details className="gate-panel-disclosure">
-      <summary><NotebookPen aria-hidden="true" /><span>{c("Previous watch", "Vigilancia anterior")}</span><small>{count("previous")}</small></summary>
+      <summary><NotebookPen aria-hidden="true" /><span>{c("Previous watch", "Vigilancia anterior")}</span><small>{names("previous")}</small></summary>
       <div className="gate-panel-detail">{unavailable ?? sites.map(site => {
         const watch = site.previous;
         return <article className="gate-current-watch" key={site.siteId}>
@@ -35,7 +35,7 @@ export default function GateWatchTimeline() {
       })}</div>
     </details>
     <details className="gate-panel-disclosure">
-      <summary><Clock3 aria-hidden="true" /><span>{c("Next Watch", "Próxima guardia")}</span><small>{count("next")}</small></summary>
+      <summary><Clock3 aria-hidden="true" /><span>{c("Next Watch", "Próxima guardia")}</span><small>{names("next")}</small></summary>
       <div className="gate-panel-detail">{unavailable ?? sites.map(site => {
         const watch = site.next;
         return <article className="gate-current-watch" key={site.siteId}>

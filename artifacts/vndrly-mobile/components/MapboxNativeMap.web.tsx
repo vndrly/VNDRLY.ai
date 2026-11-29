@@ -1,7 +1,8 @@
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Image, Text, View, PanResponder } from "react-native";
-import Svg, { Polyline } from "react-native-svg";
+import Svg, { Circle, Polyline } from "react-native-svg";
+import { LOCATION_MARKER_SIZE, MapLocationGlyph, MapPersonGlyph, PERSON_MARKER_SIZE, type MapPersonColor } from "./MapMarkerGlyph";
 import { readMapboxAccessToken, type MapboxMapStyle } from "@/lib/maps";
 import { useColors } from "@/hooks/useColors";
 import type {
@@ -21,6 +22,7 @@ import {
 export default function MapboxWebPreview({
   points = [],
   lines = [],
+  circles = [],
   height = 340,
   styleKind = "satellite",
   onPointPress,
@@ -35,7 +37,13 @@ export default function MapboxWebPreview({
   onCameraIdle,
   userLocation = false,
   onUserLocation,
+  zoomCommand,
+  onMapPress,
+  userPersonColor,
 }: {
+  userPersonColor?: MapPersonColor;
+  zoomCommand?: { sequence: number; delta: number };
+  onMapPress?: (latitude: number, longitude: number) => void;
   showControls?: boolean;
   initialCamera?: MapCamera;
   onCameraIdle?: (camera: MapCamera) => void;
@@ -49,7 +57,7 @@ export default function MapboxWebPreview({
   height?: any;
   center?: [number, number];
   zoom?: number;
-  styleKind?: MapboxMapStyle;
+  styleKind?: MapboxMapStyle | "dark";
   selectedPointId?: string | null;
   onPointPress?: (id: string) => void;
   controls?: boolean;
@@ -115,6 +123,12 @@ export default function MapboxWebPreview({
   useEffect(() => {
     if (override) onCameraIdle?.(override);
   }, [override]);
+  const handledZoom = useRef(zoomCommand?.sequence);
+  useEffect(() => {
+    if (!zoomCommand || handledZoom.current === zoomCommand.sequence) return;
+    handledZoom.current = zoomCommand.sequence;
+    setOverride({ ...camera.current, zoom: clampMapZoom(camera.current.zoom + zoomCommand.delta) });
+  }, [zoomCommand?.sequence]);
   const [me, setMe] = useState<[number, number] | null>(null);
   useEffect(() => {
     if (!userLocation || typeof navigator === "undefined" || !navigator.geolocation) return;
@@ -145,7 +159,8 @@ export default function MapboxWebPreview({
           label: "Me",
           title: "Current device location",
           color: "#2563eb",
-        },
+          ...(userPersonColor ? { personColor: userPersonColor } : {}),
+        } as NativeMapPoint,
       ]
     : valid;
   const dragOrigin = useRef(effective);
@@ -174,7 +189,7 @@ export default function MapboxWebPreview({
     imageZoom = effective.zoom + Math.log2(ratio);
   const url =
     "https://api.mapbox.com/styles/v1/mapbox/" +
-    (styleKind === "street" ? "streets-v12" : "satellite-streets-v12") +
+    (styleKind === "dark" ? "dark-v11" : styleKind === "street" ? "streets-v12" : "satellite-streets-v12") +
     "/static/" +
     effective.center[0] +
     "," +
@@ -223,19 +238,50 @@ export default function MapboxWebPreview({
                 transform: [{ translateX: drag.x }, { translateY: drag.y }],
               }}
             >
-              <Image
-                accessibilityLabel="Coverage map"
-                source={{ uri: url }}
-                style={{ height: mapHeight, width: "100%" }}
-                resizeMode="stretch"
-              />
+              <Pressable
+                accessible={false}
+                disabled={!onMapPress}
+                onPress={(event: any) => {
+                  const { locationX, locationY } = event.nativeEvent;
+                  const [longitude, latitude] = mapCoordinate(x + (locationX - w / 2) / scale, y + (locationY - mapHeight / 2) / scale);
+                  onMapPress?.(latitude, longitude);
+                }}
+              >
+                <Image
+                  accessibilityLabel="Coverage map"
+                  source={{ uri: url }}
+                  style={{ height: mapHeight, width: "100%" }}
+                  resizeMode="stretch"
+                />
+              </Pressable>
               <Svg width={w} height={mapHeight} style={{position:"absolute",left:0,top:0}} pointerEvents="none">
+                {circles.filter(circle=>Number.isFinite(circle.latitude)&&Number.isFinite(circle.longitude)&&circle.radiusMeters>0).map(circle=>{const p=mapWorld(circle.latitude,circle.longitude),metersPerPixel=156543.03392*Math.cos(circle.latitude*Math.PI/180)/2**(effective.zoom+1),color=circle.color??colors.primary;return <Circle key={circle.id} cx={w/2+(p[0]-x)*scale} cy={mapHeight/2+(p[1]-y)*scale} r={circle.radiusMeters/metersPerPixel} fill={color} fillOpacity={circle.opacity??0.12} stroke={color} strokeWidth={1.5} strokeOpacity={0.85} />;})}
                 {lines.map(line=><Polyline key={line.id} points={line.coordinates.filter(([lat,lng])=>Number.isFinite(lat)&&Number.isFinite(lng)&&Math.abs(lat)<=85&&Math.abs(lng)<=180).map(([lat,lng])=>{const p=mapWorld(lat,lng);return `${w/2+(p[0]-x)*scale},${mapHeight/2+(p[1]-y)*scale}`;}).join(" ")} fill="none" stroke={line.color??colors.primary} strokeWidth={line.width??4} />)}
               </Svg>
               {displayedPoints.map((point) => {
                 const projected = mapWorld(point.latitude, point.longitude),
                   left = w / 2 + (projected[0] - x) * scale,
                   top = mapHeight / 2 + (projected[1] - y) * scale;
+                const glyph = "locationIcon" in point && point.locationIcon ? LOCATION_MARKER_SIZE : "personColor" in point && point.personColor ? PERSON_MARKER_SIZE : 0;
+                if (glyph) return (
+                  <Pressable
+                    key={point.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={point.title ?? point.id}
+                    accessibilityState={{ selected: selectedPointId === point.id }}
+                    onPress={() => onPointPress?.(point.id)}
+                    style={{ position: "absolute", left: left - glyph / 2, top: top - glyph / 2, width: glyph, height: glyph, transform: [{ scale: selectedPointId === point.id ? 1.25 : 1 }] }}
+                  >
+                    {"locationIcon" in point && point.locationIcon
+                      ? <MapLocationGlyph kind={point.locationIcon} color={point.color ?? colors.primary} />
+                      : <MapPersonGlyph color={(point as NativeMapPoint).personColor!} />}
+                    {point.fullLabel ? (
+                      <Text style={{ whiteSpace: "nowrap", position: "absolute", left: glyph + 2, top: glyph / 2 - 8, borderRadius: 4, paddingHorizontal: 5, paddingVertical: 2, backgroundColor: "#202428", color: "#f4f4f4", fontSize: 10, fontWeight: "700" } as any}>
+                        {point.fullLabel}
+                      </Text>
+                    ) : null}
+                  </Pressable>
+                );
                 return (
                   <Pressable
                     key={point.id}

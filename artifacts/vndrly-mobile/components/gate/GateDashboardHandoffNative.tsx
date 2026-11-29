@@ -1,24 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { Text, View } from "react-native";
-import { Feather } from "@expo/vector-icons";
 import { useQueryClient } from "@tanstack/react-query";
-import { useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/use-auth";
-import { useColors } from "@/hooks/useColors";
 import * as Crypto from "expo-crypto";
 import { changeOverRequest } from "@/lib/change-over-api";
 import type { ChangeOverState } from "@workspace/gate-booth";
 import GateDashboardHandoffCard from "./GateDashboardHandoffCard";
-
-export function GateDashboardHandoffPending({ phase }: { phase: "pending" | "error" }) {
-  const { i18n } = useTranslation();
-  const { primary } = useColors();
-  const es = (i18n.language ?? "en").startsWith("es");
-  return <View accessibilityLabel={es ? "Relevo del turno" : "Shift handoff"} style={{ backgroundColor: "#242426", borderColor: primary, borderWidth: 2, borderRadius: 14, padding: 16, gap: 9 }}>
-    <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 9 }}><Feather name="clipboard" size={20} color={primary} /><View style={{ flex: 1 }}><Text accessibilityRole="header" style={{ color: "#ececec", fontSize: 17, fontWeight: "700" }}>{es ? "Relevo del turno" : "Shift handoff"}</Text><Text style={{ color: "#b3b3b3", fontSize: 12 }}>{es ? "Deja un informe claro para el próximo operador." : "Leave the next operator a clear watch brief."}</Text></View></View>
-    <Text accessibilityRole={phase === "error" ? "alert" : undefined} style={{ color: "#b3b3b3", fontSize: 13 }}>{phase === "error" ? es ? "No se pudieron cargar los detalles del relevo." : "Handoff details could not be loaded." : es ? "Cargando detalles del relevo…" : "Loading handoff details…"}</Text>
-  </View>;
-}
 
 export default function GateDashboardHandoffNative({ stationId, current, gatekeeperOnDuty, online, readError, pendingWatch, onWebAction, onChanged }: {
   stationId: string;

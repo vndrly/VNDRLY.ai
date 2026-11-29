@@ -6,19 +6,22 @@ import type { GateArrival } from "@workspace/api-zod";
 import { useAuth } from "@/hooks/use-auth";
 import { useColors } from "@/hooks/useColors";
 import { gateArrivalsApi } from "@/lib/gate-arrivals-api";
-import TogglePillButton from "./TogglePillButton";
+import { gateLogMatches } from "@/lib/gate-activity-visits";
+import WorkHubMiniCardButton from "./work-hub/WorkHubMiniCardButton";
 export default function GateArrivalsCard({
   siteId,
   onReview,
+  search = "",
 }: {
   siteId: number | null;
   onReview: (arrival: GateArrival) => void;
+  search?: string;
 }) {
   const { user, activeMembershipId } = useAuth(),
     { t } = useTranslation(),
     colors = useColors();
   const [page, setPage] = useState(0);
-  useEffect(() => setPage(0), [siteId, activeMembershipId]);
+  useEffect(() => setPage(0), [siteId, activeMembershipId, search]);
   const q = useQuery({
     queryKey: ["gate-arrivals", user?.id, activeMembershipId, siteId],
     queryFn: () => gateArrivalsApi.list(siteId!),
@@ -26,68 +29,64 @@ export default function GateArrivalsCard({
     refetchInterval: 15000,
     retry: false,
   });
-  const rows = q.data?.arrivals ?? [],
+  const rows = (q.data?.arrivals ?? []).filter((row) => gateLogMatches(search, [row.driverName, row.companyName, row.vehicleLabel])),
     last = Math.max(0, Math.ceil(rows.length / 25) - 1),
     current = Math.min(page, last);
   return (
-    <View
-      style={{
-        gap: 10,
-        padding: 12,
-        borderWidth: 1,
-        borderColor: colors.primary,
-      }}
-    >
-      <Text style={{ color: colors.foreground, fontWeight: "700" }}>
+    <View style={{ gap: 8 }}>
+      <Text style={{ color: colors.foreground, fontSize: 13, fontWeight: "600" }}>
         {t("gateArrivalReview.title")}
       </Text>
       {q.isError ? (
-        <Text accessibilityRole="alert" style={{ color: colors.foreground }}>
+        <Text accessibilityRole="alert" style={{ color: colors.foreground, fontSize: 13 }}>
           {t("gateArrivalReview.failed")}
         </Text>
       ) : q.isLoading ? (
-        <Text style={{ color: colors.foreground }}>{t("common.loading")}</Text>
+        <Text style={{ color: colors.foreground, fontSize: 13 }}>{t("common.loading")}</Text>
       ) : rows.length === 0 ? (
-        <Text style={{ color: colors.foreground }}>
+        <Text style={{ color: "#aaa", fontSize: 13 }}>
           {t("gateArrivalReview.empty")}
         </Text>
       ) : (
         rows.slice(current * 25, (current + 1) * 25).map((row) => (
-          <View key={row.id} style={{ gap: 5 }}>
-            <Text style={{ color: colors.foreground }}>
-              {row.driverName} · {row.companyName} · {row.vehicleLabel}
-            </Text>
-            <Text style={{ color: colors.foreground }}>
-              {row.destinationName} · #{row.ticketNumber}
-            </Text>
-            <TogglePillButton onPress={() => onReview(row)}>
+          <View key={row.id} style={{ flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderColor: "rgba(255,255,255,0.2)", borderRadius: 8, backgroundColor: "#27272a", paddingHorizontal: 10, paddingVertical: 8 }}>
+            <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+              <Text style={{ color: "#f4f4f4", fontSize: 14, fontWeight: "700" }}>{row.driverName}</Text>
+              <Text style={{ color: "#d8d8d8", fontSize: 12 }}>
+                {row.companyName} · {row.vehicleLabel}
+              </Text>
+              <Text style={{ color: "#d8d8d8", fontSize: 12 }}>
+                {row.destinationName} · #{row.ticketNumber}
+              </Text>
+            </View>
+            <WorkHubMiniCardButton onPress={() => onReview(row)}>
               {t("gateArrivalReview.review")}
-            </TogglePillButton>
+            </WorkHubMiniCardButton>
           </View>
         ))
       )}
       {rows.length > 25 && (
-        <View style={{ flexDirection: "row", gap: 10 }}>
-          <TogglePillButton
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <WorkHubMiniCardButton
             disabled={current === 0}
             onPress={() => setPage(current - 1)}
           >
             {t("common.previous", { defaultValue: "Previous" })}
-          </TogglePillButton>
+          </WorkHubMiniCardButton>
           <Text style={{ color: colors.foreground }}>
             {current * 25 + 1}-{Math.min((current + 1) * 25, rows.length)} /{" "}
             {rows.length}
           </Text>
-          <TogglePillButton
+          <WorkHubMiniCardButton
             disabled={current === last}
             onPress={() => setPage(current + 1)}
           >
             {t("common.next", { defaultValue: "Next" })}
-          </TogglePillButton>
+          </WorkHubMiniCardButton>
         </View>
       )}
       {q.data?.truncated && (
-        <Text style={{ color: colors.foreground }}>
+        <Text style={{ color: colors.foreground, fontSize: 12 }}>
           {t("gateArrivalReview.truncated")}
         </Text>
       )}

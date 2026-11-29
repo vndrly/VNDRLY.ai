@@ -1,7 +1,6 @@
 import { expect, it, vi } from "vitest";
 const state=vi.hoisted(()=>({read:vi.fn(),remove:vi.fn(),acl:vi.fn(),older:vi.fn()}));
 vi.mock("@workspace/db",()=>({siteVisitsTable:{platePhotoUrl:"plate",vehiclePhotoUrl:"vehicle",gateCapture:"capture"},db:{select:()=>({from:()=>({where:state.read})})}}));
-vi.mock("../services/gate-identity",()=>({purgeExpiredGateIdentityImages:vi.fn()}));
 vi.mock("./objectStorage",()=>({ObjectStorageService:class {
  getStoredObjectAcl=state.acl;listUploadsOlderThan=state.older;deleteStoredObject=state.remove;
  trySetObjectEntityAclPolicy=vi.fn();

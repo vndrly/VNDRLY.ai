@@ -1,8 +1,10 @@
 import React from "react";
-import { Text, View } from "react-native";
+import { Animated, Text, View } from "react-native";
 import Svg, { Circle, Line, Path, Rect } from "react-native-svg";
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
 import { useColors } from "@/hooks/useColors";
+import { useGateDashboardRow } from "@/components/gate/gate-dashboard-density";
+import { useRowPulse } from "@/components/gate/gate-dashboard-row-pulse";
 
 export type TaskCardIcon = "tasks" | "new" | "unassigned" | "unstarted" | "progress" | "stale" | "completed" | "hours";
 
@@ -22,22 +24,27 @@ export function TaskIcon({ kind, size = 19 }: { kind: TaskCardIcon | "chevron"; 
   return <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={kind === "chevron" ? "#a3a3a3" : primary} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">{shapes[kind]}</Svg>;
 }
 
-export default function HomeTaskCardRow({ kind, label, value, onPress, expanded, company = false }: {
+export default function HomeTaskCardRow({ kind, label, value, onPress, expanded, company = false, pulseKey, pulseValue }: {
   kind: TaskCardIcon;
   label: string;
   value: string;
   onPress: () => void;
   expanded: boolean;
   company?: boolean;
+  pulseKey?: string;
+  pulseValue?: string;
 }) {
+  const { primary } = useColors();
+  const pulse = useRowPulse(pulseKey, pulseValue, primary);
   const parts = value.split(" | ");
   const decoratedValue = parts.length > 1
     ? parts.map((part, index) => <React.Fragment key={index}>{index ? " | " : ""}<Text style={{ color: kind === "stale" && index === parts.length - 1 ? "#fbbf24" : company && index === 0 ? "#4ade80" : "#b3b3b3" }}>{part}</Text></React.Fragment>)
     : value;
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded }} onPress={onPress} style={({ pressed }) => ({ minHeight: 44, borderTopWidth: 1, borderTopColor: "#3a3a3a", flexDirection: "row", alignItems: "center", gap: 11, paddingVertical: 10, opacity: pressed ? 0.72 : 1 })}>
+  const row = useGateDashboardRow();
+  return <Animated.View style={{ backgroundColor: pulse }}><Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded }} onPress={onPress} style={({ pressed }) => ({ ...row, borderTopWidth: 1, borderTopColor: "#3a3a3a", flexDirection: "row", alignItems: "center", gap: 11, backgroundColor: expanded ? `${primary}14` : undefined, opacity: pressed ? 0.72 : 1 })}>
     <TaskIcon kind={kind} />
     <Text style={{ color: "#ececec", fontSize: 15, fontWeight: "600", flex: 1 }}>{label}</Text>
     <Text style={{ color: kind === "unassigned" ? "#fbbf24" : "#b3b3b3", fontSize: kind === "hours" ? 12 : 13, textAlign: "right", maxWidth: kind === "hours" ? undefined : kind === "stale" ? "60%" : "45%" }}>{decoratedValue}</Text>
     <View style={expanded ? { transform: [{ rotate: "90deg" }] } : undefined}><TaskIcon kind="chevron" size={18} /></View>
-  </Pressable>;
+  </Pressable></Animated.View>;
 }

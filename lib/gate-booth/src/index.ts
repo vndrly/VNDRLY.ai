@@ -4,7 +4,7 @@ export { createGateCheckInFocus, gateCheckInFocusAvailable } from "./check-in-fo
 export { askVAudioInput, createSilentGateCheckIn, gateCheckInBinding, gateCheckInReview, gateVoiceAudioInput, gateVoiceTrigger, gateCheckOutQuery, checkInQuestion, missingCheckInField, isGateVoicePage, isWatchGateDraft, gateVoiceFormOpen, isGateVoiceConfirm, isGateSaveNow, gateEntryStarted, type GateCheckInField } from "./silent-check-in";
 export { createWatchGateForm } from "./watch-form";
 export { createGateVoicePrompter } from "./voice-prompter";
-export { parseVoicePageContext, registerVoicePageContext, readVoicePageContext, notifyVoicePageContextChanged, subscribeVoicePageContext, type VoicePageContext } from "./voice-page-context";
+export { parseVoicePageContext, registerVoicePageContext, readVoicePageContext, notifyVoicePageContextChanged, subscribeVoicePageContext, type VoicePageContext, type VoicePageControl } from "./voice-page-context";
 export { gateLogViewPath, waitForGateLogView } from "./gate-log-view";
 export { registerGateVoiceGuidance, readGateVoiceGuidance, notifyGateVoiceGuidanceChanged, subscribeGateVoiceGuidance, publishGateVoiceWorkflowResult, subscribeGateVoiceWorkflowResult, type GateVoiceWorkflowResult } from "./voice-guidance";
 export { GATE_GUIDED_WORKFLOW_KEYS, isGateGuidedWorkflowKey, parseAskVGateGuidance, parseGateSetupProgressHint, parseGateWorkflowOffer, gateWorkflowToolArguments, type GateWorkflowOffer, type GateSetupProgressHint, type GateGuidedWorkflowKey, type AskVGateWorkflow, type AskVGateGuidance } from "./guided-workflows";

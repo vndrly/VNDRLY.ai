@@ -122,7 +122,7 @@ describe("PlateStatePicker", () => {
 
     expect(screen.getByRole("alert").textContent).toBe("Choose a valid state.");
     tap(trigger);
-    expect(screen.queryByRole("dialog", { name: "Plate state" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "State issuing tag" })).toBeNull();
     expect(props.onChange).not.toHaveBeenCalled();
   });
 
@@ -136,7 +136,7 @@ describe("PlateStatePicker", () => {
     renderPicker();
     tap(screen.getByRole("button", { name: "Select plate state" }));
     expect(getComputedStyle(screen.getByTestId("plate-state-picker-trigger")).backgroundColor).toBe("rgb(48, 50, 54)");
-    expect(getComputedStyle(screen.getByRole("dialog", {name:"Plate state"})).backgroundColor).toBe("rgb(28, 28, 30)");
+    expect(getComputedStyle(screen.getByRole("dialog", {name:"State issuing tag"})).backgroundColor).toBe("rgb(28, 28, 30)");
     expect(getComputedStyle(screen.getByRole("searchbox", {name:"Search states"})).backgroundColor).toBe("rgb(48, 50, 54)");
     expect(screen.getByRole("button", {name:"Close plate state picker"}).textContent).toBe("×");
     expect(screen.queryByTestId("modal-safe-close")).toBeNull();
@@ -147,7 +147,7 @@ describe("PlateStatePicker", () => {
     renderPicker();
     tap(screen.getByRole("button", { name: "Select plate state" }));
 
-    expect(screen.getByRole("dialog", { name: "Plate state" })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "State issuing tag" })).toBeTruthy();
     expect(screen.getByRole("searchbox", { name: "Search states" })).toBeTruthy();
   });
 
@@ -192,7 +192,7 @@ describe("PlateStatePicker", () => {
       </I18nextProvider>,
     );
 
-    expect(screen.queryByRole("dialog", { name: "Plate state" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "State issuing tag" })).toBeNull();
     tap(screen.getByRole("button", { name: "Select plate state" }));
     expect(onChange).not.toHaveBeenCalled();
   });
@@ -203,7 +203,7 @@ describe("PlateStatePicker", () => {
 
     tap(screen.getByRole("button", { name: "Seleccionar estado de la placa" }));
 
-    expect(screen.getByRole("dialog", { name: "Estado de la placa" })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Estado emisor de la placa" })).toBeTruthy();
     expect(screen.getByText("Estados preferidos")).toBeTruthy();
     expect(screen.getByText("Todos los estados")).toBeTruthy();
 

@@ -7,6 +7,7 @@ import { ModalPressable as Pressable, ModalTextInput as TextInput } from "@/comp
 import TogglePillButton from "@/components/TogglePillButton";
 import { useColors } from "@/hooks/useColors";
 import { changeOverRequest } from "@/lib/change-over-api";
+import { useAskVSection, type AskVSurfaceControl } from "@/lib/askv-page-surface";
 
 export type GateMapPin = { id: string; siteId: number; label: string; notes: string; latitude: number; longitude: number; createdAt: string; createdById: number };
 export type GateMapPinForm = { pin: GateMapPin | null; latitude: number; longitude: number; siteId: number; sites: { id: number; name: string }[] };
@@ -40,11 +41,35 @@ export default function GateMapPinFlyoutNative({ form, onClose, onSaved }: { for
     } catch (failure) { setError(failure instanceof Error ? failure.message : c("Pin could not be saved", "No se pudo guardar el pin")); }
     finally { saving.current = false; setBusy(false); }
   };
+  const title = form.pin ? c("Edit Pin Details", "Editar detalles del pin") : c("Drop Pin", "Agregar pin");
+  useAskVSection(() => {
+    const text = (id: string, label: string, value: string, set: (value: string) => void, max: number): AskVSurfaceControl =>
+      ({ id, label, kind: "text", value, disabled: busy, run: next => { if (next === undefined) return "Say the text to enter."; set(next.slice(0, max)); return true; } });
+    return {
+      id: "pin-form", title, lines: [
+        `${c("Label", "Nombre")}: ${label || "—"}`,
+        `${c("Site", "Sitio")}: ${form.sites.find(site => site.id === siteId)?.name ?? "—"}`,
+        `${c("Latitude", "Latitud")}: ${latitude} · ${c("Longitude", "Longitud")}: ${longitude}`,
+        `${c("Details", "Detalles")}: ${notes || "—"}`,
+        c("Shared with your company", "Compartido con su empresa"),
+        ...(error ? [error] : []),
+      ], controls: [
+        text("pin-label", c("Label", "Nombre"), label, setLabel, 100),
+        { id: "pin-site", label: c("Site", "Sitio"), kind: "choice", value: form.sites.find(site => site.id === siteId)?.name, options: form.sites.map(site => site.name), disabled: busy,
+          run: value => { const site = form.sites.find(row => row.name === value); if (site) setSiteId(site.id); return true; } },
+        text("pin-latitude", c("Latitude", "Latitud"), latitude, value => setLatitude(value.trim()), 40),
+        text("pin-longitude", c("Longitude", "Longitud"), longitude, value => setLongitude(value.trim()), 40),
+        text("pin-details", c("Details", "Detalles"), notes, setNotes, 2000),
+        { id: "pin-save", label: c("Save Pin", "Guardar pin"), kind: "button", saves: true, disabled: !valid || busy, run: () => { void save(); return true; } },
+        { id: "pin-cancel", label: c("Cancel", "Cancelar"), kind: "button", disabled: busy, run: () => { onClose(); return true; } },
+      ],
+    };
+  });
   return <DismissibleModal visible transparent animationType="fade" onRequestClose={() => { if (!busy) onClose(); }}>
     <View style={{ flex: 1, backgroundColor: "#0009", justifyContent: "center", padding: 16 }}>
       <View style={{ maxHeight: "85%", borderWidth: 2, borderColor: primary, borderRadius: 14, backgroundColor: "#242426", padding: 16 }}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10 }}>
-          <Text accessibilityRole="header" style={{ color: "#f4f4f4", fontSize: 18, fontWeight: "700" }}>{form.pin ? c("Edit Pin Details", "Editar detalles del pin") : c("Drop Pin", "Agregar pin")}</Text>
+          <Text accessibilityRole="header" style={{ color: "#f4f4f4", fontSize: 18, fontWeight: "700" }}>{title}</Text>
           <Text style={{ color: "#ddd" }}>{c("Label", "Nombre")}</Text>
           <TextInput accessibilityLabel={c("Label", "Nombre")} value={label} onChangeText={setLabel} maxLength={100} editable={!busy} style={field} />
           <Text style={{ color: "#ddd" }}>{c("Site", "Sitio")}</Text>

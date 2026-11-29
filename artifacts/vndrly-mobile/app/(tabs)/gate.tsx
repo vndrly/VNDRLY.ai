@@ -1,12 +1,13 @@
 import { ModalPressable as Pressable, ModalTextInput as TextInput } from "@/components/ModalDraft";
 import { pageBack } from "@/lib/page-back";
-import GateWebPage from "@/components/GateWebPage";
+import SphereBackButton from "@/components/SphereBackButton";
 import WorkdayControls from "@/components/WorkdayControls";
 import { readGateAreaTraffic, recordGateMovement } from "@/lib/gate-traffic";
 import GateAreaTraffic from "@/components/GateAreaTraffic";
 import GateArrivalsCard from "@/components/GateArrivalsCard";
 import type { GateArrival } from "@workspace/api-zod";
 import GateVoiceControl from "@/components/gate/GateVoiceControl";
+import GatePageNextSteps, { type GatePageWorkflow } from "@/components/gate/GatePageNextSteps";
 import { useGateOperatingContext } from "@/hooks/use-gate-operating-context";
 import { useGateSelection } from "@/lib/gate-selection";
 import {
@@ -32,19 +33,21 @@ import {
   View,
 } from "react-native";
 
-import AmberButton from "@/components/AmberButton";
-import TogglePillButton from "@/components/TogglePillButton";
 import AskVVoiceIndicator from "@/components/AskVVoiceIndicator";
 import BrandTitleRow from "@/components/BrandTitleRow";
 import PlateStatePicker from "@/components/PlateStatePicker";
 import ScreenSafeArea from "@/components/ScreenSafeArea";
-import SphereBackButton from "@/components/SphereBackButton";
-import VisitorHostPicker from "@/components/VisitorHostPicker";
+import GateSelectField from "@/components/GateSelectField";
+import GateVisitActions from "@/components/GateVisitActions";
+import { gateActivityEventKey, gateActivityVisits, gateLogMatches } from "@/lib/gate-activity-visits";
+import { useGateActivityAttention } from "@/hooks/use-gate-activity-attention";
+import GatePulse from "@/components/GatePulse";
+import { brandFocusRing } from "@/lib/brand-focus-ring";
+import { gateArrivalsApi } from "@/lib/gate-arrivals-api";
 import { useAuth } from "@/hooks/use-auth";
 import { useColors } from "@/hooks/useColors";
 import NativeGateJournal from "@/components/work-hub/NativeGateJournal";
 import NativeJournal from "@/components/work-hub/NativeJournal";
-import GateIdentityDocument from "@/components/work-hub/GateIdentityDocument";
 import GateSiteGateSelect from "@/components/GateSiteGateSelect";
 import { assignedReadWithOfflineFallback } from "@/lib/native-assigned-cache";
 import { enqueueNativeOperation } from "@/lib/native-operation-journal-runtime";
@@ -122,6 +125,13 @@ const DURATION_CHOICES = [
   { id: "allDay", minutes: 600 },
   { id: "overnight", minutes: 720 },
 ] as const;
+const VISIT_REASONS = [
+  { value: "Field work", es: "Trabajo de campo" },
+  { value: "Inspection", es: "Inspección" },
+  { value: "Delivery", es: "Entrega" },
+  { value: "Sales call", es: "Visita de ventas" },
+  { value: "Other", es: "Otro" },
+] as const;
 
 type DriverNameField = "firstName" | "lastName";
 type PlateAutoFillField =
@@ -179,41 +189,33 @@ import {
   waitForGateCapture,
 } from "@workspace/gate-booth";
 
-/**
- * Check-in and check-out are native, so AskV fills and submits this form directly.
- * The website Gate page stays one tap away for what is not native yet.
- */
-export default function GatekeeperScreen() {
-  const { i18n } = useTranslation();
-  const [website, setWebsite] = useState(false);
-  if (!website) return <NativeGatekeeperScreen onOpenWebsite={() => setWebsite(true)} />;
-  return (
-    <View style={{ flex: 1 }}>
-      <Pressable accessibilityRole="button" testID="gate-open-native" onPress={() => setWebsite(false)}
-        style={{ alignSelf: "flex-start", margin: 10, marginBottom: 4, paddingHorizontal: 12, minHeight: 36, borderRadius: 18, borderWidth: 1.5, borderColor: "#ececec", justifyContent: "center" }}>
-        <Text style={{ color: "#ececec", fontSize: 13, fontWeight: "700" }}>{i18n?.language?.startsWith("es") ? "‹ Registro de entrada" : "‹ Gate check-in"}</Text>
-      </Pressable>
-      <GateWebPage path="/gate" />
-    </View>
-  );
+if (Platform.OS === "web" && typeof document !== "undefined" && !document.getElementById("gate-log-scrollbar")) {
+  const style = document.createElement("style");
+  style.id = "gate-log-scrollbar";
+  style.textContent = '[data-testid="gate-log-list"]{scrollbar-width:thin;scrollbar-color:#4b4b50 transparent}';
+  document.head.appendChild(style);
 }
 
-export function NativeGatekeeperScreen({ onOpenWebsite }: { onOpenWebsite?: () => void } = {}) {
+/** Check-in and check-out are native, so AskV fills and submits this form directly. */
+export default function GatekeeperScreen() {
+  return <NativeGatekeeperScreen />;
+}
+
+export function NativeGatekeeperScreen() {
   const { user, activeMembershipId } = useAuth();
   return (
     <GatekeeperWorkspace
-      onOpenWebsite={onOpenWebsite}
       key={[user?.id, activeMembershipId, user?.vendorId, user?.partnerId].join(
         ":",
       )}
     />
   );
 }
-function GatekeeperWorkspace({ onOpenWebsite }: { onOpenWebsite?: () => void }) {
+function GatekeeperWorkspace() {
   const colors = useColors();
   const { t, i18n } = useTranslation();
   const c = (en: string, es: string) => (i18n?.language?.startsWith("es") ? es : en);
-  const { user, activeMembershipId } = useAuth();
+  const { user, activeMembership, activeMembershipId } = useAuth();
   /** A failure on the Gate form in the same short words the website and V use. */
   const gateFailure = (e: unknown, fallback: string) => {
     const failure = e as { status?: number; code?: string } | null;
@@ -251,7 +253,15 @@ function GatekeeperWorkspace({ onOpenWebsite }: { onOpenWebsite?: () => void }) 
   } | null>(null);
   const [purpose, setPurpose] = useState("");
   const [notes, setNotes] = useState("");
-  const [checkOutNotes, setCheckOutNotes] = useState("");
+  const [offlineCaptureOpen, setOfflineCaptureOpen] = useState(false);
+  const [presenceView, setPresenceView] = useState<"arrivals" | "active" | "departures">("active");
+  const [visibleCard, setVisibleCard] = useState<"entry" | "log">("entry");
+  const visibleCardRef = useRef(visibleCard);
+  visibleCardRef.current = visibleCard;
+  const logSearchRef = useRef<React.ElementRef<typeof TextInput>>(null);
+  const [logSearch, setLogSearch] = useState("");
+  // The Gate log card takes the entry card's height; only its list scrolls.
+  const [entryCardHeight, setEntryCardHeight] = useState(0);
   const [gps, setGps] = useState<GpsLockState>("searching");
   const [origin, setOrigin] = useState<{
     latitude: number;
@@ -301,16 +311,29 @@ function GatekeeperWorkspace({ onOpenWebsite }: { onOpenWebsite?: () => void }) 
   const companyInputRef = useRef<React.ElementRef<typeof TextInput>>(null);
   useEffect(() => {
     const paths = ["/gate", "/(tabs)/gate"];
-    const focus = (input: React.RefObject<React.ElementRef<typeof TextInput> | null>) => () => {
+    // The hidden card stays mounted, so V can bring it forward and focus a field in it.
+    const focus = (input: React.RefObject<React.ElementRef<typeof TextInput> | null>, card: "entry" | "log") => () => {
       if (!input.current) return false;
-      input.current.focus();
+      setVisibleCard(card);
+      setTimeout(() => input.current?.focus(), 0);
+      return true;
+    };
+    const showLog = (view?: "arrivals" | "active" | "departures") => () => {
+      setVisibleCard("log");
+      if (view) setPresenceView(view);
       return true;
     };
     const unregister = [
-      registerAskVControlAliases(paths, "vehiclePlate", focus(plateInputRef)),
-      registerAskVControlAliases(paths, "firstName", focus(firstNameInputRef)),
-      registerAskVControlAliases(paths, "lastName", focus(lastNameInputRef)),
-      registerAskVControlAliases(paths, "company", focus(companyInputRef)),
+      registerAskVControlAliases(paths, "vehiclePlate", focus(plateInputRef, "entry")),
+      registerAskVControlAliases(paths, "firstName", focus(firstNameInputRef, "entry")),
+      registerAskVControlAliases(paths, "lastName", focus(lastNameInputRef, "entry")),
+      registerAskVControlAliases(paths, "company", focus(companyInputRef, "entry")),
+      registerAskVControlAliases(paths, "gateEntry", () => { setVisibleCard("entry"); return true; }),
+      registerAskVControlAliases(paths, "gateLog", showLog()),
+      registerAskVControlAliases(paths, "gateLogArrivals", showLog("arrivals")),
+      registerAskVControlAliases(paths, "gateLogOnSite", showLog("active")),
+      registerAskVControlAliases(paths, "gateLogDepartures", showLog("departures")),
+      registerAskVControlAliases(paths, "gateLogSearch", focus(logSearchRef, "log")),
     ];
     return () => unregister.forEach(remove => remove());
   }, []);
@@ -344,6 +367,12 @@ function GatekeeperWorkspace({ onOpenWebsite }: { onOpenWebsite?: () => void }) 
   const checkoutReviewRef = useRef<ActiveVisit | undefined>(undefined);
   checkoutReviewRef.current = voiceCheckoutMatches.length === 1 ? voiceCheckoutMatches[0] : undefined;
   useEffect(() => notifyGateVoiceDraftChanged(), [voiceCheckoutMatches]);
+  // A spoken check-out is confirmed on that person's Gate log row; a check-in on the entry form.
+  useEffect(() => {
+    if (!voiceCheckoutMatches.length) return;
+    setVisibleCard("log");
+    setPresenceView("active");
+  }, [voiceCheckoutMatches]);
   const [selectedPartnerId, setSelectedPartnerId] = useState<number | null>(
     null,
   );
@@ -402,12 +431,15 @@ function GatekeeperWorkspace({ onOpenWebsite }: { onOpenWebsite?: () => void }) 
     setActiveNameField(null);
     setEntryError(null);
     if (prefill.mode === "check-out") {
+      setVisibleCard("log");
+      setPresenceView("active");
       const ids = new Set(prefill.matches.map((match) => match.id));
       setVoiceCheckInPending(false);
       setVoiceCheckoutMatches(
         (activeVisits.data ?? []).filter((visit) => ids.has(visit.id)),
       );
     } else {
+      setVisibleCard("entry");
       setVoiceCheckoutMatches([]);
       setVoiceCheckInPending(prefill.missing.length === 0);
     }
@@ -661,13 +693,10 @@ function GatekeeperWorkspace({ onOpenWebsite }: { onOpenWebsite?: () => void }) 
     if (next) setHostKey(next);
   }, [hostKey, hosts]);
 
-  const inputStyle = [
-    styles.input,
-    {
-      borderColor: colors.border,
-      color: colors.foreground,
-      backgroundColor: colors.card,
-    },
+  const brandField = [
+    styles.brandField,
+    { borderColor: colors.primary, color: colors.foreground },
+    brandFocusRing(colors.primary),
   ];
   const matchingDrivers = useMemo(
     () =>
@@ -1041,9 +1070,20 @@ function GatekeeperWorkspace({ onOpenWebsite }: { onOpenWebsite?: () => void }) 
   ];
   useEffect(() => registerVoicePageContext(() => ({
     path: "/gate", title: "Gate",
-    activity: { title: "Gate entry", kind: "form" as const, fields: pageFieldsRef.current, controls: [{ label: "Submit Check-In", disabled: gateSaveInFlightRef.current }] },
+    activity: {
+      title: visibleCardRef.current === "log" ? "Gate log" : "Gate entry",
+      kind: "form" as const,
+      fields: pageFieldsRef.current,
+      controls: [
+        { label: "Submit Check-In", disabled: gateSaveInFlightRef.current },
+        { label: visibleCardRef.current === "log" ? "Show Gate entry" : "Show Gate log", disabled: false },
+      ],
+    },
   })), []);
-  useEffect(() => notifyVoicePageContextChanged(), [vehiclePlate, plateState, plateStateError, firstName, lastName, company]);
+  useEffect(() => notifyVoicePageContextChanged(), [vehiclePlate, plateState, plateStateError, firstName, lastName, company, visibleCard]);
+  useEffect(() => {
+    if (voiceCheckInPending || voiceListening || voiceTranscribing || arrivalDraft) setVisibleCard("entry");
+  }, [voiceCheckInPending, voiceListening, voiceTranscribing, arrivalDraft]);
 
   useEffect(() => {
     let cancelled = false;
@@ -1108,6 +1148,85 @@ function GatekeeperWorkspace({ onOpenWebsite }: { onOpenWebsite?: () => void }) 
   const onSiteVisits = selectedActiveVisits.filter(
     (visit) => visit.admissionStatus !== "pending",
   );
+  const logTraffic = useQuery({
+    queryKey: ["gate-area-traffic", user?.id, activeMembershipId, selectedSiteId, selectedGate?.id],
+    queryFn: () => readGateAreaTraffic(selectedSiteId!, selectedGate?.id),
+    enabled: !!selectedSiteId,
+    refetchInterval: 15000,
+    retry: false,
+  });
+  const gateArrivals = useQuery({
+    queryKey: ["gate-arrivals", user?.id, activeMembershipId, selectedSiteId],
+    queryFn: () => gateArrivalsApi.list(selectedSiteId!),
+    enabled: !!selectedSiteId,
+    refetchInterval: 15000,
+    retry: false,
+  });
+  const hasSecureAreas = (logTraffic.data ?? areaTraffic.data)?.gates.some(
+    (gate) => gate.topology?.area || gate.topology?.destinations?.length,
+  ) ?? false;
+  const recentDepartures = (recentVisits.data ?? [])
+    .filter((visit) => visit.siteLocationId === selectedSiteId && !!visit.checkOutTime)
+    .sort((a, b) => Date.parse(b.checkOutTime!) - Date.parse(a.checkOutTime!))
+    .slice(0, 100);
+  const matchesLog = (visit: { firstName?: string | null; lastName?: string | null; company?: string | null; vehiclePlate?: string | null }) =>
+    gateLogMatches(logSearch, [`${visit.firstName ?? ""} ${visit.lastName ?? ""}`, visit.company, visit.vehiclePlate]);
+  const shownPending = pendingVisits.filter(matchesLog);
+  const shownOnSite = onSiteVisits.filter(matchesLog);
+  const shownDepartures = recentDepartures.filter(matchesLog);
+  const shownGateArrivals = (gateArrivals.data?.arrivals ?? []).filter((row) =>
+    gateLogMatches(logSearch, [row.driverName, row.companyName, row.vehicleLabel]),
+  ).length;
+  const areaVisits = (view: "arrivals" | "on_site" | "departures") =>
+    gateActivityVisits(logTraffic.data, selectedGate?.id, view).filter(matchesLog);
+  const activityCounts = {
+    arrivals: new Set([...shownPending, ...areaVisits("arrivals")].map((visit) => visit.id)).size + shownGateArrivals,
+    active: hasSecureAreas ? areaVisits("on_site").length : shownOnSite.length,
+    departures: hasSecureAreas ? areaVisits("departures").length : shownDepartures.length,
+  };
+  const logLoaded = !!selectedSiteId && logTraffic.isSuccess;
+  const activityAttention = useGateActivityAttention(
+    JSON.stringify([user?.id, activeMembershipId, selectedSiteId, selectedGate?.id]),
+    {
+      arrivals: logLoaded && activeVisits.isSuccess && gateArrivals.isSuccess ? [
+        ...pendingVisits.map((visit) => `pending:${visit.id}`),
+        ...gateActivityVisits(logTraffic.data, selectedGate?.id, "arrivals").map((visit) => gateActivityEventKey(visit, "arrivals", selectedGate?.id)),
+        ...(gateArrivals.data?.arrivals ?? []).map((run) => `run:${run.id}`),
+      ] : null,
+      active: logLoaded && (hasSecureAreas || activeVisits.isSuccess) ? (hasSecureAreas
+        ? gateActivityVisits(logTraffic.data, selectedGate?.id, "on_site").map((visit) => gateActivityEventKey(visit, "on_site", selectedGate?.id))
+        : onSiteVisits.map((visit) => `visit:${visit.id}`)) : null,
+      departures: logLoaded && (hasSecureAreas || recentVisits.isSuccess) ? (hasSecureAreas
+        ? gateActivityVisits(logTraffic.data, selectedGate?.id, "departures").map((visit) => gateActivityEventKey(visit, "departures", selectedGate?.id))
+        : recentDepartures.map((visit) => `visit:${visit.id}:${visit.checkOutTime}`)) : null,
+    },
+    visibleCard === "log" ? presenceView : null,
+  );
+  const cardSwap = (card: "entry" | "log") => (
+    <GatePulse active={card === "entry" && (activityAttention.arrivals || activityAttention.active || activityAttention.departures)}>
+      <SphereBackButton
+        size={40}
+        testID={`gate-card-switch-${card}`}
+        accessibilityLabel={card === "entry" ? c("Show gate activity", "Ver actividad del acceso") : c("Show check in / out", "Volver a entrada / salida")}
+        overlay={<Feather name="copy" size={16} color="#ffffff" />}
+        onPress={() => {
+          if (card === "log") return setVisibleCard("entry");
+          const unread = (["departures", "arrivals", "active"] as const).find((view) => activityAttention[view]);
+          if (unread) setPresenceView(unread);
+          setVisibleCard("log");
+        }}
+      />
+    </GatePulse>
+  );
+  const holdsHere = !busy && !!operatingContext.holdsGate?.(selectedSiteId, selectedGate?.id);
+  const refreshLog = () => {
+    void logTraffic.refetch();
+    void (presenceView === "arrivals"
+      ? Promise.all([gateArrivals.refetch(), activeVisits.refetch()])
+      : presenceView === "departures"
+        ? recentVisits.refetch()
+        : activeVisits.refetch());
+  };
 
   const fenceSentence =
     fenceCopy.kind === "searching"
@@ -1574,7 +1693,7 @@ function GatekeeperWorkspace({ onOpenWebsite }: { onOpenWebsite?: () => void }) 
         await qc.invalidateQueries({ queryKey: ["gate-area-traffic"] });
         return;
       }
-      await gatekeeperCheckOut(visitId, checkOutNotes.trim() || undefined, {
+      await gatekeeperCheckOut(visitId, undefined, {
         coordinates: origin,
         gateStationId:
           visit?.siteLocationId === selectedSiteId
@@ -1589,7 +1708,6 @@ function GatekeeperWorkspace({ onOpenWebsite }: { onOpenWebsite?: () => void }) 
         delete next[visitId];
         return next;
       });
-      setCheckOutNotes("");
       resetForm();
       await qc.invalidateQueries({ queryKey: ["gatekeeper-visits"] });
       await qc.invalidateQueries({ queryKey: ["gatekeeper-recent-visits"] });
@@ -1633,9 +1751,21 @@ function GatekeeperWorkspace({ onOpenWebsite }: { onOpenWebsite?: () => void }) 
     }
   };
   checkoutVoiceRef.current = onCheckOut;
+  const canRecordMovements = Boolean(gateLocationId && areaTraffic.data?.movementGateIds?.includes(gateLocationId));
+  const pageWorkflows: GatePageWorkflow[] = !user?.vendorId ? [] : [
+    ...(!isInnerGate ? [{ id: "gate-vehicle-check-in", title: c("Check in a vehicle", "Registrar entrada de un vehículo"), prompt: c("Check in a vehicle", "Registrar entrada de un vehículo") }] : []),
+    { id: "gate-vehicle-check-out", title: c("Check out a vehicle", "Registrar salida de un vehículo"), prompt: c("Check out a vehicle", "Registrar salida de un vehículo") },
+    ...(hasSecureAreas && canRecordMovements ? isInnerGate ? [
+      { id: "gate-inner-arrival", title: c("Confirm an inner arrival", "Confirmar una llegada interior"), prompt: c("Guide me to confirm an inner arrival at this gate", "Guíame para confirmar una llegada interior en este acceso") },
+      { id: "gate-return-to-inner", title: c("Confirm a return to the inner gate", "Confirmar un regreso al acceso interior"), prompt: c("Guide me to confirm a return to this inner gate", "Guíame para confirmar un regreso a este acceso interior") },
+    ] : [
+      { id: "gate-early-turnaround", title: c("Record an early turnaround", "Registrar una salida anticipada"), prompt: c("Guide me to record an early turnaround at this gate", "Guíame para registrar una salida anticipada en este acceso") },
+    ] : []),
+  ];
 
   return (
     <ScreenSafeArea style={styles.flex}>
+      <GatePageNextSteps workflows={pageWorkflows} />
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -1655,7 +1785,7 @@ function GatekeeperWorkspace({ onOpenWebsite }: { onOpenWebsite?: () => void }) 
               <Text style={{ color: colors.foreground }}>
                 {t("gateArrivalReview.notAdmitted")}
               </Text>
-              <TogglePillButton
+              <WorkHubMiniCardButton
                 onPress={() => {
                   const names = (arrivalDraft.driverName ?? "")
                     .trim()
@@ -1666,10 +1796,10 @@ function GatekeeperWorkspace({ onOpenWebsite }: { onOpenWebsite?: () => void }) 
                 }}
               >
                 {t("gateArrivalReview.use")}
-              </TogglePillButton>
-              <TogglePillButton onPress={() => setArrivalDraft(null)}>
+              </WorkHubMiniCardButton>
+              <WorkHubMiniCardButton onPress={() => setArrivalDraft(null)}>
                 {t("gateArrivalReview.remove")}
-              </TogglePillButton>
+              </WorkHubMiniCardButton>
             </View>
           )}
           <NativeJournal />
@@ -1686,6 +1816,7 @@ function GatekeeperWorkspace({ onOpenWebsite }: { onOpenWebsite?: () => void }) 
             }}
             onRecorded={resetForm}
             refresh={offlineSaves}
+            expanded={offlineCaptureOpen}
           />
           <BrandTitleRow
             subtitle="iOS Portal"
@@ -1697,43 +1828,103 @@ function GatekeeperWorkspace({ onOpenWebsite }: { onOpenWebsite?: () => void }) 
               <SphereBackButton
                 onPress={() => pageBack()}
                 size={40}
+                accessibilityLabel={c("Back", "Atrás")}
                 testID="gate-page-back"
               />
+              <Feather name="clipboard" size={20} color={colors.primary} testID="gate-header-icon" />
               <Text
                 accessibilityRole="header"
                 style={[styles.pageTitle, { color: colors.foreground }]}
               >
-                {t("gatekeeper.portal")}
+                {t("gatekeeper.pageTitle")}
               </Text>
             </View>
+            {user && selectedSiteId ? (
+              <WorkHubMiniCardButton
+                testID="gate-offline-capture"
+                accessibilityState={{ expanded: offlineCaptureOpen }}
+                solid={offlineCaptureOpen}
+                onPress={() => setOfflineCaptureOpen((open) => !open)}
+                accessibilityLabel={t("nativeJournal.offlineCapture", { defaultValue: "Offline Gate capture" })}
+              >
+                <Feather name="shield" size={14} color={colors.destructive} testID="gate-offline-capture-icon" />
+                <Text style={{ color: "#ececec", fontSize: 12, fontWeight: "600" }}>
+                  {t("nativeJournal.offlineCapture", { defaultValue: "Offline Gate capture" })}
+                </Text>
+              </WorkHubMiniCardButton>
+            ) : null}
             {isAskVNaturalVoiceEnabled() ? null : <GateVoiceControl />}
           </View>
-          <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
-            {t("gatekeeper.subtitle")}
-          </Text>
-          {onOpenWebsite ? (
-            <Pressable
-              accessibilityRole="button"
-              testID="gate-open-website"
-              onPress={onOpenWebsite}
-              style={[styles.websiteLink, { borderColor: colors.border }]}
-            >
-              <Text style={[styles.websiteLinkText, { color: colors.foreground }]}>
-                {c("Arrivals, departures and visit details ›", "Llegadas, salidas y detalles ›")}
-              </Text>
-            </Pressable>
-          ) : null}
-          <WorkdayControls webCard />
+          {(() => {
+            const gateSelector = (
+              <GateSiteGateSelect
+                stationOnly
+                gpsStatus={fenceCopy.kind === "inside" ? "verified" : fenceCopy.kind === "tooFar" ? "mismatch" : "unavailable"}
+                gpsLabel={fenceSentence}
+                sites={assignedSites}
+                siteId={selectedSiteId ?? undefined}
+                gate={selectedGate}
+                origin={origin}
+                onChange={(nextSiteId, nextGateId) => {
+                  const nextSite = assignedSites.find(
+                    (row) => row.id === nextSiteId,
+                  );
+                  if (!nextSite) return;
+                  appliedDefault.current = true;
+                  setSiteCode(nextSite.siteCode);
+                  setConfirmedCode(nextSite.siteCode);
+                  setGateLocationId(nextGateId);
+                  rememberedGate.save(nextSite.id, nextGateId);
+                  if (confirmedCode !== nextSite.siteCode) setHostKey(null);
+                }}
+              />
+            );
+            return activeMembership ? (
+              <WorkdayControls webCard watchControl={gateSelector} />
+            ) : (
+              gateSelector
+            );
+          })()}
 
           <View
+            testID="gate-entry-card"
+            onLayout={(event) => {
+              const height = event.nativeEvent.layout.height;
+              if (height > 0) setEntryCardHeight(height);
+            }}
             style={[
               styles.card,
               { borderColor: colors.primary, backgroundColor: colors.card },
+              visibleCard === "entry" ? null : styles.hiddenCard,
             ]}
           >
-            <Text style={[styles.cardTitle, { color: colors.foreground }]}>
-              {t("gatekeeper.newEntry")}
-            </Text>
+            <View testID="gate-entry-header" style={styles.entryHeader}>
+              {cardSwap("entry")}
+              <Feather name="log-in" size={18} color={colors.primary} testID="gate-entry-icon" />
+              <Text style={[styles.cardTitle, { color: colors.foreground, flexShrink: 1 }]}>
+                {c("Gate entry", "Entrada")}
+              </Text>
+              <View style={styles.entryActions}>
+                <WorkHubMiniCardButton
+                  testID="check-in-btn"
+                  onPress={() => void onCheckIn()}
+                  disabled={
+                    busy ||
+                    !ctxQuery.data ||
+                    !operatingContext.canOperate(selectedSiteId, selectedGate?.id)
+                  }
+                >
+                  {busy ? c("Working…", "Trabajando…") : c("Start Check-in", "Iniciar registro")}
+                </WorkHubMiniCardButton>
+                <WorkHubMiniCardButton
+                  testID="gate-reset-entry"
+                  disabled={busy || voiceTranscribing}
+                  onPress={resetForm}
+                >
+                  {c("Reset", "Restablecer")}
+                </WorkHubMiniCardButton>
+              </View>
+            </View>
             {entryError ? (
               <Text
                 testID="gate-entry-error"
@@ -1779,169 +1970,80 @@ function GatekeeperWorkspace({ onOpenWebsite }: { onOpenWebsite?: () => void }) 
                 >
                   {t("gatekeeper.voiceConfirmCheckIn")}
                 </Text>
-                <View style={styles.voiceConfirmActions}>
-                  <TouchableOpacity
+                <View style={styles.twoCol}>
+                  <WorkHubMiniCardButton
                     testID="gate-voice-cancel-checkin"
                     onPress={() => setVoiceCheckInPending(false)}
+                    style={styles.field}
                   >
-                    <Text
-                      style={[
-                        styles.voiceCancelText,
-                        { color: colors.mutedForeground },
-                      ]}
-                    >
-                      {t("common.cancel")}
-                    </Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
+                    {t("common.cancel")}
+                  </WorkHubMiniCardButton>
+                  <WorkHubMiniCardButton
                     testID="gate-voice-confirm-checkin"
                     disabled={busy}
                     onPress={() => {
                       setVoiceCheckInPending(false);
                       void onCheckIn();
                     }}
-                    style={[
-                      styles.voiceActionButton,
-                      { backgroundColor: colors.primary },
-                    ]}
+                    style={styles.field}
                   >
-                    <Text style={styles.voiceActionText}>
-                      {t("gatekeeper.voiceConfirm")}
-                    </Text>
-                  </TouchableOpacity>
+                    {t("gatekeeper.voiceConfirm")}
+                  </WorkHubMiniCardButton>
                 </View>
               </View>
             ) : null}
-            <Text style={[styles.muted, { color: colors.mutedForeground }]}>
-              {isAskVNaturalVoiceEnabled()
-                ? c(
-                    "Tap AskV at the top and say “check in” with the name, company, tag and state. V reads it back; say “yes” to save. You can also type it here.",
-                    "Toque AskV arriba y diga “check in” con el nombre, la empresa, la placa y el estado. V lo repite; diga “yes” para guardar. También puede escribirlo aquí.",
-                  )
-                : t("gatekeeper.handsFreeHint")}
-            </Text>
             <View style={styles.twoCol}>
-              <TouchableOpacity
+              <WorkHubMiniCardButton
                 testID="gate-capture-tag-photo"
                 onPress={() => onCaptureEvidence("plate")}
                 disabled={busy}
-                style={[
-                  styles.photoButton,
-                  { borderColor: colors.border, opacity: busy ? 0.6 : 1 },
-                ]}
+                style={styles.field}
               >
-                <Feather
-                  name={platePhotoUrl ? "check-circle" : "camera"}
-                  size={16}
-                  color={
-                    platePhotoUrl ? colors.primary : colors.mutedForeground
-                  }
-                />
-                <Text style={[styles.photoLabel, { color: colors.foreground }]}>
-                  {t("gatekeeper.tagPhoto")}
-                  {platePhotoUrl ? ` ${t("visitor.photoAttached")}` : ""}
+                <Feather name={platePhotoUrl ? "check-circle" : "camera"} size={14} color="#ececec" />
+                <Text style={styles.miniCardLabel}>
+                  {platePhotoUrl ? c("Plate attached", "Placa adjunta") : c("Read plate", "Leer placa")}
                 </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
+              </WorkHubMiniCardButton>
+              <WorkHubMiniCardButton
                 testID="gate-capture-vehicle-photo"
                 onPress={() => onCaptureEvidence("vehicle")}
                 disabled={busy}
-                style={[
-                  styles.photoButton,
-                  { borderColor: colors.border, opacity: busy ? 0.6 : 1 },
-                ]}
+                style={styles.field}
               >
-                <Feather
-                  name={vehiclePhotoUrl ? "check-circle" : "truck"}
-                  size={16}
-                  color={
-                    vehiclePhotoUrl ? colors.primary : colors.mutedForeground
-                  }
-                />
-                <Text style={[styles.photoLabel, { color: colors.foreground }]}>
-                  {t("gatekeeper.vehiclePhoto")}
-                  {vehiclePhotoUrl ? ` ${t("visitor.photoAttached")}` : ""}
+                <Feather name={vehiclePhotoUrl ? "check-circle" : "camera"} size={14} color="#ececec" />
+                <Text style={styles.miniCardLabel}>
+                  {vehiclePhotoUrl ? c("Vehicle attached", "Vehículo adjunto") : t("gatekeeper.vehiclePhoto")}
                 </Text>
-              </TouchableOpacity>
+              </WorkHubMiniCardButton>
             </View>
-            <Text style={[styles.muted, { color: colors.mutedForeground }]}>
-              {t("gatekeeper.recognitionCaptureGuide")}
-            </Text>
-            {recognitionError && (
-              <Text
-                accessibilityLiveRegion="polite"
-                style={[styles.error, { color: colors.destructive }]}
-              >
-                {recognitionError}
-              </Text>
-            )}
-            {recognition && (
-              <View testID="gate-recognition-review">
-                {recognitionPreview && (
-                  <Image
-                    source={{ uri: recognitionPreview }}
-                    accessibilityLabel={t("gatekeeper.recognitionPhoto")}
-                    style={{ width: "100%", height: 180 }}
-                    resizeMode="contain"
-                  />
-                )}
-                <Text style={{ color: colors.foreground }}>
-                  {vehicleAppearanceSummary(recognition.appearance)}
-                </Text>
-                <Text style={{ color: colors.foreground }}>
-                  {t(
-                    recognition.quality === "multiple_vehicles"
-                      ? "gatekeeper.recognitionMultiple"
-                      : recognition.plate
-                        ? "gatekeeper.recognitionReview"
-                        : "gatekeeper.plateUnreadable",
-                  )}
-                </Text>
-                <TogglePillButton onPress={() => setRecognition(null)}>
-                  {t("common.cancel")}
-                </TogglePillButton>
+            <View style={styles.twoCol}>
+              <View style={styles.field}>
+                <TextInput
+                  ref={plateInputRef}
+                  accessibilityLabel={t("visitor.vehiclePlate")}
+                  testID="gate-vehicle-plate"
+                  value={vehiclePlate}
+                  onChangeText={(value) => setVehiclePlate(value.toUpperCase())}
+                  autoCapitalize="characters"
+                  style={[brandField, styles.plateInput]}
+                  placeholderTextColor={colors.mutedForeground}
+                />
               </View>
-            )}
-            <PlateStatePicker
-              value={plateState}
-              onChange={(state) => {
-                setPlateState(state);
-                setPlateStateError(null);
-                setOcrStateNotice((notice) =>
-                  notice ? { ...notice, selectedState: state } : null,
-                );
-              }}
-              preferredStates={orderedStatePreferences}
-              error={plateStateError ?? undefined}
-            />
-            {ocrStateNotice ? (
-              <Text
-                accessibilityLiveRegion="polite"
-                style={[styles.muted, { color: colors.mutedForeground }]}
-              >
-                {t(
-                  ocrStateNotice.selectedState === ocrStateNotice.suggestedState
-                    ? "gatekeeper.plateStateSuggested"
-                    : "gatekeeper.plateStateCorrected",
-                  { state: ocrStateNotice.selectedState },
-                )}
-              </Text>
-            ) : null}
-            <Text
-              style={[styles.label, { color: colors.foreground, fontSize: 18 }]}
-            >
-              {t("visitor.vehiclePlate")} *
-            </Text>
-            <TextInput
-              ref={plateInputRef}
-              accessibilityLabel={t("visitor.vehiclePlate")}
-              testID="gate-vehicle-plate"
-              value={vehiclePlate}
-              onChangeText={(value) => setVehiclePlate(value.toUpperCase())}
-              autoCapitalize="characters"
-              style={[inputStyle, styles.plateInput]}
-              placeholderTextColor={colors.mutedForeground}
-            />
+              <View style={styles.field}>
+                <PlateStatePicker
+                  value={plateState}
+                  onChange={(state) => {
+                    setPlateState(state);
+                    setPlateStateError(null);
+                    setOcrStateNotice((notice) =>
+                      notice ? { ...notice, selectedState: state } : null,
+                    );
+                  }}
+                  preferredStates={orderedStatePreferences}
+                  error={plateStateError ?? undefined}
+                />
+              </View>
+            </View>
             <View style={styles.twoCol}>
               <View style={styles.field}>
                 <Text style={[styles.label, { color: colors.foreground }]}>
@@ -1958,7 +2060,7 @@ function GatekeeperWorkspace({ onOpenWebsite }: { onOpenWebsite?: () => void }) 
                     setActiveNameField("firstName");
                     setFirstName(value);
                   }}
-                  style={inputStyle}
+                  style={brandField}
                   placeholderTextColor={colors.mutedForeground}
                 />
               </View>
@@ -1977,7 +2079,7 @@ function GatekeeperWorkspace({ onOpenWebsite }: { onOpenWebsite?: () => void }) 
                     setActiveNameField("lastName");
                     setLastName(value);
                   }}
-                  style={inputStyle}
+                  style={brandField}
                   placeholderTextColor={colors.mutedForeground}
                 />
               </View>
@@ -2025,86 +2127,117 @@ function GatekeeperWorkspace({ onOpenWebsite }: { onOpenWebsite?: () => void }) 
                 ))}
               </View>
             ) : null}
-            <Text style={[styles.label, { color: colors.foreground }]}>
-              {t("visitor.company")}
-            </Text>
-            <TextInput
-              ref={companyInputRef}
-              accessibilityLabel={t("visitor.company")}
-              testID="gate-company"
-              value={company}
-              onChangeText={(value) => {
-                forgetPlateAutoFill("company");
-                setCompany(value);
-              }}
-              style={inputStyle}
-              placeholderTextColor={colors.mutedForeground}
-            />
-
-            <Text style={[styles.label, { color: colors.foreground }]}>
-              {t("gatekeeper.currentLocation")}
-            </Text>
-            <Text
-              testID="gate-gps-pill"
-              style={[styles.muted, { color: colors.mutedForeground }]}
-            >
-              {fenceSentence}
-            </Text>
-            <View
-              testID="gate-locked-partner"
-              style={[
-                styles.siteOption,
-                { borderColor: colors.border, backgroundColor: colors.card },
-              ]}
-            >
-              <Text
-                style={[styles.siteOptionName, { color: colors.foreground }]}
-              >
-                {selectedAssignedSite?.partnerName ?? "Current lease"}
-              </Text>
-            </View>
-            <GateSiteGateSelect
-              sites={assignedSites}
-              siteId={selectedSiteId ?? undefined}
-              gate={selectedGate}
-              origin={origin}
-              onChange={(nextSiteId, nextGateId) => {
-                const nextSite = assignedSites.find(
-                  (row) => row.id === nextSiteId,
-                );
-                if (!nextSite) return;
-                appliedDefault.current = true;
-                setSiteCode(nextSite.siteCode);
-                setConfirmedCode(nextSite.siteCode);
-                setGateLocationId(nextGateId);
-                rememberedGate.save(nextSite.id, nextGateId);
-                if (confirmedCode !== nextSite.siteCode) setHostKey(null);
-              }}
-            />
-            {checkInDestinations.length > 0 || selectedDestination.destinationNeedsReview ? (
-              <>
+            <View style={styles.twoCol}>
+              <View style={styles.field}>
                 <Text style={[styles.label, { color: colors.foreground }]}>
-                  {c("Destination", "Destino")}
+                  {t("visitor.company")}
                 </Text>
-                <View style={styles.destinationRow}>
-                  {checkInDestinations.map((destination) => {
-                    const chosen = selectedDestination.destinationId === destination.id;
-                    return (
-                      <Pressable
-                        key={destination.id}
-                        testID={`gate-destination-${destination.id}`}
-                        accessibilityRole="radio"
-                        accessibilityState={{ checked: chosen }}
-                        onPress={() => setCheckInDestination(chosen ? null : { id: destination.id })}
-                        style={[styles.destinationChip, { borderColor: chosen ? colors.primary : colors.border }]}
-                      >
-                        <Text style={{ color: colors.foreground, fontFamily: "Inter_600SemiBold", fontSize: 13 }}>
-                          {chosen ? "✓ " : ""}{destination.name}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
+                <TextInput
+                  ref={companyInputRef}
+                  accessibilityLabel={t("visitor.company")}
+                  testID="gate-company"
+                  value={company}
+                  onChangeText={(value) => {
+                    forgetPlateAutoFill("company");
+                    setCompany(value);
+                  }}
+                  style={brandField}
+                  placeholderTextColor={colors.mutedForeground}
+                />
+              </View>
+              <View style={styles.field}>
+                <Text style={[styles.label, { color: colors.foreground }]}>
+                  {c("Expected Time", "Tiempo previsto")}
+                </Text>
+                <GateSelectField
+                  testID="gate-duration"
+                  label={c("Expected Time", "Tiempo previsto")}
+                  value={Number(duration) <= 240 ? "240" : Number(duration) <= 600 ? "600" : "720"}
+                  onChange={(value) => {
+                    forgetPlateAutoFill("duration");
+                    setDuration(value);
+                  }}
+                  options={DURATION_CHOICES.map((choice) => ({
+                    value: String(choice.minutes),
+                    label:
+                      choice.id === "under4h"
+                        ? c("Less than 4hrs", "Menos de 4 horas")
+                        : t(choice.id === "allDay" ? "gatekeeper.durationAllDay" : "gatekeeper.durationOvernight"),
+                  }))}
+                />
+              </View>
+            </View>
+            {platePhotoUrl || vehiclePhotoUrl ? (
+              <Text style={[styles.muted, { color: colors.mutedForeground }]}>
+                {t("gatekeeper.recognitionCaptureGuide")}
+              </Text>
+            ) : null}
+            {recognitionError && (
+              <Text
+                accessibilityLiveRegion="polite"
+                style={[styles.error, { color: colors.destructive }]}
+              >
+                {recognitionError}
+              </Text>
+            )}
+            {recognition && (
+              <View testID="gate-recognition-review">
+                {recognitionPreview && (
+                  <Image
+                    source={{ uri: recognitionPreview }}
+                    accessibilityLabel={t("gatekeeper.recognitionPhoto")}
+                    style={{ width: "100%", height: 180 }}
+                    resizeMode="contain"
+                  />
+                )}
+                <Text style={{ color: colors.foreground }}>
+                  {vehicleAppearanceSummary(recognition.appearance)}
+                </Text>
+                <Text style={{ color: colors.foreground }}>
+                  {t(
+                    recognition.quality === "multiple_vehicles"
+                      ? "gatekeeper.recognitionMultiple"
+                      : recognition.plate
+                        ? "gatekeeper.recognitionReview"
+                        : "gatekeeper.plateUnreadable",
+                  )}
+                </Text>
+                <WorkHubMiniCardButton onPress={() => setRecognition(null)}>
+                  {t("common.cancel")}
+                </WorkHubMiniCardButton>
+              </View>
+            )}
+            {ocrStateNotice ? (
+              <Text
+                accessibilityLiveRegion="polite"
+                style={[styles.muted, { color: colors.mutedForeground }]}
+              >
+                {t(
+                  ocrStateNotice.selectedState === ocrStateNotice.suggestedState
+                    ? "gatekeeper.plateStateSuggested"
+                    : "gatekeeper.plateStateCorrected",
+                  { state: ocrStateNotice.selectedState },
+                )}
+              </Text>
+            ) : null}
+            {checkInDestinations.length > 0 || selectedDestination.destinationNeedsReview ? (
+              <View>
+                <Text style={[styles.label, { color: colors.foreground }]}>
+                  {c("Expected destination", "Destino previsto")}
+                </Text>
+                <GateSelectField
+                  testID="gate-destination"
+                  label={c("Expected destination", "Destino previsto")}
+                  value={selectedDestination.destinationNeedsReview ? "unmatched" : selectedDestination.destinationId ?? ""}
+                  onChange={(value) => setCheckInDestination(value ? { id: value } : null)}
+                  options={[
+                    ...(selectedDestination.destinationNeedsReview
+                      ? [{ value: "unmatched", label: selectedDestination.destinationName ?? "", disabled: true }]
+                      : []),
+                    { value: "", label: c("No destination specified", "Sin destino especificado") },
+                    ...checkInDestinations.map((destination) => ({ value: destination.id, label: destination.name })),
+                  ]}
+                />
                 {selectedDestination.destinationNeedsReview ? (
                   <Text testID="gate-destination-unmatched" style={[styles.muted, { color: colors.mutedForeground }]}>
                     {c(
@@ -2113,7 +2246,7 @@ function GatekeeperWorkspace({ onOpenWebsite }: { onOpenWebsite?: () => void }) 
                     )}
                   </Text>
                 ) : null}
-              </>
+              </View>
             ) : null}
             {ctxQuery.isLoading ? (
               <View style={styles.loading}>
@@ -2123,340 +2256,286 @@ function GatekeeperWorkspace({ onOpenWebsite }: { onOpenWebsite?: () => void }) 
               <Text style={[styles.error, { color: colors.destructive }]}>
                 {t("visitor.siteLookupFailed")}
               </Text>
-            ) : ctxQuery.data ? (
-              <VisitorHostPicker
-                ctx={ctxQuery.data}
-                hostKey={hostKey}
-                onSelectHost={setHostKey}
-                hideHost
-                lockSite
-                purpose={purpose}
-                onPurposeChange={(value) => {
+            ) : null}
+            <View>
+              <Text style={[styles.label, { color: colors.foreground }]}>
+                {c("Visit reason", "Motivo de visita")}
+              </Text>
+              <GateSelectField
+                testID="gate-purpose"
+                label={c("Visit reason", "Motivo de visita")}
+                value={purpose}
+                onChange={(value) => {
                   forgetPlateAutoFill("purpose");
                   setPurpose(value);
                 }}
-                notes={notes}
-                onNotesChange={setNotes}
-                duration={duration}
-                onDurationChange={(value) => {
-                  forgetPlateAutoFill("duration");
-                  setDuration(value);
-                }}
-                durationChips={DURATION_CHOICES.map((chip) => ({
-                  id: chip.id,
-                  minutes: chip.minutes,
-                  label:
-                    chip.id === "under4h"
-                      ? c("Less than 4hrs", "Menos de 4 horas")
-                      : t(chip.id === "allDay" ? "gatekeeper.durationAllDay" : "gatekeeper.durationOvernight"),
-                }))}
-                extraSubmitDisabled={false}
-                showSubmit={false}
-                busy={busy}
-                onSubmit={() => void onCheckIn()}
-                onChangeSite={() => {
-                  setConfirmedCode(null);
-                  setHostKey(null);
-                }}
-                labels={{
-                  changeSite: t("visitor.changeSite"),
-                  whoVisiting: t("visitor.whoVisiting"),
-                  noHosts: t("visitor.noHosts"),
-                  purpose: t("visitor.purpose"),
-                  purposePlaceholder: t("visitor.purposePlaceholder"),
-                  notes: t("gatekeeper.notes"),
-                  notesPlaceholder: t("gatekeeper.notesPlaceholder"),
-                  expectedMinutes: t("visitor.expectedMinutes"),
-                  checkIn: t("visitor.checkIn"),
-                  geofenceNote: t("gatekeeper.gpsRequiredToSubmit"),
-                }}
+                options={[
+                  { value: "", label: c("Select reason", "Seleccionar motivo") },
+                  ...VISIT_REASONS.map((reason) => ({ value: reason.value, label: c(reason.value, reason.es) })),
+                  ...(purpose && !VISIT_REASONS.some((reason) => reason.value === purpose)
+                    ? [{ value: purpose, label: purpose }]
+                    : []),
+                ]}
               />
-            ) : null}
-            <View
-              testID="gate-submit-row"
-              style={{ alignItems: "flex-end", marginTop: 4 }}
-            >
-              <AmberButton
-                testID="check-in-btn"
-                onPress={() => void onCheckIn()}
-                loading={busy}
-                disabled={
-                  busy ||
-                  !ctxQuery.data ||
-                  !operatingContext.canOperate(selectedSiteId, selectedGate?.id)
-                }
-                height={30}
-                style={styles.submitButton}
-              >
-                {t("gatekeeper.submitCheckIn")}
-              </AmberButton>
+            </View>
+            <View>
+              <Text style={[styles.label, { color: colors.foreground }]}>
+                {t("gatekeeper.notes")}
+              </Text>
+              <TextInput
+                testID="notes-input"
+                accessibilityLabel={t("gatekeeper.notes")}
+                value={notes}
+                onChangeText={setNotes}
+                multiline
+                placeholder={t("gatekeeper.notesPlaceholder")}
+                placeholderTextColor={colors.mutedForeground}
+                style={[brandField, styles.notesInput]}
+              />
             </View>
           </View>
           <View
+            testID="gate-log-card"
             style={[
               styles.card,
               { borderColor: colors.primary, backgroundColor: colors.card },
+              entryCardHeight ? { height: entryCardHeight } : null,
+              visibleCard === "log" ? null : styles.hiddenCard,
             ]}
           >
-            <Text style={[styles.cardTitle, { color: colors.foreground }]}>
-              {t("gatekeeper.activeNow")}
-            </Text>
+            <View style={styles.logHeader}>
+              <View style={styles.logTitle}>
+                {cardSwap("log")}
+                <Feather name="clock" size={18} color={colors.primary} />
+                <Text style={[styles.cardTitle, { color: colors.foreground }]}>
+                  {c("Gate log", "Registro de accesos")}
+                </Text>
+              </View>
+              <TextInput
+                ref={logSearchRef}
+                testID="gate-log-search"
+                value={logSearch}
+                onChangeText={setLogSearch}
+                placeholder={c("Search plate, name, company", "Buscar placa, nombre, empresa")}
+                placeholderTextColor="#9a9a9a"
+                autoCapitalize="none"
+                autoCorrect={false}
+                clearButtonMode="while-editing"
+                accessibilityLabel={c("Search the gate log", "Buscar en el registro")}
+                style={[brandField, styles.logSearch]}
+              />
+              <TouchableOpacity
+                testID="gate-log-refresh"
+                accessibilityRole="button"
+                accessibilityLabel={c("Refresh", "Actualizar")}
+                onPress={refreshLog}
+                style={styles.logRefresh}
+              >
+                <Feather name="refresh-cw" size={16} color={colors.foreground} />
+              </TouchableOpacity>
+            </View>
+            <View style={styles.logTabs} accessibilityRole="tablist">
+                {(["arrivals", "active", "departures"] as const).map((view) => {
+                  const selected = presenceView === view;
+                  const alert = activityAttention[view];
+                  return (
+                    <WorkHubMiniCardButton
+                      key={view}
+                      testID={`gate-log-tab-${view}`}
+                      accessibilityState={{ selected }}
+                      solid={selected}
+                      onPress={() => setPresenceView(view)}
+                      style={[styles.logTab, selected ? { borderWidth: 2 } : null]}
+                    >
+                      <GatePulse active={alert}>
+                        <Text testID={`gate-unread-${view}`} accessibilityLabel={alert ? c("New activity not yet viewed", "Actividad nueva sin revisar") : undefined} style={[styles.logTabLabel, alert ? styles.logTabAlert : null]}>
+                          {view === "arrivals" ? c("Arrivals", "Llegadas") : view === "active" ? c("On Site", "En sitio") : c("Departures", "Salidas")}
+                        </Text>
+                        <Text testID={`gate-count-${view}`} style={[styles.logTabCount, alert ? styles.logTabAlert : null]}>
+                          {activityCounts[view]}
+                        </Text>
+                      </GatePulse>
+                    </WorkHubMiniCardButton>
+                  );
+                })}
+            </View>
+            <ScrollView
+              testID="gate-log-list"
+              indicatorStyle="white"
+              nestedScrollEnabled
+              keyboardShouldPersistTaps="handled"
+              style={styles.logScroll}
+              contentContainerStyle={styles.logList}
+            >
             <GateAreaTraffic
+              search={logSearch}
               siteId={selectedSiteId}
               gateId={selectedGate?.id}
+              view={presenceView === "active" ? "on_site" : presenceView}
+              onSiteExit={onCheckOut}
+              exitAction={(visitId) => (
+                <WorkHubMiniCardButton
+                  testID={`gate-exit-photo-${visitId}`}
+                  disabled={busy || !operatingContext.canOperate(selectedSiteId, selectedGate?.id)}
+                  inactive={holdsHere}
+                  onPress={() => void captureExit(visitId)}
+                >
+                  {`${t("gateProof.exitPhoto")} (${exitCaptures[visitId]?.length ?? 0})`}
+                </WorkHubMiniCardButton>
+              )}
             />
-            <GateArrivalsCard
-              siteId={selectedSiteId}
-              onReview={(row) => {
-                setArrivalDraft(row);
-                gateScrollRef.current?.scrollTo({ y: 0, animated: true });
-              }}
-            />
-            {activeVisits.isLoading ? (
+            {presenceView === "arrivals" ? (
+              <>
+                {shownPending.length > 0 ? (
+                  <Text style={[styles.logSection, { color: colors.foreground }]}>
+                    {t("gatekeeper.pendingAdmit")}
+                  </Text>
+                ) : null}
+                {shownPending.map((visit) => (
+                  <View key={visit.id} style={styles.logRow}>
+                    <View style={styles.logRowText}>
+                      <Text style={styles.logName}>{visit.firstName} {visit.lastName}</Text>
+                      <Text style={styles.logDetail}>
+                        {[visit.company, formatPlateForDisplay(visit.plateState, visit.vehiclePlate, t("gatekeeper.plateStateUnconfirmed")), visit.siteName].filter(Boolean).join(" · ")}
+                      </Text>
+                    </View>
+                    <View style={styles.logActions}>
+                      <WorkHubMiniCardButton
+                        testID={`gate-admit-${visit.id}`}
+                        disabled={busy}
+                        onPress={() => onAdmit(visit.id)}
+                      >
+                        {t("gatekeeper.admit")}
+                      </WorkHubMiniCardButton>
+                      {selectedSiteId && selectedGate ? (
+                        <GateVisitActions siteId={selectedSiteId} gateId={selectedGate.id} visit={visit} disabled={busy || !operatingContext.canOperate(selectedSiteId, selectedGate.id)} inactive={holdsHere} />
+                      ) : null}
+                    </View>
+                  </View>
+                ))}
+                <GateArrivalsCard
+                  search={logSearch}
+                  siteId={selectedSiteId}
+                  onReview={(row) => {
+                    setArrivalDraft(row);
+                    gateScrollRef.current?.scrollTo({ y: 0, animated: true });
+                  }}
+                />
+              </>
+            ) : presenceView === "departures" ? (
+              hasSecureAreas ? null : recentVisits.isLoading ? (
+                <ActivityIndicator color={colors.primary} />
+              ) : shownDepartures.length === 0 ? (
+                <Text style={[styles.muted, { color: colors.mutedForeground }]}>
+                  {c("No departures yet.", "Aún no hay salidas.")}
+                </Text>
+              ) : (
+                shownDepartures.map((visit) => (
+                  <View key={visit.id} testID="gate-recent-departure" style={styles.logRow}>
+                    <View style={styles.logRowText}>
+                      <Text style={styles.logName}>{visit.firstName} {visit.lastName}</Text>
+                      <Text style={styles.logDetail}>
+                        {[visit.company, formatPlateForDisplay(visit.plateState, visit.vehiclePlate, t("gatekeeper.plateStateUnconfirmed"))].filter(Boolean).join(" · ")}
+                      </Text>
+                      <Text style={styles.logDetail}>
+                        {c("Checked out", "Salida")} · {new Date(visit.checkOutTime!).toLocaleString()}
+                      </Text>
+                    </View>
+                    <View style={styles.logActions}>
+                      {selectedSiteId && selectedGate ? (
+                        <GateVisitActions siteId={selectedSiteId} gateId={selectedGate.id} visit={visit} allowUndo disabled={busy || !operatingContext.canOperate(selectedSiteId, selectedGate.id)} inactive={holdsHere} />
+                      ) : null}
+                    </View>
+                  </View>
+                ))
+              )
+            ) : hasSecureAreas ? null : activeVisits.isLoading ? (
               <ActivityIndicator color={colors.primary} />
-            ) : pendingVisits.length === 0 && onSiteVisits.length === 0 ? (
+            ) : shownOnSite.length === 0 ? (
               <Text style={[styles.muted, { color: colors.mutedForeground }]}>
                 {t("gatekeeper.noActive")}
               </Text>
             ) : (
-              <>
-                {pendingVisits.length > 0 ? (
-                  <Text style={[styles.label, { color: colors.foreground }]}>
-                    {t("gatekeeper.pendingAdmit")}
-                  </Text>
-                ) : null}
-                {pendingVisits.map((visit) => (
-                  <View
-                    key={visit.id}
-                    style={[styles.visitRow, { borderColor: colors.border }]}
-                  >
-                    <View style={styles.visitText}>
-                      <Text
-                        style={[styles.visitName, { color: colors.foreground }]}
-                      >
+              shownOnSite.map((visit) => {
+                const dwell = onSiteDwell({
+                  checkInTime: visit.checkInTime,
+                  expectedDurationMinutes: visit.expectedDurationMinutes,
+                });
+                const confirming = voiceCheckoutMatches.some((match) => match.id === visit.id);
+                const canOperateHere = operatingContext.canOperate(selectedSiteId, selectedGate?.id);
+                return (
+                  <View key={visit.id} style={styles.logRow}>
+                    <View style={styles.logRowText}>
+                      <Text style={styles.logName}>
                         {visit.firstName} {visit.lastName}
+                        {visit.reconciliationState === "observed" || visit.reconciliationState === "needs_supervisor_review"
+                          ? " · " + t(visit.reconciliationState === "needs_supervisor_review" ? "gatekeeper.reconciliationReview" : "gatekeeper.reconciliationObserved")
+                          : ""}
                       </Text>
-                      <Text
-                        style={[
-                          styles.muted,
-                          { color: colors.mutedForeground },
-                        ]}
-                      >
-                        {[
-                          visit.company,
-                          formatPlateForDisplay(
-                            visit.plateState,
-                            visit.vehiclePlate,
-                            t("gatekeeper.plateStateUnconfirmed"),
-                          ),
-                          visit.siteName,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
+                      <Text style={styles.logDetail}>
+                        {[visit.company, formatPlateForDisplay(visit.plateState, visit.vehiclePlate, t("gatekeeper.plateStateUnconfirmed")), visit.siteName].filter(Boolean).join(" · ")}
                       </Text>
+                      <Text style={[styles.logDetail, dwell.overdue ? { color: "#f59e0b" } : null]}>
+                        {t("gatekeeper.minutesOnSite", { minutes: dwell.minutesOnSite })}
+                        {dwell.overdue ? ` · ${t("gatekeeper.overdue", { minutes: dwell.overdueMinutes })}` : ""}
+                      </Text>
+                      {gateReviewReasons(visit).map((reason) => (
+                        <Text key={reason} style={[styles.logDetail, { color: "#f59e0b" }]}>
+                          {t("gatekeeper.flagged", { reason })}
+                        </Text>
+                      ))}
                     </View>
-                    <TouchableOpacity
-                      testID={`gate-admit-${visit.id}`}
-                      disabled={busy}
-                      onPress={() => onAdmit(visit.id)}
-                      style={[
-                        styles.iconButton,
-                        { borderColor: colors.primary },
-                      ]}
-                    >
-                      <Text
-                        style={[styles.admitLabel, { color: colors.primary }]}
-                      >
-                        {t("gatekeeper.admit")}
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-                ))}
-                {onSiteVisits.map((visit) => {
-                  const dwell = onSiteDwell({
-                    checkInTime: visit.checkInTime,
-                    expectedDurationMinutes: visit.expectedDurationMinutes,
-                  });
-                  return (
-                    <View
-                      key={visit.id}
-                      style={[styles.visitRow, { borderColor: colors.border }]}
-                    >
-                      <View style={styles.visitText}>
-                        <Text
-                          style={[
-                            styles.visitName,
-                            { color: colors.foreground },
-                          ]}
-                        >
-                          {visit.firstName} {visit.lastName}
-                          {visit.reconciliationState === "observed" ||
-                          visit.reconciliationState ===
-                            "needs_supervisor_review"
-                            ? " · " +
-                              t(
-                                visit.reconciliationState ===
-                                  "needs_supervisor_review"
-                                  ? "gatekeeper.reconciliationReview"
-                                  : "gatekeeper.reconciliationObserved",
-                              )
-                            : ""}
-                        </Text>
-                        <Text
-                          style={[
-                            styles.muted,
-                            { color: colors.mutedForeground },
-                          ]}
-                        >
-                          {[
-                            visit.company,
-                            formatPlateForDisplay(
-                              visit.plateState,
-                              visit.vehiclePlate,
-                              t("gatekeeper.plateStateUnconfirmed"),
-                            ),
-                            visit.siteName,
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </Text>
-                        <Text
-                          style={[
-                            styles.muted,
-                            { color: colors.mutedForeground },
-                          ]}
-                        >
-                          {t("gatekeeper.minutesOnSite", {
-                            minutes: dwell.minutesOnSite,
-                          })}
-                          {dwell.overdue
-                            ? ` · ${t("gatekeeper.overdue", { minutes: dwell.overdueMinutes })}`
-                            : ""}
-                        </Text>
-                        {gateReviewReasons(visit).map((reason) => (
-                          <Text
-                            key={reason}
-                            style={[styles.muted, { color: "#f59e0b" }]}
-                          >
-                            {t("gatekeeper.flagged", { reason })}
-                          </Text>
-                        ))}
-                      </View>
-                      <TogglePillButton
-                        disabled={
-                          busy ||
-                          isInnerGate ||
-                          !operatingContext.canOperate(
-                            selectedSiteId,
-                            selectedGate?.id,
-                          )
-                        }
+                    <View style={styles.logActions}>
+                      <WorkHubMiniCardButton
+                        testID={`gate-exit-photo-${visit.id}`}
+                        disabled={busy || isInnerGate || !canOperateHere}
+                        inactive={holdsHere && !isInnerGate}
                         onPress={() => void captureExit(visit.id)}
                       >
-                        {t("gateProof.exitPhoto")} (
-                        {exitCaptures[visit.id]?.length ?? 0})
-                      </TogglePillButton>
-                      <TouchableOpacity
-                        testID={`gate-checkout-${visit.id}`}
-                        accessibilityRole="button"
-                        accessibilityLabel={t(
-                          "gatekeeper.voiceCheckOutRecord",
-                          {
-                            name: visit.firstName + " " + visit.lastName,
-                            plate: visit.vehiclePlate ?? "",
-                          },
-                        )}
-                        disabled={
-                          busy ||
-                          !operatingContext.canOperate(
-                            selectedSiteId,
-                            selectedGate?.id,
-                          )
-                        }
-                        onPress={() => onCheckOut(visit.id)}
-                        style={[
-                          styles.iconButton,
-                          { borderColor: colors.primary },
-                        ]}
-                      >
-                        <Feather
-                          name="log-out"
-                          size={18}
-                          color={colors.primary}
-                        />
-                      </TouchableOpacity>
+                        {`${t("gateProof.exitPhoto")} (${exitCaptures[visit.id]?.length ?? 0})`}
+                      </WorkHubMiniCardButton>
+                      {confirming ? (
+                        <>
+                          <WorkHubMiniCardButton
+                            testID={`gate-confirm-checkout-${visit.id}`}
+                            disabled={busy || !canOperateHere}
+                            inactive={holdsHere}
+                            onPress={() => {
+                              setVoiceCheckoutMatches([]);
+                              void onCheckOut(visit.id);
+                            }}
+                          >
+                            {c("Confirm", "Confirmar")}
+                          </WorkHubMiniCardButton>
+                          <WorkHubMiniCardButton
+                            testID={`gate-cancel-checkout-${visit.id}`}
+                            disabled={busy}
+                            onPress={() => setVoiceCheckoutMatches([])}
+                          >
+                            {c("Cancel", "Cancelar")}
+                          </WorkHubMiniCardButton>
+                        </>
+                      ) : (
+                        <WorkHubMiniCardButton
+                          testID={`gate-checkout-${visit.id}`}
+                          disabled={busy || !canOperateHere}
+                            inactive={holdsHere}
+                          onPress={() => setVoiceCheckoutMatches([visit])}
+                        >
+                          {c("Check out", "Registrar salida")}
+                        </WorkHubMiniCardButton>
+                      )}
+                      {selectedSiteId && selectedGate ? (
+                        <GateVisitActions siteId={selectedSiteId} gateId={selectedGate.id} visit={visit} disabled={busy || !canOperateHere}
+                            inactive={holdsHere} />
+                      ) : null}
                     </View>
-                  );
-                })}
-              </>
+                  </View>
+                );
+              })
             )}
-            <Text style={[styles.label, { color: colors.foreground }]}>
-              {t("gatekeeper.checkOutNotes")}
-            </Text>
-            <TextInput
-              testID="gate-checkout-notes"
-              value={checkOutNotes}
-              onChangeText={setCheckOutNotes}
-              style={inputStyle}
-              placeholder={t("gatekeeper.notesPlaceholder")}
-              placeholderTextColor={colors.mutedForeground}
-            />
-            {voiceCheckoutMatches.length > 0 ? (
-              <View
-                style={[styles.voiceConfirm, { borderColor: colors.primary }]}
-              >
-                <Text
-                  style={[
-                    styles.voiceConfirmTitle,
-                    { color: colors.foreground },
-                  ]}
-                >
-                  {voiceCheckoutMatches.length === 1
-                    ? t("gatekeeper.voiceConfirmCheckOut")
-                    : t("gatekeeper.voiceChooseCheckout")}
-                </Text>
-                {voiceCheckoutMatches.map((visit) => (
-                  <WorkHubMiniCardButton
-                    key={visit.id}
-                    testID={`gate-voice-confirm-checkout-${visit.id}`}
-                    disabled={busy}
-                    onPress={() => {
-                      setVoiceCheckoutMatches([]);
-                      void onCheckOut(visit.id);
-                    }}
-                    style={{ alignSelf: "flex-start" }}
-                  >
-                    <Text style={styles.voiceActionText}>
-                      {t("gatekeeper.voiceCheckOutRecord", {
-                        name: `${visit.firstName ?? ""} ${visit.lastName ?? ""}`.trim(),
-                        plate: visit.vehiclePlate ?? "",
-                      })}
-                    </Text>
-                  </WorkHubMiniCardButton>
-                ))}
-                <WorkHubMiniCardButton
-                  testID="gate-voice-cancel-checkout"
-                  onPress={() => setVoiceCheckoutMatches([])}
-                  style={{ alignSelf: "flex-start" }}
-                >
-                  <Text
-                    style={[
-                      styles.voiceCancelText,
-                      { color: colors.mutedForeground },
-                    ]}
-                  >
-                    {t("common.cancel")}
-                  </Text>
-                </WorkHubMiniCardButton>
-              </View>
-            ) : null}
+            </ScrollView>
           </View>
-          {selectedActiveVisits.length > 0 && (
-            <GateIdentityDocument
-              visits={selectedActiveVisits}
-              siteId={selectedSiteId}
-            />
-          )}
         </ScrollView>
       </KeyboardAvoidingView>
     </ScreenSafeArea>
@@ -2480,89 +2559,62 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   pageTitle: { flexShrink: 1, fontFamily: "Inter_700Bold", fontSize: 20 },
-  websiteLink: {
-    alignSelf: "flex-start",
-    borderRadius: 18,
-    borderWidth: 1,
-    justifyContent: "center",
-    minHeight: 36,
-    paddingHorizontal: 12,
-  },
-  websiteLinkText: { fontFamily: "Inter_600SemiBold", fontSize: 13 },
-  destinationRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  destinationChip: {
-    borderRadius: 18,
-    borderWidth: 1.5,
-    justifyContent: "center",
-    minHeight: 40,
-    paddingHorizontal: 14,
-  },
-  subtitle: { fontFamily: "Inter_400Regular", fontSize: 13, marginTop: -8 },
-  submitButton: { width: "48%" },
   card: { borderWidth: 2, borderRadius: 14, gap: 10, padding: 16 },
   cardTitle: { fontFamily: "Inter_600SemiBold", fontSize: 17 },
-  plateInput: { fontFamily: "Inter_700Bold", fontSize: 22, minHeight: 56 },
-  admitLabel: { fontFamily: "Inter_700Bold", fontSize: 13 },
-  twoCol: { flexDirection: "row", gap: 10 },
-  field: { flex: 1, minWidth: 0 },
-  photoButton: {
-    flex: 1,
+  entryHeader: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 },
+  entryActions: { flexDirection: "row", gap: 8, marginLeft: "auto" },
+  miniCardLabel: { color: "#ececec", fontSize: 12, fontWeight: "600" },
+  brandField: {
+    backgroundColor: "#303236",
+    borderRadius: 999,
+    borderWidth: 2,
+    fontFamily: "Inter_400Regular",
+    fontSize: 14,
+    minHeight: 36,
+    paddingHorizontal: 12,
+    paddingVertical: 0,
+  },
+  plateInput: { fontFamily: "Inter_700Bold", letterSpacing: 2 },
+  notesInput: { borderRadius: 12, minHeight: 72, paddingVertical: 8, textAlignVertical: "top" },
+  logHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  logTitle: { flexDirection: "row", alignItems: "center", gap: 6 },
+  logTabs: { flexDirection: "row", gap: 6 },
+  logTab: { flex: 1, minHeight: 40, paddingVertical: 4 },
+  logTabLabel: { color: "#ececec", fontSize: 11, fontWeight: "600" },
+  hiddenCard: { display: "none" },
+  logTabAlert: { color: "#4ade80" },
+  logTabCount: { color: "#ececec", fontSize: 14, fontWeight: "700" },
+  logSearch: { flex: 1, minWidth: 0, color: "#f4f4f4" },
+  logScroll: { flex: 1, minHeight: 0 },
+  logList: { gap: 10 },
+  logRefresh: { minHeight: 36, minWidth: 36, alignItems: "center", justifyContent: "center" },
+  logSection: { fontFamily: "Inter_600SemiBold", fontSize: 13 },
+  logRow: {
     flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: "flex-start",
     gap: 8,
     borderWidth: 1,
-    borderRadius: 10,
+    borderColor: "rgba(255,255,255,0.2)",
+    borderRadius: 8,
+    backgroundColor: "#27272a",
     paddingHorizontal: 10,
-    paddingVertical: 12,
+    paddingVertical: 8,
   },
-  photoLabel: {
-    fontFamily: "Inter_600SemiBold",
-    fontSize: 12,
-    textAlign: "center",
-  },
+  logRowText: { flex: 1, minWidth: 0, gap: 1 },
+  logName: { color: "#f4f4f4", fontFamily: "Inter_700Bold", fontSize: 14 },
+  logDetail: { color: "#d8d8d8", fontFamily: "Inter_400Regular", fontSize: 12 },
+  logActions: { flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", gap: 6, flexShrink: 1 },
+  twoCol: { flexDirection: "row", gap: 10 },
+  field: { flex: 1, minWidth: 0 },
   label: {
     fontFamily: "Inter_500Medium",
     fontSize: 13,
     marginBottom: 6,
     marginTop: 6,
   },
-  input: {
-    borderRadius: 10,
-    borderWidth: 1,
-    fontFamily: "Inter_400Regular",
-    fontSize: 15,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
   lookupRow: { alignItems: "center", flexDirection: "row", gap: 8 },
-  siteOption: {
-    borderRadius: 10,
-    borderWidth: 1,
-    gap: 2,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  siteOptionName: { fontFamily: "Inter_600SemiBold", fontSize: 15 },
-  iconButton: {
-    alignItems: "center",
-    borderRadius: 10,
-    borderWidth: 1.5,
-    justifyContent: "center",
-    minHeight: 44,
-    minWidth: 44,
-  },
   loading: { marginTop: 10 },
   error: { fontFamily: "Inter_500Medium", fontSize: 13, marginTop: 10 },
-  visitRow: {
-    alignItems: "center",
-    borderTopWidth: StyleSheet.hairlineWidth,
-    flexDirection: "row",
-    gap: 10,
-    paddingTop: 10,
-  },
-  visitText: { flex: 1, minWidth: 0 },
-  visitName: { fontFamily: "Inter_600SemiBold", fontSize: 14 },
   muted: { fontFamily: "Inter_400Regular", fontSize: 12, marginTop: 2 },
   suggestions: { borderRadius: 10, borderWidth: 1, overflow: "hidden" },
   suggestionRow: {
@@ -2582,28 +2634,5 @@ const styles = StyleSheet.create({
   voiceStatusText: { fontFamily: "Inter_600SemiBold", fontSize: 13 },
   voiceConfirm: { borderRadius: 10, borderWidth: 1, gap: 10, padding: 12 },
   voiceConfirmTitle: { fontFamily: "Inter_600SemiBold", fontSize: 14 },
-  voiceConfirmActions: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    gap: 14,
-  },
-  voiceActionButton: {
-    borderRadius: 9,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  voiceActionText: {
-    color: "#FFFFFF",
-    fontFamily: "Inter_600SemiBold",
-    fontSize: 13,
-    textAlign: "center",
-  },
-  voiceCancelText: {
-    fontFamily: "Inter_600SemiBold",
-    fontSize: 13,
-    padding: 8,
-    textAlign: "center",
-  },
 });
 import WorkHubMiniCardButton from "@/components/work-hub/WorkHubMiniCardButton";

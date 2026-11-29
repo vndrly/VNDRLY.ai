@@ -15,7 +15,8 @@ main:has(.gate-dashboard), main:has([data-testid="gatekeeper-page"]) {
 .gate-dashboard .hub-home-card { border-radius: 14px; padding: 16px 16px 0; }
 .gate-dashboard .hub-card-heading { padding-bottom: 8px; }
 .gate-dashboard .hub-card-icon { width: 20px; height: 20px; border-radius: 0; }
-.gate-dashboard .hub-home-row { min-height: 44px; padding-block: 10px; }
+.gate-dashboard .hub-home-row { min-height: 40px; padding-block: 8px; }
+.gate-dashboard :is(.hub-home-row,.hub-inline-panel,.hub-record,.gate-panel-disclosure,.gate-watch-roster-row,.gate-current-watch,.gate-recent-note,.gate-all-shift-notes,.gate-panel-body,.gate-metric-record) { border-color: #3a3a3a !important; }
 .gate-dashboard .hub-row-label { font-size: 14px; }
 .gate-panel-caption { font-size: 11px; color: #a3a3a3; padding: 0 0 8px 30px; }
 .gate-watch-roster-row { display: flex; align-items: start; gap: 12px; border-top: 1px solid #3a3a3a; }
@@ -23,8 +24,11 @@ main:has(.gate-dashboard), main:has([data-testid="gatekeeper-page"]) {
 .gate-watch-text-action { min-height: 44px; flex-shrink: 0; padding: 0; background: none; border: 0; color: #a3a3a3; font-size: 13px; font-weight: 600; cursor: pointer; }
 .gate-watch-text-action:not(:disabled):hover { color: #f59e0b; }
 .gate-watch-text-action[data-active=true] { color: #22c55e; }
-.gate-watch-roster > summary .gate-watch-release { min-height: 30px; font-size: 12px; }
+.gate-watch-roster > summary .gate-watch-release { min-height: 30px; font-size: 12px; margin-left: auto; }
+.gate-watch-roster > summary .gate-watch-release + small { margin-left: 0; }
 .gate-watch-prepare { min-height: 30px; display: flex; align-items: center; justify-content: flex-end; font-size: 12px; }
+.gate-my-watch-schedule > summary > .gate-watch-prepare { margin-left: auto; }
+.gate-my-watch-schedule > summary > .gate-watch-prepare + small { margin-left: 0; }
 .gate-watch-roster .gate-watch-status { margin-left: -15px; color: #b3b3b3; font-size: 13px; font-weight: 400; }
 .gate-watch-roster .gate-panel-detail { gap: 4px; padding-bottom: 8px; }
 .gate-watch-roster .gate-current-watch + .gate-current-watch { padding-top: 4px; }
@@ -119,8 +123,8 @@ main:has(.gate-dashboard), main:has([data-testid="gatekeeper-page"]) {
   min-height:36px;
   height:auto;
   background:#303236!important;
-  border:1px solid var(--brand-primary);
-  border-radius:7px;
+  border:2px solid var(--brand-primary);
+  border-radius:9999px;
   color:#ececec;
 }
 .gate-dropdown-trigger.gate-dashboard-location-select > span { flex:1;min-width:0; }
@@ -147,9 +151,9 @@ main:has(.gate-dashboard), main:has([data-testid="gatekeeper-page"]) {
 .gate-administration .gate-history-filter:disabled { opacity: .45; cursor: default; color: #b3b3b3; border-color: #626268; }
 @media (min-width: 768px) {
   main:has(.gate-dashboard) { padding-block: 16px; }
-  .gate-dashboard .hub-home-row { min-height: 36px; padding-block: 6px; }
-  .gate-dashboard .gate-panel-disclosure > summary { min-height: 36px; }
-  .gate-dashboard .gate-watch-text-action { min-height: 36px; }
+  .gate-dashboard .hub-home-row { min-height: 32px; padding-block: 4px; }
+  .gate-dashboard .gate-panel-disclosure > summary { min-height: 32px; }
+  .gate-dashboard .gate-watch-text-action { min-height: 32px; }
 }
 @media (max-width: 767px) { .gate-dashboard-panels { grid-template-columns: minmax(0, 1fr); } }
 
@@ -318,13 +322,12 @@ main:has(.gate-dashboard), main:has([data-testid="gatekeeper-page"]) {
 .gate-note-list-record summary small { color:#b3b3b3; font-size:11px; font-weight:400; }
 .gate-note-list-record .gate-panel-detail { padding-left:0; }
 
-.gate-shift-notes-header { display:grid; grid-template-columns:minmax(145px,1fr) minmax(0,1fr) minmax(145px,1fr); align-items:start; gap:16px; margin-bottom:16px; }
+.gate-shift-notes-header { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:4px 16px; margin-bottom:16px; }
 .gate-shift-notes-header h2 { white-space:nowrap; }
+.gate-shift-notes-header > .gate-site-gate-select { grid-column:1 / -1; grid-row:2; justify-self:center; width:100%; max-width:394px; }
 .gate-shift-notes-export { position:relative; justify-self:end; }
 .gate-shift-notes-export [data-testid="gate-shift_notes-report-toolbar"] > .max-w-2xl { position:absolute; top:calc(100% + 8px); right:0; width:min(32rem,calc(100vw - 4rem)); z-index:40; background:#242426; color:#ececec; }
 @media (max-width:767px) {
-  .gate-shift-notes-header { grid-template-columns:minmax(0,1fr) auto; gap:10px; }
-  .gate-shift-notes-header > .gate-site-gate-select { grid-column:1 / -1; grid-row:2; }
   .gate-shift-notes-card { padding:12px 12px 0; }
 }
 

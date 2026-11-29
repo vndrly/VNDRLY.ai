@@ -107,6 +107,9 @@ const TOOL_METADATA: Record<string, Partial<ToolMetadata>> = {
   query_gate_stations: { roles: GATE_ROLES, pack: "screen", auditTarget: "site" },
   query_gate_arrivals: { roles: ["vendor","field_employee"], pack: "screen", auditTarget: "site" },
   query_gate_change_over: { roles: GATE_ROLES, pack: "screen", auditTarget: "site" },
+  query_all_gates_activity: { roles: GATE_ROLES, pack: "screen", auditTarget: "site" },
+  query_gate_staffing_alerts: { roles: ["vendor", "field_employee"], pack: "screen", auditTarget: "site" },
+  query_gate_recovery_operators: { roles: GATE_ROLES, pack: "screen", auditTarget: "site" },
   query_shift_notes: { roles: GATE_ROLES, pack: "screen", auditTarget: "site" },
   ...Object.fromEntries(
     Object.entries(WORK_HUB_TOOL_METADATA).map(([name, metadata]) => [
@@ -204,6 +207,8 @@ const TOOL_METADATA: Record<string, Partial<ToolMetadata>> = {
   start_paid_travel: { roles: GATE_ROLES, mutating: true, confirmation: "required", risk: "high", pack: "screen", auditTarget: "site" },
   assume_gate_shift: { roles: GATE_ROLES, mutating: true, confirmation: "required", risk: "high", pack: "screen", auditTarget: "site" },
   set_gate_coverage_status: { roles: GATE_ROLES, mutating: true, confirmation: "required", risk: "high", pack: "screen", auditTarget: "site" },
+  admit_gate_visit: { roles: GATE_ROLES, mutating: true, confirmation: "required", risk: "high", pack: "screen", auditTarget: "site" },
+  recover_gate_watch: { roles: GATE_ROLES, mutating: true, confirmation: "required", risk: "high", pack: "screen", auditTarget: "site" },
   deliver_gate_report: { roles: GATE_ROLES, mutating: true, confirmation: "required", risk: "high", pack: "screen", auditTarget: "site" },
   reconcile_stale_gate_visit: { roles: GATE_ROLES, mutating: true, confirmation: "required", risk: "high", pack: "screen", auditTarget: "site" },
   reverse_gate_reconciliation: { roles: GATE_ROLES, mutating: true, confirmation: "required", risk: "high", pack: "screen", auditTarget: "site" },

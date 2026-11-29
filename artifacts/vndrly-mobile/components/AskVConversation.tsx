@@ -424,6 +424,7 @@ export default function AskVScreen({ embedded = false, onClose }: { embedded?: b
               size={40}
               testID="askv-page-back"
             />
+            <Feather name="zap" size={20} color={colors.primary} />
             <Text numberOfLines={1} accessibilityRole="header" style={[styles.pageTitle, { color: colors.foreground }]}>
               {t("askv.title")}
             </Text>

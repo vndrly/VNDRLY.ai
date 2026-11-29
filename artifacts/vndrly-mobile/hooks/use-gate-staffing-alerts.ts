@@ -9,8 +9,8 @@ function subscribeAuth(listener: () => void) {
   return () => { user(); token(); };
 }
 const authGeneration = () => captureAuthScope().generation;
-type Snapshot = { generation: number; alerts: GateStaffingAlert[]; notificationsPaused: boolean; error: boolean; pendingId: string | null; acknowledgmentErrorId: string | null };
-const empty = (generation: number): Snapshot => ({ generation, alerts: [], notificationsPaused: false, error: false, pendingId: null, acknowledgmentErrorId: null });
+type Snapshot = { generation: number; alerts: GateStaffingAlert[]; notificationsPaused: boolean; error: boolean; loaded: boolean; pendingId: string | null; acknowledgmentErrorId: string | null };
+const empty = (generation: number): Snapshot => ({ generation, alerts: [], notificationsPaused: false, error: false, loaded: false, pendingId: null, acknowledgmentErrorId: null });
 
 /** Every read and explicit acknowledgment belongs to the current signed-in company. */
 export function useGateStaffingAlerts() {
@@ -35,9 +35,9 @@ export function useGateStaffingAlerts() {
       const result = await apiFetch<GateStaffingAlertsResponse>("/api/gate-staffing-alerts", { signal: controller.signal }, scope);
       if (!current()) return;
       if (!Array.isArray(result?.alerts) || typeof result.notificationsPaused !== "boolean") throw new Error("Invalid staffing response");
-      setSnapshot(previous => ({ ...previous, generation, alerts: result.alerts, notificationsPaused: heldCompany || result.notificationsPaused, error: false }));
+      setSnapshot(previous => ({ ...previous, generation, alerts: result.alerts, notificationsPaused: heldCompany || result.notificationsPaused, error: false, loaded: true }));
     } catch (error) {
-      if (current()) setSnapshot(previous => ({ ...previous, generation, ...([401, 403, 404].includes((error as { status?: number }).status ?? 0) ? { alerts: [] } : {}), error: true }));
+      if (current()) setSnapshot(previous => ({ ...previous, generation, ...([401, 403, 404].includes((error as { status?: number }).status ?? 0) ? { alerts: [] } : {}), error: true, loaded: true }));
     }
   }, [generation]);
 

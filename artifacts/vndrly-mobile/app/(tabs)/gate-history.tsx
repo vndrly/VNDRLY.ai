@@ -1,6 +1,6 @@
 import React from "react";
-import GateWebPage from "@/components/GateWebPage";
+import GateLogScreen from "@/components/gate/GateLogScreen";
 
 export default function GateLogRoute() {
-  return <GateWebPage path="/gate/history" />;
+  return <GateLogScreen />;
 }

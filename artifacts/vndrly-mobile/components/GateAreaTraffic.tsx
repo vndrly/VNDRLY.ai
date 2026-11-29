@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Text, TextInput, View } from "react-native";
+import { Text, View } from "react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import * as Crypto from "expo-crypto";
@@ -13,20 +13,31 @@ import {
   parallelGateGroup,
 } from "@/lib/gate-traffic";
 import { gatekeeperCheckOut } from "@/lib/gatekeeper";
-import { changeOverRequest } from "@/lib/change-over-api";
+import { gateActivityVisits, gateLogMatches } from "@/lib/gate-activity-visits";
 import type { AreaVisit } from "@workspace/gate-booth";
-import DismissibleModal from "./DismissibleModal";
 import { ModalPressable as Pressable } from "./ModalDraft";
 import TogglePillButton from "./TogglePillButton";
+import GateVisitActions from "./GateVisitActions";
+import WorkHubMiniCardButton from "./work-hub/WorkHubMiniCardButton";
 /** Native interaction adapter. Destination is intent; only a confirmed enter changes presence. */
 export default function GateAreaTraffic({
   siteId,
   gateId,
   history = false,
+  view = "on_site",
+  onSiteExit,
+  exitAction,
+  search = "",
 }: {
   siteId: number | null;
   gateId?: string;
   history?: boolean;
+  view?: "arrivals" | "on_site" | "departures";
+  /** Records a site check-out with the page's exit photos instead of a bare check-out. */
+  onSiteExit?: (visitId: number) => Promise<void>;
+  exitAction?: (visitId: number) => React.ReactNode;
+  /** Gate log search box text; narrows the live rows. */
+  search?: string;
 }) {
   const { user, activeMembershipId } = useAuth(),
     { t, i18n } = useTranslation(),
@@ -40,27 +51,22 @@ export default function GateAreaTraffic({
     refetchInterval: 15000,
     retry: false,
   });
-  const [page, setPage] = useState(0),
-    [busy, setBusy] = useState(false),
+  const [busy, setBusy] = useState(false),
     [message, setMessage] = useState(""),
     [destinations, setDestinations] = useState<Record<number, string>>({});
   const [showAll, setShowAll] = useState(false);
-  const [correction, setCorrection] = useState<{ visit: AreaVisit; mode: "edit" | "undo-checkout" } | null>(null);
-  const [details, setDetails] = useState({ firstName: "", lastName: "", company: "", vehiclePlate: "", plateState: "" });
-  const [correctionBusy, setCorrectionBusy] = useState(false);
-  const [correctionError, setCorrectionError] = useState("");
-  const correctionLock = useRef(false);
-  const correctionOperation = useRef<{ key: string; id: string } | null>(null);
+  const [checkoutPending, setCheckoutPending] = useState<number | null>(null);
+  const [openHistory, setOpenHistory] = useState<Record<number, boolean>>({});
   const c = (en: string, es: string) => i18n?.language?.startsWith("es") ? es : en;
   const timeLabel = (value: string) => new Date(value).toLocaleString(i18n?.language?.startsWith("es") ? "es-US" : "en-US");
   const lock = useRef(false),
     operation = useRef<{ key: string; id: string } | null>(null);
   useEffect(() => {
-    setPage(0);
     setDestinations({});
     setMessage("");
     setShowAll(false);
-    setCorrection(null);
+    setCheckoutPending(null);
+    setOpenHistory({});
   }, [siteId, gateId, activeMembershipId]);
   const gates = query.data?.gates ?? [],
     gate = gates.find((row) => row.id === gateId),
@@ -71,13 +77,15 @@ export default function GateAreaTraffic({
     operating.canOperate(siteId ?? undefined, gateId) &&
     !!gateId &&
     !!query.data?.movementGateIds.includes(gateId);
+  /** Held only by the gate re-check: keep the buttons bright instead of dimming them every refresh. */
+  const steady =
+    !busy &&
+    !query.isError &&
+    !!operating.holdsGate?.(siteId ?? undefined, gateId) &&
+    !!gateId &&
+    !!query.data?.movementGateIds.includes(gateId);
   const siblings = parallelGateGroup(gates, gateId);
-  const ordinaryRows = (query.data?.visits ?? []).filter(
-    (v) =>
-      !v.checkOutTime &&
-      (area || !v.entryGateId || siblings.has(v.entryGateId)),
-  );
-  const rows = !history ? ordinaryRows : (query.data?.visits ?? []).filter(v => {
+  const rows = !history ? [] : (query.data?.visits ?? []).filter(v => {
     if (!gate) return false;
     if (!area && v.entryGateId && !gates.some(item => item.siteId !== gate.siteId)) {
       let anchor = v.entryGateId;
@@ -93,8 +101,6 @@ export default function GateAreaTraffic({
     if (showAll) return !v.checkOutTime;
     return !area || gates.find(item => item.id === v.presence.currentGateId)?.topology?.area === area || v.movements.some(m => m.area === area);
   });
-  const last = Math.max(0, Math.ceil(rows.length / 25) - 1),
-    current = Math.min(page, last);
   const inArea = (id: string | null) =>
     !!area && gates.find((g) => g.id === id)?.topology?.area === area;
   async function act(visitId: number, kind: GateMovementCommand["kind"] | "site_exit") {
@@ -124,8 +130,10 @@ export default function GateAreaTraffic({
     setBusy(true);
     setMessage("");
     try {
-      if (kind === "site_exit") await gatekeeperCheckOut(visitId, undefined, { gateStationId: gateId });
-      else await recordGateMovement({ ...body, operationId: operation.current.id } as GateMovementCommand);
+      if (kind === "site_exit") {
+        if (onSiteExit) await onSiteExit(visitId);
+        else await gatekeeperCheckOut(visitId, undefined, { gateStationId: gateId });
+      } else await recordGateMovement({ ...body, operationId: operation.current.id } as GateMovementCommand);
       operation.current = null;
       setMessage(t("gateMovement.saved"));
       await Promise.all(
@@ -146,29 +154,6 @@ export default function GateAreaTraffic({
       lock.current = false;
       setBusy(false);
     }
-  }
-  function openCorrection(visit: AreaVisit, mode: "edit" | "undo-checkout") {
-    setCorrection({ visit, mode });
-    setDetails({ firstName: visit.firstName, lastName: visit.lastName, company: visit.company ?? "", vehiclePlate: visit.vehiclePlate ?? "", plateState: visit.plateState ?? "" });
-    setCorrectionError("");
-  }
-  async function saveCorrection() {
-    if (!correction || !siteId || !gateId || !allowed || correctionLock.current || correctionBusy) return;
-    if (correction.mode === "edit" && (!details.firstName.trim() || !details.lastName.trim())) { setCorrectionError(c("First and last name are required.", "El nombre y apellido son obligatorios.")); return; }
-    const body = { siteId, gateId, visitId: correction.visit.id, action: correction.mode, ...(correction.mode === "edit" ? { details } : { expectedCheckoutAt: correction.visit.checkOutTime }) };
-    const key = JSON.stringify(body);
-    if (correctionOperation.current?.key !== key) correctionOperation.current = { key, id: Crypto.randomUUID() };
-    correctionLock.current = true;
-    setCorrectionBusy(true);
-    setCorrectionError("");
-    try {
-      await changeOverRequest("/visit-corrections", { ...body, operationId: correctionOperation.current.id });
-      correctionOperation.current = null;
-      setCorrection(null);
-      await Promise.all(["gate-area-traffic", "gatekeeper-visits", "gatekeeper-departures", "gatekeeper-recent-visits", "gate-history-report", "gate-coverage-map"].map(key => cache.invalidateQueries({ queryKey: [key] })));
-    } catch (error) {
-      setCorrectionError(error instanceof Error ? error.message : c("Could not save the correction.", "No se pudo guardar la corrección."));
-    } finally { correctionLock.current = false; setCorrectionBusy(false); }
   }
   if (!siteId) return null;
   if (history && query.isLoading) return <Text accessibilityRole="text" style={{ color: "#aaa" }}>{c("Loading site movements…", "Cargando movimientos…")}</Text>;
@@ -197,6 +182,7 @@ export default function GateAreaTraffic({
     (d) =>
       !area || gates.find((g) => g.id === d.gateId)?.topology?.area !== area,
   );
+  const movementLabel = (m: AreaVisit["movements"][number]) => `${timeLabel(m.at)} · ${m.gateName} · ${m.actorName ?? (m.actorId ? `User ${m.actorId}` : c("Gatekeeper", "Portero"))} · ${m.kind === "enter" ? c("Entered", "Entrada") : m.kind === "leave" ? c("Left area", "Salida del área") : m.kind === "route" ? c("Destination updated", "Destino actualizado") : m.kind === "edit" ? c("Edited", "Editado") : m.kind === "undo_site_exit" ? c("Checkout undone", "Salida revertida") : c("Left site", "Salida del sitio")}${m.note ? ` · ${m.note}` : ""}${m.destination !== "remain" ? ` → ${m.destination === "site_exit" ? c("Main Gate", "Acceso principal") : m.destination}` : ""}`;
   if (history) return <View style={{ gap: 12 }}>
     <Text style={{ color: "#f4f4f4", fontSize: 14, fontWeight: "600" }}>{c("Site and secure-area movements", "Movimientos del sitio y áreas seguras")}</Text>
     {!!area && <Pressable accessibilityRole="button" accessibilityState={{ selected: showAll }} onPress={() => setShowAll(value => !value)}><Text style={{ color: colors.primary, fontSize: 14 }}>{showAll ? c("Show this gate’s queue", "Mostrar lista de este acceso") : c("Find someone already on site / unexpected arrival", "Buscar persona en el sitio / llegada no prevista")}</Text></Pressable>}
@@ -225,121 +211,51 @@ export default function GateAreaTraffic({
           </>}
           {!isInner && <TogglePillButton disabled={!allowed} onPress={() => void act(v.id, "site_exit")}>{c("Check out", "Registrar salida")}</TogglePillButton>}
         </View>}
-        <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}><TogglePillButton disabled={!allowed} onPress={() => openCorrection(v, "edit")}>{c("Edit", "Editar")}</TogglePillButton>{!isInner && !!v.checkOutTime && v.movements.some(m => m.kind === "site_exit") && <TogglePillButton disabled={!allowed} onPress={() => openCorrection(v, "undo-checkout")}>{c("Undo check-out", "Revertir salida")}</TogglePillButton>}</View>
+        <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}><GateVisitActions siteId={siteId} gateId={gate.id} visit={v} disabled={!allowed} allowUndo={!isInner && v.movements.some(m => m.kind === "site_exit")} /></View>
         <Text style={{ color: "#d8d8d8", fontSize: 13, fontWeight: "600" }}>{c("Movement history", "Historial de movimientos")} ({v.movements.length})</Text>
-        {v.movements.map(m => <Text key={m.operationId} style={{ color: "#aaa", fontSize: 12 }}>{timeLabel(m.at)} · {m.gateName} · {m.actorName ?? (m.actorId ? `User ${m.actorId}` : c("Gatekeeper", "Portero"))} · {m.kind === "enter" ? c("Entered", "Entrada") : m.kind === "leave" ? c("Left area", "Salida del área") : m.kind === "route" ? c("Destination updated", "Destino actualizado") : m.kind === "edit" ? c("Edited", "Editado") : m.kind === "undo_site_exit" ? c("Checkout undone", "Salida revertida") : c("Left site", "Salida del sitio")}{m.note ? ` · ${m.note}` : ""}{m.destination !== "remain" ? ` → ${m.destination === "site_exit" ? c("Main Gate", "Acceso principal") : m.destination}` : ""}</Text>)}
+        {v.movements.map(m => <Text key={m.operationId} style={{ color: "#aaa", fontSize: 12 }}>{movementLabel(m)}</Text>)}
         {!!v.checkInTime && <Text style={{ color: "#aaa", fontSize: 12 }}>{c("Time on site", "Tiempo en el sitio")}: {Math.floor(hours)}:{String(Math.floor(hours * 60) % 60).padStart(2, "0")}</Text>}
       </View>;
     })}
-    <DismissibleModal visible={!!correction} transparent animationType="fade" onRequestClose={() => { if (!correctionBusy) setCorrection(null); }} dismissLabel="close"><View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.72)", justifyContent: "center", padding: 16 }}><View style={{ borderWidth: 2, borderColor: colors.primary, borderRadius: 12, backgroundColor: "#242426", padding: 18, gap: 10 }}>
-      <Text style={{ color: "white", fontSize: 18, fontWeight: "700" }}>{correction?.mode === "edit" ? c("Edit visit", "Editar visita") : c("Undo check-out", "Revertir salida")}</Text>
-      <Text style={{ color: "#aaa" }}>{correction?.mode === "edit" ? c("Correct the saved driver and vehicle details.", "Corrija los datos del conductor y del vehículo.") : c("Restore this driver to On Site.", "Devuelva a este conductor a En sitio.")}</Text>
-      {correction?.mode === "edit" && (Object.keys(details) as (keyof typeof details)[]).map(key => <View key={key} style={{ gap: 4 }}><Text style={{ color: "#ddd" }}>{({ firstName: c("First name", "Nombre"), lastName: c("Last name", "Apellido"), company: c("Company", "Empresa"), vehiclePlate: c("Tag", "Placa"), plateState: c("Issuing state", "Estado emisor") })[key]}</Text><TextInput value={details[key]} onChangeText={value => setDetails(current => ({ ...current, [key]: value }))} editable={!correctionBusy} style={{ borderWidth: 1, borderColor: colors.primary, borderRadius: 6, padding: 9, color: "white" }} /></View>)}
-      {!!correctionError && <Text accessibilityRole="alert" style={{ color: "#f87171" }}>{correctionError}</Text>}
-      <View style={{ flexDirection: "row", gap: 8 }}><TogglePillButton disabled={correctionBusy} onPress={() => setCorrection(null)}>{c("Cancel", "Cancelar")}</TogglePillButton><TogglePillButton disabled={correctionBusy || !allowed} onPress={() => void saveCorrection()}>{correction?.mode === "edit" ? c("Save", "Guardar") : c("Restore to On Site", "Restaurar a En sitio")}</TogglePillButton></View>
-    </View></View></DismissibleModal>
   </View>;
-  return (
-    <View
-      style={{
-        gap: 12,
-        padding: 12,
-        borderWidth: 1,
-        borderColor: colors.primary,
-      }}
-    >
-      <Text style={{ color: colors.foreground, fontWeight: "700" }}>
-        {t("gateMovement.title")}
-      </Text>
-      {!allowed && (
-        <Text style={{ color: colors.foreground }}>
-          {t("gateOperating.readOnly")}
-        </Text>
-      )}
-      {!!message && (
-        <Text accessibilityRole="alert" style={{ color: colors.foreground }}>
-          {message}
-        </Text>
-      )}
-      {rows.slice(current * 25, (current + 1) * 25).map((v) => (
-        <View key={v.id} style={{ gap: 6 }}>
-          <Text style={{ color: colors.foreground }}>
-            {v.firstName} {v.lastName} · {v.vehiclePlate}
-          </Text>
-          <Text style={{ color: colors.foreground }}>{v.presence.label}</Text>
-          {area && !inArea(v.presence.currentGateId) && (
-            <TogglePillButton
-              disabled={!allowed}
-              onPress={() => void act(v.id, "enter")}
-            >
-              {t("gateMovement.enter")}
-            </TogglePillButton>
-          )}
-          {(inArea(v.presence.currentGateId) ||
-            (!area &&
-              !gates.find((g) => g.id === v.presence.currentGateId)?.topology
-                ?.area)) && (
-            <>
-              <Text style={{ color: colors.foreground }}>
-                {t("gateMovement.destination")}
-              </Text>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                {[
-                  { id: "remain", name: t("gateMovement.remain") },
-                  ...(area
-                    ? [{ id: "site_exit", name: t("gateMovement.exit") }]
-                    : []),
-                  ...options,
-                ].map((d) => (
-                  <TogglePillButton
-                    key={d.id}
-                    disabled={!allowed}
-                    onPress={() =>
-                      setDestinations((p) => ({ ...p, [v.id]: d.id }))
-                    }
-                  >
-                    {(destinations[v.id] ?? (area ? "site_exit" : "remain")) ===
-                    d.id
-                      ? "✓ "
-                      : ""}
-                    {d.name}
-                  </TogglePillButton>
-                ))}
-              </View>
-              <TogglePillButton
-                disabled={!allowed}
-                onPress={() => void act(v.id, area ? "leave" : "route")}
-              >
-                {t(area ? "gateMovement.leave" : "gateMovement.route")}
-              </TogglePillButton>
-            </>
-          )}
+  const root = !area;
+  const visits = gateActivityVisits(query.data, gateId, view, showAll)
+    .filter(v => gateLogMatches(search, [`${v.firstName ?? ""} ${v.lastName ?? ""}`, v.company, v.vehiclePlate]));
+  return <View testID="gate-area-traffic" style={{ gap: 8 }}>
+    {!!area && <Pressable accessibilityRole="button" accessibilityState={{ selected: showAll }} onPress={() => setShowAll(value => !value)}><Text style={{ color: colors.primary, fontSize: 13 }}>{showAll ? c("Show this gate’s queue", "Mostrar lista de este acceso") : c("Find someone already on site / unexpected arrival", "Buscar persona en el sitio / llegada no prevista")}</Text></Pressable>}
+    {!visits.length && <Text style={{ color: "#aaa", fontSize: 13 }}>{c("No internal movements in this queue.", "No hay movimientos internos en esta lista.")}</Text>}
+    {visits.map(v => {
+      const pending = !v.checkOutTime && (view === "arrivals" ? v.presence.expectedGateId === gateId : view === "departures" && root && !!v.presence.expectedSiteExit);
+      const hours = v.checkInTime ? Math.max(0, (Date.now() - Date.parse(v.checkInTime)) / 3_600_000) : 0;
+      const currentArea = gates.find(item => item.id === v.presence.currentGateId)?.topology?.area;
+      const isIn = inArea(v.presence.currentGateId);
+      const canEnter = !!area && !isIn && (v.presence.expectedGateId === gateId || showAll);
+      const canLeaveArea = !!area && (isIn || (showAll && !currentArea));
+      const confirming = checkoutPending === v.id;
+      const historyOpen = !!openHistory[v.id];
+      return <View key={v.id} testID={`gate-area-row-${v.id}`} style={{ borderWidth: 1, borderColor: pending ? "#f59e0b" : "rgba(255,255,255,0.2)", borderRadius: 8, backgroundColor: "#27272a", paddingHorizontal: 10, paddingVertical: 8, gap: 6 }}>
+        <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
+          <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+            <Text style={{ color: "#f4f4f4", fontWeight: "700", fontSize: 14 }}>{v.firstName} {v.lastName}</Text>
+            <Text style={{ color: "#d8d8d8", fontSize: 12 }}>{[v.company, v.vehiclePlate].filter(Boolean).join(" · ")}</Text>
+            {view === "on_site" && !!v.checkInTime && <Text style={{ color: "#d8d8d8", fontSize: 12 }}>{c("Time on site", "Tiempo en el sitio")}: {Math.floor(hours)}:{String(Math.floor(hours * 60) % 60).padStart(2, "0")}</Text>}
+            <Text style={{ color: pending ? "#f59e0b" : "#d8d8d8", fontSize: 12 }}>{pending ? (view === "arrivals" ? c("Awaiting arrival confirmation", "Esperando confirmar llegada") : c("Awaiting site checkout", "Esperando salida del sitio")) : v.presence.label}</Text>
+          </View>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", gap: 6, flexShrink: 1 }}>
+            {root && view === "on_site" && !v.checkOutTime && exitAction?.(v.id)}
+            {!v.checkOutTime && canEnter && <WorkHubMiniCardButton disabled={!allowed} inactive={steady} onPress={() => void act(v.id, "enter")}>{c("Confirm arrival", "Confirmar llegada")}</WorkHubMiniCardButton>}
+            {!v.checkOutTime && (canLeaveArea || root) && (confirming ? <>
+              <WorkHubMiniCardButton testID={`gate-confirm-checkout-${v.id}`} disabled={!allowed} inactive={steady} onPress={() => { setCheckoutPending(null); void act(v.id, root ? "site_exit" : "leave"); }}>{c("Confirm", "Confirmar")}</WorkHubMiniCardButton>
+              <WorkHubMiniCardButton disabled={busy} onPress={() => setCheckoutPending(null)}>{c("Cancel", "Cancelar")}</WorkHubMiniCardButton>
+            </> : <WorkHubMiniCardButton testID={`gate-checkout-${v.id}`} disabled={!allowed} inactive={steady} onPress={() => setCheckoutPending(v.id)}>{c("Check out", "Registrar salida")}</WorkHubMiniCardButton>)}
+            {!!gateId && <GateVisitActions siteId={siteId} gateId={gateId} visit={v} disabled={!allowed} inactive={steady} allowUndo={root && v.movements.some(m => m.kind === "site_exit")} />}
+          </View>
         </View>
-      ))}
-      {!rows.length && (
-        <Text style={{ color: colors.foreground }}>
-          {t("gateMovement.empty")}
-        </Text>
-      )}
-      {rows.length > 25 && (
-        <View style={{ flexDirection: "row", gap: 8 }}>
-          <TogglePillButton
-            disabled={current === 0}
-            onPress={() => setPage(current - 1)}
-          >
-            {t("common.previous")}
-          </TogglePillButton>
-          <Text style={{ color: colors.foreground }}>
-            {current + 1}/{last + 1}
-          </Text>
-          <TogglePillButton
-            disabled={current === last}
-            onPress={() => setPage(current + 1)}
-          >
-            {t("common.next")}
-          </TogglePillButton>
-        </View>
-      )}
-    </View>
-  );
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: historyOpen }} onPress={() => setOpenHistory(current => ({ ...current, [v.id]: !historyOpen }))}>
+          <Text style={{ color: "#d8d8d8", fontSize: 12, fontWeight: "600" }}>{c("Movement history", "Historial de movimientos")} ({v.movements.length}) {historyOpen ? "⌄" : "›"}</Text>
+        </Pressable>
+        {historyOpen && v.movements.map(m => <Text key={m.operationId} style={{ color: "#aaa", fontSize: 12 }}>{movementLabel(m)}</Text>)}
+      </View>;
+    })}
+  </View>;
 }

@@ -15,6 +15,7 @@ import Svg, { Defs, LinearGradient, Path, Stop } from "react-native-svg";
 import { evaluateGpsFence } from "@workspace/gate-booth";
 import { useAuth } from "@/hooks/use-auth";
 import { useColors } from "@/hooks/useColors";
+import { brandFocusRing } from "@/lib/brand-focus-ring";
 import { changeOverRequest } from "@/lib/change-over-api";
 
 type Choice = {
@@ -66,15 +67,22 @@ export default function GateSiteGateSelect({
   const tablet =
     Platform.OS === "ios" ? Platform.isPad === true : viewport.width >= 768;
   const label = `${t("changeOver.site")} | ${t("changeOver.gate")}`;
+  // Every Gate page lists the same gates, inactive included.
   const query = useQuery({
     queryKey: [
-      "gate-site-gate-options",
+      "gate-site-gate-history-options",
       user?.id,
       user?.activeMembershipId,
       user?.vendorId,
       user?.partnerId,
     ],
-    queryFn: () => changeOverRequest<{ gates: Choice[] }>("/map"),
+    queryFn: async () => {
+      const { sites: historySites } = await changeOverRequest<{ sites: { id: number; latitude?: number | null; longitude?: number | null }[] }>("/sites?mode=history");
+      const gates = await Promise.all(historySites.map(async (site) =>
+        (await changeOverRequest<{ stations: Omit<Choice, "siteId">[] }>(`/stations?siteId=${site.id}&mode=history`)).stations
+          .map((gate) => ({ ...gate, siteId: site.id, siteLatitude: site.latitude, siteLongitude: site.longitude }))));
+      return { gates: gates.flat() };
+    },
     enabled: sites.length > 0 && !gateOptions,
     retry: false,
   });
@@ -125,8 +133,11 @@ export default function GateSiteGateSelect({
       : (gpsStatus ?? computedStatus) === "mismatch"
         ? "#ef4444"
         : "#9ca3af";
+  // The website's 36px pill: its GPS arc is centred on the rounded right end, so it wraps it evenly.
+  const selectorHeight = compact ? 34 : 36;
+  const gateName = gate?.name || current?.name || t("gatekeeper.selectGateLocation");
   const text = !gate && allOptionLabel ? allOptionLabel : site
-    ? stationOnly ? gate?.name ?? t("gatekeeper.selectGateLocation") : `${site.name} | ${gate?.name ?? t("gatekeeper.selectGateLocation")}`
+    ? stationOnly ? gateName : `${site.name} | ${gateName}`
     : t("changeOver.choose");
   return (
     <View
@@ -152,10 +163,10 @@ export default function GateSiteGateSelect({
           onPress={() => setOpen(true)}
           testID="site-gate-selector"
           style={{
-            minHeight: compact ? 34 : 44,
+            minHeight: selectorHeight,
             borderWidth: 2,
             borderColor: colors.primary,
-            borderRadius: 22,
+            borderRadius: selectorHeight / 2,
             paddingHorizontal: 12,
             justifyContent: "center",
           }}
@@ -184,19 +195,20 @@ export default function GateSiteGateSelect({
           >
             {text}
           </Text>
-          <Text
+          <View
             accessible={false}
-            style={{ position: "absolute", right: 10, color: colors.primary }}
+            pointerEvents="none"
+            style={{ position: "absolute", top: 0, bottom: 0, right: 10, justifyContent: "center" }}
           >
-            ⌄
-          </Text>
+            <Feather name="chevron-down" size={16} color={colors.primary} />
+          </View>
         </Pressable>
         <Svg
           pointerEvents="none"
           width={32}
           height={52}
           viewBox="0 0 32 52"
-          style={{ position: "absolute", right: -10, top: -4 }}
+          style={{ position: "absolute", right: -10, top: (selectorHeight - 52) / 2 }}
         >
           <Defs>
             <LinearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
@@ -217,6 +229,13 @@ export default function GateSiteGateSelect({
             stroke={`url(#${gradient})`}
             strokeWidth={5}
             strokeLinecap="round"
+          />
+          <Path
+            d="M 20 9 L 23 6 M 27 26 L 31 26 M 20 43 L 23 46"
+            fill="none"
+            stroke="#f1f5f9"
+            strokeWidth={1.5}
+            opacity={0.7}
           />
         </Svg>
       </View>
@@ -263,14 +282,14 @@ export default function GateSiteGateSelect({
               placeholderTextColor={colors.mutedForeground}
               value={search}
               onChangeText={setSearch}
-              style={{
+              style={[{
                 minHeight: 44,
                 color: colors.foreground,
                 borderWidth: 1,
-                borderColor: colors.border,
+                borderColor: colors.primary,
                 padding: 10,
                 borderRadius: 8,
-              }}
+              }, brandFocusRing(colors.primary)]}
             />
             {!gateOptions && query.isError && (
               <Pressable
@@ -317,7 +336,7 @@ export default function GateSiteGateSelect({
                             : colors.foreground,
                       }}
                     >
-                        {stationOnly ? row.name : `${sites.find((site) => site.id === row.siteId)?.name} | ${row.name}`}
+                        {`${sites.find((site) => site.id === row.siteId)?.name} | ${row.name}`}
                     </Text>
                   </Pressable>
                 ))}

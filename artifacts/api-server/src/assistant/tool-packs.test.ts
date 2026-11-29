@@ -127,6 +127,18 @@ describe("AskV realtime tool packs", () => {
       expect(tools.some((tool) => tool.name === "select_tool_pack")).toBe(true);
     }
   });
+  it("offers the Gate Dashboard toolbox on the dashboard page", () => {
+    for (const path of ["/gate", "/mobile/gate", "/mobile/gate-history"]) {
+      const names = toolsForRealtime({ role: "field_employee", path }).map((tool) => tool.name);
+      for (const name of ["prepare_visitor_check_in", "prepare_visitor_check_out", "admit_gate_visit", "query_native_work_status", "set_my_shift_status", "query_gate_log"])
+        expect(names, `${path}:${name}`).toContain(name);
+    }
+    for (const path of ["/gate/change-over", "/change-over", "/mobile/change-over"]) {
+      const names = toolsForRealtime({ role: "vendor", path }).map((tool) => tool.name);
+      for (const name of ["query_gate_change_over", "query_all_gates_activity", "query_gate_staffing_alerts", "query_gate_recovery_operators", "recover_gate_watch"])
+        expect(names, `${path}:${name}`).toContain(name);
+    }
+  });
   it("keeps office workflow selection read-only and rechecks role gates", () => {
     for (const workflow of ["finance", "reports", "catalog"] as const) {
       expect(

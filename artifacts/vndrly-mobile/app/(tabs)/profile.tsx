@@ -250,7 +250,7 @@ export default function GateProfile() {
   const roleLabel = (role: string) => roleLabels[role] ?? role;
 
   return (
-    <GatePage title={c("My Profile", "Mi perfil")} back>
+    <GatePage title={c("My Profile", "Mi perfil")} back icon="user">
       <GateError
         message={error || me.error?.message}
         retry={() => void me.refetch()}

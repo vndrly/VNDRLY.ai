@@ -1,5 +1,5 @@
 export type GateReportRange = "current_shift" | "previous_shift" | "24h" | "7d" | "14d" | "30d" | "90d" | "1y" | "custom";
-export type GateReportRecordType = "all" | "arrivals" | "check_ins" | "check_outs" | "on_site" | "visitors_on_site" | "employees_on_site" | "vehicles_on_site" | "pending" | "needs_review";
+export type GateReportRecordType = "all" | "arrivals" | "check_ins" | "check_outs" | "on_site" | "visitors_on_site" | "employees_on_site" | "vehicles_on_site" | "pending" | "needs_review" | "flagged";
 export type GateReportKind = "history" | "shift_notes";
 export type GateReportFormat = "pdf" | "excel" | "word";
 export type GateReportFilters = {
@@ -21,7 +21,7 @@ export class GateReportsError extends Error {
 
 const fail = (status: number, code: string): never => { throw new GateReportsError(status, code); };
 const ranges: GateReportRange[] = ["current_shift", "previous_shift", "24h", "7d", "14d", "30d", "90d", "1y", "custom"];
-const recordTypes: GateReportRecordType[] = ["all", "arrivals", "check_ins", "check_outs", "on_site", "visitors_on_site", "employees_on_site", "vehicles_on_site", "pending", "needs_review"];
+const recordTypes: GateReportRecordType[] = ["all", "arrivals", "check_ins", "check_outs", "on_site", "visitors_on_site", "employees_on_site", "vehicles_on_site", "pending", "needs_review", "flagged"];
 export const gateEventTime = (value: unknown) => value instanceof Date ? value.getTime() : Date.parse(String(value ?? ""));
 /** The same half-open event counts for Gate Log and direct conversational reads. */
 export function gateWindowCrossings(rows: Record<string, unknown>[], filters: Pick<GateReportFilters, "stationId" | "from" | "to">) {

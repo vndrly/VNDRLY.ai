@@ -50,6 +50,13 @@ body:has(.gate-portal-workspace) [data-radix-popper-content-wrapper] [cmdk-item]
 :root:not(.dark) main .gate-portal-workspace .bg-card,
 .dark main .gate-portal-workspace .bg-card { background: #242426 !important; color: #ececec; border-color: var(--brand-primary); border-radius: 14px; box-shadow: none !important; }
 
+/* iPhone app only: page headers match the native Gate header (40px back, 20px icon, 20px title). */
+.ios-edge-pages :is(div,header):has(> [data-page-back]) { align-items: center !important; gap: 10px !important; }
+.ios-edge-pages :is(div,header):has(> [data-page-back]) > svg { width: 20px !important; height: 20px !important; margin-top: 0 !important; flex-shrink: 0; }
+.ios-edge-pages :is(div,header):has(> [data-page-back]) > div:has(h1) { padding-top: 0 !important; }
+.ios-edge-pages :is(div,header):has(> [data-page-back]) h1 { font-family: Inter, sans-serif; font-size: 20px !important; line-height: 1.2 !important; font-weight: 700; }
+.ios-edge-pages :is(div,header):has(> [data-page-back]) h1 + p { margin-top: 2px; font-size: 14px; color: #b3b3b3; }
+
 /* iPhone app only: 2px side margins, and page wrappers add none, so every card spans the screen. */
 .ios-edge-pages { padding-inline: 2px !important; }
 main:has(> .ios-edge-pages) { padding-inline: 0 !important; }

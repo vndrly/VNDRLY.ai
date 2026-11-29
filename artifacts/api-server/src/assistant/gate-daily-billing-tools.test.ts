@@ -102,6 +102,9 @@ describe("Gate daily billing assistant parity", () => {
       method: "GET",
       path: `/gate-billing/${station}/preview`,
     });
+    expect(gateDailyBillingToolRequest("query_gate_daily_billing", { operation: "tickets" })).toEqual({
+      method: "GET", path: "/gate-billing/tickets", body: {},
+    });
   });
   it("preserves strict caller fields for rejection rather than authorizing a different company or accepting a client rate", () => {
     const injected = { ...args, vendorId: 999 };

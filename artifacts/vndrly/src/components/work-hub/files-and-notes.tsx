@@ -242,8 +242,9 @@ export function FilesAndNotes() {
   const brand = useBrand();
   const brandPillSrc = brandImagePillSrc(brand.primary, brand.name);
   return (
+    <>
+    <div className="mx-auto mb-3 max-w-7xl"><WorkHubPageHeading module="files" title="File Library" /></div>
     <section data-work-hub-card className={`mx-auto max-w-7xl p-4 md:p-6 rounded-xl vendor-repository`}>
-      <WorkHubPageHeading module="files" title="File Library" />
       <div className="my-5 flex flex-wrap gap-2" role="tablist">
         {["files", "travel", "notes", "equipment", "existing"].map((key) => (
           <button type="button" className="repo-action"
@@ -269,5 +270,6 @@ export function FilesAndNotes() {
         <ExistingUploads />
       )}
     </section>
+    </>
   );
 }

@@ -31,7 +31,25 @@ export const ASKV_NATIVE_CLIENT_INTENT_NAMES = Object.freeze([
   "launch_scanner",
   "start_ticket_entry",
 ]);
-const controls = new Map<string, () => boolean>();
+/** true: done; false: not available yet; a string: refused, with the reason to tell the user. */
+export type AskVControlOutcome = boolean | string;
+const controls = new Map<string, (value?: string) => AskVControlOutcome>();
+const controlResolvers = new Map<symbol, { path: string; resolve: (id: string, value?: string) => AskVControlOutcome | undefined }>();
+/** Lets a screen answer for control IDs it builds from its own rows (people, gates, records). */
+export function registerAskVControlResolver(paths: readonly string[], resolve: (id: string, value?: string) => AskVControlOutcome | undefined): () => void {
+  const keys = [...new Set(paths.map(controlPath))].map(path => { const key = Symbol(); controlResolvers.set(key, { path, resolve }); return key; });
+  return () => keys.forEach(key => controlResolvers.delete(key));
+}
+function runControl(path: string, id: string, value?: string): AskVControlOutcome | undefined {
+  const exact = controls.get(path + ":" + id);
+  if (exact) return exact(value);
+  for (const entry of [...controlResolvers.values()].reverse()) {
+    if (entry.path !== path) continue;
+    const outcome = entry.resolve(id, value);
+    if (outcome !== undefined) return outcome;
+  }
+  return undefined;
+}
 let recentControlDestination: { path: string; scope: ReturnType<typeof captureAuthScope>; expires: number } | null = null;
 function controlPath(path: string): string {
   const route = (path.split(/[?#]/, 1)[0] || "/").replace(/^\/\(tabs\)/, "") || "/";
@@ -128,7 +146,7 @@ export function subscribeAskVDataChanged(listener: () => void): () => void {
 export function registerAskVControl(
   path: string,
   id: string,
-  focus: () => boolean,
+  focus: (value?: string) => AskVControlOutcome,
 ): () => void {
   const key = controlPath(path) + ":" + id;
   controls.set(key, focus);
@@ -139,7 +157,7 @@ export function registerAskVControl(
 export function registerAskVControlAliases(
   paths: readonly string[],
   id: string,
-  focus: () => boolean,
+  focus: (value?: string) => AskVControlOutcome,
 ): () => void {
   const remove = [...new Set(paths)].map((path) =>
     registerAskVControl(path, id, focus),
@@ -301,16 +319,23 @@ export async function executeAskVClientIntent(
     }
     if (intent.name === "focus_control") {
       const controlId = String(args.controlId);
-      const current = controls.get(controlPath(path) + ":" + controlId);
-      if (current?.()) return opened("Focused the requested control.");
+      const value = args.value == null ? undefined : String(args.value).slice(0, 500);
+      const done = value === undefined ? "Focused the requested control." : "Applied the requested setting on screen. Nothing was saved unless that control saves.";
+      const current = runControl(controlPath(path), controlId, value);
+      if (typeof current === "string") return fail(current);
+      if (current) return opened(done);
       const destination = recentControlDestination;
       if (destination && destination.expires >= Date.now() && isAuthScopeCurrent(destination.scope)) {
         const deadline = Math.min(destination.expires, Date.now() + 3_500);
         while (Date.now() < deadline && isAuthScopeCurrent(destination.scope)) {
-          const focus = controls.get(destination.path + ":" + controlId);
-          if (focus?.()) {
+          const outcome = runControl(destination.path, controlId, value);
+          if (typeof outcome === "string") {
             if (recentControlDestination === destination) recentControlDestination = null;
-            return opened("Focused the requested control.");
+            return fail(outcome);
+          }
+          if (outcome) {
+            if (recentControlDestination === destination) recentControlDestination = null;
+            return opened(done);
           }
           await new Promise(resolve => setTimeout(resolve, 50));
         }
@@ -450,10 +475,10 @@ export async function executeAskVClientIntent(
         if (fields.longitude !== undefined && (typeof fields.longitude !== "number" || !Number.isFinite(fields.longitude) || Math.abs(fields.longitude) > 180)) return fail("Gate longitude is invalid.");
         if (fields.address !== undefined && (fields.latitude !== undefined || fields.longitude !== undefined)) return fail("Use coordinates or an address.");
         const scope = captureAuthScope();
-        // The create form lives in the website map behind the native map's tools view.
+        // The create form is the native Gate Map's Administrative functions card.
         if (!/\/(?:\(tabs\)\/)?gate-map(?:[/?#]|$)/.test(path) || !gateCreateDraftListeners.size) {
           noteControlDestination("/(tabs)/gate-map");
-          router.push("/(tabs)/gate-map?view=tools" as never);
+          router.push("/(tabs)/gate-map" as never);
         }
         const deadline = Date.now() + 8_000;
         while (!gateCreateDraftListeners.size && Date.now() < deadline && isAuthScopeCurrent(scope)) await new Promise(resolve => setTimeout(resolve, 50));

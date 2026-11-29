@@ -7,7 +7,16 @@ export type VoicePageContext = {
   activity?: { title: string; kind: "dialog" | "form" | "page"; currentField?: string;
     fields: { label: string; filled: boolean; required: boolean; invalid: boolean }[];
     controls: { label: string; disabled: boolean }[] };
+  /** Every card's displayed text, in screen order. */
+  sections?: { id: string; title: string; lines: string[] }[];
+  /** Every control Ask V can reach with focus_control; `value` is its current displayed setting. */
+  pageControls?: VoicePageControl[];
 };
+export type VoicePageControl = {
+  id: string; label: string; kind: "button" | "toggle" | "choice" | "text" | "link";
+  section?: string; value?: string; options?: string[]; disabled?: boolean; saves?: boolean;
+};
+const CONTROL_KINDS = ["button", "toggle", "choice", "text", "link"];
 const record = (value: unknown): Record<string, any> => value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, any> : {};
 const text = (value: unknown, limit: number) => typeof value === "string" ? value.trim().slice(0, limit) : "";
 /** UI descriptions/status only: input values, credentials and arbitrary properties are omitted. */
@@ -33,6 +42,19 @@ export function parseVoicePageContext(raw: unknown): VoicePageContext | undefine
       fields: (Array.isArray(activity.fields) ? activity.fields : []).slice(0, 30).map((field: unknown) => { const f = record(field); return { label: text(f.label, 100), filled: f.filled === true, required: f.required === true, invalid: f.invalid === true }; }).filter((f: { label: string }) => f.label),
       controls: (Array.isArray(activity.controls) ? activity.controls : []).slice(0, 16).map((control: unknown) => { const c = record(control); return { label: text(c.label, 100), disabled: c.disabled === true }; }).filter((c: { label: string }) => c.label),
     } } : {}),
+    ...(Array.isArray(source.sections) ? { sections: source.sections.slice(0, 20).map((section: unknown) => { const s = record(section); return {
+      id: text(s.id, 60), title: text(s.title, 120),
+      lines: (Array.isArray(s.lines) ? s.lines : []).slice(0, 150).map((line: unknown) => text(line, 300)).filter(Boolean),
+    }; }).filter((s: { id: string }) => s.id) } : {}),
+    ...(Array.isArray(source.pageControls) ? { pageControls: source.pageControls.slice(0, 200).flatMap((control: unknown): VoicePageControl[] => {
+      const c = record(control), id = text(c.id, 80), label = text(c.label, 120);
+      if (!id || !label || !CONTROL_KINDS.includes(c.kind)) return [];
+      return [{ id, label, kind: c.kind,
+        ...(text(c.section, 60) ? { section: text(c.section, 60) } : {}),
+        ...(typeof c.value === "string" ? { value: text(c.value, 200) } : {}),
+        ...(Array.isArray(c.options) ? { options: c.options.slice(0, 60).map((option: unknown) => text(option, 120)).filter(Boolean) } : {}),
+        ...(c.disabled === true ? { disabled: true } : {}), ...(c.saves === true ? { saves: true } : {}) }];
+    }) } : {}),
   };
 }
 const pages = new Map<symbol, () => VoicePageContext | undefined>(), listeners = new Set<() => void>();

@@ -737,14 +737,13 @@ it("keeps site and gate choices compact until the combined selector opens", asyn
             { id: 2, name: "Scheduled site" },
           ],
         })
-      : path === "/map"
-        ? Promise.resolve({
-            gates: [
-              { id: "gate", name: "Main gate", siteId: 1 },
-              { id: "gate-2", name: "West", siteId: 2 },
-            ],
-          })
-        : base(path, body),
+      : path === "/sites?mode=history"
+        ? Promise.resolve({ sites: [{ id: 1 }, { id: 2 }] })
+        : path === "/stations?siteId=1&mode=history"
+          ? Promise.resolve({ stations: [{ id: "gate", name: "Main gate" }] })
+          : path === "/stations?siteId=2&mode=history"
+            ? Promise.resolve({ stations: [{ id: "gate-2", name: "West" }] })
+            : base(path, body),
   );
   mount();
   const selector = await screen.findByTestId("site-gate-selector");

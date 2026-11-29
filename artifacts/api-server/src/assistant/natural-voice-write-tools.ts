@@ -282,6 +282,7 @@ export async function findActiveVisitors(
         company: r.company,
         vehiclePlate: r.vehiclePlate,
         siteLocationId: r.siteLocationId,
+        admissionStatus: r.admissionStatus,
       };
     });
   return JSON.stringify({ ok: true, matches, needsChoice: matches.length > 1 });
@@ -653,6 +654,22 @@ export async function setGateCoverageStatus(input: unknown, session: SessionPayl
   if (!stationId) return err("Which Gate should I update?");
   if (!requiredText(args, "reason")) return err("What is the reason for changing Gate coverage?");
   return gateOperation("gate_coverage_updated", `/implementation-a/workforce/gates/${stationId}/coverage-status`, "PATCH", args, session, "Gate coverage updated.");
+}
+
+export async function admitGateVisit(input: unknown, session: SessionPayload): Promise<string> {
+  const args = argsOf(input);
+  if (!positiveId(args.visitId)) return err("Which pending Gate visit should I admit?");
+  return gateOperation("gate_visit_admitted", `/visits/gate/${args.visitId}/admit`, "POST", args, session, "Gate visit admitted.", {});
+}
+
+export async function recoverGateWatch(input: unknown, session: SessionPayload): Promise<string> {
+  const args = argsOf(input); const stationId = requiredText(args, "stationId"); const expectedShiftId = requiredText(args, "expectedShiftId");
+  if (!stationId || !expectedShiftId) return err("Which Gate watch should I recover?");
+  const reason = requiredText(args, "reason");
+  if (!reason) return err("What is the reason or resolution for recovering this watch?");
+  return gateOperation("gate_watch_recovered", `/gate-change-over/${stationId}/recover`, "POST", args, session, "Gate watch recovered.", {
+    expectedShiftId, reason, acknowledged: true, ...(positiveId(args.targetMembershipId) ? { targetMembershipId: args.targetMembershipId } : {}),
+  });
 }
 
 export async function deliverGateReport(input: unknown, session: SessionPayload): Promise<string> {

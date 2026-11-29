@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { router } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
@@ -79,14 +79,17 @@ export default function HomeDashboardTasks({ webCard = false, onPanelChange, act
   const { user, activeMembershipId } = useAuth();
   const c = useGateCopy();
   const [panel, setPanel] = useState<Group | "hours" | null>(null);
+  const [now, setNow] = useState(Date.now);
   const identity = [user?.id, activeMembershipId, user?.vendorId, user?.partnerId, user?.role, user?.vendorRole];
+  useEffect(() => setPanel(null), identity);
+  useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(timer); }, []);
   const summary = useQuery({ queryKey: ["work-hub", "dashboard-task-summary", ...identity], queryFn: () => apiFetch<Summary>("/api/work-hub/tasks?dashboard=summary"), enabled: !!user, retry: false, refetchInterval: 15000 });
   const tasks = useQuery({ queryKey: ["work-hub", "dashboard-tasks", ...identity], queryFn: allTasks, enabled: !!user && (!!panel || !summary.data), retry: false, refetchInterval: panel ? 15000 : false });
   const selfScope = summary.data?.scope === "self" || !summary.data && tasks.data?.scope !== "company";
   const hopper = useQuery({ queryKey: ["work-hub", "dashboard-unassigned", ...identity], queryFn: hopperTasks, enabled: !!user && selfScope, retry: false, refetchInterval: 15000 });
   const company = summary.data?.scope === "company" || !summary.data && tasks.data?.scope === "company";
   const all = [...new Map([...(tasks.data?.tasks ?? []), ...(hopper.data ?? [])].map(task => [task.id, task])).values()];
-  const now = Date.now();
+  const status = { color: "#a3a3a3", fontSize: 12, paddingVertical: 10 } as const;
   return <WorkspacePanel title={c("Tasks", "Tareas")} subtitle={c("A task is an unticketed work assignment", "Una tarea es una asignación de trabajo sin ticket")} icon="check-square" iconElement={webCard ? <TaskIcon kind="tasks" size={20} /> : undefined} collapsible={!webCard} action={action} subtitleBelowHeader={webCard}>
     {groups.map(group => {
       const matches = all.filter(task => group.key === "unassigned" ? unassigned(task) : taskGroup(task, now) === group.key).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
@@ -95,15 +98,18 @@ export default function HomeDashboardTasks({ webCard = false, onPanelChange, act
       const total = saved ? saved.total + (selfScope ? hopperMatches.length : 0) : matches.length;
       const mine = saved ? saved.mine + hopperMatches.filter(task => (task.gateHopper?.completedById ?? task.assigneeUserId) === user?.id).length : matches.filter(task => task.assigneeUserId === user?.id).length;
       const unassignedCount = saved ? saved.unassigned + hopperMatches.filter(unassigned).length : matches.filter(unassigned).length;
-      const failed = summary.isError || tasks.isError || selfScope && hopper.isError;
-      const loading = !saved && !tasks.data || selfScope && !hopper.data && !hopper.isError;
+      const needsHopper = group.key === "unassigned" || group.key === "stale";
+      const failed = !webCard && (summary.isError || tasks.isError || selfScope && hopper.isError);
+      const loading = !saved && !tasks.data || selfScope && needsHopper && !hopper.data && !hopper.isError;
       const value = failed ? c("Unavailable", "No disponible") : loading ? c("Loading…", "Cargando…") : group.key === "unassigned" ? `${total} ${c("total", "total")}` : `${company ? `${mine} ${c("mine", "mías")} | ` : ""}${total}${company || group.key === "stale" ? ` ${c("total", "total")}` : ""}${group.key === "stale" ? ` | ${unassignedCount} ${c("unassigned", "sin asignar")}` : ""}`;
       return <React.Fragment key={group.key}>
-        {webCard ? <HomeTaskCardRow kind={group.key} label={c(group.en, group.es)} value={value} company={!!company} onPress={() => { setPanel(panel === group.key ? null : group.key); onPanelChange?.(group.key); }} expanded={panel === group.key} /> : <WorkspaceRow icon={group.icon} label={c(group.en, group.es)} value={value} onPress={() => { setPanel(panel === group.key ? null : group.key); onPanelChange?.(group.key); }} expanded={panel === group.key} />}
+        {webCard ? <HomeTaskCardRow kind={group.key} label={c(group.en, group.es)} value={value} company={!!company}
+          pulseKey={`${user?.id}:${activeMembershipId}:task:${group.key}`}
+          pulseValue={!failed && !loading ? JSON.stringify([total, company ? mine : null, group.key === "stale" ? unassignedCount : null]) : undefined} onPress={() => { setPanel(panel === group.key ? null : group.key); onPanelChange?.(group.key); }} expanded={panel === group.key} /> : <WorkspaceRow icon={group.icon} label={c(group.en, group.es)} value={value} onPress={() => { setPanel(panel === group.key ? null : group.key); onPanelChange?.(group.key); }} expanded={panel === group.key} />}
         {panel === group.key ? <ScrollView style={webCard ? { maxHeight: 360 } : undefined} contentContainerStyle={{ borderTopWidth: 1, borderTopColor: "#3a3a3a", paddingLeft: 30, paddingTop: webCard ? 4 : 0, paddingBottom: 10 }}>
-          {tasks.isPending ? <Text style={{ color: "#a3a3a3", paddingVertical: 10 }}>{c("Loading task records…", "Cargando registros de tareas…")}</Text> : null}
-          {tasks.isError ? <Text style={{ color: "#a3a3a3", paddingVertical: 10 }}>{c("Task records are unavailable.", "Los registros de tareas no están disponibles.")}</Text> : null}
-          {!failed && !loading && matches.length === 0 ? <Text style={{ color: "#a3a3a3", paddingVertical: 10 }}>{c("No tasks in this status.", "No hay tareas con este estado.")}</Text> : null}
+          {tasks.isPending ? <Text style={status}>{c("Loading task records…", "Cargando registros de tareas…")}</Text> : null}
+          {tasks.isError && !webCard ? <Text style={status}>{c("Task records are unavailable.", "Los registros de tareas no están disponibles.")}</Text> : null}
+          {!failed && !loading && tasks.data && matches.length === 0 ? <Text style={status}>{c("No tasks in this status.", "No hay tareas con este estado.")}</Text> : null}
           {matches.map(task => webCard ? <HomeTaskCardRecord key={task.id} task={task} company={!!company} mine={!!company && (task.gateHopper?.completedById ?? task.assigneeUserId) === user?.id} stale={unassigned(task) && stale(task, now)} elapsed={elapsed(task, now)} /> : <View key={task.id} style={{ borderBottomWidth: 1, borderBottomColor: "#3a3a3a", paddingVertical: 6 }}>
             <WorkspaceRow icon="check-square" label={task.title} onPress={() => router.push(`/work-hub/record?kind=task&id=${encodeURIComponent(task.id)}` as never)} />
             <Text style={{ color: "#a3a3a3", fontSize: 12, paddingLeft: 30 }}>{task.assigneeName ?? (task.assigneeUserId ? `Employee ${task.assigneeUserId}` : c("Unassigned", "Sin asignar"))} · {task.status.replaceAll("_", " ")}</Text>

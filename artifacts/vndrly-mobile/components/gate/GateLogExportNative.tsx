@@ -9,6 +9,7 @@ import DismissibleModal from "@/components/DismissibleModal";
 import { useAuth } from "@/hooks/use-auth";
 import { useColors } from "@/hooks/useColors";
 import { apiFetch, apiFetchRaw } from "@/lib/api";
+import { useAskVSection } from "@/lib/askv-page-surface";
 
 export type GateLogExportFilters = {
   siteId: number;
@@ -17,6 +18,7 @@ export type GateLogExportFilters = {
   range: string;
   recordType: string;
   search?: string;
+  recordId?: string;
   from?: string;
   to?: string;
 };
@@ -86,9 +88,45 @@ export default function GateLogExportNative({ filters, disabled, reportKind = "h
       setBusy(false);
     }
   }
+  const unavailable = disabled || busy || !filters;
+  const recipientName = (row: Recipient) => `${row.name}${row.userId === user?.id ? " (Me)" : ""}`;
+  useAskVSection(() => ({
+    id: "export", title: `Export ${title}`,
+    lines: [
+      unavailable ? (busy ? "Export is working." : "Export is unavailable until records load.") : "Export is ready: PDF, Excel or Word to share, or Email a secure link.",
+      ...(email ? [
+        `Email ${title} is open. Report format: ${formats.find(item => item.value === format)?.label}.`,
+        recipients.isPending ? "Loading recipients…" : recipients.isError ? "Unable to load recipients." : `Recipients: ${(recipients.data?.recipients ?? []).map(row => `${recipientName(row)} · ${row.role} (${selected.includes(row.userId) ? "selected" : "not selected"})`).join("; ") || "none available"}.`,
+      ] : []),
+      ...(message ? [message] : []),
+    ],
+    controls: [
+      { id: "export-menu", label: `Export ${title}`, kind: "button", disabled: unavailable, run: () => { setOpen(true); return true; } },
+      { id: "export-download", label: "Export and share as", kind: "choice", options: formats.map(item => item.label), disabled: unavailable, run: value => {
+        const next = formats.find(item => item.label === value);
+        if (!next) return "Say PDF, Excel or Word.";
+        void download(next.value); return true;
+      } },
+      { id: "export-email", label: "Email a secure link", kind: "button", disabled: unavailable, run: () => { setOpen(false); setEmail(true); return true; } },
+      ...(email ? [
+        { id: "email-format", label: "Report format", kind: "choice" as const, value: formats.find(item => item.value === format)?.label, options: formats.map(item => item.label), run: (value?: string) => {
+          const next = formats.find(item => item.label === value);
+          if (!next) return "Say PDF, Excel or Word.";
+          setFormat(next.value); return true;
+        } },
+        { id: "email-recipient", label: "Select or clear a recipient", kind: "choice" as const, options: (recipients.data?.recipients ?? []).map(recipientName), run: (value?: string) => {
+          const row = recipients.data?.recipients.find(item => recipientName(item) === value);
+          if (!row) return "Say a recipient's name.";
+          setSelected(current => current.includes(row.userId) ? current.filter(id => id !== row.userId) : [...current, row.userId]); return true;
+        } },
+        { id: "email-send", label: "Send secure link", kind: "button" as const, saves: true, disabled: busy || !selected.length, run: () => { void deliver(); return true; } },
+      ] : []),
+      ...(open || email ? [{ id: "export-close", label: "Close export", kind: "button" as const, run: () => { setOpen(false); setEmail(false); return true; } }] : []),
+    ],
+  }));
   const option = (label: string, onPress: () => void) => <Pressable key={label} accessibilityRole="button" onPress={onPress} disabled={busy} style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "#3a3a3a" }}><Text style={{ color: "#ececec", fontSize: 15 }}>{label}</Text></Pressable>;
   return <View style={{ gap: 5 }}>
-    <Pressable accessibilityRole="button" accessibilityLabel={`Export ${title}`} disabled={disabled || busy || !filters} onPress={() => setOpen(true)} style={{ borderWidth: 1, borderColor: primary, borderRadius: 8, minWidth: 144, minHeight: 40, paddingHorizontal: 10, flexDirection: "row", alignItems: "center", justifyContent: "space-between", opacity: disabled || busy || !filters ? 0.5 : 1 }}><Text style={{ color: "#ececec", fontSize: 14 }}>{busy ? "Exporting…" : "Export"}</Text><Feather name="chevron-down" size={16} color={primary} /></Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel={`Export ${title}`} disabled={disabled || busy || !filters} onPress={() => setOpen(true)} style={{ borderWidth: 2, borderColor: primary, borderRadius: 18, backgroundColor: "#303236", width: 144, minHeight: 36, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between", opacity: disabled || busy || !filters ? 0.5 : 1 }}><Text style={{ color: "#ececec", fontSize: 14 }}>{busy ? "Exporting…" : "Export"}</Text><Feather name="chevron-down" size={16} color={primary} /></Pressable>
     {!!message && <Text accessibilityRole="alert" style={{ color: "#b3b3b3", fontSize: 12 }}>{message}</Text>}
     <DismissibleModal visible={open} onRequestClose={() => setOpen(false)}><View style={{ flex: 1, backgroundColor: "#242426", padding: 20 }}>
       <Text accessibilityRole="header" style={{ color: "#ececec", fontSize: 18, fontWeight: "700", marginBottom: 10 }}>Export {title}</Text>

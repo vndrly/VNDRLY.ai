@@ -1,7 +1,6 @@
 // Equipment authorization is covered by equipment tests; no equipment references in these fixtures.
 vi.mock("../services/equipment",()=>({createEquipmentService:()=>({canReadPhoto:async()=>false})}));
 // Ordinary ticket attachments never grant access to reserved Gate identity objects.
-vi.mock("../services/gate-identity",()=>({canReadGateIdentityObject:vi.fn(async()=>false)}));
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import express from "express";
 import request from "supertest";

@@ -5888,9 +5888,9 @@
     "missing": "Missing"
   },
   "changeOver": {
-    "title": "Dashboard",
+    "title": "Gate Dashboard",
     "shiftNotes": "Shift Notes",
-    "intro": "See who's on site, review open items, and keep the next shift informed.",
+    "intro": "Review statistics about your watch",
     "historyIntro": "Completed handoffs from the last 7 days, newest first. Older records remain available through the date filter.",
     "site": "Site",
     "gate": "Gate",

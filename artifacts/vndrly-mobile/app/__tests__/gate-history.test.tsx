@@ -2,11 +2,11 @@ import React from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 
-vi.mock("@/components/GateWebPage", () => ({ default: ({ path }: { path: string }) => <div>{path}</div> }));
+vi.mock("@/components/gate/GateLogScreen", () => ({ default: () => <div>native gate log</div> }));
 import GateHistoryScreen from "../(tabs)/gate-history";
 
 afterEach(cleanup);
-it("routes the History tab to the embedded Gate report screen", () => {
+it("routes the History tab to the native Gate Log screen", () => {
   render(<GateHistoryScreen />);
-  expect(screen.getByText("/gate/history")).toBeTruthy();
+  expect(screen.getByText("native gate log")).toBeTruthy();
 });

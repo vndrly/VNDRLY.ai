@@ -1089,10 +1089,22 @@ export const TOOLS: Anthropic.Tool[] = [
     }, required: ["stationId", "mode", "reason", "idempotencyKey", "confirmed"], additionalProperties: false },
   },
   {
+    name: "admit_gate_visit",
+    description: "Admit an exact Gate visit that is awaiting admission at the gatekeeper's current operating gate (the Gate page's Admit action). Read find_active_visitors or query_active_visitors first for the visit ID and its pending admission status. Requires an explicit command; never admits a visit that is not pending.",
+    input_schema: { type: "object", properties: { visitId: { type: "number" }, idempotencyKey: { type: "string" }, confirmed: { type: "boolean" } }, required: ["visitId", "idempotencyKey", "confirmed"], additionalProperties: false },
+  },
+  {
+    name: "recover_gate_watch",
+    description: "For a Gate supervisor, emergency-recover a stuck or abandoned watch (the Supervisor card's recovery action). Read query_gate_change_over for the exact current shift ID and query_gate_recovery_operators before naming a replacement. Requires the reason or resolution and an explicit command; the supervisor acknowledges, and an assigned replacement is never recorded as having reviewed notes, signed in or started paid time. Not a normal handoff.",
+    input_schema: { type: "object", properties: {
+      stationId: { type: "string", format: "uuid" }, expectedShiftId: { type: "string", format: "uuid" }, reason: { type: "string", maxLength: 2000 }, targetMembershipId: { type: "integer", minimum: 1 }, idempotencyKey: { type: "string" }, confirmed: { type: "boolean" },
+    }, required: ["stationId", "expectedShiftId", "reason", "idempotencyKey", "confirmed"], additionalProperties: false },
+  },
+  {
     name: "deliver_gate_report",
     description: "Email a secure Gate History or Shift Notes report link to selected eligible VNDRLY recipients. Uses the same filters and authorization as the page and never accepts free-text email addresses.",
     input_schema: { type: "object", properties: {
-      recipientUserIds: { type: "array", items: { type: "number" } }, reportKind: { type: "string", enum: ["history", "shift_notes"] }, format: { type: "string", enum: ["pdf", "excel", "word"] }, filters: {"type":"object","properties":{"siteId":{"type":"integer","minimum":1},"siteIds":{"type":"array","items":{"type":"integer","minimum":1},"minItems":1,"maxItems":100},"stationId":{"type":"string","format":"uuid"},"range":{"type":"string","enum":["current_shift","previous_shift","24h","7d","14d","30d","90d","1y"]},"recordType":{"type":"string","enum":["all","arrivals","check_ins","check_outs","on_site","visitors_on_site","employees_on_site","vehicles_on_site","pending","needs_review"]},"search":{"type":"string","maxLength":200}},"required":["siteId","range","recordType"],"additionalProperties":false}, idempotencyKey: { type: "string" }, confirmed: { type: "boolean" },
+      recipientUserIds: { type: "array", items: { type: "number" } }, reportKind: { type: "string", enum: ["history", "shift_notes"] }, format: { type: "string", enum: ["pdf", "excel", "word"] }, filters: {"type":"object","properties":{"siteId":{"type":"integer","minimum":1},"siteIds":{"type":"array","items":{"type":"integer","minimum":1},"minItems":1,"maxItems":100},"stationId":{"type":"string","format":"uuid"},"range":{"type":"string","enum":["current_shift","previous_shift","24h","7d","14d","30d","90d","1y"]},"recordType":{"type":"string","enum":["all","arrivals","check_ins","check_outs","on_site","visitors_on_site","employees_on_site","vehicles_on_site","pending","needs_review","flagged"]},"search":{"type":"string","maxLength":200}},"required":["siteId","range","recordType"],"additionalProperties":false}, idempotencyKey: { type: "string" }, confirmed: { type: "boolean" },
     }, required: ["recipientUserIds", "reportKind", "format", "filters", "idempotencyKey", "confirmed"], additionalProperties: false },
   },
   {
@@ -1172,7 +1184,7 @@ export const TOOLS: Anthropic.Tool[] = [
         from: { type: "string", description: "Gate Log time-window start as an ISO timestamp with timezone." },
         to: { type: "string", description: "Gate Log exclusive time-window end as an ISO timestamp with timezone." },
         range: { type: "string", enum: ["current_shift", "previous_shift", "24h", "7d", "14d", "30d", "90d", "1y", "custom"] },
-        recordType: { type: "string", enum: ["all", "check_ins", "check_outs", "on_site", "visitors_on_site", "employees_on_site", "vehicles_on_site", "pending", "needs_review"] },
+        recordType: { type: "string", enum: ["all", "check_ins", "check_outs", "on_site", "visitors_on_site", "employees_on_site", "vehicles_on_site", "pending", "needs_review", "flagged"] },
         search: { type: "string", maxLength: 200 },
         page: { type: "integer", minimum: 1, maximum: 1000, description: "Gate Log records page, starting at 1. Preserve current filters when requesting the next page." },
         id: { type: "number" },
@@ -1199,10 +1211,13 @@ export const TOOLS: Anthropic.Tool[] = [
   },
   {
     name: "focus_control",
-    description: "Client capability: focus an available control on the current or just-opened screen. Use open_screen first when needed. Gate check-in controlId values: vehiclePlate, firstName, lastName, company. Work Hub dashboard: search. Work Hub tasks/managed crews: taskTitle, taskInstructions, assigneeSearch; these open the existing create task form only for users with access. Gate Map administration (authorized users only): gate-site, choose-gate, gate-name, location-method, gate-latitude, gate-longitude, gate-address, save-gate, remove-gate, confirm-remove. Gate Map targets are in its embedded page and are available only while visible and enabled. Focusing does not fill or submit a form.",
+    description: "Client capability: focus an available control on the current or just-opened screen. Use open_screen first when needed. Gate check-in controlId values: vehiclePlate, firstName, lastName, company. The Gate page shows one card at a time: gateEntry shows the check-in form; gateLog shows the Gate log; gateLogArrivals, gateLogOnSite and gateLogDepartures show that Gate log tab; gateLogSearch focuses the Gate log search. Work Hub dashboard: search. Work Hub tasks/managed crews: taskTitle, taskInstructions, assigneeSearch; these open the existing create task form only for users with access. When the CURRENT PAGE lists pageControls (the native iOS Gate Map and Gate Log list every card's controls there), use those ids and pass value: a choice takes one of its options; a toggle takes on or off (omit to flip); a text control takes the text it names; a button or link takes no value. On the Gate Map: 'take me to X gate' is show-gate; 'directions to X' is directions-to; 'how far to X' is answered from the distance on that marker's map line; 'who is on site' is answered from Site Presence and the map's People at lines, and show-site-people shows them on the map. On the native Gate Log: site-gate, traffic-view, search, range, record-type and page change the records shown; open-record and open-arrival open details; check-out-<record> corrects a missed checkout; export-download, export-email and email-send export or email the log. Controls marked saves change saved data: first read back exactly what will be saved, wait for the user's explicit confirmation, then send value \"confirmed\"; never send \"confirmed\" otherwise. The tool result says whether it happened. Shift and On Call are changed only with set_my_shift_status and set_my_on_call_status. Without pageControls, focusing does not fill or submit a form.",
     input_schema: {
       type: "object",
-      properties: { controlId: { type: "string" } },
+      properties: {
+        controlId: { type: "string" },
+        value: { type: "string", description: "Optional setting for a pageControls control: an option, on/off, text, or \"confirmed\" for a confirmed save." },
+      },
       required: ["controlId"],
       additionalProperties: false,
     },

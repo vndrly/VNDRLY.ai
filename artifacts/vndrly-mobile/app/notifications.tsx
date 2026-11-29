@@ -154,6 +154,7 @@ export default function NotificationsScreen({ embedded = false, onBack }: { embe
       {!embedded && <PortalPageHeader
         title={t("notifications.title")}
         testIdPrefix="notifications"
+        icon="bell"
       />}
       {!embedded && <Text style={[styles.pageDescription, { color: colors.mutedForeground }]}>
         {t("notifications.description")}

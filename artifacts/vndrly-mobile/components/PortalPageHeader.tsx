@@ -1,6 +1,7 @@
 import { pageBack } from "@/lib/page-back";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { Feather } from "@expo/vector-icons";
 
 import AskVVoiceIndicator from "@/components/AskVVoiceIndicator";
 import BrandTitleRow from "@/components/BrandTitleRow";
@@ -14,6 +15,7 @@ type Props = {
   notificationHref?: string;
   beforeTitle?: React.ReactNode;
   afterTitle?: React.ReactNode;
+  icon?: React.ComponentProps<typeof Feather>["name"];
 };
 
 /** Approved iOS portal header: company identity, then true Back + page title + Ask V. */
@@ -23,6 +25,7 @@ export default function PortalPageHeader({
   notificationHref,
   beforeTitle,
   afterTitle,
+  icon,
 }: Props) {
   const colors = useColors();
 
@@ -42,6 +45,7 @@ export default function PortalPageHeader({
             size={40}
             testID={`${testIdPrefix}-page-back`}
           />
+          {icon && <Feather name={icon} size={20} color={colors.primary} />}
           <Text
             accessibilityRole="header"
             numberOfLines={1}

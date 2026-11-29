@@ -17,7 +17,7 @@ type Command = { operationId: string; actorUserId?: number; action: "create" | "
 const muted = { color: "#b3b3b3", fontSize: 13 } as const;
 const input = { color: "#ececec", backgroundColor: "#303034", borderColor: "#00b9d4", borderWidth: 1, borderRadius: 7, padding: 9, minHeight: 44 } as const;
 
-export default function GateTaskHopperNative({ stationId, showTitle = false }: { stationId: string; showTitle?: boolean }) {
+export default function GateTaskHopperNative({ stationId, showTitle = false, part = "all" }: { stationId: string; showTitle?: boolean; part?: "all" | "form" | "list" }) {
   const { user } = useAuth();
   const { primary } = useColors();
   const cache = useQueryClient();
@@ -53,11 +53,14 @@ export default function GateTaskHopperNative({ stationId, showTitle = false }: {
   const act = (command: Omit<Command, "operationId" | "actorUserId">) => void send({ ...command, operationId: Crypto.randomUUID(), actorUserId: user?.id });
   const button = (label: string, onPress: () => void, disabled = false, retry = false) => <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled || busy || !!pending && !retry} onPress={onPress} style={{ alignSelf: "flex-start", borderWidth: 1, borderColor: primary, backgroundColor: "#29292c", borderRadius: 7, paddingHorizontal: 11, paddingVertical: 9, opacity: disabled || busy ? 0.5 : 1 }}><Text style={{ color: "#ececec", fontSize: 13, fontWeight: "600" }}>{label}</Text></Pressable>;
   if (!eligible) return null;
+  const showList = part !== "form";
+  const showForm = part !== "list";
+  const listed = part === "list" ? all.filter(task => !task.assigneeUserId) : all;
   return <View accessibilityLabel="Unassigned Task Hopper" style={{ gap: 10 }}>
     {showTitle && <Text style={{ color: "#ececec", fontSize: 14, fontWeight: "700" }}>Unassigned Task Hopper</Text>}
-    {page.isPending && <Text style={muted}>Loading tasks…</Text>}
-    {page.isError && <Text style={muted}>Task records could not load.</Text>}
-    {all.map(task => <View key={task.id} style={{ borderTopWidth: 1, borderTopColor: "#414145", paddingTop: 7, gap: 7 }}>
+    {part === "form" && <Text style={{ color: "#ececec", fontSize: 13, fontWeight: "600" }}>Add an unassigned task</Text>}
+    {showList && page.isPending && <Text style={muted}>Loading tasks…</Text>}
+    {showList && listed.map(task => <View key={task.id} style={{ borderTopWidth: 1, borderTopColor: "#414145", paddingTop: 7, gap: 7 }}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: expanded === task.id }} onPress={() => setExpanded(expanded === task.id ? null : task.id)}><Text style={{ color: "#ececec", fontSize: 13, fontWeight: "600" }}>{task.title} · {new Date(task.createdAt).toLocaleString()}</Text></Pressable>
       {expanded === task.id && <View style={{ paddingLeft: 18, gap: 8 }}>
         {!!task.description && <Text style={muted}>{task.description}</Text>}
@@ -78,12 +81,12 @@ export default function GateTaskHopperNative({ stationId, showTitle = false }: {
         </>}
       </View>}
     </View>)}
-    {page.data?.unimported?.map(item => <View key={item.id} style={{ gap: 6 }}><Text style={{ color: "#ececec" }}>{item.text} · {new Date(item.createdAt).toLocaleString()}</Text><Text style={muted}>{item.siteName} · {item.gateName}</Text><Text style={muted}>Original action retained. Office must select its vendor before it enters the task hopper.</Text>{options.data?.canManage && options.data.gates.filter(g => g.stationId === item.stationId).map(g => button(`Add original to hopper · ${g.vendorName}`, () => act({ action: "import", taskId: item.id, stationId: item.stationId, vendorId: g.vendorId })))}</View>)}
-    {!page.isPending && !page.isError && !all.length && <Text style={muted}>No unassigned tasks.</Text>}
-    {page.data?.nextBefore && button("More tasks", () => setBefore(page.data!.nextBefore))}
-    {gates.length !== 1 && <>{button(selected ? `${selected.siteName} · ${selected.gateName}` : "Choose site and gate", () => setSelectingGate(!selectingGate))}{selectingGate && gates.map(item => button(`${item.siteName} · ${item.gateName}${user?.role === "admin" ? ` · ${item.vendorName}` : ""}`, () => { setGate(`${item.vendorId}:${item.stationId}`); setSelectingGate(false); }))}</>}
-    <TextInput accessibilityLabel="Unassigned task" placeholder="What needs doing?" placeholderTextColor="#b3b3b3" multiline maxLength={2000} value={text} onChangeText={setText} style={[input, { minHeight: 100, textAlignVertical: "top" }]} />
-    {button("Add task", () => selected && act({ action: "create", stationId: selected.stationId, vendorId: selected.vendorId, text: text.trim() }), !selected || !text.trim() || !options.data?.canManage && !options.data?.canComplete)}
+    {showList && page.data?.unimported?.map(item => <View key={item.id} style={{ gap: 6 }}><Text style={{ color: "#ececec" }}>{item.text} · {new Date(item.createdAt).toLocaleString()}</Text><Text style={muted}>{item.siteName} · {item.gateName}</Text><Text style={muted}>Original action retained. Office must select its vendor before it enters the task hopper.</Text>{options.data?.canManage && options.data.gates.filter(g => g.stationId === item.stationId).map(g => button(`Add original to hopper · ${g.vendorName}`, () => act({ action: "import", taskId: item.id, stationId: item.stationId, vendorId: g.vendorId })))}</View>)}
+    {showList && !page.isPending && !listed.length && <Text style={muted}>No unassigned tasks.</Text>}
+    {showList && page.data?.nextBefore && button("More tasks", () => setBefore(page.data!.nextBefore))}
+    {showForm && gates.length !== 1 && <>{button(selected ? `${selected.siteName} · ${selected.gateName}` : "Choose site and gate", () => setSelectingGate(!selectingGate))}{selectingGate && gates.map(item => button(`${item.siteName} · ${item.gateName}${user?.role === "admin" ? ` · ${item.vendorName}` : ""}`, () => { setGate(`${item.vendorId}:${item.stationId}`); setSelectingGate(false); }))}</>}
+    {showForm && <TextInput accessibilityLabel="Unassigned task" placeholder="Tasks assigned but incomplete for next/follow up shifts to complete" placeholderTextColor="#b3b3b3" multiline maxLength={2000} value={text} onChangeText={setText} style={[input, { minHeight: 100, textAlignVertical: "top" }]} />}
+    {showForm && button("Add task", () => selected && act({ action: "create", stationId: selected.stationId, vendorId: selected.vendorId, text: text.trim() }), !selected || !text.trim() || !options.data?.canManage && !options.data?.canComplete)}
     {!!error && <Text accessibilityRole="alert" style={muted}>{error}</Text>}
     {pending && !busy && button("Check / retry saved request", () => void send(pending), false, true)}
   </View>;

@@ -5888,9 +5888,9 @@
     "missing": "Faltante"
   },
   "changeOver": {
-    "title": "Panel",
+    "title": "Panel de acceso",
     "shiftNotes": "Notas de turno",
-    "intro": "Vea quién está en el sitio, revise los asuntos pendientes y mantenga informado al siguiente turno.",
+    "intro": "Revisa las estadísticas de tu guardia",
     "historyIntro": "Entregas completadas en los últimos 7 días, más recientes primero. Consulte registros anteriores con el filtro de fechas.",
     "site": "Sitio",
     "gate": "Entrada",

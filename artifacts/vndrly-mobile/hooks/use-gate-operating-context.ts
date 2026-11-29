@@ -53,6 +53,12 @@ export function useGateOperatingContext(enabled = true) {
       !!operating &&
       operating.siteId === siteId &&
       operating.stationId === stationId,
+    /** The last confirmed answer, ignoring a refresh in progress; for appearance only, never to permit a save. */
+    holdsGate: (siteId?: number | null, stationId?: string) =>
+      enabled && !query.isError &&
+      !!operating &&
+      operating.siteId === siteId &&
+      operating.stationId === stationId,
     /** A spoken submit waits out the periodic refresh instead of being refused as read-only. */
     settled: async () => {
       const { data, isError } = query.isFetching ? await query.refetch({ cancelRefetch: false }) : query;

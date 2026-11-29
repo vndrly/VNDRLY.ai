@@ -22,7 +22,7 @@ const types = [
   ["all", "All records"], ["check_ins", "Check-ins"], ["check_outs", "Check-outs"],
   ["visitors_on_site", "Visitors on site"], ["employees_on_site", "Employees on site"],
   ["vehicles_on_site", "Vehicles on site"], ["pending", "Pending admission"], ["needs_review", "Needs review"],
-  ["on_site", "On site"], ["arrivals", "Incoming arrivals"],
+  ["flagged", "Flagged records"], ["on_site", "On site"], ["arrivals", "Incoming arrivals"],
 ] as const;
 
 export default function GateLogQueryNative({ query, onChange }: { query: GateLogQuery; onChange: (field: "search" | "range" | "recordType", value: string) => void }) {
@@ -35,7 +35,7 @@ export default function GateLogQueryNative({ query, onChange }: { query: GateLog
   const options = choosing === "range" ? [...(query.customWindow ? [["custom", "Requested time window"] as const] : []), ...ranges] : types;
   const selection = choosing === "range" ? query.range : query.recordType;
   const row = width >= 900;
-  const fieldStyle = { backgroundColor: "#2d2f33", borderColor: primary, borderWidth: 1, borderRadius: 8, minHeight: 40, paddingHorizontal: 11, justifyContent: "center" as const };
+  const fieldStyle = { backgroundColor: "#303236", borderColor: primary, borderWidth: 2, borderRadius: 18, minHeight: 36, paddingHorizontal: 12, justifyContent: "center" as const };
   const buttonLabel = (field: "range" | "recordType") => {
     const choices = field === "range" ? ranges : types;
     return choices.find(([key]) => key === query[field])?.[1] ?? (field === "range" && query.range === "custom" ? "Requested time window" : query[field]);

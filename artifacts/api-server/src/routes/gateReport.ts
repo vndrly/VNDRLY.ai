@@ -42,8 +42,9 @@ router.post("/gate-report/deliver", async (req, res) => {
         stationId: z.string().uuid().optional(),
         range: z.enum(["current_shift", "previous_shift", "24h", "7d", "14d", "30d", "90d", "1y", "custom"]),
         from: z.string().max(80).optional(), to: z.string().max(80).optional(),
-        recordType: z.enum(["all", "arrivals", "check_ins", "check_outs", "on_site", "visitors_on_site", "employees_on_site", "vehicles_on_site", "pending", "needs_review"]),
+        recordType: z.enum(["all", "arrivals", "check_ins", "check_outs", "on_site", "visitors_on_site", "employees_on_site", "vehicles_on_site", "pending", "needs_review", "flagged"]),
         search: z.string().max(200).optional(),
+        recordId: z.string().max(80).regex(/^(visit|employee):[1-9]\d*$/).optional(),
       }),
     }).strict().parse(req.body);
     const deliveries = await deliverGateReports({
@@ -72,8 +73,9 @@ router.post("/gate-report/email", async (req, res) => {
         stationId: z.string().uuid().optional(),
         range: z.enum(["current_shift", "previous_shift", "24h", "7d", "14d", "30d", "90d", "1y", "custom"]),
         from: z.string().max(80).optional(), to: z.string().max(80).optional(),
-        recordType: z.enum(["all", "arrivals", "check_ins", "check_outs", "on_site", "visitors_on_site", "employees_on_site", "vehicles_on_site", "pending", "needs_review"]),
+        recordType: z.enum(["all", "arrivals", "check_ins", "check_outs", "on_site", "visitors_on_site", "employees_on_site", "vehicles_on_site", "pending", "needs_review", "flagged"]),
         search: z.string().max(200).optional(),
+        recordId: z.string().max(80).regex(/^(visit|employee):[1-9]\d*$/).optional(),
       }),
     }).strict().parse(req.body);
     const result = await emailGateReportAttachments({
@@ -101,8 +103,9 @@ router.post("/gate-report/export", async (req, res) => {
         siteId: z.number().int().positive(), siteIds: z.array(z.number().int().positive()).min(1).max(100).optional(), stationId: z.string().uuid().optional(),
         range: z.enum(["current_shift", "previous_shift", "24h", "7d", "14d", "30d", "90d", "1y", "custom"]),
         from: z.string().max(80).optional(), to: z.string().max(80).optional(),
-        recordType: z.enum(["all", "arrivals", "check_ins", "check_outs", "on_site", "visitors_on_site", "employees_on_site", "vehicles_on_site", "pending", "needs_review"]),
+        recordType: z.enum(["all", "arrivals", "check_ins", "check_outs", "on_site", "visitors_on_site", "employees_on_site", "vehicles_on_site", "pending", "needs_review", "flagged"]),
         search: z.string().max(200).optional(),
+        recordId: z.string().max(80).regex(/^(visit|employee):[1-9]\d*$/).optional(),
       }),
     }).strict().parse(req.body);
     const report = await generateGateReport({ session, userId: session.userId, ...body, filters: parseGateReportFilters(body.filters) });
@@ -128,7 +131,7 @@ router.post("/gate-report/query", async (req, res) => {
         siteId: z.number().int().positive(), stationId: z.string().uuid().optional(),
         range: z.enum(["current_shift", "previous_shift", "24h", "7d", "14d", "30d", "90d", "1y", "custom"]),
         from: z.string().max(80).optional(), to: z.string().max(80).optional(),
-        recordType: z.enum(["all", "arrivals", "check_ins", "check_outs", "on_site", "visitors_on_site", "employees_on_site", "vehicles_on_site", "pending", "needs_review"]),
+        recordType: z.enum(["all", "arrivals", "check_ins", "check_outs", "on_site", "visitors_on_site", "employees_on_site", "vehicles_on_site", "pending", "needs_review", "flagged"]),
         search: z.string().max(200).optional(),
         recordId: z.string().max(80).regex(/^(visit|employee):[1-9]\d*$/).optional(),
       }),

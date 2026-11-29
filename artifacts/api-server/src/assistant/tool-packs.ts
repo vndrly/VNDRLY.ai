@@ -163,7 +163,7 @@ const WORKFLOW_TOOLS: Record<Exclude<VoiceWorkflow, "auto">, Set<string>> = {
   files: new Set(WORK_HUB_TOOL_NAMES_BY_FAMILY.files),
   administration: new Set(WORK_HUB_TOOL_NAMES_BY_FAMILY.administration),
   gate: GATE_SCREEN_TOOLS,
-  gate_notes: new Set(["query_operating_gate", "query_gate_stations", "query_gate_change_over", "query_shift_notes", "query_gate_log", "manage_gate_shift"]),
+  gate_notes: new Set(["query_operating_gate", "query_gate_stations", "query_gate_change_over", "query_shift_notes", "query_gate_log", "manage_gate_shift", "query_all_gates_activity", "query_gate_staffing_alerts", "query_gate_recovery_operators"]),
   locations: new Set(["query_gate_coverage_map", "query_map_equipment", "lookup_crew_member_status", "lookup_map_origin", "estimate_driving_route", "launch_maps"]),
   tickets: TICKET_SCREEN_TOOLS,
   safety: SAFETY_SCREEN_TOOLS,
@@ -293,9 +293,15 @@ export function toolsForRealtime(args: {
   if (role === "vendor" && /\/gate(?:\/history\/billing|-billing)(?:\/|$)/i.test(path)) {
     allowed.add("configure_gate_daily_billing"); allowed.add("invoice_gate_post");
   }
+  if (/change-over(?:[/?#]|$)/i.test(path)) {
+    for (const name of ["query_all_gates_activity", "query_gate_staffing_alerts", "query_gate_recovery_operators", "recover_gate_watch"]) allowed.add(name);
+  }
   if (/(?:\/gate(?:\/|$)|\/gate-map(?:[/?#]|$)|\/work-hub\/calendar(?:[/?#]|$))/i.test(path)) {
     allowed.add("manage_work_hub_shift");
     allowed.add("find_work_hub_people");
+  }
+  if (/(?:^|\/)gate(?:[/?#]|$)|gate-history(?:[/?#]|$)/i.test(path)) {
+    for (const name of ["admit_gate_visit", "query_native_work_status", "set_my_shift_status"]) allowed.add(name);
   }
   const inWorkHub = /\/work-hub(?:\/|$)/i.test(path);
   if (/\/(?:profile|compliance)(?:\/|$)/i.test(path)) {
