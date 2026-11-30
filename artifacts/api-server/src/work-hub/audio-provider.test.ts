@@ -9,5 +9,5 @@ describe("VNDRLY first-party ICE configuration", () => {
       { urls: ["turns:rtc.vndrly.ai:5349"], username: "meeting", credential: "secret" },
     ]);
   });
-  it("fails closed without configured infrastructure", () => expect(resolveVndrlyIceServers({})).toEqual([]));
+  it("uses a public STUN server when VNDRLY has not configured its own", () => expect(resolveVndrlyIceServers({})).toEqual([{ urls: ["stun:stun.l.google.com:19302"] }]));
 });

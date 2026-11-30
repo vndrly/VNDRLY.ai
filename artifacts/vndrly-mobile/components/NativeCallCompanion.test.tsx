@@ -5,7 +5,7 @@ import { expect, it, vi } from "vitest";
 import { NativeCallCompanionProvider } from "./NativeCallCompanion";
 
 const mocks = vi.hoisted(() => ({
-  request: vi.fn(), dispose: vi.fn(),
+  request: vi.fn(), dispose: vi.fn(), ring: vi.fn(), stopRing: vi.fn(),
   user: { id: 7, vendorId: 4, activeMembershipId: 12 },
   device: { deviceId: "iphone", connectionId: "test-connection" },
 }));
@@ -14,6 +14,7 @@ vi.mock("@/hooks/useColors", () => ({ useColors: () => ({ primary: "blue", prima
 vi.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ top: 0 }) }));
 vi.mock("@/hooks/use-work-hub-device-presence", () => ({ nativeWorkHubDeviceIdentity: async () => mocks.device }));
 vi.mock("@/lib/api", () => ({ apiFetch: mocks.request }));
+vi.mock("@/lib/notificationSounds", () => ({ startIncomingCallRing: mocks.ring, stopIncomingCallRing: mocks.stopRing }));
 vi.mock("@/lib/auth", () => ({
   captureAuthScope: () => ({}), isAuthScopeCurrent: () => true,
   subscribeUser: () => () => {}, subscribeToken: () => () => {},
@@ -49,8 +50,10 @@ it("answers on the current iOS screen, renders both caption colors, and keeps th
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(<QueryClientProvider client={client}><NativeCallCompanionProvider><Screen /></NativeCallCompanionProvider></QueryClientProvider>);
   expect(await screen.findByText("Jordan is calling")).toBeTruthy();
+  expect(mocks.ring).toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Accept" }));
   expect(await screen.findByText("Audio attached")).toBeTruthy();
+  expect(mocks.stopRing).toHaveBeenCalled();
   expect(screen.getByRole("heading", { name: "Calendar" })).toBeTruthy();
   const mine = await screen.findByText("Calendar is open.");
   const their = await screen.findByText("I can hear you.");

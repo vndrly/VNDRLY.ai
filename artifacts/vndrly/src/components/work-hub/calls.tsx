@@ -69,6 +69,21 @@ type CallLogEntry = { id: string; name: string; contactId: number; createdAt: st
 );
 type Settings = { available: boolean; speedDial: number[] };
 const formatCallTime = (date: string) => new Date(date).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+function allowCallAudio() {
+  try {
+    const request = navigator.mediaDevices?.getUserMedia?.({ audio: true });
+    void request?.then((stream) => {
+      stream.getTracks().forEach((track) => track.stop());
+    }).catch(() => undefined);
+    if (typeof Audio === "undefined") return;
+    const audio = new Audio();
+    audio.muted = true;
+    audio.src = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+    void audio.play?.()?.catch?.(() => undefined);
+  } catch {
+    // Placing the call still proceeds when this browser cannot prime playback.
+  }
+}
 function VoicemailRecorder({
   callId,
   onSent,
@@ -334,6 +349,13 @@ export function WorkHubCalls({ embedded = false, listOnly = false, dialOnly = fa
   const activeDeviceAudio = session?.occurrenceId === activeAudio?.occurrenceId ? session?.audio : undefined;
   const currentDeviceId = workHubDeviceIdentity(user?.userId)?.deviceId;
   const callAudioSource = activeAudio?.occurrenceId === active?.occurrenceId && activeAudio?.deviceId !== currentDeviceId ? activeAudio?.deviceId : undefined;
+  const openedCallAudio = useRef<string | null>(null);
+  useEffect(() => {
+    if (!session || !active || active.incoming || active.status !== "active" || callAudioSource) return;
+    if (openedCallAudio.current === active.id) return;
+    openedCallAudio.current = active.id;
+    session.connect(active.occurrenceId, undefined, active.id, true);
+  }, [session, active, callAudioSource]);
   const incoming =
     calls.data?.filter((c) => c.incoming && c.status === "ringing") ?? [];
   const history: CallLogEntry[] = [
@@ -448,25 +470,17 @@ export function WorkHubCalls({ embedded = false, listOnly = false, dialOnly = fa
   };
   const available = settings.data?.available ?? true;
   const liveCallControls = active && (
-    <div className="space-y-2" data-call-ringing={active.status === "ringing" ? "" : undefined}>
+    <div className="flex flex-wrap items-center gap-2" data-call-ringing={active.status === "ringing" ? "" : undefined}>
       {active.status === "ringing" && <p role="status">Calling…</p>}
-      {active.status === "active" && (session && currentDeviceId ? (
-        <div className="flex flex-wrap items-center gap-2">
-          {callAudio?.joined ? <>
-            <WorkHubMiniCardButton onClick={() => void callAudio.toggleMute()}>{callAudio.muted ? "Unmute" : "Mute"}</WorkHubMiniCardButton>
-            {callAudio.needsPlayback && <WorkHubMiniCardButton onClick={() => void callAudio.enablePlayback()}>Resume audio</WorkHubMiniCardButton>}
-          </> : <>
-            <WorkHubMiniCardButton disabled={callAudio?.connecting} onClick={() => session.connect(active.occurrenceId, undefined, active.id)}>
-              {callAudio?.connecting ? "Connecting…" : "Join audio"}
-            </WorkHubMiniCardButton>
-            {callAudioSource && <WorkHubMiniCardButton disabled={callAudio?.connecting} onClick={() => session.connect(active.occurrenceId, callAudioSource, active.id)}>
-              Take Over
-            </WorkHubMiniCardButton>}
-          </>}
-        </div>
-      ) : (
-        <MeetingAudioRoom occurrenceId={active.occurrenceId} />
-      ))}
+      {active.status === "active" && (session && currentDeviceId ? <>
+        {callAudio?.joined
+          ? callAudio.needsPlayback && <WorkHubMiniCardButton onClick={() => void callAudio.enablePlayback()}>Resume audio</WorkHubMiniCardButton>
+          : !callAudioSource && <p role="status">Connecting…</p>}
+        {callAudio?.error && <p role="alert">{callAudio.error}</p>}
+        {callAudioSource && <WorkHubMiniCardButton disabled={callAudio?.connecting} onClick={() => session.connect(active.occurrenceId, callAudioSource, active.id)}>
+          Take Over
+        </WorkHubMiniCardButton>}
+      </> : <MeetingAudioRoom occurrenceId={active.occurrenceId} />)}
       <WorkHubMiniCardButton onClick={() => respond(active.id, "end")}>End call</WorkHubMiniCardButton>
     </div>
   );
@@ -514,7 +528,7 @@ export function WorkHubCalls({ embedded = false, listOnly = false, dialOnly = fa
                   onToggleSpeedDial={saveSpeedDialContact}
                   sameCompanyFieldEmployeeLabel={user?.vendorId === MIDCON_VENDOR_ID ? "Gatekeeper" : undefined}
                 />
-                <WorkHubMiniCardButton disabled={!person || dial.isPending} onClick={() => dial.mutate(Number(person))}>
+                <WorkHubMiniCardButton disabled={!person || dial.isPending} onClick={() => { allowCallAudio(); dial.mutate(Number(person)); }}>
                   Call
                 </WorkHubMiniCardButton>
               </div>
@@ -586,7 +600,7 @@ export function WorkHubCalls({ embedded = false, listOnly = false, dialOnly = fa
                               title="Return call"
                               aria-label={`Return call to ${entry.name}`}
                               disabled={!entry.contactId || dial.isPending || callInProgress}
-                              onClick={() => dial.mutate(entry.contactId)}
+                              onClick={() => { allowCallAudio(); dial.mutate(entry.contactId); }}
                             >
                               <PhoneOutgoing className="size-4" aria-hidden="true" />
                             </button>
@@ -666,7 +680,7 @@ export function WorkHubCalls({ embedded = false, listOnly = false, dialOnly = fa
           <div className="flex gap-2">
             <WorkHubMiniCardButton
               disabled={change.isPending}
-              onClick={() => respond(c.id, "accept")}
+              onClick={() => { allowCallAudio(); respond(c.id, "accept"); }}
             >
               Accept
             </WorkHubMiniCardButton>

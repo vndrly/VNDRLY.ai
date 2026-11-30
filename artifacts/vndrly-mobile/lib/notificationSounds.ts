@@ -5,6 +5,7 @@ export const PUSH_NOTIFICATION_SOUND = "vndrly_bell_ring.wav";
 
 const BELL_RING_ASSET = require("../assets/sounds/vndrly_bell_ring.wav") as number;
 const BELL_TOLL_ASSET = require("../assets/sounds/vndrly_bell_toll.wav") as number;
+const CALL_RING_ASSET = require("../assets/sounds/vndrly_call_ring.wav") as number;
 
 type AvSound = {
   playAsync(): Promise<void>;
@@ -17,6 +18,8 @@ type AvSound = {
 
 let audioReady: Promise<void> | null = null;
 let activeSound: AvSound | null = null;
+let callRing: AvSound | null = null;
+let callRingToken = 0;
 let tollSessionTimer: ReturnType<typeof setTimeout> | null = null;
 let appStateSub: { remove: () => void } | null = null;
 
@@ -90,6 +93,37 @@ export async function playBellRing(): Promise<void> {
 /** Three-strike toll pattern — foreground alert when a push lands in-app. */
 export async function playBellToll(): Promise<void> {
   await playAsset(BELL_TOLL_ASSET);
+}
+
+/** Loop the call ringtone while an incoming call is on screen. iOS shows the banner without playing it. */
+export function startIncomingCallRing(): void {
+  if (Platform.OS === "web" || callRing) return;
+  const token = ++callRingToken;
+  void (async () => {
+    try {
+      const Audio = await ensureAudioMode();
+      if (token !== callRingToken) return;
+      const { sound } = await Audio.Sound.createAsync(CALL_RING_ASSET, { isLooping: true, volume: 1 });
+      if (token !== callRingToken) {
+        await sound.unloadAsync().catch(() => undefined);
+        return;
+      }
+      callRing = sound;
+      await sound.playAsync();
+    } catch (err) {
+      console.warn("notificationSounds.startIncomingCallRing", err);
+    }
+  })();
+}
+
+export function stopIncomingCallRing(): void {
+  callRingToken += 1;
+  const sound = callRing;
+  callRing = null;
+  if (!sound) return;
+  void sound.stopAsync().catch(() => undefined).finally(() => {
+    void sound.unloadAsync().catch(() => undefined);
+  });
 }
 
 export function stopBellTolling(): void {

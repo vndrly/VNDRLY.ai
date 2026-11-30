@@ -1,5 +1,6 @@
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
 import ProfileMiniCardButton from "@/components/ProfileMiniCardButton";
+import TogglePillButton from "@/components/TogglePillButton";
 import React, { useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -46,7 +47,7 @@ function newConnectionId() {
 export type MeetingAudioControls = { label: string; muted: boolean; joined: boolean; disabled: boolean; toggle: () => void; leave: () => void };
 
 /** Audio stays on the existing VNDRLY signaling service and native WebRTC. */
-export default function WorkHubAudioRoom({ occurrenceId, callId, autoStartCall = false, hostMuted = false, hostMuteGeneration = 0, onControls, compact = false }: { compact?: boolean; onControls?: (controls: MeetingAudioControls | null) => void; occurrenceId: string; callId?: string; autoStartCall?: boolean; hostMuted?: boolean; hostMuteGeneration?: number }) {
+export default function WorkHubAudioRoom({ occurrenceId, callId, autoStartCall = false, hostMuted = false, hostMuteGeneration = 0, onControls, onEndCall, compact = false }: { compact?: boolean; onControls?: (controls: MeetingAudioControls | null) => void; onEndCall?: () => void; occurrenceId: string; callId?: string; autoStartCall?: boolean; hostMuted?: boolean; hostMuteGeneration?: number }) {
   const { t } = useTranslation();
   const colors = useColors();
   const [joined, setJoined] = useState(false);
@@ -357,7 +358,7 @@ export default function WorkHubAudioRoom({ occurrenceId, callId, autoStartCall =
         // A cancelled acquisition must enter exception-safe disposal before any
         // native setter can throw; stopOwned may already be waiting on this result.
         if (!live()) { disposeLocal(); return; }
-        stream.getAudioTracks().forEach(track => { track.enabled = false; });
+        stream.getAudioTracks().forEach(track => { track.enabled = Boolean(callId) && !sourceDeviceId; });
         stream.getAudioTracks().forEach(track => {
           const ended = () => session.stop(t("meetingWorkspace.audio.microphoneDisconnected"));
           const events = track as typeof track & NativeEvents;
@@ -371,7 +372,7 @@ export default function WorkHubAudioRoom({ occurrenceId, callId, autoStartCall =
       await apiFetch(`/api/work-hub/devices/${identity.deviceId}/heartbeat`, { method: "POST", body: JSON.stringify({ connectionId: identity.connectionId, foreground: true, microphonePermission: "granted", surface: { path: `/work-hub/meetings/${occurrenceId}`, entityType: "meeting", entityId: occurrenceId, updatedAt: Date.now() } }), signal: controller.signal }); check();
       lastDeviceHeartbeat = Date.now();
       const info = await request<JoinInfo>("join", sourceDeviceId ? { audioStandby: true } : {}); check();
-      if (info.authorizationRequired === true || info.participationMode === "view_only" || !info.startedAt) {
+      if (!callId && (info.authorizationRequired === true || info.participationMode === "view_only" || !info.startedAt)) {
         throw new Error("Accept the work participation authorization before joining meeting audio.");
       }
       joinedServer = true;
@@ -380,7 +381,15 @@ export default function WorkHubAudioRoom({ occurrenceId, callId, autoStartCall =
       recordingPolicy = info.recordingAllowed ? info.policyVersion : null; accepted = info.consentAccepted ?? false;
       if (sourceDeviceId) await takeOver(sourceDeviceId);
       setPolicy(recordingPolicy); setConsented(accepted); setJoined(true); setBusy(false);
-      if (unmuteOnJoin && !sourceDeviceId && localMuted) session.toggle();
+      if (callId && unmuteOnJoin && !sourceDeviceId) {
+        localMuted = false; setMuted(false);
+        local?.getAudioTracks().forEach(track => { track.enabled = true; });
+        try {
+          if (native) await native.setMuted(false);
+          await request("audio-lease", {});
+          await request("presence", { muted: false });
+        } catch { /* A failed ownership note must not cut a live call. */ }
+      } else if (unmuteOnJoin && !sourceDeviceId && localMuted) session.toggle();
       let cursor = 0, polling = false;
       const peerFor = (id: number): RTCPeerConnection => {
         if (!rtc) throw new Error("Native meeting peer expected");
@@ -416,7 +425,7 @@ export default function WorkHubAudioRoom({ occurrenceId, callId, autoStartCall =
           const state = await request<{ presentUserIds: number[]; connectionPresent?: boolean; peerConnections?: MeetingPeer[]; recordingState: string; audioOwnership?: ServerAudioState | null; automaticBackupDeviceId?: string | null }>("audio-state"); check();
           if (state.connectionPresent === false) { session.stop(); return; }
           setRemoteDeviceId(state.audioOwnership?.active && state.audioOwnership.deviceId !== identity?.deviceId ? state.audioOwnership.deviceId : null);
-          if (serverAudioLease && state.audioOwnership && (state.audioOwnership.deviceId !== identity?.deviceId || state.audioOwnership.generation !== serverAudioLease.generation)) {
+          if (!callId && serverAudioLease && state.audioOwnership && (state.audioOwnership.deviceId !== identity?.deviceId || state.audioOwnership.generation !== serverAudioLease.generation)) {
             serverAudioLease = null; localMuted = true; setMuted(true);
             local?.getAudioTracks().forEach(track => { track.enabled = false; });
             if (native) await native.setMuted(true);
@@ -571,14 +580,15 @@ export default function WorkHubAudioRoom({ occurrenceId, callId, autoStartCall =
     {!!error && <Text accessibilityRole="alert" style={{ color: colors.destructive }}>{error}</Text>}
     {failoverCountdown !== null && <View accessibilityRole="alert"><Text style={{ color: colors.text }}>{t("meetingWorkspace.audio.failoverCountdown", { count: failoverCountdown, defaultValue: "Audio device disconnected. This microphone will turn on in {{count}} seconds." })}</Text><Pressable accessibilityRole="button" onPress={() => current.current?.cancelFailover()}><Text style={{ color: colors.destructive, padding: 10 }}>{t("meetingWorkspace.audio.cancelFailover", { defaultValue: "Keep microphone off" })}</Text></Pressable></View>}
     {consentControl}
-    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 20 }}>
-      {!compact && <Pressable accessibilityRole="button" accessibilityLabel={primaryLabel}
+    <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
+      {!compact && !callId && <Pressable accessibilityRole="button" accessibilityLabel={primaryLabel}
         accessibilityHint={t(joined ? "meetingWorkspace.audio.toggleHint" : "meetingWorkspace.audio.joinHint")}
         style={{ minHeight: 44, justifyContent: "center" }} disabled={busy || (joined && hostMuted)}
         onPress={joined ? () => current.current?.toggle() : () => void join(undefined, autoStartCall)}>
         <Text style={{ color: colors.primary, padding: 10 }}>{primaryLabel}</Text>
       </Pressable>}
-      {!compact && (joined || busy) && <Pressable accessibilityRole="button" accessibilityLabel={t("meetingWorkspace.audio.leave")}
+      {!!callId && !joined && !source && (busy || autoStartCall) && <Text style={{ color: colors.text }}>{t("meetingWorkspace.audio.joining")}</Text>}
+      {!compact && !callId && (joined || busy) && <Pressable accessibilityRole="button" accessibilityLabel={t("meetingWorkspace.audio.leave")}
         accessibilityHint={t("meetingWorkspace.audio.leaveHint")} style={{ minHeight: 44, justifyContent: "center" }}
         onPress={() => current.current?.stop(undefined, true)}>
         <Text style={{ color: colors.destructive, padding: 10 }}>{t("meetingWorkspace.audio.leave")}</Text>
@@ -587,7 +597,8 @@ export default function WorkHubAudioRoom({ occurrenceId, callId, autoStartCall =
         onPress={() => joined ? current.current?.moveAudio(source) : void join(source)}>
         {t(busy || handoffBusy ? "workHubDevices.takingOver" : "workHubDevices.takeOver")}
       </ProfileMiniCardButton>}
-      {joined && !source && <ProfileMiniCardButton borderColor={colors.primary} loading={disconnecting}
+      {!!onEndCall && <TogglePillButton color="red" compactOnTablet accessibilityLabel="End call" onPress={onEndCall}>End call</TogglePillButton>}
+      {!callId && joined && !source && <ProfileMiniCardButton borderColor={colors.primary} loading={disconnecting}
         onPress={() => current.current?.disconnect()}>
         {t(disconnecting ? "workHubDevices.disconnecting" : "workHubDevices.disconnect")}
       </ProfileMiniCardButton>}

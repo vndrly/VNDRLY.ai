@@ -43,6 +43,10 @@ vi.mock("@/hooks/use-brand", () => ({
 vi.mock("@/components/meeting-audio-room", () => ({
   default: ({ occurrenceId }: any) => <div>Audio room {occurrenceId}</div>,
 }));
+const session = vi.hoisted(() => ({ connect: vi.fn() }));
+vi.mock("@/components/meeting-session-provider", () => ({
+  useMeetingSession: () => session,
+}));
 function mount() {
   return render(
     <QueryClientProvider
@@ -73,6 +77,7 @@ describe("internal Calls workspace", () => {
   });
   beforeEach(() => {
     api.request.mockReset();
+    session.connect.mockReset();
     vi.stubGlobal("EventSource", FakeEventSource);
   });
   const defaults = (path: string) =>
@@ -145,6 +150,23 @@ describe("internal Calls workspace", () => {
       expect(screen.queryByText("Jordan is calling")).toBeNull();
       expect(screen.getByRole("button", { name: "Jordan" }).closest("tr")?.hasAttribute("data-call-ringing")).toBe(false);
     });
+  });
+  it("opens the microphone when an outgoing call is answered", async () => {
+    api.request.mockImplementation(async (path: string) =>
+      path === "/calls"
+        ? [{
+            id: "outgoing",
+            occurrenceId: "room-outgoing",
+            incoming: false,
+            status: "active",
+            recipientUserId: 5,
+            recipientName: "Jordan",
+            createdAt: "2026-11-20T14:01:00Z",
+          }]
+        : defaults(path),
+    );
+    mount();
+    await waitFor(() => expect(session.connect).toHaveBeenCalledWith("room-outgoing", undefined, "outgoing", true));
   });
   it("pulses the outgoing call panel and log row until the recipient stops ringing", async () => {
     const call = {

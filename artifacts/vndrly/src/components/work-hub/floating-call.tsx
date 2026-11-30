@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Mic, MicOff, PhoneIncoming, PhoneOff } from "lucide-react";
+import { PhoneIncoming, PhoneOff } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { useLocation } from "wouter";
 import { MeetingSessionProvider, useMeetingSession } from "@/components/meeting-session-provider";
@@ -17,6 +17,46 @@ type LiveCall = {
   recipientName?: string;
 };
 type Caption = { id: string; speakerUserId: number; speakerName: string | null; text: string };
+
+function allowCallAudio() {
+  try {
+    const request = navigator.mediaDevices?.getUserMedia?.({ audio: true });
+    void request?.then((stream) => stream.getTracks().forEach((track) => track.stop())).catch(() => undefined);
+    if (typeof Audio === "undefined") return;
+    const audio = new Audio();
+    audio.muted = true;
+    audio.src = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+    void audio.play?.()?.catch?.(() => undefined);
+  } catch {
+    // Answering still proceeds when this browser cannot prime playback.
+  }
+}
+function useIncomingRing(ringing: boolean) {
+  useEffect(() => {
+    if (!ringing || typeof AudioContext === "undefined") return;
+    let stopped = false;
+    let timer = 0;
+    let context: AudioContext;
+    try { context = new AudioContext(); } catch { return; }
+    const pulse = () => {
+      if (stopped || context.state === "closed") return;
+      const tone = context.createOscillator();
+      const level = context.createGain();
+      tone.frequency.value = 440;
+      level.gain.setValueAtTime(0.05, context.currentTime);
+      tone.connect(level).connect(context.destination);
+      tone.start();
+      tone.stop(context.currentTime + 0.35);
+      timer = window.setTimeout(pulse, 1800);
+    };
+    void context.resume().then(() => { if (!stopped) pulse(); }).catch(() => undefined);
+    return () => {
+      stopped = true;
+      window.clearTimeout(timer);
+      void context.close().catch(() => undefined);
+    };
+  }, [ringing]);
+}
 
 const buttonClass = "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md border px-3 text-sm disabled:opacity-50";
 const actionClass = `${buttonClass} border-white/20 hover:bg-white/10`;
@@ -82,8 +122,8 @@ function FloatingCall({ userId, scope }: { userId: number; scope: string }) {
   });
   const ringing = calls.data?.find(call => call.incoming && call.status === "ringing");
   const active = calls.data?.find(call => call.id === session?.callId);
+  useIncomingRing(Boolean(ringing) && !session?.callId);
   const audio = session?.audio;
-  const viewOnly = session?.snapshot?.participationMode === "view_only";
   const response = useMutation({
     mutationFn: async ({ callId, action }: { callId: string; action: "accept" | "decline" | "end" }) => {
       const identity = action === "accept" ? workHubDeviceIdentity(userId) : null;
@@ -110,16 +150,6 @@ function FloatingCall({ userId, scope }: { userId: number; scope: string }) {
       void queryClient.invalidateQueries({ queryKey: ["work-hub", "active-audio"] });
     },
   });
-  const authorize = useMutation({
-    mutationFn: ({ occurrenceId, policyVersion }: { occurrenceId: string; policyVersion: number }) => workHubRequest(
-      `/meetings/${occurrenceId}/consent`, {
-        method: "POST", body: JSON.stringify({ policyVersion, response: "accepted" }),
-      },
-    ),
-    onSuccess: (_result, { occurrenceId }) => {
-      void queryClient.invalidateQueries({ queryKey: ["work-hub", "persistent-meeting", occurrenceId] });
-    },
-  });
   const callId = session?.callId;
   if (!callId && !ringing) return null;
   const caller = active ? (active.incoming ? active.callerName : active.recipientName) : undefined;
@@ -128,7 +158,7 @@ function FloatingCall({ userId, scope }: { userId: number; scope: string }) {
   const captionStatus = session?.captionStatus === "disabled" ? "Live captions are unavailable for this call."
     : session?.captionStatus === "unavailable" ? "Caption status could not load."
       : audio?.callCaptionsError ?? (audio?.joined ? captionsEnabled ? "Waiting for speech…" : "Checking caption availability…" : "Waiting for call audio…");
-  const error = response.error ?? authorize.error;
+  const error = response.error;
   return (
     <aside aria-label={callId ? "Active call" : "Incoming call"}
       className="fixed inset-x-3 top-14 z-[70] space-y-3 rounded-xl border border-[var(--brand-primary)] bg-[#242426] p-4 text-gray-100 shadow-xl sm:left-auto sm:w-[26rem]"
@@ -141,7 +171,7 @@ function FloatingCall({ userId, scope }: { userId: number; scope: string }) {
           </p>
           <div className="flex gap-2">
             <button type="button" className={primaryActionClass} disabled={response.isPending}
-              onClick={() => response.mutate({ callId: ringing.id, action: "accept" })}>Accept</button>
+              onClick={() => { allowCallAudio(); response.mutate({ callId: ringing.id, action: "accept" }); }}>Accept</button>
             <button type="button" className={actionClass} disabled={response.isPending}
               onClick={() => response.mutate({ callId: ringing.id, action: "decline" })}>Decline</button>
           </div>
@@ -150,30 +180,12 @@ function FloatingCall({ userId, scope }: { userId: number; scope: string }) {
         <>
           <h2 className="font-semibold">{otherName ?? "Active call"}</h2>
           <div className="flex flex-wrap gap-2">
-            {audio?.joined ? (
-              <button type="button" className={actionClass} disabled={audio.connecting} onClick={() => void audio.toggleMute()}>
-                {audio.muted ? <MicOff aria-hidden="true" className="size-4" /> : <Mic aria-hidden="true" className="size-4" />}
-                {audio.muted ? "Unmute" : "Mute"}
-              </button>
-            ) : audio && !viewOnly && (
-              <button type="button" className={actionClass} disabled={audio.connecting} onClick={() => void audio.join(undefined, true)}>
-                {audio.connecting ? "Connecting…" : "Join audio"}
-              </button>
-            )}
+            {!audio?.joined && <p role="status">Connecting…</p>}
             {audio?.needsPlayback && <button type="button" className={actionClass} onClick={() => void audio.enablePlayback()}>Resume audio</button>}
             <button type="button" className={actionClass} disabled={response.isPending} onClick={() => response.mutate({ callId, action: "end" })}>
               <PhoneOff aria-hidden="true" className="size-4" /> End call
             </button>
           </div>
-          {viewOnly && session.snapshot && session.occurrenceId && (
-            <div className="space-y-2 text-sm">
-              <p>Accept the work participation authorization to join audio. Transcription follows your company policy.</p>
-              <button type="button" className={primaryActionClass} disabled={authorize.isPending} onClick={() => authorize.mutate({
-                occurrenceId: session.occurrenceId!,
-                policyVersion: session.snapshot!.meeting.policyVersion,
-              })}>Accept and participate</button>
-            </div>
-          )}
           {audio?.error && <p role="alert" className="text-sm text-red-300">{audio.error}</p>}
           <LiveCaptions key={callId} callId={callId} userId={userId} enabled={captionsEnabled} status={captionStatus} />
         </>

@@ -74,7 +74,7 @@ const ActiveMeetingSession = memo(function ActiveMeetingSession({
   } : undefined);
   useEffect(() => {
     if (!pending || pending.occurrenceId !== occurrenceId || audio.connecting || audio.handoffBusy || ended) return;
-    if (callId && (!meeting.data || meeting.data.participationMode === "view_only")) return;
+    if (!callId && !meeting.data) return;
     consume(pending);
     const connection = audio.joined && pending.sourceDeviceId
       ? audio.moveAudioHere(pending.sourceDeviceId)

@@ -20,5 +20,7 @@ export function resolveVndrlyIceServers(
   if (turn && username && credential) {
     servers.push({ urls: [turn], username, credential });
   }
+  // A call between a computer and a phone cannot form a path on private addresses alone.
+  if (!servers.length) servers.push({ urls: ["stun:stun.l.google.com:19302"] });
   return servers;
 }

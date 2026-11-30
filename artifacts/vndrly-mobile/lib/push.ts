@@ -5,7 +5,7 @@ import * as Notifications from "expo-notifications";
 import { AppState, Platform } from "react-native";
 
 import { apiFetch } from "./api";
-import { handleForegroundNotificationSound, PUSH_NOTIFICATION_SOUND } from "./notificationSounds";
+import { handleForegroundNotificationSound, PUSH_NOTIFICATION_SOUND, startIncomingCallRing } from "./notificationSounds";
 import { applyPushBadgeFromPayload } from "./notificationBadge";
 import { isExpoGo } from "./runtime";
 import { isWorkHubMessagePush } from "./work-hub-message-sound";
@@ -34,6 +34,7 @@ try {
       const data = notification.request.content.data as Record<string, unknown> | undefined;
       const useSystemCallSound = Platform.OS === "ios" && data?.type === "work_hub_call";
       if (typeof data?.nativeRequestId === "string" && Object.keys(data).every(key => key === "nativeRequestId")) return { shouldShowAlert:false,shouldPlaySound:false,shouldSetBadge:false,shouldShowBanner:false,shouldShowList:false };
+      if (isForeground && useSystemCallSound) startIncomingCallRing();
       if (isForeground && !useSystemCallSound) {
         if (isWorkHubMessagePush(data)) void handleWorkHubMessageSound(data);
         else handleForegroundNotificationSound();

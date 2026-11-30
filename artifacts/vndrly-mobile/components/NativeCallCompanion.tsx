@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, type ReactNode } from "react";
+import React, { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { AppState, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -10,6 +10,7 @@ import WorkHubAudioRoom from "@/components/WorkHubAudioRoom";
 import WorkHubCallTranscript from "@/components/WorkHubCallTranscript";
 import { apiFetch } from "@/lib/api";
 import { closeInternalCallAudio } from "@/lib/call-audio-control";
+import { startIncomingCallRing, stopIncomingCallRing } from "@/lib/notificationSounds";
 import type { WorkHubCall } from "@/lib/notification-destination";
 
 type CallAction = "accept" | "decline" | "end";
@@ -46,16 +47,14 @@ function SignedInCallCompanion({ children, scope, userId }: { children: ReactNod
   });
   const tracked = calls.data?.find(call => call.id === trackedId);
   const incoming = calls.data?.find(call => call.incoming && call.status === "ringing");
+  useEffect(() => {
+    if (calls.data === undefined) return;
+    if (incoming) startIncomingCallRing();
+    else stopIncomingCallRing();
+  }, [calls.data, incoming?.id]);
+  useEffect(() => () => stopIncomingCallRing(), []);
   const open = tracked ?? incoming;
   const connected = tracked?.status === "active";
-  const admission = useQuery({
-    queryKey: ["native-call-participation", scope, tracked?.occurrenceId],
-    queryFn: ({ signal }) => apiFetch<{ participationMode?: string; meeting: { policyVersion: number } }>(
-      `/api/work-hub/meetings/${tracked?.occurrenceId}/catch-up`, { signal },
-    ),
-    enabled: connected,
-    retry: false,
-  });
   const captionPolicy = useQuery({
     queryKey: ["native-call-transcription", scope, trackedId],
     queryFn: ({ signal }) => apiFetch<{ enabled: boolean }>(`/api/work-hub/calls/${trackedId}/transcription-state`, { signal }),
@@ -84,17 +83,9 @@ function SignedInCallCompanion({ children, scope, userId }: { children: ReactNod
     },
     onSettled: () => { void queryClient.invalidateQueries({ queryKey: key }); },
   });
-  const authorize = useMutation({
-    mutationFn: ({ occurrenceId, policyVersion }: { occurrenceId: string; policyVersion: number }) => apiFetch(
-      `/api/work-hub/meetings/${occurrenceId}/consent`,
-      { method: "POST", body: JSON.stringify({ policyVersion, response: "accepted" }) },
-    ),
-    onSuccess: () => { void admission.refetch(); },
-  });
   const respond = (call: WorkHubCall, action: CallAction) => response.mutate({ call, action });
-  const viewOnly = admission.data?.participationMode === "view_only";
   const name = open ? (open.incoming ? open.callerName : open.recipientName) : "";
-  const error = response.error ?? authorize.error ?? admission.error;
+  const error = response.error;
   return (
     <CallContext.Provider value={{ trackedId, track, respond }}>
       {children}
@@ -104,22 +95,15 @@ function SignedInCallCompanion({ children, scope, userId }: { children: ReactNod
           <Text accessibilityLiveRegion="polite" style={{ color: colors.text, fontWeight: "700" }}>
             {connected ? name : tracked ? "Calling " + name + "…" : name + " is calling"}
           </Text>
-          <View style={{ flexDirection: "row", gap: 8 }}>
+          {!connected && <View style={{ flexDirection: "row", gap: 8 }}>
             {tracked
               ? <TogglePillButton color="red" disabled={response.isPending} onPress={() => respond(open, "end")}>End call</TogglePillButton>
               : <>
                 <TogglePillButton color="brand" disabled={response.isPending} onPress={() => respond(open, "accept")}>Accept</TogglePillButton>
                 <TogglePillButton color="red" disabled={response.isPending} onPress={() => respond(open, "decline")}>Decline</TogglePillButton>
               </>}
-          </View>
-          {connected && viewOnly && admission.data && (
-            <View style={{ gap: 6 }}>
-              <Text style={{ color: colors.text }}>Accept the work participation authorization to join audio. Transcription follows your company policy.</Text>
-              <TogglePillButton color="brand" disabled={authorize.isPending}
-                onPress={() => authorize.mutate({ occurrenceId: open.occurrenceId, policyVersion: admission.data!.meeting.policyVersion })}>Accept and participate</TogglePillButton>
-            </View>
-          )}
-          {connected && admission.data && !viewOnly && <WorkHubAudioRoom key={open.id} occurrenceId={open.occurrenceId} callId={open.id} autoStartCall />}
+          </View>}
+          {connected && <WorkHubAudioRoom key={open.id} occurrenceId={open.occurrenceId} callId={open.id} autoStartCall onEndCall={() => respond(open, "end")} />}
           {connected && captionPolicy.data?.enabled && <WorkHubCallTranscript key={"captions-" + open.id} callId={open.id} viewerId={userId} live />}
           {connected && captionPolicy.data?.enabled === false && <Text style={{ color: colors.mutedForeground }}>Live captions are unavailable for this call.</Text>}
           {error && <Text accessibilityRole="alert" style={{ color: colors.destructive }}>{error.message}</Text>}

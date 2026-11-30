@@ -11,6 +11,7 @@ import {
   workHubMeetingsTable,
   workHubMeetingOccurrencesTable,
   workHubMeetingParticipantsTable,
+  workHubMeetingParticipationAuthorizationsTable,
   workHubAudioLeasesTable,
   workHubMeetingArtifactsTable,
   workHubTranscriptSegmentsTable,
@@ -46,6 +47,7 @@ import {
   closeCallStream,
 } from "../work-hub/call-transcript-stream";
 import { audioLeaseService } from "../work-hub/audio-lease-database";
+import { acceptParticipationAuthorization } from "../services/meeting-participation";
 import { nativeTranscriptionAvailable } from "../work-hub/native-transcription";
 const router: IRouter = Router();
 type Actor = SessionPayload & { userId: number };
@@ -458,6 +460,27 @@ router.post("/work-hub/calls/:id/respond", async (req, res) => {
           },
         ])
         .onConflictDoNothing();
+      const [callMeeting] = await tx
+        .select({ policyVersion: workHubMeetingsTable.policyVersion })
+        .from(workHubMeetingOccurrencesTable)
+        .innerJoin(workHubMeetingsTable, eq(workHubMeetingsTable.id, workHubMeetingOccurrencesTable.meetingId))
+        .where(eq(workHubMeetingOccurrencesTable.id, call.occurrenceId))
+        .limit(1);
+      if (callMeeting) {
+        for (const userId of [call.callerUserId, call.recipientUserId]) {
+          const authorization = acceptParticipationAuthorization({ userId, policyVersion: callMeeting.policyVersion, source: "in_meeting" });
+          await tx.insert(workHubMeetingParticipationAuthorizationsTable).values({
+            userId: authorization.userId,
+            policyVersion: authorization.policyVersion,
+            source: authorization.source,
+            acceptedAt: authorization.acceptedAt,
+            revokedAt: null,
+          }).onConflictDoUpdate({
+            target: [workHubMeetingParticipationAuthorizationsTable.userId, workHubMeetingParticipationAuthorizationsTable.policyVersion],
+            set: { source: authorization.source, acceptedAt: authorization.acceptedAt, revokedAt: null },
+          });
+        }
+      }
       if (deviceId) {
         const token = randomBytes(32).toString("base64url");
         const expiresAt = new Date(Date.now() + 20_000);

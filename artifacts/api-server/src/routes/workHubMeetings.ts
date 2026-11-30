@@ -169,7 +169,17 @@ async function participationAccepted(tx: Tx, ctx: Context, lock = false) {
   const [meetingConsent] = await (lock ? consentQuery.for("share") : consentQuery);
   return meetingConsent?.respondedAt ?? null;
 }
+async function activePhoneCall(tx: Tx, ctx: Context) {
+  const [call] = await tx.select({ id: calls.id }).from(calls).where(and(
+    eq(calls.occurrenceId, ctx.id),
+    eq(calls.status, "active"),
+    or(eq(calls.callerUserId, ctx.session.userId), eq(calls.recipientUserId, ctx.session.userId)),
+  )).limit(1);
+  return Boolean(call);
+}
 async function requireParticipation(tx: Tx, ctx: Context, lock = false) {
+  // A phone call is live when it is answered. It does not use the meeting consent step.
+  if (await activePhoneCall(tx, ctx)) return new Date();
   const acceptedAt = await participationAccepted(tx, ctx, lock);
   if (!acceptedAt) throw new MeetingError(403, "Accept the work participation authorization to speak or post in this meeting.", "meeting.authorization_required");
   return acceptedAt;
@@ -238,7 +248,8 @@ router.post("/:occurrenceId/join", route(async (req, _res, tx, ctx) => {
   const connection = await meetingConnection(req, ctx);
   const { audioStandby } = z.object({ audioStandby: z.boolean().optional() }).parse(req.body ?? {});
   const now = Date.now();
-  const authorizationAcceptedAt = await participationAccepted(tx, ctx);
+  const onPhone = await activePhoneCall(tx, ctx);
+  const authorizationAcceptedAt = onPhone ? new Date() : await participationAccepted(tx, ctx);
   if (!authorizationAcceptedAt) {
     const participation = participationState({ authorizationAcceptedAt: null });
     return { roomId: null, userId: ctx.session.userId, deviceId: connection.deviceId, connectionId: connection.connectionId, startedAt: ctx.runtime.startedAt ?? null, participants: [ctx.participant], peerConnections: [], recordingAllowed: false, policyVersion: ctx.meeting.policyVersion, consentAccepted: false, participationMode: participation.mode, authorizationRequired: true, transcription: false, iceServers: [] };
@@ -266,7 +277,7 @@ router.post("/:occurrenceId/join", route(async (req, _res, tx, ctx) => {
     ? await tx.select({ userId: audioLeases.userId, deviceId: audioLeases.deviceId }).from(audioLeases).where(and(eq(audioLeases.occurrenceId, ctx.id), eq(audioLeases.state, "active"), gt(audioLeases.expiresAt, new Date())))
     : [];
   const peerConnections = meetingAudioPeerConnections(runtime, connection.connectionId, new Map(activeAudioRows.map(value => [value.userId, value.deviceId]))).filter(value => value.userId !== ctx.session.userId).map(value => ({ userId: value.userId, deviceId: value.deviceId, connectionId: value.connectionId }));
-  const participation = participationState({ authorizationAcceptedAt: consent?.response === "accepted" ? consent.respondedAt : null });
+  const participation = onPhone ? participationState({ authorizationAcceptedAt: new Date() }) : participationState({ authorizationAcceptedAt: consent?.response === "accepted" ? consent.respondedAt : null });
   return { roomId, userId: ctx.session.userId, deviceId: connection.deviceId, connectionId: connection.connectionId, startedAt: runtime.startedAt, participants: ctx.all.filter((p) => !p.removedAt && (p.userId === ctx.session.userId || presentUserIds(runtime).includes(p.userId))), peerConnections: participation.audioAllowed ? peerConnections : [], recordingAllowed: ctx.meeting.recordingAllowed, policyVersion: ctx.meeting.policyVersion, consentAccepted: consent?.response === "accepted", participationMode: participation.mode, authorizationRequired: participation.mode === "view_only", transcription: await captureState(tx, ctx, runtime), iceServers: legacyIceServers.length ? legacyIceServers : resolveVndrlyIceServers() };
 }));
 
@@ -1607,7 +1618,9 @@ router.get("/:occurrenceId/catch-up", route(async (req, _res, tx, ctx) => {
   // Runtime includes SDP/ICE for other participants and must never be serialized.
   const { runtime: _runtime, providerRoomId: _room, ...occurrence } = ctx.occurrence;
   const provider = transcriptionProvider();
-  const myParticipation = participationState({ authorizationAcceptedAt: await participationAccepted(tx, ctx) });
+  const myParticipation = await activePhoneCall(tx, ctx)
+    ? participationState({ authorizationAcceptedAt: new Date() })
+    : participationState({ authorizationAcceptedAt: await participationAccepted(tx, ctx) });
   let canManageAssistantInvitation = false;
   if (ctx.participant.role === "host" && !["ended", "cancelled"].includes(ctx.occurrence.status)) {
     try { const fresh = await validateAssistantSession(ctx.session, tx); canManageAssistantInvitation = sessionCanSeeOwner(fresh, ctx.meeting.ownerOrgType, ctx.meeting.ownerOrgId); } catch { /* Current authority is unavailable; invitation controls stay closed. */ }

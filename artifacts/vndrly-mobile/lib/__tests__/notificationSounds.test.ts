@@ -22,5 +22,7 @@ describe("notificationSounds", () => {
     const mod = await import("@/lib/notificationSounds");
     expect(() => mod.handleForegroundNotificationSound()).not.toThrow();
     expect(() => mod.stopBellTolling()).not.toThrow();
+    expect(() => mod.startIncomingCallRing()).not.toThrow();
+    expect(() => mod.stopIncomingCallRing()).not.toThrow();
   });
 });

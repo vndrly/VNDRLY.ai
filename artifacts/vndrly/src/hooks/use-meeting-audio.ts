@@ -126,24 +126,34 @@ export function useMeetingAudio(
       if (!navigator.mediaDevices?.getUserMedia) throw new Error("Microphone access requires a secure connection and a supported browser.");
       const input = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true }, video: false });
       if (!alive.current) { input.getTracks().forEach((track) => track.stop()); return; }
-      stream.current = input; input.getAudioTracks().forEach((track) => { track.enabled = false; });
+      const liveCall = Boolean(call) && !sourceDeviceId;
+      stream.current = input; input.getAudioTracks().forEach((track) => { track.enabled = liveCall; });
       await workHubRequest("/devices/register", { method: "POST", body: JSON.stringify({ deviceId: identity.current.deviceId, friendlyName: navigator.platform || "Web browser", deviceClass: /Mobi|Android/i.test(navigator.userAgent) ? "phone" : "desktop", capabilities: { microphone: true, speaker: true, fileSelection: true } }) });
       await workHubRequest(`/devices/${identity.current.deviceId}/heartbeat`, { method: "POST", body: JSON.stringify({ connectionId: identity.current.connectionId, foreground: document.visibilityState === "visible", microphonePermission: "granted", surface: { path: window.location.pathname, entityType: "meeting", entityId: occurrenceId, updatedAt: Date.now() } }) });
       lastDeviceHeartbeat.current = Date.now();
       const result = await workHubRequest<Join>(`/meetings/${occurrenceId}/join`, { method: "POST", body: JSON.stringify({ ...identity.current, ...(sourceDeviceId ? { audioStandby: true } : {}) }) });
-      if (result.authorizationRequired === true || result.participationMode === "view_only" || !result.startedAt) throw new Error("Accept the work participation authorization before joining meeting audio.");
+      if (!call && (result.authorizationRequired === true || result.participationMode === "view_only" || !result.startedAt)) throw new Error("Accept the work participation authorization before joining meeting audio.");
       joinedServer = true;
       if (!alive.current) throw new Error("Audio connection closed.");
       const context = new AudioContext(); const node = context.createAnalyser(); node.fftSize = 256;
       context.createMediaStreamSource(input).connect(node); analyser.current = { context, node };
-      mutedRef.current = true;
-      setMuted(true);
+      mutedRef.current = !liveCall;
+      setMuted(!liveCall);
       if (sourceDeviceId) {
         await takeOver(sourceDeviceId);
         if (!alive.current) throw new Error("Audio connection closed.");
       }
       lease.current = result; cursor.current = 0; setJoined(true);
-      if (unmuteOnJoin && !sourceDeviceId) await toggleMute();
+      if (liveCall) {
+        try {
+          await workHubRequest(`/meetings/${occurrenceId}/audio-lease`, { method: "POST", body: JSON.stringify(identity.current) });
+          await workHubRequest(`/meetings/${occurrenceId}/presence`, { method: "POST", body: JSON.stringify({ ...identity.current, muted: false }) });
+        } catch {
+          // A failed ownership note must not cut a live call.
+          stream.current?.getAudioTracks().forEach((track) => { track.enabled = true; });
+          mutedRef.current = false; setMuted(false);
+        }
+      } else if (unmuteOnJoin && !sourceDeviceId) await toggleMute();
     } catch (cause) {
       cleanup();
       if (joinedServer) void workHubRequest(`/meetings/${occurrenceId}/leave`, { method: "POST", body: JSON.stringify(identity.current), keepalive: true }).catch(() => undefined);
@@ -194,7 +204,7 @@ export function useMeetingAudio(
           return;
         }
         setAudioOwnerDeviceId(audioState.audioOwnership?.active ? audioState.audioOwnership.deviceId : null);
-        if (ownership.current && audioState.audioOwnership && audioState.audioOwnership.generation >= ownership.current.generation
+        if (!call && ownership.current && audioState.audioOwnership && audioState.audioOwnership.generation >= ownership.current.generation
             && (audioState.audioOwnership.deviceId !== identity.current.deviceId || audioState.audioOwnership.generation !== ownership.current.generation)) fenceOwnedAudio();
         await workHubRequest(`/meetings/${occurrenceId}/presence`, { method: "POST", body: JSON.stringify({ ...identity.current, speaking }) });
         if (ownership.current && !mutedRef.current && Date.now() - lastLeaseRenewal.current > 8_000) {
