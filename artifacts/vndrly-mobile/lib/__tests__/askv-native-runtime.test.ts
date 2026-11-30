@@ -8,8 +8,8 @@ describe("AskV native update compatibility", () => {
     expect(config.expo.version).not.toBe("1.0.0");
     expect(config.expo.plugins).toContain("@config-plugins/react-native-webrtc");
   });
-  it("does not opt AskV microphone capture into background audio", () => {
-    expect(config.expo.ios.infoPlist.UIBackgroundModes).not.toContain("audio");
+  it("keeps background audio for phone calls", () => {
+    expect(config.expo.ios.infoPlist.UIBackgroundModes).toContain("audio");
   });
 
   it("uses the complete Work Hub toolbox on either native Ask V route", () => {
