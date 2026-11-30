@@ -33,6 +33,7 @@ import {
   WORK_HUB_CARD_CLASS,
   WORK_HUB_SUBCARD_CLASS,
 } from "./chrome";
+import { CallPartyButtons } from "./call-controls";
 import "./calls.css";
 type Call = {
   id: string;
@@ -470,11 +471,20 @@ export function WorkHubCalls({ embedded = false, listOnly = false, dialOnly = fa
           ? callAudio.needsPlayback && <WorkHubMiniCardButton onClick={() => void callAudio.enablePlayback()}>Resume audio</WorkHubMiniCardButton>
           : !callAudioSource && <p role="status">Connecting…</p>}
         {callAudio?.error && <p role="alert">{callAudio.error}</p>}
-        {callAudioSource && <WorkHubMiniCardButton disabled={callAudio?.connecting} onClick={() => session.connect(active.occurrenceId, callAudioSource, active.id)}>
-          Take Over
-        </WorkHubMiniCardButton>}
+        <CallPartyButtons
+          joined={callAudio?.joined}
+          connecting={callAudio?.connecting}
+          held={callAudio?.held}
+          videoOn={callAudio?.videoOn}
+          onHold={() => void callAudio?.setHold(!callAudio.held)}
+          onVideo={() => void callAudio?.setVideo(!callAudio.videoOn)}
+          onEnd={() => respond(active.id, "end")}
+          callId={active.id}
+          exclude={[active.callerUserId, active.recipientUserId, user?.userId ?? 0]}
+          extra={callAudioSource && <WorkHubMiniCardButton disabled={callAudio?.connecting} onClick={() => session.connect(active.occurrenceId, callAudioSource, active.id)}>Take Over</WorkHubMiniCardButton>}
+        />
       </>}
-      <WorkHubMiniCardButton onClick={() => respond(active.id, "end")}>End call</WorkHubMiniCardButton>
+      {(active.status !== "active" || !session) && <WorkHubMiniCardButton onClick={() => respond(active.id, "end")}>End call</WorkHubMiniCardButton>}
     </div>
   );
   const voicemailDetails = selectedMail && (

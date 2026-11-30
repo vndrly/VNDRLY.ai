@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { PhoneIncoming, PhoneOff } from "lucide-react";
+import { PhoneIncoming } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "wouter";
 import { MeetingSessionProvider, useMeetingSession } from "@/components/meeting-session-provider";
@@ -7,12 +7,16 @@ import { useAuth } from "@/hooks/use-auth";
 import { brandStyleVars, useBrand } from "@/hooks/use-brand";
 import { registerWorkHubBrowserDevice, reportWorkHubBrowserPresence, useWorkHubDevicePresence, workHubDeviceIdentity } from "@/hooks/use-work-hub-device-presence";
 import { workHubRequest } from "@/lib/work-hub-client";
+import { CallPartyButtons } from "@/components/work-hub/call-controls";
 
 type LiveCall = {
   id: string;
   occurrenceId: string;
   status: "ringing" | "active";
   incoming: boolean;
+  guest?: boolean;
+  callerUserId?: number;
+  recipientUserId?: number;
   callerName?: string;
   recipientName?: string;
 };
@@ -186,6 +190,11 @@ function FloatingCall({ userId, scope }: { userId: number; scope: string }) {
   const active = calls.data?.find(call => call.id === session?.callId);
   const ringBlocked = useIncomingRing(Boolean(ringing));
   const audio = session?.audio;
+  const remotePane = useRef<HTMLDivElement>(null);
+  const localPane = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    audio?.mountCallVideo?.(remotePane.current, localPane.current);
+  }, [audio, audio?.videoOn, audio?.remoteHeld]);
   const response = useMutation({
     mutationFn: async ({ callId, action }: { callId: string; action: "accept" | "decline" | "end" }) => {
       const identity = action === "accept" ? workHubDeviceIdentity(userId) : null;
@@ -223,13 +232,13 @@ function FloatingCall({ userId, scope }: { userId: number; scope: string }) {
   const error = response.error;
   return (
     <aside aria-label={callId ? "Active call" : "Incoming call"}
-      className="fixed inset-x-3 top-14 z-[70] space-y-3 rounded-xl border border-[var(--brand-primary)] bg-[#242426] p-4 text-gray-100 shadow-xl sm:left-auto sm:w-[26rem]"
+      className={`fixed inset-x-3 top-14 z-[70] space-y-3 rounded-xl border border-[var(--brand-primary)] bg-[#242426] p-4 text-gray-100 shadow-xl sm:left-auto ${callId ? "sm:w-[min(42rem,calc(100vw-1.5rem))]" : "sm:w-[26rem]"}`}
       style={brandStyleVars(brand)}>
       {!callId && ringing ? (
         <>
           <p role="status" className="flex items-center gap-2 font-semibold">
             <PhoneIncoming aria-hidden="true" className="size-5 shrink-0 text-[var(--brand-primary)]" />
-            {ringing.callerName ?? "A VNDRLY contact"} is calling
+            {ringing.guest ? `${ringing.callerName ?? "Someone"} added you to a call` : `${ringing.callerName ?? "A VNDRLY contact"} is calling`}
           </p>
           {ringBlocked && <p role="status">{RING_BLOCKED}</p>}
           <div className="flex gap-2">
@@ -242,12 +251,25 @@ function FloatingCall({ userId, scope }: { userId: number; scope: string }) {
       ) : callId && (
         <>
           <h2 className="font-semibold">{otherName ?? "Active call"}</h2>
-          <div className="flex flex-wrap gap-2">
+          <div className="relative aspect-video overflow-hidden rounded-lg bg-black">
+            <p className="absolute inset-0 grid place-items-center px-4 text-center text-lg font-semibold">{audio?.held || audio?.remoteHeld ? "On hold" : otherName ?? "On a call"}</p>
+            <div ref={remotePane} className="absolute inset-0 z-10 [&_video]:h-full [&_video]:w-full [&_video]:object-cover" />
+            <div ref={localPane} className="absolute bottom-3 right-3 z-20 h-28 w-20 overflow-hidden rounded-md [&_video]:h-full [&_video]:w-full [&_video]:object-cover" />
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
             {!audio?.joined && <p role="status">Connecting…</p>}
             {audio?.needsPlayback && <button type="button" className={actionClass} onClick={() => void audio.enablePlayback()}>Resume audio</button>}
-            <button type="button" className={actionClass} disabled={response.isPending} onClick={() => response.mutate({ callId, action: "end" })}>
-              <PhoneOff aria-hidden="true" className="size-4" /> End call
-            </button>
+            <CallPartyButtons
+              joined={audio?.joined}
+              connecting={audio?.connecting}
+              held={audio?.held}
+              videoOn={audio?.videoOn}
+              onHold={() => void audio?.setHold(!audio.held)}
+              onVideo={() => void audio?.setVideo(!audio.videoOn)}
+              onEnd={() => response.mutate({ callId, action: "end" })}
+              callId={callId}
+              exclude={[userId, active?.callerUserId ?? 0, active?.recipientUserId ?? 0]}
+            />
           </div>
           {audio?.error && <p role="alert" className="text-sm text-red-300">{audio.error}</p>}
           <LiveCaptions key={callId} callId={callId} userId={userId} enabled={captionsEnabled} status={captionStatus} />

@@ -1,6 +1,6 @@
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
 import ProfileMiniCardButton from "@/components/ProfileMiniCardButton";
-import TogglePillButton from "@/components/TogglePillButton";
+import WorkHubMiniCardButton from "@/components/work-hub/WorkHubMiniCardButton";
 import React, { useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -37,6 +37,19 @@ type NativeEvents = {
   removeEventListener: (name: string, listener: (event: any) => void) => void;
 };
 const cancelled = () => Object.assign(new Error("Audio session stopped"), { name: "AbortError" });
+function CallVideo({ track }: { track: object }) {
+  const [ViewComp, setView] = useState<React.ComponentType<{ videoTrack: object; objectFit?: string; style?: object }> | null>(null);
+  useEffect(() => {
+    let live = true;
+    void import("@livekit/react-native").then(mod => {
+      const VideoView = (mod as { VideoView?: React.ComponentType<{ videoTrack: object; objectFit?: string; style?: object }> }).VideoView;
+      if (live && VideoView) setView(() => VideoView);
+    }).catch(() => undefined);
+    return () => { live = false; };
+  }, []);
+  if (!ViewComp) return null;
+  return <ViewComp videoTrack={track} objectFit="cover" style={{ flex: 1, width: "100%", height: "100%" }} />;
+}
 function newConnectionId() {
   const bytes = Array.from({ length: 16 }, () => Math.floor(Math.random() * 256));
   bytes[6] = (bytes[6] & 0x0f) | 0x40; bytes[8] = (bytes[8] & 0x3f) | 0x80;
@@ -47,7 +60,7 @@ function newConnectionId() {
 export type MeetingAudioControls = { label: string; muted: boolean; joined: boolean; disabled: boolean; toggle: () => void; leave: () => void };
 
 /** Audio stays on the existing VNDRLY signaling service and native WebRTC. */
-export default function WorkHubAudioRoom({ occurrenceId, callId, autoStartCall = false, hostMuted = false, hostMuteGeneration = 0, onControls, onEndCall, compact = false }: { compact?: boolean; onControls?: (controls: MeetingAudioControls | null) => void; onEndCall?: () => void; occurrenceId: string; callId?: string; autoStartCall?: boolean; hostMuted?: boolean; hostMuteGeneration?: number }) {
+export default function WorkHubAudioRoom({ occurrenceId, callId, autoStartCall = false, hostMuted = false, hostMuteGeneration = 0, onControls, onEndCall, onAdd, compact = false }: { compact?: boolean; onControls?: (controls: MeetingAudioControls | null) => void; onEndCall?: () => void; onAdd?: () => void; occurrenceId: string; callId?: string; autoStartCall?: boolean; hostMuted?: boolean; hostMuteGeneration?: number }) {
   const { t } = useTranslation();
   const colors = useColors();
   const [joined, setJoined] = useState(false);
@@ -62,6 +75,17 @@ export default function WorkHubAudioRoom({ occurrenceId, callId, autoStartCall =
   const [handoffBusy, setHandoffBusy] = useState(false);
   const [disconnecting, setDisconnecting] = useState(false);
   const [failoverCountdown, setFailoverCountdown] = useState<number | null>(null);
+  const [held, setHeld] = useState(false);
+  const [remoteHeld, setRemoteHeld] = useState(false);
+  const [videoOn, setVideoOn] = useState(false);
+  const [remoteVideo, setRemoteVideo] = useState<object | null>(null);
+  const [localVideo, setLocalVideo] = useState<object | null>(null);
+  const [ownerChecked, setOwnerChecked] = useState(false);
+  const heldRef = useRef(false);
+  const remoteHeldRef = useRef(false);
+  const videoRef = useRef(false);
+  const roomRef = useRef<any>(null);
+  const callActions = useRef({ hold: () => {}, video: () => {} });
   const current = useRef<Session | null>(null);
   const generation = useRef(0);
   const mounted = useRef(false);
@@ -81,7 +105,7 @@ export default function WorkHubAudioRoom({ occurrenceId, callId, autoStartCall =
         const deviceId = source?.occurrenceId === occurrenceId ? await registerAccountWorkDeviceOnce() : null;
         if (!controller.signal.aborted && isAuthScopeCurrent(scope)) setTakeoverSource(deviceId && source?.deviceId !== deviceId ? source?.deviceId ?? null : null);
       } catch { /* Audio controls remain usable if discovery is unavailable. */ }
-      finally { checking = false; }
+      finally { checking = false; if (!controller.signal.aborted) setOwnerChecked(true); }
     };
     let currentDevice: string | undefined;
     const registerAccountWorkDeviceOnce = async () => currentDevice ??= await registerAccountWorkDevice(scope);
@@ -152,15 +176,25 @@ export default function WorkHubAudioRoom({ occurrenceId, callId, autoStartCall =
     if (callId) {
       try {
       const { registerGlobals, AudioSession } = await import("@livekit/react-native");
-      const { Room } = await import("livekit-client");
+      const { Room, RoomEvent, Track } = await import("livekit-client");
       registerGlobals();
       await AudioSession.startAudioSession();
       check();
       let room: InstanceType<typeof Room> | null = null;
+      const resetCallMedia = () => {
+        roomRef.current = null;
+        heldRef.current = false;
+        remoteHeldRef.current = false;
+        videoRef.current = false;
+        if (mounted.current) {
+          setHeld(false); setRemoteHeld(false); setVideoOn(false); setRemoteVideo(null); setLocalVideo(null);
+        }
+      };
       session.stop = (message) => {
         session.valid = false;
         void room?.disconnect();
         void AudioSession.stopAudioSession();
+        resetCallMedia();
         if (mounted.current) {
           setJoined(false); setMuted(true); setBusy(false);
           if (message) setError(message);
@@ -174,6 +208,44 @@ export default function WorkHubAudioRoom({ occurrenceId, callId, autoStartCall =
       const creds = await apiFetch<{ url: string; token: string }>(`/api/work-hub/calls/${callId}/livekit`, { method: "POST", signal: controller.signal });
       check();
       room = new Room();
+      roomRef.current = room;
+      room.on(RoomEvent.TrackSubscribed, (track: { kind?: string }, _publication: unknown, participant: { attributes?: Record<string, string> }) => {
+        if (track.kind === Track.Kind.Video) { if (mounted.current) setRemoteVideo(track); return; }
+        if (participant?.attributes?.held === "1") { remoteHeldRef.current = true; if (mounted.current) setRemoteHeld(true); }
+      });
+      room.on(RoomEvent.TrackUnsubscribed, (track: { kind?: string }) => {
+        if (track.kind === Track.Kind.Video && mounted.current) setRemoteVideo(current => current === track ? null : current);
+      });
+      room.on(RoomEvent.ParticipantAttributesChanged, (_changed: unknown, participant: { isLocal?: boolean; attributes?: Record<string, string>; setVolume?: (volume: number) => void }) => {
+        if (participant.isLocal) return;
+        const next = participant.attributes?.held === "1";
+        remoteHeldRef.current = next;
+        if (mounted.current) setRemoteHeld(next);
+        participant.setVolume?.(heldRef.current || next ? 0 : 1);
+      });
+      room.on(RoomEvent.LocalTrackPublished, (publication: { source?: string; track?: object }) => {
+        if (publication.source === Track.Source.Camera && publication.track && mounted.current) setLocalVideo(publication.track);
+      });
+      callActions.current.hold = () => {
+        const liveRoom = roomRef.current;
+        if (!liveRoom) return;
+        const next = !heldRef.current;
+        heldRef.current = next;
+        if (mounted.current) setHeld(next);
+        void liveRoom.localParticipant.setMicrophoneEnabled(!next);
+        void liveRoom.localParticipant.setAttributes?.({ held: next ? "1" : "0" });
+        for (const person of liveRoom.remoteParticipants?.values?.() ?? []) person.setVolume?.(next || remoteHeldRef.current ? 0 : 1);
+      };
+      callActions.current.video = () => {
+        const liveRoom = roomRef.current;
+        if (!liveRoom?.localParticipant.setCameraEnabled) return;
+        const next = !videoRef.current;
+        videoRef.current = next;
+        if (mounted.current) setVideoOn(next);
+        void liveRoom.localParticipant.setCameraEnabled(next).then((publication: { track?: object | null } | undefined) => {
+          if (mounted.current) setLocalVideo(next ? publication?.track ?? null : null);
+        });
+      };
       await room.connect(creds.url, creds.token);
       check();
       await room.localParticipant.setMicrophoneEnabled(true);
@@ -583,10 +655,10 @@ export default function WorkHubAudioRoom({ occurrenceId, callId, autoStartCall =
   };
 
   useEffect(() => {
-    if (!callId || !autoStartCall || automaticallyStarted.current) return;
+    if (!callId || !autoStartCall || !ownerChecked || takeoverSource || automaticallyStarted.current) return;
     automaticallyStarted.current = true;
     void join(undefined, true);
-  }, [autoStartCall, callId]);
+  }, [autoStartCall, callId, ownerChecked, takeoverSource]);
 
   useEffect(() => {
     if (hostMuted) current.current?.forceMute();
@@ -613,7 +685,14 @@ export default function WorkHubAudioRoom({ occurrenceId, callId, autoStartCall =
       <Text style={{ color: colors.primary }}>{consentLabel}</Text>
     </Pressable>
   ) : null;
-  return <View style={{ gap: 10 }}>
+  return <View style={{ gap: 10, flex: callId ? 1 : undefined }}>
+    {callId && <View style={{ flex: 1, minHeight: 280, overflow: "hidden", borderRadius: 16, backgroundColor: "#000" }}>
+      {remoteVideo ? <CallVideo track={remoteVideo} /> : null}
+      {localVideo && <View style={{ position: "absolute", right: 12, bottom: 12, width: 104, height: 156, overflow: "hidden", borderRadius: 12, borderWidth: 1, borderColor: "#fff" }}>
+        <CallVideo track={localVideo} />
+      </View>}
+    </View>}
+    {callId && (held || remoteHeld) && <Text style={{ color: colors.text }}>On hold</Text>}
     <Text style={{ color: colors.text }}>{callId ? (recording ? "Transcription on · company policy" : "Transcription off or paused") : t("meetingWorkspace.audio.status", {
       state: recording ? t("meetingWorkspace.audio.recordingActive") : t("meetingWorkspace.audio.recordingOff"),
     })}</Text>
@@ -632,11 +711,20 @@ export default function WorkHubAudioRoom({ occurrenceId, callId, autoStartCall =
         onPress={() => current.current?.stop(undefined, true)}>
         <Text style={{ color: colors.destructive, padding: 10 }}>{t("meetingWorkspace.audio.leave")}</Text>
       </Pressable>}
-      {source && <ProfileMiniCardButton borderColor={colors.primary} loading={busy || handoffBusy}
+      {source && !callId && <ProfileMiniCardButton borderColor={colors.primary} loading={busy || handoffBusy}
         onPress={() => joined ? current.current?.moveAudio(source) : void join(source)}>
         {t(busy || handoffBusy ? "workHubDevices.takingOver" : "workHubDevices.takeOver")}
       </ProfileMiniCardButton>}
-      {!!onEndCall && <TogglePillButton color="red" compactOnTablet accessibilityLabel="End call" onPress={onEndCall}>End call</TogglePillButton>}
+      {!!callId && <>
+        <WorkHubMiniCardButton color="blue" compactOnTablet accessibilityLabel={held ? "Resume" : "Hold"} onPress={() => callActions.current.hold()}>{held ? "Resume" : "Hold"}</WorkHubMiniCardButton>
+        <WorkHubMiniCardButton color="brand" compactOnTablet accessibilityLabel={videoOn ? "Stop video" : "Video"} onPress={() => callActions.current.video()}>{videoOn ? "Stop video" : "Video"}</WorkHubMiniCardButton>
+        {!!onAdd && <WorkHubMiniCardButton color="green" compactOnTablet accessibilityLabel="Add" onPress={onAdd}>Add</WorkHubMiniCardButton>}
+        {source && <ProfileMiniCardButton borderColor="#fff" loading={busy || handoffBusy}
+          onPress={() => joined ? current.current?.moveAudio(source) : void join(source)}>
+          {t(busy || handoffBusy ? "workHubDevices.takingOver" : "workHubDevices.takeOver")}
+        </ProfileMiniCardButton>}
+      </>}
+      {!!onEndCall && <WorkHubMiniCardButton color="red" compactOnTablet accessibilityLabel="End call" onPress={onEndCall}>End call</WorkHubMiniCardButton>}
       {!callId && joined && !source && <ProfileMiniCardButton borderColor={colors.primary} loading={disconnecting}
         onPress={() => current.current?.disconnect()}>
         {t(disconnecting ? "workHubDevices.disconnecting" : "workHubDevices.disconnect")}

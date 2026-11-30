@@ -175,6 +175,7 @@ export type WorkHubCall = {
   recipientName: string;
   status: string;
   createdAt: string;
+  guest?: boolean;
 };
 
 export async function loadIncomingCall(id: string): Promise<WorkHubCall | undefined> {

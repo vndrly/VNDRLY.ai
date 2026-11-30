@@ -17,7 +17,7 @@ import { apiFetch, getApiBase } from "@/lib/api";
 import { getToken } from "@/lib/auth";
 import { useColors } from "@/hooks/useColors";
 import { nativeWorkHubDeviceIdentity } from "@/hooks/use-work-hub-device-presence";
-import TogglePillButton from "@/components/TogglePillButton";
+import WorkHubMiniCardButton from "@/components/work-hub/WorkHubMiniCardButton";
 import { closeInternalCallAudio } from "@/lib/call-audio-control";
 import WorkHubCallTranscript from "@/components/WorkHubCallTranscript";
 import WorkHubAudioRoom from "@/components/WorkHubAudioRoom";
@@ -520,7 +520,7 @@ export default function WorkHubCalls({ incomingCall, embedded = false }: { incom
     onPress: () => void,
     disabled = busy || recording,
   ) => (
-    <TogglePillButton color={/^(Delete|Decline|End|Remove)/.test(label) ? "red" : "brand"} compactOnTablet accessibilityLabel={label} disabled={disabled} onPress={onPress}>{label}</TogglePillButton>
+    <WorkHubMiniCardButton color={/^(Delete|Decline|End|Remove)/.test(label) ? "red" : "brand"} compactOnTablet accessibilityLabel={label} disabled={disabled} onPress={onPress}>{label}</WorkHubMiniCardButton>
   );
   const active = calls.find((c) => c.id === (incomingCallId ?? selected)) ?? calls.find((c) => c.status === "active");
   const box = {

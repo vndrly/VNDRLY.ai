@@ -30,9 +30,18 @@ export function useMeetingAudio(
   const [audioOwnerDeviceId, setAudioOwnerDeviceId] = useState<string | null>(null);
   const [failoverCountdown, setFailoverCountdown] = useState<number | null>(null);
   const [handoffBusy, setHandoffBusy] = useState(false);
+  const [held, setHeld] = useState(false);
+  const [remoteHeld, setRemoteHeld] = useState(false);
+  const [videoOn, setVideoOn] = useState(false);
   const peers = useRef(new Map<string, Peer>());
   const liveKitRoom = useRef<Room | null>(null);
   const liveKitAudio = useRef<HTMLMediaElement[]>([]);
+  const remoteVideo = useRef<HTMLMediaElement | null>(null);
+  const localVideo = useRef<HTMLMediaElement | null>(null);
+  const remoteStage = useRef<HTMLElement | null>(null);
+  const localStage = useRef<HTMLElement | null>(null);
+  const heldRef = useRef(false);
+  const remoteHeldRef = useRef(false);
   const stream = useRef<MediaStream | null>(null);
   const identity = useRef<MeetingIdentity>({ deviceId: "", connectionId: createWorkHubOperationId() });
   const ownership = useRef<OwnershipLease | null>(null);
@@ -79,11 +88,39 @@ export function useMeetingAudio(
     const peer = peers.current.get(id); if (!peer) return;
     peer.connection.close(); peer.audio.pause(); peer.audio.srcObject = null; peers.current.delete(id);
   };
+  const paintCallVideo = () => {
+    const remote = remoteStage.current;
+    const local = localStage.current;
+    if (remote) {
+      remote.replaceChildren();
+      if (remoteVideo.current && !remoteHeldRef.current) remote.appendChild(remoteVideo.current);
+    }
+    if (local) {
+      local.replaceChildren();
+      if (localVideo.current) local.appendChild(localVideo.current);
+    }
+  };
+  const mountCallVideo = useCallback((remote: HTMLElement | null, local: HTMLElement | null) => {
+    remoteStage.current = remote;
+    localStage.current = local;
+    paintCallVideo();
+  }, []);
+  const quietRemote = (quiet: boolean) => {
+    for (const element of liveKitAudio.current) element.muted = quiet;
+  };
   const cleanup = useCallback(() => {
     const room = liveKitRoom.current;
     liveKitRoom.current = null;
     for (const element of liveKitAudio.current) { element.pause(); element.srcObject = null; element.remove(); }
     liveKitAudio.current = [];
+    for (const element of [remoteVideo.current, localVideo.current]) { element?.pause(); element?.remove(); }
+    remoteVideo.current = null;
+    localVideo.current = null;
+    heldRef.current = false;
+    remoteHeldRef.current = false;
+    setHeld(false);
+    setRemoteHeld(false);
+    setVideoOn(false);
     room?.removeAllListeners();
     room?.disconnect();
     void releaseOwnership(true);
@@ -156,12 +193,38 @@ export function useMeetingAudio(
         const creds = await workHubRequest<{ url: string; token: string }>(`/calls/${call.id}/livekit`, { method: "POST" });
         if (!alive.current) throw new Error("Audio connection closed.");
         const room = new Room();
-        room.on(RoomEvent.TrackSubscribed, (track) => {
+        const attachVideo = (track: { attach: () => HTMLMediaElement }, local = false) => {
+          const element = track.attach();
+          element.autoplay = true;
+          if (element instanceof HTMLVideoElement) element.playsInline = true;
+          element.muted = local;
+          if (local) localVideo.current = element;
+          else remoteVideo.current = element;
+          paintCallVideo();
+          void element.play().catch(() => { if (alive.current && !local) setNeedsPlayback(true); });
+        };
+        room.on(RoomEvent.TrackSubscribed, (track, _publication, participant) => {
+          if (track.kind === Track.Kind.Video) { attachVideo(track); return; }
           if (track.kind !== Track.Kind.Audio) return;
           const element = track.attach();
           element.autoplay = true;
+          element.muted = heldRef.current || participant.attributes?.held === "1";
           liveKitAudio.current.push(element);
           void element.play().catch(() => { if (alive.current) setNeedsPlayback(true); });
+        });
+        room.on(RoomEvent.TrackUnsubscribed, (track) => {
+          if (track.kind !== Track.Kind.Video) return;
+          remoteVideo.current?.remove();
+          remoteVideo.current = null;
+          paintCallVideo();
+        });
+        room.on(RoomEvent.ParticipantAttributesChanged, (_changed, participant) => {
+          if (participant.isLocal) return;
+          const next = participant.attributes?.held === "1";
+          remoteHeldRef.current = next;
+          setRemoteHeld(next);
+          quietRemote(heldRef.current || next);
+          paintCallVideo();
         });
         await room.connect(creds.url, creds.token);
         if (!alive.current) { room.disconnect(); throw new Error("Audio connection closed."); }
@@ -342,6 +405,36 @@ export function useMeetingAudio(
       setError(cause instanceof Error ? cause.message : "Unable to move audio to this device.");
     }
   };
+  const setHold = async (next: boolean) => {
+    const room = liveKitRoom.current;
+    if (!room) return;
+    heldRef.current = next;
+    setHeld(next);
+    stream.current?.getAudioTracks().forEach((track) => { track.enabled = !next && !mutedRef.current; });
+    quietRemote(next || remoteHeldRef.current);
+    const publication = room.localParticipant.getTrackPublication(Track.Source.Microphone);
+    if (next) await publication?.mute();
+    else if (!mutedRef.current) await publication?.unmute();
+    await room.localParticipant.setAttributes({ held: next ? "1" : "0" });
+  };
+  const setVideo = async (next: boolean) => {
+    const room = liveKitRoom.current;
+    if (!room) return;
+    const publication = await room.localParticipant.setCameraEnabled(next);
+    localVideo.current?.pause();
+    localVideo.current?.remove();
+    localVideo.current = null;
+    if (next && publication?.track) {
+      const element = publication.track.attach();
+      element.autoplay = true;
+      element.muted = true;
+      if (element instanceof HTMLVideoElement) element.playsInline = true;
+      localVideo.current = element;
+      void element.play().catch(() => undefined);
+    }
+    setVideoOn(next);
+    paintCallVideo();
+  };
   const enablePlayback = async () => {
     const results = await Promise.allSettled([
       ...[...peers.current.values()].map((p) => p.audio.play()),
@@ -381,5 +474,5 @@ export function useMeetingAudio(
     cancelledFailoverGeneration.current = generation ?? null; failoverDeadline.current = null; setFailoverCountdown(null);
     if (generation) void workHubRequest(`/meetings/${occurrenceId}/audio-failover/cancel`, { method: "POST", body: JSON.stringify({ ...identity.current, expectedGeneration: generation }) }).catch(() => undefined);
   };
-  return { joined, connecting, muted, join, leave, disconnect, disconnecting, toggleMute, error, needsPlayback, enablePlayback, stream, audioOwnerDeviceId, audioOnAnotherDevice: Boolean(audioOwnerDeviceId && audioOwnerDeviceId !== identity.current.deviceId), moveAudioHere, handoffBusy, failoverCountdown, cancelFailover, callCaptionsError, ...transcription };
+  return { joined, connecting, muted, held, remoteHeld, videoOn, setHold, setVideo, mountCallVideo, join, leave, disconnect, disconnecting, toggleMute, error, needsPlayback, enablePlayback, stream, audioOwnerDeviceId, audioOnAnotherDevice: Boolean(audioOwnerDeviceId && audioOwnerDeviceId !== identity.current.deviceId), moveAudioHere, handoffBusy, failoverCountdown, cancelFailover, callCaptionsError, ...transcription };
 }

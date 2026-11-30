@@ -59,13 +59,14 @@ function ownerForActor(a: Actor) {
     ? { type: (a.vendorId ? "vendor" : "partner") as "vendor" | "partner", id }
     : null;
 }
-async function ownedCall(a: Actor, id: string) {
+async function ownedCall(a: Actor, id: string, includeInvited = false) {
+  const callId = uuid.parse(id);
   const [call] = await db
     .select()
     .from(workHubCallsTable)
     .where(
       and(
-        eq(workHubCallsTable.id, uuid.parse(id)),
+        eq(workHubCallsTable.id, callId),
         or(
           eq(workHubCallsTable.callerUserId, a.userId),
           eq(workHubCallsTable.recipientUserId, a.userId),
@@ -73,8 +74,23 @@ async function ownedCall(a: Actor, id: string) {
       ),
     )
     .limit(1);
-  if (!call) throw new WorkHubAccessError("not_found");
-  return call;
+  if (call) return call;
+  const [guest] = await db
+    .select({ call: workHubCallsTable })
+    .from(workHubCallsTable)
+    .innerJoin(
+      workHubMeetingParticipantsTable,
+      and(
+        eq(workHubMeetingParticipantsTable.occurrenceId, workHubCallsTable.occurrenceId),
+        eq(workHubMeetingParticipantsTable.userId, a.userId),
+        isNull(workHubMeetingParticipantsTable.removedAt),
+        inArray(workHubMeetingParticipantsTable.rsvp, includeInvited ? ["accepted", "invited"] : ["accepted"]),
+      ),
+    )
+    .where(eq(workHubCallsTable.id, callId))
+    .limit(1);
+  if (!guest) throw new WorkHubAccessError("not_found");
+  return guest.call;
 }
 const CALL_RING_TIMEOUT_MS = 60_000;
 
@@ -232,6 +248,26 @@ router.get("/work-hub/calls", async (req, res) => {
     )
     .orderBy(desc(workHubCallsTable.createdAt))
     .limit(100);
+  const guestRsvp = new Map<string, string>();
+  if (filter === "live" || filter === "all" || filter === "incoming") {
+    const invited = await db
+      .select({ call: workHubCallsTable, rsvp: workHubMeetingParticipantsTable.rsvp })
+      .from(workHubMeetingParticipantsTable)
+      .innerJoin(workHubCallsTable, eq(workHubCallsTable.occurrenceId, workHubMeetingParticipantsTable.occurrenceId))
+      .where(and(
+        eq(workHubMeetingParticipantsTable.userId, a.userId),
+        isNull(workHubMeetingParticipantsTable.removedAt),
+        inArray(workHubMeetingParticipantsTable.rsvp, filter === "incoming" ? ["invited"] : ["invited", "accepted"]),
+        eq(workHubCallsTable.status, "active"),
+        callId ? eq(workHubCallsTable.id, callId) : undefined,
+      ));
+    for (const row of invited) {
+      if (row.call.callerUserId === a.userId || row.call.recipientUserId === a.userId) continue;
+      if (rows.some(existing => existing.id === row.call.id)) continue;
+      guestRsvp.set(row.call.id, row.rsvp);
+      rows.push(row.call);
+    }
+  }
   const ids = [
     ...new Set(rows.flatMap((r) => [r.callerUserId, r.recipientUserId])),
   ];
@@ -263,16 +299,21 @@ router.get("/work-hub/calls", async (req, res) => {
         )
     : [];
   return res.json(
-    rows.map((r) => ({
-      transcriptAvailable: transcriptCalls.some(
-        (t) => t.occurrenceId === r.occurrenceId,
-      ),
-      ...r,
-      incoming: r.recipientUserId === a.userId,
-      callerName: people.find((p) => p.id === r.callerUserId)?.displayName,
-      recipientName: people.find((p) => p.id === r.recipientUserId)
-        ?.displayName,
-    })),
+    rows.map((r) => {
+      const invited = guestRsvp.get(r.id) === "invited";
+      return {
+        transcriptAvailable: transcriptCalls.some(
+          (t) => t.occurrenceId === r.occurrenceId,
+        ),
+        ...r,
+        incoming: invited || r.recipientUserId === a.userId,
+        status: invited ? "ringing" : r.status,
+        ...(guestRsvp.has(r.id) ? { guest: true } : {}),
+        callerName: people.find((p) => p.id === r.callerUserId)?.displayName,
+        recipientName: people.find((p) => p.id === r.recipientUserId)
+          ?.displayName,
+      };
+    }),
   );
 });
 router.post("/work-hub/calls", async (req, res) => {
@@ -406,7 +447,7 @@ router.post("/work-hub/calls/:id/respond", async (req, res) => {
     );
   }
   await expireCalls(a.userId, owner);
-  await ownedCall(a, req.params.id);
+  await ownedCall(a, req.params.id, true);
   const result = await db.transaction(async (tx) => {
     const [call] = await tx
       .select()
@@ -414,6 +455,64 @@ router.post("/work-hub/calls/:id/respond", async (req, res) => {
       .where(eq(workHubCallsTable.id, req.params.id))
       .for("update")
       .limit(1);
+    const [guestSeat] = await tx
+      .select()
+      .from(workHubMeetingParticipantsTable)
+      .where(and(
+        eq(workHubMeetingParticipantsTable.occurrenceId, call.occurrenceId),
+        eq(workHubMeetingParticipantsTable.userId, a.userId),
+        isNull(workHubMeetingParticipantsTable.removedAt),
+      ))
+      .limit(1);
+    const addedParty = Boolean(guestSeat) && call.callerUserId !== a.userId && call.recipientUserId !== a.userId;
+    if (addedParty && guestSeat && (action === "decline" || action === "end" || (action === "accept" && guestSeat.rsvp === "accepted"))) {
+      if (action !== "accept") {
+        await tx.update(workHubMeetingParticipantsTable).set({ rsvp: "declined", removedAt: new Date() }).where(eq(workHubMeetingParticipantsTable.id, guestSeat.id));
+      }
+      return { call, selectedAudioOwner: action === "accept" && Boolean(deviceId), transitioned: action !== "accept", guestOnly: true };
+    }
+    if (addedParty && guestSeat?.rsvp === "invited" && action === "accept" && call.status === "active") {
+      await tx.update(workHubMeetingParticipantsTable).set({ rsvp: "accepted" }).where(eq(workHubMeetingParticipantsTable.id, guestSeat.id));
+      const [callMeeting] = await tx
+        .select({ policyVersion: workHubMeetingsTable.policyVersion })
+        .from(workHubMeetingOccurrencesTable)
+        .innerJoin(workHubMeetingsTable, eq(workHubMeetingsTable.id, workHubMeetingOccurrencesTable.meetingId))
+        .where(eq(workHubMeetingOccurrencesTable.id, call.occurrenceId))
+        .limit(1);
+      if (callMeeting) {
+        const authorization = acceptParticipationAuthorization({ userId: a.userId, policyVersion: callMeeting.policyVersion, source: "in_meeting" });
+        await tx.insert(workHubMeetingParticipationAuthorizationsTable).values({
+          userId: authorization.userId,
+          policyVersion: authorization.policyVersion,
+          source: authorization.source,
+          acceptedAt: authorization.acceptedAt,
+          revokedAt: null,
+        }).onConflictDoUpdate({
+          target: [workHubMeetingParticipationAuthorizationsTable.userId, workHubMeetingParticipationAuthorizationsTable.policyVersion],
+          set: { source: authorization.source, acceptedAt: authorization.acceptedAt, revokedAt: null },
+        });
+      }
+      let audioLease: { token: string; generation: number; expiresAt: Date } | undefined;
+      if (deviceId) {
+        const token = randomBytes(32).toString("base64url");
+        const expiresAt = new Date(Date.now() + 20_000);
+        const [lease] = await tx.insert(workHubAudioLeasesTable).values({
+          occurrenceId: call.occurrenceId,
+          userId: a.userId,
+          deviceId,
+          generation: 1,
+          tokenHash: createHash("sha256").update(token).digest("hex"),
+          state: "active",
+          expiresAt,
+          pendingDeviceId: null,
+          offerTokenHash: null,
+          offerExpiresAt: null,
+          updatedAt: new Date(),
+        }).onConflictDoNothing().returning();
+        if (lease) audioLease = { token, generation: lease.generation, expiresAt: lease.expiresAt };
+      }
+      return { call, selectedAudioOwner: Boolean(deviceId), transitioned: true, guestOnly: true, ...(audioLease ? { audioLease } : {}) };
+    }
     if (
       action === "accept" &&
       call.status === "active" &&
@@ -548,7 +647,8 @@ router.post("/work-hub/calls/:id/respond", async (req, res) => {
       ...(audioLease ? { audioLease } : {}),
     };
   });
-  if (result.transitioned && owner) {
+  const guestOnly = "guestOnly" in result && result.guestOnly;
+  if (result.transitioned && owner && !guestOnly) {
     const eventType = `work_hub.call.${action === "accept" ? "answered" : action === "decline" ? "declined" : "ended"}`;
     const payload = {
       context: { kind: "meeting", id: result.call.occurrenceId },
@@ -589,6 +689,59 @@ router.post("/work-hub/calls/:id/livekit", async (req, res) => {
     }
     throw cause;
   }
+});
+router.post("/work-hub/calls/:id/invite", async (req, res) => {
+  const a = res.locals.callActor as Actor;
+  const { recipientUserId } = z.object({ recipientUserId: z.number().int().positive() }).parse(req.body);
+  const call = await ownedCall(a, String(req.params.id));
+  if (call.status !== "active") return sendApiError(res, 409, "call.not_live", "Add someone after the call is answered.");
+  if (recipientUserId === a.userId || recipientUserId === call.callerUserId || recipientUserId === call.recipientUserId) {
+    return sendApiError(res, 409, "call.already_on_call", "That person is already on this call.");
+  }
+  const { owner } = await authorizedContact(a, recipientUserId);
+  const [busy] = await db.select({ id: workHubCallsTable.id }).from(workHubCallsTable).where(and(
+    inArray(workHubCallsTable.status, ["ringing", "active"]),
+    or(eq(workHubCallsTable.callerUserId, recipientUserId), eq(workHubCallsTable.recipientUserId, recipientUserId)),
+  )).limit(1);
+  if (busy) return sendApiError(res, 409, "call.busy", "That person is already on a call.");
+  const [existing] = await db.select().from(workHubMeetingParticipantsTable).where(and(
+    eq(workHubMeetingParticipantsTable.occurrenceId, call.occurrenceId),
+    eq(workHubMeetingParticipantsTable.userId, recipientUserId),
+  )).limit(1);
+  if (existing && !existing.removedAt && (existing.rsvp === "invited" || existing.rsvp === "accepted")) {
+    return sendApiError(res, 409, "call.already_on_call", "That person is already on this call.");
+  }
+  const seated = await db.select({ id: workHubMeetingParticipantsTable.id }).from(workHubMeetingParticipantsTable).where(and(
+    eq(workHubMeetingParticipantsTable.occurrenceId, call.occurrenceId),
+    isNull(workHubMeetingParticipantsTable.removedAt),
+    inArray(workHubMeetingParticipantsTable.rsvp, ["accepted", "invited"]),
+  ));
+  if (seated.length >= 3) return sendApiError(res, 409, "call.full", "This call already has three people.");
+  if (existing) {
+    await db.update(workHubMeetingParticipantsTable).set({ rsvp: "invited", removedAt: null }).where(eq(workHubMeetingParticipantsTable.id, existing.id));
+  } else {
+    await db.insert(workHubMeetingParticipantsTable).values({
+      occurrenceId: call.occurrenceId,
+      userId: recipientUserId,
+      role: "participant",
+      rsvp: "invited",
+    });
+  }
+  await notifyUsers([recipientUserId], {
+    type: "work_hub_call",
+    category: "system",
+    title: "Added to a call",
+    body: `${a.displayName ?? "A VNDRLY contact"} added you to a call`,
+    link: `/work-hub/calls?callId=${call.id}`,
+    dedupeKey: `call-invite:${call.id}:${recipientUserId}`,
+  });
+  if (owner) {
+    await deviceCoordinator.publishUserEvent({ userId: recipientUserId, owner }, {
+      eventType: "work_hub.call.invited",
+      payload: { context: { kind: "meeting", id: call.occurrenceId }, subject: { type: "work_hub_call", id: call.id }, callId: call.id, occurrenceId: call.occurrenceId, status: "ringing" },
+    });
+  }
+  return res.json({ invited: true, userId: recipientUserId });
 });
 router.get("/work-hub/voicemail", async (_req, res) => {
   const rows = await db

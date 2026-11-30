@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
-import { NativeCallCompanionProvider } from "./NativeCallCompanion";
+import { NativeCallCompanionProvider, useNativeCallCompanion } from "./NativeCallCompanion";
 
 const mocks = vi.hoisted(() => ({
   request: vi.fn(), dispose: vi.fn(), ring: vi.fn(), stopRing: vi.fn(),
@@ -63,4 +63,38 @@ it("answers on the current iOS screen, renders both caption colors, and keeps th
   expect(screen.getByRole("heading", { name: "Files" })).toBeTruthy();
   await waitFor(() => expect(screen.getByText("Audio attached")).toBeTruthy());
   expect(mocks.dispose).not.toHaveBeenCalled();
+});
+
+it("rings an outgoing call until it is answered, and stops when another device answers", async () => {
+  const outgoing = { id: "out", occurrenceId: "room-out", incoming: false, recipientName: "Riley", callerName: "Me", callerUserId: 7, recipientUserId: 8, status: "ringing", createdAt: "" };
+  let live = [outgoing];
+  mocks.request.mockImplementation(async (path: string) => {
+    if (path.endsWith("?filter=live")) return live;
+    if (path.endsWith("/respond")) { live = []; return {}; }
+    throw new Error("Unexpected request: " + path);
+  });
+  function Dial() {
+    const phone = useNativeCallCompanion();
+    return <button onClick={() => phone?.track(outgoing)}>Dial</button>;
+  }
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={client}><NativeCallCompanionProvider><Dial /></NativeCallCompanionProvider></QueryClientProvider>);
+  fireEvent.click(await screen.findByRole("button", { name: "Dial" }));
+  expect(await screen.findByText("Calling Riley…")).toBeTruthy();
+  expect(mocks.ring).toHaveBeenCalled();
+  live = [{ ...outgoing, status: "active" }];
+  client.setQueryData(["native-live-calls", "7:12:4:"], live);
+  expect(await screen.findByText("Audio attached")).toBeTruthy();
+  expect(mocks.stopRing).toHaveBeenCalled();
+
+  mocks.ring.mockClear();
+  mocks.stopRing.mockClear();
+  const incoming = { id: "in", occurrenceId: "room-in", incoming: true, callerName: "Jordan", status: "ringing", callerUserId: 8, recipientUserId: 7, createdAt: "" };
+  client.setQueryData(["native-live-calls", "7:12:4:"], [incoming]);
+  expect(await screen.findByText("Jordan is calling")).toBeTruthy();
+  expect(mocks.ring).toHaveBeenCalled();
+  client.setQueryData(["native-live-calls", "7:12:4:"], [{ ...incoming, status: "active" }]);
+  await waitFor(() => expect(mocks.stopRing).toHaveBeenCalled());
+  expect(screen.queryByText("Jordan is calling")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Accept" })).toBeNull();
 });

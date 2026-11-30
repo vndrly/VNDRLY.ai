@@ -4,6 +4,17 @@ import type { MeetingSnapshot } from "@/lib/meeting-types";
 import { useMeetingAudio } from "./use-meeting-audio";
 
 const boundary = vi.hoisted(() => ({ request: vi.fn(), transcribe: vi.fn(), startStreaming: vi.fn() }));
+vi.mock("livekit-client", () => ({
+  Room: class {
+    on() { return this; }
+    async connect() {}
+    disconnect() {}
+    removeAllListeners() {}
+    localParticipant = { publishTrack: async () => undefined, setCameraEnabled: async () => undefined, setAttributes: async () => undefined, getTrackPublication: () => undefined };
+  },
+  RoomEvent: { TrackSubscribed: "trackSubscribed", TrackUnsubscribed: "trackUnsubscribed", ParticipantAttributesChanged: "attributesChanged" },
+  Track: { Kind: { Audio: "audio", Video: "video" }, Source: { Microphone: "microphone", Camera: "camera" } },
+}));
 vi.mock("@/lib/work-hub-client", () => ({ workHubRequest: boundary.request, createWorkHubOperationId: () => "97dc3845-2360-48f7-b8ea-8a5c6611ab92" }));
 vi.mock("@/lib/meeting-transcribe", () => ({ transcribeMeetingRecording: boundary.transcribe }));
 vi.mock("@/lib/meeting-streaming", async (load) => ({ ...(await load<any>()), startMeetingStreamingCapture: boundary.startStreaming }));
