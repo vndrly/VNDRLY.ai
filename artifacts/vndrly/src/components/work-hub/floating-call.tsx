@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PhoneIncoming, PhoneOff } from "lucide-react";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "wouter";
 import { MeetingSessionProvider, useMeetingSession } from "@/components/meeting-session-provider";
 import { useAuth } from "@/hooks/use-auth";
@@ -31,45 +31,93 @@ function allowCallAudio() {
     // Answering still proceeds when this browser cannot prime playback.
   }
 }
-function useIncomingRing(ringing: boolean) {
-  useEffect(() => {
-    if (!ringing || typeof AudioContext === "undefined") return;
-    let stopped = false;
-    let timer = 0;
-    let context: AudioContext;
-    try { context = new AudioContext(); } catch { return; }
-    const pulse = () => {
-      if (stopped || context.state === "closed") return;
-      if (context.state !== "running") {
-        void context.resume().catch(() => undefined);
-        timer = window.setTimeout(pulse, 400);
-        return;
+const RING_BLOCKED = "Click anywhere to enable the ringtone";
+const ringWaiters = new Set<() => void>();
+let callAudioArmed = false;
+
+class BrowserCallTones {
+  private ctx: AudioContext | null = null;
+  private timer = 0;
+  private nodes: AudioNode[] = [];
+  private context() {
+    if (!this.ctx) {
+      const Ctor = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!Ctor) return null;
+      try { this.ctx = new Ctor(); } catch { return null; }
+    }
+    if (this.ctx.state === "suspended") void this.ctx.resume().catch(() => undefined);
+    return this.ctx;
+  }
+  unlock() { this.context(); }
+  stop() {
+    window.clearInterval(this.timer);
+    this.timer = 0;
+    for (const node of this.nodes) { try { node.disconnect(); } catch { /* already gone */ } }
+    this.nodes = [];
+  }
+  ring() {
+    this.stop();
+    const ctx = this.context();
+    if (!ctx) return false;
+    const burst = () => {
+      const now = ctx.currentTime;
+      const master = ctx.createGain();
+      master.gain.setValueAtTime(0, now);
+      master.gain.linearRampToValueAtTime(0.25, now + 0.02);
+      master.gain.setValueAtTime(0.25, now + 1.98);
+      master.gain.linearRampToValueAtTime(0, now + 2);
+      master.connect(ctx.destination);
+      const mine: AudioNode[] = [master];
+      for (const freq of [440, 480]) {
+        const osc = ctx.createOscillator();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now);
+        osc.connect(master);
+        osc.start(now);
+        osc.stop(now + 2.05);
+        mine.push(osc);
+        this.nodes.push(osc);
       }
-      const now = context.currentTime;
-      const tone = context.createOscillator();
-      const level = context.createGain();
-      tone.frequency.setValueAtTime(440, now);
-      tone.frequency.setValueAtTime(480, now + 0.18);
-      level.gain.setValueAtTime(0.35, now);
-      level.gain.setValueAtTime(0, now + 0.4);
-      tone.connect(level).connect(context.destination);
-      tone.start(now);
-      tone.stop(now + 0.4);
-      timer = window.setTimeout(pulse, 1400);
+      this.nodes.push(master);
+      window.setTimeout(() => {
+        for (const node of mine) {
+          try { node.disconnect(); } catch { /* already gone */ }
+          this.nodes = this.nodes.filter(item => item !== node);
+        }
+      }, 2200);
     };
-    const kick = () => { if (!stopped) void context.resume().catch(() => undefined); };
-    document.addEventListener("pointerdown", kick);
-    document.addEventListener("keydown", kick);
-    kick();
-    pulse();
-    return () => {
-      stopped = true;
-      window.clearTimeout(timer);
-      document.removeEventListener("pointerdown", kick);
-      document.removeEventListener("keydown", kick);
-      void context.close().catch(() => undefined);
+    burst();
+    this.timer = window.setInterval(burst, 5000);
+    return ctx.state === "running";
+  }
+}
+const callTones = new BrowserCallTones();
+
+function useArmCallAudio() {
+  useEffect(() => {
+    if (callAudioArmed) return;
+    const events = ["pointerdown", "keydown", "touchstart"] as const;
+    const arm = () => {
+      callAudioArmed = true;
+      for (const event of events) document.removeEventListener(event, arm, true);
+      callTones.unlock();
+      for (const waiter of ringWaiters) waiter();
     };
+    for (const event of events) document.addEventListener(event, arm, true);
+    return () => { for (const event of events) document.removeEventListener(event, arm, true); };
+  }, []);
+}
+
+function useIncomingRing(ringing: boolean) {
+  const [blocked, setBlocked] = useState(false);
+  useEffect(() => {
+    if (!ringing) { callTones.stop(); setBlocked(false); return; }
+    const start = () => setBlocked(!callTones.ring());
+    start();
+    ringWaiters.add(start);
+    return () => { ringWaiters.delete(start); callTones.stop(); };
   }, [ringing]);
+  return blocked;
 }
 
 const buttonClass = "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md border px-3 text-sm disabled:opacity-50";
@@ -136,7 +184,7 @@ function FloatingCall({ userId, scope }: { userId: number; scope: string }) {
   });
   const ringing = calls.data?.find(call => call.incoming && call.status === "ringing");
   const active = calls.data?.find(call => call.id === session?.callId);
-  useIncomingRing(Boolean(ringing));
+  const ringBlocked = useIncomingRing(Boolean(ringing));
   const audio = session?.audio;
   const response = useMutation({
     mutationFn: async ({ callId, action }: { callId: string; action: "accept" | "decline" | "end" }) => {
@@ -183,6 +231,7 @@ function FloatingCall({ userId, scope }: { userId: number; scope: string }) {
             <PhoneIncoming aria-hidden="true" className="size-5 shrink-0 text-[var(--brand-primary)]" />
             {ringing.callerName ?? "A VNDRLY contact"} is calling
           </p>
+          {ringBlocked && <p role="status">{RING_BLOCKED}</p>}
           <div className="flex gap-2">
             <button type="button" className={primaryActionClass} disabled={response.isPending}
               onClick={() => { allowCallAudio(); response.mutate({ callId: ringing.id, action: "accept" }); }}>Accept</button>
@@ -215,6 +264,7 @@ export function WorkHubCallSession({ children, showPopup = true }: { children: R
   const scope = user?.userId ? `${user.userId}:${user.activeMembershipId ?? ""}:${user.vendorId ?? ""}:${user.partnerId ?? ""}` : undefined;
   const hasOrganization = Boolean(user?.vendorId || user?.partnerId);
   const popupUserId = showPopup ? user?.userId : undefined;
+  useArmCallAudio();
   useWorkHubDevicePresence(location, hasOrganization, user?.userId, scope ?? "");
   return (
     <MeetingSessionProvider key={scope ?? "guest"} scope={scope} floatingCalls={Boolean(popupUserId)}>
