@@ -179,6 +179,8 @@ export function useMeetingAudio(
       connection.onicecandidate = (event) => { if (event.candidate && !stopped) void sendSignal(target, "ice", event.candidate.toJSON()).catch(() => undefined); };
       connection.ontrack = (event) => {
         audio.srcObject = event.streams[0] ?? new MediaStream([event.track]);
+        const receiver = connection.getReceivers().find((item) => item.track?.id === event.track.id) as (RTCRtpReceiver & { playoutDelayHint?: number; jitterBufferTarget?: number }) | undefined;
+        if (receiver) { receiver.playoutDelayHint = 0; receiver.jitterBufferTarget = 0; }
         void audio.play().catch(() => { if (!stopped) setNeedsPlayback(true); });
       };
       return peer;
@@ -279,11 +281,11 @@ export function useMeetingAudio(
           if (/audio ownership|audio lease/i.test(message)) fenceOwnedAudio();
           if (/no longer have access|meeting has ended/i.test(message)) { cleanup(); setJoined(false); setMuted(true); return; }
         }
-      } finally { if (!stopped && lease.current) timer = setTimeout(() => void poll(), 1200); }
+      } finally { if (!stopped && lease.current) timer = setTimeout(() => void poll(), call ? 250 : 1200); }
     }
     void poll();
     return () => { stopped = true; if (timer) clearTimeout(timer); };
-  }, [joined, occurrenceId, cleanup, leave, fenceOwnedAudio, installOwnership]);
+  }, [call, joined, occurrenceId, cleanup, leave, fenceOwnedAudio, installOwnership]);
 
   const toggleMute = async () => {
     const next = !mutedRef.current;

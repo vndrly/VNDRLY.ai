@@ -40,19 +40,33 @@ function useIncomingRing(ringing: boolean) {
     try { context = new AudioContext(); } catch { return; }
     const pulse = () => {
       if (stopped || context.state === "closed") return;
+      if (context.state !== "running") {
+        void context.resume().catch(() => undefined);
+        timer = window.setTimeout(pulse, 400);
+        return;
+      }
+      const now = context.currentTime;
       const tone = context.createOscillator();
       const level = context.createGain();
-      tone.frequency.value = 440;
-      level.gain.setValueAtTime(0.05, context.currentTime);
+      tone.frequency.setValueAtTime(440, now);
+      tone.frequency.setValueAtTime(480, now + 0.18);
+      level.gain.setValueAtTime(0.35, now);
+      level.gain.setValueAtTime(0, now + 0.4);
       tone.connect(level).connect(context.destination);
-      tone.start();
-      tone.stop(context.currentTime + 0.35);
-      timer = window.setTimeout(pulse, 1800);
+      tone.start(now);
+      tone.stop(now + 0.4);
+      timer = window.setTimeout(pulse, 1400);
     };
-    void context.resume().then(() => { if (!stopped) pulse(); }).catch(() => undefined);
+    const kick = () => { if (!stopped) void context.resume().catch(() => undefined); };
+    document.addEventListener("pointerdown", kick);
+    document.addEventListener("keydown", kick);
+    kick();
+    pulse();
     return () => {
       stopped = true;
       window.clearTimeout(timer);
+      document.removeEventListener("pointerdown", kick);
+      document.removeEventListener("keydown", kick);
       void context.close().catch(() => undefined);
     };
   }, [ringing]);
@@ -122,7 +136,7 @@ function FloatingCall({ userId, scope }: { userId: number; scope: string }) {
   });
   const ringing = calls.data?.find(call => call.incoming && call.status === "ringing");
   const active = calls.data?.find(call => call.id === session?.callId);
-  useIncomingRing(Boolean(ringing) && !session?.callId);
+  useIncomingRing(Boolean(ringing));
   const audio = session?.audio;
   const response = useMutation({
     mutationFn: async ({ callId, action }: { callId: string; action: "accept" | "decline" | "end" }) => {
@@ -200,7 +214,7 @@ export function WorkHubCallSession({ children, showPopup = true }: { children: R
   const [location] = useLocation();
   const scope = user?.userId ? `${user.userId}:${user.activeMembershipId ?? ""}:${user.vendorId ?? ""}:${user.partnerId ?? ""}` : undefined;
   const hasOrganization = Boolean(user?.vendorId || user?.partnerId);
-  const popupUserId = showPopup && hasOrganization ? user?.userId : undefined;
+  const popupUserId = showPopup ? user?.userId : undefined;
   useWorkHubDevicePresence(location, hasOrganization, user?.userId, scope ?? "");
   return (
     <MeetingSessionProvider key={scope ?? "guest"} scope={scope} floatingCalls={Boolean(popupUserId)}>
