@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Room, RoomEvent, Track } from "livekit-client";
 import { createWorkHubOperationId, workHubRequest } from "@/lib/work-hub-client";
 import type { MeetingSnapshot } from "@/lib/meeting-types";
 import { useMeetingTranscription } from "./use-meeting-transcription";
@@ -30,6 +31,8 @@ export function useMeetingAudio(
   const [failoverCountdown, setFailoverCountdown] = useState<number | null>(null);
   const [handoffBusy, setHandoffBusy] = useState(false);
   const peers = useRef(new Map<string, Peer>());
+  const liveKitRoom = useRef<Room | null>(null);
+  const liveKitAudio = useRef<HTMLMediaElement[]>([]);
   const stream = useRef<MediaStream | null>(null);
   const identity = useRef<MeetingIdentity>({ deviceId: "", connectionId: createWorkHubOperationId() });
   const ownership = useRef<OwnershipLease | null>(null);
@@ -77,6 +80,12 @@ export function useMeetingAudio(
     peer.connection.close(); peer.audio.pause(); peer.audio.srcObject = null; peers.current.delete(id);
   };
   const cleanup = useCallback(() => {
+    const room = liveKitRoom.current;
+    liveKitRoom.current = null;
+    for (const element of liveKitAudio.current) { element.pause(); element.srcObject = null; element.remove(); }
+    liveKitAudio.current = [];
+    room?.removeAllListeners();
+    room?.disconnect();
     void releaseOwnership(true);
     stopTranscription(); stopCallTranscription();
     lease.current = null;
@@ -142,6 +151,24 @@ export function useMeetingAudio(
       if (sourceDeviceId) {
         await takeOver(sourceDeviceId);
         if (!alive.current) throw new Error("Audio connection closed.");
+      }
+      if (call) {
+        const creds = await workHubRequest<{ url: string; token: string }>(`/calls/${call.id}/livekit`, { method: "POST" });
+        if (!alive.current) throw new Error("Audio connection closed.");
+        const room = new Room();
+        room.on(RoomEvent.TrackSubscribed, (track) => {
+          if (track.kind !== Track.Kind.Audio) return;
+          const element = track.attach();
+          element.autoplay = true;
+          liveKitAudio.current.push(element);
+          void element.play().catch(() => { if (alive.current) setNeedsPlayback(true); });
+        });
+        await room.connect(creds.url, creds.token);
+        if (!alive.current) { room.disconnect(); throw new Error("Audio connection closed."); }
+        const microphone = stream.current?.getAudioTracks()[0];
+        if (!microphone) throw new Error("Microphone access requires a secure connection and a supported browser.");
+        await room.localParticipant.publishTrack(microphone, { source: Track.Source.Microphone });
+        liveKitRoom.current = room;
       }
       lease.current = result; cursor.current = 0; setJoined(true);
       if (liveCall) {
@@ -243,6 +270,7 @@ export function useMeetingAudio(
             } finally { failoverDeadline.current = null; failoverStarting.current = false; setFailoverCountdown(null); }
           }
         } else { failoverDeadline.current = null; setFailoverCountdown(null); }
+        if (!call) {
         const others = audioState.peerConnections ?? lease.current.peerConnections ?? [];
         for (const id of peers.current.keys()) if (!others.some(person => person.connectionId === id)) closePeer(id);
         for (const person of others) {
@@ -273,6 +301,7 @@ export function useMeetingAudio(
           cursor.current = signal.sequence;
         }
         if (!deferred) cursor.current = result.sequence;
+        }
         setError(null);
       } catch (cause) {
         if (!stopped) {
@@ -314,7 +343,10 @@ export function useMeetingAudio(
     }
   };
   const enablePlayback = async () => {
-    const results = await Promise.allSettled([...peers.current.values()].map((p) => p.audio.play()));
+    const results = await Promise.allSettled([
+      ...[...peers.current.values()].map((p) => p.audio.play()),
+      ...liveKitAudio.current.map((element) => element.play()),
+    ]);
     setNeedsPlayback(results.some((r) => r.status === "rejected"));
   };
   const moveAudioHere = async (sourceDeviceId = audioOwnerDeviceId) => {

@@ -90,6 +90,9 @@
   },
   "dependencies": {
     "@config-plugins/react-native-webrtc": "^13.0.0",
+    "@livekit/react-native": "^3.2.0",
+    "@livekit/react-native-expo-plugin": "^1.2.0",
+    "@livekit/react-native-webrtc": "^150.2.0",
     "@rnmapbox/maps": "^10.3.5",
     "@sentry/react-native": "^7.2.0",
     "@workspace/askv-realtime-sdk": "workspace:*",
@@ -112,6 +115,7 @@
     "expo-task-manager": "~14.0.9",
     "expo-updates": "~29.0.20",
     "i18next": "^26.0.5",
+    "livekit-client": "^2.25.0",
     "react-i18next": "^17.0.4",
     "react-native-qrcode-svg": "^6.3.21",
     "react-native-webrtc": "^124.0.7",

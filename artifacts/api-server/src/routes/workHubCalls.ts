@@ -47,6 +47,7 @@ import {
   closeCallStream,
 } from "../work-hub/call-transcript-stream";
 import { audioLeaseService } from "../work-hub/audio-lease-database";
+import { liveKitCallToken } from "../work-hub/livekit-call";
 import { acceptParticipationAuthorization } from "../services/meeting-participation";
 import { nativeTranscriptionAvailable } from "../work-hub/native-transcription";
 const router: IRouter = Router();
@@ -573,6 +574,21 @@ router.post("/work-hub/calls/:id/respond", async (req, res) => {
     answeringConnectionId: result.call.answeredConnectionId ?? null,
     ...(result.audioLease ? { audioLease: result.audioLease } : {}),
   });
+});
+router.post("/work-hub/calls/:id/livekit", async (req, res) => {
+  const a = res.locals.callActor as Actor;
+  const call = await ownedCall(a, String(req.params.id));
+  if (call.status !== "ringing" && call.status !== "active") {
+    return sendApiError(res, 409, "call.not_live", "This call is not live.");
+  }
+  try {
+    return res.json(await liveKitCallToken(a.userId, call.id));
+  } catch (cause) {
+    if (cause instanceof Error && cause.message === "livekit.unconfigured") {
+      return sendApiError(res, 503, "call.livekit_unconfigured", "Call audio is not available.");
+    }
+    throw cause;
+  }
 });
 router.get("/work-hub/voicemail", async (_req, res) => {
   const rows = await db

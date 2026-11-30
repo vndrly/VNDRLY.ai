@@ -10,6 +10,8 @@ const env = vi.hoisted(() => ({
   tokens: new Set<(token: string | null) => void>(), users: new Set<(user: any) => void>(),
   background: new Set<() => void>(), foreground: new Set<() => void>(), active: true,
   peers: [] as any[], offer: vi.fn(), remote: vi.fn(), nativeFactory: vi.fn(),
+  roomConnect: vi.fn(async () => undefined), micEnable: vi.fn(async () => undefined),
+  audioStart: vi.fn(async () => undefined), audioStop: vi.fn(async () => undefined),
 }));
 vi.mock("@/lib/api", () => ({ apiFetch: env.api }));
 vi.mock("@/lib/account-device-registration", () => ({ registerAccountWorkDevice: async () => "10000000-0000-4000-8000-000000000001" }));
@@ -45,6 +47,20 @@ vi.mock("react-native-webrtc", () => ({
   },
 }));
 vi.mock("@/lib/native-meeting-audio", () => ({ createNativeMeetingAudioSession: (...args: any[]) => env.nativeFactory(...args) }));
+vi.mock("@livekit/react-native", () => ({
+  registerGlobals: () => undefined,
+  AudioSession: { startAudioSession: env.audioStart, stopAudioSession: env.audioStop },
+}));
+vi.mock("livekit-client", () => ({
+  Room: class {
+    localParticipant = { setMicrophoneEnabled: env.micEnable };
+    connect = env.roomConnect;
+    disconnect = vi.fn();
+    on = vi.fn();
+  },
+  RoomEvent: { TrackSubscribed: "trackSubscribed" },
+  Track: { Kind: { Audio: "audio" }, Source: { Microphone: "microphone" } },
+}));
 
 function deferred<T = any>() {
   let resolve!: (value: T) => void, reject!: (error: unknown) => void;
@@ -79,6 +95,10 @@ beforeEach(async () => {
   env.permission.mockReset().mockResolvedValue(undefined);
   env.nativeFactory.mockReset().mockReturnValue(null);
   env.offer.mockReset().mockResolvedValue({ type: "offer", sdp: "offer" }); env.remote.mockReset().mockResolvedValue(undefined);
+  env.roomConnect.mockReset().mockResolvedValue(undefined);
+  env.micEnable.mockReset().mockResolvedValue(undefined);
+  env.audioStart.mockReset().mockResolvedValue(undefined);
+  env.audioStop.mockReset().mockResolvedValue(undefined);
 });
 afterEach(async () => {
   cleanup(); await settle(); vi.restoreAllMocks(); await clearOwner();
@@ -119,24 +139,20 @@ describe("native meeting microphone lifecycle", () => {
     expect(writes("leave")).toHaveLength(0);
   });
 
-  it("keeps voice connected when company transcription startup is refused", async () => {
-    const native = { start:vi.fn(async()=>undefined),setMuted:vi.fn(async()=>undefined),setTranscription:vi.fn(async(enabled:boolean)=>{if(enabled)throw Object.assign(new Error("policy changed"),{status:403});}),createOffer:vi.fn(async()=>undefined),applySignal:vi.fn(async()=>undefined),removePeer:vi.fn(async()=>undefined),stop:vi.fn(async()=>undefined) };
-    env.nativeFactory.mockReturnValue(native);
-    env.api.mockImplementation(async path=>path.endsWith("/transcription-state")?{enabled:true,policyVersion:2}:response(path));
-    render(<WorkHubAudioRoom occurrenceId="room-a" callId="call-a" autoStartCall />); await settle(); await tick(); await settle();
-    expect(native.setTranscription).toHaveBeenCalledWith(true,2);
-    expect(native.stop).not.toHaveBeenCalled();
-    expect(screen.getByText("Transcription paused. Voice call continues.")).toBeTruthy();
+  it("connects a phone call through LiveKit", async () => {
+    render(<WorkHubAudioRoom occurrenceId="room-a" callId="call-a" autoStartCall />); await settle();
+    expect(env.api.mock.calls.some(([path, init]) => path === "/api/work-hub/calls/call-a/livekit" && init?.method === "POST")).toBe(true);
+    expect(env.roomConnect).toHaveBeenCalled();
+    expect(env.micEnable).toHaveBeenCalledWith(true);
+    expect(env.nativeFactory).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Join audio" })).toBeNull();
+    expect(screen.getByText("Transcription off or paused")).toBeTruthy();
   });
-  it("stops capture immediately when company transcription is disabled", async () => {
-    let enabled=true;
-    const native = { start:vi.fn(async()=>undefined),setMuted:vi.fn(async()=>undefined),setTranscription:vi.fn(async()=>undefined),createOffer:vi.fn(async()=>undefined),applySignal:vi.fn(async()=>undefined),removePeer:vi.fn(async()=>undefined),stop:vi.fn(async()=>undefined) };
-    env.nativeFactory.mockReturnValue(native);
-    env.api.mockImplementation(async path=>path.endsWith("/transcription-state")?{enabled,policyVersion:2}:response(path));
-    render(<WorkHubAudioRoom occurrenceId="room-a" callId="call-a" autoStartCall />); await settle(); await tick(); await settle();
-    expect(native.setTranscription).toHaveBeenCalledWith(true,2);
-    enabled=false;await tick();await settle();
-    expect(native.setTranscription).toHaveBeenCalledWith(false,0);expect(native.stop).not.toHaveBeenCalled();
+  it("keeps the call card up when LiveKit refuses the connection", async () => {
+    env.api.mockImplementation(async (path) => path.endsWith("/livekit") ? Promise.reject(new Error("Call audio is not available.")) : response(path));
+    render(<WorkHubAudioRoom occurrenceId="room-a" callId="call-a" autoStartCall />); await settle();
+    expect(screen.getByText("Call audio is not available.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Join audio" })).toBeNull();
   });
   it.each([null, undefined])("does not start native audio or claim joined with a denied or incomplete join timestamp %s",async(startedAt)=>{
     const native={start:vi.fn(async()=>{}),setMuted:vi.fn(async()=>{}),setTranscription:vi.fn(async()=>{}),createOffer:vi.fn(async()=>{}),applySignal:vi.fn(async()=>{}),removePeer:vi.fn(async()=>{}),stop:vi.fn(async()=>{})};

@@ -149,6 +149,46 @@ export default function WorkHubAudioRoom({ occurrenceId, callId, autoStartCall =
     current.current = session;
     const live = () => session.valid && current.current === session && mounted.current;
     const check = () => { if (!live()) throw cancelled(); };
+    if (callId) {
+      try {
+      const { registerGlobals, AudioSession } = await import("@livekit/react-native");
+      const { Room } = await import("livekit-client");
+      registerGlobals();
+      await AudioSession.startAudioSession();
+      check();
+      let room: InstanceType<typeof Room> | null = null;
+      session.stop = (message) => {
+        session.valid = false;
+        void room?.disconnect();
+        void AudioSession.stopAudioSession();
+        if (mounted.current) {
+          setJoined(false); setMuted(true); setBusy(false);
+          if (message) setError(message);
+        }
+      };
+      session.toggle = () => {
+        localMuted = !localMuted;
+        setMuted(localMuted);
+        if (room) void room.localParticipant.setMicrophoneEnabled(!localMuted);
+      };
+      const creds = await apiFetch<{ url: string; token: string }>(`/api/work-hub/calls/${callId}/livekit`, { method: "POST", signal: controller.signal });
+      check();
+      room = new Room();
+      await room.connect(creds.url, creds.token);
+      check();
+      await room.localParticipant.setMicrophoneEnabled(true);
+      check();
+      localMuted = false;
+      setMuted(false);
+      setJoined(true);
+      } catch (cause: any) {
+        const message = cause?.message ?? "Call audio is not available.";
+        session.stop(message);
+      } finally {
+        if (session.valid && mounted.current) setBusy(false);
+      }
+      return;
+    }
     const disposeLocal = () => {
       const failures: unknown[] = [];
       trackListeners.splice(0).forEach(remove => { try { remove(); } catch (cause) { failures.push(cause); } });
