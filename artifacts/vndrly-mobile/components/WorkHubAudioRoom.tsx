@@ -383,7 +383,7 @@ export default function WorkHubAudioRoom({ occurrenceId, callId, autoStartCall =
       setPolicy(recordingPolicy); setConsented(accepted); setJoined(true); setBusy(false);
       if (callId && unmuteOnJoin && !sourceDeviceId) {
         localMuted = false; setMuted(false);
-        local?.getAudioTracks().forEach(track => { track.enabled = true; });
+        (local as MediaStream | null)?.getAudioTracks().forEach(track => { track.enabled = true; });
         try {
           if (native) await native.setMuted(false);
           await request("audio-lease", {});

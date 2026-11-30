@@ -103,7 +103,7 @@ export function startIncomingCallRing(): void {
     try {
       const Audio = await ensureAudioMode();
       if (token !== callRingToken) return;
-      const { sound } = await Audio.Sound.createAsync(CALL_RING_ASSET, { isLooping: true, volume: 1 });
+      const { sound } = await Audio.Sound.createAsync(CALL_RING_ASSET, { isLooping: true, volume: 1 } as { shouldPlay?: boolean });
       if (token !== callRingToken) {
         await sound.unloadAsync().catch(() => undefined);
         return;
