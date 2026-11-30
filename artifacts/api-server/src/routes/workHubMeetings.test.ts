@@ -31,6 +31,7 @@ const mocks = vi.hoisted(() => ({
   transactionDepth: 0,
   failCommit: false,
   authorizationAccepted: true,
+  phoneCall: null as { id: string } | null,
 }));
 vi.mock("../work-hub/meeting-live-recap-worker", () => ({scheduleMeetingRecap:mocks.recap}));
 vi.mock("../assistant/chatgpt-grant-store", () => ({ validateAssistantSession: (...args: unknown[]) => mocks.validate(...args) }));
@@ -71,6 +72,9 @@ vi.mock("@workspace/db", async () => {
       };
     }
     query.then = (resolve: (value: unknown) => unknown) => {
+      if (type === "select" && source === schema.workHubCallsTable) {
+        return Promise.resolve(mocks.phoneCall ? [mocks.phoneCall] : []).then(resolve);
+      }
       const value = type === "select" && source === schema.workHubMeetingParticipationAuthorizationsTable
         ? (mocks.authorizationAccepted ? [{ acceptedAt: new Date() }] : [])
         : type === "insert" && mocks.returnInserted ? [mutation!.value] : mocks.results.shift() ?? [];
@@ -105,6 +109,7 @@ beforeEach(() => {
   mocks.validate.mockReset().mockImplementation(async (session) => session);
   mocks.session = { userId: 1, vendorId: 22, partnerId: null, role: "vendor" };
   mocks.results = []; mocks.predicates = []; mocks.executed = []; mocks.mutations = []; mocks.failCommit = false; mocks.authorizationAccepted = true;
+  mocks.phoneCall = null;
   mocks.recap.mockReset();
   mocks.audit.mockReset(); mocks.getObject.mockReset();
   mocks.nativeAvailable.mockReset().mockReturnValue(false); mocks.nativeTranscribe.mockReset(); mocks.transactionDepth = 0;
@@ -584,7 +589,7 @@ describe("shipped audio compatibility", () => {
   });
   it("admits only an authenticated accepted external call participant", async () => {
     seed(); mocks.session!.vendorId = 77;
-    mocks.results.push([{ occurrenceId: meetingId, status: "active", answeredAt: new Date(), callerUserId: 2, recipientUserId: 1 }]);
+    mocks.phoneCall = { id: messageId };
     expect((await request(app()).get(`/meetings/${meetingId}/signals?since=0`)).status).toBe(200);
     const query = mocks.predicates.map((p) => new PgDialect().sqlToQuery(p)).find((q) => q.sql.includes('"work_hub_calls"'));
     expect(query?.params).toEqual([meetingId, "active", 1, 1]);
