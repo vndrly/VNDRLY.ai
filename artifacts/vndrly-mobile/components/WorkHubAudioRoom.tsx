@@ -587,7 +587,6 @@ export default function WorkHubAudioRoom({ occurrenceId, callId, autoStartCall =
         onPress={joined ? () => current.current?.toggle() : () => void join(undefined, autoStartCall)}>
         <Text style={{ color: colors.primary, padding: 10 }}>{primaryLabel}</Text>
       </Pressable>}
-      {!!callId && !joined && !source && (busy || autoStartCall) && <Text style={{ color: colors.text }}>{t("meetingWorkspace.audio.joining")}</Text>}
       {!compact && !callId && (joined || busy) && <Pressable accessibilityRole="button" accessibilityLabel={t("meetingWorkspace.audio.leave")}
         accessibilityHint={t("meetingWorkspace.audio.leaveHint")} style={{ minHeight: 44, justifyContent: "center" }}
         onPress={() => current.current?.stop(undefined, true)}>

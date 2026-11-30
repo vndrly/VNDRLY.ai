@@ -542,7 +542,7 @@ export default function WorkHubCalls({ incomingCall, embedded = false }: { incom
             {active.status}
           </Text>
           {active.status === "active" && (
-            <View style={{gap:12}}><WorkHubAudioRoom occurrenceId={active.occurrenceId} callId={active.id} onEndCall={() => void respond(active, "end")} /><WorkHubCallTranscript callId={active.id} live /></View>
+            <View style={{gap:12}}><WorkHubAudioRoom occurrenceId={active.occurrenceId} callId={active.id} autoStartCall onEndCall={() => void respond(active, "end")} /><WorkHubCallTranscript callId={active.id} live /></View>
           )}
           {active.status === "ringing" && button("End call", () => respond(active, "end"))}
           {!active.incoming &&
@@ -711,7 +711,7 @@ export default function WorkHubCalls({ incomingCall, embedded = false }: { incom
                   {currentMail && playback(currentMail)}
                   {live && call?.status === "ringing" && <Text style={{ color: colors.mutedForeground }}>Calling…</Text>}
                   {live && call?.status === "active" && (
-                    <View style={{ gap: 8 }}><WorkHubAudioRoom occurrenceId={call.occurrenceId} callId={call.id} onEndCall={() => void respond(call, "end")} /><WorkHubCallTranscript callId={call.id} live /></View>
+                    <View style={{ gap: 8 }}><WorkHubAudioRoom occurrenceId={call.occurrenceId} callId={call.id} autoStartCall onEndCall={() => void respond(call, "end")} /><WorkHubCallTranscript callId={call.id} live /></View>
                   )}
                   {live && call?.status === "ringing" && button("End call", () => void respond(call, "end"))}
                   {open && canRecord && <View style={{ alignItems: "flex-end" }}>{button("Leave voicemail", () => setVoicemailCall(call!.id))}</View>}

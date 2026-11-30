@@ -17,7 +17,6 @@ import {
   Trash2,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
-import MeetingAudioRoom from "@/components/meeting-audio-room";
 import { useMeetingSession } from "@/components/meeting-session-provider";
 import {
   createWorkHubOperationId,
@@ -472,7 +471,7 @@ export function WorkHubCalls({ embedded = false, listOnly = false, dialOnly = fa
   const liveCallControls = active && (
     <div className="flex flex-wrap items-center gap-2" data-call-ringing={active.status === "ringing" ? "" : undefined}>
       {active.status === "ringing" && <p role="status">Calling…</p>}
-      {active.status === "active" && (session && currentDeviceId ? <>
+      {active.status === "active" && session && <>
         {callAudio?.joined
           ? callAudio.needsPlayback && <WorkHubMiniCardButton onClick={() => void callAudio.enablePlayback()}>Resume audio</WorkHubMiniCardButton>
           : !callAudioSource && <p role="status">Connecting…</p>}
@@ -480,7 +479,7 @@ export function WorkHubCalls({ embedded = false, listOnly = false, dialOnly = fa
         {callAudioSource && <WorkHubMiniCardButton disabled={callAudio?.connecting} onClick={() => session.connect(active.occurrenceId, callAudioSource, active.id)}>
           Take Over
         </WorkHubMiniCardButton>}
-      </> : <MeetingAudioRoom occurrenceId={active.occurrenceId} />)}
+      </>}
       <WorkHubMiniCardButton onClick={() => respond(active.id, "end")}>End call</WorkHubMiniCardButton>
     </div>
   );
