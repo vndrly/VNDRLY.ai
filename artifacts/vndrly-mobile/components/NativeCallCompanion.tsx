@@ -47,11 +47,12 @@ function SignedInCallCompanion({ children, scope, userId }: { children: ReactNod
   });
   const tracked = calls.data?.find(call => call.id === trackedId);
   const incoming = calls.data?.find(call => call.incoming && call.status === "ringing");
+  const incomingId = calls.data === undefined ? undefined : (incoming?.id ?? null);
   useEffect(() => {
-    if (calls.data === undefined) return;
-    if (incoming) startIncomingCallRing();
+    if (incomingId === undefined) return;
+    if (incomingId) startIncomingCallRing();
     else stopIncomingCallRing();
-  }, [calls.data, incoming?.id]);
+  }, [incomingId]);
   useEffect(() => () => stopIncomingCallRing(), []);
   const open = tracked ?? incoming;
   const connected = tracked?.status === "active";

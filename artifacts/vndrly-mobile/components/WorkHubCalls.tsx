@@ -19,10 +19,8 @@ import { useColors } from "@/hooks/useColors";
 import { nativeWorkHubDeviceIdentity } from "@/hooks/use-work-hub-device-presence";
 import TogglePillButton from "@/components/TogglePillButton";
 import { closeInternalCallAudio } from "@/lib/call-audio-control";
-import WorkHubCallPolicy from "@/components/WorkHubCallPolicy";
 import WorkHubCallTranscript from "@/components/WorkHubCallTranscript";
 import WorkHubAudioRoom from "@/components/WorkHubAudioRoom";
-import WorkHubDeviceSettings from "@/components/WorkHubDeviceSettings";
 import { useNativeCallCompanion } from "@/components/NativeCallCompanion";
 import { useTranslation } from "react-i18next";
 import { loadIncomingCall, type WorkHubCall as Call } from "@/lib/notification-destination";
@@ -82,8 +80,6 @@ export default function WorkHubCalls({ incomingCall, embedded = false }: { incom
     [notice, setNotice] = useState("");
   const [transcriptCall, setTranscriptCall] = useState<string | null>(null);
   const [directoryOpen, setDirectoryOpen] = useState(false);
-  const [devicesOpen, setDevicesOpen] = useState(false);
-  const [devicesFullScreen, setDevicesFullScreen] = useState(false);
   const [contact, setContact] = useState<Person | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [selectedMail, setSelectedMail] = useState<string | null>(null);
@@ -649,23 +645,12 @@ export default function WorkHubCalls({ incomingCall, embedded = false }: { incom
   };
   const backdrop = { flex: 1, backgroundColor: "rgba(0,0,0,0.65)", alignItems: "center", padding: 16, paddingTop: 76 } as const;
   const modalCard = { ...box, width: "100%", maxWidth: 540, maxHeight: "85%" } as const;
-  const closeDevices = () => { setDevicesFullScreen(false); setDevicesOpen(false); };
-  const devicePanel = <View style={{ gap: 12 }}>
-    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-      <Text style={{ color: colors.text, fontWeight: "700", flex: 1 }}>Devices and audio backup</Text>
-      {iconButton(devicesFullScreen ? "Restore devices flyout" : "Expand devices", devicesFullScreen ? "contract-outline" : "expand-outline", () => setDevicesFullScreen(value => !value))}
-      {iconButton("Close devices", "close-outline", closeDevices)}
-    </View>
-    <WorkHubDeviceSettings embedded onExit={closeDevices} /><WorkHubCallPolicy />
-  </View>;
   return (
     <View style={{ ...box, padding: 0, gap: 0, ...(embedded ? { borderWidth: 0, borderRadius: 0, backgroundColor: "transparent" } : {}) }}>
       <View style={{ flexDirection: "row", paddingHorizontal: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border }}>
         {iconButton("New call", "call-outline", () => { setSearch(""); setContact(null); setError(""); setDirectoryOpen(true); })}
-        {iconButton("Devices and audio backup", "laptop-outline", () => setDevicesOpen(true))}
       </View>
-      {devicesOpen && devicesFullScreen && <View style={{ padding: 14 }}>{devicePanel}</View>}
-      <View style={{ padding: 14, gap: 8, display: devicesOpen && devicesFullScreen ? "none" : "flex" }}>
+      <View style={{ padding: 14, gap: 8 }}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
           <Text style={{ color: colors.text, fontSize: 17, fontWeight: "700" }}>Call log</Text>
           <Pressable accessibilityRole="switch" accessibilityLabel="Available for internal calls"
@@ -769,11 +754,6 @@ export default function WorkHubCalls({ incomingCall, embedded = false }: { incom
             ))}
             {!contacts.length && <Text style={{ color: colors.mutedForeground }}>No matching contacts.</Text>}
           </ScrollView>
-        </View></View>
-      </DismissibleModal>
-      <DismissibleModal contentHasCloseControl dismissLabel="close" visible={devicesOpen && !devicesFullScreen} transparent animationType="fade" onRequestClose={closeDevices}>
-        <View style={backdrop}><View style={modalCard}>
-          <ScrollView>{devicePanel}</ScrollView>
         </View></View>
       </DismissibleModal>
       <DismissibleModal dismissLabel="close" visible={!!transcriptCall} transparent onRequestClose={() => setTranscriptCall(null)}>

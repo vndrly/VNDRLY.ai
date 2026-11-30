@@ -20,6 +20,7 @@ let audioReady: Promise<void> | null = null;
 let activeSound: AvSound | null = null;
 let callRing: AvSound | null = null;
 let callRingToken = 0;
+let callRingStarting = false;
 let tollSessionTimer: ReturnType<typeof setTimeout> | null = null;
 let appStateSub: { remove: () => void } | null = null;
 
@@ -97,27 +98,32 @@ export async function playBellToll(): Promise<void> {
 
 /** Loop the call ringtone while an incoming call is on screen. iOS shows the banner without playing it. */
 export function startIncomingCallRing(): void {
-  if (Platform.OS === "web" || callRing) return;
+  if (Platform.OS === "web" || callRing || callRingStarting) return;
+  callRingStarting = true;
+  audioReady = null;
   const token = ++callRingToken;
   void (async () => {
     try {
       const Audio = await ensureAudioMode();
       if (token !== callRingToken) return;
-      const { sound } = await Audio.Sound.createAsync(CALL_RING_ASSET, { isLooping: true, volume: 1 } as { shouldPlay?: boolean });
+      const { sound } = await Audio.Sound.createAsync(CALL_RING_ASSET, { isLooping: true, shouldPlay: true, volume: 1 } as { shouldPlay?: boolean });
       if (token !== callRingToken) {
         await sound.unloadAsync().catch(() => undefined);
         return;
       }
       callRing = sound;
-      await sound.playAsync();
+      await sound.playAsync().catch(() => undefined);
     } catch (err) {
       console.warn("notificationSounds.startIncomingCallRing", err);
+    } finally {
+      if (token === callRingToken) callRingStarting = false;
     }
   })();
 }
 
 export function stopIncomingCallRing(): void {
   callRingToken += 1;
+  callRingStarting = false;
   const sound = callRing;
   callRing = null;
   if (!sound) return;

@@ -4,10 +4,8 @@ import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearch } from "wouter";
-import { useTranslation } from "react-i18next";
 import {
   Check,
-  Laptop,
   Maximize2,
   Phone,
   PhoneIncoming,
@@ -24,7 +22,6 @@ import {
 } from "@/lib/work-hub-client";
 import { workHubDeviceIdentity } from "@/hooks/use-work-hub-device-presence";
 import { useWorkHubActiveAudio } from "@/hooks/use-work-hub-active-audio";
-import WorkHubDeviceSettings from "./device-settings";
 import VoicemailPlayback from "./voicemail-playback";
 import { HubError, type DirectoryPerson } from "./collaboration";
 import CallContactPicker from "./call-contact-picker";
@@ -225,12 +222,10 @@ export function WorkHubCalls({ embedded = false, listOnly = false, dialOnly = fa
   }, [toolbarTargetId]);
   const { user } = useAuth();
   const callSeen = useCommsSeen(`${user?.userId}:${user?.activeMembershipId}`, "calls");
-  const { t } = useTranslation();
   const search = new URLSearchParams(useSearch());
   const callId = search.get("callId");
   const voicemailId = search.get("voicemailId");
   const linkedPerson = search.get("person") ?? "";
-  const devicesTitle = t("workHubDevices.title", { defaultValue: "Devices and audio backup" });
   const session = useMeetingSession();
   const { data: activeAudio } = useWorkHubActiveAudio();
   const queryClient = useQueryClient();
@@ -242,7 +237,7 @@ export function WorkHubCalls({ embedded = false, listOnly = false, dialOnly = fa
     operationId: string;
   } | null>(null);
   const [person, setPerson] = useState(linkedPerson),
-    [panel, setPanel] = useState<"dial" | "devices" | "log">(linkedPerson ? "dial" : "log"),
+    [panel, setPanel] = useState<"dial" | "log">(linkedPerson ? "dial" : "log"),
     [selected, setSelected] = useState<string | null>(null),
     [expandedDetail, setExpandedDetail] = useState<{ entryId: string; voicemailId?: string } | null>(null),
     [mailCall, setMailCall] = useState<string | null>(null),
@@ -345,7 +340,6 @@ export function WorkHubCalls({ embedded = false, listOnly = false, dialOnly = fa
     ?? calls.data?.find((c) => c.status === "active")
     ?? calls.data?.find((c) => !c.incoming && c.status === "ringing");
   const callAudio = session?.occurrenceId === active?.occurrenceId ? session?.audio : undefined;
-  const activeDeviceAudio = session?.occurrenceId === activeAudio?.occurrenceId ? session?.audio : undefined;
   const currentDeviceId = workHubDeviceIdentity(user?.userId)?.deviceId;
   const callAudioSource = activeAudio?.occurrenceId === active?.occurrenceId && activeAudio?.deviceId !== currentDeviceId ? activeAudio?.deviceId : undefined;
   const openedCallAudio = useRef<string | null>(null);
@@ -700,13 +694,6 @@ export function WorkHubCalls({ embedded = false, listOnly = false, dialOnly = fa
         {!dialOnly && (toolbarTarget ? createPortal(callsToolbar, toolbarTarget) : callsToolbar)}
         <div className={embedded && toolbarTargetId ? "p-3" : "p-4 md:p-5"}>
           {(dialOnly || panel === "dial") && startCallControls}
-          {!dialOnly && panel === "devices" && <section aria-label={devicesTitle} className="space-y-4">
-              <h3><WorkHubCardTitle icon={Laptop}>Detected audio devices</WorkHubCardTitle></h3>
-              <WorkHubDeviceSettings embedded flat={Boolean(embedded && toolbarTargetId)} onExit={() => setPanel("log")} activeAudio={activeAudio} takeoverBusy={session?.audio?.connecting || session?.audio?.handoffBusy}
-                onTakeOver={session ? source => session.connect(source.occurrenceId, source.deviceId, source.callId) : undefined}
-                disconnecting={activeDeviceAudio?.disconnecting}
-                onDisconnect={activeDeviceAudio?.joined ? () => void activeDeviceAudio.disconnect().finally(() => queryClient.invalidateQueries({ queryKey: ["work-hub", "active-audio"] })) : undefined} />
-          </section>}
           {!dialOnly && panel === "log" &&
         <section
           aria-label="Call history"
@@ -741,28 +728,6 @@ export function WorkHubCalls({ embedded = false, listOnly = false, dialOnly = fa
               </PopoverTrigger>
               <PopoverContent align="center" side="bottom" collisionPadding={12} onOpenAutoFocus={event => event.preventDefault()} className="hub-start-call-flyout w-[min(23rem,calc(100vw-1.5rem))] p-3">
                 {startCallControls}
-              </PopoverContent>
-            </Popover>
-            <Popover>
-              <PopoverTrigger asChild>
-                <button type="button" className={callToolClass} aria-label={devicesTitle} title={devicesTitle}>
-                  <Laptop className="size-5" aria-hidden="true" />
-                </button>
-              </PopoverTrigger>
-              <PopoverContent align="end" side="bottom" collisionPadding={12} onOpenAutoFocus={event => event.preventDefault()} className="hub-device-flyout w-[min(23rem,calc(100vw-1.5rem))] p-3">
-                <section aria-label={devicesTitle} className="space-y-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3><WorkHubCardTitle icon={Laptop}>Detected audio devices</WorkHubCardTitle></h3>
-                    <button type="button" className={callToolClass + " shrink-0"} aria-label="Expand devices panel" title="Expand devices panel"
-                      onClick={() => setPanel("devices")}>
-                      <Maximize2 className="size-5" aria-hidden="true" />
-                    </button>
-                  </div>
-                  <WorkHubDeviceSettings embedded flat activeAudio={activeAudio} takeoverBusy={session?.audio?.connecting || session?.audio?.handoffBusy}
-                    onTakeOver={session ? source => session.connect(source.occurrenceId, source.deviceId, source.callId) : undefined}
-                    disconnecting={activeDeviceAudio?.disconnecting}
-                    onDisconnect={activeDeviceAudio?.joined ? () => void activeDeviceAudio.disconnect().finally(() => queryClient.invalidateQueries({ queryKey: ["work-hub", "active-audio"] })) : undefined} />
-                </section>
               </PopoverContent>
             </Popover>
             </div>

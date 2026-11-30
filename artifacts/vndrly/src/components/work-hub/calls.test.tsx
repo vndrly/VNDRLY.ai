@@ -400,9 +400,9 @@ describe("internal Calls workspace", () => {
     const toolbar = within(master).getByRole("group", { name: "Calls controls" });
     const log = within(toolbar).getByRole("button", {name:"Call log"});
     const start = within(history).getByRole("button", {name:"Start a call"});
-    const devices = within(history).getByRole("button", {name:"Devices and audio backup"});
     expect(start.getAttribute("aria-label")).toBe("Start a call");
-    expect(devices.getAttribute("aria-label")).toBe("Devices and audio backup");
+    expect(screen.queryByRole("button", { name: "Devices and audio backup" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Join audio" })).toBeNull();
     expect(history.parentElement?.parentElement).toBe(master);
     expect(history.classList.contains("w-full")).toBe(true);
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -415,14 +415,7 @@ describe("internal Calls workspace", () => {
     expect(call.classList.contains("vendor-mini-card-button")).toBe(true);
     expect(picker.closest("[data-call-contact-picker]")?.nextElementSibling).toBe(call);
     fireEvent.keyDown(dial, {key:"Escape"});
-    fireEvent.click(devices);
-    fireEvent.click(await screen.findByRole("button", {name:"Expand devices panel"}));
-    const audio = await screen.findByRole("region", { name: "Devices and audio backup" });
-    expect(within(audio).getByTestId("work-hub-device-settings")).toBeTruthy();
-    expect(screen.queryByRole("region", { name: "Start a call" })).toBeNull();
-    expect(screen.queryByRole("region", { name: "Call history" })).toBeNull();
     fireEvent.click(log);
-    expect(screen.queryByRole("region", { name: "Devices and audio backup" })).toBeNull();
     expect(screen.getByRole("region", { name: "Call history" })).toBeTruthy();
     expect(log.getAttribute("aria-pressed")).toBe("true");
   });

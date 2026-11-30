@@ -76,20 +76,15 @@ const defaults = (path: string) => {
   return [];
 };
 describe("mobile internal Calls", () => {
-  it("expands devices inside the Calls card without unmounting active audio", async () => {
+  it("keeps an active call on the card without a devices or join control", async () => {
     mocks.api.mockImplementation(async (path: string) => path === "/api/work-hub/calls"
       ? [{ id: "call1", occurrenceId: "room1", incoming: false, calleeName: "Jordan", status: "active", createdAt: new Date().toISOString() }]
       : defaults(path));
     render(<WorkHubCalls />);
-    const audio = await screen.findByText("Audio room room1");
-    fireEvent.click(screen.getByRole("button", { name: "Devices and audio backup" }));
-    expect(screen.getByTestId("device-panel").closest('[data-testid="native-modal"]')).not.toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Expand devices" }));
-    expect(screen.getByTestId("device-panel").closest('[data-testid="native-modal"]')).toBeNull();
-    expect(screen.getByText("Audio room room1")).toBe(audio);
-    fireEvent.click(screen.getByRole("button", { name: "Close devices" }));
-    expect(screen.queryByTestId("device-panel")).toBeNull();
-    expect(screen.getByText("Audio room room1")).toBe(audio);
+    expect(await screen.findByText("Audio room room1")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Devices and audio backup" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Join audio" })).toBeNull();
+    expect(screen.queryByText("Joining…")).toBeNull();
   });
   afterEach(cleanup);
   beforeEach(() => {
