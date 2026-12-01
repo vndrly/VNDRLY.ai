@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils";
 import { useBrand } from "@/hooks/use-brand";
 import { pickAskVLogo, pickAskVLogoIdle } from "@/lib/pick-askv-logo";
+import "./askv-logo.css";
 
 /** Floating launcher footprint — matches 1024×512 AskV PNG aspect (2:1). */
 export const ASKV_LAUNCHER_WIDTH = 64;
@@ -39,7 +40,7 @@ export function AskVLogo({
         alt=""
         aria-hidden="true"
         draggable={false}
-        className={cn("pointer-events-none object-contain", className)}
+        className={cn("askv-logo-image", className)}
         style={{ width: w, height: h }}
       />
     );
@@ -72,7 +73,7 @@ function AskVLogoCrossfade({
 
   return (
     <span
-      className={cn("relative inline-block shrink-0", className)}
+      className={cn("askv-logo-crossfade", className)}
       style={{ width, height }}
       aria-hidden="true"
     >
@@ -80,19 +81,15 @@ function AskVLogoCrossfade({
         src={idleSrc}
         alt=""
         draggable={false}
-        className={cn(
-          "pointer-events-none absolute inset-0 h-full w-full object-contain transition-opacity duration-200",
-          showActive ? "opacity-0" : "opacity-100",
-        )}
+        className="askv-logo-image"
+        data-visible={!showActive}
       />
       <img
         src={activeSrc}
         alt=""
         draggable={false}
-        className={cn(
-          "pointer-events-none absolute inset-0 h-full w-full object-contain transition-opacity duration-200",
-          showActive ? "opacity-100" : "opacity-0",
-        )}
+        className="askv-logo-image"
+        data-visible={showActive}
       />
     </span>
   );

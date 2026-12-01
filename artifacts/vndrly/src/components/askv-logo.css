@@ -1,0 +1,23 @@
+.askv-logo-image {
+  pointer-events: none;
+  object-fit: contain;
+}
+
+.askv-logo-crossfade {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.askv-logo-crossfade > .askv-logo-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+.askv-logo-crossfade > .askv-logo-image[data-visible=true] {
+  opacity: 1;
+}
