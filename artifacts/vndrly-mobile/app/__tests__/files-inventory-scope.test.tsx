@@ -10,6 +10,7 @@ vi.mock("react-i18next",()=>({useTranslation:()=>({i18n:{language:"en"}})}));
 vi.mock("@/hooks/use-askv-voice-session",()=>({useAskVVoiceSession:()=>({assistant:{messages:[],streaming:false},error:null})}));
 vi.mock("@/components/gate/GateHeaderActions",()=>({useGateHeaderActions:()=>undefined}));
 vi.mock("@/components/GateOfflineLog",()=>({default:()=>null}));
+vi.mock("react-native-svg",()=>({default:()=>null,Circle:()=>null,Path:()=>null}));
 vi.mock("react-native-webview",()=>({WebView:({source,injectedJavaScriptBeforeContentLoaded}:any)=>{const [mount]=React.useState(()=>++env.mounts);return <div data-testid="companion" data-mount={mount} data-token={injectedJavaScriptBeforeContentLoaded}>{new URL(source.uri).pathname}</div>;}}));
 import WorkHubModuleScreen from "../work-hub/[module]";
 beforeEach(()=>{env.module="files";env.user={id:1};env.membership=1;env.mounts=0;env.token.mockReset().mockResolvedValue("synthetic-a");});
