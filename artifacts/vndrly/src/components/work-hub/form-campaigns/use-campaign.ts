@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod/v4";
 import { workHubCommandResultSchema } from "@workspace/api-zod";
 import { useAuth } from "@/hooks/use-auth";
@@ -8,7 +8,21 @@ import {
   commandEnvelope,
   type WorkHubOwner,
 } from "@/lib/work-hub-client";
-export function useCampaign<T>(path: string, parse: (value: unknown) => T, enabled = true) {
+
+export function campaignReadOptions(path: string, identity: string) {
+  return queryOptions({
+    queryKey: ["form-campaign", path, identity],
+    queryFn: () => workHubRequest<unknown>(path),
+    staleTime: path === "/form-campaigns" ? 15_000 : 0,
+    retry: false,
+  });
+}
+
+export function campaignReadIdentity(user?: { userId?: number; activeMembershipId?: number | null; vendorId?: number | null; partnerId?: number | null } | null) {
+  return [user?.userId, user?.activeMembershipId, user?.partnerId ? "partner" : user?.vendorId ? "vendor" : undefined, user?.partnerId || user?.vendorId || undefined].join(":");
+}
+
+export function useCampaign<T>(path: string, parse: (value: unknown) => T, enabled = true, backgroundReads = false) {
   const queryClient = useQueryClient();
   const { user } = useAuth(),
     owner: WorkHubOwner | null = user?.partnerId
@@ -16,12 +30,7 @@ export function useCampaign<T>(path: string, parse: (value: unknown) => T, enabl
       : user?.vendorId
         ? { type: "vendor", id: user.vendorId }
         : null,
-    identity = [
-      user?.userId,
-      user?.activeMembershipId,
-      owner?.type,
-      owner?.id,
-    ].join(":"),
+    identity = campaignReadIdentity(user),
     current = useRef(identity);
   current.current = identity;
   const view = `${identity}:${path}`,
@@ -42,15 +51,13 @@ export function useCampaign<T>(path: string, parse: (value: unknown) => T, enabl
     };
   }, [identity, path]);
   const query = useQuery({
-    queryKey: ["form-campaign", path, identity],
-    queryFn: async () => workHubRequest(path),
+    ...campaignReadOptions(path, identity),
     // Observers may validate different projections of the same endpoint.
     // Cache the response intact; one view must not strip another view's fields.
     select: parse,
     enabled: !!owner && enabled,
     refetchInterval: () =>
       document.visibilityState === "visible" ? 15000 : false,
-    retry: false,
   });
   const completion = useRef<((result: any) => void) | undefined>(undefined);
   const mutation = useMutation({
@@ -97,7 +104,8 @@ export function useCampaign<T>(path: string, parse: (value: unknown) => T, enabl
         if (result.operationId !== JSON.parse(request.body).operationId)
           throw Error("Saved operation could not be verified");
         attempt.current = null;
-        await query.refetch();
+        const refresh = query.refetch();
+        if (!backgroundReads) await refresh;
         if (request.path.startsWith("/library/"))
           await queryClient.invalidateQueries({ queryKey: ["training-progress"] });
         if (request.view !== currentView.current) throw Error("Page changed");
@@ -124,6 +132,8 @@ export function useCampaign<T>(path: string, parse: (value: unknown) => T, enabl
       },
     });
   };
+  const readStatus = (query.error as { status?: number } | null)?.status;
+  const discardReadData = query.isError && (!backgroundReads || readStatus === 401 || readStatus === 403 || readStatus === 404);
   return {
     send,
     sendAsync: (request: Parameters<typeof mutation.mutate>[0]) =>
@@ -140,7 +150,7 @@ export function useCampaign<T>(path: string, parse: (value: unknown) => T, enabl
       });
     },
     query,
-    data: query.isError ? undefined : query.data,
+    data: discardReadData ? undefined : query.data,
     owner,
     user,
     identity,

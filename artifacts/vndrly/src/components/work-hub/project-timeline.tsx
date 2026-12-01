@@ -9,7 +9,9 @@ type Row = Record<string, any>;
 const displayDate = (value: unknown) => value ? new Date(String(value)).toLocaleString() : "No date";
 const displayMoney = (value: unknown) => value == null ? null : new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(Number(value));
 
-export default function ProjectTimeline({ items, canManage, onCreate, unavailable = false }: { items: Row[]; canManage: boolean; onCreate: () => void; unavailable?: boolean }) {
+export default function ProjectTimeline({ items, canManage, onCreate, unavailable = false }: {
+  items: Row[]; canManage: boolean; onCreate: () => void; unavailable?: boolean;
+}) {
   const [days, setDays] = useState("90");
   const [preview, setPreview] = useState<Row | null>(null);
   const projects = useMemo(() => {
@@ -20,9 +22,9 @@ export default function ProjectTimeline({ items, canManage, onCreate, unavailabl
   return <>
     <Card className="border-2 border-[color:var(--brand-primary)] bg-white">
       <CardHeader>
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="hub-project-timeline-header flex flex-wrap items-center justify-between gap-3">
           <CardTitle><WorkHubCardTitle icon={CheckSquare2}>Project timeline</WorkHubCardTitle></CardTitle>
-          <div className="flex items-center gap-2">
+          <div className="hub-project-timeline-controls flex items-center gap-2">
             <BrandedSelect aria-label="Project timeline range" value={days} onChange={(event) => setDays(event.target.value)}><option value="30">30 days</option><option value="60">60 days</option><option value="90">90 days</option></BrandedSelect>
             {canManage && <WorkHubMiniCardButton onClick={onCreate}><Plus className="h-4 w-4" />Create Project</WorkHubMiniCardButton>}
           </div>

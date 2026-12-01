@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { useAuth } from "@/hooks/use-auth";
 import { useWorkHubHomeOperations } from "@/hooks/use-work-hub-home";
 import { embeddedPageRoute } from "@/lib/embedded-page-route";
+import { StandardDashboardCompactContext } from "@/components/gate/gate-dashboard-density";
 import NativeWorkHubToday from "./NativeWorkHubToday";
 import NativeWorkHubCommunications from "./NativeWorkHubCommunications";
 import HomeWorkforce from "./HomeWorkforce";
@@ -35,7 +36,7 @@ export default function NativeWorkHubDashboard() {
   const column = wide ? { flex: 1, minWidth: 0 } : undefined;
   const row = { flexDirection: wide ? "row" : "column", gap: 12 } as const;
 
-  return <View testID="work-hub-native-dashboard" onLayout={event => setViewportWidth(event.nativeEvent.layout.width)}
+  return <StandardDashboardCompactContext.Provider value={wide}><View testID="work-hub-native-dashboard" onLayout={event => setViewportWidth(event.nativeEvent.layout.width)}
     style={{ width: "100%", maxWidth: 1284, alignSelf: "center", paddingHorizontal: 2, paddingTop: wide ? 12 : 16, paddingBottom: 16, gap: 12 }}>
     <View style={row}>
       <View style={column}><NativeWorkHubToday onNavigate={navigate} inset={wide ? 30 : 0} /></View>
@@ -47,5 +48,5 @@ export default function NativeWorkHubDashboard() {
       {wide && !showShifts && <View style={column} />}
     </View>
     <HomeCertificates viewportWidth={viewportWidth} />
-  </View>;
+  </View></StandardDashboardCompactContext.Provider>;
 }

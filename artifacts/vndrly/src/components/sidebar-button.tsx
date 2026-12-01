@@ -28,7 +28,7 @@ function NavPaneButtonBackdrop({ theme }: { theme: "dark" | "light" }) {
   if (theme !== "dark") return null;
   return (
     <div
-      className="absolute inset-0 z-0 pointer-events-none"
+      className="portal-nav-pill-backdrop"
       style={{ backgroundColor: NAV_PANE_DARK_BG }}
       aria-hidden
     />
@@ -63,7 +63,6 @@ export default function SidebarButton({
   activeSrcOverride,
   shape = "square",
   className,
-  idleOiacityClass = "opacity-35",
   solidIdleText = false,
 }: {
   isActive: boolean;
@@ -148,30 +147,13 @@ export default function SidebarButton({
     //     opacity-0 at rest so it does NOT bleed through the 35%
     //     grey, and only fades in on isActive (or hover when
     //     activeOnHover is on, like the original Sign Out button).
-    const tealClass = isActive
-      ? "opacity-100"
-      : activeOnHover
-        ? "opacity-0 group-hover:opacity-100"
-        : "opacity-0 group-hover:opacity-100";
-    const greyClass = isActive
-      ? "opacity-0"
-      : `${idleOiacityClass} group-hover:opacity-0`;
-    const textClass = isActive
-      ? NAV_SQUARE_LABEL_ON_COLOR_CLASS
-      : solidIdleText
-      ? cn(
-          NAV_SQUARE_LABEL_IDLE_SOLID_CLASS,
-          NAV_SQUARE_LABEL_HOVER_ON_COLOR_CLASS,
-          NAV_SQUARE_LABEL_HOVER_SOLID_IDLE_CLASS,
-        )
-      : activeOnHover
-        ? cn(NAV_SQUARE_LABEL_IDLE_DARK_CLASS, NAV_SQUARE_LABEL_HOVER_ON_COLOR_CLASS)
-        : theme === "dark"
-          ? cn(NAV_SQUARE_LABEL_IDLE_DARK_CLASS, NAV_SQUARE_LABEL_HOVER_ON_COLOR_CLASS)
-          : cn(NAV_SQUARE_LABEL_IDLE_LIGHT_CLASS, NAV_SQUARE_LABEL_HOVER_ON_COLOR_CLASS);
     return (
       <div
-        className={cn("relative cursor-pointer group select-none", navHeightClass, className)}
+        className={cn("portal-nav-pill", className)}
+        data-active={isActive}
+        data-tone={theme}
+        data-shape={shape}
+        data-solid-label={solidIdleText}
         onClick={onClick}
         data-testid={testId}
       >
@@ -182,16 +164,16 @@ export default function SidebarButton({
         <PillColorLayer
           src={activePillSrc}
           imageAspect={TICKET_STATUS_PILL_ASPECT}
-          className={cn("transition-opacity duration-200", tealClass)}
+          className="portal-nav-pill-active"
         />
         {/* Idle layer — light-grey PNG at the original 35% opacity,
             fades to 0 on isActive (or on hover when activeOnHover). */}
         <PillColorLayer
           src={bakerNavGrey}
           imageAspect={TICKET_STATUS_PILL_ASPECT}
-          className={cn("transition-opacity duration-200", greyClass)}
+          className="portal-nav-pill-idle"
         />
-        <div className={cn(navLabelClass, textClass)}>
+        <div className="portal-nav-pill-label">
           {children}
         </div>
       </div>

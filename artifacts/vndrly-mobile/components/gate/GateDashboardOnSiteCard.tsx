@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import type { ChangeOverSnapshot } from "@workspace/gate-booth";
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
 import { useColors } from "@/hooks/useColors";
-import { useGateDashboardRow } from "./gate-dashboard-density";
+import { gateDashboardCardTitle, gateDashboardTitleIcon, useGateDashboardRow } from "./gate-dashboard-density";
 
 type Metric = "onSiteVisitorRecords" | "onSiteEmployeeRecords" | "onSiteVehicles" | "outstanding";
 type RecordRow = ChangeOverSnapshot["outstanding"][number] & { checkOut?: string | null };
@@ -50,9 +50,9 @@ export default function GateDashboardOnSiteCard({ snapshot, historyBaseHref, all
 
   return <View accessibilityLabel={c("On site", "En el sitio")} style={{ backgroundColor: "#242426", borderColor: primary, borderWidth: 2, borderRadius: 14, paddingHorizontal: 16, paddingTop: 16 }}>
     <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, paddingBottom: 8 }}>
-      <Feather name="users" size={20} color={primary} />
+      <Feather name="users" size={20} color={primary} style={gateDashboardTitleIcon} />
       <View style={{ flex: 1 }}>
-        <Text accessibilityRole="header" style={{ color: "#ececec", fontSize: 17, fontWeight: "700" }}>{c("On site", "En el sitio")}</Text>
+        <Text accessibilityRole="header" style={gateDashboardCardTitle}>{c("On site", "En el sitio")}</Text>
         <Text style={{ color: "#b3b3b3", fontSize: 12, marginTop: 2 }}>{subtitle}</Text>
       </View>
     </View>

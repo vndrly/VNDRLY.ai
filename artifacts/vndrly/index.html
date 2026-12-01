@@ -17,10 +17,32 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link id="inter-styles" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <script>
+      if (!/^\/work-hub\/chat\/?$/.test(location.pathname)) {
+        document.getElementById("inter-styles").media = "all";
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
+    <template id="communications-first-paint">
+      <main style="min-height:100vh;padding:24px;background:#3a3d42;color:#ececec;font:16px system-ui,sans-serif">
+        <h1 style="margin:0 0 16px;font-size:22px">Communications</h1>
+        <section aria-label="Communications panel" style="padding:16px;background:#242426;border:2px solid #0fb0c7;border-radius:16px">
+          <ul style="display:grid;gap:12px;margin:0;padding:0;list-style:none">
+            <li>Polls</li><li>Channels</li><li>Chats</li><li>Calls</li>
+            <li>Meetings</li><li>Notifications</li><li>Emails</li>
+          </ul>
+        </section>
+      </main>
+    </template>
+    <script>
+      if (/^\/work-hub\/chat\/?$/.test(location.pathname)) {
+        const shell = document.getElementById("communications-first-paint");
+        document.getElementById("root").append(shell.content.cloneNode(true));
+      }
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

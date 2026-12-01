@@ -405,7 +405,7 @@ it("limits Shift Notes to one year and uses branded compact fields", async () =>
   const card = screen.getByTestId("shift-notes-main-card");
   expect(screen.getByTestId("button-back")).not.toBeNull();
   expect(screen.getByTestId("shift-notes-header-icon").getAttribute("class")).not.toContain("card-icon-drop-shadow");
-  expect(card.className).toContain("bg-white");
+  expect(card.classList.contains("app-card-surface")).toBe(true);
   expect(card.contains(screen.getByRole("combobox", { name: "changeOver.site" }))).toBe(true);
   expect(card.contains(screen.getByRole("textbox", { name: "changeOver.search" }))).toBe(true);
   expect(card.contains(await screen.findByText("changeOver.noNotes"))).toBe(true);
@@ -419,9 +419,7 @@ it("limits Shift Notes to one year and uses branded compact fields", async () =>
     range,
     screen.getByRole("textbox", { name: "changeOver.search" }),
   ]) {
-    expect(field.className).toContain("rounded-full");
-    expect(field.className).toContain("border-[color:var(--brand-primary)]");
-    expect(field.className).toContain("bg-[#303236]");
+    expect(field.classList.contains("hub-branded-field")).toBe(true);
   }
 });
 

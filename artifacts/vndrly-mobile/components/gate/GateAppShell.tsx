@@ -28,7 +28,7 @@ import {
   activeNavigationKey,
   type AppNavigationItem,
 } from "@/lib/app-navigation";
-import { gateManager, isGateReleasePath, GATE_HOME } from "@/lib/gate-release";
+import { isGateReleasePath, GATE_HOME } from "@/lib/gate-release";
 import { nativeAskVContextPath } from "@/lib/askv-context-path";
 import { isGateVoicePage } from "@workspace/gate-booth";
 import { GateCard, GateRow, gateStyle, useGateCopy } from "./GateChrome";
@@ -87,7 +87,9 @@ export default function GateAppShell({
     item("askv", "/work-hub/askv", "AskV", "zap"),
     item("search", "/work-hub/search", c("Search", "Buscar"), "search"),
   ];
-  const office = !!user && (user.role === "admin" || user.availableMemberships?.some(membership => membership.id === activeMembershipId && membership.role === "admin") || ["office", "both"].includes(user.vendorRole ?? ""));
+  const membershipAdmin = user?.availableMemberships?.some(membership => membership.id === activeMembershipId && membership.role === "admin");
+  const office = !!user && (user.role === "admin" || membershipAdmin || ["office", "both"].includes(user.vendorRole ?? ""));
+  const admin = user?.role === "admin" || user?.vendorRole === "admin" || membershipAdmin;
   const pinned = new Set(hubPreferences.data?.pinned ?? ["activity", "calendar", "chat", "files", "askv"]);
   const order = hubPreferences.data?.order ?? [];
   const orderedHubItems = [...workHubBaseItems].sort((a, b) => (order.indexOf(a.key === "work-hub" ? "activity" : a.key) < 0 ? 1000 : order.indexOf(a.key === "work-hub" ? "activity" : a.key)) - (order.indexOf(b.key === "work-hub" ? "activity" : b.key) < 0 ? 1000 : order.indexOf(b.key === "work-hub" ? "activity" : b.key)));
@@ -112,7 +114,7 @@ export default function GateAppShell({
     : workHubItems.find(entry => entry.href === path || (entry.href !== "/work-hub" && path.startsWith(`${entry.href}/`)))?.key ?? "work-hub";
   const secondary = [
     item("askv", "/(tabs)/askv", "AskV", "zap"),
-    ...(gateManager(user)
+    ...(admin
       ? [
           item(
             "gate-admin",
@@ -142,7 +144,10 @@ export default function GateAppShell({
       activeKey={inWorkHub ? hubSection : activeNavigationKey(path)}
       bottomInset={insets.bottom}
       gateVoiceActive={false}
-      items={inWorkHub ? width >= 768 ? [returnToGateItem, ...workHubItems, ...secondary.filter(entry => entry.key !== "askv")] : workHubBottomItems : width >= 768 ? [...primary, ...secondary] : primary}
+      items={inWorkHub ? width >= 768
+        ? [returnToGateItem, ...workHubItems, ...secondary.filter(entry => entry.key !== "askv")]
+        : workHubBottomItems
+        : width >= 768 ? [...primary, ...secondary] : primary}
       width={width}
       userName={user?.displayName ?? undefined}
       notificationCount={count}

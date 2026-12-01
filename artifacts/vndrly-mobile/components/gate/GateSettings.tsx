@@ -5,14 +5,21 @@ import { router } from "expo-router";
 import { useAuth } from "@/hooks/use-auth";
 import { useGateQuery } from "@/hooks/use-gate-query";
 import { gateManager } from "@/lib/gate-release";
+import { iosPageLayout } from "@/lib/ios-page-layout";
+import HomeWorkforce from "@/components/work-hub/HomeWorkforce";
+import { StandardDashboardCompactContext } from "./gate-dashboard-density";
 import {
   GatePage,
   GateCard,
-  GateRow,
+  GateRow as BaseGateRow,
   GateError,
   gateStyle,
   useGateCopy,
 } from "@/components/gate/GateChrome";
+
+function GateRow(props: React.ComponentProps<typeof BaseGateRow>) {
+  return <BaseGateRow {...props} compactHeight={iosPageLayout ? 24 : undefined} />;
+}
 function SettingsGroup({ title, icon, children, collapsible }: {
   title: string;
   icon: React.ComponentProps<typeof GateCard>["icon"];
@@ -35,6 +42,7 @@ function SettingsGroup({ title, icon, children, collapsible }: {
 }
 
 export default function GateSettings({ embedded = false }: { embedded?: boolean }) {
+  const [gateSettingsOpen, setGateSettingsOpen] = useState(false);
   const c = useGateCopy(),
     { user, activeMembership } = useAuth();
   const home = useGateQuery<{
@@ -49,7 +57,7 @@ export default function GateSettings({ embedded = false }: { embedded?: boolean 
     );
   if (!gateManager(user))
     return embedded ? null : (
-      <GatePage title={c("Administration", "Administración")} back>
+      <GatePage title={c("Administration", "Administración")} back icon="settings" standardTopSpacing>
         <GateError
           message={c(
             "Your current role does not manage Gate operations.",
@@ -142,6 +150,18 @@ export default function GateSettings({ embedded = false }: { embedded?: boolean 
           onPress={() => open("/handoff")}
         />
       </SettingsGroup>
+      {!embedded && (
+        <GateCard title={c("Gate Administration", "Administración de acceso")} icon="settings">
+          <GateRow
+            label={c("Gate Settings", "Configuración de acceso")}
+            icon={gateSettingsOpen ? "chevron-down" : "chevron-right"}
+            expanded={gateSettingsOpen}
+            onPress={() => setGateSettingsOpen(open => !open)}
+          />
+          {gateSettingsOpen && <GateSettings embedded />}
+        </GateCard>
+      )}
+      {!embedded && iosPageLayout && !!user?.vendorId && <HomeWorkforce admin />}
       {admin && (
         <SettingsGroup collapsible={embedded} icon="settings"
           title={c("Company operations", "Operaciones de empresa")}
@@ -186,8 +206,10 @@ export default function GateSettings({ embedded = false }: { embedded?: boolean 
     </>
   );
   return embedded ? sections : (
-    <GatePage title={c("Gate Settings", "Configuración de acceso")} back>
-      {sections}
+    <GatePage title={c("Gate Settings", "Configuración de acceso")} back icon="settings" standardTopSpacing>
+      <StandardDashboardCompactContext.Provider value={iosPageLayout ? true : null}>
+        {sections}
+      </StandardDashboardCompactContext.Provider>
     </GatePage>
   );
 }

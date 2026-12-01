@@ -249,6 +249,7 @@ export default function EditProfileForm({ inline = false, fieldsExpanded = true,
             />
           </View>
         )}
+        {inline && <View pointerEvents="none" style={[styles.avatar, styles.avatarOutline, { borderColor: colors.primary }]} />}
         <View
           style={[
             styles.cameraBadge,
@@ -437,6 +438,7 @@ const styles = StyleSheet.create({
   inlineHeader: { position: "absolute", right: 16, top: 14, width: 96, paddingTop: 0, paddingBottom: 0, zIndex: 1 },
   avatarWrap: { position: "relative" },
   avatar: { width: 96, height: 96, borderRadius: 48 },
+  avatarOutline: { position: "absolute", top: 0, left: 0, borderWidth: 2 },
   avatarPlaceholder: { alignItems: "center", justifyContent: "center" },
   cameraBadge: {
     position: "absolute",

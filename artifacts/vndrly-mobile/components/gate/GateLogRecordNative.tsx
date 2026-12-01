@@ -1,3 +1,4 @@
+import { gateDashboardRowTitle } from "./gate-dashboard-density";
 import React from "react";
 import { Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
@@ -23,7 +24,7 @@ export default function GateLogRecordNative({ record, onOpen, onAction }: { reco
   const { primary } = useColors();
   return <View accessibilityLabel={record.name} style={{ borderColor: record.overdue ? "#f59e0b" : "#555", borderWidth: 1, borderRadius: 7, backgroundColor: "#242426" }}>
     <Pressable accessibilityRole="button" accessibilityLabel={record.name} onPress={onOpen} style={{ paddingHorizontal: 12, paddingVertical: 10, gap: 4 }}>
-      <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}><Text style={{ color: "#ececec", fontSize: 14, fontWeight: "700", flex: 1 }}>{record.name}</Text><Text style={{ color: record.status === "Admitted" ? "#11c66c" : "#ececec", fontSize: 12 }}>{record.status}</Text></View>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}><Text style={[gateDashboardRowTitle, { flex: 1 }]}>{record.name}</Text><Text style={{ color: record.status === "Admitted" ? "#11c66c" : "#ececec", fontSize: 12 }}>{record.status}</Text></View>
       {!!record.description && <Text style={{ color: "#b3b3b3", fontSize: 12 }}>{record.description}</Text>}
       {!!record.checkedIn && <Text style={{ color: "#b3b3b3", fontSize: 12 }}>{record.checkedIn}</Text>}
       {!!record.checkedOut && <Text style={{ color: "#b3b3b3", fontSize: 12 }}>{record.checkedOut}</Text>}

@@ -13,8 +13,16 @@ import { captureAuthScope } from "@/lib/auth";
 import ProfileMiniCardButton from "../ProfileMiniCardButton";
 import FormCampaignEditor from "./FormCampaignEditor";
 export type FormCampaignSummary = z.infer<typeof FormCampaignSummarySchema>;
-export default function FormCampaignList({completed, kind, campaigns}:{completed?:boolean; kind?: "poll"; campaigns?: FormCampaignSummary[]}) {
-  const { t } = useTranslation();
+export default function FormCampaignList({ completed, kind, campaigns, includeAcknowledgements = false, search = "", onOpenResponse, onOpenProgress }: {
+  completed?: boolean;
+  kind?: "poll";
+  campaigns?: FormCampaignSummary[];
+  includeAcknowledgements?: boolean;
+  search?: string;
+  onOpenResponse?: (id: string) => void;
+  onOpenProgress?: (id: string) => void;
+}) {
+  const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
 
   const colors = useColors(),
@@ -54,9 +62,11 @@ export default function FormCampaignList({completed, kind, campaigns}:{completed
       gap: 12,
       backgroundColor: colors.card,
     };
+  const query = search.trim().toLowerCase();
   const displayCampaigns = (campaigns ?? api.data?.campaigns ?? [])
-    .filter(c => !kind || c.kind === kind)
+    .filter(c => !kind || c.kind === kind || (includeAcknowledgements && c.kind === "acknowledgement"))
     .filter(c => completed === undefined || (!!c.instanceId && c.completed === completed))
+    .filter(c => c.title.toLowerCase().includes(query))
     .sort((a, b) => Number(b.state.status === "published") - Number(a.state.status === "published"));
   return (
     <View style={{ gap: 12 }}>
@@ -84,9 +94,10 @@ export default function FormCampaignList({completed, kind, campaigns}:{completed
               <ProfileMiniCardButton
                 inHeader
                 borderColor={colors.primary}
-                onPress={() =>
-                  router.push(`/work-hub/form/${c.instanceId}` as never)
-                }
+                onPress={() => {
+                  if (c.instanceId && onOpenResponse) onOpenResponse(c.instanceId);
+                  else router.push(`/work-hub/form/${c.instanceId}` as never);
+                }}
               >
                 {t("formCampaignLabels.c059")}
               </ProfileMiniCardButton>
@@ -95,9 +106,10 @@ export default function FormCampaignList({completed, kind, campaigns}:{completed
               <ProfileMiniCardButton
                 inHeader
                 borderColor={colors.primary}
-                onPress={() =>
-                  router.push(`/work-hub/campaign/${c.campaignId}` as never)
-                }
+                onPress={() => {
+                  if (onOpenProgress) onOpenProgress(c.campaignId);
+                  else router.push(`/work-hub/campaign/${c.campaignId}` as never);
+                }}
               >
                 {t("formCampaignLabels.c060")}
               </ProfileMiniCardButton>
@@ -109,6 +121,10 @@ export default function FormCampaignList({completed, kind, campaigns}:{completed
         </View>
         </React.Fragment>
       ))}
+      {includeAcknowledgements && !displayCampaigns.length && !api.error && <Text accessibilityLiveRegion="polite" style={{ color: colors.mutedForeground }}>
+        {api.loading || !api.data ? (i18n.language.startsWith("es") ? "Cargando encuestas…" : "Loading polls…")
+          : (i18n.language.startsWith("es") ? "No hay encuestas ni políticas en esta vista." : "No saved polls or policies in this view.")}
+      </Text>}
       {!!api.error && !campaigns && (
         <Text style={{ color: colors.mutedForeground }}>
           {t("formCampaignLabels.c080")}

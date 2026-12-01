@@ -50,7 +50,7 @@ export function NewChannel({ onCreated, onCancel }: { onCreated: (id: string) =>
     create.reset();
   };
   return (
-    <div className="grid gap-3">
+    <div className="hub-create-form">
       <BrandedInput
         aria-label="New channel name"
         placeholder="Channel name"
@@ -75,9 +75,9 @@ export function NewChannel({ onCreated, onCancel }: { onCreated: (id: string) =>
         <option value="private">Private channel</option>
       </BrandedSelect>
       <BrandedInput aria-label="Find channel participants" placeholder="Search people by name or email" value={search} onChange={event => setSearch(event.target.value)} />
-      <div className="grid h-48 content-start gap-x-4 gap-y-1 overflow-y-auto rounded-xl border-2 border-[var(--brand-primary)] bg-[#242426] p-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, max(250px, 40%)), 1fr))" }} aria-label="Choose channel participants">
+      <div className="hub-chat-participants" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, max(250px, 40%)), 1fr))" }} aria-label="Choose channel participants">
         {people.data?.filter(person => person.id !== user?.userId).map(person => (
-          <label key={person.id} className="flex items-center gap-2 text-sm">
+          <label key={person.id} className="hub-chat-participant">
             <input type="checkbox" checked={participantUserIds.includes(person.id)} disabled={create.isPending} onChange={() => {
               setParticipantUserIds(current => current.includes(person.id) ? current.filter(id => id !== person.id) : [...current, person.id]);
               changed();
@@ -88,10 +88,10 @@ export function NewChannel({ onCreated, onCancel }: { onCreated: (id: string) =>
         {people.isPending && <p>Loading people…</p>}
         {people.error && <p role="alert">{people.error.message}</p>}
       </div>
-      <div className="flex items-center justify-between gap-3">
+      <div className="hub-create-actions">
       <ProfileActionButton
         color="brand"
-        className="w-fit max-w-full justify-self-start"
+        className="hub-create-submit"
         disabled={!name.trim() || !owner || create.isPending}
         onClick={() => create.mutate()}
       >

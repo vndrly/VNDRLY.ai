@@ -32,7 +32,7 @@ function AttentionVoicemail({item}:{item:AttentionItem}) {
  return <div className="hub-attention-playback"><VoicemailPlayback audioRef={audioRef} src={`/api/work-hub/voicemail/${encodeURIComponent(item.source.id)}/audio`} label={`Voicemail from ${item.title}`} durationMs={item.source.durationMs ?? 0} onPlay={()=>{}} /></div>;
 }
 export function NeedsAttention({channels,polls,notifications,onOpen,onEmail,search=""}:{channels:Row[];polls:Row[];notifications:Row[];onOpen:(item:AttentionItem)=>void;onEmail:(selection:Selection)=>void;search?:string}){
- const scope=useConnectorScope();const {user}=useAuth();const accounts=useAccounts();
+ const scope=useConnectorScope();const {user}=useAuth();const accounts=useAccounts(!!user);
  const cache=useQueryClient();
  const removeVoicemail=useMutation({
   mutationFn:(id:string)=>workHubRequest(`/voicemail/${encodeURIComponent(id)}`,{method:"DELETE"}),
@@ -67,7 +67,7 @@ export function NeedsAttention({channels,polls,notifications,onOpen,onEmail,sear
   </div>;
  })}
  {removeVoicemail.isError&&<p role="alert" className="text-sm">Could not delete voicemail. Please try again.</p>}
- {!items.length&&<p className="text-sm text-muted-foreground">{pending?"Checking communications…":failed?"Available communications have no attention items.":"Nothing needs your attention right now."}</p>}
+ {!pending&&!items.length&&<p className="text-sm text-muted-foreground">{failed?"Available communications have no attention items.":"Nothing needs your attention right now."}</p>}
  {failed&&<p className="text-xs text-muted-foreground">Some sources could not refresh. Available items are shown.</p>}
  </details>;
 }

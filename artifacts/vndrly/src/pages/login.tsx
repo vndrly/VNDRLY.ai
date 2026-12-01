@@ -271,8 +271,8 @@ export default function Login({ allowAccountSwitch = false }: { allowAccountSwit
   };
 
   return (
-    <div className="login-page min-h-screen flex flex-col lg:flex-row" style={brandStyleVars(brand)}>
-      <div className="flex-1 flex items-center justify-center px-6 pt-28 pb-12 lg:px-16 relative overflow-hidden" style={{ backgroundColor: NAV_PANE_DARK_BG }}>
+    <div className="login-page" style={brandStyleVars(brand)}>
+      <div className="login-form-pane" style={{ backgroundColor: NAV_PANE_DARK_BG }}>
         <NavPaneHalftoneBackground enabled variant="auth" />
         <NavPaneHeaderBlur height={240} />
         <PoweredByVndrly
@@ -282,8 +282,8 @@ export default function Login({ allowAccountSwitch = false }: { allowAccountSwit
         <div className="absolute top-4 left-4 z-20">
           <LoginHomeLink />
         </div>
-        <div className="w-full max-w-md relative z-10">
-          <div className="flex items-center gap-3 mb-3">
+        <div className="login-form-content">
+          <div className="login-company-heading">
             {(() => {
               // Mirror the navigation pane's top-of-sidebar logo treatment:
               // partner-square (1:1) at 64x64 when available, otherwise the
@@ -353,7 +353,7 @@ export default function Login({ allowAccountSwitch = false }: { allowAccountSwit
           </div>
 
           <div
-            className="border-2 border-[color:var(--brand-primary)] rounded-xl p-6 shadow-xl transition-colors duration-300"
+            className="login-credentials-card"
             data-testid="login-credentials-card"
           >
             <form id="login-form" onSubmit={handleSubmit} className="space-y-5">
@@ -655,18 +655,18 @@ export default function Login({ allowAccountSwitch = false }: { allowAccountSwit
           accent strip — always brand-primary so the partner's brand color
           marks the seam between the login form and the hero panel. */}
       <div
-        className={cn("hidden lg:block w-[2px] shrink-0", branded ? "" : "bg-amber-500")}
+        className="login-pane-divider"
         style={branded ? { backgroundColor: brand.primary } : undefined}
       />
 
-      <div className="hidden lg:flex flex-1 relative overflow-hidden">
+      <div className="login-hero">
         <img
           src="/vndrly-background.jpg"
           alt="Oil field operations"
-          className="absolute inset-0 w-full h-full object-cover"
+          className="login-hero-image"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-gray-900/80 via-gray-900/30 to-transparent" />
-        <div className="relative z-10 flex items-end justify-start p-12 w-full h-full">
+        <div className="login-hero-shade" />
+        <div className="login-hero-content">
           <div data-card-layout
             className={cn("bg-white/10 text-white [--app-card-heading-color:#fff] backdrop-blur-md rounded-xl p-8 max-w-md border-2", branded ? "" : "border-amber-500")}
             style={branded ? { borderColor: brand.primary } : undefined}

@@ -11,6 +11,7 @@ import AssignedCards from "@/components/work-hub/library/assigned-cards";
 import FormCampaignsArea from "@/components/work-hub/form-campaigns";
 import { useOperationalCalendar } from "@/hooks/use-operational-calendar";
 import WorkdayControls from "@/components/workday-controls";
+import { embeddedIosGatePage } from "@/lib/gate-dashboard-session";
 import GateTaskHopper from "@/components/gate-task-hopper";
 import { ProfileActionButton } from "@/components/gate-profile-chrome";
 import NativeOperations from "@/components/work-hub/native-operations";
@@ -28,7 +29,9 @@ import { MeetingScheduling } from "@/components/work-hub/meeting-scheduling";
 import { MeetingParticipants } from "@/components/work-hub/meeting-participants";
 import { useTranslation } from "react-i18next";
 import { WorkHubAwaySettings } from "@/components/work-hub/away-settings";
-import { ActivityWorkspace, CollaborationWorkspace } from "@/components/work-hub/collaboration";
+import NativeTodaySlot from "@/components/work-hub/native-today-slot";
+import { CollaborationWorkspace } from "@/components/work-hub/collaboration";
+import { WorkHubHome as ActivityWorkspace } from "@/components/work-hub/home";
 import WorkforcePanel from "@/components/work-hub/workforce-panel";
 import WorkCalendar, { monthCalendarDays } from "@/components/work-hub/work-calendar";
 import { localDateKey } from "@/components/work-hub/calendar-views";
@@ -181,7 +184,7 @@ function Shell({
       <WorkHubPageHeading
         module={module}
         title={title}
-        description={description}
+        description={module === "calendar" && embeddedIosGatePage ? undefined : description}
         className="mb-6"
       />
       {module === "settings" ? <div className="hub-settings-cards">{children}</div> : children}
@@ -710,6 +713,13 @@ function CalendarModule() {
   const calendarStatuses = Array.from(new Set(items.map((item) => String(item.milestoneStatus ?? item.status ?? "")).filter(Boolean))).sort();
   const dateKey = (value: unknown) => value ? localDateKey(new Date(String(value))) : "";
   const selectedItems = filteredItems.filter((item) => dateKey(item.startsAt) === selectedDay);
+  const nativeAway = embeddedIosGatePage && new URLSearchParams(search).get("gateNativeAway") === "1";
+  const nativeProjectTimeline = embeddedIosGatePage && new URLSearchParams(search).get("gateNativeProjectTimeline") === "1";
+  const awayReplies = !employeeView && user?.userId && clockOwner ? nativeAway ? <NativeTodaySlot card="away" /> : (
+    <WorkHubAwaySettings miniCard key={`${user.userId}:${user.role}:${user.activeMembershipId}:${user.vendorId}:${user.partnerId}`}
+      identity={`${user.userId}:${user.role}:${user.activeMembershipId}:${user.vendorId}:${user.partnerId}`}
+      actorId={user.userId} owner={clockOwner} />
+  ) : null;
   return (
     <Shell module="calendar">
       <div className="hub-calendar-page" data-testid="work-hub-calendar-layout">
@@ -722,6 +732,7 @@ function CalendarModule() {
           <CalendarCoverageGaps />
         </div>}
         <WorkCalendar month={month} selectedDay={selectedDay} items={filteredItems}
+          afterCalendar={embeddedIosGatePage ? awayReplies : undefined}
           showInlineDay={employeeView || personalGatekeeper || Boolean(linkedDay)}
           scheduleControl={!employeeView && clockOwner ? <><GateCalendarScheduling key={`${user?.userId}:${clockOwner.type}:${clockOwner.id}`} owner={clockOwner} canDefine={canDefineGateShifts} selectedDay={selectedDay} />{!gateCompany && canManage && <button type="button" className="hub-task-mini-card" aria-expanded={scheduling} onClick={() => setScheduling(current => !current)}>Add/Edit Shifts</button>}</> : undefined}
           taskControl={!employeeView && clockOwner && canManage ? <CalendarTaskFlyout key={`${user?.userId}:${clockOwner.type}:${clockOwner.id}`} owner={clockOwner} canAssign /> : undefined}
@@ -754,7 +765,7 @@ function CalendarModule() {
       </Card>
           </>}
         />
-        <div className="grid gap-4">
+        <div className="hub-calendar-create-cards grid gap-4">
           {scheduling && form.calendarType === "project" && canManage && (
             <Card id="create-shift-card" className="border-2 border-[color:var(--brand-primary)] bg-white">
               <CardHeader>
@@ -961,13 +972,22 @@ function CalendarModule() {
         </div>
         <DayAgendaDialog open={agendaOpen} onOpenChange={setAgendaOpen} day={selectedDay} items={selectedItems}
           staffingOwner={canDefineGateShifts && !employeeView && clockOwner?.type === "vendor" ? clockOwner : undefined} />
-        {!employeeView && user?.userId && ownerForUser(user) && <WorkHubAwaySettings miniCard key={`${user.userId}:${user.role}:${user.activeMembershipId}:${user.vendorId}:${user.partnerId}`} identity={`${user.userId}:${user.role}:${user.activeMembershipId}:${user.vendorId}:${user.partnerId}`} actorId={user.userId} owner={ownerForUser(user)!} />}
-        {!employeeView && <ProjectTimeline unavailable={calendar.isError || calendar.isPending} items={filteredItems} canManage={canManage} onCreate={() => { setScheduling(true); setForm((current) => ({ ...current, calendarType: "project" })); requestAnimationFrame(() => document.getElementById("create-shift-card")?.scrollIntoView({ behavior: "smooth", block: "start" })); }} />}
+        {!embeddedIosGatePage && awayReplies}
+        {!employeeView && (nativeProjectTimeline ? <NativeTodaySlot card="project-timeline" data={{
+          start: start.toISOString(), end: end.toISOString(), filters: calendarFilters,
+          workerUserId: personalGatekeeper ? user?.userId : undefined,
+        }} onAction={({ action }) => { if (action === "invalidate") void calendar.refetch(); }} />
+          : <ProjectTimeline unavailable={calendar.isError || calendar.isPending}
+          items={filteredItems} canManage={canManage} onCreate={() => {
+            setScheduling(true);
+            setForm(current => ({ ...current, calendarType: "project" }));
+            requestAnimationFrame(() => document.getElementById("create-shift-card")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+          }} />)}
         {!employeeView && <div className="hub-calendar-extras">
           <WorkHubAvailability />
         </div>}
         {!employeeView && <SiteShiftAdministration gateDefinitions={gateCompany} />}
-        <WorkforcePanel />
+        {!embeddedIosGatePage && <WorkforcePanel />}
       </div>
     </Shell>
   );

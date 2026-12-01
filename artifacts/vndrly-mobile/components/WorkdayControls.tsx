@@ -30,14 +30,20 @@ function Controls({identity,userId,memberId,orgType,orgId,watchControl,centerCon
  const current=()=>alive.current&&isAuthScopeCurrent(auth.current);
  const http=(path:string,body?:unknown)=>apiFetch(`/api/work-hub/workday${path}`,body?{method:"POST",body:JSON.stringify(body)}:{},auth.current);
  const refresh=async()=>{if(!current()||!controller.current||lock.current)return;lock.current=true;try{const next=await controller.current.sync({read:id=>http(`/operations/${id}`),send:command=>http("/events",command),current:()=>http("")});if(current())setState(next);}finally{lock.current=false;}};
- const refreshRef=useRef(refresh);refreshRef.current=refresh;
- useFocusEffect(useCallback(()=>{if(!showSelectors)void refreshRef.current();},[showSelectors]));
+ const refreshInBackground=()=>{
+  const scope=auth.current;
+  void refresh().catch(error=>{
+   if(alive.current&&isAuthScopeCurrent(scope)&&auth.current===scope)setMessage(error instanceof Error?error.message:"Workday unavailable");
+  });
+ };
+ const refreshRef=useRef(refreshInBackground);refreshRef.current=refreshInBackground;
+ useFocusEffect(useCallback(()=>{if(!showSelectors)refreshRef.current();},[showSelectors]));
  useEffect(()=>{alive.current=true;auth.current=captureAuthScope();void(async()=>{try{
   const {storage}=await openNativeFleetWorkStorage(`workday-account:${identity}`,current);let value:unknown,online=true;
   try{value=await http("");}catch(error){online=false;const prior=await storage.transaction(tx=>tx.get("workday-index","last-scope"));if(!prior)throw Error((error as {status?:number})?.status===404?(es?"El registro de turnos no está disponible en este entorno.":"Shift tracking is unavailable in this environment."):(es?"No se pudo cargar el estado del turno. Inténtalo de nuevo.":"Shift status could not be loaded. Try again."));value={scope:JSON.parse(prior),workday:null};}
   const scope=WorkdayScopeSchema.parse((value as {scope:unknown}).scope);if(scope.userId!==userId||scope.membershipId!==memberId||scope.owner.type!==orgType||scope.owner.id!==orgId)throw Error("Original workday employer changed");
   const active=createWorkdayController({scope,storage,isCurrent:current,uuid:()=>Crypto.randomUUID()});controller.current=active;const cached=await active.read();if(online||!cached.cached)await active.cacheCurrent(value);if(current())setState(await active.read());await refresh();
- }catch(error){if(current())setMessage(error instanceof Error?error.message:"Workday unavailable");}})();const subscription=AppState.addEventListener("change",value=>{if(value==="active")void refresh()});return()=>{alive.current=false;subscription.remove();};},[identity]);
+ }catch(error){if(current())setMessage(error instanceof Error?error.message:"Workday unavailable");}})();const subscription=AppState.addEventListener("change",value=>{if(value==="active")refreshRef.current();});return()=>{alive.current=false;subscription.remove();};},[identity]);
  async function recover(){if(!controller.current||busy||!recoveryReason.trim())return;setBusy(true);try{await controller.current.recoverPrior({read:id=>http(`/operations/${id}`),send:command=>http("/events",command),authorize:(scope,reason)=>http("/reauthorize",{scope,reason})},recoveryReason);await refresh();}catch(e){setMessage(String(e));}finally{setBusy(false);}}
  async function record(){if(!controller.current||lock.current||busy)return;setBusy(true);let ending=false;try{await refresh();ending=(await controller.current.read()).onShift;
   await controller.current.record(ending?"end_shift":"start_shift",new Date(),Intl.DateTimeFormat().resolvedOptions().timeZone);if(current()){setState(await controller.current.read());setMessage(showSyncLabels ? es?"Guardado; sincronizando":"Saved; synchronizing" : "");}

@@ -33,7 +33,7 @@ export function ConnectorTree({
   onSelect: (s: Selection) => void;
 }) {
   const accounts = useAccounts();
-  const inbox = useInboxCounts(kind === "email" ? accounts.data?.accounts : []);
+  const inbox = useInboxCounts(kind === "email" ? accounts.data?.accounts : [], false);
   const content = (
     <>
       {accounts.data?.accounts

@@ -407,7 +407,7 @@ describe("internal Calls workspace", () => {
     expect(history.classList.contains("w-full")).toBe(true);
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.queryByTestId("work-hub-device-settings")).toBeNull();
-    expect(master.className).toContain("border-[color:var(--brand-primary)]");
+    expect(master.classList.contains("hub-branded-card")).toBe(true);
     fireEvent.click(start);
     const dial = await screen.findByRole("region", { name: "Start a call" });
     const call = within(dial).getByRole("button", { name: "Call" });

@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { summarizeWorkday, type WorkdayEvent } from "@workspace/api-zod";
 import DashboardTasks from "./dashboard-tasks";
-import { ActivityWorkspace } from "./collaboration";
+import { WorkHubHome as ActivityWorkspace } from "./home";
 
 const mocks = vi.hoisted(() => ({ request: vi.fn(), fetch: vi.fn(), categories: ["gate"], brand: { name: "MidCon Solutions", primary: "#00a6b2" } as Record<string, unknown>, user: { userId: 7, role: "field_employee", vendorId: 1, activeMembershipId: 3, vendorRole: "gatekeeper" } as Record<string, unknown> }));
 vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ user: mocks.user }) }));

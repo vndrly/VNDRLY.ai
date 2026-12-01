@@ -282,8 +282,7 @@ describe("GateHistoryPage plate display", () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
     render(<QueryClientProvider client={queryClient}><GateHistoryPage /></QueryClientProvider>);
     const search = screen.getByRole("textbox", { name: "gatekeeper.historySearch" });
-    expect(search.className).toContain("rounded-full");
-    expect(search.className).toContain("border-[color:var(--brand-primary)]");
+    expect(search.classList.contains("hub-branded-field")).toBe(true);
     const range = screen.getByRole("combobox", { name: "History range" });
     expect(Array.from(range.querySelectorAll("option"), (option) => option.value)).toEqual(["current_shift", "previous_shift", "24h", "7d", "14d", "30d", "90d", "1y"]);
     expect((range as HTMLSelectElement).value).toBe("current_shift");

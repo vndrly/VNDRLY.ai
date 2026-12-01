@@ -7,9 +7,8 @@ import { ModalPressable as Pressable } from "@/components/ModalDraft";
 import { useColors } from "@/hooks/useColors";
 import GateDashboardProfitabilityDemo from "./GateDashboardProfitabilityDemo";
 import { gateGoDemoCosts } from "./gate-demo-costs";
-import { useGateDashboardRow } from "./gate-dashboard-density";
+import { gateDashboardRowTitle, useGateDashboardRow } from "./gate-dashboard-density";
 import { WorkspacePanel } from "@/components/work-hub/WorkspacePanel";
-import { TaskIcon } from "@/components/work-hub/HomeTaskCardRow";
 
 type Ticket = {
   id: number;
@@ -70,14 +69,14 @@ export default function GateDashboardAdministratorCard({ gateGoDemo = false, rel
   }), [tickets]);
   const detail = (label: string, value: string, color = "#ececec") => <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8, paddingVertical: 2 }}><Text style={{ color: "#ececec", fontSize: 13, flex: 1 }}>{label}</Text><Text style={{ color, fontSize: 13, textAlign: "right" }}>{value}</Text></View>;
   const summary = (label: string, open: boolean, press: () => void, value?: string, divider = true) => <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: open }} onPress={press} style={({ pressed }) => ({ ...rowSize, borderTopWidth: divider ? 1 : 0, borderTopColor: "#3a3a3a", flexDirection: "row", alignItems: "center", gap: 11, opacity: pressed ? 0.72 : 1 })}>
-    <Text style={{ color: "#ececec", fontSize: 15, fontWeight: "600", flex: 1 }}>{label}</Text>
+    <Text style={[gateDashboardRowTitle, { flex: 1 }]}>{label}</Text>
     {!!value && <Text style={{ color: "#86efac", fontSize: 13, textAlign: "right", maxWidth: "45%" }}>{value}</Text>}
-    <View style={open ? { transform: [{ rotate: "90deg" }] } : undefined}><TaskIcon kind="chevron" size={18} /></View>
+    <Text style={{ color: "#a3a3a3", fontSize: 20, lineHeight: 22, transform: open ? [{ rotate: "90deg" }] : undefined }}>›</Text>
   </Pressable>;
   const subcard = { backgroundColor: "#242426", borderWidth: 1, borderColor: primary, borderRadius: 14, paddingHorizontal: 12 } as const;
   const toggleGroup = (group: Group) => { setOpenGroups(current => current.includes(group) ? current.filter(item => item !== group) : [...current, group]); onAction({ type: "group", group }); };
   const ticketAction = (ticketId: number, action: Action, label: string, enabled = true) => <Pressable key={action} accessibilityRole="button" accessibilityLabel={`${label} ${formatTicketTrackingNumber(ticketId)}`} accessibilityState={{ disabled: !enabled }} disabled={!enabled} onPress={() => onAction({ type: "ticket", ticketId, action, ticket: tickets!.find(row => row.id === ticketId)! })} style={{ minHeight: 24, justifyContent: "center" }}><Text style={{ color: enabled ? primary : "#a3a3a3", fontSize: 12 }}>{label}</Text></Pressable>;
-  return <WorkspacePanel title={es ? "Controles del administrador" : "Administrator Controls"} subtitle="" icon="shield" collapsible={false}>
+  return <WorkspacePanel title={es ? "Controles del administrador" : "Administrator Controls"} subtitle="" icon="shield" collapsible={false} gateDashboardHeading>
       <View style={{ borderTopWidth: 1, borderTopColor: "#3a3a3a", paddingVertical: 12, gap: 12 }}>
         <View style={{ gap: 8, paddingBottom: 4 }}>
           <Text accessibilityRole="header" style={{ color: "#ececec", fontSize: 14, fontWeight: "600" }}>{es ? "Entradas y salidas de dinero por tickets" : "Ticketed Money Inflow/Outflow"}</Text>

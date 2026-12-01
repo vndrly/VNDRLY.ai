@@ -5,6 +5,9 @@ import { useAccounts, useInboxCounts, useConnectorScope } from "./connector-clie
 import { ConnectedWorkspace, ConnectorTree } from "./connected-workspace";
 import type { Selection as ConnectedSelection } from "./connector-client";
 import { CardHeading } from "@/components/ui/card-heading";
+import { SavedPollsCard } from "./saved-polls-card";
+import { NewPoll, PollWorkspace } from "./polls";
+import { PollActionButton } from "./form-campaigns";
 import { CommunicationConnections } from "./communication-connections";
 import { NoteEditor } from "./note-editor";
 import { NoteMessage } from "./note-message";
@@ -17,12 +20,11 @@ import { notificationsApi } from "@/lib/notifications-api";
 import { NewChat } from "./new-chat";
 import { WorkHubCalls } from "./calls";
 import { NewChannel } from "./new-channel";
-import { NewPoll, PollWorkspace, usePollCampaigns } from "./polls";
-import { WorkHubFiles } from "./files";
+import { usePollCampaigns, type PollSummary } from "./use-poll-campaigns";
 import { ChatParticipants } from "./chat-participants";
 import { MessageReactions } from "./message-reactions";
 import "./collaboration.css";
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearch, useLocation } from "wouter";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Maximize2, Minimize2, Mail, CalendarDays, Home, MessageSquare, Hash, Star, Search, Users, Folder, StickyNote, ReceiptText, Trash2, ChevronRight, Check, Reply, Pencil, Vote, Plus, Layers3, BellRing, PanelLeftClose, PanelLeftOpen } from "lucide-react";
@@ -44,14 +46,12 @@ import { useHostFullscreen } from "@/components/map-viewport";
 import MiniCardDialogContent from "@/components/mini-card-dialog-content";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { useHubPreferences } from "./navigation";
 import {
   BrandedInput,
   BrandedSelect,
   WorkHubPageHeading,
   WORK_HUB_CARD_CLASS,
-  WORK_HUB_SUBCARD_CLASS,
 } from "./chrome";
 
 type Row = Record<string, any>;
@@ -88,7 +88,7 @@ function useRows(path: string, enabled = true, refetchInterval = 15_000) {
   return useQuery<Row[]>({
     queryKey: ["work-hub", path, user?.userId, user?.activeMembershipId],
     queryFn: () => workHubRequest(path),
-    enabled,
+    enabled: enabled && !!user,
     refetchInterval,
   });
 }
@@ -161,7 +161,7 @@ export function PeoplePicker({
   );
 }
 
-export { WorkHubHome as ActivityWorkspace } from "./home";
+const WorkHubFiles = lazy(() => import("./files").then(module => ({ default: module.WorkHubFiles })));
 
 export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel }: { chat?: boolean; callsList?: ReactNode; meetingsPanel?: ReactNode }) {
   const [,navigateAttention]=useLocation();
@@ -176,7 +176,9 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
   }
   const [callsActive, setCallsActive] = useState(() => new URLSearchParams(window.location.search).get("view") === "calls");
   const [meetingsActive, setMeetingsActive] = useState(() => new URLSearchParams(window.location.search).get("view") === "meetings");
-  const [pollsActive, setPollsActive] = useState(false);
+  const [pollsActive, setPollsActive] = useState(() => new URLSearchParams(window.location.search).get("view") === "polls");
+  const [createOpen, setCreateOpen] = useState(false);
+  const pollsOnly = pollsActive && !createOpen;
   const [notificationsActive, setNotificationsActive] = useState(false);
   const connectorScope = useConnectorScope();
   useEffect(() => { setConnectedActive(false); setConnectedSelection(null); }, [connectorScope]);
@@ -200,9 +202,9 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
   const owner = ownerForUser(user);
   const qc = useQueryClient();
   const { preferences, save } = useHubPreferences();
-  const channels = useRows("/channels?limit=100", chat);
-  const crews = useRows("/crews");
-  const invitations = useRows("/invitations", chat);
+  const channels = useRows("/channels?limit=100", chat && !pollsOnly);
+  const crews = useRows("/crews", !pollsOnly);
+  const invitations = useRows("/invitations", chat && !pollsOnly);
   const [selected, setSelected] = useState(
     () => new URLSearchParams(window.location.search).get("channel") ?? "",
   );
@@ -233,7 +235,6 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [editing, setEditing] = useState<Row | null>(null);
   const [createPanel, setCreatePanel] = useState<"channel" | "chat" | "poll" | "call">("chat");
-  const [createOpen, setCreateOpen] = useState(false);
   const [chooserOpen, setChooserOpen] = useState(!linkedChannelId);
   const [controlsExpanded, setControlsExpanded] = useState(true);
   const [commsExpanded, setCommsExpanded] = useState(false);
@@ -245,11 +246,13 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
     return () => document.removeEventListener("keydown", escape);
   }, [commsExpanded]);
   const [selectedPollId, setSelectedPollId] = useState("");
+  const [selectedPollSnapshot, setSelectedPollSnapshot] = useState<PollSummary>();
+  const restoreBeforePoll = useRef<(() => void) | null>(null);
   const pollCampaigns = usePollCampaigns();
-  const notifications = useQuery({ queryKey: ["notifications", "list", user?.userId], queryFn: () => notificationsApi.list(), enabled: chat && !!user, refetchInterval: 15_000, retry: false });
+  const notifications = useQuery({ queryKey: ["notifications", "list", user?.userId], queryFn: () => notificationsApi.list(), enabled: chat && !!user && !pollsOnly, refetchInterval: 15_000, retry: false });
   const pollSeen = useCommsSeen(String(user?.userId), "polls");
   const [callUnread, setCallUnread] = useState(0);
-  const connectedAccounts = useAccounts();
+  const connectedAccounts = useAccounts(!!user);
   const linkedAccount = connectedAccounts.data?.accounts.find(item => item.id === new URLSearchParams(searchParams).get("accountId"));
   useEffect(() => {
     const params = new URLSearchParams(searchParams);
@@ -263,7 +266,7 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
     setCreateOpen(false); setChooserOpen(false); setSelectedPollId("");
     if (view === "channels" || view === "chat") setWorkspaceCategory(view === "channels" ? "Channels" : "Chats");
   }, [searchParams, linkedAccount?.id, connectorScope]);
-  const inboxCounts = useInboxCounts(connectedAccounts.data?.accounts ?? []);
+  const inboxCounts = useInboxCounts(connectedAccounts.data?.accounts ?? [], false);
   const pollUnread = (pollCampaigns.polls ?? []).filter(p => p.instanceId && !pollSeen.seen.includes(p.campaignId)).length;
   const unreadCounts = conversationUnreadTotals(channels.data ?? [], pollCampaigns.polls ?? [], notifications.data ?? [], Date.now(), { calls: callUnread, emails: inboxCounts.unread, polls: pollUnread });
   useEffect(() => {
@@ -373,13 +376,31 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
     save.mutate({ lastConversationId: channelId });
   }
   function selectPoll(campaignId: string) {
+    if (!selectedPollId) {
+      restoreBeforePoll.current = createOpen ? null : () => {
+        setConnectedActive(connectedActive);
+        setCallsActive(callsActive);
+        setMeetingsActive(meetingsActive);
+        setPollsActive(pollsActive);
+        setNotificationsActive(notificationsActive);
+        setChooserOpen(chooserOpen);
+      };
+    }
     pollSeen.markSeen(campaignId);
     setConnectedActive(false); setCallsActive(false); setMeetingsActive(false);
     setPollsActive(true); setNotificationsActive(false);
     setSelectedPollId(campaignId);
+    setSelectedPollSnapshot(pollCampaigns.polls?.find(poll => poll.campaignId === campaignId));
     setChooserOpen(false);
     setCreateOpen(false);
   }
+
+  function closePoll() {
+    setSelectedPollId("");
+    restoreBeforePoll.current?.();
+    restoreBeforePoll.current = null;
+  }
+  const pollBackAction = <PollActionButton aria-label="Back from poll detail" onClick={closePoll}>Back</PollActionButton>;
   const visible = list?.filter(
     (c) =>
       `${c.name}`.toLowerCase().includes(search.toLowerCase()),
@@ -389,7 +410,7 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
   );
   const selectedPoll = pollCampaigns.polls?.find(
     (poll) => poll.campaignId === selectedPollId,
-  );
+  ) ?? (selectedPollSnapshot?.campaignId === selectedPollId ? selectedPollSnapshot : undefined);
   const shownMessages = [...(messages.data ?? [])]
     .reverse()
     .filter((m) =>
@@ -583,23 +604,23 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
     );
   }
   return (
-    <section className="hub-chat-page w-full space-y-4 p-4" data-testid={chat ? "work-hub-chat" : "work-hub-channels"}>
+    <section className="hub-chat-page hub-communications-page" data-testid={chat ? "work-hub-chat" : "work-hub-channels"}>
       <WorkHubPageHeading module="chat" title="Communications" compact actions={<span className="hub-new-message-total"  aria-live="polite"><MessageSquare aria-hidden="true" /><strong>{unreadCounts.total} New Messages</strong></span>} />
-      <div className="hub-conversation-layout grid gap-4" data-controls-collapsed={!controlsExpanded}>
+      <div className="hub-conversation-layout" data-controls-collapsed={!controlsExpanded}>
       <aside
         aria-label="Communications panel"
         data-fullscreen={commsExpanded}
         data-work-hub-card
-        className={`hub-conversations-panel min-w-0 p-4 ${WORK_HUB_CARD_CLASS}`}
+        className="hub-conversations-panel"
         style={{ paddingTop: "8px", paddingLeft: "8px", paddingBottom: "9.6px" }}
       >
         <div
-          className="hub-conversation-header flex items-center gap-1"
+          className="hub-conversation-header"
           style={{ position: "absolute", top: "8px", left: "8px", right: "16px", zIndex: 20 }}
         >
           <button
             type="button"
-            className="group inline-flex items-center"
+            className="hub-conversation-drawer-toggle"
             aria-expanded={controlsExpanded}
             aria-label={controlsExpanded ? "Collapse conversation controls" : "Expand conversation controls"}
             title={controlsExpanded ? "Collapse conversation controls" : "Expand conversation controls"}
@@ -607,7 +628,7 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
               setControlsExpanded((expanded) => !expanded);
             }}
           >
-            <SphereBackButton size={40} overlay={<Layers3 className="lucide-layers-3 h-5 w-5" />} />
+            <SphereBackButton size={40} overlay={<Layers3 className="lucide-layers-3 hub-icon-medium" />} />
           </button>
           {(
             <div
@@ -615,9 +636,9 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
               style={{ display: controlsExpanded ? undefined : "none" }}
               aria-label="Conversation controls drawer"
               aria-orientation="horizontal"
-              className="hub-conversation-drawer flex min-w-0 flex-1 items-center gap-1"
+              className="hub-conversation-drawer"
             >
-              <div className="flex shrink-0 items-center gap-1">
+              <div className="hub-conversation-toolbar-group">
                 <button type="button" className="hub-conversation-tool hub-category-tool" aria-label="Home" title="Home"
                   onClick={() => {
                     setConnectedActive(false); setCallsActive(false); setMeetingsActive(false);
@@ -630,9 +651,9 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
                     setChooserOpen(true);
                     setCategoryRequest({ name: "Home" });
                   }}>
-                  <Home className="size-5" aria-hidden="true" />
+                  <Home className="hub-icon-medium" aria-hidden="true" />
                 </button>
-                <button type="button" className="hub-conversation-tool hub-category-tool" aria-label="Email" title="Email" onClick={() => selectConnected(null)}><Mail className="size-5" /></button>
+                <button type="button" className="hub-conversation-tool hub-category-tool" aria-label="Email" title="Email" onClick={() => selectConnected(null)}><Mail className="hub-icon-medium" /></button>
                 {([["Polls", Vote], ["Channels", Hash], ["Chats", MessageSquare], ["Meetings", CalendarDays], ["Notifications", BellRing]] as const).map(([name, Icon]) => (
                   <Fragment key={name}>
                   {chat && name === "Meetings" && <div id="conversation-calls-toolbar" className="flex items-center" />}
@@ -652,7 +673,7 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
                       setTab("conversation");
                       setCategoryRequest({ name });
                     }}>
-                    <Icon className="size-5" aria-hidden="true" />
+                    <Icon className="hub-icon-medium" aria-hidden="true" />
                   </button>
                   </Fragment>
                 ))}
@@ -669,7 +690,7 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
                     setTab("conversation");
                   }}
                 >
-                  <Plus className="size-5" aria-hidden="true" />
+                  <Plus className="hub-icon-medium" aria-hidden="true" />
                 </button>
                 {chooserOpen && (
                   <button type="button" className="hub-conversation-tool hub-category-tool"
@@ -677,7 +698,7 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
                     title={overviewSearchOpen ? "Hide search" : "Show search"}
                     aria-expanded={overviewSearchOpen} aria-controls="comms-overview-search"
                     onClick={() => { setOverviewSearchOpen(open => !open); if (overviewSearchOpen) setSearch(""); }}>
-                    <Search className="size-5" aria-hidden="true" />
+                    <Search className="hub-icon-medium" aria-hidden="true" />
                   </button>
                 )}                {active && (
                   <button
@@ -693,7 +714,7 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
                       setTab((current) => current === "people" ? "conversation" : "people");
                     }}
                   >
-                    <Users className="h-4 w-4" aria-hidden="true" />
+                    <Users className="hub-icon-small" aria-hidden="true" />
                   </button>
                 )}
                 {active && channel?.contextKind !== "chat" && canAdministerChannels && (
@@ -719,7 +740,7 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
                         .catch(() => undefined);
                     }}
                   >
-                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    <Trash2 className="hub-icon-small" aria-hidden="true" />
                   </button>
                 )}
               </div>
@@ -729,11 +750,11 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
                     role="separator"
                     aria-label="Conversation control groups"
                     aria-orientation="vertical"
-                    className="mx-1 h-6 w-px shrink-0 bg-[color:var(--brand-primary)]"
+                    className="hub-conversation-tool-divider"
                   />
-                  <div className="flex shrink-0 items-center gap-1">
+                  <div className="hub-conversation-toolbar-group">
                     <ConversationTranscript key={active} channelId={active} />
-                    <div className="flex shrink-0 items-center gap-1" role="tablist" aria-label="Conversation tools">
+                    <div className="hub-conversation-toolbar-group" role="tablist" aria-label="Conversation tools">
                       {([{ id: "conversation", label: "History", icon: MessageSquare }, { id: "shared", label: "Files", icon: Folder },
                         { id: "notes", label: "Notes", icon: StickyNote }, { id: "receipts", label: "Receipts", icon: ReceiptText }]).map(({ id, label, icon: Icon }) => (
                         <button key={id} type="button" role="tab" aria-label={label} title={label} aria-selected={tab === id}
@@ -742,7 +763,7 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
                             setCreateOpen(false);
                             setTab((current) => current === id ? "conversation" : id);
                           }}>
-                          <Icon className="h-4 w-4" aria-hidden="true" />
+                          <Icon className="hub-icon-small" aria-hidden="true" />
                         </button>
                       ))}
                     </div>
@@ -751,8 +772,8 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
               )}
             </div>
           )}
-          <button type="button" className="hub-conversation-tool ml-auto shrink-0" aria-label={commsExpanded ? "Exit full screen" : "Expand Communications to full screen"} title={commsExpanded ? "Exit full screen" : "Expand Communications to full screen"} aria-pressed={commsExpanded} onClick={() => setCommsExpanded(value => !value)}>
-            {commsExpanded ? <Minimize2 className="size-5" /> : <Maximize2 className="size-5" />}
+          <button type="button" className="hub-conversation-tool hub-conversation-fullscreen" aria-label={commsExpanded ? "Exit full screen" : "Expand Communications to full screen"} title={commsExpanded ? "Exit full screen" : "Expand Communications to full screen"} aria-pressed={commsExpanded} onClick={() => setCommsExpanded(value => !value)}>
+            {commsExpanded ? <Minimize2 className="hub-icon-medium" /> : <Maximize2 className="hub-icon-medium" />}
           </button>
         </div>
         {!chat && (
@@ -905,12 +926,12 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
         <section
           role="region"
           aria-label="Create a channel, chat, or poll"
-          className={`hub-create-panel ${WORK_HUB_SUBCARD_CLASS}`}
+          className="hub-create-panel"
         >
-          <div className="flex items-center justify-between px-3 pt-3">
+          <div className="hub-create-heading">
             <p className="text-sm font-semibold">Create New</p>
           </div>
-          <div className="grid grid-cols-4 gap-1 px-3 pb-3 pt-2" role="tablist" aria-label="Create new">
+          <div className="hub-create-tabs" role="tablist" aria-label="Create new">
             {(["poll", "channel", "chat", "call"] as const).map((kind) => {
               const disabled = kind === "channel" && !canCreateChannels;
               return (
@@ -932,7 +953,7 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
           <div
             role="tabpanel"
             aria-label={`New ${createPanel}`}
-            className="hub-create-content mx-3 mb-3 grid gap-3 rounded-xl p-3"
+            className="hub-create-content"
           >
             {createPanel === "call" && <WorkHubCalls embedded dialOnly />}
             {createPanel === "channel" && canCreateChannels && (
@@ -950,13 +971,10 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
               }} />
             )}
             {createPanel === "poll" && (
-              <NewPoll
+              <Suspense fallback={null}><NewPoll
                 onCancel={() => { setCreateOpen(false); setChooserOpen(true); }}
-                onCreated={(id) => {
-                  selectPoll(id);
-                  void pollCampaigns.query.refetch();
-                }}
-              />
+                onCreated={selectPoll}
+              /></Suspense>
             )}
             {createPanel === "chat" && invitations.data
               ?.filter(
@@ -991,7 +1009,7 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
         <HubError error={mutation.error ?? save.error} />
       <main
         aria-label="Selected conversation workspace"
-        className="hub-selected-workspace grid min-w-0 content-start gap-4"
+        className="hub-selected-workspace"
         data-chat-split={!connectedActive && !chooserOpen && !meetingsActive && !pollsActive && !notificationsActive && !selectedPollId && !callsActive && sidebarVisible[workspaceCategory]}
         style={{ visibility: createOpen ? "hidden" : undefined }}
       >
@@ -999,30 +1017,23 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
           <h2 className="mb-3">{workspaceCategory}</h2>
           <ConnectorTree kind={workspaceCategory === "Chats" ? "chats" : "channels"} onSelect={selectConnected} />
           <BrandedInput aria-label={`Search ${workspaceCategory.toLowerCase()}`} placeholder={`Search ${workspaceCategory.toLowerCase()}`} value={search} onChange={event => setSearch(event.target.value)} />
-          {visible?.filter(c => conversationCategory(c) === workspaceCategory).map(c => <button key={c.id} type="button" className="hub-chat-conversation w-full p-3 text-left text-sm" data-selected={active === c.id} onClick={() => selectConversation(c.id)}>{c.name}</button>)}
-          {!visible?.some(c => conversationCategory(c) === workspaceCategory) && <p className="py-3 text-sm text-muted-foreground">No {workspaceCategory.toLowerCase()} in this view.</p>}
+          {visible?.filter(c => conversationCategory(c) === workspaceCategory).map(c => <button key={c.id} type="button" className="hub-chat-conversation hub-chat-list-item" data-selected={active === c.id} onClick={() => selectConversation(c.id)}>{c.name}</button>)}
+          {!visible?.some(c => conversationCategory(c) === workspaceCategory) && <p className="hub-chat-list-empty">No {workspaceCategory.toLowerCase()} in this view.</p>}
         </nav>}
-        <div className="hub-conversation-active min-h-0 min-w-0" style={{ display: callsActive || meetingsActive ? "none" : undefined }}>
+        <div className="hub-conversation-active" style={{ display: callsActive || meetingsActive ? "none" : undefined }}>
         {connectedActive ? <ConnectedWorkspace selection={connectedSelection} onSelect={selectConnected} onBack={() => selectConnected(null)} /> : notificationsActive && !chooserOpen ? (
-          <section aria-label="Notifications panel" className="relative h-full min-h-0 overflow-y-auto p-3">
+          <section aria-label="Notifications panel" className="hub-notifications-pane">
             <NotificationTree standalone initialSelectedId={attentionNotification} />
           </section>
         ) : pollsActive && !chooserOpen && !selectedPollId ? (
-          <section aria-label="Polls panel" className="hub-poll-workspace space-y-4 p-3">
-            <h2>Saved polls and policies</h2>
-            <BrandedInput aria-label="Search polls and policies" placeholder="Search polls and policies" value={search} onChange={event => setSearch(event.target.value)} />
-            {pollCampaigns.polls === undefined && <p role="status">Loading polls…</p>}
-            {pollCampaigns.polls !== undefined && visiblePolls.length === 0 && <p className="text-muted-foreground">No saved polls or policies in this view.</p>}
-            {[...visiblePolls].sort((a, b) => Number(b.state.status === "published") - Number(a.state.status === "published")).map(poll => (
-              <button key={poll.campaignId} type="button" className="hub-chat-conversation flex w-full items-center gap-2 border-b p-3 text-left" onClick={() => selectPoll(poll.campaignId)}>
-                <Vote className="size-5 shrink-0 text-[var(--brand-primary)]" aria-hidden="true" />
-                <span className="min-w-0 flex-1"><strong>{poll.title}</strong><span className="block text-xs text-muted-foreground">{poll.kind === "acknowledgement" ? "Policy" : "Poll"} · {poll.completed ? "Response saved" : poll.state.status === "published" ? "Active" : "Inactive"}</span></span>
-                <ChevronRight className="size-4" aria-hidden="true" />
-              </button>
-            ))}
+          <section aria-label="Polls panel" className="hub-poll-workspace hub-saved-polls">
+            <SavedPollsCard polls={visiblePolls} search={search} onSearch={setSearch} onSelect={selectPoll}>
+              <HubError error={pollCampaigns.query.error} />
+              {pollCampaigns.polls !== undefined && visiblePolls.length === 0 && <p className="hub-saved-poll-status">No saved polls or policies in this view.</p>}
+            </SavedPollsCard>
           </section>
         ) : chooserOpen ? (
-          <section aria-label="Channel content" data-work-hub-card className={`hub-conversation-browser-frame ${WORK_HUB_CARD_CLASS}`}>
+          <section aria-label="Channel content" data-work-hub-card className="hub-conversation-browser-frame">
         <section role="region" aria-label="Conversation chooser" className="hub-conversation-chooser-card">
           <div className="hub-conversation-chooser-scroll">
             {overviewSearchOpen && <div id="comms-overview-search" className="relative">
@@ -1051,44 +1062,27 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
           </BrandedSelect>
         )}
         <HubError error={channels.error ?? crews.error} />
-        {channels.isLoading && <p role="status">Loading conversations…</p>}
-        <nav ref={categoryList} aria-label="Communications" className="space-y-1">
+        <nav ref={categoryList} aria-label="Communications">
           <details className="hub-conversation-category">
             <summary>
-              <CommsUnreadIcon count={pollUnread} label="polls"><Vote className="h-4 w-4 text-[color:var(--brand-primary)]" aria-hidden="true" /></CommsUnreadIcon>
+              <CommsUnreadIcon count={pollUnread} label="polls"><Vote className="hub-poll-overview-icon" aria-hidden="true" /></CommsUnreadIcon>
               Polls
               <span aria-label="Total polls">{pollCampaigns.polls?.length ?? 0}</span>
             </summary>
-            {visiblePolls.length === 0 && (
-              <p className="pb-3 text-xs text-muted-foreground">No polls in this view.</p>
-            )}
-            {visiblePolls.map((poll) => (
-              <div
-                key={poll.campaignId}
-                data-selected={selectedPollId === poll.campaignId}
-                className="hub-chat-conversation flex items-center rounded-lg"
-              >
-                <button
-                  type="button"
-                  className="min-w-0 flex-1 p-3 text-left"
-                  onClick={() => selectPoll(poll.campaignId)}
-                >
-                  <span className="flex items-center gap-2 font-medium">
-                    <Vote className="h-4 w-4" aria-label="Poll" />
-                    {poll.title}
-                  </span>
-                  <span className="block truncate text-xs text-muted-foreground">
-                    {poll.completed
-                      ? "Response saved"
-                      : poll.state.status === "draft"
-                        ? "Draft"
-                        : poll.state.deadline
-                          ? `Closes ${new Date(poll.state.deadline).toLocaleString()}`
-                          : poll.state.status}
+            <div className="hub-overview-poll-cards">
+              {pollCampaigns.polls && visiblePolls.length === 0 && <p className="hub-saved-poll-status">No polls in this view.</p>}
+              {visiblePolls.map(poll => (
+                <button key={poll.campaignId} type="button" className="hub-overview-poll-row" onClick={() => selectPoll(poll.campaignId)}>
+                  <Vote className="hub-poll-overview-icon" aria-hidden="true" />
+                  <span className="hub-overview-poll-name">{poll.title}</span>
+                  <ChevronRight className="hub-chevron" aria-hidden="true" />
+                  <span className="hub-saved-poll-status">
+                    {poll.completed ? "Response saved" : poll.state.status === "draft" ? "Draft" : poll.state.deadline
+                      ? `Closes ${new Date(poll.state.deadline).toLocaleString()}` : poll.state.status}
                   </span>
                 </button>
-              </div>
-            ))}
+              ))}
+            </div>
           </details>
           {(["Channels", "Chats"] as const).map(category => {
             const entries = visible?.filter(c => conversationCategory(c) === category) ?? [];
@@ -1101,17 +1095,17 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
             <div
               key={c.id}
               data-selected={!selectedPollId && active === c.id}
-              className="hub-chat-conversation flex items-center rounded-lg"
+              className="hub-chat-conversation hub-overview-conversation"
             >
               <button
-                className="min-w-0 flex-1 p-3 text-left"
+                className="hub-overview-conversation-link"
                 onClick={() => selectConversation(c.id)}
               >
-                <span className="flex items-center gap-2 font-medium">
-                  <Icon className="h-4 w-4" aria-label={category === "Chats" ? "Chat" : "Channel"} />
+                <span className="hub-overview-conversation-title">
+                  <Icon className="hub-icon-small" aria-label={category === "Chats" ? "Chat" : "Channel"} />
                   {c.name}
                 </span>
-                <span className="block truncate text-xs text-muted-foreground">
+                <span className="hub-overview-conversation-draft">
                   {(drafts[c.id] ?? preferences.drafts[c.id])
                     ? "Draft saved"
                     : c.unreadCount
@@ -1149,33 +1143,27 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
 
           </section>
         ) : selectedPollId ? (
-          selectedPoll ? (
-            <PollWorkspace poll={selectedPoll} onSelect={selectPoll} onDeleted={() => { setSelectedPollId(""); void pollCampaigns.query.refetch(); }} />
-          ) : (
-            <section className={`p-6 ${WORK_HUB_CARD_CLASS}`}>
-              <p role="status">Loading poll…</p>
-            </section>
-          )
+          <PollWorkspace key={selectedPollId} campaignId={selectedPollId} poll={selectedPoll} backAction={pollBackAction} onSelect={selectPoll} onDeleted={closePoll} />
         ) : active ? (
-          <div className={`hub-communications-window ${WORK_HUB_CARD_CLASS}`} style={{ borderWidth: 0 }}>
+          <div className="hub-communications-window" style={{ borderWidth: 0 }}>
             <section
               aria-label="Selected channel"
               data-work-hub-card
-              className={`flex w-full flex-col items-stretch gap-2 px-4 py-3 ${WORK_HUB_CARD_CLASS}`}
+              className="hub-chat-heading"
             >
               {channel ? <ConversationTitle key={active} channel={{ id: channel.id, name: channel.name, version: channel.version }} canRename={channel.contextKind === "chat" ? (channel.createdById === user?.userId || canAdministerChannels) : canAdministerChannels} /> : <h2>Conversation</h2>}
             </section>
-            <div className="contents">
+            <div className="hub-conversation-content">
               <HubError error={messages.error ?? notes.error} />
               {tab === "conversation" && (
                 <>
                   <section
                     aria-label="Channel content"
                     data-work-hub-card
-                    className={`w-full min-h-[18rem] p-4 md:p-6 ${WORK_HUB_CARD_CLASS}`}
+                    className="hub-chat-channel-content"
                   >
                   {thread && (
-                    <div className="mb-4 flex items-center justify-between border-b pb-3">
+                    <div className="hub-chat-thread-header">
                       <strong>Thread</strong>
                       <ProfileActionButton
                         color="blue"
@@ -1185,24 +1173,24 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
                       </ProfileActionButton>
                     </div>
                   )}
-                  <div className="min-h-48 space-y-4">
+                  <div className="hub-chat-history">
                     {shownMessages.map((m) => (
-                      <article key={m.id} data-message-tone={m.kind === "askv_answer" ? "other" : m.authorUserId === user?.userId ? "self" : m.authorIsAdmin ? "admin" : "other"} className="hub-chat-message flex gap-3">
-                        <div className="hub-chat-bubble min-w-0">
-                          <header className="mb-2 flex items-center gap-2">
-                            <div className="hub-chat-avatar flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-semibold">
+                      <article key={m.id} data-message-tone={m.kind === "askv_answer" ? "other" : m.authorUserId === user?.userId ? "self" : m.authorIsAdmin ? "admin" : "other"} className="hub-chat-message">
+                        <div className="hub-chat-bubble">
+                          <header className="hub-chat-message-header">
+                            <div className="hub-chat-avatar">
                               {String(m.authorName ?? m.authorUserId).slice(0, 2)}
                             </div>
-                            <div className="min-w-0">
-                              <p className="break-words text-sm font-semibold">{m.authorName ?? `User ${m.authorUserId}`}</p>
-                              <time dateTime={m.createdAt} className="block text-xs font-normal text-muted-foreground">
+                            <div className="hub-chat-identity">
+                              <p className="hub-chat-author">{m.authorName ?? `User ${m.authorUserId}`}</p>
+                              <time dateTime={m.createdAt} className="hub-chat-time">
                                 {new Date(m.createdAt).toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "2-digit" })}{" "}
                                 {new Date(m.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true })}
                                 {m.editedAt ? " · Edited" : ""}
                               </time>
                             </div>
                           {!m.deletedAt && (
-                            <div className="ml-auto -mt-1 flex shrink-0 self-start items-center gap-0.5 text-xs text-muted-foreground">
+                            <div className="hub-chat-message-actions">
 
                               {m.authorUserId === user?.userId && m.kind !== "askv_answer" && (
                                 <button type="button" className="hub-message-action" title="Edit" aria-label="Edit"
@@ -1213,7 +1201,7 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
                                       [active]: m.body,
                                     }));
                                   }}
-                                ><Pencil className="h-4 w-4" aria-hidden="true" /></button>
+                                ><Pencil className="hub-icon-small" aria-hidden="true" /></button>
                               )}
                               {(m.authorUserId === user?.userId || canModerateMessages) && (
                                 <button type="button" className="hub-message-action" title="Delete" aria-label="Delete"
@@ -1229,23 +1217,23 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
                                       ),
                                     })
                                   }
-                                ><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
+                                ><Trash2 className="hub-icon-small" aria-hidden="true" /></button>
                               )}
                             </div>
                           )}
                           </header>
-                          <p className="mt-1 whitespace-pre-wrap break-words text-sm">
+                          <p className="hub-chat-message-body">
                             {m.deletedAt
                               ? "Message deleted"
                               : <NoteMessage body={displayMentionText(m.body, members.data ?? [])} />}
                           </p>
                           {!m.deletedAt && channel && (
-                            <div className="mt-2 flex flex-wrap items-center justify-end gap-1 text-xs text-muted-foreground">
+                            <div className="hub-chat-message-reactions">
                               <button type="button" className="hub-message-action" title="Reply in thread" aria-label="Reply in thread"
                                 onClick={() =>
                                   setThread(m.rootMessageId ?? m.id)
                                 }
-                              ><Reply className="h-4 w-4" aria-hidden="true" /></button>
+                              ><Reply className="hub-icon-small" aria-hidden="true" /></button>
                               {channel && <MessageReactions channel={channel} message={m} onSaved={() => qc.invalidateQueries({ queryKey: ["work-hub"] })} />}
                             </div>
                           )}
@@ -1257,7 +1245,7 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
                   <form
                     aria-label="Message composer"
                     data-work-hub-card
-                    className={`grid w-full gap-3 p-4 ${WORK_HUB_CARD_CLASS}`}
+                    className="hub-chat-composer"
                     style={{ paddingTop: 0, paddingBottom: "9.6px" }}
                     onSubmit={(e) => {
                       e.preventDefault();
@@ -1269,7 +1257,7 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
                         Editing message{" "}
                         <button
                           type="button"
-                          className="ml-3 underline"
+                          className="hub-chat-cancel-edit"
                           onClick={() => {
                             setEditing(null);
                             setDrafts((d) => ({ ...d, [active]: "" }));
@@ -1279,10 +1267,10 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
                         </button>
                       </p>
                     )}
-                    <div className="hub-inline-composer flex min-w-0 items-center gap-0 rounded-xl border-2 border-[color:var(--brand-primary)] px-0.5">
+                    <div className="hub-inline-composer">
                       <ConversationAttachments key={active} onSelect={file => { setAttachment({ channelId: active, file }); setTab("shared"); }} />
-                    <Textarea
-                      className="min-w-0 flex-1"
+                    <textarea
+                      className="hub-chat-input"
                       aria-label="Message"
                       placeholder={
                         thread ? "Reply in thread…" : "Write a message…"
@@ -1299,7 +1287,7 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
                       }}
                     />
                       <button
-                        className="hub-conversation-tool disabled:cursor-not-allowed disabled:opacity-40"
+                        className="hub-conversation-tool hub-chat-send"
                         type="submit"
                         aria-label={editing ? "Save edit" : "Send message"}
                         title={editing ? "Save edit" : "Send message"}
@@ -1311,7 +1299,7 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
                   </form>
                 </>
               )}
-              {tab === "receipts" && channelOwner && <div role="region" aria-label="Channel content" className="w-full space-y-3 p-4 md:p-6">
+              {tab === "receipts" && channelOwner && <div role="region" aria-label="Channel content" className="hub-chat-channel-content hub-chat-receipts">
                 <ReceiptEditor key={active} channelId={active} owner={channelOwner} initialReceiptId={linkedChannelId === active ? linkedReceiptId : null} onCancel={() => setTab("conversation")} />
               </div>}
               {tab === "notes" && (
@@ -1319,7 +1307,7 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
                   role="region"
                   aria-label="Channel content"
                   data-work-hub-card
-                  className={`grid w-full min-h-[18rem] gap-4 p-4 md:p-6 ${WORK_HUB_CARD_CLASS}`}
+                  className="hub-chat-channel-content hub-chat-notes"
                 >
                   {channelOwner && <NoteEditor key={active} channelId={active} owner={channelOwner} legacyNotes={notes.data?.map(n => ({ id: String(n.id), title: String(n.title ?? ""), body: String(n.body ?? "") }))} />}
                 </div>
@@ -1329,9 +1317,11 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
                   role="region"
                   aria-label="Channel content"
                   data-work-hub-card
-                  className={`w-full min-h-[18rem] space-y-4 p-4 md:p-6 ${WORK_HUB_CARD_CLASS}`}
+                  className="hub-chat-channel-content hub-chat-files"
                 >
-                  <WorkHubFiles key={active} fixedChannelId={active} initialFile={attachment && attachment.channelId === active ? attachment.file : undefined} onInitialFileConsumed={() => setAttachment(null)} />
+                  <Suspense fallback={null}>
+                    <WorkHubFiles key={active} fixedChannelId={active} initialFile={attachment && attachment.channelId === active ? attachment.file : undefined} onInitialFileConsumed={() => setAttachment(null)} />
+                  </Suspense>
                 </div>
               )}
               {tab === "people" && (
@@ -1339,7 +1329,7 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
                   role="region"
                   aria-label="Channel content"
                   data-work-hub-card
-                  className={`w-full min-h-[18rem] divide-y p-4 md:p-6 ${WORK_HUB_CARD_CLASS}`}
+                  className="hub-chat-channel-content hub-chat-members"
                 >
                   {channel?.contextKind === "chat" ? <ChatParticipants key={active} channelId={active} creatorId={channel.createdById} members={(members.data ?? []).map(m => ({ userId: m.userId, displayName: m.displayName, mode: m.mode }))} /> : members.data?.map((m) => (
                     <div key={m.userId ?? m.id} className="py-3">
@@ -1416,19 +1406,18 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
           <section
             aria-label="Channel content"
             data-work-hub-card
-            className={`flex min-h-96 w-full flex-col items-center justify-center gap-3 text-center text-muted-foreground ${WORK_HUB_CARD_CLASS}`}
           >
-            <MessageSquare className="h-10 w-10 text-[var(--brand-primary)]" />
-            <h2 className="text-lg font-bold text-black">Choose a conversation</h2>
-            <p className="text-sm">
+            <MessageSquare aria-hidden="true" />
+            <h2>Choose a conversation</h2>
+            <p>
               Your company conversations and shared work live here.
             </p>
           </section>
         )}
         </div>
-        {meetingsActive && <section aria-label="Meetings panel" className="min-h-0 overflow-y-auto p-3">{meetingsPanel}</section>}
+        {meetingsActive && <section aria-label="Meetings panel" className="hub-meetings-pane">{meetingsPanel}</section>}
         {chat && <div className="hub-calls-active current-theme-page current-theme-legacy" style={{ display: callsActive ? undefined : "none" }}>
-          <WorkHubCalls embedded onUnreadChange={setCallUnread} toolbarTargetId="conversation-calls-toolbar" onActivate={() => { setConnectedActive(false); setMeetingsActive(false); setCallsActive(true); setCreateOpen(false); }} />
+          <WorkHubCalls embedded deferData={pollsOnly && !callsActive} onUnreadChange={setCallUnread} toolbarTargetId="conversation-calls-toolbar" onActivate={() => { setConnectedActive(false); setMeetingsActive(false); setPollsActive(false); setCallsActive(true); setCreateOpen(false); }} />
         </div>}
                 {!connectedActive && !chooserOpen && !meetingsActive && !pollsActive && !notificationsActive && !selectedPollId && !callsActive && !createOpen && (
                   <button type="button" className="hub-text-link hub-list-visibility"
@@ -1436,7 +1425,7 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
                     title={`${sidebarVisible[workspaceCategory] ? "Hide" : "Show"} ${workspaceCategory.toLowerCase()} list`}
                     aria-expanded={sidebarVisible[workspaceCategory]}
                     onClick={() => setSidebarVisible(current => ({ ...current, [workspaceCategory]: !current[workspaceCategory] }))}>
-                    {sidebarVisible[workspaceCategory] ? <PanelLeftClose className="size-5" aria-hidden="true" /> : <PanelLeftOpen className="size-5" aria-hidden="true" />}
+                    {sidebarVisible[workspaceCategory] ? <PanelLeftClose className="hub-icon-medium" aria-hidden="true" /> : <PanelLeftOpen className="hub-icon-medium" aria-hidden="true" />}
                     {`${sidebarVisible[workspaceCategory] ? "Hide" : "Show"} ${workspaceCategory === "Channels" ? "channel" : "chat"} list`}
                   </button>
                 )}

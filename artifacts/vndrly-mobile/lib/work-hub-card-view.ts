@@ -1,12 +1,14 @@
 type Rect = { x: number; y: number; width: number; height: number };
-export const projectedWorkHubCards = ["shifts", "tasks", "certificates"] as const;
+export const projectedWorkHubCards = ["shifts", "tasks", "certificates", "calendar"] as const;
 export type ProjectedWorkHubCard = typeof projectedWorkHubCards[number];
 export type CardLayer = Rect & (
   | { kind: "icon"; xml: string; rotated: boolean }
   | { kind: "image"; src: string; alt?: string }
   | { kind: "surface"; background: string; border: string; bottomColor: string; top: number; bottom: number; sides: number; radius: number }
-  | { kind: "text"; label: string; heading?: boolean; color: string; fontSize: number; lineHeight: number; weight: number; underline?: boolean }
+  | { kind: "text"; label: string; heading?: boolean; color: string; fontSize: number; lineHeight: number; weight: number; underline?: boolean; opacity?: number }
+  | { kind: "sphere"; id: number; label: string; direction: "left" | "right"; size: number }
   | { kind: "control"; role?: "button" | "switch" | "link"; id: number; label: string; expanded?: boolean; selected?: boolean; checked?: boolean; disabled: boolean }
+  | { kind: "field"; id: number; label: string; value: string; placeholder?: string; disabled: boolean; options?: { value: string; label: string; disabled?: boolean }[] }
   | { kind: "scroll"; contentHeight: number; layers: CardLayer[] }
 );
 export type WorkHubCardView = { rect: Rect; title: string; layers: CardLayer[]; modal: boolean; revision: number };

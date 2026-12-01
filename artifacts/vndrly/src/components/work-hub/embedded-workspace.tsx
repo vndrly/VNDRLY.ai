@@ -12,6 +12,8 @@ export default function EmbeddedWorkspace({ children }: { children: ReactNode })
   const initial = useRef({ path: location, search, channel: new URLSearchParams(search).get("gateVoiceChannel") });
   const workspace = useRef<HTMLElement>(null);
   const nativeWorkday = embeddedIosGatePage && initial.current.path === "/work-hub" && new URLSearchParams(initial.current.search).get("gateNativeWorkday") === "1";
+  const nativeCalendar = embeddedIosGatePage && initial.current.path === "/work-hub/calendar" && new URLSearchParams(initial.current.search).get("gateNativeCalendar") === "1";
+  const appScrolls = nativeWorkday || nativeCalendar;
   const sendToApp = (message: object) => {
     const native = (window as Window & { ReactNativeWebView?: { postMessage(value: string): void } }).ReactNativeWebView;
     if (native) native.postMessage(JSON.stringify(message));
@@ -24,7 +26,7 @@ export default function EmbeddedWorkspace({ children }: { children: ReactNode })
   };
   useEffect(() => {
     const element = workspace.current;
-    if (!nativeWorkday || !element) return;
+    if (!appScrolls || !element) return;
     let last = 0;
     const report = () => {
       const height = Math.ceil(element.getBoundingClientRect().height);
@@ -36,7 +38,32 @@ export default function EmbeddedWorkspace({ children }: { children: ReactNode })
     observer.observe(element);
     report();
     return () => observer.disconnect();
-  }, [nativeWorkday]);
+  }, [appScrolls]);
+  useEffect(() => {
+    if (!nativeCalendar) return;
+    const root = document.documentElement;
+    root.dataset.nativeCalendarScroll = "";
+    const applyViewport = (message: { type?: string; channel?: string; top?: unknown; height?: unknown }) => {
+      if (message?.type !== "work-hub-calendar-viewport" || message.channel !== initial.current.channel ||
+          typeof message.top !== "number" || !Number.isFinite(message.top) || message.top < 0 ||
+          typeof message.height !== "number" || !Number.isFinite(message.height) || message.height <= 0) return;
+      root.style.setProperty("--calendar-scroll-top", `${message.top}px`);
+      root.style.setProperty("--calendar-viewport-height", `${message.height}px`);
+    };
+    const fromPreview = (event: MessageEvent) => {
+      if (event.source === window.parent && event.origin === iosPreviewParentOrigin()) applyViewport(event.data);
+    };
+    const fromApp = (event: Event) => applyViewport((event as CustomEvent).detail);
+    window.addEventListener("message", fromPreview);
+    window.addEventListener("work-hub-calendar-viewport", fromApp);
+    return () => {
+      window.removeEventListener("message", fromPreview);
+      window.removeEventListener("work-hub-calendar-viewport", fromApp);
+      delete root.dataset.nativeCalendarScroll;
+      root.style.removeProperty("--calendar-scroll-top");
+      root.style.removeProperty("--calendar-viewport-height");
+    };
+  }, [nativeCalendar]);
   useEffect(() => {
     // Wouter form submissions and redirects must also update the owning app route.
     if (location !== initial.current.path || search !== initial.current.search) {
@@ -56,7 +83,7 @@ export default function EmbeddedWorkspace({ children }: { children: ReactNode })
     document.addEventListener("click", navigate, true);
     return () => document.removeEventListener("click", navigate, true);
   }, [location]);
-  return <main ref={workspace} className={`gate-portal-workspace ${nativeWorkday ? "" : "min-h-screen"} min-w-0 p-4 ${embeddedIosGatePage ? "pt-3 ios-edge-pages" : "pt-2"}`} style={brandStyleVars(brand)}>
+  return <main ref={workspace} className={`gate-portal-workspace ${appScrolls ? "" : "min-h-screen"} min-w-0 p-4 ${embeddedIosGatePage ? "pt-3 ios-edge-pages" : "pt-2"}`} style={brandStyleVars(brand)}>
     <GateNativeHeaderBridge />
     {children}
   </main>;

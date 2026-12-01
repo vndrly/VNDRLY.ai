@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import MiniCardDialogContent from "@/components/mini-card-dialog-content";
 import { Dialog } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { embeddedIosGatePage } from "@/lib/gate-dashboard-session";
 import { WorkspacePanel } from "./workspace-panel";
 
 import UnreadChatPreview from "./unread-chat-preview";
@@ -46,13 +47,19 @@ export default function CalendarSummaryCards({ shifts = [], meetings = [], tasks
   const [ranges, setRanges] = useState<Record<string, Range>>({});
   const now = Date.now();
   const upcomingShifts = shifts.filter((item) => new Date(item.startsAt).getTime() >= now).sort((a, b) => String(a.startsAt).localeCompare(String(b.startsAt)));
+  const nextShift = upcomingShifts[0];
+  const nextShiftValue = embeddedIosGatePage && nextShift
+    ? new Intl.DateTimeFormat(es ? "es-US" : "en-US", {
+        weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+      }).format(new Date(nextShift.startsAt))
+    : nextShift?.title ?? "Nothing scheduled";
   const upcomingMeetings = meetings.filter((item) => new Date(item.startsAt).getTime() >= now).sort((a, b) => String(a.startsAt).localeCompare(String(b.startsAt)));
   const dueTasks = tasks
     .filter((item) => item.status !== "completed")
     .sort((a, b) => Number(taskUrgency(b)) - Number(taskUrgency(a)) || String(a.dueAt ?? a.startsAt).localeCompare(String(b.dueAt ?? b.startsAt)));
   const unreadChannels = channels.filter((item) => Number(item.unreadCount ?? 0) > 0);
   const summaries: Summary[] = [
-    { key: "shift", title: "My next shift", value: upcomingShifts[0]?.title ?? "Nothing scheduled", detail: upcomingShifts[0]?.startsAt ? when(upcomingShifts[0].startsAt) : "No upcoming shifts", href: "/work-hub/calendar", icon: Users, items: upcomingShifts.map((item) => ({ id: String(item.id), title: item.title ?? "Scheduled shift", detail: `${when(item.startsAt)} – ${when(item.endsAt)}${item.siteName ? ` · ${item.siteName}` : ""}`, href: "/work-hub/calendar", timestamp: timestamp(item.startsAt) })) },
+    { key: "shift", title: "My next shift", value: nextShiftValue, detail: nextShift?.startsAt ? when(nextShift.startsAt) : "No upcoming shifts", href: "/work-hub/calendar", icon: Users, items: upcomingShifts.map((item) => ({ id: String(item.id), title: item.title ?? "Scheduled shift", detail: `${when(item.startsAt)} – ${when(item.endsAt)}${item.siteName ? ` · ${item.siteName}` : ""}`, href: "/work-hub/calendar", timestamp: timestamp(item.startsAt) })) },
     { key: "meeting", title: "Next meeting", value: upcomingMeetings[0]?.title ?? "Nothing scheduled", detail: upcomingMeetings[0]?.startsAt ? when(upcomingMeetings[0].startsAt) : "No upcoming meetings", href: "/work-hub/chat?view=meetings", icon: CalendarClock, items: upcomingMeetings.map((item) => ({ id: String(item.id), title: item.title ?? "Meeting", detail: `${when(item.startsAt)}${item.participantCount ? ` · ${item.participantCount} participants` : ""}`, href: `/work-hub/chat?view=meetings&meeting=${item.id}`, timestamp: timestamp(item.startsAt) })) },
     { key: "task", title: "Tasks due soon", value: dueTasks[0]?.title ?? "No task due", detail: dueTasks[0]?.dueAt || dueTasks[0]?.startsAt ? when(dueTasks[0].dueAt ?? dueTasks[0].startsAt) : "No open tasks", href: "/work-hub/tasks", icon: CheckSquare2, items: dueTasks.map((item) => ({ id: String(item.id), title: `${taskUrgency(item) ? "Urgent · " : ""}${item.title ?? "Task"}`, detail: `${when(item.dueAt ?? item.startsAt)} · ${String(item.status ?? "open").replaceAll("_", " ")}`, href: `/work-hub/tasks?task=${item.id}`, timestamp: timestamp(item.dueAt ?? item.startsAt) })) },
     { key: "messages", title: "Unread conversations", value: String(unreadChannels.reduce((sum, item) => sum + Number(item.unreadCount ?? 0), 0)), detail: "Company and group chats", href: "/work-hub/chat", icon: MessageSquare, items: unreadChannels.map((item) => ({ id: String(item.id), title: item.name ?? item.channelName ?? "Conversation", detail: `${Number(item.unreadCount)} unread`, href: `/work-hub/chat?channel=${item.id}`, timestamp: timestamp(item.lastMessageAt ?? item.updatedAt) })) },
@@ -108,7 +115,7 @@ export default function CalendarSummaryCards({ shifts = [], meetings = [], tasks
         </div>;
         return <button key={summary.key} type="button" className="hub-home-row" onClick={() => setOpen(summary)} aria-label={`Open ${summary.title}`} aria-haspopup="dialog">
           <summary.icon aria-hidden="true" className="hub-row-icon" />
-          <span className="hub-row-label">{summary.title}{!unavailable && <small className="mt-1 block text-xs font-normal text-[#b3b3b3]">{summary.detail}</small>}</span>
+          <span className="hub-row-label">{summary.title}{!embeddedIosGatePage && !unavailable && <small className="mt-1 block text-xs font-normal text-[#b3b3b3]">{summary.detail}</small>}</span>
           <span className="hub-row-value">{unavailable ? "Unavailable" : summary.value}</span>
           <ChevronRight aria-hidden="true" className="hub-chevron" />
         </button>;

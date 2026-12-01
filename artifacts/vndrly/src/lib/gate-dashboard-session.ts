@@ -2,7 +2,7 @@ export const embeddedGateHeader = window.location.pathname === "/gate/header" &&
 export const embeddedGatePage = new URLSearchParams(window.location.search).get("gateDashboardEmbed") === "1"
   && (window.location.pathname === "/work-hub" || window.location.pathname.startsWith("/work-hub/") ||
     /^\/field-employees\/[1-9]\d*$/.test(window.location.pathname) ||
-    ["/gate/change-over", "/gate", "/gate/map", "/gate/history", "/gate/shift-notes", "/personal-agreements", "/admin/billing-payroll"].includes(window.location.pathname));
+    ["/", "/gate/change-over", "/gate", "/gate/map", "/gate/history", "/gate/shift-notes", "/personal-agreements", "/admin/billing-payroll", "/admin/import-export"].includes(window.location.pathname));
 export const embeddedIosGatePage = embeddedGatePage && new URLSearchParams(window.location.search).get("gateDevice") === "ios";
 export const localGatePreviewFrame = window.parent !== window && (
   location.origin === "http://localhost:5173" ||
@@ -57,23 +57,27 @@ export async function prepareGateDashboardSession(): Promise<boolean> {
     return true;
   }
   if (!localGatePreviewFrame) return false;
-  const previewOrigin = iosPreviewParentOrigin();
-  const token = await new Promise<string | null>(resolve => {
-    const finish = (value: string | null) => {
-      window.removeEventListener("message", receive);
-      window.clearTimeout(timeout);
-      resolve(value);
-    };
-    const receive = (event: MessageEvent) => {
-      if (event.origin === previewOrigin && event.source === window.parent &&
-          event.data?.type === "gate-dashboard-session" && typeof event.data.token === "string") {
-        finish(event.data.token);
-      }
-    };
-    const timeout = window.setTimeout(() => finish(null), 5000);
-    window.addEventListener("message", receive);
-    window.parent.postMessage({ type: "gate-dashboard-ready" }, previewOrigin);
-  });
+  const requested = new URLSearchParams(location.search).get("gatePreviewOrigin");
+  if (!isIosPreviewParent(requested ?? "") && !isIosPreviewParent(document.referrer)) return false;
+  const token = await waitForPreviewSession(window.parent, iosPreviewParentOrigin());
   if (token) installSession(token, "http://localhost:8099");
   return Boolean(token);
+}
+
+export function waitForPreviewSession(parent: Window, origin: string): Promise<string | null> {
+  return new Promise(resolve => {
+    const receive = (event: MessageEvent) => {
+      if (event.origin !== origin || event.source !== parent || event.data?.type !== "gate-dashboard-session") return;
+      const { token } = event.data;
+      if (token !== null && typeof token !== "string") return;
+      window.removeEventListener("message", receive);
+      window.clearInterval(retry);
+      resolve(token);
+    };
+    const request = () => parent.postMessage({ type: "gate-dashboard-ready" }, origin);
+    window.addEventListener("message", receive);
+    // A request sent before the preview mounts its listener can be lost.
+    const retry = window.setInterval(request, 2000);
+    request();
+  });
 }

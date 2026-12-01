@@ -16,6 +16,7 @@ import GateShiftNotesHeaderNative from "./GateShiftNotesHeaderNative";
 import GateSiteGateSelect from "@/components/GateSiteGateSelect";
 import GateSiteGateCard from "./GateSiteGateCard";
 import type { GateLogExportFilters } from "./GateLogExportNative";
+import { gateDashboardRowTitle } from "./gate-dashboard-density";
 
 export type GateShiftNotesGate = { id: string; name: string; siteId: number; siteName: string; latitude?: number | null; longitude?: number | null; siteLatitude?: number | null; siteLongitude?: number | null; geofenceRadiusM?: number };
 const dateLabel = (value: string, es: boolean) => new Intl.DateTimeFormat(es ? "es-US" : "en-US", { timeZone: "America/Chicago", dateStyle: "medium", timeStyle: "short" }).format(new Date(value)) + " CT";
@@ -33,7 +34,7 @@ function Note({ note, gate, es }: { note: ShiftNote; gate: GateShiftNotesGate; e
   };
   return <View style={{ borderTopWidth: 1, borderTopColor: "#3a3a3a" }}>
     <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={toggle} style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 7 }}>
-      <View style={{ flex: 1, minWidth: 0 }}><Text style={{ color: "#f4f4f4", fontSize: 14, fontWeight: "700" }}>{dateLabel(date, es)}</Text><Text style={{ color: "#b3b3b3", fontSize: 12 }}>{note.station_name ? `${note.station_name} · ` : ""}{note.outgoing_name} → {note.incoming_name}</Text></View>
+      <View style={{ flex: 1, minWidth: 0 }}><Text style={gateDashboardRowTitle}>{dateLabel(date, es)}</Text><Text style={{ color: "#b3b3b3", fontSize: 12 }}>{note.station_name ? `${note.station_name} · ` : ""}{note.outgoing_name} → {note.incoming_name}</Text></View>
       <Feather name={open ? "chevron-down" : "chevron-right"} size={18} color="#b3b3b3" />
     </Pressable>
     {open && <View style={{ gap: 9, paddingBottom: 12 }}><GateShiftNoteNativeCard note={note} /><Pressable accessibilityRole="link" onPress={() => router.push(`/shift-notes?siteId=${gate.siteId}&stationId=${encodeURIComponent(gate.id)}&handoffId=${encodeURIComponent(note.id)}` as never)}><Text style={{ color: "#08b5d5", fontSize: 13, textDecorationLine: "underline" }}>{es ? "Abrir registro completo del turno" : "Open full shift record"}</Text></Pressable></View>}
@@ -68,7 +69,7 @@ function Group({ gate, initialOpen, search, identity, es }: { gate: GateShiftNot
   }));
   return <View style={{ borderTopWidth: 1, borderTopColor: "#3a3a3a" }}>
     <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(value => !value)} style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 8 }}>
-      <Feather name="map-pin" size={18} color="#08b5d5" /><Text style={{ color: "#f4f4f4", fontSize: 14, flex: 1 }}>{gate.siteName} | {gate.name}</Text><Text style={{ color: "#b3b3b3" }}>{notes.isSuccess ? `${rows.length}${notes.hasNextPage ? "+" : ""}` : ""}</Text><Feather name={open ? "chevron-down" : "chevron-right"} size={18} color="#b3b3b3" />
+      <Feather name="map-pin" size={19} color="#08b5d5" /><Text style={[gateDashboardRowTitle, { flex: 1 }]}>{gate.siteName} | {gate.name}</Text><Text style={{ color: "#b3b3b3" }}>{notes.isSuccess ? `${rows.length}${notes.hasNextPage ? "+" : ""}` : ""}</Text><Feather name={open ? "chevron-down" : "chevron-right"} size={18} color="#b3b3b3" />
     </Pressable>
     {open && <View style={{ paddingLeft: 16, gap: 8 }}>
       {notes.isPending && <Text style={{ color: "#b3b3b3" }}>{es ? "Cargando notas…" : "Loading notes…"}</Text>}

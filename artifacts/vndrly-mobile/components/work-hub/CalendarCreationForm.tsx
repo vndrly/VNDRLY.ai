@@ -1,0 +1,122 @@
+import React, { useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { randomUUID } from "expo-crypto";
+import { ScrollView, Text, View } from "react-native";
+import DismissibleModal from "@/components/DismissibleModal";
+import ProfileMiniCardButton from "@/components/ProfileMiniCardButton";
+import { gateDashboardCardTitle } from "@/components/gate/gate-dashboard-density";
+import { useColors } from "@/hooks/useColors";
+import { apiFetch } from "@/lib/api";
+import { captureAuthScope } from "@/lib/auth";
+import { localMeetingTime } from "@/lib/meeting-scheduling";
+import { mobileCommandEnvelope, type mobileOwner } from "@/lib/work-hub-mobile";
+import { StaffingCheck, StaffingDateField, StaffingInput, StaffingNote, StaffingSelect } from "./CalendarStaffingControls";
+
+type Owner = NonNullable<ReturnType<typeof mobileOwner>>;
+type Person = { id: number; displayName: string; sameCompany?: boolean };
+type Crew = { id: string; name: string };
+type Command = ReturnType<typeof mobileCommandEnvelope>;
+const priorities = ["low", "normal", "high", "urgent"].map(value => ({ value, label: value[0].toUpperCase() + value.slice(1) }));
+const toggle = <T,>(entries: T[], value: T) => entries.includes(value) ? entries.filter(entry => entry !== value) : [...entries, value];
+
+export default function CalendarCreationForm({ kind, owner, selectedDay, onClose, onSaved }: {
+  kind: "Task" | "Event"; owner: Owner; selectedDay: string; onClose: () => void; onSaved: () => void;
+}) {
+  const { primary } = useColors();
+  const scope = useRef(captureAuthScope()).current;
+  const [title, setTitle] = useState("");
+  const [notes, setNotes] = useState("");
+  const [startDay, setStartDay] = useState(kind === "Event" ? selectedDay : "");
+  const [endDay, setEndDay] = useState(selectedDay);
+  const [startTime, setStartTime] = useState("");
+  const [endTime, setEndTime] = useState("");
+  const [priority, setPriority] = useState("normal");
+  const [people, setPeople] = useState<number[]>([]);
+  const [crews, setCrews] = useState<string[]>([]);
+  const [showPeople, setShowPeople] = useState(kind === "Event");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const commands = useRef<Command[]>([]);
+  const inFlight = useRef(false);
+  const task = kind === "Task";
+  const team = useQuery({
+    queryKey: ["work-hub", "calendar-create-team", scope.generation, owner.type, owner.id],
+    enabled: showPeople, retry: false,
+    queryFn: async ({ signal }) => {
+      const [people, crews] = await Promise.all([
+        apiFetch<Person[]>("/api/work-hub/people", { signal }, scope),
+        apiFetch<Crew[]>("/api/work-hub/crews", { signal }, scope),
+      ]);
+      return { people, crews };
+    },
+  });
+  async function save() {
+    if (inFlight.current || !title.trim()) return;
+    inFlight.current = true;
+    setBusy(true);
+    setMessage("");
+    try {
+      if (!commands.current.length) {
+        const start = localMeetingTime(startDay, startTime);
+        const end = localMeetingTime(endDay, endTime);
+        if ((!task && (!start || !end || end <= start)) || (task && (startDay || startTime) && !start)) {
+          throw new Error(task ? "Enter a valid due date and time." : "Enter a valid start and a later end.");
+        }
+        const crewMembers = await Promise.all(crews.map(id => apiFetch<{ userId: number }[]>(`/api/work-hub/crews/${encodeURIComponent(id)}/members`, {}, scope)));
+        const recipients = [...new Set([...people, ...crewMembers.flat().map(row => row.userId).filter(Boolean)])];
+        const payloads = task
+          ? (recipients.length ? recipients : [null]).map(assigneeUserId => ({ title: title.trim(), description: notes, priority, dueAt: start, assigneeUserId }))
+          : [{ title: title.trim(), agenda: notes, startsAt: start, endsAt: end, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            participantUserIds: recipients, recordingAllowed: false, calendarEvent: true }];
+        commands.current = payloads.map(payload => mobileCommandEnvelope(owner, payload, undefined, { kind: "organization", id: owner.id }, randomUUID()));
+      }
+      const path = task ? "/api/work-hub/tasks" : "/api/work-hub/meetings";
+      while (commands.current.length) {
+        await apiFetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(commands.current[0]) }, scope);
+        commands.current.shift();
+      }
+      onSaved();
+      onClose();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "The save could not be confirmed.");
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
+  }
+  const locked = busy || commands.current.length > 0;
+  return <DismissibleModal visible transparent onRequestClose={onClose} dismissDisabled={busy}
+    hasUnsavedChanges={Boolean(title || notes || people.length || crews.length || commands.current.length)}>
+    <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
+      <Text accessibilityRole="header" style={gateDashboardCardTitle}>Add {kind}</Text>
+      <StaffingInput label="Title" value={title} onChange={setTitle} maxLength={200} disabled={locked} />
+      <StaffingInput label={task ? "Description" : "Notes"} value={notes} onChange={setNotes} maxLength={20000} disabled={locked} />
+      <View style={{ flexDirection: "row", gap: 12 }}>
+        <View style={{ flex: 1 }}><StaffingDateField label={task ? "Due date" : "Start date"} caption={task ? "Due date (optional)" : "Start date"}
+          mode="date" value={startDay} onChange={setStartDay} disabled={locked} /></View>
+        <View style={{ flex: 1 }}><StaffingDateField label={task ? "Due time" : "Start time"} caption={task ? "Due time" : "Start time"}
+          mode="time" value={startTime} onChange={setStartTime} disabled={locked} /></View>
+      </View>
+      {task ? <StaffingSelect label="Priority" value={priority} options={priorities} onChange={setPriority} disabled={locked} />
+        : <View style={{ flexDirection: "row", gap: 12 }}>
+          <View style={{ flex: 1 }}><StaffingDateField label="End date" caption="End date" mode="date" value={endDay} onChange={setEndDay} disabled={locked} /></View>
+          <View style={{ flex: 1 }}><StaffingDateField label="End time" caption="End time" mode="time" value={endTime} onChange={setEndTime} disabled={locked} /></View>
+        </View>}
+      {task && <StaffingNote>Leave crews and individuals unselected to add this task to the Unassigned Task Hopper.</StaffingNote>}
+      <ProfileMiniCardButton borderColor={primary} disabled={locked} onPress={() => setShowPeople(value => !value)}>
+        {task ? "Assign crew or individuals (optional)" : "Invite crews or individuals"}
+      </ProfileMiniCardButton>
+      {showPeople && <>
+        {team.isError && <StaffingNote error>Crews and individuals could not load.</StaffingNote>}
+        {team.data?.crews.map(crew => <StaffingCheck key={crew.id} label={crew.name} caption={crew.name} checked={crews.includes(crew.id)}
+          disabled={locked} onPress={() => setCrews(current => toggle(current, crew.id))} />)}
+        {team.data?.people.map(person => <StaffingCheck key={person.id} label={person.displayName} caption={person.displayName} checked={people.includes(person.id)}
+          disabled={locked} onPress={() => setPeople(current => toggle(current, person.id))} />)}
+      </>}
+      {!!message && <StaffingNote error>{message}</StaffingNote>}
+      <ProfileMiniCardButton borderColor={primary} disabled={!title.trim()} loading={busy} onPress={() => void save()}>
+        {commands.current.length ? "Retry save" : `Add ${kind}`}
+      </ProfileMiniCardButton>
+    </ScrollView>
+  </DismissibleModal>;
+}

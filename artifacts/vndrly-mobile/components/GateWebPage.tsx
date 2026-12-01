@@ -24,8 +24,17 @@ import type NativeCommunicationsOverlay from "./work-hub/NativeCommunicationsOve
 import { updateCommunicationsSlot, type CommunicationsSlot } from "@/lib/work-hub-communications";
 import type NativeWorkHubCard from "./work-hub/NativeWorkHubCard";
 import { projectedWorkHubCards, updateWorkHubCardSlot, type WorkHubCardSlots } from "@/lib/work-hub-card-view";
+import type CalendarCoverageCard from "@/components/work-hub/CalendarCoverageCard";
+import type CalendarAwayRepliesCard from "@/components/work-hub/CalendarAwayRepliesCard";
+import CalendarProjectTimelineCard from "@/components/work-hub/CalendarProjectTimelineCard";
+import { projectTimelineContext, type ProjectTimelineContext } from "@/lib/calendar-project-timeline";
+import { updateCalendarCoverageSlot, type CalendarCoverageSlot } from "@/lib/calendar-coverage-slot";
+import { calendarStaffingPlacement } from "@/lib/calendar-staffing-placement";
+import CalendarStaffingCard from "@/components/work-hub/CalendarStaffingCard";
+import CalendarPageBack from "@/components/work-hub/CalendarPageBack";
+import { calendarDayFromSearch } from "../../vndrly/src/lib/calendar-day-link";
 
-export default function GateWebPage({ path, control, nativeWorkday, nativeToday: TodayOverlay, nativeCommunications: CommunicationsOverlay, nativeCards: NativeCard }: { control?: "next-steps"; path: EmbeddedPagePath; nativeWorkday?: React.ReactNode; nativeToday?: typeof NativeTodayOverlay; nativeCommunications?: typeof NativeCommunicationsOverlay; nativeCards?: typeof NativeWorkHubCard }) {
+export default function GateWebPage({ path, control, nativeWorkday, nativeToday: TodayOverlay, nativeCommunications: CommunicationsOverlay, nativeCards: NativeCard, nativeCoverage: CoverageCard, nativeAway: AwayCard }: { control?: "next-steps"; path: EmbeddedPagePath; nativeWorkday?: React.ReactNode; nativeToday?: typeof NativeTodayOverlay; nativeCommunications?: typeof NativeCommunicationsOverlay; nativeCards?: typeof NativeWorkHubCard; nativeCoverage?: typeof CalendarCoverageCard; nativeAway?: typeof CalendarAwayRepliesCard }) {
   const { i18n } = useTranslation();
   const nativePage = usePathname();
   const iosGateEntry = Platform.OS === "ios" && path === "/gate";
@@ -46,7 +55,7 @@ export default function GateWebPage({ path, control, nativeWorkday, nativeToday:
   useEffect(() => () => setWebOverlayOwner(path, false), [path]);
   const setMapFullscreen = header?.setMapFullscreen;
   useEffect(() => () => setMapFullscreen?.(false), [setMapFullscreen, path]);
-  const params = useLocalSearchParams<{ section?: string; siteId?: string; stationId?: string; handoffId?: string; range?: string; recordType?: string }>();
+  const params = useLocalSearchParams<{ section?: string; siteId?: string; stationId?: string; handoffId?: string; range?: string; recordType?: string; shiftId?: string; date?: string; day?: string; employee?: string }>();
   const { user, activeMembershipId } = useAuth();
   const [session, setSession] = useState<{ scope: string; token: string }>();
   const [pageFailed, setPageFailed] = useState(false);
@@ -56,6 +65,14 @@ export default function GateWebPage({ path, control, nativeWorkday, nativeToday:
   const [todaySlot, setTodaySlot] = useState<TodaySlot>();
   const [communicationsSlot, setCommunicationsSlot] = useState<CommunicationsSlot>();
   const [workHubCardSlots, setWorkHubCardSlots] = useState<WorkHubCardSlots>({});
+  const [coverageSlot, setCoverageSlot] = useState<CalendarCoverageSlot>();
+  const [awaySlot, setAwaySlot] = useState<CalendarCoverageSlot>();
+  const [projectSlot, setProjectSlot] = useState<CalendarCoverageSlot>();
+  const [projectData, setProjectData] = useState<{ channel: string; context: ProjectTimelineContext }>();
+  const [staffing, setStaffing] = useState<{ slot: NonNullable<CalendarCoverageSlot>; gateOnly: boolean }>();
+  const nativeStaffing = Platform.OS === "ios" && path === "/work-hub/calendar" && Boolean(CoverageCard);
+  const [coverageOccluded, setCoverageOccluded] = useState(false);
+  const calendarViewport = useRef({ top: 0, height: 0 });
   const voiceChannel = useMemo(() => `${Date.now()}:${Math.random()}`, [scope, path]);
   const voiceBridge = useRef<ReturnType<typeof createGateAskVBridge> | null>(null);
   useEffect(() => {
@@ -142,9 +159,13 @@ export default function GateWebPage({ path, control, nativeWorkday, nativeToday:
   const companionState = JSON.stringify({message:companionMessage?.content, confirmationReference, busy:companion.assistant.streaming, error:companion.error});
   useEffect(() => { web.current?.injectJavaScript('window.dispatchEvent(new CustomEvent("gate-companion-state",{detail:' + companionState + '})); true;'); }, [companionState, path, session]);
 
-  const sendCard = (card: "today" | "communications", action: "height" | "navigate", detail: object) => {
+  const sendCard = (card: "today" | "communications" | "coverage" | "calendar" | "away" | "project-timeline" | "staffing", action: "height" | "navigate" | "action", detail: object) => {
     const prefix = `work-hub-${card}`;
     web.current?.injectJavaScript(`window.dispatchEvent(new CustomEvent("${prefix}-command", {detail:${JSON.stringify({ type: `${prefix}-${action}`, ...detail, channel: voiceChannel })}})); true;`);
+  };
+  const sendCalendarViewport = () => {
+    const detail = { type: "work-hub-calendar-viewport", channel: voiceChannel, ...calendarViewport.current };
+    if (detail.height > 0) web.current?.injectJavaScript(`window.dispatchEvent(new CustomEvent("work-hub-calendar-viewport", { detail: ${JSON.stringify(detail)} })); true;`);
   };
   const renderNativeWorkday = (embeddedContent: React.ReactNode) => (
     <ScrollView testID="work-hub-page-scroll" style={{ flex: 1, backgroundColor: "#3a3d42" }} keyboardShouldPersistTaps="handled">
@@ -163,17 +184,22 @@ export default function GateWebPage({ path, control, nativeWorkday, nativeToday:
   if (!scope || session?.scope !== scope) return nativeWorkday ? renderNativeWorkday(<View style={{ height: viewportHeight }} />) : null;
   const url = new URL(path, getApiBase());
   url.searchParams.set("gateDashboardEmbed", "1");
+  if (path === "/") url.searchParams.set("workspace", "standard");
   if (path.startsWith("/work-hub")) Object.entries(params).forEach(([key, value]) => { if (key !== "module" && !key.startsWith("gate") && typeof value === "string") url.searchParams.set(key, value); });
   url.searchParams.set("gateBackBridge", "1");
   url.searchParams.set("gateLanguage", i18n.language?.startsWith("es") ? "es" : "en");
   if (Platform.OS === "ios") url.searchParams.set("gateDevice", "ios");
   if (nativeWorkday) url.searchParams.set("gateNativeWorkday", "1");
+  if (CoverageCard) url.searchParams.set("gateNativeCoverage", "1");
+  if (AwayCard) url.searchParams.set("gateNativeAway", "1");
+  if (CoverageCard && NativeCard) url.searchParams.set("gateNativeProjectTimeline", "1");
   if (nativeWorkday && user?.vendorId && (gateManager(user) || user.vendorRole === "gatekeeper" || user.managedSubcontractor?.siteGrants.length)) {
     url.searchParams.set("gateWorkHubShifts", "1");
   }
   if (TodayOverlay) url.searchParams.set("gateNativeToday", "1");
   if (CommunicationsOverlay) url.searchParams.set("gateNativeCommunications", "1");
-  if (NativeCard) {
+  if (NativeCard && path === "/work-hub/calendar") url.searchParams.set("gateNativeCalendar", "1");
+  if (NativeCard && path === "/work-hub") {
     url.searchParams.set("gateNativeShifts", "1");
     url.searchParams.set("gateNativeTasks", "1");
     url.searchParams.set("gateNativeCertificates", "1");
@@ -206,17 +232,33 @@ export default function GateWebPage({ path, control, nativeWorkday, nativeToday:
     report();
   })(); true;`;
   const bootstrap = `if (location.origin === ${JSON.stringify(url.origin)} && location.pathname === ${JSON.stringify(path)}) { window.__gateDashboardSession = ${JSON.stringify(session.token)}; } true;`;
-  const contentHeight = workHubHeight?.scope === scope ? workHubHeight.height : undefined;
-  const webView = <WebView ref={web} key={scope} style={[nativeWorkday ? { flex: 0, height: contentHeight ?? viewportHeight } : { flex: 1 }, entryBackground]}
-    scrollEnabled={!nativeWorkday}
+  const calendarReady = !CoverageCard || workHubCardSlots.calendar?.channel === voiceChannel;
+  const contentHeight = calendarReady && workHubHeight?.scope === scope ? workHubHeight.height : undefined;
+  const appScrolls = Boolean(nativeWorkday || CoverageCard);
+  const webView = <WebView ref={web} key={scope} style={[appScrolls ? { flex: 0, height: contentHeight ?? viewportHeight } : { flex: 1 }, entryBackground]}
+    scrollEnabled={!appScrolls}
     hideKeyboardAccessoryView={iosGateEntry}
     onLoadStart={() => { gateMapLoaded.current = false; setWebOverlayOwner(path, false); voiceBridge.current?.clear(); }}
     onError={() => { setMapFullscreen?.(false); voiceBridge.current?.clear(); setPageFailed(true); setWebOverlayOwner(path, false); }}
     onHttpError={event => { if (event.nativeEvent.statusCode >= 500) setPageFailed(true); }}
-    onLoad={() => { gateMapLoaded.current = true; if (Platform.OS === "ios" && path === "/gate/map") web.current?.injectJavaScript(gateMapFocusBridge); setPageFailed(false); web.current?.injectJavaScript('window.dispatchEvent(new CustomEvent("gate-companion-state",{detail:' + companionState + '})); true;'); }}
+    onLoad={() => {
+      gateMapLoaded.current = true;
+      if (Platform.OS === "ios" && path === "/gate/map") web.current?.injectJavaScript(gateMapFocusBridge);
+      if (nativeStaffing) web.current?.injectJavaScript(calendarStaffingPlacement(url.origin, voiceChannel));
+      setPageFailed(false);
+      web.current?.injectJavaScript('window.dispatchEvent(new CustomEvent("gate-companion-state",{detail:' + companionState + '})); true;');
+    }}
     onMessage={event => {
       try {
         const message = JSON.parse(event.nativeEvent.data);
+        if (nativeStaffing && message.type === "work-hub-staffing-layout") {
+          const source = new URL(event.nativeEvent.url);
+          if (source.origin !== url.origin || source.pathname !== path || message.channel !== voiceChannel) return;
+          const slot = updateCalendarCoverageSlot(undefined, message, voiceChannel);
+          if (message.rect === null) setStaffing(undefined);
+          else if (slot && typeof message.gateOnly === "boolean") setStaffing({ slot, gateOnly: message.gateOnly });
+          return;
+        }
         if (TodayOverlay && (message.type === "work-hub-today-layout" || message.type === "work-hub-today-data")) {
           const source = new URL(event.nativeEvent.url);
           if (source.origin === url.origin && source.pathname === path) setTodaySlot(prior => updateTodaySlot(prior, message, voiceChannel));
@@ -235,7 +277,29 @@ export default function GateWebPage({ path, control, nativeWorkday, nativeToday:
           }
           return;
         }
-        if (nativeWorkday && message.type === "work-hub-content-height" && message.channel === voiceChannel && Number.isSafeInteger(message.height) && message.height > 0) {
+        if (CoverageCard && NativeCard && typeof message?.type === "string" && message.type.startsWith("work-hub-project-timeline-")) {
+          const source = new URL(event.nativeEvent.url);
+          if (source.origin !== url.origin || source.pathname !== path) return;
+          const data = message;
+          if (data.channel !== voiceChannel) return;
+          if (data.type === "work-hub-project-timeline-layout") setProjectSlot(prior => updateCalendarCoverageSlot(prior, data, voiceChannel));
+          if (data.type === "work-hub-project-timeline-data") {
+            const context = projectTimelineContext.safeParse(data);
+            if (context.success) setProjectData({ channel: voiceChannel, context: context.data });
+          }
+          return;
+        }
+        if (CoverageCard && message.type === "work-hub-coverage-layout") {
+          const source = new URL(event.nativeEvent.url);
+          if (source.origin === url.origin && source.pathname === path) setCoverageSlot(prior => updateCalendarCoverageSlot(prior, message, voiceChannel));
+          return;
+        }
+        if (AwayCard && message.type === "work-hub-away-layout") {
+          const source = new URL(event.nativeEvent.url);
+          if (source.origin === url.origin && source.pathname === path) setAwaySlot(prior => updateCalendarCoverageSlot(prior, message, voiceChannel));
+          return;
+        }
+        if (appScrolls && message.type === "work-hub-content-height" && message.channel === voiceChannel && Number.isSafeInteger(message.height) && message.height > 0) {
           const source = new URL(event.nativeEvent.url);
           if (source.origin === url.origin && source.pathname === path) setWorkHubHeight({ scope, height: message.height });
           return;
@@ -274,7 +338,14 @@ export default function GateWebPage({ path, control, nativeWorkday, nativeToday:
           })();
           return;
         }
-        if (message.type === "gate-overlay-state" && message.channel === voiceChannel && typeof message.open === "boolean" && new URL(event.nativeEvent.url).origin === url.origin && new URL(event.nativeEvent.url).pathname === path) { setWebOverlayOwner(path, message.open); return; }
+        if (message.type === "gate-overlay-state" && message.channel === voiceChannel && typeof message.open === "boolean" && new URL(event.nativeEvent.url).origin === url.origin && new URL(event.nativeEvent.url).pathname === path) {
+          if (CoverageCard) {
+            setCoverageOccluded(message.open);
+            if (message.open) sendCalendarViewport();
+          }
+          setWebOverlayOwner(path, message.open);
+          return;
+        }
         if (path !== "/gate/header" && new URL(event.nativeEvent.url).origin === url.origin && new URL(event.nativeEvent.url).pathname === path && message.type === "gate-page-back" && message.channel === voiceChannel) { pageBack(); return; }
         if (path !== "/gate/header" && new URL(event.nativeEvent.url).origin === url.origin && new URL(event.nativeEvent.url).pathname === path && message.type === "gate-map-fullscreen" && typeof message.expanded === "boolean") setMapFullscreen?.(message.expanded);
         if (message?.channel === voiceChannel && new URL(event.nativeEvent.url).origin === url.origin && new URL(event.nativeEvent.url).pathname === path) voiceBridge.current?.receive(message);
@@ -292,6 +363,46 @@ export default function GateWebPage({ path, control, nativeWorkday, nativeToday:
     }} source={{ uri: url.href }} originWhitelist={[url.origin]}
     onShouldStartLoadWithRequest={request => new URL(request.url).origin === url.origin}
     injectedJavaScriptBeforeContentLoaded={bootstrap} />;
+  if (CoverageCard) return <ScrollView testID="work-hub-calendar-scroll" style={{ flex: 1, backgroundColor: "#3a3d42" }}
+    scrollEnabled={!coverageOccluded} scrollEventThrottle={16} keyboardShouldPersistTaps="handled"
+    onLayout={event => {
+      calendarViewport.current.height = event.nativeEvent.layout.height;
+      if (coverageOccluded) sendCalendarViewport();
+    }}
+    onScroll={event => {
+      calendarViewport.current.top = Math.max(0, event.nativeEvent.contentOffset.y);
+      if (coverageOccluded) sendCalendarViewport();
+    }}>
+    <View>{webView}
+    {coverageSlot?.channel === voiceChannel && <View pointerEvents={coverageOccluded ? "none" : undefined}
+      style={{ position: "absolute", left: coverageSlot.left, top: coverageSlot.top, height: coverageSlot.height, overflow: "hidden", opacity: coverageOccluded ? 0 : 1 }}>
+      <CoverageCard key={voiceChannel} width={coverageSlot.width} compact={coverageSlot.compact}
+        onHeight={height => sendCard("coverage", "height", { height })} />
+    </View>}
+    {NativeCard && <NativeCard card="calendar" slot={workHubCardSlots.calendar} channel={voiceChannel}
+      onAction={(id, revision, value) => sendCard("calendar", "action", { id, revision, value })} />}
+    {AwayCard && awaySlot?.channel === voiceChannel && <View pointerEvents={coverageOccluded ? "none" : undefined}
+      style={{ position: "absolute", left: awaySlot.left, top: awaySlot.top, height: awaySlot.height, overflow: "hidden", opacity: coverageOccluded ? 0 : 1 }}>
+      <AwayCard key={voiceChannel} width={awaySlot.width} onHeight={height => sendCard("away", "height", { height })} />
+    </View>}
+    {projectSlot?.channel === voiceChannel && projectData?.channel === voiceChannel && <View
+      pointerEvents={coverageOccluded ? "none" : undefined}
+      style={{ position: "absolute", left: projectSlot.left, top: projectSlot.top, opacity: coverageOccluded ? 0 : 1 }}>
+      <CalendarProjectTimelineCard key={voiceChannel} width={projectSlot.width} context={projectData.context}
+        onHeight={height => sendCard("project-timeline", "height", { height })}
+        onCreated={() => sendCard("project-timeline", "action", { action: "invalidate" })} />
+    </View>}
+    {nativeStaffing && staffing?.slot.channel === voiceChannel && <View
+      pointerEvents={coverageOccluded ? "none" : undefined}
+      style={{ position: "absolute", left: staffing.slot.left, top: staffing.slot.top, opacity: coverageOccluded ? 0 : 1 }}>
+      <CalendarStaffingCard key={voiceChannel} width={staffing.slot.width}
+        context={{ gateOnly: staffing.gateOnly, siteId: params.siteId, shiftId: params.shiftId, employee: params.employee,
+          day: calendarDayFromSearch(url.search) ?? undefined }}
+        onHeight={height => sendCard("staffing", "height", { height })} />
+    </View>}
+    {nativeStaffing && !coverageOccluded && <CalendarPageBack />}
+    </View>
+  </ScrollView>;
   if (nativeWorkday) return renderNativeWorkday(webView);
   return <View style={[{ flex: 1 }, entryBackground]}>{webView}
     {Platform.OS !== "ios" && path === "/gate" && user && <GateOfflineLog key={scope} user={user} pageFailed={pageFailed}

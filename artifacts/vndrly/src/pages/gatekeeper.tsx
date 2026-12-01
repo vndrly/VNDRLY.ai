@@ -1835,7 +1835,7 @@ function GatekeeperWorkspace() {
         >
           <CardHeader className="px-4">
             <div className="gate-entry-heading flex flex-wrap items-center gap-2">
-              <div className="app-card-heading flex items-center text-[17px] font-semibold">{cardSwitch("entry")}{t("gatekeeper.compactEntry")}</div>
+              <div className="app-card-heading gate-entry-title flex items-center">{cardSwitch("entry")}<h2>{t("gatekeeper.compactEntry")}</h2></div>
               <div className="ml-auto flex items-center gap-2 gate-entry-actions">
                 <button type="button" className="gate-history-filter" onClick={() => void checkIn()} disabled={busy || !site.data || !canRecord}
                   data-testid="button-gate-check-in" data-guidance-id="save-check-in">
@@ -2182,7 +2182,7 @@ function GatekeeperWorkspace() {
           }}
         >
           <CardHeader className="gate-presence-header flex-row items-center justify-between gap-2 space-y-0 px-4">
-            <div className="gate-presence-title">{cardSwitch("activity")}<History aria-hidden="true" style={{ color: brand.primary }} /><span>{i18n?.language?.startsWith("es") ? "Registro de accesos" : "Gate log"}</span></div>
+            <div className="gate-presence-title">{cardSwitch("activity")}<History aria-hidden="true" style={{ color: brand.primary }} /><h2>{i18n?.language?.startsWith("es") ? "Registro de accesos" : "Gate log"}</h2></div>
             {!iosGate && <div className="gate-presence-search relative min-w-0">
               <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <BrandedInput type="search" value={onSiteSearch} onChange={event => {

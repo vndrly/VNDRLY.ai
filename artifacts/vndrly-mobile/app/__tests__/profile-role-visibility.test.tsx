@@ -8,6 +8,7 @@ import React from "react";
 import { cleanup, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import ProfileScreen from "../(tabs)/profile";
+import GateAdminScreen from "../gate-admin";
 import { apiFetch } from "@/lib/api";
 import CompanyOperationsChoice from "@/components/CompanyOperationsChoice";
 
@@ -80,6 +81,10 @@ vi.mock("@/components/work-hub/NativeOperations", () => ({
   default: () => null,
 }));
 vi.mock("@/components/WorkHubDeviceSettings", () => ({ default: () => null }));
+vi.mock("@/lib/ios-page-layout", () => ({ iosPageLayout: true }));
+vi.mock("@/components/work-hub/HomeWorkforce", () => ({
+  default: ({ admin }: { admin: boolean }) => <h2>{admin ? "Workforce" : "Shifts"}</h2>,
+}));
 vi.mock("@/components/profile/GateLocationsCard", () => ({
   default: () => null,
 }));
@@ -112,9 +117,19 @@ it("keeps Profile for account actions without duplicating Fleet operations", () 
   render(<ProfileScreen />);
   expect(screen.getByText("Test Admin")).toBeTruthy();
   expect(
-    screen.getByRole("heading", { name: /Gate administration/i }),
-  ).toBeTruthy();
+    screen.queryByRole("heading", { name: /Gate administration/i }),
+  ).toBeNull();
   expect(screen.queryByRole("button", { name: /Fleet agreement/i })).toBeNull();
+});
+
+it("places Workforce after Gate Administration and before Company operations", () => {
+  render(<GateAdminScreen />);
+  const headings = screen.getAllByRole("heading").map(heading => heading.textContent);
+  const index = headings.indexOf("Gate Administration");
+  expect(index).toBeGreaterThan(0);
+  expect(headings.slice(index - 1, index + 3)).toEqual([
+    "People and coverage", "Gate Administration", "Workforce", "Company operations",
+  ]);
 });
 
 it("keeps Partner Fleet agreements reachable from Company operations", () => {

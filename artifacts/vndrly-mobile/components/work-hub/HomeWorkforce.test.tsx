@@ -7,12 +7,23 @@ const { reads, network, push } = vi.hoisted(() => ({
   network: vi.fn(),
   push: vi.fn(),
 }));
+const shiftId = "11111111-1111-4111-8111-111111111111";
+const offerId = "22222222-2222-4222-8222-222222222222";
+const operationId = "33333333-3333-4333-8333-333333333333";
+const fingerprint = "a".repeat(64);
 
 vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ user: { id: 1, vendorId: 2 }, activeMembershipId: 3 }) }));
 vi.mock("@/hooks/useColors", () => ({ useColors: () => ({ primary: "#00bcd4" }) }));
 vi.mock("@/components/gate/GateChrome", () => ({ useGateCopy: () => (en: string) => en }));
 vi.mock("@expo/vector-icons", () => ({ Feather: () => null }));
-vi.mock("@react-native-async-storage/async-storage", () => ({ default: { getItem: () => new Promise(() => {}) } }));
+vi.mock("@react-native-async-storage/async-storage", () => ({
+  default: { getItem: async () => null, setItem: async () => {}, removeItem: async () => {} },
+}));
+vi.mock("expo-crypto", () => ({
+  CryptoDigestAlgorithm: { SHA256: "SHA-256" },
+  randomUUID: () => operationId,
+  digestStringAsync: async () => fingerprint,
+}));
 vi.mock("expo-router", () => ({ useRouter: () => ({ push }) }));
 vi.mock("@/lib/api", () => ({ apiFetch: network }));
 vi.mock("@/components/GateWebPage", () => ({ default: ({ path }: { path: string }) => <div>{path}</div> }));
@@ -36,11 +47,37 @@ vi.mock("@tanstack/react-query", () => ({
       isSuccess: true,
       data: [{ id: "gap-1", shiftId: "shift-1", shiftTitle: "North gate shift", assignedCount: 1, requiredCount: 2 }],
     };
+    if (queryKey[1] === "workforce-incoming") return {
+      isSuccess: true,
+      data: { offers: [{ id: offerId, status: "pending", shiftId, shiftVersion: 2,
+        shiftTitle: "Evening shift", startsAt: "2026-11-30T18:00:00Z", endsAt: "2026-12-01T02:00:00Z" }] },
+    };
     return { isPending: true };
   },
 }));
 
 import HomeWorkforce from "./HomeWorkforce";
+
+it("shows the full Workforce card and incoming shift offers on Admin", async () => {
+  render(<HomeWorkforce admin />);
+  expect(screen.getByRole("heading", { name: "Workforce" })).toBeTruthy();
+  expect(reads.get("workforce-incoming")).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "My Shift Offers" }));
+  expect(screen.getByText("Evening shift")).toBeTruthy();
+  await vi.waitFor(() => expect(screen.getByRole("button", { name: "Accept" })).toHaveProperty("disabled", false));
+  expect(screen.getByRole("button", { name: "Decline" })).toHaveProperty("disabled", false);
+  network.mockResolvedValueOnce({ receipt: null }).mockResolvedValueOnce({
+    operationId, actorUserId: 1, shiftId, offerId, workerUserId: 1, status: "accepted", previousVersion: 2,
+    resultingVersion: 3, assignmentRecorded: true, commandFingerprint: fingerprint, recordedAt: "2026-12-01T00:00:00Z",
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+  expect(await screen.findByText("Offer accepted. Assignment saved.")).toBeTruthy();
+  const base = `/api/work-hub/shifts/${shiftId}/offers`;
+  expect(network).toHaveBeenNthCalledWith(1, `${base}/operations/${operationId}`, expect.any(Object));
+  expect(network).toHaveBeenNthCalledWith(2, `${base}/${offerId}/respond`, expect.objectContaining({
+    method: "POST", body: JSON.stringify({ operationId, expectedVersion: 2, decision: "accepted" }),
+  }));
+});
 
 afterEach(() => {
   cleanup();

@@ -329,21 +329,19 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <>
     <div
-      className={cn("flex", FIXED_APP_CHROME ? "h-screen overflow-hidden" : "min-h-screen")}
+      className="portal-layout"
+      data-fixed-chrome={FIXED_APP_CHROME}
       style={brandStyleVars(brand)}
     >
       <aside
         style={navPaneStyle}
-        className={cn(
-          "portal-phone-sidebar fixed inset-y-0 left-0 z-50 w-64 flex flex-col transition-transform overflow-hidden",
-          FIXED_APP_CHROME ? "md:translate-x-0" : "md:static md:translate-x-0",
-          sidebarOpen ? "translate-x-0" : "-translate-x-full",
-        )}
+        className="portal-phone-sidebar"
+        data-open={sidebarOpen}
       >
         <NavPaneHalftoneBackground variant="sidebar" />
         <NavPaneHeaderBlur />
-        <div className="relative z-10 px-4 pt-4 pb-1 border-b border-sidebar-border">
-        <div className="flex items-start gap-3">
+        <div className="portal-sidebar-heading">
+        <div className="portal-sidebar-identity">
           {usingSquareLogo ? (
             // Same three-layer wrapper used on the login page (vdark): grey
             // radial-vignette underlay PNG @ 50%, partner logo in the
@@ -435,10 +433,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </p>
         </div>
         <nav
-          className={cn(
-            "relative z-10 flex-1 p-3 space-y-[5px]",
-            FIXED_APP_CHROME && "min-h-0 overflow-y-auto",
-          )}
+          className="portal-sidebar-navigation"
         >
           {inWorkHub && <Link href="/gate/change-over" onClick={() => setSidebarOpen(false)}><SidebarButton isActive={false} activeOnHover testId="nav-return-to-gate" branded={branded} brandPrimary={brand.primary} brandAccent={brand.accent}><ArrowLeft className="h-4 w-4"/>{t("gateNav.returnToGate")}</SidebarButton></Link>}
           {inWorkHub ? <WorkHubNavigation onNavigate={() => setSidebarOpen(false)} footer={user ? <SidebarButton isActive={false} activeOnHover onClick={() => { logout(); }} testId="nav-sign-out-sidebar" branded={branded} brandPrimary={brand.primary} brandAccent={brand.accent}><LogOut className="w-4 h-4" />{t("nav.signOut")}</SidebarButton> : null} /> : navItems.map((item) => {
@@ -480,21 +475,16 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
       {!FIXED_APP_CHROME && (
         <div
-          className="hidden md:block w-[2px] shrink-0"
+          className="portal-sidebar-divider"
           style={{ backgroundColor: "var(--brand-primary)" }}
         />
       )}
 
       {sidebarOpen && (
-        <div className="fixed inset-0 bg-black/50 z-40 md:hidden" onClick={() => setSidebarOpen(false)} />
+        <div className="portal-sidebar-scrim" onClick={() => setSidebarOpen(false)} />
       )}
 
-      <div
-        className={cn(
-          "flex min-w-0 flex-1 flex-col",
-          FIXED_APP_CHROME && "h-screen md:ml-64 md:border-l-2 md:border-[var(--brand-primary)]",
-        )}
-      >
+      <div className="portal-layout-content">
         {showAskVPane && (
         <AskVTopPane>
           <ReferToVndrlyDialog
@@ -513,16 +503,15 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <main
           ref={contentRef}
           className={cn(
-            "portal-phone-main flex-1 p-6 pt-3 max-sm:pb-24",
+            "portal-phone-main",
             location === "/" && user?.role === "vendor" && "vendor-workspace-page vendor-dashboard-shell",
-            FIXED_APP_CHROME ? "min-h-0 overflow-y-auto" : "overflow-auto",
           )}
         >
           <MobilePageHeader contentRef={contentRef} fallbackTitle={navItems.find(item=>item.href===location)?.label??"VNDRLY"} sidebarOpen={sidebarOpen} onToggleMenu={()=>setSidebarOpen(open=>!open)}/>
           {children}
         </main>
-        <nav className="portal-mobile-footer fixed bottom-0 inset-x-0 z-40 hidden max-sm:block" style={{paddingBottom:"env(safe-area-inset-bottom)"}} aria-label={t("common.navigation",{defaultValue:"Navigation"})}>
-          <ul className="flex h-16 items-stretch">
+        <nav className="portal-mobile-footer" aria-label={t("common.navigation",{defaultValue:"Navigation"})}>
+          <ul>
             {phoneNavItems.map(item=>{const Icon=item.icon;const active=location===item.href;return <li key={item.key}><Link href={item.href} onClick={()=>{if(item.key==="work-hub"&&!inWorkHub)sessionStorage.setItem("vndrly.workHub.returnPath",location);setSidebarOpen(false);}} aria-current={active?"page":undefined} className="flex h-full flex-col items-center justify-center gap-0.5 px-2 text-[10px] font-medium">{Icon&&<Icon className="h-5 w-5"/>}<span>{item.label}</span></Link></li>;})}
           </ul>
         </nav>

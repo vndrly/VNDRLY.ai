@@ -59,3 +59,14 @@
   [data-card-header-row].hub-card-heading > .hub-panel-actions { flex:0 1 auto; min-width:0; max-width:100%; margin-left:auto; }
   .hub-panel-actions > :is(select,button) { max-width:100%; }
 }
+.app-card-surface, .app-card-inner-tile {
+  border: 2px solid var(--brand-primary);
+  border-radius: 12px;
+  background: white;
+  color: #111827;
+}
+.app-card-inner-tile { padding: 12px; }
+.app-card-surface { box-shadow: var(--card-shadow); transition: box-shadow .2s ease; }
+.app-card-surface:hover { box-shadow: var(--card-shadow-hover); }
+[data-slot="card-header"] { display: flex; flex-direction: column; gap: 6px; padding: 24px; }
+[data-slot="card-content"] { padding: 0 24px 24px; }

@@ -41,8 +41,7 @@ describe("ProjectTimeline", () => {
     </QueryClientProvider>);
 
     const range = screen.getByRole("combobox", { name: "Project timeline range" });
-    expect(range.className).toContain("rounded-full");
-    expect(range.className).toContain("bg-[#303236]");
+    expect(range.classList.contains("hub-branded-field")).toBe(true);
     expect(range.className).toContain("hub-branded-select");
     expect(range.style.colorScheme).toBe("dark");
     expect(screen.getByText("Jordan Lee")).toBeTruthy();

@@ -43,12 +43,10 @@ describe("Work Hub calendar ranges", () => {
 
     for (const name of ["Calendar view", "Event type"]) {
       const select = screen.getByLabelText(name);
-      expect(select.className).toContain("bg-[#303236]");
-      expect(select.className).toContain("rounded-full");
+      expect(select.classList.contains("hub-branded-field")).toBe(true);
 
       expect(select.className).toContain("hub-branded-select");
       expect(select.style.colorScheme).toBe("dark");
-      expect(select.className).toContain("border-[color:var(--brand-primary)]");
     }
 
     const sunday = screen.getByRole("button", { name: /Sun, Sep 13/ });

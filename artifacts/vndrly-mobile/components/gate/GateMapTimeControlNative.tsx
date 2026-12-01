@@ -1,3 +1,4 @@
+import { gateDashboardCardTitle, gateDashboardTitleIcon } from "./gate-dashboard-density";
 import { Feather } from "@expo/vector-icons";
 import React, { useEffect, useState } from "react";
 import { Text, View } from "react-native";
@@ -78,8 +79,8 @@ export default function GateMapTimeControlNative({ instant, onChange, liveConnec
       <View style={{ flexDirection: "row", alignItems: "center", flexWrap: showMapTitle ? "wrap" : "nowrap", gap: showMapTitle ? 6 : 8, paddingHorizontal: showMapTitle ? 0 : 8 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
           {showMapTitle && <>
-            <Feather name="map-pin" size={18} color={primary} />
-            <Text accessibilityRole="header" style={{ color: "#ececec", fontSize: 17, fontWeight: "700" }}>{c("Map", "Mapa")}</Text>
+            <Feather name="map-pin" size={20} color={primary} style={gateDashboardTitleIcon} />
+            <Text accessibilityRole="header" style={gateDashboardCardTitle}>{c("Map", "Mapa")}</Text>
           </>}
           <Pressable accessibilityRole="button" accessibilityLabel={c("Live", "En vivo")} accessibilityState={{ selected: !instant }} onPress={reset}
             style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 26, minWidth: 64, paddingHorizontal: 10, borderRadius: 999, backgroundColor: "rgba(255,255,255,.055)" }}>

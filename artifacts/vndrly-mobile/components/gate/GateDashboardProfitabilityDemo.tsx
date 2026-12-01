@@ -3,10 +3,12 @@ import { Text, View } from "react-native";
 import Svg, { Path, Polyline } from "react-native-svg";
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
 import { useColors } from "@/hooks/useColors";
+import { gateDashboardRowTitle, useGateDashboardRow } from "./gate-dashboard-density";
 import { gateGoDemoCosts, type GateDemoTicket } from "./gate-demo-costs";
 
 export default function GateDashboardProfitabilityDemo({tickets,money,open,onToggle}:{tickets:GateDemoTicket[];money:(cents:number)=>string;open:boolean;onToggle:()=>void}){
   const primary=useColors().primary;
+  const row = useGateDashboardRow();
   const [view,setView]=useState<"Profit waterfall"|"By gate"|"By week">("Profit waterfall");
   const [period,setPeriod]=useState<"This Quarter"|"Year to Date">("This Quarter");
   const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Chicago",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
@@ -21,7 +23,7 @@ export default function GateDashboardProfitabilityDemo({tickets,money,open,onTog
   const weekly=[...weeks.entries()].sort(([a],[b])=>a.localeCompare(b)),weeklyMax=Math.max(1,...weekly.flatMap(([,values])=>[values.revenue,values.cost]));
   const scale=(amount:number)=>`${100*Math.max(0,amount)/Math.max(1,revenue)}%` as `${number}%`;
   const option=(label:string,selected:boolean,press:()=>void)=><Pressable key={label} accessibilityRole="button" accessibilityState={{selected}} onPress={press} style={{minHeight:28,borderWidth:1,borderColor:selected?primary:"#55555a",borderRadius:4,paddingHorizontal:8,justifyContent:"center"}}><Text style={{color:"#eee",fontSize:12}}>{label}</Text></Pressable>;
-  return <View style={{marginTop:8}}><Pressable accessibilityRole="button" accessibilityLabel="Estimated Profitability" accessibilityState={{expanded:open}} onPress={onToggle} style={{minHeight:38,borderWidth:1,borderColor:primary,borderRadius:12,paddingHorizontal:12,flexDirection:"row",alignItems:"center"}}><Text style={{color:"#ececec",fontSize:13,fontWeight:"600",flex:1}}>Estimated Profitability</Text><Text style={{color:"#a3a3a3"}}>{open?"⌄":"›"}</Text></Pressable>
+  return <View style={{marginTop:8}}><Pressable accessibilityRole="button" accessibilityLabel="Estimated Profitability" accessibilityState={{expanded:open}} onPress={onToggle} style={{minHeight:row.minHeight,borderWidth:1,borderColor:primary,borderRadius:12,paddingHorizontal:12,flexDirection:"row",alignItems:"center"}}><Text style={[gateDashboardRowTitle,{flex:1}]}>Estimated Profitability</Text><Text style={{color:"#a3a3a3",fontSize:20,lineHeight:22,transform:open?[{rotate:"90deg"}]:undefined}}>›</Text></Pressable>
     {open&&<View style={{gap:9,paddingTop:10,paddingBottom:6}}>
       <View accessibilityLabel="Reporting period" style={{flexDirection:"row",flexWrap:"wrap",gap:6}}>{(["This Quarter","Year to Date"] as const).map(label=>option(label,period===label,()=>setPeriod(label)))}</View>
       <View accessibilityLabel="Chart view" style={{flexDirection:"row",flexWrap:"wrap",gap:6}}>{(["Profit waterfall","By gate","By week"] as const).map(label=>option(label,view===label,()=>setView(label)))}</View>

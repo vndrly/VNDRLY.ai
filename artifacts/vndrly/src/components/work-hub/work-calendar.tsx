@@ -4,9 +4,11 @@ import { WorkHubMiniCardButton } from "@/components/work-hub/chrome";
 import SphereBackButton from "@/components/sphere-back-button";
 import { localDateKey } from "./calendar-views";
 import { formatRecordedHours } from "@/lib/dashboard-shift-hours";
+import { embeddedIosGatePage } from "@/lib/gate-dashboard-session";
 import "./work-calendar.css";
 import { CalendarDays, Clock3, CalendarClock, CheckSquare2, ClipboardList, Truck } from "lucide-react";
 import { WorkspacePanel } from "./workspace-panel";
+import NativeWorkHubCardSource from "./native-work-hub-card-source";
 
 type Row = Record<string, any>;
 export function monthCalendarDays(month: Date) {
@@ -22,7 +24,7 @@ function recordTime(item: Row) {
 }
 
 /** The iOS month/day layout, using the web calendar's existing authorized records. */
-export default function WorkCalendar({ month, selectedDay, items, onSelectDay, onOpenDay, onSchedule, scheduling, loading, unavailable, filters, personalShifts, taskControl, scheduleControl, showInlineDay = true }: {
+export default function WorkCalendar({ month, selectedDay, items, onSelectDay, onOpenDay, onSchedule, scheduling, loading, unavailable, filters, personalShifts, taskControl, scheduleControl, afterCalendar, showInlineDay = true }: {
   month: Date; selectedDay: string; items: Row[];
   onSelectDay: (day: string) => void; onOpenDay: () => void;
   onSchedule?: () => void; scheduling: boolean; loading: boolean; unavailable: boolean;
@@ -30,6 +32,7 @@ export default function WorkCalendar({ month, selectedDay, items, onSelectDay, o
   personalShifts?: ReactNode;
   taskControl?: ReactNode;
   scheduleControl?: ReactNode;
+  afterCalendar?: ReactNode;
   showInlineDay?: boolean;
 }) {
   const selected = items.filter(item => dayKey(item.startsAt) === selectedDay);
@@ -41,9 +44,9 @@ export default function WorkCalendar({ month, selectedDay, items, onSelectDay, o
     { kind: "Field Ticket", title: "Field work", icon: ClipboardList },
     { kind: "Fleet Run", title: "Fleet runs", icon: Truck },
   ].map(group => ({ ...group, rows: selected.filter(item => item.kind === group.kind) })).filter(group => group.rows.length && !(personalShifts && group.kind==='Shift'));
-  return <><section className="hub-work-calendar" aria-label="Work calendar">
+  const calendar = <section className="hub-work-calendar" aria-label="Work calendar">
     <div className="hub-calendar-heading"><CardHeading as="h2">Work calendar</CardHeading><div className="flex flex-wrap items-center gap-2">{taskControl}{scheduleControl ?? (onSchedule && <WorkHubMiniCardButton data-tone="brand" aria-expanded={scheduling} onClick={onSchedule}>{scheduling ? "Close scheduling" : "Schedule"}</WorkHubMiniCardButton>)}</div></div>
-    <p className="hub-calendar-muted">Daily company work across shifts, meetings, tasks, and scheduled operations. Scheduling reserves planned time; it does not start work.</p>
+    {!embeddedIosGatePage && <p className="hub-calendar-muted">Daily company work across shifts, meetings, tasks, and scheduled operations. Scheduling reserves planned time; it does not start work.</p>}
     <div className="hub-month-navigation">
       <button type="button" className="group inline-flex min-h-11 min-w-11 items-center justify-center justify-self-start rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)]" aria-label="Previous month" onClick={() => move(-1)}><SphereBackButton size={40} direction="left" /></button>
       <h3 aria-live="polite">{month.toLocaleDateString(undefined, { month: "long", year: "numeric" })}</h3>
@@ -60,7 +63,11 @@ export default function WorkCalendar({ month, selectedDay, items, onSelectDay, o
       })}
     </div>
     <details className="hub-calendar-filters"><summary>Filter schedules</summary>{filters}</details>
-  </section>
+  </section>;
+  const native = embeddedIosGatePage && new URLSearchParams(window.location.search).get("gateNativeCalendar") === "1";
+  return <>
+    {native ? <NativeWorkHubCardSource card="calendar">{calendar}</NativeWorkHubCardSource> : calendar}
+    {afterCalendar}
   {showInlineDay && <div className="hub-calendar-selected-day" aria-live="polite">
     <WorkspacePanel title={`${new Date(`${selectedDay}T12:00:00`).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })} · ${selected.length} scheduled records${unavailable ? " available" : ""}`} subtitle="Selected day" icon={CalendarDays}>
     <p className="hub-calendar-muted">Calendar days use your device timezone ({Intl.DateTimeFormat().resolvedOptions().timeZone}). Original schedule timezones appear on records.</p>

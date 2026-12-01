@@ -374,10 +374,12 @@ export default function ConnectedWorkspace({
   onBack,
   selection,
   onSelect,
+  emptyMailLabel = "Connect Outlook or Gmail below to open your email.",
 }: {
   onBack?: () => void;
   selection: Selection | null;
   onSelect: (s: Selection) => void;
+  emptyMailLabel?: string;
 }) {
   const accounts = useAccounts(),
     brand = useBrand(),
@@ -406,7 +408,7 @@ export default function ConnectedWorkspace({
             {accounts.isLoading ? (
               <Label>Loading accounts…</Label>
             ) : !mail.length ? (
-              <Label>Connect Outlook or Gmail below to open your email.</Label>
+              <Label>{emptyMailLabel}</Label>
             ) : (
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
                 {mail.map((a) => (

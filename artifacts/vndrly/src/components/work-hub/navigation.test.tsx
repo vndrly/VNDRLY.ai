@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { WorkHubNavigation } from "./navigation";
+import en from "@/lib/locales/en.json";
 
 const mocks = vi.hoisted(() => ({ request: vi.fn(), user: { userId: 7, role: "vendor", vendorRole: "office" } }));
 vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ user: mocks.user }) }));
@@ -19,7 +20,9 @@ function mount() {
   );
 }
 
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock("react-i18next", () => ({
+  useTranslation: () => ({ t: (key: string) => key === "gateNav.returnToAdmin" ? en.gateNav.returnToAdmin : key }),
+}));
 
 describe("Work Hub navigation", () => {
   beforeEach(() => {
@@ -45,13 +48,12 @@ describe("Work Hub navigation", () => {
     expect(screen.queryByText("Import & Export")).toBeNull();
   });
 
-  it("returns office staff to Admin immediately without a PIN request", async () => {
-    const fetcher = vi.fn();
-    vi.stubGlobal("fetch", fetcher);
+  it("returns to the web admin page from Calendar with the left arrow", () => {
+    window.history.replaceState({}, "", "/work-hub/calendar");
     mount();
-    fireEvent.click(screen.getByTestId("nav-go-to-admin"));
-    await waitFor(() => expect(window.location.pathname).toBe("/"));
-    expect(fetcher).not.toHaveBeenCalled();
+    const admin = screen.getByRole("link", { name: "Return to Admin" });
+    expect(admin.getAttribute("href")).toBe("/");
+    expect(admin.querySelector("svg.lucide-arrow-left")).toBeTruthy();
     expect(screen.queryByLabelText("gateNav.enterPin")).toBeNull();
   });
 

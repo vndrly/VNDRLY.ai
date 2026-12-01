@@ -94,10 +94,7 @@ describe("PlateStatePicker", () => {
 
     expect(screen.getByRole("dialog", { name: "Plate state" })).toBeTruthy();
     const trigger = screen.getByTestId("plate-state-picker-trigger");
-    expect(trigger.className).toContain("h-9");
-    expect(trigger.className).toContain("rounded-full");
-    expect(trigger.className).toContain("border-2");
-    expect(trigger.className).toContain("border-[color:var(--brand-primary)]");
+    expect(trigger.classList.contains("hub-branded-field")).toBe(true);
     const dialog = screen.getByRole("dialog", { name: "Plate state" });
     expect(dialog.className).toContain("bg-white");
     expect(dialog.className).toContain("border-[color:var(--brand-primary)]");

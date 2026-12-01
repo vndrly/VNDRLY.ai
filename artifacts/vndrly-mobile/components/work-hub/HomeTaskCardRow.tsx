@@ -1,11 +1,24 @@
-import React from "react";
+import React, { useContext } from "react";
 import { Animated, Text, View } from "react-native";
+import { Feather } from "@expo/vector-icons";
 import Svg, { Circle, Line, Path, Rect } from "react-native-svg";
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
 import { useColors } from "@/hooks/useColors";
+import { GateDashboardCompactContext, StandardDashboardCompactContext, gateDashboardRowTitle, useGateDashboardRow } from "@/components/gate/gate-dashboard-density";
 import { useRowPulse } from "@/components/gate/gate-dashboard-row-pulse";
 
 export type TaskCardIcon = "tasks" | "new" | "unassigned" | "unstarted" | "progress" | "stale" | "completed" | "hours";
+const workHubRow = { minHeight: 44, paddingVertical: 10 };
+const gateRowIcons: Record<TaskCardIcon, React.ComponentProps<typeof Feather>["name"]> = {
+  tasks: "check-square",
+  new: "bell",
+  unassigned: "clipboard",
+  unstarted: "pause-circle",
+  progress: "play-circle",
+  stale: "alert-circle",
+  completed: "check-circle",
+  hours: "clock",
+};
 
 export function TaskIcon({ kind, size = 19 }: { kind: TaskCardIcon | "chevron"; size?: number }) {
   const { primary } = useColors();
@@ -34,15 +47,18 @@ export default function HomeTaskCardRow({ kind, label, value, onPress, expanded,
   pulseValue?: string;
 }) {
   const { primary } = useColors();
+  const row = useGateDashboardRow(workHubRow);
+  const onGateDashboard = useContext(GateDashboardCompactContext) !== null;
+  const standardTreatment = useContext(StandardDashboardCompactContext) !== null;
   const pulse = useRowPulse(pulseKey, pulseValue, primary);
   const parts = value.split(" | ");
   const decoratedValue = parts.length > 1
     ? parts.map((part, index) => <React.Fragment key={index}>{index ? " | " : ""}<Text style={{ color: kind === "stale" && index === parts.length - 1 ? "#fbbf24" : company && index === 0 ? "#4ade80" : "#b3b3b3" }}>{part}</Text></React.Fragment>)
     : value;
-  return <Animated.View style={{ backgroundColor: pulse }}><Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded }} onPress={onPress} style={({ pressed }) => ({ minHeight: 44, paddingVertical: 10, borderTopWidth: 1, borderTopColor: "#3a3a3a", flexDirection: "row", alignItems: "center", gap: 11, backgroundColor: expanded ? `${primary}14` : undefined, opacity: pressed ? 0.72 : 1 })}>
-    <TaskIcon kind={kind} />
-    <Text style={{ color: "#ececec", fontSize: 15, fontWeight: "600", flex: 1 }}>{label}</Text>
+  return <Animated.View style={{ backgroundColor: pulse }}><Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded }} onPress={onPress} style={({ pressed }) => ({ ...row, borderTopWidth: 1, borderTopColor: "#3a3a3a", flexDirection: "row", alignItems: "center", gap: 11, backgroundColor: expanded ? `${primary}14` : undefined, opacity: pressed ? 0.72 : 1 })}>
+    {onGateDashboard ? <Feather name={gateRowIcons[kind]} size={19} color={primary} /> : <TaskIcon kind={kind} />}
+    <Text style={[{ flex: 1 }, gateDashboardRowTitle, !onGateDashboard && !standardTreatment && { fontSize: 15 }]}>{label}</Text>
     <Text style={{ color: kind === "unassigned" ? "#fbbf24" : "#b3b3b3", fontSize: kind === "hours" ? 12 : 13, textAlign: "right", maxWidth: kind === "hours" ? undefined : kind === "stale" ? "60%" : "45%" }}>{decoratedValue}</Text>
-    <View style={expanded ? { transform: [{ rotate: "90deg" }] } : undefined}><TaskIcon kind="chevron" size={18} /></View>
+    {onGateDashboard ? <Text style={{ color: "#a3a3a3", fontSize: 20, lineHeight: 22, transform: expanded ? [{ rotate: "90deg" }] : undefined }}>›</Text> : <View style={expanded ? { transform: [{ rotate: "90deg" }] } : undefined}><TaskIcon kind="chevron" size={18} /></View>}
   </Pressable></Animated.View>;
 }

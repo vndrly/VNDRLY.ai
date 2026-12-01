@@ -400,9 +400,13 @@ export default function GateLogScreen() {
           </GateSiteGateCard>
           <AskVScrollTarget id="gate-log" title="Gate Log">
             <View testID="gate-history-card" style={{ position: "relative", minHeight: 384, borderWidth: 2, borderColor: colors.primary, borderRadius: 14, backgroundColor: "#242426" }}>
-              <GateLogCardHeadingNative title={c("Gate Log", "Registro de accesos")} />
-              <View style={{ position: "absolute", top: 12, right: 12, zIndex: 2 }}>
-                <GateLogExportNative filters={listFilters} disabled={rows.isLoading} title={c("Gate Log", "Registro de accesos")} />
+              <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between" }}>
+                <View style={{ flexShrink: 1, minWidth: 0 }}>
+                  <GateLogCardHeadingNative title={c("Gate Log", "Registro de accesos")} />
+                </View>
+                <View style={{ marginTop: 12, marginRight: 12, marginBottom: 12, zIndex: 2 }}>
+                  <GateLogExportNative filters={listFilters} disabled={rows.isLoading} title={c("Gate Log", "Registro de accesos")} />
+                </View>
               </View>
               <View style={{ paddingHorizontal: 16, paddingBottom: 16, gap: 12 }}>
                 <GateLogFilterNative selected={view} onSelect={chooseView} />

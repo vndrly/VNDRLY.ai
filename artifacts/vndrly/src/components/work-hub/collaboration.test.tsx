@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ActivityWorkspace, CollaborationWorkspace, PeoplePicker, displayMentionText, conversationCategory, conversationUnreadTotals } from "./collaboration";
+import { CollaborationWorkspace, PeoplePicker, displayMentionText, conversationCategory, conversationUnreadTotals } from "./collaboration";
+import { WorkHubHome as ActivityWorkspace } from "./home";
 const mocks = vi.hoisted(() => ({
   request: vi.fn(),
   save: vi.fn(),
@@ -56,6 +57,76 @@ describe("Work Hub conversations", () => {
     fireEvent.click(screen.getByRole("button", { name: "Home" }));
     expect(screen.getByRole("region", { name: "Conversation chooser" })).toBeTruthy();
   });
+  it.each([true, false])("keeps Polls and both detail cards visible without read status messages (cached content: %s)", async (withCachedContent) => {
+    const campaignId = "2b4cc8ad-928d-4fba-a387-86ac3a3bd6fe";
+    const instanceId = "2b4cc8ad-928d-4fba-a387-86ac3a3bd6ff";
+    let resolvePolls!: (value: unknown) => void;
+    const list = new Promise(resolve => { resolvePolls = resolve; });
+    let failDetails!: (error: Error) => void;
+    const details = new Promise((_, reject) => { failDetails = reject; });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await mocks.request.withImplementation((path: string) => {
+      if (path === "/form-campaigns") return list;
+      if (path.startsWith("/form-campaigns/")) return details;
+      return Promise.resolve([]);
+    }, async () => {
+      render(<QueryClientProvider client={client}><CollaborationWorkspace chat /></QueryClientProvider>);
+      fireEvent.click(screen.getByRole("button", { name: "Polls" }));
+      expect(screen.getByRole("region", { name: "Polls panel" })).toBeTruthy();
+      expect(screen.queryByText(/Loading polls/i)).toBeNull();
+      resolvePolls({
+        campaigns: [{
+          campaignId,
+          instanceId,
+          title: "Crew poll",
+          kind: "poll",
+          canManage: true,
+          state: {},
+          editorConfig: withCachedContent ? {
+            kind: "poll",
+            title: "Crew poll",
+            question: "Which shift works?",
+            choices: [{ id: "a", label: "Morning" }, { id: "b", label: "Afternoon" }],
+          } : undefined,
+        }],
+      });
+      fireEvent.click(await screen.findByRole("button", { name: /Crew poll/ }));
+      await waitFor(() => {
+        const detail = screen.getByRole("region", { name: "Selected poll workspace" });
+        const cards = detail.querySelectorAll<HTMLElement>(":scope > section");
+        expect(cards).toHaveLength(2);
+        const owner = within(cards[0]);
+        const ballot = within(cards[1]);
+        expect(owner.getByRole("heading", { name: "Crew poll" })).toBeTruthy();
+        expect(ballot.getByRole("heading", { name: "Vote" })).toBeTruthy();
+        expect((ballot.getByRole("button", { name: "Submit vote" }) as HTMLButtonElement).disabled).toBe(true);
+        if (withCachedContent) {
+          expect(owner.getByText("Which shift works?")).toBeTruthy();
+          expect(owner.getByText("Morning: —")).toBeTruthy();
+          expect(ballot.getByText("Which shift works?")).toBeTruthy();
+          expect((ballot.getByRole("radio", { name: "Morning" }) as HTMLInputElement).disabled).toBe(true);
+        }
+        expect(within(detail).getByRole("button", { name: "Edit draft" })).toBeTruthy();
+        expect(within(detail).getByRole("button", { name: "Review publication" })).toBeTruthy();
+        expect(owner.getByRole("heading", { name: "Results" })).toBeTruthy();
+        expect(ballot.getByRole("heading", { name: "Results" })).toBeTruthy();
+        expect(within(detail).getByRole("heading", { name: "Employee receipts" })).toBeTruthy();
+        expect(within(detail).getByRole("heading", { name: "Daily briefings" })).toBeTruthy();
+        expect(within(detail).queryByText(/Loading campaign progress|Loading assigned form/i)).toBeNull();
+        expect(within(detail).queryByRole("link", { name: "Export authorized progress and results" })).toBeNull();
+      });
+      failDetails(new Error("Campaign data unavailable"));
+      await waitFor(() => {
+        for (const path of [`/form-campaigns/${campaignId}`, `/form-campaigns/instances/${instanceId}`]) {
+          expect(client.getQueryCache().find({ queryKey: ["form-campaign", path], exact: false })?.state.status).toBe("error");
+        }
+        expect(within(screen.getByRole("region", { name: "Selected poll workspace" })).queryByRole("alert")).toBeNull();
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Back from poll detail" }));
+      expect(screen.getByRole("region", { name: "Polls panel" })).toBeTruthy();
+      expect(screen.queryByRole("region", { name: "Selected poll workspace" })).toBeNull();
+    });
+  });
   it("copies Start a call into the fourth create tab", async () => {
     mount();
     fireEvent.click(screen.getByRole("button", { name: "Create new" }));
@@ -106,7 +177,7 @@ describe("Work Hub conversations", () => {
     fireEvent.click(callLog);
     fireEvent.click(screen.getByRole("button", { name: "Create new" }));
     fireEvent.click(screen.getByRole("tab", { name: "Poll" }));
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
     expect(screen.getByRole("region", { name: "Conversation chooser" })).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Call history" })).toBeNull();
   });
@@ -210,7 +281,7 @@ describe("Work Hub conversations", () => {
     fireEvent.click(screen.getByRole("button", { name: "Create new" }));
     fireEvent.click(screen.getByRole("tab", { name: "Chat" }));
     expect(screen.getByLabelText("Find chat participants")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Start Chat" }).className).toContain("w-fit");
+    expect(screen.getByRole("button", { name: "Start Chat" }).classList.contains("hub-create-submit")).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     fireEvent.click(screen.getByRole("button", {name:"Channels"}));
     fireEvent.click(await within(screen.getByRole("navigation", {name:"Channel list"})).findByRole("button", {name:"Operations"}));
@@ -537,7 +608,9 @@ describe("Work Hub conversations", () => {
     expect(workspace.contains(header)).toBe(true);
     expect(workspace.contains(content)).toBe(true);
     expect(workspace.contains(composer)).toBe(true);
-    expect([header, content, composer].every((card) => card.className.includes("w-full"))).toBe(true);
+    expect(header.classList.contains("hub-chat-heading")).toBe(true);
+    expect(content.classList.contains("hub-chat-channel-content")).toBe(true);
+    expect(composer.classList.contains("hub-chat-composer")).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Home" }));
     const chooser = screen.getByRole("region", { name: "Conversation chooser" });
     expect(workspace.contains(chooser)).toBe(true);
@@ -594,7 +667,7 @@ describe("Work Hub conversations", () => {
     expect(panel.parentElement?.className).toContain("hub-conversation-layout");
     expect(panel.parentElement?.getAttribute("data-controls-collapsed")).toBe("false");
     const chatHeading = screen.getByRole("heading", { name: "Communications" });
-    expect(chatHeading.className).toContain("text-black");
+    expect(chatHeading.closest(".hub-page-heading")).toBeTruthy();
     expect(panel.contains(chatHeading)).toBe(false);
     expect(chatHeading.closest("header")?.querySelector("svg")?.getAttribute("class")).not.toContain("shadow");
     fireEvent.click(screen.getByRole("button", { name: "Home" }));
@@ -692,13 +765,12 @@ describe("Work Hub conversations", () => {
     mount(false);
 
     const manager = await screen.findByRole("region", { name: "Manage groups" });
-    expect(manager.className).toContain("rounded-xl");
-    expect(manager.className).toContain("border-2");
+    expect(manager.classList.contains("hub-branded-card")).toBe(true);
     fireEvent.click(await screen.findByRole("button", { name: "Edit Gate Crew" }));
 
     expect(await screen.findByRole("heading", { name: "Edit Gate Crew" })).toBeTruthy();
-    expect(screen.getByLabelText("Group name").className).toContain("h-9");
-    expect((await screen.findByLabelText("Role for Bill Crew")).className).toContain("h-9");
+    expect(screen.getByLabelText("Group name").className).toContain("hub-branded-field");
+    expect((await screen.findByLabelText("Role for Bill Crew")).className).toContain("hub-branded-field");
     expect(screen.getByRole("button", { name: "Remove Bill Crew" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Archive group" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Delete group" })).toBeTruthy();

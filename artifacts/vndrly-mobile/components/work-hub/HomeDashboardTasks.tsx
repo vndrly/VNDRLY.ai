@@ -1,11 +1,13 @@
-import React, { useEffect, useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
+import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { apiFetch } from "@/lib/api";
 import { useColors } from "@/hooks/useColors";
 import { useGateCopy } from "@/components/gate/GateChrome";
+import { GateDashboardCompactContext, StandardDashboardCompactContext, gateDashboardCardTitle, gateDashboardTitleIcon } from "@/components/gate/gate-dashboard-density";
 import { WorkspacePanel, WorkspaceRow } from "./WorkspacePanel";
 import HomeTaskActions, { type HomeTask } from "./HomeTaskActions";
 import HomeShiftHours from "./HomeShiftHours";
@@ -90,6 +92,8 @@ export default function HomeDashboardTasks({ webCard = true, onPanelChange, acti
   const { user, activeMembershipId } = useAuth();
   const c = useGateCopy();
   const { primary } = useColors();
+  const onGateDashboard = useContext(GateDashboardCompactContext) !== null;
+  const standardTreatment = useContext(StandardDashboardCompactContext) !== null;
   const [panel, setPanel] = useState<Group | "hours" | null>(null);
   const [now, setNow] = useState(Date.now);
   const identity = [user?.id, activeMembershipId, user?.vendorId, user?.partnerId, user?.role, user?.vendorRole];
@@ -142,12 +146,12 @@ export default function HomeDashboardTasks({ webCard = true, onPanelChange, acti
   </>;
   if (!webCard) return <WorkspacePanel title={title} subtitle={subtitle} icon="check-square" action={action}>{content}</WorkspacePanel>;
   return <View testID="work-hub-native-tasks" accessibilityLabel={title} style={{ flex: 1, minWidth: 0, backgroundColor: "#242426", borderColor: primary, borderWidth: 2, borderRadius: 16, paddingHorizontal: 16, paddingTop: 16 }}>
-    <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
-      <TaskIcon kind="tasks" size={20} />
-      <Text accessibilityRole="header" style={{ flex: 1, color: "#ececec", fontSize: 19, lineHeight: 24, fontWeight: "700" }}>{title}</Text>
+    <View style={{ flexDirection: "row", alignItems: onGateDashboard || standardTreatment ? "center" : "flex-start", gap: 8 }}>
+      {onGateDashboard ? <Feather name="check-square" size={20} color={primary} style={gateDashboardTitleIcon} /> : <TaskIcon kind="tasks" size={20} />}
+      <Text accessibilityRole="header" style={[{ flex: 1 }, onGateDashboard || standardTreatment ? gateDashboardCardTitle : { color: "#ececec", fontSize: 19, lineHeight: 24, fontWeight: "700" }]}>{title}</Text>
       {action}
     </View>
-    <Text style={{ color: "#a3a3a3", fontSize: 12, lineHeight: 19.5, marginLeft: 28, marginTop: 2, marginBottom: 12 }}>{subtitle}</Text>
+    <Text style={{ color: onGateDashboard ? "#b3b3b3" : "#a3a3a3", fontSize: 12, lineHeight: onGateDashboard ? 16 : 19.5, marginLeft: 28, marginTop: 2, marginBottom: onGateDashboard ? 8 : 12 }}>{subtitle}</Text>
     {content}
   </View>;
 }

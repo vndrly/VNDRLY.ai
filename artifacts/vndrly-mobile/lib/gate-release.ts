@@ -20,6 +20,7 @@ const pages = new Set([
   "location-consent",
   "compliance",
   "gate-admin",
+  "vendor-admin",
   "groups",
   "gate-staff",
   "gate-person",

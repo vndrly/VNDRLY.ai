@@ -1,4 +1,5 @@
 import { CardHeading } from "@/components/ui/card-heading";
+import "./marketing-home.css";
 import {
   ArrowRight,
   BadgeCheck,

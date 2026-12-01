@@ -1,3 +1,4 @@
+import { gateDashboardRowTitle } from "./gate-dashboard-density";
 import React from "react";
 import { Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
@@ -25,7 +26,7 @@ export default function GateLogArrivalNative({ arrival, onOpen, onAction }: { ar
   const { primary } = useColors();
   return <View accessibilityLabel={arrival.name} style={{ borderColor: arrival.isNew ? primary : "#555", borderWidth: 1, borderRadius: 7, backgroundColor: "#242426" }}>
     <Pressable accessibilityRole="button" accessibilityLabel={arrival.name} onPress={onOpen} style={{ paddingHorizontal: 12, paddingVertical: 10, gap: 4 }}>
-      <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}><Text style={{ color: "#ececec", fontSize: 14, fontWeight: "700", flex: 1 }}>{arrival.name}</Text><Text style={{ color: "#ececec", fontSize: 12 }}>{arrival.status}</Text></View>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}><Text style={[gateDashboardRowTitle, { flex: 1 }]}>{arrival.name}</Text><Text style={{ color: "#ececec", fontSize: 12 }}>{arrival.status}</Text></View>
       {!!arrival.description && <Text style={{ color: "#b3b3b3", fontSize: 12 }}>{arrival.description}</Text>}
       <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}><Text style={{ color: "#b3b3b3", fontSize: 12 }}>{arrival.detail}</Text><Text style={{ color: "#b3b3b3", fontSize: 12 }}>{arrival.eta}</Text></View>
     </Pressable>

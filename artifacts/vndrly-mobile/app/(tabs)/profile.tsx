@@ -2,7 +2,6 @@ import StatusShield from '@/components/StatusShield';
 import ProfileAvatar from '@/components/profile/ProfileAvatar';
 import { agreementShield, notificationShield } from '@workspace/api-zod/profile-status';
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
-import GateSettings from "@/components/gate/GateSettings";
 import { Feather } from "@expo/vector-icons";
 import { OnboardingInput } from "@/components/OnboardingControls";
 import { NotificationPreferences } from "../notification-preferences";
@@ -12,14 +11,13 @@ import { PRIVACY_POLICY_SECTIONS, TERMS_SECTIONS } from "../../../vndrly/src/lib
 import { PRIVACY_POLICY_SECTIONS_ES, TERMS_SECTIONS_ES } from "../../../vndrly/src/lib/legal-docs-es";
 import { LEGAL_POLICY_VERSION, PUBLIC_SMS_CONSENT_DISCLOSURE, PUBLIC_SMS_CONSENT_DISCLOSURE_ES, WORK_PHONE_SMS_VERSION, WORK_PHONE_SMS_DISCLOSURE, WORK_PHONE_SMS_DISCLOSURE_ES } from "@workspace/api-zod/legal-policy";
 import React, { useEffect, useState } from "react";
-import { Image, Text, View } from "react-native";
+import { Image, Text, View, useWindowDimensions } from "react-native";
 import ProfileMiniCardButton from '@/components/ProfileMiniCardButton';
 import { router } from "expo-router";
 import { useAuth } from "@/hooks/use-auth";
 import { useGateQuery } from "@/hooks/use-gate-query";
 import { apiFetch, logout, updatePreferredLanguage } from "@/lib/api";
 import { setLanguage } from "@/lib/i18n";
-import { gateManager } from "@/lib/gate-release";
 import {
   GatePage,
   GateCard,
@@ -37,6 +35,7 @@ import ProfileWorkDevice from "@/components/profile/ProfileWorkDevice";
 import MySubscriptions from "@/components/profile/MySubscriptions";
 import { Text as ButtonText } from "react-native";
 import { useColors } from "@/hooks/useColors";
+import { StandardDashboardCompactContext, gateDashboardRowTitle, useGateDashboardRow } from "@/components/gate/gate-dashboard-density";
 const profileLanguages = [
   { code: "en", label: "English" },
   { code: "es", label: "Español" },
@@ -44,8 +43,17 @@ const profileLanguages = [
 const formattedPhone=(value:string)=>{const n=value.replace(/\D/g,'').replace(/^1(?=\d{10}$)/,'');return n.length===10?`(${n.slice(0,3)}) ${n.slice(3,6)}-${n.slice(6)}`:value;};
 
 export default function GateProfile() {
+  const { width } = useWindowDimensions();
+  return (
+    <StandardDashboardCompactContext.Provider value={width >= 768}>
+      <GateProfileContents />
+    </StandardDashboardCompactContext.Provider>
+  );
+}
+
+function GateProfileContents() {
   const buttonColors = useColors();
-  const [gateSettingsOpen, setGateSettingsOpen] = useState(false);
+  const sectionRow = useGateDashboardRow();
   const [editProfileOpen, setEditProfileOpen] = useState(false);
   const [languageMenuOpen, setLanguageMenuOpen] = useState(false);
   const [languageOpen, setLanguageOpen] = useState(false);
@@ -173,7 +181,7 @@ export default function GateProfile() {
         <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',gap:8}}><Text style={{ ...gateStyle.text, color: buttonColors.primary, fontWeight: "700" }}>
           <Text style={{ color: "#ffffff" }}>{c("for", "para")} </Text>{[me.data?.firstName, me.data?.lastName].filter(Boolean).join(" ") || user?.displayName}
         </Text>{!!phone&&<View style={{marginLeft:'auto',flexDirection:'row',alignItems:'center',gap:4}}>{!!savedPhone&&<Feather name="check" size={16} color="#22c55e"/>}<Text accessibilityLiveRegion="polite" style={gateStyle.text}>{savedPhone||formattedPhone(phone)}{savedPhone?' · '+c('Saved','Guardado'):''}</Text></View>}</View>
-        <Text selectable accessibilityRole="header" style={gateStyle.text}>{title}</Text>
+        <Text selectable accessibilityRole="header" style={gateDashboardRowTitle}>{title}</Text>
       </View>
     </View>
   );
@@ -250,7 +258,7 @@ export default function GateProfile() {
   const roleLabel = (role: string) => roleLabels[role] ?? role;
 
   return (
-    <GatePage title={c("My Profile", "Mi perfil")} back icon="user">
+    <GatePage title={c("My Profile", "Mi perfil")} back icon="user" standardTopSpacing>
       <GateError
         message={error || me.error?.message}
         retry={() => void me.refetch()}
@@ -283,6 +291,7 @@ export default function GateProfile() {
             </View>
           </View>
         )}
+        <View style={{ position: "static" }}>
         <EditProfileForm
           inline
           fieldsExpanded={editProfileOpen}
@@ -324,21 +333,12 @@ export default function GateProfile() {
             ))}
           </>
         )}
+        </View>
       </GateCard>
-      {gateManager(user) && (
-        <GateCard title={c("Gate Administration", "Administración de acceso")} icon="settings">
-          <GateRow
-            label={c("Gate Settings", "Configuración de acceso")}
-            icon={gateSettingsOpen ? "chevron-down" : "chevron-right"}
-            expanded={gateSettingsOpen}
-            onPress={() => setGateSettingsOpen(open => !open)}
-          />
-          {gateSettingsOpen && <GateSettings embedded />}
-        </GateCard>
-      )}
       <GateCard title={c("Platform Agreements and Settings", "Acuerdos y configuración de la plataforma")} icon="file-text">
-        <View style={gateStyle.row}>
-          <Text accessibilityRole="header" style={[gateStyle.text, { fontSize: 16 }]}>
+        <View>
+        <View style={[gateStyle.row, { minHeight: sectionRow.minHeight, paddingTop: 0, paddingBottom: 1 }]}>
+          <Text accessibilityRole="header" style={gateDashboardRowTitle}>
             {c("Platform Agreements and Settings", "Acuerdos y configuración de la plataforma")}
           </Text>
         </View>
@@ -418,7 +418,7 @@ export default function GateProfile() {
                   <View role="list" style={{ marginTop: 4, borderWidth: 1, borderColor: buttonColors.primary, borderRadius: 8, backgroundColor: "#303034", paddingHorizontal: 12 }}>
                     {profileLanguages.map(({ code, label }) => (
                       <Pressable key={code} accessibilityRole="button" accessibilityState={{ selected: c("en", "es") === code }}
-                        style={{ minHeight: 44, justifyContent: "center" }}
+                        style={{ minHeight: sectionRow.minHeight, justifyContent: "center" }}
                         onPress={() => {
                           setLanguageMenuOpen(false);
                           if (user?.preferredLanguage === code) return;
@@ -500,6 +500,7 @@ export default function GateProfile() {
             )}
           </View>
         )}
+        </View>
       </GateCard>
       <Pressable accessibilityRole="button" style={{ alignSelf: "flex-start", minHeight: 44, justifyContent: "center", paddingHorizontal: 10, borderWidth: 1, borderRadius: 8, borderColor: buttonColors.primary, backgroundColor: "#2b2b2f" }}
         disabled={busy}

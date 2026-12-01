@@ -7,6 +7,7 @@ import { embeddedGateHeader, embeddedGatePage, embeddedIosGatePage, iosPreviewPa
 import { GateOfflineUploader } from "@/components/gate-offline-saved";
 import { NextStepsNavButton, NextStepsProvider } from "@/components/next-steps";
 import TrainingCachePrefetch from "@/components/work-hub/training-cache-prefetch";
+import WorkHubCommunicationsPage from "@/pages/work-hub-communications";
 import { trainingProgressMethod } from "@/lib/training-progress-experiment";
 import { Redirect, Switch, Route, Router as WouterRouter, useLocation, useRoute, useSearch } from "wouter";
 import { lazy, Suspense, useEffect } from "react";
@@ -272,6 +273,7 @@ function PersistentWorkHub({ renderProgressMethod }: { renderProgressMethod: boo
           const channel = new URLSearchParams(window.location.search).get("channel");
           return <Redirect to={channel ? `/work-hub/chat?channel=${encodeURIComponent(channel)}` : embeddedGatePage ? "/work-hub/chat?view=channels" : "/groups"} replace />;
         }}</Route>
+        <Route path="/work-hub/chat"><WorkHubCommunicationsPage /></Route>
         <Route path="/work-hub/:module"><WorkHubPage /></Route>
         <Route path="/work-hub">{renderProgressMethod ? <WorkHubHomePage /> : <WorkHubPage />}</Route>
   </Switch></Suspense></Layout>;
@@ -291,6 +293,10 @@ function AuthenticatedRouter() {
   useEffect(() => { if (location === "/" && homeTarget) navigate(homeTarget, { replace: true }); }, [location, homeTarget, navigate]);
   const officeAccess = canUseOfficeNavigation(user);
   const gateWorker = Boolean(user && !officeAccess && ((user.role === "vendor" && ["gatekeeper", "gate_supervisor"].includes(user.vendorRole ?? "")) || isManagedSubcontractor(user)));
+
+  if (location === "/work-hub/chat" && (isLoading || user)) {
+    return <div inert={isLoading}><Layout><WorkHubCommunicationsPage /></Layout></div>;
+  }
 
   if (!renderProgressMethod && embeddedIosGatePage && location === "/work-hub" && (isLoading || user)) {
     return <EmbeddedWorkspace><Suspense fallback={null}><EmbeddedWorkHubHome /></Suspense></EmbeddedWorkspace>;

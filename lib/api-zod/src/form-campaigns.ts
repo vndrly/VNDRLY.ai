@@ -142,6 +142,7 @@ export const FormCampaignSummarySchema = z.object({
   canManage: z.boolean(),
   instanceId: z.uuid().nullable(),
   completed: z.boolean().default(false),
+  editorConfig: FormCampaignConfigSchema.optional(),
 });
 export const FormCampaignCountsSchema = z.object({
   assigned: z.number().int().nonnegative(),

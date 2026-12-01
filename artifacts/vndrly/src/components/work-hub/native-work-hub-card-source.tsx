@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { iosPreviewParentOrigin, localGatePreviewFrame } from "@/lib/gate-dashboard-session";
 
 /** Preserve the existing queries, card geometry, and action handlers for the native renderer. */
-export default function NativeWorkHubCardSource({ card: cardId, children }: { card: "shifts" | "tasks" | "certificates"; children: ReactNode }) {
+export default function NativeWorkHubCardSource({ card: cardId, children }: { card: "shifts" | "tasks" | "certificates" | "calendar"; children: ReactNode }) {
   const source = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const holder = source.current;
@@ -22,7 +22,7 @@ export default function NativeWorkHubCardSource({ card: cardId, children }: { ca
     const ids = new WeakMap<HTMLElement, number>();
     let actions = new Map<number, HTMLElement>();
     const report = () => {
-      const card = holder.querySelector<HTMLElement>(".hub-home-card");
+      const card = holder.querySelector<HTMLElement>(cardId === "calendar" ? ".hub-work-calendar" : ".hub-home-card");
       if (!card) { send({ view: null }); return; }
       const origin = card.getBoundingClientRect();
       if (!origin.width || !origin.height) return;
@@ -35,6 +35,7 @@ export default function NativeWorkHubCardSource({ card: cardId, children }: { ca
       // closed details omit their content even though it is present in the source tree
       const walk = (element: Element) => {
         const css = getComputedStyle(element);
+        if (cardId === "calendar" && css.opacity === "0") return;
         if (css.display === "contents") {
           for (const child of element.children) walk(child);
           return;
@@ -42,6 +43,17 @@ export default function NativeWorkHubCardSource({ card: cardId, children }: { ca
         const rect = element.getBoundingClientRect();
         if (!element.getClientRects().length || !rect.width || !rect.height) return;
         const position = box(rect);
+        const monthLabel = cardId === "calendar" && element instanceof HTMLButtonElement && element.closest(".hub-month-navigation")
+          ? element.getAttribute("aria-label") : null;
+        if (monthLabel && element instanceof HTMLButtonElement) {
+          const id = ids.get(element) ?? nextAction++;
+          ids.set(element, id);
+          currentActions.set(id, element);
+          const sphere = element.querySelector('[data-testid="sphere-back-circle"]');
+          paint.push({ kind: "sphere", ...position, id, label: monthLabel, direction: monthLabel === "Next month" ? "right" : "left",
+            size: sphere?.getBoundingClientRect().width ?? 40 });
+          return;
+        }
         if (element instanceof SVGElement) {
           const icon = element.cloneNode(true) as SVGElement;
           icon.removeAttribute("class");
@@ -54,12 +66,25 @@ export default function NativeWorkHubCardSource({ card: cardId, children }: { ca
           paint.push({ kind: "image", ...position, src: element.currentSrc, alt: element.alt });
           return;
         }
+        if (cardId === "calendar" && (element instanceof HTMLInputElement || element instanceof HTMLSelectElement)) {
+          const id = ids.get(element) ?? nextAction++;
+          ids.set(element, id);
+          currentActions.set(id, element);
+          paint.push({
+            kind: "field", ...position, id, label: element.getAttribute("aria-label") ?? "",
+            value: element.value, disabled: element.disabled,
+            ...(element instanceof HTMLSelectElement
+              ? { options: Array.from(element.options, option => ({ value: option.value, label: option.label, disabled: option.disabled })) }
+              : { placeholder: element.placeholder }),
+          });
+          return;
+        }
         const background = css.backgroundColor;
         const top = numeric(css.borderTopWidth), bottom = numeric(css.borderBottomWidth);
         if (element === card || top || bottom || background !== "rgba(0, 0, 0, 0)") {
           paint.push({ kind: "surface", ...position, background, top, bottom,
             border: css.borderTopColor, bottomColor: css.borderBottomColor, radius: numeric(css.borderTopLeftRadius),
-            sides: element === card ? numeric(css.borderLeftWidth) : 0 });
+            sides: element === card || cardId === "calendar" ? numeric(css.borderLeftWidth) : 0 });
         }
         const clickable = element instanceof HTMLElement && element.matches("button, summary, a[href]");
         if (clickable) {
@@ -109,6 +134,7 @@ export default function NativeWorkHubCardSource({ card: cardId, children }: { ca
           const firstLine = range.getClientRects()[0];
           paint.push({ kind: "text", ...textBox, y: textBox.y + ((firstLine?.height ?? textRect.height) - lineHeight) / 2,
             label, heading: element.matches("h2"), color: css.color, fontSize: numeric(css.fontSize), lineHeight,
+            ...(cardId === "calendar" && css.opacity !== "1" ? { opacity: numeric(css.opacity) } : {}),
             weight: numeric(css.fontWeight), underline: css.textDecorationLine.includes("underline") });
         }
         base = previousBase;
@@ -121,7 +147,7 @@ export default function NativeWorkHubCardSource({ card: cardId, children }: { ca
       };
       walk(card);
       const modal = document.querySelector('[role="dialog"][data-state="open"]');
-      const view = { rect: { x: origin.left, y: origin.top, width: origin.width, height: origin.height },
+      const view = { rect: { x: origin.left, y: cardId === "calendar" ? origin.top + window.scrollY : origin.top, width: origin.width, height: origin.height },
         title: card.getAttribute("aria-label"), layers, modal: Boolean(modal) };
       const payload = JSON.stringify(view);
       const visibility = modal ? "visible" : "hidden";
@@ -130,14 +156,25 @@ export default function NativeWorkHubCardSource({ card: cardId, children }: { ca
       if (payload !== previous) { previous = payload; send({ view: { ...view, revision: ++revision } }); }
     };
     const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(report); };
-    const action = (data: { channel?: string; id?: number; revision?: number }) => {
+    const action = (data: { channel?: string; id?: number; revision?: number; value?: string }) => {
       if (data?.channel !== channel || holder.style.visibility === "visible" ||
           typeof data.revision !== "number" || data.revision > revision || !Number.isSafeInteger(data.id)) return;
       const control = actions.get(data.id!);
+      if (cardId === "calendar" && typeof data.value === "string" && control?.isConnected && !control.matches(":disabled")) {
+        if (control instanceof HTMLSelectElement && Array.from(control.options).some(option => option.value === data.value && !option.disabled)) {
+          control.value = data.value;
+          control.dispatchEvent(new Event("change", { bubbles: true }));
+        } else if (control instanceof HTMLInputElement) {
+          Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(control, data.value);
+          control.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+        schedule();
+        return;
+      }
       // An offer must use the exact view that displayed it. A harmless disclosure or filter
       // can still use its stable DOM identity when a nearby value has refreshed.
       const readsOnly = cardId === "shifts" ? !control?.matches(".workforce-action") :
-        control?.matches('a[href], summary, [aria-expanded]:not([aria-haspopup])');
+        control?.matches('a[href], summary, [aria-expanded]:not([aria-haspopup])') || (cardId === "calendar" && control?.matches(".hub-month-day, .hub-month-navigation button"));
       if (control?.isConnected && !control.matches(":disabled") &&
           (data.revision === revision || readsOnly)) control.click();
     };
@@ -154,6 +191,7 @@ export default function NativeWorkHubCardSource({ card: cardId, children }: { ca
     dialogMutation.observe(document.body, { childList: true });
     holder.addEventListener("load", schedule, true);
     window.addEventListener("resize", schedule);
+    if (cardId === "calendar") window.addEventListener("work-hub-calendar-command", onNative);
     window.addEventListener("message", onMessage);
     window.addEventListener(actionType, onNative);
     schedule();
@@ -161,6 +199,7 @@ export default function NativeWorkHubCardSource({ card: cardId, children }: { ca
       resize.disconnect(); mutation.disconnect(); dialogMutation.disconnect(); cancelAnimationFrame(frame);
       holder.removeEventListener("load", schedule, true);
       window.removeEventListener("resize", schedule);
+      if (cardId === "calendar") window.removeEventListener("work-hub-calendar-command", onNative);
       window.removeEventListener("message", onMessage);
       window.removeEventListener(actionType, onNative);
       send({ view: null });
