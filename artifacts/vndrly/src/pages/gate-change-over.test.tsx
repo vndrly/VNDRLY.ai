@@ -419,9 +419,7 @@ it("limits Shift Notes to one year and uses branded compact fields", async () =>
     range,
     screen.getByRole("textbox", { name: "changeOver.search" }),
   ]) {
-    expect(field.className).toContain("rounded-full");
-    expect(field.className).toContain("border-[color:var(--brand-primary)]");
-    expect(field.className).toContain("bg-[#303236]");
+    expect(field.classList.contains("hub-branded-field")).toBe(true);
   }
 });
 

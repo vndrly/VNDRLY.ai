@@ -1309,19 +1309,12 @@ describe("GatekeeperPage compact branded workspace", () => {
       "input-gate-duration",
     ]) {
       const control = await screen.findByTestId(id);
-      expect(control.className).toContain("h-9");
-      expect(control.className).toContain("rounded-full");
-      expect(control.className).toContain("border-2");
-      expect(control.className).toContain("border-[color:var(--brand-primary)]");
-      expect(control.className).toContain("bg-[#303236]");
+      expect(control.classList.contains("hub-branded-field")).toBe(true);
     }
 
     for (const id of ["select-gate-current-location"]) {
       const control = await screen.findByTestId(id);
-      expect(control.className).toContain("h-9");
-      expect(control.className).toContain("rounded-full");
-      expect(control.className).toContain("border-2");
-      expect(control.className).toContain("text-sm");
+      expect(control.classList.contains("hub-branded-field")).toBe(true);
       expect(control.className).not.toContain("h-14");
       expect(control.className).not.toContain("text-lg");
     }

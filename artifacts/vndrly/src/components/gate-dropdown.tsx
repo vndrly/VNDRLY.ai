@@ -29,7 +29,7 @@ export function GateDropdown({ options, value, onValueChange, className, disable
   // Radix reserves the empty string for an unselected value. Gate also uses it for "All".
   return <span className="relative block min-w-0">
     <Select value={":" + value} onValueChange={selected => onValueChange(selected.slice(1))} disabled={disabled}>
-      <SelectTrigger {...trigger} className={cn("gate-dropdown-trigger rounded-full border-2", className)}>
+      <SelectTrigger {...trigger} className={cn("gate-dropdown-trigger hub-branded-field", className)}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent className={cn("gate-dropdown-menu", showStatus && "gate-dropdown-status-menu")} style={brandStyleVars(brand)} align="start" collisionPadding={8}>
