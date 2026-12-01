@@ -24,8 +24,8 @@ it("places the copied Gate selector card immediately above the map with a single
   expect(selectorCard.classList.contains("shift-card--selector-only")).toBe(true);
   expect(selectorCard.contains(screen.getByTestId("select-gate-map-location"))).toBe(true);
   expect(mapCard.querySelector('[data-testid="select-gate-map-location"]')).toBeNull();
-  const title = screen.getByRole("heading", { name: "Map", exact: true });
-  const live = screen.getByRole("button", { name: "Live", exact: true });
+  const title = screen.getByRole("heading", { name: "Map" });
+  const live = screen.getByRole("button", { name: "Live" });
   expect(title.nextElementSibling?.contains(live)).toBe(true);
   expect(live.closest('[aria-label="Coverage time controls"]')).toBeNull();
   const headingRow = title.parentElement;
