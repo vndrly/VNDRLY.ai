@@ -612,6 +612,7 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
         data-fullscreen={commsExpanded}
         data-work-hub-card
         className="hub-conversations-panel"
+        style={{ paddingTop: "8px", paddingLeft: "8px", paddingBottom: "9.6px" }}
       >
         <div
           className="hub-conversation-header"
@@ -1144,7 +1145,7 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
         ) : selectedPollId ? (
           <PollWorkspace key={selectedPollId} campaignId={selectedPollId} poll={selectedPoll} backAction={pollBackAction} onSelect={selectPoll} onDeleted={closePoll} />
         ) : active ? (
-          <div className="hub-communications-window">
+          <div className="hub-communications-window" style={{ borderWidth: 0 }}>
             <section
               aria-label="Selected channel"
               data-work-hub-card
@@ -1245,6 +1246,7 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
                     aria-label="Message composer"
                     data-work-hub-card
                     className="hub-chat-composer"
+                    style={{ paddingTop: 0, paddingBottom: "9.6px" }}
                     onSubmit={(e) => {
                       e.preventDefault();
                       void send().catch(() => undefined);

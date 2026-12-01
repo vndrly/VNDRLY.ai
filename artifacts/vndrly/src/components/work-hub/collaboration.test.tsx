@@ -765,8 +765,7 @@ describe("Work Hub conversations", () => {
     mount(false);
 
     const manager = await screen.findByRole("region", { name: "Manage groups" });
-    expect(manager.className).toContain("rounded-xl");
-    expect(manager.className).toContain("border-2");
+    expect(manager.classList.contains("hub-branded-card")).toBe(true);
     fireEvent.click(await screen.findByRole("button", { name: "Edit Gate Crew" }));
 
     expect(await screen.findByRole("heading", { name: "Edit Gate Crew" })).toBeTruthy();
