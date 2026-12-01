@@ -1,6 +1,6 @@
 import { clearGateSelections, saveGateSelection } from "@/lib/gate-selection";
 import React from "react";
-import { beforeEach, afterEach, expect, it, vi } from "vitest";
+import { beforeEach, afterEach, expect, it, onTestFinished, vi } from "vitest";
 import {
   render,
   screen,
@@ -148,6 +148,12 @@ afterEach(() => { clearGateSelections();
   for (const cache of caches.splice(0)) cache.clear();
 });
 it("restores the selected gate after reopening Dashboard without GPS and ignores an unavailable gate", async () => {
+  const scrollIntoView = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollIntoView");
+  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: vi.fn() });
+  onTestFinished(() => {
+    if (scrollIntoView) Object.defineProperty(HTMLElement.prototype, "scrollIntoView", scrollIntoView);
+    else Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+  });
   const base = api.getMockImplementation()!;
   const otherGate = { id: "gate-2", name: "Gate 2", siteId: 1 };
   let active = true;
