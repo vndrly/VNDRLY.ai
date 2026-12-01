@@ -502,7 +502,7 @@ describe("GatekeeperPage voice entry", () => {
     const plate = await screen.findByTestId("input-gate-plate");
     const user = userEvent.setup();
     await user.click(
-      screen.getByRole("button", { name: "plateStatePicker.select" }),
+      screen.getByTestId("plate-state-picker-trigger"),
     );
     await user.click(screen.getByRole("option", { name: "Texas (TX)" }));
     fireEvent.change(plate, { target: { value: "51D-4A1" } });

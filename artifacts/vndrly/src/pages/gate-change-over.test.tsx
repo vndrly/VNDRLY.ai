@@ -12,9 +12,9 @@ import {
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider, onlineManager } from "@tanstack/react-query";
 const duty = vi.hoisted(() => ({ onShift: false, vendorRole: "office", managedSiteId:null as number|null }));
-vi.mock("@/components/workday-controls", () => ({ default: ({watchControl,onShiftChange}: {watchControl?: React.ReactNode;onShiftChange?:(active:boolean)=>void}) => {
+vi.mock("@/components/workday-controls", () => ({ default: ({watchControl,onShiftChange,showSelectors=true}: {watchControl?: React.ReactNode;onShiftChange?:(active:boolean)=>void;showSelectors?:boolean}) => {
   React.useEffect(()=>{onShiftChange?.(duty.onShift);},[onShiftChange]);
-  return <section aria-label="Workday"><button type="button" role="switch" aria-label="Shift" aria-checked={duty.onShift} /><button type="button" role="switch" aria-label="On Call" aria-checked="false" />{watchControl}</section>;
+  return <section aria-label="Workday">{showSelectors && <><button type="button" role="switch" aria-label="Shift" aria-checked={duty.onShift} /><button type="button" role="switch" aria-label="On Call" aria-checked="false" /></>}{watchControl}</section>;
 } }));
 const api = vi.hoisted(() => vi.fn());
 vi.mock("@/components/gate-task-hopper", () => ({ default: ({ stationId, collapsed }: { stationId?: string; collapsed?: boolean }) => collapsed
@@ -27,7 +27,8 @@ vi.mock("@/hooks/use-auth", () => ({
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (k: string) => k, i18n: { language: "en" } }),
 }));
-vi.mock("@/hooks/use-brand", () => ({
+vi.mock("@/hooks/use-brand", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/hooks/use-brand")>(),
   useBrand: () => ({ primary: "#0095a8", name: "MidCon Solutions" }),
 }));
 import { PILL_BRAND, PILL_IDLE } from "@/lib/pill-palette-assets";
@@ -152,15 +153,16 @@ it("restores the selected gate after reopening Dashboard without GPS and ignores
   let active = true;
   api.mockImplementation(async (path: string) => {
     const gates = [{ id: "gate", name: "Main gate", siteId: 1 }, ...(active ? [otherGate] : [])];
-    if (path === "/map") return { gates };
+    if (path === "/map?includeInactive=true") return { gates };
     if (path.startsWith("/stations")) return { stations: gates };
     return base(path);
   });
   mount();
   const selector = await screen.findByRole("combobox", { name: "changeOver.site | changeOver.gate" });
-  fireEvent.focus(selector);
-  await screen.findByRole("option", { name: /Gate 2/ });
-  fireEvent.change(selector, { target: { value: otherGate.id } });
+  await waitFor(() => expect(api).toHaveBeenCalledWith("/map?includeInactive=true"));
+  fireEvent.keyDown(selector, { key: "ArrowDown" });
+  const otherOption = await screen.findByRole("option", { name: /Gate 2/ });
+  fireEvent.keyDown(otherOption, { key: "Enter" });
   await waitFor(() => expect(api).toHaveBeenCalledWith("/gate-2/state"));
   cleanup();
   api.mockClear();
@@ -195,7 +197,7 @@ it("preserves the remembered gate despite a nearer GPS gate for a gatekeeper", a
     { id: "closed", siteId: 2, name: "Closed", latitude: 35, longitude: -98, active: false },
   ];
   api.mockImplementation(async (path: string) => {
-    if (path === "/map") return { gates };
+    if (path === "/map?includeInactive=true") return { gates };
     if (path === "/sites") return { sites: [{ id: 1, name: "Site 1" }, { id: 2, name: "Site 2" }] };
     if (path.startsWith("/stations")) return { stations: gates.filter(gate => gate.active !== false && path.endsWith(String(gate.siteId))) };
     return base(path);
@@ -203,7 +205,7 @@ it("preserves the remembered gate despite a nearer GPS gate for a gatekeeper", a
   try {
     mount();
     await waitFor(() => expect(api).toHaveBeenCalledWith("/gate/state"));
-    expect((screen.getByRole("combobox", { name: "changeOver.site | changeOver.gate" }) as HTMLSelectElement).value).toBe("gate");
+    expect(screen.getByRole("combobox", { name: "changeOver.site | changeOver.gate" }).textContent).toContain("Site 1 | Gate 1");
     expect(api).not.toHaveBeenCalledWith("/closed/state");
     expect(api.mock.calls.every(([, body]) => body === undefined)).toBe(true);
   } finally {
@@ -474,11 +476,11 @@ it('disables explicit reviewed watch assumption when offline', async () => {
   expect((screen.getByRole('button', { name: 'handoffDesk.assume', hidden:true }) as HTMLButtonElement).disabled).toBe(true);
   expect(api.mock.calls.some(([path]) => path.endsWith('/watch/assume'))).toBe(false);
 });
-it('keeps the top Workday card limited to shift and on-call controls', async () => {
+it('keeps the top Workday card limited to the Site | Gate selector', async () => {
   mount();
   const workday = await screen.findByRole('region', { name: 'Workday' });
-  expect(within(workday).getByRole('switch', { name: 'Shift' })).toBeTruthy();
-  expect(within(workday).getByRole('switch', { name: 'On Call' })).toBeTruthy();
+  expect(within(workday).queryByRole('switch', { name: 'Shift' })).toBeNull();
+  expect(within(workday).queryByRole('switch', { name: 'On Call' })).toBeNull();
   const select = within(workday).getByRole('combobox', { name: 'changeOver.site | changeOver.gate' });
   expect(select.className).toContain('gate-dashboard-location-select');
   expect(within(screen.getByTestId('gate-gps-indicator')).getByRole('combobox')).toBe(select);
