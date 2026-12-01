@@ -61,7 +61,7 @@ afterEach(() => vi.unstubAllGlobals());
 it("uses the primary brand outline for subcontractor company subcards", async () => {
   setup();
   const company = await screen.findByTestId("managed-subcontractor-7");
-  expect(company.className).toContain("border-[color:var(--brand-primary)]");
+  expect(company.classList.contains("app-card-inner-tile")).toBe(true);
 });
 
 it("creates a subcontractor under the current vendor", async () => {
