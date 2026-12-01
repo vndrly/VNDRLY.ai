@@ -164,21 +164,19 @@ export function FieldOpsPortalShell({
   return (
     <>
     <div
-      className={cn("flex", FIXED_APP_CHROME ? "h-screen overflow-hidden" : "min-h-screen")}
+      className="portal-layout"
+      data-fixed-chrome={FIXED_APP_CHROME}
       style={brandStyleVars(brand)}
     >
       <aside
         style={navPaneStyle}
-        className={cn(
-          "portal-phone-sidebar fixed inset-y-0 left-0 z-50 w-64 flex flex-col transition-transform overflow-hidden",
-          FIXED_APP_CHROME ? "md:translate-x-0" : "md:static md:translate-x-0",
-          sidebarOpen ? "translate-x-0" : "-translate-x-full",
-        )}
+        className="portal-phone-sidebar"
+        data-open={sidebarOpen}
       >
         <NavPaneHalftoneBackground variant="sidebar" />
         <NavPaneHeaderBlur />
-        <div className="relative z-10 px-4 pt-4 pb-1 border-b border-sidebar-border">
-          <div className="flex items-start gap-3">
+        <div className="portal-sidebar-heading">
+          <div className="portal-sidebar-identity">
             {logoNode}
             <div className="flex-1 min-w-0 self-end">
 
@@ -218,10 +216,7 @@ export function FieldOpsPortalShell({
               </p>
         </div>
         <nav
-          className={cn(
-            "relative z-10 flex-1 p-3 space-y-[5px]",
-            FIXED_APP_CHROME && "min-h-0 overflow-y-auto",
-          )}
+          className="portal-sidebar-navigation"
         >
           {tabs.map((tab) => {
             const isActive = tab.match(location);
@@ -275,24 +270,21 @@ export function FieldOpsPortalShell({
 
       {!FIXED_APP_CHROME && (
         <div
-          className="hidden md:block w-[2px] shrink-0"
+          className="portal-sidebar-divider"
           style={{ backgroundColor: "var(--brand-primary)" }}
         />
       )}
 
       {sidebarOpen && (
         <div
-          className="fixed inset-0 bg-black/50 z-40 md:hidden"
+          className="portal-sidebar-scrim"
           onClick={() => setSidebarOpen(false)}
           aria-hidden="true"
         />
       )}
 
       <div
-        className={cn(
-          "flex min-w-0 flex-1 flex-col",
-          FIXED_APP_CHROME && "h-screen md:ml-64 md:border-l-2 md:border-[var(--brand-primary)]",
-        )}
+        className="portal-layout-content"
       >
         <AskVTopPane>
           <ReferToVndrlyDialog
@@ -311,40 +303,30 @@ export function FieldOpsPortalShell({
 
         <main
           ref={contentRef}
-          className={cn(
-            "portal-phone-main flex-1 p-6 pb-24 pt-3 md:pb-6",
-            FIXED_APP_CHROME ? "min-h-0 overflow-y-auto" : "overflow-auto",
-          )}
+          className="portal-phone-main"
         >
           <MobilePageHeader contentRef={contentRef} fallbackTitle={t(tabs.find(tab=>tab.match(location))?.labelKey??portalLabelKey)} sidebarOpen={sidebarOpen} onToggleMenu={()=>setSidebarOpen(open=>!open)}/>
           {children}
         </main>
 
         <nav
-          className="portal-mobile-footer fixed bottom-0 inset-x-0 z-40 md:hidden bg-card border-t border-border"
-          style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+          className="portal-mobile-footer"
           aria-label={t(navAriaKey)}
         >
-          <ul className="flex items-stretch justify-around h-16">
+          <ul>
             {tabs.map((tab) => {
               const active = tab.match(location);
               const Icon = tab.icon;
               if (tab.voiceEntry) return null;
               return (
-                <li key={tab.href} className="flex-1">
+                <li key={tab.href}>
                   <Link
                     href={tab.href}
                     onClick={event=>{if(tab.onSelect){event.preventDefault();tab.onSelect();}else setSidebarOpen(false);}}
                     data-testid={`${tab.testId}-mobile`}
-                    className={cn(
-                      "flex flex-col items-center justify-center gap-0.5 h-full text-[10px] font-medium transition-colors",
-                      active
-                        ? "text-[color:var(--brand-primary)]"
-                        : "text-muted-foreground hover:text-foreground",
-                    )}
                     aria-current={active ? "page" : undefined}
                   >
-                    <Icon className={cn("w-5 h-5", active && "stroke-[2.4]")} />
+                    <Icon strokeWidth={active ? 2.4 : undefined} />
                     <span>{t(tab.labelKey)}</span>
                   </Link>
                 </li>
