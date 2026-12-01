@@ -5534,7 +5534,7 @@
     "gate": "Gate",
     "history": "Gate Log",
     "gateMode": "Gate Ops",
-    "returnToAdmin": "Admin",
+    "returnToAdmin": "Return to Admin",
     "goToWorkHub": "Work Hub",
     "returnToGate": "Return to Gate",
     "aria": "Gate portal navigation"
@@ -6242,6 +6242,7 @@
   "formCampaignLabels": {
     "c000": "Retry original request",
     "c001": "Create New Form",
+    "createNewPoll": "Create New Poll",
     "c002": "hours after publication.",
     "c004": "Edit settings",
     "c006": "Campaign kind",

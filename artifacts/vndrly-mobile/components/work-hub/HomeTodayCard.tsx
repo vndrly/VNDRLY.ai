@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { gateDashboardCardTitle, gateDashboardRowTitle, useGateDashboardRow } from "@/components/gate/gate-dashboard-density";
 import { Text, View } from "react-native";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
@@ -92,6 +93,7 @@ export default function HomeTodayCard({
   onHeight?: (height: number) => void;
 }) {
   const { primary } = useColors();
+  const disclosureRow = useGateDashboardRow();
   const [expanded, setExpanded] = useState<Partial<Record<TodayKey, boolean>>>({});
   const expandedBackground = /^#[0-9a-f]{6}$/i.test(primary)
     ? `${primary}14`
@@ -117,11 +119,11 @@ export default function HomeTodayCard({
           paddingBottom: 12,
         }}
       >
-        <TodayIcon kind="sun" size={20} color={primary} />
+        <View style={{ height: gateDashboardCardTitle.lineHeight, justifyContent: "center" }}><TodayIcon kind="sun" size={20} color={primary} /></View>
         <View style={{ flex: 1 }}>
           <Text
             accessibilityRole="header"
-            style={{ color: "#ececec", fontFamily: "Inter_700Bold", fontSize: 19, lineHeight: 28.5, fontWeight: "700" }}
+            style={gateDashboardCardTitle}
           >
             {title}
           </Text>
@@ -138,25 +140,18 @@ export default function HomeTodayCard({
           disabled={!row.value}
           onPress={() => setExpanded(current => ({ ...current, [row.key]: !current[row.key] }))}
           style={({ pressed }) => ({
-            minHeight: 44,
+            ...disclosureRow,
             borderTopWidth: 1,
             borderTopColor: "#3a3a3a",
             flexDirection: "row",
             alignItems: "center",
             gap: 11,
-            paddingVertical: 10,
             backgroundColor: expanded[row.key] || pressed ? expandedBackground : "transparent",
           })}
         >
           <TodayIcon kind={row.key} color={primary} />
           <Text
-            style={{
-              color: "#ececec",
-              fontSize: 15,
-              lineHeight: 22.5,
-              fontWeight: "600",
-              flex: 1,
-            }}
+            style={[gateDashboardRowTitle, { flex: 1 }]}
           >
             {row.label}
           </Text>

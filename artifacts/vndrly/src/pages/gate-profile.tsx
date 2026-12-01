@@ -6,7 +6,6 @@ import { Award, FileText, Settings, User } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import ContentPaneBackLink from "@/components/content-pane-back-link";
 import { ProfileCard, ProfileRow, profileRequest } from "@/components/gate-profile-chrome";
-import { FIELD_OPS_PAGE_CLASS } from "@/lib/field-ops-content-pane";
 import FieldEditProfile from "./field-edit-profile";
 import GateProfileAgreements from "@/components/gate-profile-agreements";
 import ProfileCredentials from "@/components/profile-credentials";
@@ -37,8 +36,12 @@ function ProfileContents() {
     setError(""); setBusy(true);
     try { await action(); } catch (e) { setError(e instanceof Error ? e.message : "Could not save."); } finally { setBusy(false); }
   }
-  return <div className={`${FIELD_OPS_PAGE_CLASS} gate-profile-page space-y-3`} data-testid="gate-profile">
-    <div className="flex items-center gap-3 mb-4"><ContentPaneBackLink href="/gate" ariaLabel={c("Back", "Atrás")} /><h1 className="text-xl font-bold">{c("My Profile", "Mi perfil")}</h1></div>
+  return <div className="gate-profile-page" data-testid="gate-profile">
+    <div className="gate-profile-page-heading flex items-center gap-2.5">
+      <ContentPaneBackLink href="/gate" ariaLabel={c("Back", "Atrás")} />
+      <User className="h-5 w-5 shrink-0 text-[var(--brand-primary)]" aria-hidden />
+      <h1>{c("My Profile", "Mi perfil")}</h1>
+    </div>
     {(error || me.error) && <p role="alert">{error || me.error?.message}<button className="ml-3 underline" onClick={() => void me.refetch()}>{c("Retry", "Reintentar")}</button></p>}
     <ProfileCard title={c("Profile & Password Settings", "Configuración de perfil y contraseña")} icon={User} className="gate-profile-identity-card">
       <FieldEditProfile inline expanded={edit} onSaved={() => void cache.invalidateQueries({ queryKey: ["gate-profile"] })}

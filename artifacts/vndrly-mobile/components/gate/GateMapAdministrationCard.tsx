@@ -1,3 +1,4 @@
+import { gateDashboardCardTitle, gateDashboardRowTitle, gateDashboardTitleIcon } from "./gate-dashboard-density";
 import React, { useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
@@ -378,14 +379,14 @@ export default function GateMapAdministrationCard({ es }: { es: boolean }) {
     <Text style={{ color: pressed ? primary : "#b3b3b3", fontSize: 14, fontWeight: "600" }}>{text}</Text>
   </Pressable>;
   const sectionTitle = (icon: "clipboard" | "map-pin", text: string, aside?: string) => <View style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 11 }}>
-    <Feather name={icon} size={19} color={primary} /><Text style={{ flex: 1, color: "#ececec", fontSize: 14, fontWeight: "600" }}>{text}</Text>{aside ? <Text style={muted}>{aside}</Text> : null}
+    <Feather name={icon} size={19} color={primary} /><Text style={[gateDashboardRowTitle, { flex: 1 }]}>{text}</Text>{aside ? <Text style={muted}>{aside}</Text> : null}
   </View>;
 
   return <View accessibilityLabel={c("Administrative functions", "Funciones administrativas")} style={{ backgroundColor: "#242426", borderColor: primary, borderWidth: 2, borderRadius: 14, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 14, zIndex: modeOpen ? 20 : 0 }}>
     <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 9, paddingBottom: 10, zIndex: 10 }}>
-      <Feather name="settings" size={19} color={primary} />
+      <Feather name="settings" size={20} color={primary} style={gateDashboardTitleIcon} />
       <View style={{ flex: 1 }}>
-        <Text accessibilityRole="header" style={{ color: "#ececec", fontSize: 17, fontWeight: "700" }}>{c("Administrative functions", "Funciones administrativas")}</Text>
+        <Text accessibilityRole="header" style={gateDashboardCardTitle}>{c("Administrative functions", "Funciones administrativas")}</Text>
         <Text style={muted}>{c("Create gates and edit gate locations.", "Crear accesos y editar sus ubicaciones.")}</Text>
       </View>
       {canManage && <View>

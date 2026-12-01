@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
+import { gateDashboardCardTitle, gateDashboardRowTitle, gateDashboardTitleIcon, useGateDashboardRow } from "@/components/gate/gate-dashboard-density";
 import { Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { WorkforceRosterSchema, type WorkforceRoster } from "@workspace/api-zod";
+import { WorkforceIncomingOffersSchema, WorkforceRosterSchema, type WorkforceRoster } from "@workspace/api-zod";
 import { useRouter } from "expo-router";
 import { useAuth } from "@/hooks/use-auth";
 import { useColors } from "@/hooks/useColors";
@@ -22,23 +23,24 @@ import { ShiftCoverageGap, type ShiftGap, type ShiftEmployee } from "./ShiftCove
 
 type Copy = ReturnType<typeof useGateCopy>;
 type Filter = "active" | "inactive" | "unknown";
-type Row = "coverage" | "shift" | "call";
+type Row = "coverage" | "shift" | "call" | "offers";
 const ink = "#ececec";
 const muted = "#b3b3b3";
 type EmployeePath = `/field-employees/${number}`;
 const FullEmployeeProfile = React.lazy(() => import("@/components/GateWebPage"));
 
-export default function HomeWorkforce({ enabled = true }: { enabled?: boolean } = {}) {
+export default function HomeWorkforce({ enabled = true, admin = false }: { enabled?: boolean; admin?: boolean } = {}) {
   const { user, activeMembershipId } = useAuth();
   const identity = JSON.stringify([user?.id, activeMembershipId, user?.role, user?.vendorRole, user?.vendorId, user?.partnerId]);
-  return <Workforce key={`${identity}:${enabled}`} identity={identity} actor={user?.id} vendor={user?.vendorId ?? undefined}
-    membership={activeMembershipId ?? 0} enabled={enabled && Boolean(user?.id && user.vendorId)} />;
+  return <Workforce key={`${identity}:${enabled}:${admin}`} identity={identity} actor={user?.id} vendor={user?.vendorId ?? undefined}
+    membership={activeMembershipId ?? 0} enabled={enabled && Boolean(user?.id && user.vendorId)} admin={admin} />;
 }
 
-function Workforce({ actor, vendor, membership, identity, enabled }: {
-  actor?: number; vendor?: number; membership: number; identity: string; enabled: boolean;
+function Workforce({ actor, vendor, membership, identity, enabled, admin }: {
+  actor?: number; vendor?: number; membership: number; identity: string; enabled: boolean; admin: boolean;
 }) {
   const { primary } = useColors();
+  const disclosureRow = useGateDashboardRow();
   const c = useGateCopy();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -58,7 +60,7 @@ function Workforce({ actor, vendor, membership, identity, enabled }: {
     "X-VNDRLY-Membership": String(membership),
   };
   const canRequest = enabled && actor !== undefined && vendor !== undefined;
-  const journalKey = `workforce-offer:${identity}`;
+  const journalKey = `${admin ? "workforce-admin-offer" : "workforce-offer"}:${identity}`;
   const roster = useQuery({
     queryKey: ["work-hub", "workforce-roster", identity],
     queryFn: async ({ signal }) => {
@@ -81,6 +83,15 @@ function Workforce({ actor, vendor, membership, identity, enabled }: {
     retry: false,
     refetchInterval: 30000,
   });
+  const incoming = useQuery({
+    queryKey: ["work-hub", "workforce-incoming", identity],
+    queryFn: async ({ signal }) => WorkforceIncomingOffersSchema.parse(
+      await apiFetch("/api/work-hub/workforce/offers", { headers, signal }),
+    ),
+    enabled: admin && canRequest,
+    retry: false,
+    refetchInterval: 15000,
+  });
 
   useEffect(() => {
     current.current = canRequest;
@@ -89,7 +100,7 @@ function Workforce({ actor, vendor, membership, identity, enabled }: {
 
   const canOffer = canRequest && roster.isSuccess && roster.data.canManageOffers;
   useEffect(() => {
-    if (!canOffer || expanded !== "coverage" || journal !== "loading") return;
+    if (!(admin ? canRequest : canOffer && expanded === "coverage") || journal !== "loading") return;
     let mounted = true;
     void AsyncStorage.getItem(journalKey).then(raw => {
       if (!mounted) return;
@@ -100,13 +111,14 @@ function Workforce({ actor, vendor, membership, identity, enabled }: {
       if (mounted) setJournal("invalid");
     });
     return () => { mounted = false; };
-  }, [canOffer, expanded, journal, actor, vendor, journalKey]);
+  }, [admin, canRequest, canOffer, expanded, journal, actor, vendor, journalKey]);
 
   const assertCurrent = () => {
     if (!current.current) throw new Error("workforce.context_changed");
   };
   async function offer(command?: ShiftOfferCommand) {
-    if (!canOffer || locked.current || journal === "loading" || journal === "invalid" || (command ? journal !== null : !journal)) return;
+    if (!canRequest || (!admin && !canOffer) || (command && !("decision" in command) && !canOffer) ||
+        locked.current || journal === "loading" || journal === "invalid" || (command ? journal !== null : !journal)) return;
     locked.current = true;
     setBusy(true);
     setMessage("");
@@ -188,28 +200,37 @@ function Workforce({ actor, vendor, membership, identity, enabled }: {
   const coverage = canRequest && gaps.isSuccess ? gaps.data : undefined;
   const missing = c("Unavailable", "No disponible");
   const unknown = c("Unknown", "Sin verificar");
+  const pending = incoming.isSuccess ? incoming.data.offers.filter(offer => offer.status === "pending") : [];
   const rows = [
     { key: "coverage", icon: "alert-triangle", label: c("Coverage Gaps", "Brechas de cobertura"), value: coverage ? `${coverage.length} ${c("open", "abiertas")}` : missing },
     { key: "shift", icon: "user-check", label: c("On Shift Now", "En turno ahora"), value: shift.active ? `${shift.active.length} ${c("on shift", "en turno")}` : missing },
     { key: "call", icon: "bell", label: c("On Call", "Guardia"), value: call.active ? `${call.active.length} ${c("on call", "de guardia")} · ${call.inactive?.length} ${c("unavailable", "no disponibles")}` : missing },
+    ...(admin && pending.length ? [{ key: "offers", icon: "clock", label: c("My Shift Offers", "Mis ofertas de turno"), value: String(pending.length) } as const] : []),
   ] as const;
   const profileHref = profile?.profileHref;
+  const title = admin ? c("Workforce", "Personal") : c("Shifts", "Turnos");
 
-  return <View testID="work-hub-native-shifts" accessibilityLabel={c("Shifts", "Turnos")} style={{ backgroundColor: "#242426", borderColor: primary, borderWidth: 2, borderRadius: 16, paddingHorizontal: 16, paddingTop: 16 }}>
+  return <View testID={admin ? "work-hub-native-admin-workforce" : "work-hub-native-shifts"} accessibilityLabel={title}
+    style={{ backgroundColor: "#242426", borderColor: primary, borderWidth: 2, borderRadius: admin ? 14 : 16,
+      paddingHorizontal: 16, paddingTop: admin ? 14 : 16, paddingBottom: admin ? 12 : 0 }}>
     <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, paddingBottom: 12 }}>
-      <Feather name="users" size={20} color={primary} />
+      <Feather name="users" size={20} color={primary} style={[gateDashboardTitleIcon, admin && { marginTop: 1 }]} />
       <View style={{ flex: 1 }}>
-        <Text accessibilityRole="header" style={{ color: ink, fontFamily: "Inter_700Bold", fontSize: 17, lineHeight: 25.5, fontWeight: "700" }}>{c("Shifts", "Turnos")}</Text>
-        <Text style={{ color: "#a3a3a3", fontFamily: "Inter_400Regular", fontSize: 12, lineHeight: 18, marginTop: 2 }}>{c("A shift is a ticketed work product assignment.", "Un turno es una asignación de trabajo con ticket.")}</Text>
+        <Text accessibilityRole="header" style={gateDashboardCardTitle}>{title}</Text>
+        <Text style={{ color: "#a3a3a3", fontFamily: "Inter_400Regular", fontSize: 12, lineHeight: 18, marginTop: 2 }}>
+          {admin ? c("Coverage, shifts, and availability", "Cobertura, turnos y disponibilidad")
+            : c("A shift is a ticketed work product assignment.", "Un turno es una asignación de trabajo con ticket.")}
+        </Text>
       </View>
     </View>
     {rows.map(row => <React.Fragment key={row.key}>
       <Pressable accessibilityRole="button" accessibilityLabel={row.label} accessibilityState={{ expanded: expanded === row.key }}
         onPress={() => { setMessage(""); setExpanded(value => value === row.key ? null : row.key); }}
-        style={{ minHeight: 44, borderTopWidth: 1, borderTopColor: "#3a3a3a", flexDirection: "row", alignItems: "center", gap: 11, paddingVertical: 10 }}>
+        style={{ ...(admin ? { height: 24, paddingBottom: 1 } : disclosureRow), borderTopWidth: 1,
+          borderTopColor: "#3a3a3a", flexDirection: "row", alignItems: "center", gap: 11 }}>
         <Feather name={row.icon} size={19} color={primary} />
-        <Text style={{ color: ink, fontSize: 15, fontWeight: "600", flex: 1 }}>{row.label}</Text>
-        <Text style={{ color: muted, fontSize: 13, textAlign: "right", maxWidth: "45%" }}>{row.value}</Text>
+        <Text numberOfLines={admin ? 1 : undefined} style={[gateDashboardRowTitle, { flex: 1 }]}>{row.label}</Text>
+        <Text numberOfLines={admin ? 1 : undefined} style={{ color: muted, fontSize: 13, textAlign: "right", maxWidth: "45%" }}>{row.value}</Text>
         <Feather name="chevron-right" size={18} color="#a3a3a3" style={expanded === row.key ? { transform: [{ rotate: "90deg" }] } : undefined} />
       </Pressable>
       {expanded === row.key && <View style={{ paddingLeft: 30, paddingBottom: 8 }}>
@@ -219,14 +240,37 @@ function Workforce({ actor, vendor, membership, identity, enabled }: {
             staff={staff ?? []} canOffer={canOffer} disabled={busy || journal !== null} onSelect={setProfile} onOffer={offer}
             onOpenShift={() => router.push({ pathname: "/work-hub/[module]", params: { module: "calendar", shift: gap.shiftId } })}
             c={c} />))}
-        {row.key === "coverage" && canOffer && journal === "invalid" && <Text accessibilityRole="alert" style={{ color: muted }}>{c("A saved request could not be verified. Do not create a replacement request.", "No se pudo verificar una solicitud guardada. No cree otra solicitud.")}</Text>}
-        {row.key === "coverage" && canOffer && journal && typeof journal === "object" &&
+        {!admin && row.key === "coverage" && canOffer && journal === "invalid" && <Text accessibilityRole="alert" style={{ color: muted }}>{c("A saved request could not be verified. Do not create a replacement request.", "No se pudo verificar una solicitud guardada. No cree otra solicitud.")}</Text>}
+        {!admin && row.key === "coverage" && canOffer && journal && typeof journal === "object" &&
           <ShiftAction disabled={busy} label={c("Check saved offer request", "Consultar solicitud de oferta guardada")} onPress={() => void offer()} />}
-        {row.key === "coverage" && message && !profile && <Text accessibilityLiveRegion="polite" style={{ color: muted, paddingVertical: 9 }}>{message}</Text>}
+        {!admin && row.key === "coverage" && message && !profile && <Text accessibilityLiveRegion="polite" style={{ color: muted, paddingVertical: 9 }}>{message}</Text>}
         {row.key === "shift" && <EmployeeFilters people={shift} value={shiftFilter} setValue={setShiftFilter} labels={[c("On Shift", "En turno"), c("Off Shift", "Fuera de turno")]} onSelect={setProfile} c={c} />}
         {row.key === "call" && <EmployeeFilters people={call} value={callFilter} setValue={setCallFilter} labels={[c("Available", "Disponibles"), c("Unavailable", "No disponibles")]} onSelect={setProfile} c={c} />}
+        {row.key === "offers" && pending.map(item => <View key={item.id} style={{ borderTopWidth: 1, borderColor: "#3a3a3a", paddingVertical: 8 }}>
+          <Text style={gateDashboardRowTitle}>{item.shiftTitle}</Text>
+          <Text style={{ color: muted, fontSize: 12 }}>{new Date(item.startsAt).toLocaleString()} – {new Date(item.endsAt).toLocaleString()}</Text>
+          <View style={{ flexDirection: "row", gap: 12 }}>
+            <ShiftAction disabled={busy || journal !== null} label={c("Accept", "Aceptar")}
+              onPress={() => void offer({ shiftId: item.shiftId, offerId: item.id, expectedVersion: item.shiftVersion, decision: "accepted" })} />
+            <ShiftAction disabled={busy || journal !== null} label={c("Decline", "Rechazar")}
+              onPress={() => void offer({ shiftId: item.shiftId, offerId: item.id, expectedVersion: item.shiftVersion, decision: "declined" })} />
+          </View>
+        </View>)}
       </View>}
     </React.Fragment>)}
+    {admin && staff && <Text style={{ color: muted, fontSize: 12, marginTop: 8 }}>
+      {roster.data?.scope === "self" ? c("Your record", "Su registro")
+        : roster.data?.scope === "managed_sites" ? c("Employees at your managed sites", "Empleados de sus sitios administrados")
+          : c("Company gatekeepers", "Personal de acceso de la empresa")}
+      {!!call.unknown?.length && ` · ${call.unknown.length} ${unknown.toLowerCase()}`}
+    </Text>}
+    {admin && incoming.isError && <Text style={{ color: muted, fontSize: 12 }}>{c("Shift offers are unavailable.", "Las ofertas de turno no están disponibles.")}</Text>}
+    {admin && journal === "invalid" && <Text accessibilityRole="alert" style={{ color: muted }}>
+      {c("A saved request could not be verified. Do not create a replacement request.", "No se pudo verificar una solicitud guardada. No cree otra solicitud.")}
+    </Text>}
+    {admin && journal && typeof journal === "object" &&
+      <ShiftAction disabled={busy} label={c("Check saved offer request", "Consultar solicitud de oferta guardada")} onPress={() => void offer()} />}
+    {admin && message && !profile && <Text accessibilityLiveRegion="polite" style={{ color: muted }}>{message}</Text>}
     {profile && <DismissibleModal visible dismissLabel="close" onRequestClose={() => {
       if (employeePage) setEmployeePage(null);
       else { setProfile(null); setMessage(""); }
@@ -240,7 +284,12 @@ function Workforce({ actor, vendor, membership, identity, enabled }: {
         <Text style={{ color: ink }}>{c("On Call", "Guardia")} · {profile.onCall === "unknown" ? unknown : profile.onCall === "active" ? c("Available", "Disponible") : missing}</Text>
         {profile.assignment && <Text style={{ color: ink }}>{c("Assignment", "Asignación")} · {profile.assignment}</Text>}
         {profileHref && /^\/field-employees\/[1-9]\d*$/.test(profileHref) &&
-          <ShiftAction label={c("Open employee profile", "Abrir perfil del empleado")} onPress={() => setEmployeePage(profileHref as EmployeePath)} />}
+          <ShiftAction label={c("Open employee profile", "Abrir perfil del empleado")} onPress={() => {
+            if (admin) {
+              setProfile(null);
+              router.push({ pathname: "/employee/[id]", params: { id: profileHref.split("/").at(-1)! } });
+            } else setEmployeePage(profileHref as EmployeePath);
+          }} />}
         {profile.canMessage && <ShiftAction disabled={busy} label={c("Message employee", "Enviar mensaje al empleado")} onPress={() => void openChat(profile)} />}
         {message && <Text accessibilityLiveRegion="polite" style={{ color: muted }}>{message}</Text>}
       </View>}

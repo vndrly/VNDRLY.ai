@@ -19,6 +19,7 @@ import { ModalPressable as Pressable } from "./ModalDraft";
 import TogglePillButton from "./TogglePillButton";
 import GateVisitActions from "./GateVisitActions";
 import WorkHubMiniCardButton from "./work-hub/WorkHubMiniCardButton";
+import { gateDashboardRowTitle } from "./gate/gate-dashboard-density";
 /** Native interaction adapter. Destination is intent; only a confirmed enter changes presence. */
 export default function GateAreaTraffic({
   siteId,
@@ -237,7 +238,7 @@ export default function GateAreaTraffic({
       const visitorDetails = [v.company, v.vehiclePlate].filter(Boolean).join(" · ");
       return <View key={v.id} testID={`gate-area-row-${v.id}`} style={{ borderWidth: 1, borderColor, borderRadius: 14, backgroundColor: "#27272a", paddingHorizontal: 12, paddingTop: 10, paddingBottom: 6, gap: 6 }}>
           <View style={{ minWidth: 0, gap: 2 }}>
-            <Text style={{ color: "#f4f4f4", fontWeight: "700", fontSize: 14 }}>{v.firstName} {v.lastName}</Text>
+            <Text style={gateDashboardRowTitle}>{v.firstName} {v.lastName}</Text>
             <Text style={{ color: "#d8d8d8", fontSize: 12 }}>
               {visitorDetails}{visitorDetails ? " · " : ""}
               {view === "on_site" && !!v.checkInTime && <><Text style={{ color: overdue ? "#f87171" : aged ? "#fbbf24" : "#d8d8d8" }}>{c("Time on site", "Tiempo en el sitio")}: {Math.floor(hours)}:{String(Math.floor(hours * 60) % 60).padStart(2, "0")}</Text>{" · "}</>}
@@ -254,7 +255,7 @@ export default function GateAreaTraffic({
             {!!gateId && <GateVisitActions siteId={siteId} gateId={gateId} visit={v} disabled={!allowed} inactive={steady} allowUndo={root && v.movements.some(m => m.kind === "site_exit")} />}
           </View>
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: historyOpen }} style={{ borderTopWidth: 1, borderTopColor: "#414145", paddingTop: 4 }} onPress={() => setOpenHistory(current => ({ ...current, [v.id]: !historyOpen }))}>
-          <Text style={{ color: "#d8d8d8", fontSize: 12, fontWeight: "600" }}>{c("Movement history", "Historial de movimientos")} ({v.movements.length}) {historyOpen ? "⌄" : "›"}</Text>
+          <Text style={gateDashboardRowTitle}>{c("Movement history", "Historial de movimientos")} ({v.movements.length}) {historyOpen ? "⌄" : "›"}</Text>
         </Pressable>
         {historyOpen && v.movements.map(m => <Text key={m.operationId} style={{ color: "#aaa", fontSize: 12 }}>{movementLabel(m)}</Text>)}
       </View>;

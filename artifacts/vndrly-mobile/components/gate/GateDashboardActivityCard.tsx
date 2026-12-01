@@ -27,7 +27,7 @@ function Summary({ icon, label, value, open, onPress, pulseKey }: { icon: Icon; 
   const minHeight = useGateDashboardRow().minHeight;
   const background = useRowPulse(pulseKey, pulseKey ? value : undefined, primary);
   return <Animated.View style={{ backgroundColor: background }}>
-    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: open }} onPress={onPress} style={{ minHeight, flexDirection: "row", alignItems: "center", gap: 11 }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: open }} onPress={onPress} style={{ minHeight, borderTopWidth: 1, borderTopColor: "#3a3a3a", flexDirection: "row", alignItems: "center", gap: 11 }}>
       <Feather name={icon} size={19} color={primary} />
       <Text style={{ color: "#ececec", fontSize: 14, fontWeight: "600", flex: 1 }}>{label}</Text>
       <Text style={{ color: "#b3b3b3", fontSize: 12 }}>{value}</Text>
@@ -113,7 +113,7 @@ export default function GateDashboardActivityCard({ snapshot, historyBaseHref, a
   const contents = <>{rows.map(({ key, icon, recordType }) => {
     const open = expanded.includes(key);
     const { count, value, matching } = metric(key, recordType);
-    return <View key={key} style={{ borderTopWidth: 1, borderTopColor: "#3a3a3a" }}>
+    return <View key={key}>
       <Summary icon={icon} label={t(`changeOver.${key}`)} value={value} open={open} pulseKey={liveScope && key !== "exceptions" ? `${liveScope}:${key}` : undefined}
         onPress={() => toggleMetric(key, open)} />
       {open && <View style={{ paddingLeft: 30, paddingBottom: 12, gap: 8 }}>
@@ -132,5 +132,5 @@ export default function GateDashboardActivityCard({ snapshot, historyBaseHref, a
   })}</>;
 
   return contentOnly ? <View accessibilityLabel={c("Gate activity", "Actividad del acceso")}>{contents}</View>
-    : <WorkspacePanel title={c("Gate activity", "Actividad del acceso")} subtitle={subtitle} icon="log-in" collapsible={false} subtitleBelowHeader>{contents}</WorkspacePanel>;
+    : <WorkspacePanel title={c("Gate activity", "Actividad del acceso")} subtitle={subtitle} icon="log-in" collapsible={false} subtitleBelowHeader gateDashboardHeading>{contents}</WorkspacePanel>;
 }

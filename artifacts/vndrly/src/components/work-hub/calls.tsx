@@ -216,12 +216,13 @@ function VoicemailRecorder({
     </div>
   );
 }
-export function WorkHubCalls({ embedded = false, listOnly = false, dialOnly = false, toolbarTargetId, onActivate, onUnreadChange }: { embedded?: boolean; listOnly?: boolean; dialOnly?: boolean; toolbarTargetId?: string; onActivate?: () => void; onUnreadChange?: (count: number) => void }) {
+export function WorkHubCalls({ embedded = false, listOnly = false, dialOnly = false, deferData = false, toolbarTargetId, onActivate, onUnreadChange }: { embedded?: boolean; listOnly?: boolean; dialOnly?: boolean; deferData?: boolean; toolbarTargetId?: string; onActivate?: () => void; onUnreadChange?: (count: number) => void }) {
   const [toolbarTarget, setToolbarTarget] = useState<HTMLElement | null>(null);
   useEffect(() => {
     setToolbarTarget(toolbarTargetId ? document.getElementById(toolbarTargetId) : null);
   }, [toolbarTargetId]);
   const { user } = useAuth();
+  const readCallData = !!user && !deferData;
   const callSeen = useCommsSeen(`${user?.userId}:${user?.activeMembershipId}`, "calls");
   const search = new URLSearchParams(useSearch());
   const callId = search.get("callId");
@@ -264,11 +265,13 @@ export function WorkHubCalls({ embedded = false, listOnly = false, dialOnly = fa
   const calls = useQuery<Call[]>({
     queryKey: ["work-hub", "calls"],
     queryFn: () => workHubRequest("/calls"),
+    enabled: readCallData,
     refetchInterval: 3000,
   });
   const voicemail = useQuery<Mail[]>({
     queryKey: ["work-hub", "voicemail"],
     queryFn: () => workHubRequest("/voicemail"),
+    enabled: readCallData,
     refetchInterval: 15000,
   });
   const unreadCount = (voicemail.data ?? []).filter(mail => !mail.readAt).length + (calls.data ?? []).filter(call => call.incoming && ["missed","declined","busy","unavailable"].includes(call.status) && !callSeen.seen.includes(call.id)).length;
@@ -276,10 +279,12 @@ export function WorkHubCalls({ embedded = false, listOnly = false, dialOnly = fa
   const settings = useQuery<Settings>({
     queryKey: callSettingsKey,
     queryFn: () => workHubRequest("/calls/settings"),
+    enabled: readCallData,
   });
   const people = useQuery<DirectoryPerson[]>({
     queryKey: ["work-hub", "call-people", user?.userId, user?.activeMembershipId],
     queryFn: () => workHubRequest("/people?directory=calls"),
+    enabled: readCallData,
   });
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ["work-hub", "calls"] });
@@ -409,7 +414,7 @@ export function WorkHubCalls({ embedded = false, listOnly = false, dialOnly = fa
   };
   useEffect(() => {
     // The overview shares the full Calls panel's query cache and live updates.
-    if (listOnly || dialOnly || typeof EventSource === "undefined") return;
+    if (!readCallData || listOnly || dialOnly || typeof EventSource === "undefined") return;
     const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     const refreshCalls = (event: Event) => {
       try {
@@ -454,7 +459,7 @@ export function WorkHubCalls({ embedded = false, listOnly = false, dialOnly = fa
     return subscribeSharedEventStream(`${base}/api/work-hub/events`,
       `${user?.userId}:${user?.activeMembershipId}:${user?.vendorId}:${user?.partnerId}`,
       (_type, event) => refreshCalls(event), names, "work-hub-calls");
-  }, [queryClient, listOnly, dialOnly, user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId]);
+  }, [queryClient, listOnly, dialOnly, readCallData, user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId]);
   const saveSpeedDialContact = (id: number, saved: boolean) => {
     change.mutate({
       path: "/calls/settings",

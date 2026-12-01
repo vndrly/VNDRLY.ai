@@ -1,6 +1,12 @@
 .gate-presence-tabs { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: clamp(11px, 1.1vw, 14px); }
-.gate-presence-title { display: flex; align-items: center; align-self: flex-start; gap: 8px; flex-shrink: 0; color: #ececec; font-size: 17px; font-weight: 600; white-space: nowrap; }
-.gate-presence-title > svg { width: 18px; height: 18px; flex-shrink: 0; }
+.gate-presence-title { display: flex; align-items: center; align-self: flex-start; gap: 8px; flex-shrink: 0; color: #ececec; white-space: nowrap; }
+.gate-presence-title > svg { width: 20px; height: 20px; flex-shrink: 0; }
+[data-testid="gatekeeper-page"] :is(.gate-entry-title, .gate-presence-title) > h2 { font-size: 17px; line-height: 22px; font-weight: 700; }
+[data-testid="gatekeeper-page"] #gate-activity-panel :is(.gate-arrival-record > span:first-child > span:first-child, .gate-movement-header h4, .gate-visit-movement-history > summary) { font-size: 14px; font-weight: 600; }
+[data-testid="gate-history-page"] [data-gate-log-card] .app-card-heading { align-items: center; font-size: 17px; line-height: 22px; font-weight: 700; letter-spacing: normal; }
+[data-testid="gate-history-page"] [data-gate-log-card] .app-card-heading > svg { width: 20px; height: 20px; flex-shrink: 0; align-self: center; }
+[data-testid="gate-history-page"] [data-gate-log-card] :is(.gate-arrival-record > span:first-child > span:first-child, .gate-movement-header strong, .gate-panel-disclosure > summary) { font-size: 14px; font-weight: 600; }
+[data-testid="gate-history-page"] [data-gate-log-card] .gate-arrival-record > span:first-child > .font-semibold { font-weight: 600 !important; }
 .gate-presence-header .gate-presence-tabs { flex: 1; }
 .gate-presence-minicards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; flex: 1; min-width: 0; }
 .gate-presence-tabs .vendor-mini-card-button { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; min-height: 58px; padding: 6px 8px; border: 1px solid #515156; border-radius: 8px; background: #2b2b2f; color: #b3b3b3; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }

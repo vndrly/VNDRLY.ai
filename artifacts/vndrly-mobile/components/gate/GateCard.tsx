@@ -3,6 +3,7 @@ import { Feather } from "@expo/vector-icons";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useColors } from "@/hooks/useColors";
+import { StandardDashboardCompactContext, gateDashboardCardTitle, gateDashboardTitleIcon } from "./gate-dashboard-density";
 
 export const gateStyle = StyleSheet.create({
   body: { padding: 16, paddingHorizontal: 2, gap: 12, paddingBottom: 30 },
@@ -61,10 +62,11 @@ export function GateCard({
   children: React.ReactNode;
 }) {
   const colors = useColors();
+  const standardTreatment = React.useContext(StandardDashboardCompactContext) !== null;
   const heading = (
-    <View style={gateStyle.heading}>
-      <Feather name={icon} size={20} color={colors.primary} />
-      <Text accessibilityRole="header" style={gateStyle.title}>
+    <View style={[gateStyle.heading, standardTreatment && { gap: 8 }]}>
+      <Feather name={icon} size={20} color={colors.primary} style={standardTreatment ? gateDashboardTitleIcon : undefined} />
+      <Text accessibilityRole="header" style={[gateStyle.title, standardTreatment && gateDashboardCardTitle]}>
         {title}
       </Text>
     </View>

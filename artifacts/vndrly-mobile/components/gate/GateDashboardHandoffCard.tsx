@@ -9,7 +9,7 @@ import type { ChangeOverState } from "@workspace/gate-booth";
 import { ModalPressable as Pressable, ModalTextInput as TextInput } from "@/components/ModalDraft";
 import { useColors } from "@/hooks/useColors";
 import GateTaskHopperNative from "./GateTaskHopperNative";
-import { useGateDashboardRow } from "./gate-dashboard-density";
+import { gateDashboardCardTitle, gateDashboardTitleIcon, useGateDashboardRow } from "./gate-dashboard-density";
 import { changeOverRequest } from "@/lib/change-over-api";
 import { uploadAsset } from "@/lib/photos";
 import { captureAuthScope } from "@/lib/auth";
@@ -111,7 +111,7 @@ export default function GateDashboardHandoffCard(props: GateDashboardHandoffCard
   const input = { color: "#ececec", backgroundColor: "#303034", borderColor: primary, borderWidth: 1, borderRadius: 7, padding: 9, minHeight: 44 };
   const panel = { backgroundColor: "#2b2b2f", borderColor: "#414145", borderWidth: 1, borderRadius: 10, padding: 12, gap: 10 } as const;
   const button = (text: string, onPress: () => void, disabled = false) => <Pressable accessibilityRole="button" accessibilityLabel={text} disabled={disabled} onPress={onPress} style={{ alignSelf: "flex-start", paddingHorizontal: 11, paddingVertical: 9, borderWidth: 1, borderColor: "#515156", borderRadius: 8, backgroundColor: "#2b2b2f", opacity: disabled ? 0.5 : 1 }}><Text style={{ color: "#d1d1d1", fontSize: 13, fontWeight: "600" }}>{text}</Text></Pressable>;
-  const section = (key: string, title: string, children: React.ReactNode, icon?: React.ComponentProps<typeof Feather>["name"]) => <View style={{ borderTopColor: "#3a3a3a", borderTopWidth: 1, marginTop: icon && key !== (stationId ? "hopper" : "review") ? -8 : 0 }}><Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ expanded: !!disclosure[key] }} onPress={() => setDisclosure(prior => ({ ...prior, [key]: !prior[key] }))} style={{ flexDirection: "row", alignItems: "center", minHeight: rowMinHeight, gap: 11 }}>{icon && <Feather name={icon} size={19} color={primary} />}<Text style={[label, { flex: 1 }]}>{title}</Text><Feather name="chevron-right" size={18} color="#a3a3a3" style={disclosure[key] ? { transform: [{ rotate: "90deg" }] } : undefined} /></Pressable>{disclosure[key] && <View style={{ paddingLeft: icon ? 30 : 0, paddingBottom: 12, gap: 8 }}>{children}</View>}</View>;
+  const section = (key: string, title: string, children: React.ReactNode, icon?: React.ComponentProps<typeof Feather>["name"]) => <View style={{ marginTop: icon && key !== (stationId ? "hopper" : "review") ? -8 : 0 }}><Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ expanded: !!disclosure[key] }} onPress={() => setDisclosure(prior => ({ ...prior, [key]: !prior[key] }))} style={{ flexDirection: "row", alignItems: "center", minHeight: rowMinHeight, borderTopColor: "#3a3a3a", borderTopWidth: 1, gap: 11 }}>{icon && <Feather name={icon} size={19} color={primary} />}<Text style={[label, { flex: 1 }]}>{title}</Text><Feather name="chevron-right" size={18} color="#a3a3a3" style={disclosure[key] ? { transform: [{ rotate: "90deg" }] } : undefined} /></Pressable>{disclosure[key] && <View style={{ paddingLeft: icon ? 30 : 0, paddingBottom: 12, gap: 8 }}>{children}</View>}</View>;
   const sign = async () => {
     if (!current.shift || !props.onSignHandoff || signing) return;
     const command = signCommand ?? { operationId: Crypto.randomUUID(), expectedWatchId: current.shift.id, expectedPreparationId: preparation?.id ?? null, notes };
@@ -147,8 +147,8 @@ export default function GateDashboardHandoffCard(props: GateDashboardHandoffCard
   </View>;
   return <View accessibilityLabel={t("handoffDesk.title")} style={{ minWidth: 0, padding: 16, borderColor: primary, borderWidth: 2, borderRadius: 14, backgroundColor: "#242426", gap: 8 }}>
     <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
-      <Feather name="clipboard" size={20} color={primary} />
-      <View style={{ flex: 1 }}><Text accessibilityRole="header" style={{ color: "#ececec", fontSize: 17, fontWeight: "700" }}>{t("handoffDesk.title")}</Text><Text style={muted}>{t(ownWatch ? "handoffDesk.outgoingIntro" : "handoffDesk.incomingIntro")}</Text></View>
+      <Feather name="clipboard" size={20} color={primary} style={gateDashboardTitleIcon} />
+      <View style={{ flex: 1 }}><Text accessibilityRole="header" style={gateDashboardCardTitle}>{t("handoffDesk.title")}</Text><Text style={muted}>{t(ownWatch ? "handoffDesk.outgoingIntro" : "handoffDesk.incomingIntro")}</Text></View>
       {current.shift && ownWatch && props.onSignHandoff ? button(signature && !editingSigned ? t("handoffDesk.edit") : t("handoffDesk.signHandoff"), () => signature && !editingSigned ? setEditingSigned(true) : void sign(), blocked || signing)
         : current.shift && current.supervisor && props.onEditSave ? button(t("handoffDesk.editShift"), () => { setEditNotes(preparation?.notes ?? notes); setEditError(""); setEditing(true); }, blocked) : null}
     </View>

@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { gateDashboardCardTitle, gateDashboardTitleIcon } from "./gate-dashboard-density";
 import { Text, View } from "react-native";
 import { ModalTextInput as TextInput } from "@/components/ModalDraft";
 import { Feather } from "@expo/vector-icons";
@@ -42,7 +43,7 @@ export default function GateDashboardSupervisorCard({ stationId, current, onChan
     } finally { setBusy(false); }
   };
   return <View accessibilityLabel={t("changeOver.supervisor")} style={{ minWidth: 0, padding: 16, borderColor: primary, borderWidth: 2, borderRadius: 14, backgroundColor: "#242426", gap: 8 }}>
-    <View style={{ flexDirection: "row", gap: 9, alignItems: "flex-start" }}><Feather name="shield" size={20} color={primary} /><View><Text accessibilityRole="header" style={{ color: "#ececec", fontSize: 17, fontWeight: "700" }}>{t("changeOver.supervisor")}</Text><Text style={{ color: "#b3b3b3", fontSize: 12 }}>{t("changeOver.gate")}</Text></View></View>
+    <View style={{ flexDirection: "row", gap: 9, alignItems: "flex-start" }}><Feather name="shield" size={20} color={primary} style={gateDashboardTitleIcon} /><View><Text accessibilityRole="header" style={gateDashboardCardTitle}>{t("changeOver.supervisor")}</Text><Text style={{ color: "#b3b3b3", fontSize: 12 }}>{t("changeOver.gate")}</Text></View></View>
     <Text style={{ color: "#ececec", fontSize: 13 }}>{t("changeOver.recoverExplanation")}</Text>
     <TextInput accessibilityLabel={t("changeOver.reason")} placeholder={t("changeOver.reason")} placeholderTextColor="#a3a3a3" maxLength={2000} editable={!busy && !pending} value={reason} onChangeText={setReason} style={{ color: "#ececec", borderColor: primary, borderWidth: 1, borderRadius: 7, minHeight: 40, padding: 8 }} />
     <Text style={{ color: "#ececec", fontSize: 13 }}>{t("changeOver.recoveryReplacement")}</Text>

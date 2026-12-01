@@ -67,32 +67,42 @@ export function campaignOwner(actor: CampaignActor): WorkHubOwner {
   if (actor.vendorId) return { type: "vendor", id: actor.vendorId };
   throw new WorkHubAccessError("forbidden");
 }
+function campaignMembershipFilter(actor: CampaignActor, owner: WorkHubOwner) {
+  return and(
+    eq(memberships.userId, actor.userId),
+    eq(memberships.orgType, owner.type),
+    owner.type === "vendor" ? eq(memberships.vendorId, owner.id) : eq(memberships.partnerId, owner.id),
+  );
+}
 export async function campaignMember(
   reader: Reader,
   actor: CampaignActor,
   owner: WorkHubOwner,
   lock = false,
 ) {
+  const membership = campaignMembershipFilter(actor, owner);
+  if (!lock) {
+    const [row] = await reader.select({ user: usersTable, member: memberships })
+      .from(usersTable)
+      .innerJoin(memberships, membership)
+      .where(eq(usersTable.id, actor.userId))
+      .limit(1);
+    if (!row || !campaignActorCurrent(actor, row.user, row.member, owner))
+      throw new WorkHubAccessError("forbidden");
+    return row.member;
+  }
   const uq = reader
     .select()
     .from(usersTable)
     .where(eq(usersTable.id, actor.userId))
     .limit(1);
-  const [user] = await (lock ? uq.for("share") : uq);
+  const [user] = await uq.for("share");
   const mq = reader
     .select()
     .from(memberships)
-    .where(
-      and(
-        eq(memberships.userId, actor.userId),
-        eq(memberships.orgType, owner.type),
-        owner.type === "vendor"
-          ? eq(memberships.vendorId, owner.id)
-          : eq(memberships.partnerId, owner.id),
-      ),
-    )
+    .where(membership)
     .limit(1);
-  const [member] = await (lock ? mq.for("share") : mq);
+  const [member] = await mq.for("share");
   if (!campaignActorCurrent(actor, user, member, owner))
     throw new WorkHubAccessError("forbidden");
   return member;
@@ -591,8 +601,8 @@ export async function archiveCampaign(
   });
 }
 export async function campaignProgress(
-  reader: Reader,
-  camp: Awaited<ReturnType<typeof campaignRecord>>,
+  reader: Reader & Pick<typeof db, "selectDistinctOn">,
+  camp: { record: { id: string }; state: Pick<FormCampaignState, "deadline"> },
   owner: WorkHubOwner,
   now = new Date(),
 ) {
@@ -600,14 +610,15 @@ export async function campaignProgress(
     .select()
     .from(instances)
     .where(eq(instances.templateId, camp.record.id));
-  const people = await campaignAudience(
-    reader,
-    owner,
-    assigned.flatMap((i) => (i.assigneeUserId ? [i.assigneeUserId] : [])),
-  );
-  const raw = assigned.length
-    ? await reader
-        .select()
+  const [people, raw] = await Promise.all([
+    campaignAudience(
+      reader,
+      owner,
+      assigned.flatMap((i) => (i.assigneeUserId ? [i.assigneeUserId] : [])),
+    ),
+    assigned.length
+      ? reader
+        .selectDistinctOn([submissions.instanceId])
         .from(submissions)
         .where(
           inArray(
@@ -615,14 +626,12 @@ export async function campaignProgress(
             assigned.map((i) => i.id),
           ),
         )
-        .orderBy(desc(submissions.version))
-    : [];
-  const latest = new Map<string, (typeof raw)[number]>();
-  for (const row of raw)
-    if (!latest.has(row.instanceId)) latest.set(row.instanceId, row);
-  const eligible = assigned.filter((i) =>
-      people.some((p) => p.userId === i.assigneeUserId),
-    ),
+        .orderBy(submissions.instanceId, desc(submissions.version))
+      : [],
+  ]);
+  const latest = new Map(raw.map(row => [row.instanceId, row]));
+  const eligibleUsers = new Set(people.map(person => person.userId));
+  const eligible = assigned.filter(i => i.assigneeUserId !== null && eligibleUsers.has(i.assigneeUserId)),
     responded = eligible.filter((i) => latest.has(i.id)),
     pending = eligible.filter((i) => !latest.has(i.id));
   const overdue =
@@ -644,9 +653,71 @@ export async function getCampaign(
   id: string,
   now = new Date(),
 ) {
-  const c = await context(db, actor, id);
-  if (!c.manage) throw new WorkHubAccessError("forbidden");
-  const p = await campaignProgress(db, c, c.owner, now);
+  const owner = campaignOwner(actor);
+  const [row] = await db.select({
+    user: {
+      id: usersTable.id,
+      sessionVersion: usersTable.sessionVersion,
+      activeMembershipId: usersTable.activeMembershipId,
+      suspendedAt: usersTable.suspendedAt,
+      mustChangePassword: usersTable.mustChangePassword,
+    },
+    member: memberships,
+    record: {
+      id: templates.id,
+      createdById: templates.createdById,
+      campaignConfig: templates.campaignConfig,
+      campaignState: templates.campaignState,
+      definition: templates.definition,
+    },
+  }).from(usersTable)
+    .innerJoin(memberships, campaignMembershipFilter(actor, owner))
+    .leftJoin(templates, and(
+      eq(templates.id, id),
+      eq(templates.ownerOrgType, owner.type),
+      eq(templates.ownerOrgId, owner.id),
+    ))
+    .where(eq(usersTable.id, actor.userId))
+    .limit(1);
+  if (!row || !campaignActorCurrent(actor, row.user, row.member, owner))
+    throw new WorkHubAccessError("forbidden");
+  if (!row.record?.campaignConfig) throw new WorkHubAccessError("not_found");
+  if (row.member.role !== "admin" && row.record.createdById !== actor.userId)
+    throw new WorkHubAccessError("forbidden");
+  const c = {
+    record: row.record,
+    config: FormCampaignConfigSchema.parse(row.record.campaignConfig),
+    state: FormCampaignStateSchema.parse(row.record.campaignState ?? {}),
+    owner,
+  };
+  const [p, briefings, draftAudience] = await Promise.all([
+    campaignProgress(db, c, c.owner, now),
+    db
+      .select({
+        id: notices.id,
+        title: notices.title,
+        body: notices.body,
+        createdAt: notices.createdAt,
+        deliveryStatus: notices.deliveryStatus,
+      })
+      .from(notices)
+      .where(
+        and(
+          inArray(notices.type, ["work_hub_form_campaign", "work_hub_poll"]),
+          eq(notices.link, `/work-hub/campaign/${id}`),
+          sql`${notices.dedupeKey} like ${`campaign:briefing:${id}:%`}`,
+        ),
+      )
+      .orderBy(desc(notices.createdAt))
+      .limit(30),
+    c.state.status === "draft"
+      ? campaignAudience(
+          db,
+          c.owner,
+          c.config.audience.mode === "selected" ? c.config.audience.userIds : undefined,
+        )
+      : null,
+  ]);
   const visible = campaignResultsVisible(c.config, c.state, now);
   const totals =
     c.config.kind === "poll" && visible
@@ -666,37 +737,11 @@ export async function getCampaign(
     p.latest,
     visible,
   );
-  const briefings = await db
-    .select({
-      id: notices.id,
-      title: notices.title,
-      body: notices.body,
-      createdAt: notices.createdAt,
-      deliveryStatus: notices.deliveryStatus,
-    })
-    .from(notices)
-    .where(
-      and(
-        inArray(notices.type, ["work_hub_form_campaign", "work_hub_poll"]),
-        eq(notices.link, `/work-hub/campaign/${id}`),
-        sql`${notices.dedupeKey} like ${`campaign:briefing:${id}:%`}`,
-      ),
-    )
-    .orderBy(desc(notices.createdAt))
-    .limit(30);
   return {
     publicationPreview:
-      c.state.status === "draft"
+      draftAudience
         ? {
-            audienceCount: (
-              await campaignAudience(
-                db,
-                c.owner,
-                c.config.audience.mode === "selected"
-                  ? c.config.audience.userIds
-                  : undefined,
-              )
-            ).length,
+            audienceCount: draftAudience.length,
             estimatedDeadline: campaignDeadline(c.config, now).toISOString(),
             timezone: c.config.timezone,
           }
@@ -714,56 +759,56 @@ export async function getCampaign(
   };
 }
 export async function listCampaigns(actor: CampaignActor) {
-  const owner = campaignOwner(actor),
-    member = await campaignMember(db, actor, owner);
+  const owner = campaignOwner(actor);
+  const scopedMembership = db.select({ id: memberships.id }).from(memberships)
+    .where(campaignMembershipFilter(actor, owner)).limit(1).as("campaign_membership");
+  const assignments = db.select({
+    templateId: instances.templateId,
+    instanceId: sql<string>`(array_agg(${instances.id} order by ${instances.createdAt}, ${instances.id}))[1]`.as("assigned_instance_id"),
+    completed: sql<boolean>`bool_or(exists (select 1 from ${submissions} where ${submissions.instanceId} = ${instances.id}))`.as("has_response"),
+  }).from(instances).where(eq(instances.assigneeUserId, actor.userId))
+    .groupBy(instances.templateId).as("campaign_assignments");
   const rows = await db
-    .select()
-    .from(templates)
-    .where(
-      and(
+    .select({
+      user: { id: usersTable.id, sessionVersion: usersTable.sessionVersion, activeMembershipId: usersTable.activeMembershipId,
+        suspendedAt: usersTable.suspendedAt, mustChangePassword: usersTable.mustChangePassword },
+      member: memberships,
+      template: { id: templates.id, name: templates.name, createdById: templates.createdById,
+        campaignConfig: templates.campaignConfig, campaignState: templates.campaignState },
+      instanceId: assignments.instanceId,
+      completed: assignments.completed,
+    })
+    .from(usersTable)
+    .innerJoin(memberships, eq(memberships.userId, usersTable.id))
+    .innerJoin(scopedMembership, eq(scopedMembership.id, memberships.id))
+    .leftJoin(templates, and(
         eq(templates.ownerOrgType, owner.type),
         eq(templates.ownerOrgId, owner.id),
         sql`${templates.campaignConfig} is not null`,
-      ),
-    )
+    ))
+    .leftJoin(assignments, eq(assignments.templateId, templates.id))
+    .where(eq(usersTable.id, actor.userId))
     .orderBy(desc(templates.createdAt));
-  const assigned = rows.length
-    ? await db
-        .select()
-        .from(instances)
-        .where(
-          and(
-            inArray(
-              instances.templateId,
-              rows.map((r) => r.id),
-            ),
-            eq(instances.assigneeUserId, actor.userId),
-          ),
-        )
-    : [];
-  const responses = assigned.length ? await db.select({instanceId: submissions.instanceId}).from(submissions).where(inArray(submissions.instanceId, assigned.map(i=>i.id))) : [];
-  const responded = new Set(responses.map(r=>r.instanceId));
-  return rows
-    .filter(
-      (r) =>
-        !FormCampaignStateSchema.parse(r.campaignState ?? {}).archived &&
-        (member.role === "admin" ||
-          r.createdById === actor.userId ||
-          assigned.some((i) => i.templateId === r.id)),
-    )
-    .map((r) => {
-      const state = FormCampaignStateSchema.parse(r.campaignState ?? {}),
-        config = FormCampaignConfigSchema.parse(r.campaignConfig);
-      return {
-        campaignId: r.id,
-        title: r.name,
+  const scope = rows[0];
+  if (!scope || !campaignActorCurrent(actor, scope.user, scope.member, owner)) throw new WorkHubAccessError("forbidden");
+  return rows.flatMap(({ template, instanceId, completed }) => {
+      if (!template) return [];
+      const canManage = scope.member.role === "admin" || template.createdById === actor.userId;
+      if (!canManage && !instanceId) return [];
+      const state = FormCampaignStateSchema.parse(template.campaignState ?? {});
+      if (state.archived) return [];
+      const config = FormCampaignConfigSchema.parse(template.campaignConfig);
+      return [{
+        campaignId: template.id,
+        title: template.name,
         kind: config.kind,
         state: publicCampaignState(state),
-        canManage: member.role === "admin" || r.createdById === actor.userId,
-        instanceId: assigned.find((i) => i.templateId === r.id)?.id ?? null,
-        completed: assigned.some(i=>i.templateId === r.id && responded.has(i.id)),
-      };
-    });
+        canManage,
+        instanceId: instanceId ?? null,
+        completed: completed ?? false,
+        ...(canManage && config.kind === "poll" ? { editorConfig: config } : {}),
+      }];
+  });
 }
 export async function getCampaignInstance(
   actor: CampaignActor,

@@ -7,6 +7,7 @@ import { CalendarDays } from "lucide-react";
 import { BrandedSelect } from "./chrome";
 import { PngPillButton } from "@/components/png-pill-rollover";
 import { WorkspaceRow } from "./workspace-panel";
+import { embeddedIosGatePage } from "@/lib/gate-dashboard-session";
 import {
   workHubRequest,
   type WorkHubOwner,
@@ -209,7 +210,7 @@ export function CoverageGaps({ owner }: { owner: WorkHubOwner }) {
         <fieldset disabled={saving}>
           <p className="hub-coverage-period">Next 7 Days</p>
           {!valid && <p role="alert">Choose a date range of up to 93 days.</p>}
-          {query.isFetching && (
+          {!embeddedIosGatePage && query.isFetching && (
             <p role="status">Loading coverage across all sites…</p>
           )}
           {query.isError && (
@@ -225,7 +226,7 @@ export function CoverageGaps({ owner }: { owner: WorkHubOwner }) {
                 return (
                   <section className="hub-task-group" key={c}>
                     <WorkspaceRow icon={CalendarDays} label={c}
-                      value={query.isError ? "Unavailable" : !query.data ? "Loading…" : `${rows.length} total`}
+                      value={query.isError ? "Unavailable" : query.data ? `${rows.length} total` : embeddedIosGatePage ? undefined : "Loading…"}
                       expanded={category === c} onClick={() => { if (!attempt&&!decisionAttempt) setCategory(category === c ? null : c); }} />
                     {category === c && <div className="hub-inline-panel hub-task-list" role="region" aria-label={`${c} details`}>
                     {!rows.length && query.isSuccess && (

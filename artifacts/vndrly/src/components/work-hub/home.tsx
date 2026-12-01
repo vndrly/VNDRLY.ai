@@ -1,5 +1,5 @@
 import { useAccounts, useInboxCounts } from "./connector-client";
-import { usePollCampaigns } from "./polls";
+import { usePollCampaigns } from "./use-poll-campaigns";
 import { ProviderLogo } from "./provider-logo";
 import { WorkspaceDisclosure } from "./workspace-panel";
 import { VndrlyUWordmark } from "./vndrly-u-wordmark";

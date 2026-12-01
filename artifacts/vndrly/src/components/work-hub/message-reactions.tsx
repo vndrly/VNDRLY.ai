@@ -40,7 +40,7 @@ function ReactionControl({ channel, message, actorUserId, onSaved }: { channel: 
       else setNotice(es ? "Resultado sin confirmar. Reintenta la solicitud original." : "Result unresolved. Retry the original request.");
     } finally { lock.current = false; if (alive.current) setBusy(false); }
   };
-  return <span className="inline-flex flex-wrap items-center justify-end gap-1">
+  return <span className="hub-chat-reaction-controls">
     {[{ emoji: "👍", Icon: ThumbsUp }, { emoji: "❤️", Icon: Heart }, { emoji: "✅", Icon: Check }, { emoji: "❓", Icon: CircleHelp, label: es ? "Pregunta" : "Question" }, { emoji: "⚠️", Icon: TriangleAlert, label: es ? "Necesita atención" : "Needs attention" }].map(({ emoji, Icon, label }) => <button type="button" className="hub-message-action" key={emoji} title={label ?? `${es ? "Reaccionar" : "React"} ${emoji}`} aria-label={label ?? `${es ? "Reaccionar" : "React"} ${emoji}`} aria-pressed={!!message.reactions?.some((row: Row) => row.userId === actorUserId && row.emoji === emoji)} disabled={busy || !!attempt || blocked === message} onClick={() => void run(emoji)}><Icon className="h-4 w-4" aria-hidden="true" />{message.reactions?.filter((row: Row) => row.emoji === emoji).length || ""}</button>)}
     {attempt && <button type="button" className="hub-message-action" title={es ? "Reintentar solicitud original" : "Retry original request"} aria-label={es ? "Reintentar solicitud original" : "Retry original request"} disabled={busy} onClick={() => void run()}><RotateCcw className="h-4 w-4" aria-hidden="true" /></button>}
     {notice && !["Reaction saved.", "Reacción guardada."].includes(notice) && <span role="status">{notice}</span>}

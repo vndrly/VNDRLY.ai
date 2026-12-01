@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { gateDashboardCardTitle, gateDashboardRowTitle, useGateDashboardRow } from "@/components/gate/gate-dashboard-density";
 import { Image, Platform, ScrollView, Text, TextInput, View, useWindowDimensions } from "react-native";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 import { router } from "expo-router";
@@ -72,11 +73,12 @@ async function downloadTrainingMaterial(step: Step) {
 
 function CertificateRow({ label, value, kind, complete, augmented, color, expanded, onPress }: { label: string; value?: string; kind: "graduation" | "users"; complete?: boolean; augmented?: boolean; color?: string; expanded: boolean; onPress: () => void }) {
   const { primary } = useColors();
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded }} onPress={onPress} style={({ pressed }) => ({ height: 44, borderTopWidth: 1, borderTopColor: "#3a3a3a", flexDirection: "row", alignItems: "center", gap: 11, paddingVertical: 10, opacity: pressed ? 0.72 : 1 })}>
+  const disclosureRow = useGateDashboardRow();
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded }} onPress={onPress} style={({ pressed }) => ({ ...disclosureRow, borderTopWidth: 1, borderTopColor: "#3a3a3a", flexDirection: "row", alignItems: "center", gap: 11, opacity: pressed ? 0.72 : 1 })}>
     <CertificateIcon kind={kind} color={primary} />
     <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 5, minWidth: 0 }}>
       {complete ? <CertificateIcon kind="check" size={17} color="#ececec" /> : null}
-      <Text numberOfLines={1} style={{ color: color ?? "#ececec", fontSize: 15, fontWeight: "600", flexShrink: 1 }}>{label}</Text>
+      <Text numberOfLines={1} style={[gateDashboardRowTitle, { color: color ?? gateDashboardRowTitle.color, flexShrink: 1 }]}>{label}</Text>
       {augmented ? <CertificateIcon kind="layers" size={16} color={primary} /> : null}
     </View>
     {value ? <Text style={{ color: color ?? "#b3b3b3", fontSize: 13 }}>{value}</Text> : null}
@@ -91,6 +93,7 @@ export default function HomeCertificates({ viewportWidth }: { viewportWidth?: nu
 }
 
 function Certificates({ viewportWidth }: { viewportWidth?: number }) {
+  const disclosureRow = useGateDashboardRow();
   const { user, activeMembershipId } = useAuth();
   const { primary } = useColors();
   const { height, width } = useWindowDimensions();
@@ -142,19 +145,19 @@ function Certificates({ viewportWidth }: { viewportWidth?: number }) {
   const wordmarkSize = Math.max(14, Math.min(19, 0.015 * (viewportWidth ?? width)));
   return <><View testID="work-hub-native-certificates" accessibilityLabel="VNDRLY/U Certificates" style={{ minWidth: 0, backgroundColor: "#242426", borderColor: primary, borderWidth: 2, borderRadius: 16, paddingHorizontal: 16, paddingTop: 16 }}>
     <View style={{ paddingBottom: 6 }}>
-      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, minHeight: Math.max(20, wordmarkSize * 1.5, progress.data ? 24 : 0) }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: Math.max(gateDashboardCardTitle.lineHeight, wordmarkSize * 1.5, progress.data ? 24 : 0) }}>
         <CertificateIcon kind="graduation" size={20} color={primary} />
         <View style={{ flex: 1, minWidth: 0 }}><Image accessibilityLabel="VNDRLY/U" source={require("@/assets/images/vndrly-u-wordmark.png")} resizeMode="contain" style={{ width: wordmarkSize * 7.1, maxWidth: "100%", height: wordmarkSize }} /></View>
         {progress.data ? <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Text accessibilityLabel="Overall training completion" style={{ color: "#ececec", fontSize: 14, fontWeight: "600" }}>{progress.data.overallPercent}%</Text>{safety.data ? <><Text accessibilityLabel="Company safety score" style={{ color: "#ececec", fontSize: 14, fontWeight: "600" }}>{safety.data.score}/{safety.data.maximum}</Text><Text accessibilityLabel="Safety bonus points" style={{ color: "#ececec", fontSize: 14, fontWeight: "600" }}>+{safety.data.bonus}</Text></> : null}</View> : null}
       </View>
-      <Text style={{ color: "#a3a3a3", fontSize: 12, lineHeight: 18, marginTop: 2, marginLeft: 28 }}>Your certificates and assigned courses</Text>
+      <Text style={{ color: "#a3a3a3", fontSize: 12, lineHeight: 18, marginTop: 2, marginLeft: 28 }}>Your certificates and assigned training</Text>
     </View>
     <ScrollView style={{ maxHeight: height * 0.6 }} contentContainerStyle={{ paddingBottom: expanded.size || teamOpen ? 16 : 0 }} nestedScrollEnabled>
     {progress.isError ? <Text accessibilityRole="alert" style={{ color: "#a3a3a3", paddingVertical: 10 }}>Training progress is unavailable. Refresh to try again.</Text> : null}
     {progress.isPending ? <Text style={{ color: "#a3a3a3", paddingVertical: 10 }}>Consulting your Advisor…</Text> : null}
     {progress.data && !Array.isArray(progress.data.displayGroups) ? <Text accessibilityRole="alert" style={{ color: "#a3a3a3" }}>Saved training progress is unavailable. Refresh to try again.</Text> : null}
     {Array.isArray(progress.data?.displayGroups) ? progress.data.displayGroups.map(group => <View key={group.title}>
-      {group.title !== "Standalone Courses" ? <Text accessibilityRole="header" style={{ color: "#ececec", fontFamily: "Inter_700Bold", fontSize: 14, lineHeight: 19.6, fontWeight: "700", marginBottom: 6 }}>{group.title}</Text> : null}
+      {group.title !== "Standalone Courses" ? <Text accessibilityRole="header" style={[gateDashboardCardTitle, { marginBottom: 6 }]}>{group.title}</Text> : null}
       {group.items.map(course => <View key={course.id}>
         <CertificateRow kind="graduation" label={certificateDisplayTitle(course.title)} complete={course.complete} augmented={course.augmented} value={`${course.percent}%`} onPress={() => setExpanded(items => toggleMembership(items, course.id))} expanded={expanded.has(course.id)} />
         {expanded.has(course.id) ? <View style={{ paddingLeft: 30, paddingBottom: 12 }}>
@@ -174,7 +177,7 @@ function Certificates({ viewportWidth }: { viewportWidth?: number }) {
         {team.isPending ? <Text style={{ color: "#a3a3a3" }}>Consulting your Advisor…</Text> : null}
         {team.isError ? <Text accessibilityRole="alert" style={{ color: "#fca5a5" }}>Team training is unavailable. Try again shortly.</Text> : null}
         {team.data?.people.map(person => <View key={person.userId}>
-          <View style={{ flexDirection: "row", alignItems: "center" }}><View style={{ flex: 1 }}><Pressable accessibilityRole="button" accessibilityLabel={person.name} accessibilityState={{ expanded: openPeople.has(person.userId) }} onPress={() => setOpenPeople(items => toggleMembership(items, person.userId))} style={{ height: 44, borderTopWidth: 1, borderTopColor: "#3a3a3a", flexDirection: "row", alignItems: "center", gap: 11, paddingVertical: 10 }}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: person.status.color }} /><Text style={{ color: person.status.color, fontSize: 15, fontWeight: "600", flex: 1 }}>{person.name}</Text><Text style={{ color: person.status.color, fontSize: 13 }}>{person.percentLabel}</Text><View style={openPeople.has(person.userId) ? { transform: [{ rotate: "90deg" }] } : undefined}><CertificateIcon kind="chevron" size={18} color="#a3a3a3" /></View></Pressable></View>{canMessageTeam && person.userId !== user?.id ? <Pressable accessibilityRole="button" accessibilityLabel={`Message ${person.name} about training`} onPress={() => { setMessagePerson(person); setSentChannel(""); setMessageBody(""); setMessageAttempt(null); setMessageError(""); }} style={{ minHeight: 40, justifyContent: "center", paddingHorizontal: 8 }}><CertificateIcon kind="mail" size={18} color={primary} /></Pressable> : null}</View>
+          <View style={{ flexDirection: "row", alignItems: "center" }}><View style={{ flex: 1 }}><Pressable accessibilityRole="button" accessibilityLabel={person.name} accessibilityState={{ expanded: openPeople.has(person.userId) }} onPress={() => setOpenPeople(items => toggleMembership(items, person.userId))} style={{ ...disclosureRow, borderTopWidth: 1, borderTopColor: "#3a3a3a", flexDirection: "row", alignItems: "center", gap: 11 }}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: person.status.color }} /><Text style={[gateDashboardRowTitle, { color: person.status.color, flex: 1 }]}>{person.name}</Text><Text style={{ color: person.status.color, fontSize: 13 }}>{person.percentLabel}</Text><View style={openPeople.has(person.userId) ? { transform: [{ rotate: "90deg" }] } : undefined}><CertificateIcon kind="chevron" size={18} color="#a3a3a3" /></View></Pressable></View>{canMessageTeam && person.userId !== user?.id ? <Pressable accessibilityRole="button" accessibilityLabel={`Message ${person.name} about training`} onPress={() => { setMessagePerson(person); setSentChannel(""); setMessageBody(""); setMessageAttempt(null); setMessageError(""); }} style={{ minHeight: disclosureRow.minHeight, justifyContent: "center", paddingHorizontal: 8 }}><CertificateIcon kind="mail" size={18} color={primary} /></Pressable> : null}</View>
           {openPeople.has(person.userId) ? <View style={{ paddingLeft: 20, paddingBottom: 8 }}>
             <Text style={{ color: person.status.color, fontSize: 12, paddingVertical: 6 }}>{person.status.label}</Text>
             {person.courses.map(course => <View key={course.id} style={{ flexDirection: "row", justifyContent: "space-between", gap: 8, paddingVertical: 7 }}><Text style={{ color: "#ececec", flex: 1, fontSize: 13 }}>{certificateDisplayTitle(course.title)}</Text><Text style={{ color: "#a3a3a3", fontSize: 12 }}>{course.complete ? "Completed" : `Assigned ${new Date(course.assignedAt).toLocaleDateString()}`}</Text></View>)}

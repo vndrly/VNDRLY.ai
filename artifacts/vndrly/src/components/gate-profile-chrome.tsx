@@ -31,7 +31,7 @@ export function ProfileRow({ label, open, onClick, trailing, children, disabled,
   const id = useId();
   const Chevron = open ? ChevronDown : ChevronRight;
   return <div id={anchorId} className="gate-profile-row scroll-mt-24">
-    <div className="flex items-center gap-3">
+    <div className="gate-profile-row-line flex items-center gap-3">
       <button type="button" onClick={onClick} disabled={disabled} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left text-sm disabled:opacity-50"
         aria-expanded={open === undefined ? undefined : Boolean(open)} aria-controls={children ? id : undefined}>
         {Icon ? <Icon className="h-5 w-5 shrink-0 text-[var(--brand-primary)]" aria-hidden /> : <Chevron className="h-4 w-4 shrink-0 text-[var(--brand-primary)]" aria-hidden />}

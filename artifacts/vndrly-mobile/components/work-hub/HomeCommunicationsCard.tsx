@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { gateDashboardCardTitle, gateDashboardRowTitle, useGateDashboardRow } from "@/components/gate/gate-dashboard-density";
 import { Text, View } from "react-native";
 import Svg, { Path, Rect } from "react-native-svg";
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
@@ -11,6 +12,7 @@ export type CommunicationsCardRow = {
   key: CommunicationKey;
   label: string;
   value: string;
+  unread?: number;
   onPress?: () => void;
   provider?: Provider;
   items?: readonly { key: string; title: string; detail?: string; onPress: () => void }[];
@@ -42,56 +44,83 @@ function CommunicationIcon({ kind, size = 19, color }: {
 }
 
 const rowStyle = { minHeight: 44, borderTopWidth: 1, borderTopColor: "#3a3a3a", flexDirection: "row", alignItems: "center", gap: 11, paddingVertical: 10 } as const;
-const labelStyle = { color: "#ececec", fontFamily: "Inter_600SemiBold", fontSize: 15, lineHeight: 22.5, fontWeight: "600", flex: 1 } as const;
+const labelStyle = { ...gateDashboardRowTitle, flex: 1 } as const;
 const valueStyle = { color: "#b3b3b3", fontFamily: "Inter_400Regular", fontSize: 13, lineHeight: 19.5, textAlign: "right", maxWidth: "45%" } as const;
 
-export default function HomeCommunicationsCard({ title, subtitle, rows, height, onHeight }: {
+export default function HomeCommunicationsCard({ title, subtitle, rows, height, onHeight, overviewCounters = false, controls, panel, search = "", fullscreen = false, conversationOnly = false }: {
   title: string;
   subtitle: string;
   rows: readonly CommunicationsCardRow[];
   height?: number;
   onHeight?: (height: number) => void;
+  overviewCounters?: boolean;
+  controls?: React.ReactNode;
+  panel?: React.ReactNode;
+  search?: string;
+  fullscreen?: boolean;
+  conversationOnly?: boolean;
 }) {
   const { primary } = useColors();
+  const disclosureRow = useGateDashboardRow();
   const [expandedRows, setExpandedRows] = useState<Partial<Record<CommunicationKey, boolean>>>({});
   const emailAccounts = rows.filter(row => row.provider);
+  const query = search.trim().toLowerCase();
   const highlight = /^#[\da-f]{6}$/i.test(primary) ? `${primary}14` : "#283438";
-  return <View testID="work-hub-native-communications" accessibilityLabel={title} style={{ backgroundColor: "#242426", borderColor: primary, borderWidth: 2, borderRadius: 16, minHeight: height }}>
+  return <View testID="work-hub-native-communications" accessibilityLabel={title}
+    style={[{ backgroundColor: "#242426", borderColor: primary, borderWidth: 2, borderRadius: 16, minHeight: height },
+      fullscreen && { flexGrow: 1, borderWidth: 0, borderRadius: 0 }]}>
     <View style={{ paddingHorizontal: 16, paddingTop: 16 }} onLayout={onHeight ? event => onHeight(event.nativeEvent.layout.height + 4) : undefined}>
-    <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, paddingBottom: 12 }}>
-      <CommunicationIcon kind="heading" size={20} color={primary} />
+    {!conversationOnly && <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, paddingBottom: 12 }}>
+      <View style={{ height: gateDashboardCardTitle.lineHeight, justifyContent: "center" }}><CommunicationIcon kind="heading" size={20} color={primary} /></View>
       <View style={{ flex: 1 }}>
-        <Text accessibilityRole="header" style={{ color: "#ececec", fontFamily: "Inter_700Bold", fontSize: 17, lineHeight: 25.5, fontWeight: "700" }}>{title}</Text>
+        <Text accessibilityRole="header" style={gateDashboardCardTitle}>{title}</Text>
         <Text style={{ color: "#a3a3a3", fontFamily: "Inter_400Regular", fontSize: 12, lineHeight: 18, marginTop: 2 }}>{subtitle}</Text>
       </View>
-    </View>
-    {rows.filter(row => !row.provider).map(row => {
-      const expanded = Boolean(expandedRows[row.key]);
+    </View>}
+    {controls && <View style={conversationOnly ? { display: "none" } : undefined} accessibilityElementsHidden={conversationOnly}>
+      {controls}
+    </View>}
+    {panel ?? rows.filter(row => !row.provider).map(row => {
+      const matchingItems = row.items?.filter(item => !query || item.title.toLowerCase().includes(query));
+      const matchingAccounts = emailAccounts.filter(account => !query || account.label.toLowerCase().includes(query));
+      const hasMatches = row.key === "emails" ? matchingAccounts.length > 0 : Boolean(matchingItems?.length);
+      if (query && !hasMatches && !row.label.toLowerCase().includes(query)) return null;
+      const expanded = expandedRows[row.key] ?? Boolean(query && hasMatches);
+      const unread = overviewCounters ? row.unread ?? 0 : 0;
+      const icon = <CommunicationIcon kind={row.key as Exclude<CommunicationKey, `email:${string}`>} size={overviewCounters ? 16 : 19} color={primary} />;
       return <React.Fragment key={row.key}>
         <Pressable accessibilityRole="button" accessibilityLabel={`${row.label} ${row.value}`} accessibilityState={{ expanded }} aria-expanded={expanded}
-          onPress={() => setExpandedRows(current => ({ ...current, [row.key]: !current[row.key] }))}
-          style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => ({ ...rowStyle, backgroundColor: expanded || pressed || hovered ? highlight : "transparent" })}>
-          <CommunicationIcon kind={row.key as Exclude<CommunicationKey, `email:${string}`>} color={primary} />
+          accessibilityHint={unread ? `${unread} unread` : undefined}
+          onPress={() => setExpandedRows(current => ({ ...current, [row.key]: !expanded }))}
+          style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => ({ ...rowStyle, ...disclosureRow, gap: overviewCounters ? 8 : rowStyle.gap, backgroundColor: expanded || pressed || hovered ? highlight : "transparent" })}>
+          {overviewCounters ? <View style={{ width: 38, height: 24, justifyContent: "center" }}>
+            {icon}
+            {unread > 0 && <View testID={`communications-unread-${row.key}`} style={{ position: "absolute", top: -5, left: 10, height: 18, minWidth: 22, paddingHorizontal: 4, borderRadius: 999, backgroundColor: "#dc2626", alignItems: "center", justifyContent: "center" }}>
+              <Text style={{ color: "#fff", fontSize: 10, fontFamily: "Inter_700Bold", fontWeight: "700", lineHeight: 10 }}>{unread > 99 ? "99+" : unread}</Text>
+            </View>}
+          </View> : icon}
           <Text style={labelStyle}>{row.label}</Text>
-          <Text style={valueStyle}>{row.value}</Text>
-          <View style={expanded ? { transform: [{ rotate: "90deg" }] } : undefined}><CommunicationIcon kind="chevron" size={18} color="#a3a3a3" /></View>
+          <Text style={[valueStyle, overviewCounters && { fontSize: 12 }]}>{row.value}</Text>
+          <View style={expanded ? { transform: [{ rotate: "90deg" }] } : undefined}>
+            {overviewCounters ? <Text style={{ color: primary, fontSize: 16, lineHeight: 18 }}>›</Text> : <CommunicationIcon kind="chevron" size={18} color="#a3a3a3" />}
+          </View>
         </Pressable>
         {expanded && <View accessibilityLabel={`${row.label} items`} style={{ borderTopWidth: 1, borderTopColor: "#3a3a3a", paddingLeft: 30, paddingBottom: 10 }}>
-          {row.key === "emails" ? emailAccounts.map(account => <Pressable key={account.key} accessibilityRole="link" accessibilityLabel={account.label}
+          {row.key === "emails" ? matchingAccounts.map(account => <Pressable key={account.key} accessibilityRole="link" accessibilityLabel={account.label}
             onPress={account.onPress} style={({ hovered }: { pressed: boolean; hovered?: boolean }) => ({ ...rowStyle, backgroundColor: hovered ? highlight : "transparent" })}>
             {account.provider && <ProviderLogo provider={account.provider} />}
             <Text style={labelStyle}>{account.label}</Text>
             <Text style={valueStyle}>{account.value}</Text>
           </Pressable>) : <>
-            {row.items?.map((item, index) => <Pressable key={`${item.key}:${index}`} accessibilityRole="link" accessibilityLabel={item.title} onPress={item.onPress}
+            {matchingItems?.map((item, index) => <Pressable key={`${item.key}:${index}`} accessibilityRole="link" accessibilityLabel={item.title} onPress={item.onPress}
               style={{ minHeight: 48, borderTopWidth: 1, borderTopColor: "#3a3a3a", justifyContent: "center", paddingVertical: 12 }}>
               <Text style={{ color: "#ececec", fontFamily: "Inter_400Regular", fontSize: 16, lineHeight: 24 }}>{item.title}</Text>
               {item.detail && <Text style={{ color: "#a3a3a3", fontSize: 12 }}>{item.detail}</Text>}
             </Pressable>)}
             {row.empty && <Text style={{ color: "#a3a3a3", fontFamily: "Inter_400Regular", fontSize: 12, lineHeight: 18, paddingVertical: 10 }}>{row.empty}</Text>}
-            {row.onViewAll && row.viewAll && <Pressable accessibilityRole="link" accessibilityLabel={row.viewAll} onPress={row.onViewAll}
-              style={{ paddingVertical: 12 }}><Text style={{ color: primary, fontFamily: "Inter_400Regular", fontSize: 14, lineHeight: 21 }}>{row.viewAll}</Text></Pressable>}
           </>}
+          {row.onViewAll && row.viewAll && <Pressable accessibilityRole="link" accessibilityLabel={row.viewAll} onPress={row.onViewAll}
+            style={{ paddingVertical: 12 }}><Text style={{ color: primary, fontFamily: "Inter_400Regular", fontSize: 14, lineHeight: 21 }}>{row.viewAll}</Text></Pressable>}
         </View>}
       </React.Fragment>;
     })}

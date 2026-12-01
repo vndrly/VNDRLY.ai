@@ -458,7 +458,7 @@ export default function GateLiveMap() {
       )}
 
       <AskVScrollTarget id="map" title="Map" style={expanded ? { flex: 1 } : undefined} onY={y => { mapY.current = y; }}>
-      <View testID="gate-live-map-card" style={expanded ? { flex: 1, backgroundColor: "#242426" } : { gap: 12, paddingVertical: 16, paddingHorizontal: 8, borderWidth: 2, borderColor: colors.primary, borderRadius: 14, backgroundColor: "#242426" }}>
+      <View testID="gate-live-map-card" style={expanded ? { flex: 1, backgroundColor: "#242426" } : { gap: 12, paddingTop: 16, paddingBottom: 8, paddingHorizontal: 8, borderWidth: 2, borderColor: colors.primary, borderRadius: 14, backgroundColor: "#242426" }}>
       <View style={expanded ? { flex: 1 } : { height: Math.max(380, windowHeight * 0.62) - 32, gap: 6 }}>
       <GateMapTimeControlNative instant={at} onChange={value => { setAt(value); setSelected(null); setDirectionsPoint(null); }} liveConnected={!!coverage && !query.isError}
         onRefresh={() => void query.refetch()} refreshing={!!query.isFetching} es={es} primary={colors.primary} showMapTitle={!expanded} />

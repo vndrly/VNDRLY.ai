@@ -45,6 +45,7 @@ import { gateActivityEventKey, gateActivityVisits, gateLogMatches } from "@/lib/
 import { useGateActivityAttention } from "@/hooks/use-gate-activity-attention";
 import GatePulse from "@/components/GatePulse";
 import GateSiteGateCard from "@/components/gate/GateSiteGateCard";
+import { gateDashboardCardTitle, gateDashboardRowTitle, gateDashboardTitleIcon } from "@/components/gate/gate-dashboard-density";
 import { brandFocusRing } from "@/lib/brand-focus-ring";
 import { gateArrivalsApi } from "@/lib/gate-arrivals-api";
 import { useAuth } from "@/hooks/use-auth";
@@ -1905,8 +1906,8 @@ function GatekeeperWorkspace() {
           >
             <View testID="gate-entry-header" style={styles.entryHeader}>
               {cardSwap("entry")}
-              <Feather name="log-in" size={18} color={colors.primary} testID="gate-entry-icon" />
-              <Text style={[styles.cardTitle, { color: colors.foreground, flexShrink: 1 }]}>
+              <Feather name="log-in" size={20} color={colors.primary} style={gateDashboardTitleIcon} testID="gate-entry-icon" />
+              <Text accessibilityRole="header" style={[gateDashboardCardTitle, { color: colors.foreground, flexShrink: 1 }]}>
                 {c("Gate entry", "Entrada")}
               </Text>
               <View style={styles.entryActions}>
@@ -2310,8 +2311,8 @@ function GatekeeperWorkspace() {
             <View style={styles.logHeader}>
               <View style={[styles.logHeaderColumn, styles.logTitle]}>
                 {cardSwap("log")}
-                <Feather name="clock" size={18} color={colors.primary} />
-                <Text style={[styles.cardTitle, { color: colors.foreground, flexShrink: 1 }]}>
+                <Feather name="clock" size={20} color={colors.primary} style={gateDashboardTitleIcon} />
+                <Text accessibilityRole="header" style={[gateDashboardCardTitle, { color: colors.foreground, flexShrink: 1 }]}>
                   {c("Gate log", "Registro de accesos")}
                 </Text>
               </View>
@@ -2564,7 +2565,6 @@ const styles = StyleSheet.create({
   },
   pageTitle: { flexShrink: 1, fontFamily: "Inter_700Bold", fontSize: 20 },
   card: { borderWidth: 2, borderRadius: 14, gap: 10, padding: 16 },
-  cardTitle: { fontFamily: "Inter_600SemiBold", fontSize: 17 },
   entryHeader: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 },
   entryActions: { flexDirection: "row", gap: 8, marginLeft: "auto" },
   miniCardLabel: { color: "#ececec", fontSize: 12, fontWeight: "600" },
@@ -2606,7 +2606,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   logRowText: { flex: 1, minWidth: 0, gap: 1 },
-  logName: { color: "#f4f4f4", fontFamily: "Inter_700Bold", fontSize: 14 },
+  logName: gateDashboardRowTitle,
   logDetail: { color: "#d8d8d8", fontFamily: "Inter_400Regular", fontSize: 12 },
   logActions: { flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", gap: 6, flexShrink: 1 },
   twoCol: { flexDirection: "row", gap: 10 },

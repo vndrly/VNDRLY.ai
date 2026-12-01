@@ -1,3 +1,5 @@
+import "./pill-bg.css";
+
 interface PillBgProps {
   src: string;
   /**
@@ -45,24 +47,24 @@ export default function PillBg({ src, imageAspect = 4, stretch = false, classNam
         src={src}
         alt=""
         draggable={false}
-        className={`absolute inset-0 block w-full h-full pointer-events-none ${className}`}
+        className={`pill-image-background pill-image-stretch ${className}`}
         style={{ objectFit: "fill", ...style }}
       />
     );
   }
   const capAspect = 0.15 * imageAspect;
   return (
-    <div data-pill-background className={`absolute inset-0 flex pointer-events-none ${className}`} style={style}>
+    <div data-pill-background className={`pill-image-background pill-image-slices ${className}`} style={style}>
       {/* Left cap */}
       <div
-        className="h-full shrink-0 overflow-hidden relative"
+        className="pill-image-cap"
         style={{ aspectRatio: `${capAspect} / 1` }}
       >
         <img
           src={src}
           alt=""
           draggable={false}
-          className="block h-full absolute top-0 left-0"
+          className="pill-image-left"
           style={{ width: "auto", maxWidth: "none" }}
         />
       </div>
@@ -71,14 +73,13 @@ export default function PillBg({ src, imageAspect = 4, stretch = false, classNam
           any sub-pixel seam there is filled in without overrunning the
           cap's beveled rounded corner. */}
       <div
-        className="h-full flex-1 overflow-hidden relative"
+        className="pill-image-middle"
         style={{ marginLeft: -1, marginRight: -1 }}
       >
         <img
           src={src}
           alt=""
           draggable={false}
-          className="block h-full absolute top-0"
           style={{
             width: "calc(100% / 0.7)",
             maxWidth: "none",
@@ -88,14 +89,14 @@ export default function PillBg({ src, imageAspect = 4, stretch = false, classNam
       </div>
       {/* Right cap */}
       <div
-        className="h-full shrink-0 overflow-hidden relative"
+        className="pill-image-cap"
         style={{ aspectRatio: `${capAspect} / 1` }}
       >
         <img
           src={src}
           alt=""
           draggable={false}
-          className="block h-full absolute top-0 right-0"
+          className="pill-image-right"
           style={{ width: "auto", maxWidth: "none" }}
         />
       </div>

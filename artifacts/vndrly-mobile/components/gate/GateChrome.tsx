@@ -18,6 +18,9 @@ import ScreenSafeArea from "@/components/ScreenSafeArea";
 import BrandTitleRow from "@/components/BrandTitleRow";
 import SphereBackButton from "@/components/SphereBackButton";
 import { useColors } from "@/hooks/useColors";
+import { iosPageLayout } from "@/lib/ios-page-layout";
+import { SCREEN_TOP_GAP } from "@/lib/screen-insets";
+import { StandardDashboardCompactContext, gateDashboardRowTitle, useGateDashboardRow } from "./gate-dashboard-density";
 export function useGateCopy() {
   const { i18n } = useTranslation();
   return (en: string, es: string) =>
@@ -28,24 +31,27 @@ export function GatePage({
   children,
   back = false,
   icon = "shield",
+  standardTopSpacing = false,
 }: {
   title: string;
   children: React.ReactNode;
   back?: boolean;
   icon?: React.ComponentProps<typeof Feather>["name"];
+  standardTopSpacing?: boolean;
 }) {
   const { primary } = useColors();
+  const useStandardTopGap = standardTopSpacing && iosPageLayout;
   return (
-    <ScreenSafeArea>
+    <ScreenSafeArea includeTopGap={!useStandardTopGap} style={useStandardTopGap ? { flex: 1 } : undefined}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <ScrollView
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={gateStyle.body}
+          contentContainerStyle={[gateStyle.body, useStandardTopGap && { paddingTop: SCREEN_TOP_GAP }]}
         >
-          <BrandTitleRow subtitle="VNDRLY Gate" logoTestId="gate-page-brand" />
+          {!useStandardTopGap && <BrandTitleRow subtitle="VNDRLY Gate" logoTestId="gate-page-brand" />}
           <View style={[gateStyle.heading, { gap: 10 }]}>
             {back && (
               <SphereBackButton
@@ -77,6 +83,7 @@ export function GateRow({
   trailing,
   showDivider = true,
   labelSuffix,
+  compactHeight,
 }: {
   label: string;
   detail?: string;
@@ -84,33 +91,43 @@ export function GateRow({
   trailing?: React.ReactNode;
   showDivider?: boolean;
   labelSuffix?: React.ReactNode;
+  compactHeight?: number;
   icon?: React.ComponentProps<typeof Feather>["name"];
   onPress: () => void;
   disabled?: boolean;
 }) {
   const colors = useColors();
+  const standardTreatment = React.useContext(StandardDashboardCompactContext) !== null;
+  const density = useGateDashboardRow();
+  const rowStyle = [gateStyle.row, standardTreatment && { minHeight: density.minHeight, paddingTop: 0, paddingBottom: showDivider ? 1 : 0, gap: 11 },
+    compactHeight !== undefined && { minHeight: compactHeight, maxHeight: compactHeight }];
   const row = (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityHint={compactHeight !== undefined ? detail : undefined}
       accessibilityState={{ disabled, expanded }}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
-        trailing ? { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, alignSelf: "stretch" } : gateStyle.row,
+        trailing ? { flex: 1, flexDirection: "row", alignItems: "center", gap: standardTreatment ? 11 : 10, alignSelf: "stretch" } : rowStyle,
         !showDivider && { borderTopWidth: 0 },
         { opacity: disabled ? 0.45 : pressed ? 0.7 : 1 },
       ]}
     >
       <Feather name={icon} size={19} color={colors.primary} />
-      <View style={{ flex: 1, gap: 3 }}>
-        <View style={{flexDirection:'row',alignItems:'center',flexWrap:'wrap',gap:12}}><Text style={gateStyle.text}>{label}</Text>{labelSuffix}</View>
-        {detail && <Text style={gateStyle.muted}>{detail}</Text>}
+      <View style={compactHeight === undefined ? { flex: 1, gap: 3 } : { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <View style={[{flexDirection:'row',alignItems:'center',flexWrap:'wrap',gap:12}, compactHeight !== undefined && { flexShrink: 1, minWidth: 0 }]}>
+          <Text numberOfLines={compactHeight === undefined ? undefined : 1} style={standardTreatment ? gateDashboardRowTitle : gateStyle.text}>{label}</Text>
+          {labelSuffix}
+        </View>
+        {detail && <Text numberOfLines={compactHeight === undefined ? undefined : 1}
+          style={[gateStyle.muted, compactHeight !== undefined && { flexShrink: 1, marginLeft: "auto" }]}>{detail}</Text>}
       </View>
       {!trailing && <Feather name="chevron-right" color="#a3a3a3" size={18} />}
     </Pressable>
   );
-  return trailing ? <View style={[gateStyle.row, !showDivider && { borderTopWidth: 0 }]}>{row}{trailing}</View> : row;
+  return trailing ? <View style={[...rowStyle, !showDivider && { borderTopWidth: 0 }]}>{row}{trailing}</View> : row;
 }
 export function GateField({
   label,

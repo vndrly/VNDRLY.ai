@@ -1,3 +1,4 @@
+import { gateDashboardCardTitle, gateDashboardRowTitle, gateDashboardTitleIcon } from "./gate-dashboard-density";
 import React, { useState } from "react";
 import { Linking, Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
@@ -36,7 +37,7 @@ export default function GateMapStaffLocationsCard({ groups, loading = false, loc
   const c = (en: string, spanish: string) => es ? spanish : en;
   const [open, setOpen] = useState<Record<string, boolean>>({ watch: true });
   const [sortOpen, setSortOpen] = useState(false);
-  const text = { color: "#ececec", fontSize: 13 };
+
   const muted = { color: "#b3b3b3", fontSize: 12 };
   const sortOptions: { key: StaffSort; en: string; spanish: string }[] = [
     { key: "name", en: "Name", spanish: "Nombre" },
@@ -71,11 +72,11 @@ export default function GateMapStaffLocationsCard({ groups, loading = false, loc
     ],
   }));
   return <View accessibilityLabel={c("Staff locations", "Ubicaciones del personal")} style={{ backgroundColor: "#242426", borderColor: primary, borderWidth: 2, borderRadius: 14, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 4, zIndex: sortOpen ? 20 : 0 }}>
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 9, paddingBottom: 10 }}><Feather name="users" size={19} color={primary} /><Text accessibilityRole="header" style={{ color: "#ececec", fontSize: 17, fontWeight: "700" }}>{c("Staff locations", "Ubicaciones del personal")}</Text></View>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 9, paddingBottom: 10 }}><Feather name="users" size={20} color={primary} style={gateDashboardTitleIcon} /><Text accessibilityRole="header" style={gateDashboardCardTitle}>{c("Staff locations", "Ubicaciones del personal")}</Text></View>
     {groups.map(group => <View key={group.id} style={{ borderTopColor: "#3b3b3b", borderTopWidth: 1, zIndex: group.id === "call" && sortOpen ? 10 : 0 }}>
       <View style={{ flexDirection: "row", alignItems: "center", minHeight: 42, gap: 8, zIndex: 1 }}>
         <Pressable accessibilityRole="button" accessibilityLabel={group.title} accessibilityState={{ expanded: !!open[group.id] }} onPress={() => setGroup(group.id, !open[group.id])} style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 8, minHeight: 42 }}>
-          <Feather name={group.id === "watch" ? "shield" : group.id === "call" ? "phone" : "users"} size={18} color={primary} /><Text style={[text, { flex: 1, fontWeight: "600" }]}>{group.title}</Text>
+          <Feather name={group.id === "watch" ? "shield" : group.id === "call" ? "phone" : "users"} size={19} color={primary} /><Text style={[gateDashboardRowTitle, { flex: 1 }]}>{group.title}</Text>
         </Pressable>
         {group.id === "call" && <View>
           {/* The website's .gate-map-call-sort select: a 108px brand-outlined pill with a floating list. */}
@@ -96,7 +97,7 @@ export default function GateMapStaffLocationsCard({ groups, loading = false, loc
       {open[group.id] && <View style={{ paddingLeft: 26, paddingBottom: 8 }}>
         {group.id === "call" && !!locationError && <Text accessibilityRole="alert" style={muted}>{locationError}</Text>}
         {group.people.map(person => <View key={person.userId} style={{ paddingVertical: 8, borderTopColor: "#383838", borderTopWidth: 1, gap: 3 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`${c("Show location for", "Mostrar ubicación de")} ${person.name}`} disabled={!showable(person)} onPress={() => onFocus(person.userId)} style={{ opacity: showable(person) ? 1 : 0.7 }}><Text style={[text, { fontWeight: "700" }]}>{person.name}</Text><Text style={muted}>{person.assignment} · {person.locationReason.replaceAll("_", " ")}{group.id === "call" && person.location ? ` · ${new Date(person.location.capturedAt).toLocaleString()}` : ""}</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={`${c("Show location for", "Mostrar ubicación de")} ${person.name}`} disabled={!showable(person)} onPress={() => onFocus(person.userId)} style={{ opacity: showable(person) ? 1 : 0.7 }}><Text style={gateDashboardRowTitle}>{person.name}</Text><Text style={muted}>{person.assignment} · {person.locationReason.replaceAll("_", " ")}{group.id === "call" && person.location ? ` · ${new Date(person.location.capturedAt).toLocaleString()}` : ""}</Text></Pressable>
           {group.id === "call" && <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}><Pressable accessibilityRole="link" disabled={!person.phone} onPress={() => void Linking.openURL(`tel:${person.phone?.replace(/[^+0-9]/g, "")}`)}><Text style={person.phone ? { color: primary, fontSize: 12 } : muted}>{person.phone ?? c("No phone", "Sin teléfono")}</Text></Pressable><Pressable accessibilityRole="link" disabled={!person.email} onPress={() => void Linking.openURL(`mailto:${person.email}`)}><Text style={person.email ? { color: primary, fontSize: 12 } : muted}>{person.email ?? c("No email", "Sin correo")}</Text></Pressable></View>}
         </View>)}
         {!group.people.length && <Text style={muted}>{c("No employees", "Ningún empleado")}</Text>}

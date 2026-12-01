@@ -1,12 +1,22 @@
-.gate-profile-card { border: 2px solid var(--brand-primary); border-radius: 14px; padding: 16px; background: #242426; color: #ececec; }
+main:has(.gate-profile-page) { padding-top: 12px; }
+.gate-profile-page { --profile-row-height: 40px; display: grid; align-content: start; gap: 12px; width: 100%; }
+.gate-profile-page > .gate-profile-page-heading > h1 { font-size: 20px; line-height: 24px; font-weight: 700; }
+.gate-profile-card { border: 2px solid var(--brand-primary); border-radius: 14px; padding: 14px 16px 12px; background: #242426; color: #ececec; }
+.gate-profile-page .gate-profile-card > h2 { font-size: 17px; line-height: 22px; font-weight: 700; margin-bottom: 10px; }
+.gate-profile-card > h2 > svg { flex-shrink: 0; }
 .gate-profile-page :is(.gate-profile-card, .gate-profile-panel, [data-slot="card"], [data-card-layout], .app-card-inner-tile, li.rounded.border, .vendor-mini-card-button) {
   box-shadow: 0 0 14px 3px rgb(0 0 0 / 32%);
 }
 .gate-profile-identity-card { position: relative; }
 .gate-profile-identity-card > h2 { padding-right: 112px; }
 .gate-profile-identity-summary { padding-right: 112px; min-height: 100px; padding-bottom: 12px; overflow-wrap: anywhere; }
-.gate-profile-photo { position: absolute; top: 16px; right: 16px; width: 96px; display: flex; flex-direction: column; align-items: center; text-align: center; }
-.gate-profile-row { box-shadow: inset 0 1px 0 #ffffff20; }
+.gate-profile-photo { position: absolute; top: 14px; right: 16px; width: 96px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.gate-profile-photo [data-testid=photo-picker] > img { border-color: var(--brand-primary); }
+.gate-profile-row { box-shadow: inset 0 1px 0 #3a3a3a; }
+.gate-profile-page .gate-profile-row-line,
+.gate-profile-page .gate-profile-row-line > button { min-height: var(--profile-row-height); gap: 11px; }
+.gate-profile-page .gate-profile-row-line > button { font-size: 14px; font-weight: 600; }
+.gate-profile-page .gate-profile-row-line > button > svg:first-child { width: 19px; height: 19px; }
 .gate-profile-panel { border: 1px solid var(--brand-primary); border-radius: 12px; padding: 16px; margin-bottom: 12px; display: grid; gap: 16px; overflow-wrap: anywhere; }
 .gate-profile-panel p { font-size: 14px; line-height: 1.5; }
 .gate-profile-page [data-testid="profile-self-certifications-section"] { border: 0; border-radius: 0; padding: 0; }
@@ -23,3 +33,4 @@
 .gate-profile-page input[type=file] { display: none; }
 .gate-profile-page [data-testid=photo-picker]:focus-within { outline: 2px solid var(--brand-primary); outline-offset: 4px; border-radius: 999px; }
 @media(max-width: 480px) { .gate-profile-panel { padding: 12px; } .gate-profile-card { padding: 12px; } }
+@media(min-width: 768px) { .gate-profile-page { --profile-row-height: 32px; } }

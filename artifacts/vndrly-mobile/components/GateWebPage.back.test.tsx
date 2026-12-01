@@ -21,6 +21,7 @@ vi.mock("./GateSiteGateSelect", () => ({ default: (props: any) => <button data-t
 vi.mock("@/lib/gate-offline-runtime", () => ({ saveOfflineGate: vi.fn() }));
 vi.mock("@/lib/gate-askv-bridge", () => ({ createGateAskVBridge: () => ({ dispose() {}, clear() {}, receive() {} }) }));
 vi.mock("react-native-webview", () => ({ WebView: React.forwardRef((props: any, ref) => { mocks.props = props; React.useImperativeHandle(ref, () => ({ injectJavaScript: mocks.inject })); return <div />; }) }));
+vi.mock("react-native-svg", () => ({ default: () => null, Circle: () => null, Path: () => null }));
 import GateWebPage from "./GateWebPage";
 import {overlayOwner} from "@/lib/overlay-owner";
 

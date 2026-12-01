@@ -27,7 +27,7 @@ import { GateReportToolbar, queryGateReportRows, type GateReportRange, type Gate
 import { BrandedInput } from "@/components/work-hub/chrome";
 import { GateDropdown } from "./gate-dropdown";
 import { useCardNextSteps } from "./card-next-steps";
-import { Card, CardContent, CARD_SURFACE_CLASS } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CARD_SURFACE_CLASS } from "@/components/ui/card";
 import { FIELD_OPS_PAGE_CLASS } from "@/lib/field-ops-content-pane";
 import { changeOverRequest } from "@/lib/change-over-api";
 import { gateRecordFlags, gateDurationHHMM } from "@/lib/gate-record-flags";
@@ -247,7 +247,9 @@ export default function GateHistoryCard({ standalone = false, showActivity = fal
           historyBaseHref={`/gate/history?${new URLSearchParams({ siteId: resolvedSiteId, stationId: resolvedStationId, range: activityRange })}`} />
       </div>}
       <Card data-gate-log-card="" className={`min-h-[24rem] ${standalone ? "relative" : ""} ${CARD_SURFACE_CLASS}`}>
-        <div id={standalone ? "gate-log-card-heading-native-slot" : undefined} data-title={standalone ? c("Gate Log", "Registro de accesos") : undefined}><ContentCardHeader title="Gate Log" spanish="Registro de accesos" /></div>
+        <div id={standalone ? "gate-log-card-heading-native-slot" : undefined} data-title={standalone ? c("Gate Log", "Registro de accesos") : undefined}>
+          {standalone ? <CardHeader><CardTitle role="heading" aria-level={2}>{c("Gate Log", "Registro de accesos")}</CardTitle></CardHeader> : <ContentCardHeader title="Gate Log" spanish="Registro de accesos" />}
+        </div>
         {standaloneSelectorCard && exportControl}
         <CardContent className="space-y-4 p-5">
           {!standaloneSelectorCard && <div className={standalone ? "gate-log-selector-row" : "flex flex-wrap items-end justify-between gap-3"}>

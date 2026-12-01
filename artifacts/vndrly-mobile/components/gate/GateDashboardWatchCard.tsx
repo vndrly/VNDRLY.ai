@@ -13,7 +13,7 @@ import { useGateStaffingAlerts } from "@/hooks/use-gate-staffing-alerts";
 import { apiFetch } from "@/lib/api";
 import { changeOverRequest } from "@/lib/change-over-api";
 import GateDashboardAssumeWatchFlow from "./GateDashboardAssumeWatchFlow";
-import { useGateDashboardRow } from "./gate-dashboard-density";
+import { gateDashboardCardTitle, gateDashboardTitleIcon, useGateDashboardRow } from "./gate-dashboard-density";
 import { useRowPulse } from "./gate-dashboard-row-pulse";
 
 type Watch = { userId: number; name: string; stationId: string; siteName: string; gateName: string; startedAt: string; watchId?: string | null; canManage?: boolean };
@@ -36,9 +36,9 @@ function Disclosure({ icon, title, value, open, onToggle, extra, pulseKey, pulse
   const { primary } = useColors();
   const row = useGateDashboardRow();
   const background = useRowPulse(pulseKey, pulseValue, primary);
-  return <View style={{ borderTopWidth: 1, borderTopColor: "#3a3a3a" }}>
+  return <View>
     <Animated.View style={{ backgroundColor: background }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ expanded: open }} onPress={onToggle} style={{ minHeight: row.minHeight, flexDirection: "row", alignItems: "center", gap: 11 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ expanded: open }} onPress={onToggle} style={{ minHeight: row.minHeight, borderTopWidth: 1, borderTopColor: "#3a3a3a", flexDirection: "row", alignItems: "center", gap: 11 }}>
         <Feather name={icon} size={19} color={primary} />
         <Text style={{ color: "#ececec", fontSize: 14, fontWeight: "600", flexShrink: 1 }}>{title}</Text>
         <View style={{ flex: 1 }} />
@@ -254,9 +254,9 @@ export default function GateDashboardWatchCard({ stationId, current, onAssume, o
 
   return <View accessibilityLabel={c("Watch & handover", "Vigilancia y relevo")} style={{ backgroundColor: "#242426", borderColor: primary, borderWidth: 2, borderRadius: 14, paddingHorizontal: 16, paddingTop: 16 }}>
     <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, paddingBottom: 8 }}>
-      <Feather name="clock" size={20} color={primary} />
+      <Feather name="clock" size={20} color={primary} style={gateDashboardTitleIcon} />
       <View style={{ flex: 1 }}>
-        <Text accessibilityRole="header" style={{ color: "#ececec", fontSize: 17, fontWeight: "700" }}>{c("Watch & handover", "Vigilancia y relevo")}</Text>
+        <Text accessibilityRole="header" style={gateDashboardCardTitle}>{c("Watch & handover", "Vigilancia y relevo")}</Text>
         <Text style={{ color: "#b3b3b3", fontSize: 12, marginTop: 2 }}>{c("Custody, your watch time, and the last handover", "Custodia, tiempo de vigilancia y último relevo")}</Text>
       </View>
     </View>

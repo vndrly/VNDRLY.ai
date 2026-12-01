@@ -27,28 +27,28 @@ export function NewChat({ onCreated, onCancel }: { onCreated: (id: string) => vo
     },
   });
   const changed = () => { setOperationId(createWorkHubOperationId()); create.reset(); };
-  return <div className="grid gap-3">
+  return <div className="hub-create-form">
     <BrandedInput aria-label="Chat name (optional)" placeholder="Chat name (optional)" maxLength={120} value={name} disabled={create.isPending}
       onChange={e => { setName(e.target.value); changed(); }} />
     <BrandedInput aria-label="Find chat participants" placeholder="Search people by name or email" value={search} onChange={e => setSearch(e.target.value)} disabled={create.isPending} />
-    {selected.length > 0 && <div className="flex flex-wrap gap-x-3 gap-y-1" aria-label="Selected chat participants">
-      {selected.map(p => <span key={p.id} className="inline-flex items-center gap-1 text-sm">
+    {selected.length > 0 && <div className="hub-chat-selected-people" aria-label="Selected chat participants">
+      {selected.map(p => <span key={p.id} className="hub-chat-selected-person">
         {p.displayName}<button type="button" aria-label={`Remove ${p.displayName}`} disabled={create.isPending}
-          onClick={() => { setSelected(selected.filter(person => person.id !== p.id)); changed(); }} className="px-1 text-muted-foreground hover:text-foreground">×</button>
+          onClick={() => { setSelected(selected.filter(person => person.id !== p.id)); changed(); }} className="hub-chat-remove-person">×</button>
       </span>)}
     </div>}
-    <div className="grid h-48 content-start gap-x-4 gap-y-1 overflow-y-auto rounded-xl border-2 border-[var(--brand-primary)] bg-[#242426] p-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, max(250px, 40%)), 1fr))" }} aria-label="Choose chat participants">
+    <div className="hub-chat-participants" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, max(250px, 40%)), 1fr))" }} aria-label="Choose chat participants">
       {people.data?.filter(p => p.id !== user?.userId && !selected.some(s => s.id === p.id)).map(p =>
-        <label key={p.id} className="flex items-center gap-2 text-sm cursor-pointer">
+        <label key={p.id} className="hub-chat-participant">
           <input type="checkbox" checked={false} disabled={create.isPending || selected.length >= 100}
             onChange={() => { setSelected([...selected, p]); changed(); }} />
           <span>{p.displayName}</span>
         </label>)}
-      {people.isPending && <p className="text-sm text-muted-foreground">Loading people…</p>}
-      {people.data?.length === 0 && <p className="text-sm text-muted-foreground">No people found.</p>}
+      {people.isPending && <p className="hub-chat-directory-status">Loading people…</p>}
+      {people.data?.length === 0 && <p className="hub-chat-directory-status">No people found.</p>}
     </div>
-    <div className="flex items-center justify-between gap-3">
-    <ProfileActionButton color="brand" className="w-fit max-w-full justify-self-start" disabled={!selected.length || create.isPending} onClick={() => create.mutate()}>
+    <div className="hub-create-actions">
+    <ProfileActionButton color="brand" className="hub-create-submit" disabled={!selected.length || create.isPending} onClick={() => create.mutate()}>
       {create.isPending ? "Starting…" : "Start Chat"}
     </ProfileActionButton>
     {onCancel && <ProfileActionButton onClick={onCancel}>Cancel</ProfileActionButton>}

@@ -3,10 +3,38 @@ main:has(.hub-calendar-page), .dark main:has(.hub-calendar-page) { background: #
 .hub-calendar-page { color: #ececec; color-scheme: dark; display: grid; gap: 18px; }
 .hub-calendar-overview { display: grid; gap: 18px; align-items: start; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 1024px) {
-  .hub-calendar-overview:has(> section + section) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hub-calendar-overview:has(> section + :is(section, [data-native-coverage-slot])) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 768px) {
+  .ios-edge-pages .hub-calendar-overview:has(> section + [data-native-coverage-slot]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 section:has(> .hub-calendar-page) > header h1, section:has(> .hub-calendar-page) > div h1 { color: #ececec !important; }
 section:has(> .hub-calendar-page) > header p { color: #b3b3b3; }
+.ios-edge-pages [data-testid="work-hub-calendar"] { padding-top: 0; }
+.ios-edge-pages [data-testid="work-hub-calendar"] > header { margin-bottom: 12px; }
+.ios-edge-pages .hub-project-timeline-header {
+  width: 100%;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  gap: 8px;
+}
+.ios-edge-pages .hub-project-timeline-header > [data-slot="card-title"] {
+  align-self: center;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.ios-edge-pages .hub-project-timeline-controls { display: contents; }
+.ios-edge-pages .hub-project-timeline-controls > span { flex: 0 0 90px; }
+.ios-edge-pages .hub-project-timeline-controls > button {
+  margin-inline-start: auto;
+  text-align: center;
+}
+html[data-native-calendar-scroll],
+html[data-native-calendar-scroll] body { overflow: hidden; }
+html[data-native-calendar-scroll] [data-overlay-task][role="dialog"][data-state="open"] {
+  top: calc(var(--calendar-scroll-top, 0px) + var(--calendar-viewport-height, 100dvh) / 2);
+  max-height: calc(var(--calendar-viewport-height, 100dvh) - 32px);
+}
 .hub-calendar-page h2, .hub-calendar-page h3 { color: #ececec !important; font-weight: 700; }
 .hub-work-calendar { display: grid; gap: 12px; padding: 16px; border: 2px solid var(--brand-primary); border-radius: 16px; background: #242426; min-width: 0; }
 .hub-calendar-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
@@ -57,3 +85,36 @@ section:has(> .hub-calendar-page) > header p { color: #b3b3b3; }
 .hub-calendar-day-status { color: #a3a3a3; font-size: 11px; }
 @media (max-width: 767px) { .hub-calendar-day-panels { grid-template-columns: minmax(0,1fr); } }
 @media (max-width: 600px) { .hub-work-calendar { padding: 12px; } .hub-month-day { min-height: 54px; } .hub-month-navigation { gap: 6px; } }
+
+.ios-edge-pages .hub-calendar-page {
+  --calendar-card-row-height: 40px;
+  gap: 12px;
+}
+@media (min-width: 768px) {
+  .ios-edge-pages .hub-calendar-page { --calendar-card-row-height: 32px; }
+}
+.ios-edge-pages .hub-calendar-page :is(.hub-calendar-overview, .hub-calendar-extras) { gap: 12px; }
+.ios-edge-pages .hub-calendar-page:has(> [data-native-project-timeline-slot])
+  > :is(.hub-calendar-create-cards, .hub-calendar-extras):empty { display: none; }
+.ios-edge-pages .hub-calendar-page :is(.hub-card-heading h2, .app-card-heading, [data-slot="card-title"], .hub-calendar-heading > h2) {
+  font-size: 17px;
+  line-height: 22px !important;
+  font-weight: 700;
+  align-items: center !important;
+}
+.ios-edge-pages .hub-calendar-page .hub-card-heading { padding-bottom: 8px; }
+.ios-edge-pages .hub-calendar-page .hub-card-heading > .hub-card-icon { margin-top: 1px; }
+.ios-edge-pages .hub-calendar-page :is(.app-card-heading, [data-slot="card-title"]) > svg { align-self: center; }
+.ios-edge-pages .hub-calendar-page :is(.hub-home-row, .hub-calendar-day-panel > summary) {
+  min-height: var(--calendar-card-row-height);
+  padding-block: 0 1px;
+  gap: 11px;
+}
+.ios-edge-pages .hub-calendar-page :is(.hub-row-label, .hub-calendar-day-panel > summary > span, .hub-calendar-day-row h3, .hub-coverage-title strong) {
+  font-size: 14px;
+  line-height: 17px;
+  font-weight: 600;
+}
+.ios-edge-pages .hub-calendar-page .hub-row-value { line-height: 15px; }
+.ios-edge-pages .hub-calendar-page :is(.hub-row-icon, .hub-calendar-day-panel > summary > svg) { width: 19px; height: 19px; flex-shrink: 0; }
+.ios-edge-pages .hub-calendar-page .hub-coverage-entry-heading { align-items: center; min-height: var(--calendar-card-row-height); }

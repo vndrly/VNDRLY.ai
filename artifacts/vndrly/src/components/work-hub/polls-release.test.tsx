@@ -3,7 +3,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, expect, it, vi } from "vitest";
 const mock = vi.hoisted(() => ({ api: {} as any, send: vi.fn(), retry: vi.fn() }));
 vi.mock("./form-campaigns/use-campaign", () => ({ useCampaign: () => mock.api }));
-vi.mock("./form-campaigns", () => ({ OwnerProgress: () => <div>Manage poll</div>, EmployeeForm: () => <div>Vote</div> }));
+vi.mock(import("./form-campaigns"), async (importOriginal) => ({
+  ...await importOriginal(),
+  OwnerProgress: () => <div>Manage poll</div>,
+  EmployeeForm: () => <div>Vote</div>,
+}));
 vi.mock("@/components/brand-pill-button", () => ({ default: ({ tone, ...props }: any) => <button {...props} /> }));
 import { NewPoll, PollWorkspace } from "./polls";
 const id = "00000000-0000-4000-8000-000000000001";

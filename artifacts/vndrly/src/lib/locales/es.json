@@ -5534,7 +5534,7 @@
     "gate": "Portería",
     "history": "Registro de acceso",
     "gateMode": "Operaciones de acceso",
-    "returnToAdmin": "Administración",
+    "returnToAdmin": "Volver a Administración",
     "goToWorkHub": "Centro de trabajo",
     "returnToGate": "Volver a acceso",
     "aria": "Navegación del portal de portería"
@@ -6242,6 +6242,7 @@
   "formCampaignLabels": {
     "c000": "Reintentar solicitud original",
     "c001": "Crear nuevo formulario",
+    "createNewPoll": "Crear nueva encuesta",
     "c002": "horas después de la publicación.",
     "c004": "Editar configuración",
     "c006": "Tipo de campaña",

@@ -14,6 +14,7 @@ import {
   workHubIcons,
 } from "@/lib/work-hub-nav";
 import SidebarButton from "@/components/sidebar-button";
+
 export type HubPreferences = {
   pinned: string[];
   order: string[];

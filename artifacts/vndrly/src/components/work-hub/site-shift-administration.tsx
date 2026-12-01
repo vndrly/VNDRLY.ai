@@ -12,6 +12,8 @@ import { BrandedInput, BrandedSelect } from "./chrome";
 import "./site-shift-administration.css";
 import { ShiftAssignments, type AdministrationMode } from "./shift-assignments";
 import { CoverageGaps } from "./coverage-gaps";
+import NativeTodaySlot from "./native-today-slot";
+import { embeddedIosGatePage } from "@/lib/gate-dashboard-session";
 
 type SavedPlan = SiteShiftPlan & { revision: string };
 const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -33,6 +35,7 @@ export function CalendarCoverageGaps() {
   const { user } = useAuth();
   if (!isWorkHubAdmin(user)) return null;
   const owner = ownerForUser(user);
+  if (embeddedIosGatePage && new URLSearchParams(window.location.search).get("gateNativeCoverage") === "1") return <NativeTodaySlot card="coverage" />;
   return <WorkspacePanel title="Coverage Gaps" subtitle="Unfilled shifts and coverage requests across all sites" icon={AlertTriangle}>
     {owner ? <CoverageGaps key={`${user?.userId}:${user?.activeMembershipId}:${owner.type}:${owner.id}`} owner={owner} /> : user?.role === "admin" ? <AdminCompanyPlanner mode="gaps" /> : <p>Select a company workspace to review coverage.</p>}
   </WorkspacePanel>;

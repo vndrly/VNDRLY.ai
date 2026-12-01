@@ -8,11 +8,7 @@ describe("Work Hub surface branding", () => {
     render(<><BrandedInput aria-label="Standard input" /><BrandedSelect aria-label="Standard select"><option>All</option></BrandedSelect></>);
 
     for (const control of [screen.getByLabelText("Standard input"), screen.getByLabelText("Standard select")]) {
-      expect(control.className).toContain("h-9");
-      expect(control.className).toContain("rounded-full");
-      expect(control.className).toContain("border-2");
-      expect(control.className).toContain("border-[color:var(--brand-primary)]");
-      expect(control.className).toContain("bg-[#303236]");
+      expect(control.classList.contains("hub-branded-field")).toBe(true);
     }
   });
   it("brands declared cards without overriding semantic notice borders", () => {
@@ -43,8 +39,7 @@ describe("Work Hub surface branding", () => {
 
     expect(screen.getByTestId("button-back")).toBeTruthy();
     const heading = screen.getByRole("heading", { name: "Activity" });
-    expect(heading.className).toContain("text-black");
-    expect(heading.closest("header")?.className).toContain("items-center");
-    expect(heading.closest("header")?.querySelector('[data-work-hub-heading-icon="activity"]')?.getAttribute("class")).toContain("text-[var(--brand-primary)]");
+    expect(heading.closest(".hub-page-heading")).toBeTruthy();
+    expect(heading.closest("header")?.querySelector('[data-work-hub-heading-icon="activity"]')).toBeTruthy();
   });
 });

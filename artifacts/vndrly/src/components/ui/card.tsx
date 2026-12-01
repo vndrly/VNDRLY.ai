@@ -8,12 +8,10 @@ import { useTranslation } from "react-i18next"
 export const CARD_CORNER_CLASS = "rounded-xl"
 
 /** Outer card shell — canonical dashboard/content-pane card. */
-export const CARD_SURFACE_CLASS =
-  `${CARD_CORNER_CLASS} border-2 border-[color:var(--brand-primary)] bg-white text-gray-900 shadow-[var(--card-shadow)] transition-shadow duration-200 hover:shadow-[var(--card-shadow-hover)] dark:border-[color:var(--brand-primary)] dark:bg-white dark:text-gray-900`
+export const CARD_SURFACE_CLASS = "app-card-surface"
 
 /** Read-only inner tile (stat box, subsection) — grey outline matches outer card. */
-export const CARD_INNER_TILE_CLASS =
-  `app-card-inner-tile ${CARD_CORNER_CLASS} border-2 border-[color:var(--brand-primary)] bg-white p-3 dark:border-[color:var(--brand-primary)] dark:bg-white`
+export const CARD_INNER_TILE_CLASS = "app-card-inner-tile"
 
 /** Shared hover lift for inner tiles — shadow only; clickable tiles add brand border below. */
 const CARD_INNER_TILE_HOVER_SHADOW_CLASS =
@@ -79,7 +77,7 @@ const CardHeader = React.forwardRef<
   <div
     ref={ref}
     data-slot="card-header"
-    className={cn("flex flex-col space-y-1.5 p-6", className)}
+    className={className}
     {...props}
   />
 ))
@@ -119,7 +117,7 @@ const CardContent = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
 >(({ className, ...props }, ref) => (
-  <div ref={ref} className={cn("p-6 pt-0", className)} {...props} />
+  <div ref={ref} data-slot="card-content" className={className} {...props} />
 ))
 CardContent.displayName = "CardContent"
 

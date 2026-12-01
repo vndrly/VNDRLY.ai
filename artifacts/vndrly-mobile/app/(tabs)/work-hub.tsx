@@ -12,6 +12,7 @@ import NativeWorkHubDashboard from "@/components/work-hub/NativeWorkHubDashboard
 import { useBrand } from "@/hooks/use-brand";
 import { iosPageLayout } from "@/lib/ios-page-layout";
 import { SCREEN_TOP_GAP } from "@/lib/screen-insets";
+import { gateDashboardTitleIcon } from "@/components/gate/gate-dashboard-density";
 
 export default function Page() {
   const brand = useBrand();
@@ -32,8 +33,8 @@ export default function Page() {
         <View testID="work-hub-native-header" style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 10 }}>
             <SphereBackButton size={40} accessibilityLabel={es ? "Atrás" : "Back"} onPress={() => router.canGoBack() ? router.back() : router.replace("/")} />
-            <Feather name="briefcase" size={20} color={brand.primary} />
-            <Text accessibilityRole="header" numberOfLines={1} style={{ flexShrink: 1, color: "#ececec", fontFamily: "Inter_700Bold", fontSize: 20 }}>Work Hub</Text>
+            <Feather name="briefcase" size={20} color={brand.primary} style={gateDashboardTitleIcon} />
+            <Text accessibilityRole="header" numberOfLines={1} style={{ flexShrink: 1, color: "#ececec", fontFamily: "Inter_700Bold", fontSize: 20, fontWeight: "700" }}>Work Hub</Text>
           </View>
           <WorkHubHomeSearch width={Math.min(320, Math.round(width * 0.32))} color={brand.primary}
             label={es ? "Buscar en Work Hub" : "Search Work Hub"} submitLabel={es ? "Enviar búsqueda" : "Submit search"}
