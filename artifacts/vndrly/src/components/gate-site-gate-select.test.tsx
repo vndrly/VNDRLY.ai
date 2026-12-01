@@ -1,4 +1,4 @@
-import { gateLocationLabel } from "@/lib/warwick-gate-label";
+import { gateDashboardSelectorLabel, gateLocationLabel } from "@/lib/warwick-gate-label";
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -37,6 +37,31 @@ it("shows both directions of the San Roman series without repeating the site", (
   const site = { name: "San Roman Completions" };
   expect(gateLocationLabel(site, outer, [outer, inner])).toBe("Warwick San Roman Completions 1>2");
   expect(gateLocationLabel(site, inner, [outer, inner])).toBe("Warwick San Roman Completions 2>1");
+});
+
+it("shows the full dashboard selection and each San Roman number while keeping the gate IDs", () => {
+  const sites = [{ id: 1, name: "Longhorn Superior 420" }, { id: 2, name: "San Roman Completions" }];
+  const gates = [
+    { id: "outer", siteId: 1, name: "Outer Circle" },
+    { id: "one", siteId: 2, name: "Warwick San Roman Completions 1" },
+    { id: "two", siteId: 2, name: "Gate 2", topology: { parentGateId: "one" } },
+  ];
+  api.mockResolvedValue({ groupId: null, gates: [] });
+  const onChange = vi.fn();
+  render(<QueryClientProvider client={new QueryClient()}>
+    <GateSiteGateSelect sites={sites} siteId={1} gate={gates[0]} gateOptions={[gates[0], gates[2]]} onChange={onChange}
+      additionalGateOptions={[{ ...gates[1], disabled: true }, { ...gates[2], disabled: true }]}
+      stationOnly formatOptionLabel={gateDashboardSelectorLabel} />
+  </QueryClientProvider>);
+  const selector = screen.getByRole<HTMLSelectElement>("combobox", { name: "Site | Gate" });
+  expect(selector.selectedOptions[0].textContent).toBe("Longhorn Superior 420 | Outer Circle");
+  expect([...selector.options].map(option => option.textContent)).toEqual([
+    "Choose", "Longhorn Superior 420 | Outer Circle", "San Roman Completions | 1", "San Roman Completions | 2",
+  ]);
+  expect(within(selector).getByRole<HTMLOptionElement>("option", { name: "San Roman Completions | 1" }).disabled).toBe(true);
+  expect(within(selector).getByRole<HTMLOptionElement>("option", { name: "San Roman Completions | 2" }).disabled).toBe(false);
+  fireEvent.change(selector, { target: { value: "two" } });
+  expect(onChange).toHaveBeenCalledWith(2, "two");
 });
 
 it("loads dashboard gate choices before the native selector receives focus", async () => {

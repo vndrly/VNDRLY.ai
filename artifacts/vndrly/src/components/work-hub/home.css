@@ -5,7 +5,8 @@ main:has(.work-hub-home), .dark main:has(.work-hub-home) { background: #3a3d42 !
 .work-hub-home h2 { font-size: 19px; }
 .work-hub-home h3 { font-size: 15px; margin-top: 20px; }
 .hub-home-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.hub-home-columns > .hub-certificates { grid-column: 1 / -1; }
+.hub-home-columns > :is(.hub-certificates, .hub-home-certificates-slot) { grid-column: 1 / -1; }
+.hub-home-columns > :is(.hub-today-card, .hub-shifts-card) { align-self: start; }
 .hub-home-card { min-width: 0; background: #242426; border: 2px solid var(--brand-primary); border-radius: 16px; padding: 16px 16px 0; }
 .hub-card-heading { display: flex; align-items: flex-start; gap: 8px; padding-bottom: 12px; }
 .hub-card-heading p { color: #a3a3a3; font-size: 12px; margin-top: 2px; }

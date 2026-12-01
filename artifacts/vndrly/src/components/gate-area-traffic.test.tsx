@@ -2,20 +2,45 @@ import React from 'react';
 import {render,screen,fireEvent,waitFor,cleanup,within} from '@testing-library/react';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
-const mocks=vi.hoisted(()=>({request:vi.fn(),checkout:vi.fn(),data:{} as any,helper:null as any}));
+const mocks=vi.hoisted(()=>({request:vi.fn(),checkout:vi.fn(),data:{} as any,helper:null as any,pending:undefined as Promise<unknown> | undefined}));
 vi.mock('@/components/next-steps',()=>({useNextSteps:()=>mocks.helper}));
 vi.mock('@/hooks/use-auth',()=>({useAuth:()=>({user:{userId:1}})}));
 vi.mock('react-i18next',()=>({useTranslation:()=>({i18n:{language:'en'}})}));
-vi.mock('@/lib/change-over-api',()=>({changeOverRequest:(path:string,body?:any)=>body?mocks.request(path,body):Promise.resolve({canManage:true,movementGateIds:(mocks.data.gates??[]).filter((g:any)=>g.active!==false).map((g:any)=>g.id),...mocks.data})}));
+vi.mock('@/lib/change-over-api',()=>({changeOverRequest:(path:string,body?:any)=>body?mocks.request(path,body):mocks.pending??Promise.resolve({canManage:true,movementGateIds:(mocks.data.gates??[]).filter((g:any)=>g.active!==false).map((g:any)=>g.id),...mocks.data})}));
 vi.mock('@/lib/visits-api',()=>({visitsApi:{gateCheckOut:mocks.checkout}}));
 vi.mock('./work-hub/chrome',()=>({BrandedSelect:(props:any)=><select {...props}/>}));
 import {GateAreaTraffic,GateMovementLocationSummary,gateCheckInDestinationDefaults,parallelGateGroup} from './gate-area-traffic';
 import { GuidedTargetProvider, GuidanceTargetStatus } from './guided-target';
-beforeEach(()=>{mocks.helper=null;Object.defineProperty(navigator,'onLine',{value:true,configurable:true});});
+import type { GateAreaTrafficResponse } from '@workspace/gate-booth';
+beforeEach(()=>{mocks.helper=null;mocks.pending=undefined;Object.defineProperty(navigator,'onLine',{value:true,configurable:true});});
 afterEach(()=>{cleanup();vi.clearAllMocks();});
 const gates=[{id:'main',name:'Main',active:true,topology:null},{id:'one',name:'Well 1',active:true,topology:{area:'Area 1'}},{id:'two',name:'Well 2',active:true,topology:{area:'Area 2'}}];
 const visit=(id:number,current:string,expected:string|null=null,exit=false)=>({id,firstName:'Visitor'+id,lastName:'Test',movements:[],checkOutTime:null,presence:{currentGateId:current,expectedGateId:expected,expectedSiteExit:exit,label:'On site'}});
-function show(gateId:string,view:any){render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><GateAreaTraffic siteId={1} gateId={gateId} view={view}/></QueryClientProvider>);}
+function show(gateId:string,view:any,showDestinationControls=true){render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><GateAreaTraffic siteId={1} gateId={gateId} view={view} showDestinationControls={showDestinationControls}/></QueryClientProvider>);}
+it('shows on-site visits without a loading message when it is disabled', async () => {
+ mocks.data = {gates,visits:[visit(1,'one')]};
+ render(<QueryClientProvider client={new QueryClient()}><GateAreaTraffic siteId={1} gateId="one" view="on_site" showLoadingMessage={false}/></QueryClientProvider>);
+ expect(screen.queryByText('Loading site movements…')).toBeNull();
+ expect(await screen.findByText('Visitor1 Test')).toBeTruthy();
+});
+it('shows recent visits for search while keeping actions disabled until the live response', async () => {
+ let resolve!: (value:unknown) => void;
+ mocks.pending = new Promise(done => { resolve = done; });
+ const preview: GateAreaTrafficResponse = {
+  gates: [{id:'one',name:'Well 1',siteId:1,latitude:null,longitude:null,version:1,active:true,
+    topology:{kind:'series',area:'Area 1',parentGateId:null,parallelGateId:null}}],
+  visits: [{...visit(1,'one'),company:null,vehiclePlate:null}],
+  canManage: false,
+  movementGateIds: [],
+ };
+ render(<QueryClientProvider client={new QueryClient()}><GateAreaTraffic siteId={1} gateId="one" view="on_site" preview={preview} /></QueryClientProvider>);
+ expect(screen.getByText('Visitor1 Test')).toBeTruthy();
+ expect((screen.getByRole('button',{name:'Check out'}) as HTMLButtonElement).disabled).toBe(true);
+ resolve({...preview,visits:[visit(2,'one')],movementGateIds:['one']});
+ expect(await screen.findByText('Visitor2 Test')).toBeTruthy();
+ expect(screen.queryByText('Visitor1 Test')).toBeNull();
+ expect((screen.getByRole('button',{name:'Check out'}) as HTMLButtonElement).disabled).toBe(false);
+});
 it('shows only this secure area then lets the gatekeeper find an unexpected arrival already on site',async()=>{
  mocks.data={gates,visits:[visit(1,'one'),visit(2,'two')]};show('one','on_site');await screen.findByText('Visitor1 Test');expect(screen.queryByText('Visitor2 Test')).toBeNull();
  fireEvent.click(screen.getByRole('button',{name:/Find someone/}));await screen.findByText('Visitor2 Test');
@@ -75,6 +100,27 @@ it('routes or clears a pending destination from the outer gate without an inner 
  mocks.data={gates:[gates[0],{...gates[1],topology:{area:'Area 1',parentGateId:'main'}}],visits:[visit(13,'main','one')]};show('main','on_site');await screen.findByText('Visitor13 Test');
  fireEvent.click(screen.getByRole('button',{name:'Set destination'}));await waitFor(()=>expect(mocks.request).toHaveBeenCalledWith('/movements',expect.objectContaining({visitId:13,kind:'route',destination:'remain'})));
  fireEvent.change(screen.getByRole('combobox'),{target:{value:'one'}});fireEvent.click(screen.getByRole('button',{name:'Set destination'}));await waitFor(()=>expect(mocks.request).toHaveBeenCalledWith('/movements',expect.objectContaining({visitId:13,kind:'route',destinationGateId:'one'})));
+});
+it.each(['main', 'one'])('moves %s visit actions into the former destination row', async gateId => {
+ const child = {...gates[1], topology:{area:'Area 1',parentGateId:'main'}};
+ mocks.data = {gates:[gates[0],child],visits:[{...visit(13,gateId),company:'Test Hauling',vehiclePlate:'TEST13',checkInTime:new Date().toISOString()}]};
+ show(gateId,'on_site',false);
+ const row = (await screen.findByText('Visitor13 Test')).closest('article')!;
+ const actions = within(row).getByText(/Movement history/).closest('details')!.previousElementSibling as HTMLElement;
+ const card = within(row);
+ expect(card.queryByText('Next destination')).toBeNull();
+ expect(card.queryByText('Remaining on site')).toBeNull();
+ expect(card.queryByRole('button',{name:'Set destination'})).toBeNull();
+ expect(actions.contains(card.getByRole('button',{name:'Edit'}))).toBe(true);
+ const title = card.getByRole('heading',{name:'Visitor13 Test'});
+ expect(title.nextElementSibling?.textContent).toMatch(/^Test Hauling · TEST13 · Time on site: \d+:\d{2} · On site$/);
+ expect(title.nextElementSibling?.nextElementSibling).toBeNull();
+ expect(within(actions).queryByRole('heading')).toBeNull();
+ fireEvent.click(within(actions).getByRole('button',{name:'Check out'}));
+ expect(within(actions).getByRole('button',{name:'Confirm'})).toBeTruthy();
+ fireEvent.click(within(actions).getByRole('button',{name:'Cancel'}));
+ expect(card.getByRole('heading',{name:'Visitor13 Test'})).toBe(title);
+ expect(within(actions).getByRole('button',{name:'Check out'})).toBeTruthy();
 });
 it('supports an ungated-only destination configuration and shows the early-exit audit note',async()=>{
  const v=visit(14,'main');v.movements=[{operationId:'exit',kind:'site_exit',gateId:'main',gateName:'Main',at:new Date().toISOString(),destination:'site_exit',note:'Exited before inner arrival'}] as any;

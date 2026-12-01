@@ -156,7 +156,6 @@ export default function GateAreaTraffic({
     }
   }
   if (!siteId) return null;
-  if (history && query.isLoading) return <Text accessibilityRole="text" style={{ color: "#aaa" }}>{c("Loading site movements…", "Cargando movimientos…")}</Text>;
   if (query.isError)
     return (
       <View style={{ gap: 8 }}><Text accessibilityRole="alert" style={{ color: colors.foreground }}>{history ? c("Site movements could not be refreshed. Presence is unknown until refreshed.", "No se pudieron actualizar los movimientos. La presencia es desconocida hasta actualizar.") : t("gateMovement.failed")}</Text>{history && <TogglePillButton onPress={() => void query.refetch()}>{c("Retry", "Reintentar")}</TogglePillButton>}</View>
@@ -184,7 +183,6 @@ export default function GateAreaTraffic({
   );
   const movementLabel = (m: AreaVisit["movements"][number]) => `${timeLabel(m.at)} · ${m.gateName} · ${m.actorName ?? (m.actorId ? `User ${m.actorId}` : c("Gatekeeper", "Portero"))} · ${m.kind === "enter" ? c("Entered", "Entrada") : m.kind === "leave" ? c("Left area", "Salida del área") : m.kind === "route" ? c("Destination updated", "Destino actualizado") : m.kind === "edit" ? c("Edited", "Editado") : m.kind === "undo_site_exit" ? c("Checkout undone", "Salida revertida") : c("Left site", "Salida del sitio")}${m.note ? ` · ${m.note}` : ""}${m.destination !== "remain" ? ` → ${m.destination === "site_exit" ? c("Main Gate", "Acceso principal") : m.destination}` : ""}`;
   if (history) return <View style={{ gap: 12 }}>
-    <Text style={{ color: "#f4f4f4", fontSize: 14, fontWeight: "600" }}>{c("Site and secure-area movements", "Movimientos del sitio y áreas seguras")}</Text>
     {!!area && <Pressable accessibilityRole="button" accessibilityState={{ selected: showAll }} onPress={() => setShowAll(value => !value)}><Text style={{ color: colors.primary, fontSize: 14 }}>{showAll ? c("Show this gate’s queue", "Mostrar lista de este acceso") : c("Find someone already on site / unexpected arrival", "Buscar persona en el sitio / llegada no prevista")}</Text></Pressable>}
     {!!message && <Text accessibilityRole="alert" style={{ color: "#f4f4f4", fontSize: 14 }}>{message}</Text>}
     {!allowed && <Text style={{ color: "#f4f4f4", fontSize: 14 }}>{c("View only — you cannot record movements at this gate.", "Solo lectura — no puede registrar movimientos en este acceso.")}</Text>}
@@ -233,15 +231,20 @@ export default function GateAreaTraffic({
       const canLeaveArea = !!area && (isIn || (showAll && !currentArea));
       const confirming = checkoutPending === v.id;
       const historyOpen = !!openHistory[v.id];
-      return <View key={v.id} testID={`gate-area-row-${v.id}`} style={{ borderWidth: 1, borderColor: pending ? "#f59e0b" : "rgba(255,255,255,0.2)", borderRadius: 8, backgroundColor: "#27272a", paddingHorizontal: 10, paddingVertical: 8, gap: 6 }}>
-        <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
-          <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+      const overdue = view === "on_site" && hours >= 48;
+      const aged = view === "on_site" && hours >= 24;
+      const borderColor = pending ? "#4ade80" : overdue ? "#f87171" : aged ? "#fbbf24" : "rgba(255,255,255,0.2)";
+      const visitorDetails = [v.company, v.vehiclePlate].filter(Boolean).join(" · ");
+      return <View key={v.id} testID={`gate-area-row-${v.id}`} style={{ borderWidth: 1, borderColor, borderRadius: 14, backgroundColor: "#27272a", paddingHorizontal: 12, paddingTop: 10, paddingBottom: 6, gap: 6 }}>
+          <View style={{ minWidth: 0, gap: 2 }}>
             <Text style={{ color: "#f4f4f4", fontWeight: "700", fontSize: 14 }}>{v.firstName} {v.lastName}</Text>
-            <Text style={{ color: "#d8d8d8", fontSize: 12 }}>{[v.company, v.vehiclePlate].filter(Boolean).join(" · ")}</Text>
-            {view === "on_site" && !!v.checkInTime && <Text style={{ color: "#d8d8d8", fontSize: 12 }}>{c("Time on site", "Tiempo en el sitio")}: {Math.floor(hours)}:{String(Math.floor(hours * 60) % 60).padStart(2, "0")}</Text>}
-            <Text style={{ color: pending ? "#f59e0b" : "#d8d8d8", fontSize: 12 }}>{pending ? (view === "arrivals" ? c("Awaiting arrival confirmation", "Esperando confirmar llegada") : c("Awaiting site checkout", "Esperando salida del sitio")) : v.presence.label}</Text>
+            <Text style={{ color: "#d8d8d8", fontSize: 12 }}>
+              {visitorDetails}{visitorDetails ? " · " : ""}
+              {view === "on_site" && !!v.checkInTime && <><Text style={{ color: overdue ? "#f87171" : aged ? "#fbbf24" : "#d8d8d8" }}>{c("Time on site", "Tiempo en el sitio")}: {Math.floor(hours)}:{String(Math.floor(hours * 60) % 60).padStart(2, "0")}</Text>{" · "}</>}
+              <Text style={{ color: pending ? "#4ade80" : "#d8d8d8" }}>{pending ? (view === "arrivals" ? c("Awaiting arrival confirmation", "Esperando confirmar llegada") : c("Awaiting site checkout", "Esperando salida del sitio")) : v.presence.label}</Text>
+            </Text>
           </View>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", gap: 6, flexShrink: 1 }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
             {root && view === "on_site" && !v.checkOutTime && exitAction?.(v.id)}
             {!v.checkOutTime && canEnter && <WorkHubMiniCardButton disabled={!allowed} inactive={steady} onPress={() => void act(v.id, "enter")}>{c("Confirm arrival", "Confirmar llegada")}</WorkHubMiniCardButton>}
             {!v.checkOutTime && (canLeaveArea || root) && (confirming ? <>
@@ -250,8 +253,7 @@ export default function GateAreaTraffic({
             </> : <WorkHubMiniCardButton testID={`gate-checkout-${v.id}`} disabled={!allowed} inactive={steady} onPress={() => setCheckoutPending(v.id)}>{c("Check out", "Registrar salida")}</WorkHubMiniCardButton>)}
             {!!gateId && <GateVisitActions siteId={siteId} gateId={gateId} visit={v} disabled={!allowed} inactive={steady} allowUndo={root && v.movements.some(m => m.kind === "site_exit")} />}
           </View>
-        </View>
-        <Pressable accessibilityRole="button" accessibilityState={{ expanded: historyOpen }} onPress={() => setOpenHistory(current => ({ ...current, [v.id]: !historyOpen }))}>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: historyOpen }} style={{ borderTopWidth: 1, borderTopColor: "#414145", paddingTop: 4 }} onPress={() => setOpenHistory(current => ({ ...current, [v.id]: !historyOpen }))}>
           <Text style={{ color: "#d8d8d8", fontSize: 12, fontWeight: "600" }}>{c("Movement history", "Historial de movimientos")} ({v.movements.length}) {historyOpen ? "⌄" : "›"}</Text>
         </Pressable>
         {historyOpen && v.movements.map(m => <Text key={m.operationId} style={{ color: "#aaa", fontSize: 12 }}>{movementLabel(m)}</Text>)}

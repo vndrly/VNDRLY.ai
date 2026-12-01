@@ -57,6 +57,7 @@ type Props = {
   onMapLongPress?: (latitude: number, longitude: number) => void;
   controls?: boolean;
   showControls?: boolean;
+  borderless?: boolean;
   zoomCommand?: { sequence: number; delta: number };
   accessToken?: string;
   viewKey?: string;
@@ -162,6 +163,7 @@ export default function MapboxNativeMap({
   onMapLongPress,
   controls = false,
   showControls = true,
+  borderless = false,
   zoomCommand,
   accessToken,
   viewKey,
@@ -320,9 +322,9 @@ export default function MapboxNativeMap({
         styles.root,
         {
           height,
-          borderWidth: 2,
+          borderWidth: borderless ? 0 : 2,
           borderColor: colors.primary,
-          borderRadius: 14,
+          borderRadius: borderless ? 0 : 14,
         },
       ]}
     >

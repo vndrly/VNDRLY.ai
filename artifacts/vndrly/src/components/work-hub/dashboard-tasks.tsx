@@ -12,7 +12,11 @@ import DashboardTaskCompletion from "./dashboard-task-completion";
 import { WorkspacePanel, WorkspaceRow } from "./workspace-panel";
 
 /** The server returns personal tasks or the authorized company's complete task list. */
-export default function DashboardTasks({ liveScope }: { liveScope?: string } = {}) {
+export default function DashboardTasks({ liveScope, taskPath = "/work-hub/tasks", startupRead = workHubRequest }: {
+  liveScope?: string;
+  taskPath?: "/work-hub/tasks" | "/work-hub/managed-crews";
+  startupRead?: typeof workHubRequest;
+} = {}) {
   const { user } = useAuth(), { i18n } = useTranslation();
   const es = (i18n?.language ?? "en").startsWith("es"), c = (en: string, spanish: string) => es ? spanish : en;
   const [panel, setPanel] = useState<DashboardTaskGroup | "hours" | null>(null);
@@ -20,7 +24,7 @@ export default function DashboardTasks({ liveScope }: { liveScope?: string } = {
   const taskPanel = panel && panel !== "hours" ? panel : null;
   const refreshInterval = liveScope ? 5000 : 15000;
   const summary = useQuery({ queryKey: ["work-hub", "dashboard-task-summary", user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId, user?.role, user?.vendorRole],
-    queryFn: ({ signal }) => readDashboardTaskSummary(path => workHubRequest(path, { signal, cache: "no-store" })), enabled: Boolean(user), retry: false, refetchInterval: refreshInterval });
+    queryFn: ({ signal }) => readDashboardTaskSummary(path => startupRead(path, { signal, cache: "no-store" })), enabled: Boolean(user), retry: false, refetchInterval: refreshInterval });
   const tasks = useQuery({ queryKey: ["work-hub", "dashboard-tasks", user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId, user?.role, user?.vendorRole],
     queryFn: ({ signal }) => readDashboardTasks(path => workHubRequest(path, { signal, cache: "no-store" })),
     enabled: Boolean(user && (taskPanel || summary.data === null)), retry: false, refetchInterval: taskPanel || summary.data === null ? refreshInterval : false });
@@ -66,7 +70,7 @@ export default function DashboardTasks({ liveScope }: { liveScope?: string } = {
           {group?.map(task => {
             const elapsed = taskElapsed(task, now), own = company && (task.gateHopper?.completedById ?? task.assigneeUserId) === user?.userId;
             const staleUnassigned = isUnassignedDashboardTask(task) && isStaleDashboardTask(task, now);
-            return <div className={`hub-task-record${own ? " hub-task-mine" : ""}${staleUnassigned ? " hub-task-stale" : ""}`} key={task.id}><Link className={`hub-mini-record${own ? " hub-task-mine" : ""}${staleUnassigned ? " hub-task-stale" : ""}`} href={`/work-hub/tasks?task=${encodeURIComponent(task.id)}`}>
+            return <div className={`hub-task-record${own ? " hub-task-mine" : ""}${staleUnassigned ? " hub-task-stale" : ""}`} key={task.id}><Link className={`hub-mini-record${own ? " hub-task-mine" : ""}${staleUnassigned ? " hub-task-stale" : ""}`} href={`${taskPath}?task=${encodeURIComponent(task.id)}`}>
               <div><strong>{task.title}</strong><div className="hub-task-meta"><small>{task.assigneeName ?? (task.assigneeUserId ? `${c("Employee", "Empleado")} ${task.assigneeUserId}` : c("Unassigned", "Sin asignar"))} · {task.status.replaceAll("_", " ")}</small>
                 <small className="hub-task-elapsed">{elapsed ? task.status === "completed" ? `${c("Completed in", "Completada en")} ${elapsed}` : `${isUnassignedDashboardTask(task) ? c("Created", "Creada hace") : c("Assigned", "Asignada hace")} ${elapsed}${es ? "" : " ago"}` : c("Elapsed time unavailable", "Tiempo transcurrido no disponible")}{staleUnassigned && ` · ${c("Over 30 days", "Más de 30 días")}`}</small></div>
                 {task.siteName && <small>{task.siteName}{task.gateName ? ` · ${task.gateName}` : ""}</small>}

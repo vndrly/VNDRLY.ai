@@ -13,6 +13,8 @@ import { useAskVSection } from "@/lib/askv-page-surface";
 import type { ShiftNote, ShiftNotesResponse } from "@workspace/gate-booth";
 import GateShiftNoteNativeCard from "./GateShiftNoteNativeCard";
 import GateShiftNotesHeaderNative from "./GateShiftNotesHeaderNative";
+import GateSiteGateSelect from "@/components/GateSiteGateSelect";
+import GateSiteGateCard from "./GateSiteGateCard";
 import type { GateLogExportFilters } from "./GateLogExportNative";
 
 export type GateShiftNotesGate = { id: string; name: string; siteId: number; siteName: string; latitude?: number | null; longitude?: number | null; siteLatitude?: number | null; siteLongitude?: number | null; geofenceRadiusM?: number };
@@ -98,13 +100,17 @@ export default function GateShiftNotesListNative({ gates, sites, siteId, gateId,
   const es = i18n.language?.startsWith("es") ?? false;
   const identity = JSON.stringify([user?.id, activeMembershipId, user?.vendorId, user?.partnerId]);
   const shown = gateId ? gates.filter(gate => gate.id === gateId) : gates;
-  return <View accessibilityLabel={es ? "Notas de turno" : "Shift Notes"} style={{ borderWidth: 2, borderColor: primary, borderRadius: 14, backgroundColor: "#242426", padding: 16, gap: 10 }}>
-    <GateShiftNotesHeaderNative sites={sites} gates={gates} siteId={siteId} gateId={gateId} gateName={gateName} filters={filters} search={search} origin={origin} onSelect={onSelect} onSearch={onSearch} />
-    {loading && <Text style={{ color: "#b3b3b3" }}>{es ? "Cargando accesos…" : "Loading gates…"}</Text>}
+  return <>
+    <GateSiteGateCard>
+      <GateSiteGateSelect gatePage wide sites={sites} siteId={siteId} gate={gateId ? { id: gateId, name: gateName } : undefined} allOptionLabel={es ? "Todos los accesos" : "All gates"} origin={origin} gpsLabel={!gateId ? es ? "Seleccione un acceso para comparar GPS" : "Choose a gate to compare GPS" : undefined} onChange={onSelect} />
+    </GateSiteGateCard>
+    <View accessibilityLabel={es ? "Notas de turno" : "Shift Notes"} style={{ borderWidth: 2, borderColor: primary, borderRadius: 14, backgroundColor: "#242426", padding: 16, gap: 10 }}>
+    <GateShiftNotesHeaderNative filters={filters} search={search} onSearch={onSearch} />
     {error && <Text accessibilityRole="alert" style={{ color: "#fca5a5" }}>{es ? "No se pudieron cargar los accesos autorizados." : "Authorized gates could not be loaded."}</Text>}
     {!loading && !error && !gates.length && <Text style={{ color: "#b3b3b3" }}>{es ? "No hay accesos autorizados." : "No authorized gates."}</Text>}
     <View>
       {shown.map(gate => <Group key={`${identity}:${gate.id}`} gate={gate} initialOpen={gate.id === gateId} search={search} identity={identity} es={es} />)}
     </View>
-  </View>;
+    </View>
+  </>;
 }

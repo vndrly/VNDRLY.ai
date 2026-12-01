@@ -1,7 +1,9 @@
 import { ModalPressable as Pressable, ModalTextInput as TextInput } from "@/components/ModalDraft";
 import { pageBack } from "@/lib/page-back";
+import { SCREEN_TOP_GAP } from "@/lib/screen-insets";
 import SphereBackButton from "@/components/SphereBackButton";
 import WorkdayControls from "@/components/WorkdayControls";
+import { iosPageLayout } from "@/lib/ios-page-layout";
 import { readGateAreaTraffic, recordGateMovement } from "@/lib/gate-traffic";
 import GateAreaTraffic from "@/components/GateAreaTraffic";
 import GateArrivalsCard from "@/components/GateArrivalsCard";
@@ -42,6 +44,7 @@ import GateVisitActions from "@/components/GateVisitActions";
 import { gateActivityEventKey, gateActivityVisits, gateLogMatches } from "@/lib/gate-activity-visits";
 import { useGateActivityAttention } from "@/hooks/use-gate-activity-attention";
 import GatePulse from "@/components/GatePulse";
+import GateSiteGateCard from "@/components/gate/GateSiteGateCard";
 import { brandFocusRing } from "@/lib/brand-focus-ring";
 import { gateArrivalsApi } from "@/lib/gate-arrivals-api";
 import { useAuth } from "@/hooks/use-auth";
@@ -1203,12 +1206,12 @@ function GatekeeperWorkspace() {
     visibleCard === "log" ? presenceView : null,
   );
   const cardSwap = (card: "entry" | "log") => (
-    <GatePulse active={card === "entry" && (activityAttention.arrivals || activityAttention.active || activityAttention.departures)}>
+    <GatePulse period={2000} active={card === "entry" && (activityAttention.arrivals || activityAttention.active || activityAttention.departures)}>
       <SphereBackButton
-        size={40}
+        size={44}
         testID={`gate-card-switch-${card}`}
         accessibilityLabel={card === "entry" ? c("Show gate activity", "Ver actividad del acceso") : c("Show check in / out", "Volver a entrada / salida")}
-        overlay={<Feather name="copy" size={16} color="#ffffff" />}
+        overlay={<Feather name="copy" size={12} color="#ffffff" />}
         onPress={() => {
           if (card === "log") return setVisibleCard("entry");
           const unread = (["departures", "arrivals", "active"] as const).find((view) => activityAttention[view]);
@@ -1764,7 +1767,7 @@ function GatekeeperWorkspace() {
   ];
 
   return (
-    <ScreenSafeArea style={styles.flex}>
+    <ScreenSafeArea includeTopGap={!iosPageLayout} style={styles.flex}>
       <GatePageNextSteps workflows={pageWorkflows} />
       <KeyboardAvoidingView
         style={styles.flex}
@@ -1858,12 +1861,14 @@ function GatekeeperWorkspace() {
           {(() => {
             const gateSelector = (
               <GateSiteGateSelect
-                stationOnly
+                gatePage
+                wide
                 gpsStatus={fenceCopy.kind === "inside" ? "verified" : fenceCopy.kind === "tooFar" ? "mismatch" : "unavailable"}
                 gpsLabel={fenceSentence}
                 sites={assignedSites}
-                siteId={selectedSiteId ?? undefined}
-                gate={selectedGate}
+                siteId={selectedSiteId ?? rememberedGate.selection?.siteId}
+                gate={selectedGate ?? (rememberedGate.selection && (!selectedSiteId || selectedSiteId === rememberedGate.selection.siteId) && (!gateLocationId || gateLocationId === rememberedGate.selection.stationId)
+                  ? { id: rememberedGate.selection.stationId, name: "" } : undefined)}
                 origin={origin}
                 onChange={(nextSiteId, nextGateId) => {
                   const nextSite = assignedSites.find(
@@ -1879,8 +1884,8 @@ function GatekeeperWorkspace() {
                 }}
               />
             );
-            return activeMembership ? (
-              <WorkdayControls webCard watchControl={gateSelector} />
+            return iosPageLayout ? <GateSiteGateCard>{gateSelector}</GateSiteGateCard> : activeMembership ? (
+              <WorkdayControls webCard showSelectors={!iosPageLayout} watchControl={gateSelector} />
             ) : (
               gateSelector
             );
@@ -1992,7 +1997,7 @@ function GatekeeperWorkspace() {
                 </View>
               </View>
             ) : null}
-            <View style={styles.twoCol}>
+            <View testID="gate-photo-actions" style={[styles.twoCol, { marginTop: 2 }]}>
               <WorkHubMiniCardButton
                 testID="gate-capture-tag-photo"
                 onPress={() => onCaptureEvidence("plate")}
@@ -2018,6 +2023,7 @@ function GatekeeperWorkspace() {
             </View>
             <View style={styles.twoCol}>
               <View style={styles.field}>
+                <Text style={[styles.label, { color: colors.foreground }]}>{t("visitor.vehiclePlate")} *</Text>
                 <TextInput
                   ref={plateInputRef}
                   accessibilityLabel={t("visitor.vehiclePlate")}
@@ -2030,7 +2036,9 @@ function GatekeeperWorkspace() {
                 />
               </View>
               <View style={styles.field}>
+                <Text style={[styles.label, { color: colors.foreground }]}>{c("Select Issuing State", "Seleccione el estado emisor")} *</Text>
                 <PlateStatePicker
+                  emptyLabel={c("State", "Estado")}
                   value={plateState}
                   onChange={(state) => {
                     setPlateState(state);
@@ -2248,11 +2256,7 @@ function GatekeeperWorkspace() {
                 ) : null}
               </View>
             ) : null}
-            {ctxQuery.isLoading ? (
-              <View style={styles.loading}>
-                <ActivityIndicator color={colors.primary} />
-              </View>
-            ) : ctxQuery.error ? (
+            {ctxQuery.error ? (
               <Text style={[styles.error, { color: colors.destructive }]}>
                 {t("visitor.siteLookupFailed")}
               </Text>
@@ -2304,18 +2308,19 @@ function GatekeeperWorkspace() {
             ]}
           >
             <View style={styles.logHeader}>
-              <View style={styles.logTitle}>
+              <View style={[styles.logHeaderColumn, styles.logTitle]}>
                 {cardSwap("log")}
                 <Feather name="clock" size={18} color={colors.primary} />
-                <Text style={[styles.cardTitle, { color: colors.foreground }]}>
+                <Text style={[styles.cardTitle, { color: colors.foreground, flexShrink: 1 }]}>
                   {c("Gate log", "Registro de accesos")}
                 </Text>
               </View>
+              <View style={styles.logHeaderColumn}>
               <TextInput
                 ref={logSearchRef}
                 testID="gate-log-search"
                 value={logSearch}
-                onChangeText={setLogSearch}
+                onChangeText={value => { setLogSearch(value); if (value.trim()) setPresenceView("active"); }}
                 placeholder={c("Search plate, name, company", "Buscar placa, nombre, empresa")}
                 placeholderTextColor="#9a9a9a"
                 autoCapitalize="none"
@@ -2324,6 +2329,8 @@ function GatekeeperWorkspace() {
                 accessibilityLabel={c("Search the gate log", "Buscar en el registro")}
                 style={[brandField, styles.logSearch]}
               />
+              </View>
+              <View style={styles.logHeaderColumn}>
               <TouchableOpacity
                 testID="gate-log-refresh"
                 accessibilityRole="button"
@@ -2333,6 +2340,7 @@ function GatekeeperWorkspace() {
               >
                 <Feather name="refresh-cw" size={16} color={colors.foreground} />
               </TouchableOpacity>
+              </View>
             </View>
             <View style={styles.logTabs} accessibilityRole="tablist">
                 {(["arrivals", "active", "departures"] as const).map((view) => {
@@ -2364,7 +2372,7 @@ function GatekeeperWorkspace() {
               indicatorStyle="white"
               nestedScrollEnabled
               keyboardShouldPersistTaps="handled"
-              style={styles.logScroll}
+              style={[styles.logScroll, { marginTop: 2 }]}
               contentContainerStyle={styles.logList}
             >
             <GateAreaTraffic
@@ -2423,9 +2431,7 @@ function GatekeeperWorkspace() {
                 />
               </>
             ) : presenceView === "departures" ? (
-              hasSecureAreas ? null : recentVisits.isLoading ? (
-                <ActivityIndicator color={colors.primary} />
-              ) : shownDepartures.length === 0 ? (
+              hasSecureAreas || recentVisits.isLoading ? null : shownDepartures.length === 0 ? (
                 <Text style={[styles.muted, { color: colors.mutedForeground }]}>
                   {c("No departures yet.", "Aún no hay salidas.")}
                 </Text>
@@ -2449,9 +2455,7 @@ function GatekeeperWorkspace() {
                   </View>
                 ))
               )
-            ) : hasSecureAreas ? null : activeVisits.isLoading ? (
-              <ActivityIndicator color={colors.primary} />
-            ) : shownOnSite.length === 0 ? (
+            ) : hasSecureAreas || activeVisits.isLoading ? null : shownOnSite.length === 0 ? (
               <Text style={[styles.muted, { color: colors.mutedForeground }]}>
                 {t("gatekeeper.noActive")}
               </Text>
@@ -2544,7 +2548,7 @@ function GatekeeperWorkspace() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  container: { gap: 14, padding: 20, paddingHorizontal: 2, paddingBottom: 40 },
+  container: { gap: 12, paddingTop: iosPageLayout ? SCREEN_TOP_GAP : 20, paddingHorizontal: 2, paddingBottom: 40 },
   pageTitleRow: {
     alignItems: "center",
     flexDirection: "row",
@@ -2576,7 +2580,8 @@ const styles = StyleSheet.create({
   },
   plateInput: { fontFamily: "Inter_700Bold", letterSpacing: 2 },
   notesInput: { borderRadius: 12, minHeight: 72, paddingVertical: 8, textAlignVertical: "top" },
-  logHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  logHeader: { flexDirection: "row", alignItems: "center", gap: 6 },
+  logHeaderColumn: { flex: 1, minWidth: 0 },
   logTitle: { flexDirection: "row", alignItems: "center", gap: 6 },
   logTabs: { flexDirection: "row", gap: 6 },
   logTab: { flex: 1, minHeight: 40, paddingVertical: 4 },
@@ -2584,10 +2589,10 @@ const styles = StyleSheet.create({
   hiddenCard: { display: "none" },
   logTabAlert: { color: "#4ade80" },
   logTabCount: { color: "#ececec", fontSize: 14, fontWeight: "700" },
-  logSearch: { flex: 1, minWidth: 0, color: "#f4f4f4" },
+  logSearch: { width: "100%", height: 36, minWidth: 0, color: "#f4f4f4" },
   logScroll: { flex: 1, minHeight: 0 },
-  logList: { gap: 10 },
-  logRefresh: { minHeight: 36, minWidth: 36, alignItems: "center", justifyContent: "center" },
+  logList: { gap: 12 },
+  logRefresh: { alignSelf: "flex-end", minHeight: 36, minWidth: 36, alignItems: "center", justifyContent: "center" },
   logSection: { fontFamily: "Inter_600SemiBold", fontSize: 13 },
   logRow: {
     flexDirection: "row",
@@ -2613,7 +2618,6 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   lookupRow: { alignItems: "center", flexDirection: "row", gap: 8 },
-  loading: { marginTop: 10 },
   error: { fontFamily: "Inter_500Medium", fontSize: 13, marginTop: 10 },
   muted: { fontFamily: "Inter_400Regular", fontSize: 12, marginTop: 2 },
   suggestions: { borderRadius: 10, borderWidth: 1, overflow: "hidden" },

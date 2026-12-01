@@ -5540,6 +5540,8 @@
     "aria": "Gate portal navigation"
   },
   "plateStatePicker": {
+    "issuingState": "Select Issuing State",
+    "statePlaceholder": "State",
     "label": "Plate state",
     "select": "Select plate state",
     "selected": "Selected plate state: {{state}} ({{code}})",

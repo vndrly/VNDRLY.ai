@@ -17,10 +17,12 @@ it("expands communication rows while account rows open directly", () => {
     { key: "email:gmail", label: "user@example.com", value: "3", provider: "gmail", onPress: openAccount },
   ]} />);
   expect(screen.queryByRole("button", { name: "Communications" })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Polls" }));
+  const polls = screen.getByRole("button", { name: "Polls 1" });
+  fireEvent.click(polls);
   fireEvent.click(screen.getByRole("button", { name: "Safety poll" }));
   expect(openPoll).toHaveBeenCalledOnce();
-  fireEvent.click(screen.getByRole("button", { name: "Emails" }));
+  fireEvent.click(screen.getByRole("button", { name: "Emails 3" }));
+  expect(polls.getAttribute("aria-expanded")).toBe("true");
   fireEvent.click(screen.getByRole("button", { name: "user@example.com" }));
   expect(openAccount).toHaveBeenCalledOnce();
 });

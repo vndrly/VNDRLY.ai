@@ -5540,6 +5540,8 @@
     "aria": "Navegación del portal de portería"
   },
   "plateStatePicker": {
+    "issuingState": "Seleccione el estado emisor",
+    "statePlaceholder": "Estado",
     "label": "Estado de la placa",
     "select": "Seleccionar estado de la placa",
     "selected": "Estado de la placa seleccionado: {{state}} ({{code}})",

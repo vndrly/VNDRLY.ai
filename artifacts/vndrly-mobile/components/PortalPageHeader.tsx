@@ -8,6 +8,7 @@ import BrandTitleRow from "@/components/BrandTitleRow";
 import SphereBackButton from "@/components/SphereBackButton";
 import { useColors } from "@/hooks/useColors";
 import { iosPageLayout } from "@/lib/ios-page-layout";
+import { SCREEN_TOP_GAP } from "@/lib/screen-insets";
 
 type Props = {
   title: string;
@@ -30,7 +31,7 @@ export default function PortalPageHeader({
   const colors = useColors();
 
   return (
-    <View style={[styles.standardHeader, iosPageLayout && { paddingTop: 8, gap: 8, marginBottom: 8 }]} testID={`${testIdPrefix}-standard-header`}>
+    <View style={[styles.standardHeader, iosPageLayout && { paddingTop: SCREEN_TOP_GAP, gap: 8, marginBottom: 8 }]} testID={`${testIdPrefix}-standard-header`}>
       {!iosPageLayout && <BrandTitleRow
         subtitle="iOS Portal"
         notificationHref={notificationHref}
@@ -39,7 +40,7 @@ export default function PortalPageHeader({
       />}
       {beforeTitle}
       <View style={styles.pageTitleRow}>
-        <View style={styles.pageTitleStart}>
+        <View style={[styles.pageTitleStart, iosPageLayout && { alignSelf: "flex-start" }]}>
           <SphereBackButton
             onPress={() => pageBack()}
             size={40}

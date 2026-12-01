@@ -46,6 +46,29 @@ const key = "gate-live-map-v2:2:7";
 const mounted = async () => { render(<GateLiveMap />); await waitFor(() => expect(screen.getByTestId("map")).toBeTruthy()); };
 beforeEach(() => { m.map = null; m.params = {}; m.stored.clear(); m.permission = "granted"; m.query = { isError: false, error: null }; m.data = coverage(); m.equipment = []; vi.clearAllMocks(); });
 
+it("opens directions at a tap or long press and uses the plus to name that pin", async () => {
+  await mounted();
+  act(() => m.map.onMapPress(35.1, -97.1));
+  expect(screen.getByRole("heading", { name: "Get Directions" })).toBeTruthy();
+  expect(m.map.anchorCoordinate).toEqual([-97.1, 35.1]);
+  act(() => m.map.onMapLongPress(35.2, -97.2));
+  expect(m.map.anchorCoordinate).toEqual([-97.2, 35.2]);
+  expect(screen.queryByRole("heading", { name: "Create Gate Here" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Save location" }));
+  expect(await screen.findByLabelText("Label")).toBeTruthy();
+});
+
+it("puts removal in the directions card for the selected pin", async () => {
+  const { changeOverRequest } = await import("@/lib/change-over-api");
+  m.data = { ...coverage(), pins: [{ id: "meeting", label: "Meeting point", latitude: 35.2, longitude: -97.2 }] };
+  await mounted();
+  act(() => m.map.onPointPress("pin:meeting"));
+  const remove = screen.getByRole("button", { name: "Remove pin" });
+  expect(screen.queryByRole("button", { name: "Save location" })).toBeNull();
+  fireEvent.click(remove);
+  await waitFor(() => expect(changeOverRequest).toHaveBeenCalledWith("/map-pins/meeting/removal", { removed: true }));
+});
+
 it("puts the website map bar on the map: settings switch layers and the street style", async () => {
   m.data = coverage();
   m.data.gates = [

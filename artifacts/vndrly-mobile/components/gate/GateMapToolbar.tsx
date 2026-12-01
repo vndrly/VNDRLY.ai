@@ -140,7 +140,7 @@ export default function GateMapToolbar(p: {
 
   return (
     <>
-      <View testID="gate-map-toolbar" style={{ position: "absolute", top: 2, left: 2, right: 2, height: 40, overflow: "hidden", borderBottomWidth: 1, borderBottomColor: "#ffffff40", borderTopLeftRadius: 10, borderTopRightRadius: 10 }}>
+      <View testID="gate-map-toolbar" style={{ position: "absolute", top: p.expanded ? 0 : 2, left: 2, right: 2, height: p.expanded ? 36 : 40, overflow: "hidden", borderBottomWidth: 1, borderBottomColor: "#ffffff40", borderTopLeftRadius: 10, borderTopRightRadius: 10 }}>
         <BlurView intensity={20} tint="dark" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
         <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: p.dark ? "rgba(23,33,43,.25)" : "rgba(23,33,43,.5)" }} />
         <View style={{ flex: 1, flexDirection: "row", alignItems: "center", paddingHorizontal: 10 }}>
@@ -162,7 +162,7 @@ export default function GateMapToolbar(p: {
       </View>
 
       {/* The bar's frosted backdrop smears the map frame's corners, so a crisp copy of the frame sits above it. */}
-      <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, borderWidth: 2, borderColor: p.primary, borderRadius: 12 }} />
+      {!p.expanded && <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, borderWidth: 2, borderColor: p.primary, borderRadius: 12 }} />}
 
       {/* The website's .vndrly-map-zoom: one frosted, rounded column holding + and −. */}
       <View accessibilityRole="toolbar" accessibilityLabel={c("Map zoom", "Zoom del mapa")} style={{ position: "absolute", top: 54, right: 12, width: 38, padding: 3, overflow: "hidden", borderWidth: 1, borderColor: "#ffffff40", borderRadius: 22,

@@ -38,6 +38,8 @@ vi.mock("react-i18next", () => ({
     t: (key: string, options?: Record<string, unknown>) => {
       const strings: Record<string, string> = {
         "plateStatePicker.label": "Plate state",
+        "plateStatePicker.issuingState": "Select Issuing State",
+        "plateStatePicker.statePlaceholder": "State",
         "plateStatePicker.select": "Select plate state",
         "plateStatePicker.selected":
           "Selected plate state: {{state}} ({{code}})",
@@ -68,6 +70,7 @@ vi.mock("@/hooks/use-auth", () => ({
 
 vi.mock("@/hooks/use-brand", () => ({
   useBrand: () => ({ isOrgBranded: false, primary: "#f59e0b" }),
+  brandStyleVars: () => ({}),
 }));
 
 vi.mock("@/hooks/use-gate-live-monitor", () => ({
@@ -222,9 +225,7 @@ function recentVisit(overrides: Record<string, unknown> = {}) {
 
 async function selectState(name: string) {
   const user = userEvent.setup();
-  const trigger = screen.getByRole("button", {
-    name: /^(Select plate state|Selected plate state:)/,
-  });
+  const trigger = screen.getByTestId("plate-state-picker-trigger");
   await user.click(trigger);
   await user.click(screen.getByRole("option", { name }));
 }
@@ -363,11 +364,14 @@ describe("GatekeeperPage plate state", () => {
     const entry = screen.getByTestId("gate-new-entry-card").parentElement!;
     const activity = screen.getByTestId("gate-on-site-card").parentElement!;
     expect(entry.hidden).toBe(false);
+    expect(entry.hasAttribute("inert")).toBe(false);
     expect(activity.hidden).toBe(true);
     expect(within(screen.getByTestId("gate-new-entry-card")).getByRole("button", { name: "Show gate activity" })).toBe(screen.getByTestId("gate-card-switch"));
     const reads = api.list.mock.calls.length;
     fireEvent.click(screen.getByTestId("gate-card-switch"));
-    expect(entry.hidden).toBe(true);
+    expect(entry.hidden).toBe(Boolean(query));
+    expect(entry.hasAttribute("inert")).toBe(!query);
+    expect(entry.getAttribute("aria-hidden")).toBe(query ? null : "true");
     expect(activity.hidden).toBe(false);
     expect(within(screen.getByTestId("gate-on-site-card")).getByRole("button", { name: "Show check in / out" })).toBe(screen.getByTestId("gate-card-switch"));
     expect(within(screen.getByTestId("gate-on-site-card")).getByText("Gate log")).toBeTruthy();
@@ -378,6 +382,7 @@ describe("GatekeeperPage plate state", () => {
     }
     fireEvent.click(screen.getByTestId("gate-card-switch"));
     expect(entry.hidden).toBe(false);
+    expect(entry.hasAttribute("inert")).toBe(false);
     expect(activity.hidden).toBe(true);
     expect(screen.getByTestId("input-gate-first-name")).toBe(input);
     expect((input as HTMLInputElement).value).toBe("Draft driver");
@@ -392,6 +397,7 @@ describe("GatekeeperPage plate state", () => {
     fireEvent.click(toggle);
     expect(screen.getByRole("button", { name: "gatekeeper.departuresTab" }).getAttribute("aria-pressed")).toBe("true");
     expect(toggle.classList.contains("gate-arrivals-alert")).toBe(false);
+    expect(screen.getByTestId("gate-card-switch").classList.contains("gate-arrivals-alert")).toBe(true);
   });
 
   it("flashes for an approaching arrival and opens Arrivals with one tap", async () => {
@@ -436,13 +442,58 @@ describe("GatekeeperPage plate state", () => {
     expect(await screen.findByRole("dialog")).toBeTruthy();
   });
 
+  it("keeps the web On Site list free of spinners while visits load", async () => {
+    let resolveVisits!: (visits: unknown[]) => void;
+    api.list.mockReturnValue(new Promise(resolve => { resolveVisits = resolve; }));
+    renderPage();
+    fireEvent.click(screen.getByTestId("gate-card-switch"));
+    await waitFor(() => expect(api.list).toHaveBeenCalled());
+    const list = screen.getByTestId("gate-on-site-entries");
+    expect(list.querySelector(".animate-spin")).toBeNull();
+    resolveVisits([recentVisit({ checkOutTime: null })]);
+    expect(await within(list).findByText("Oklahoma Visitor")).toBeTruthy();
+  });
+
+  it.each([false, true])("filters on-site visitors locally with secure areas=%s", async (secureAreas) => {
+    const visits = [
+      recentVisit({ id: 1, firstName: "Ada", lastName: "Brooks", company: "North Drilling", vehiclePlate: "TXP-492", checkOutTime: null }),
+      recentVisit({ id: 2, firstName: "Owen", lastName: "Holt", company: "Stone Hauling", vehiclePlate: "PLT-301", checkOutTime: null }),
+    ];
+    api.list.mockResolvedValue(visits);
+    renderPage(secureAreas ? {
+      gates: [{ id: "main", siteId: 42, name: "Main Gate", active: true, topology: { destinations: [{ id: "yard", name: "Yard" }] } }],
+      visits: visits.map(visit => ({ ...visit, entryGateId: "main", movements: [], presence: { currentGateId: "main", label: "On site" } })),
+    } : undefined);
+    fireEvent.click(screen.getByTestId("gate-card-switch"));
+    const list = within(await screen.findByTestId("gate-on-site-entries"));
+    const search = screen.getByRole("searchbox", { name: "Search by name, company, or plate" });
+    await list.findByText("Ada Brooks");
+    await list.findByText("Owen Holt");
+    const reads = api.list.mock.calls.length;
+
+    const onSiteTab = screen.getByRole("button", { name: "gatekeeper.onSiteTab" });
+    fireEvent.click(screen.getByRole("button", { name: "gatekeeper.departuresTab" }));
+    expect(screen.getByRole("searchbox", { name: "Search by name, company, or plate" })).toBe(search);
+    expect(onSiteTab.getAttribute("aria-pressed")).toBe("false");
+    for (const query of ["a bro", "north dri", "xp49"]) {
+      fireEvent.change(search, { target: { value: query } });
+      expect(onSiteTab.getAttribute("aria-pressed")).toBe("true");
+      expect(list.getByText("Ada Brooks")).toBeTruthy();
+      expect(list.queryByText("Owen Holt")).toBeNull();
+    }
+    fireEvent.change(search, { target: { value: "no-such-visit" } });
+    expect(list.getByText("No matching visits.")).toBeTruthy();
+    fireEvent.change(search, { target: { value: "" } });
+    expect(list.getByText("Owen Holt")).toBeTruthy();
+    expect(api.list).toHaveBeenCalledTimes(reads);
+  });
+
   it("shows departures newest first with check-in, check-out and dwell time", async () => {
     api.listAllVisits.mockResolvedValue([
       recentVisit({ id: 1, firstName: "Earlier", checkInTime: "2026-10-22T10:00:00Z", checkOutTime: "2026-10-22T10:30:00Z" }),
       recentVisit({ id: 2, firstName: "Latest", checkInTime: "2026-10-22T11:00:00Z", checkOutTime: "2026-10-22T12:00:00Z" }),
     ]);
     renderPage(); fireEvent.click(screen.getByTestId("gate-card-switch"));
-    await screen.findByTestId("button-gate-full-history");
     fireEvent.click(screen.getByRole("button", { name: "gatekeeper.departuresTab" }));
     const records = await screen.findAllByTestId("gate-recent-departure");
     expect(records[0].textContent).toContain("Latest");
@@ -612,6 +663,11 @@ describe("GatekeeperPage plate state", () => {
     renderPage();
     const plate = await screen.findByRole("combobox", { name: /gatekeeper\.vehiclePlate/ });
     expect(plate.getAttribute("aria-required")).toBe("true");
+    const plateLabel = document.querySelector('label[for="gate-vehicle-plate"]')!;
+    expect(screen.getByTestId("button-gate-read-plate").compareDocumentPosition(plateLabel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const state = screen.getByRole("button", { name: "Select Issuing State *" });
+    expect(state.textContent).toBe("State");
+    expect(screen.queryByText("gatekeeper.compactPlateHint")).toBeNull();
     expect(screen.getByRole("combobox", { name: /gatekeeper\.firstName/ }).getAttribute("aria-required")).toBe("true");
     expect(screen.getByRole("combobox", { name: /gatekeeper\.lastName/ }).getAttribute("aria-required")).toBe("true");
     expect(screen.getByRole("combobox", { name: "gatekeeper.company" })).toBeTruthy();
@@ -671,7 +727,7 @@ describe("GatekeeperPage plate state", () => {
     await waitFor(() =>
       expect(api.listPreferredPlateStates).toHaveBeenCalledWith(42, "ACME-HQ"),
     );
-    const trigger = screen.getByRole("button", { name: "Select plate state" });
+    const trigger = screen.getByTestId("plate-state-picker-trigger");
     const plateInput = screen.getByTestId("input-gate-plate");
     expect(
       plateInput.compareDocumentPosition(trigger) &
@@ -696,7 +752,7 @@ describe("GatekeeperPage plate state", () => {
     );
     await userEvent
       .setup()
-      .click(screen.getByRole("button", { name: "Select plate state" }));
+      .click(screen.getByTestId("plate-state-picker-trigger"));
     expect(
       within(screen.getByRole("listbox"))
         .getAllByRole("option")
@@ -786,11 +842,7 @@ describe("GatekeeperPage plate state", () => {
     fireEvent.change(plateInput, { target: { files: [file] } });
     await waitFor(() => expect(api.readPlate).toHaveBeenCalled());
     await waitFor(() => {
-      expect(
-        screen.getByRole("button", {
-          name: "Selected plate state: Oklahoma (OK)",
-        }),
-      ).toBeTruthy();
+      expect(screen.getByTestId("plate-state-picker-trigger").textContent).toBe("Oklahoma (OK)");
       expect(
         (screen.getByTestId("input-gate-plate") as HTMLInputElement).value,
       ).toBe("4412");
@@ -799,11 +851,7 @@ describe("GatekeeperPage plate state", () => {
     fireEvent.change(plateInput, { target: { files: [file] } });
     await waitFor(() => expect(api.readPlate).toHaveBeenCalled());
     await waitFor(() => {
-      expect(
-        screen.getByRole("button", {
-          name: "Selected plate state: Texas (TX)",
-        }),
-      ).toBeTruthy();
+      expect(screen.getByTestId("plate-state-picker-trigger").textContent).toBe("Texas (TX)");
       expect(screen.getByText("Suggested state: TX")).toBeTruthy();
       expect(readGateVoiceDraft()).toMatchObject({ voiceMode: "check-in", vehiclePlate: "4412", plateState: "TX" });
     });
@@ -828,9 +876,7 @@ describe("GatekeeperPage plate state", () => {
       vehiclePlate: "4412",
     });
     await waitFor(() => {
-      expect(
-        screen.getByRole("button", { name: "Select plate state" }),
-      ).toBeTruthy();
+      expect(screen.getByTestId("plate-state-picker-trigger").textContent).toBe("State");
       expect(screen.queryByText("State corrected: OK")).toBeNull();
     });
   });
@@ -880,11 +926,7 @@ describe("GatekeeperPage plate state", () => {
         expect(
           (screen.getByTestId("input-gate-plate") as HTMLInputElement).value,
         ).toBe("OLD123");
-        expect(
-          screen.getByRole("button", {
-            name: "Selected plate state: Oklahoma (OK)",
-          }),
-        ).toBeTruthy();
+        expect(screen.getByTestId("plate-state-picker-trigger").textContent).toBe("Oklahoma (OK)");
       });
 
       // Model a slower render/assertion cycle where continuous recognition has
@@ -895,9 +937,7 @@ describe("GatekeeperPage plate state", () => {
         expect(
           (screen.getByTestId("input-gate-plate") as HTMLInputElement).value,
         ).toBe("NEW456");
-        expect(
-          screen.getByRole("button", { name: "Select plate state" }),
-        ).toBeTruthy();
+        expect(screen.getByTestId("plate-state-picker-trigger").textContent).toBe("State");
       });
       fireEvent.click(
         screen.getByRole("button", { name: "gatekeeper.checkInVisitor" }),
@@ -910,11 +950,7 @@ describe("GatekeeperPage plate state", () => {
         expect(
           (screen.getByTestId("input-gate-plate") as HTMLInputElement).value,
         ).toBe("FINAL9");
-        expect(
-          screen.getByRole("button", {
-            name: "Selected plate state: Texas (TX)",
-          }),
-        ).toBeTruthy();
+        expect(screen.getByTestId("plate-state-picker-trigger").textContent).toBe("Texas (TX)");
       });
     } finally {
       delete (window as typeof window & { SpeechRecognition?: unknown })
@@ -1191,7 +1227,7 @@ describe("GatekeeperPage compact branded workspace", () => {
     await waitFor(() => expect((screen.getByTestId("input-gate-plate") as HTMLInputElement).value).toBe("4412"));
     expect((screen.getByTestId("input-gate-first-name") as HTMLInputElement).value).toBe("");
     expect((screen.getByTestId("input-gate-company") as HTMLInputElement).value).toBe("");
-    expect(screen.getByRole("button", { name: "Select plate state" })).toBeTruthy();
+    expect(screen.getByTestId("plate-state-picker-trigger").textContent).toBe("State");
   });
 
   it("fills a low-confidence plate for gatekeeper correction without a confirmation click", async () => {
@@ -1236,18 +1272,16 @@ describe("GatekeeperPage compact branded workspace", () => {
     const entries = within(card).getByTestId("gate-on-site-entries");
     expect(entries.className).toContain("flex-1");
     expect(entries.className).toContain("overflow-y-auto");
+    expect(entries.nextElementSibling).toBeNull();
     expect(within(card).queryByTestId("gate-checkout-notes-region")).toBeNull();
   });
 
-  it("uses mini-card buttons for Gate actions and keeps history anchored in the on-site card", async () => {
+  it("uses mini-card buttons for web Gate actions without a history footer", async () => {
     renderPage();
     const card = await screen.findByTestId("gate-on-site-card");
 
-    const history = await within(card).findByTestId("button-gate-full-history");
-    expect(history.getAttribute("href")).toBe("/gate/history?siteLocationId=42");
-    expect(history.querySelector("img")).toBeNull();
-    expect(history.querySelector("svg")).toBeTruthy();
-    expect(history.className).toContain("gate-log-text-link");
+    await waitFor(() => expect(api.list).toHaveBeenCalled());
+    expect(within(card).queryByTestId("button-gate-full-history")).toBeNull();
 
     const refresh = screen.getByTestId("button-gate-refresh");
     expect(refresh.querySelector("img")).toBeNull();
@@ -1308,20 +1342,23 @@ describe("GatekeeperPage compact branded workspace", () => {
     expect(screen.getByTestId("input-gate-notes").getAttribute("rows")).toBe("3");
   });
 
-  it("does not offer selected-gate history until the selected site context resolves", async () => {
+  it("renders web Visit reason while site context resolves without a spinner or history footer", async () => {
     let resolveSite!: (site: typeof SITE_CONTEXT) => void;
     api.getSiteContext.mockReturnValue(new Promise((resolve) => {
       resolveSite = resolve;
     }));
 
-    renderPage();
+    const { queryClient } = renderPage();
     const card = await screen.findByTestId("gate-on-site-card");
+    await waitFor(() => expect(api.getSiteContext).toHaveBeenCalledWith("ACME-HQ"));
+    const entry = screen.getByTestId("gate-new-entry-card");
+    expect(within(entry).getByTestId("input-gate-purpose")).toBeTruthy();
+    expect(entry.querySelector("[data-native-entry-site-loading]")).toBeNull();
     expect(within(card).queryByTestId("button-gate-full-history")).toBeNull();
 
     resolveSite(SITE_CONTEXT);
-    expect(
-      (await within(card).findByTestId("button-gate-full-history")).getAttribute("href"),
-    ).toBe("/gate/history?siteLocationId=42");
+    await waitFor(() => expect(queryClient.getQueryData(["gatekeeper-site-context", "ACME-HQ"])).toEqual(SITE_CONTEXT));
+    expect(within(card).queryByTestId("button-gate-full-history")).toBeNull();
   });
 
   it("keeps an admitted driver green in Arrivals until actual entry, including after a refetch", async () => {
@@ -1355,14 +1392,11 @@ describe("GatekeeperPage compact branded workspace", () => {
     expect(within(list).queryByTestId("gate-pending-visitors")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "gatekeeper.arrivalsTab" }));
     expect(within(screen.getByTestId("gate-arrivals")).getAllByTestId(/^button-gate-admit-/)).toHaveLength(5);
-    expect((await screen.findByTestId("button-gate-full-history")).getAttribute("href")).toBe("/gate/history?siteLocationId=42");
-    expect(list.contains(screen.getByTestId("button-gate-full-history"))).toBe(false);
   });
 
   it("limits departures to the 100 latest at the selected site", async () => {
     api.listAllVisits.mockResolvedValue(Array.from({ length: 105 }, (_, i) => recentVisit({ id: i + 1, checkOutTime: new Date(Date.UTC(2026, 9, 22, 10, i)).toISOString() })));
     renderPage(); fireEvent.click(screen.getByTestId("gate-card-switch"));
-    await screen.findByTestId("button-gate-full-history");
     fireEvent.click(screen.getByRole("button", { name: "gatekeeper.departuresTab" }));
     await waitFor(() => expect(screen.getAllByTestId("gate-recent-departure")).toHaveLength(100));
     fireEvent.click(screen.getAllByTestId("gate-recent-departure")[0]);

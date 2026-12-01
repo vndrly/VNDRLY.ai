@@ -26,7 +26,7 @@ export default function PageBackButton({
     <button
       type="button"
       onClick={() => navigateBackInApp(navigate, fallbackHref, fallbackOnEmpty)}
-      className={cn("group inline-flex items-center", className)}
+      className={cn("group inline-flex items-center self-start", className)}
       aria-label={ariaLabel}
       data-testid={testId}
       data-page-back

@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { WORK_HUB_SUBCARD_CLASS } from "./chrome";
 import { workHubRequest } from "@/lib/work-hub-client";
+import { readWorkHubHome } from "@/lib/work-hub-startup-reads";
 
 type SafetyEvent = { id: number; title: string; status: string };
 type WorkItem = { id: string; title: string; href: string; status: string; assignedAt?: string; kind: "task" | "ticket" | "run" | "shift" };
@@ -13,13 +14,17 @@ async function read(path: string) {
   if (!response.ok) throw new Error("Daily source unavailable");
   return response.json();
 }
-export function useDailyWork() {
+export function useDailyWork(loadOperations?: () => Promise<{ categories: string[] }>) {
   const { user } = useAuth();
   const work = useQuery({
     queryKey: ["daily-my-work", user?.userId, user?.activeMembershipId], enabled: !!user, refetchInterval: 30000,
     queryFn: async () => {
-      const categories = user?.vendorId ? (await read("/api/company-operations")).categories as string[] : [];
-      const jobs: [string, Promise<any>][] = [["tasks", workHubRequest("/home?workOrder=assigned")]];
+      const loadAssignedWork = () => loadOperations ? readWorkHubHome("/home?workOrder=assigned") : workHubRequest("/home?workOrder=assigned");
+      const assignedWork = loadOperations ? Promise.allSettled([loadAssignedWork()]) : undefined;
+      const categories = user?.vendorId
+        ? (await (loadOperations ?? (() => read("/api/company-operations")))()).categories as string[]
+        : [];
+      const jobs: [string, Promise<any>][] = [];
       if (categories.includes("field")) jobs.push(["tickets", read("/api/field/open-tickets?assignedToMe=1")]);
       if (categories.includes("fleet")) jobs.push(["runs", (async () => {
         const page = await read("/api/fleet/overview"), runs = [...(page.runs ?? [])], seen = new Set<string>();
@@ -27,10 +32,15 @@ export function useDailyWork() {
         while (cursor) { if (seen.has(cursor)) throw new Error("Daily pagination did not advance"); seen.add(cursor); const next = await read(`/api/fleet/overview?cursor=${encodeURIComponent(cursor)}`); runs.push(...(next.runs ?? [])); cursor = next.page?.nextCursor; }
         return { runs };
       })()]);
-      const results = await Promise.allSettled(jobs.map(([, job]) => job));
+      const [taskResults, otherResults] = await Promise.all([
+        assignedWork ?? Promise.allSettled([loadAssignedWork()]),
+        Promise.allSettled(jobs.map(([, job]) => job)),
+      ]);
+      const results = [...taskResults, ...otherResults];
+      const kinds = ["tasks", ...jobs.map(([kind]) => kind)];
       const items: WorkItem[] = [], unavailable: string[] = [];
       results.forEach((result, index) => {
-        const kind = jobs[index][0];
+        const kind = kinds[index];
         if (result.status === "rejected") { unavailable.push(kind); return; }
         const value = result.value;
         if (kind === "tasks") items.push(...(value.tasks ?? []).filter((row: any) => !["completed", "cancelled", "archived"].includes(row.status)).map((row: any) => ({ id: `task:${row.id}`, kind:"task" as const, assignedAt:row.assignedAt ?? row.createdAt, title: row.title, status: row.status, href: `/work-hub/tasks?task=${encodeURIComponent(row.id)}` })));

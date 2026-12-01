@@ -18,7 +18,7 @@ function setCors(res, origin) {
   res.setHeader("access-control-allow-credentials", "true");
   res.setHeader(
     "access-control-allow-headers",
-    "authorization,content-type,accept,x-requested-with,x-vndrly-client,x-work-hub-source,x-work-hub-device-id",
+    "authorization,content-type,accept,x-requested-with,x-vndrly-client,x-work-hub-source,x-work-hub-device-id,x-vndrly-actor-user,x-vndrly-vendor,x-vndrly-membership",
   );
   res.setHeader("access-control-allow-methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS");
   res.setHeader("vary", "origin");

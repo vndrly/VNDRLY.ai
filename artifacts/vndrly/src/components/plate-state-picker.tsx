@@ -33,6 +33,8 @@ export interface PlateStatePickerProps {
   disabled?: boolean;
   error?: string;
   gateLayout?: boolean;
+  triggerId?: string;
+  placeholder?: string;
 }
 
 export function PlateStatePicker({
@@ -42,9 +44,12 @@ export function PlateStatePicker({
   disabled = false,
   error,
   gateLayout = false,
+  triggerId,
+  placeholder,
 }: PlateStatePickerProps) {
   const { t } = useTranslation();
   const errorId = React.useId();
+  const valueId = React.useId();
   const triggerRef = React.useRef<HTMLButtonElement>(null);
   const menuRef = React.useRef<HTMLDivElement>(null);
   const [open, setOpen] = React.useState(false);
@@ -101,10 +106,11 @@ export function PlateStatePicker({
         <PopoverTrigger asChild>
           <Button
             ref={triggerRef}
-            aria-describedby={error ? errorId : undefined}
+            id={triggerId}
+            aria-describedby={[error && errorId, triggerId && selectedState && valueId].filter(Boolean).join(" ") || undefined}
             aria-expanded={open}
             aria-haspopup="dialog"
-            aria-label={triggerLabel}
+            aria-label={triggerId ? undefined : triggerLabel}
             aria-invalid={error ? true : undefined}
             className={cn(
               WORK_HUB_BRANDED_FIELD_CLASS, "justify-between font-normal",
@@ -115,7 +121,7 @@ export function PlateStatePicker({
             type="button"
             variant="outline"
           >
-            <span>{selectedState ? `${selectedState.name} (${selectedState.code})` : selectLabel}</span>
+            <span id={triggerId && selectedState ? valueId : undefined}>{selectedState ? `${selectedState.name} (${selectedState.code})` : placeholder ?? selectLabel}</span>
             <ChevronsUpDown aria-hidden="true" className="size-4 shrink-0 opacity-50" />
           </Button>
         </PopoverTrigger>

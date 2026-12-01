@@ -6,6 +6,8 @@ import { gateDailyBillingCopy } from "@workspace/api-zod";
 import { useAuth } from "@/hooks/use-auth";
 import { useColors } from "@/hooks/useColors";
 import ScreenSafeArea from "@/components/ScreenSafeArea";
+import { iosPageLayout } from "@/lib/ios-page-layout";
+import { SCREEN_TOP_GAP } from "@/lib/screen-insets";
 import BrandTitleRow from "@/components/BrandTitleRow";
 import SphereBackButton from "@/components/SphereBackButton";
 import GateDailyBillingPanel from "@/components/GateDailyBillingPanel";
@@ -14,10 +16,10 @@ export default function GateBillingScreen() {
     colors = useColors(),
     { i18n } = useTranslation();
   return (
-    <ScreenSafeArea>
+    <ScreenSafeArea includeTopGap={!iosPageLayout}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 40 }}
+        contentContainerStyle={{ padding: 20, paddingTop: iosPageLayout ? SCREEN_TOP_GAP : 20, gap: 16, paddingBottom: 40 }}
       >
         <BrandTitleRow
           subtitle="iOS Portal"

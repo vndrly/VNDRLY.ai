@@ -13,6 +13,9 @@ import { useTranslation } from "react-i18next";
 import ContentPaneBackLink from "@/components/content-pane-back-link";
 import SphereBackButton from "@/components/sphere-back-button";
 import GateSiteGateSelect from "@/components/gate-site-gate-select";
+import { embeddedIosGatePage } from "@/lib/gate-dashboard-session";
+import { gateDashboardSelectorLabel } from "@/lib/warwick-gate-label";
+import "@/components/workday-controls.css";
 import "@/components/gate-dashboard.css";
 import { GateArrivalCard, useGateArrivals } from "@/components/gate-arrivals-panel";
 import { onSiteDwell } from "@workspace/gate-booth";
@@ -211,28 +214,46 @@ export default function GateHistoryCard({ standalone = false, showActivity = fal
   const pageStart = currentPage * pageSize;
   const pageRecords = visibleRecords.slice(pageStart, pageStart + pageSize);
   const displayPlate = (state?: string | null, plate?: string | null) => formatPlateForDisplay(state, plate, t("gatekeeper.plateStateUnconfirmed"));
+  const standaloneSelectorCard = standalone && !embeddedIosGatePage;
+  const selectedGate = allGates.data?.find(row => row.id === resolvedStationId);
+  const gateSelector = <GateSiteGateSelect history showGateStatus={standaloneSelectorCard} formatOptionLabel={standaloneSelectorCard ? gateDashboardSelectorLabel : undefined}
+    gpsStatus="unavailable" gpsLabel={c("GPS not evaluated in Gate Log", "GPS no evaluado en el registro de accesos")} allOptionLabel={c("All gates", "Todos los accesos")}
+    gateOptions={allGates.data} sites={sites.data?.sites ?? []} siteId={Number(resolvedSiteId)} gate={selectedGate}
+    onChange={(nextSite, nextGate) => { saveGateSelection(user, nextSite, nextGate); setSiteId(nextSite ? String(nextSite) : ""); setStationId(nextGate); setRecordId(null); setFocusedRecordId(null); }} />;
+  const selectorSlot = <div id={standalone ? "gate-log-select-native-slot" : undefined}
+    data-sites={standalone ? JSON.stringify((sites.data?.sites ?? []).map(site => ({ id: site.id, name: site.name }))) : undefined}
+    data-gates={standalone ? JSON.stringify((allGates.data ?? []).map(gate => ({ id: gate.id, name: gate.name, siteId: gate.siteId }))) : undefined}
+    data-site-id={standalone ? Number(resolvedSiteId) : undefined} data-gate-id={standalone ? resolvedStationId : undefined}
+    data-gate-name={standalone ? selectedGate?.name ?? "" : undefined} className={standaloneSelectorCard ? "shift-card-center" : standalone ? "gate-log-selector-slot" : "min-w-0 max-w-full"}>{gateSelector}</div>;
+  const exportControl = <div id={standalone ? "gate-log-export-native-slot" : undefined}
+    data-filters={standalone ? JSON.stringify(listFilters) : undefined}
+    data-disabled={standalone ? rows.isLoading ? "1" : "0" : undefined}
+    className={standalone ? "absolute right-5 top-3" : undefined}><GateReportToolbar dropdown reportKind="history" filters={listFilters} disabled={rows.isLoading} /></div>;
   return (
     <div className={standalone ? FIELD_OPS_PAGE_CLASS : "min-w-0 space-y-6"} data-guidance-scope={logHelp.scopeId} data-testid={standalone ? "gate-history-page" : "gate-history-card"} data-site-id={resolvedSiteId} data-station-id={resolvedStationId} data-range={range} data-from={customFrom} data-to={customTo} data-page={currentPage + 1} data-record-count={visibleRecords.length} data-loading={rows.isPending || rows.isFetching} data-error={rows.isError}>
-      {standalone && <div id="gate-log-header-native-slot" data-title={t("gatekeeper.historyTitle")} data-subtitle="Review and export Gate activity for the selected shift or date range." className="flex items-center gap-3">
-        <ContentPaneBackLink href={resolvedSiteId ? `/gate/change-over?${new URLSearchParams({ siteId: resolvedSiteId, ...(resolvedStationId ? { stationId: resolvedStationId } : {}) })}` : "/gate/change-over"} ariaLabel={t("gatekeeper.backToGate")} testId="button-back" />
+      {standalone && <div id="gate-log-header-native-slot" data-title={t("gatekeeper.historyTitle")} className="flex items-center gap-3">
+        <ContentPaneBackLink href={resolvedSiteId ? `/gate/change-over?${new URLSearchParams({ siteId: resolvedSiteId, ...(resolvedStationId ? { stationId: resolvedStationId } : {}) })}` : "/gate/change-over"} ariaLabel={t("gatekeeper.backToGate")} testId="button-back" className="self-center" />
         <History aria-hidden="true" data-testid="gate-history-header-icon" className="h-5 w-5 shrink-0 text-[var(--brand-primary)]" />
-        <div><h1 className="text-2xl font-bold tracking-tight text-foreground">{t("gatekeeper.historyTitle")}</h1><p className="mt-1 text-sm text-muted-foreground">Review and export Gate activity for the selected shift or date range.</p></div>
+        <h1 className="min-w-0 truncate text-2xl font-bold tracking-tight text-foreground">{t("gatekeeper.historyTitle")}</h1>
       </div>}
+      {standaloneSelectorCard && <section aria-label={c("Site | Gate", "Sitio | Acceso")} className="shift-card shift-card--selector-only">
+        {selectorSlot}
+        <div className="shift-card-feedback" />
+      </section>}
       {showActivity && <div data-testid="gate-log-activity" id={standalone ? "gate-activity-native-slot" : undefined} data-snapshot={standalone ? JSON.stringify(activitySnapshot) : undefined} data-history-base-href={standalone ? `/gate/history?${new URLSearchParams({ siteId: resolvedSiteId, stationId: resolvedStationId, range: activityRange })}` : undefined} data-activity-window={standalone && activityRange === "24h" ? "24h" : undefined} data-scope-label={standalone && !resolvedSiteId ? c("All gates", "Todos los accesos") : undefined}>
         <GateActivityCard snapshot={activitySnapshot} scopeLabel={!resolvedSiteId ? c("All gates", "Todos los accesos") : undefined}
           liveScope={`${user?.userId}:${user?.activeMembershipId}:${resolvedSiteId}:${resolvedStationId}`}
           activityWindow={activityRange === "24h" ? "24h" : undefined}
           historyBaseHref={`/gate/history?${new URLSearchParams({ siteId: resolvedSiteId, stationId: resolvedStationId, range: activityRange })}`} />
       </div>}
-      <Card className={`min-h-[24rem] ${standalone ? "relative" : ""} ${CARD_SURFACE_CLASS}`}>
+      <Card data-gate-log-card="" className={`min-h-[24rem] ${standalone ? "relative" : ""} ${CARD_SURFACE_CLASS}`}>
         <div id={standalone ? "gate-log-card-heading-native-slot" : undefined} data-title={standalone ? c("Gate Log", "Registro de accesos") : undefined}><ContentCardHeader title="Gate Log" spanish="Registro de accesos" /></div>
+        {standaloneSelectorCard && exportControl}
         <CardContent className="space-y-4 p-5">
-          <div className={standalone ? "gate-log-selector-row" : "flex flex-wrap items-end justify-between gap-3"}>
-            <div id={standalone ? "gate-log-select-native-slot" : undefined} data-sites={standalone ? JSON.stringify((sites.data?.sites ?? []).map(site => ({ id: site.id, name: site.name }))) : undefined} data-gates={standalone ? JSON.stringify((allGates.data ?? []).map(gate => ({ id: gate.id, name: gate.name, siteId: gate.siteId }))) : undefined} data-site-id={standalone ? Number(resolvedSiteId) : undefined} data-gate-id={standalone ? resolvedStationId : undefined} data-gate-name={standalone ? allGates.data?.find(row => row.id === resolvedStationId)?.name ?? "" : undefined} className={standalone ? "gate-log-selector-slot" : "min-w-0 max-w-full"}><GateSiteGateSelect history gpsStatus="unavailable" gpsLabel={c("GPS not evaluated in Gate Log", "GPS no evaluado en el registro de accesos")} allOptionLabel={c("All gates", "Todos los accesos")} gateOptions={allGates.data} sites={sites.data?.sites ?? []} siteId={Number(resolvedSiteId)}
-              gate={allGates.data?.find(row => row.id === resolvedStationId)}
-              onChange={(nextSite, nextGate) => { saveGateSelection(user, nextSite, nextGate); setSiteId(nextSite ? String(nextSite) : ""); setStationId(nextGate); setRecordId(null); setFocusedRecordId(null); }} /></div>
-            <div id={standalone ? "gate-log-export-native-slot" : undefined} data-filters={standalone ? JSON.stringify(listFilters) : undefined} data-disabled={standalone ? rows.isLoading ? "1" : "0" : undefined} className={standalone ? "absolute right-5 top-3" : undefined}><GateReportToolbar dropdown reportKind="history" filters={listFilters} disabled={rows.isLoading} /></div>
-          </div>
+          {!standaloneSelectorCard && <div className={standalone ? "gate-log-selector-row" : "flex flex-wrap items-end justify-between gap-3"}>
+            {selectorSlot}
+            {exportControl}
+          </div>}
           {resolvedSiteId && <details id={standalone ? "gate-log-movements-native-slot" : undefined} data-site-id={standalone ? Number(resolvedSiteId) : undefined} data-gate-id={standalone ? resolvedStationId : undefined} className="gate-panel-disclosure"><summary>{c("Current site movements (separate from the report)", "Movimientos actuales del sitio (separados del informe)")}</summary><p className="text-xs text-muted-foreground">{c("Live operations. Report date, search and export filters below do not apply to this section.", "Operaciones en vivo. Los filtros de fecha, búsqueda y exportación no se aplican a esta sección.")}</p><GateAreaTraffic siteId={Number(resolvedSiteId)||undefined} gateId={resolvedStationId} view="all" history /></details>}
           <div id={standalone ? "gate-log-filter-native-slot" : undefined} data-view={standalone ? trafficView : undefined} className="gate-history-filters" aria-label="Gate activity filters">
             {([['arrivals','Arrivals'],['on_site','On Site'],['departures','Departures'],['all','All']] as const).map(([type,label]) =>

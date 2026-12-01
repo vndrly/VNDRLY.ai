@@ -45,6 +45,23 @@ export function isGateOffline(error: unknown): boolean {
 
 const written = new Map<string, { raw: string; at: number }>();
 
+export async function readGatePreviousRead<T>(user: GateOfflineUser, subject: string, maxAgeMs: number): Promise<T | undefined> {
+  try {
+    const raw = await (await owned(user)).transaction(tx => tx.get("read", subject));
+    const saved = raw ? JSON.parse(raw) as { at: number; value: T } : null;
+    return saved && Date.now() - saved.at < maxAgeMs ? saved.value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export async function saveGatePreviousRead<T>(user: GateOfflineUser, subject: string, value: T, at: number): Promise<void> {
+  const raw = JSON.stringify({ at, value });
+  if (raw.length <= 2_000_000) {
+    await (await owned(user)).transaction(tx => tx.set("read", subject, raw));
+  }
+}
+
 /** Reads from the server; with no connection, answers with what this computer last read (up to 30 days old). */
 export async function gateReadWithOfflineFallback<T>(
   user: GateOfflineUser,

@@ -21,7 +21,7 @@ export default function ContentPaneBackLink({
   testId = "button-back",
   ariaLabel = "Back",
 }: ContentPaneBackLinkProps) {
-  const wrapperClass = cn("group inline-flex items-center shrink-0", className);
+  const wrapperClass = cn("group inline-flex items-center shrink-0 self-start", className);
 
   if (onClick) {
     return (

@@ -1,7 +1,7 @@
 import { readGateSelection } from "@/lib/gate-selection";
 import { clearGateSelections, saveGateSelection } from "@/lib/gate-selection";
 import { equipmentFixture } from "./equipment/fixture.test-data";
-import { act, cleanup, render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, fireEvent, within } from "@testing-library/react";
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 const mocks = vi.hoisted(() => ({ read: vi.fn(), points: [] as any[], mapProps: {} as any, mapRenders: 0, constrained: false, equipment: [] as any[] }));
@@ -13,6 +13,26 @@ vi.mock("@/components/mapbox-map", () => ({ MapboxMap: (props: any) => { mocks.m
 vi.mock("@/components/work-hub/chrome", () => ({ BrandedInput: (props: any) => <input {...props} />, BrandedSelect: (props: any) => <select {...props} /> }));
 vi.mock("./gate-map-activity-panel", () => ({ GateMapActivityPanel: () => <section aria-label="Gate activity">Gate activity</section> }));
 import { GateCoverageMap } from "./gate-coverage-map";
+it("places the copied Gate selector card immediately above the map with a single selector", () => {
+  mocks.read.mockImplementation(async () => ({ gates: [], sites: [], staff: [], duties: [] }));
+  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <GateCoverageMap showGateSelector showGateSelectorCard />
+  </QueryClientProvider>);
+  const selectorCard = screen.getByRole("region", { name: "Site | Gate" });
+  const mapCard = screen.getByRole("region", { name: "Gate coverage map" });
+  expect(selectorCard.nextElementSibling).toBe(mapCard);
+  expect(selectorCard.classList.contains("shift-card--selector-only")).toBe(true);
+  expect(selectorCard.contains(screen.getByTestId("select-gate-map-location"))).toBe(true);
+  expect(mapCard.querySelector('[data-testid="select-gate-map-location"]')).toBeNull();
+  const title = screen.getByRole("heading", { name: "Map" });
+  const live = screen.getByRole("button", { name: "Live" });
+  expect(title.nextElementSibling?.contains(live)).toBe(true);
+  expect(live.closest('[aria-label="Coverage time controls"]')).toBeNull();
+  const headingRow = title.parentElement;
+  expect(headingRow?.contains(screen.getByRole("button", { name: "Day of" }))).toBe(true);
+  expect(headingRow?.contains(screen.getByLabelText("Coverage clock"))).toBe(true);
+  expect(headingRow?.contains(screen.getByRole("button", { name: "Refresh" }))).toBe(true);
+});
 it("shows the signed-in person's fresh device fix without duplicating their server marker", async () => {
  let report!: PositionCallback;
  const clearWatch = vi.fn();
@@ -45,14 +65,14 @@ it("renders the map and roster layout while authorized coverage is still loading
  expect(screen.getByTestId("coverage-map")).toBeTruthy();
  expect(screen.getByText("Staff locations")).toBeTruthy();
  expect(screen.getByText("Gate activity")).toBeTruthy();
- expect(screen.getByText("Loading coverage details…")).toBeTruthy();
+ expect(screen.queryByText("Loading coverage details…")).toBeNull();
  expect(screen.queryByText("No app-enabled employees returned.")).toBeNull();
  expect(screen.queryByText("No employees")).toBeNull();
  expect(document.querySelector('[data-group="watch"] summary small')?.textContent).toBe("…");
  await waitFor(()=>expect(mocks.points.map(point=>point.id)).toContain("gate:gate-1"));
  expect(mocks.points.find(point=>point.id==="gate:gate-1")?.title).toContain("Coverage loading");
  expect(screen.getByRole("option",{name:"Test Site"})).toBeTruthy();
- expect(screen.getByText("Loading coverage details…")).toBeTruthy();
+ expect(screen.queryByText("Loading coverage details…")).toBeNull();
  await act(async()=>resolveCoverage({at:new Date().toISOString(),gates:[{id:"gate-1",siteId:1,siteName:"Test Site",name:"Main Gate",latitude:32,longitude:-102}],duties:[],staff:[]}));
  await waitFor(()=>expect(screen.getByText("No app-enabled employees returned.")).toBeTruthy());
 });
@@ -364,12 +384,21 @@ it("hides staff by default and toggles all staff without hiding gates or closing
 it("uses enter/exit full screen in constrained views and restores the map on exit",async()=>{
  mocks.constrained=true;
  mocks.read.mockResolvedValue({at:new Date().toISOString(),gates:[],staff:[],duties:[]});
- render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><GateCoverageMap expandedHeader={close=><button onClick={close}>Leave full screen</button>}/></QueryClientProvider>);
+ render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><GateCoverageMap showGateSelector showGateSelectorCard expandedHeader={close=><button onClick={close}>Leave full screen</button>}/></QueryClientProvider>);
  fireEvent.click(await screen.findByRole("button",{name:"Expand map"}));
  expect((await screen.findByRole("button",{name:"Collapse map"})).closest(".gate-map-fullscreen")).toBeTruthy();
+ const map = screen.getByTestId("coverage-map");
+ const timeRow = map.closest(".gate-map-frame")?.previousElementSibling as HTMLElement;
+ expect(timeRow.classList.contains("gate-map-fullscreen-time-row")).toBe(true);
+ expect(within(timeRow).getByRole("button",{name:"Live"})).toBeTruthy();
+ expect(within(timeRow).getByRole("button",{name:"Day of"})).toBeTruthy();
+ expect(within(timeRow).getByLabelText("Coverage clock")).toBeTruthy();
+ expect(within(timeRow).getByRole("button",{name:"Refresh"})).toBeTruthy();
+ expect(screen.queryByRole("button",{name:"Leave full screen"})).toBeNull();
  expect(mocks.mapProps.height).toBe("100%");
- fireEvent.click(screen.getByRole("button",{name:"Leave full screen"}));
+ fireEvent.click(screen.getByRole("button",{name:"Collapse map"}));
  expect(screen.getByRole("button",{name:"Expand map"})).toBeTruthy();
+ expect(document.querySelector(".gate-map-fullscreen-time-row")).toBeNull();
  expect(mocks.mapProps.height).toBe("var(--gate-map-height, 420px)");
 });
 it("uses full screen on iPad even with a wide viewport",async()=>{
@@ -396,10 +425,10 @@ it("reveals equipment separately, fits its known location, then returns center t
  fireEvent.click(screen.getByRole("button",{name:"Fit to coverage"}));expect(mocks.mapProps.selectedPointId).toBeNull();expect(mocks.mapProps.fitPoints.map((p:any)=>p.id)).toEqual(["gate:east"]);
  fireEvent.click(screen.getByRole("button",{name:"Reveal Equipment"}));fireEvent.click(screen.getByRole("button",{name:"Hide equipment locations"}));expect(mocks.points.map(p=>p.id)).toEqual(["gate:east"]);
 });
-it("shows the map while gate coverage is pending after equipment loads",async()=>{
+it("shows the map without the loading message while gate coverage is pending",()=>{
  mocks.read.mockReturnValue(new Promise(()=>{}));
  render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><GateCoverageMap/></QueryClientProvider>);
- await waitFor(()=>expect(screen.getByText("Loading coverage details…")).toBeTruthy());
+ expect(screen.queryByText("Loading coverage details…")).toBeNull();
  expect(screen.getByTestId("coverage-map")).toBeTruthy();
  expect(screen.queryByText("No mapped locations for this filter")).toBeNull();
 });
@@ -449,6 +478,61 @@ it("ends the dedicated Gate Map card at Gate activity when a gate is selected", 
   expect(map.lastElementChild?.contains(activity)).toBe(true);
   expect(screen.queryByRole("link", { name: /recorded log/i })).toBeNull();
   expect(mocks.read.mock.calls.some(([path]) => String(path).startsWith("/movements"))).toBe(false);
+});
+
+it("offers directions from web map gestures and reserves gate placement for Drop Gate", async () => {
+ vi.stubGlobal("navigator", { geolocation: { getCurrentPosition: (success: PositionCallback) => success({
+   coords: { latitude: 30.5, longitude: -101.5 }, timestamp: Date.now(),
+ } as GeolocationPosition) } });
+ const snapshot = { sites: [{id:1,name:"Synthetic site"}], at:new Date().toISOString(),staff:[],duties:[],gates:[] };
+ let pins: Array<Record<string, unknown>> = [];
+ mocks.read.mockImplementation(async (path, body) => {
+   if (path === "/map-pins") {
+     const pin = { ...body, createdAt:snapshot.at, createdById:1 };
+     pins = [pin];
+     return { pin };
+   }
+   if (path.endsWith("/removal")) pins = [];
+   return { ...snapshot, pins };
+ });
+ render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><GateCoverageMap showGateSelector showGateSelectorCard /></QueryClientProvider>);
+ const dropGate = await screen.findByRole("button", {name:"Drop Gate"});
+ act(() => mocks.mapProps.onMapClick(32, -102));
+ expect(mocks.mapProps.anchoredPopup.coordinates).toEqual({latitude:32,longitude:-102});
+ expect(mocks.mapProps.anchoredPopup.closeButton).toBe(false);
+ expect(screen.queryByText("Create Gate Here")).toBeNull();
+ act(() => mocks.mapProps.onMapContext(31.5, -101.5));
+ expect(mocks.mapProps.anchoredPopup.coordinates).toEqual({latitude:31.5,longitude:-101.5});
+ const directions = render(mocks.mapProps.anchoredPopup.content);
+ const directionsTitle = directions.getByRole("heading",{name:"Get Directions"});
+ expect(directionsTitle.closest("details")).toBeNull();
+ expect(directions.getByText("Lat 31.500000 · Long -101.500000")).toBeTruthy();
+ expect(directions.getByText("Straight-line distance: 69.1 mi")).toBeTruthy();
+ expect(directions.getByRole("link",{name:"Google Maps"}).getAttribute("href")).toContain("destination=31.5%2C-101.5");
+ expect(directions.getByRole("link",{name:"Apple Maps"}).getAttribute("href")).toContain("daddr=31.5%2C-101.5");
+ fireEvent.click(directions.getByRole("button", {name:"Save location"}));
+ directions.unmount();
+ const pinForm = await screen.findByLabelText("Label");
+ expect(pinForm).toBe(document.activeElement);
+ expect(screen.getByLabelText("Latitude")).toHaveProperty("value", "31.500000");
+ expect(screen.getByLabelText("Longitude")).toHaveProperty("value", "-101.500000");
+ fireEvent.change(pinForm, {target:{value:"Meeting point"}});
+ fireEvent.click(screen.getByRole("button", {name:"Save Pin"}));
+ await waitFor(() => expect(mocks.mapProps.anchoredPopup?.pointId).toMatch(/^pin:/));
+ const pinId = mocks.mapProps.anchoredPopup.pointId.slice(4);
+ expect(mocks.mapProps.anchoredPopup.closeButton).toBe(false);
+ const savedPopup = render(<QueryClientProvider client={new QueryClient()}>{mocks.mapProps.anchoredPopup.content}</QueryClientProvider>);
+ expect(savedPopup.getByRole("heading", {name:"Meeting point"})).toBeTruthy();
+ expect(savedPopup.queryByRole("button", {name:"Save location"})).toBeNull();
+ fireEvent.click(savedPopup.getByRole("button", {name:"Remove pin"}));
+ await waitFor(() => expect(mocks.points.some(point => point.id === `pin:${pinId}`)).toBe(false));
+ expect(mocks.read).toHaveBeenCalledWith(`/map-pins/${pinId}/removal`, {removed:true});
+ savedPopup.unmount();
+ fireEvent.click(dropGate);
+ act(() => mocks.mapProps.onMapContext(32, -102));
+ expect(screen.queryByText("Create Gate Here")).toBeNull();
+ act(() => mocks.mapProps.onMapClick(32, -102));
+ expect(await screen.findByText("Create Gate Here")).toBeTruthy();
 });
 
 it("requires Drop Gate on iOS and lets placement be cancelled without creating a gate", async () => {

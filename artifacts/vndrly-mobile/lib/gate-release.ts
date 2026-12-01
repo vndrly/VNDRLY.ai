@@ -92,8 +92,12 @@ export function isGateReleasePath(path: string): boolean {
   // Assigned VNDRLY/U learning is available to Gate staff. The API still
   // enforces the active organization and individual assignment permissions.
   // This does not expose the training editor or general course administration.
-  if (parts[1] === 'training' || parts[1] === 'course')
-    return parts.length === 3 && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(parts[2]);
+  if (parts[1] === "training" || parts[1] === "course") {
+    if (parts.length !== 3) return false;
+    const id = parts[2];
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return true;
+    return parts[1] === "course" && certificationProgramById(id.split("-")[0])?.courses.some(course => course.id === id) === true;
+  }
   // Compliance links open the existing VNDRLY/U program reference.
   if (parts[1] === 'bundle')
     return parts.length === 3 && (parts[2] === "new" || !!certificationProgramById(parts[2]) || /^[0-9a-f-]{36}$/i.test(parts[2]));

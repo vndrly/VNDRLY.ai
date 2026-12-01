@@ -58,7 +58,22 @@ type OfferCommand =
       decision: "accepted" | "declined";
     };
 
-export default function WorkforcePanel({ summaryOnly = false }: { summaryOnly?: boolean } = {}) {
+export function WorkforceSummaryShell() {
+  const { i18n } = useTranslation();
+  const c = (en: string, es: string) => i18n.language.startsWith("es") ? es : en;
+  return <WorkspacePanel className="hub-shifts-card" title={c("Shifts", "Turnos")}
+    subtitle={c("A shift is a ticketed work product assignment.", "Un turno es una asignación de trabajo con ticket.")}
+    icon={Users}>
+    <WorkspaceRow icon={AlertTriangle} label={c("Coverage Gaps", "Brechas de cobertura")} />
+    <WorkspaceRow icon={UserCheck} label={c("On Shift Now", "En turno ahora")} />
+    <WorkspaceRow icon={Bell} label={c("On Call", "Guardia")} />
+  </WorkspacePanel>;
+}
+
+export default function WorkforcePanel({ summaryOnly = false, skipIncomingOffers = false }: {
+  summaryOnly?: boolean;
+  skipIncomingOffers?: boolean;
+} = {}) {
   const { user } = useAuth();
   if (!user?.vendorId) return null;
   // Remount all expansion, profile and saved-operation state when the account context changes.
@@ -73,6 +88,7 @@ export default function WorkforcePanel({ summaryOnly = false }: { summaryOnly?: 
   return (
     <Workforce
       summaryOnly={summaryOnly}
+      skipIncomingOffers={summaryOnly && skipIncomingOffers}
       key={identity}
       identity={identity}
       actor={user.userId}
@@ -84,12 +100,14 @@ export default function WorkforcePanel({ summaryOnly = false }: { summaryOnly?: 
 
 function Workforce({
   summaryOnly,
+  skipIncomingOffers,
   identity,
   actor,
   vendorId,
   membershipId,
 }: {
   summaryOnly: boolean;
+  skipIncomingOffers: boolean;
   identity: string;
   actor: number;
   vendorId: number;
@@ -135,6 +153,7 @@ function Workforce({
   });
   const incoming = useQuery({
     queryKey: ["work-hub", "workforce-incoming", identity],
+    enabled: !skipIncomingOffers,
     queryFn: async () =>
       WorkforceIncomingOffersSchema.parse(
         await workHubRequest("/workforce/offers", { headers }),
@@ -355,6 +374,7 @@ function Workforce({
     : [];
   return (
     <WorkspacePanel
+      className={summaryOnly ? "hub-shifts-card" : undefined}
       title={summaryOnly ? c("Shifts", "Turnos") : c("Workforce", "Personal")}
       subtitle={summaryOnly ? c("A shift is a ticketed work product assignment.", "Un turno es una asignación de trabajo con ticket.") : c(
         "Coverage, shifts, and availability",

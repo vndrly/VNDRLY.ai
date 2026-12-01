@@ -81,7 +81,9 @@ type Props = {
   topControls?: ReactNode;
   customZoomControls?: boolean;
   navigationPosition?: "top-right" | "bottom-right";
-  anchoredPopup?: { pointId: string; content: ReactNode; onClose: () => void; className?: string; maxWidth?: string };
+  anchoredPopup?: ({ pointId: string; coordinates?: never } | { pointId?: never; coordinates: { latitude: number; longitude: number } }) & {
+    content: ReactNode; onClose: () => void; className?: string; maxWidth?: string; closeButton?: boolean;
+  };
 };
 
 const EMPTY_COLLECTION: FeatureCollection = {
@@ -278,7 +280,9 @@ export function MapboxMap({
   pointDrag.current=onPointDrag;
   const hasBottomControls = Boolean(bottomControls);
   const popupPoint = points.find(point => point.id === anchoredPopup?.pointId);
-  const popupLongitude = popupPoint?.longitude, popupLatitude = popupPoint?.latitude;
+  const popupLongitude = anchoredPopup?.coordinates?.longitude ?? popupPoint?.longitude;
+  const popupLatitude = anchoredPopup?.coordinates?.latitude ?? popupPoint?.latitude;
+  const coordinatePopup = Boolean(anchoredPopup?.coordinates);
 
   const initialCenter = useMemo<[number, number]>(() => {
     if (center) return center;
@@ -596,11 +600,11 @@ export function MapboxMap({
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !anchoredPopup?.pointId || !isValidLatLng(popupLatitude, popupLongitude)) return;
+    if (!map || !anchoredPopup || !isValidLatLng(popupLatitude, popupLongitude)) return;
     const close = () => popupClose.current?.();
     const outside = (event: PointerEvent) => {
       const target = event.target;
-      if (target instanceof Element && !popupNode.contains(target) && !target.closest(".vndrly-mapbox-marker")) close();
+      if (target instanceof Element && !popupNode.contains(target) && (coordinatePopup || !target.closest(".vndrly-mapbox-marker"))) close();
     };
     const escape = (event: KeyboardEvent) => { if (event.key === "Escape") close(); };
     const frame = map.getContainer(), position = map.project([popupLongitude!, popupLatitude]);
@@ -609,7 +613,7 @@ export function MapboxMap({
     const vertical = position.y < 150 ? "top" : position.y > frame.clientHeight - 150 ? "bottom" : "";
     const anchor = narrow ? "bottom" : (vertical ? `${vertical}-${side}` : side) as "top-left" | "top-right" | "bottom-left" | "bottom-right" | "left" | "right";
     if (narrow && !explicitCamera) map.easeTo({ center: [popupLongitude!, popupLatitude], offset: [0, frame.clientHeight / 2 - 22] });
-    const popup = new mapboxgl.Popup({ anchor, offset: 22, maxWidth: anchoredPopup.maxWidth ?? "280px", className: anchoredPopup.className, closeOnClick: false, focusAfterOpen: false })
+    const popup = new mapboxgl.Popup({ anchor, offset: coordinatePopup ? 8 : 22, maxWidth: anchoredPopup.maxWidth ?? "280px", className: anchoredPopup.className, closeButton: anchoredPopup.closeButton ?? true, closeOnClick: false, focusAfterOpen: false })
       .setLngLat([popupLongitude!, popupLatitude]).setDOMContent(popupNode).addTo(map);
     popup.on("close", close);
     const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => popup.setLngLat([popupLongitude!, popupLatitude]));
@@ -617,7 +621,7 @@ export function MapboxMap({
     document.addEventListener("pointerdown", outside);
     document.addEventListener("keydown", escape);
     return () => { resize?.disconnect(); document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", escape); popup.off("close", close); popup.remove(); };
-  }, [anchoredPopup?.pointId, anchoredPopup?.className, anchoredPopup?.maxWidth, popupLatitude, popupLongitude, popupNode, token, rebuildStyle, scrollZoom, explicitCamera]);
+  }, [anchoredPopup?.pointId, anchoredPopup?.className, anchoredPopup?.maxWidth, anchoredPopup?.closeButton, coordinatePopup, popupLatitude, popupLongitude, popupNode, token, rebuildStyle, scrollZoom, explicitCamera]);
 
   const containerStyle: React.CSSProperties = {
     height: typeof height === "number" ? `${height}px` : height,

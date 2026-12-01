@@ -61,7 +61,7 @@ import { SCREEN_SUBTITLE_TEXT } from "@/lib/pill-doctrine";
 import { registerAskVControlAliases } from "@/lib/askv-client-tools";
 import { nativeAskVContextPath } from "@/lib/askv-context-path";
 import { iosPageLayout } from "@/lib/ios-page-layout";
-import { screenTopPadding } from "@/lib/screen-insets";
+import { SCREEN_TOP_GAP, screenTopPadding } from "@/lib/screen-insets";
 import { shouldOfferAskVVisualResult } from "@workspace/api-client-react/askv-visual-results";
 import AskVRevenueChart from "@/components/AskVRevenueChart";
 
@@ -411,7 +411,7 @@ export default function AskVScreen({ embedded = false, onClose }: { embedded?: b
       behavior={Platform.OS === "ios" && !embedded ? "padding" : undefined}
       keyboardVerticalOffset={Platform.OS === "ios" ? 88 : 0}
     >
-      <View style={[styles.headerWrap, { paddingTop: iosPageLayout ? 4 : screenTopPadding(insets.top) + 20 }, iosPageLayout && styles.compactHeader]}>
+      <View style={[styles.headerWrap, { paddingTop: iosPageLayout ? (embedded ? 4 : SCREEN_TOP_GAP) : screenTopPadding(insets.top) + 20 }, iosPageLayout && styles.compactHeader]}>
         {!iosPageLayout && <BrandTitleRow
           subtitle="iOS Portal"
           logoTestId="askv-company-logo"

@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { CalendarDays, RotateCcw } from "lucide-react";
 import { fleetInstantToWallTime, fleetWallTimeToInstant } from "@workspace/api-zod";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -10,9 +11,9 @@ const clockFormat = new Intl.DateTimeFormat("en-US", { timeZone: CENTRAL, month:
 export const formatGateMapTime = (instant: string | number) => `${clockFormat.format(new Date(instant))} CT`;
 
 /** Keep the ticking clock isolated: it never rerenders the map or changes its query key. */
-export function GateMapTimeControl({ instant, onChange, liveConnected, children, clockAction, es = false }: {
+export function GateMapTimeControl({ instant, onChange, liveConnected, children, clockAction, liveTarget, toolbarTarget, es = false }: {
   instant: string | null; onChange: (instant: string | null) => void;
-  liveConnected: boolean; children?: ReactNode; clockAction?: ReactNode; es?: boolean;
+  liveConnected: boolean; children?: ReactNode; clockAction?: ReactNode; liveTarget?: HTMLElement | null; toolbarTarget?: HTMLElement | null; es?: boolean;
 }) {
   const [now, setNow] = useState(Date.now);
   const [open, setOpen] = useState(false), [draft, setDraft] = useState("");
@@ -35,9 +36,10 @@ export function GateMapTimeControl({ instant, onChange, liveConnected, children,
       : es ? "Seleccione una fecha y hora válidas." : "Choose a valid date and time.");
   }
   function reset() { setNow(Date.now()); onChange(null); setDraft(""); setError(""); setCandidates([]); setOpen(false); }
-  return <div className="gate-map-time-toolbar max-w-full" aria-label="Coverage time controls">
+  const liveButton = <button type="button" className="gate-map-time-link gate-map-live" data-live={!instant && liveConnected} aria-pressed={!instant} onClick={reset} title={!instant && !liveConnected ? es ? "Cobertura en vivo no disponible" : "Live coverage unavailable" : undefined}><span aria-hidden="true" className="gate-map-live-dot" />{es ? "En vivo" : "Live"}</button>;
+  const toolbar = <div className="gate-map-time-toolbar max-w-full" aria-label="Coverage time controls" data-live-by-title={liveTarget ? "" : undefined}>
     <div className="gate-map-controls" role="group" aria-label="Map controls">
-      <button type="button" className="gate-map-time-link gate-map-live" data-live={!instant && liveConnected} aria-pressed={!instant} onClick={reset} title={!instant && !liveConnected ? es ? "Cobertura en vivo no disponible" : "Live coverage unavailable" : undefined}><span aria-hidden="true" className="gate-map-live-dot" />{es ? "En vivo" : "Live"}</button>
+      {liveTarget ? createPortal(liveButton, liveTarget) : liveButton}
       <Popover open={open} onOpenChange={value => {
         setOpen(value);
         if (value) { setDraft(fleetInstantToWallTime(instant ?? new Date(Math.floor(Date.now() / 1000) * 1000).toISOString(), CENTRAL) ?? ""); setError(""); setCandidates([]); }
@@ -60,4 +62,5 @@ export function GateMapTimeControl({ instant, onChange, liveConnected, children,
     </div>
     <div className="gate-map-clock-actions"><time aria-label="Coverage clock" dateTime={instant ?? new Date(now).toISOString()} className="gate-map-clock font-medium tabular-nums">{formatGateMapTime(instant ?? now)}</time>{clockAction}</div>
   </div>;
+  return toolbarTarget ? createPortal(toolbar, toolbarTarget) : toolbar;
 }

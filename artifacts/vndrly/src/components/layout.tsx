@@ -68,7 +68,6 @@ import {
   portalDisplayLogo,
   shouldUseLayeredPortalLogo,
 } from "@/lib/portal-branding";
-import { OnboardingProgressBanner, DashboardSetup } from "@/components/finish-setup-widget";
 import { withGateLogNav, canViewGateLog } from "@/lib/gate-ops-nav";
 import { visitsApi } from "@/lib/visits-api";
 import { ACCOUNTING_ENABLED, TAX_REPORTING_ENABLED } from "@/lib/release-features";
@@ -514,17 +513,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <main
           ref={contentRef}
           className={cn(
-            "portal-phone-main flex-1 p-6 max-sm:pb-24",
+            "portal-phone-main flex-1 p-6 pt-3 max-sm:pb-24",
             location === "/" && user?.role === "vendor" && "vendor-workspace-page vendor-dashboard-shell",
             FIXED_APP_CHROME ? "min-h-0 overflow-y-auto" : "overflow-auto",
           )}
         >
           <MobilePageHeader contentRef={contentRef} fallbackTitle={navItems.find(item=>item.href===location)?.label??"VNDRLY"} sidebarOpen={sidebarOpen} onToggleMenu={()=>setSidebarOpen(open=>!open)}/>
-          {location === "/" && user?.role === "vendor" && user.vendorId
-            ? <DashboardSetup key={`vendor:${user.vendorId}`} orgType="vendor" orgId={user.vendorId} section="stepper" />
-            : location === "/" && user?.role === "partner" && user.partnerId
-              ? <DashboardSetup key={`partner:${user.partnerId}`} orgType="partner" orgId={user.partnerId} section="stepper" />
-              : location === "/work-hub/profile" ? null : <OnboardingProgressBanner />}
           {children}
         </main>
         <nav className="portal-mobile-footer fixed bottom-0 inset-x-0 z-40 hidden max-sm:block" style={{paddingBottom:"env(safe-area-inset-bottom)"}} aria-label={t("common.navigation",{defaultValue:"Navigation"})}>

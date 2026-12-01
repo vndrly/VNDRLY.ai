@@ -5,8 +5,10 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { ChangeOverSnapshot, ChangeOverState } from "@workspace/gate-booth";
 import ScreenSafeArea from "@/components/ScreenSafeArea";
+import { SCREEN_TOP_GAP } from "@/lib/screen-insets";
+import { iosPageLayout } from "@/lib/ios-page-layout";
 import { useAuth } from "@/hooks/use-auth";
-import { useGateSelection } from "@/lib/gate-selection";
+import { nativeGateSelectionKey, useGateSelection } from "@/lib/gate-selection";
 import { changeOverRequest } from "@/lib/change-over-api";
 import { apiFetch } from "@/lib/api";
 import HomeDashboardTasks from "@/components/work-hub/HomeDashboardTasks";
@@ -79,7 +81,7 @@ function Dashboard() {
   }, [params.siteId, params.stationId]);
   const scope = [user?.id, activeMembershipId, user?.vendorId, user?.partnerId];
   const sites = useQuery({ queryKey: ["change-over-sites", ...scope, false], staleTime: 60_000, retry: false, queryFn: () => changeOverRequest<{ sites: Site[] }>("/sites") });
-  const gates = useQuery({ queryKey: ["gate-site-gate-options", ...scope, false], retry: false, queryFn: () => changeOverRequest<{ gates: { id: string; siteId: number }[] }>("/map") });
+  const gates = useQuery({ queryKey: ["gate-site-gate-options", ...scope, false], retry: false, queryFn: () => changeOverRequest<{ gates: { id: string; siteId: number; name: string }[] }>("/map") });
   const allowedSite = sites.data?.sites.some(site => String(site.id) === selectedSite);
   const siteId = allowedSite ? selectedSite : "";
   const stations = useQuery({ queryKey: ["change-over-stations", ...scope, siteId, false], staleTime: 60_000, retry: false, enabled: Boolean(siteId), queryFn: () => changeOverRequest<{ stations: Station[] }>(`/stations?siteId=${siteId}`) });
@@ -98,7 +100,7 @@ function Dashboard() {
   const [assumeOpen, setAssumeOpen] = useState(false);
   const [billing, setBilling] = useState<BillingDialog | null>(null);
   const [billingReload, setBillingReload] = useState(0);
-  const [incident, setIncident] = useState<{ siteId: string; eventType: (typeof EVENT_TYPES)[number]; title: string; description: string; anonymous: boolean; stopWork: boolean; submitting: boolean; error: string } | null>(null);
+  const [incident, setIncident] = useState<{ siteId: string; gateId: string; eventType: (typeof EVENT_TYPES)[number]; title: string; description: string; anonymous: boolean; stopWork: boolean; submitting: boolean; error: string } | null>(null);
   const [width, setWidth] = useState(0);
   const scroll = useRef<ScrollView>(null);
   const panelsTop = useRef(0);
@@ -129,8 +131,9 @@ function Dashboard() {
     if (!incident || incident.submitting) return;
     setIncident({ ...incident, submitting: true, error: "" });
     try {
-      await apiFetch("/api/safety/events", { method: "POST", body: JSON.stringify({ eventType: incident.eventType, title: incident.title.trim(), description: incident.description.trim() || undefined, siteLocationId: Number(incident.siteId), isAnonymous: incident.anonymous, isStopWork: incident.stopWork }) });
+      await apiFetch("/api/safety/events", { method: "POST", body: JSON.stringify({ eventType: incident.eventType, title: incident.title.trim(), description: incident.description.trim() || undefined, siteLocationId: Number(incident.siteId), gateStationId: incident.gateId || undefined, isAnonymous: incident.anonymous, isStopWork: incident.stopWork }) });
       setIncident(null);
+      void cache.invalidateQueries({ queryKey: ["gate-dashboard-incident-status", nativeGateSelectionKey(user, activeMembershipId)] });
     } catch (cause) {
       setIncident(value => value && { ...value, submitting: false, error: cause instanceof Error ? cause.message : t("safety.reportErrorTitle") });
     }
@@ -175,11 +178,11 @@ function Dashboard() {
   const columns = width >= 768 ? 2 : 1;
   const rows: React.ReactNode[][] = [];
   for (let index = 0; index < cells.length; index += columns) rows.push(cells.slice(index, index + columns));
-  return <ScreenSafeArea style={{ flex: 1 }}>
-    <ScrollView ref={scroll} testID="gate-dashboard-native" keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingHorizontal: 2, paddingBottom: 40 }}>
-      <View onLayout={event => setWidth(event.nativeEvent.layout.width)} style={{ width: "100%", gap: 14 }}>
-        <GateDashboardHeaderNative title={c("Gate Dashboard", "Panel de acceso")} onReport={() => setIncident({ siteId, eventType: "near_miss", title: "", description: "", anonymous: false, stopWork: false, submitting: false, error: "" })} />
-        <GateDashboardWorkdayCard siteId={Number(siteId) || 0} stationId={stationId} gateName={station?.name ?? ""} onSelection={select} onShiftChange={setOnDuty} />
+  return <ScreenSafeArea includeTopGap={!iosPageLayout} style={{ flex: 1 }}>
+    <ScrollView ref={scroll} testID="gate-dashboard-native" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: iosPageLayout ? SCREEN_TOP_GAP : 20, paddingHorizontal: 2, paddingBottom: 40 }}>
+      <View onLayout={event => setWidth(event.nativeEvent.layout.width)} style={{ width: "100%", gap: 12 }}>
+        <GateDashboardHeaderNative title={c("Gate Dashboard", "Panel de acceso")} onReport={() => setIncident({ siteId, gateId: stationId, eventType: "near_miss", title: "", description: "", anonymous: false, stopWork: false, submitting: false, error: "" })} />
+        <GateDashboardWorkdayCard siteId={Number(sites.isSuccess ? siteId : selectedSite) || 0} stationId={sites.isSuccess ? stationId : selectedStation} gateName={station?.name ?? ""} onSelection={select} onShiftChange={setOnDuty} />
         {statuses.map(status => <GateDashboardStatusNative key={status.id} status={status} onRetry={() => {
           if (sites.isError) void sites.refetch();
           else if (stations.isError) void stations.refetch();
@@ -203,6 +206,9 @@ function Dashboard() {
         siteLabel: t("changeOver.site"),
         siteId: incident.siteId,
         sites: (sites.data?.sites ?? []).map(site => ({ id: String(site.id), name: site.name })),
+        gateLabel: t("changeOver.gate"),
+        gateId: incident.gateId,
+        gates: (gates.data?.gates ?? []).filter(gate => String(gate.siteId) === incident.siteId),
         eventTypes: EVENT_TYPES.map(id => ({ id, label: t(`safety.eventType.${id}`, { defaultValue: id.charAt(0).toUpperCase() + id.slice(1).replace(/_/g, " ") }), selected: incident.eventType === id })),
         incidentTitleLabel: t("safety.titlePlaceholder"),
         incidentTitle: incident.title,
@@ -217,7 +223,7 @@ function Dashboard() {
         error: incident.error,
         requiredMessage: t("safety.reportRequired"),
       }}
-      onField={(field, value) => setIncident(prior => prior && (field === "anonymous" ? { ...prior, anonymous: !prior.anonymous } : field === "stopWork" ? { ...prior, stopWork: !prior.stopWork } : field === "site" ? { ...prior, siteId: value ?? "" } : field === "title" ? { ...prior, title: value ?? "" } : { ...prior, description: value ?? "" }))}
+      onField={(field, value) => setIncident(prior => prior && (field === "anonymous" ? { ...prior, anonymous: !prior.anonymous } : field === "stopWork" ? { ...prior, stopWork: !prior.stopWork } : field === "site" ? { ...prior, siteId: value ?? "", gateId: "" } : field === "gate" ? { ...prior, gateId: value ?? "" } : field === "title" ? { ...prior, title: value ?? "" } : { ...prior, description: value ?? "" }))}
       onEventType={id => setIncident(prior => prior && { ...prior, eventType: id as (typeof EVENT_TYPES)[number] })}
       onSubmit={() => void submitIncident()}
       onClose={() => setIncident(null)}

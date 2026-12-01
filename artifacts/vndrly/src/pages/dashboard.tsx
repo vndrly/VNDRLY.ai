@@ -658,6 +658,12 @@ export default function Dashboard() {
         </div>
       </div>
 
+      {isVendor && user?.vendorId ? (
+        <DashboardSetup key={`vendor:${user.vendorId}`} orgType="vendor" orgId={user.vendorId} section="stepper" />
+      ) : isPartner && user?.partnerId ? (
+        <DashboardSetup key={`partner:${user.partnerId}`} orgType="partner" orgId={user.partnerId} section="stepper" />
+      ) : null}
+
       {isVendor && user?.vendorId && !user.managedSubcontractor && !["gatekeeper", "gate_supervisor"].includes(user.vendorRole ?? "") && <WorkdayControls />}
 
       {rateLimited && (

@@ -3,7 +3,7 @@ import { WorkHubCallSession } from "@/components/work-hub/floating-call";
 import PersonalAgreements from "@/pages/personal-agreements";
 import FirstLoginLanguage from "@/components/first-login-language";
 import NotificationsBell from "@/components/notifications-bell";
-import { embeddedGateHeader, embeddedGatePage, iosPreviewParentOrigin } from "@/lib/gate-dashboard-session";
+import { embeddedGateHeader, embeddedGatePage, embeddedIosGatePage, iosPreviewParentOrigin, localGatePreviewFrame } from "@/lib/gate-dashboard-session";
 import { GateOfflineUploader } from "@/components/gate-offline-saved";
 import { NextStepsNavButton, NextStepsProvider } from "@/components/next-steps";
 import TrainingCachePrefetch from "@/components/work-hub/training-cache-prefetch";
@@ -25,6 +25,7 @@ import { ThemeProvider } from "@/hooks/use-theme";
 import { ACCOUNTING_ENABLED, TAX_REPORTING_ENABLED } from "@/lib/release-features";
 import { NotificationsModalProvider } from "@/components/notifications-modal-context";
 import Layout from "@/components/layout";
+import EmbeddedWorkspace from "@/components/work-hub/embedded-workspace";
 import "@/components/current-theme-page.css";
 import DemoGuide from "@/components/demo-guide";
 import ContextPickerModal from "@/components/context-picker-modal";
@@ -137,6 +138,7 @@ const WorkHubPage = lazy(() => import("@/pages/work-hub"));
 // Local benchmark: load precisely the existing home UI without unrelated module imports.
 const loadWorkHubHome = () => import("@/components/work-hub/home").then(module => ({ default: module.WorkHubHome }));
 const WorkHubHomePage = lazy(loadWorkHubHome);
+const EmbeddedWorkHubHome = lazy(() => import("@/components/work-hub/home").then(module => ({ default: module.EmbeddedWorkHubHome })));
 const FleetPage = lazy(() => import("@/pages/fleet"));
 const MarketingHome = lazy(() => import("@/pages/marketing-home"));
 
@@ -281,7 +283,7 @@ function AuthenticatedRouter() {
   const search = useSearch();
   const renderProgressMethod = trainingProgressMethod(search) === "render";
   useEffect(() => {
-    if (renderProgressMethod && /^\/work-hub\/?$/.test(location)) void loadWorkHubHome();
+    if ((renderProgressMethod || embeddedIosGatePage) && /^\/work-hub\/?$/.test(location)) void loadWorkHubHome();
   }, [renderProgressMethod, location]);
   const standardHome = new URLSearchParams(search).get("workspace") === "standard";
   const fleetHome = useQuery({ queryKey: ["fleet", `${user?.userId}:${user?.activeMembershipId}:${user?.vendorId}:${user?.partnerId}`], queryFn: fleetClient.homeOverview, enabled: Boolean(user?.vendorId && location === "/" && !standardHome && ["vendor", "field_employee"].includes(user?.role ?? "")), retry: false, staleTime: 30_000 });
@@ -290,6 +292,9 @@ function AuthenticatedRouter() {
   const officeAccess = canUseOfficeNavigation(user);
   const gateWorker = Boolean(user && !officeAccess && ((user.role === "vendor" && ["gatekeeper", "gate_supervisor"].includes(user.vendorRole ?? "")) || isManagedSubcontractor(user)));
 
+  if (!renderProgressMethod && embeddedIosGatePage && location === "/work-hub" && (isLoading || user)) {
+    return <EmbeddedWorkspace><Suspense fallback={null}><EmbeddedWorkHubHome /></Suspense></EmbeddedWorkspace>;
+  }
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -540,7 +545,7 @@ function GlobalAssistantLauncher({ authenticated }: { authenticated: boolean }) 
 function EmbeddedGateHeader() {
   useEffect(() => {
     const native = (window as Window & { ReactNativeWebView?: { postMessage: (message: string) => void } }).ReactNativeWebView;
-    const localFrame = window.parent !== window && location.origin === "http://localhost:5173";
+    const localFrame = localGatePreviewFrame;
     if (!native && !localFrame) return;
     document.documentElement.style.background = "transparent";
     document.body.style.background = "transparent";
