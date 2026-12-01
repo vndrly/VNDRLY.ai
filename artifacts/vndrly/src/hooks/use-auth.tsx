@@ -263,7 +263,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             oweSignOut(false);
           })
         : Promise.resolve();
-      void settled.then(() => fetch(`${BASE}/api/auth/me`, { credentials: "include", cache: "no-store", signal: controller.signal }))
+      void settled.then(() => {
+        const request = fetch(`${BASE}/api/auth/me`, { credentials: "include", cache: "no-store", signal: controller.signal });
+        startArmedWorkHubHomeReads();
+        return request;
+      })
       .then(async (r) => {
         // A sign-in made here with no connection is confirmed by a real sign-in, never by a session left in this browser.
         if (r.ok && !heldGateSignIn()) return r.json();
@@ -487,3 +491,4 @@ export function useAuthStrict(): AuthContextType {
 export const __authTest = {
   fromResponse,
 };
+import { startArmedWorkHubHomeReads } from "@/lib/work-hub-startup-reads";

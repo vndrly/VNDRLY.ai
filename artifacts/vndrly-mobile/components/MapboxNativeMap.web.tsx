@@ -31,6 +31,7 @@ export default function MapboxWebPreview({
   selectedPointId,
   controls = false,
   showControls = true,
+  borderless = false,
   viewKey,
   fitPoints,
   initialCamera,
@@ -45,6 +46,7 @@ export default function MapboxWebPreview({
   zoomCommand?: { sequence: number; delta: number };
   onMapPress?: (latitude: number, longitude: number) => void;
   showControls?: boolean;
+  borderless?: boolean;
   initialCamera?: MapCamera;
   onCameraIdle?: (camera: MapCamera) => void;
   userLocation?: boolean;
@@ -207,9 +209,9 @@ export default function MapboxWebPreview({
       onLayout={(event) => { setWidth(event.nativeEvent.layout.width); setMeasuredHeight(event.nativeEvent.layout.height); }}
       style={{
         height,
-        borderWidth: 2,
+        borderWidth: borderless ? 0 : 2,
         borderColor: colors.primary,
-        borderRadius: 14,
+        borderRadius: borderless ? 0 : 14,
         overflow: "hidden",
         backgroundColor: colors.card,
       }}

@@ -23,6 +23,7 @@ vi.mock("@/hooks/use-auth", () => ({
 
 vi.mock("@/hooks/use-brand", () => ({
   useBrand: () => ({ isOrgBranded: true, primary: "#159fb2" }),
+  brandStyleVars: () => ({}),
 }));
 
 vi.mock("@/hooks/use-gate-live-monitor", () => ({

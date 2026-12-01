@@ -4,15 +4,15 @@ import Svg, { Circle, Path, Rect } from "react-native-svg";
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
 import { useColors } from "@/hooks/useColors";
 
-type TodayKey = "calendar" | "work" | "attention" | "safety" | "tasks";
+export type TodayKey = "calendar" | "work" | "attention" | "safety" | "tasks";
 
 export type TodayCardRow = {
   key: TodayKey;
   label: string;
   value: string;
-  items: readonly { key: string; title: string; detail?: string; onPress: () => void }[];
-  empty: string;
-  onViewAll: () => void;
+  items: readonly { key: string | number; title: string; onPress?: () => void }[];
+  empty?: string;
+  warning?: string;
 };
 
 function TodayIcon({
@@ -80,28 +80,35 @@ export default function HomeTodayCard({
   title,
   subtitle,
   rows,
+  height,
+  inset = 30,
+  onHeight,
 }: {
   title: string;
   subtitle: string;
   rows: readonly TodayCardRow[];
+  height?: number;
+  inset?: number;
+  onHeight?: (height: number) => void;
 }) {
   const { primary } = useColors();
-  const [expandedRow, setExpandedRow] = useState<TodayKey | null>(null);
+  const [expanded, setExpanded] = useState<Partial<Record<TodayKey, boolean>>>({});
   const expandedBackground = /^#[0-9a-f]{6}$/i.test(primary)
     ? `${primary}14`
     : "#283438";
   return (
     <View
+      testID="work-hub-native-today"
       accessibilityLabel={title}
       style={{
         backgroundColor: "#242426",
         borderColor: primary,
         borderWidth: 2,
-        borderRadius: 16,
-        paddingHorizontal: 16,
-        paddingTop: 16,
+        borderRadius: 14,
+        minHeight: height,
       }}
     >
+      <View style={{ paddingHorizontal: 16, paddingTop: 16 }} onLayout={onHeight ? event => onHeight(Math.ceil(event.nativeEvent.layout.height + 4)) : undefined}>
       <View
         style={{
           flexDirection: "row",
@@ -114,11 +121,11 @@ export default function HomeTodayCard({
         <View style={{ flex: 1 }}>
           <Text
             accessibilityRole="header"
-            style={{ color: "#ececec", fontFamily: "Inter_700Bold", fontSize: 20, lineHeight: 24, fontWeight: "700" }}
+            style={{ color: "#ececec", fontFamily: "Inter_700Bold", fontSize: 19, lineHeight: 28.5, fontWeight: "700" }}
           >
             {title}
           </Text>
-          <Text style={{ color: "#a3a3a3", fontSize: 12, marginTop: 2 }}>
+          <Text style={{ color: "#a3a3a3", fontSize: 12, lineHeight: 18, marginTop: 2 }}>
             {subtitle}
           </Text>
         </View>
@@ -126,9 +133,10 @@ export default function HomeTodayCard({
       {rows.map((row) => <React.Fragment key={row.key}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={row.label}
-          accessibilityState={{ expanded: expandedRow === row.key }}
-          onPress={() => setExpandedRow(current => current === row.key ? null : row.key)}
+          accessibilityLabel={row.value ? `${row.label} ${row.value}` : row.label}
+          accessibilityState={{ expanded: Boolean(expanded[row.key]) }}
+          disabled={!row.value}
+          onPress={() => setExpanded(current => ({ ...current, [row.key]: !current[row.key] }))}
           style={({ pressed }) => ({
             minHeight: 44,
             borderTopWidth: 1,
@@ -137,8 +145,7 @@ export default function HomeTodayCard({
             alignItems: "center",
             gap: 11,
             paddingVertical: 10,
-            backgroundColor: expandedRow === row.key ? expandedBackground : "transparent",
-            opacity: pressed ? 0.72 : 1,
+            backgroundColor: expanded[row.key] || pressed ? expandedBackground : "transparent",
           })}
         >
           <TodayIcon kind={row.key} color={primary} />
@@ -146,6 +153,7 @@ export default function HomeTodayCard({
             style={{
               color: "#ececec",
               fontSize: 15,
+              lineHeight: 22.5,
               fontWeight: "600",
               flex: 1,
             }}
@@ -156,6 +164,7 @@ export default function HomeTodayCard({
             style={{
               color: "#b3b3b3",
               fontSize: 13,
+              lineHeight: 19.5,
               textAlign: "right",
               maxWidth: "45%",
             }}
@@ -163,19 +172,20 @@ export default function HomeTodayCard({
             {row.value}
           </Text>
           <View
-            style={expandedRow === row.key ? { transform: [{ rotate: "90deg" }] } : undefined}
+            style={expanded[row.key] ? { transform: [{ rotate: "90deg" }] } : undefined}
           >
             <TodayIcon kind="chevron" size={18} color="#a3a3a3" />
           </View>
         </Pressable>
-        {expandedRow === row.key && <View style={{ paddingLeft: 30, paddingBottom: 8 }}>
-          {row.items.length ? row.items.map(item => <Pressable key={item.key} accessibilityRole="link" accessibilityLabel={item.title} onPress={item.onPress} style={{ borderTopWidth: 1, borderTopColor: "#3a3a3a", paddingVertical: 9 }}>
-            <Text style={{ color: "#ececec", fontSize: 14, fontWeight: "600" }}>{item.title}</Text>
-            {item.detail ? <Text style={{ color: "#b3b3b3", fontSize: 12 }}>{item.detail}</Text> : null}
-          </Pressable>) : <Text style={{ color: "#b3b3b3", paddingVertical: 9 }}>{row.empty}</Text>}
-          <Pressable accessibilityRole="link" accessibilityLabel={`View all ${row.label}`} onPress={row.onViewAll} style={{ paddingVertical: 9 }}><Text style={{ color: primary, fontWeight: "600" }}>View all {row.label}</Text></Pressable>
+        {expanded[row.key] && <View accessibilityLabel={`${row.label} items`} style={{ borderTopWidth: 1, borderTopColor: "#3a3a3a", paddingLeft: inset, paddingTop: 4, paddingBottom: 10 }}>
+          {row.warning && <Text style={{ color: "#a3a3a3", fontSize: 12, lineHeight: 18, paddingVertical: 10 }}>{row.warning}</Text>}
+          {row.items.map((item, index) => item.onPress ? <Pressable key={`${item.key}:${index}`} accessibilityRole="link" accessibilityLabel={item.title} onPress={item.onPress} style={{ borderTopWidth: 1, borderTopColor: "#3a3a3a", minHeight: 48, justifyContent: "center", paddingVertical: 12 }}>
+            <Text style={{ color: "#ececec", fontSize: 14, lineHeight: 20 }}>{item.title}</Text>
+          </Pressable> : <Text key={`${item.key}:${index}`} style={{ borderTopWidth: 1, borderTopColor: "#3a3a3a", minHeight: 48, paddingVertical: 12, color: "#a3a3a3", fontSize: 12, lineHeight: 18 }}>{item.title}</Text>)}
+          {row.empty && <Text style={{ color: "#a3a3a3", fontSize: 12, lineHeight: 18, paddingVertical: 10 }}>{row.empty}</Text>}
         </View>}
       </React.Fragment>)}
+      </View>
     </View>
   );
 }

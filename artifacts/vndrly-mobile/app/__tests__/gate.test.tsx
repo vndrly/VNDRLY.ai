@@ -259,7 +259,7 @@ vi.mock("@/hooks/use-brand", () => ({
 
 vi.mock("@/hooks/use-auth", () => ({
   useAuth: () => ({
-    user: { role: "vendor", vendorRole: "gatekeeper", vendorId: 1054 },
+    user: { id: 71, role: "vendor", vendorRole: "gatekeeper", vendorId: 1054 },
     activeMembership: {
       orgLogoUrl: "https://cdn.example.com/vendor.png",
       orgName: "Acme Vendor",
@@ -341,8 +341,11 @@ import {
   readVoicePageContext,
 } from "@workspace/gate-booth";
 
+import { clearNativeGateSelections } from "@/lib/gate-selection";
+
 afterEach(() => {
   cleanup();
+  clearNativeGateSelections();
 });
 
 const FLYWHEEL_SITE = {

@@ -1,5 +1,5 @@
 import { aggregateGateSnapshots } from "@/lib/aggregate-gate-snapshots";
-import { iosPreviewParentOrigin } from "@/lib/gate-dashboard-session";
+import { embeddedIosGatePage, iosPreviewParentOrigin } from "@/lib/gate-dashboard-session";
 import { suggestGateFromGps, type GateLocationObservation } from "@workspace/gate-booth";
 import { useGateOperatingContext } from "@/hooks/use-gate-operating-context";
 import { readGateSelection, useGateSelection, saveGateSelection } from "@/lib/gate-selection";
@@ -18,6 +18,7 @@ import GateWatchSummary from "@/components/gate-watch-summary";
 import GateAssumeWatchFlyout from "@/components/gate-assume-watch-flyout";
 import GateGpsSelector from "@/components/gate-gps-selector";
 import GateSiteGateSelect from "@/components/gate-site-gate-select";
+import { gateDashboardSelectorLabel } from "@/lib/warwick-gate-label";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { haversineMeters } from "@workspace/map-utils";
 import { Link, useSearch } from "wouter";
@@ -274,17 +275,30 @@ function GateChangeOverContent({ history, selectionKey }: { history: boolean; se
       ),
     retry: false,
   });
+  const dashboardGateStatus = !history && !embeddedIosGatePage;
   const gpsGates = useQuery({
-    queryKey: ["gate-site-gate-options", ...gateScope, false],
-    queryFn: () => request<{ gates: { id: string; siteId: number; active?: boolean; latitude?: number | null; longitude?: number | null; geofenceRadiusM?: number | null }[] }>("/map"),
+    queryKey: ["gate-site-gate-options", ...gateScope, false, ...(dashboardGateStatus ? ["include-inactive"] : [])],
+    queryFn: () => request<{ gates: { id: string; siteId: number; name: string; active?: boolean; operational?: boolean; latitude?: number | null; longitude?: number | null; geofenceRadiusM?: number | null }[] }>(dashboardGateStatus ? "/map?includeInactive=true" : "/map"),
     enabled: !history,
     retry: false,
+  });
+  const sanRomanSiteId = sites.data?.sites.find(site => /^(?:Warwick\s+)?San Roman Completions$/i.test(site.name.trim()))?.id;
+  const sanRomanInactiveGates = useQuery({
+    queryKey: ["gate-dashboard-san-roman-stations", ...gateScope, sanRomanSiteId],
+    enabled: !history && !dashboardGateStatus && sanRomanSiteId !== undefined,
+    staleTime: 5 * 60_000,
+    retry: false,
+    queryFn: async () => {
+      const siteId = sanRomanSiteId!;
+      const { stations } = await request<{ stations: { id: string; name: string; active: boolean }[] }>(`/stations?siteId=${siteId}&mode=history`);
+      return stations.filter(station => station.active === false).map(station => ({ ...station, siteId, disabled: true }));
+    },
   });
   useEffect(() => {
     if (!prefillFromGps || locationChosen.current || !gpsPosition || !sites.data || !gpsGates.data?.gates) return;
     locationChosen.current = true;
     const allowedSites = new Set(sites.data.sites.map(site => site.id));
-    const suggested=suggestGateFromGps(gpsGates.data.gates.filter(gate=>allowedSites.has(gate.siteId)),gpsPosition);
+    const suggested=suggestGateFromGps(gpsGates.data.gates.filter(gate=>gate.operational !== false && allowedSites.has(gate.siteId)),gpsPosition);
     if(suggested){setSelectedSite(String(suggested.siteId));setSelectedStation(suggested.id);}
 
   }, [prefillFromGps, gpsPosition, sites.data, gpsGates.data]);
@@ -318,7 +332,7 @@ function GateChangeOverContent({ history, selectionKey }: { history: boolean; se
     refetchInterval: 5000,
     networkMode: "always",
   });
-  const allActivityGateIds = [...new Map((gpsGates.data?.gates ?? []).filter(gate => sites.data?.sites.some(site => site.id === gate.siteId)).map(gate => [gate.siteId, gate.id])).values()];
+  const allActivityGateIds = [...new Map((gpsGates.data?.gates ?? []).filter(gate => gate.operational !== false && sites.data?.sites.some(site => site.id === gate.siteId)).map(gate => [gate.siteId, gate.id])).values()];
   const allActivity = useQuery({
     queryKey: ["all-gate-dashboard-activity", ...gateScope, allActivityGateIds],
     queryFn: () => Promise.all(allActivityGateIds.map(id => request<ChangeOverState>(`/${id}/state`))),
@@ -467,7 +481,10 @@ function GateChangeOverContent({ history, selectionKey }: { history: boolean; se
     window.addEventListener("gate-native-workday-selection", onNativeSelection);
     return () => window.removeEventListener("gate-native-workday-selection", onNativeSelection);
   }, [history, user?.userId, user?.activeMembershipId]);
-  const locationSelectors = !history ? <GateSiteGateSelect stationOnly
+  const locationSelectors = !history ? <GateSiteGateSelect stationOnly={embeddedIosGatePage} formatOptionLabel={gateDashboardSelectorLabel}
+    showGateStatus={dashboardGateStatus}
+    gateOptions={dashboardGateStatus ? gpsGates.data?.gates ?? [] : undefined}
+    additionalGateOptions={sanRomanInactiveGates.data}
     sites={sites.data?.sites ?? []} siteId={Number(siteId)} gate={gpsGate} allOptionLabel={i18n.language.startsWith("es") ? "Todos los accesos" : "All gates"}
     onChange={(nextSite, nextGate) => {
       locationChosen.current = true;
@@ -523,10 +540,13 @@ function GateChangeOverContent({ history, selectionKey }: { history: boolean; se
           </h1>
           {history && <p className="mt-1 text-sm text-muted-foreground">{t(linkedNote ? "changeOver.selectedNoteIntro" : "changeOver.historyIntro")}</p>}
         </div>
-        {!history && <GateIncidentReport siteId={siteId} sites={sites.data?.sites ?? []} />}
+        {!history && <GateIncidentReport siteId={siteId} stationId={stationId} sites={sites.data?.sites ?? []}
+          gates={dashboardGateStatus ? [...new Map([...(gpsGates.data?.gates ?? []),
+            ...(gpsGate ? [{ ...gpsGate, siteId: Number(siteId) }] : [])].map(gate => [gate.id, gate])).values()] : undefined}
+          onSubmitted={dashboardGateStatus ? () => void cache.invalidateQueries({ queryKey: ["gate-dashboard-incident-status", ...gateScope] }) : undefined} />}
       </div>
       {!history && stationId && <GateAssumeWatchFlyout stationId={stationId} open={assumeOpen} onOpenChange={setAssumeOpen} onSaved={watchSaved} onPendingChange={setPendingWatch} />}
-      {!history && <div id="gate-workday-native-slot" data-site-id={siteId} data-station-id={stationId} data-gate-name={gpsGate?.name ?? ""}><WorkdayControls watchControl={locationSelectors} onShiftChange={setOnDuty} /></div>}
+      {!history && <div id="gate-workday-native-slot" data-site-id={siteId} data-station-id={stationId} data-gate-name={gpsGate?.name ?? ""}><WorkdayControls showSelectors={embeddedIosGatePage} watchControl={locationSelectors} onShiftChange={setOnDuty} /></div>}
       {history && <div
         className={history
           ? linkedNote ? "space-y-5" : `min-h-[24rem] space-y-5 p-5 ${CARD_SURFACE_CLASS}`

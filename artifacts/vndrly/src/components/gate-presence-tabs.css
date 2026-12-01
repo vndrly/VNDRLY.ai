@@ -44,6 +44,7 @@ button.gate-record-inline { flex: 1; background: transparent !important; border-
 .gate-arriving { color: #22c55e; font-size: 12px; font-weight: 600; }
 .gate-arriving.gate-arriving-awaiting { color: #fbbf24; }
 .gate-arriving.is-new, .gate-arrivals-alert { animation: gate-inbound-pulse 1s ease-in-out infinite; }
+[data-testid="gatekeeper-page"]:not([data-ios-gate]) .gate-card-swap-icon.gate-arrivals-alert { animation-duration: 2s; }
 .gate-arrival-approval-status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
 .gate-arrival-approval-status::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
 .gate-traffic-record { min-width: 0; border-radius: 8px; overflow: hidden; border: 1px solid #ffffff18; background: #303034; }
@@ -71,6 +72,8 @@ button.gate-presence-tab.gate-arrivals-alert { color: #4ade80; }
 .gate-pending-text { color: #4ade80; animation: gate-inbound-pulse 1s ease-in-out infinite; }
 .gate-movement-aged { border-color: #fbbf24; color: #fbbf24; }
 .gate-movement-overdue { border-color: #f87171; color: #f87171; }
+[data-testid="gatekeeper-page"]:not([data-ios-gate]) #gate-activity-panel .gate-movement-overdue { color: inherit; }
+[data-testid="gatekeeper-page"]:not([data-ios-gate]) #gate-activity-panel .gate-movement-overdue .gate-visit-time-on-site { color: #f87171; }
 @media (prefers-reduced-motion: reduce) { .gate-pending-text { animation: none; } }
 
 /* Native iOS (and its local preview): size to the WebView, not the entry form. */
@@ -95,12 +98,18 @@ button.gate-presence-tab.gate-arrivals-alert { color: #4ade80; }
 [data-ios-gate] [data-testid="gate-card-switch"] { max-width: 100%; overflow-wrap: anywhere; }
 .gate-card-swap-icon { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: var(--brand-primary); cursor: pointer; }
 .gate-card-swap-icon svg { width: 26px; height: 26px; }
+[data-testid="gatekeeper-page"]:not([data-ios-gate]) .gate-card-swap-icon [data-testid="sphere-button-overlay"] > svg { width: 19.5px; height: 19.5px; }
 .gate-card-swap-icon:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: -2px; border-radius: 6px; }
 
 /* Keep the iPhone crossing form compact without reducing touch targets. */
 [data-compact-entry] { height: auto; max-height: none; }
 [data-compact-entry] > :first-child { padding: 8px 12px 4px; gap: 0; }
 [data-compact-entry] > :last-child { padding: 0 12px 8px; overflow: visible; }
+[data-testid="gatekeeper-page"]:not([data-ios-gate]) [data-compact-entry] > :last-child {
+  padding-top: 6px;
+  /* Preserve the card height after tightening the button gap and removing the plate hint. */
+  padding-bottom: 45.6px;
+}
 [data-compact-entry] > :last-child > * + * { margin-top: 6px; }
 [data-compact-entry] p { font-size: 12px; line-height: 1.3; }
 [data-compact-entry] input,
@@ -108,6 +117,7 @@ button.gate-presence-tab.gate-arrivals-alert { color: #4ade80; }
 [data-compact-entry] textarea { min-height: 44px; height: 44px; padding-block: 6px; }
 [data-compact-entry] .gate-compact-plate-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
 [data-compact-entry] .gate-compact-plate-row > * { min-width: 0; }
+[data-testid="gatekeeper-page"]:not([data-ios-gate]) .gate-compact-plate-row { row-gap: 4px; }
 [data-compact-entry] .gate-compact-details { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 8px; }
 [data-compact-entry] .gate-compact-details > * { min-width: 0; }
 [data-compact-entry] #gate-notes { height: 80px; min-height: 80px; line-height: 22px; }
@@ -125,6 +135,52 @@ button.gate-presence-tab.gate-arrivals-alert { color: #4ade80; }
 /* Both iPhone card faces share an identical swap-button origin. */
 [data-compact-entry] > :first-child,
 [data-testid="gate-on-site-card"] > :first-child { padding: 6px 12px !important; }
+/* The entry form sets the height of both cards, including when Gate Log is open. */
+[data-testid="gatekeeper-page"]:not([data-ios-gate]) .gate-entry-content {
+  position: relative;
+}
+[data-testid="gatekeeper-page"]:not([data-ios-gate]) #gate-entry-panel[inert] {
+  visibility: hidden;
+}
+[data-testid="gatekeeper-page"]:not([data-ios-gate]) #gate-activity-panel:not([hidden]) {
+  position: absolute;
+  inset: 0;
+}
+[data-testid="gatekeeper-page"]:not([data-ios-gate]) [data-testid="gate-on-site-card"] {
+  height: 100%;
+}
+[data-testid="gatekeeper-page"]:not([data-ios-gate]) .gate-presence-header {
+  display: grid;
+  flex-shrink: 0;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, 1fr) minmax(24px, 1fr);
+  padding-bottom: 12px !important;
+}
+[data-testid="gatekeeper-page"]:not([data-ios-gate]) .gate-presence-header > .gate-presence-search {
+  grid-column: 2;
+  grid-row: 1;
+}
+[data-testid="gatekeeper-page"]:not([data-ios-gate]) .gate-presence-header > .gate-presence-tabs {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+[data-testid="gatekeeper-page"]:not([data-ios-gate]) .gate-presence-header > .ml-auto {
+  position: static;
+  grid-column: 3;
+  grid-row: 1;
+}
+[data-testid="gatekeeper-page"]:not([data-ios-gate]) .gate-presence-header + div {
+  padding-top: 0;
+}
+[data-testid="gatekeeper-page"]:not([data-ios-gate]) #gate-activity-panel article:has(> .gate-visit-movement-history) {
+  border-radius: 14px;
+  padding-bottom: 0;
+}
+[data-testid="gatekeeper-page"]:not([data-ios-gate]) #gate-activity-panel article > :has(+ .gate-visit-movement-history) {
+  margin-block-end: 4px;
+}
+[data-testid="gatekeeper-page"]:not([data-ios-gate]) #gate-activity-panel .gate-visit-movement-history > summary {
+  min-height: 32px;
+}
 [data-ios-gate] .gate-card-swap-icon { width: 44px; height: 44px; margin: 0; }
 [data-ios-gate] .gate-presence-tabs > .gate-card-swap-icon { align-self: flex-start; }
 [data-ios-gate] .gate-card-swap-icon svg { width: 26px; height: 26px; }

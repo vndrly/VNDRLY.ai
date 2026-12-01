@@ -16,6 +16,7 @@ export type CommunicationsCardRow = {
   items?: readonly { key: string; title: string; detail?: string; onPress: () => void }[];
   empty?: string;
   onViewAll?: () => void;
+  viewAll?: string;
 };
 
 function CommunicationIcon({ kind, size = 19, color }: {
@@ -25,8 +26,8 @@ function CommunicationIcon({ kind, size = 19, color }: {
 }) {
   const paths = {
     heading: <Path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719" />,
-    polls: <><Rect x="3" y="3" width="18" height="18" rx="2" /><Path d="m9 12 2 2 4-4" /></>,
-    channels: <Path d="M4 9h16M4 15h16M11 3 7 21M17 3l-4 18" />,
+    polls: <><Rect x="8" y="2" width="8" height="4" rx="1" ry="1" /><Path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11h4M12 16h4M8 11h.01M8 16h.01" /></>,
+    channels: <Path d="M4 9h16M4 15h16M10 3l-2 18M16 3l-2 18" />,
     chats: <Path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z" />,
     calls: <Path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384" />,
     meetings: <>
@@ -40,31 +41,60 @@ function CommunicationIcon({ kind, size = 19, color }: {
   return <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">{paths[kind]}</Svg>;
 }
 
-export default function HomeCommunicationsCard({ title, subtitle, rows }: {
+const rowStyle = { minHeight: 44, borderTopWidth: 1, borderTopColor: "#3a3a3a", flexDirection: "row", alignItems: "center", gap: 11, paddingVertical: 10 } as const;
+const labelStyle = { color: "#ececec", fontFamily: "Inter_600SemiBold", fontSize: 15, lineHeight: 22.5, fontWeight: "600", flex: 1 } as const;
+const valueStyle = { color: "#b3b3b3", fontFamily: "Inter_400Regular", fontSize: 13, lineHeight: 19.5, textAlign: "right", maxWidth: "45%" } as const;
+
+export default function HomeCommunicationsCard({ title, subtitle, rows, height, onHeight }: {
   title: string;
   subtitle: string;
   rows: readonly CommunicationsCardRow[];
+  height?: number;
+  onHeight?: (height: number) => void;
 }) {
   const { primary } = useColors();
-  const [expandedRow, setExpandedRow] = useState<CommunicationKey | null>(null);
-  return <View accessibilityLabel={title} style={{ backgroundColor: "#242426", borderColor: primary, borderWidth: 2, borderRadius: 16, paddingHorizontal: 16, paddingTop: 16 }}>
+  const [expandedRows, setExpandedRows] = useState<Partial<Record<CommunicationKey, boolean>>>({});
+  const emailAccounts = rows.filter(row => row.provider);
+  const highlight = /^#[\da-f]{6}$/i.test(primary) ? `${primary}14` : "#283438";
+  return <View testID="work-hub-native-communications" accessibilityLabel={title} style={{ backgroundColor: "#242426", borderColor: primary, borderWidth: 2, borderRadius: 16, minHeight: height }}>
+    <View style={{ paddingHorizontal: 16, paddingTop: 16 }} onLayout={onHeight ? event => onHeight(event.nativeEvent.layout.height + 4) : undefined}>
     <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, paddingBottom: 12 }}>
       <CommunicationIcon kind="heading" size={20} color={primary} />
       <View style={{ flex: 1 }}>
-        <Text accessibilityRole="header" style={{ color: "#ececec", fontFamily: "Inter_700Bold", fontSize: 20, lineHeight: 24, fontWeight: "700" }}>{title}</Text>
-        <Text style={{ color: "#a3a3a3", fontSize: 12, marginTop: 2 }}>{subtitle}</Text>
+        <Text accessibilityRole="header" style={{ color: "#ececec", fontFamily: "Inter_700Bold", fontSize: 17, lineHeight: 25.5, fontWeight: "700" }}>{title}</Text>
+        <Text style={{ color: "#a3a3a3", fontFamily: "Inter_400Regular", fontSize: 12, lineHeight: 18, marginTop: 2 }}>{subtitle}</Text>
       </View>
     </View>
-    {rows.map(row => row.provider && expandedRow !== "emails" ? null : <React.Fragment key={row.key}><Pressable accessibilityRole={row.provider ? "link" : "button"} accessibilityLabel={row.label} accessibilityState={row.provider ? undefined : { expanded: expandedRow === row.key }} onPress={row.provider ? row.onPress : () => setExpandedRow(current => current === row.key ? null : row.key)} style={({ pressed }) => ({ minHeight: 44, borderTopWidth: 1, borderTopColor: "#3a3a3a", flexDirection: "row", alignItems: "center", gap: 11, paddingVertical: 10, paddingLeft: row.provider ? 24 : 0, opacity: pressed ? 0.72 : 1 })}>
-      {row.provider ? <ProviderLogo provider={row.provider} size={19} /> : <CommunicationIcon kind={row.key as Exclude<CommunicationKey, `email:${string}`>} color={primary} />}
-      <Text style={{ color: "#ececec", fontSize: 15, fontWeight: "600", flex: 1 }}>{row.label}</Text>
-      <Text style={{ color: "#b3b3b3", fontSize: 13, textAlign: "right", maxWidth: "45%" }}>{row.value}</Text>
-      <View style={!row.provider && expandedRow === row.key ? { transform: [{ rotate: "90deg" }] } : undefined}><CommunicationIcon kind="chevron" size={18} color="#a3a3a3" /></View>
-    </Pressable>
-    {expandedRow === row.key && !row.provider && row.key !== "emails" && <View style={{ paddingLeft: 30, paddingBottom: 8 }}>
-      {row.items?.length ? row.items.map(item => <Pressable key={item.key} accessibilityRole="link" accessibilityLabel={item.title} onPress={item.onPress} style={{ borderTopWidth: 1, borderTopColor: "#3a3a3a", paddingVertical: 9 }}><Text style={{ color: "#ececec", fontSize: 14, fontWeight: "600" }}>{item.title}</Text>{item.detail ? <Text style={{ color: "#b3b3b3", fontSize: 12 }}>{item.detail}</Text> : null}</Pressable>) : <Text style={{ color: "#b3b3b3", paddingVertical: 9 }}>{row.empty ?? "No items."}</Text>}
-      {row.onViewAll && <Pressable accessibilityRole="link" accessibilityLabel={`View all ${row.label}`} onPress={row.onViewAll} style={{ paddingVertical: 9 }}><Text style={{ color: primary, fontWeight: "600" }}>View all {row.label}</Text></Pressable>}
-    </View>}
-    </React.Fragment>)}
+    {rows.filter(row => !row.provider).map(row => {
+      const expanded = Boolean(expandedRows[row.key]);
+      return <React.Fragment key={row.key}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${row.label} ${row.value}`} accessibilityState={{ expanded }} aria-expanded={expanded}
+          onPress={() => setExpandedRows(current => ({ ...current, [row.key]: !current[row.key] }))}
+          style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => ({ ...rowStyle, backgroundColor: expanded || pressed || hovered ? highlight : "transparent" })}>
+          <CommunicationIcon kind={row.key as Exclude<CommunicationKey, `email:${string}`>} color={primary} />
+          <Text style={labelStyle}>{row.label}</Text>
+          <Text style={valueStyle}>{row.value}</Text>
+          <View style={expanded ? { transform: [{ rotate: "90deg" }] } : undefined}><CommunicationIcon kind="chevron" size={18} color="#a3a3a3" /></View>
+        </Pressable>
+        {expanded && <View accessibilityLabel={`${row.label} items`} style={{ borderTopWidth: 1, borderTopColor: "#3a3a3a", paddingLeft: 30, paddingBottom: 10 }}>
+          {row.key === "emails" ? emailAccounts.map(account => <Pressable key={account.key} accessibilityRole="link" accessibilityLabel={account.label}
+            onPress={account.onPress} style={({ hovered }: { pressed: boolean; hovered?: boolean }) => ({ ...rowStyle, backgroundColor: hovered ? highlight : "transparent" })}>
+            {account.provider && <ProviderLogo provider={account.provider} />}
+            <Text style={labelStyle}>{account.label}</Text>
+            <Text style={valueStyle}>{account.value}</Text>
+          </Pressable>) : <>
+            {row.items?.map((item, index) => <Pressable key={`${item.key}:${index}`} accessibilityRole="link" accessibilityLabel={item.title} onPress={item.onPress}
+              style={{ minHeight: 48, borderTopWidth: 1, borderTopColor: "#3a3a3a", justifyContent: "center", paddingVertical: 12 }}>
+              <Text style={{ color: "#ececec", fontFamily: "Inter_400Regular", fontSize: 16, lineHeight: 24 }}>{item.title}</Text>
+              {item.detail && <Text style={{ color: "#a3a3a3", fontSize: 12 }}>{item.detail}</Text>}
+            </Pressable>)}
+            {row.empty && <Text style={{ color: "#a3a3a3", fontFamily: "Inter_400Regular", fontSize: 12, lineHeight: 18, paddingVertical: 10 }}>{row.empty}</Text>}
+            {row.onViewAll && row.viewAll && <Pressable accessibilityRole="link" accessibilityLabel={row.viewAll} onPress={row.onViewAll}
+              style={{ paddingVertical: 12 }}><Text style={{ color: primary, fontFamily: "Inter_400Regular", fontSize: 14, lineHeight: 21 }}>{row.viewAll}</Text></Pressable>}
+          </>}
+        </View>}
+      </React.Fragment>;
+    })}
+    </View>
   </View>;
 }

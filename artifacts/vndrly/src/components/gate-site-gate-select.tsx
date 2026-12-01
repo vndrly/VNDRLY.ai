@@ -9,8 +9,8 @@ import { GateDropdown } from "./gate-dropdown";
 import GateGpsSelector from "./gate-gps-selector";
 import "./gate-dashboard.css";
 
-type GateChoice = { id: string; name: string; siteId: number; partnerName?: string | null; active?: boolean; topology?: { parentGateId?: string | null; parallelGateId?: string | null } | null };
-export default function GateSiteGateSelect({ sites, siteId, gate, onChange, gpsStatus = "unavailable", gpsLabel = "", gpsDetail, testId, history = false, showGps = true, gateOptions, allOptionLabel, stationOnly = false }: {
+type GateChoice = { id: string; name: string; siteId: number; partnerName?: string | null; active?: boolean; operational?: boolean; disabled?: boolean; topology?: { parentGateId?: string | null; parallelGateId?: string | null } | null };
+export default function GateSiteGateSelect({ sites, siteId, gate, onChange, gpsStatus = "unavailable", gpsLabel = "", gpsDetail, testId, history = false, showGps = true, gateOptions, additionalGateOptions, allOptionLabel, stationOnly = false, formatOptionLabel, showGateStatus = false }: {
   sites: { id: number; name: string; partnerName?: string | null }[];
   siteId: number;
   gate?: { id: string; name: string };
@@ -22,8 +22,11 @@ export default function GateSiteGateSelect({ sites, siteId, gate, onChange, gpsS
   history?: boolean;
   showGps?: boolean;
   gateOptions?: GateChoice[];
+  additionalGateOptions?: GateChoice[];
   allOptionLabel?: string;
   stationOnly?: boolean;
+  formatOptionLabel?: (siteName: string, stationName: string) => string;
+  showGateStatus?: boolean;
 }) {
   const { user } = useAuth();
   const { t, i18n } = useTranslation();
@@ -39,16 +42,30 @@ export default function GateSiteGateSelect({ sites, siteId, gate, onChange, gpsS
   const endpoint = selectedConnection === "online" ? "#22c55e" : "#9ca3af";
   const startpoint = selectedConnection === "online" ? "#f59e0b" : "#9ca3af";
   const label = `${t("changeOver.site")} | ${t("changeOver.gate")}`;
+  const identity = [user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId];
+  const incidentStatus = useQuery({
+    queryKey: ["gate-dashboard-incident-status", ...identity],
+    enabled: showGateStatus && Boolean(user?.userId),
+    staleTime: 30_000,
+    retry: false,
+    queryFn: async () => {
+      const response = await fetch(`${import.meta.env.BASE_URL.replace(/\/$/, "")}/api/safety/gate-incident-status`, { credentials: "include" });
+      if (!response.ok) throw new Error("Could not load gate incident status");
+      return await response.json() as { gateIds: string[] };
+    },
+  });
+  const incidentGateIds = new Set(incidentStatus.data?.gateIds);
   const options = useQuery({
-    queryKey: ["gate-site-gate-options", user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId, history, ...(history ? sites.map(site => site.id) : [])],
+    queryKey: ["gate-site-gate-options", ...identity, history, ...(history ? sites.map(site => site.id) : showGateStatus ? ["include-inactive"] : [])],
     queryFn: async () => history ? { gates: (await Promise.all(sites.map(async site => {
       const result = await changeOverRequest<{ stations: { id: string; name: string }[] }>(`/stations?siteId=${site.id}&mode=history`);
       return result.stations.map(gate => ({ ...gate, siteId: site.id }));
-    }))).flat() } : changeOverRequest<{ gates: GateChoice[] }>("/map"),
+    }))).flat() } : changeOverRequest<{ gates: GateChoice[] }>(showGateStatus ? "/map?includeInactive=true" : "/map"),
     enabled: gateOptions === undefined && sites.length > 0,
     retry: false,
   });
   const gates: GateChoice[] = [...(gateOptions ?? options.data?.gates ?? [])];
+  gates.unshift(...(additionalGateOptions ?? []).filter(row => !gates.some(gate => gate.id === row.id)));
   // Keep the current selection visible while the all-site choices are loading.
   if (gate && !gates.some(row => row.id === gate.id)) gates.push({ ...gate, siteId });
   const gateChoices = sites.flatMap(site => gates.filter(row => row.siteId === site.id).map(row => {
@@ -57,15 +74,17 @@ export default function GateSiteGateSelect({ sites, siteId, gate, onChange, gpsS
       || linked && link.data?.gates?.some(gate => gate.id === row.id));
     return {
       value: row.id,
-      label: stationOnly || linkedChoice ? row.name : gateLocationLabel({ ...site, partnerName: site.partnerName ?? row.partnerName }, row, gates),
+      disabled: row.disabled || row.operational === false,
+      status: showGateStatus ? incidentGateIds.has(row.id) ? "incident" as const : row.active === false ? "inactive" as const : "active" as const : undefined,
+      label: formatOptionLabel?.(site.name, row.name) ?? (stationOnly || linkedChoice ? row.name : gateLocationLabel({ ...site, partnerName: site.partnerName ?? row.partnerName }, row, gates)),
     };
   }));
-  const selector = <GateDropdown data-guidance-id="choose-gate" className="gate-dashboard-location-select" aria-label={label} data-testid={testId}
+  const selector = <GateDropdown showStatus={showGateStatus} data-guidance-id="choose-gate" className="gate-dashboard-location-select" aria-label={label} data-testid={testId}
           options={[{ value: "", label: allOptionLabel ?? t("changeOver.choose"), disabled: !allOptionLabel }, ...gateChoices]}
           value={gate ? gate.id : ""} onValueChange={value => {
             if (allOptionLabel && !value) { onChange(0, ""); return; }
             const selected = gates.find(row => row.id === value);
-            if (selected) onChange(selected.siteId, selected.id);
+            if (selected && !selected.disabled && selected.operational !== false) onChange(selected.siteId, selected.id);
           }} />;
   return <div className="gate-dashboard-location-selectors gate-site-gate-select">
     <label className="space-y-1 text-sm font-medium">

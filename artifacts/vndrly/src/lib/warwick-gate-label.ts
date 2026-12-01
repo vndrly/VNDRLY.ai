@@ -26,6 +26,16 @@ export function partnerSiteLabel(site: { name: string; partnerName?: string | nu
   return `${partner} ${site.name}`;
 }
 
+export function gateDashboardSelectorLabel(siteName: string, stationName: string): string {
+  const site = siteName.trim();
+  const station = stationName.trim();
+  if (/^(?:Warwick\s+)?San Roman Completions$/i.test(site)) {
+    const number = /^(?:(?:Warwick\s+)?San Roman Completions\s+)?(?:Gate\s+)?([12])$/i.exec(station)?.[1];
+    if (number) return `San Roman Completions | ${number}`;
+  }
+  return `${site} | ${/^main gate$/i.test(station) ? "Main Gate" : station}`;
+}
+
 export function staffAuthorizationSites<T extends { id: number; name: string; partnerName?: string | null }>(
   vendorId: number | undefined,
   sites: readonly T[],

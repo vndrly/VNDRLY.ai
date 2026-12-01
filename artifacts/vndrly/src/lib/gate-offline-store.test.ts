@@ -21,11 +21,13 @@ import {
   heldGateSignIn,
   listGateOfflineEntries,
   offlineGateSignIn,
+  readGatePreviousRead,
   rememberGateSignIn,
   releaseGateSignIn,
   retainedGateSignIn,
   retryGateOfflineEntry,
   saveGateOfflineEntry,
+  saveGatePreviousRead,
   uploadGateOfflineEntries,
 } from "./gate-offline-store";
 
@@ -40,6 +42,16 @@ const entry = (firstName: string) => ({
 
 beforeEach(() => { rows.clear(); localStorage.clear(); forgetGatePassword(); });
 afterEach(() => { vi.useRealTimers(); });
+
+it("only reads a recent Gate snapshot for the same account and membership", async () => {
+  const subject = "gate.log.resume";
+  const value = { siteId: 3 };
+  await saveGatePreviousRead(user, subject, value, Date.now());
+  expect(await readGatePreviousRead(user, subject, 30_000)).toEqual(value);
+  expect(await readGatePreviousRead({ ...user, activeMembershipId: 10 }, subject, 30_000)).toBeUndefined();
+  await saveGatePreviousRead(user, subject, value, Date.now() - 31_000);
+  expect(await readGatePreviousRead(user, subject, 30_000)).toBeUndefined();
+});
 
 describe("offline sign-in on this computer", () => {
   it("accepts a username and password the server accepted here, without storing either", async () => {

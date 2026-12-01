@@ -10,6 +10,7 @@ main:has(.hub-chat-page), .dark main:has(.hub-chat-page) {
   --hub-option-text: #ececec;
 }
 .hub-chat-page main { background: transparent !important; }
+.portal-phone-main .hub-chat-page, .ios-edge-pages .hub-chat-page { padding-top: 0; }
 .hub-chat-page :is(h1,h2,h3) { color: #ececec !important; font-weight: 700; }
 .hub-chat-page h2 { font-size: 19px; }
 .hub-chat-page :is([data-work-hub-card],.rounded-xl.border-2) {

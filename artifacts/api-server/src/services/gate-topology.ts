@@ -103,12 +103,19 @@ export function validateGateTopology(gates:Array<{id:string;topology?:GateTopolo
   while(parent){if(seen.has(parent))fail(400,'A gate cannot be upstream of itself.');seen.add(parent);parent=byId.get(parent)?.topology?.parentGateId??null;}
   return value;
 }
-export async function readGateTopology(session:SessionPayload,siteId:number) {
-  await requireChangeOverAccess(pool,session,siteId);
-  const gates=(await pool.query('SELECT id,name,site_id AS "siteId",latitude,longitude,active,version,topology FROM gate_stations WHERE site_id=$1 ORDER BY name',[siteId])).rows;
-  let canManage=false;
-  try {await requireGateStationManagementAccess(pool,session,siteId);canManage=true;} catch(e) {if(!(e instanceof ChangeOverError)||e.status!==403)throw e;}
+async function readAuthorizedGateTopology(session:SessionPayload,siteId:number,access:Awaited<ReturnType<typeof requireChangeOverAccess>>) {
+  const [gates, canManage] = await Promise.all([
+    pool.query('SELECT id,name,site_id AS "siteId",latitude,longitude,active,version,topology FROM gate_stations WHERE site_id=$1 ORDER BY name',[siteId]).then(result => result.rows),
+    requireGateStationManagementAccess(pool,session,siteId,access).then(() => true, error => {
+      if (!(error instanceof ChangeOverError) || error.status !== 403) throw error;
+      return false;
+    }),
+  ]);
   return {gates,canManage};
+}
+export async function readGateTopology(session:SessionPayload,siteId:number) {
+  const access = await requireChangeOverAccess(pool,session,siteId);
+  return readAuthorizedGateTopology(session,siteId,access);
 }
 export async function saveGateTopology(session:SessionPayload,siteId:number,gateId:string,topology:GateTopology,expectedVersion:number) {
   if(session.publicDemo||session.realm==='demo')fail(403,'This session is read only.');
@@ -125,14 +132,23 @@ export async function saveGateTopology(session:SessionPayload,siteId:number,gate
   });
 }
 export async function readGateMovements(session:SessionPayload,siteId:number,stationId?:string) {
-  const topology=await readGateTopology(session,siteId);
+  const access = await requireChangeOverAccess(pool,session,siteId);
   // Topology administration and recording a crossing are different permissions.
+  const operating = getGateOperatingContext(session);
+  const scopeRead = stationId
+    ? gateTrafficScope(pool,session,siteId,stationId,true)
+    : operating.then(({ operatingGate }) => operatingGate?.siteId === siteId
+      ? gateTrafficScope(pool,session,siteId,operatingGate.stationId,true)
+      : null);
+  const visitsRead = scopeRead.then(async scope => (await pool.query(`SELECT id,first_name AS "firstName",last_name AS "lastName",company,vehicle_plate AS "vehiclePlate",plate_state AS "plateState",gate_station_id AS "entryGateId",check_in_time AS "checkInTime",check_out_time AS "checkOutTime",gate_movements AS movements,reconciliation_state AS "reconciliationState",conflict_reason AS "conflictReason" FROM site_visits WHERE site_location_id=ANY($1::int[]) AND ($2::text[] IS NULL OR coalesce(gate_station_id::text,check_in_gps_evidence->>'gateStationId')=ANY($2) OR check_out_gps_evidence->>'gateStationId'=ANY($2) OR EXISTS(SELECT 1 FROM jsonb_array_elements(gate_movements) m WHERE m->>'gateId'=ANY($2)) OR ($3::boolean AND gate_station_id IS NULL AND check_in_gps_evidence->>'gateStationId' IS NULL AND gate_movements='[]'::jsonb)) AND admission_status IS DISTINCT FROM 'pending' AND admission_status IS DISTINCT FROM 'denied' AND reconciliation_state IS DISTINCT FROM 'confirmed_off_site' AND (check_out_time IS NULL OR check_out_time>now()-interval '30 days') ORDER BY check_in_time DESC`,[scope?.siteIds??[siteId],scope?.stationIds??null,scope?.includeUnassigned??false])).rows);
+  const [topology, { operatingGate }, scope, visits] = await Promise.all([
+    readAuthorizedGateTopology(session,siteId,access),
+    operating,
+    scopeRead,
+    visitsRead,
+  ]);
   const movementGateIds:string[]=[];
-  const {operatingGate}=await getGateOperatingContext(session);
-  stationId??=operatingGate?.siteId===siteId?operatingGate.stationId:undefined;
-  const scope=stationId?await gateTrafficScope(pool,session,siteId,stationId,true):null;
   if(operatingGate?.siteId===siteId&&topology.gates.some(gate=>gate.active&&gate.id===operatingGate.stationId))movementGateIds.push(operatingGate.stationId);
-  const visits=(await pool.query(`SELECT id,first_name AS "firstName",last_name AS "lastName",company,vehicle_plate AS "vehiclePlate",plate_state AS "plateState",gate_station_id AS "entryGateId",check_in_time AS "checkInTime",check_out_time AS "checkOutTime",gate_movements AS movements,reconciliation_state AS "reconciliationState",conflict_reason AS "conflictReason" FROM site_visits WHERE site_location_id=ANY($1::int[]) AND ($2::text[] IS NULL OR coalesce(gate_station_id::text,check_in_gps_evidence->>'gateStationId')=ANY($2) OR check_out_gps_evidence->>'gateStationId'=ANY($2) OR EXISTS(SELECT 1 FROM jsonb_array_elements(gate_movements) m WHERE m->>'gateId'=ANY($2)) OR ($3::boolean AND gate_station_id IS NULL AND check_in_gps_evidence->>'gateStationId' IS NULL AND gate_movements='[]'::jsonb)) AND admission_status IS DISTINCT FROM 'pending' AND admission_status IS DISTINCT FROM 'denied' AND reconciliation_state IS DISTINCT FROM 'confirmed_off_site' AND (check_out_time IS NULL OR check_out_time>now()-interval '30 days') ORDER BY check_in_time DESC`,[scope?.siteIds??[siteId],scope?.stationIds??null,scope?.includeUnassigned??false])).rows;
   const actorIds=[...new Set(visits.flatMap(v=>(v.movements as GateMovement[]).map(m=>m.actorId)))];
   const actors=actorIds.length?(await pool.query('SELECT id,display_name FROM users WHERE id=ANY($1::int[])',[actorIds])).rows:[];
   const names=new Map(actors.map(a=>[a.id,a.display_name]));

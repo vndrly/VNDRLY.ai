@@ -9,15 +9,20 @@ import { onSiteDwell } from "@workspace/gate-booth";
 import type { GateArrivalsResponse } from "@workspace/api-zod";
 import SphereBackButton from "@/components/SphereBackButton";
 import GateSiteGateSelect from "@/components/GateSiteGateSelect";
+import GateSiteGateCard from "./GateSiteGateCard";
 import { useAuth } from "@/hooks/use-auth";
 import { useColors } from "@/hooks/useColors";
 import { apiFetch } from "@/lib/api";
 import { AskVScrollTarget, AskVSection, AskVSurfaceProvider, type AskVSurfaceControl, type AskVSurfaceSection } from "@/lib/askv-page-surface";
 import { changeOverRequest } from "@/lib/change-over-api";
 import { gateArrivalsApi } from "@/lib/gate-arrivals-api";
+import { gateHistoryStationsOptions, useGateDirectory } from "@/lib/gate-directory";
 import { gateDurationHHMM, gateRecordFlags, isGateEntryCleared, type GateGpsEvidence } from "@/lib/gate-record-flags";
-import { useGateSelection } from "@/lib/gate-selection";
+import { nativeGateSelectionKey, useGateSelection } from "@/lib/gate-selection";
+import { formatGateSelectorLabel } from "@/lib/gate-selector-label";
 import { pageBack } from "@/lib/page-back";
+import { SCREEN_TOP_GAP } from "@/lib/screen-insets";
+import { iosPageLayout } from "@/lib/ios-page-layout";
 import { formatPlateForDisplay } from "@/lib/plate-display";
 import GateLogArrivalDetailsNative from "./GateLogArrivalDetailsNative";
 import GateLogArrivalNative, { type GateLogArrival } from "./GateLogArrivalNative";
@@ -38,7 +43,6 @@ type HistoryRow = {
   expectedMinutes?: number | null; entryClearanceAt?: string | null; reconciliationFacts?: Record<string, { value: string; source: string }> | null;
   checkInGpsEvidence?: GateGpsEvidence | null; checkOutGpsEvidence?: GateGpsEvidence | null; conflictReason?: string | null;
 };
-type Station = { id: string; name: string };
 const PARAM_KEYS = ["siteId", "siteLocationId", "stationId", "range", "recordType", "from", "to", "page", "search", "recordId", "view"] as const;
 type Params = Partial<Record<(typeof PARAM_KEYS)[number], string>>;
 type LogState = { siteId: string; stationId: string; range: string; from: string; to: string; recordType: string; search: string; view: GateLogView; focusedRecordId: string | null; recordId: string | null; page: number };
@@ -98,13 +102,10 @@ export default function GateLogScreen() {
     if (selection && !linkPending.current) patch({ siteId: selection.siteId ? String(selection.siteId) : "", stationId: selection.stationId });
   }, [selection?.siteId, selection?.stationId]);
 
-  const sites = useQuery({ queryKey: ["change-over-history-sites", user?.id, activeMembershipId], enabled: !!user, retry: false, queryFn: () => changeOverRequest<{ sites: { id: number; name: string }[] }>("/sites?mode=history") });
+  const { sites, gates: allGates } = useGateDirectory();
   const allSiteIds = sites.data?.sites.map(site => site.id) ?? [];
-  const allGates = useQuery({
-    queryKey: ["gate-history-all-stations", user?.id, activeMembershipId, allSiteIds], enabled: allSiteIds.length > 0, retry: false,
-    queryFn: async () => (await Promise.all(allSiteIds.map(async siteId => (await changeOverRequest<{ stations: Station[] }>(`/stations?siteId=${siteId}&mode=history`)).stations.map(gate => ({ ...gate, siteId }))))).flat(),
-  });
-  const stations = useQuery({ queryKey: ["change-over-history-stations", user?.id, activeMembershipId, state.siteId], enabled: Boolean(state.siteId), retry: false, queryFn: () => changeOverRequest<{ stations: Station[] }>(`/stations?siteId=${state.siteId}&mode=history`) });
+  const scope = nativeGateSelectionKey(user, activeMembershipId);
+  const stations = useQuery({ ...gateHistoryStationsOptions(scope, Number(state.siteId)), enabled: Boolean(scope && state.siteId) });
   const siteId = state.siteId;
   const stationId = state.stationId || (siteId ? stations.data?.stations[0]?.id : "") || "";
   useEffect(() => {
@@ -289,7 +290,7 @@ export default function GateLogScreen() {
   };
 
   // Ask V reads and drives everything the screen shows.
-  const gateLabel = (gate: { siteId: number; name: string }) => `${sites.data?.sites.find(site => site.id === gate.siteId)?.name ?? ""} | ${gate.name}`;
+  const gateLabel = (gate: { siteName: string; name: string }) => formatGateSelectorLabel(gate.siteName, gate.name);
   const allGatesLabel = c("All gates", "Todos los accesos");
   const selectedGate = allGates.data?.find(gate => gate.id === stationId);
   const selectionText = !siteId ? allGatesLabel : selectedGate ? gateLabel(selectedGate) : sites.data?.sites.find(site => String(site.id) === siteId)?.name ?? "Loading…";
@@ -385,25 +386,25 @@ export default function GateLogScreen() {
       })}>
       <AskVSection read={() => ({ id: "page", title: "Gate Log", lines: [], controls: [button("back", c("Back", "Atrás"), () => pageBack())] })} />
       <AskVSection read={logSection} />
-      <View testID="gate-history-page" style={{ flex: 1, padding: 10, paddingHorizontal: 2, gap: 8 }}>
+      <View testID="gate-history-page" style={{ flex: 1, paddingBottom: 10, paddingTop: iosPageLayout ? SCREEN_TOP_GAP : 10, paddingHorizontal: 2, gap: 12 }}>
         <GatePageNextSteps workflows={pageWorkflows} />
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <SphereBackButton onPress={() => pageBack()} size={40} accessibilityLabel={t("gatekeeper.backToGate")} testID="gate-history-page-back" />
           <Feather name="rotate-ccw" size={20} color={colors.primary} testID="gate-history-header-icon" />
-          <Text accessibilityRole="header" style={{ flex: 1, color: colors.text, fontSize: 20, fontWeight: "700", fontFamily: "Inter_700Bold" }}>{t("gatekeeper.historyTitle")}</Text>
+          <Text accessibilityRole="header" numberOfLines={1} style={{ flex: 1, color: colors.text, fontSize: 20, fontWeight: "700", fontFamily: "Inter_700Bold" }}>{t("gatekeeper.historyTitle")}</Text>
         </View>
-        <ScrollView ref={scrollRef} testID="gate-history-scroll" style={[{ flex: 1 }, thinDarkScrollbar]} indicatorStyle="black" contentContainerStyle={{ flexGrow: 1, paddingBottom: 10 }} keyboardShouldPersistTaps="handled">
+        <ScrollView ref={scrollRef} testID="gate-history-scroll" style={[{ flex: 1 }, thinDarkScrollbar]} indicatorStyle="black" contentContainerStyle={{ flexGrow: 1, gap: 12, paddingBottom: 10 }} keyboardShouldPersistTaps="handled">
+          <GateSiteGateCard>
+            <GateSiteGateSelect gatePage wide sites={sites.data?.sites ?? []} siteId={Number(siteId)} gate={stationId ? selectedGate ?? { id: stationId, name: stations.data?.stations.find(gate => gate.id === stationId)?.name ?? "" } : undefined}
+              allOptionLabel={allGatesLabel} gpsStatus="unavailable" gpsLabel={c("GPS not evaluated in Gate Log", "GPS no evaluado en el registro de accesos")} onChange={chooseGate} />
+          </GateSiteGateCard>
           <AskVScrollTarget id="gate-log" title="Gate Log">
             <View testID="gate-history-card" style={{ position: "relative", minHeight: 384, borderWidth: 2, borderColor: colors.primary, borderRadius: 14, backgroundColor: "#242426" }}>
               <GateLogCardHeadingNative title={c("Gate Log", "Registro de accesos")} />
               <View style={{ position: "absolute", top: 12, right: 12, zIndex: 2 }}>
                 <GateLogExportNative filters={listFilters} disabled={rows.isLoading} title={c("Gate Log", "Registro de accesos")} />
               </View>
-              <View style={{ paddingHorizontal: 20, paddingBottom: 20, gap: 16 }}>
-                <View style={{ alignSelf: "center", width: "100%", maxWidth: 394 }}>
-                  <GateSiteGateSelect wide sites={sites.data?.sites ?? []} siteId={Number(siteId)} gate={selectedGate}
-                    allOptionLabel={allGatesLabel} gpsStatus="unavailable" gpsLabel={c("GPS not evaluated in Gate Log", "GPS no evaluado en el registro de accesos")} onChange={chooseGate} />
-                </View>
+              <View style={{ paddingHorizontal: 16, paddingBottom: 16, gap: 12 }}>
                 <GateLogFilterNative selected={view} onSelect={chooseView} />
                 <GateLogQueryNative query={{ search, range, recordType, recordTypeDisabled: view === "arrivals", customWindow: windowText }} onChange={changeQuery} />
                 <View accessibilityLabel="Gate traffic records" style={{ gap: 12 }}>

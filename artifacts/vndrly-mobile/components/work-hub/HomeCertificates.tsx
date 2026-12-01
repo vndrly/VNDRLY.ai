@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Image, Text, TextInput, View } from "react-native";
+import { Image, Platform, ScrollView, Text, TextInput, View, useWindowDimensions } from "react-native";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 import { router } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -9,7 +9,9 @@ import { ModalPressable as Pressable } from "@/components/ModalDraft";
 import DismissibleModal from "@/components/DismissibleModal";
 import StatusShield from "@/components/StatusShield";
 import { useAuth } from "@/hooks/use-auth";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, apiFetchRaw } from "@/lib/api";
+import { captureAuthScope, isAuthScopeCurrent } from "@/lib/auth";
+import { downloadAndShareProtectedFile } from "@/lib/meeting-files";
 import { useColors } from "@/hooks/useColors";
 import { mobileCommandEnvelope, mobileOwner } from "@/lib/work-hub-mobile";
 
@@ -39,6 +41,35 @@ function certificateDisplayTitle(title: string): string {
   return `${category} | ${name.join(" | ").replace(/\b\p{L}/gu, letter => letter.toLocaleUpperCase())}`;
 }
 
+function toggleMembership<T>(items: ReadonlySet<T>, id: T): Set<T> {
+  const next = new Set(items);
+  if (!next.delete(id)) next.add(id);
+  return next;
+}
+
+async function downloadTrainingMaterial(step: Step) {
+  const path = `/api/work-hub/file-library/${encodeURIComponent(step.id)}`;
+  const authScope = captureAuthScope();
+  const assertCurrent = () => {
+    if (!isAuthScopeCurrent(authScope)) throw new Error("Company or user changed. Reopen the certificate.");
+  };
+  const file = await apiFetch<{ title: string; contentType: string; byteSize: number; capabilities: { canDownload: boolean } }>(path, {}, authScope);
+  if (!file.capabilities.canDownload) throw new Error("This training material is unavailable.");
+  if (Platform.OS === "web") {
+    const response = await apiFetchRaw(`${path}/download`, {}, authScope);
+    const blob = await response.blob();
+    assertCurrent();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = file.title;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    return;
+  }
+  await downloadAndShareProtectedFile({ authScope, assertCurrent, fileName: file.title, contentType: file.contentType, byteSize: file.byteSize }, `${path}/download`);
+}
+
 function CertificateRow({ label, value, kind, complete, augmented, color, expanded, onPress }: { label: string; value?: string; kind: "graduation" | "users"; complete?: boolean; augmented?: boolean; color?: string; expanded: boolean; onPress: () => void }) {
   const { primary } = useColors();
   return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded }} onPress={onPress} style={({ pressed }) => ({ height: 44, borderTopWidth: 1, borderTopColor: "#3a3a3a", flexDirection: "row", alignItems: "center", gap: 11, paddingVertical: 10, opacity: pressed ? 0.72 : 1 })}>
@@ -54,19 +85,25 @@ function CertificateRow({ label, value, kind, complete, augmented, color, expand
 }
 
 /** Native version of CertificationProgress embedded in the web home. */
-export default function HomeCertificates() {
+export default function HomeCertificates({ viewportWidth }: { viewportWidth?: number } = {}) {
+  const { user, activeMembershipId } = useAuth();
+  return <Certificates key={JSON.stringify([user?.id, activeMembershipId, user?.vendorId, user?.partnerId])} viewportWidth={viewportWidth} />;
+}
+
+function Certificates({ viewportWidth }: { viewportWidth?: number }) {
   const { user, activeMembershipId } = useAuth();
   const { primary } = useColors();
+  const { height, width } = useWindowDimensions();
   const canMessageTeam = user?.role === "admin" || user?.availableMemberships?.some(membership => membership.id === activeMembershipId && membership.role === "admin");
   const cache = useQueryClient();
   const owner = mobileOwner(user);
   const identity = [user?.id, activeMembershipId, user?.vendorId, user?.partnerId];
-  const progress = useQuery({ queryKey: ["training-progress", ...identity], queryFn: () => apiFetch<Progress>("/api/work-hub/repository/progress"), enabled: !!user, retry: false, refetchInterval: 30000 });
-  const safety = useQuery({ queryKey: ["training-progress", "safety-summary", ...identity], queryFn: () => apiFetch<SafetyScore>("/api/work-hub/repository/safety-summary"), enabled: !!user, retry: false, refetchInterval: 30000 });
-  const team = useQuery({ queryKey: ["training-progress", "team", ...identity], queryFn: () => apiFetch<{ people: TeamPerson[]; percentLabel: string }>("/api/work-hub/repository/team-progress"), enabled: !!user && !!owner && !!progress.data?.canViewTeamTraining, retry: false, refetchInterval: 30000 });
-  const [expanded, setExpanded] = useState<string | null>(null);
+  const progress = useQuery({ queryKey: ["training-progress", ...identity], queryFn: ({ signal }) => apiFetch<Progress>("/api/work-hub/repository/progress", { signal }), enabled: !!owner, retry: false, staleTime: 30000, refetchInterval: 30000 });
+  const safety = useQuery({ queryKey: ["training-progress", "safety-summary", ...identity], queryFn: ({ signal }) => apiFetch<SafetyScore>("/api/work-hub/repository/safety-summary", { signal }), enabled: !!owner, retry: false, staleTime: 15000, refetchInterval: 30000 });
+  const team = useQuery({ queryKey: ["training-progress", "team", ...identity], queryFn: ({ signal }) => apiFetch<{ people: TeamPerson[]; percentLabel: string }>("/api/work-hub/repository/team-progress", { signal }), enabled: !!owner && !!progress.data?.canViewTeamTraining, retry: false, staleTime: 15000, refetchInterval: 30000 });
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const [teamOpen, setTeamOpen] = useState(false);
-  const [openPerson, setOpenPerson] = useState<number | null>(null);
+  const [openPeople, setOpenPeople] = useState<Set<number>>(() => new Set());
   const [messagePerson, setMessagePerson] = useState<TeamPerson | null>(null);
   const [messageBody, setMessageBody] = useState("");
   const [messageBusy, setMessageBusy] = useState(false);
@@ -80,6 +117,7 @@ export default function HomeCertificates() {
     },
     onSuccess: async () => { await cache.invalidateQueries({ queryKey: ["training-progress"] }); },
   });
+  const material = useMutation({ mutationFn: downloadTrainingMaterial });
   const repoButton = (label: string, onPress: () => void) => <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={action.isPending} onPress={onPress} style={{ minHeight: 34, justifyContent: "center", alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 6, borderWidth: 1, borderColor: primary, borderRadius: 7, marginVertical: 4 }}><Text style={{ color: "#ececec", fontSize: 12, fontWeight: "600" }}>{label}</Text></Pressable>;
   const sendTrainingMessage = async () => {
     if (!owner || !messagePerson || messageBusy || !(messageAttempt || messageBody.trim())) return;
@@ -101,25 +139,34 @@ export default function HomeCertificates() {
     } catch (error) { setMessageError(error instanceof Error ? error.message : "Message could not be sent."); }
     finally { setMessageBusy(false); }
   };
-  return <><View accessibilityLabel="VNDRLY/U Certificates" style={{ minWidth: 0, backgroundColor: "#242426", borderColor: primary, borderWidth: 2, borderRadius: 16, paddingHorizontal: 16, paddingTop: 16 }}>
-    <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, paddingBottom: 6 }}>
-      <CertificateIcon kind="graduation" size={20} color={primary} />
-      <View style={{ flex: 1, minWidth: 0 }}><Image accessibilityLabel="VNDRLY/U Certificates" source={require("@/assets/images/vndrly-u-wordmark.png")} resizeMode="contain" style={{ width: 205, maxWidth: "100%", height: 28 }} /><Text style={{ color: "#a3a3a3", fontSize: 12, marginTop: 2 }}>Your certificates and assigned courses</Text></View>
-      {progress.data ? <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", alignItems: "center", gap: 8 }}><Text accessibilityLabel="Overall training completion" style={{ color: "#ececec", fontSize: 14, fontWeight: "600" }}>{progress.data.overallPercent}%</Text>{safety.data ? <><Text accessibilityLabel="Company safety score" style={{ color: "#ececec", fontSize: 14, fontWeight: "600" }}>{safety.data.score}/{safety.data.maximum}</Text><Text accessibilityLabel="Safety bonus points" style={{ color: "#ececec", fontSize: 14, fontWeight: "600" }}>+{safety.data.bonus}</Text></> : null}</View> : null}
+  const wordmarkSize = Math.max(14, Math.min(19, 0.015 * (viewportWidth ?? width)));
+  return <><View testID="work-hub-native-certificates" accessibilityLabel="VNDRLY/U Certificates" style={{ minWidth: 0, backgroundColor: "#242426", borderColor: primary, borderWidth: 2, borderRadius: 16, paddingHorizontal: 16, paddingTop: 16 }}>
+    <View style={{ paddingBottom: 6 }}>
+      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, minHeight: Math.max(20, wordmarkSize * 1.5, progress.data ? 24 : 0) }}>
+        <CertificateIcon kind="graduation" size={20} color={primary} />
+        <View style={{ flex: 1, minWidth: 0 }}><Image accessibilityLabel="VNDRLY/U" source={require("@/assets/images/vndrly-u-wordmark.png")} resizeMode="contain" style={{ width: wordmarkSize * 7.1, maxWidth: "100%", height: wordmarkSize }} /></View>
+        {progress.data ? <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Text accessibilityLabel="Overall training completion" style={{ color: "#ececec", fontSize: 14, fontWeight: "600" }}>{progress.data.overallPercent}%</Text>{safety.data ? <><Text accessibilityLabel="Company safety score" style={{ color: "#ececec", fontSize: 14, fontWeight: "600" }}>{safety.data.score}/{safety.data.maximum}</Text><Text accessibilityLabel="Safety bonus points" style={{ color: "#ececec", fontSize: 14, fontWeight: "600" }}>+{safety.data.bonus}</Text></> : null}</View> : null}
+      </View>
+      <Text style={{ color: "#a3a3a3", fontSize: 12, lineHeight: 18, marginTop: 2, marginLeft: 28 }}>Your certificates and assigned courses</Text>
     </View>
+    <ScrollView style={{ maxHeight: height * 0.6 }} contentContainerStyle={{ paddingBottom: expanded.size || teamOpen ? 16 : 0 }} nestedScrollEnabled>
     {progress.isError ? <Text accessibilityRole="alert" style={{ color: "#a3a3a3", paddingVertical: 10 }}>Training progress is unavailable. Refresh to try again.</Text> : null}
     {progress.isPending ? <Text style={{ color: "#a3a3a3", paddingVertical: 10 }}>Consulting your Advisor…</Text> : null}
-    {progress.data?.displayGroups.map(group => <View key={group.title}>
-      {group.title !== "Standalone Courses" ? <Text accessibilityRole="header" style={{ color: "#ececec", fontSize: 15, fontWeight: "700", marginTop: 12, marginBottom: 6 }}>{group.title}</Text> : null}
+    {progress.data && !Array.isArray(progress.data.displayGroups) ? <Text accessibilityRole="alert" style={{ color: "#a3a3a3" }}>Saved training progress is unavailable. Refresh to try again.</Text> : null}
+    {Array.isArray(progress.data?.displayGroups) ? progress.data.displayGroups.map(group => <View key={group.title}>
+      {group.title !== "Standalone Courses" ? <Text accessibilityRole="header" style={{ color: "#ececec", fontFamily: "Inter_700Bold", fontSize: 14, lineHeight: 19.6, fontWeight: "700", marginBottom: 6 }}>{group.title}</Text> : null}
       {group.items.map(course => <View key={course.id}>
-        <CertificateRow kind="graduation" label={certificateDisplayTitle(course.title)} complete={course.complete} augmented={course.augmented} value={`${course.percent}%`} onPress={() => setExpanded(expanded === course.id ? null : course.id)} expanded={expanded === course.id} />
-        {expanded === course.id ? <View style={{ paddingLeft: 30, paddingBottom: 12 }}>
+        <CertificateRow kind="graduation" label={certificateDisplayTitle(course.title)} complete={course.complete} augmented={course.augmented} value={`${course.percent}%`} onPress={() => setExpanded(items => toggleMembership(items, course.id))} expanded={expanded.has(course.id)} />
+        {expanded.has(course.id) ? <View style={{ paddingLeft: 30, paddingBottom: 12 }}>
           <Text style={{ color: "#b3b3b3", fontSize: 12, paddingVertical: 8 }}>{course.completedCount} / {course.totalCount} complete</Text>
           {course.augmented && !course.complete ? repoButton("Prepare current course assignments", () => action.mutate({ kind: "renew", payload: { augmentationId: course.id } })) : null}
-          {course.steps.map(step => <View key={step.id} style={{ borderTopWidth: 1, borderTopColor: primary, paddingVertical: 12, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12 }}><View accessibilityLabel={step.progressState === "next" ? "Next step" : undefined} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><View style={{ width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: primary, justifyContent: "center", alignItems: "center" }}><Text style={{ color: "#ececec", fontWeight: "700" }}>{step.complete ? "✓" : step.ordinal}</Text></View><Text style={{ color: "#ececec", fontSize: 14 }}>{step.progressState === "completed" ? "Completed" : step.progressState === "next" ? "Next step" : "Upcoming"}</Text></View>{repoButton(step.type === "course" ? certificateDisplayTitle(step.title) : step.title, () => router.push(step.href as never))}{step.expiresAt ? <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}><Text style={{ color: "#ececec", fontSize: 14 }}>Valid until {new Date(step.expiresAt).toLocaleDateString()}</Text><StatusShield status={expirationShield(step.expiresAt)} label="Certification expiration status" /></View> : null}{course.augmented && step.type === "material" && !step.complete ? repoButton("Confirm completed", () => action.mutate({ kind: "ack", payload: { augmentationId: course.id, documentId: step.id, confirmed: true } })) : null}</View>)}
+          {course.steps.map(step => <View key={step.id} style={{ borderTopWidth: 1, borderTopColor: primary, paddingVertical: 12, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12 }}><View accessibilityLabel={step.progressState === "next" ? "Next step" : undefined} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><View style={{ width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: primary, justifyContent: "center", alignItems: "center" }}><Text style={{ color: "#ececec", fontWeight: "700" }}>{step.complete ? "✓" : step.ordinal}</Text></View><Text style={{ color: "#ececec", fontSize: 14 }}>{step.progressState === "completed" ? "Completed" : step.progressState === "next" ? "Next step" : "Upcoming"}</Text></View>{repoButton(step.type === "course" ? certificateDisplayTitle(step.title) : step.title, () => {
+            if (step.type !== "material") router.push(step.href as never);
+            else if (!material.isPending) material.mutate(step);
+          })}{step.expiresAt ? <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}><Text style={{ color: "#ececec", fontSize: 14 }}>Valid until {new Date(step.expiresAt).toLocaleDateString()}</Text><StatusShield status={expirationShield(step.expiresAt)} label="Certification expiration status" /></View> : null}{course.augmented && step.type === "material" && !step.complete ? repoButton("Confirm completed", () => action.mutate({ kind: "ack", payload: { augmentationId: course.id, documentId: step.id, confirmed: true } })) : null}</View>)}
         </View> : null}
       </View>)}
-    </View>)}
+    </View>) : null}
     {progress.data?.canViewTeamTraining ? <>
       <CertificateRow kind="users" label="Team Training" value={team.data?.percentLabel ?? "…"} onPress={() => setTeamOpen(value => !value)} expanded={teamOpen} />
       {teamOpen ? <View style={{ paddingLeft: 30, paddingBottom: 12 }}>
@@ -127,15 +174,17 @@ export default function HomeCertificates() {
         {team.isPending ? <Text style={{ color: "#a3a3a3" }}>Consulting your Advisor…</Text> : null}
         {team.isError ? <Text accessibilityRole="alert" style={{ color: "#fca5a5" }}>Team training is unavailable. Try again shortly.</Text> : null}
         {team.data?.people.map(person => <View key={person.userId}>
-          <View style={{ flexDirection: "row", alignItems: "center" }}><View style={{ flex: 1 }}><Pressable accessibilityRole="button" accessibilityLabel={person.name} accessibilityState={{ expanded: openPerson === person.userId }} onPress={() => setOpenPerson(openPerson === person.userId ? null : person.userId)} style={{ height: 44, borderTopWidth: 1, borderTopColor: "#3a3a3a", flexDirection: "row", alignItems: "center", gap: 11, paddingVertical: 10 }}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: person.status.color }} /><Text style={{ color: person.status.color, fontSize: 15, fontWeight: "600", flex: 1 }}>{person.name}</Text><Text style={{ color: person.status.color, fontSize: 13 }}>{person.percentLabel}</Text><View style={openPerson === person.userId ? { transform: [{ rotate: "90deg" }] } : undefined}><CertificateIcon kind="chevron" size={18} color="#a3a3a3" /></View></Pressable></View>{canMessageTeam && person.userId !== user?.id ? <Pressable accessibilityRole="button" accessibilityLabel={`Message ${person.name} about training`} onPress={() => { setMessagePerson(person); setSentChannel(""); setMessageBody(""); setMessageAttempt(null); setMessageError(""); }} style={{ minHeight: 40, justifyContent: "center", paddingHorizontal: 8 }}><CertificateIcon kind="mail" size={18} color={primary} /></Pressable> : null}</View>
-          {openPerson === person.userId ? <View style={{ paddingLeft: 20, paddingBottom: 8 }}>
+          <View style={{ flexDirection: "row", alignItems: "center" }}><View style={{ flex: 1 }}><Pressable accessibilityRole="button" accessibilityLabel={person.name} accessibilityState={{ expanded: openPeople.has(person.userId) }} onPress={() => setOpenPeople(items => toggleMembership(items, person.userId))} style={{ height: 44, borderTopWidth: 1, borderTopColor: "#3a3a3a", flexDirection: "row", alignItems: "center", gap: 11, paddingVertical: 10 }}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: person.status.color }} /><Text style={{ color: person.status.color, fontSize: 15, fontWeight: "600", flex: 1 }}>{person.name}</Text><Text style={{ color: person.status.color, fontSize: 13 }}>{person.percentLabel}</Text><View style={openPeople.has(person.userId) ? { transform: [{ rotate: "90deg" }] } : undefined}><CertificateIcon kind="chevron" size={18} color="#a3a3a3" /></View></Pressable></View>{canMessageTeam && person.userId !== user?.id ? <Pressable accessibilityRole="button" accessibilityLabel={`Message ${person.name} about training`} onPress={() => { setMessagePerson(person); setSentChannel(""); setMessageBody(""); setMessageAttempt(null); setMessageError(""); }} style={{ minHeight: 40, justifyContent: "center", paddingHorizontal: 8 }}><CertificateIcon kind="mail" size={18} color={primary} /></Pressable> : null}</View>
+          {openPeople.has(person.userId) ? <View style={{ paddingLeft: 20, paddingBottom: 8 }}>
             <Text style={{ color: person.status.color, fontSize: 12, paddingVertical: 6 }}>{person.status.label}</Text>
-            {person.courses.map(course => <View key={course.id} style={{ flexDirection: "row", justifyContent: "space-between", gap: 8, paddingVertical: 7 }}><Text style={{ color: "#ececec", flex: 1, fontSize: 13 }}>{course.title}</Text><Text style={{ color: "#a3a3a3", fontSize: 12 }}>{course.complete ? "Completed" : `Assigned ${new Date(course.assignedAt).toLocaleDateString()}`}</Text></View>)}
+            {person.courses.map(course => <View key={course.id} style={{ flexDirection: "row", justifyContent: "space-between", gap: 8, paddingVertical: 7 }}><Text style={{ color: "#ececec", flex: 1, fontSize: 13 }}>{certificateDisplayTitle(course.title)}</Text><Text style={{ color: "#a3a3a3", fontSize: 12 }}>{course.complete ? "Completed" : `Assigned ${new Date(course.assignedAt).toLocaleDateString()}`}</Text></View>)}
           </View> : null}
         </View>)}
         {team.data && !team.data.people.length ? <Text style={{ color: "#a3a3a3", paddingVertical: 8 }}>No current company members.</Text> : null}
       </View> : null}
     </> : null}
     {action.isError ? <Text accessibilityRole="alert" style={{ color: "#fca5a5", paddingVertical: 8 }}>{action.error instanceof Error ? action.error.message : "Could not update training progress."}</Text> : null}
+    {material.isError ? <Text accessibilityRole="alert" style={{ color: "#fca5a5", paddingVertical: 8 }}>{material.error.message}</Text> : null}
+    </ScrollView>
   </View><DismissibleModal dismissLabel="close" visible={!!messagePerson} transparent onRequestClose={() => { if (!messageBusy) setMessagePerson(null); }}><View style={{ flex: 1, justifyContent: "center", backgroundColor: "#0009", padding: 20 }}><View style={{ backgroundColor: "#242426", borderWidth: 2, borderColor: primary, borderRadius: 16, padding: 18, gap: 10 }}><Text accessibilityRole="header" style={{ color: "#ececec", fontSize: 18, fontWeight: "700" }}>Message {messagePerson?.name}</Text><Text style={{ color: "#a3a3a3", fontSize: 12 }}>Send a private training follow-up to your direct chat in Communications.</Text>{sentChannel ? <><Text style={{ color: "#ececec" }}>Message sent.</Text>{repoButton("Open chat", () => { setMessagePerson(null); router.push(`/work-hub/chat?view=chat&channel=${encodeURIComponent(sentChannel)}` as never); })}</> : <><TextInput accessibilityLabel="Message" multiline maxLength={4000} editable={!messageBusy && !messageAttempt} placeholder={`Hi ${messagePerson?.name ?? ""}, how is your training progressing?`} placeholderTextColor="#a3a3a3" value={messageAttempt?.body ?? messageBody} onChangeText={setMessageBody} style={{ minHeight: 110, borderWidth: 1, borderColor: primary, borderRadius: 8, padding: 10, color: "#ececec", textAlignVertical: "top" }} />{messageError ? <Text accessibilityRole="alert" style={{ color: "#fca5a5" }}>{messageError}</Text> : null}{repoButton(messageBusy ? "Sending…" : messageError ? "Retry Submit" : "Submit", () => void sendTrainingMessage())}</>}{repoButton("Close", () => { if (!messageBusy) setMessagePerson(null); })}</View></View></DismissibleModal></>;
 }

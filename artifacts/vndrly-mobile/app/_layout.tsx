@@ -395,7 +395,9 @@ function AuthGate() {
   // sound takes over) or when the sound lifecycle hook cleans up.
   useEffect(() => ensureNotificationSoundLifecycle(), []);
 
-  if (!checked || !minSplashElapsed) {
+  const skipWorkHubSplash = (Platform.OS === "ios" || (__DEV__ && Platform.OS === "web"))
+    && pathname === "/work-hub" && hasAuth;
+  if (!checked || (!minSplashElapsed && !skipWorkHubSplash)) {
     return <SplashLogo />;
   }
 

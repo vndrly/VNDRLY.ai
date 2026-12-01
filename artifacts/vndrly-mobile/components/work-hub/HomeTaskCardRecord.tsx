@@ -22,7 +22,7 @@ export default function HomeTaskCardRecord({ task, company, mine, stale, elapsed
       : `${!task.assigneeUserId ? c("Created", "Creada hace") : c("Assigned", "Asignada hace")} ${elapsed}${c(" ago", "")}${stale ? ` · ${c("Over 30 days", "Más de 30 días")}` : ""}`
     : c("Elapsed time unavailable", "Tiempo transcurrido no disponible");
   return <View style={{ borderBottomWidth: 1, borderBottomColor: "#343434", paddingBottom: 9 }}>
-    <Pressable accessibilityRole="link" accessibilityLabel={task.title} onPress={() => router.push(`/work-hub/record?kind=task&id=${encodeURIComponent(task.id)}` as never)} style={({ pressed }) => ({ minHeight: 48, flexDirection: "row", alignItems: "center", gap: 10, paddingTop: 9, paddingBottom: 2, opacity: pressed ? 0.72 : 1 })}>
+    <Pressable accessibilityRole="link" accessibilityLabel={task.title} onPress={() => router.push(`/work-hub/managed-crews?task=${encodeURIComponent(task.id)}` as never)} style={({ pressed }) => ({ minHeight: 48, flexDirection: "row", alignItems: "center", gap: 10, paddingTop: 9, paddingBottom: 2, opacity: pressed ? 0.72 : 1 })}>
       <View style={{ flex: 1 }}>
         <Text style={{ color, fontSize: 13, fontWeight: "700" }}>{task.title}</Text>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: 8, marginTop: 2 }}>

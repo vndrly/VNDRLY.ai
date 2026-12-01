@@ -1,11 +1,13 @@
 import { pageBack } from "@/lib/page-back";
-import React from "react";
+import React, { useContext } from "react";
+import { GateInsetsContext } from "@/components/gate/GateInsetsContext";
 import { Text, View, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import SphereBackButton from "@/components/SphereBackButton";
 import { useColors } from "@/hooks/useColors";
 import { screenTopPadding } from "@/lib/screen-insets";
+import { iosPageLayout } from "@/lib/ios-page-layout";
 import { SCREEN_TITLE_TEXT } from "@/lib/pill-doctrine";
 
 type Props = {
@@ -44,6 +46,7 @@ export default function InPageHeader({
 }: Props) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const shellHandlesInsets = useContext(GateInsetsContext);
 
   const handleBack = () => {
     if (onBack) {
@@ -57,7 +60,7 @@ export default function InPageHeader({
     <View
       style={[
         {
-          paddingTop: suppressTopInset ? 0 : screenTopPadding(insets.top),
+          paddingTop: suppressTopInset ? 0 : screenTopPadding(shellHandlesInsets ? 0 : insets.top),
           paddingBottom: 8,
           paddingHorizontal: 12,
           backgroundColor: "transparent",
@@ -75,6 +78,7 @@ export default function InPageHeader({
         <SphereBackButton
           size={40}
           onPress={handleBack}
+          style={iosPageLayout ? { alignSelf: "flex-start" } : undefined}
           testID="in-page-header-back"
         />
       )}

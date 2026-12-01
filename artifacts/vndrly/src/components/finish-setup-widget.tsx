@@ -341,12 +341,3 @@ export function DashboardSetup({ orgType, orgId, section }: { orgType: "vendor" 
     </section>
   );
 }
-
-/** Top-of-layout banner — hidden on signup/onboarding wizard routes. */
-export function OnboardingProgressBanner(): React.ReactElement | null {
-  const [location] = useLocation();
-  const onWizard =
-    location.startsWith("/onboarding/") || location.startsWith("/signup/");
-  if (onWizard) return null;
-  return <FinishSetupWidget />;
-}

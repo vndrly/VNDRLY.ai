@@ -149,7 +149,7 @@ export default function AskVTopPane({ children }: { children?: ReactNode }) {
   useEffect(()=>{const update=(event:Event)=>setOpen(Boolean((event as CustomEvent).detail));window.addEventListener("vndrly-guidance-visible",update);return()=>window.removeEventListener("vndrly-guidance-visible",update);},[]);
   const active = ["connecting", "greeting", "listening", "thinking", "speaking"].includes(voice.state);
   return <div data-testid="askv-pane" className="relative z-40 flex min-h-12 shrink-0 items-center gap-1 border-b border-[var(--brand-primary)] px-2 text-gray-100" style={{ backgroundColor: ASKV_PANE_BG }}>
-    <div className="relative flex shrink-0 self-start pt-1 items-center" data-testid="askv-combined-control">
+    <div className="askv-combined-control relative flex shrink-0 self-start pt-1 items-center" data-testid="askv-combined-control">
       <button type="button" className="relative top-[3px] inline-flex items-center justify-center" aria-label={open ? "Close Ask V" : "Open Ask V"} aria-expanded={open} data-testid="assistant-launcher" style={{width: ASKV_LAUNCHER_WIDTH,height: ASKV_LAUNCHER_HEIGHT}} onClick={() => {
         if(open){window.dispatchEvent(new Event("vndrly-guidance-close"));return;}
         selectGuidance("askv");window.dispatchEvent(new Event("vndrly-guidance-askv"));if(!voice.muted)void voice.startConversation("open AskV");
@@ -157,6 +157,6 @@ export default function AskVTopPane({ children }: { children?: ReactNode }) {
       <div className="-ml-[10.8px]"><AskVStatusIndicator placement="top-strip" /></div>
     </div>
     <div id="askv-conversation-slot" className="min-w-0 flex-1" />
-    <div className="ml-auto flex self-start pt-1 items-center">{children}</div>
+    <div className="ml-auto flex min-h-12 self-start items-center">{children}</div>
   </div>;
 }

@@ -5,13 +5,15 @@ import * as Location from "expo-location";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Linking, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { Linking, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import MapboxNativeMap from "@/components/MapboxNativeMap";
 import type { MapCamera } from "@/components/MapCameraControls";
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
 import SphereBackButton from "@/components/SphereBackButton";
 import { useAuth } from "@/hooks/use-auth";
 import { pageBack } from "@/lib/page-back";
+import { SCREEN_TOP_GAP } from "@/lib/screen-insets";
+import { iosPageLayout } from "@/lib/ios-page-layout";
 import { AskVScrollTarget, AskVSection, AskVSurfaceProvider, type AskVSurfaceControl, type AskVSurfaceSection } from "@/lib/askv-page-surface";
 import { useColors } from "@/hooks/useColors";
 import { changeOverRequest } from "@/lib/change-over-api";
@@ -36,6 +38,7 @@ import GateMapCreateGateNative, { type GateMapGateForm } from "./GateMapCreateGa
 import GateMapPinFlyoutNative, { type GateMapPinForm } from "./GateMapPinFlyoutNative";
 import GateMapTimeControlNative from "./GateMapTimeControlNative";
 import GateMapToolbar, { thinDarkScrollbar } from "./GateMapToolbar";
+import GateMapDirectionsNative from "./GateMapDirectionsNative";
 
 type Command = { key: number; center?: [number, number]; zoom?: number };
 const miles = (a: [number, number], b: { latitude: number; longitude: number }) => {
@@ -120,6 +123,12 @@ export default function GateLiveMap() {
   });
   const managementSites = management.data?.sites ?? [];
   const [selected, setSelected] = useState<string | null>(null);
+  const [directionsPoint, setDirectionsPoint] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [popupAnchor, setPopupAnchor] = useState<[number, number] | null>(null);
+  const [mapSize, setMapSize] = useState({ width: 0, height: 0 });
+  const [removedPinId, setRemovedPinId] = useState<string | null>(null);
+  const [pinChanging, setPinChanging] = useState(false);
+  const [pinError, setPinError] = useState("");
   const [expanded, setExpanded] = useState(false);
   const setMapFullscreen = header?.setMapFullscreen;
   useEffect(() => () => setMapFullscreen?.(false), [setMapFullscreen]);
@@ -156,6 +165,7 @@ export default function GateLiveMap() {
   // The camera moves only when the person asks: a refresh never changes the command.
   const flyTo = (center: [number, number]) => setCommand(current => ({ key: current.key + 1, center, zoom: Math.max(15, view.current.camera?.zoom ?? 15) }));
   const focusPoint = (id: string) => {
+    setDirectionsPoint(null);
     setSelected(id);
     const point = points.find(item => item.id === id);
     if (point) flyTo([point.longitude, point.latitude]);
@@ -219,6 +229,12 @@ export default function GateLiveMap() {
   const selectedPerson = selected?.startsWith("staff:") ? coverage?.staff.find(person => `staff:${person.userId}` === selected) : undefined;
   const selectedGate = selected?.startsWith("gate:") ? coverage?.gates.find(gate => `gate:${gate.id}` === selected) : undefined;
   const selectedPoint = points.find(point => point.id === selected);
+  const selectedPin = coverage?.pins?.find(pin => `pin:${pin.id}` === selected);
+  const popupPoint = selectedPin ?? directionsPoint;
+  const popupWidth = Math.min(280, Math.max(0, mapSize.width - 16));
+  const popupPosition = popupAnchor && popupWidth > 0 && mapSize.height > 0
+    ? { width: popupWidth, left: Math.max(8, Math.min(mapSize.width - popupWidth - 8, popupAnchor[0] - popupWidth / 2)), top: Math.max(8, Math.min(mapSize.height - 140, popupAnchor[1] - 112)) }
+    : { left: 8, right: 8, bottom: 8 };
   const directions = (latitude: number, longitude: number) => void Linking.openURL(`http://maps.apple.com/?daddr=${latitude},${longitude}`);
   const dot = (person: LiveStaff) => ({ live: LIVE_COLOR, last: LAST_COLOR, sample: SAMPLE_COLOR, none: "#6b7280" })[personPosition(person)?.kind ?? "none"];
   const action = (label: string, onPress: () => void) => (
@@ -228,14 +244,39 @@ export default function GateLiveMap() {
     </Pressable>
   );
   const stale = query.isError && !!coverage;
-  const pinSites = [...new Map(gates.map(gate => [gate.siteId, { id: gate.siteId, name: gate.siteName }])).values()];
+  const pinSites = gates.length ? [...new Map(gates.map(gate => [gate.siteId, { id: gate.siteId, name: gate.siteName }])).values()] : managementSites;
   const preferredSite = (ids: number[]) => (chosen?.siteId && ids.includes(chosen.siteId) ? chosen.siteId : ids[0] ?? 0);
   const openGateForm = (latitude: number, longitude: number) => setGateForm({ latitude, longitude, siteId: preferredSite(managementSites.map(site => site.id)), sites: managementSites,
     gates: gates.map(gate => ({ id: gate.id, name: gate.name, siteId: gate.siteId })) });
+  const openPinForm = (latitude: number, longitude: number) => {
+    setDirectionsPoint(null);
+    setPinForm({ pin: null, latitude, longitude, siteId: preferredSite(pinSites.map(site => site.id)), sites: pinSites });
+  };
+  const openDirections = (latitude: number, longitude: number) => {
+    if (dropping) return;
+    setSelected(null);
+    setPopupAnchor(null);
+    setDirectionsPoint({ latitude, longitude });
+  };
+  async function changePinRemoval(id: string, removed: boolean) {
+    if (pinChanging) return;
+    setPinChanging(true);
+    setPinError("");
+    try {
+      await changeOverRequest(`/map-pins/${id}/removal`, { removed });
+      setSelected(current => removed ? current === `pin:${id}` ? null : current : `pin:${id}`);
+      setRemovedPinId(removed ? id : null);
+      await query.refetch();
+    } catch (error) {
+      setPinError(error instanceof Error ? error.message : c("Pin could not be changed", "No se pudo cambiar el pin"));
+    } finally {
+      setPinChanging(false);
+    }
+  }
   const mapPress = (latitude: number, longitude: number) => {
     if (dropping === "gate" && managementSites.length && !at) { setDropping(null); openGateForm(latitude, longitude); return; }
-    if (dropping === "pin" && pinSites.length && !at) { setDropping(null); setPinForm({ pin: null, latitude, longitude, siteId: preferredSite(pinSites.map(site => site.id)), sites: pinSites }); return; }
-    setSelected(null);
+    if (dropping === "pin" && pinSites.length && !at) { setDropping(null); openPinForm(latitude, longitude); return; }
+    openDirections(latitude, longitude);
   };
 
   // What Ask V reads and can work on this screen; every action below is the same one the screen's own control runs.
@@ -357,8 +398,8 @@ export default function GateLiveMap() {
         button("fit-everyone", "Fit everyone", () => { setRevealedStaffIds(null); setEquipmentIds(null); fitAll(); }),
         button("zoom-in", "Zoom in", () => setZoomCommand(current => ({ sequence: current.sequence + 1, delta: 1 }))),
         button("zoom-out", "Zoom out", () => setZoomCommand(current => ({ sequence: current.sequence + 1, delta: -1 }))),
-        toggle("drop-gate", "Drop Gate", dropping === "gate", on => { setSelected(null); setDropping(on ? "gate" : null); }, !!at || !managementSites.length),
-        toggle("drop-pin", "Drop Pin", dropping === "pin", on => { setSelected(null); setDropping(on ? "pin" : null); }, !!at || !pinSites.length),
+        toggle("drop-gate", "Drop Gate", dropping === "gate", on => { setSelected(null); setDirectionsPoint(null); setDropping(on ? "gate" : null); }, !!at || !managementSites.length),
+        toggle("drop-pin", "Drop Pin", dropping === "pin", on => { setSelected(null); setDirectionsPoint(null); setDropping(on ? "pin" : null); }, !!at || !pinSites.length),
         button("cancel-drop", "Cancel drop", () => setDropping(null), !dropping),
         { id: "place-gate", label: "Create a gate at latitude,longitude (opens the Create Gate form)", kind: "text", disabled: !!at || !managementSites.length, run: value => {
           const place = parsePlace(value);
@@ -401,42 +442,36 @@ export default function GateLiveMap() {
     <AskVSection read={() => ({ id: "page", title: "Gate Map", lines: [], controls: [button("back", "Back", () => pageBack())] })} />
     <AskVSection read={workdaySection} />
     <AskVSection read={mapSection} />
-    <View testID="gate-live-map" style={{ flex: 1, padding: 10, paddingHorizontal: 2, gap: 8 }}>
-      <GatePageNextSteps workflows={pageWorkflows} />
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+    <View testID="gate-live-map" style={{ flex: 1, ...(expanded ? null : { paddingBottom: 10, paddingTop: iosPageLayout ? SCREEN_TOP_GAP : 10, paddingHorizontal: 2, gap: 12 }) }}>
+      {!expanded && <GatePageNextSteps workflows={pageWorkflows} />}
+      {!expanded && <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
         <SphereBackButton onPress={() => pageBack()} size={40} accessibilityLabel={c("Back", "Atrás")} testID="gate-map-page-back" />
         <Feather name="map-pin" size={20} color={colors.primary} />
         <Text accessibilityRole="header" style={{ flex: 1, color: colors.text, fontSize: 20, fontWeight: "700", fontFamily: "Inter_700Bold" }}>{c("Gate Map", "Mapa de accesos")}</Text>
-      </View>
+      </View>}
 
-      <ScrollView ref={scrollRef} testID="gate-live-map-scroll" scrollEnabled={!expanded} style={[{ flex: 1 }, thinDarkScrollbar]} indicatorStyle="black" contentContainerStyle={{ flexGrow: 1, gap: 8, paddingBottom: 10 }} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scrollRef} testID="gate-live-map-scroll" scrollEnabled={!expanded} style={[{ flex: 1 }, thinDarkScrollbar]} indicatorStyle="black" contentContainerStyle={expanded ? { flex: 1 } : { flexGrow: 1, gap: 12, paddingBottom: 10 }} keyboardShouldPersistTaps="handled">
       {!expanded && (
         <AskVScrollTarget id="workday" title="Workday">
-          <GateDashboardWorkdayCard siteId={chosen?.siteId ?? 0} stationId={chosen?.stationId ?? ""} gateName={chosenGate?.name ?? ""} onShiftChange={() => {}} onSelection={onSelection} />
+          <GateDashboardWorkdayCard siteId={chosen?.siteId ?? 0} stationId={chosen?.stationId ?? ""} gateName={chosenGate?.name ?? ""} onSelection={onSelection} />
         </AskVScrollTarget>
       )}
 
       <AskVScrollTarget id="map" title="Map" style={expanded ? { flex: 1 } : undefined} onY={y => { mapY.current = y; }}>
-      <View testID="gate-live-map-card" style={{ ...(expanded ? { flex: 1 } : { height: Math.max(380, windowHeight * 0.62) }), gap: 6, padding: 8, borderWidth: 2, borderColor: colors.primary, borderRadius: 14, backgroundColor: "#242426" }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 28 }}>
-        <Feather name="map-pin" size={18} color={colors.primary} />
-        <Text accessibilityRole="header" style={{ color: "#ececec", fontSize: 17, fontWeight: "700" }}>{c("Map", "Mapa")}</Text>
-      </View>
-      <GateMapTimeControlNative instant={at} onChange={value => { setAt(value); setSelected(null); }} liveConnected={!!coverage && !query.isError}
-        onRefresh={() => void query.refetch()} refreshing={!!query.isFetching} es={es} primary={colors.primary} />
-      {(stale || (!coverage && !query.isError)) && (
-        <Text numberOfLines={1} style={gateStyle.muted}>{stale ? c("Reconnecting · showing the last update", "Reconectando · se muestra la última actualización") : c("Loading…", "Cargando…")}</Text>
-      )}
-      <View style={{ flex: 1, minHeight: 180, borderRadius: 12, overflow: "hidden" }}>
-        {!saved ? (
-          <ActivityIndicator style={{ marginTop: 40 }} color={colors.primary} />
-        ) : (
+      <View testID="gate-live-map-card" style={expanded ? { flex: 1, backgroundColor: "#242426" } : { gap: 12, paddingVertical: 16, paddingHorizontal: 8, borderWidth: 2, borderColor: colors.primary, borderRadius: 14, backgroundColor: "#242426" }}>
+      <View style={expanded ? { flex: 1 } : { height: Math.max(380, windowHeight * 0.62) - 32, gap: 6 }}>
+      <GateMapTimeControlNative instant={at} onChange={value => { setAt(value); setSelected(null); setDirectionsPoint(null); }} liveConnected={!!coverage && !query.isError}
+        onRefresh={() => void query.refetch()} refreshing={!!query.isFetching} es={es} primary={colors.primary} showMapTitle={!expanded} />
+      {stale && !expanded && <Text numberOfLines={1} style={gateStyle.muted}>{c("Reconnecting · showing the last update", "Reconectando · se muestra la última actualización")}</Text>}
+      <View onLayout={event => { const { width, height } = event.nativeEvent.layout; setMapSize({ width, height }); }} style={{ flex: 1, minHeight: 180, borderRadius: expanded ? 0 : 12, overflow: "hidden" }}>
+        {saved && (
           <>
-            <MapboxNativeMap controls showControls={false} height="100%" points={points} fitPoints={fitPoints} lines={lines} circles={circles} selectedPointId={selected}
+            <MapboxNativeMap controls showControls={false} borderless={expanded} height="100%" points={points} fitPoints={fitPoints} lines={lines} circles={circles} selectedPointId={selected}
               styleKind={saved.styleKind === "street" ? (dark ? "dark" : "street") : "satellite"} initialCamera={saved.camera} center={command.center} zoom={command.zoom ?? 15} viewKey={String(command.key)} cameraAnimationDuration={600}
               userLocation={locationAllowed === true} userPersonColor={ownPersonColor} onUserLocation={setMe} onCameraIdle={(camera: MapCamera) => remember({ camera })}
-              onPointPress={setSelected} onMapPress={mapPress} zoomCommand={zoomCommand}
-              onMapLongPress={!at && managementSites.length ? (latitude, longitude) => { setDropping(null); openGateForm(latitude, longitude); } : undefined} />
+              onPointPress={id => { setDirectionsPoint(null); setPopupAnchor(null); setSelected(id); }} onMapPress={mapPress} zoomCommand={zoomCommand}
+              onMapLongPress={openDirections} anchorCoordinate={popupPoint ? [popupPoint.longitude, popupPoint.latitude] : undefined}
+              onAnchorPosition={(x, y) => setPopupAnchor([x, y])} />
             <GateMapToolbar es={es} primary={colors.primary} now={now}
               showLinks={showLinks} onToggleLinks={() => setShowLinks(value => !value)}
               showSites={showSites} onToggleSites={() => setShowSites(value => !value)}
@@ -450,8 +485,8 @@ export default function GateLiveMap() {
               onCenterMe={() => { if (me) flyTo(me); else if (locationAllowed === false) void Linking.openSettings(); }}
               onFit={() => { setRevealedStaffIds(null); setEquipmentIds(null); fitAll(); }}
               expanded={expanded} onToggleExpanded={() => { setExpanded(!expanded); setMapFullscreen?.(!expanded); }}
-              canDropGate={!at && managementSites.length > 0} droppingGate={dropping === "gate"} onDropGate={() => { setSelected(null); setDropping(value => (value === "gate" ? null : "gate")); }}
-              canDropPin={!at && pinSites.length > 0} droppingPin={dropping === "pin"} onDropPin={() => { setSelected(null); setDropping(value => (value === "pin" ? null : "pin")); }}
+              canDropGate={!at && managementSites.length > 0} droppingGate={dropping === "gate"} onDropGate={() => { setSelected(null); setDirectionsPoint(null); setDropping(value => (value === "gate" ? null : "gate")); }}
+              canDropPin={!at && pinSites.length > 0} droppingPin={dropping === "pin"} onDropPin={() => { setSelected(null); setDirectionsPoint(null); setDropping(value => (value === "pin" ? null : "pin")); }}
               onZoom={delta => setZoomCommand(current => ({ sequence: current.sequence + 1, delta }))} />
             {dropping && (
               <View accessibilityRole="alert" style={{ position: "absolute", top: 50, left: 10, right: 52, flexDirection: "row", alignItems: "center", gap: 8, padding: 8, borderRadius: 10, backgroundColor: "#202428ee" }}>
@@ -472,7 +507,17 @@ export default function GateLiveMap() {
               </View>
             )}
             {coverage && !points.length && <Text accessibilityRole="alert" style={[gateStyle.muted, { position: "absolute", bottom: 10, left: 10, right: 10, padding: 10, borderRadius: 10, backgroundColor: "#202428ee" }]}>{c("No gate has a saved position and no one is sharing a location yet.", "Ningún acceso tiene posición guardada y nadie comparte ubicación todavía.")}</Text>}
-            {(selectedPerson || selectedGate || selectedPoint) && (
+            {popupPoint && (
+              <View style={[gateStyle.card, { position: "absolute", borderColor: colors.primary }, popupPosition]}>
+                {selectedPin && <Text style={gateStyle.title}>{selectedPin.label}</Text>}
+                <GateMapDirectionsNative point={popupPoint} origin={me} primary={colors.primary} es={es}
+                  onSave={!selectedPin && !at && pinSites.length && directionsPoint ? () => openPinForm(directionsPoint.latitude, directionsPoint.longitude) : undefined}
+                  onRemove={selectedPin && !at ? () => void changePinRemoval(selectedPin.id, true) : undefined} removing={pinChanging} />
+                {!!pinError && <Text accessibilityRole="alert" style={gateStyle.text}>{pinError}</Text>}
+              </View>
+            )}
+            {removedPinId && <Pressable accessibilityRole="button" disabled={pinChanging} onPress={() => void changePinRemoval(removedPinId, false)} style={{ position: "absolute", bottom: 8, left: 8, backgroundColor: "#242426", padding: 8 }}><Text style={{ color: colors.primary }}>{c("Undo pin removal", "Deshacer eliminación del pin")}</Text></Pressable>}
+            {!selectedPin && (selectedPerson || selectedGate || selectedPoint) && (
               <View testID="gate-live-map-detail" style={[gateStyle.card, { position: "absolute", left: 8, right: 8, bottom: 8, borderColor: colors.primary }]}>
                 <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
                   <View style={{ flex: 1, gap: 3 }}>
@@ -497,7 +542,6 @@ export default function GateLiveMap() {
         )}
       </View>
       </View>
-      </AskVScrollTarget>
 
       {!expanded && (
         <>
@@ -513,11 +557,13 @@ export default function GateLiveMap() {
           <GateMapActivityPanelNative gates={gates} selectedGateId={chosen?.stationId || null} userId={user.id} membershipId={activeMembershipId} es={es}
             loadingMap={!coverage && !query.isError} mapError={!coverage && query.isError} />
           </AskVScrollTarget>
-          <AskVScrollTarget id="administration" title="Administrative functions">
-          <GateMapAdministrationCard es={es} />
-          </AskVScrollTarget>
         </>
       )}
+      </View>
+      </AskVScrollTarget>
+      {!expanded && <AskVScrollTarget id="administration" title="Administrative functions">
+        <GateMapAdministrationCard es={es} />
+      </AskVScrollTarget>}
       </ScrollView>
       {gateForm && <GateMapCreateGateNative form={gateForm} es={es} primary={colors.primary} onClose={() => setGateForm(null)} onSaved={() => { setGateForm(null); void query.refetch(); }} />}
       {pinForm && <GateMapPinFlyoutNative form={pinForm} onClose={() => setPinForm(null)} onSaved={pinId => { setPinForm(null); setSelected(`pin:${pinId}`); void query.refetch(); }} />}

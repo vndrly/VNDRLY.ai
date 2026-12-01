@@ -15,6 +15,9 @@ import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-quer
 const summaryFetcher = vi.fn();
 const activityFetcher = vi.fn();
 const statsFetcher = vi.fn();
+const dashboardAuth = vi.hoisted(() => ({
+  user: { userId: 1, role: "vendor" } as { userId: number; role: string; vendorId?: number; partnerId?: number; vendorRole?: string },
+}));
 
 vi.mock("@workspace/api-client-react", () => ({
   useGetDashboardSummary: ({ query }: { query: Record<string, unknown> }) =>
@@ -112,7 +115,8 @@ vi.mock("@/components/hotlist-section", () => ({
   default: () => <div data-testid="hotlist-stub" />,
 }));
 vi.mock("@/components/finish-setup-widget", () => ({
-  default: () => <div data-testid="finish-setup-stub" />,
+  DashboardSetup: ({ orgType, section }: { orgType: string; section?: string }) =>
+    section === "stepper" ? <div data-testid="finish-setup-stub">{orgType}</div> : null,
 }));
 vi.mock("@/components/assistant-metrics-card", () => ({
   AssistantMetricsCard: () => <div data-testid="assistant-stub" />,
@@ -121,7 +125,7 @@ vi.mock("@/components/rate-limit-budgets-card", () => ({
   RateLimitBudgetsCard: () => <div data-testid="budgets-stub" />,
 }));
 vi.mock("@/hooks/use-auth", () => ({
-  useAuth: () => ({ user: { userId: 1, role: "vendor" } }),
+  useAuth: () => ({ user: dashboardAuth.user }),
 }));
 vi.mock("@/hooks/use-brand", () => ({
   useBrand: () => ({ isOrgBranded: false, primary: "#000" }),
@@ -173,6 +177,7 @@ function renderWithClient() {
 
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
+  dashboardAuth.user = { userId: 1, role: "vendor" };
   summaryFetcher.mockReset();
   activityFetcher.mockReset();
   statsFetcher.mockReset();
@@ -180,6 +185,26 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+});
+
+it.each([
+  { role: "vendor", vendorId: 7, vendorRole: "gatekeeper" },
+  { role: "partner", partnerId: 9 },
+  { role: "admin" },
+])("puts eligible $role onboarding after the dashboard heading", (context) => {
+  dashboardAuth.user = { userId: 1, ...context };
+  summaryFetcher.mockResolvedValue({});
+  activityFetcher.mockResolvedValue([]);
+  statsFetcher.mockResolvedValue([]);
+  renderWithClient();
+  const heading = screen.getByTestId("text-page-title");
+  const stepper = screen.queryByTestId("finish-setup-stub");
+  if (context.role === "admin") {
+    expect(stepper).toBeNull();
+  } else {
+    expect(stepper?.textContent).toBe(context.role);
+    expect(heading.compareDocumentPosition(stepper!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  }
 });
 
 describe("dashboard — rate-limit gate (Task #710)", () => {

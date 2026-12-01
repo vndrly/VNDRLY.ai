@@ -33,8 +33,8 @@ function readSearchParams(): { siteLocationId?: string; ticketId?: string } {
   };
 }
 
-export default function SafetyReportPage({ embedded = false, nativeGateIncident = false, initialSiteId, siteOptions, onSubmitted }: { siteOptions?: {id:number;name:string}[]; embedded?: boolean; nativeGateIncident?: boolean; initialSiteId?: string; onSubmitted?: () => void } = {}) {
-  const { t } = useTranslation();
+export default function SafetyReportPage({ embedded = false, nativeGateIncident = false, initialSiteId, initialGateId, siteOptions, gateOptions, onSubmitted }: { siteOptions?: {id:number;name:string}[]; gateOptions?: {id:string;siteId:number;name:string}[]; embedded?: boolean; nativeGateIncident?: boolean; initialSiteId?: string; initialGateId?: string; onSubmitted?: () => void } = {}) {
+  const { t, i18n } = useTranslation();
   const { toast } = useToast();
   const [location, navigate] = useLocation();
   const safetyBase = location.startsWith("/foreman/") ? "/foreman/safety" : "/safety";
@@ -43,6 +43,9 @@ export default function SafetyReportPage({ embedded = false, nativeGateIncident 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [siteLocationId, setSiteLocationId] = useState(initialSiteId ?? initial.siteLocationId ?? "");
+  const [gateId, setGateId] = useState(initialGateId ?? "");
+  const siteGates = gateOptions?.filter(gate => String(gate.siteId) === siteLocationId);
+  const selectedGateId = siteGates?.some(gate => gate.id === gateId) ? gateId : undefined;
   const [isAnonymous, setIsAnonymous] = useState(false);
   const [isStopWork, setIsStopWork] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -54,7 +57,10 @@ export default function SafetyReportPage({ embedded = false, nativeGateIncident 
       if (typeof draft.title === 'string') setTitle(draft.title);
       if (typeof draft.description === 'string') setDescription(draft.description);
       if (EVENT_TYPES.includes(draft.eventType as typeof EVENT_TYPES[number])) setEventType(draft.eventType as typeof EVENT_TYPES[number]);
-      if (Number.isSafeInteger(draft.siteLocationId) && Number(draft.siteLocationId) > 0) setSiteLocationId(String(draft.siteLocationId));
+      if (Number.isSafeInteger(draft.siteLocationId) && Number(draft.siteLocationId) > 0) {
+        setSiteLocationId(String(draft.siteLocationId));
+        setGateId("");
+      }
       clearAskVClientDrafts();
     };
     applyDraft(); window.addEventListener('askv:client-intent', applyDraft);
@@ -79,6 +85,7 @@ export default function SafetyReportPage({ embedded = false, nativeGateIncident 
           title: title.trim(),
           description: description.trim() || undefined,
           siteLocationId: Number(siteLocationId),
+          gateStationId: selectedGateId,
           ticketId: initial.ticketId ? Number(initial.ticketId) : undefined,
           isAnonymous,
           isStopWork,
@@ -123,12 +130,19 @@ export default function SafetyReportPage({ embedded = false, nativeGateIncident 
         <CardContent className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="site-id">{embedded ? t("changeOver.site") : t("safety.siteIdPlaceholder")}</Label>
-            {embedded ? <BrandedSelect id="site-id" value={siteLocationId} onChange={e => setSiteLocationId(e.target.value)} data-testid="input-safety-site-id">
+            {embedded ? <BrandedSelect id="site-id" value={siteLocationId} onChange={e => { setSiteLocationId(e.target.value); setGateId(""); }} data-testid="input-safety-site-id">
               <option value="">{t("changeOver.choose")}</option>
               {(siteOptions ?? []).map(site => <option key={site.id} value={String(site.id)}>{site.name}</option>)}
             </BrandedSelect> : <Input id="site-id" value={siteLocationId} onChange={e => setSiteLocationId(e.target.value)} data-testid="input-safety-site-id" />}
 
           </div>
+          {gateOptions && <div className="space-y-2">
+            <Label htmlFor="safety-gate-id">{t("changeOver.gate")}</Label>
+            <BrandedSelect id="safety-gate-id" value={selectedGateId ?? ""} onChange={e => setGateId(e.target.value)}>
+              <option value="">{i18n.language.startsWith("es") ? "Incidente del sitio" : "Site-wide incident"}</option>
+              {siteGates?.map(gate => <option key={gate.id} value={gate.id}>{gate.name}</option>)}
+            </BrandedSelect>
+          </div>}
           <div className="flex flex-wrap gap-2">
             {EVENT_TYPES.map((type) => (
               <PngPillButton

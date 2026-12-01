@@ -12,16 +12,20 @@ vi.mock("@/components/ModalDraft", () => ({
 import HomeTodayCard from "./HomeTodayCard";
 
 it("keeps the card open and expands calendar items within its row", () => {
-  const onPress = vi.fn(), onViewAll = vi.fn();
-  render(<HomeTodayCard title="Today" subtitle="Your work" rows={[{ key: "calendar", label: "Calendar", value: "2", items: [{ key: "shift:1", title: "North gate shift", onPress }], empty: "No calendar items", onViewAll }]} />);
-  expect(screen.getByRole("button", { name: "Calendar" })).toBeTruthy();
+  const onPress = vi.fn();
+  render(<HomeTodayCard title="Today" subtitle="Your work" rows={[
+    { key: "calendar", label: "Calendar", value: "2 items", items: [{ key: "shift:1", title: "North gate shift", onPress }] },
+    { key: "work", label: "My Work", value: "Unavailable", items: [], warning: "Some work sources are unavailable. This list may be incomplete." },
+  ]} />);
+  const calendar = screen.getByRole("button", { name: "Calendar 2 items" });
   expect(screen.queryByRole("button", { name: "Today" })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Calendar" }));
-  expect(screen.getByRole("button", { name: "Calendar" }).getAttribute("aria-expanded")).toBe("true");
+  fireEvent.click(calendar);
+  expect(calendar.getAttribute("aria-expanded")).toBe("true");
+  fireEvent.click(screen.getByRole("button", { name: "My Work Unavailable" }));
+  expect(screen.getByText("Some work sources are unavailable. This list may be incomplete.")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "North gate shift" }));
   expect(onPress).toHaveBeenCalledOnce();
-  fireEvent.click(screen.getByRole("button", { name: "View all Calendar" }));
-  expect(onViewAll).toHaveBeenCalledOnce();
-  fireEvent.click(screen.getByRole("button", { name: "Calendar" }));
+  expect(screen.queryByText("View all Calendar")).toBeNull();
+  fireEvent.click(calendar);
   expect(screen.queryByRole("button", { name: "North gate shift" })).toBeNull();
 });

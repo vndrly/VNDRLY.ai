@@ -9,11 +9,14 @@ import { useAuth } from "@/hooks/use-auth";
 import { changeOverRequest as request } from "@/lib/change-over-api";
 import ContentPaneBackLink from "./content-pane-back-link";
 import { FIELD_OPS_PAGE_CLASS } from "@/lib/field-ops-content-pane";
+import { embeddedIosGatePage } from "@/lib/gate-dashboard-session";
+import { gateDashboardSelectorLabel } from "@/lib/warwick-gate-label";
 import { BrandedInput } from "./work-hub/chrome";
 import GateSiteGateSelect from "./gate-site-gate-select";
 import { GateShiftNoteContent } from "./gate-shift-note-content";
 import { GateReportToolbar } from "./gate-report-toolbar";
 import "./gate-dashboard.css";
+import "./workday-controls.css";
 
 type Gate = { id: string; name: string; siteId: number; siteName: string; active?: boolean; latitude?: number | null; longitude?: number | null; siteLatitude?: number | null; siteLongitude?: number | null; geofenceRadiusM?: number };
 const noteTime = (value: string, es: boolean) => new Intl.DateTimeFormat(es ? "es-US" : "en-US", { timeZone: "America/Chicago", dateStyle: "medium", timeStyle: "short" }).format(new Date(value)) + " CT";
@@ -84,35 +87,42 @@ export default function GateShiftNotesList({ renderSnapshot }: { renderSnapshot?
       // Bound discovery traffic; every gate still uses current server authorization.
       for (const site of sites) {
         const { stations } = await request<{ stations: { id: string; name: string; active?: boolean; latitude?: number | null; longitude?: number | null; geofenceRadiusM?: number }[] }>(`/stations?siteId=${site.id}&mode=history`);
-        gates.push(...stations.filter(gate => gate.active !== false).map(gate => ({ ...gate, siteId: site.id, siteName: site.name, siteLatitude: site.latitude, siteLongitude: site.longitude })));
+        gates.push(...stations.map(gate => ({ ...gate, siteId: site.id, siteName: site.name, siteLatitude: site.latitude, siteLongitude: site.longitude })));
       }
       return gates.sort((a, b) => a.siteName.localeCompare(b.siteName) || Number(b.active !== false) - Number(a.active !== false) || a.name.localeCompare(b.name));
     },
     enabled: Boolean(user?.userId), retry: false,
   });
-  const gates = discovery.data ?? [];
+  const activeGates = (discovery.data ?? []).filter(gate => gate.active !== false);
+  const gates = embeddedIosGatePage ? activeGates : discovery.data ?? [];
   const selectedGate = gates.find(gate => gate.id === selectedGateId);
   const sites = [...new Map(gates.map(gate => [gate.siteId, { id: gate.siteId, name: gate.siteName }])).values()];
-  const allSiteIds = sites.map(site => site.id).join(",");
+  const allSiteIds = [...new Set(activeGates.map(gate => gate.siteId))].join(",");
   // A selected site exports its full 30 days; All combines every displayed site.
   const filters = useMemo(() => selectedGate ? ({ siteId: selectedGate.siteId, range: "30d" as const, recordType: "all" as const })
     : allSiteIds ? ({ siteId: Number(allSiteIds.split(",")[0]), siteIds: allSiteIds.split(",").map(Number), range: "30d" as const, recordType: "all" as const }) : null,
     [selectedGate?.siteId, allSiteIds]);
-  const shownGates = selectedGate ? [selectedGate] : gates;
+  const shownGates = selectedGate ? [selectedGate] : activeGates;
   const initialGate = selectedGate?.id;
   const latitude = selectedGate?.latitude ?? selectedGate?.siteLatitude, longitude = selectedGate?.longitude ?? selectedGate?.siteLongitude;
   const fence = evaluateGpsFence({ gps: gpsPosition ? "locked" : "unavailable", origin: gpsPosition,
     site: latitude != null && longitude != null ? { latitude, longitude, siteRadiusMeters: selectedGate?.geofenceRadiusM ?? 500 } : null });
   const gpsStatus = fence.milesToSite == null ? "unavailable" : fence.insideFence ? "verified" : "mismatch";
   const gpsLabel = !selectedGate ? es ? "Seleccione un acceso para comparar GPS" : "Choose a gate to compare GPS" : gpsStatus === "verified" ? es ? "GPS coincide con el acceso seleccionado" : "GPS matches the selected gate" : gpsStatus === "mismatch" ? es ? "GPS fuera del acceso seleccionado" : "GPS outside the selected gate" : es ? "GPS no disponible" : "GPS unavailable";
+  const gateSelector = <GateSiteGateSelect sites={sites} siteId={selectedGate?.siteId ?? 0} gate={selectedGate}
+    gateOptions={gates} history allOptionLabel={embeddedIosGatePage ? es ? "Todos" : "All" : es ? "Todos los accesos" : "All gates"} testId="select-shift-notes-location"
+    showGateStatus={!embeddedIosGatePage} formatOptionLabel={embeddedIosGatePage ? undefined : gateDashboardSelectorLabel}
+    gpsStatus={gpsStatus} gpsLabel={gpsLabel} onChange={(_siteId, gateId) => setSelectedGateId(gateId)} />;
   return <div className={`${FIELD_OPS_PAGE_CLASS} space-y-5`}>
     <div id="gate-shift-notes-page-header-native-slot" className="flex items-center gap-3"><ContentPaneBackLink href={selectedGate ? `/gate/change-over?${new URLSearchParams({ siteId: String(selectedGate.siteId), stationId: selectedGate.id })}` : "/gate/change-over"} ariaLabel={es ? "Panel" : "Dashboard"} /><ClipboardList aria-hidden="true" className="h-5 w-5 text-[var(--brand-primary)]" /><h1 className="text-2xl font-bold">{es ? "Notas de turno" : "Shift Notes"}</h1></div>
+    {!embeddedIosGatePage && <section aria-label={es ? "Sitio | Acceso" : "Site | Gate"} className="shift-card shift-card--selector-only">
+      <div className="shift-card-center">{gateSelector}</div>
+      <div className="shift-card-feedback" />
+    </section>}
     <section id="gate-shift-notes-header-native-slot" data-sites={JSON.stringify(sites)} data-gates={JSON.stringify(gates.map(gate => ({ id: gate.id, name: gate.name, siteId: gate.siteId, siteName: gate.siteName })))} data-site-id={selectedGate?.siteId ?? 0} data-gate-id={selectedGate?.id ?? ""} data-gate-name={selectedGate?.name ?? ""} data-filters={JSON.stringify(filters)} data-search={search} data-loading={discovery.isPending ? "1" : "0"} data-error={discovery.isError ? "1" : "0"} data-card-layout className="hub-home-card gate-shift-notes-card" aria-label={es ? "Notas de turno" : "Shift Notes"}>
       <header data-card-header-row className="gate-shift-notes-header">
         <CardHeading as="h2" className="flex items-center gap-2"><ClipboardList aria-hidden="true" className="h-5 w-5 text-[var(--brand-primary)]" />{es ? "Notas de turno" : "Shift Notes"}</CardHeading>
-        <GateSiteGateSelect sites={sites} siteId={selectedGate?.siteId ?? 0} gate={selectedGate}
-          gateOptions={gates} history allOptionLabel={es ? "Todos" : "All"} testId="select-shift-notes-location"
-          gpsStatus={gpsStatus} gpsLabel={gpsLabel} onChange={(_siteId, gateId) => setSelectedGateId(gateId)} />
+        {embeddedIosGatePage && gateSelector}
         <div className="gate-shift-notes-export" title={selectedGate ? `${es ? "Exportar" : "Export"}: ${selectedGate.siteName} · ${es ? "Todos los accesos · Últimos 30 días" : "All gates · Last 30 days"}` : es ? "Exportar todos los sitios · Últimos 30 días" : "Export all sites · Last 30 days"}>
           <GateReportToolbar dropdown reportKind="shift_notes" filters={filters} disabled={!filters} />
         </div>

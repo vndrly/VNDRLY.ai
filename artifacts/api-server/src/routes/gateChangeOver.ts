@@ -158,8 +158,9 @@ router.post("/gate-change-over/duty/:id/coverage-action",async(req,res)=>{const 
 router.get("/gate-change-over/map", async (req, res) => {
   const session = sessionFor(req);
   const sites = await listChangeOverSites(session);
+  const includeInactive = req.query.includeInactive === "true";
   const gates = (await Promise.all(sites.map(async site => {
-    const stations = await listChangeOverStations(session, site.id);
+    const stations = await listChangeOverStations(session, site.id, "operational", includeInactive);
     return stations.map(station => ({ ...station, siteId: site.id, siteName: site.name, partnerName: site.partnerName, siteLatitude: site.latitude, siteLongitude: site.longitude }));
   }))).flat();
   res.json({ gates });

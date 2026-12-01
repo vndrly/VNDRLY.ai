@@ -10,9 +10,10 @@ const m = vi.hoisted(() => ({
 }));
 vi.mock("expo-router", () => ({ router: { setParams: m.setParams, push: vi.fn() }, useLocalSearchParams: () => m.params, useFocusEffect: (effect: () => void | (() => void)) => React.useEffect(effect, []) }));
 vi.mock("@tanstack/react-query", () => ({
+  queryOptions: (options: unknown) => options,
   useQuery: (options: { queryKey: unknown[]; enabled?: boolean }) => {
     const data = options.enabled === false ? undefined : m.data[String(options.queryKey[0])];
-    return { data, isPending: data === undefined, isLoading: false, isFetching: false, isError: false, refetch: vi.fn() };
+    return { data, isSuccess: data !== undefined, isPending: data === undefined, isLoading: false, isFetching: false, isError: false, refetch: vi.fn() };
   },
   useQueryClient: () => ({ invalidateQueries: vi.fn(async () => {}) }),
 }));
@@ -23,7 +24,7 @@ vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ user: { id: 2, role: m.ro
 vi.mock("@/lib/api", () => ({ apiFetch: (...args: unknown[]) => m.apiFetch(...args) }));
 vi.mock("@/lib/change-over-api", () => ({ changeOverRequest: vi.fn() }));
 vi.mock("@/lib/gate-arrivals-api", () => ({ gateArrivalsApi: { list: vi.fn() } }));
-vi.mock("@/lib/gate-selection", () => ({ useGateSelection: () => ({ selection: null, save: m.save }) }));
+vi.mock("@/lib/gate-selection", async importOriginal => ({ ...await importOriginal<typeof import("@/lib/gate-selection")>(), useGateSelection: () => ({ selection: null, save: m.save }) }));
 vi.mock("@/lib/page-back", () => ({ pageBack: vi.fn() }));
 vi.mock("@/lib/askv-client-tools", () => ({ registerAskVControlResolver: (paths: string[], resolve: any) => { m.controlPaths = paths; m.resolve = resolve; return () => { m.resolve = null; }; } }));
 vi.mock("./GatePageNextSteps", () => ({ default: (props: any) => { m.workflows = props.workflows; return null; } }));
@@ -46,8 +47,8 @@ beforeEach(() => {
   m.params = {}; m.role = "admin"; m.recordId = null; m.exportFilters = null; vi.clearAllMocks();
   m.data = {
     "change-over-history-sites": { sites: [{ id: 9, name: "Demo site" }, { id: 10, name: "North site" }] },
-    "gate-history-all-stations": [{ id: "g1", name: "Main gate", siteId: 9 }, { id: "g2", name: "Back gate", siteId: 10 }],
-    "change-over-history-stations": { stations: [{ id: "g1", name: "Main gate" }] },
+    "gate-site-gate-history-options": [{ id: "g1", name: "Main gate", siteId: 9, siteName: "Demo site" }, { id: "g2", name: "Back gate", siteId: 10, siteName: "North site" }],
+    "gate-history-stations": { stations: [{ id: "g1", name: "Main gate" }] },
     "gate-log-report": rows(),
   };
 });

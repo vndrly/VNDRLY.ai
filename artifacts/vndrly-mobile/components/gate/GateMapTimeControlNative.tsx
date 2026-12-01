@@ -11,9 +11,9 @@ const clockFormat = new Intl.DateTimeFormat("en-US", { timeZone: CENTRAL, month:
 export const formatGateMapTime = (instant: string | number) => `${clockFormat.format(new Date(instant))} CT`;
 
 /** The website Gate Map's Live / Day of / clock / refresh row, in Central Time like the website. */
-export default function GateMapTimeControlNative({ instant, onChange, liveConnected, onRefresh, refreshing, es, primary }: {
+export default function GateMapTimeControlNative({ instant, onChange, liveConnected, onRefresh, refreshing, es, primary, showMapTitle = false }: {
   instant: string | null; onChange: (instant: string | null) => void; liveConnected: boolean;
-  onRefresh: () => void; refreshing: boolean; es: boolean; primary: string;
+  onRefresh: () => void; refreshing: boolean; es: boolean; primary: string; showMapTitle?: boolean;
 }) {
   const c = (en: string, spanish: string) => (es ? spanish : en);
   const [now, setNow] = useState(Date.now);
@@ -75,8 +75,12 @@ export default function GateMapTimeControlNative({ instant, onChange, liveConnec
   );
   return (
     <View accessibilityLabel={c("Coverage time controls", "Controles de hora de cobertura")} style={{ gap: 6 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", flexWrap: showMapTitle ? "wrap" : "nowrap", gap: showMapTitle ? 6 : 8, paddingHorizontal: showMapTitle ? 0 : 8 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          {showMapTitle && <>
+            <Feather name="map-pin" size={18} color={primary} />
+            <Text accessibilityRole="header" style={{ color: "#ececec", fontSize: 17, fontWeight: "700" }}>{c("Map", "Mapa")}</Text>
+          </>}
           <Pressable accessibilityRole="button" accessibilityLabel={c("Live", "En vivo")} accessibilityState={{ selected: !instant }} onPress={reset}
             style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 26, minWidth: 64, paddingHorizontal: 10, borderRadius: 999, backgroundColor: "rgba(255,255,255,.055)" }}>
             <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: live ? "#22c55e" : "#ececec", opacity: live ? 1 : 0.4 }} />

@@ -1,7 +1,13 @@
 export const embeddedGateHeader = window.location.pathname === "/gate/header" && new URLSearchParams(window.location.search).get("gateDashboardEmbed") === "1";
 export const embeddedGatePage = new URLSearchParams(window.location.search).get("gateDashboardEmbed") === "1"
-  && (window.location.pathname === "/work-hub" || window.location.pathname.startsWith("/work-hub/") || ["/gate/change-over", "/gate", "/gate/map", "/gate/history", "/gate/shift-notes", "/personal-agreements", "/admin/billing-payroll"].includes(window.location.pathname));
+  && (window.location.pathname === "/work-hub" || window.location.pathname.startsWith("/work-hub/") ||
+    /^\/field-employees\/[1-9]\d*$/.test(window.location.pathname) ||
+    ["/gate/change-over", "/gate", "/gate/map", "/gate/history", "/gate/shift-notes", "/personal-agreements", "/admin/billing-payroll"].includes(window.location.pathname));
 export const embeddedIosGatePage = embeddedGatePage && new URLSearchParams(window.location.search).get("gateDevice") === "ios";
+export const localGatePreviewFrame = window.parent !== window && (
+  location.origin === "http://localhost:5173" ||
+  (embeddedIosGatePage && location.pathname === "/work-hub" && location.origin === "http://127.0.0.1:5173")
+);
 
 const PREVIEW_PORT = "8081";
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1"]);
@@ -41,16 +47,16 @@ function installSession(token: string, apiOrigin = location.origin) {
   };
 }
 
-export async function prepareGateDashboardSession() {
-  if (!embeddedGatePage && !embeddedGateHeader) return;
+export async function prepareGateDashboardSession(): Promise<boolean> {
+  if (!embeddedGatePage && !embeddedGateHeader) return false;
   const host = window as Window & { __gateDashboardSession?: string };
   const nativeToken = host.__gateDashboardSession;
   delete host.__gateDashboardSession;
   if (nativeToken) {
     installSession(nativeToken);
-    return;
+    return true;
   }
-  if (window.parent === window || location.origin !== "http://localhost:5173") return;
+  if (!localGatePreviewFrame) return false;
   const previewOrigin = iosPreviewParentOrigin();
   const token = await new Promise<string | null>(resolve => {
     const finish = (value: string | null) => {
@@ -69,4 +75,5 @@ export async function prepareGateDashboardSession() {
     window.parent.postMessage({ type: "gate-dashboard-ready" }, previewOrigin);
   });
   if (token) installSession(token, "http://localhost:8099");
+  return Boolean(token);
 }

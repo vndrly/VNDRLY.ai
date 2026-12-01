@@ -29,6 +29,7 @@ export interface PlateStatePickerProps {
   preferredStates: readonly (PlateStateCode | string | null | undefined)[];
   disabled?: boolean;
   error?: string;
+  emptyLabel?: string;
 }
 
 export function PlateStatePicker({
@@ -37,6 +38,7 @@ export function PlateStatePicker({
   preferredStates,
   disabled = false,
   error,
+  emptyLabel,
 }: PlateStatePickerProps) {
   const { t } = useTranslation();
   const colors = useColors();
@@ -113,7 +115,7 @@ export function PlateStatePicker({
         <Text style={[styles.triggerText, { color: selectedState ? colors.foreground : colors.mutedForeground }]}>
           {selectedState
             ? `${selectedState.name} (${selectedState.code})`
-            : selectLabel}
+            : emptyLabel ?? selectLabel}
         </Text>
         <Text accessibilityElementsHidden style={[styles.chevron, { color: colors.mutedForeground }]}>
           ▾

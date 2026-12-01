@@ -16,7 +16,7 @@ type Props = SafeAreaViewProps & {
 
 /**
  * Full-screen shell with consistent iOS top breathing room below the status bar.
- * Matches the home landing page gap (`insets.top + 8` on iOS).
+ * Applies the shared page gap below the iOS safe area.
  */
 export default function ScreenSafeArea({
   children,

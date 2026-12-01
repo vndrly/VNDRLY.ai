@@ -83,6 +83,22 @@ export async function requireChangeOverAccess(
 ):Promise<ChangeOverAccess> {
   if (!session.userId || !Number.isSafeInteger(siteId) || siteId < 1)
     return fail(403, "forbidden", "Assigned gate access required");
+  if (client === pool && session.role === "vendor" && session.membershipRole === "admin" && session.vendorId && session.activeMembershipId) {
+    const access = (await client.query(
+      `SELECT json_build_object('id', account.id, 'role', account.role, 'session_version', account.session_version,
+                 'suspended_at', account.suspended_at, 'display_name', account.display_name) AS account,
+              json_build_object('id', site.id, 'name', site.name, 'partner_id', site.partner_id) AS site
+       FROM site_locations site
+       JOIN users account ON account.id=$2 AND account.session_version=$3 AND account.suspended_at IS NULL
+       JOIN user_org_memberships membership ON membership.id=$4 AND membership.user_id=account.id
+         AND membership.org_type='vendor' AND membership.vendor_id=$5 AND membership.role='admin'
+       WHERE site.id=$1 AND ($6::boolean OR site.is_active IS DISTINCT FROM false) AND site.hidden IS DISTINCT FROM true
+         AND EXISTS(SELECT 1 FROM site_work_assignments assignment
+           WHERE assignment.vendor_id=$5 AND assignment.site_location_id=site.id AND assignment.is_gate_contractor=true)`,
+      [siteId, session.userId, session.sv, session.activeMembershipId, session.vendorId, options.allowInactiveSite === true],
+    )).rows[0];
+    if (access) return { supervisor: true, site: access.site, user: access.account };
+  }
   const user = (
     await client.query(
       "SELECT id, role, session_version, suspended_at, display_name FROM users WHERE id=$1",
@@ -708,6 +724,7 @@ export async function listChangeOverStations(
   session: SessionPayload,
   siteId: number,
   mode: GateDiscoveryMode = "operational",
+  includeInactive = false,
 ) {
   const access=await requireChangeOverAccess(pool, session, siteId);
   // History navigation uses the same current site authorization as notes/reports,
@@ -719,26 +736,29 @@ export async function listChangeOverStations(
   // The operator's own boundary: a testing allowance widens it for that one user and never changes the saved gate.
   return (
     await pool.query(
-      `SELECT station.id, station.name, station.site_id, station.latitude, station.longitude, station.geofence_radius_m AS "geofenceRadiusM", station.active, station.topology
-       FROM gate_stations station
-       WHERE station.site_id=$1 AND ($3::uuid[] IS NULL OR station.id=ANY($3::uuid[]))
-         AND (station.active=true
+      `SELECT * FROM (SELECT station.id, station.name, station.site_id, station.latitude, station.longitude, station.geofence_radius_m AS "geofenceRadiusM", station.active, station.topology, station.created_at,
+         (station.active=true
            OR EXISTS (SELECT 1 FROM gate_shifts finishing WHERE finishing.station_id=station.id AND finishing.operator_id=$2 AND finishing.ended_at IS NULL)
            OR EXISTS (SELECT 1 FROM gate_duty_sessions finishing WHERE finishing.station_id=station.id AND finishing.user_id=$2 AND finishing.ended_at IS NULL)
            OR EXISTS (SELECT 1 FROM gate_work_sessions finishing JOIN work_hub_shifts finishing_shift ON finishing_shift.id=finishing.work_hub_shift_id WHERE finishing_shift.gate_station_id=station.id AND finishing.user_id=$2 AND finishing.ended_at IS NULL))
+         AS operational
+       FROM gate_stations station
+       WHERE station.site_id=$1 AND ($3::uuid[] IS NULL OR station.id=ANY($3::uuid[]))) station
+       WHERE $4::boolean OR station.operational
        ORDER BY station.created_at, station.id`,
       [
         siteId,
         session.userId ?? null,
         access.temporaryStationIds??null,
+        includeInactive,
       ],
     )
-  ).rows.map(row => ({ ...row, geofenceRadiusM: gateRadiusFor(session.userId, siteId, row.geofenceRadiusM).radiusMeters }));
+  ).rows.map(({ operational, created_at: _createdAt, ...row }) => ({ ...row, ...(includeInactive ? { operational } : {}), geofenceRadiusM: gateRadiusFor(session.userId, siteId, row.geofenceRadiusM).radiusMeters }));
 }
 /** Gate creation is an office capability; it does not grant watch recovery. */
-export async function requireGateStationManagementAccess(client: Queryable, session: SessionPayload, siteId: number) {
+export async function requireGateStationManagementAccess(client: Queryable, session: SessionPayload, siteId: number, verifiedSiteAccess?: ChangeOverAccess) {
   try {
-    const access = await requireChangeOverAccess(client, session, siteId);
+    const access = verifiedSiteAccess ?? await requireChangeOverAccess(client, session, siteId);
     if (access.supervisor) {
       // Partner site visibility alone is not gate-administration authority.
       if (session.role !== "partner") return;

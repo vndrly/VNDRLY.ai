@@ -17,7 +17,7 @@ export default function GateMapPage() {
   return (
     <div className={`${FIELD_OPS_PAGE_CLASS} gate-map-page space-y-5`}>
       {pageHeader()}
-      <GateCoverageMap key={[user?.userId,user?.activeMembershipId,user?.vendorId,user?.partnerId].join(":")} showGateSelector showActivityFooter={false} expandedHeader={pageHeader} />
+      <GateCoverageMap key={[user?.userId,user?.activeMembershipId,user?.vendorId,user?.partnerId].join(":")} showGateSelector showGateSelectorCard showActivityFooter={false} expandedHeader={pageHeader} />
       <GateCreateCard />
     </div>
   );

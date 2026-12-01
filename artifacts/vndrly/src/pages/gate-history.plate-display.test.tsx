@@ -1,7 +1,7 @@
 import * as React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const queryGateReportRows = vi.hoisted(() => vi.fn());
 const changeOverRequest = vi.hoisted(() => vi.fn());
@@ -40,6 +40,24 @@ beforeEach(() => {
 });
 
 describe("GateHistoryPage plate display", () => {
+  const scrollIntoView = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollIntoView");
+  beforeAll(() => {
+    Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: vi.fn() });
+  });
+  afterAll(() => {
+    if (scrollIntoView) Object.defineProperty(HTMLElement.prototype, "scrollIntoView", scrollIntoView);
+    else Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+  });
+
+  it("keeps the Back control, icon and title in one header row without a description", () => {
+    queryGateReportRows.mockResolvedValue([]);
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })}><GateHistoryPage /></QueryClientProvider>);
+    const title = screen.getByRole("heading", { name: "gatekeeper.historyTitle" });
+    const row = title.parentElement!;
+    expect(row.classList.contains("items-center")).toBe(true);
+    expect([...row.children]).toEqual([screen.getByRole("link", { name: "Back" }), screen.getByTestId("gate-history-header-icon"), title]);
+    expect(screen.queryByText(/Review and export Gate activity/)).toBeNull();
+  });
   it("opens the requested time window and page, and follows a later V navigation on the same page", async () => {
     const stationId = "00000000-0000-4000-8000-000000000042";
     const from = "2026-11-18T02:00:00.000Z", to = "2026-11-18T03:00:00.000Z";
@@ -61,13 +79,18 @@ describe("GateHistoryPage plate display", () => {
     render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })}><GateHistoryPage /></QueryClientProvider>);
     await waitFor(() => expect(queryGateReportRows).toHaveBeenCalledWith("history", expect.objectContaining({ siteIds: [42, 43] })));
     const select = screen.getByRole("combobox", { name: "changeOver.site | changeOver.gate" });
-    await waitFor(() => expect(select.querySelector('option[value="gate-43"]')).toBeTruthy());
-    fireEvent.change(select, { target: { value: "gate-43" } });
+    const selectorCard = screen.getByRole("region", { name: "Site | Gate" });
+    expect(selectorCard.contains(select)).toBe(true);
+    expect(selectorCard.previousElementSibling?.id).toBe("gate-log-header-native-slot");
+    expect(selectorCard.nextElementSibling?.querySelector('[role="combobox"][aria-label="changeOver.site | changeOver.gate"]')).toBeNull();
+    fireEvent.keyDown(select, { key: "ArrowDown" });
+    fireEvent.click(await screen.findByRole("option", { name: /Second site \| Main Gate/i }));
     await waitFor(() => expect(queryGateReportRows).toHaveBeenCalledWith("history", expect.objectContaining({ siteId: 43, stationId: "gate-43" })));
     const selector = document.getElementById("gate-log-select-native-slot");
     expect(JSON.parse(selector?.getAttribute("data-gates") ?? "[]")).toEqual(expect.arrayContaining([{ id: "gate-43", name: "Main gate", siteId: 43 }]));
-    fireEvent.change(select, { target: { value: "" } });
-    await waitFor(() => expect((select as HTMLSelectElement).value).toBe(""));
+    fireEvent.keyDown(select, { key: "ArrowDown" });
+    fireEvent.click(await screen.findByRole("option", { name: "All gates" }));
+    await waitFor(() => expect(selector?.getAttribute("data-gate-id")).toBe(""));
   });
   it("opens a crossing from another linked site using the selected gate's shared report scope", async () => {
     const stationId="00000000-0000-4000-8000-000000000042";

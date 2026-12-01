@@ -20,7 +20,7 @@ it("automatically recovers a site read cancelled during account hydration", asyn
 it("shows no error text when a site read fails", async () => {
   request.mockRejectedValueOnce(Object.assign(new Error("Unavailable"), { status: 503 }));
   render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { gcTime: 0 } } })}><GateDashboardWorkdayCard siteId={0} stationId="" gateName="" onSelection={() => {}} onShiftChange={() => {}} /></QueryClientProvider>);
-  expect(screen.getByText("Loading sites…")).toBeTruthy();
+  expect(screen.queryByText("Loading sites…")).toBeNull();
   await waitFor(() => expect(screen.queryByText("Loading sites…")).toBeNull());
   expect(screen.queryByText("Sites could not be loaded. Retry")).toBeNull();
 });

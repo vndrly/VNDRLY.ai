@@ -11,11 +11,11 @@ import OnCallControl from "./on-call-control";
 import "./workday-controls.css";
 type Controller=ReturnType<typeof createWorkdayController>;
 async function http(path:string,body?:unknown){const response=await fetch(`/api/work-hub/workday${path}`,{credentials:"include",cache:"no-store",...(body?{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)}:{})});if(!response.ok){const error=Object.assign(Error("Workday request could not be verified"),{status:response.status});throw error;}return response.json();}
-export default function WorkdayControls({watchControl,onShiftChange}:{watchControl?:ReactNode;onShiftChange?:(onShift:boolean)=>void}={}){
+export default function WorkdayControls({watchControl,onShiftChange,showSelectors=true}:{watchControl?:ReactNode;onShiftChange?:(onShift:boolean)=>void;showSelectors?:boolean}={}){
  const {user}=useAuth(),owner=ownerForUser(user);if(!user||!owner)return null;
- const identity=JSON.stringify([owner,user.userId,user.activeMembershipId]);return <Controls watchControl={watchControl} onShiftChange={onShiftChange} key={identity} identity={identity} userId={user.userId} membershipId={user.activeMembershipId} owner={owner}/>;
+ const identity=JSON.stringify([owner,user.userId,user.activeMembershipId]);return <Controls watchControl={watchControl} onShiftChange={onShiftChange} showSelectors={showSelectors} key={identity} identity={identity} userId={user.userId} membershipId={user.activeMembershipId} owner={owner}/>;
 }
-function Controls({identity,userId,membershipId,owner,watchControl,onShiftChange}:{watchControl?:ReactNode;onShiftChange?:(onShift:boolean)=>void;identity:string;userId:number;membershipId:number|null|undefined;owner:WorkdayScope["owner"]}){
+function Controls({identity,userId,membershipId,owner,watchControl,onShiftChange,showSelectors}:{watchControl?:ReactNode;onShiftChange?:(onShift:boolean)=>void;showSelectors:boolean;identity:string;userId:number;membershipId:number|null|undefined;owner:WorkdayScope["owner"]}){
  const {i18n}=useTranslation(),es=(i18n?.language??"en").startsWith("es"),alive=useRef(true),controller=useRef<Controller|null>(null),lock=useRef(false);
  const [state,setState]=useState<Awaited<ReturnType<Controller["read"]>>|null>(null),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[recoveryReason,setRecoveryReason]=useState("");
  const current=()=>alive.current;
@@ -33,10 +33,10 @@ function Controls({identity,userId,membershipId,owner,watchControl,onShiftChange
  }catch(error){if(current())setMessage(error instanceof Error?error.message:"Workday unavailable");}})();const online=()=>{void refresh()};window.addEventListener("online",online);window.addEventListener("focus",online);return()=>{alive.current=false;window.removeEventListener("online",online);window.removeEventListener("focus",online);};},[identity]);
  async function recover(){if(!controller.current||busy||!recoveryReason.trim())return;setBusy(true);try{await controller.current.recoverPrior({read:id=>http(`/operations/${id}`),send:command=>http("/events",command),authorize:(scope,reason)=>http("/reauthorize",{scope,reason})},recoveryReason);await refresh();}catch(e){setMessage(String(e));}finally{setBusy(false);}}
  async function record(){if(!controller.current||lock.current||busy)return;setBusy(true);try{await refresh();const live=await controller.current.read();await controller.current.record(live.onShift?"end_shift":"start_shift",new Date(),Intl.DateTimeFormat().resolvedOptions().timeZone);if(current()){setState(await controller.current.read());setMessage(es?"Guardado en este dispositivo; sincronizando":"Saved on this device; synchronizing");}await refresh();}catch(error){if(current())setMessage(error instanceof Error?error.message:"Workday unavailable");}finally{if(current())setBusy(false);}}
- return <section aria-label={es?"Jornada laboral":"Workday"} className="shift-card">
- <div className="shift-card-left"><WorkdayStatusSwitch accessibilityLabel={es?"Turno":"Shift"} active={state?.onShift===true} disabled={busy||!state||state.held} label={state?.onShift?(es?"Finalizar turno":"End Shift"):(es?"Iniciar turno":"Start Shift")} onClick={()=>void record()}/></div>
+ return <section aria-label={es?"Jornada laboral":"Workday"} className={showSelectors?"shift-card":"shift-card shift-card--selector-only"}>
+ {showSelectors && <div className="shift-card-left"><WorkdayStatusSwitch accessibilityLabel={es?"Turno":"Shift"} active={state?.onShift===true} disabled={busy||!state||state.held} label={state?.onShift?(es?"Finalizar turno":"End Shift"):(es?"Iniciar turno":"Start Shift")} onClick={()=>void record()}/></div>}
  <div className="shift-card-center">{watchControl}</div>
- <ShiftAvailabilityControl identity={identity}/>
+ {showSelectors && <ShiftAvailabilityControl identity={identity}/>}
  <div className="shift-card-feedback">
  {state?.priorPending?<div><p>{state.priorPending} {es?"originales de sesiones anteriores":"originals from earlier sign-ins"}</p><input aria-label={es?"Motivo de recuperación":"Recovery reason"} value={recoveryReason} onChange={e=>setRecoveryReason(e.target.value)}/><TogglePillButton disabled={busy||!recoveryReason.trim()} onClick={()=>void recover()}>{es?"Recuperar originales":"Recover originals"}</TogglePillButton></div>:null}
  {state?.pending?<span role="status">{state.pending} {es?"pendientes de sincronizar":"pending sync"}</span>:null}{state?.held?<span role="alert">{es?"Revisión necesaria; registros conservados":"Review needed; originals retained"}</span>:null}

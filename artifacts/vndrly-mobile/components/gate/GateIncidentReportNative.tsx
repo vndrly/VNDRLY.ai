@@ -11,6 +11,9 @@ export type GateIncidentReportData = {
   siteLabel: string;
   siteId: string;
   sites: { id: string; name: string }[];
+  gateLabel?: string;
+  gateId?: string;
+  gates?: { id: string; name: string }[];
   eventTypes: { id: string; label: string; selected: boolean }[];
   incidentTitleLabel: string;
   incidentTitle: string;
@@ -28,7 +31,7 @@ export type GateIncidentReportData = {
 
 export default function GateIncidentReportNative({ data, onField, onEventType, onSubmit, onClose }: {
   data: GateIncidentReportData;
-  onField: (field: "site" | "title" | "description" | "anonymous" | "stopWork", value?: string) => void;
+  onField: (field: "site" | "gate" | "title" | "description" | "anonymous" | "stopWork", value?: string) => void;
   onEventType: (id: string) => void;
   onSubmit: () => void;
   onClose: () => void;
@@ -38,6 +41,7 @@ export default function GateIncidentReportNative({ data, onField, onEventType, o
   const [description, setDescription] = useState(data.incidentDescription);
   const [siteId, setSiteId] = useState(data.siteId);
   const [siteOpen, setSiteOpen] = useState(false);
+  const [gateOpen, setGateOpen] = useState(false);
   const [localError, setLocalError] = useState("");
   useEffect(() => setTitle(data.incidentTitle), [data.incidentTitle]);
   useEffect(() => setDescription(data.incidentDescription), [data.incidentDescription]);
@@ -55,6 +59,11 @@ export default function GateIncidentReportNative({ data, onField, onEventType, o
           <Text style={{ color: "#ececec" }}>{data.siteLabel}</Text>
           <Pressable accessibilityRole="button" accessibilityLabel={data.siteLabel} accessibilityState={{ expanded: siteOpen }} onPress={() => setSiteOpen(open => !open)} style={action}><Text style={{ color: "#ececec" }}>{data.sites.find(site => site.id === siteId)?.name || data.siteLabel} ⌄</Text></Pressable>
           {siteOpen && data.sites.map(site => <Pressable key={site.id} accessibilityRole="radio" accessibilityState={{ checked: siteId === site.id }} onPress={() => { setSiteId(site.id); setSiteOpen(false); setLocalError(""); onField("site", site.id); }} style={[action, { borderColor: siteId === site.id ? primary : "#555" }]}><Text style={{ color: "#ececec" }}>{site.name}</Text></Pressable>)}
+          {data.gateLabel && !!data.gates?.length && <>
+            <Text style={{ color: "#ececec" }}>{data.gateLabel}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={data.gateLabel} accessibilityState={{ expanded: gateOpen }} onPress={() => setGateOpen(open => !open)} style={action}><Text style={{ color: "#ececec" }}>{data.gates.find(gate => gate.id === data.gateId)?.name || data.gateLabel} ⌄</Text></Pressable>
+            {gateOpen && data.gates.map(gate => <Pressable key={gate.id} accessibilityRole="radio" accessibilityState={{ checked: data.gateId === gate.id }} onPress={() => { setGateOpen(false); onField("gate", gate.id); }} style={action}><Text style={{ color: "#ececec" }}>{gate.name}</Text></Pressable>)}
+          </>}
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>{data.eventTypes.map(type => <Pressable key={type.id} accessibilityRole="radio" accessibilityState={{ checked: type.selected }} onPress={() => onEventType(type.id)} style={[action, { borderColor: type.selected ? primary : "#555" }]}><Text style={{ color: "#ececec" }}>{type.label}</Text></Pressable>)}</View>
           <Text style={{ color: "#ececec" }}>{data.incidentTitleLabel}</Text>
           <TextInput accessibilityLabel={data.incidentTitleLabel} value={title} onChangeText={value => { setTitle(value); setLocalError(""); onField("title", value); }} editable={!data.submitting} style={field} />

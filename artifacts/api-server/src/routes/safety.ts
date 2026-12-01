@@ -3,9 +3,12 @@ import { companySafetyReadiness } from "../lib/company-safety-readiness";
 import { companySafetyMaturity } from "../lib/company-safety-maturity";
 import {safetyTrainingCatalogView}from'../lib/safety-training-catalog-view';
 import { randomBytes } from "crypto";
-import { and, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, like, sql } from "drizzle-orm";
+import { z } from "zod";
 import {
   db,
+  pool,
+  gateStationsTable,
   safetyEventsTable,
   safetyIncidentResponsesTable,
   safetyEscalationChainsTable,
@@ -36,6 +39,7 @@ import { computeSafetyMetrics, loadSiteOperationalStatus } from "../lib/safety-m
 import { notifyUsers } from "./notifications";
 import { enforceSafetyRateLimit } from "../lib/safety-rate-limit";
 import { currentGateSiteRecipientIds } from "../services/gate-notification-events";
+import { ChangeOverError, requireChangeOverAccess } from "../services/gate-change-over";
 import { sessionCanReadSafetyEvent } from "../lib/safety-event-access";
 
 import { loadAuthorizedVendorSiteIds, resolveVendorPersonAccess } from "../lib/vendor-person-access";
@@ -43,6 +47,7 @@ import { employeeCanReadSite } from "../lib/approved-partner-sites";
 import { ticketScopeFilters } from "../assistant/data-tools-helpers";
 
 const router: IRouter = Router();
+const gateStationHistoryPrefix = "gate_station:";
 
 function readSession(req: Parameters<typeof getSessionFromRequest>[0]): SessionPayload {
   return getSessionFromRequest(req)!;
@@ -96,8 +101,8 @@ async function appendHistory(opts: {
   actorUserId?: number | null;
   actorRole?: string | null;
   detail?: string | null;
-}) {
-  await db.insert(safetyEventHistoryTable).values({
+}, writer: Pick<typeof db, "insert"> = db) {
+  await writer.insert(safetyEventHistoryTable).values({
     eventId: opts.eventId,
     fromStatus: opts.fromStatus ?? null,
     toStatus: opts.toStatus ?? null,
@@ -295,6 +300,23 @@ router.get("/safety/events", requireSession, async (req, res): Promise<void> => 
   });
 });
 
+router.get("/safety/gate-incident-status", requireSession, async (req, res): Promise<void> => {
+  const scope = scopeFilters(readSession(req));
+  if (scope === null) {
+    sendApiError(res, 403, "safety.forbidden", "No org scope on this session.");
+    return;
+  }
+  const rows = await db.selectDistinct({ detail: safetyEventHistoryTable.detail })
+    .from(safetyEventHistoryTable)
+    .innerJoin(safetyEventsTable, eq(safetyEventHistoryTable.eventId, safetyEventsTable.id))
+    .where(and(...scope, inArray(safetyEventsTable.status, [...openStatuses()]),
+      eq(safetyEventHistoryTable.changeType, "created"), like(safetyEventHistoryTable.detail, `${gateStationHistoryPrefix}%`)));
+  res.json({ gateIds: rows.flatMap(({ detail }) => {
+    const parsed = z.string().uuid().safeParse(detail?.startsWith(gateStationHistoryPrefix) ? detail.slice(gateStationHistoryPrefix.length) : undefined);
+    return parsed.success ? [parsed.data] : [];
+  }) });
+});
+
 router.get("/safety/events/:id", requireSession, async (req, res): Promise<void> => {
   const session = readSession(req);
   const eventId = Number(req.params.id);
@@ -388,6 +410,7 @@ router.post("/safety/events", requireSession, enforceSafetyRateLimit, async (req
     title,
     description,
     siteLocationId,
+    gateStationId,
     vendorId,
     ticketId,
     isAnonymous,
@@ -432,6 +455,22 @@ router.post("/safety/events", requireSession, enforceSafetyRateLimit, async (req
     if (!authorizedSite && !session.managedSubcontractor && !site.hidden && access?.vendorPeopleId) authorizedSite = await employeeCanReadSite(access.vendorPeopleId, session.vendorId, site.partnerId, siteId);
   }
   if (!authorizedSite) { sendApiError(res, 403, "safety.forbidden_site", "Site is outside your authorized work context."); return; }
+  let stationId: string | undefined;
+  if (gateStationId !== undefined) {
+    const parsed = z.string().uuid().safeParse(gateStationId);
+    if (!parsed.success) { sendApiError(res, 400, "safety.invalid_gate", "A valid gate is required."); return; }
+    const [station] = await db.select({ id: gateStationsTable.id }).from(gateStationsTable)
+      .where(and(eq(gateStationsTable.id, parsed.data), eq(gateStationsTable.siteId, siteId))).limit(1);
+    if (!station) { sendApiError(res, 403, "safety.forbidden_gate", "Gate is outside the reported site."); return; }
+    try {
+      await requireChangeOverAccess(pool, session, siteId, { stationId: station.id, allowInactiveSite: true });
+    } catch (error) {
+      if (!(error instanceof ChangeOverError)) throw error;
+      sendApiError(res, error.status, "safety.forbidden_gate", error.message);
+      return;
+    }
+    stationId = station.id;
+  }
   if (session.role !== "admin" && session.role !== "partner" && resolvedVendorId !== session.vendorId) {
     sendApiError(res, 403, "safety.forbidden_vendor", "Vendor is outside your active organization."); return;
   }
@@ -450,9 +489,7 @@ router.post("/safety/events", requireSession, enforceSafetyRateLimit, async (req
   const stopWork = Boolean(isStopWork);
   const eventNumber = generateEventNumber();
 
-  const [created] = await db
-    .insert(safetyEventsTable)
-    .values({
+  const eventValues = {
       eventNumber,
       eventType: String(eventType),
       title: String(title).slice(0, 200),
@@ -469,16 +506,20 @@ router.post("/safety/events", requireSession, enforceSafetyRateLimit, async (req
       siteDeactivatedAt: stopWork ? now : null,
       latitude: latitude != null ? Number(latitude) : null,
       longitude: longitude != null ? Number(longitude) : null,
-    })
-    .returning();
-
-  await appendHistory({
-    eventId: created.id,
-    toStatus: "submitted",
-    changeType: "created",
-    actorUserId: session.userId,
-    actorRole: session.role ?? null,
-  });
+  };
+  const saveEvent = async (writer: Pick<typeof db, "insert">) => {
+    const [event] = await writer.insert(safetyEventsTable).values(eventValues).returning();
+    await appendHistory({
+      eventId: event.id,
+      toStatus: "submitted",
+      changeType: "created",
+      actorUserId: session.userId,
+      actorRole: session.role ?? null,
+      detail: stationId ? `${gateStationHistoryPrefix}${stationId}` : null,
+    }, writer);
+    return event;
+  };
+  const created = stationId ? await db.transaction(saveEvent) : await saveEvent(db);
 
   await db.insert(safetyIncidentResponsesTable).values({
     eventId: created.id,

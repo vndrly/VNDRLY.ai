@@ -77,10 +77,11 @@ export function useConnectorScope() {
   const { user } = useAuth();
   return `${user?.userId}:${user?.activeMembershipId}:${user?.vendorId}:${user?.partnerId}`;
 }
-export function useAccounts() {
+export function useAccounts(enabled = true) {
   const scope = useConnectorScope();
   return useQuery({
     queryKey: ["comms-accounts", scope],
+    enabled,
     queryFn: ({ signal }) =>
       connectorRequest<{
         accounts: Account[];
@@ -92,19 +93,19 @@ export function useAccounts() {
 }
 export const enc = encodeURIComponent;
 
-export function useInboxCounts(accounts: Account[] = []) {
+export function useInboxCounts(accounts: Account[] = [], warmMail = true) {
   const scope = useConnectorScope();
   const mail = accounts.filter(a => ["gmail", "outlook"].includes(a.provider));
   // Warm folder navigation alongside the overview, rather than waiting until expansion.
-  useQueries({ queries: mail.filter(a => a.status === "connected").map(a => ({
+  useQueries({ queries: warmMail ? mail.filter(a => a.status === "connected").map(a => ({
     queryKey: ["comms-folders", scope, `/accounts/${a.id}/folders?`],
     queryFn: ({signal}: {signal: AbortSignal}) => connectorRequest(`/accounts/${a.id}/folders?`, undefined, signal),
     staleTime: 60_000,
     retry: false,
-  })) });
+  })) : [] });
   // Prime only five lightweight inbox summaries while the overview is visible.
   // Full messages remain on-demand and all cache keys include the private scope.
-  useQueries({ queries: mail.filter(a => a.status === "connected").map(a => {
+  useQueries({ queries: warmMail ? mail.filter(a => a.status === "connected").map(a => {
     const folder = a.provider === "gmail" ? "INBOX" : "inbox";
     return {
       queryKey: ["comms-mail", scope, a.id, folder, undefined, ""],
@@ -112,7 +113,7 @@ export function useInboxCounts(accounts: Account[] = []) {
       staleTime: 30_000,
       retry: false,
     };
-  }) });
+  }) : [] });
   const results = useQueries({ queries: mail.map(a => ({
     queryKey: ["comms-inbox-count", scope, a.id],
     queryFn: ({ signal }: { signal: AbortSignal }) => connectorRequest<{ total: number; unread?: number }>(`/accounts/${a.id}/inbox-summary`, undefined, signal),

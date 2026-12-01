@@ -7,8 +7,10 @@ vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ user: { userId: 1, active
 vi.mock("./gate-report-toolbar", () => ({ GateReportToolbar: ({ filters, dropdown, disabled }: any) => <select aria-label="Export" disabled={disabled} data-site={filters?.siteId} data-station={filters?.stationId} data-search={filters?.search} data-days={filters?.range} data-dropdown={String(dropdown)}><option>Export</option><option>PDF</option><option>Excel</option><option>Word</option><option>Email</option></select> }));
 import GateShiftNotesList from "./gate-shift-notes-list";
 const note = (id: number) => ({ id: `note-${id}`, notes: `Shift note ${id}`, outgoing_name: "Outgoing", incoming_name: "Incoming", filed_at: "2026-10-27T12:00:00Z", acknowledged_at: "2026-10-27T12:01:00Z", viewed_at: null, summary: { facts: [] }, snapshot: { openItems: [], metrics: { checkIns: 2, checkOuts: 1, pendingAdmission: 3 }, exceptions: [] } });
+const scrollIntoView = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollIntoView");
 beforeEach(() => {
   vi.clearAllMocks(); window.history.replaceState({}, "", "/gate/shift-notes");
+  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: vi.fn() });
   Object.defineProperty(navigator, "geolocation", { configurable: true, value: { watchPosition: mock.watch.mockReturnValue(9), clearWatch: mock.clear } });
   mock.request.mockImplementation(async (path: string) => {
     if (path === "/sites?mode=history") return { sites: [{ id: 1, name: "Site A", latitude: 31, longitude: -102 }] };
@@ -17,8 +19,16 @@ beforeEach(() => {
     return { rows: Array.from({ length: 7 }, (_, i) => note(i)), nextBefore: null, actions: [] };
   });
 });
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  if (scrollIntoView) Object.defineProperty(HTMLElement.prototype, "scrollIntoView", scrollIntoView);
+  else Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+});
 async function mount() { render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><GateShiftNotesList /></QueryClientProvider>); fireEvent.click(await screen.findByText("Site A | Main Gate", { selector: "summary span" })); }
+async function chooseGate(name: string) {
+  fireEvent.keyDown(screen.getByTestId("select-shift-notes-location"), { key: "ArrowDown" });
+  fireEvent.click(await screen.findByRole("option", { name }));
+}
 it("groups notes by authorized gate for 30 days without a five-note cap, and marks only expanded notes viewed", async () => {
   await mount(); const record = await screen.findAllByText(/Oct 27, 2026/); expect(record).toHaveLength(7);
   expect(mock.request).toHaveBeenCalledWith("/a/notes?days=30");
@@ -26,17 +36,22 @@ it("groups notes by authorized gate for 30 days without a five-note cap, and mar
   fireEvent.click(record[0]);
   expect(await screen.findByText("Shift note 0")).toBeTruthy();
   await waitFor(() => expect(mock.request).toHaveBeenCalledWith("/a/notes/note-0/viewed", {}));
-  fireEvent.change(screen.getByTestId("select-shift-notes-location"), { target: { value: "a" } });
+  await chooseGate("Site A | Main Gate, active");
   expect(screen.getByRole("combobox", { name: "Export" }).getAttribute("data-days")).toBe("30d");
   expect(screen.getByRole("combobox", { name: "Export" }).getAttribute("data-dropdown")).toBe("true");
 });
 it("uses one combined selector with a real GPS match indicator and switches gate scope", async () => {
   await mount(); const selector = await screen.findByTestId("select-shift-notes-location");
   await screen.findByText("Site A | Main Gate", { selector: "summary span" });
-  fireEvent.change(selector, { target: { value: "a" } });
+  const selectorCard = screen.getByRole("region", { name: "Site | Gate" });
+  expect(selectorCard.contains(selector)).toBe(true);
+  expect(selectorCard.previousElementSibling?.id).toBe("gate-shift-notes-page-header-native-slot");
+  expect(selectorCard.nextElementSibling?.id).toBe("gate-shift-notes-header-native-slot");
+  expect(within(screen.getByRole("region", { name: "Shift Notes" })).queryByTestId("select-shift-notes-location")).toBeNull();
+  await chooseGate("Site A | Main Gate, active");
   act(() => mock.watch.mock.calls[0][0]({ coords: { latitude: 31, longitude: -102 } }));
   expect(screen.getByTestId("gate-gps-indicator").getAttribute("data-gps-status")).toBe("verified");
-  fireEvent.change(selector, { target: { value: "b" } });
+  await chooseGate("Site A | North Gate, active");
   await waitFor(() => expect(mock.request).toHaveBeenCalledWith("/b/notes?days=30"));
   expect(screen.queryByText("Site A | Main Gate", { selector: "summary span" })).toBeNull();
 });
@@ -55,16 +70,17 @@ it("loads further notes with a timestamp and identity cursor", async () => {
 
 it("exports the full selected site for 30 days regardless of gate or search", async () => {
   await mount();
-  fireEvent.change(screen.getByTestId("select-shift-notes-location"), { target: { value: "a" } });
+  await chooseGate("Site A | Main Gate, active");
   fireEvent.change(screen.getByRole("textbox", { name: "Search notes" }), { target: { value: "radio" } });
   const exporter = screen.getByRole("combobox", { name: "Export" });
   expect(exporter.getAttribute("data-days")).toBe("30d"); expect(exporter.getAttribute("data-site")).toBe("1");
   expect(exporter.getAttribute("data-station")).toBeNull(); expect(exporter.getAttribute("data-search")).toBeNull();
 });
 
-it("does not present empty inactive duplicate Main gates as additional locations", async () => {
+it("shows inactive gates in the selector without fetching their notes by default", async () => {
   await mount();
-  expect(screen.queryByRole("option", { name: "Site A | Main gate" })).toBeNull();
+  fireEvent.keyDown(screen.getByTestId("select-shift-notes-location"), { key: "ArrowDown" });
+  expect(await screen.findByRole("option", { name: "Site A | Main Gate, inactive" })).toBeTruthy();
   expect(mock.request.mock.calls.some(([path]) => path.startsWith("/old/notes"))).toBe(false);
-  expect(screen.getByRole("option", { name: "Site A | Main Gate" })).toBeTruthy();
+  expect(screen.getByRole("option", { name: "Site A | Main Gate, active" })).toBeTruthy();
 });

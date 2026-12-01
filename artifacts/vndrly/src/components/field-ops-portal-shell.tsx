@@ -312,7 +312,7 @@ export function FieldOpsPortalShell({
         <main
           ref={contentRef}
           className={cn(
-            "portal-phone-main flex-1 p-6 pb-24 md:pb-6",
+            "portal-phone-main flex-1 p-6 pb-24 pt-3 md:pb-6",
             FIXED_APP_CHROME ? "min-h-0 overflow-y-auto" : "overflow-auto",
           )}
         >

@@ -36,6 +36,8 @@ import GateDutyCard from "@/components/GateDutyCard";
 import AskVVoiceIndicator from "@/components/AskVVoiceIndicator";
 import BrandTitleRow from "@/components/BrandTitleRow";
 import WorkdayControls from "@/components/WorkdayControls";
+import { iosPageLayout } from "@/lib/ios-page-layout";
+import { SCREEN_TOP_GAP } from "@/lib/screen-insets";
 import GateSiteGateSelect from "@/components/GateSiteGateSelect";
 import SphereBackButton from "@/components/SphereBackButton";
 import { useColors } from "@/hooks/useColors";
@@ -745,7 +747,7 @@ export default function GateChangeOver({
       </ScreenSafeArea>
     );
   return (
-    <ScreenSafeArea>
+    <ScreenSafeArea includeTopGap={!iosPageLayout}>
       {!history && assumeOpen && (
         <GateAssumeWatchFlyout
           open={assumeOpen}
@@ -762,7 +764,7 @@ export default function GateChangeOver({
       )}
       <ScrollView
         ref={scroll}
-        contentContainerStyle={{ padding: 20, gap: 16 }}
+        contentContainerStyle={{ padding: 20, paddingTop: iosPageLayout ? SCREEN_TOP_GAP : 20, gap: 16 }}
         keyboardShouldPersistTaps="handled"
       >
         <BrandTitleRow
@@ -811,6 +813,7 @@ export default function GateChangeOver({
         </View>
         {!history && (
           <WorkdayControls
+            showSelectors={!iosPageLayout}
             watchControl={
               <WatchPassControl
                 active={ownShift}

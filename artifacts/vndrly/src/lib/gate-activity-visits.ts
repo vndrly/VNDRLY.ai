@@ -1,4 +1,15 @@
 import { parallelGateGroup, type AreaVisit, type GateAreaTrafficResponse } from "@workspace/gate-booth";
+import { plateMatchesSearch } from "@workspace/plate-state";
+
+export function gateVisitMatchesSearch(
+  visit: Pick<AreaVisit, "firstName" | "lastName" | "company" | "vehiclePlate" | "plateState">,
+  search: string,
+): boolean {
+  const query = search.toLowerCase();
+  const name = `${visit.firstName} ${visit.lastName}`.toLowerCase();
+  return name.includes(query) || Boolean(visit.company?.toLowerCase().includes(query)) ||
+    plateMatchesSearch(visit.plateState, visit.vehiclePlate, query);
+}
 
 /** A later movement by the same visitor is new activity even if totals are unchanged. */
 export function gateActivityEventKey(visit: AreaVisit, view: "arrivals" | "on_site" | "departures", gateId?: string): string {
