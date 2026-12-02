@@ -2742,6 +2742,7 @@ describe("GET /api/visits/:id (staff detail)", () => {
     });
     const { db } = await import("@workspace/db");
     vi.mocked(db.execute).mockResolvedValueOnce({
+      command: "SELECT", rowCount: 2, oid: 0, fields: [],
       rows: [
         { phase: "entry", gateName: "North gate", watchName: "Morgan Ellis" },
         { phase: "exit", gateName: "South gate", watchName: "Casey Lane" },
