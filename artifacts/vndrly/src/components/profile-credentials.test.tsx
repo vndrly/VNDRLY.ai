@@ -19,10 +19,10 @@ it("puts assigned training above the certifications header and completed VNDRLY 
   training.items=[item("active","H2S assigned","assigned"),item("earned","H2S complete","completed"),item("cancelled","Cancelled course","cancelled")];
   render(<ProfileCredentials employeeId={12}/>);
   const assigned=screen.getByRole("heading",{name:"My assigned training"});
-  const completed=screen.getByRole("button",{name:"VNDRLY/U certifications"});
+  const completed=screen.getByRole("button",{name:/^VNDRLY\/U certifications \(\d+\)$/});
   expect(assigned.compareDocumentPosition(screen.getByText("Certifications & Training")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(screen.getByText("Industry certifications").compareDocumentPosition(completed) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  fireEvent.click(screen.getByRole("button",{name:"Extra training"}));
+  fireEvent.click(screen.getByRole("button",{name:/^Extra training \(\d+\)$/}));
   expect(screen.getByRole("link",{name:"H2S assigned"})).toBeTruthy();
   expect(screen.getByRole("link",{name:"H2S complete"})).toBeTruthy();
   fireEvent.click(completed);
@@ -33,8 +33,8 @@ it("puts assigned training above the certifications header and completed VNDRLY 
 it("moves a finished assignment to the completed VNDRLY list and keeps pending exams assigned", () => {
   training.items=[item("course","H2S course","in_progress")];
   const view=render(<ProfileCredentials employeeId={12}/>);
-  fireEvent.click(screen.getByRole("button",{name:"Extra training"}));
-  fireEvent.click(screen.getByRole("button",{name:"VNDRLY/U certifications"}));
+  fireEvent.click(screen.getByRole("button",{name:/^Extra training \(\d+\)$/}));
+  fireEvent.click(screen.getByRole("button",{name:/^VNDRLY\/U certifications \(\d+\)$/}));
   expect(screen.getByText("No VNDRLY certifications yet.")).toBeTruthy();
   training.items=[item("course","H2S course","completed"),item("exam","Pending final exam","completed",{examPending:true})];
   view.rerender(<ProfileCredentials employeeId={12}/>);
@@ -42,7 +42,7 @@ it("moves a finished assignment to the completed VNDRLY list and keeps pending e
   const assignedList=screen.getByRole("region",{name:"My assigned training"});
   expect(assignedList.textContent).toContain("Pending final exam");
   expect(assignedList.textContent).toContain("H2S course");
-  const completedList=screen.getByRole("button",{name:"VNDRLY/U certifications"}).closest(".gate-profile-row")!;
+  const completedList=screen.getByRole("button",{name:/^VNDRLY\/U certifications \(\d+\)$/}).closest(".gate-profile-row")!;
   expect(completedList.textContent).not.toContain("H2S course");
   expect(completedList.textContent).not.toContain("Pending final exam");
 });
@@ -50,10 +50,10 @@ it("moves a finished assignment to the completed VNDRLY list and keeps pending e
 it("keeps individual assignments in extra training without inventing certification groups", () => {
   training.items=[item("standalone","H2S course","assigned")];
   render(<ProfileCredentials employeeId={12}/>);
-  fireEvent.click(screen.getByRole("button",{name:"Assigned certifications"}));
+  fireEvent.click(screen.getByRole("button",{name:/^Assigned certifications \(\d+\)$/}));
   expect(screen.getByText("No assigned certifications.")).toBeTruthy();
   expect(screen.queryByRole("link",{name:"H2S course"})).toBeNull();
-  fireEvent.click(screen.getByRole("button",{name:"Extra training"}));
+  fireEvent.click(screen.getByRole("button",{name:/^Extra training \(\d+\)$/}));
   expect(screen.getByRole("link",{name:"H2S course"})).toBeTruthy();
 });
 
@@ -65,8 +65,8 @@ it("shows a shared course once per assigned certification and reflects its one c
     item("b","Remaining B","assigned",{certifications:[links[1]],individuallyAssigned:false}),
     item("extra","Standalone course","assigned")];
   const view=render(<ProfileCredentials employeeId={12}/>);
-  fireEvent.click(screen.getByRole("button",{name:"Assigned certifications"}));
-  fireEvent.click(screen.getByRole("button",{name:"Extra training"}));
+  fireEvent.click(screen.getByRole("button",{name:/^Assigned certifications \(\d+\)$/}));
+  fireEvent.click(screen.getByRole("button",{name:/^Extra training \(\d+\)$/}));
   for(const link of links) {
     const group=screen.getByRole("region",{name:link.title});
     expect(within(group).getAllByRole("link",{name:"Shared course"})).toHaveLength(1);
@@ -75,7 +75,7 @@ it("shows a shared course once per assigned certification and reflects its one c
   shared.assignment.status="completed";
   view.rerender(<ProfileCredentials employeeId={12}/>);
   for(const link of links) expect(within(screen.getByRole("region",{name:link.title})).getByText("Completed")).toBeTruthy();
-  const extra=screen.getByRole("button",{name:"Extra training"}).closest(".gate-profile-row")!;
+  const extra=screen.getByRole("button",{name:/^Extra training \(\d+\)$/}).closest(".gate-profile-row")!;
   expect(extra.textContent).toContain("Standalone course");
   expect(extra.textContent).not.toContain("Shared course");
 });
@@ -88,7 +88,7 @@ it("keeps the main heading plain and shows percentages on both lists and extra c
   expect(screen.getByRole("heading",{name:"My assigned training"})).toBeTruthy();
   expect(screen.getAllByLabelText("Assigned certifications completion")[0].textContent).toBe("0%");
   expect(screen.getAllByLabelText("Extra training completion")[0].textContent).toBe("70%");
-  fireEvent.click(screen.getByRole("button",{name:"Extra training"}));
+  fireEvent.click(screen.getByRole("button",{name:/^Extra training \(\d+\)$/}));
   expect(screen.getAllByLabelText("Partial course completion")[0].textContent).toBe("40%");
   expect(screen.queryByText("In progress")).toBeNull();
 });
@@ -100,7 +100,7 @@ it("colors unfinished percentages by assignment age: yellow through 90, red from
     assignment:{status:"assigned",assignedAt:new Date(now-days*86400000).toISOString()},completionPercent:25,
   }));
   render(<ProfileCredentials employeeId={12}/>);
-  fireEvent.click(screen.getByRole("button",{name:"Extra training"}));
+  fireEvent.click(screen.getByRole("button",{name:/^Extra training \(\d+\)$/}));
   expect(screen.getAllByLabelText("Course 59 completion")[0].style.color).toBe("rgb(251, 191, 36)");
   expect(screen.getAllByLabelText("Course 60 completion")[0].style.color).toBe("rgb(251, 191, 36)");
   expect(screen.getAllByLabelText("Course 90 completion")[0].style.color).toBe("rgb(251, 191, 36)");

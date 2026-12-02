@@ -166,9 +166,8 @@ it("restores the selected gate after reopening Dashboard without GPS and ignores
   mount();
   const selector = await screen.findByRole("combobox", { name: "changeOver.site | changeOver.gate" });
   await waitFor(() => expect(api).toHaveBeenCalledWith("/map?includeInactive=true"));
-  fireEvent.keyDown(selector, { key: "ArrowDown" });
-  const otherOption = await screen.findByRole("option", { name: /Gate 2/ });
-  fireEvent.keyDown(otherOption, { key: "Enter" });
+  const otherOption = await screen.findByRole<HTMLOptionElement>("option", { name: /Gate 2/ });
+  fireEvent.change(selector, { target: { value: otherOption.value } });
   await waitFor(() => expect(api).toHaveBeenCalledWith("/gate-2/state"));
   cleanup();
   api.mockClear();

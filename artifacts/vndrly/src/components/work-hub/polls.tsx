@@ -313,6 +313,7 @@ export function PollWorkspace(props: ({ campaignId: string; poll?: PollSummary }
         pollDetail={!poll || poll.kind === "poll"}
         fallbackTitle={poll?.title ?? "Poll"}
         fallbackState={poll?.state}
+        fallbackPoll={poll?.kind === "poll"}
         cachedPoll={poll?.editorConfig && { config: poll.editorConfig, state: poll.state }}
         backAction={backAction}
         onEdit={(config, version) => setEditor({ config, id: campaignId, version })}

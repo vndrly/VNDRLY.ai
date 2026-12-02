@@ -30,7 +30,8 @@ class FakeEventSource {
     for (const listener of this.listeners.get(type) ?? []) listener(event);
   }
 }
-vi.mock("@/lib/work-hub-client", () => ({
+vi.mock("@/lib/work-hub-client", async importOriginal => ({
+  ...await importOriginal<any>(),
   workHubRequest: api.request,
   createWorkHubOperationId: () => "0198de93-3eb4-7881-901a-513bccccc001",
   isWorkHubAdmin: () => false,

@@ -26,8 +26,12 @@ afterEach(() => {
 });
 async function mount() { render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><GateShiftNotesList /></QueryClientProvider>); fireEvent.click(await screen.findByText("Site A | Main Gate", { selector: "summary span" })); }
 async function chooseGate(name: string) {
-  fireEvent.keyDown(screen.getByTestId("select-shift-notes-location"), { key: "ArrowDown" });
-  fireEvent.click(await screen.findByRole("option", { name }));
+  const [label, status] = name.split(", ");
+  const selector = screen.getByTestId("select-shift-notes-location");
+  const option = within(selector).getAllByRole<HTMLOptionElement>("option", { name: label })
+    .find(row => row.getAttribute("data-status") === status)!;
+  expect(option).toBeTruthy();
+  fireEvent.change(selector, { target: { value: option.value } });
 }
 it("groups notes by authorized gate for 30 days without a five-note cap, and marks only expanded notes viewed", async () => {
   await mount(); const record = await screen.findAllByText(/Oct 27, 2026/); expect(record).toHaveLength(7);
@@ -79,8 +83,9 @@ it("exports the full selected site for 30 days regardless of gate or search", as
 
 it("shows inactive gates in the selector without fetching their notes by default", async () => {
   await mount();
-  fireEvent.keyDown(screen.getByTestId("select-shift-notes-location"), { key: "ArrowDown" });
-  expect(await screen.findByRole("option", { name: "Site A | Main Gate, inactive" })).toBeTruthy();
+  const options = within(screen.getByTestId("select-shift-notes-location"))
+    .getAllByRole<HTMLOptionElement>("option", { name: "Site A | Main Gate" });
+  expect(options.find(option => option.value === "old")?.getAttribute("data-status")).toBe("inactive");
   expect(mock.request.mock.calls.some(([path]) => path.startsWith("/old/notes"))).toBe(false);
-  expect(screen.getByRole("option", { name: "Site A | Main Gate, active" })).toBeTruthy();
+  expect(options.find(option => option.value === "a")?.getAttribute("data-status")).toBe("active");
 });

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Home, Mic } from "lucide-react";
+import voiceOverlay from "@assets/white-circle-voice-overlay.png?inline";
 
 const mockState = vi.hoisted(() => ({
   user: null as Record<string, unknown> | null,
@@ -181,9 +182,7 @@ describe("FieldOpsPortalShell", () => {
     expect(screen.getByTestId("gate-voice-brand-layer").style.backgroundColor).toBe(
       "var(--brand-primary)",
     );
-    expect(screen.getByTestId("gate-voice-overlay").getAttribute("src")).toContain(
-      "white-circle-voice-overlay.png",
-    );
+    expect(screen.getByTestId("gate-voice-overlay").getAttribute("src")).toBe(voiceOverlay);
     expect(screen.getByTestId("gate-voice-circle").className).toContain(
       "group-hover:scale-[1.04]",
     );

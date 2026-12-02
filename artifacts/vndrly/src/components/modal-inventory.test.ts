@@ -64,7 +64,7 @@ describe("production modal inventory", () => {
     expect(sourceFor("components/ui/sidebar.tsx")).not.toContain("modalChrome");
   });
 
-  it("requires every bare dialog consumer to render the shared header", () => {
+  it("requires bare dialogs to render shared headers or labeled photo-viewer chrome", () => {
     const bareDialogFiles = productionTsxFiles().filter((file) => {
       const source = readFileSync(file, "utf8");
       return /<DialogContent[\s\S]{0,300}?\bbare\b/.test(source);
@@ -78,9 +78,18 @@ describe("production modal inventory", () => {
       "components/mini-card-dialog-content.tsx",
       "components/notification-send-to-dialog.tsx",
       "components/notifications-modal.tsx",
+      "components/work-hub/visitor-notification-detail.tsx",
     ]);
     for (const file of bareDialogFiles) {
-      expect(readFileSync(file, "utf8"), relativePath(file)).toContain("<AppModalHeader");
+      const source = readFileSync(file, "utf8");
+      if (relativePath(file) === "components/work-hub/visitor-notification-detail.tsx") {
+        // The photo lightbox uses its image label and a dismiss control instead of company chrome.
+        expect(source).toContain('className="hub-visitor-photo-header"');
+        expect(source).toContain("<DialogTitle>{photo.label}</DialogTitle>");
+        expect(source).toContain('<ModalDismissButton label="Close"');
+      } else {
+        expect(source, relativePath(file)).toContain("<AppModalHeader");
+      }
     }
   });
 });

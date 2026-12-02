@@ -50,7 +50,7 @@ it("does not render poll results for a security policy even when poll detail fal
   campaign.config.kind = "acknowledgement";
   campaign.config.anonymous = false;
   campaign.state.status = "draft";
-  render(<OwnerProgress id="security-policy" pollDetail fallbackTitle="Company security policy" />);
+  render(<OwnerProgress id="security-policy" pollDetail fallbackPoll fallbackTitle="Company security policy" />);
   expect(screen.queryByText("Results")).toBeNull();
   expect(screen.queryByText(/Option A:/)).toBeNull();
   expect(screen.queryByText(/Option B:/)).toBeNull();

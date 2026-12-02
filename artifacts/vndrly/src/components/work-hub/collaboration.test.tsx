@@ -519,7 +519,7 @@ describe("Work Hub conversations", () => {
     if (surface === "overview") fireEvent.click(tree.querySelector("summary")!);
     const categories = [...tree.querySelectorAll<HTMLDetailsElement>("details.hub-notification-category")];
     expect(categories).toHaveLength(8);
-    expect(within(tree).getByLabelText("Total notifications").textContent).toBe("0");
+    expect(within(tree).getByLabelText("Total notifications").textContent).toBe(surface === "toolbar" ? "(0)" : "0");
     for (const category of categories) {
       expect(category.querySelector("summary > span:last-child")?.textContent).toBe("0");
       expect(category.querySelector("summary time")).toBeNull();
@@ -1412,8 +1412,7 @@ describe("Work Hub conversations", () => {
     fireEvent.click(screen.getByRole("button", { name: "Home" }));
     expect(screen.getByRole("region", { name: "Conversation chooser" }).className).toContain("hub-conversation-chooser-card");
     fireEvent.click(screen.getByRole("button", { name: "Show conversation search" }));
-    expect(screen.getByLabelText("Find conversations").className).toContain("border-[color:var(--brand-primary)]");
-    expect(screen.getByLabelText("Find conversations").className).toContain("bg-white");
+    expect(screen.getByLabelText("Find conversations").className).toContain("hub-conversation-search-input");
   });
   it("keeps the Company Chat empty-state icon branded and its heading black", async () => {
     mocks.request.mockImplementation(async (path: string) => {
@@ -1537,8 +1536,10 @@ describe("Work Hub activity attention surface", () => {
   it("refreshes attention data when the Work Hub event stream changes", async () => {
     class FakeEventSource {
       static current: FakeEventSource | null = null;
-      onmessage: ((event: MessageEvent) => void) | null = null;
+      private listeners = new Map<string, EventListener>();
       constructor() { FakeEventSource.current = this; }
+      addEventListener(type: string, listener: EventListener) { this.listeners.set(type, listener); }
+      emit(type: string) { this.listeners.get(type)?.(new MessageEvent(type)); }
       close() {}
     }
     vi.stubGlobal("EventSource", FakeEventSource);
@@ -1546,7 +1547,7 @@ describe("Work Hub activity attention surface", () => {
     mocks.request.mockImplementation(async (path: string) => { if (path === "/repository/progress") return { certifications: [] }; if (path === "/repository/safety-summary") return { score: 0, maximum: 110, bonus: 0, incomplete: true }; if (path === "/home") { homeReads += 1; return { announcements: [], tasks: [], shifts: [], meetings: [] }; } return []; });
     const view = render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ActivityWorkspace /></QueryClientProvider>);
     await waitFor(() => expect(homeReads).toBe(1));
-    FakeEventSource.current?.onmessage?.(new MessageEvent("message"));
+    FakeEventSource.current?.emit("message");
     await waitFor(() => expect(homeReads).toBeGreaterThan(1));
     view.unmount();
     vi.unstubAllGlobals();

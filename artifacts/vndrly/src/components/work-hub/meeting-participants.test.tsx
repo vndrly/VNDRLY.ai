@@ -84,8 +84,9 @@ it("clears selection and refuses stale company response after identity changes",
   );
   expect(change).toHaveBeenCalledWith([]);
 });
-it("denied or malformed directory never enables scheduling", async () => {
-  mocks.request.mockRejectedValue(Error("denied"));
+it.each(["denied", "malformed"])("%s directory never enables scheduling", async (failure) => {
+  if (failure === "denied") mocks.request.mockRejectedValue(Error("denied"));
+  else mocks.request.mockResolvedValue([{ id: "invalid", displayName: "Invalid person", sameCompany: true }]);
   const ready = vi.fn();
   render(
     <MeetingParticipants
@@ -95,7 +96,9 @@ it("denied or malformed directory never enables scheduling", async () => {
       onReady={ready}
     />,
   );
-  await screen.findByRole("alert");
+  await waitFor(() => expect(ready).toHaveBeenCalledTimes(2));
   expect(ready).toHaveBeenLastCalledWith(false);
+  expect(ready).not.toHaveBeenCalledWith(true);
+  expect(screen.queryByRole("checkbox")).toBeNull();
   expect(screen.queryByRole("button")).toBeNull();
 });

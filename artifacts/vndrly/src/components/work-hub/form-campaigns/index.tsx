@@ -807,6 +807,7 @@ export function OwnerProgress({
   fallbackTitle,
   fallbackState,
   cachedPoll,
+  fallbackPoll = false,
   pollDetail = false,
 }: {
   id: string;
@@ -818,6 +819,7 @@ export function OwnerProgress({
   fallbackTitle?: string;
   fallbackState?: { status: string; version: number; deadline?: string | null };
   cachedPoll?: { config: FormCampaignConfig; state: { status: string; version: number; deadline?: string | null } };
+  fallbackPoll?: boolean;
   pollDetail?: boolean;
 }) {
   const { t } = useTranslation();
@@ -957,7 +959,7 @@ export function OwnerProgress({
         </ActionButton>
       )}
       <ErrorNotice api={api} hideReadError={hideLoadingText} />
-      {config?.kind === "poll" && (d?.totals || pollDetail || fallbackTitle) && (
+      {(config?.kind === "poll" || (!config && fallbackPoll)) && (d?.totals || pollDetail || fallbackTitle) && (
         <div>
           <h4>{t("formCampaignLabels.c040")}</h4>
           {pollDetail && !d && results.length === 0 && <p>—</p>}
