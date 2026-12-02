@@ -11,7 +11,8 @@ vi.mock("@/hooks/use-brand", () => ({ useBrand: () => ({ primary: "teal" }) }));
 vi.mock("@/components/InPageHeader", () => ({ default: () => null }));
 vi.mock("@/components/LayeredPillButton", () => ({ default: ({ onPress, children }: any) => <button onClick={onPress}>{children}</button> }));
 vi.mock("@/lib/safety-api", () => ({ fetchSafetyMetrics: vi.fn(), fetchSafetyMaturity: vi.fn() }));
-vi.mock("@tanstack/react-query", () => ({ useQuery: ({ queryKey }: any) => queryKey[0] === "safety-metrics" ? { data: { safetyScore: 82, openEventCount: 2, openHipoCount: 1 } } : m.error ? { isError: true } : { data: {score:62,demo:true,incomplete:false,categories:[{id:"competence",level:2,weight:20,points:10,evidence:"Synthetic example",resources:[{id:"resource-id",title:"Program template"}]}]} } }));
+vi.mock("@/lib/safety-rubric-api", () => ({ fetchSafetyRubric: vi.fn() }));
+vi.mock("@tanstack/react-query", () => ({ useQuery: ({ queryKey }: any) => queryKey[0] === "safety-metrics" ? { data: { safetyScore: 82, openEventCount: 2, openHipoCount: 1 } } : queryKey[0] === "safety-rubric" ? { data: { active: false } } : m.error ? { isError: true } : { data: {score:62,demo:true,incomplete:false,categories:[{id:"competence",level:2,weight:20,points:10,evidence:"Synthetic example",resources:[{id:"resource-id",title:"Program template"}]}]} } }));
 import SafetyScore from "../safety-score";
 afterEach(() => { cleanup(); vi.clearAllMocks(); m.error = false; });
 it("shows company score separately from real training requirements and links to actions", () => {
