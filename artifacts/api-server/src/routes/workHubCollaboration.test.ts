@@ -224,6 +224,11 @@ describe.skipIf(process.env.VNDRLY_ISOLATED_TEST_DB !== "1")("collaboration dura
     const received = await request(app).get(endpoint).set("Cookie", memberCookie);
     expect(received.status).toBe(200);
     expect(received.body.filter((message: { body: string }) => message.body === envelope.payload.body)).toHaveLength(1);
+    const overview = await request(app).get("/work-hub/channels?limit=100").set("Cookie", memberCookie).expect(200);
+    expect(overview.body.find((channel: { id: string }) => channel.id === channelId)).toMatchObject({
+      directContactUserId: adminId,
+      lastMessageAt: received.body.find((message: { id: string }) => message.id === first.body.resource.id).createdAt,
+    });
     expect((await request(app).get(endpoint).set("Cookie", externalCookie)).status).toBe(404);
   });
   it("does not expose cross-company chats until the recipient accepts", async () => {

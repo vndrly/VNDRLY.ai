@@ -1,4 +1,4 @@
-export type PhysicalGate = {id:string;siteId:number;name:string;latitude:number|null;longitude:number|null;version:number;active:boolean;topology?:{kind:'independent'|'series'|'parallel';area:string;parentGateId:string|null;parallelGateId:string|null;destinations?:{id:string;name:string;gateId:string|null;latitude?:number;longitude?:number}[];defaultDestinationId?:string|null}|null};
+export type PhysicalGate = {id:string;siteId:number;name:string;latitude:number|null;longitude:number|null;version:number;active:boolean;topology?:{kind:'independent'|'series'|'parallel';area:string;parentGateId:string|null;parallelGateId:string|null;destinations?:{id:string;name:string;gateId:string|null;latitude?:number;longitude?:number;active?:boolean}[];defaultDestinationId?:string|null}|null};
 export function parallelGateGroup(gates:PhysicalGate[],gateId?:string) {
   const group=new Set<string>(gateId?[gateId]:[]);
   let changed=true;
@@ -7,12 +7,12 @@ export function parallelGateGroup(gates:PhysicalGate[],gateId?:string) {
 }
 export function gateCheckInDestinationDefaults(gates:PhysicalGate[],gateId?:string) {
   const gate=gates.find(g=>g.id===gateId),{named,children}=gateRoutingDestinations(gates,gateId);
-  return {destinationId:named.length?(gate?.topology?.defaultDestinationId??(named.length===1?named[0].id:undefined)):undefined,destinationGateId:!named.length&&children.length===1?children[0].id:undefined};
+  return {destinationId:named.length?(named.find(item=>item.id===gate?.topology?.defaultDestinationId)?.id??(named.length===1?named[0].id:undefined)):undefined,destinationGateId:!named.length&&children.length===1?children[0].id:undefined};
 }
 export function gateRoutingDestinations(gates:PhysicalGate[],gateId?:string) {
   const peers = parallelGateGroup(gates, gateId);
   const named = [...new Map(gates.filter(gate=>gate.active&&peers.has(gate.id))
-    .flatMap(gate=>gate.topology?.destinations??[]).map(item=>[item.id,item] as const)).values()];
+    .flatMap(gate=>gate.topology?.destinations??[]).filter(item=>item.active!==false).map(item=>[item.id,item] as const)).values()];
   const children = gates.filter(gate=>gate.active&&peers.has(gate.topology?.parentGateId??""));
   if (named.length) {
     for (const gate of children) {
@@ -27,7 +27,7 @@ export function gateCheckInDestinations(gates: PhysicalGate[], gateId?: string) 
     : children.map(gate => ({ id: gate.id, name: gate.topology?.area || gate.name, gateId: gate.id }));
   return routes.flatMap(route => {
     const station = gates.find(gate => gate.id === route.gateId && gate.active && gate.topology?.area);
-    return station ? [{ id: route.id, name: route.name, aliases: [station.name, station.topology!.area] }] : [];
+    return station ? [{ id: route.id, name: route.name, aliases: [station.name, station.topology!.area] }] : !route.gateId ? [{ id: route.id, name: route.name, aliases: [] }] : [];
   });
 }
 

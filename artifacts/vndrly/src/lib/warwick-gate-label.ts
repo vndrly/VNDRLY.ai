@@ -27,8 +27,8 @@ export function partnerSiteLabel(site: { name: string; partnerName?: string | nu
 }
 
 export function gateDashboardSelectorLabel(siteName: string, stationName: string): string {
-  const site = siteName.trim();
-  const station = stationName.trim();
+  const site = siteName.trim().replace(/^Warwick\s+/i, "");
+  const station = stationName.trim().replace(/^Warwick\s+/i, "");
   if (/^(?:Warwick\s+)?San Roman Completions$/i.test(site)) {
     const number = /^(?:(?:Warwick\s+)?San Roman Completions\s+)?(?:Gate\s+)?([12])$/i.exec(station)?.[1];
     if (number) return `San Roman Completions | ${number}`;

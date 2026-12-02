@@ -108,13 +108,12 @@ export default function GateShiftNotesList({ renderSnapshot }: { renderSnapshot?
   const fence = evaluateGpsFence({ gps: gpsPosition ? "locked" : "unavailable", origin: gpsPosition,
     site: latitude != null && longitude != null ? { latitude, longitude, siteRadiusMeters: selectedGate?.geofenceRadiusM ?? 500 } : null });
   const gpsStatus = fence.milesToSite == null ? "unavailable" : fence.insideFence ? "verified" : "mismatch";
-  const gpsLabel = !selectedGate ? es ? "Seleccione un acceso para comparar GPS" : "Choose a gate to compare GPS" : gpsStatus === "verified" ? es ? "GPS coincide con el acceso seleccionado" : "GPS matches the selected gate" : gpsStatus === "mismatch" ? es ? "GPS fuera del acceso seleccionado" : "GPS outside the selected gate" : es ? "GPS no disponible" : "GPS unavailable";
   const gateSelector = <GateSiteGateSelect sites={sites} siteId={selectedGate?.siteId ?? 0} gate={selectedGate}
     gateOptions={gates} history allOptionLabel={embeddedIosGatePage ? es ? "Todos" : "All" : es ? "Todos los accesos" : "All gates"} testId="select-shift-notes-location"
     showGateStatus={!embeddedIosGatePage} formatOptionLabel={embeddedIosGatePage ? undefined : gateDashboardSelectorLabel}
-    gpsStatus={gpsStatus} gpsLabel={gpsLabel} onChange={(_siteId, gateId) => setSelectedGateId(gateId)} />;
+    gpsStatus={gpsStatus} onChange={(_siteId, gateId) => setSelectedGateId(gateId)} />;
   return <div className={`${FIELD_OPS_PAGE_CLASS} space-y-5`}>
-    <div id="gate-shift-notes-page-header-native-slot" className="flex items-center gap-3"><ContentPaneBackLink href={selectedGate ? `/gate/change-over?${new URLSearchParams({ siteId: String(selectedGate.siteId), stationId: selectedGate.id })}` : "/gate/change-over"} ariaLabel={es ? "Panel" : "Dashboard"} /><ClipboardList aria-hidden="true" className="h-5 w-5 text-[var(--brand-primary)]" /><h1 className="text-2xl font-bold">{es ? "Notas de turno" : "Shift Notes"}</h1></div>
+    <div id="gate-shift-notes-page-header-native-slot" className="gate-page-heading flex items-center gap-3"><ContentPaneBackLink href={selectedGate ? `/gate/change-over?${new URLSearchParams({ siteId: String(selectedGate.siteId), stationId: selectedGate.id })}` : "/gate/change-over"} ariaLabel={es ? "Panel" : "Dashboard"} vectorArrow /><ClipboardList aria-hidden="true" className="h-5 w-5 shrink-0 text-[var(--brand-primary)]" /><h1 className="text-2xl font-bold tracking-tight">{es ? "Notas de turno" : "Shift Notes"}</h1></div>
     {!embeddedIosGatePage && <section aria-label={es ? "Sitio | Acceso" : "Site | Gate"} className="shift-card shift-card--selector-only">
       <div className="shift-card-center">{gateSelector}</div>
       <div className="shift-card-feedback" />
@@ -131,7 +130,6 @@ export default function GateShiftNotesList({ renderSnapshot }: { renderSnapshot?
         <BrandedInput aria-label={es ? "Buscar notas" : "Search notes"} placeholder={es ? "Buscar notas" : "Search notes"} className="gate-shift-notes-search min-w-0 flex-1" value={search} onChange={event => setSearch(event.target.value)} />
 
       </div>
-      {discovery.isPending && <p role="status">{es ? "Cargando accesos…" : "Loading gates…"}</p>}
       {discovery.isError && <p role="alert">{es ? "No se pudieron cargar los accesos autorizados." : "Authorized gates could not be loaded."}</p>}
       {discovery.isSuccess && !gates.length && <p>{es ? "No hay accesos autorizados." : "No authorized gates."}</p>}
       {shownGates.map(gate => <GateNotesGroup key={`${identity}:${gate.id}`} gate={gate} initialOpen={gate.id === initialGate} search={search} es={es} identity={identity} linkedNote={gate.id === selectedGateId ? linkedNote : null} renderSnapshot={renderSnapshot} />)}

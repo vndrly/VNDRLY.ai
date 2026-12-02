@@ -1,0 +1,88 @@
+.hub-meeting-datetime-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.hub-meeting-datetime { display: grid; min-width: 0; gap: 4px; font-size: 14px; }
+.hub-meeting-datetime > span { font-weight: 500; }
+.hub-meeting-datetime .hub-meeting-picker-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+  padding: 4px 8px;
+  text-align: start;
+  cursor: pointer;
+}
+.hub-meeting-picker-toggle > span { min-width: 0; line-height: 1.2; }
+.hub-meeting-picker-toggle [data-placeholder="true"] { color: #b3b3b3; }
+.hub-meeting-picker-toggle svg { width: 16px; height: 16px; flex: none; stroke: #fff; }
+.hub-meeting-picker-toggle:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
+.hub-meeting-picker {
+  display: grid;
+  grid-column: 1 / -1;
+  justify-self: start;
+  box-sizing: border-box;
+  width: min(100%, 17.6rem);
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--brand-primary);
+  border-radius: 12px;
+  background: #232323;
+  color: #ececec;
+}
+.hub-meeting-picker[data-align="end"] { justify-self: end; }
+.hub-meeting-picker .rdp-months { position: relative; }
+.hub-meeting-picker .rdp-nav {
+  display: flex;
+  justify-content: space-between;
+  position: absolute;
+  inset: 0 0 auto;
+}
+.hub-meeting-picker .rdp-month_caption {
+  display: grid;
+  min-height: 29px;
+  padding-inline: 31px;
+  place-items: center;
+  text-align: center;
+  font-weight: 700;
+}
+.hub-meeting-picker .rdp-month_grid { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.hub-meeting-picker .rdp-weekday { height: 24px; color: #b3b3b3; font-size: 12px; }
+.hub-meeting-picker .rdp-day { padding: 1px; text-align: center; }
+.hub-meeting-picker .rdp-day_button,
+.hub-meeting-picker .rdp-nav button {
+  display: inline-grid;
+  place-items: center;
+  width: min(100%, 29px);
+  min-height: 29px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #ececec;
+  cursor: pointer;
+}
+.hub-meeting-picker .rdp-nav button { width: 29px; }
+.hub-meeting-picker .rdp-chevron { width: 16px; height: 16px; fill: currentColor; }
+.hub-meeting-picker .rdp-today .rdp-day_button,
+.hub-meeting-picker :is(.rdp-day_button, .rdp-nav button):is(:hover, :focus-visible) {
+  border-color: var(--brand-primary);
+}
+.hub-meeting-picker .rdp-selected .rdp-day_button {
+  border-color: var(--brand-primary);
+  background: color-mix(in srgb, var(--brand-primary) 28%, #232323);
+  color: #fff;
+  font-weight: 700;
+}
+.hub-meeting-picker-time { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.hub-meeting-picker-time > label { display: grid; gap: 4px; min-width: 0; }
+.hub-meeting-picker-time select.hub-branded-field { min-height: 30px; padding-inline-start: 8px; }
+@supports (appearance: base-select) {
+  .hub-meeting-picker-time select::picker(select) {
+    top: auto;
+    bottom: anchor(top);
+    margin-block-start: 0;
+    margin-block-end: 4px;
+    max-block-size: min(20rem, 40dvh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}

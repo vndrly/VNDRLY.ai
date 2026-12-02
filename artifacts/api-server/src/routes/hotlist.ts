@@ -263,6 +263,7 @@ router.get("/hotlist/jobs", async (req, res) => {
         createdAt: hotlistJobsTable.createdAt,
         partnerName: partnersTable.name,
         partnerLogoUrl: partnersTable.logoUrl,
+        partnerLogoSquareUrl: partnersTable.logoSquareUrl,
         // Task #51 — unread comment badge for vendor-facing rows.
         // Same shape as the partner branch above so the dashboard
         // hotlist section can render the badge regardless of role.

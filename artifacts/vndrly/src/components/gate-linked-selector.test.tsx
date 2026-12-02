@@ -12,7 +12,7 @@ vi.mock("react-i18next",()=>({useTranslation:()=>({i18n:{language:"en"},t:(key:s
 import GateSiteGateSelect from "./gate-site-gate-select";
 beforeEach(()=>{mocks.failed=false;mocks.groupId="north-spur";});
 const gates=mocks.gates.map(({id,name,siteId})=>({id,name,siteId}));
-function view(id:string,onChange=vi.fn(),stationOnly=false) {return <QueryClientProvider client={new QueryClient()}><GateSiteGateSelect sites={[{id:1,name:"Site A"}]} siteId={1} gate={{id,name:gates.find(g=>g.id===id)!.name}} gateOptions={gates} stationOnly={stationOnly} gpsStatus="mismatch" gpsLabel="Outside selected gate" onChange={onChange}/></QueryClientProvider>;}
+function view(id:string,onChange=vi.fn(),stationOnly=false) {return <QueryClientProvider client={new QueryClient()}><GateSiteGateSelect sites={[{id:1,name:"Site A"}]} siteId={1} gate={{id,name:gates.find(g=>g.id===id)!.name}} gateOptions={gates} stationOnly={stationOnly} gpsStatus="mismatch" onChange={onChange}/></QueryClientProvider>;}
 it("uses station names without linked status when choosing an operating post", () => {
   const change = vi.fn();
   render(view("one", change, true));

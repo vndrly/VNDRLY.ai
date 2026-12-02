@@ -544,13 +544,20 @@ export function WorkHubFinance() {
     </div>
   );
 }
-export function FinanceRoleAssignments() {
+const financeAssignmentRoles = [
+  "billing_manager",
+  "payroll_viewer",
+  "payroll_preparer",
+  "payroll_approver",
+];
+
+export function FinanceRoleAssignments({ alphabetizeRoles = false }: { alphabetizeRoles?: boolean } = {}) {
   const { owner, query, mutation } = useFinance();
   const [userId, setUserId] = useState("");
   const [roles, setRoles] = useState<string[]>([]);
   if (!owner) return null;
   if (query.error) return <p role="alert">{query.error.message}</p>;
-  if (!query.data) return <p>Loading permissions…</p>;
+  if (!query.data) return null;
   if (!query.data.permissions.administer)
     return null;
   return (
@@ -600,12 +607,7 @@ export function FinanceRoleAssignments() {
           administration. Saving replaces this person's finance assignments.
         </p>
         <div className="finance-role-options">
-        {[
-          "billing_manager",
-          "payroll_viewer",
-          "payroll_preparer",
-          "payroll_approver",
-        ].map((role) => (
+        {(alphabetizeRoles ? [...financeAssignmentRoles].sort() : financeAssignmentRoles).map((role) => (
           <label key={role} className="finance-role-option">
             <input
               type="checkbox"

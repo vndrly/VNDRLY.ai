@@ -25,7 +25,7 @@ export default function NextStepsEmployeeHelper({ vendorId, siteId, siteName, st
     {(siteName || stationName) && <p className="text-sm text-muted-foreground">{[siteName, stationName].filter(Boolean).join(" · ")}</p>}
     <p className="text-sm">Choose who will staff this gate. Save their Gatekeeper capability and authorized site access in the existing employee profile. The next saved step will take you to the station’s shift and assignment.</p>
     {savedWorker && <p role="status" className="text-sm">Saved {savedWorker.kind === "managed" ? "contracted employee" : "employee"}: {savedWorker.name}. Reopen Next Steps to check the saved workflow. Enrollment or a linked login may still need attention in their profile.</p>}
-    {!canManage ? <p role="status">A current company administrator must manage employee roles and site access.</p> : loading ? <p role="status">Loading authorized employees and sites…</p> : !siteName ? <p role="status">This site is unavailable in your current company’s authorized site list. Choose the saved site again from Next Steps.</p> : <>
+    {!canManage ? <p role="status">A current company administrator must manage employee roles and site access.</p> : loading ? null : !siteName ? <p role="status">This site is unavailable in your current company’s authorized site list. Choose the saved site again from Next Steps.</p> : <>
       <div data-guidance-id="employment-choice" className="flex flex-wrap gap-2">
         <TogglePillButton color="brand" aria-pressed={choice === "direct"} onClick={() => { setChoice("direct"); onAddDirect(); }}>Add direct employee</TogglePillButton>
         <TogglePillButton color="brand" aria-pressed={choice === "managed"} onClick={() => setChoice("managed")}>Use contracted employee</TogglePillButton>

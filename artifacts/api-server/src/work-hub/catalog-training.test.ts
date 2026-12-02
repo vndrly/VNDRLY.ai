@@ -1,17 +1,42 @@
 import {beforeEach,describe,it,expect,vi} from 'vitest';
 import {PgDialect} from 'drizzle-orm/pg-core';
-const mocks=vi.hoisted(()=>({execute:vi.fn(),authority:vi.fn(),audience:vi.fn(),notice:vi.fn(),holds:vi.fn()}));
+const mocks=vi.hoisted(()=>({execute:vi.fn(),authority:vi.fn(),audience:vi.fn(),notice:vi.fn(),holds:vi.fn(),people:vi.fn()}));
 vi.mock('@workspace/db',()=>({db:{execute:mocks.execute,transaction:(run:any)=>run({execute:mocks.execute})}}));
 vi.mock('./library-core',()=>({libraryAuthority:mocks.authority,LibraryError:class extends Error{constructor(message:string,public status=409){super(message);}}}));
-vi.mock('./library-audience',()=>({expandLibraryAudience:mocks.audience,companyLibraryPeople:vi.fn()}));
+vi.mock('./library-audience',()=>({expandLibraryAudience:mocks.audience,companyLibraryPeople:mocks.people}));
 vi.mock('./form-campaign-service',()=>({queueCampaignNotice:mocks.notice}));
 vi.mock('../lib/notification-company-hold',()=>({pausedNotificationUserIds:mocks.holds}));
-import {updateCatalogCredential,readCatalogInstruction,updateCatalogInstruction,assignCatalogTraining,readCatalogExam,updateCatalogExam,catalogTrainingState} from './catalog-training';
+import {updateCatalogCredential,readCatalogInstruction,updateCatalogInstruction,assignCatalogTraining,readCatalogExam,updateCatalogExam,catalogTrainingState,requestCatalogTraining} from './catalog-training';
 import onlineInstruction from '../data/online-instruction.json';
 function completeInstruction(id:string){const c=onlineInstruction.courses.find(c=>c.id===id)!;return {version:c.version,reviewed:c.sessions.map(s=>s.id),responses:Object.fromEntries(c.sessions.flatMap(s=>s.checks.map(q=>[q.id,{attempts:[{correct:true}]}])))};}
 const actor={userId:901,vendorId:990,source:'web' as const};
-beforeEach(()=>{vi.clearAllMocks();mocks.authority.mockResolvedValue({owner:{type:'vendor',id:990},member:{role:'admin'}});mocks.holds.mockResolvedValue(new Set());});
+beforeEach(()=>{vi.clearAllMocks();mocks.authority.mockResolvedValue({owner:{type:'vendor',id:990},member:{role:'admin'}});mocks.holds.mockResolvedValue(new Set());mocks.people.mockResolvedValue([]);});
 describe('shared catalog instruction persistence',()=>{
+ it('notifies company admins only on the first verified section completion and respects notification holds',async()=>{
+  const course=onlineInstruction.courses.find(c=>c.id==='VUC001-C04')!;
+  const section=course.sessions[0];
+  const timestamp='2026-12-01T12:00:00Z';
+  const progress={version:course.version,sessionId:section.id,startedAt:timestamp,updatedAt:timestamp,reviewed:[],
+   responses:Object.fromEntries(section.checks.map(check=>[check.id,{attempts:[{option:check.answer,correct:true,at:timestamp}]}]))};
+  mocks.people.mockResolvedValue([{userId:901,role:'member',name:'Sample Learner'},{userId:902,role:'admin'},{userId:903,role:'admin'}]);
+  mocks.holds.mockResolvedValue(new Set([903]));
+  mocks.execute.mockResolvedValueOnce({rows:[{id:'assignment',progress:{instruction:progress}}]}).mockResolvedValueOnce({rows:[]});
+  const result=await updateCatalogInstruction(actor,course.id,{action:'review',sessionId:section.id});
+  expect(mocks.notice).toHaveBeenCalledWith(expect.anything(),expect.objectContaining({
+   userIds:[902],key:`catalog-section:assignment:${section.id}`,title:'Training section completed',
+   body:expect.stringContaining('Sample Learner'),
+  }));
+  mocks.execute.mockResolvedValueOnce({rows:[{id:'assignment',progress:{instruction:result.progress}}]}).mockResolvedValueOnce({rows:[]});
+  await updateCatalogInstruction(actor,course.id,{action:'review',sessionId:section.id});
+  expect(mocks.notice).toHaveBeenCalledTimes(1);
+ });
+ it('routes new training requests to the program and preserves the company notification hold',async()=>{
+  mocks.execute.mockResolvedValueOnce({rows:[{id:'request'}]});
+  mocks.people.mockResolvedValue([{userId:902,role:'admin'},{userId:903,role:'admin'}]);
+  mocks.holds.mockResolvedValue(new Set([903]));
+  await expect(requestCatalogTraining(actor,{targetId:'VUC001'})).resolves.toEqual({status:'pending'});
+  expect(mocks.notice).toHaveBeenCalledWith(expect.anything(),expect.objectContaining({userIds:[902],link:'/work-hub/bundle/VUC001'}));
+ });
  it('shows completed instruction but does not award Site Security before its final assessment',async()=>{
   const rows=onlineInstruction.courses.filter(c=>c.id.startsWith('VUC116-')).map(c=>({courseId:c.id,sources:['VUC116'],progress:{instruction:{reviewed:c.sessions.map(s=>s.id),updatedAt:'2026-11-19T12:00:00Z',responses:Object.fromEntries(c.sessions.flatMap(s=>s.checks.map(q=>[q.id,{attempts:[{correct:true}]}])))}}}));
   mocks.execute.mockResolvedValueOnce({rows}).mockResolvedValueOnce({rows:[]}).mockResolvedValueOnce({rows:[]});

@@ -54,7 +54,7 @@ export function GateVisitActions({ siteId, gateId, visit, disabled, allowUndo = 
     company: c("Company", "Empresa"), vehiclePlate: c("Tag", "Placa"), plateState: c("Issuing state", "Estado emisor") };
   return <>
     <div className="flex flex-wrap gap-2">
-      <button type="button" className="gate-history-filter" disabled={disabled} onClick={() => open("edit")}>{c("Edit", "Editar")}</button>
+      <button type="button" className="gate-history-filter gate-visit-edit" disabled={disabled} onClick={() => open("edit")}>{c("Edit", "Editar")}</button>
       {allowUndo && visit.checkOutTime && <button type="button" className="gate-history-filter" disabled={disabled} onClick={() => open("undo-checkout")}>{c("Undo check-out", "Revertir salida")}</button>}
     </div>
     <Dialog open={mode !== null} onOpenChange={next => { if (!next && !inFlight.current) setMode(null); }}>

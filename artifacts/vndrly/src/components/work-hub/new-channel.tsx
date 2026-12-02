@@ -4,6 +4,7 @@ import { useAuth } from "@/hooks/use-auth";
 import {
   commandEnvelope,
   createWorkHubOperationId,
+  isWorkHubReadTimeout,
   ownerForUser,
   workHubRequest,
 } from "@/lib/work-hub-client";
@@ -86,7 +87,7 @@ export function NewChannel({ onCreated, onCancel }: { onCreated: (id: string) =>
           </label>
         ))}
         {people.isPending && <p>Loading people…</p>}
-        {people.error && <p role="alert">{people.error.message}</p>}
+        {people.error && !isWorkHubReadTimeout(people.error) && <p role="alert">{people.error.message}</p>}
       </div>
       <div className="hub-create-actions">
       <ProfileActionButton

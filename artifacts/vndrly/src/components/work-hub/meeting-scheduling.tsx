@@ -3,15 +3,13 @@ import { useAuth } from "@/hooks/use-auth";
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarDays, Clock, Users } from "lucide-react";
-import { WorkHubMiniCardButton } from "./chrome";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { BrandedInput, BrandedSelect, WORK_HUB_BRANDED_FIELD_CLASS, WorkHubCardTitle, WorkHubMiniCardButton } from "./chrome";
+import "./meeting-scheduling.css";
 import {
   createWorkHubOperationId,
   workHubRequest,
 } from "@/lib/work-hub-client";
 import { HubError } from "./collaboration";
-import { WorkHubCardTitle } from "./chrome";
 type MeetingType = {
   id: string;
   title: string;
@@ -98,13 +96,13 @@ export function MeetingScheduling() {
   return (
     <section data-card-layout
       data-work-hub-card
-      className="mb-6 overflow-hidden rounded-xl border-2 border-[color:var(--brand-primary)] bg-card"
+      className="hub-scheduling"
       aria-label="Meeting scheduling pages"
     >
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b p-5">
+      <header className="hub-scheduling-header">
         <div>
-          <CardHeading as="h2"><WorkHubCardTitle icon={CalendarDays} className="text-xl">Meeting scheduling</WorkHubCardTitle></CardHeading>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <CardHeading as="h2"><WorkHubCardTitle icon={CalendarDays}>Meeting scheduling</WorkHubCardTitle></CardHeading>
+          <p className="hub-scheduling-muted">
             Set your availability and let signed-in teammates reserve a time.
           </p>
         </div>
@@ -120,7 +118,7 @@ export function MeetingScheduling() {
       </header>
       {createOpen && (
         <form
-          className="grid gap-3 border-b bg-muted/20 p-5 md:grid-cols-2"
+          className="hub-scheduling-form hub-scheduling-type-form"
           onSubmit={(e) => {
             e.preventDefault();
             mutation
@@ -149,17 +147,17 @@ export function MeetingScheduling() {
               .catch(() => undefined);
           }}
         >
-          <label className="grid gap-1 text-sm">
+          <label className="hub-scheduling-field">
             Meeting title
-            <Input
+            <BrandedInput
               required
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
             />
           </label>
-          <label className="grid gap-1 text-sm">
+          <label className="hub-scheduling-field">
             Duration (minutes)
-            <Input
+            <BrandedInput
               type="number"
               min={5}
               max={480}
@@ -170,21 +168,20 @@ export function MeetingScheduling() {
               }
             />
           </label>
-          <label className="grid gap-1 text-sm">
+          <label className="hub-scheduling-field">
             Description
-            <Textarea
+            <textarea className={WORK_HUB_BRANDED_FIELD_CLASS}
               value={form.description}
               onChange={(e) =>
                 setForm({ ...form, description: e.target.value })
               }
             />
           </label>
-          <div className="grid gap-3">
-            <label className="grid gap-1 text-sm">
+          <div className="hub-scheduling-form">
+            <label className="hub-scheduling-field">
               Scheduling page
-              <select
+              <BrandedSelect
                 aria-label="Scheduling page"
-                className="h-10 rounded border bg-background px-3"
                 value={form.visibility}
                 onChange={(e) =>
                   setForm({
@@ -197,17 +194,17 @@ export function MeetingScheduling() {
                 <option value="shared">
                   Shared — signed-in company teammates
                 </option>
-              </select>
+              </BrandedSelect>
             </label>
-            <label className="grid gap-1 text-sm">
+            <label className="hub-scheduling-field">
               Time zone
-              <Input
+              <BrandedInput
                 required
                 value={form.timezone}
                 onChange={(e) => setForm({ ...form, timezone: e.target.value })}
               />
             </label>
-            <label className="flex items-center gap-2 text-sm">
+            <label className="hub-scheduling-checkbox">
               <input
                 type="checkbox"
                 checked={form.active}
@@ -227,15 +224,14 @@ export function MeetingScheduling() {
           </WorkHubMiniCardButton>
         </form>
       )}
-      <div className="grid lg:grid-cols-[280px_minmax(0,1fr)]">
-        <aside className="border-r p-4">
-          <div className="mb-4 flex gap-4" role="tablist">
+      <div className="hub-scheduling-layout">
+        <aside className="hub-scheduling-sidebar">
+          <div className="hub-scheduling-tabs" role="tablist">
             {["personal", "shared"].map((v) => (
               <button
                 key={v}
                 role="tab"
                 aria-selected={view === v}
-                className={`pb-2 text-sm capitalize ${view === v ? "border-b-2 border-[var(--brand-primary)] font-semibold" : "text-muted-foreground"}`}
                 onClick={() => setView(v)}
               >
                 {v === "personal" ? "My pages" : "Shared pages"}
@@ -250,27 +246,27 @@ export function MeetingScheduling() {
             .map((t) => (
               <button
                 key={t.id}
-                className={`mb-2 w-full rounded-lg border p-4 text-left ${selected === t.id ? "border-[var(--brand-primary)] bg-muted" : ""}`}
+                className="hub-scheduling-page" aria-pressed={selected === t.id}
                 onClick={() => choose(t)}
               >
-                <h3 className="font-semibold">{t.title}</h3>
-                <p className="mt-2 flex gap-2 text-xs text-muted-foreground">
-                  <Clock className="h-4 w-4" />
+                <h3>{t.title}</h3>
+                <p className="hub-scheduling-page-meta">
+                  <Clock aria-hidden="true" />
                   {t.durationMinutes} min · {t.active ? t.visibility : "Paused"}
                 </p>
               </button>
             ))}
         </aside>
-        <div className="min-w-0 p-5">
+        <div className="hub-scheduling-content">
           {current ? (
             <>
-              <div className="flex flex-wrap justify-between gap-3">
+              <div className="hub-scheduling-type-heading">
                 <div>
-                  <h3 className="text-xl font-semibold">{current.title}</h3>
-                  <p className="mt-2 text-sm text-muted-foreground">
+                  <h3>{current.title}</h3>
+                  <p className="hub-scheduling-muted">
                     {current.description}
                   </p>
-                  <p className="mt-2 text-xs">
+                  <p className="hub-scheduling-muted">
                     {current.durationMinutes} minutes · {current.timezone} ·
                     Internal audio
                   </p>
@@ -289,22 +285,22 @@ export function MeetingScheduling() {
               </div>
               {current.canManage && (
                 <details
-                  className="mt-5 rounded-lg border p-4"
+                  className="hub-scheduling-availability"
                   open={!availability.data?.windows.length || undefined}
                 >
-                  <summary className="cursor-pointer font-semibold">
+                  <summary>
                     Manage availability
                   </summary>
-                  <p className="mt-2 text-xs text-muted-foreground">
+                  <p className="hub-scheduling-muted">
                     Dates below use your device time zone:{" "}
                     {Intl.DateTimeFormat().resolvedOptions().timeZone}. Existing
                     reservations stay on the calendar when availability changes.
                   </p>
-                  <div className="my-3 grid gap-2">
+                  <div className="hub-scheduling-windows">
                     {windows.map((w, index) => (
                       <div
                         key={`${w.startsAt}-${index}`}
-                        className="flex flex-wrap items-center justify-between gap-3 text-sm"
+                        className="hub-scheduling-window"
                       >
                         <span>
                           {new Date(w.startsAt).toLocaleString()} —{" "}
@@ -323,7 +319,7 @@ export function MeetingScheduling() {
                     ))}
                   </div>
                   <form
-                    className="grid gap-3 md:grid-cols-3"
+                    className="hub-scheduling-form hub-scheduling-window-form"
                     onSubmit={(e) => {
                       e.preventDefault();
                       setDraftWindows([
@@ -336,9 +332,9 @@ export function MeetingScheduling() {
                       setWindowForm({ start: "", end: "" });
                     }}
                   >
-                    <label className="grid gap-1 text-sm">
+                    <label className="hub-scheduling-field">
                       Available from
-                      <Input
+                      <BrandedInput
                         type="datetime-local"
                         required
                         value={windowForm.start}
@@ -350,9 +346,9 @@ export function MeetingScheduling() {
                         }
                       />
                     </label>
-                    <label className="grid gap-1 text-sm">
+                    <label className="hub-scheduling-field">
                       Available until
-                      <Input
+                      <BrandedInput
                         type="datetime-local"
                         required
                         min={windowForm.start}
@@ -366,7 +362,7 @@ export function MeetingScheduling() {
                       Add window
                     </WorkHubMiniCardButton>
                   </form>
-                  <div className="mt-4">
+                  <div className="hub-scheduling-save">
                     <WorkHubMiniCardButton
                       disabled={draftWindows === null || mutation.isPending}
                       onClick={() =>
@@ -389,20 +385,20 @@ export function MeetingScheduling() {
                   </div>
                 </details>
               )}
-              <section className="mt-6">
-                <h4 className="flex items-center gap-2 font-semibold">
-                  <CalendarDays className="h-5 w-5" />
+              <section className="hub-scheduling-reservation">
+                <h4 className="hub-scheduling-section-heading">
+                  <CalendarDays aria-hidden="true" />
                   Choose a time
                 </h4>
-                <p className="mt-1 text-xs text-muted-foreground">
+                <p className="hub-scheduling-muted">
                   Shown in your device time zone. Your existing meetings and the
                   host’s meetings are excluded.
                 </p>
-                <div className="my-4 grid max-h-64 gap-2 overflow-auto sm:grid-cols-2 xl:grid-cols-3">
+                <div className="hub-scheduling-slots">
                   {availability.data?.slots.map((time) => (
                     <button
                       key={time}
-                      className={`rounded border p-3 text-sm ${slot === time ? "border-[var(--brand-primary)] bg-muted font-semibold" : ""}`}
+                      aria-pressed={slot === time}
                       onClick={() => setSlot(time)}
                     >
                       {new Date(time).toLocaleString()}
@@ -411,14 +407,14 @@ export function MeetingScheduling() {
                 </div>
                 {!availability.isLoading &&
                   !availability.data?.slots.length && (
-                    <p className="py-3 text-sm text-muted-foreground">
+                    <p className="hub-scheduling-muted">
                       No available times. The host can add availability or
                       reopen this page.
                     </p>
                   )}
                 {slot && (
                   <form
-                    className="grid gap-3"
+                    className="hub-scheduling-form"
                     onSubmit={(e) => {
                       e.preventDefault();
                       mutation
@@ -434,9 +430,9 @@ export function MeetingScheduling() {
                         .catch(() => undefined);
                     }}
                   >
-                    <label className="grid gap-1 text-sm">
+                    <label className="hub-scheduling-field">
                       Notes for the host
-                      <Textarea
+                      <textarea className={WORK_HUB_BRANDED_FIELD_CLASS}
                         value={note}
                         onChange={(e) => setNote(e.target.value)}
                       />
@@ -450,11 +446,10 @@ export function MeetingScheduling() {
                   </form>
                 )}
                 {booked && (
-                  <p role="status" className="mt-4 text-sm">
+                  <p role="status" className="hub-scheduling-booked">
                     Meeting reserved.{" "}
                     <a
-                      className="font-semibold underline"
-                      href={`/work-hub/chat?view=meetings&meeting=${booked}`}
+                           href={`/work-hub/chat?view=meetings&meeting=${booked}`}
                     >
                       Open your meeting
                     </a>
@@ -463,8 +458,8 @@ export function MeetingScheduling() {
               </section>
             </>
           ) : (
-            <div className="flex min-h-64 flex-col items-center justify-center gap-3 text-center text-muted-foreground">
-              <Users className="h-10 w-10 text-[var(--brand-primary)]" />
+            <div className="hub-scheduling-empty">
+              <Users aria-hidden="true" />
               <p>Select a meeting type or create your scheduling page.</p>
             </div>
           )}

@@ -1,6 +1,5 @@
 import { CardHeading } from "@/components/ui/card-heading";
-import { Check, ChevronDown, Vote } from "lucide-react";
-import * as SelectPrimitive from "@radix-ui/react-select";
+import { FileText, Vote } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { isWorkHubAdmin } from "@/lib/work-hub-client";
 import React, { useEffect, useId, useRef, useState } from "react";
@@ -17,8 +16,8 @@ import {
 import { useCampaign } from "./use-campaign";
 import {ProfileActionButton} from "@/components/gate-profile-chrome";
 import { Input } from "@/components/ui/input";
+import { GateDropdown } from "@/components/gate-dropdown";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -66,9 +65,11 @@ export function CampaignEditor({
   onSaved,
   allowPolls = true,
   backgroundReads = false,
+  revision = false,
 }: {
   allowPolls?: boolean;
   backgroundReads?: boolean;
+  revision?: boolean;
   initial?: FormCampaignConfig;
   id?: string;
   version?: number;
@@ -104,6 +105,7 @@ export function CampaignEditor({
         initial ??
         FormCampaignConfigSchema.parse({
           kind: "acknowledgement",
+          policyVersion: "",
           title: t("formCampaignLabels.e001"),
           briefing: { enabled: true, hour: 8, minute: 0, push: false },
         }),
@@ -191,41 +193,8 @@ export function CampaignEditor({
       policyAttachmentId: null,
     });
   };
-  const kindSelector = backgroundReads ? (
-    <Select value={config.kind} onValueChange={selectKind}>
-      <SelectPrimitive.Trigger className="app-select-trigger hub-poll-kind-trigger" aria-label={t("formCampaignLabels.c006")}>
-        <SelectPrimitive.Value />
-        <SelectPrimitive.Icon asChild><ChevronDown aria-hidden="true" size={16} /></SelectPrimitive.Icon>
-      </SelectPrimitive.Trigger>
-      <SelectPrimitive.Portal>
-        <SelectPrimitive.Content data-overlay-menu="" position="popper" align="end" sideOffset={4} collisionPadding={12} className="app-select-menu hub-poll-kind-menu">
-          <SelectPrimitive.Viewport>
-            {kindOptions.map(option => <SelectPrimitive.Item key={option.value} value={option.value}>
-              <SelectPrimitive.ItemIndicator><Check aria-hidden="true" size={16} /></SelectPrimitive.ItemIndicator>
-              <SelectPrimitive.ItemText>{option.label}</SelectPrimitive.ItemText>
-            </SelectPrimitive.Item>)}
-          </SelectPrimitive.Viewport>
-        </SelectPrimitive.Content>
-      </SelectPrimitive.Portal>
-    </Select>
-  ) : allowPolls ? (
-    <Select value={config.kind} onValueChange={selectKind}>
-      <SelectTrigger className="hub-poll-kind-trigger" aria-label={t("formCampaignLabels.c006")}>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent align="end" collisionPadding={12} className="hub-poll-kind-menu">
-        {kindOptions.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
-      </SelectContent>
-    </Select>
-  ) : (
-    <select
-      aria-label={t("formCampaignLabels.c006")}
-      className="border-2 rounded p-2 bg-card"
-      value={config.kind}
-      onChange={event => selectKind(event.target.value)}
-    >
-      {kindOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-    </select>
+  const kindSelector = (
+    <GateDropdown aria-label={t("formCampaignLabels.c006")} className="hub-poll-kind-trigger" value={config.kind} onValueChange={selectKind} options={kindOptions} />
   );
   const reviewButton = (
     <ActionButton
@@ -277,12 +246,12 @@ export function CampaignEditor({
     >
       <DialogContent
         hideClose={allowPolls}
-        footerAction={config.kind === "poll" ? (review ? previewActions : reviewButton) : undefined}
-        className={backgroundReads ? "hub-poll-editor-dialog" : "max-w-2xl max-h-[90vh] overflow-y-auto"}
+        footerAction={allowPolls ? (review ? previewActions : reviewButton) : undefined}
+        className={allowPolls ? "hub-poll-editor-dialog" : "max-w-2xl max-h-[90vh] overflow-y-auto"}
       >
         <DialogHeader className={allowPolls && !review ? "hub-poll-editor-header" : undefined}>
           <DialogTitle className={config.kind === "poll" ? "hub-poll-modal-title" : undefined}>
-            {config.kind === "poll"
+            {config.kind === "acknowledgement" ? (id ? "Edit policy" : "Create policy") : revision ? "Edit poll" : config.kind === "poll"
               ? t("formCampaignLabels.createNewPoll")
               : allowPolls
                 ? t("formCampaignLabels.c001")
@@ -290,6 +259,7 @@ export function CampaignEditor({
           </DialogTitle>
           {allowPolls && !review && kindSelector}
         </DialogHeader>
+        {revision && <p className="hub-poll-revision-note">Published responses are preserved. Save your changes as a revised draft, then publish the revision when ready.</p>}
         {review ? (
           <section className={review.kind === "poll" ? "hub-poll-review" : "space-y-3"}>
             <h3>
@@ -322,10 +292,10 @@ export function CampaignEditor({
               · {review.durationHours ?? (review.kind === "poll" ? 24 : 720)}{" "}
               {t("formCampaignLabels.c002")}
             </p>
-            {review.kind !== "poll" && previewActions}
+            {!allowPolls && review.kind !== "poll" && previewActions}
           </section>
         ) : (
-          <section className={config.kind === "poll" ? "hub-poll-editor" : "space-y-3"}>
+          <section className={allowPolls ? "hub-poll-editor" : "space-y-3"}>
             {!allowPolls && kindSelector}
             {config.kind === "form" && (
               <select
@@ -366,6 +336,7 @@ export function CampaignEditor({
               <>
                 <EditorInput
                   aria-label={t("formCampaignLabels.c015")}
+                  placeholder="Version 1.0"
                   value={config.policyVersion}
                   onChange={(e) => edit({ policyVersion: e.target.value })}
                 />
@@ -377,20 +348,9 @@ export function CampaignEditor({
                 />
                 <label>
                   {t("formCampaignLabels.c018")}
-                  <select
-                    aria-label={t("formCampaignLabels.c019")}
-                    value={config.policyAttachmentId ?? ""}
-                    onChange={(e) =>
-                      edit({ policyAttachmentId: e.target.value || null })
-                    }
-                  >
-                    <option value="">{t("formCampaignLabels.c020")}</option>
-                    {api.data?.files.map((file) => (
-                      <option key={file.id} value={file.id}>
-                        {file.fileName}
-                      </option>
-                    ))}
-                  </select>
+                  <GateDropdown aria-label={t("formCampaignLabels.c019")} value={config.policyAttachmentId ?? ""}
+                    onValueChange={value => edit({ policyAttachmentId: value || null })}
+                    options={[{ value: "", label: t("formCampaignLabels.c020") }, ...(api.data?.files ?? []).map(file => ({ value: file.id, label: file.fileName }))]} />
                 </label>
               </>
             ) : config.kind === "poll" ? (
@@ -426,12 +386,6 @@ export function CampaignEditor({
                   config.allowVoteChanges,
                   (value) => edit({ allowVoteChanges: value }),
                 )}
-                {checkbox(
-                  t("formCampaignLabels.e006"),
-                  config.resultsTiming === "live",
-                  (value) =>
-                    edit({ resultsTiming: value ? "live" : "at_close" }),
-                )}
               </>
             ) : null}
             <label className="hub-poll-editor-field">
@@ -447,10 +401,11 @@ export function CampaignEditor({
                 }
               />
             </label>
-            <EditorInput
+            <GateDropdown
               aria-label={t("formCampaignLabels.c025")}
               value={config.timezone}
-              onChange={(e) => edit({ timezone: e.target.value })}
+              onValueChange={value => edit({ timezone: value })}
+              options={Array.from(new Set([config.timezone, "UTC", ...((Intl as typeof Intl & { supportedValuesOf?: (key: string) => string[] }).supportedValuesOf?.("timeZone") ?? ["America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles", "America/Anchorage", "Pacific/Honolulu"])])).sort().map(zone => ({ value: zone, label: zone.replaceAll("_", " ") }))}
             />
             {checkbox(
               t("formCampaignLabels.e007"),
@@ -540,29 +495,21 @@ export function CampaignEditor({
               <>
                 <label>
                   {t("formCampaignLabels.c028")}
-                  <select
+                  <GateDropdown
                     aria-label={t("formCampaignLabels.c029")}
-                    value={config.escalation?.userId ?? ""}
-                    onChange={(e) =>
+                    value={String(config.escalation?.userId ?? "")}
+                    onValueChange={value =>
                       edit({
-                        escalation: e.target.value
+                        escalation: value
                           ? {
-                              userId: Number(e.target.value),
+                              userId: Number(value),
                               delayHours: config.escalation?.delayHours ?? 24,
                             }
                           : null,
                       })
                     }
-                  >
-                    <option value="">{t("formCampaignLabels.c030")}</option>
-                    {api.data?.people
-                      .filter((p) => p.role === "admin")
-                      .map((p) => (
-                        <option key={p.userId} value={p.userId}>
-                          {p.name}
-                        </option>
-                      ))}
-                  </select>
+                    options={[{ value: "", label: t("formCampaignLabels.c030") }, ...(api.data?.people ?? []).filter(p => p.role === "admin").map(p => ({ value: String(p.userId), label: p.name }))]}
+                  />
                 </label>
                 {config.escalation && (
                   <EditorInput
@@ -581,7 +528,7 @@ export function CampaignEditor({
                 )}
               </>
             )}
-            {config.kind !== "poll" && reviewButton}
+            {!allowPolls && config.kind !== "poll" && reviewButton}
           </section>
         )}
         {error && <p role="alert">{error}</p>}
@@ -600,10 +547,13 @@ export function CampaignEditor({
     </Dialog>
   );
 }
-export function EmployeeForm({ id, hideLoadingText = false, fallbackTitle, pollSummary }: {
+export function EmployeeForm({ id, hideLoadingText = false, fallbackTitle, pollSummary, onSubmitted, hideResults = false, plainClosedChoices = false }: {
   id: string;
   hideLoadingText?: boolean;
   fallbackTitle?: string;
+  onSubmitted?: () => void;
+  hideResults?: boolean;
+  plainClosedChoices?: boolean;
   pollSummary?: { title: string; state: { deadline?: string | null }; editorConfig?: FormCampaignConfig };
 }) {
   const { t } = useTranslation();
@@ -649,7 +599,8 @@ export function EmployeeForm({ id, hideLoadingText = false, fallbackTitle, pollS
       deadline === null
         ? null
         : Math.max(0, Math.ceil((deadline - tick) / 1000)),
-    canSubmit = Boolean(d?.canSubmit) && !(poll && remaining === 0);
+    canSubmit = Boolean(d?.canSubmit) && !(poll && remaining === 0),
+    closedChoices = plainClosedChoices && (d?.state.status === "closed" || remaining === 0);
   return (
     <section className={pollSummary ? "hub-home-card hub-poll-detail-card" : card}>
       <CardHeading as="h3" className={pollSummary ? "hub-poll-detail-title" : "font-bold text-lg"} icon={poll ? <Vote aria-hidden="true" /> : undefined}>{pollSummary?.title ?? c?.title}</CardHeading>
@@ -759,16 +710,16 @@ export function EmployeeForm({ id, hideLoadingText = false, fallbackTitle, pollS
         </>
       ) : (
         <>
-          <p>
+          {!closedChoices && <p>
             {c && (c.anonymous
               ? t("formCampaignLabels.e004")
               : t("formCampaignLabels.e017"))}
             {t("formCampaignLabels.c037")} {c?.maxSelections ?? "—"}
-          </p>
+          </p>}
           {!c && <p>—</p>}
           {c?.choices.map((choice) => (
             <label key={choice.id} className={pollSummary ? "hub-poll-choice" : "flex gap-2"}>
-              <input
+              {!closedChoices && <input
                 type={c.maxSelections === 1 ? "radio" : "checkbox"}
                 name="poll-choice"
                 checked={selected.includes(choice.id)}
@@ -784,7 +735,7 @@ export function EmployeeForm({ id, hideLoadingText = false, fallbackTitle, pollS
                           : ids,
                   )
                 }
-              />
+              />}
               {choice.label}
             </label>
           ))}
@@ -819,7 +770,7 @@ export function EmployeeForm({ id, hideLoadingText = false, fallbackTitle, pollS
                     ? { acknowledged: ack }
                     : { choices: selected },
               version: d.version,
-            })
+            }, { onSuccess: onSubmitted })
           }
         >
           {d?.response
@@ -832,7 +783,7 @@ export function EmployeeForm({ id, hideLoadingText = false, fallbackTitle, pollS
         </ActionButton>
       )}
       <ErrorNotice api={api} hideReadError={hideLoadingText} />
-      {(d?.totals || (poll && !d)) && (
+      {!hideResults && (d?.totals || (poll && !d)) && (
         <div>
           <h4>{t("formCampaignLabels.c040")}</h4>
           {!d && <p>—</p>}
@@ -856,6 +807,7 @@ export function OwnerProgress({
   fallbackTitle,
   fallbackState,
   cachedPoll,
+  fallbackPoll = false,
   pollDetail = false,
 }: {
   id: string;
@@ -867,6 +819,7 @@ export function OwnerProgress({
   fallbackTitle?: string;
   fallbackState?: { status: string; version: number; deadline?: string | null };
   cachedPoll?: { config: FormCampaignConfig; state: { status: string; version: number; deadline?: string | null } };
+  fallbackPoll?: boolean;
   pollDetail?: boolean;
 }) {
   const { t } = useTranslation();
@@ -904,10 +857,10 @@ export function OwnerProgress({
   const leaders = highestVotes > 0 ? d?.totals?.filter(result => result.votes === highestVotes) : [];
   const leadingResultId = leaders?.length === 1 ? leaders[0].id : undefined;
   return (
-    <section className={pollDetail ? "hub-home-card hub-poll-detail-card" : card}>
-      <CardHeading as="h3" className={pollDetail ? "hub-poll-detail-title" : "font-bold text-lg"} icon={config?.kind === "poll" || fallbackTitle ? <Vote aria-hidden="true" /> : undefined}>{config?.title ?? fallbackTitle}</CardHeading>
+    <section className={pollDetail ? "hub-home-card hub-poll-detail-card hub-campaign-owner-card" : `${card} hub-campaign-owner-card`}>
+      <CardHeading as="h3" className={pollDetail ? "hub-poll-detail-title" : "font-bold text-lg"} icon={config?.kind === "acknowledgement" ? <FileText aria-hidden="true" /> : config?.kind === "poll" || fallbackTitle ? <Vote aria-hidden="true" /> : undefined}>{config?.title ?? fallbackTitle}</CardHeading>
       <p>{config?.description ?? (pollDetail ? "—" : undefined)}</p>
-      {(config?.kind === "poll" || pollDetail) && <p className={pollDetail ? "hub-poll-question" : "font-semibold"}>{config?.question ?? "—"}</p>}
+      {config?.kind === "poll" && <p className={pollDetail ? "hub-poll-question" : "font-semibold"}>{config.question ?? "—"}</p>}
       <p>
         {state?.status ?? "—"} ·{" "}
         {state?.deadline
@@ -919,11 +872,12 @@ export function OwnerProgress({
           {onReuse && <ActionButton disabled={!config} onClick={() => config && onReuse(config)}>Reuse</ActionButton>}
           {onReuse && state?.status !== "draft" && <ActionButton disabled={!config} onClick={() => config && onReuse(config)}>Customize</ActionButton>}
           {onDeleted && <ActionButton disabled={!state || api.mutation.isPending || api.uncertain} onClick={() => state && api.send({ path: `/form-campaigns/${id}/archive`, payload: {}, version: state.version }, { onSuccess: onDeleted })}>Delete</ActionButton>}
+          {config?.kind === "poll" && state?.status === "published" && <ActionButton disabled={api.mutation.isPending || api.uncertain} onClick={() => api.send({ path: `/form-campaigns/${id}/end`, payload: {}, version: state.version })}>End poll</ActionButton>}
           {backAction}
         </div>
       )}
       <p>
-        <span>{d?.counts.responded ?? "—"} / {d?.counts.eligible ?? "—"} {t("formCampaignLabels.c043")}</span>{" "}
+        <span>{d?.counts.responded ?? "—"} / {d?.counts.eligible ?? "—"} {config?.kind === "acknowledgement" ? "acknowledged" : t("formCampaignLabels.c043")}</span>{" "}
         <span>{d?.counts.pending ?? "—"} {t("formCampaignLabels.c044")}</span>{" "}
         <span>{d?.counts.overdue ?? "—"} {t("formCampaignLabels.c045")}</span>{" "}
         <span>{d?.counts.excluded ?? "—"} {t("formCampaignLabels.c046")}</span>
@@ -935,14 +889,18 @@ export function OwnerProgress({
               {t("formCampaignLabels.c047")}
             </ActionButton>
           )}
-          <ActionButton
+          {config?.kind === "acknowledgement" ? <ActionButton
+            color="brand"
+            disabled={!state || api.mutation.isPending || api.uncertain}
+            onClick={() => state && api.send({ path: `/form-campaigns/${id}/publish`, payload: {}, version: state.version })}
+          >Save and publish</ActionButton> : <ActionButton
             color="brand"
             aria-expanded={review}
             aria-controls={review ? publicationReviewId : undefined}
             onClick={() => setReview(open => !open)}
           >
             {t("formCampaignLabels.c048")}
-          </ActionButton>
+          </ActionButton>}
         </div>
       )}
       {review && (
@@ -1001,7 +959,7 @@ export function OwnerProgress({
         </ActionButton>
       )}
       <ErrorNotice api={api} hideReadError={hideLoadingText} />
-      {(d?.totals || pollDetail || fallbackTitle) && (
+      {(config?.kind === "poll" || (!config && fallbackPoll)) && (d?.totals || pollDetail || fallbackTitle) && (
         <div>
           <h4>{t("formCampaignLabels.c040")}</h4>
           {pollDetail && !d && results.length === 0 && <p>—</p>}
@@ -1014,7 +972,7 @@ export function OwnerProgress({
       )}
       {!config?.anonymous && (d?.receipts || pollDetail || fallbackTitle) && (
         <div>
-          <h4>{t("formCampaignLabels.c054")}</h4>
+          <h4>{config?.kind === "acknowledgement" ? "Acknowledgment receipts" : t("formCampaignLabels.c054")}</h4>
           {pollDetail && !d && <p>—</p>}
           {d?.receipts?.map((r) => (
             <p key={r.instanceId}>
@@ -1040,7 +998,7 @@ export function OwnerProgress({
       )}
       {config?.anonymous && <p>{t("formCampaignLabels.c055")}</p>}
       <div>
-        <h4>{t("formCampaignLabels.c056")}</h4>
+        <h4>{config?.kind === "acknowledgement" ? "Briefing history" : t("formCampaignLabels.c056")}</h4>
         {pollDetail && !d && <p>—</p>}
         {d?.briefings.map((b) => (
           <p key={b.id}>

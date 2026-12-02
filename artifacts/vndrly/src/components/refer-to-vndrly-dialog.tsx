@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { PngPillButton } from "@/components/png-pill-rollover";
 import { useToast } from "@/hooks/use-toast";
 import { onboardingApi } from "@/lib/onboarding-api";
+import "./refer-to-vndrly-dialog.css";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -71,10 +72,10 @@ export function ReferToVndrlyDialog({ trigger }: ReferToVndrlyDialogProps) {
       }}
     >
       <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent data-testid="refer-to-vndrly-dialog">
+      <DialogContent className="refer-to-vndrly-dialog" data-testid="refer-to-vndrly-dialog">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <UserPlus className="w-5 h-5" style={{ color: "var(--brand-primary)" }} />
+          <DialogTitle>
+            <UserPlus aria-hidden="true" />
             {t("refer.title", { defaultValue: "Refer to VNDRLY" })}
           </DialogTitle>
           <DialogDescription>
@@ -84,8 +85,8 @@ export function ReferToVndrlyDialog({ trigger }: ReferToVndrlyDialogProps) {
             })}
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-          <div>
+        <form onSubmit={handleSubmit} noValidate>
+          <div className="refer-to-vndrly-field">
             <Label htmlFor="refer-email">
               {t("refer.emailLabel", { defaultValue: "Recipient email" })}
             </Label>
@@ -104,23 +105,21 @@ export function ReferToVndrlyDialog({ trigger }: ReferToVndrlyDialogProps) {
             />
             {fieldError && (
               <p
-                className="mt-1 text-sm text-destructive"
+                className="refer-to-vndrly-error"
                 data-testid="text-refer-error"
               >
                 {fieldError}
               </p>
             )}
           </div>
-          <div className="flex justify-end pt-2">
+          <div className="refer-to-vndrly-actions">
             <PngPillButton
               color="blue"
               type="submit"
-
-              className="px-2"
               disabled={submitting}
               data-testid="button-refer-submit"
             >
-              <Send className="w-4 h-4" />
+              <Send aria-hidden="true" />
               {submitting
                 ? t("refer.sending", { defaultValue: "Sending…" })
                 : t("refer.sendInvite", { defaultValue: "Send invite" })}

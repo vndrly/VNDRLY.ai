@@ -332,12 +332,8 @@ export default function OrgMembersCard({
     <Container className={embedded ? "vendor-staffing-category" : undefined} data-testid={`card-${orgType}-members`}>
       <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle className="flex items-center gap-2">
-          {collapsibleWorkforce ? <WorkforceGroupToggle open={workforceExpanded} onToggle={() => setWorkforceExpanded(value => !value)}>
-            <UserCheck className="w-5 h-5" style={{ color: "var(--brand-primary)" }} />Administrative Team ({teamCount})
-          </WorkforceGroupToggle> : <>
           <UserCheck className="w-5 h-5" style={{ color: "var(--brand-primary)" }} />
-          Administrative Team Members ({members.length})
-          </>}
+          {collapsibleWorkforce ? "Administrative Team" : `Administrative Team Members (${members.length})`}
         </CardTitle>
         {onAddStaff ? <button type="button" className={embedded ? "vendor-staffing-add-link" : "vendor-mini-card-button"} data-testid={`button-add-${orgType}-member`} onClick={onAddStaff}><Plus className="w-4 h-4" />{addMemberLabel}</button> : (        <PngPillButton
           color="brand"
@@ -349,6 +345,13 @@ export default function OrgMembersCard({
           <Plus className="w-4 h-4" />
           {addMemberLabel}
         </PngPillButton>)}
+        {collapsibleWorkforce && <WorkforceGroupToggle
+          label={`Administrative Team (${teamCount})`}
+          open={workforceExpanded}
+          onToggle={() => setWorkforceExpanded(value => !value)}
+        >
+          ({teamCount})
+        </WorkforceGroupToggle>}
         <Dialog open={addOpen} onOpenChange={setAddOpen}>
           <DialogContent className="max-w-md">
             <DialogHeader>
@@ -546,7 +549,7 @@ export default function OrgMembersCard({
       </AlertDialog>
       {(!collapsibleWorkforce || workforceExpanded) && <CardContent className="p-0">
         {isLoading ? (
-          <div className="p-6 text-center text-muted-foreground text-sm">
+          <div data-loading-copy="" className="p-6 text-center text-muted-foreground text-sm">
             Loading staff…
           </div>
         ) : embedded ? <StaffingSummaryList people={[

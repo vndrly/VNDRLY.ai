@@ -58,7 +58,8 @@ describe.runIf(process.env.VNDRLY_ISOLATED_TEST_DB === "1")("semantic marketplac
     const store = createPostgresPartnerMarketplaceStore();
     const context = await store.loadContext(partner, work, site);
     expect(context).not.toBeNull();
-    const results = await discoverPartnerMarketplaceVendors(store, context!, { requestedCapacity: 1 }, new Date("2026-12-01"));
+    // Backfilled offers start at the database insertion time, so evaluate them after creation.
+    const results = await discoverPartnerMarketplaceVendors(store, context!, { requestedCapacity: 1 }, new Date());
     expect(results).toEqual([expect.objectContaining({ vendorId: vendor, offerable: true })]);
   });
   it("resumes a partial persisted run, preserves legacy rows, and makes the second apply a no-op", async () => {

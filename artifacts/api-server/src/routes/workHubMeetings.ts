@@ -1627,7 +1627,15 @@ router.get("/:occurrenceId/catch-up", route(async (req, _res, tx, ctx) => {
   }
   const assistantParticipant = askVParticipantState({ invited: Boolean(ctx.occurrence.askvInvitedAt), paused: Boolean(ctx.occurrence.askvInvitedAt) && !transcription });
   return {
-    occurrence: { ...occurrence, startedAt: ctx.runtime.startedAt ?? null, endedAt: ctx.runtime.endedAt ?? null },
+    occurrence: {
+      ...occurrence, startedAt: ctx.runtime.startedAt ?? null, endedAt: ctx.runtime.endedAt ?? null,
+      location: typeof _runtime?.location === "string" ? _runtime.location : "",
+      meetingType: typeof _runtime?.meetingType === "string" ? _runtime.meetingType : "",
+      mandatoryAttendance: _runtime?.mandatoryAttendance === true,
+    },
+    ...(occurrence.status === "scheduled" && canViewOwnerProfiles &&
+      (ctx.meeting.createdById === ctx.session.userId || ctx.session.role === "admin" || ctx.session.membershipRole === "admin") &&
+      { editableParticipants: ctx.all.filter(p => p.role === "participant" && !p.removedAt).map(p => p.userId) }),
     meeting: ctx.meeting, userId: ctx.session.userId, canManage: ctx.participant.role === "host", canManageAssistantInvitation, assistantInvitationVersion: meetingInvitationVersion(ctx.occurrence.runtime ?? {}), canModerate: ["host", "co_host"].includes(ctx.participant.role), canViewAttendance: privileged,
     transcription, nativeCaptureAvailable: provider === "native" && nativeTranscriptionAvailable(),
     streamingCaptureAvailable: provider === "assemblyai" && assemblyAIStreamingAvailable() && streamingTrialAudienceAllows(ctx.all.filter((participant) => !participant.removedAt).map((participant) => participant.userId)),

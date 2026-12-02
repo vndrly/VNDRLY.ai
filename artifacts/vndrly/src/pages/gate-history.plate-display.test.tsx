@@ -66,6 +66,11 @@ describe("GateHistoryPage plate display", () => {
     render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })}><GateHistoryPage /></QueryClientProvider>);
     await waitFor(() => expect(queryGateReportRows).toHaveBeenCalledWith("history", expect.objectContaining({ siteId: 42, stationId, range: "custom", from, to })));
     await screen.findByText("26–50 of 60 Records");
+    expect(screen.getAllByTestId("gate-history-row")).toHaveLength(25);
+    fireEvent.click(screen.getByRole("button",{name:"Next records"}));
+    await screen.findByText("51–60 of 60 Records");
+    fireEvent.click(screen.getByRole("button",{name:"Previous records"}));
+    await screen.findByText("26–50 of 60 Records");
     window.history.pushState({}, "", `/gate/history?${new URLSearchParams({ siteId: "42", stationId, range: "custom", from, to, page: "3" })}`);
     fireEvent(window, new PopStateEvent("popstate"));
     await screen.findByText("51–60 of 60 Records");
@@ -83,13 +88,12 @@ describe("GateHistoryPage plate display", () => {
     expect(selectorCard.contains(select)).toBe(true);
     expect(selectorCard.previousElementSibling?.id).toBe("gate-log-header-native-slot");
     expect(selectorCard.nextElementSibling?.querySelector('[role="combobox"][aria-label="changeOver.site | changeOver.gate"]')).toBeNull();
-    fireEvent.keyDown(select, { key: "ArrowDown" });
-    fireEvent.click(await screen.findByRole("option", { name: /Second site \| Main Gate/i }));
+    await screen.findByRole("option", { name: /Second site \| Main Gate/i });
+    fireEvent.change(select, { target: { value: "gate-43" } });
     await waitFor(() => expect(queryGateReportRows).toHaveBeenCalledWith("history", expect.objectContaining({ siteId: 43, stationId: "gate-43" })));
     const selector = document.getElementById("gate-log-select-native-slot");
     expect(JSON.parse(selector?.getAttribute("data-gates") ?? "[]")).toEqual(expect.arrayContaining([{ id: "gate-43", name: "Main gate", siteId: 43 }]));
-    fireEvent.keyDown(select, { key: "ArrowDown" });
-    fireEvent.click(await screen.findByRole("option", { name: "All gates" }));
+    fireEvent.change(select, { target: { value: "" } });
     await waitFor(() => expect(selector?.getAttribute("data-gate-id")).toBe(""));
   });
   it("opens a crossing from another linked site using the selected gate's shared report scope", async () => {

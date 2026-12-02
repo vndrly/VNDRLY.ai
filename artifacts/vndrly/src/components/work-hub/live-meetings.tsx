@@ -1,5 +1,5 @@
-import { Root as AdmissionSelect } from "@radix-ui/react-select";
-import { SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
+import { AppModalHeader } from "@/components/app-modal-header";
+import { BrandedCheckbox } from "@/components/branded-checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { CardHeading } from "@/components/ui/card-heading";
 import {
@@ -25,9 +25,7 @@ import {
   workHubRequest,
   type WorkHubOwner,
 } from "@/lib/work-hub-client";
-import { WorkHubMiniCardButton } from "./chrome";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { BrandedInput, BrandedSelect, WORK_HUB_BRANDED_FIELD_CLASS, WorkHubMiniCardButton } from "./chrome";
 const panel =
   "rounded-xl border-2 border-[color:var(--brand-primary)] bg-card p-4 space-y-3";
 function useLiveRequest(identity: string, refresh: () => Promise<unknown>) {
@@ -157,12 +155,12 @@ export function LiveMeetingsPanel({
   });
   if (owner?.type !== "vendor") return null;
   return (
-    <Popover open={start} onOpenChange={setStart}><section className="space-y-3 mb-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-bold text-lg">
+    <Popover open={start} onOpenChange={setStart}><section className="hub-live-meetings">
+      <header className="hub-meeting-list-header">
+        <h2>
           {t("liveMeetings.liveNow", { defaultValue: "Live now" })}
         </h2>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="hub-meeting-actions">
         {headerActions}
         {canManage && (
           <PopoverTrigger asChild><WorkHubMiniCardButton>
@@ -170,14 +168,14 @@ export function LiveMeetingsPanel({
           </WorkHubMiniCardButton></PopoverTrigger>
         )}
         </div>
-      </div>
+      </header>
       {!live.isError &&
         live.data?.meetings.filter(m=>["live","active"].includes(m.status)).map((m) => (
-          <div className={`${panel} hub-meeting-list-row`} key={m.occurrenceId}>
-            <p className="text-[color:var(--brand-primary)] font-bold">
+          <div className="hub-meeting-list-row" key={m.occurrenceId}>
+            <p className="hub-meeting-live-status">
               LIVE · {m.connectedCount} connected
             </p>
-            <CardHeading as="h3" className="font-bold text-lg">{m.title}</CardHeading>
+            <CardHeading as="h3">{m.title}</CardHeading>
             <p>
               {m.hostName} ·{" "}
               {m.admissionMode === "company_open"
@@ -202,7 +200,7 @@ export function LiveMeetingsPanel({
           </div>
         ))}
       {!live.isError && live.data && !live.data.meetings.length && (
-        <p className="text-muted-foreground">
+        <p className="hub-meeting-list-empty">
           {t("liveMeetings.noLive", {
             defaultValue: "No meetings in progress.",
           })}
@@ -215,16 +213,16 @@ export function LiveMeetingsPanel({
           })}
         </p>
       )}
-      <PopoverContent align="end" collisionPadding={12} className="hub-meeting-flyout w-[min(36rem,calc(100vw-1.5rem))] max-h-[min(80dvh,var(--radix-popover-content-available-height))] overflow-y-auto p-3">
+      <PopoverContent align="end" collisionPadding={12} className="hub-meeting-flyout">
             <div
-              className="grid gap-3"
+              className="hub-meeting-form"
             >
-              <CardHeading as="h3" className="font-bold text-xl">
+              <AppModalHeader compact className="hub-meeting-titlebar"><h3>
                 {t("liveMeetings.startNow", {
                   defaultValue: "Start meeting now",
                 })}
-              </CardHeading>
-              <Input
+              </h3></AppModalHeader>
+              <BrandedInput
                 aria-label={t("liveMeetings.title", {
                   defaultValue: "Meeting title",
                 })}
@@ -234,24 +232,19 @@ export function LiveMeetingsPanel({
                   defaultValue: "What are we meeting about?",
                 })}
               />
-              <fieldset className="rounded-xl border border-[color:var(--brand-primary)] p-3">
-                <legend className="px-1 text-sm font-semibold">Agenda</legend>
-                <Textarea aria-label="Agenda" value={agenda} onChange={(e) => setAgenda(e.target.value)}
+              <fieldset className="hub-meeting-agenda">
+                <legend>Agenda</legend>
+                <textarea className={WORK_HUB_BRANDED_FIELD_CLASS} aria-label="Agenda" value={agenda} onChange={(e) => setAgenda(e.target.value)}
                   placeholder="Type or paste the meeting agenda" rows={5} maxLength={50000} />
               </fieldset>
-              <div className="space-y-1">
+              <div className="hub-meeting-field">
                 <label htmlFor="meeting-admission">Admission</label>
-                <AdmissionSelect value={mode} onValueChange={(value) => setMode(value as typeof mode)}>
-                  <SelectTrigger id="meeting-admission" aria-label="Meeting admission" className="h-9 rounded-full border-2 border-[color:var(--brand-primary)] bg-card">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="host_approval">{t("liveMeetings.approval", { defaultValue: "Host approval" })}</SelectItem>
-                    <SelectItem value="company_open">{t("liveMeetings.members", { defaultValue: "Company members" })}</SelectItem>
-                  </SelectContent>
-                </AdmissionSelect>
+                <BrandedSelect id="meeting-admission" aria-label="Meeting admission" value={mode} onChange={event => setMode(event.target.value as typeof mode)}>
+                  <option value="host_approval">{t("liveMeetings.approval", { defaultValue: "Host approval" })}</option>
+                  <option value="company_open">{t("liveMeetings.members", { defaultValue: "Company members" })}</option>
+                </BrandedSelect>
               </div>
-              <Input
+              <BrandedInput
                 aria-label={t("liveMeetings.findInvitees", {
                   defaultValue: "Find people to invite",
                 })}
@@ -261,7 +254,7 @@ export function LiveMeetingsPanel({
                   defaultValue: "Invite people (optional)",
                 })}
               />
-              <div aria-label="Choose meeting participants" className="grid h-48 content-start gap-2 overflow-y-auto rounded-xl border-2 border-[var(--brand-primary)] p-3">
+              <div aria-label="Choose meeting participants" className="hub-meeting-people">
                 {people.data
                   ?.filter(
                     (p) =>
@@ -271,8 +264,8 @@ export function LiveMeetingsPanel({
                         .includes(search.toLowerCase()),
                   )
                   .map((p) => (
-                    <label key={p.id} className="flex items-center gap-2 text-sm cursor-pointer">
-                      <input type="checkbox" checked={selected.includes(p.id)} onChange={() => setSelected(ids => ids.includes(p.id) ? ids.filter(id => id !== p.id) : [...ids, p.id])} />
+                    <label key={p.id} className="hub-meeting-person">
+                      <BrandedCheckbox checked={selected.includes(p.id)} onCheckedChange={checked => setSelected(ids => checked ? [...ids, p.id] : ids.filter(id => id !== p.id))} />
                       <span>{p.displayName}</span>
                     </label>
                   ))}
@@ -290,7 +283,7 @@ export function LiveMeetingsPanel({
                   )}
                 </p>
               )}
-              <div className="flex items-center gap-2">
+              <div className="hub-meeting-actions">
               <WorkHubMiniCardButton
                 disabled={command.isPending || !title.trim()}
                 onClick={() =>

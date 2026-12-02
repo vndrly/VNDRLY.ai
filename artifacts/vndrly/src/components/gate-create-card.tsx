@@ -55,8 +55,7 @@ export default function GateCreateCard({initialLocation,initialGateId,initialSit
     enabled: Boolean(user?.userId), retry: false,
   });
   const isMidCon = user?.vendorId === 1054;
-  const available = (sites.data?.sites ?? []).filter(site => !allowedSiteIds || allowedSiteIds.includes(site.id)).filter(site => !isMidCon || site.id === 411 ||
-    /^(?:Warwick )?(?:Cactus 152|Precision 550)$/.test(site.name));
+  const available = (sites.data?.sites ?? []).filter(site => !allowedSiteIds || allowedSiteIds.includes(site.id));
   const siteLabel = (site: LinkSite) => !isMidCon ? partnerSiteLabel(site) : site.id === 411
     ? "Warwick San Roman Completions"
     : site.name.startsWith("Warwick ") ? site.name : `Warwick ${site.name}`;
@@ -142,7 +141,30 @@ export default function GateCreateCard({initialLocation,initialGateId,initialSit
   type Destination = NonNullable<NonNullable<PhysicalGate['topology']>['destinations']>[number];
   const [destinationDraft, setDestinationDraft] = useState<Destination | null>(null);
   const [openDestinationId, setOpenDestinationId] = useState<string | null>(null);
-  useEffect(() => { setDestinationDraft(null); setOpenDestinationId(null); }, [siteId, mode, editingGate?.id]);
+  const startDestinationAfterGateLoad = useRef(false);
+  useEffect(() => {
+    setDestinationDraft(startDestinationAfterGateLoad.current ? {id:crypto.randomUUID(),name:"",gateId:null} : null);
+    startDestinationAfterGateLoad.current = false;
+    setOpenDestinationId(null);
+  }, [siteId, mode, editingGate?.id]);
+  async function saveTopology() {
+    if (!editingGate || saveLock.current || locatingDestination) return;
+    saveLock.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await changeOverRequest<EditableGate>(`/stations/${editingGate.id}/topology`, { siteId, topology, expectedVersion: editingGate.version });
+      setEditingGate(current => current ? { ...current, version: result.version, topology: result.topology } : current);
+      setTopology(result.topology ?? independent);
+      await Promise.all(["gate-area-traffic", "gate-coverage-map", "gate-station-management-sites", "gate-station-management-gates"].map(key => cache.invalidateQueries({ queryKey: [key] })));
+      setSaved(c("Destinations and gate relationship saved.", "Destinos y relación del acceso guardados."));
+    } catch (error) {
+      setError(error instanceof Error ? error.message : c("Could not save destinations.", "No se pudieron guardar los destinos."));
+    } finally {
+      saveLock.current = false;
+      setBusy(false);
+    }
+  }
   function locateDestination(id: string) {
     if (!navigator.geolocation) { setError(c("GPS is unavailable.", "GPS no disponible.")); return; }
     const revision = requestRevision.current;
@@ -280,7 +302,7 @@ export default function GateCreateCard({initialLocation,initialGateId,initialSit
           {topology.kind==='series'&&<><label className="grid gap-1 text-sm">{c('Secure area name','Nombre del área segura')}<BrandedInput value={topology.area} maxLength={100} onChange={e=>setTopology({...topology,area:e.target.value})}/></label><label className="grid gap-1 text-sm">{c('Gate people pass through first','Acceso por el que pasan primero')}<BrandedSelect value={topology.parentGateId??''} onChange={e=>setTopology({...topology,parentGateId:e.target.value||null})}><option value="">{c('Choose upstream gate','Elegir acceso anterior')}</option>{stations.filter(g=>g.id!==editingGate?.id).map(g=><option key={g.id} value={g.id}>{gateLabel(g)}</option>)}</BrandedSelect></label></>}
           {topology.kind==='parallel'&&<label className="grid gap-1 text-sm">{c('Share the controlled area of','Compartir el área controlada de')}<BrandedSelect value={topology.parallelGateId??''} onChange={e=>setTopology({...topology,parallelGateId:e.target.value||null})}><option value="">{c('Choose another entrance','Elegir otra entrada')}</option>{stations.filter(g=>g.id!==editingGate?.id).map(g=><option key={g.id} value={g.id}>{gateLabel(g)}{g.topology?.area?` · ${g.topology.area}`:''}</option>)}</BrandedSelect></label>}
 
-          {editingGate&&<button type="button" className="gate-history-filter justify-self-start" disabled={busy || locatingDestination !== null} onClick={async()=>{setBusy(true);setError('');try{const result=await changeOverRequest<EditableGate>(`/stations/${editingGate.id}/topology`,{siteId,topology,expectedVersion:editingGate.version});setEditingGate({...editingGate,version:result.version,topology:result.topology});await cache.invalidateQueries({queryKey:['gate-area-traffic']});await cache.invalidateQueries({queryKey:['gate-coverage-map']});setSaved(c('Gate relationship saved.','Relación guardada.'));}catch(e){setError(e instanceof Error?e.message:'Save failed');}finally{setBusy(false);}}}>{c('Save relationship','Guardar relación')}</button>}
+          {editingGate && <button type="button" className="gate-history-filter justify-self-start" disabled={busy || locatingDestination !== null} onClick={() => void saveTopology()}>{c('Save relationship','Guardar relación')}</button>}
         </div>
         <section><h3 className="text-sm mb-2">{c('Site/Spur','Sitio/Ramal')}</h3>
         <GateLinkFields value={link} onChange={value => setLink(value.mode === "new" && !value.name ? {...value,name:available.find(site => site.id === siteId)?.gateLinkName ?? available.find(site => site.id === siteId)?.name ?? ""} : value)} sites={available.map(site => ({ ...site, name: siteLabel(site) }))} siteId={siteId} partnerId={available.find(site => site.id === siteId)?.partnerId} disabled={busy}/>
@@ -304,23 +326,16 @@ export default function GateCreateCard({initialLocation,initialGateId,initialSit
           {resolvedAddress && <p className="text-xs text-muted-foreground">{resolvedAddress}</p>}
         </div>
       </section>
-          {topology.kind==='independent'&&<fieldset className="grid gap-3 rounded border border-white/20 p-3">
+          <fieldset className="grid gap-3 rounded border border-white/20 p-3">
             <legend className="text-sm">{c('Configured destinations','Destinos configurados')}</legend>
-            <p className="text-xs text-muted-foreground">{c('Leave empty to use the secure-area gates beyond this entrance. Add other destinations only after the customer confirms them.','Deje vacío para usar las áreas seguras después de esta entrada. Agregue otros destinos solo después de la confirmación del cliente.')}</p>
-            {(topology.destinations ?? []).map(destination => <div key={destination.id} className="grid gap-2">
-              <button type="button" className="gate-history-filter text-left" aria-expanded={openDestinationId === destination.id} disabled={busy} onClick={() => setOpenDestinationId(openDestinationId === destination.id ? null : destination.id)}>{destination.name}</button>
-              {openDestinationId === destination.id && <div className="grid gap-2">
-                <label className="grid gap-1 text-sm">{c('Destination name','Nombre del destino')}<BrandedInput value={destination.name} maxLength={100} disabled={busy} onChange={event => setTopology(current => ({...current, destinations: current.destinations?.map(d => d.id === destination.id ? {...d, name:event.target.value} : d)}))}/></label>
-                {destination.latitude != null && destination.longitude != null && <p className="text-xs text-muted-foreground">{destination.latitude.toFixed(6)}, {destination.longitude.toFixed(6)}</p>}
-                <div className="flex items-center justify-between gap-2">
-                  <button type="button" className="gate-history-filter" disabled={busy || locatingDestination !== null} onClick={() => locateDestination(destination.id)}>{locatingDestination === destination.id ? c('Locating…','Localizando…') : c('Use my Location','Usar mi ubicación')}</button>
-                  <button type="button" className="gate-history-filter" disabled={busy} onClick={() => { setTopology(current => ({...current, destinations: current.destinations?.filter(d => d.id !== destination.id), defaultDestinationId: current.defaultDestinationId === destination.id ? null : current.defaultDestinationId})); setOpenDestinationId(null); }}>{c('Remove destination','Retirar destino')}</button>
-                </div>
-              </div>}
-            </div>)}
+            <p className="text-xs text-muted-foreground">{c("Named places on this site, including storage, offices, wells and other work areas.", "Lugares del sitio, incluidos almacenes, oficinas, pozos y otras áreas de trabajo.")}</p>
+            {editingGate && <button type="button" className="gate-history-filter" disabled={busy || locatingDestination !== null || Boolean(destinationDraft)} onClick={() => void saveTopology()}>{c("Save destinations", "Guardar destinos")}</button>}
             {destinationDraft ? <div className="grid gap-2">
               <label className="grid gap-1 text-sm">{c('Destination name','Nombre del destino')}<BrandedInput value={destinationDraft.name} maxLength={100} disabled={busy} onChange={event => setDestinationDraft({...destinationDraft, name:event.target.value})}/></label>
-              {destinationDraft.latitude != null && destinationDraft.longitude != null && <p className="text-xs text-muted-foreground">{destinationDraft.latitude.toFixed(6)}, {destinationDraft.longitude.toFixed(6)}</p>}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label>{c("Latitude", "Latitud")}<BrandedInput type="number" min={-90} max={90} step="any" value={destinationDraft.latitude ?? ""} disabled={busy} onChange={event => setDestinationDraft({...destinationDraft, latitude:event.target.value === "" ? undefined : Number(event.target.value)})} /></label>
+                <label>{c("Longitude", "Longitud")}<BrandedInput type="number" min={-180} max={180} step="any" value={destinationDraft.longitude ?? ""} disabled={busy} onChange={event => setDestinationDraft({...destinationDraft, longitude:event.target.value === "" ? undefined : Number(event.target.value)})} /></label>
+              </div>
               <div className="flex items-center justify-between gap-2">
                 <button type="button" className="gate-history-filter" disabled={busy || locatingDestination !== null} onClick={() => locateDestination(destinationDraft.id)}>{locatingDestination === destinationDraft.id ? c('Locating…','Localizando…') : c('Use my Location','Usar mi ubicación')}</button>
                 <div className="ml-auto flex items-center gap-2">
@@ -328,8 +343,33 @@ export default function GateCreateCard({initialLocation,initialGateId,initialSit
                   <button type="button" className="gate-history-filter" disabled={busy} onClick={() => { setDestinationDraft(null); setOpenDestinationId(null); }}>{c("Cancel", "Cancelar")}</button>
                 </div>
               </div>
-            </div> : <button type="button" className="gate-history-filter justify-self-start" disabled={busy} onClick={() => { setOpenDestinationId(null); setDestinationDraft({id:crypto.randomUUID(),name:'',gateId:null}); }}>{c('Add destination','Agregar destino')}</button>}
-          </fieldset>}
+            </div> : <button type="button" className="gate-history-filter justify-self-start" disabled={busy} onClick={() => { if (!editingGate && stations.length) { startDestinationAfterGateLoad.current = true; setMode("edit"); loadGate(stations.find(gate => gate.active)?.id ?? stations[0].id); } else { setOpenDestinationId(null); setDestinationDraft({id:crypto.randomUUID(),name:'',gateId:null}); } }}>{c('Add destination','Agregar destino')}</button>}
+            {stations.some(gate => gate.id !== editingGate?.id && (gate.topology?.destinations?.length ?? 0) > 0) && <div className="gate-destination-directory">
+              {stations.filter(gate => gate.id !== editingGate?.id).flatMap(gate => (gate.topology?.destinations ?? []).map(destination => <div key={`${gate.id}:${destination.id}`} className="gate-destination-summary">
+                <div><strong>{destination.name}</strong><p>{destination.latitude != null && destination.longitude != null ? `${destination.latitude.toFixed(6)}, ${destination.longitude.toFixed(6)}` : gate.name}{destination.active === false ? c(" · Inactive", " · Inactivo") : ""}</p></div>
+                <button type="button" className="gate-history-filter" disabled={busy} onClick={() => { setMode("edit"); loadGate(gate.id); }}>{c("Manage", "Administrar")}</button>
+              </div>))}
+            </div>}
+            {(topology.destinations ?? []).map(destination => <div key={destination.id} className="gate-destination-row grid gap-2">
+              <div className="gate-destination-summary">
+                <div><strong>{destination.name}</strong>{destination.active === false && <span className="gate-destination-inactive">{c("Inactive", "Inactivo")}</span>}<p>{destination.latitude != null && destination.longitude != null ? `${destination.latitude.toFixed(6)}, ${destination.longitude.toFixed(6)}` : c("Location not set", "Ubicación sin establecer")}</p></div>
+                <button type="button" className="gate-history-filter" aria-expanded={openDestinationId === destination.id} disabled={busy} onClick={() => setOpenDestinationId(openDestinationId === destination.id ? null : destination.id)}>{c("Edit", "Editar")}</button>
+              </div>
+              {openDestinationId === destination.id && <div className="grid gap-2">
+                <label className="grid gap-1 text-sm">{c('Destination name','Nombre del destino')}<BrandedInput value={destination.name} maxLength={100} disabled={busy} onChange={event => setTopology(current => ({...current, destinations: current.destinations?.map(d => d.id === destination.id ? {...d, name:event.target.value} : d)}))}/></label>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label>{c("Latitude", "Latitud")}<BrandedInput type="number" min={-90} max={90} step="any" value={destination.latitude ?? ""} disabled={busy} onChange={event => setTopology(current => ({...current, destinations: current.destinations?.map(item => item.id === destination.id ? {...item, gateId: null, latitude: event.target.value === "" ? undefined : Number(event.target.value)} : item)}))} /></label>
+                  <label>{c("Longitude", "Longitud")}<BrandedInput type="number" min={-180} max={180} step="any" value={destination.longitude ?? ""} disabled={busy} onChange={event => setTopology(current => ({...current, destinations: current.destinations?.map(item => item.id === destination.id ? {...item, gateId: null, longitude: event.target.value === "" ? undefined : Number(event.target.value)} : item)}))} /></label>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <button type="button" className="gate-history-filter" disabled={busy || locatingDestination !== null} onClick={() => locateDestination(destination.id)}>{locatingDestination === destination.id ? c('Locating…','Localizando…') : c('Use my Location','Usar mi ubicación')}</button>
+                  <button type="button" className="gate-history-filter" disabled={busy} onClick={() => { setTopology(current => ({...current, destinations: current.destinations?.filter(d => d.id !== destination.id), defaultDestinationId: current.defaultDestinationId === destination.id ? null : current.defaultDestinationId})); setOpenDestinationId(null); }}>{c('Delete destination','Eliminar destino')}</button>
+                  <button type="button" className="gate-history-filter" disabled={busy} onClick={() => setTopology(current => ({...current, destinations: current.destinations?.map(item => item.id === destination.id ? {...item, active: item.active === false, } : item), defaultDestinationId: destination.active !== false && current.defaultDestinationId === destination.id ? null : current.defaultDestinationId}))}>{destination.active === false ? c("Mark active", "Marcar activo") : c("Mark inactive", "Marcar inactivo")}</button>
+                </div>
+              </div>}
+            </div>)}
+
+          </fieldset>
       {removeRequested && editingGate && <section aria-label={c("Confirm gate removal", "Confirmar retiro del acceso")} className="rounded border border-white/20 p-3">
         <p>{c(`Remove ${editingGate.name} from active use? Its history will be retained.`, `¿Retirar ${editingGate.name} del uso activo? Se conservará su historial.`)}</p>
         <TogglePillButton type="button" color="red" data-guidance-id="confirm-remove" disabled={busy || !navigator.onLine} onClick={() => void removeGate()}>{c("Confirm Remove Gate", "Confirmar retiro")}</TogglePillButton>

@@ -2,15 +2,13 @@ import { useId, type ReactNode } from "react";
 import "./gate-gps-selector.css";
 
 /** A location-evidence gauge, not a submission gate or signal-strength meter. */
-export default function GateGpsSelector({ children, status, label, detail }: {
+export default function GateGpsSelector({ children, status }: {
   children: ReactNode;
   status: "verified" | "mismatch" | "unavailable";
-  label: string;
-  detail?: string;
 }) {
   const gradientId = useId();
   const endpoint = status === "verified" ? "#22c55e" : status === "mismatch" ? "#ef4444" : "#9ca3af";
-  return <span className="gate-gps-control" data-gps-status={status} data-testid="gate-gps-indicator" title={detail || label}>
+  return <span className="gate-gps-control" data-gps-status={status} data-testid="gate-gps-indicator">
     <span className="gate-gps-selector">
       {children}
       <svg className="gate-gps-arc" viewBox="0 0 32 52" aria-hidden="true" focusable="false">
@@ -23,6 +21,5 @@ export default function GateGpsSelector({ children, status, label, detail }: {
         <path d="M 20 9 L 23 6 M 27 26 L 31 26 M 20 43 L 23 46" fill="none" stroke="currentColor" strokeWidth="1.5" opacity=".7" />
       </svg>
     </span>
-    <span className="sr-only" role="status" aria-live="polite">{label}</span>
   </span>;
 }

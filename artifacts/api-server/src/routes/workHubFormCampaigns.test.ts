@@ -6,6 +6,7 @@ const m = vi.hoisted(() => ({
   list: vi.fn(),
   respond: vi.fn(),
   get: vi.fn(),
+  end: vi.fn(),
 }));
 vi.mock("../lib/session", () => ({ getSessionFromRequest: () => m.session }));
 vi.mock("../work-hub/form-campaign-service", () => ({
@@ -18,6 +19,7 @@ vi.mock("../work-hub/form-campaign-service", () => ({
   updateCampaign: vi.fn(),
   publishCampaign: vi.fn(),
   pauseCampaign: vi.fn(),
+  endCampaign: m.end,
   getCampaignInstance: vi.fn(),
 }));
 import router from "./workHubFormCampaigns";
@@ -60,4 +62,13 @@ it("passes only the signed actor and validated command to submission", async () 
     id,
     body,
   );
+});
+
+it("ends a poll through the signed actor and versioned command", async () => {
+ const id="00000000-0000-4000-8000-000000000002";
+ const body={operationId:"00000000-0000-4000-8000-000000000003",owner:{type:"vendor",id:9},context:{kind:"organization",id:9},expectedVersion:2,payloadVersion:1,payload:{}};
+ m.end.mockResolvedValue({state:{status:"closed"}});
+ const result=await request(app).post(`/work-hub/form-campaigns/${id}/end`).send(body);
+ expect(result.status).toBe(200);
+ expect(m.end).toHaveBeenCalledWith(expect.objectContaining({userId:7,vendorId:9}),id,body);
 });

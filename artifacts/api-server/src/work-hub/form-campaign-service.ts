@@ -213,6 +213,7 @@ export async function queueCampaignNotice(
     push?: boolean;
     timezone?: string;
     type?:string;
+    category?: "compliance";
     metadata?: Record<string, unknown>;
   },
 ) {
@@ -246,7 +247,7 @@ export async function queueCampaignNotice(
       .values({
         userId,
         type: input.type??"work_hub_form_campaign",
-        category: "work_hub_tasks",
+        category: input.category ?? "work_hub_tasks",
         title: input.title,
         body: input.body,
         link: input.link,
@@ -580,6 +581,15 @@ export async function pauseCampaign(
     return { campaignId: id, state: publicCampaignState(state) };
   });
 }
+export async function endCampaign(actor: CampaignActor, id: string, e: WorkHubCommandEnvelope) {
+  return command(actor, id, e, "campaign.end", {}, async (tx, c) => {
+    if (!c || c.state.archived || c.state.status !== "published") problem("Only a published active campaign can be ended");
+    const state: FormCampaignState = { ...c.state, status: "closed", closedAt: new Date().toISOString(),
+      version: c.state.version + 1, nextWorkAt: null, nextReminderAt: null, nextAudienceAt: null };
+    await tx.update(templates).set({ campaignState: state }).where(eq(templates.id, id));
+    return { campaignId: id, state: publicCampaignState(state) };
+  });
+}
 export async function archiveCampaign(
   actor: CampaignActor,
   id: string,
@@ -773,7 +783,7 @@ export async function listCampaigns(actor: CampaignActor) {
       user: { id: usersTable.id, sessionVersion: usersTable.sessionVersion, activeMembershipId: usersTable.activeMembershipId,
         suspendedAt: usersTable.suspendedAt, mustChangePassword: usersTable.mustChangePassword },
       member: memberships,
-      template: { id: templates.id, name: templates.name, createdById: templates.createdById,
+      template: { id: templates.id, name: templates.name, createdById: templates.createdById, createdAt: templates.createdAt,
         campaignConfig: templates.campaignConfig, campaignState: templates.campaignState },
       instanceId: assignments.instanceId,
       completed: assignments.completed,
@@ -800,6 +810,7 @@ export async function listCampaigns(actor: CampaignActor) {
       const config = FormCampaignConfigSchema.parse(template.campaignConfig);
       return [{
         campaignId: template.id,
+        createdAt: template.createdAt.toISOString(),
         title: template.name,
         kind: config.kind,
         state: publicCampaignState(state),

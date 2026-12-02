@@ -1,7 +1,7 @@
 import VoicemailPlayback from "./voicemail-playback";
 import { useEffect, useRef, useState } from "react";
 import { useQueries, useMutation, useQueryClient } from "@tanstack/react-query";
-import { BellRing, CircleAlert, ChevronDown, CalendarDays, Mail, MessageSquare, PhoneMissed, Play, Hash, Vote, Trash2 } from "lucide-react";
+import { BellRing, CircleAlert, CalendarDays, Mail, MessageSquare, PhoneMissed, Play, Hash, Vote, Trash2 } from "lucide-react";
 import { workHubRequest } from "@/lib/work-hub-client";
 import { useAuth } from "@/hooks/use-auth";
 import { connectorRequest, useAccounts, useConnectorScope, type Account, type Message, type Selection } from "./connector-client";
@@ -48,13 +48,13 @@ export function NeedsAttention({channels,polls,notifications,onOpen,onEmail,sear
  const items=attentionItems({calls:Array.isArray(sources[0].data)?sources[0].data:[],voicemail:Array.isArray(sources[1].data)?sources[1].data:[],meetings:sources[2].data?.meetings||[],channels,polls,notifications,emails:mailAccounts.map((account,index)=>({account,items:emails[index].data?.items||[]}))},now).filter(item=>`${item.title} ${item.reason}`.toLowerCase().includes(search.toLowerCase()));
  const pending=sources.some(source=>source.isPending)||emails.some(source=>source.isPending)||accounts.isPending;
  const failed=sources.some(source=>source.isError)||emails.some(source=>source.isError)||accounts.isError;
- return <details open aria-label="Needs attention" className="mt-4 hub-attention-section"><summary className="hub-attention-heading"><i className="hub-comms-icon-slot"><CircleAlert aria-hidden="true" className="size-4" style={{color:"var(--brand-primary)"}}/>{items.length > 0 && <b className="hub-comms-unread-badge" aria-label={`${items.length} items need attention`}>{items.length}</b>}</i>Needs attention<ChevronDown aria-hidden="true" className="hub-attention-chevron size-4" /></summary>
+ return <details open aria-label="Needs attention" className="mt-4 hub-attention-section"><summary className="hub-attention-heading"><i className="hub-comms-icon-slot"><CircleAlert aria-hidden="true" className="size-4" style={{color:"var(--brand-primary)"}}/>{items.length > 0 && <b className="hub-comms-unread-badge" aria-label={`${items.length} items need attention`}>{items.length}</b>}</i>Needs attention<span className="hub-attention-total" aria-label="Total items needing attention">{items.length}</span></summary>
  {items.map(item=>{
   const isChannel=item.kind==="conversation" && (item.source.contextKind!=="chat" || String(item.source.contextId??"").startsWith("group:"));
   const Icon=isChannel?Hash:icons[item.kind];
   const open=()=>item.kind==="email"?onEmail({account:item.source.account,kind:"email",folder:{id:item.source.account.provider==="gmail"?"INBOX":"inbox",name:"Inbox"},message:item.source as Message}):onOpen(item);
-  if(item.kind!=="voicemail") return <button key={item.id} type="button" className="hub-attention-row flex w-full items-start gap-2 border-b border-white/15 py-3 text-left" onClick={open}><Icon aria-hidden="true" className="size-4 shrink-0 mt-0.5" style={{color:"var(--brand-primary)"}}/><span className="min-w-0"><span className="block text-sm font-semibold">{item.title}</span><span className="block text-xs text-muted-foreground">{item.reason}</span></span></button>;
-  return <div key={item.id} className="hub-attention-row flex w-full items-start gap-2 border-b border-white/15 py-3 text-left">
+  if(item.kind!=="voicemail") return <button key={item.id} type="button" className="hub-attention-row" onClick={open}><Icon aria-hidden="true" className="size-4 shrink-0 mt-0.5" style={{color:"var(--brand-primary)"}}/><span className="hub-attention-copy"><strong>{item.title}</strong><small>{item.reason}</small></span></button>;
+  return <div key={item.id} className="hub-attention-row">
    <Icon aria-hidden="true" className="size-4 shrink-0 mt-2" style={{color:"var(--brand-primary)"}}/>
    <div className="min-w-0 flex-1">
     <div className="flex flex-wrap items-center gap-x-3">
@@ -68,6 +68,5 @@ export function NeedsAttention({channels,polls,notifications,onOpen,onEmail,sear
  })}
  {removeVoicemail.isError&&<p role="alert" className="text-sm">Could not delete voicemail. Please try again.</p>}
  {!pending&&!items.length&&<p className="text-sm text-muted-foreground">{failed?"Available communications have no attention items.":"Nothing needs your attention right now."}</p>}
- {failed&&<p className="text-xs text-muted-foreground">Some sources could not refresh. Available items are shown.</p>}
  </details>;
 }

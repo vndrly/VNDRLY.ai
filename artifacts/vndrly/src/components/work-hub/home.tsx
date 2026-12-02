@@ -18,6 +18,7 @@ import { workHubRequest } from "@/lib/work-hub-client";
 import { readWorkHubGateSites, readWorkHubHome } from "@/lib/work-hub-startup-reads";
 import { changeOverRequest } from "@/lib/change-over-api";
 import { embeddedIosGatePage } from "@/lib/gate-dashboard-session";
+import { subscribeSharedEventStream } from "@/lib/shared-notification-stream";
 import { useDailyWork } from "./daily-workspace";
 import { WorkHubMiniCardButton, WorkHubPageHeading, WorkHubSurface } from "./chrome";
 import { canUseGateWorkspace } from "./account-workspace";
@@ -58,6 +59,7 @@ export function WorkHubHome() {
   const [, navigate] = useLocation();
   const [searchQuery, setSearchQuery] = useState("");
   const identity = [user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId];
+  const eventStreamIdentity = user ? identity.join(":") : null;
   const dashboardRead = nativeToday ? readWorkHubHome : workHubRequest;
   const home = useQuery<Row>({ queryKey: ["work-hub", "home", ...identity], queryFn: () => dashboardRead("/home"), enabled: !!user, refetchInterval: 15000 });
   const channels = useQuery<Row[]>({ queryKey: ["work-hub", "/channels", ...identity], queryFn: () => dashboardRead("/channels"), enabled: !!user, refetchInterval: 15000 });
@@ -82,11 +84,12 @@ export function WorkHubHome() {
   const polls = usePollCampaigns();
 
   useEffect(() => {
-    if (typeof EventSource === "undefined" || (nativeWorkday && !user)) return;
-    const source = new EventSource("/api/work-hub/events", { withCredentials: true });
-    source.onmessage = () => { void qc.invalidateQueries({ queryKey: ["work-hub"] }); void qc.invalidateQueries({ queryKey: ["daily-my-work"] }); };
-    return () => source.close();
-  }, [qc, nativeWorkday, ...identity]);
+    if (!eventStreamIdentity || typeof EventSource === "undefined") return;
+    return subscribeSharedEventStream("/api/work-hub/events", eventStreamIdentity, () => {
+      void qc.invalidateQueries({ queryKey: ["work-hub"] });
+      void qc.invalidateQueries({ queryKey: ["daily-my-work"] });
+    }, ["message"], "work-hub-home");
+  }, [qc, eventStreamIdentity]);
 
   const now = Date.now(), tasks: Row[] | undefined = home.data?.tasks;
   const activeTasks = tasks?.filter(row => !["completed", "cancelled", "archived"].includes(row.status));

@@ -1,12 +1,7 @@
-/** Keep the supplied wordmark inside the existing title's line box. */
+/** Compact supplied artwork, bounded independently of utility CSS. */
 export function VndrlyUWordmark() {
-  return (
-    <span className="relative inline-block align-[-0.1em]" style={{ width: "7.1em", maxWidth: "100%", height: "1em" }}>
-      <img
-        src={`${import.meta.env.BASE_URL}images/vndrly-u-wordmark.png`}
-        alt="VNDRLY/U"
-        className="absolute inset-0 h-full w-full object-contain object-left"
-      />
-    </span>
-  );
+  return <span style={{ display: "inline-flex", width: 112, maxWidth: "100%", height: 20, flexShrink: 1, verticalAlign: "middle", overflow: "hidden" }}>
+    <img src={`${import.meta.env.BASE_URL}images/vndrly-u-wordmark.png`} alt="VNDRLY/U"
+      style={{ display: "block", position: "static", width: "100%", height: "100%", maxWidth: "100%", objectFit: "contain", objectPosition: "left center" }} />
+  </span>;
 }

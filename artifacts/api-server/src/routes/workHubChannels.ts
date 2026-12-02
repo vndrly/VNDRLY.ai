@@ -19,7 +19,7 @@ import { validateAssistantSession } from "../assistant/chatgpt-grant-store";
 import { applyAwayRepliesForIncoming } from "../services/work-hub-away-responder-repository";
 import { answerChannelQuestion, CHANNEL_ASSISTANT_MESSAGE_KIND } from "../work-hub/channel-assistant";
 import { Router, type IRouter, type Request, type Response } from "express";
-import { and, asc, desc, eq, gt, lt, ne, sql, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNull, lt, ne, sql, inArray } from "drizzle-orm";
 import { z } from "zod/v4";
 import {
   db,
@@ -208,13 +208,42 @@ router.get("/work-hub/channels", async (req, res) => {
     Number(req.query.limit) || 50,
     beforeId,
   );
-  const enriched = await Promise.all(
-    channels.map(async (channel) => {
+  if (!channels.length) return res.json([]);
+
+  const chatIds = channels
+    .filter(channel => channel.contextKind === "chat" && !channel.contextId.startsWith("group:"))
+    .map(channel => channel.id);
+  const [directContacts, activity, unreadCounts] = await Promise.all([
+    chatIds.length > 0
+      ? db.select({
+          channelId: workHubChannelMembersTable.channelId,
+          userId: sql<number>`max(${workHubChannelMembersTable.userId}) filter (where ${workHubChannelMembersTable.userId} <> ${actor.userId})`,
+        }).from(workHubChannelMembersTable)
+        .where(inArray(workHubChannelMembersTable.channelId, chatIds))
+        .groupBy(workHubChannelMembersTable.channelId)
+        .having(sql`count(*) = 2 and bool_or(${workHubChannelMembersTable.userId} = ${actor.userId})`)
+      : [],
+    db.select({
+      channelId: workHubMessagesTable.channelId,
+      lastMessageAt: sql<Date>`max(greatest(${workHubMessagesTable.createdAt}, ${workHubMessagesTable.editedAt}))`
+        .mapWith(workHubMessagesTable.createdAt),
+    }).from(workHubMessagesTable)
+      .where(and(inArray(workHubMessagesTable.channelId, channels.map(channel => channel.id)), isNull(workHubMessagesTable.deletedAt)))
+      .groupBy(workHubMessagesTable.channelId),
+    Promise.all(channels.map(async channel => {
       const [row] = await db.select({ unreadCount: sql<number>`count(*)::int` })
         .from(workHubMessagesTable).where(unreadFor(channel.id, actor.userId));
-      return { ...channel, unreadCount: row?.unreadCount ?? 0 };
-    }),
-  );
+      return row?.unreadCount ?? 0;
+    })),
+  ]);
+  const directContactByChannel = new Map(directContacts.map(row => [row.channelId, row.userId]));
+  const activityByChannel = new Map(activity.map(row => [row.channelId, row.lastMessageAt]));
+  const enriched = channels.map((channel, index) => ({
+    ...channel,
+    unreadCount: unreadCounts[index],
+    directContactUserId: directContactByChannel.get(channel.id) ?? null,
+    lastMessageAt: activityByChannel.get(channel.id) ?? null,
+  }));
   return res.json(enriched);
 });
 
@@ -438,7 +467,21 @@ router.get("/work-hub/channels/:channelId/messages", async (req, res) => {
       inArray(userOrgMembershipsTable.userId, rows.map(r => r.authorUserId)), eq(userOrgMembershipsTable.role, "admin"),
       eq(userOrgMembershipsTable.orgType, channel.ownerOrgType), channel.ownerOrgType === "vendor" ? eq(userOrgMembershipsTable.vendorId, channel.ownerOrgId) : eq(userOrgMembershipsTable.partnerId, channel.ownerOrgId),
     )) : [];
-    return res.json(rows.map(row => ({ ...row, body: row.deletedAt ? "" : row.body, authorIsAdmin: row.kind !== CHANNEL_ASSISTANT_MESSAGE_KIND && admins.some(a => a.userId === row.authorUserId), authorName: row.kind === CHANNEL_ASSISTANT_MESSAGE_KIND ? "V" : authors.find(a => a.id === row.authorUserId)?.displayName ?? "", reactions: row.deletedAt ? [] : reactions.filter(r => r.messageId === row.id) })));
+    const threadRoots = [...new Set(rows.map(row => row.rootMessageId ?? row.id))];
+    const rootId = sql<string>`coalesce(${workHubMessagesTable.rootMessageId}, ${workHubMessagesTable.id})`;
+    const threadActivity = threadRoots.length ? await db.select({
+      rootId,
+      updatedAt: sql<Date>`max(greatest(${workHubMessagesTable.createdAt}, ${workHubMessagesTable.editedAt}))`
+        .mapWith(workHubMessagesTable.createdAt),
+    }).from(workHubMessagesTable)
+      .where(and(
+        eq(workHubMessagesTable.channelId, channel.id),
+        inArray(rootId, threadRoots),
+        isNull(workHubMessagesTable.deletedAt),
+      ))
+      .groupBy(rootId) : [];
+    const updatedByThread = new Map(threadActivity.map(row => [row.rootId, row.updatedAt]));
+    return res.json(rows.map(row => ({ ...row, threadUpdatedAt: updatedByThread.get(row.rootMessageId ?? row.id) ?? null, body: row.deletedAt ? "" : row.body, authorIsAdmin: row.kind !== CHANNEL_ASSISTANT_MESSAGE_KIND && admins.some(a => a.userId === row.authorUserId), authorName: row.kind === CHANNEL_ASSISTANT_MESSAGE_KIND ? "V" : authors.find(a => a.id === row.authorUserId)?.displayName ?? "", reactions: row.deletedAt ? [] : reactions.filter(r => r.messageId === row.id) })));
   } catch (error) { return fail(res, error); }
 });
 

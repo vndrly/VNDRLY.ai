@@ -21,8 +21,7 @@ export function NavPaneHalftoneBackground({
 
   return (
     <div
-      className="absolute inset-0 pointer-events-none overflow-hidden"
-      style={{ zIndex: 0 }}
+      style={{ position: "absolute", inset: 0, pointerEvents: "none", overflow: "hidden", zIndex: 0 }}
       aria-hidden
       data-testid="nav-pane-halftone"
     >
@@ -30,10 +29,12 @@ export function NavPaneHalftoneBackground({
         src={usHalftone}
         alt=""
         draggable={false}
-        className="absolute max-w-none select-none"
         style={
           isSidebar
             ? {
+                position: "absolute",
+                maxWidth: "none",
+                userSelect: "none",
                 width: "285%",
                 height: "195%",
                 left: "50%",
@@ -46,6 +47,9 @@ export function NavPaneHalftoneBackground({
                   "radial-gradient(ellipse 95% 85% at 50% 52%, black 18%, rgba(0,0,0,0.75) 50%, transparent 100%)",
               }
             : {
+                position: "absolute",
+                maxWidth: "none",
+                userSelect: "none",
                 width: "160%",
                 height: "115%",
                 right: "-42%",
@@ -60,8 +64,9 @@ export function NavPaneHalftoneBackground({
       />
       {/* Keep the top/header band calm so the blur layer reads cleanly above. */}
       <div
-        className="absolute inset-0"
         style={{
+          position: "absolute",
+          inset: 0,
           background:
             "linear-gradient(to bottom, rgba(58,61,66,0.72) 0%, rgba(58,61,66,0.2) 22%, transparent 42%)",
         }}

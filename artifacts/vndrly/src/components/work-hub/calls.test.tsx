@@ -30,7 +30,8 @@ class FakeEventSource {
     for (const listener of this.listeners.get(type) ?? []) listener(event);
   }
 }
-vi.mock("@/lib/work-hub-client", () => ({
+vi.mock("@/lib/work-hub-client", async importOriginal => ({
+  ...await importOriginal<any>(),
   workHubRequest: api.request,
   createWorkHubOperationId: () => "0198de93-3eb4-7881-901a-513bccccc001",
   isWorkHubAdmin: () => false,
@@ -225,10 +226,11 @@ describe("internal Calls workspace", () => {
     await waitFor(() => expect(within(log).getAllByRole("row")).toHaveLength(5));
     const rows = within(log).getAllByRole("row").slice(1);
     expect(rows.map(row => within(row).getAllByRole("cell")[0].textContent)).toEqual(["Missed", "Voicemail", "Outgoing", "Incoming"]);
-    const contactButtons = rows.map(row => within(within(row).getAllByRole("cell")[1]).getByRole("button"));
+    const contactButtons = rows.map(row => within(within(row).getAllByRole("cell")[1]).getByRole("button", { expanded: false }));
     expect(contactButtons.map(button => button.getAttribute("aria-description"))).toEqual([null, "On speed dial", "On speed dial", null]);
-    expect(contactButtons.map(button => button.firstElementChild?.classList.contains("fill-current"))).toEqual([false, true, true, false]);
-    expect(contactButtons.every(button => button.firstElementChild?.tagName === "svg")).toBe(true);
+    const stars = rows.map(row => within(row).getByRole("button", { name: /^Speed dial for / }));
+    expect(stars.map(button => button.getAttribute("aria-pressed"))).toEqual(["false", "true", "true", "false"]);
+    expect(stars.map(button => button.querySelector("svg")?.getAttribute("fill"))).toEqual(["none", "currentColor", "currentColor", "none"]);
     const mailCells = within(rows[1]).getAllByRole("cell");
     expect(mailCells[1].textContent).toContain("Jordan");
     expect(mailCells[2].querySelector("time")?.dateTime).toBe("2026-11-20T14:03:00Z");
@@ -254,7 +256,7 @@ describe("internal Calls workspace", () => {
     expect(panelUi.queryByText("Jordan · voicemail")).toBeNull();
     const contactHistory = panelUi.getByRole("list", { name: "Call history with Jordan" });
     expect(panel.hasAttribute("data-work-hub-card")).toBe(false);
-    expect(panel.classList.contains("border-transparent")).toBe(true);
+    expect(panel.classList.contains("hub-call-log-detail")).toBe(true);
     expect(panel.firstElementChild?.contains(player)).toBe(true);
     expect(transcript.parentElement).toBe(panel.firstElementChild?.nextElementSibling);
     expect(transcript.parentElement?.nextElementSibling).toBe(contactHistory);
@@ -303,7 +305,7 @@ describe("internal Calls workspace", () => {
     expect(screen.queryByText("Jordan · missed")).toBeNull();
     const detail = history.closest("section")!;
     expect(detail.closest("tr")).toBe(outgoing.nextElementSibling);
-    expect(detail.classList.contains("border-transparent")).toBe(true);
+    expect(detail.classList.contains("hub-call-log-detail")).toBe(true);
     expect(contact.getAttribute("aria-controls")).toBe(detail.id);
     expect(contact.getAttribute("aria-expanded")).toBe("true");
     expect(within(history).getAllByRole("listitem").map(entry => entry.querySelector("span")?.textContent)).toEqual([
@@ -324,11 +326,17 @@ describe("internal Calls workspace", () => {
     expect(screen.queryByRole("list", { name: "Call history with Jordan" })).toBeNull();
 
     const voicemailContact = within(log).getByRole("button", { name: "Jordan, new voicemail" });
-    fireEvent.click(voicemailContact);
+    const voicemailRow = voicemailContact.closest("tr")!;
+    const voicemailCell = within(voicemailRow).getByRole("cell", { name: "Voicemail" });
+    fireEvent.click(voicemailCell);
     const playerPanel = screen.getByRole("region", { name: "Selected voicemail" });
     expect(within(playerPanel).getByRole("group", { name: "Voicemail playback" })).toBeTruthy();
     expect(playerPanel.closest("tr")).toBe(voicemailContact.closest("tr")?.nextElementSibling);
     expect(playerPanel.lastElementChild).toBe(within(playerPanel).getByRole("list", { name: "Call history with Jordan" }));
+    fireEvent.click(voicemailCell);
+    expect(voicemailContact.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("region", { name: "Selected voicemail" })).toBeNull();
+    expect(screen.queryByRole("list", { name: "Call history with Jordan" })).toBeNull();
     const mailOnlyContact = within(log).getByRole("button", { name: "Sam, new voicemail" });
     fireEvent.click(mailOnlyContact);
     expect(screen.queryByRole("list", { name: "Call history with Jordan" })).toBeNull();
@@ -360,18 +368,15 @@ describe("internal Calls workspace", () => {
       return defaults(path);
     });
     mount();
-    const presence = await screen.findByRole("button", {
-      name: "Available for calls",
+    const presence = await screen.findByRole("checkbox", {
+      name: "Available",
     });
     await waitFor(() =>
       expect((presence as HTMLButtonElement).disabled).toBe(false),
     );
     expect(presence.classList.contains("vendor-mini-card-button")).toBe(false);
-    expect(presence.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
-    expect(presence.firstChild).toBe(presence.querySelector("svg"));
-    expect(presence.classList.contains("no-underline")).toBe(true);
-    expect(presence.getAttribute("aria-pressed")).toBe("true");
-    expect(presence.textContent).toBe("Available");
+    expect(presence.getAttribute("aria-checked")).toBe("true");
+    expect(presence.parentElement?.textContent).toBe("Available");
     fireEvent.click(presence);
     await waitFor(() =>
       expect(api.request).toHaveBeenCalledWith(
@@ -382,19 +387,18 @@ describe("internal Calls workspace", () => {
         }),
       ),
     );
-    await waitFor(() => expect(presence.textContent).toBe("Away"));
-    expect(presence.getAttribute("aria-pressed")).toBe("false");
-    expect(presence.classList.contains("text-gray-400")).toBe(true);
+    await waitFor(() => expect(presence.getAttribute("aria-checked")).toBe("false"));
+    expect(presence.parentElement?.textContent).toBe("Available");
     fireEvent.click(presence);
-    await waitFor(() => expect(presence.textContent).toBe("Available"));
+    await waitFor(() => expect(presence.getAttribute("aria-checked")).toBe("true"));
   });
   it("switches the active panel using the Calls toolbar", async () => {
     api.request.mockImplementation(async (path: string) => defaults(path));
     mount();
     const master = await screen.findByRole("region", { name: "Calls workspace" });
     const heading = screen.getByRole("heading", { name: "Call log" });
-    const presence = screen.getByRole("button", { name: "Available for calls" });
-    expect(heading.nextElementSibling).toBe(presence);
+    const presence = screen.getByRole("checkbox", { name: "Available" });
+    expect(heading.nextElementSibling).toBe(presence.parentElement);
     expect(heading.parentElement?.className).toContain("items-center");
     const history = screen.getByRole("region", { name: "Call history" });
     const toolbar = within(master).getByRole("group", { name: "Calls controls" });
@@ -424,8 +428,8 @@ describe("internal Calls workspace", () => {
     api.request.mockImplementation(async (path: string, options?: any) => {
       if (path === "/calls/settings") {
         if (options?.method === "PUT") {
-          const { id } = JSON.parse(options.body).speedDialContact;
-          speedDial = speedDial.filter(saved => saved !== id);
+          const { id, saved } = JSON.parse(options.body).speedDialContact;
+          speedDial = saved ? [...new Set([...speedDial, id])] : speedDial.filter(contact => contact !== id);
         }
         return { available: true, speedDial };
       }
@@ -453,8 +457,17 @@ describe("internal Calls workspace", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Call log" }));
     const log = await screen.findByRole("table", { name: "Call log" });
-    await waitFor(() => expect(within(log).getByRole("button", { name: "Casey" }).querySelector("svg")?.classList.contains("fill-none")).toBe(true));
-    expect(within(log).getByRole("button", { name: "Jordan" }).querySelector("svg")?.classList.contains("fill-current")).toBe(true);
+    const caseyStar = within(log).getByRole("button", { name: "Speed dial for Casey" });
+    await waitFor(() => expect(caseyStar.getAttribute("aria-pressed")).toBe("false"));
+    expect(within(log).getByRole("button", { name: "Speed dial for Jordan" }).getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.click(caseyStar);
+    await waitFor(() => expect(caseyStar.getAttribute("aria-pressed")).toBe("true"));
+    expect(within(log).getByRole("button", { name: "Casey" }).getAttribute("aria-expanded")).toBe("false");
+    expect(api.request).toHaveBeenCalledWith("/calls/settings", expect.objectContaining({
+      method: "PUT",
+      body: JSON.stringify({ speedDialContact: { id: 6, saved: true } }),
+    }));
   });
   it("filters call contacts and toggles stars without selecting or dialing a contact", async () => {
     const jordan = { id: 5, displayName: "Jordan", organizationName: "NewTech", operationalRole: "gatekeeper" };

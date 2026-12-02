@@ -1,6 +1,59 @@
 /* Same content-pane colors as Gate Mode and Vendor Profile. */
 main:has(.employees-page), .dark main:has(.employees-page) { background: #3a3d42 !important; color: #ececec; }
-.employees-page { max-width: 1280px; margin-inline: auto; color: #ececec; }
+.employees-page {
+  --employees-section-gap: 12px;
+  --employees-card-inset: 16px;
+  --employees-field-gap: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--employees-section-gap);
+  max-width: 1280px;
+  margin-inline: auto;
+  color: #ececec;
+}
+.employees-page > div:empty { display: none; }
+.employees-page [data-loading-copy],
+body:has(.employees-page) .vendor-edit-flyout [data-loading-copy] { display: none; }
+.employees-page-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 20px; }
+.employees-page-heading { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.employees-page-heading > a { flex: none; }
+.employees-page-heading h1 { margin: 0; font-size: 24px; font-weight: 700; line-height: 1.2; }
+.employees-page-heading p { margin: 0; color: #b3b3b3; font-size: 14px; line-height: 1.4; }
+.employees-page-heading h1 + p { margin-top: 4px; }
+.employees-page-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; max-width: 100%; }
+.employees-page-status { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; }
+.employees-page-status [data-testid="select-status-filter"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 160px;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+}
+.employees-page-status svg { width: 16px; height: 16px; flex: none; color: var(--brand-primary); }
+.app-select-menu.employees-status-menu {
+  box-sizing: border-box;
+  width: var(--radix-select-trigger-width);
+  min-width: 0;
+}
+.employees-status-menu [role="option"] {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 8px;
+  font-size: 14px;
+}
+.employees-status-menu [role="option"] > span:first-child {
+  position: static;
+  display: inline-flex;
+  width: 16px;
+  flex: none;
+}
+.employees-page-staffing { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--employees-section-gap); min-width: 0; }
 .employees-page [data-slot="card"], .employees-page div.bg-white { background-color: #242426; color: #ececec; }
 .employees-page [data-slot="card"] { border-radius: 14px; }
 .employees-page h1, .employees-page h2, .employees-page h3, .employees-page [data-slot="card-title"] { color: #ececec; }
@@ -11,15 +64,266 @@ main:has(.employees-page), .dark main:has(.employees-page) { background: #3a3d42
 .employees-page [data-testid^="button-edit-field-"]:hover, .employees-page [data-testid^="button-edit-office-"]:hover { color: var(--brand-primary); }
 .employees-page input:not([type="checkbox"]):not([type="radio"]), .employees-page textarea, .employees-page [data-testid="select-status-filter"] { background-color: #303034; color: #ececec; }
 .employees-page input::placeholder, .employees-page textarea::placeholder { color: #b3b3b3; }
-.employees-page [data-testid="managed-subcontractor-hours-panel"] { background: #242426; color: #ececec; }
-.employees-page .vendor-staffing-card > div:has(> [data-slot="card-title"]) { display: flex; align-items: flex-start; gap: 12px; padding: 16px; }
+.employees-page [data-testid="managed-subcontractor-hours-panel"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--employees-field-gap);
+  padding: var(--employees-card-inset);
+  background: #242426;
+  color: #ececec;
+  container-type: inline-size;
+}
+.employees-page .subcontractor-hours-header,
+.employees-page .subcontractor-hours-actions,
+.employees-page .subcontractor-hours-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.employees-page .subcontractor-hours-header,
+.employees-page .subcontractor-hours-line { justify-content: space-between; }
+.employees-page .subcontractor-hours-header :is(h3, p) { margin: 0; }
+.employees-page .subcontractor-hours-header p { margin-top: 4px; font-size: 14px; }
+.employees-page .subcontractor-hours-header select {
+  min-height: 36px;
+  max-width: 100%;
+  padding-inline: 12px;
+  border: 1px solid var(--brand-primary);
+  border-radius: 999px;
+  background: #303034;
+  color: inherit;
+  color-scheme: dark;
+}
+.employees-page .subcontractor-hours-totals { display: grid; gap: 8px; }
+.employees-page .subcontractor-hours-totals > div {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  background: #303034;
+  color: #ececec;
+  border-color: #48484c;
+}
+.employees-page .subcontractor-hours-totals span { font-size: 12px; }
+.employees-page .subcontractor-hours-line { padding-block: 8px; font-size: 14px; }
+.employees-page .subcontractor-hours-lines:empty { display: none; }
+.employees-page .subcontractor-hours-line + .subcontractor-hours-line { border-top: 1px solid #48484c; }
+.employees-page .subcontractor-hours-actions svg,
+.employees-page .subcontractor-hours-line svg { width: 16px; height: 16px; flex: none; }
+.employees-page .subcontractor-hours-actions button:disabled { opacity: .55; cursor: default; }
+@container (min-width: 420px) {
+  .employees-page .subcontractor-hours-totals { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.employees-page [data-testid="card-analytics-compliance-risk"] [data-slot="card-content"] {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.employees-page.current-theme-legacy :is([data-testid="card-analytics-compliance-risk"], .define-staff-roles) > [data-slot="card-header"] {
+  min-height: 0;
+  align-items: center;
+  padding: var(--employees-card-inset) var(--employees-card-inset) var(--employees-field-gap) !important;
+}
+.employees-page.current-theme-legacy :is([data-testid="card-analytics-compliance-risk"], .define-staff-roles) > [data-slot="card-content"],
+.employees-page.current-theme-legacy .finance-administration .finance-role-fields {
+  padding: 0 var(--employees-card-inset) var(--employees-card-inset) !important;
+}
+.employees-page [data-testid="card-analytics-compliance-risk"] p { margin: 0; }
+.employees-page [data-testid="card-analytics-compliance-risk"] p:first-child { font-weight: 600; }
+.employees-page [data-testid="card-analytics-compliance-risk"] p:last-child { font-size: 12px; }
+.employees-page .define-staff-roles > [data-slot="card-header"] { flex-wrap: wrap; }
+.employees-page .define-staff-roles summary { padding-block: 4px; }
+.employees-page .finance-administration .finance-role-options {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, auto);
+  grid-auto-flow: column;
+  gap: 4px 16px;
+}
+.employees-page .finance-administration .finance-role-fields { row-gap: var(--employees-field-gap); }
+.employees-page.current-theme-legacy .finance-administration [data-slot="card-header"] {
+  padding: 16px 158px 4px var(--employees-card-inset) !important;
+}
+.employees-page .finance-administration [data-slot="card-header"] .finance-role-save {
+  top: var(--employees-card-inset);
+  right: var(--employees-card-inset);
+}
+.employees-page .finance-administration .finance-role-fields .finance-member-field { gap: 6px; }
+.employees-page .finance-member-field .hub-branded-select::picker(select) {
+  box-sizing: border-box;
+  width: anchor-size(width);
+  min-width: anchor-size(width);
+  max-width: anchor-size(width);
+}
+.employees-page .finance-member-field .hub-branded-select option {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.employees-page .finance-administration .finance-role-option input { flex: none; }
+.employees-page div:has(> table) { min-width: 0; overflow-x: auto; }
+.employees-page table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.employees-page :is(th, td) { padding: 10px 12px; text-align: left; vertical-align: middle; }
+.employees-page tr + tr, .employees-page thead tr { border-top: 1px solid #48484c; }
+.employees-page td img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
+.employees-page td .flex { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.employees-page th .flex { display: flex; align-items: center; gap: 4px; }
+.employees-page :is(td, th) svg { width: 16px; height: 16px; }
+/* These dialogs mount outside the Employees pane. */
+body:has(.employees-page) .vendor-edit-flyout [data-testid="shared-staff-profile"] {
+  display: grid;
+  gap: 12px;
+}
+body:has(.employees-page) [data-testid="shared-staff-profile"] .grid-cols-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 12px;
+}
+body:has(.employees-page) [data-testid="shared-staff-profile"] label:has(+ :is(input, select)),
+body:has(.employees-page) .staff-role-form label {
+  display: block;
+  margin-bottom: 4px;
+}
+body:has(.employees-page) :is([data-testid="shared-staff-profile"], .staff-role-form) input:not([type="checkbox"]):not([type="radio"]) {
+  width: 100%;
+  min-width: 0;
+}
+body:has(.employees-page) [data-testid="shared-staff-profile"] .flex.gap-2,
+body:has(.employees-page) .staff-role-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+body:has(.employees-page) [data-testid="dialog-bulk-login-upload"] .space-y-5 {
+  display: grid;
+  gap: 16px;
+}
+body:has(.employees-page) [data-testid="dialog-bulk-login-upload"] :is(.flex.gap-3, .flex.gap-2) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+body:has(.employees-page) [data-testid="input-bulk-login-csv"] {
+  width: min(320px, 100%);
+  min-width: 0;
+}
+.employees-page .vendor-staffing-card {
+  --staffing-row-height: 40px;
+  --staffing-row-action-height: 30px;
+}
+.employees-page .vendor-staffing-card > [data-slot="card-header"] {
+  display: flex;
+  align-items: center;
+  gap: var(--employees-field-gap);
+  padding: var(--employees-card-inset) var(--employees-card-inset) var(--employees-field-gap) !important;
+}
 .employees-page .vendor-staffing-card > div:has(> [data-slot="card-title"]) > [data-slot="card-title"] { margin: 0; line-height: 20px; }
-.employee-card-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.employee-card-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--employees-section-gap); }
 .employee-card-pair > * { min-width: 0; }
-.employees-page .vendor-staffing-category > [data-slot="card-header"] { min-height: 44px; padding: 0 !important; gap: 4px 8px; }
+.employees-page .vendor-staffing-categories { padding: 0 var(--employees-card-inset) 8px; }
+.employees-page .vendor-staffing-card .vendor-staffing-category > [data-slot="card-content"] {
+  padding-bottom: 0;
+}
+.employees-page .staffing-summary-remove .lucide-trash-2 {
+  width: 16px !important;
+  height: 16px !important;
+}
+.employees-page .staffing-summary-remove-heading {
+  display: block;
+  margin-inline: auto;
+  width: 16px;
+  height: 16px;
+}
+@media (max-width: 900px) {
+  .employees-page .staffing-summary-list--empty .staffing-summary-heading {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) 24px;
+    gap: 4px;
+    overflow-wrap: anywhere;
+  }
+}
+.employees-page .vendor-staffing-card :is(.staffing-summary-row, .staffing-summary-heading, .vendor-contractor-header) {
+  min-height: var(--staffing-row-height);
+  padding-block: 2px;
+}
+.employees-page .vendor-staffing-card :is(.staffing-summary-name > button, .staffing-summary-remove button, .staff-enrollment-link) {
+  min-height: var(--staffing-row-action-height);
+  padding-block: 0;
+}
+.employees-page .vendor-staffing-card .staffing-summary-heading > :first-child,
+.employees-page .vendor-staffing-card .staffing-summary-list--empty .staffing-summary-empty {
+  padding-inline-start: 6px;
+}
+.employees-page .vendor-staffing-card .vendor-contractor-header :is(.workforce-group-toggle, .vendor-staffing-add-link) {
+  min-height: var(--staffing-row-action-height);
+}
+.employees-page .vendor-staffing-category > [data-slot="card-header"] { min-height: var(--staffing-row-height, 44px); padding: 0 !important; gap: 4px 8px; }
+.employees-page .vendor-staffing-card .vendor-staffing-category > [data-slot="card-header"] > :is(.workforce-group-toggle, .vendor-staffing-add-link) {
+  min-height: var(--staffing-row-action-height);
+}
 .employees-page .vendor-staffing-category > [data-slot="card-header"] > * { margin-top: 0; }
+.employees-page .vendor-staffing-categories > .vendor-staffing-category > [data-slot="card-header"]:has(> .workforce-group-toggle) {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, max-content) 64px;
+  align-items: center;
+  column-gap: 12px;
+}
+.employees-page .vendor-staffing-categories > .vendor-staffing-category > [data-slot="card-header"]:has(> .workforce-group-toggle) > * {
+  align-self: center;
+}
+.employees-page .vendor-staffing-categories > .vendor-staffing-category > [data-slot="card-header"]:has(> .workforce-group-toggle) > [data-slot="card-title"] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 6px;
+}
+.employees-page .vendor-staffing-categories > .vendor-staffing-category > [data-slot="card-header"]:has(> .workforce-group-toggle) > [data-slot="card-title"] > svg {
+  width: 24px !important;
+  height: 24px !important;
+  flex: none;
+}
+.employees-page .vendor-staffing-categories > .vendor-staffing-category > [data-slot="card-header"] > .workforce-group-toggle {
+  position: static;
+  grid-column: 3;
+  justify-content: flex-end;
+  font-variant-numeric: tabular-nums;
+}
+.employees-page .vendor-staffing-categories > .vendor-staffing-category > [data-slot="card-header"] > .workforce-group-toggle::before {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+.employees-page .vendor-staffing-categories > .vendor-staffing-category > [data-slot="card-header"] > .workforce-group-toggle:focus-visible {
+  outline: none;
+}
+.employees-page .vendor-staffing-categories > .vendor-staffing-category > [data-slot="card-header"] > .workforce-group-toggle:focus-visible::before {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: -2px;
+}
+.employees-page .vendor-staffing-categories > .vendor-staffing-category > [data-slot="card-header"]:has(> .workforce-group-toggle) > .vendor-staffing-add-link {
+  position: relative;
+  z-index: 1;
+}
+.employees-page .vendor-staffing-category > [data-slot="card-header"] > .vendor-staffing-add-link > svg {
+  order: 1;
+  flex: none;
+  color: var(--brand-primary);
+}
+.employees-page [data-testid="managed-subcontractor-employees-section"] > [data-slot="card-header"] .workforce-group-toggle > svg.lucide-users {
+  color: var(--brand-primary);
+}
 @media (min-width: 768px) {
   .employee-card-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .employees-page .vendor-staffing-category > [data-slot="card-header"] { min-height: 36px; flex-wrap: nowrap; }
-  .employees-page .vendor-staffing-category :is(.workforce-group-toggle, .vendor-staffing-add-link) { min-height: 36px; }
+  .employees-page .vendor-staffing-card {
+    --staffing-row-height: 32px;
+    --staffing-row-action-height: 26px;
+  }
+}
+@media (max-width: 600px) {
+  .employees-page .vendor-staffing-categories > .vendor-staffing-category > [data-slot="card-header"]:has(> .workforce-group-toggle) {
+    column-gap: 6px;
+  }
+  .employees-page.current-theme-legacy .finance-administration [data-slot="card-header"] {
+    padding-right: var(--employees-card-inset) !important;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .employees-page .finance-administration [data-slot="card-header"] .finance-role-save { position: static; }
 }

@@ -26,6 +26,8 @@ it("selects only current company names and returns canonical IDs", async () => {
   mocks.request.mockResolvedValue([
     { id: 12, displayName: "Joe", sameCompany: true },
     { id: 99, displayName: "Foreign coworker", sameCompany: false },
+    { id: 14, displayName: "Zoe", sameCompany: true },
+    { id: 13, displayName: "Alice", sameCompany: true },
   ]);
   const change = vi.fn(),
     ready = vi.fn();
@@ -38,6 +40,8 @@ it("selects only current company names and returns canonical IDs", async () => {
     />,
   );
   fireEvent.click(await screen.findByRole("checkbox", { name: "Joe" }));
+  expect(screen.getAllByRole("checkbox").map(option => option.parentElement?.textContent)).toEqual(["Alice", "Joe", "Zoe"]);
+  expect(screen.getByLabelText("Choose meeting participants").style.gridTemplateRows).toBe("repeat(2, auto)");
   expect(change).toHaveBeenLastCalledWith([12]);
   expect(screen.queryByText("Foreign coworker")).toBeNull();
   expect(screen.queryByLabelText("Participant user IDs")).toBeNull();
@@ -80,8 +84,9 @@ it("clears selection and refuses stale company response after identity changes",
   );
   expect(change).toHaveBeenCalledWith([]);
 });
-it("denied or malformed directory never enables scheduling", async () => {
-  mocks.request.mockRejectedValue(Error("denied"));
+it.each(["denied", "malformed"])("%s directory never enables scheduling", async (failure) => {
+  if (failure === "denied") mocks.request.mockRejectedValue(Error("denied"));
+  else mocks.request.mockResolvedValue([{ id: "invalid", displayName: "Invalid person", sameCompany: true }]);
   const ready = vi.fn();
   render(
     <MeetingParticipants
@@ -91,7 +96,9 @@ it("denied or malformed directory never enables scheduling", async () => {
       onReady={ready}
     />,
   );
-  await screen.findByRole("alert");
+  await waitFor(() => expect(ready).toHaveBeenCalledTimes(2));
   expect(ready).toHaveBeenLastCalledWith(false);
+  expect(ready).not.toHaveBeenCalledWith(true);
+  expect(screen.queryByRole("checkbox")).toBeNull();
   expect(screen.queryByRole("button")).toBeNull();
 });

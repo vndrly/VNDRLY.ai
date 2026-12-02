@@ -14,6 +14,10 @@ vi.mock('@workspace/api-client-react',()=>({
 }));
 vi.mock('react-i18next',()=>({useTranslation:()=>({t:(s:string)=>s})}));
 vi.mock('@/hooks/use-toast',()=>({useToast:()=>({toast:vi.fn()})}));
+vi.mock('@/hooks/use-auth',()=>({useAuth:()=>({user:{userId:7,role:'field_employee'}})}));
+vi.mock('./work-hub/library/use-library',()=>({useLibrary:()=>({
+ data:{canManage:false,programs:[],requests:[]},error:'',
+})}));
 vi.mock('@/components/png-pill-rollover',()=>({PngPillButton:({children,color,...props}:any)=><button {...props}>{children}</button>}));
 vi.mock('@/components/employee-dialog-content',()=>({default:({children,footerAction}:any)=><div>{children}<button onClick={()=>state.close(false)}>Cancel</button>{footerAction}</div>}));
 vi.mock('@/components/ui/dialog',()=>({Dialog:({open,children,onOpenChange}:any)=>{state.close=onOpenChange;return open?<div>{children}</div>:null;},DialogTrigger:()=>null}));
@@ -67,4 +71,31 @@ it('shows read-only industry details and opens the editor from the card',()=>{
  expect(screen.getByRole('button',{name:'Remove'})).toBeTruthy();
  fireEvent.click(screen.getByText('First Aid / CPR / AED'));
  expect(screen.getByTestId('employee-certifications-cert-number')).toHaveProperty('value','ABC123');
+});
+
+it('opens the same renewal editor from self-profile credentials',()=>{
+ state.certs=[{id:1,name:'PEC Basic Orientation',issuer:'Example issuer',certNumber:'ABC123',expirationDate:'2027-12-01'}];
+ render(<QueryClientProvider client={new QueryClient()}><CertificationsSection employeeId={12} variant="inline"
+   profileTraining={{assigned:null,completed:null,completedCount:0}}/></QueryClientProvider>);
+ fireEvent.click(screen.getByRole('button',{name:/^Industry certifications \(/}));
+ fireEvent.click(screen.getByText('PEC Basic Orientation'));
+ expect(screen.getByRole('region',{name:'Credential renewal'})).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:'Add photo'}));
+ expect(screen.getByRole('group',{name:'Credential photo format'})).toBeTruthy();
+ expect(screen.getByRole('button',{name:'Horizontal card'})).toBeTruthy();
+ expect(screen.getByRole('button',{name:'Vertical card'})).toBeTruthy();
+ expect(screen.getByRole('button',{name:'Certificate'})).toBeTruthy();
+});
+
+it('opens the existing certificate capture form from Add record inside Industry certifications',()=>{
+ render(<QueryClientProvider client={new QueryClient()}><CertificationsSection employeeId={12} variant="inline"
+   profileTraining={{assigned:null,completed:null,completedCount:0}}/></QueryClientProvider>);
+ fireEvent.click(screen.getByRole('button',{name:/^Industry certifications \(/}));
+ fireEvent.click(screen.getByRole('button',{name:'Add industry certification'}));
+ expect(screen.getByTestId('employee-certifications-cert-number')).toBeTruthy();
+ expect(screen.getByRole('group',{name:'Credential photo format'})).toBeTruthy();
+ expect(screen.getByRole('button',{name:'Landscape card'})).toBeTruthy();
+ expect(screen.getByRole('button',{name:'Portrait card'})).toBeTruthy();
+ expect(screen.getByText('Issued (optional)')).toBeTruthy();
+ expect(screen.getByText('Expires')).toBeTruthy();
 });

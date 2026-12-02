@@ -42,20 +42,20 @@ export default function ManagedSubcontractorHoursPanel({ vendorId, companies, in
   const command = useMutation({ mutationFn: ({ suffix, method = "POST", body = {} }: { suffix: string; method?: string; body?: unknown }) => json(`${path}${suffix}?${range}`, { method, body: JSON.stringify(body) }), onSuccess: async () => { setNotice("Saved"); await qc.invalidateQueries({ queryKey: key }); } });
   if (!companies.length) return null;
   return <section data-card-layout className="rounded-xl border-2 border-[color:var(--brand-primary)] bg-white p-4 space-y-4" data-testid="managed-subcontractor-hours-panel">
-    <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="subcontractor-hours-header flex flex-wrap items-start justify-between gap-3">
       <div><CardHeading as="h3" className="font-semibold">Subcontractor hours</CardHeading><p className="text-sm text-muted-foreground">Scheduled, accrued, and approved hours for outside payroll reporting.</p></div>
       {companies.length > 1 && <select aria-label="Subcontractor" className="rounded-full border-2 border-[color:var(--brand-primary)] bg-white px-3 py-2" value={companyId} onChange={(event) => setCompanyId(event.target.value)}>{companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}</select>}
     </div>
-    {report.isLoading && <p role="status">Loading hours…</p>}
+    {report.isLoading && <p data-loading-copy="" role="status">Loading hours…</p>}
     {report.isError && <p role="alert" className="text-destructive">{report.error.message}</p>}
     {report.data && <>
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="subcontractor-hours-totals grid gap-3 sm:grid-cols-3">
         <div className={CARD_INNER_TILE_CLASS}><span className="text-xs text-muted-foreground">Scheduled</span><strong className="block text-xl">{hours(report.data.totals.scheduledMinutes)} hrs</strong></div>
         <div className={CARD_INNER_TILE_CLASS}><span className="text-xs text-muted-foreground">Accrued</span><strong className="block text-xl">{hours(report.data.totals.actualMinutes)} hrs</strong></div>
         <div className={CARD_INNER_TILE_CLASS}><span className="text-xs text-muted-foreground">Approved</span><strong className="block text-xl">{hours(report.data.totals.approvedMinutes)} hrs</strong></div>
       </div>
-      <div className="space-y-2">{report.data.lines.map((line) => <div key={line.shiftId} className="flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-sm"><span><strong>{line.workerName}</strong> · {line.siteName}</span><span>{hours(line.scheduledMinutes)} scheduled · {line.actualMinutes === null ? "Pending" : hours(line.actualMinutes)} accrued {line.exceptions.length ? <Clock3 className="ml-1 inline h-4 w-4 text-amber-600" aria-label="Needs review" /> : null}</span></div>)}</div>
-      <div className="flex flex-wrap gap-2">
+      <div className="subcontractor-hours-lines space-y-2">{report.data.lines.map((line) => <div key={line.shiftId} className="subcontractor-hours-line flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-sm"><span><strong>{line.workerName}</strong> · {line.siteName}</span><span>{hours(line.scheduledMinutes)} scheduled · {line.actualMinutes === null ? "Pending" : hours(line.actualMinutes)} accrued {line.exceptions.length ? <Clock3 className="ml-1 inline h-4 w-4 text-amber-600" aria-label="Needs review" /> : null}</span></div>)}</div>
+      <div className="subcontractor-hours-actions flex flex-wrap gap-2">
         <button type="button" className="vendor-mini-card-button" disabled={command.isPending || report.data.approved || report.data.lines.some((line) => line.exceptions.length)} onClick={() => command.mutate({ suffix: "/approve" })}><CheckCircle2 className="h-4 w-4" />Approve hours</button>
         <button type="button" className="vendor-mini-card-button" disabled={command.isPending} onClick={() => command.mutate({ suffix: "/email" })}><Mail className="h-4 w-4" />Email Hours Report</button>
         <button type="button" className="vendor-mini-card-button" onClick={() => { window.location.href = `${BASE}${path}/pdf?${range}`; }}><Download className="h-4 w-4" />Download PDF</button>

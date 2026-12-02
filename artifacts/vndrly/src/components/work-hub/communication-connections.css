@@ -1,0 +1,5 @@
+.hub-communication-connections { margin-block-start: 12px; }
+.hub-communication-connect-buttons { display:flex; flex-wrap:wrap; gap:12px; }
+.hub-communication-connect-buttons .hub-communication-connect-button {
+  display:inline-flex; min-height:44px; align-items:center; gap:8px;
+}

@@ -8,7 +8,7 @@ vi.mock('react-i18next',()=>({useTranslation:()=>({i18n:{language:'en'},t:(_key:
 vi.mock('./gate-profile-notifications',()=>({default:()=>null,GateProfileNotificationSummary:()=>null,notificationPreferenceState:()=> 'all',useProfileNotificationPreferences:()=>({data:{},isPending:false})}));
 vi.mock('./gate-profile-devices',()=>({default:()=>null}));
 vi.mock('./next-steps-avatar',()=>({NextStepsAvatarPreference:()=>null}));
-vi.mock('./profile-setup-summary',()=>({default:()=>null}));
+vi.mock('./profile-setup-summary',()=>({default:({steps}:any)=><div data-testid="setup-step-count">{steps.length}</div>}));
 vi.mock('@/components/work-hub/chrome',()=>({BrandedInput:(props:any)=><input {...props}/>,BrandedSelect:(props:any)=><select {...props}/>}));
 vi.mock('./gate-profile-chrome',async()=>({...await vi.importActual<any>('./gate-profile-chrome'),profileRequest:state.request}));
 import GateProfileAgreements from './gate-profile-agreements';
@@ -56,4 +56,28 @@ it('shows agreement age and off states as shields without disabling the rows',()
  expect(document.querySelector('#profile-setting-sms img')?.getAttribute('data-status')).toBe('red');
  expect(document.querySelector('#profile-setting-location_sharing img')?.getAttribute('data-status')).toBe('red');
  expect((screen.getByRole('button',{name:'Terms & Conditions'}) as HTMLButtonElement).disabled).toBe(false);
+});
+
+it('keeps eight profile setup steps and omits Audio and Backup Devices',()=>{
+ render(<GateProfileAgreements name="Synthetic User" hasProfilePhoto profileLoading={false} onOpenPhoto={()=>{}}/>);
+ expect(screen.getByTestId('setup-step-count').textContent).toBe('8');
+ expect(screen.queryByRole('button',{name:'Audio and Backup Devices'})).toBeNull();
+});
+
+it('requires matching repeated passwords before requesting account deletion',async()=>{
+ state.data.request=null;
+ render(<GateProfileAgreements name="Synthetic User" hasProfilePhoto profileLoading={false} onOpenPhoto={()=>{}}/>);
+ fireEvent.click(screen.getByRole('button',{name:'Request account deletion'}));
+ const submit=screen.getByRole('button',{name:'Confirm deletion request'}) as HTMLButtonElement;
+ fireEvent.change(screen.getByLabelText('Current password'),{target:{value:'synthetic-password'}});
+ fireEvent.click(screen.getByRole('checkbox',{name:'I want to request deletion of my account'}));
+ expect(submit.disabled).toBe(true);
+ fireEvent.change(screen.getByLabelText('Repeat password'),{target:{value:'different-password'}});
+ expect(submit.disabled).toBe(true);
+ expect(screen.getByRole('alert').textContent).toContain('Passwords must match');
+ fireEvent.change(screen.getByLabelText('Repeat password'),{target:{value:'synthetic-password'}});
+ expect(submit.disabled).toBe(false);
+ fireEvent.click(submit);
+ await waitFor(()=>expect(state.request).toHaveBeenCalledWith('/account/deletion-request',expect.objectContaining({method:'POST'})));
+ expect((screen.getByLabelText('Repeat password') as HTMLInputElement).value).toBe('');
 });

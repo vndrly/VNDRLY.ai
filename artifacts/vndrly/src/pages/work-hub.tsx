@@ -1,3 +1,8 @@
+import { AppModalHeader } from "@/components/app-modal-header";
+import { MeetingRequirements } from "@/components/work-hub/meeting-requirements";
+import { MeetingDateTimeRange } from "@/components/work-hub/meeting-date-time-field";
+import { editableMeeting, MeetingsTree, type MeetingEntry } from "@/components/work-hub/meetings-tree";
+import { MeetingEditControl } from "@/components/work-hub/meeting-edit-control";
 import { canUseOfficeNavigation } from "@/lib/office-navigation";
 import "@/components/work-hub/compact-forms.css";
 import { Dialog } from "@/components/ui/dialog";
@@ -25,14 +30,12 @@ import { FilesAndNotes } from "@/components/work-hub/files-and-notes";
 import { WorkHubExactItem } from "@/components/work-hub/exact-item";
 import { WorkPlanDetail, isWorkPlanDescription } from "@/components/work-hub/plan-detail";
 import { WorkHubCalls } from "@/components/work-hub/calls";
-import { MeetingScheduling } from "@/components/work-hub/meeting-scheduling";
 import { MeetingParticipants } from "@/components/work-hub/meeting-participants";
 import { useTranslation } from "react-i18next";
 import { WorkHubAwaySettings } from "@/components/work-hub/away-settings";
 import NativeTodaySlot from "@/components/work-hub/native-today-slot";
 import { CollaborationWorkspace } from "@/components/work-hub/collaboration";
 import { WorkHubHome as ActivityWorkspace } from "@/components/work-hub/home";
-import WorkforcePanel from "@/components/work-hub/workforce-panel";
 import WorkCalendar, { monthCalendarDays } from "@/components/work-hub/work-calendar";
 import { localDateKey } from "@/components/work-hub/calendar-views";
 import { calendarDayFromSearch, calendarWorkerFromSearch } from "@/lib/calendar-day-link";
@@ -744,7 +747,7 @@ function CalendarModule() {
           unavailable={(employeeView && (employeeContext.isError || !employeeLink.userId)) || calendar.isError || (!employeeView && (operations.isError || Boolean(operations.data?.unavailable.length))) || recordedHours.isError}
           filters={<>
       <Card className="border-0 bg-white shadow-none" style={{ borderColor: "var(--brand-primary)" }} data-testid="calendar-operational-filters">
-        <ContentCardHeader title="Schedule filters" spanish="Filtros de horarios" />
+        <ContentCardHeader title="Filter schedules" spanish="Filtrar horarios" />
         <CardContent className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-4">
           <BrandedInput aria-label="Filter employees, crews, or subcontractors" placeholder="Employee, crew, or subcontractor" value={calendarFilters.search} onChange={(event) => setCalendarFilters({ ...calendarFilters, search: event.target.value })} />
           <BrandedSelect aria-label="Filter by site" value={calendarFilters.site} onChange={(event) => setCalendarFilters({ ...calendarFilters, site: event.target.value })}>
@@ -987,7 +990,6 @@ function CalendarModule() {
           <WorkHubAvailability />
         </div>}
         {!employeeView && <SiteShiftAdministration gateDefinitions={gateCompany} />}
-        {!embeddedIosGatePage && <WorkforcePanel />}
       </div>
     </Shell>
   );
@@ -1393,14 +1395,22 @@ function TasksModule({ management = false, assignmentsOnly = false }: { manageme
 }
 
 function MeetingPanelFrame({ embedded, children }: { embedded: boolean; children: ReactNode }) {
-  return embedded ? <div className="space-y-4">{children}</div> : <Shell module="meetings">{children}</Shell>;
+  return embedded ? <div className="hub-meeting-panel-content">{children}</div> : <Shell module="meetings">{children}</Shell>;
 }
+const emptyScheduledMeeting = () => ({
+  title: "",
+  agenda: "",
+  startsAt: "",
+  endsAt: "",
+  participants: [] as number[],
+  mandatoryAttendance: false,
+});
+
 export function MeetingsModule({ embedded = false }: { embedded?: boolean }) {
   const { user } = useAuth();
   return <MeetingsContent embedded={embedded} key={`${user?.userId}:${user?.role}:${user?.activeMembershipId}:${user?.vendorId}:${user?.partnerId}`} />;
 }
 function MeetingsContent({ embedded = false }: { embedded?: boolean }) {
-  const { t } = useTranslation();
   const { user } = useAuth();
   const canManage = isWorkHubAdmin(user);
   const owner = useOwner();
@@ -1410,44 +1420,58 @@ function MeetingsContent({ embedded = false }: { embedded?: boolean }) {
   end.setMonth(end.getMonth() + 3);
   const calendar = useQuery<Row>({
     queryKey: ["work-hub", "meetings"],
+    enabled: !embedded,
     queryFn: () =>
       workHubRequest(
         `/calendar?start=${now.toISOString()}&end=${end.toISOString()}`,
       ),
   });
-  const [form, setForm] = useState({
-    title: "",
-    agenda: "",
-    startsAt: "",
-    endsAt: "",
-    participants: [] as number[],
-  });
+  const [form, setForm] = useState(emptyScheduledMeeting);
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [participantsReady, setParticipantsReady] = useState(false);
+  const agendaInput = useRef<HTMLInputElement>(null);
+  const [agendaReading, setAgendaReading] = useState(false);
   const meetingIdentity = `${user?.userId}:${user?.activeMembershipId}:${owner?.type}:${owner?.id}`;
-  const [meetingReview, setMeetingReview] = useState<ReturnType<typeof commandEnvelope> | null>(null);
-  const [participantChoices, setParticipantChoices] = useState<{ id: number; displayName: string }[]>([]);
-  const [reviewNames, setReviewNames] = useState<string[]>([]);
-  function editMeeting(next: typeof form) { setMeetingReview(null); setForm(next); }
+  async function importAgenda(input: HTMLInputElement) {
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file || !/\.(txt|md)$/i.test(file.name) || file.size > 200_000) return;
+    setAgendaReading(true);
+    try {
+      const agenda = await file.text();
+      if (agenda.length <= 50_000 && agendaInput.current === input) setForm(current => ({ ...current, agenda }));
+    } catch {
+      // Keep the existing agenda if the selected file cannot be read.
+    } finally {
+      setAgendaReading(false);
+    }
+  }
   const [selected, setSelected] = useState<string | undefined>(() => new URLSearchParams(window.location.search).get("meeting") ?? undefined);
   const meetingSearch = useSearch();
   const [, navigateMeeting] = useLocation();
   useEffect(() => { setSelected(new URLSearchParams(meetingSearch).get("meeting") ?? undefined); }, [meetingSearch]);
-  const catchUp = useQuery<Row>({
+  const catchUp = useQuery<MeetingEntry["item"] & Pick<MeetingEntry, "editableParticipants">>({
     queryKey: ["work-hub", "meeting-catch-up", selected],
     queryFn: () => workHubRequest(`/meetings/${selected}/catch-up`),
     enabled: !!selected,
     refetchInterval: selected ? 5_000 : false,
   });
+  const editOpenMeeting = catchUp.data?.meeting && catchUp.data.occurrence
+    ? editableMeeting({ item: catchUp.data, editableParticipants: catchUp.data.editableParticipants })
+    : null;
   const create = useMutation({
-    mutationFn: (review: ReturnType<typeof commandEnvelope>) =>
+    mutationFn: (command: ReturnType<typeof commandEnvelope>) =>
       workHubRequest("/meetings", {
         method: "POST",
-        body: JSON.stringify(review),
+        body: JSON.stringify(command),
       }),
     onSuccess: () => {
-      setMeetingReview(null); setScheduleOpen(false);
-      return qc.invalidateQueries({ queryKey: ["work-hub", "meetings"] });
+      setScheduleOpen(false);
+      setForm(emptyScheduledMeeting());
+      return Promise.all([
+        qc.invalidateQueries({ queryKey: ["work-hub", "meetings"] }),
+        qc.invalidateQueries({ queryKey: ["comms-meeting-invitations"] }),
+      ]);
     },
   });
   const startNow = useMutation({
@@ -1470,86 +1494,89 @@ function MeetingsContent({ embedded = false }: { embedded?: boolean }) {
       });
     },
     onSuccess: () =>
-      qc.invalidateQueries({ queryKey: ["work-hub", "meetings"] }),
+      Promise.all([
+        qc.invalidateQueries({ queryKey: ["work-hub", "meetings"] }),
+        qc.invalidateQueries({ queryKey: ["comms-meeting-invitations"] }),
+      ]),
   });
-  const scheduleControl = canManage ? (<Popover open={scheduleOpen} onOpenChange={setScheduleOpen}><PopoverTrigger asChild><WorkHubMiniCardButton>Schedule meeting</WorkHubMiniCardButton></PopoverTrigger><PopoverContent align="end" collisionPadding={12} className="hub-meeting-flyout w-[min(36rem,calc(100vw-1.5rem))] max-h-[min(80dvh,var(--radix-popover-content-available-height))] overflow-y-auto p-3">          <section id="schedule-meeting" aria-label="Schedule meeting" className="space-y-3">
-            <header>
-              <h3><WorkHubCardTitle icon={CalendarDays}>Schedule meeting</WorkHubCardTitle></h3>
-            </header>
+  const createStatus = (create.error as (Error & { status?: number }) | null)?.status;
+  const createUncertain = create.isError && (createStatus === undefined || createStatus >= 500);
+  const previousCommand = createUncertain ? create.variables : undefined;
+  const scheduleBlocked = !participantsReady || agendaReading || create.isPending || startNow.isPending || startNow.isError;
+  const scheduleControl = canManage ? (<Popover open={scheduleOpen} onOpenChange={setScheduleOpen}><PopoverTrigger asChild><WorkHubMiniCardButton>Schedule meeting</WorkHubMiniCardButton></PopoverTrigger><PopoverContent align="end" collisionPadding={12} className="hub-meeting-flyout">          <section id="schedule-meeting" aria-label="Schedule meeting" className="hub-meeting-form">
+            <AppModalHeader compact className="hub-meeting-titlebar" settings={
+              <MeetingRequirements checked={form.mandatoryAttendance}
+                onChange={mandatoryAttendance => setForm(current => ({ ...current, mandatoryAttendance }))} />
+            }><h3>Schedule meeting</h3></AppModalHeader>
             <div>
               <form
-                className="grid gap-3"
+                className="hub-meeting-form"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (!owner || !participantsReady || create.isPending || create.isError || startNow.isPending || startNow.isError) return;
-                  setMeetingReview(commandEnvelope(owner, { title: form.title, agenda: form.agenda, startsAt: new Date(form.startsAt).toISOString(), endsAt: form.endsAt ? new Date(form.endsAt).toISOString() : null, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, recordingAllowed: false, participantUserIds: [...form.participants] }));
-                  setReviewNames(form.participants.map(id => participantChoices.find(person => person.id === id)?.displayName ?? ""));
+                  if (!owner || scheduleBlocked || !form.title.trim() || !form.startsAt) return;
+                  const payload = {
+                    title: form.title,
+                    agenda: form.agenda,
+                    startsAt: new Date(form.startsAt).toISOString(),
+                    endsAt: form.endsAt ? new Date(form.endsAt).toISOString() : null,
+                    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+                    recordingAllowed: false,
+                    participantUserIds: form.participants,
+                    mandatoryAttendance: form.mandatoryAttendance,
+                    attendanceConfirmationRequired: form.mandatoryAttendance,
+                  };
+                  create.mutate(previousCommand && JSON.stringify(previousCommand.payload) === JSON.stringify(payload)
+                    ? previousCommand : commandEnvelope(owner, payload));
                 }}
               >
                 <Field label="Title">
-                  <Input
+                  <BrandedInput
                     value={form.title}
-                    onChange={(e) =>
-                      editMeeting({ ...form, title: e.target.value })
-                    }
+                    onChange={e => setForm({ ...form, title: e.target.value })}
                     required
                   />
                 </Field>
-                <fieldset className="rounded-xl border border-[color:var(--brand-primary)] p-3">
-                  <legend className="px-1 text-sm font-semibold">Agenda</legend>
-                  <Textarea
+                <fieldset className="hub-meeting-agenda">
+                  <legend>Agenda</legend>
+                  <textarea className="hub-branded-field"
                     aria-label="Agenda"
                     placeholder="Type or paste the meeting agenda"
                     rows={5}
                     maxLength={50000}
                     value={form.agenda}
-                    onChange={(e) =>
-                      editMeeting({ ...form, agenda: e.target.value })
-                    }
+                    readOnly={agendaReading}
+                    onChange={e => setForm({ ...form, agenda: e.target.value })}
                   />
                 </fieldset>
-                <Field label="Starts">
-                  <Input
-                    type="datetime-local"
-                    value={form.startsAt}
-                    onChange={(e) =>
-                      editMeeting({ ...form, startsAt: e.target.value })
-                    }
-                    required
-                  />
-                </Field>
-                <Field label="Ends">
-                  <Input
-                    type="datetime-local"
-                    value={form.endsAt}
-                    onChange={(e) =>
-                      editMeeting({ ...form, endsAt: e.target.value })
-                    }
-                  />
-                </Field>
-                <MeetingParticipants identity={meetingIdentity} selected={form.participants} onChange={(participants) => { setMeetingReview(null); setForm(current => ({ ...current, participants })); }} onChoices={setParticipantChoices} onReady={setParticipantsReady} />
-                <Notice error={create.error} />
-                {create.isError && <p role="alert">{t("meetingParticipants.unknown")}</p>}
-                <div className="flex items-center gap-2">
-                  <WorkHubMiniCardButton type="submit" disabled={!owner || !participantsReady || create.isPending || create.isError || startNow.isPending || startNow.isError}>
+                <MeetingDateTimeRange startsAt={form.startsAt} endsAt={form.endsAt}
+                  onStartChange={startsAt => setForm(current => ({ ...current, startsAt }))}
+                  onEndChange={endsAt => setForm(current => ({ ...current, endsAt }))} />
+                <MeetingParticipants identity={meetingIdentity} selected={form.participants} onChange={participants => setForm(current => ({ ...current, participants }))} onReady={setParticipantsReady} />
+                <input ref={agendaInput} type="file" hidden accept=".txt,.md" aria-label="Agenda file"
+                  onChange={event => void importAgenda(event.currentTarget)} />
+                <div className="hub-meeting-actions">
+                  <WorkHubMiniCardButton type="submit" disabled={!owner || scheduleBlocked || !form.startsAt || !form.title.trim()}>
                     Schedule meeting
                   </WorkHubMiniCardButton>
-                  <WorkHubMiniCardButton type="button" onClick={() => { setMeetingReview(null); setScheduleOpen(false); }}>Cancel</WorkHubMiniCardButton>
+                  <WorkHubMiniCardButton type="button" disabled={agendaReading || create.isPending} onClick={() => agendaInput.current?.click()}>Upload agenda</WorkHubMiniCardButton>
+                  <WorkHubMiniCardButton type="button" onClick={() => setScheduleOpen(false)}>Close</WorkHubMiniCardButton>
                 </div>
-                {meetingReview && <div><p>{t("meetingParticipants.reviewHint")}</p><p>{(meetingReview.payload as Row).title}</p><p>{new Date((meetingReview.payload as Row).startsAt).toLocaleString(undefined, { timeZone: (meetingReview.payload as Row).timezone })} → {(meetingReview.payload as Row).endsAt ? new Date((meetingReview.payload as Row).endsAt).toLocaleString(undefined, { timeZone: (meetingReview.payload as Row).timezone }) : "—"} · {(meetingReview.payload as Row).timezone}</p><p>{reviewNames.join(", ") || t("meetingParticipants.hostOnly")}</p><WorkHubMiniCardButton type="button" disabled={create.isPending || create.isError || startNow.isPending || startNow.isError} onClick={() => create.mutate(meetingReview)}>{t("meetingParticipants.save")}</WorkHubMiniCardButton></div>}
               </form>
             </div>
-          </section><details className="mt-4"><summary>Meeting types and availability</summary><MeetingScheduling /></details></PopoverContent></Popover>) : null;
+          </section></PopoverContent></Popover>) : null;
   return (
     <MeetingPanelFrame embedded={embedded}>
-      {import.meta.env.DEV && new URLSearchParams(meetingSearch).get("preview") === "meeting" ? <MeetingPreview onExit={() => navigateMeeting("/work-hub/chat?view=meetings")} /> : selected ? <section aria-label="Meeting panel" className="space-y-3"><LiveMeetingLobby occurrenceId={selected} owner={owner}><MeetingInvitationResponse occurrenceId={selected} /><MeetingWorkspace key={selected} occurrenceId={selected} onReturn={() => { setSelected(undefined); navigateMeeting("/work-hub/chat?view=meetings"); }} /></LiveMeetingLobby></section> : <>
+      {import.meta.env.DEV && new URLSearchParams(meetingSearch).get("preview") === "meeting" ? <MeetingPreview onExit={() => navigateMeeting("/work-hub/chat?view=meetings")} /> : selected ? <section aria-label="Meeting panel" className="space-y-3">
+        {editOpenMeeting && <div className="hub-meeting-actions"><MeetingEditControl meeting={editOpenMeeting} identity={meetingIdentity} /></div>}
+        <LiveMeetingLobby occurrenceId={selected} owner={owner}><MeetingInvitationResponse occurrenceId={selected}
+          mandatoryAttendance={catchUp.data?.occurrence?.mandatoryAttendance} /><MeetingWorkspace key={selected} occurrenceId={selected} onReturn={() => { setSelected(undefined); navigateMeeting("/work-hub/chat?view=meetings"); }} /></LiveMeetingLobby></section> : <>
       <LiveMeetingsPanel owner={owner} canManage={canManage} onOpen={setSelected} headerActions={scheduleControl}/>
-      {canManage && owner?.type === "partner" && <div className="mb-4 flex flex-wrap gap-2">
+      {canManage && owner?.type === "partner" && <div className="hub-meeting-actions">
         {scheduleControl}
         {owner?.type === "partner" && <WorkHubMiniCardButton disabled={startNow.isPending || startNow.isError || create.isPending || create.isError} onClick={() => startNow.mutate()}>Start meeting now</WorkHubMiniCardButton>}
 
       </div>}
-      <div className="space-y-3">
+      {embedded ? <MeetingsTree standalone onOpen={setSelected} /> : <div className="space-y-3">
         <section aria-label="Scheduled meetings" className="space-y-3 border-t border-[#454548] pt-4">
           <header>
             <h3><WorkHubCardTitle icon={CalendarClock}>Scheduled meetings</WorkHubCardTitle></h3>
@@ -1585,7 +1612,7 @@ function MeetingsContent({ embedded = false }: { embedded?: boolean }) {
           </div>
         </section>
 
-      </div>
+      </div>}
       </>}
     </MeetingPanelFrame>
   );

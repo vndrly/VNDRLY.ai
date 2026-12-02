@@ -1,0 +1,8 @@
+import {it,expect} from 'vitest';
+import {recommendRubricActions} from './safety-rubric-recommendations';
+const base={training:[],critical:[],overdue:[],rubric:[]};
+it('keeps urgent controls ahead of easy points, retaining zero-gain work',()=>{const actions=recommendRubricActions({...base,critical:[{id:'critical',title:'Resolve stop-work control',href:'/safety/1',reason:'Open stop work'}],training:[{familyId:'C02',title:'Induction',remaining:2,href:'/course',deltaPoints:9,effortMinutes:10}]});expect(actions[0]).toMatchObject({id:'critical',priority:'critical',deltaPoints:0});});
+it('ranks training by actual incremental score gain rather than course code or backlog',()=>{const actions=recommendRubricActions({...base,training:[{familyId:'C02',title:'Induction',remaining:9,href:'/a',deltaPoints:0,effortMinutes:null},{familyId:'H22',title:'Manual handling',remaining:2,href:'/b',deltaPoints:2,effortMinutes:null}]});expect(actions[0].id).toBe('training:H22');expect(actions[0].reason).toContain('2');});
+it('deduplicates evidence actions and limits the list',()=>{const action={id:'same',title:'Review control',href:'/safety',reason:'Needed'};expect(recommendRubricActions({...base,critical:[action,action]})).toHaveLength(1);});
+
+it('keeps required training ahead of discretionary assessment points',()=>{const result=recommendRubricActions({...base,training:[{familyId:'H22',title:'Training',remaining:1,href:'/training',deltaPoints:0,effortMinutes:null}],rubric:[{id:'gap',criterionIds:['leadership-01'],title:'Assess',reason:'Potential',href:'/rubric',priority:'improvement',deltaPoints:20,effortMinutes:null,basis:'rubric',conditional:true}]});expect(result[0].id).toBe('training:H22');});

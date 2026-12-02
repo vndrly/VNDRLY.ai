@@ -30,8 +30,133 @@
   }
 }
 
-.hub-call-log-list,
-.hub-call-log-list > table > tbody > tr { border-color: #454548; }
+.hub-call-log-list {
+  overflow-x: auto;
+  border-block: 1px solid #454548;
+}
+
+.hub-calls-body { padding:6px 12px 12px; box-sizing:border-box; }
+.hub-conversations-panel[data-fullscreen=true] .hub-calls-body { padding-top:24px; }
+.hub-calls-body > [aria-label="Call history"] { display:grid; gap:12px; min-width:0; }
+.hub-call-log-header { display:grid; grid-template-columns:minmax(0,1fr) 180px 118px; grid-template-rows:22px; align-items:center; gap:0; min-height:22px; height:22px; }
+.hub-call-log-header h3 { margin:0; font-size:16px; line-height:22px; }
+.hub-call-log-header > button { display:inline-flex; align-items:center; gap:6px; min-height:36px; background:transparent; border:0; font-size:14px; }
+.hub-call-log-header > button > svg { width:16px; height:16px; }
+.hub-call-log-header-actions { display:flex; align-items:center; gap:12px; margin-left:auto; padding-right:12px; }
+.hub-call-log-header .hub-call-availability { display:inline-flex; align-items:center; gap:6px; margin-left:0; padding-left:12px; min-height:36px; font-size:14px; }
+.hub-call-availability [role=checkbox] { display:grid; place-content:center; width:16px; height:16px; min-height:16px; flex:none; margin:0; padding:0; border:1px solid var(--brand-primary); border-radius:4px; background:transparent; color:white; }
+.hub-call-availability [role=checkbox][data-state=checked] { background:var(--brand-primary); }
+.hub-call-availability [role=checkbox] svg { display:block; width:14px; height:14px; }
+.hub-call-log-header h3 { display:flex; align-items:center; }
+.hub-call-log-header h3 > .app-card-heading { align-items:center !important; align-self:center; line-height:22px !important; }
+.hub-call-log-header h3 > .app-card-heading > svg { align-self:center; }
+.hub-call-log-header-actions [aria-label="Start a call"] > svg { width:20px; height:20px; }
+.hub-call-log-header-actions > button { display:inline-flex; align-items:center; justify-content:center; width:44px; height:36px; color:var(--brand-primary); background:transparent; border:0; }
+
+.hub-call-log-list > table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+  font-size: 14px;
+  color: #ececec;
+}
+
+.hub-call-log-list > table > tbody > tr + tr { border-block-start: 1px solid #454548; }
+
+.hub-call-log-row > td,
+.hub-call-log-detail-cell { padding: 4px 8px; }
+
+.hub-call-log-type,
+.hub-call-log-action-cell { width: 1%; white-space: nowrap; }
+.hub-call-log-type { font-weight: 500; }
+.hub-call-log-time { width: 1%; white-space: nowrap; color: #b3b3b3; font-size: 12px; }
+.hub-call-log-time { width:180px; min-width:180px; box-sizing:border-box; }
+.hub-call-log-action-cell { width:118px; min-width:118px; box-sizing:border-box; }
+
+.hub-call-log-contact-controls { display: flex; align-items: center; gap: 6px; }
+.hub-call-log-contact {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
+}
+
+.hub-call-log-contact:hover { color: var(--brand-primary); }
+.hub-call-log-star {
+  display: inline-grid;
+  width: 24px;
+  flex-shrink: 0;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand-primary);
+  cursor: pointer;
+}
+.hub-call-log-star > svg { width: 14px; height: 14px; }
+.hub-call-log-star:hover { filter: brightness(1.25); }
+.hub-call-log-star:disabled { opacity: .4; cursor: default; }
+.hub-call-log-actions { display: flex; justify-content: flex-end; gap: 6px; }
+.hub-call-log-action {
+  display: inline-grid;
+  width: 44px;
+  min-height: 44px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--brand-primary);
+  cursor: pointer;
+}
+.hub-call-log-action > svg { width: 16px; height: 16px; }
+.hub-call-log-action:hover { filter: brightness(1.25); }
+.hub-call-log-action:disabled { opacity: .4; cursor: default; }
+.hub-call-log-detail { padding: 12px; border: 1px solid transparent; border-radius: 12px; scroll-margin-block-start: 64px; }
+.hub-call-log-detail > * + * { margin-block-start: 8px; }
+.hub-call-log-list > table > tbody > tr[data-voicemail-detail] { border-block-start-color: transparent; }
+[data-voicemail-detail] > .hub-call-log-detail-cell { padding-block-start: 0; }
+[data-voicemail-detail] .hub-call-log-detail { padding-block-start: 0; border-block-start: 0; }
+
+.hub-call-log-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (min-width: 640px) {
+  .hub-call-log-row > td, .hub-call-log-detail-cell { padding-inline: 12px; }
+}
+@media (min-width: 768px) {
+  .hub-chat-page .hub-call-log-type {
+    box-sizing: border-box;
+    width: var(--hub-overview-status-column);
+    min-width: var(--hub-overview-status-column);
+  }
+  .hub-chat-page .hub-call-log-time {
+    box-sizing: border-box;
+    width: var(--hub-overview-time-column);
+    min-width: var(--hub-overview-time-column);
+    text-align: start;
+  }
+  .hub-chat-page .hub-call-log-action-cell {
+    box-sizing: border-box;
+    width: var(--hub-overview-actions-column);
+    min-width: var(--hub-overview-actions-column);
+  }
+}
+@media (max-width: 480px) {
+  .hub-call-log-time { white-space: normal; min-width: 74px; }
+  .hub-call-log-action { width: 32px; }
+}
 
 /* Portaled call controls retain the Conversations pill-shaped contact field. */
 .hub-start-call-flyout,
@@ -53,6 +178,117 @@
 .hub-start-call-flyout .app-select-menu { position: static; }
 .hub-start-call-flyout [aria-label="Start a call"] > .grid { align-items: start; }
 .hub-start-call-flyout [role="grid"] { max-height: min(40dvh, 18rem); }
+.hub-start-call-flyout { width:min(480px,calc(100vw - 24px)); max-width:var(--radix-popover-content-available-width); padding:12px; box-sizing:border-box; background:#242426; color:#ececec; border:2px solid var(--brand-primary); border-radius:14px; }
+.hub-start-call-controls { display:grid; gap:12px; min-width:0; }
+.hub-start-call-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.hub-start-call-heading h3 { margin:0; font-size:17px; }
+.hub-start-call-heading .app-card-heading { align-items:center !important; }
+.hub-start-call-heading > button { display:grid; place-content:center; flex:none; width:32px; height:32px; padding:0; color:var(--brand-primary); border:0; background:transparent; }
+.hub-start-call-heading > button svg { width:20px; height:20px; }
+.hub-start-call-form { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px; align-items:start; }
+.hub-start-call-form > button { min-height:36px; margin:0; }
+.hub-start-call-flyout [data-call-contact-picker],.hub-start-call-flyout [data-call-contact-picker] > div { position:relative; min-width:0; }
+.hub-start-call-flyout [data-call-contact-picker] input { width:100%; height:36px; box-sizing:border-box; padding:6px 36px 6px 12px; font-size:14px; }
+.hub-start-call-flyout [data-call-contact-picker] input + button { position:absolute; right:0; top:0; display:grid; place-content:center; width:36px; height:36px; padding:0; border:0; background:transparent; color:var(--brand-primary); }
+.hub-start-call-flyout [data-call-contact-picker] input + button svg { width:16px; height:16px; }
+.hub-start-call-flyout .app-select-menu { width:100%; box-sizing:border-box; margin-top:4px; }
+.hub-start-call-flyout [role=grid] { overflow-y:auto; padding:4px; }
+.hub-start-call-flyout [role=row] { display:grid; grid-template-columns:minmax(0,1fr) 32px; align-items:center; gap:8px; padding:4px; }
+.hub-start-call-flyout [role=gridcell] { min-width:0; }
+.hub-start-call-flyout [role=gridcell]:first-child > button { display:block; width:100%; padding:4px; text-align:left; background:transparent; border:0; color:inherit; }
+.hub-start-call-flyout [role=gridcell]:first-child > button > span { display:block; overflow-wrap:anywhere; font-size:14px; line-height:18px; }
+.hub-start-call-flyout [role=gridcell]:first-child > button > span + span { font-size:12px; line-height:16px; color:#b3b3b3; }
+.hub-start-call-flyout [role=gridcell]:last-child > button { display:grid; place-content:center; width:32px; height:32px; padding:0; background:transparent; border:0; color:var(--brand-primary); }
+.hub-start-call-flyout [role=gridcell]:last-child > button svg { width:16px; height:16px; }
+.hub-start-call-flyout [role=gridcell]:last-child > button[aria-pressed=true] svg { fill:currentColor; }
 
-/* Call history sits on the dark Communications card in both portals. */
-.hub-call-log-list > table { color: #ececec; }
+.hub-call-voicemail-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.hub-voicemail-player { min-width: 0; }
+.hub-voicemail-playback { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 320px; }
+[data-voicemail-detail] .hub-voicemail-playback { transform: translate(-8px, -4px); }
+.hub-voicemail-clock { flex-shrink: 0; font-size: 12px; font-variant-numeric: tabular-nums; }
+.hub-voicemail-position { min-width: 0; flex: 1; }
+.hub-voicemail-volume { width: 48px; flex-shrink: 0; }
+.hub-voicemail-playback input[type=range] { min-height: 32px; accent-color: var(--brand-primary); cursor: pointer; }
+
+.hub-voicemail-player-button,
+.hub-call-contact-history-play {
+  display: inline-grid;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  place-items: center;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--brand-primary);
+  cursor: pointer;
+}
+.hub-voicemail-playback > .hub-voicemail-player-button { min-height: 32px; }
+.hub-voicemail-player-button > svg { width: 16px; height: 16px; }
+.hub-call-contact-history-play > svg { width: 16px; height: 16px; }
+.hub-call-voicemail-delete > svg { width: 14px; height: 14px; flex-shrink: 0; color: var(--brand-primary); }
+
+.hub-call-voicemail-delete {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.hub-call-voicemail-delete:disabled { opacity: .5; cursor: default; }
+.hub-call-voicemail-transcript { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+[data-voicemail-detail] .hub-call-voicemail-transcript { transform: translateY(-4px); }
+.hub-call-log-detail > .hub-call-voicemail-transcript { margin-block-start: 4px; }
+.hub-call-log-detail > .hub-call-voicemail-transcript + .hub-call-contact-history { margin-block-start: 6px; }
+.hub-call-voicemail-transcript > span, .hub-call-contact-history time { color: #b3b3b3; font-size: 12px; }
+.hub-call-voicemail-transcript > p { min-width: 0; margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+
+.hub-call-contact-history {
+  max-height: 240px;
+  margin: 0;
+  overflow-y: auto;
+  border-block: 1px solid #454548;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+.hub-call-contact-history-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  min-height: 36px;
+  padding-block: 4px;
+}
+.hub-call-contact-history-row + .hub-call-contact-history-row { border-block-start: 1px solid #454548; }
+.hub-call-contact-history-meta { display: flex; align-items: center; gap: 8px; }
+
+@media (min-width: 768px) {
+  .hub-chat-page .hub-call-contact-history-meta {
+    position: relative;
+    box-sizing: border-box;
+    width: var(--hub-overview-time-column);
+    margin-inline-end: calc(var(--hub-overview-actions-column) - 25px);
+    padding-inline-start: 12px;
+  }
+  .hub-chat-page .hub-call-contact-history-meta > time { white-space: nowrap; }
+  .hub-chat-page .hub-call-contact-history-play {
+    position: absolute;
+    inset-inline-start: calc(100% + 12px);
+    top: 50%;
+    width: 44px;
+    transform: translateY(-50%);
+  }
+}

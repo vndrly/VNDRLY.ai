@@ -136,6 +136,7 @@ export const FormCampaignReceiptSchema = z.object({
 
 export const FormCampaignSummarySchema = z.object({
   campaignId: z.uuid(),
+  createdAt: z.string().optional(),
   title: z.string(),
   kind: z.enum(["acknowledgement", "poll", "form"]),
   state: FormCampaignStateSchema,

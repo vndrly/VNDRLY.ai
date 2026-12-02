@@ -10,7 +10,9 @@
     ".": "./src/index.ts",
     "./external-certification-catalog": "./src/external-certification-catalog.ts",
     "./certification-program-links": "./src/certification-program-links.ts",
-    "./legal-policy": "./src/legal-policy.ts"
+    "./legal-policy": "./src/legal-policy.ts",
+    "./safety-rubric": "./src/safety-rubric.ts",
+    "./safety-rubric-catalogue": "./src/safety-rubric-catalogue.ts"
   },
   "scripts": {
     "test": "vitest run"

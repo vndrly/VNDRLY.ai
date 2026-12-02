@@ -1,0 +1,12 @@
+import '../../../scripts/load-env-local.mjs';
+import {Client} from 'pg';
+import {migrateSafetyRubric} from './migrate-safety-rubric';
+const c=new Client({connectionString:process.env.DATABASE_URL});await c.connect();
+const query="SELECT count(*)::int AS count,md5(coalesce(string_agg(md5(assessment::text),'' ORDER BY org_type,org_id),'')) AS fingerprint FROM safety_maturity_assessments";
+const before=(await c.query(query)).rows[0];await migrateSafetyRubric();const after=(await c.query(query)).rows[0];
+if(JSON.stringify(before)!==JSON.stringify(after))throw Error('Legacy assessment verification changed');
+console.log('Verified: legacy assessment count and contents preserved.');await c.end();
+const {buildStoredTrainingProjections}=await import('../src/work-hub/stored-training-projections');
+const {storedCompanySafetyRubric}=await import('../src/lib/company-safety-rubric');
+const projection=await buildStoredTrainingProjections(()=>storedCompanySafetyRubric({type:'vendor',id:1054}));
+console.log(JSON.stringify({criteria:projection.catalogue.criteria.length,groups:projection.score.groups.length,recommendations:projection.recommendations.length,complete:projection.score.complete}));process.exit(0);

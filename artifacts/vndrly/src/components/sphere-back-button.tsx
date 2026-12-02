@@ -1,8 +1,9 @@
 import { cn } from "@/lib/utils";
-import { BRANDED_CIRCLE_GLOSS, BRANDED_CIRCLE_HOVER_CLASS } from "@/components/branded-circle-chrome";
+import { BRANDED_CIRCLE_GLOSS } from "@/components/branded-circle-chrome";
 import brandSphere from "@assets/VNDRLYai-Button-blank_1777361718577.png";
 import hoverGlossSphere from "@assets/download_1777663665476.png";
 import backIcon from "@assets/Symbol_Arrow_Left_1777371273492.png";
+import "./sphere-back-button.css";
 
 /**
  * Three-layer glossy sphere "Back" icon.
@@ -45,20 +46,15 @@ export default function SphereBackButton({
   return (
     <span
       aria-hidden="true"
-      className={cn(
-        "relative inline-block shrink-0 align-middle",
-        isBack
-          ? "motion-safe:transition-transform motion-safe:duration-150 motion-safe:hover:scale-110 motion-safe:group-hover:scale-110"
-          : BRANDED_CIRCLE_HOVER_CLASS,
-        className,
-      )}
+      className={cn("sphere-button", className)}
+      data-back-style={Boolean(isBack)}
       style={{ width: size, height: size }}
       data-testid="sphere-back-circle"
     >
       {/* 1. Brand sphere (bottom) — always visible, tinted with the
           active partner/vendor's primary brand color. */}
       <span
-        className="absolute inset-0"
+        className="sphere-button-layer"
         style={{
           ...maskCommon,
           WebkitMaskImage: `url(${brandSphere})`,
@@ -75,13 +71,13 @@ export default function SphereBackButton({
         src={hoverGlossSphere}
         alt=""
         draggable={false}
-        className="absolute inset-0 w-full h-full pointer-events-none select-none opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+        className="sphere-button-layer sphere-button-gloss"
       />}
       {/* 3. The default arrow or a caller-provided white overlay icon. */}
       {overlay ? (
         <span
           data-testid="sphere-button-overlay"
-          className="pointer-events-none absolute inset-0 flex select-none items-center justify-center text-white"
+          className="sphere-button-layer sphere-button-overlay"
         >
           {overlay}
         </span>
@@ -90,7 +86,7 @@ export default function SphereBackButton({
           src={backIcon}
           alt=""
           draggable={false}
-          className="absolute inset-0 w-full h-full pointer-events-none select-none"
+          className="sphere-button-layer"
           style={{ mixBlendMode: "screen", transform: rotation ? `rotate(${rotation}deg)` : undefined }}
         />
       )}

@@ -5,12 +5,15 @@ interface NavPaneHeaderBlurProps {
   height?: number;
 }
 
-/** Top-of-pane blur PNG. z-[1] so it stacks above the halftone (z-0). */
+/** Top-of-pane blur PNG. Stacks above the halftone. */
 export function NavPaneHeaderBlur({ height = 200 }: NavPaneHeaderBlurProps): React.ReactElement {
   return (
     <div
-      className="absolute top-0 left-0 right-0 pointer-events-none z-[1]"
       style={{
+        position: "absolute",
+        inset: "0 0 auto",
+        pointerEvents: "none",
+        zIndex: 1,
         backgroundImage: `url(${headerBg})`,
         backgroundSize: "cover",
         backgroundPosition: "center top",

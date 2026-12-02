@@ -34,6 +34,7 @@ import { translateApiError } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
 import { hotlistApi, isVendorListResponse, type HotlistJobRow, type HotlistBidRow } from "@/lib/hotlist-api";
 import HotlistCatalogFilterBar from "@/components/hotlist-catalog-filter-bar";
+import { HotlistBidDialog } from "@/components/hotlist-bid-dialog";
 import { useOnboardingProgress } from "@/hooks/use-onboarding-progress";
 import {
   vendorFeatureUnlockMessage,
@@ -1302,7 +1303,7 @@ function VendorHotlist({ focusedJobId }: { focusedJobId: number | null }) {
   // by default. The "Show all" pill flips includeAll=1 so the API
   // returns the full list. We key this into the queryKey so toggling
   // off the filter actually refetches instead of pulling from cache.
-  const [includeAll, setIncludeAll] = useState(false);
+  const [includeAll, setIncludeAll] = useState(() => focusedJobId != null && window.location.hash === "#comment-thread");
   const listKey = ["hotlist", "list", "vendor", user?.vendorId, includeAll];
   // Task #699 — see PartnerHotlist for the gate rationale; same shape.
   const [rateLimitedState, setRateLimitedState] = useState(false);
@@ -1463,13 +1464,8 @@ function VendorJobCard({
   commentsFocus?: boolean;
   onOpenComments: () => void;
 }) {
-  const { user } = useAuth();
   const [, navigate] = useLocation();
-  const qc = useQueryClient();
   const { t } = useTranslation();
-  const { toast } = useToast();
-  const listKey = ["hotlist", "list", "vendor", user?.vendorId];
-  const [open, setOpen] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(!!commentsFocus);
   const ref = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -1485,11 +1481,6 @@ function VendorJobCard({
     const timer = window.setTimeout(() => scrollToHotlistComments(job.id), 150);
     return () => window.clearTimeout(timer);
   }, [commentsOpen, job.id]);
-  const [form, setForm] = useState({
-    amountUsd: job.myBid?.amountUsd ?? "",
-    etaDays: job.myBid?.etaDays != null ? String(job.myBid.etaDays) : "",
-    notes: job.myBid?.notes ?? "",
-  });
   const outOfRadius = !!(job as any).outOfRadius;
   const onboardingBidLocked = !vendorFeatureUnlocked(
     onboardingProgress,
@@ -1501,16 +1492,6 @@ function VendorJobCard({
   );
   const myTier: "approved" | "unapproved" | "pre_onboarded" = (job as any).myTier ?? "pre_onboarded";
   const tierBlocked = myTier !== "approved";
-
-  const bid = useMutation({
-    mutationFn: () => hotlistApi.bid(job.id, { amountUsd: parseFloat(form.amountUsd as string), etaDays: form.etaDays ? parseInt(form.etaDays) : null, notes: form.notes || null }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: listKey });
-      setOpen(false);
-      toast({ title: job.myBid ? "Bid updated" : "Bid placed" });
-    },
-    onError: (e) => toast({ title: translateApiError(e, t, t("hotlist.errorToasts.bidFailed")), variant: "destructive" }),
-  });
 
   return (
     <div
@@ -1596,23 +1577,7 @@ function VendorJobCard({
       ) : tierBlocked ? (
         <PngPillButton disabled className="mr-2" data-testid={`button-bid-blocked-${job.id}`}>Approval needed</PngPillButton>
       ) : (
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogTrigger asChild>
-          <PngPillButton color="brand" className="mr-2" data-testid={`button-bid-${job.id}`}>{job.myBid ? "Update Bid" : "Bid"}</PngPillButton>
-        </DialogTrigger>
-        <DialogContent>
-          <DialogHeader><DialogTitle>{job.myBid ? "Update Bid" : "Place Bid"} — {job.title}</DialogTitle></DialogHeader>
-          <form onSubmit={(e) => { e.preventDefault(); bid.mutate(); }} className="space-y-4">
-            <div><Label>Bid Amount (USD)</Label><Input required type="number" min="0" step="0.01" value={form.amountUsd} onChange={(e) => setForm({ ...form, amountUsd: e.target.value })} data-testid="input-bid-amount" /></div>
-            <div><Label>ETA (days)</Label><Input type="number" min="0" value={form.etaDays} onChange={(e) => setForm({ ...form, etaDays: e.target.value })} data-testid="input-bid-eta" /></div>
-            <div><Label>Notes</Label><Textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Crew size, scope clarifications, etc." data-testid="input-bid-notes" /></div>
-            <div className="flex gap-2">
-              <PngPillButton type="submit" color="brand" disabled={bid.isPending} className="flex-1" data-testid="button-submit-bid">{bid.isPending ? "Saving..." : job.myBid ? "Update Bid" : "Submit Bid"}</PngPillButton>
-              <PngPillButton type="button" color="red" onClick={() => setOpen(false)}>Cancel</PngPillButton>
-            </div>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <HotlistBidDialog job={job} trigger={<PngPillButton color="brand" className="mr-2" data-testid={`button-bid-${job.id}`}>{job.myBid ? "Update Bid" : "Bid"}</PngPillButton>} />
       )}
       </div>
       {commentsOpen && (

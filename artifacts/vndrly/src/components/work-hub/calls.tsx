@@ -5,7 +5,6 @@ import { createPortal, flushSync } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearch } from "wouter";
 import {
-  Check,
   Maximize2,
   Phone,
   PhoneIncoming,
@@ -15,6 +14,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
+import { BrandedCheckbox } from "@/components/branded-checkbox";
 import { useMeetingSession } from "@/components/meeting-session-provider";
 import {
   createWorkHubOperationId,
@@ -34,6 +34,7 @@ import {
   WORK_HUB_SUBCARD_CLASS,
 } from "./chrome";
 import { CallPartyButtons } from "./call-controls";
+import { callSettingsKey, useCallSettings, type CallSettings } from "./call-settings";
 import "./calls.css";
 type Call = {
   id: string;
@@ -57,15 +58,11 @@ type Mail = {
 };
 const missedStatuses = ["missed", "declined", "busy", "unavailable"];
 const MIDCON_VENDOR_ID = 1054;
-const callSettingsKey = ["work-hub", "call-settings"] as const;
-const callLogIconButtonClass = "inline-grid size-11 shrink-0 place-items-center rounded-md border-0 bg-transparent text-[var(--brand-primary)] hover:brightness-125 focus-visible:outline-2 focus-visible:outline-current disabled:opacity-40";
-const callContactTextClass = "cursor-pointer rounded-sm text-left font-medium no-underline hover:text-[var(--brand-primary)] focus-visible:outline-2 focus-visible:outline-offset-2";
 const callToolClass = "grid size-9 cursor-pointer place-items-center rounded-sm border-0 bg-transparent text-[var(--brand-primary)] hover:bg-white/10 aria-expanded:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-1";
 type CallLogEntry = { id: string; name: string; contactId: number; createdAt: string } & (
   { type: "Incoming" | "Outgoing" | "Missed"; call: Call } | { type: "Voicemail"; mail: Mail }
 );
-type Settings = { available: boolean; speedDial: number[] };
-const formatCallTime = (date: string) => new Date(date).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+export const formatCallTime = (date: string) => new Date(date).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 function allowCallAudio() {
   try {
     const request = navigator.mediaDevices?.getUserMedia?.({ audio: true });
@@ -276,15 +273,18 @@ export function WorkHubCalls({ embedded = false, listOnly = false, dialOnly = fa
   });
   const unreadCount = (voicemail.data ?? []).filter(mail => !mail.readAt).length + (calls.data ?? []).filter(call => call.incoming && ["missed","declined","busy","unavailable"].includes(call.status) && !callSeen.seen.includes(call.id)).length;
   useEffect(() => { onUnreadChange?.(unreadCount); }, [unreadCount, onUnreadChange]);
-  const settings = useQuery<Settings>({
-    queryKey: callSettingsKey,
-    queryFn: () => workHubRequest("/calls/settings"),
-    enabled: readCallData,
-  });
+  const settings = useCallSettings(user?.userId, readCallData);
   const people = useQuery<DirectoryPerson[]>({
     queryKey: ["work-hub", "call-people", user?.userId, user?.activeMembershipId],
     queryFn: () => workHubRequest("/people?directory=calls"),
     enabled: readCallData,
+  });
+  const availabilityChange = useMutation({
+    mutationFn: (available: boolean) => workHubRequest<{ available: boolean }>("/calls/settings", {
+      method: "PUT", body: JSON.stringify({ available }),
+    }),
+    onSuccess: result => queryClient.setQueryData<CallSettings>(callSettingsKey(user?.userId), current =>
+      current ? { ...current, available: result.available } : current),
   });
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ["work-hub", "calls"] });
@@ -306,7 +306,7 @@ export function WorkHubCalls({ embedded = false, listOnly = false, dialOnly = fa
       }),
     onSuccess: async (_result, { path, method }) => {
       if (path === "/calls/settings") {
-        await queryClient.invalidateQueries({ queryKey: callSettingsKey });
+        await queryClient.invalidateQueries({ queryKey: callSettingsKey(user?.userId) });
       } else {
         if (method === "DELETE" && path.startsWith("/voicemail/")) {
           const deletedId = path.slice("/voicemail/".length);
@@ -388,19 +388,19 @@ export function WorkHubCalls({ embedded = false, listOnly = false, dialOnly = fa
   }, [selectedMailId]);
   const contactHistory = expandedEntry ? history.filter(entry => entry.contactId === expandedEntry.contactId) : [];
   const contactHistoryList = expandedEntry ? (
-    <ul aria-label={`Call history with ${expandedEntry.name}`} className="max-h-60 divide-y overflow-y-auto border-y text-sm">
+    <ul aria-label={`Call history with ${expandedEntry.name}`} className="hub-call-contact-history">
       {contactHistory.map(entry => (
-        <li key={entry.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
+        <li key={entry.id} className="hub-call-contact-history-row">
           <span>{entry.type}</span>
-          <div className="flex items-center gap-2">
+          <div className="hub-call-contact-history-meta">
             {entry.type === "Voicemail" && (
-              <button type="button" className={`${callContactTextClass} inline-grid h-5 w-7 place-items-center border-0 bg-transparent text-[var(--brand-primary)] hover:brightness-125`} title="Listen"
+              <button type="button" className="hub-call-contact-history-play" title="Listen"
                 aria-label={`Listen to voicemail from ${entry.name}, ${formatCallTime(entry.createdAt)}`}
                 onClick={() => listenToVoicemail(entry.mail, expandedEntry.id)}>
-                <Play className="size-3.5" aria-hidden="true" />
+                <Play aria-hidden="true" />
               </button>
             )}
-            <time dateTime={entry.createdAt} className="text-xs text-muted-foreground">{formatCallTime(entry.createdAt)}</time>
+            <time dateTime={entry.createdAt}>{formatCallTime(entry.createdAt)}</time>
           </div>
         </li>
       ))}
@@ -494,38 +494,38 @@ export function WorkHubCalls({ embedded = false, listOnly = false, dialOnly = fa
   );
   const voicemailDetails = selectedMail && (
     <>
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+      <div className="hub-call-voicemail-controls">
         <VoicemailPlayback key={selectedMail.id} audioRef={voicemailPlayer}
           src={`/api/work-hub/voicemail/${selectedMail.id}/audio`}
           label={`Voicemail from ${selectedMail.senderName}`}
           durationMs={selectedMail.durationMs} onPlay={refresh} />
         <button
           type="button"
-          className={`${callContactTextClass} inline-flex min-h-8 items-center gap-1.5 border-0 bg-transparent text-sm disabled:opacity-50`}
+          className="hub-call-voicemail-delete"
           disabled={change.isPending}
           onClick={() => change.mutate({ path: `/voicemail/${selectedMail.id}`, method: "DELETE" })}
         >
           Delete
-          <Trash2 aria-hidden="true" className="size-3.5 text-[var(--brand-primary)]" />
+          <Trash2 aria-hidden="true" />
         </button>
       </div>
-      <div className="flex items-baseline gap-2">
-        <span className="shrink-0 text-xs text-muted-foreground">{voicemailSeconds} {voicemailSeconds === 1 ? "second" : "seconds"}</span>
+      <div className="hub-call-voicemail-transcript">
+        <span>{voicemailSeconds} {voicemailSeconds === 1 ? "second" : "seconds"}</span>
         {selectedMail.transcript
-          ? <p className="min-w-0 whitespace-pre-wrap break-words text-sm">{selectedMail.transcript}</p>
+          ? <p>{selectedMail.transcript}</p>
           : <WorkHubMiniCardButton disabled={change.isPending}
             onClick={() => change.mutate({ path: `/voicemail/${selectedMail.id}/transcribe`, body: {} })}>Transcribe</WorkHubMiniCardButton>}
       </div>
     </>
   );
-  const startCallControls = (<section aria-label="Start a call" className="space-y-4">
-              <div className="flex items-center justify-between gap-2">
+  const startCallControls = (<section aria-label="Start a call" className="hub-start-call-controls space-y-4">
+              <div className="hub-start-call-heading flex items-center justify-between gap-2">
                 <h3><WorkHubCardTitle icon={Phone}>Start a call</WorkHubCardTitle></h3>
                 {!dialOnly && panel === "log" && <button type="button" className={callToolClass + " shrink-0"} aria-label="Expand start a call panel" title="Expand start a call panel" onClick={() => setPanel("dial")}>
                   <Maximize2 className="size-5" aria-hidden="true" />
                 </button>}
               </div>
-              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+              <div className="hub-start-call-form grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
                 <CallContactPicker
                   people={people.data ?? []}
                   loading={people.isLoading}
@@ -556,12 +556,12 @@ export function WorkHubCalls({ embedded = false, listOnly = false, dialOnly = fa
   const historyContent = <>
           {historyLoading && <p role="status">Loading call log…</p>}
           {history.length > 0 ? (
-            <div className="hub-call-log-list overflow-x-auto border-y">
-              <table className="w-full text-left text-sm" aria-label="Call log">
-                <thead className="sr-only">
+            <div className="hub-call-log-list">
+              <table aria-label="Call log">
+                <thead className="hub-call-log-visually-hidden">
                   <tr>{["Type", "Name", "Time", "Action"].map(label => <th key={label} scope="col">{label}</th>)}</tr>
                 </thead>
-                <tbody className="divide-y">
+                <tbody>
                   {history.map(entry => {
                     const call = entry.type === "Voicemail" ? null : entry.call;
                     const mail = entry.type === "Voicemail" ? entry.mail : null;
@@ -573,56 +573,74 @@ export function WorkHubCalls({ embedded = false, listOnly = false, dialOnly = fa
                     const showRecorder = call && call.id === mailCall;
                     const canLeaveVoicemail = call && !call.incoming && missedStatuses.includes(call.status);
                     const onSpeedDial = settings.data?.speedDial.includes(entry.contactId);
+                    const toggleDetail = () => setExpandedDetail(current => current?.entryId === entry.id ? null : { entryId: entry.id });
                     return <Fragment key={entry.id}>
-                      <tr className="hub-call-log-row" data-call-ringing={ringing ? "" : undefined}>
-                        <td className="w-px whitespace-nowrap px-2 py-2 font-medium sm:px-3">{entry.type}</td>
-                        <td className="px-2 py-2 sm:px-3">
-                          <button
-                            type="button"
-                            className={`${callContactTextClass} inline-flex max-w-full items-start gap-1.5`}
-                            aria-description={onSpeedDial ? "On speed dial" : undefined}
-                            aria-expanded={expanded}
-                            aria-controls={expanded ? callDetailId : undefined}
-                            onClick={() => setExpandedDetail(current => current?.entryId === entry.id ? null : { entryId: entry.id })}
-                          >
-                            <Star className={`mt-0.5 size-3.5 shrink-0 text-[var(--brand-primary)] ${onSpeedDial ? "fill-current" : "fill-none"}`} aria-hidden="true" />
-                            <span className="min-w-0 break-words">
+                      <tr
+                        className="hub-call-log-row"
+                        data-call-ringing={ringing ? "" : undefined}
+                        onClick={mail ? event => {
+                          if (event.target instanceof Element && event.target.closest("button")) return;
+                          toggleDetail();
+                        } : undefined}
+                      >
+                        <td className="hub-call-log-type">{entry.type}</td>
+                        <td className="hub-call-log-name">
+                          <div className="hub-call-log-contact-controls">
+                            <button
+                              type="button"
+                              className="hub-call-log-star"
+                              aria-label={`Speed dial for ${entry.name}`}
+                              aria-pressed={Boolean(onSpeedDial)}
+                              title={onSpeedDial ? "Remove from speed dial" : "Add to speed dial"}
+                              disabled={!entry.contactId || !settings.data || change.isPending}
+                              onClick={() => saveSpeedDialContact(entry.contactId, !onSpeedDial)}
+                            >
+                              <Star fill={onSpeedDial ? "currentColor" : "none"} aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              className="hub-call-log-contact"
+                              aria-description={onSpeedDial ? "On speed dial" : undefined}
+                              aria-expanded={expanded}
+                              aria-controls={expanded ? callDetailId : undefined}
+                              onClick={toggleDetail}
+                            >
                               {entry.name}
-                              {mail && !mail.readAt && <span className="sr-only">, new voicemail</span>}
-                            </span>
-                          </button>
+                              {mail && !mail.readAt && <span className="hub-call-log-visually-hidden">, new voicemail</span>}
+                            </button>
+                          </div>
                         </td>
-                        <td className="px-2 py-2 text-xs text-muted-foreground sm:px-3">
+                        <td className="hub-call-log-time">
                           <time dateTime={entry.createdAt}>{formatCallTime(entry.createdAt)}</time>
                         </td>
-                        <td className="w-px px-2 py-2 text-right sm:px-3">
-                          <div className="flex justify-end gap-1.5">
-                            {mail && <button type="button" className={callLogIconButtonClass} title="Listen"
+                        <td className="hub-call-log-action-cell">
+                          <div className="hub-call-log-actions">
+                            {mail && <button type="button" className="hub-call-log-action" title="Listen"
                               aria-label={`Listen to voicemail from ${entry.name}`} aria-expanded={expanded}
                               onClick={() => listenToVoicemail(mail)}>
-                              <Play className="size-4" aria-hidden="true" />
+                              <Play aria-hidden="true" />
                             </button>}
                             <button
                               type="button"
-                              className={callLogIconButtonClass}
+                              className="hub-call-log-action"
                               title="Return call"
                               aria-label={`Return call to ${entry.name}`}
                               disabled={!entry.contactId || dial.isPending || callInProgress}
                               onClick={() => { allowCallAudio(); dial.mutate(entry.contactId); }}
                             >
-                              <PhoneOutgoing className="size-4" aria-hidden="true" />
+                              <PhoneOutgoing aria-hidden="true" />
                             </button>
                           </div>
                         </td>
                       </tr>
                       {(expanded || showLiveControls || showRecorder) && (
-                        <tr>
-                          <td colSpan={4} className="px-2 sm:px-3">
+                        <tr data-voicemail-detail={showVoicemail ? "" : undefined}>
+                          <td colSpan={4} className="hub-call-log-detail-cell">
                             <section
                               id={expanded ? callDetailId : undefined}
                               ref={showVoicemail ? voicemailPanel : undefined}
                               aria-label={showVoicemail ? "Selected voicemail" : undefined}
-                              className="space-y-2 scroll-mt-16 rounded-xl border border-transparent p-3"
+                              className="hub-call-log-detail"
                             >
                               {showVoicemail && voicemailDetails}
                               {showLiveControls && liveCallControls}
@@ -707,7 +725,7 @@ export function WorkHubCalls({ embedded = false, listOnly = false, dialOnly = fa
         className={embedded && toolbarTargetId ? "min-w-0 w-full" : WORK_HUB_CARD_CLASS}
       >
         {!dialOnly && (toolbarTarget ? createPortal(callsToolbar, toolbarTarget) : callsToolbar)}
-        <div className={embedded && toolbarTargetId ? "p-3" : "p-4 md:p-5"}>
+        <div className={`hub-calls-body ${embedded && toolbarTargetId ? "p-3" : "p-4 md:p-5"}`}>
           {(dialOnly || panel === "dial") && startCallControls}
           {!dialOnly && panel === "log" &&
         <section
@@ -715,38 +733,28 @@ export function WorkHubCalls({ embedded = false, listOnly = false, dialOnly = fa
           data-work-hub-card={embedded && toolbarTargetId ? undefined : true}
           className={embedded && toolbarTargetId ? "w-full min-w-0 space-y-4" : `w-full min-w-0 space-y-4 p-4 ${WORK_HUB_SUBCARD_CLASS}`}
         >
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="hub-call-log-header flex flex-wrap items-center gap-3">
             <h3><WorkHubCardTitle icon={PhoneIncoming}>Call log</WorkHubCardTitle></h3>
-            <button
-              type="button"
-              className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-sm border-0 bg-transparent text-sm font-medium no-underline hover:brightness-125 focus-visible:outline-2 focus-visible:outline-offset-4 disabled:opacity-50 ${available ? "text-green-500" : "text-gray-400"}`}
-              disabled={!settings.data || change.isPending}
-              aria-pressed={available}
-              aria-label="Available for calls"
-              onClick={() =>
-                change.mutate({
-                  path: "/calls/settings",
-                  method: "PUT",
-                  body: { available: !available },
-                })
-              }
-            >
-              {available && settings.data && <Check className="size-4" aria-hidden="true" />}
-              {settings.data ? (available ? "Available" : "Away") : null}
-            </button>
-            <div className="ml-auto flex shrink-0 items-center gap-3">
+            <label className="hub-call-availability">
+              <BrandedCheckbox aria-label="Available" checked={available}
+                disabled={!settings.data || availabilityChange.isPending}
+                onCheckedChange={checked => availabilityChange.mutate(checked === true)} />
+              Available
+            </label>
+            <div className="hub-call-log-header-actions ml-auto flex shrink-0 items-center gap-3">
             <Popover>
               <PopoverTrigger asChild>
                 <button type="button" className={callToolClass} aria-label="Start a call" title="Start a call">
                   <Phone className="size-5" aria-hidden="true" />
                 </button>
               </PopoverTrigger>
-              <PopoverContent align="center" side="bottom" collisionPadding={12} onOpenAutoFocus={event => event.preventDefault()} className="hub-start-call-flyout w-[min(23rem,calc(100vw-1.5rem))] p-3">
+              <PopoverContent align="end" side="bottom" collisionBoundary={toolbarTarget?.closest('[aria-label="Communications panel"]') ?? undefined} collisionPadding={12} onOpenAutoFocus={event => event.preventDefault()} className="hub-start-call-flyout w-[min(23rem,calc(100vw-1.5rem))] p-3">
                 {startCallControls}
               </PopoverContent>
             </Popover>
             </div>
           </div>
+          {availabilityChange.error && <p role="alert">{availabilityChange.error.message}</p>}
           {historyContent}
         </section>}
         </div>

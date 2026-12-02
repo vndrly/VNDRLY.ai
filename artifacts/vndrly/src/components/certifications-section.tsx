@@ -1,3 +1,4 @@
+import { CredentialExpiryIndicator, CredentialEmptyRow } from "./credential-expiry-indicator";
 import StatusShield from './status-shield';
 import { expirationShield } from '@workspace/api-zod/profile-status';
 import { CREDENTIAL_HOLDER_FIELD, credentialRequiresRecordNumber, EXTERNAL_CERTIFICATION_CATALOG } from "@workspace/api-zod";
@@ -29,6 +30,7 @@ import { translateApiError } from "@/lib/api-error";
 import { requiredCredentialsForRoles } from "@/lib/role-compliance";
 import { ExternalTrainingCredit } from './external-training-credit';
 import { ProfileLicenses } from './profile-licenses';
+import { CredentialPhotoCapture, EmployeeCredentialRenewal } from './work-hub/credential-renewal-notification';
 
 const API_BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -92,6 +94,7 @@ export default function CertificationsSection({
 
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<EmployeeCertification | null>(null);
+  const [renewing, setRenewing] = useState<EmployeeCertification | null>(null);
   const [form, setForm] = useState<FormState>(blankForm);
   const [uploading, setUploading] = useState(false);
   const [addPick, setAddPick] = useState("");
@@ -130,10 +133,16 @@ export default function CertificationsSection({
     });
     setOpen(true);
   };
+  const openCredential = (c: EmployeeCertification) => {
+    if (profileTraining) setRenewing(c);
+    else startEdit(c);
+  };
 
   const onUpload = async (e: React.ChangeEvent<HTMLInputElement>, documentKind?: 'Award document'|'Completion document') => {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (file) await uploadCredentialFile(file, documentKind);
+  };
+  const uploadCredentialFile = async (file: File, documentKind?: 'Award document'|'Completion document') => {
     setUploading(true);
     try {
       const r = await fetch(`${API_BASE}/api/storage/uploads/request-url`, {
@@ -246,16 +255,16 @@ export default function CertificationsSection({
   const inlineCertRows = (
     <>
       {isLoading ? (
-        <p className="text-sm text-muted-foreground">Loading…</p>
+        <p data-loading-copy="" className="text-sm text-muted-foreground">Loading…</p>
       ) : !certs || certs.length === 0 ? (
-        <p className="text-sm text-muted-foreground mb-2">No certifications yet. Choose one from the dropdown above.</p>
+        profileTraining ? <CredentialEmptyRow>No certifications yet. Use + to add a record.</CredentialEmptyRow> : <p className="text-sm text-muted-foreground mb-2">No certifications yet. Choose one from the dropdown above.</p>
       ) : (
-        <ul className="space-y-2">
+        <ul className="profile-credential-list space-y-2">
           {certs.map((c) => (
-            <li key={c.id} data-card-layout style={{borderRadius:14}} className="rounded-xl border-2 border-[var(--brand-primary)] bg-[#242426] p-4 text-sm text-[#ececec] space-y-2" data-testid={`${testIdPrefix}-row-${c.id}`} onClick={event => { if (!(event.target as HTMLElement).closest("button,a,input,label")) startEdit(c); }}>
-              <div className="flex items-center justify-between gap-2">
+            <li key={c.id} data-card-layout style={{borderRadius:14}} className="profile-credential-record rounded-xl border-2 border-[var(--brand-primary)] bg-[#242426] p-4 text-sm text-[#ececec] space-y-2" data-testid={`${testIdPrefix}-row-${c.id}`} onClick={event => { if (!(event.target as HTMLElement).closest("button,a,input,label")) openCredential(c); }}>
+              <div className={profileTraining ? "profile-credential-record-header" : "flex items-center justify-between gap-2"}>
                 <strong className="min-w-0 flex-1 whitespace-normal break-words">{c.name}</strong>
-                {statusBadge(c.expirationDate)}
+                {profileTraining ? <CredentialExpiryIndicator expires={c.expirationDate} /> : statusBadge(c.expirationDate)}
               </div>
               {c.issuer && <p>{c.issuer}</p>}
               {c.issuedDate && <p>Issued: {c.issuedDate}</p>}
@@ -336,6 +345,7 @@ export default function CertificationsSection({
       <EmployeeDialogContent title={editing ? "Edit certification" : "Add certification"} appearance="dark"
         footerAction={<ProfileActionButton onClick={submitDialog} disabled={uploading || create.isPending || update.isPending}>{editing ? "Save" : "Add"}</ProfileActionButton>}>
         <div className="certification-form space-y-3">
+          {profileTraining && <CredentialPhotoCapture disabled={uploading} onCapture={file => uploadCredentialFile(file)} />}
           {(['Award document','Completion document'] as const).map(kind=><label key={kind} className="grid gap-1 text-sm">{kind}<input type="file" accept="image/*,application/pdf" disabled={uploading} onChange={event=>void onUpload(event,kind)}/>{isSafeUrl(form.qualificationDetails[kind])&&<a href={form.qualificationDetails[kind]} target="_blank" rel="noreferrer" className="underline">View attached {kind.toLowerCase()}</a>}</label>)}
           <div>
             <Label>Name *</Label>
@@ -379,14 +389,29 @@ export default function CertificationsSection({
             Certifications &amp; Training ({(certs?.length || 0) + (profileTraining?.completedCount || 0)})
           </p>
         </div>
-        {addCertPicker}
+        {!profileTraining && addCertPicker}
         {requirementSummary}
         {profileTraining ? <div>
-          <ProfileRow label={i18n?.language?.startsWith("es") ? "Certificaciones de la industria" : "Industry certifications"} open={industryOpen} onClick={() => setIndustryOpen(value => !value)} unframed>{inlineCertRows}</ProfileRow>
-          <ProfileLicenses employeeId={employeeId} />
+          <ProfileRow anchorId={`${testIdPrefix}-industry`} label={`${i18n?.language?.startsWith("es") ? "Certificaciones de la industria" : "Industry certifications"} (${certs ? certs.length : "—"})`} labelAction={<button type="button" className="profile-category-add" data-testid={`${testIdPrefix}-add-record`} aria-label={i18n?.language?.startsWith("es") ? "Agregar certificación de la industria" : "Add industry certification"} title="Add record" onClick={() => { setEditing(null); setAddPick(""); setForm(blankForm); setOpen(true); }}>+</button>} open={industryOpen} onClick={() => setIndustryOpen(value => !value)} unframed>
+            {inlineCertRows}
+          </ProfileRow>
+          <ProfileLicenses employeeId={employeeId} inlineAdd />
           {profileTraining.completed}
         </div> : <>{inlineCertRows}<ProfileLicenses employeeId={employeeId} /></>}
         {editDialog}
+        {renewing && (
+          <Dialog open onOpenChange={(next) => { if (!next) setRenewing(null); }}>
+            <EmployeeDialogContent title="Credential renewal" appearance="dark" className="max-w-lg">
+              <EmployeeCredentialRenewal employeeId={employeeId} credentialId={renewing.id} actions={{
+                close: <ProfileActionButton onClick={() => setRenewing(null)}>Close</ProfileActionButton>,
+                editDetails: <ProfileActionButton onClick={() => {
+                  setRenewing(null);
+                  startEdit(renewing);
+                }}>Edit other details</ProfileActionButton>,
+              }} />
+            </EmployeeDialogContent>
+          </Dialog>
+        )}
       </div>
     );
   }

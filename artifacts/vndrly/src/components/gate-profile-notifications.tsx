@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/use-auth";
@@ -51,7 +51,7 @@ export function notificationSchedule(draft: ScheduleDraft): Schedule | null {
   return { ...draft, startsAt: starts.toISOString(), endsAt: ends.toISOString() };
 }
 
-export default function GateProfileNotifications({ onSaved }: { onSaved?: () => void } = {}) {
+export default function GateProfileNotifications({ onSaved, panelHeader }: { onSaved?: () => void; panelHeader?: ReactNode } = {}) {
   const { user } = useAuth(), { i18n } = useTranslation();
   const queryClient = useQueryClient();
   const es = i18n.language.startsWith("es"), copy = es ? notificationCopy.es : notificationCopy.en;
@@ -96,7 +96,7 @@ export default function GateProfileNotifications({ onSaved }: { onSaved?: () => 
   const membership = user?.availableMemberships.find(m => m.id === user.activeMembershipId);
   const owner = membership ? { type: membership.orgType, id: membership.orgId } : user?.vendorId ? { type: "vendor" as const, id: user.vendorId } : user?.partnerId ? { type: "partner" as const, id: user.partnerId } : null;
   return <div className="space-y-6" data-testid="gate-profile-notifications">
-    <div className="rounded-xl border border-[var(--brand-primary)] divide-y divide-white/10">
+    <div className={panelHeader ? "gate-profile-panel profile-notification-options" : "rounded-xl border border-[var(--brand-primary)] divide-y divide-white/10"}>{panelHeader}
       {rows.map(row => <div key={row.key} className="flex items-center justify-between gap-3 p-3.5">
         <div className="min-w-0 flex-1"><p className="text-sm font-semibold">{row.label}</p><p className="text-xs text-muted-foreground leading-4 mt-1">{row.description}</p>
           {row.key === "alertsSmsEnabled" && !prefs.alertsSmsAvailable && <p className="text-xs text-muted-foreground">{copy.alertChannels.phoneRequired}</p>}
@@ -106,11 +106,10 @@ export default function GateProfileNotifications({ onSaved }: { onSaved?: () => 
     </div>
     <section className="rounded-xl border border-[var(--brand-primary)] p-3.5 space-y-3" data-testid="profile-dnd">
       <div className="flex items-center justify-between gap-3"><h3 className="text-sm font-semibold">{dndTitle}</h3><Switch aria-label={dndTitle} checked={Boolean(prefs.dndImmediate)} disabled={busy} onCheckedChange={value => void immediate(value)} /></div>
-      <p className="text-xs text-muted-foreground">{c("Mute push notifications during the selected dates and times.", "Silencia las notificaciones push durante el período seleccionado.")}</p>
+      <div className="profile-dnd-description"><p className="text-xs text-muted-foreground">{c("Mute push notifications during the selected dates and times.", "Silencia las notificaciones push durante el período seleccionado.")}</p><label className="flex items-center gap-2 text-sm">{c("All day", "Todo el día")}<Switch aria-label={c("All day", "Todo el día")} checked={schedule.allDay} disabled={busy} onCheckedChange={allDay => { setSchedule({ ...schedule, allDay }); setSaved(false); }} /></label></div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {([ ["startDay", c("Start day", "Día de inicio")], ["endDay", c("End day", "Día de fin")] ] as const).map(([key, label]) => <label key={key} className="text-xs space-y-1">{label}<input aria-label={label} type="date" className="block w-full min-w-0 p-2" value={schedule[key]} disabled={busy} onChange={e => { setSchedule({ ...schedule, [key]: e.target.value }); setSaved(false); }} /></label>)}
       </div>
-      <label className="flex items-center gap-2 text-sm">{c("All day", "Todo el día")}<Switch aria-label={c("All day", "Todo el día")} checked={schedule.allDay} disabled={busy} onCheckedChange={allDay => { setSchedule({ ...schedule, allDay }); setSaved(false); }} /></label>
       {!schedule.allDay && <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {([ ["startTime", c("Start time", "Hora de inicio")], ["endTime", c("End time", "Hora de fin")] ] as const).map(([key, label]) => <label key={key} className="text-xs space-y-1">{label}<input aria-label={label} type="time" className="block w-full min-w-0 p-2" value={schedule[key]} disabled={busy} onChange={e => { setSchedule({ ...schedule, [key]: e.target.value }); setSaved(false); }} /></label>)}
       </div>}

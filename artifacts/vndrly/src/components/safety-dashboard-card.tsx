@@ -1,3 +1,5 @@
+import {SafetyScoreImprovements} from "./safety-score-improvements";
+import {useSafetyRubric} from "@/hooks/use-safety-rubric";
 import { useSafetyMaturity } from "@/hooks/use-safety-maturity";
 
 import { Link, useLocation } from "wouter";
@@ -20,6 +22,7 @@ export function SafetyDashboardCard() {
   const { t } = useTranslation();
   const [,navigate] = useLocation();
   const maturity = useSafetyMaturity();
+  const rubric = useSafetyRubric();
   const notificationsModal = useNotificationsModal();
   const { data, isLoading } = useQuery({
     queryKey: ["safety-metrics"],
@@ -35,7 +38,7 @@ export function SafetyDashboardCard() {
   if (isLoading || !data) return null;
 
   return (
-    <Card>
+    <Card className="safety-dashboard-card">
       <CardHeader className="flex-row items-center justify-between gap-3 space-y-0 pb-2">
         <CardTitle className="flex items-center gap-2">
           <ShieldAlert className="h-4 w-4 text-red-600" />
@@ -57,7 +60,7 @@ export function SafetyDashboardCard() {
           <div className="grid grid-cols-2 gap-3">
             <button type="button" className="text-left" onClick={()=>navigate("/work-hub/library?tab=certifications")}>
               <div className="text-xs text-muted-foreground">{t("safetyMaturity.title")}</div>
-              <div className="text-2xl font-bold">{maturity.data ? maturity.data.score : "—"}</div>
+              <div className="text-2xl font-bold">{rubric.data?.active ? rubric.data.score.earnedPoints.toFixed(1) : maturity.data ? maturity.data.score : "—"}</div>
             <span className="block text-xs">{maturity.data?.incomplete ? t("safetyMaturity.incompleteShort") : ""}</span>
             </button>
             <div>
@@ -74,14 +77,7 @@ export function SafetyDashboardCard() {
             </div>
           </div>
         </div>
-        {!!maturity.data?.recommendations?.length && <div className="mt-3 space-y-2">
-          <p className="text-sm font-semibold">Improve your Safety program</p>
-          {maturity.data.recommendations.map(item => <Link key={item.familyId}
-            href={item.courseId ? `/work-hub/library/${encodeURIComponent(item.courseId)}` : '/work-hub/library?tab=certifications'}
-            className="block text-sm hover:underline">
-            Complete {item.title} for {item.remaining} outstanding staff requirement{item.remaining === 1 ? '' : 's'}, or submit matching outside certification for review.
-          </Link>)}
-        </div>}
+        <SafetyScoreImprovements />
       </CardContent>
     </Card>
   );

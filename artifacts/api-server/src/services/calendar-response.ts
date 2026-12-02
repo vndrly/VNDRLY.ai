@@ -7,6 +7,13 @@ export type CalendarResponseInput=z.infer<typeof calendarResponseInputSchema>;
 type Receipt=z.infer<typeof calendarResponseReceiptSchema>;
 type Locked={snapshot:CalendarSnapshot;responses:{userId:number;response:"pending"|"accepted"|"declined"}[];responseReceipts:unknown[];prior:unknown;authorize():Promise<{canManage:boolean}>;save(receipt:Receipt):Promise<void>};
 export function calendarResponseCommandFingerprint(input:CalendarResponseInput,actorUserId:number){return createHash("sha256").update(JSON.stringify({input:calendarResponseInputSchema.parse(input),actorUserId})).digest("hex");}
+export function matchesCalendarResponseReceipt(receipt: Receipt, occurrenceId: string, userId: number, fingerprint: string, response: string) {
+ return receipt.actorUserId === userId && receipt.occurrenceId === occurrenceId &&
+  receipt.scheduleFingerprint === fingerprint && receipt.response === response &&
+  receipt.commandFingerprint === calendarResponseCommandFingerprint({
+   operationId: receipt.operationId, occurrenceId, expectedFingerprint: fingerprint, response: receipt.response,
+  }, userId);
+}
 export function createCalendarResponse(deps:{now():Date;transaction<T>(input:CalendarResponseInput,actorUserId:number,run:(locked:Locked)=>Promise<T>):Promise<T>}){
  async function perform(raw:unknown,actorUserId:number,readback:boolean){
   const input=calendarResponseInputSchema.parse(raw),fingerprint=calendarResponseCommandFingerprint(input,actorUserId);
@@ -27,7 +34,7 @@ export function createCalendarResponse(deps:{now():Date;transaction<T>(input:Cal
    // Ordinary participants see their own recorded response only, not other recipients' decisions.
    const fingerprint=calendarSnapshotFingerprint(snapshot),receipts=locked.responseReceipts.map(value=>calendarResponseReceiptSchema.safeParse(value)).filter(parsed=>parsed.success).map(parsed=>parsed.data);
    const responses=(canManage?locked.responses:locked.responses.filter(value=>value.userId===actorUserId)).map(value=>{
-    const receipt=receipts.find(receipt=>receipt.actorUserId===value.userId&&receipt.occurrenceId===occurrenceId&&receipt.scheduleFingerprint===fingerprint&&receipt.response===value.response&&receipt.commandFingerprint===calendarResponseCommandFingerprint({operationId:receipt.operationId,occurrenceId,expectedFingerprint:fingerprint,response:receipt.response},value.userId));
+    const receipt=receipts.find(receipt=>matchesCalendarResponseReceipt(receipt,occurrenceId,value.userId,fingerprint,value.response));
     return{userId:value.userId,recordedResponse:value.response,response:receipt?receipt.response:value.response==="pending"?"pending" as const:"unknown" as const,scheduleResponseVerified:!!receipt,recordedAt:receipt?.recordedAt??null};
    });
    return calendarResponseObservationSchema.parse({snapshot,fingerprint,actorUserId,canManage,responses,source:"saved_work_hub_participant_response",physicalAttendanceVerified:false,externalAttendeeAcceptanceVerified:false});

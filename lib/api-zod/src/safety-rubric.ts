@@ -1,6 +1,6 @@
 import {z} from 'zod/v4';
 import {SAFETY_RUBRIC_V2} from './safety-rubric-catalogue';
-export const RubricEvidenceRefSchema=z.object({id:z.string().min(1).max(200),version:z.string().min(1).max(200),verified:z.boolean(),expiresAt:z.string().nullable(),kind:z.enum(['observation','training','record']).default('record')});
+export const RubricEvidenceRefSchema=z.object({id:z.string().min(1).max(200),version:z.string().min(1).max(200),verified:z.boolean(),description:z.string().max(4000).optional(),expiresAt:z.string().nullable(),kind:z.enum(['observation','training','record']).default('record')});
 export type RubricEvidenceRef=z.infer<typeof RubricEvidenceRefSchema>;
 export const RubricCriterionReviewSchema=z.object({criterionId:z.string().min(1),applicability:z.enum(['applicable','not_applicable','unassessed']),rating:z.number().int().min(0).max(3).nullable(),rationale:z.string().max(4000),evidenceRefs:z.array(RubricEvidenceRefSchema).max(100),reviewedBy:z.number().int().positive().nullable(),reviewedAt:z.string().nullable()});
 export type RubricCriterionReview=z.infer<typeof RubricCriterionReviewSchema>;

@@ -1543,7 +1543,6 @@
   },
   "fieldEmployees": {
     "title": "Empleados",
-    "subtitleVendor": "Domina la gestión de tus empleados",
     "subtitleAdmin": "Todos los empleados de los proveedores",
     "addEmployee": "Agregar Empleado",
     "jobTitle": "Puesto",
@@ -6080,13 +6079,6 @@
     }
   },
   "meetingParticipants": {
-    "reviewHint": "Revisa el horario exacto y los participantes seleccionados antes de guardar. No se verifica la entrega ni la aceptación.",
-    "save": "Guardar reunión revisada",
-    "unavailable": "Participantes no disponibles. Actualiza para revisar.",
-    "unknown": "Resultado no verificado. Consulta las reuniones guardadas antes de preparar otra solicitud.",
-    "loading": "Cargando participantes…",
-    "hint": "Eres el anfitrión. Selecciona nombres; no se confirma la entrega ni la aceptación.",
-    "hostOnly": "Solo el anfitrión",
     "company": "Participantes de tu empresa"
   },
   "inventoryRegistration": {
@@ -6305,7 +6297,6 @@
     "e003": "Todos los empleados activos",
     "e004": "Respuestas anónimas",
     "e005": "Permitir cambios de voto",
-    "e006": "Mostrar totales durante la votación",
     "e007": "Todos los empleados activos de la empresa",
     "e008": "Incluir nuevos empleados antes del plazo",
     "e009": "Recordar a empleados pendientes",

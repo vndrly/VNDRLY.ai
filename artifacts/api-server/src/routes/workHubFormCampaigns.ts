@@ -12,6 +12,7 @@ import {
   updateCampaign,
   publishCampaign,
   pauseCampaign,
+  endCampaign,
   archiveCampaign,
   getCampaignInstance,
   respondCampaign,
@@ -138,6 +139,7 @@ router.post(
   "/work-hub/form-campaigns/:campaignId/archive",
   handle((r, a) => archiveCampaign(a, id(r), body(r))),
 );
+router.post("/work-hub/form-campaigns/:campaignId/end", handle((r, a) => endCampaign(a, id(r), body(r))));
 router.get(
   "/work-hub/form-campaigns/:campaignId/progress",
   handle((r, a) => getCampaign(a, id(r))),

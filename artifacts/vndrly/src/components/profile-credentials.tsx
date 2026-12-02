@@ -1,3 +1,4 @@
+import { CredentialExpiryIndicator, CredentialEmptyRow } from "./credential-expiry-indicator";
 import { useState } from "react";
 import ProfileCatalogTraining from './profile-catalog-training';
 import StatusShield from './status-shield';
@@ -58,6 +59,15 @@ export default function ProfileCredentials({ employeeId }: { employeeId: number 
   const assignedCertifications = [...certifications.entries()].filter(([, group]) =>
     group.courses.some(course => assigned.some(item => item.instanceId === course.instanceId)));
 
+  const countsReady = !training.loading && !catalog.loading && !training.error && !catalog.error;
+  const assignedCount = countsReady ? new Set([...assignedCertifications.map(([id]) => id), ...catalogAssigned.map(p => p.id)]).size : "—";
+  const extraCount = countsReady ? new Set([...allExtra.map(item => item.instanceId), ...catalogExtra.map(course => course.id)]).size : "—";
+
+  const completedCertificationCount = new Set([
+    ...catalogCompleted.map(p => p.id),
+    ...[...certifications.entries()].filter(([, group]) => group.courses.every(course => percentage(course) === 100)).map(([id]) => id),
+  ]).size;
+
   function percentage(item: TrainingItem) {
     return item.assignment.status === "completed" && !item.examPending ? 100 : Math.min(99, item.completionPercent ?? 0);
   }
@@ -78,7 +88,7 @@ export default function ProfileCredentials({ employeeId }: { employeeId: number 
   function list(rows: TrainingItem[], empty: string, showPercent = false) {
     if (training.error) return <p role="alert">{training.error}</p>;
     if (training.loading) return <p role="status">{c("Loading training…", "Cargando formación…")}</p>;
-    if (!rows.length) return <p className="text-sm text-muted-foreground">{empty}</p>;
+    if (!rows.length) return <p className="profile-training-empty text-sm text-muted-foreground">{empty}</p>;
     return <ul className="divide-y divide-white/10">{rows.map(item => <li key={item.instanceId} className="flex min-h-11 flex-wrap items-center justify-between gap-2 py-2 text-sm">
       <Link href={item.href} className="min-w-0 break-words text-[var(--brand-primary)] underline underline-offset-4">{formatTrainingTitle(item.title)}</Link>
       {showPercent ? completion([item], `${formatTrainingTitle(item.title)} ${c("completion", "completado")}`) : <span className="text-xs text-muted-foreground">{item.examPending ? c("Final exam pending", "Examen final pendiente")
@@ -88,12 +98,12 @@ export default function ProfileCredentials({ employeeId }: { employeeId: number 
   }
 
   return <CertificationsSection employeeId={employeeId} variant="inline" testIdPrefix="profile-self-certifications" programStatuses={programStatuses} profileTraining={{
-    assigned: <section aria-label={c("My assigned training", "Mi formación asignada")}>
+    assigned: <section className="profile-assigned-training" aria-label={c("My assigned training", "Mi formación asignada")}>
       <div className="flex min-h-11 items-center justify-between gap-3">
         <h3 className="text-sm font-semibold" aria-label={c("My assigned training", "Mi formación asignada")}><VndrlyUWordmark /></h3>
       </div>
       <div>
-        <ProfileRow label={c("Assigned certifications", "Certificaciones asignadas")} open={certificationsOpen} onClick={() => setCertificationsOpen(value => !value)} trailing={completion(assignedCertifications.flatMap(([,group]) => group.courses), c("Assigned certifications completion", "Porcentaje de certificaciones asignadas"), catalogAssigned.flatMap(p=>p.courses.map(course=>course.percent)))} unframed>
+        <ProfileRow label={`${c("Assigned certifications", "Certificaciones asignadas")} (${assignedCount})`} open={certificationsOpen} onClick={() => setCertificationsOpen(value => !value)} trailing={completion(assignedCertifications.flatMap(([,group]) => group.courses), c("Assigned certifications completion", "Porcentaje de certificaciones asignadas"), catalogAssigned.flatMap(p=>p.courses.map(course=>course.percent)))} unframed>
           <ProfileCatalogTraining programs={catalogAssigned}/>
           {catalog.error && <p role="alert">{String(catalog.error)}</p>}
           {training.error ? <p role="alert">{training.error}</p> : training.loading ? <p role="status">{c("Loading training…", "Cargando formación…")}</p>
@@ -102,17 +112,17 @@ export default function ProfileCredentials({ employeeId }: { employeeId: number 
               {list(group.courses, "")}
             </section>) : !catalogAssigned.length && !catalog.loading && <p className="text-sm text-muted-foreground">{c("No assigned certifications.", "No hay certificaciones asignadas.")}</p>}
         </ProfileRow>
-        <ProfileRow label={c("Extra training", "Formación adicional")} open={extraOpen} onClick={() => setExtraOpen(value => !value)} trailing={completion(allExtra, c("Extra training completion", "Porcentaje de formación adicional"), catalogExtra.map(course=>course.percent))} unframed>
+        <ProfileRow label={`${c("Extra training", "Formación adicional")} (${extraCount})`} open={extraOpen} onClick={() => setExtraOpen(value => !value)} trailing={completion(allExtra, c("Extra training completion", "Porcentaje de formación adicional"), catalogExtra.map(course=>course.percent))} unframed>
           <ProfileCatalogTraining extra={catalogExtra}/>
           {list(allExtra, catalogExtra.length?'':c("No extra training.", "No hay formación adicional."), true)}
         </ProfileRow>
       </div>
     </section>,
-    completed: <ProfileRow label={c("VNDRLY/U certifications", "Certificaciones de VNDRLY/U")} open={completedOpen} onClick={() => setCompletedOpen(value => !value)} unframed>
+    completed: <ProfileRow anchorId="profile-vndrly-certifications" label={`${c("VNDRLY/U certifications", "Certificaciones de VNDRLY/U")} (${countsReady ? completedCertificationCount : "—"})`} open={completedOpen} onClick={() => setCompletedOpen(value => !value)} unframed>
       <ProfileCatalogTraining onChanged={()=>void catalog.reload()} programs={catalogCompleted}/>
-      {[...certifications.entries()].filter(([,group])=>group.courses.every(course=>percentage(course)===100)).map(([id,group])=><details key={id} data-card-layout style={{borderRadius:14}} className="my-3 rounded-xl border-2 border-[var(--brand-primary)] bg-[#242426] p-4"><summary className="cursor-pointer font-semibold">{group.title}</summary>{list(group.courses,'')}</details>)}
-      {!catalogCompleted.length && !completed.length && !catalog.loading && <p>{c("No VNDRLY certifications yet.", "Aún no hay certificaciones de VNDRLY.")}</p>}
+      {[...certifications.entries()].filter(([,group])=>group.courses.every(course=>percentage(course)===100)).map(([id,group])=><details key={id} data-card-layout style={{borderRadius:14}} className="my-3 rounded-xl border-2 border-[var(--brand-primary)] bg-[#242426] p-4"><summary className="profile-credential-completed-row cursor-pointer font-semibold"><span>{group.title}</span><CredentialExpiryIndicator /></summary>{list(group.courses,'')}</details>)}
+      {!catalogCompleted.length && !completed.length && !catalog.loading && <CredentialEmptyRow>{c("No VNDRLY certifications yet.", "Aún no hay certificaciones de VNDRLY.")}</CredentialEmptyRow>}
     </ProfileRow>,
-    completedCount: catalogCompleted.length + [...certifications.values()].filter(group=>group.courses.every(course=>percentage(course)===100)).length,
+    completedCount: completedCertificationCount,
   }} />;
 }

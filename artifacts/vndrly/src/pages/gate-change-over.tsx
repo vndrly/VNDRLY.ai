@@ -323,7 +323,6 @@ function GateChangeOverContent({ history, selectionKey }: { history: boolean; se
   const latitude=gpsGate?.latitude??gpsSite?.latitude,longitude=gpsGate?.longitude??gpsSite?.longitude;
   const gpsFence=evaluateGpsFence({gps:gpsPosition?"locked":"unavailable",origin:gpsPosition,site:latitude!=null&&longitude!=null?{latitude,longitude,siteRadiusMeters:gpsGate?.geofenceRadiusM??500}:null});
   const gpsStatus=gpsFence.milesToSite==null?"unavailable":gpsFence.insideFence?"verified":"mismatch";
-  const gpsLabel=t(gpsStatus==="verified"?"gatekeeper.gpsAtSelectedLocation":gpsStatus==="mismatch"?"gatekeeper.gpsOutsideGeofence":"gatekeeper.gpsUnavailable");
   const state = useQuery({
     queryKey: ["change-over-state", ...gateScope, stationId],
     queryFn: () => request<ChangeOverState>(`/${stationId}/state`),
@@ -496,7 +495,7 @@ function GateChangeOverContent({ history, selectionKey }: { history: boolean; se
         window.parent.postMessage({ type: "gate-dashboard-selection", siteId, stationId: nextGate }, iosPreviewParentOrigin());
       }
     }}
-    gpsStatus={gpsStatus} gpsLabel={gpsLabel}
+    gpsStatus={gpsStatus}
   /> : (
     <div className={history ? "flex flex-wrap gap-3" : "gate-dashboard-location-selectors"}>
       <label className="min-w-36 space-y-1 text-sm font-medium">
@@ -514,7 +513,7 @@ function GateChangeOverContent({ history, selectionKey }: { history: boolean; se
       </label>
       <label className="min-w-36 space-y-1 text-sm font-medium">
         {t("changeOver.gate")}
-        <GateGpsSelector status={gpsStatus} label={gpsLabel}>
+        <GateGpsSelector status={gpsStatus}>
         <GateDropdown
           aria-label={t("changeOver.gate")}
           className={history ? "min-w-36" : "gate-dashboard-location-select"}
@@ -528,13 +527,13 @@ function GateChangeOverContent({ history, selectionKey }: { history: boolean; se
   );
   return (
     <div className={history ? `${FIELD_OPS_PAGE_CLASS} space-y-5` : "gate-dashboard w-full space-y-3"} data-guidance-scope={pageHelp.scopeId}>
-      <div id={history ? linkedNote ? "gate-shift-notes-page-header-native-slot" : undefined : "gate-dashboard-header-native-slot"} data-fallback-href={history && linkedNote ? `/gate/change-over?${new URLSearchParams({ siteId, stationId })}` : undefined} data-title={!history ? new URLSearchParams(window.location.search).get("gateDashboardEmbed") === "1" ? t("changeOver.gateDashboardTitle", { defaultValue: "Gate Dashboard" }) : t("changeOver.title") : undefined} className={history ? "flex items-center gap-3" : "flex flex-wrap items-center gap-x-3 gap-y-1"}>
+      <div id={history ? linkedNote ? "gate-shift-notes-page-header-native-slot" : undefined : "gate-dashboard-header-native-slot"} data-fallback-href={history && linkedNote ? `/gate/change-over?${new URLSearchParams({ siteId, stationId })}` : undefined} data-title={!history ? new URLSearchParams(window.location.search).get("gateDashboardEmbed") === "1" ? t("changeOver.gateDashboardTitle", { defaultValue: "Gate Dashboard" }) : t("changeOver.title") : undefined} className={history ? "gate-page-heading flex items-center gap-3" : "gate-page-heading flex flex-wrap items-center gap-x-3 gap-y-1"}>
         {history
-          ? <ContentPaneBackLink href="/gate/change-over" ariaLabel={t("common.back")} testId="button-back" />
-          : <ContentPaneBackLink href="/work-hub" ariaLabel={t("common.back")} testId="button-back" className="h-11" />}
+          ? <ContentPaneBackLink href="/gate/change-over" ariaLabel={t("common.back")} testId="button-back" vectorArrow />
+          : <ContentPaneBackLink href="/work-hub" ariaLabel={t("common.back")} testId="button-back" className="h-11" vectorArrow />}
         {history && <ClipboardList aria-hidden="true" data-testid="shift-notes-header-icon" className="h-5 w-5 shrink-0 text-[var(--brand-primary)]" />}
         {!history && <LayoutDashboard aria-hidden="true" data-testid="gate-dashboard-header-icon" className="h-5 w-5 shrink-0 text-[var(--brand-primary)]" />}
-        <div className={history ? undefined : "min-w-0 flex-1"}>
+        <div className={history ? "gate-page-heading-copy" : "min-w-0 flex-1"}>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
             {!history && new URLSearchParams(window.location.search).get("gateDashboardEmbed") === "1" ? t("changeOver.gateDashboardTitle", { defaultValue: "Gate Dashboard" }) : t(history ? "changeOver.shiftNotes" : "changeOver.title")}
           </h1>

@@ -121,6 +121,12 @@ export function commandEnvelope<T>(
   };
 }
 
+const WORK_HUB_READ_TIMEOUT_MESSAGE = "VNDRLY did not respond in time. Refresh to read the latest records.";
+
+export function isWorkHubReadTimeout(error: unknown): boolean {
+  return error instanceof Error && error.name === "RequestTimeoutError" && error.message === WORK_HUB_READ_TIMEOUT_MESSAGE;
+}
+
 export async function workHubRequest<T>(
   path: string,
   init?: RequestInit,
@@ -149,7 +155,7 @@ export async function workHubRequest<T>(
   return response.json();
   }, { signal: init?.signal, timeoutMs: 30_000, timeoutMessage:
     !init?.method || ["GET", "HEAD"].includes(init.method.toUpperCase())
-      ? "VNDRLY did not respond in time. Refresh to read the latest records."
+      ? WORK_HUB_READ_TIMEOUT_MESSAGE
       : "VNDRLY did not confirm this change in time. Its result is unverified; check the saved record before submitting again." });
 }
 

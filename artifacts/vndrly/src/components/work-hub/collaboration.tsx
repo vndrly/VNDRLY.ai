@@ -8,7 +8,6 @@ import { CardHeading } from "@/components/ui/card-heading";
 import { SavedPollsCard } from "./saved-polls-card";
 import { NewPoll, PollWorkspace } from "./polls";
 import { PollActionButton } from "./form-campaigns";
-import { CommunicationConnections } from "./communication-connections";
 import { NoteEditor } from "./note-editor";
 import { NoteMessage } from "./note-message";
 import { ReceiptEditor } from "./receipt-editor";
@@ -18,9 +17,12 @@ import { ConversationTranscript } from "./conversation-transcript";
 import { NotificationTree } from "./notification-tree";
 import { notificationsApi } from "@/lib/notifications-api";
 import { NewChat } from "./new-chat";
-import { WorkHubCalls } from "./calls";
+import { formatCallTime, WorkHubCalls } from "./calls";
+import { callSettingsKey, useCallSettings, type CallSettings } from "./call-settings";
 import { NewChannel } from "./new-channel";
 import { usePollCampaigns, type PollSummary } from "./use-poll-campaigns";
+import { activeOverviewPoll } from "./poll-visibility";
+import PollOverviewRow from "./poll-overview-row";
 import { ChatParticipants } from "./chat-participants";
 import { MessageReactions } from "./message-reactions";
 import "./collaboration.css";
@@ -37,6 +39,7 @@ import {
   createWorkHubOperationId,
   ownerForUser,
   isWorkHubAdmin,
+  isWorkHubReadTimeout,
   workHubRequest,
 } from "@/lib/work-hub-client";
 
@@ -77,7 +80,7 @@ export function displayMentionText(body: string, people: Row[]) {
   );
 }
 export function HubError({ error }: { error: unknown }) {
-  return error ? (
+  return error && !isWorkHubReadTimeout(error) ? (
     <p role="alert" className="p-3 text-sm text-red-600">
       {error instanceof Error ? error.message : "Request failed"}
     </p>
@@ -202,6 +205,45 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
   const owner = ownerForUser(user);
   const qc = useQueryClient();
   const { preferences, save } = useHubPreferences();
+  const personFavorites = useCallSettings(user?.userId, chat && !pollsOnly);
+  const favoritesClient = useQueryClient();
+  const savePersonFavorite = useMutation({
+    mutationFn: (speedDialContact: { id: number; saved: boolean }) =>
+      workHubRequest<CallSettings>("/calls/settings", {
+        method: "PUT",
+        body: JSON.stringify({ speedDialContact }),
+      }),
+    onSuccess: result => favoritesClient.setQueryData(callSettingsKey(user?.userId), result),
+  });
+  const renderFavorite = (conversation: Row) => {
+    const { id, name, directContactUserId } = conversation;
+    const isPerson = Number.isSafeInteger(directContactUserId) && directContactUserId > 0;
+    const favorite = isPerson
+      ? Boolean(personFavorites.data?.speedDial.includes(directContactUserId))
+      : preferences.favorites.includes(id);
+    return (
+      <button
+        type="button"
+        className="hub-overview-conversation-favorite"
+        aria-label={`${favorite ? "Unfavorite" : "Favorite"} ${name}`}
+        aria-pressed={favorite}
+        disabled={isPerson ? !personFavorites.data || savePersonFavorite.isPending : save.isPending}
+        onClick={() => {
+          if (isPerson) {
+            savePersonFavorite.mutate({ id: directContactUserId, saved: !favorite });
+          } else {
+            save.mutate({
+              favorites: favorite
+                ? preferences.favorites.filter(current => current !== id)
+                : [...preferences.favorites, id],
+            });
+          }
+        }}
+      >
+        <Star aria-hidden="true" />
+      </button>
+    );
+  };
   const channels = useRows("/channels?limit=100", chat && !pollsOnly);
   const crews = useRows("/crews", !pollsOnly);
   const invitations = useRows("/invitations", chat && !pollsOnly);
@@ -267,7 +309,8 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
     if (view === "channels" || view === "chat") setWorkspaceCategory(view === "channels" ? "Channels" : "Chats");
   }, [searchParams, linkedAccount?.id, connectorScope]);
   const inboxCounts = useInboxCounts(connectedAccounts.data?.accounts ?? [], false);
-  const pollUnread = (pollCampaigns.polls ?? []).filter(p => p.instanceId && !pollSeen.seen.includes(p.campaignId)).length;
+  const activePolls = (pollCampaigns.polls ?? []).filter(p => activeOverviewPoll(p));
+  const pollUnread = activePolls.filter(p => p.instanceId && !pollSeen.seen.includes(p.campaignId)).length;
   const unreadCounts = conversationUnreadTotals(channels.data ?? [], pollCampaigns.polls ?? [], notifications.data ?? [], Date.now(), { calls: callUnread, emails: inboxCounts.unread, polls: pollUnread });
   useEffect(() => {
     if (linkedChannelId) setChooserOpen(false);
@@ -283,6 +326,9 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
     ? { type: channel.ownerOrgType, id: channel.ownerOrgId }
     : owner;
   const messages = useRows(`/channels/${active}/messages`, !!active, 5_000);
+  const threadUpdatedAt = thread
+    ? messages.data?.find(message => message.id === thread || message.rootMessageId === thread)?.threadUpdatedAt
+    : null;
   const notes = useRows(`/channels/${active}/notes`, !!active);
   const members = useRows(`/channels/${active}/members`, !!active);
   const crewMembers = useRows(`/crews/${crew}/members`, !chat && !!crew);
@@ -408,6 +454,7 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
   const visiblePolls = (pollCampaigns.polls ?? []).filter(
     (poll) => poll.title.toLowerCase().includes(search.toLowerCase()),
   );
+  const overviewPolls = visiblePolls.filter(poll => activeOverviewPoll(poll));
   const selectedPoll = pollCampaigns.polls?.find(
     (poll) => poll.campaignId === selectedPollId,
   ) ?? (selectedPollSnapshot?.campaignId === selectedPollId ? selectedPollSnapshot : undefined);
@@ -1017,7 +1064,34 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
           <h2 className="mb-3">{workspaceCategory}</h2>
           <ConnectorTree kind={workspaceCategory === "Chats" ? "chats" : "channels"} onSelect={selectConnected} />
           <BrandedInput aria-label={`Search ${workspaceCategory.toLowerCase()}`} placeholder={`Search ${workspaceCategory.toLowerCase()}`} value={search} onChange={event => setSearch(event.target.value)} />
-          {visible?.filter(c => conversationCategory(c) === workspaceCategory).map(c => <button key={c.id} type="button" className="hub-chat-conversation hub-chat-list-item" data-selected={active === c.id} onClick={() => selectConversation(c.id)}>{c.name}</button>)}
+          {visible?.filter(c => conversationCategory(c) === workspaceCategory).map(c => (
+            workspaceCategory === "Channels" ? (
+              <button
+                key={c.id}
+                type="button"
+                className="hub-chat-list-item hub-channel-list-item"
+                data-selected={active === c.id}
+                aria-current={active === c.id ? "true" : undefined}
+                onClick={() => selectConversation(c.id)}
+              >
+                <Hash aria-hidden="true" />
+                <span>{c.name}</span>
+              </button>
+            ) : (
+              <div key={c.id} className="hub-chat-sidebar-row">
+                {renderFavorite(c)}
+                <button
+                  type="button"
+                  className="hub-chat-list-item hub-chat-sidebar-name"
+                  data-selected={active === c.id}
+                  aria-current={active === c.id ? "true" : undefined}
+                  onClick={() => selectConversation(c.id)}
+                >
+                  {c.name}
+                </button>
+              </div>
+            )
+          ))}
           {!visible?.some(c => conversationCategory(c) === workspaceCategory) && <p className="hub-chat-list-empty">No {workspaceCategory.toLowerCase()} in this view.</p>}
         </nav>}
         <div className="hub-conversation-active" style={{ display: callsActive || meetingsActive ? "none" : undefined }}>
@@ -1037,8 +1111,7 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
         <section role="region" aria-label="Conversation chooser" className="hub-conversation-chooser-card">
           <div className="hub-conversation-chooser-scroll">
             {overviewSearchOpen && <div id="comms-overview-search" className="relative">
-              <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-              <Input className="rounded-lg border-2 border-[color:var(--brand-primary)] bg-white pl-9 shadow-none focus-visible:ring-[color:var(--brand-primary)]" aria-label="Find conversations" placeholder="Find a conversation" value={search} onChange={event => setSearch(event.target.value)} />
+              <Input className="hub-conversation-search-input" aria-label="Find conversations" placeholder="Find a conversation" value={search} onChange={event => setSearch(event.target.value)} />
             </div>}
         {!chat && (
           <BrandedSelect
@@ -1067,21 +1140,11 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
             <summary>
               <CommsUnreadIcon count={pollUnread} label="polls"><Vote className="hub-poll-overview-icon" aria-hidden="true" /></CommsUnreadIcon>
               Polls
-              <span aria-label="Total polls">{pollCampaigns.polls?.length ?? 0}</span>
+              <span aria-label="Total polls">{activePolls.length}</span>
             </summary>
             <div className="hub-overview-poll-cards">
-              {pollCampaigns.polls && visiblePolls.length === 0 && <p className="hub-saved-poll-status">No polls in this view.</p>}
-              {visiblePolls.map(poll => (
-                <button key={poll.campaignId} type="button" className="hub-overview-poll-row" onClick={() => selectPoll(poll.campaignId)}>
-                  <Vote className="hub-poll-overview-icon" aria-hidden="true" />
-                  <span className="hub-overview-poll-name">{poll.title}</span>
-                  <ChevronRight className="hub-chevron" aria-hidden="true" />
-                  <span className="hub-saved-poll-status">
-                    {poll.completed ? "Response saved" : poll.state.status === "draft" ? "Draft" : poll.state.deadline
-                      ? `Closes ${new Date(poll.state.deadline).toLocaleString()}` : poll.state.status}
-                  </span>
-                </button>
-              ))}
+              {pollCampaigns.polls && overviewPolls.length === 0 && <p className="hub-saved-poll-status">No active polls or policies in this view.</p>}
+              {overviewPolls.map(poll => <PollOverviewRow key={poll.campaignId} poll={poll} />)}
             </div>
           </details>
           {(["Channels", "Chats"] as const).map(category => {
@@ -1095,8 +1158,12 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
             <div
               key={c.id}
               data-selected={!selectedPollId && active === c.id}
+              data-unread={Boolean(c.unreadCount)}
               className="hub-chat-conversation hub-overview-conversation"
             >
+              <span className="hub-overview-conversation-status">
+                {c.unreadCount ? "Unread" : "Read"}
+              </span>
               <button
                 className="hub-overview-conversation-link"
                 onClick={() => selectConversation(c.id)}
@@ -1113,21 +1180,12 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
                       : (c.lastMessageBody ?? "Open conversation")}
                 </span>
               </button>
-              <button
-                className="p-2"
-                aria-label={`${preferences.favorites.includes(c.id) ? "Unfavorite" : "Favorite"} ${c.name}`}
-                onClick={() =>
-                  save.mutate({
-                    favorites: preferences.favorites.includes(c.id)
-                      ? preferences.favorites.filter((id) => id !== c.id)
-                      : [...preferences.favorites, c.id],
-                  })
-                }
-              >
-                <Star
-                  className={`h-4 w-4 ${preferences.favorites.includes(c.id) ? "fill-amber-400 text-amber-500" : ""}`}
-                />
-              </button>
+              {renderFavorite(c)}
+              {c.lastMessageAt && (
+                <time className="hub-overview-conversation-time" dateTime={c.lastMessageAt}>
+                  {formatCallTime(c.lastMessageAt)}
+                </time>
+              )}
             </div>
               ))}
             </details>;
@@ -1165,6 +1223,11 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
                   {thread && (
                     <div className="hub-chat-thread-header">
                       <strong>Thread</strong>
+                      {threadUpdatedAt && (
+                        <time className="hub-chat-time" dateTime={threadUpdatedAt}>
+                          Updated {formatCallTime(threadUpdatedAt)}
+                        </time>
+                      )}
                       <ProfileActionButton
                         color="blue"
                         onClick={() => setThread(null)}
@@ -1183,11 +1246,15 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
                             </div>
                             <div className="hub-chat-identity">
                               <p className="hub-chat-author">{m.authorName ?? `User ${m.authorUserId}`}</p>
-                              <time dateTime={m.createdAt} className="hub-chat-time">
-                                {new Date(m.createdAt).toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "2-digit" })}{" "}
-                                {new Date(m.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true })}
+                              <time dateTime={m.editedAt ?? m.createdAt} className="hub-chat-time">
+                                {formatCallTime(m.editedAt ?? m.createdAt)}
                                 {m.editedAt ? " · Edited" : ""}
                               </time>
+                              {!thread && m.threadUpdatedAt && m.threadUpdatedAt > (m.editedAt ?? m.createdAt) && (
+                                <time dateTime={m.threadUpdatedAt} className="hub-chat-time">
+                                  Thread updated {formatCallTime(m.threadUpdatedAt)}
+                                </time>
+                              )}
                             </div>
                           {!m.deletedAt && (
                             <div className="hub-chat-message-actions">
@@ -1432,7 +1499,6 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
       </main>
       </aside>
       </div>
-      {chat && <CommunicationConnections />}
     </section>
   );
 }

@@ -5,6 +5,7 @@ import type { CertificationProgram } from '@workspace/api-zod/certification-prog
 import { useTranslation } from 'react-i18next';
 import OnlineCertificationExam from './online-certification-exam';
 import {CatalogAssign} from './catalog-course-actions';
+import {CatalogTrainingRequestReview} from './credential-training-option';
 
 /** The existing program definition, independent of company assignments and completion records. */
 export default function CertificationProgramReference({program}: {program: CertificationProgram}) {
@@ -13,6 +14,7 @@ export default function CertificationProgramReference({program}: {program: Certi
   return <article className="min-w-0 space-y-4 rounded-xl border-2 border-[var(--brand-primary)] bg-[#242426] p-4 text-[#ececec]" data-testid="certification-program-reference">
     <h2 className="break-words text-xl font-bold">{catalogTitle(program.title)}</h2>
     <div className="flex justify-end"><CatalogAssign id={program.id} title={program.title}/></div>
+    <CatalogTrainingRequestReview programId={program.id}/>
     {equivalent&&<p>Equivalent certification: {equivalent}</p>}
     {!/^VUC/.test(program.id)&&<p className="whitespace-pre-line break-words text-sm leading-6">{program.description}</p>}
     <h3 className="font-bold">{i18n.language.startsWith('es') ? 'Cursos incluidos' : 'Included courses'}</h3>

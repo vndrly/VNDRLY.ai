@@ -567,26 +567,25 @@ export default function FieldEmployees() {
   };
 
   return (
-    <div className="employees-page current-theme-legacy space-y-6" data-testid="field-employees-page">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
+    <div className="employees-page current-theme-legacy" data-testid="field-employees-page">
+      <header className="employees-page-header">
+        <div className="employees-page-heading">
           <ContentPaneBackLink href="/" />
           <div>
-          {isVendor && vendorData && <p className="text-sm font-medium text-muted-foreground" data-testid="text-vendor-name">{vendorData.name}</p>}
           {isPartner && partnerData && <p className="text-sm font-medium text-muted-foreground" data-testid="text-partner-name">{partnerData.name}</p>}
           <h1 className="text-2xl font-bold tracking-tight" data-testid="text-page-title">{t("fieldEmployees.title")}</h1>
-          <p className="text-muted-foreground text-sm mt-1">{isVendor ? t("fieldEmployees.subtitleVendor") : isPartner ? t("fieldEmployees.subtitleVendor") : t("fieldEmployees.subtitleAdmin")}</p>
+          {!isVendor && !isPartner && <p className="text-muted-foreground text-sm mt-1">{t("fieldEmployees.subtitleAdmin")}</p>}
           </div>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="employees-page-toolbar">
           {!isPartner && (
-            <div className="flex items-center gap-2">
+            <div className="employees-page-status">
               <Label htmlFor="status-filter" className="text-sm text-muted-foreground whitespace-nowrap">{t("fieldEmployees.statusFilterLabel")}</Label>
               <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as "all" | "active" | "inactive")}>
                 <SelectTrigger id="status-filter" className="w-[160px] rounded-full border-2 border-[color:var(--brand-primary)] bg-white" data-testid="select-status-filter">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="employees-status-menu" align="start" sideOffset={4}>
                   <SelectItem value="all" data-testid="status-filter-all">{t("fieldEmployees.statusFilterAll")}</SelectItem>
                   <SelectItem value="active" data-testid="status-filter-active">{t("fieldEmployees.statusFilterActive")}</SelectItem>
                   <SelectItem value="inactive" data-testid="status-filter-inactive">{t("fieldEmployees.statusFilterInactive")}</SelectItem>
@@ -596,7 +595,7 @@ export default function FieldEmployees() {
           )}
         <BulkLoginUploadDialog visible={(isAdmin || isVendor) && !isPartner} />
         </div>
-      </div>
+      </header>
 
       {isVendor && vendorId && guidedEmployeeRequested && <NextStepsPageHelper><NextStepsEmployeeHelper key={`${staffScope}:${linkedSiteId}:${helperQuery.get("stationId")}:${helperQuery.get("shiftId")}`} vendorId={vendorId} siteId={linkedSiteId} siteName={helperSite?.name} stationName={helperStationName ?? undefined} canManage={!!isVendorAdmin} loading={isLoadingPeopleAccess || isLoadingOffice || isLoadingField} people={allStaff} savedWorker={savedHelperWorker} onAddDirect={() => startGuidedStaff()} onEditDirect={startGuidedStaff} onManagedSaved={(worker, companyId) => {
         if (staffScopeRef.current !== staffScope) return;
@@ -619,7 +618,7 @@ export default function FieldEmployees() {
       {vendorId && <DefineStaffRoles vendorId={vendorId} operations={companyOperations?.categories ?? []} logoSrc={vendorData?.logoSquareUrl || vendorData?.logoUrl || undefined} companyName={vendorData?.name} />}
       </div>
 
-      <FinanceRoleAssignments />
+      <FinanceRoleAssignments alphabetizeRoles />
 
       {isPartner ? (
         <Card>
@@ -708,7 +707,7 @@ export default function FieldEmployees() {
           </CardContent>
         </Card>
       ) : isVendor && vendorId ? (
-        <div className="grid grid-cols-1 gap-4 min-w-0">
+        <div className="employees-page-staffing">
       {(isVendor || canManageSubcontractors) && <Card className="vendor-staffing-card" data-testid="vendor-staffing-card">
       <CardHeader><CardTitle className="flex items-center gap-2"><UserCheck className="w-5 h-5" style={{ color: "var(--brand-primary)" }} />{vendorData?.name ?? "Company"} Staffing</CardTitle></CardHeader>
       <div className="vendor-staffing-categories">
@@ -749,8 +748,11 @@ export default function FieldEmployees() {
 
       {isVendor && <section className="vendor-staffing-category">
         <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle><WorkforceGroupToggle open={!!expandedWorkforceGroups.staff} onToggle={() => toggleWorkforceGroup("staff")}><UserCheck className="w-5 h-5" style={{ color: "var(--brand-primary)" }} />Staff Positions ({staffingOfficePeople.length})</WorkforceGroupToggle></CardTitle>
+          <CardTitle><UserCheck style={{ color: "var(--brand-primary)" }} />Staff Positions</CardTitle>
           <button type="button" className="vendor-staffing-add-link" data-testid="button-add-contact" onClick={() => addStaff("Office Staff")}><Plus className="w-4 h-4" />Add Office Staff</button>
+          <WorkforceGroupToggle label={`Staff Positions (${staffingOfficePeople.length})`} open={!!expandedWorkforceGroups.staff} onToggle={() => toggleWorkforceGroup("staff")}>
+            ({staffingOfficePeople.length})
+          </WorkforceGroupToggle>
         </CardHeader>
         {expandedWorkforceGroups.staff && <CardContent className="p-0">
           <StaffingSummaryList emptyText="No office staff added yet" people={staffingOfficePeople.map(person => ({
@@ -764,13 +766,16 @@ export default function FieldEmployees() {
 
       {isVendor && staffingCategories.map(group => <section className="vendor-staffing-category" key={group.key} data-testid={`workforce-card-${group.key}`}>
         <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle><WorkforceGroupToggle open={!!expandedWorkforceGroups[group.key]} onToggle={() => toggleWorkforceGroup(group.key)}><UserCheck className="w-5 h-5" style={{ color: "var(--brand-primary)" }} />{group.title} ({group.people.length})</WorkforceGroupToggle></CardTitle>
+          <CardTitle><UserCheck style={{ color: "var(--brand-primary)" }} />{group.title}</CardTitle>
           {isVendor && (
             <button type="button" className="vendor-staffing-add-link" data-testid={`button-add-${group.key}-employee`} onClick={() => addStaff(group.category === "gate" ? "Gatekeeper" : group.category === "fleet" ? "Driver" : "Field Employee", group.entryRole)}><Plus className="w-4 h-4" />Add {group.entryRole}</button>
           )}
+          <WorkforceGroupToggle label={`${group.title} (${group.people.length})`} open={!!expandedWorkforceGroups[group.key]} onToggle={() => toggleWorkforceGroup(group.key)}>
+            ({group.people.length})
+          </WorkforceGroupToggle>
         </CardHeader>
         {expandedWorkforceGroups[group.key] && <CardContent className="p-0">
-          <StaffingSummaryList emptyText={`No ${group.title.toLowerCase()} yet`} people={group.people.map(person => ({
+          <StaffingSummaryList showEmptyColumns={group.key === "gate_supervisor"} emptyText={`No ${group.title.toLowerCase()} yet`} people={group.people.map(person => ({
             id: person.id, name: `${person.firstName} ${person.lastName}`, email: person.email, phone: person.phone,
             role: person.jobTitle || group.entryRole,
             onOpen: () => openStaffProfile(person),
@@ -779,7 +784,7 @@ export default function FieldEmployees() {
           }))} />
         </CardContent>}
       </section>)}
-      {canManageSubcontractors && !guidedEmployeeRequested && <ManagedSubcontractorEmployeesCard vendorId={vendorId} embedded />}
+      {canManageSubcontractors && !guidedEmployeeRequested && <ManagedSubcontractorEmployeesCard vendorId={vendorId} embedded countOnRight />}
       </div>
       </Card>}
       {canManageSubcontractors && Boolean(hoursCompanies.data?.items.length) && <ManagedSubcontractorHoursPanel key={vendorId} vendorId={vendorId} companies={hoursCompanies.data!.items} start={hoursRange.start} end={hoursRange.end} />}

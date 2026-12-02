@@ -1,10 +1,11 @@
 import { providerSvg } from "./provider-artwork";
 import type { HTMLAttributes } from "react";
+import "./provider-logo.css";
 
 export type CommunicationProvider = "teams" | "outlook" | "gmail" | "slack";
-export function ProviderLogo({ provider, className = "h-6 w-6", ...props }: HTMLAttributes<HTMLSpanElement> & { provider: CommunicationProvider | "google-calendar" }) {
-  return <span {...props} className={`inline-flex shrink-0 items-center justify-center ${className}`}>
-    <img src={provider === "slack" ? "/images/providers/slack.png" : `data:image/svg+xml,${encodeURIComponent(providerSvg[provider])}`} alt="" aria-hidden="true" className="h-full w-full object-contain" style={{ filter: "none", background: "transparent" }} />
+export function ProviderLogo({ provider, className = "", size = 24, style, ...props }: HTMLAttributes<HTMLSpanElement> & { provider: CommunicationProvider | "google-calendar"; size?: number }) {
+  return <span {...props} className={`hub-provider-logo ${className}`} style={{ width: size, height: size, ...style }}>
+    <img src={provider === "slack" ? "/images/providers/slack.png" : `data:image/svg+xml,${encodeURIComponent(providerSvg[provider])}`} alt="" aria-hidden="true" width={size} height={size} />
   </span>;
 }
 export const TeamsLogo = (props: HTMLAttributes<HTMLSpanElement>) => <ProviderLogo {...props} provider="teams" />;

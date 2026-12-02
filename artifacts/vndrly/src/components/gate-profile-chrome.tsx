@@ -25,8 +25,8 @@ export function ProfileCard({ title, icon: Icon, children, className = "" }: { t
   </section>;
 }
 
-export function ProfileRow({ label, open, onClick, trailing, children, disabled, icon: Icon, unframed = false, anchorId }: {
-  label: ReactNode; open?: boolean; onClick: () => void; trailing?: ReactNode; children?: ReactNode; disabled?: boolean; icon?: LucideIcon; unframed?: boolean; anchorId?: string;
+export function ProfileRow({ label, open, onClick, trailing, labelAction, children, disabled, icon: Icon, unframed = false, anchorId }: {
+  label: ReactNode; open?: boolean; onClick: () => void; trailing?: ReactNode; labelAction?: ReactNode; children?: ReactNode; disabled?: boolean; icon?: LucideIcon; unframed?: boolean; anchorId?: string;
 }) {
   const id = useId();
   const Chevron = open ? ChevronDown : ChevronRight;
@@ -35,8 +35,8 @@ export function ProfileRow({ label, open, onClick, trailing, children, disabled,
       <button type="button" onClick={onClick} disabled={disabled} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left text-sm disabled:opacity-50"
         aria-expanded={open === undefined ? undefined : Boolean(open)} aria-controls={children ? id : undefined}>
         {Icon ? <Icon className="h-5 w-5 shrink-0 text-[var(--brand-primary)]" aria-hidden /> : <Chevron className="h-4 w-4 shrink-0 text-[var(--brand-primary)]" aria-hidden />}
-        <span className="flex-1">{label}</span>{!trailing && <Chevron className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />}
-      </button>{trailing}
+        <span className="flex-1">{label}</span>{!trailing && !labelAction && <Chevron className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />}
+      </button>{labelAction && <><span className="profile-row-label-action">{labelAction}</span><span className="profile-row-action-spacer" /></>}{trailing}{(trailing || labelAction) && <Chevron className="profile-row-trailing-chevron" aria-hidden />}
     </div>
     {children && open && <div id={id} className={unframed ? "space-y-4 pb-4" : "gate-profile-panel"}>{children}</div>}
   </div>;

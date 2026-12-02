@@ -3,6 +3,7 @@ import { DashboardTicketJourneys } from "@/components/dashboard-ticket-journeys"
 import { DashboardTicketLocationCount, useDashboardTicketPanels } from "@/components/dashboard-ticket-panels";
 import { DashboardSetup } from "@/components/finish-setup-widget";
 import "./dashboard-condensed.css";
+import "./vendor-dashboard.css";
 import { CardHeading } from "@/components/ui/card-heading";
 import {
   useGetDashboardSummary,
@@ -207,6 +208,13 @@ export default function Dashboard() {
   useEffect(() => {
     setRateLimitedState(rateLimited);
   }, [rateLimited]);
+  useEffect(() => {
+    if (window.location.hash !== "#hotlist") return;
+    const frame = requestAnimationFrame(() => {
+      document.getElementById("hotlist")?.scrollIntoView({ block: "start" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [summaryLoading]);
   const [, navigate] = useLocation();
   const { user } = useAuth();
   const isPartner = user?.role === "partner";
@@ -650,7 +658,7 @@ export default function Dashboard() {
       className={cn("space-y-6 [&_[data-slot=card]]:!border-[color:var(--brand-primary)]", isVendor && "vendor-workspace-page")}
       data-testid="dashboard-page"
     >
-      <div className="flex items-center gap-3">
+      <div className="vendor-dashboard-heading flex items-center gap-3">
         <ContentPaneBackLink href="/" />
         <div>
           <h1 className="text-2xl font-bold tracking-tight" data-testid="text-page-title">{t(canUseOfficeNavigation(user) ? "dashboard.adminTitle" : "dashboard.title")}</h1>
@@ -848,7 +856,7 @@ export default function Dashboard() {
             ))}
       </div>}
 
-      <div className={cn("grid grid-cols-1 gap-6", (isPartner || isVendor) && "md:grid-cols-2")}>
+      <div className={cn("vendor-dashboard-summary grid grid-cols-1 gap-6", (isPartner || isVendor) && "md:grid-cols-2")}>
         {showTicketPanels ? <DashboardTicketJourneys scope={`${user?.role}:${user?.vendorId ?? user?.partnerId}`} enabled={ticketPanelsEnabled} showStale={isVendor} headerAction={<DashboardTicketLocationCount query={ticketPanels} />} /> : <Card className="min-w-0" data-testid="card-ticket-stats">
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2"><BarChart3 className={CARD_TITLE_ICON_CLASS} style={iconStyle} />{t("dashboard.trackingStatus")}</CardTitle>

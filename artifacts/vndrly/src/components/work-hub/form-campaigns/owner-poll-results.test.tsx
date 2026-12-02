@@ -45,3 +45,18 @@ it("opens and closes publication review without publishing", () => {
   expect(review.getAttribute("aria-expanded")).toBe("false");
   expect(screen.queryByRole("button", { name: "Publish reviewed campaign" })).toBeNull();
 });
+
+it("does not render poll results for a security policy even when poll detail fallbacks are supplied", () => {
+  campaign.config.kind = "acknowledgement";
+  campaign.config.anonymous = false;
+  campaign.state.status = "draft";
+  render(<OwnerProgress id="security-policy" pollDetail fallbackPoll fallbackTitle="Company security policy" />);
+  expect(screen.queryByText("Results")).toBeNull();
+  expect(screen.queryByText(/Option A:/)).toBeNull();
+  expect(screen.queryByText(/Option B:/)).toBeNull();
+  expect(screen.getByText("Acknowledgment receipts")).toBeTruthy();
+  expect(screen.getByText(/acknowledged/)).toBeTruthy();
+  expect(screen.getByText("Briefing history")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Save and publish" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Review publication" })).toBeNull();
+});

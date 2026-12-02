@@ -10,10 +10,10 @@ it('saves equipment authorization without requiring evaluation evidence and keep
   const fetcher = vi.fn(async (_url: string, init?: RequestInit) => ({ ok: true, json: async () => init?.method ? { id: 1 } : [] }));
   vi.stubGlobal('fetch', fetcher);
   const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(<QueryClientProvider client={cache}><ProfileLicenses employeeId={7} /></QueryClientProvider>);
-  fireEvent.click(screen.getByRole('button', { name: 'Licenses & regulatory credentials' }));
+  render(<QueryClientProvider client={cache}><ProfileLicenses employeeId={7} inlineAdd /></QueryClientProvider>);
+  fireEvent.click(screen.getByRole('button', { name: /^Licenses & regulatory credentials \(/ }));
   await screen.findByText('No records added.');
-  fireEvent.click(screen.getByRole('button', { name: 'Add record' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Add license or regulatory credential' }));
   fireEvent.change(screen.getByLabelText('Record type'), { target: { value: 'equipment-authorization' } });
   fireEvent.change(screen.getByLabelText('Authorizing employer'), { target: { value: 'Synthetic employer' } });
   fireEvent.change(screen.getByLabelText('Equipment classes / models / capacities'), { target: { value: 'Forklift class IV' } });

@@ -17,7 +17,7 @@ describe("assignment views",()=>{
   state.helper={enabled:true,selected:{id:"gate-shift-scheduling",context:{siteId:9,stationId:"main",shiftId:"one"}},recordCompletion:vi.fn().mockResolvedValue(true),startHelper:vi.fn()};
   let saved=false;state.request.mockImplementation(async(_path,options)=>{if(options?.method){saved=true;return {resource:{changed:1}};}return {shifts:[{...shift,assignees:saved?[7]:[]}],people:[{id:7,name:"Gatekeeper One"}],busy:[],readOnly:false};});
   mount("assign");const checkbox=await screen.findByLabelText("Main Gate Day Sun");expect(checkbox.getAttribute("data-guidance-id")).toBe("shift-one");
-  expect(state.helper.recordCompletion).not.toHaveBeenCalled();fireEvent.click(checkbox);fireEvent.click(screen.getByText("Review assignments"));expect(state.helper.recordCompletion).not.toHaveBeenCalled();
+  expect(state.helper.recordCompletion).not.toHaveBeenCalled();fireEvent.click(checkbox);fireEvent.click(screen.getByRole("button",{name:"Assign"}));expect(state.helper.recordCompletion).not.toHaveBeenCalled();
   fireEvent.click(screen.getByText("Save assignments"));await waitFor(()=>expect(state.helper.recordCompletion).toHaveBeenCalledWith("gate-shift-scheduling",{recordType:"gate-scheduled-shift",recordId:"one",siteId:9}));
  });
  it("uses the staffing alert's exact saved date and shift for reassignment",async()=>{
@@ -28,7 +28,7 @@ describe("assignment views",()=>{
   expect((screen.getByLabelText("Schedule through") as HTMLInputElement).value).toBe("2099-10-25");
   expect(screen.queryByLabelText("Other Gate Sun")).toBeNull();
   fireEvent.click(screen.getByLabelText("Main Gate Day Sun"));fireEvent.click(screen.getByText("Yes Reassign Shift"));
-  fireEvent.click(screen.getByText("Review assignments"));fireEvent.click(screen.getByText("Save assignments"));
+  fireEvent.click(screen.getByRole("button",{name:"Assign"}));fireEvent.click(screen.getByText("Save assignments"));
   await screen.findByText("Assignments saved.");
   expect(JSON.parse(state.request.mock.calls.find(call=>call[1]?.method==="POST")![1].body).payload.changes).toEqual([{id:"one",version:1,addUserId:7,removeUserId:8}]);
  });
@@ -54,7 +54,7 @@ describe("assignment views",()=>{
   fireEvent.click(screen.getByLabelText("Main Gate Day Sun"));fireEvent.click(screen.getByText("Yes Reassign Shift"));
   expect((screen.getByLabelText("Main Gate Day Sun") as HTMLInputElement).checked).toBe(true);
   expect(state.request.mock.calls.every(call=>!call[1]?.method)).toBe(true);
-  fireEvent.click(screen.getByText("Review assignments"));expect(screen.getByText(/Transfer Gatekeeper Two → Gatekeeper One:/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button",{name:"Assign"}));expect(screen.getByText(/Transfer Gatekeeper Two → Gatekeeper One:/)).toBeTruthy();
   fireEvent.click(screen.getByText("Save assignments"));await screen.findByText("Assignments saved.");
   expect(JSON.parse(state.request.mock.calls.find(call=>call[1]?.method==="POST")![1].body).payload.changes).toEqual([{id:"one",version:1,addUserId:7,removeUserId:8}]);
  });
@@ -64,7 +64,7 @@ describe("assignment views",()=>{
   expect((screen.getByText("Yes Reassign Shift") as HTMLButtonElement).disabled).toBe(true);
   fireEvent.change(screen.getByLabelText("Gatekeeper to replace 2099-10-25"),{target:{value:"9"}});
   expect((screen.getByText("Yes Reassign Shift") as HTMLButtonElement).disabled).toBe(false);
-  fireEvent.click(screen.getByText("Yes Reassign Shift"));fireEvent.click(screen.getByText("Review assignments"));
+  fireEvent.click(screen.getByText("Yes Reassign Shift"));fireEvent.click(screen.getByRole("button",{name:"Assign"}));
   expect(screen.getByText(/Transfer Gatekeeper Three → Gatekeeper One:/)).toBeTruthy();
   expect(state.request.mock.calls.every(call=>!call[1]?.method)).toBe(true);
  });
@@ -76,7 +76,7 @@ describe("assignment views",()=>{
   fireEvent.click(screen.getByLabelText("Main Gate Day Sun"));
   expect((screen.getByLabelText("Main Gate Day Sun") as HTMLInputElement).checked).toBe(false);
   fireEvent.change(screen.getByLabelText("Replacement gatekeeper"),{target:{value:"8"}});
-  fireEvent.click(screen.getByText("Review assignments"));
+  fireEvent.click(screen.getByRole("button",{name:"Assign"}));
   expect(screen.getByText(/Transfer Gatekeeper One → Gatekeeper Two:/)).toBeTruthy();
   expect(state.request.mock.calls.every(call=>!call[1]?.method)).toBe(true);
   fireEvent.click(screen.getByText("Save assignments"));await screen.findByText("Assignments saved.");
@@ -86,16 +86,16 @@ describe("assignment views",()=>{
  it("reviews removal-only and lets rechecking cancel it without writing",async()=>{
   state.request.mockResolvedValue({shifts:[{...shift,assignees:[7]}],people:[{id:7,name:"Gatekeeper One"}],busy:[],readOnly:true});
   mount("assign");await screen.findByLabelText("Main Gate Day Sun");fireEvent.change(screen.getByLabelText("Assignment gatekeeper"),{target:{value:"7"}});
-  fireEvent.click(screen.getByLabelText("Main Gate Day Sun"));fireEvent.click(screen.getByText("Review assignments"));
+  fireEvent.click(screen.getByLabelText("Main Gate Day Sun"));fireEvent.click(screen.getByRole("button",{name:"Assign"}));
   expect(screen.getByText(/Remove Gatekeeper One — leave unassigned:/)).toBeTruthy();expect((screen.getByText("Save assignments") as HTMLButtonElement).disabled).toBe(true);
   fireEvent.click(screen.getByText("Back to editing"));fireEvent.click(screen.getByLabelText("Main Gate Day Sun"));
-  expect((screen.getByText("Review assignments") as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getByRole("button",{name:"Assign"}) as HTMLButtonElement).disabled).toBe(true);
   expect(state.request.mock.calls.every(call=>!call[1]?.method)).toBe(true);
  });
  it("blocks a replacement with a conflicting shift",async()=>{
   state.request.mockResolvedValue({shifts:[{...shift,assignees:[7]}],people:[{id:7,name:"Gatekeeper One"},{id:8,name:"Gatekeeper Two"}],busy:[{userId:8,shiftId:"other",startsAt:shift.startsAt,endsAt:shift.endsAt}],readOnly:true});
   mount("assign");await screen.findByLabelText("Main Gate Day Sun");fireEvent.change(screen.getByLabelText("Assignment gatekeeper"),{target:{value:"7"}});fireEvent.click(screen.getByLabelText("Main Gate Day Sun"));fireEvent.change(screen.getByLabelText("Replacement gatekeeper"),{target:{value:"8"}});
-  expect(screen.getByRole("alert").textContent).toContain("Double-booking prevented");expect((screen.getByText("Review assignments") as HTMLButtonElement).disabled).toBe(true);
+  expect(screen.getByRole("alert").textContent).toContain("Double-booking prevented");expect((screen.getByRole("button",{name:"Assign"}) as HTMLButtonElement).disabled).toBe(true);
  });
  it("checks saved weekdays for the selected gatekeeper and clears draft choices when switching",async()=>{
   state.request.mockResolvedValue({shifts:[{...shift,assignees:[7]},{...shift,id:"monday",weekday:1,date:"2099-10-26",assignees:[8]},{...shift,id:"tuesday",weekday:2,date:"2099-10-27",assignees:[]}],people:[{id:7,name:"Gatekeeper One"},{id:8,name:"Gatekeeper Two"}],busy:[],readOnly:true});
@@ -106,7 +106,7 @@ describe("assignment views",()=>{
   expect(sunday.checked).toBe(false);
   fireEvent.change(screen.getByLabelText("Assignment gatekeeper"),{target:{value:"7"}});
   expect(sunday.checked).toBe(true);expect(sunday.indeterminate).toBe(false);expect(sunday.disabled).toBe(false);expect(monday.checked).toBe(false);
-  expect((screen.getByText("Review assignments") as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getByRole("button",{name:"Assign"}) as HTMLButtonElement).disabled).toBe(true);
   fireEvent.click(tuesday);expect(tuesday.checked).toBe(true);
   fireEvent.change(screen.getByLabelText("Assignment gatekeeper"),{target:{value:"8"}});
   expect(sunday.checked).toBe(false);expect(monday.checked).toBe(true);expect(monday.indeterminate).toBe(false);expect(tuesday.checked).toBe(false);
@@ -120,19 +120,19 @@ describe("assignment views",()=>{
   fireEvent.change(screen.getByLabelText("Assignment gatekeeper"),{target:{value:"7"}});
   const sunday=screen.getByLabelText("Main Gate Day Sun") as HTMLInputElement;
   expect(sunday.checked).toBe(true);expect(sunday.indeterminate).toBe(false);
-  expect((screen.getByText("Review assignments") as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getByRole("button",{name:"Assign"}) as HTMLButtonElement).disabled).toBe(true);
   expect(state.request.mock.calls.every(call=>!call[1]?.method)).toBe(true);
  });
  it("reviews weekly choices without sending live mutations in preview",async()=>{
   mount("assign");await screen.findByLabelText("Main Gate Day Sun");
   fireEvent.change(screen.getByLabelText("Assignment gatekeeper"),{target:{value:"7"}});fireEvent.click(screen.getByLabelText("Main Gate Day Sun"));
-  fireEvent.click(screen.getByText("Review assignments"));
+  fireEvent.click(screen.getByRole("button",{name:"Assign"}));
   expect((screen.getByText("Save assignments") as HTMLButtonElement).disabled).toBe(true);
   expect(state.request.mock.calls.every(call=>!call[1]?.method)).toBe(true);
  });
  it("shows gaps and blocks an overlapping employee",async()=>{
   state.request.mockResolvedValue({shifts:[shift],people:[{id:7,name:"Gatekeeper One"}],busy:[{userId:7,shiftId:"other",startsAt:shift.startsAt,endsAt:shift.endsAt}],readOnly:true});
   mount("gaps");await screen.findByText(/1 needed/);fireEvent.change(screen.getByLabelText("Assignment gatekeeper"),{target:{value:"7"}});fireEvent.click(screen.getByLabelText("Fill Main Gate Day 2099-10-25"));
-  await waitFor(()=>expect(screen.getByRole("alert").textContent).toContain("Double-booking prevented"));expect((screen.getByText("Review assignments") as HTMLButtonElement).disabled).toBe(true);
+  await waitFor(()=>expect(screen.getByRole("alert").textContent).toContain("Double-booking prevented"));expect((screen.getByRole("button",{name:"Assign"}) as HTMLButtonElement).disabled).toBe(true);
  });
 });

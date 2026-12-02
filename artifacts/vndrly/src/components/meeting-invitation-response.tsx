@@ -26,6 +26,8 @@ type Reviewed = z.infer<typeof reviewedSchema>;
 const words = {
   en: {
     title: "Invitation response",
+    mandatory: "Mandatory attendance",
+    acknowledgement: "Acknowledgement required",
     refresh: "Read current invitation",
     accept: "Review acceptance",
     decline: "Review decline",
@@ -49,6 +51,8 @@ const words = {
   },
   es: {
     title: "Respuesta a la invitación",
+    mandatory: "Asistencia obligatoria",
+    acknowledgement: "Confirmación de recepción obligatoria",
     refresh: "Leer invitación actual",
     accept: "Revisar aceptación",
     decline: "Revisar rechazo",
@@ -73,8 +77,10 @@ const words = {
 };
 export default function MeetingInvitationResponse({
   occurrenceId,
+  mandatoryAttendance,
 }: {
   occurrenceId: string;
+  mandatoryAttendance?: boolean;
 }) {
   const { user } = useAuth();
   if (
@@ -98,6 +104,7 @@ export default function MeetingInvitationResponse({
       ownerType={user.role === "partner" ? "partner" : "vendor"}
       ownerId={user.role === "partner" ? user.partnerId : user.vendorId}
       occurrenceId={occurrenceId}
+      mandatoryAttendance={mandatoryAttendance}
     />
   );
 }
@@ -107,12 +114,14 @@ function ResponsePanel({
   ownerType,
   ownerId,
   occurrenceId,
+  mandatoryAttendance,
 }: {
   identity: string;
   userId: number;
   ownerType: "vendor" | "partner";
   ownerId: number | null;
   occurrenceId: string;
+  mandatoryAttendance?: boolean;
 }) {
   const { i18n } = useTranslation(),
     c = words[i18n.language.startsWith("es") ? "es" : "en"];
@@ -296,6 +305,8 @@ function ResponsePanel({
       aria-label={c.title}
     >
       <CardHeading as="h2">{c.title}</CardHeading>
+      {mandatoryAttendance && <p>{c.mandatory}</p>}
+      {data?.snapshot.attendanceConfirmationRequired && <p>{c.acknowledgement}</p>}
       <p>{c.scope}</p>
       <PngPillButton disabled={busy} onClick={() => void load()}>
         {c.refresh}

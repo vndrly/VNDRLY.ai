@@ -137,6 +137,10 @@ async function jf<T>(
 }
 
 export type VisitorDetail = VisitorRow & {
+  checkInGateName?: string | null;
+  checkOutGateName?: string | null;
+  checkInWatchName?: string | null;
+  checkOutWatchName?: string | null;
   sitePartnerId: number | null;
   checkOutLatitude: number | null;
   checkOutLongitude: number | null;

@@ -223,11 +223,12 @@ function recentVisit(overrides: Record<string, unknown> = {}) {
   };
 }
 
+function stateSelect() {
+  return screen.getByTestId("plate-state-picker-trigger") as HTMLSelectElement;
+}
+
 async function selectState(name: string) {
-  const user = userEvent.setup();
-  const trigger = screen.getByTestId("plate-state-picker-trigger");
-  await user.click(trigger);
-  await user.click(screen.getByRole("option", { name }));
+  await userEvent.setup().selectOptions(stateSelect(), screen.getByRole("option", { name }));
 }
 
 beforeEach(() => {
@@ -665,8 +666,8 @@ describe("GatekeeperPage plate state", () => {
     expect(plate.getAttribute("aria-required")).toBe("true");
     const plateLabel = document.querySelector('label[for="gate-vehicle-plate"]')!;
     expect(screen.getByTestId("button-gate-read-plate").compareDocumentPosition(plateLabel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const state = screen.getByRole("button", { name: "Select Issuing State *" });
-    expect(state.textContent).toBe("State");
+    expect(screen.getByRole("combobox", { name: "Select Issuing State *" })).toBe(stateSelect());
+    expect(stateSelect().selectedOptions[0]?.textContent).toBe("State");
     expect(screen.queryByText("gatekeeper.compactPlateHint")).toBeNull();
     expect(screen.getByRole("combobox", { name: /gatekeeper\.firstName/ }).getAttribute("aria-required")).toBe("true");
     expect(screen.getByRole("combobox", { name: /gatekeeper\.lastName/ }).getAttribute("aria-required")).toBe("true");
@@ -734,13 +735,10 @@ describe("GatekeeperPage plate state", () => {
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
 
-    await userEvent.setup().click(trigger);
-    expect(
-      within(screen.getByRole("listbox"))
-        .getAllByRole("option")
-        .slice(0, 3)
-        .map((option) => option.textContent),
-    ).toEqual(["Oklahoma (OK)", "Texas (TX)", "Alabama (AL)"]);
+    await waitFor(() => {
+      const preferred = Array.from(stateSelect().options).slice(1, 4);
+      expect(preferred.map((option) => option.textContent)).toEqual(["Oklahoma (OK)", "Texas (TX)", "Alabama (AL)"]);
+    });
   });
 
   it("uses the national state fallback when site preferences fail", async () => {
@@ -750,15 +748,7 @@ describe("GatekeeperPage plate state", () => {
     await waitFor(() =>
       expect(api.listPreferredPlateStates).toHaveBeenCalledWith(42, "ACME-HQ"),
     );
-    await userEvent
-      .setup()
-      .click(screen.getByTestId("plate-state-picker-trigger"));
-    expect(
-      within(screen.getByRole("listbox"))
-        .getAllByRole("option")
-        .slice(0, 3)
-        .map((option) => option.textContent),
-    ).toEqual(["Oklahoma (OK)", "California (CA)", "Texas (TX)"]);
+    expect(Array.from(stateSelect().options).slice(1, 4).map((option) => option.textContent)).toEqual(["Oklahoma (OK)", "California (CA)", "Texas (TX)"]);
   });
 
   it("allows a plate-only check-in when state is unknown and GPS is inside the fence", async () => {
@@ -842,7 +832,7 @@ describe("GatekeeperPage plate state", () => {
     fireEvent.change(plateInput, { target: { files: [file] } });
     await waitFor(() => expect(api.readPlate).toHaveBeenCalled());
     await waitFor(() => {
-      expect(screen.getByTestId("plate-state-picker-trigger").textContent).toBe("Oklahoma (OK)");
+      expect(stateSelect().selectedOptions[0]?.textContent).toBe("Oklahoma (OK)");
       expect(
         (screen.getByTestId("input-gate-plate") as HTMLInputElement).value,
       ).toBe("4412");
@@ -851,7 +841,7 @@ describe("GatekeeperPage plate state", () => {
     fireEvent.change(plateInput, { target: { files: [file] } });
     await waitFor(() => expect(api.readPlate).toHaveBeenCalled());
     await waitFor(() => {
-      expect(screen.getByTestId("plate-state-picker-trigger").textContent).toBe("Texas (TX)");
+      expect(stateSelect().selectedOptions[0]?.textContent).toBe("Texas (TX)");
       expect(screen.getByText("Suggested state: TX")).toBeTruthy();
       expect(readGateVoiceDraft()).toMatchObject({ voiceMode: "check-in", vehiclePlate: "4412", plateState: "TX" });
     });
@@ -876,7 +866,7 @@ describe("GatekeeperPage plate state", () => {
       vehiclePlate: "4412",
     });
     await waitFor(() => {
-      expect(screen.getByTestId("plate-state-picker-trigger").textContent).toBe("State");
+      expect(stateSelect().selectedOptions[0]?.textContent).toBe("State");
       expect(screen.queryByText("State corrected: OK")).toBeNull();
     });
   });
@@ -926,7 +916,7 @@ describe("GatekeeperPage plate state", () => {
         expect(
           (screen.getByTestId("input-gate-plate") as HTMLInputElement).value,
         ).toBe("OLD123");
-        expect(screen.getByTestId("plate-state-picker-trigger").textContent).toBe("Oklahoma (OK)");
+        expect(stateSelect().selectedOptions[0]?.textContent).toBe("Oklahoma (OK)");
       });
 
       // Model a slower render/assertion cycle where continuous recognition has
@@ -937,7 +927,7 @@ describe("GatekeeperPage plate state", () => {
         expect(
           (screen.getByTestId("input-gate-plate") as HTMLInputElement).value,
         ).toBe("NEW456");
-        expect(screen.getByTestId("plate-state-picker-trigger").textContent).toBe("State");
+        expect(stateSelect().selectedOptions[0]?.textContent).toBe("State");
       });
       fireEvent.click(
         screen.getByRole("button", { name: "gatekeeper.checkInVisitor" }),
@@ -950,7 +940,7 @@ describe("GatekeeperPage plate state", () => {
         expect(
           (screen.getByTestId("input-gate-plate") as HTMLInputElement).value,
         ).toBe("FINAL9");
-        expect(screen.getByTestId("plate-state-picker-trigger").textContent).toBe("Texas (TX)");
+        expect(stateSelect().selectedOptions[0]?.textContent).toBe("Texas (TX)");
       });
     } finally {
       delete (window as typeof window & { SpeechRecognition?: unknown })
@@ -1227,7 +1217,7 @@ describe("GatekeeperPage compact branded workspace", () => {
     await waitFor(() => expect((screen.getByTestId("input-gate-plate") as HTMLInputElement).value).toBe("4412"));
     expect((screen.getByTestId("input-gate-first-name") as HTMLInputElement).value).toBe("");
     expect((screen.getByTestId("input-gate-company") as HTMLInputElement).value).toBe("");
-    expect(screen.getByTestId("plate-state-picker-trigger").textContent).toBe("State");
+    expect(stateSelect().selectedOptions[0]?.textContent).toBe("State");
   });
 
   it("fills a low-confidence plate for gatekeeper correction without a confirmation click", async () => {
