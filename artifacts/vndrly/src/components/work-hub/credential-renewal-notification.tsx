@@ -259,7 +259,7 @@ export function LinkedCredentialRenewal({ credentialId, actions }: { credentialI
 export function EmployeeCredentialRenewal({ employeeId, credentialId, actions, waiting = false }: {
   employeeId: number; credentialId: number; actions: RenewalActions; waiting?: boolean;
 }) {
-  const credentials = useListEmployeeCertifications(employeeId, { query: { enabled: employeeId > 0 } });
+  const credentials = useListEmployeeCertifications(employeeId, { query: { queryKey: getListEmployeeCertificationsQueryKey(employeeId), enabled: employeeId > 0 } });
   const update = useUpdateEmployeeCertification();
   const queryClient = useQueryClient();
   const credential = credentials.data?.find((entry) => entry.id === credentialId);

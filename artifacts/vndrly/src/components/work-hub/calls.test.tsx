@@ -326,7 +326,7 @@ describe("internal Calls workspace", () => {
 
     const voicemailContact = within(log).getByRole("button", { name: "Jordan, new voicemail" });
     const voicemailRow = voicemailContact.closest("tr")!;
-    const voicemailCell = within(voicemailRow).getByRole("cell", { name: "Voicemail", exact: true });
+    const voicemailCell = within(voicemailRow).getByRole("cell", { name: "Voicemail" });
     fireEvent.click(voicemailCell);
     const playerPanel = screen.getByRole("region", { name: "Selected voicemail" });
     expect(within(playerPanel).getByRole("group", { name: "Voicemail playback" })).toBeTruthy();

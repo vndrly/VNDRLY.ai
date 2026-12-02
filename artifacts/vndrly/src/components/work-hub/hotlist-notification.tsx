@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
-import { useListWorkTypes } from "@workspace/api-client-react";
+import { getListWorkTypesQueryKey, useListWorkTypes } from "@workspace/api-client-react";
 import { MapPin } from "lucide-react";
 import { useLocation } from "wouter";
 import { HotlistBidDialog } from "@/components/hotlist-bid-dialog";
@@ -59,7 +59,7 @@ function LiveHotlistResponse({ jobId, vendorId, notification, actions, error }: 
   const { progress, loading } = useOnboardingProgress();
   const vendorList = list.data && isVendorListResponse(list.data) ? list.data : undefined;
   const job = vendorList?.jobs.find(item => item.id === jobId);
-  const workTypes = useListWorkTypes({ query: { enabled: !!job?.workTypeId, retry: false } });
+  const workTypes = useListWorkTypes({ query: { queryKey: getListWorkTypesQueryKey(), enabled: !!job?.workTypeId, retry: false } });
   const workType = workTypes.data?.find(item => item.id === job?.workTypeId)?.name;
   if (!job) return <HotlistResponse fallback={notification.body?.trim() || notification.title} actions={actions} error={error} />;
 

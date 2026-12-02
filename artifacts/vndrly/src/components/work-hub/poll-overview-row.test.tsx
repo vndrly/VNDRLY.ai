@@ -10,7 +10,7 @@ import PollOverviewRow from "./poll-overview-row";
 const poll: any = { campaignId: "test", title: "Synthetic poll", kind: "poll", instanceId: "assignment", canManage: true, state: { status: "published", version: 2 }, completed: false };
 it("opens participation in a pop-up and closes after successful submission", async () => {
   render(<PollOverviewRow poll={poll} />);
-  fireEvent.click(screen.getByRole("button", { name: "Take poll", exact: true }));
+  fireEvent.click(screen.getByRole("button", { name: "Take poll" }));
   expect(screen.getByRole("dialog")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Submit test response" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

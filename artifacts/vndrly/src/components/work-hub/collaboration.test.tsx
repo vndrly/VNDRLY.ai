@@ -697,7 +697,7 @@ describe("Work Hub conversations", () => {
     fireEvent.click(ticketActions[2]);
     expect(billedTotal.getAttribute("data-paid")).toBe("true");
     expect(rowTotal.getAttribute("data-paid")).toBe("true");
-    const paymentTimeLabel = billingTable.querySelector("tfoot td:nth-child(2) time")!;
+    const paymentTimeLabel = billingTable.querySelector<HTMLTimeElement>("tfoot td:nth-child(2) time")!;
     expect(paymentTimeLabel.getAttribute("data-paid")).toBe("true");
     const timestamp = Date.parse(paymentTimeLabel.dateTime);
     expect(timestamp).toBeGreaterThanOrEqual(paymentTime);
@@ -722,13 +722,13 @@ describe("Work Hub conversations", () => {
     const training = within(detail).getByRole("region", { name: "VNDRLY/U training option" });
     expect(within(training).getByRole("link").getAttribute("href")).toBe("/work-hub/bundle/VUC001");
     expect(within(training).getByRole("button", { name: "Enroll in VNDRLY/U" })).toBeTruthy();
-    fireEvent.click(within(detail).getByRole("button", { name: "Update", exact: true }));
+    fireEvent.click(within(detail).getByRole("button", { name: "Update" }));
     const submit = within(detail).getByRole("button", { name: "Submit for verification" }) as HTMLButtonElement;
     expect(submit.disabled).toBe(true);
     fireEvent.change(within(detail).getByLabelText("Credential number"), { target: { value: "DEMO-PEC-105" } });
     fireEvent.change(within(detail).getByLabelText("Expiration date"), { target: { value: "2027-12-08" } });
     fireEvent.click(within(detail).getByRole("button", { name: "Add photo" }));
-    fireEvent.click(within(detail).getByRole("button", { name: "Certificate", exact: true }));
+    fireEvent.click(within(detail).getByRole("button", { name: "Certificate" }));
     expect(within(detail).getByLabelText("Certificate photo")).toBeTruthy();
     fireEvent.click(within(detail).getByRole("button", { name: "Vertical card" }));
     expect(within(detail).getByLabelText("Back photo (optional)")).toBeTruthy();
@@ -803,7 +803,7 @@ describe("Work Hub conversations", () => {
       const detail = screen.getByRole("dialog", { name: "Certification expires in 60 days" });
       expect(await within(detail).findByRole("heading", { name: "H2S certificate" })).toBeTruthy();
       fireEvent.click(within(detail).getByRole("button", { name: "Add photo" }));
-      fireEvent.click(within(detail).getByRole("button", { name: "Certificate", exact: true }));
+      fireEvent.click(within(detail).getByRole("button", { name: "Certificate" }));
       fireEvent.change(within(detail).getByLabelText("Certificate photo"), {
         target: { files: [new File(["sample photo"], "h2s-card.jpg", { type: "image/jpeg" })] },
       });
@@ -844,7 +844,7 @@ describe("Work Hub conversations", () => {
     fireEvent.click(within(tickets).getByRole("button", { name: /DEMO-H2S-014.*completed/ }));
     const completed = screen.getByRole("dialog", { name: /DEMO-H2S-014.*completed/ });
     fireEvent.click(within(completed).getByRole("button", { name: "Mark as paid" }));
-    const paidAt = completed.querySelector("tfoot time")?.dateTime;
+    const paidAt = completed.querySelector<HTMLTimeElement>("tfoot time")?.dateTime;
     expect(paidAt).toBeTruthy();
     fireEvent.click(within(completed).getByRole("button", { name: "Close" }));
 
@@ -1059,7 +1059,7 @@ describe("Work Hub conversations", () => {
     expect(removeLabor.previousElementSibling?.textContent).toBe("1 tech × 24 hr × $95.00");
     expect(firstRow.children).toHaveLength(3);
     fireEvent.click(removeLabor);
-    expect(within(ticket).queryByRole("rowheader", { name: "Technician labor", exact: true })).toBeNull();
+    expect(within(ticket).queryByRole("rowheader", { name: "Technician labor" })).toBeNull();
     expect(within(secondRow).getByRole("cell", { name: "$3,360.00" })).toBeTruthy();
     expect(within(ticket).getByText("1 technician · 24 labor hours")).toBeTruthy();
     expect(within(ticket).getByRole("cell", { name: "$4,144.00" })).toBeTruthy();
@@ -1085,7 +1085,7 @@ describe("Work Hub conversations", () => {
     fireEvent.change(rate, { target: { value: "0.72" } });
     fireEvent.click(within(editor).getByRole("button", { name: "Done" }));
 
-    const first = within(ticket).getByRole("rowheader", { name: "Mileage", exact: true }).closest("tr")!;
+    const first = within(ticket).getByRole("rowheader", { name: "Mileage" }).closest("tr")!;
     const second = within(ticket).getByRole("rowheader", { name: "Mileage 2" }).closest("tr")!;
     expect(within(first).getByRole("button", { name: "Edit Mileage: 72 miles × $0.75" })).toBeTruthy();
     const secondTrigger = within(second).getByRole("button", { name: "Edit Mileage 2: 36 miles × $0.72" });
@@ -1140,8 +1140,8 @@ describe("Work Hub conversations", () => {
     fireEvent.click(removePerDiem);
     expect(within(ticket).queryByRole("rowheader", { name: "Per diem 2" })).toBeNull();
     expect(within(ticket).getByRole("cell", { name: "$5,300.00" })).toBeTruthy();
-    fireEvent.click(within(ticket).getByRole("button", { name: "Remove Per diem", exact: true }));
-    expect(within(ticket).queryByRole("rowheader", { name: "Per diem", exact: true })).toBeNull();
+    fireEvent.click(within(ticket).getByRole("button", { name: "Remove Per diem" }));
+    expect(within(ticket).queryByRole("rowheader", { name: "Per diem" })).toBeNull();
     expect(within(ticket).getByRole("button", { name: "Add per diem" })).toBeTruthy();
     expect(within(ticket).getByRole("cell", { name: "$5,160.00" })).toBeTruthy();
 

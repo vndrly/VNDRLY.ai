@@ -84,7 +84,7 @@ it('opens the same renewal editor from self-profile credentials',()=>{
  expect(screen.getByRole('group',{name:'Credential photo format'})).toBeTruthy();
  expect(screen.getByRole('button',{name:'Horizontal card'})).toBeTruthy();
  expect(screen.getByRole('button',{name:'Vertical card'})).toBeTruthy();
- expect(screen.getByRole('button',{name:'Certificate',exact:true})).toBeTruthy();
+ expect(screen.getByRole('button',{name:'Certificate'})).toBeTruthy();
 });
 
 it('opens the existing certificate capture form from Add record inside Industry certifications',()=>{

@@ -8,7 +8,7 @@ import { Link, useSearch } from "wouter";
 import { BrandedSelect, WorkHubMiniCardButton } from "@/components/work-hub/chrome";
 import { TicketNudgePanel } from "@/components/ticket-nudge-panel";
 import { LinkedCredentialRenewal, SampleCredentialRenewal, type SampleRenewal } from "./credential-renewal-notification";
-import { useGetTicket } from "@workspace/api-client-react";
+import { getGetTicketQueryKey, useGetTicket } from "@workspace/api-client-react";
 import { isNudgeAllowedForStatus, nudgeDirectionsForRole, ticketIdFromNotificationLink } from "@workspace/ticket-nudge-ui";
 import { useAuth } from "@/hooks/use-auth";
 import {
@@ -135,7 +135,7 @@ function totalLaborHours(charges: SampleCharge[]) {
 }
 
 function CommentTicketReference({ ticketId, href }: { ticketId: number; href: string }) {
-  const ticket = useGetTicket(ticketId, { query: { retry: false } });
+  const ticket = useGetTicket(ticketId, { query: { queryKey: getGetTicketQueryKey(ticketId), retry: false } });
   return (
     <div>
       <Link className="hub-comment-ticket-link" href={href}>Ticket #{String(ticketId).padStart(4, "0")}</Link>
@@ -733,7 +733,7 @@ function TicketNotificationActions({ notification, preview, userRole, markRead, 
   const directions = nudgeDirectionsForRole(userRole);
   const ticketId = preview ? null : ticketIdFromNotificationLink(notification.link);
   const canNudge = directions.up || directions.down;
-  const ticket = useGetTicket(ticketId ?? 0, { query: { enabled: canNudge && ticketId != null, retry: false } });
+  const ticket = useGetTicket(ticketId ?? 0, { query: { queryKey: getGetTicketQueryKey(ticketId ?? 0), enabled: canNudge && ticketId != null, retry: false } });
   const status = preview && notification.id === completedTicketPreviewId ? "approved" : ticket.data?.status;
   const showNudge = !cancelled && canNudge && !!status && isNudgeAllowedForStatus(status);
   return (

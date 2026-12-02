@@ -16,7 +16,7 @@ it("keeps sample notes and clearance local, requiring a resolution", async () =>
   fireEvent.change(screen.getByLabelText("Incident note"), { target: { value: "Synthetic access restriction" } });
   fireEvent.click(screen.getByRole("button", { name: "Add note" }));
   expect(await screen.findByText("Synthetic access restriction")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Clear incident report", exact: true }));
+  fireEvent.click(screen.getByRole("button", { name: "Clear incident report" }));
   const confirm = screen.getByRole("button", { name: "Confirm clear incident report" }) as HTMLButtonElement;
   expect(confirm.disabled).toBe(true);
   fireEvent.change(screen.getByLabelText("Resolution steps"), { target: { value: "Synthetic corrective action verified" } });
@@ -38,7 +38,7 @@ it("saves live notes through the existing incident evidence endpoint without exp
 it("does not clear a failed live submission or discard its resolution", async () => {
   state.incident.canClear = true; state.request.mockRejectedValue(Error("Clearance denied"));
   render(<SafetyNotificationDetail eventId={12} sample={false} reportedAt="2026-12-01T12:00:00Z" />);
-  fireEvent.click(screen.getByRole("button", { name: "Clear incident report", exact: true }));
+  fireEvent.click(screen.getByRole("button", { name: "Clear incident report" }));
   fireEvent.change(screen.getByLabelText("Resolution steps"), { target: { value: "Checks recorded" } });
   fireEvent.click(screen.getByRole("button", { name: "Confirm clear incident report" }));
   expect((await screen.findByRole("alert")).textContent).toBe("Clearance denied");
