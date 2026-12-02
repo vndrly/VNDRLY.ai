@@ -114,3 +114,6 @@ export * from './vendor-repository';
 export * from './external-certification-catalog';
 export * from './workday-preference';
 export * from './employee-subscriptions';
+
+export * from "./safety-rubric-catalogue";
+export * from "./safety-rubric";
