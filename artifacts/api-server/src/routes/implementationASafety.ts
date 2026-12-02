@@ -17,6 +17,7 @@ import {
   safetyIncidentResponsesTable,
   userOrgMembershipsTable,
   usersTable,
+  siteLocationsTable,
 } from "@workspace/db";
 import { getSessionFromRequest } from "../lib/session";
 import { isSafetyIncidentInScope } from "../services/safety-incident-scope";
@@ -115,6 +116,35 @@ async function loadResponse(
   assertEventAccess(actor, event);
   return response;
 }
+
+router.get("/implementation-a/safety/incidents/:eventId/detail", async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  try {
+    const actor = context(req);
+    const eventId = EventIdSchema.parse(req.params.eventId);
+    const response = await loadResponse(eventId, actor);
+    const [event] = await db.select({ number: safetyEventsTable.eventNumber, description: safetyEventsTable.description,
+      createdAt: safetyEventsTable.createdAt, anonymous: safetyEventsTable.isAnonymous,
+      reporter: usersTable.displayName, location: siteLocationsTable.name,
+    }).from(safetyEventsTable).leftJoin(usersTable, eq(usersTable.id, safetyEventsTable.reportedByUserId))
+      .leftJoin(siteLocationsTable, eq(siteLocationsTable.id, safetyEventsTable.siteLocationId))
+      .where(eq(safetyEventsTable.id, eventId)).limit(1);
+    const notes = await db.select({ id: safetyIncidentEvidenceTable.id, body: safetyIncidentEvidenceTable.value,
+      author: usersTable.displayName, createdAt: safetyIncidentEvidenceTable.createdAt, metadata: safetyIncidentEvidenceTable.metadata,
+    }).from(safetyIncidentEvidenceTable).leftJoin(usersTable, eq(usersTable.id, safetyIncidentEvidenceTable.actorUserId))
+      .where(and(eq(safetyIncidentEvidenceTable.responseId, response.id), eq(safetyIncidentEvidenceTable.kind, "note")))
+      .orderBy(desc(safetyIncidentEvidenceTable.createdAt));
+    const [clearer] = response.closedByUserId ? await db.select({ name: usersTable.displayName }).from(usersTable)
+      .where(eq(usersTable.id, response.closedByUserId)).limit(1) : [];
+    return res.json({ number: event?.number, location: event?.location, reportedAt: event?.createdAt,
+      reporter: event?.anonymous ? "Anonymous reporter" : event?.reporter,
+      description: event?.description || response.originalReport, status: response.responseStatus,
+      clearedAt: response.closedAt, clearedBy: clearer?.name ?? null, notes,
+      canClear: actor.session.role === "admin" || actor.session.membershipRole === "admin" ||
+        actor.session.vendorRole === "safety_manager" || response.assignedResponderUserId === actor.userId,
+    });
+  } catch (error) { return sendError(res, error); }
+});
 
 /** Match the existing safety-event read scope and omit reports/evidence/recipients. */
 router.get(["/implementation-a/safety/incidents", "/implementation-a/safety/incidents/:eventId"], async (req, res) => {

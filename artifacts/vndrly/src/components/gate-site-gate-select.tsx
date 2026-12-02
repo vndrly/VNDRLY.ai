@@ -10,14 +10,12 @@ import GateGpsSelector from "./gate-gps-selector";
 import "./gate-dashboard.css";
 
 type GateChoice = { id: string; name: string; siteId: number; partnerName?: string | null; active?: boolean; operational?: boolean; disabled?: boolean; topology?: { parentGateId?: string | null; parallelGateId?: string | null } | null };
-export default function GateSiteGateSelect({ sites, siteId, gate, onChange, gpsStatus = "unavailable", gpsLabel = "", gpsDetail, testId, history = false, showGps = true, gateOptions, additionalGateOptions, allOptionLabel, stationOnly = false, formatOptionLabel, showGateStatus = false }: {
+export default function GateSiteGateSelect({ sites, siteId, gate, onChange, gpsStatus = "unavailable", testId, history = false, showGps = true, gateOptions, additionalGateOptions, allOptionLabel, stationOnly = false, formatOptionLabel, showGateStatus = false }: {
   sites: { id: number; name: string; partnerName?: string | null }[];
   siteId: number;
   gate?: { id: string; name: string };
   onChange: (siteId: number, gateId: string) => void;
   gpsStatus?: "verified" | "mismatch" | "unavailable";
-  gpsLabel?: string;
-  gpsDetail?: string;
   testId?: string;
   history?: boolean;
   showGps?: boolean;
@@ -90,7 +88,7 @@ export default function GateSiteGateSelect({ sites, siteId, gate, onChange, gpsS
     <label className="space-y-1 text-sm font-medium">
       <span className="gate-site-gate-label">{label}</span>
       <span className="gate-linked-selector">
-        {showGps ? <GateGpsSelector status={gpsStatus} label={gpsLabel} detail={gpsDetail}>{selector}</GateGpsSelector> : selector}
+        {showGps ? <GateGpsSelector status={gpsStatus}>{selector}</GateGpsSelector> : selector}
         {gate && linked && <span className="gate-link-indicator" role="img" aria-label={linkTitle} title={linkTitle} data-testid="gate-link-indicator" data-connection={selectedConnection}>
           <svg viewBox="0 0 32 52" aria-hidden="true" focusable="false"><defs><linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={startpoint}/><stop offset="100%" stopColor={endpoint}/></linearGradient></defs><g transform="translate(32 0) scale(-1 1)"><path d="M 5 4 A 22 22 0 0 1 5 48" fill="none" stroke="#151719" strokeWidth="8" strokeLinecap="round"/><path d="M 5 4 A 22 22 0 0 1 5 48" fill="none" stroke={`url(#${gradientId})`} strokeWidth="5" strokeLinecap="round"/><path d="M 20 9 L 23 6 M 27 26 L 31 26 M 20 43 L 23 46" fill="none" stroke="currentColor" strokeWidth="1.5" opacity=".7"/></g></svg>
         </span>}

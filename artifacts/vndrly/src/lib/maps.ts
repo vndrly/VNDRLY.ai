@@ -89,6 +89,14 @@ export function getOsmTile(
   zoom: number = MAP_TILE_ZOOM,
 ): TileCoords {
   if (readMapboxAccessToken()) return getMapboxStaticTile(latitude, longitude, zoom);
+  return getOpenStreetMapTile(latitude, longitude, zoom);
+}
+
+export function getOpenStreetMapTile(
+  latitude: number,
+  longitude: number,
+  zoom: number = MAP_TILE_ZOOM,
+): TileCoords {
   const { xTile, yTile, offsetX, offsetY } = tilePosition(latitude, longitude, zoom);
   return {
     url: `https://tile.openstreetmap.org/${zoom}/${xTile}/${yTile}.png`,

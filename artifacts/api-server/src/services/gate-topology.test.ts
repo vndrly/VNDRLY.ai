@@ -42,3 +42,10 @@ it('cancels pending inner arrival only when the property visit is closed',()=>{
  expect(movementPresence([route],'main',false)).toMatchObject({expectedGateId:'inner',label:'On Site · Awaiting inner arrival'});
  expect(movementPresence([route,movement('site_exit','main')],'main',true)).toMatchObject({expectedGateId:null,currentGateId:null,lastConfirmedLocation:'Exited property'});
 });
+
+it("keeps inactive destinations saved while rejecting them as routing choices", () => {
+ const gates=[{id:"main",name:"Main",topology:{kind:"independent" as const,area:"",parentGateId:null,parallelGateId:null,destinations:[{id:"storage",name:"Storage",gateId:null,active:false},{id:"office",name:"Office",gateId:null}]}}];
+ expect(resolveGateDestination(gates,"main","office")).toMatchObject({id:"office"});
+ expect(() => resolveGateDestination(gates,"main","storage")).toThrow();
+ expect(gates[0].topology.destinations).toHaveLength(2);
+});

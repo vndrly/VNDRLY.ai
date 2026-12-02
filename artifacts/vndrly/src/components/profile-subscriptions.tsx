@@ -30,6 +30,6 @@ export default function ProfileSubscriptions() {
         <p className="truncate text-xs text-muted-foreground" title={[item.purpose, item.companyName].filter(Boolean).join(" · ")}>{[item.purpose, item.companyName].filter(Boolean).join(" · ")}</p>
         <span className="text-right text-xs text-muted-foreground">{state(item.status)}</span>
       </li>)}</ul>
-      : <p>{c("No subscriptions are assigned to you.", "No tiene suscripciones asignadas.")}</p>}
+      : <p className="profile-subscriptions-empty">{c("No subscriptions are assigned to you.", "No tiene suscripciones asignadas.")}</p>}
   </ProfileRow>;
 }

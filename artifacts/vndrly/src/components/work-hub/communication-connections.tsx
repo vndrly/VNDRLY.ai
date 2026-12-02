@@ -13,13 +13,14 @@ import {
   type CommunicationProvider,
 } from "./provider-logo";
 import { connectorRequest, useAccounts } from "./connector-client";
+import "./communication-connections.css";
 const providers = [
   { id: "teams", name: "Teams", Icon: TeamsLogo },
   { id: "outlook", name: "Outlook", Icon: OutlookLogo },
   { id: "gmail", name: "Gmail", Icon: GmailLogo },
   { id: "slack", name: "Slack", Icon: SlackLogo },
 ] as const;
-export function CommunicationConnections() {
+export function CommunicationConnections({ enabledProviders }: { enabledProviders?: readonly CommunicationProvider[] } = {}) {
   const brand = useBrand(),
     accounts = useAccounts(),
     cache = useQueryClient();
@@ -88,12 +89,12 @@ export function CommunicationConnections() {
     }
   }
   return (
-    <div className="mt-5">
-      <div className="flex flex-wrap gap-3">
-        {providers.map((p) => (
+    <div className="hub-communication-connections">
+      <div className="hub-communication-connect-buttons">
+        {providers.filter(p => !enabledProviders || enabledProviders.includes(p.id)).map((p) => (
           <Button
             key={p.id}
-            className="inline-flex items-center gap-2"
+            className="hub-communication-connect-button"
             onClick={() => {
               setSelected(p.id);
               setAuthorization(undefined);

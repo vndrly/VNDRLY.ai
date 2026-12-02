@@ -1,6 +1,7 @@
 import PageHistoryLink from "@/components/page-history-link";
 import { cn } from "@/lib/utils";
 import SphereBackButton from "@/components/sphere-back-button";
+import { ArrowLeft } from "lucide-react";
 
 interface ContentPaneBackLinkProps {
   href?: string;
@@ -9,6 +10,7 @@ interface ContentPaneBackLinkProps {
   className?: string;
   testId?: string;
   ariaLabel?: string;
+  vectorArrow?: boolean;
 }
 
 /** Back follows page history; a normal click never substitutes the href destination.
@@ -20,8 +22,14 @@ export default function ContentPaneBackLink({
   className,
   testId = "button-back",
   ariaLabel = "Back",
+  vectorArrow = false,
 }: ContentPaneBackLinkProps) {
   const wrapperClass = cn("group inline-flex items-center shrink-0 self-start", className);
+  const icon = <SphereBackButton
+    size={size}
+    backStyle={vectorArrow}
+    overlay={vectorArrow ? <ArrowLeft size={Math.round(size * 0.65)} strokeWidth={3} /> : undefined}
+  />;
 
   if (onClick) {
     return (
@@ -33,7 +41,7 @@ export default function ContentPaneBackLink({
         data-testid={testId}
         data-page-back
       >
-        <SphereBackButton size={size} />
+        {icon}
       </button>
     );
   }
@@ -46,7 +54,7 @@ export default function ContentPaneBackLink({
       data-testid={testId}
       data-page-back
     >
-      <SphereBackButton size={size} />
+      {icon}
     </PageHistoryLink>
   );
 }

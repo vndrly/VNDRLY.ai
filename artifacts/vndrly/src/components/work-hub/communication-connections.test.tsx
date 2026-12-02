@@ -51,6 +51,14 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
 });
+it.each([
+  { enabled: ["outlook", "gmail"] as const, shown: ["Outlook", "Gmail"], hidden: ["Teams", "Slack"] },
+  { enabled: ["teams", "slack"] as const, shown: ["Teams", "Slack"], hidden: ["Outlook", "Gmail"] },
+])("limits controls to the providers for their profile", ({ enabled, shown, hidden }) => {
+  render(<CommunicationConnections enabledProviders={enabled} />);
+  shown.forEach(name => expect(screen.getByRole("button", { name: `Connect ${name}` })).toBeTruthy());
+  hidden.forEach(name => expect(screen.queryByRole("button", { name: `Connect ${name}` })).toBeNull());
+});
 it.each(["Teams", "Outlook", "Gmail", "Slack"])(
   "starts real %s OAuth from its logo button",
   async (provider) => {

@@ -1543,7 +1543,6 @@
   },
   "fieldEmployees": {
     "title": "Empleados",
-    "subtitleVendor": "Domina la gestión de tus empleados",
     "subtitleAdmin": "Todos los empleados de los proveedores",
     "addEmployee": "Agregar Empleado",
     "jobTitle": "Puesto",

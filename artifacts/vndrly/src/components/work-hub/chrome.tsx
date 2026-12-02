@@ -31,7 +31,6 @@ export function WorkHubSurface({ children, legacyTheme = false }: { children: Re
 export function WorkHubPageHeading({
   module,
   title,
-  description,
   actions,
   compact = false,
   className,
@@ -60,9 +59,6 @@ export function WorkHubPageHeading({
           <h1>
             {title}
           </h1>
-          {description && (
-            <p>{description}</p>
-          )}
         </div>
       </div>
       {actions}

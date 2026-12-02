@@ -17,9 +17,10 @@ type Props = {
   ticketId: number;
   ticketStatus: string;
   userRole: string | undefined;
+  preview?: boolean;
 };
 
-export function TicketNudgePanel({ ticketId, ticketStatus, userRole }: Props) {
+export function TicketNudgePanel({ ticketId, ticketStatus, userRole, preview = false }: Props) {
   const { t } = useTranslation();
   const { toast } = useToast();
   const [message, setMessage] = useState("");
@@ -50,11 +51,12 @@ export function TicketNudgePanel({ ticketId, ticketStatus, userRole }: Props) {
   }, [ticketId]);
 
   useEffect(() => {
-    if (!visible) return;
+    if (!visible || preview) return;
     void loadHistory();
-  }, [visible, loadHistory]);
+  }, [visible, preview, loadHistory]);
 
   const send = async (direction: NudgeDirection) => {
+    if (preview) return;
     setBusy(direction);
     try {
       const r = await fetch(`/api/tickets/${ticketId}/nudge`, {
@@ -122,7 +124,7 @@ export function TicketNudgePanel({ ticketId, ticketStatus, userRole }: Props) {
             <PngPillButton
               color="blue"
               onClick={() => void send("up")}
-              disabled={busy !== null}
+              disabled={preview || busy !== null}
               data-testid="button-nudge-up"
             >
               <ArrowUp className="w-4 h-4" />
@@ -135,7 +137,7 @@ export function TicketNudgePanel({ ticketId, ticketStatus, userRole }: Props) {
             <PngPillButton
               color="amber"
               onClick={() => void send("down")}
-              disabled={busy !== null}
+              disabled={preview || busy !== null}
               data-testid="button-nudge-down"
             >
               <ArrowDown className="w-4 h-4" />

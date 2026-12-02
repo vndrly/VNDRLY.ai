@@ -2733,6 +2733,31 @@ describe("GET /api/visits/:id (staff detail)", () => {
     });
   });
 
+  it("includes the gate and operator recorded for each authorized crossing", async () => {
+    const { visitId } = seedDetailVisit();
+    Object.assign(fixtures.siteVisits[0], {
+      gateStationId: "11111111-1111-4111-8111-111111111111",
+      checkOutGpsEvidence: { gateStationId: "22222222-2222-4222-8222-222222222222" },
+      checkOutTime: new Date(),
+    });
+    const { db } = await import("@workspace/db");
+    vi.mocked(db.execute).mockResolvedValueOnce({
+      rows: [
+        { phase: "entry", gateName: "North gate", watchName: "Morgan Ellis" },
+        { phase: "exit", gateName: "South gate", watchName: "Casey Lane" },
+      ],
+    } as Awaited<ReturnType<typeof db.execute>>);
+    const res = await request(app)
+      .get(`/api/visits/${visitId}`)
+      .set("Cookie", staffCookie({ role: "admin" }));
+    expectStatus(res, 200);
+    expect(res.body).toMatchObject({
+      checkInGateName: "North gate", checkInWatchName: "Morgan Ellis",
+      checkOutGateName: "South gate", checkOutWatchName: "Casey Lane",
+    });
+    expect(res.body).not.toHaveProperty("checkOutGpsEvidence");
+  });
+
   it("returns 403 when a vendor reads a visit hosted by another vendor", async () => {
     const { visitId } = seedDetailVisit();
     const res = await request(app)

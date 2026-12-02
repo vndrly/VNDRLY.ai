@@ -75,11 +75,11 @@ function AccountTree({
   const [open, setOpen] = useState(false);
   return (
     <details
-      className="ml-3 border-b border-white/15 py-2"
+      className={`hub-connected-account hub-connected-account-${kind} ml-3 border-b border-white/15 py-2`}
       onToggle={(e) => setOpen(e.currentTarget.open)}
     >
       <summary className="flex items-center gap-2 cursor-pointer">
-        <ProviderLogo provider={account.provider} className="size-4" />
+        <ProviderLogo provider={account.provider} size={16} />
         {account.label}
         {kind === "email" && <span className="ml-auto text-xs text-muted-foreground" aria-label="Account inbox emails">{count ?? "…"}</span>}
       </summary>
@@ -133,7 +133,7 @@ function FolderTree({
     retry: false,
   });
   return (
-    <div className="ml-2">
+    <div className={`hub-connected-folder-list hub-connected-folder-list-${kind} ml-2`}>
       {q.isLoading && <p>Loading…</p>}
       <ErrorText error={q.error} />
       {(kind === "email" && !parent ? curatedMailFolders([...previous, ...(q.data?.items || [])], account.provider) : [...previous, ...(q.data?.items || [])]).map((f) => (
@@ -282,7 +282,7 @@ export function ConnectedWorkspace({
               onClick={() => onSelect({ account: a, kind: "email" })}
             >
               <span className="flex gap-2 items-center">
-                <ProviderLogo provider={a.provider} className="size-4" />
+                <ProviderLogo provider={a.provider} size={16} />
                 {a.label}
               </span>
             </Button>
@@ -513,7 +513,7 @@ function EmailPanel({
           <button type="button" className="hub-email-page" aria-label="Next email page" disabled={busy || list.isFetching || !list.data?.next} onClick={()=>turnPage(page+1)}>›</button>
         </div>}
         <button type="button" className="group hub-email-back shrink-0" aria-label="Back to email accounts" title="Back to email accounts" onClick={onBack}><SphereBackButton size={28} /></button>
-        <ProviderLogo provider={account.provider} className="size-4" />
+        <ProviderLogo provider={account.provider} size={16} />
         <h2 className="min-w-0 flex-1 truncate" style={{ paddingRight: 28, fontSize: 14, lineHeight: "20px", fontWeight: 600 }}><span style={{display:"block",maxWidth:Math.max(60,folderWidth-56),overflow:"hidden",textOverflow:"ellipsis"}}>{account.label}</span></h2>
         {selected && m && !compose && (
           <div role="group" aria-label="Message actions" className="flex items-center gap-2">

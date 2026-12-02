@@ -6,6 +6,93 @@
 .gate-portal-workspace { max-width: 1280px; margin-inline: auto; color: #ececec; color-scheme: dark; --background: 220 7% 24%; --foreground: 0 0% 93%; --card: 240 3% 15%; --card-foreground: 0 0% 93%; --muted: 240 4% 20%; --muted-foreground: 0 0% 70%; --input: 240 4% 20%; --border: 240 3% 25%; }
 .gate-portal-workspace :is(h1,h2,h3,[data-slot=card-title]) { color: #ececec; font-weight: 700; }
 .gate-portal-workspace h1 { font-size: 24px; }
+.portal-layout:has(.gate-portal-workspace) .portal-sidebar-navigation > * + * {
+  margin-block-start: 0;
+}
+.portal-layout .gate-portal-workspace .gate-page-heading:not(#gate-dashboard-header-native-slot) {
+  display: grid;
+  grid-template-columns: auto 20px minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 12px;
+}
+.portal-layout .gate-portal-workspace .gate-page-heading > [data-page-back] { align-self: center; }
+.portal-layout .gate-portal-workspace .gate-page-heading > svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--brand-primary);
+}
+.portal-layout .gate-portal-workspace .gate-page-heading h1 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.2;
+  font-weight: 700;
+}
+.portal-layout .gate-portal-workspace .gate-page-heading-copy { display: contents; }
+.portal-layout .gate-portal-workspace .gate-page-heading-copy > p { grid-column: 3; margin: 0; }
+.gate-portal-workspace [data-gate-report-incident] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.gate-portal-workspace [data-gate-report-incident] img[data-status] {
+  display: block;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+.portal-sidebar-navigation > div:has(> [data-testid="button-gate-voice"]) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.portal-sidebar-navigation [data-testid="button-gate-voice"] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 128px;
+  max-width: 100%;
+  min-height: 128px;
+  color: #ececec;
+  font-size: 12px;
+}
+.portal-sidebar-navigation [data-testid="gate-voice-circle"] {
+  position: relative;
+  display: block;
+  flex: none;
+}
+.portal-sidebar-navigation [data-testid="gate-voice-circle"] > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.portal-sidebar-navigation [data-testid="gate-voice-brand-layer"] {
+  background-color: var(--brand-primary);
+  border-radius: 50%;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+.portal-sidebar-navigation [data-testid="askv-waveform"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 20px;
+}
+.portal-sidebar-navigation [data-testid="askv-waveform"] > span {
+  display: block;
+  width: 2px;
+  border-radius: 999px;
+  background: var(--brand-primary);
+  opacity: .4;
+  transition: height 80ms ease, opacity 80ms ease;
+}
+.portal-sidebar-navigation [data-testid="askv-waveform"][data-active="true"] > span { opacity: 1; }
 .gate-portal-workspace :is(h2,[data-slot=card-title]) { font-size: 17px; }
 .gate-portal-workspace :is(.text-muted-foreground,.text-gray-500,.text-gray-600,.text-gray-700) { color: #b3b3b3; }
 .gate-portal-workspace :is(.text-foreground,.text-black,.text-gray-900):not(button):not([role=button]) { color: #ececec; }

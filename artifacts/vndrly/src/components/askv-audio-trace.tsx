@@ -2,21 +2,23 @@ import { useEffect, useRef, useState } from "react";
 import { readAskVWaveform } from "@/lib/askv-audio-waveform";
 function ovalTrace(width: number, samples?: Float32Array) {
  const radius = 16, left = 20, right = width - 20, straight = right - left;
+ const top = 6, centerY = top + radius, bottom = centerY + radius;
+ const verticalScale = (2 * radius - 3) / (2 * radius);
  const arc = Math.PI * radius, perimeter = 2 * (straight + arc);
  return Array.from({length:160}, (_, i) => {
    let distance = i * perimeter / 160, x: number, y: number, nx = 0, ny = -1;
-   if (distance < straight) { x = left + distance; y = 6; }
+   if (distance < straight) { x = left + distance; y = top; }
    else if ((distance -= straight) < arc) {
      const angle = -Math.PI / 2 + distance / radius;
-     nx = Math.cos(angle); ny = Math.sin(angle); x = right + radius * nx; y = 22 + radius * ny;
-   } else if ((distance -= arc) < straight) { x = right - distance; y = 38; ny = 1; }
+     nx = Math.cos(angle); ny = Math.sin(angle); x = right + radius * nx; y = centerY + radius * ny;
+   } else if ((distance -= arc) < straight) { x = right - distance; y = bottom; ny = 1; }
    else {
      const angle = Math.PI / 2 + (distance - straight) / radius;
-     nx = Math.cos(angle); ny = Math.sin(angle); x = left + radius * nx; y = 22 + radius * ny;
+     nx = Math.cos(angle); ny = Math.sin(angle); x = left + radius * nx; y = centerY + radius * ny;
    }
    const value = samples?.[Math.floor(i * samples.length / 160)] || 0;
    const displacement = Math.max(-1, Math.min(1, value * 3)) * 3;
-   return (i ? "L" : "M") + (x + nx * displacement).toFixed(2) + " " + (y + ny * displacement).toFixed(2);
+   return (i ? "L" : "M") + (x + nx * displacement).toFixed(2) + " " + (top + (y - top) * verticalScale + ny * displacement).toFixed(2);
  }).join(" ") + " Z";
 }
 export default function AskVAudioTrace({active, shape = "line"}:{active:boolean; shape?:"line"|"oval"}) {

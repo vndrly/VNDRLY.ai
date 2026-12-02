@@ -44,7 +44,7 @@ import { gateGuideMatches, gateGuideScope } from "@/lib/gate-operational-helpers
 
 type Coverage = {
   at: string; pins?: GateMapPin[];
-  gates: { id: string; name: string; siteId: number; siteName: string; partnerName?: string | null; linkGroupId?:string|null; siteRadiusMeters?:number|null; topology?:{boundaryCenter?:"site";kind:string;area:string;parentGateId:string|null;parallelGateId:string|null}|null; active?: boolean; latitude?: number | null; longitude?: number | null; siteLatitude?: number | null; siteLongitude?: number | null }[];
+  gates: { id: string; name: string; siteId: number; siteName: string; partnerName?: string | null; linkGroupId?:string|null; siteRadiusMeters?:number|null; topology?:{destinations?:{id:string;name:string;gateId:string|null;latitude?:number;longitude?:number;active?:boolean}[];boundaryCenter?:"site";kind:string;area:string;parentGateId:string|null;parallelGateId:string|null}|null; active?: boolean; latitude?: number | null; longitude?: number | null; siteLatitude?: number | null; siteLongitude?: number | null }[];
   staff: (RevealStaffPerson & { email?: string | null; phone?: string | null; onShift?: boolean; onCallStartedAt?: string | null; assignment: string; onWatch?: boolean; onCall?: boolean; locationReason: string })[];
   vehicles?: GateMapVehicle[]; vehicleFeedUnavailable?: boolean; vehiclesTruncated?: boolean;
   duties: { id: string; userId?: number; stationId: string; name: string; startedAt: string; coverage: { status?: string } }[];
@@ -369,7 +369,16 @@ export function GateCoverageMap({ showGateSelector = false, showGateSelectorCard
   const ownName = ownPerson?.name || user?.displayName || (es ? "Yo" : "Me");
   const selfPoint = ownDevice && staffVisible && (revealedStaffIds === null || revealedStaffIds.includes(ownDevice.userId)) ? {id:`staff:${ownDevice.userId}`,...ownDevice,title:`${ownName} · ${es ? "Este dispositivo" : "This device"}${ownPerson?.compliance?.reasons.length ? " · " + ownPerson.compliance.reasons.join("; ") : ""}`,fullLabel:ownName,fullLabelMinZoom:0,imageUrl:personIcon(ownPerson),personMarker:true} : null;
   const sitePoints: MapboxPoint[] = showSiteLocations ? [...new Map(gates.map(gate => [gate.siteId, gate])).values()].flatMap(gate => typeof gate.siteLatitude === "number" && typeof gate.siteLongitude === "number" ? [{id:`site:${gate.siteId}`,latitude:gate.siteLatitude,longitude:gate.siteLongitude,title:gate.siteName,label:gate.siteName,fullLabel:gate.siteName,fullLabelMinZoom:9.9,locationIcon:"site" as const,color:brand.primary}] : []) : [];
-  const allPoints: MapboxPoint[] = [...sitePoints, ...points, ...equipmentPoints, ...vehiclePoints, ...pinPoints,...(myPoint && staffVisible && !selfPoint?[myPoint]:[]),...(selfPoint?[selfPoint]:[])];
+  const destinationPoints: MapboxPoint[] = [...new Map(gates.flatMap(gate => (gate.topology?.destinations ?? []).map(destination => [`${gate.siteId}:${destination.id}`, { destination, siteId: gate.siteId }] as const))).values()].flatMap(({destination, siteId}) => {
+    const linkedGate = gates.find(gate => gate.id === destination.gateId);
+    const latitude = destination.latitude ?? linkedGate?.latitude;
+    const longitude = destination.longitude ?? linkedGate?.longitude;
+    if (latitude == null || longitude == null) return [];
+    return [{id:`destination:${siteId}:${destination.id}`, latitude, longitude, title:destination.name, label:destination.name,
+      fullLabel:destination.name, fullLabelMinZoom:9.9, locationIcon:"site" as const,
+      color:destination.active === false ? "#9ca3af" : brand.primary}];
+  });
+  const allPoints: MapboxPoint[] = [...sitePoints, ...destinationPoints, ...points, ...equipmentPoints, ...vehiclePoints, ...pinPoints,...(myPoint && staffVisible && !selfPoint?[myPoint]:[]),...(selfPoint?[selfPoint]:[])];
   const nativeMapPoints = allPoints.map(point => ({ id:point.id, latitude:point.latitude, longitude:point.longitude, title:point.title, label:point.label, color:point.color, fullLabel:"fullLabel" in point ? point.fullLabel : undefined }));
   const nativeMapFitPoints = (equipmentVisible&&equipmentIds!==null&&!instant?equipmentPoints:points.filter(point=>point.id.startsWith(!staffVisible||revealedStaffIds===null?"gate:":"staff:"))).map(point => ({ id:point.id, latitude:point.latitude, longitude:point.longitude, title:point.title, label:point.label, color:point.color }));
   const nativeMapLines = [...(showLinks?linkedLines:[]),...physicalLines];
@@ -436,7 +445,7 @@ export function GateCoverageMap({ showGateSelector = false, showGateSelectorCard
     <GateMapTimeControl instant={instant} onChange={value => setAt(value ?? "")} liveConnected={coverage.isSuccess && coverage.fetchStatus !== "paused"} liveTarget={selectorAboveMap && !expanded ? liveTarget : null} toolbarTarget={selectorAboveMap && !expanded ? toolbarTarget : null} es={Boolean(es)} clockAction={<button type="button" className="gate-map-control gate-map-icon-control gate-map-refresh" aria-label={c.refresh} title={c.refresh} disabled={coverage.isFetching} onClick={() => void coverage.refetch()}><RefreshCw aria-hidden="true" /></button>} />
   </div>;
   const gateSelector = showGateSelector && <GateSiteGateSelect sites={sites} siteId={selectionGate?.siteId ?? 0}
-    gate={selectionGate} gateOptions={gates} gpsStatus="unavailable" gpsLabel={es ? "GPS no evaluado en este mapa" : "GPS not evaluated on this map"} allOptionLabel={c.all} testId="select-gate-map-location"
+    gate={selectionGate} gateOptions={gates} gpsStatus="unavailable" allOptionLabel={c.all} testId="select-gate-map-location"
     showGateStatus={selectorAboveMap} formatOptionLabel={selectorAboveMap ? gateDashboardSelectorLabel : undefined}
     onChange={(_siteId, gateId) => selectMapGate(gateId)} />;
   return <>
@@ -517,7 +526,7 @@ export function GateCoverageMap({ showGateSelector = false, showGateSelectorCard
           {coverage.isSuccess && !staff.length && <p className="pb-3 text-sm text-muted-foreground">{es ? "No se devolvieron empleados con la app." : "No app-enabled employees returned."}</p>}
         </WorkspacePanel>
         </div>
-        {coverage.isSuccess ? <GateMapActivityPanel gates={gates} selectedGateId={focusedGateId} userId={user.userId} membershipId={user.activeMembershipId} /> : <div id="gate-map-activity-native-slot" data-native-mode="fallback" data-status={coverage.isPending ? es ? "Cargando actividad…" : "Loading activity…" : es ? "Actividad no disponible." : "Activity unavailable."} data-status-tone={coverage.isError ? "error" : "normal"} data-snapshot="" data-history-base-href="/gate/history?range=24h" data-record-history-hrefs="{}" data-show-all-log-link="0"><WorkspacePanel title={es ? "Actividad del acceso" : "Gate activity"} subtitle="" icon={LogIn}><p role="status" className="text-sm text-muted-foreground">{coverage.isPending ? es ? "Cargando actividad…" : "Loading activity…" : es ? "Actividad no disponible." : "Activity unavailable."}</p></WorkspacePanel></div>}
+        <GateMapActivityPanel gates={gates} selectedGateId={focusedGateId} userId={user.userId} membershipId={user.activeMembershipId} />
       </div>
     </>
     {showActivityFooter && selectionGate && <>

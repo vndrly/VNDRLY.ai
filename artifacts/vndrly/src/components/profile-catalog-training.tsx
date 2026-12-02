@@ -1,3 +1,4 @@
+import { CredentialExpiryIndicator } from "./credential-expiry-indicator";
 import {useState} from 'react';
 import {Link} from 'wouter';
 import {type CatalogProfile} from '@workspace/api-zod/catalog-profile';
@@ -26,10 +27,10 @@ export default function ProfileCatalogTraining({programs=[],extra=[],onChanged}:
  return <section aria-label="My VNDRLY/U training" className="space-y-2">
   {programs.filter(p=>!p.profileHidden&&!removed.includes(p.id)).map(p=>{
    const status=p.complete?expirationShield(p.expiresAt,true):p.percent?'yellow':'grey';
-   const indicators=<span className="inline-flex shrink-0 items-center gap-2"><ImagePill color={status==='yellow'?'amber':status}>{p.percent}%</ImagePill><StatusShield status={status} label={status==='yellow'&&p.complete?'Expires within 60 days':status==='red'?'Expired':p.complete?'Completed':p.percent?'In progress':'Not started'}/></span>;
+   const indicators=p.complete ? <CredentialExpiryIndicator expires={p.expiresAt} /> : <span className="inline-flex shrink-0 items-center gap-2"><ImagePill color={status==='yellow'?'amber':status}>{p.percent}%</ImagePill><StatusShield status={status} label={status==='yellow'&&p.complete?'Expires within 60 days':status==='red'?'Expired':p.complete?'Completed':p.percent?'In progress':'Not started'}/></span>;
    const metadata=<>{p.certNumber&&<p>Certificate number: {p.certNumber}</p>}{p.score!==null&&<p>Final assessment: {p.score}%</p>}{p.awardedAt&&<p>Completed: {p.awardedAt.slice(0,10)}</p>}{p.expiresAt&&<p style={{color:expirationTextColors[expirationShield(p.expiresAt)]}}>Expires: {p.expiresAt.slice(0,10)}</p>}</>;
-   if(p.complete)return <article key={p.id} data-card-layout style={{borderRadius:14}} className="my-3 rounded-xl border-2 border-[var(--brand-primary)] bg-[#242426] p-4 text-sm space-y-2">
-    <div className="flex items-center justify-between gap-3"><strong>{catalogTitle(p.title)}</strong>{indicators}</div>
+   if(p.complete)return <article key={p.id} data-card-layout style={{borderRadius:14}} className="profile-credential-record my-3 rounded-xl border-2 border-[var(--brand-primary)] bg-[#242426] p-4 text-sm space-y-2">
+    <div className="profile-credential-record-header"><strong>{catalogTitle(p.title)}</strong>{indicators}</div>
     <p>VNDRLY/U</p>{metadata}
     <div className="flex flex-wrap gap-2"><ProfileActionButton disabled={busy} onClick={()=>edit(p)}>Edit</ProfileActionButton><ProfileActionButton disabled={busy} onClick={()=>void remove(p)}>Remove</ProfileActionButton></div>
     <details className="border-t border-white/15 pt-2"><summary className="cursor-pointer">Certification details</summary><div className="pt-2"><Link href={'/work-hub/bundle/'+p.id} className="text-[var(--brand-primary)] underline">View Certification</Link>{courses(p.courses)}</div></details>

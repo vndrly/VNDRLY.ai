@@ -1543,7 +1543,6 @@
   },
   "fieldEmployees": {
     "title": "Employees",
-    "subtitleVendor": "Employee Management Mastered",
     "subtitleAdmin": "All employees across vendors",
     "addEmployee": "Add Employee",
     "jobTitle": "Job Title",

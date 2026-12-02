@@ -37,6 +37,7 @@ import type { MatchVendorResponseItem } from "@workspace/api-client-react";
 import { useQueryClient, useMutation } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle, CARD_INNER_TILE_CLASS } from "@/components/ui/card";
+import { CommunicationConnections } from "@/components/work-hub/communication-connections";
 import { PngPillButton as PillButton } from "@/components/png-pill-rollover";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -702,6 +703,7 @@ export default function VendorDetail({ id }: { id: number }) {
         </CardContent>
       </Card>
 
+      {canEditVendor && <CommunicationConnections enabledProviders={["teams", "slack"]} />}
       {authUser?.role==="partner"&&<PartnerAugmentationSummary vendorId={id}/>}
       <VendorRatingsCard vendorId={id} />
 

@@ -68,6 +68,7 @@ export async function getParticipantBusyIntervals(
   userIds: number[],
   searchStart: Date,
   searchEnd: Date,
+  excludeOccurrenceId?: string,
 ): Promise<ParticipantBusyInterval[]> {
   const uniqueIds = [...new Set(userIds)];
   if (!uniqueIds.length) return [];
@@ -95,6 +96,7 @@ export async function getParticipantBusyIntervals(
         eq(workHubMeetingsTable.ownerOrgType, owner.type),
         eq(workHubMeetingsTable.ownerOrgId, owner.id),
         inArray(workHubMeetingParticipantsTable.userId, uniqueIds),
+        excludeOccurrenceId ? sql`${workHubMeetingOccurrencesTable.id} <> ${excludeOccurrenceId}` : undefined,
         sql`${workHubMeetingOccurrencesTable.status} <> 'cancelled'`,
         sql`${workHubMeetingParticipantsTable.rsvp} <> 'declined'`,
         sql`${workHubMeetingParticipantsTable.removedAt} is null`,

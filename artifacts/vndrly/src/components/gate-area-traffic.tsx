@@ -18,7 +18,7 @@ export function useGateAreaTraffic(siteId?:number,stationId?:string) {
   const {user}=useAuth();
   return useQuery({queryKey:['gate-area-traffic',user?.userId,user?.activeMembershipId,siteId,stationId],queryFn:()=>changeOverRequest<GateAreaTrafficResponse>(`/movements?siteId=${siteId}${stationId?`&stationId=${stationId}`:""}`),enabled:!!siteId&&stationId!=="",staleTime:15000,refetchInterval:15000,retry:false});
 }
-export function GateAreaTraffic({siteId,gateId,view='all',history=false,showDestinationControls=true,showHeading=true,showLoadingMessage=true,search='',preview,checkoutConfirmation}:{siteId?:number;gateId?:string;view?:'arrivals'|'on_site'|'departures'|'all';history?:boolean;showDestinationControls?:boolean;showHeading?:boolean;showLoadingMessage?:boolean;search?:string;preview?:GateAreaTrafficResponse;checkoutConfirmation?:{visitIds:number[];confirm:(id:number)=>void;cancel:()=>void}}) {
+export function GateAreaTraffic({siteId,gateId,view='all',history=false,showDestinationControls=true,showHeading=true,showFinder=true,showLoadingMessage=true,search='',preview,checkoutConfirmation}:{siteId?:number;gateId?:string;view?:'arrivals'|'on_site'|'departures'|'all';history?:boolean;showDestinationControls?:boolean;showHeading?:boolean;showFinder?:boolean;showLoadingMessage?:boolean;search?:string;preview?:GateAreaTrafficResponse;checkoutConfirmation?:{visitIds:number[];confirm:(id:number)=>void;cancel:()=>void}}) {
   const query=useGateAreaTraffic(siteId,gateId),cache=useQueryClient(),{i18n}=useTranslation(),es=i18n?.language?.startsWith('es');
   const t=(en:string,spanish:string)=>es?spanish:en;
   const data = query.data ?? (query.isPending ? preview : undefined);
@@ -76,7 +76,7 @@ export function GateAreaTraffic({siteId,gateId,view='all',history=false,showDest
   const heading = showHeading ? t('Site and secure-area movements','Movimientos del sitio y áreas seguras') : undefined;
   return <section data-guidance-scope={finderScope} aria-label={heading} className="space-y-3 min-w-0">
     {heading && <h3 className="text-sm font-semibold">{heading}</h3>}
-    {area&&<button data-guidance-id="find-vehicle" className="text-sm text-[var(--brand-primary)]" aria-pressed={showAll} onClick={()=>setShowAll(!showAll)}>{showAll?t('Show this gate’s queue','Mostrar lista de este acceso'):t('Find someone already on site / unexpected arrival','Buscar persona en el sitio / llegada no prevista')}</button>}
+    {area&&showFinder&&<button data-guidance-id="find-vehicle" className="text-sm text-[var(--brand-primary)]" aria-pressed={showAll} onClick={()=>setShowAll(!showAll)}>{showAll?t('Show this gate’s queue','Mostrar lista de este acceso'):t('Find someone already on site / unexpected arrival','Buscar persona en el sitio / llegada no prevista')}</button>}
     {message&&<p role="status" className="text-sm">{message}</p>}
     {query.data&&(!online||!gateId||!query.data.movementGateIds?.includes(gateId))&&<p role="status">{!online?t('Offline — reconnect before recording a movement.','Sin conexión — reconecte antes de registrar un movimiento.'):t('View only — you cannot record movements at this gate.','Solo lectura — no puede registrar movimientos en este acceso.')}</p>}
     {!visits.length&&<p className="text-sm text-muted-foreground">{search ? t('No matching visits.','No hay visitas que coincidan.') : t('No internal movements in this queue.','No hay movimientos internos en esta lista.')}</p>}
@@ -117,7 +117,7 @@ export function GateAreaTraffic({siteId,gateId,view='all',history=false,showDest
           </p>
         </>}
       </div>{showDestinationControls && <div className="flex flex-wrap justify-end gap-2">{visitActions}</div>}</div>
-      {!showDestinationControls && <div className="flex flex-wrap items-center gap-2">
+      {!showDestinationControls && <div className="gate-movement-actions flex flex-wrap items-center gap-2">
         {visitActions}
         {confirmArrival}
       </div>}

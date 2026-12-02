@@ -37,7 +37,6 @@ import {
   History,
   Loader2,
   RefreshCw,
-  Search,
   Shield,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -46,6 +45,7 @@ import {
   NATIONAL_PLATE_STATE_FALLBACK,
   PLATE_OCR_STATE_CONFIDENCE_THRESHOLD,
   normalizePlateState,
+  orderPlateStates,
   parseSpokenPlateState,
   plateMatchKey,
   reconcileAutomatedPlateUpdate,
@@ -591,6 +591,13 @@ function GatekeeperWorkspace() {
     "OK",
     ...(preferredPlateStates.data?.preferred ?? NATIONAL_PLATE_STATE_FALLBACK),
   ];
+  const selectPlateState = (stateCode: PlateStateCode) => {
+    setPlateState(stateCode);
+    setPlateStateError(null);
+    setOcrStateNotice((notice) =>
+      notice ? { ...notice, selectedState: stateCode } : null,
+    );
+  };
   const activeVisits = visits.data ?? [];
   const live = useGateLiveMonitor({
     enabled: Boolean(user&&selectedGateLocation),
@@ -1726,10 +1733,10 @@ function GatekeeperWorkspace() {
   return (
     <div className={FIELD_OPS_PAGE_CLASS} data-ios-gate={iosGate || undefined} data-guidance-scope={entryScope} data-testid="gatekeeper-page">
       <div id="gate-entry-header-native-slot" className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <ContentPaneBackLink href="/gate/change-over" ariaLabel={t("nav.dashboard")} testId="button-back" />
+        <div className="gate-page-heading flex items-center gap-3">
+          <ContentPaneBackLink href="/gate/change-over" ariaLabel={t("nav.dashboard")} testId="button-back" vectorArrow />
           <ClipboardList aria-hidden="true" data-testid="gate-header-icon" className="h-5 w-5 shrink-0 text-[var(--brand-primary)]" />
-          <div>
+          <div className="gate-page-heading-copy">
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
             {t("gatekeeper.title")}
           </h1>
@@ -1761,7 +1768,7 @@ function GatekeeperWorkspace() {
         <GateSiteGateSelect stationOnly={iosGate} showGateStatus={!iosGate} formatOptionLabel={iosGate ? undefined : gateDashboardSelectorLabel}
           sites={assignedSites.map(row => ({ id: row.id, name: siteDisplayName(row) }))}
           siteId={site.data?.site.id ?? 0} gate={selectedGateLocation}
-          testId="select-gate-current-location" gpsStatus={gpsStatus} gpsLabel={gpsLabel} gpsDetail={gpsDetail}
+          testId="select-gate-current-location" gpsStatus={gpsStatus}
           onChange={(nextSiteId, nextGateId) => {
             const nextSite = assignedSites.find(row => row.id === nextSiteId);
             if (!nextSite) return;
@@ -1892,7 +1899,7 @@ function GatekeeperWorkspace() {
             )}
             <div className="space-y-2">
               {iosGate && <Label htmlFor="gate-vehicle-plate" className="text-base font-bold">{t("gatekeeper.vehiclePlate")} *</Label>}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="gate-entry-photo-actions grid grid-cols-2 gap-3">
                 <button type="button"
                   className="gate-history-filter flex w-full items-center justify-center text-sm"
                   onClick={() => plateInput.current?.click()}
@@ -1943,27 +1950,42 @@ function GatekeeperWorkspace() {
                 data-guidance-id="plate"
                 className={`${WORK_HUB_BRANDED_FIELD_CLASS} font-bold tracking-widest`}
               />
-              <PlateStatePicker
-                gateLayout
-                triggerId={iosGate ? undefined : "gate-issuing-state"}
-                placeholder={iosGate ? undefined : t("plateStatePicker.statePlaceholder")}
-                value={plateState}
-                onChange={(stateCode) => {
-                  setPlateState(stateCode);
-                  setPlateStateError(null);
-                  setOcrStateNotice((notice) =>
-                    notice ? { ...notice, selectedState: stateCode } : null,
-                  );
-                }}
-                preferredStates={orderedStatePreferences}
-                error={plateStateError ?? undefined}
-              />
+              {iosGate ? (
+                <PlateStatePicker
+                  gateLayout
+                  value={plateState}
+                  onChange={selectPlateState}
+                  preferredStates={orderedStatePreferences}
+                  error={plateStateError ?? undefined}
+                />
+              ) : (
+                <div>
+                  <BrandedSelect
+                    id="gate-issuing-state"
+                    data-testid="plate-state-picker-trigger"
+                    aria-required="true"
+                    aria-invalid={plateStateError ? true : undefined}
+                    aria-describedby={plateStateError ? "gate-issuing-state-error" : undefined}
+                    value={plateState ?? ""}
+                    onChange={(event) => {
+                      const state = normalizePlateState(event.target.value);
+                      if (state) selectPlateState(state);
+                    }}
+                  >
+                    <option value="" disabled>{t("plateStatePicker.statePlaceholder")}</option>
+                    {orderPlateStates(orderedStatePreferences).map(({ code, name }) => (
+                      <option key={code} value={code}>{name} ({code})</option>
+                    ))}
+                  </BrandedSelect>
+                  {plateStateError && <p id="gate-issuing-state-error" role="alert" className="text-destructive">{plateStateError}</p>}
+                </div>
+              )}
               </div>
               {iosGate && <p data-native-entry-notice className="text-xs text-muted-foreground">
                 {t("gatekeeper.compactPlateHint")}
               </p>}
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="gate-entry-names grid grid-cols-2 gap-3">
               <div>
                 <Label htmlFor="gate-first-name">{t("gatekeeper.firstName")} * </Label>
                 <GateMemoryInput
@@ -2135,7 +2157,7 @@ function GatekeeperWorkspace() {
 
             </div>
 
-            <div className="col-span-full">
+            <div className="gate-entry-notes col-span-full">
               <Label htmlFor="gate-notes">{t("gatekeeper.notes")}</Label>
               <Textarea
                 id="gate-notes"
@@ -2184,11 +2206,10 @@ function GatekeeperWorkspace() {
           <CardHeader className="gate-presence-header flex-row items-center justify-between gap-2 space-y-0 px-4">
             <div className="gate-presence-title">{cardSwitch("activity")}<History aria-hidden="true" style={{ color: brand.primary }} /><h2>{i18n?.language?.startsWith("es") ? "Registro de accesos" : "Gate log"}</h2></div>
             {!iosGate && <div className="gate-presence-search relative min-w-0">
-              <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <BrandedInput type="search" value={onSiteSearch} onChange={event => {
                 setOnSiteSearch(event.target.value);
                 if (event.target.value.trim()) setPresenceView("active");
-              }} aria-label={visitSearchLabel} placeholder={visitSearchLabel} className="pl-9" />
+              }} aria-label={visitSearchLabel} placeholder={visitSearchLabel} />
             </div>}
             <div className="gate-presence-tabs" role="group" aria-label={t("gatekeeper.activityViews")}>
               <div className="gate-presence-minicards">
@@ -2232,7 +2253,7 @@ function GatekeeperWorkspace() {
               role="region"
               aria-label={t(presenceView === "arrivals" ? "gatekeeper.arrivalsTab" : presenceView === "departures" ? "gatekeeper.departuresTab" : "gatekeeper.onSiteTab")}
             >
-            {!(areaOffline && presenceView === 'active') && <GateAreaTraffic siteId={activitySiteId} gateId={activityStationId} view={presenceView==='active'?'on_site':presenceView} showDestinationControls={iosGate} showHeading={iosGate} showLoadingMessage={iosGate || presenceView !== "active"} search={visitSearch} preview={presenceView === "active" ? preview?.traffic : undefined} checkoutConfirmation={{visitIds:voiceCheckoutMatches.map(visit=>visit.id),confirm:id=>{setVoiceCheckoutMatches([]);void checkOut(id);},cancel:()=>setVoiceCheckoutMatches([])}} />}
+            {!(areaOffline && presenceView === 'active') && <GateAreaTraffic siteId={activitySiteId} gateId={activityStationId} view={presenceView==='active'?'on_site':presenceView} showDestinationControls={iosGate} showHeading={iosGate} showFinder={iosGate} showLoadingMessage={iosGate || presenceView !== "active"} search={visitSearch} preview={presenceView === "active" ? preview?.traffic : undefined} checkoutConfirmation={{visitIds:voiceCheckoutMatches.map(visit=>visit.id),confirm:id=>{setVoiceCheckoutMatches([]);void checkOut(id);},cancel:()=>setVoiceCheckoutMatches([])}} />}
             {presenceView === "arrivals" ? <>
             {visits.isError && <p role="alert">{t("gatekeeper.presenceLoadFailed", { defaultValue: "Records could not be refreshed. Use Refresh to retry." })}</p>}
             {pendingVisits.length > 0 && <div className="space-y-2" data-testid="gate-pending-visitors">
@@ -2244,7 +2265,7 @@ function GatekeeperWorkspace() {
                 footer={<span data-testid={`gate-reconciliation-status-${visit.id}`}>{isGateEntryCleared(visit) ? (i18n?.language?.startsWith("es") ? "Puede entrar · esperando llegada" : "Cleared to enter · awaiting arrival") : (visit.reconciliationState === "needs_review" || visit.reconciliationState === "needs_supervisor_review") ? t("gatekeeper.reconciliationReview") : visit.reconciliationState === "observed" ? t("gatekeeper.reconciliationObserved") : t("gatekeeper.pendingAdmit")}</span>}
                 action={<>{!isGateEntryCleared(visit) && <button type="button" className="gate-history-filter" onClick={() => void admitVisit(visit.id)} disabled={busy || visits.isError || !canRecord} data-testid={`button-gate-admit-${visit.id}`}>{t("gatekeeper.admit")}</button>}{visitActions(visit)}</>} />)}
             </div>}
-            <GateArrivalsPanel query={arrivals} onOpen={setDetailRunId} onPrepare={run => { setArrivalDraft(run); setDetailRunId(null); setVisibleCard("entry"); }} limit={100 - pendingVisits.length} hideEmpty={pendingVisits.length > 0} /></> : presenceView === "departures" ? (
+            <GateArrivalsPanel query={arrivals} onOpen={setDetailRunId} onPrepare={run => { setArrivalDraft(run); setDetailRunId(null); setVisibleCard("entry"); }} limit={100 - pendingVisits.length} hideEmpty={!iosGate || pendingVisits.length > 0} /></> : presenceView === "departures" ? (
               departures.isLoading || site.isLoading ? <Loader2 className="animate-spin text-muted-foreground" />
               : departures.isError ? <p role="alert" className="text-sm text-destructive">{t("gatekeeper.departuresLoadFailed")}</p>
               : recentDepartures.length === 0 ? <p className="text-sm text-muted-foreground">{t("gatekeeper.noRecentDepartures")}</p>

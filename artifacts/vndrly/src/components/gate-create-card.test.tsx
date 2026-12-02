@@ -11,7 +11,7 @@ vi.mock("react-i18next", () => ({ useTranslation: () => ({ i18n: { language: "en
 import GateCreateCard from "./gate-create-card";
 beforeEach(() => {
   vi.clearAllMocks();
-  user.vendorRole = "office"; user.availableMemberships[0].role = "member";
+  user.vendorId = 2; user.vendorRole = "office"; user.availableMemberships[0].role = "member";
   mocks.request.mockImplementation(async path => path === "/station-management/sites" ? { sites: user.vendorRole === "gatekeeper" && user.availableMemberships[0].role !== "admin" ? [] : [{ id: 10, name: "Site A" }, { id: 20, name: "Site B" }] } : { id: "new-gate" });
   Object.defineProperty(navigator, "geolocation", { configurable: true, value: { getCurrentPosition: mocks.gps } });
 });
@@ -199,15 +199,15 @@ it("captures a destination location independently and includes it when saving th
   expect(screen.queryByLabelText("Assigned gate")).toBeNull();
   mocks.gps.mockImplementationOnce(success => success({ coords: { latitude: 28.1, longitude: -99.1 } }));
   fireEvent.click(screen.getByRole("button", { name: "Use my Location" }));
-  expect(screen.getByText("28.100000, -99.100000")).toBeTruthy();
-  expect(screen.queryByRole("button", { name: "Remove destination" })).toBeNull();
+  expect((screen.getAllByLabelText("Latitude")[1] as HTMLInputElement).value).toBe("28.1");
+  expect(screen.queryByRole("button", { name: "Delete destination" })).toBeNull();
   expect(screen.queryByLabelText("Default destination")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Add destination" }));
   expect(screen.queryByLabelText("Destination name")).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Office" }));
-  expect(screen.getByRole("button", { name: "Remove destination" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: /^Edit$/ }));
+  expect(screen.getByRole("button", { name: "Delete destination" })).toBeTruthy();
   expect((screen.getByLabelText("Destination name") as HTMLInputElement).value).toBe("Office");
-  expect((screen.getByLabelText("Latitude") as HTMLInputElement).value).toBe("28");
+  expect((screen.getAllByLabelText("Latitude")[0] as HTMLInputElement).value).toBe("28");
   expect(mocks.request).not.toHaveBeenCalledWith("/stations", expect.anything());
   fireEvent.click(screen.getByRole("button", { name: "Add gate" }));
   await waitFor(() => expect(mocks.request).toHaveBeenCalledWith("/stations", expect.objectContaining({
@@ -234,4 +234,51 @@ it("saves only the gate name and refreshes its selector without saving draft coo
   expect(await within(screen.getByLabelText("Choose a gate")).findByRole("option", {name:/My exact name/})).toBeTruthy();
   expect((screen.getByLabelText("Latitude") as HTMLInputElement).value).toBe("36");
   expect(gate.latitude).toBe(35.1);
+});
+
+it("saves an inactive destination without removing its location or record", async () => {
+  const destination={id:"storage",name:"Storage",gateId:null,latitude:35.2,longitude:-97.3};
+  const gate={id:"gate-west",siteId:10,name:"West gate",latitude:35.1,longitude:-97.2,active:true,version:4,topology:{kind:"independent",area:"",parentGateId:null,parallelGateId:null,destinations:[destination]}};
+  mocks.request.mockImplementation(async (path,body) => {
+    if(path==="/station-management/sites") return {sites:[{id:10,name:"Site A"}]};
+    if(path.startsWith("/station-management/stations")) return {stations:[gate]};
+    if(path==="/stations/gate-west/topology") return {...gate,topology:body.topology,version:5};
+    return {};
+  });
+  await mount();
+  await screen.findByRole("button",{name:"Manage"});
+  fireEvent.click(screen.getByRole("button",{name:"Manage"}));
+  fireEvent.click(await screen.findByRole("button",{name:/^Edit$/}));
+  fireEvent.click(screen.getByRole("button",{name:"Mark inactive"}));
+  fireEvent.click(screen.getByRole("button",{name:"Save destinations"}));
+  await waitFor(() => expect(mocks.request).toHaveBeenCalledWith("/stations/gate-west/topology",expect.objectContaining({expectedVersion:4,topology:expect.objectContaining({destinations:[{...destination,active:false}]})})));
+  expect(await screen.findByText("Destinations and gate relationship saved.")).toBeTruthy();
+  expect(screen.getByText("Inactive")).toBeTruthy();
+});
+
+it("adds a site destination without creating another gate", async () => {
+  const gate={id:"gate-west",siteId:10,name:"West gate",latitude:35.1,longitude:-97.2,active:true,version:4,topology:{kind:"independent",area:"",parentGateId:null,parallelGateId:null}};
+  mocks.request.mockImplementation(async (path,body) => {
+    if(path==="/station-management/sites") return {sites:[{id:10,name:"Site A"}]};
+    if(path.startsWith("/station-management/stations")) return {stations:[gate]};
+    if(path==="/stations/gate-west/topology") return {...gate,topology:body.topology,version:5};
+    return {};
+  });
+  await mount();
+  fireEvent.click(screen.getByRole("button",{name:"Add destination"}));
+  fireEvent.change(await screen.findByLabelText("Destination name"),{target:{value:"Canteen"}});
+  fireEvent.change(screen.getAllByLabelText("Latitude")[1],{target:{value:"35.2"}});
+  fireEvent.change(screen.getAllByLabelText("Longitude")[1],{target:{value:"-97.3"}});
+  fireEvent.click(screen.getByRole("button",{name:"Add destination"}));
+  fireEvent.click(screen.getByRole("button",{name:"Save destinations"}));
+  await waitFor(()=>expect(mocks.request).toHaveBeenCalledWith("/stations/gate-west/topology",expect.objectContaining({topology:expect.objectContaining({destinations:[expect.objectContaining({name:"Canteen",latitude:35.2,longitude:-97.3,gateId:null})]})})));
+  expect(mocks.request).not.toHaveBeenCalledWith("/stations",expect.anything());
+});
+
+it("keeps every server-authorized site available for MidCon administration", async () => {
+  user.vendorId=1054;
+  mocks.request.mockImplementation(async path=>path==="/station-management/sites"?{sites:[{id:10,name:"Cactus 152"},{id:20,name:"Longhorn Superior 420"},{id:30,name:"Another authorized site"}]}:{stations:[]});
+  await mount();
+  const options=within(screen.getByLabelText("Site")).getAllByRole("option");
+  expect(options.map(option=>(option as HTMLOptionElement).value)).toEqual(["10","20","30"]);
 });

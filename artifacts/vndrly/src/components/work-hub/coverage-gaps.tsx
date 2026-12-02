@@ -210,9 +210,6 @@ export function CoverageGaps({ owner }: { owner: WorkHubOwner }) {
         <fieldset disabled={saving}>
           <p className="hub-coverage-period">Next 7 Days</p>
           {!valid && <p role="alert">Choose a date range of up to 93 days.</p>}
-          {!embeddedIosGatePage && query.isFetching && (
-            <p role="status">Loading coverage across all sites…</p>
-          )}
           {query.isError && (
             <p role="alert">
               Coverage could not load completely.{" "}

@@ -1,0 +1,52 @@
+.vendor-workspace-page[data-testid="dashboard-page"] { display:flex; flex-direction:column; gap:12px; min-width:0; }
+.vendor-workspace-page[data-testid="dashboard-page"] > * { margin-block:0; min-width:0; }
+.vendor-workspace-page[data-testid="dashboard-page"] .vendor-dashboard-heading { display:flex; align-items:center; gap:12px; }
+.vendor-workspace-page[data-testid="dashboard-page"] .vendor-dashboard-heading h1 { margin:0; font-size:24px; line-height:1.2; font-weight:700; }
+.vendor-workspace-page[data-testid="dashboard-page"] .vendor-dashboard-heading p { margin:4px 0 0; font-size:13px; }
+.vendor-workspace-page[data-testid="dashboard-page"] .vendor-dashboard-summary { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr)); align-items:start; gap:12px; }
+.vendor-workspace-page[data-testid="dashboard-page"] [data-slot="card-header"] { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 12px; padding:12px !important; }
+.vendor-workspace-page[data-testid="dashboard-page"] [data-slot="card-title"] { display:flex; align-items:center; gap:8px; min-width:0; margin:0; font-size:17px; line-height:22px; font-weight:700; }
+.vendor-workspace-page[data-testid="dashboard-page"] [data-slot="card-content"] { padding:0 12px 12px !important; min-width:0; }
+.vendor-workspace-page[data-testid="dashboard-page"] .ticket-journeys > [data-slot="card-content"] { padding-bottom:0 !important; }
+.vendor-workspace-page[data-testid="dashboard-page"] .journey-category > summary { min-height:32px; padding-block:0; }
+.vendor-workspace-page[data-testid="dashboard-page"] .journey-category > summary > svg { width:16px; height:16px; }
+.vendor-workspace-page[data-testid="dashboard-page"] .ticket-journeys h3 { margin:0 0 8px; }
+.vendor-workspace-page[data-testid="dashboard-page"] a { color:inherit; text-decoration:none; }
+.vendor-workspace-page[data-testid="dashboard-page"] a:hover { color:var(--brand-primary); }
+.vendor-workspace-page[data-testid="dashboard-page"] .safety-dashboard-card [data-slot="card-header"] > a { display:inline-flex; align-items:center; gap:6px; margin-left:auto; font-size:13px; }
+.vendor-workspace-page[data-testid="dashboard-page"] [data-testid="safety-dashboard-open-notifications"] { padding:12px; }
+.vendor-workspace-page[data-testid="dashboard-page"] [data-testid="safety-dashboard-open-notifications"] > div { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.vendor-workspace-page[data-testid="dashboard-page"] [data-testid="safety-dashboard-open-notifications"] button { text-align:left; }
+.vendor-workspace-page[data-testid="dashboard-page"] .safety-dashboard-card [data-slot="card-content"] > div + div { margin-top:12px; display:grid; gap:8px; font-size:13px; line-height:20px; }
+.vendor-workspace-page[data-testid="dashboard-page"] .safety-dashboard-card [data-slot="card-content"] p { margin:0; font-weight:600; }
+.vendor-workspace-page[data-testid="dashboard-page"] [data-testid="recent-activity-scroll"] { display:grid; gap:8px; overflow-y:auto; overscroll-behavior:contain; }
+.vendor-workspace-page[data-testid="dashboard-page"] .ticket-activity-card { padding:12px; background-color:#242426; }
+.vendor-workspace-page[data-testid="dashboard-page"] .ticket-activity-layout { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:4px 12px; }
+.vendor-workspace-page[data-testid="dashboard-page"] .ticket-activity-layout p { margin:0; font-size:12px; line-height:18px; overflow-wrap:anywhere; }
+.vendor-workspace-page[data-testid="dashboard-page"] .ticket-activity-heading { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; }
+.vendor-workspace-page[data-testid="dashboard-page"] .ticket-activity-heading p:first-child { font-size:14px; font-weight:600; }
+.vendor-workspace-page[data-testid="dashboard-page"] .ticket-activity-status { display:flex; flex-direction:column; align-items:flex-end; gap:4px; grid-column:2; grid-row:1 / 4; max-width:160px; }
+.vendor-workspace-page[data-testid="dashboard-page"] :is(.ticket-activity-site,.ticket-activity-service) { grid-column:1; }
+@media(max-width:767px) { .vendor-workspace-page[data-testid="dashboard-page"] .vendor-dashboard-summary { grid-template-columns:minmax(0,1fr); } }
+@container(max-width:420px) {
+ .vendor-workspace-page[data-testid="dashboard-page"] .ticket-activity-heading { grid-column:1 / -1; grid-row:1; }
+ .vendor-workspace-page[data-testid="dashboard-page"] .ticket-activity-site { grid-column:1 / -1; grid-row:2; }
+ .vendor-workspace-page[data-testid="dashboard-page"] .ticket-activity-service { grid-column:1; grid-row:3; }
+ .vendor-workspace-page[data-testid="dashboard-page"] .ticket-activity-status { grid-column:2; grid-row:3; max-width:120px; }
+}
+
+.vendor-workspace-page[data-testid="dashboard-page"] .ticket-journeys [data-slot="card-title"] { width:100%; }
+.vendor-workspace-page[data-testid="dashboard-page"] [data-testid="ticket-panel-location-count"] { margin-left:auto; flex-shrink:0; font-size:13px; font-weight:400; }
+.vendor-workspace-page[data-testid="dashboard-page"] .safety-dashboard-card [data-slot="card-header"] { flex-direction:row !important; flex-wrap:nowrap; }
+.vendor-workspace-page[data-testid="dashboard-page"] .safety-dashboard-card [data-slot="card-title"] { width:auto !important; flex:1; align-self:center; }
+.vendor-workspace-page[data-testid="dashboard-page"] .safety-dashboard-card [data-slot="card-header"] > a svg { width:16px; height:16px; }
+.vendor-workspace-page[data-testid="dashboard-page"] [data-testid="safety-dashboard-open-notifications"] > div > :is(button,div) > div:first-child { color:#b3b3b3; font-size:12px; line-height:18px; }
+.vendor-workspace-page[data-testid="dashboard-page"] [data-testid="safety-dashboard-open-notifications"] > div > :is(button,div) > div:nth-child(2) { font-size:22px; line-height:28px; font-weight:700; }
+.vendor-workspace-page[data-testid="dashboard-page"] [data-testid="safety-dashboard-open-notifications"] button > span { display:block; color:#b3b3b3; font-size:12px; }
+.vendor-workspace-page[data-testid="dashboard-page"] [data-testid="hotlist-section"] [data-slot="card-header"] > div { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; width:100%; }
+.vendor-workspace-page[data-testid="dashboard-page"] .hotlist-catalog-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.vendor-workspace-page[data-testid="dashboard-page"] [data-testid="hotlist-section"] [data-slot="card-header"] > p { margin:0; color:#b3b3b3; font-size:12px; line-height:18px; }
+.vendor-workspace-page[data-testid="dashboard-page"] .status-live-indicator { display:inline-flex; align-items:center; gap:5px; font-size:12px; padding:3px 10px; }
+.vendor-workspace-page[data-testid="dashboard-page"] .status-indicator-dot { width:6px; height:6px; border-radius:50%; background:currentColor; }
+
+.vendor-workspace-page[data-testid="dashboard-page"] .ticket-activity-card:hover { background-color:#242426; }

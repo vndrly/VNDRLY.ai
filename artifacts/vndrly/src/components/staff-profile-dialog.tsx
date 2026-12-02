@@ -156,7 +156,7 @@ export default function StaffProfileDialog({ open, onOpenChange, vendorId, perso
     <VendorEditFlyout protectDraft={false} dismissDisabled={busy} title={person || employeeId ? "Employee Profile" : `Add ${form?.jobTitle ?? defaultRole ?? defaultType}`} logoSrc={vendor?.logoSquareUrl || vendor?.logoUrl || undefined} logoAlt={`${vendor?.name ?? "Company"} logo`} onClose={() => close(false)}>
 
       {error && <p role="alert" className="text-red-300 mb-3">{error}</p>}
-      {!form || !access ? <p>Loading employee profile…</p> : <form data-guidance-scope={guidanceScope} onSubmit={save} className="space-y-3" data-testid="shared-staff-profile">
+      {!form || !access ? <p data-loading-copy="">Loading employee profile…</p> : <form data-guidance-scope={guidanceScope} onSubmit={save} className="space-y-3" data-testid="shared-staff-profile">
         {(person || employeeId) && <div><Label>Employee photo</Label><PhotoUploadField value={form.photoUrl} onChange={photoUrl => setForm({ ...form, photoUrl })} testIdPrefix="staff-photo" /></div>}
         <div><Label htmlFor="staff-assigned-role">Assigned role</Label><select data-guidance-id="assigned-role" id="staff-assigned-role" value={form.jobTitle} onChange={e => changeRole(e.target.value)} className="staff-type-select">
           {![...companyRoles].some(role => role.label === form.jobTitle) && <option value={form.jobTitle}>{form.jobTitle}</option>}

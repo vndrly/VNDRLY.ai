@@ -1,3 +1,5 @@
+import { CredentialExpiryIndicator, CredentialEmptyRow } from "./credential-expiry-indicator";
+import { CredentialPhotoCapture } from "./work-hub/credential-renewal-notification";
 import {catalogDisplayTitle} from '@workspace/api-zod/catalog-profile';
 import StatusShield from './status-shield';
 import { expirationShield } from '@workspace/api-zod/profile-status';
@@ -12,7 +14,7 @@ import EmployeeDialogContent from './employee-dialog-content';
 
 const empty: ProfileLicenseInput = { type: 'driver', issuer: '', jurisdiction: '', number: '', scope: '', restrictions: '', issuedDate: '', expirationDate: '', noExpiration: false, documentUrl: '', evaluationDate: '', evaluator: '', trainingReference: '', holderName:'', licenseClass:'', endorsements:'', frontPhotoUrl:'', backPhotoUrl:'' };
 
-export function ProfileLicenses({ employeeId }: { employeeId: number }) {
+export function ProfileLicenses({ employeeId, inlineAdd = false }: { employeeId: number; inlineAdd?: boolean }) {
   const { i18n } = useTranslation();
   const es = i18n.language.startsWith('es');
   const c = (en: string, spanish: string) => es ? spanish : en;
@@ -20,7 +22,7 @@ export function ProfileLicenses({ employeeId }: { employeeId: number }) {
   const [editing, setEditing] = useState<number | null>(null), [form, setForm] = useState(empty);
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
   const cache = useQueryClient(), path = `/field-employees/${employeeId}/licenses`;
-  const query = useQuery({ queryKey: ['profile-licenses', employeeId], queryFn: () => profileRequest<ProfileLicenseRecord[]>(path), enabled: expanded });
+  const query = useQuery({ queryKey: ['profile-licenses', employeeId], queryFn: () => profileRequest<ProfileLicenseRecord[]>(path), enabled: Boolean(employeeId) });
   const type = PROFILE_LICENSE_TYPES.find(item => item.id === form.type)!;
   const equipment = 'equipment' in type;
   const employer = type.kind === 'employer';
@@ -54,11 +56,11 @@ export function ProfileLicenses({ employeeId }: { employeeId: number }) {
   }
   const field = (key: Exclude<keyof ProfileLicenseInput, 'noExpiration'>, label: string, date = false) => <label className="grid gap-1 text-sm">{label}<BrandedInput type={date ? 'date' : 'text'} value={form[key] ?? ''} disabled={busy} onChange={event => setForm(current => ({ ...current, [key]: event.target.value }))} /></label>;
   const rows = query.data ?? [];
-  const group = (employerGroup: boolean) => <ul className="space-y-3">{rows.filter(row => (row.type === 'equipment-authorization') === employerGroup).map(row => {
+  const group = (employerGroup: boolean) => <ul className="profile-credential-list space-y-3">{rows.filter(row => (row.type === 'equipment-authorization') === employerGroup).map(row => {
     const definition = PROFILE_LICENSE_TYPES.find(item => item.id === row.type);
     const expired = row.expirationDate && row.expirationDate < new Date().toLocaleDateString('en-CA');
-    return <li key={row.id} data-card-layout style={{borderRadius:14}} className="rounded-xl border-2 border-[var(--brand-primary)] bg-[#242426] p-4 text-sm text-[#ececec] space-y-2">
-      <div className="flex items-center justify-between gap-3"><strong>{es ? definition?.es : definition?.name}</strong><StatusShield status={expirationShield(row.expirationDate,row.noExpiration)} label={row.expirationDate ? c('Expires','Vence')+' '+row.expirationDate : c('No expiration recorded','Sin vencimiento registrado')}/></div>
+    return <li key={row.id} data-card-layout style={{borderRadius:14}} className="profile-credential-record rounded-xl border-2 border-[var(--brand-primary)] bg-[#242426] p-4 text-sm text-[#ececec] space-y-2">
+      <div className={inlineAdd ? "profile-credential-record-header" : "flex items-center justify-between gap-3"}><strong>{es ? definition?.es : definition?.name}</strong>{inlineAdd ? <CredentialExpiryIndicator expires={row.expirationDate} noExpiration={row.noExpiration} /> : <StatusShield status={expirationShield(row.expirationDate,row.noExpiration)} label={row.expirationDate ? c('Expires','Vence')+' '+row.expirationDate : c('No expiration recorded','Sin vencimiento registrado')}/>}</div>
       <p>{catalogDisplayTitle(row.issuer)} · {row.jurisdiction || row.scope}</p>
       <p style={{color: expirationTextColors[expirationShield(row.expirationDate,row.noExpiration)]}}>{row.number && `${row.number} · `}{expired ? c('Expired', 'Vencida') : row.expirationDate ? c('Expires', 'Vence') : c('No expiration recorded', 'Sin vencimiento registrado')} {row.expirationDate}</p>
       {row.holderName && <p>{c('Name on license','Nombre en la licencia')}: {row.holderName}</p>}
@@ -77,18 +79,19 @@ export function ProfileLicenses({ employeeId }: { employeeId: number }) {
     </li>;
   })}</ul>;
   return <>
-    <ProfileRow label={c('Licenses & regulatory credentials', 'Licencias y credenciales regulatorias')} open={expanded} onClick={() => setExpanded(value => !value)} unframed>
+    <ProfileRow anchorId="profile-regulatory-credentials" label={`${c('Licenses & regulatory credentials', 'Licencias y credenciales regulatorias')} (${query.data ? query.data.length : '—'})`} labelAction={inlineAdd ? <button type="button" className="profile-category-add" data-testid="profile-licenses-add-record" aria-label={c('Add license or regulatory credential','Agregar licencia o credencial regulatoria')} title={c('Add record','Agregar registro')} onClick={() => edit()}>+</button> : undefined} open={expanded} onClick={() => setExpanded(value => !value)} unframed>
       <p className="text-sm">{c('Add licenses or other regulatory credentials. Training completion does not issue a government license or employer permission to operate equipment.', 'Agrega licencias u otras credenciales regulatorias. Completar capacitación no otorga una licencia gubernamental ni permiso del empleador para operar equipo.')}</p>
       {query.isPending && <p>{c('Loading…', 'Cargando…')}</p>}
       {query.isError && <p role="alert">{c('Could not load records.', 'No se pudieron cargar los registros.')} <button onClick={() => void query.refetch()}>{c('Retry', 'Reintentar')}</button></p>}
-      {!query.isPending && !query.isError && rows.length === 0 && <p>{c('No records added.', 'Sin registros.')}</p>}
+      {!query.isPending && !query.isError && rows.length === 0 && <CredentialEmptyRow>{c('No records added.', 'Sin registros.')}</CredentialEmptyRow>}
       {group(false)}
       {rows.some(row => row.type === 'equipment-authorization') && <><h4 className="font-semibold">{c('Employer equipment authorizations', 'Autorizaciones del empleador para equipo')}</h4>{group(true)}</>}
-      <ProfileActionButton onClick={() => edit()}>{c('Add record', 'Agregar registro')}</ProfileActionButton>
+      {!inlineAdd && <ProfileActionButton onClick={() => edit()}>{c('Add record', 'Agregar registro')}</ProfileActionButton>}
       {error && !editor && <p role="alert">{error}</p>}
     </ProfileRow>
     <Dialog open={editor} onOpenChange={setEditor}>
       <EmployeeDialogContent title={c('License or authorization record', 'Registro de licencia o autorización')} appearance="dark">
+        {inlineAdd && <CredentialPhotoCapture disabled={busy} onCapture={file => upload(file)} />}
         <label className="grid gap-1 text-sm">{c('Record type', 'Tipo de registro')}<BrandedSelect value={form.type} disabled={busy} onChange={event => setForm(current => ({ ...current, type: event.target.value }))}>{PROFILE_LICENSE_TYPES.map(item => <option key={item.id} value={item.id}>{es ? item.es : item.name}</option>)}</BrandedSelect></label>
         <p className="text-sm">{c('Add the details you have. All fields below are optional.', 'Agrega los datos disponibles. Todos los campos siguientes son opcionales.')}</p>
         {equipment && <p className="text-sm">{employer ? c('Employer equipment authorization, separate from a government license.', 'Autorización del empleador para equipo, separada de una licencia gubernamental.') : c('Government-issued equipment license. Employer authorization is a separate record type.', 'Licencia de equipo emitida por el gobierno. La autorización del empleador es otro tipo de registro.')}</p>}

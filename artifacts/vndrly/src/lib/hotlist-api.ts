@@ -8,6 +8,8 @@ export type HotlistJobRow = {
   partnerId: number;
   partnerName?: string | null;
   partnerLogoUrl?: string | null;
+  partnerLogoSquareUrl?: string | null;
+  workTypeId?: number | null;
   title: string;
   description: string | null;
   locationAddress: string;
@@ -22,6 +24,7 @@ export type HotlistJobRow = {
   deletedAt?: string | null;
   bidCount?: number;
   distanceMiles?: number;
+  outOfRadius?: boolean;
   myBid?: HotlistBidRow | null;
   // Task #495 — only present on the vendor-facing list. Indicates this
   // vendor's relationship tier with the job's posting partner. Used by

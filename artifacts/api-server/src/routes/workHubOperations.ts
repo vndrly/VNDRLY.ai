@@ -1,5 +1,7 @@
 import { canManageChecklistTemplates } from "../work-hub/checklist-template-access";
 import { meetingInvitationBody } from "../work-hub/meeting-invitation-body";
+import { calendarResponseReceiptSchema, matchesCalendarResponseReceipt } from "../services/calendar-response";
+import { calendarSnapshotFingerprint, calendarSnapshotSchema } from "../services/calendar-reschedule";
 import { announcementPayload } from "../work-hub/assistant-payload-schemas";
 import { shiftCreatePayload, meetingCreatePayload, taskCreatePayload } from "../work-hub/assistant-payload-schemas";
 import { checklistPayload, templatePayload, templateAssignmentPayload, checklistResponsePayload, formResponsePayload, approvalRequestPayload, approvalDecisionPayload } from "../work-hub/assistant-payload-schemas";
@@ -42,6 +44,7 @@ import {
   managedSubcontractorWorkerSponsorshipsTable,
   workHubAcknowledgementsTable,
   workHubChannelsTable,
+  workHubClientOperationsTable,
   workHubApprovalRequestsTable,
   workHubApprovalStepsTable,
   workHubAnnouncementRecipientsTable,
@@ -1880,7 +1883,107 @@ router.get("/work-hub/calendar", async (req, res) => {
         sql`exists (select 1 from ${workHubMeetingParticipantsTable} mp where mp.occurrence_id = ${workHubMeetingOccurrencesTable.id} and mp.user_id = ${session.userId} and mp.removed_at is null)`,
         gte(workHubMeetingOccurrencesTable.startsAt, start), lte(workHubMeetingOccurrencesTable.startsAt, end)))
       .orderBy(desc(workHubMeetingOccurrencesTable.startsAt));
-    return res.json({ meetings: meetings.map(item => ({ item })) });
+    if (!meetings.length) return res.json({ meetings: [] });
+    const participants = await db.select({
+      occurrenceId: workHubMeetingParticipantsTable.occurrenceId,
+      userId: workHubMeetingParticipantsTable.userId,
+      role: workHubMeetingParticipantsTable.role,
+      name: usersTable.displayName,
+      removedAt: workHubMeetingParticipantsTable.removedAt,
+      rsvp: workHubMeetingParticipantsTable.rsvp,
+      attended: sql<boolean>`exists (
+        select 1 from ${workHubMeetingAttendanceTable} attendance
+        where attendance.occurrence_id = ${workHubMeetingParticipantsTable.occurrenceId}
+          and attendance.user_id = ${workHubMeetingParticipantsTable.userId}
+      )`,
+    }).from(workHubMeetingParticipantsTable)
+      .innerJoin(usersTable, eq(usersTable.id, workHubMeetingParticipantsTable.userId))
+      .where(inArray(workHubMeetingParticipantsTable.occurrenceId, meetings.map(item => item.occurrence.id)))
+      .orderBy(usersTable.displayName);
+    const meetingByOccurrence = new Map(meetings.map(item => [item.occurrence.id, item.meeting]));
+    const freshAdmin = session.membershipRole === "admin" || session.role === "admin"
+      ? await validateAssistantSession(session).catch(() => null)
+      : null;
+    const canViewResponse = (occurrenceId: string, participantId: number) => {
+      const meeting = meetingByOccurrence.get(occurrenceId);
+      return participantId === session.userId || meeting?.createdById === session.userId ||
+        Boolean(freshAdmin && meeting && (freshAdmin.membershipRole === "admin" || freshAdmin.role === "admin") &&
+          (meeting.ownerOrgType === "vendor" ? freshAdmin.vendorId === meeting.ownerOrgId :
+            meeting.ownerOrgType === "partner" && freshAdmin.partnerId === meeting.ownerOrgId));
+    };
+    const accepted = participants.filter(person => !person.removedAt && person.rsvp === "accepted" &&
+      canViewResponse(person.occurrenceId, person.userId));
+    const acceptedIds = [...new Set(accepted.map(person => person.occurrenceId))];
+    const operations = workHubClientOperationsTable;
+    const responseOccurrence = sql<string>`${operations.resultJson}->>'occurrenceId'`;
+    const responseRows = acceptedIds.length ? await db.selectDistinctOn([responseOccurrence, operations.userId], {
+      occurrenceId: responseOccurrence,
+      userId: operations.userId,
+      receipt: operations.resultJson,
+    }).from(operations).where(and(
+      eq(operations.commandKind, "calendar.response"), inArray(responseOccurrence, acceptedIds),
+      inArray(operations.userId, [...new Set(accepted.map(person => person.userId))]),
+    )).orderBy(responseOccurrence, operations.userId, desc(operations.appliedAt)) : [];
+    const receipts = new Map(responseRows.map(row => [`${row.occurrenceId}:${row.userId}`, row.receipt]));
+    const rosters = new Map<string, {
+      invitees: { name: string; userId: number; rsvp: string }[];
+      attendees: string[];
+      participantUserIds: number[];
+      activeUserIds: number[];
+    }>();
+    for (const participant of participants) {
+      const roster = rosters.get(participant.occurrenceId) ?? { invitees: [], attendees: [], participantUserIds: [], activeUserIds: [] };
+      if (!participant.removedAt) {
+        roster.activeUserIds.push(participant.userId);
+        roster.invitees.push(participant);
+      }
+      if (participant.attended) roster.attendees.push(participant.name);
+      if (!participant.removedAt && participant.role === "participant") roster.participantUserIds.push(participant.userId);
+      rosters.set(participant.occurrenceId, roster);
+    }
+    return res.json({
+      meetings: meetings.map(item => {
+        const roster = rosters.get(item.occurrence.id);
+        const { runtime, providerRoomId: _room, ...occurrence } = item.occurrence;
+        const canEdit = item.occurrence.status === "scheduled" &&
+          (item.meeting.createdById === session.userId || session.role === "admin" || session.membershipRole === "admin");
+        const meeting = item.meeting;
+        const snapshot = calendarSnapshotSchema.safeParse({
+          occurrenceId: occurrence.id, meetingId: meeting.id, ownerType: meeting.ownerOrgType,
+          ownerId: meeting.ownerOrgId, title: meeting.title, agenda: meeting.agenda,
+          attendanceConfirmationRequired: meeting.attendanceConfirmationRequired, admissionMode: meeting.admissionMode,
+          timezone: meeting.timezone, createdById: meeting.createdById, startsAt: occurrence.startsAt.toISOString(),
+          endsAt: occurrence.endsAt?.toISOString() ?? null, status: occurrence.status,
+          participantUserIds: roster?.activeUserIds ?? [],
+        });
+        const fingerprint = snapshot.success ? calendarSnapshotFingerprint(snapshot.data) : null;
+        const inviteeResponses = roster?.invitees.map(person => {
+          if (!canViewResponse(occurrence.id, person.userId)) return { name: person.name };
+          const receipt = calendarResponseReceiptSchema.safeParse(receipts.get(`${occurrence.id}:${person.userId}`));
+          const acknowledged = fingerprint !== null && receipt.success && matchesCalendarResponseReceipt(
+            receipt.data, occurrence.id, person.userId, fingerprint, "accepted",
+          ) && person.rsvp === "accepted";
+          return {
+            name: person.name,
+            ...(person.rsvp !== "declined" && { acknowledged }),
+            ...(person.userId === session.userId && occurrence.status === "scheduled" &&
+              (runtime?.mandatoryAttendance === true || meeting.attendanceConfirmationRequired) && { canAcknowledge: true }),
+          };
+        }) ?? [];
+        return {
+          item: { meeting: item.meeting, occurrence: {
+            ...occurrence,
+            location: typeof runtime?.location === "string" ? runtime.location : "",
+            meetingType: typeof runtime?.meetingType === "string" ? runtime.meetingType : "",
+            mandatoryAttendance: runtime?.mandatoryAttendance === true,
+          } },
+          invitees: roster?.invitees.filter(person => person.rsvp !== "declined").map(person => person.name) ?? [],
+          inviteeResponses,
+          attendees: roster?.attendees ?? [],
+          ...(canEdit && { editableParticipants: roster?.participantUserIds ?? [] }),
+        };
+      }),
+    });
   }
   const [shifts, tasks, meetings] = await Promise.all([
     db
@@ -2333,7 +2436,9 @@ router.post("/work-hub/meetings", async (req, res) => {
     );
   try {
     const envelope = workHubCommandEnvelopeSchema.parse(req.body);
-    const payload = meetingCreatePayload.parse(envelope.payload);
+    const payload = meetingCreatePayload.extend({
+      mandatoryAttendance: z.boolean().default(false),
+    }).parse(envelope.payload);
     if (payload.calendarEvent) assertCalendarEventAccess(session, envelope.owner, payload);
     else await ownAccess(session, envelope.owner, "meeting.host", envelope.context);
     const recurrence = payload.recurrence
@@ -2397,7 +2502,10 @@ router.post("/work-hub/meetings", async (req, res) => {
             meetingId: meeting.id,
             startsAt,
             endsAt,
-            runtime: {invitedUserIds: participants.filter(userId=>userId!==session.userId)},
+            runtime: {
+              invitedUserIds: participants.filter(userId => userId !== session.userId),
+              ...(payload.mandatoryAttendance && { mandatoryAttendance: true }),
+            },
           })
           .returning();
         await tx.insert(workHubMeetingParticipantsTable).values(
@@ -2418,7 +2526,11 @@ router.post("/work-hub/meetings", async (req, res) => {
           type: "work_hub_meeting_invite",
           category: "system",
           title: "Meeting invitation",
-          body: meetingInvitationBody(payload.attendanceConfirmationRequired ? `${payload.title} · Please confirm attendance` : payload.title, payload.agenda),
+          body: meetingInvitationBody([
+            payload.title,
+            ...(payload.mandatoryAttendance ? ["Attendance is mandatory"] : []),
+            ...(payload.attendanceConfirmationRequired ? ["Please acknowledge this invitation"] : []),
+          ].join(" · "), payload.agenda),
           link: `/work-hub/meetings/${result.resource.occurrence.id}`,
           dedupeKey: `work-hub-meeting:${result.resource.occurrence.id}:invite`,
         },
@@ -2441,25 +2553,98 @@ router.patch("/work-hub/meetings/:occurrenceId", async (req, res) => {
       startsAt: z.iso.datetime().optional(),
       endsAt: z.iso.datetime().nullable().optional(),
       timezone: z.string().min(3).max(80).optional(),
+      location: z.string().trim().max(200).optional(),
+      meetingType: z.string().trim().max(120).optional(),
+      mandatoryAttendance: z.boolean().optional(),
+      attendanceConfirmationRequired: z.boolean().optional(),
+      participantUserIds: z.array(z.number().int().positive()).max(500).optional(),
     }).parse(envelope.payload);
+    if (payload.participantUserIds) await assertOwnerUsers(envelope.owner, payload.participantUserIds);
     const result = await executeWorkHubCommand({ userId: session.userId, source: clientSource(req) }, "meeting.update", envelope, async (tx) => {
       const [current] = await tx.select({ occurrence: workHubMeetingOccurrencesTable, meeting: workHubMeetingsTable })
         .from(workHubMeetingOccurrencesTable).innerJoin(workHubMeetingsTable, eq(workHubMeetingsTable.id, workHubMeetingOccurrencesTable.meetingId))
-        .where(eq(workHubMeetingOccurrencesTable.id, req.params.occurrenceId)).limit(1);
+        .where(eq(workHubMeetingOccurrencesTable.id, req.params.occurrenceId)).limit(1).for("update");
       if (!current || current.meeting.ownerOrgType !== envelope.owner.type || current.meeting.ownerOrgId !== envelope.owner.id || !sessionCanSeeOwner(session, current.meeting.ownerOrgType, current.meeting.ownerOrgId)) throw new WorkHubAccessError("not_found");
       if (current.meeting.createdById !== session.userId && session.role !== "admin" && session.membershipRole !== "admin") throw new WorkHubAccessError("forbidden");
-      if (payload.title !== undefined || payload.agenda !== undefined || payload.timezone !== undefined) await tx.update(workHubMeetingsTable).set({
+      if (current.occurrence.status !== "scheduled") throw new Error("version_conflict");
+      if (payload.action === "cancel") {
+        const [occurrence] = await tx.update(workHubMeetingOccurrencesTable).set({ status: "cancelled" })
+          .where(eq(workHubMeetingOccurrencesTable.id, current.occurrence.id)).returning();
+        return { meeting: current.meeting, occurrence };
+      }
+      const startsAt = payload.startsAt ? new Date(payload.startsAt) : current.occurrence.startsAt;
+      const endsAt = payload.endsAt === undefined ? current.occurrence.endsAt : payload.endsAt ? new Date(payload.endsAt) : null;
+      if (endsAt && endsAt <= startsAt) throw new MeetingAvailabilityConflictError({ reason: "invalid_time_range" });
+      const runtime = { ...current.occurrence.runtime };
+      if (payload.location !== undefined) runtime.location = payload.location;
+      if (payload.meetingType !== undefined) runtime.meetingType = payload.meetingType;
+      if (payload.mandatoryAttendance !== undefined) runtime.mandatoryAttendance = payload.mandatoryAttendance;
+      const addedUserIds: number[] = [];
+      const timeChanged = startsAt.getTime() !== current.occurrence.startsAt.getTime() ||
+        endsAt?.getTime() !== current.occurrence.endsAt?.getTime();
+      const existing = timeChanged || payload.participantUserIds
+        ? await tx.select().from(workHubMeetingParticipantsTable)
+          .where(eq(workHubMeetingParticipantsTable.occurrenceId, current.occurrence.id))
+        : [];
+      if (timeChanged || payload.participantUserIds) {
+        const activeIds = existing.filter(person => !person.removedAt && person.rsvp !== "declined" &&
+          (!payload.participantUserIds || person.role !== "participant" || payload.participantUserIds.includes(person.userId)))
+          .map(person => person.userId);
+        for (const userId of payload.participantUserIds ?? []) {
+          if (!existing.some(person => person.userId === userId && !person.removedAt)) addedUserIds.push(userId);
+        }
+        const checkedIds = [...new Set(timeChanged ? [...activeIds, ...addedUserIds] : addedUserIds)].sort((a, b) => a - b);
+        if (checkedIds.length) {
+          for (const userId of checkedIds) await tx.execute(sql`select pg_advisory_xact_lock(73009, ${userId})`);
+          const effectiveEnd = endsAt ?? new Date(startsAt.getTime() + 60 * 60_000);
+          const busy = await getParticipantBusyIntervals(tx, envelope.owner, checkedIds, startsAt, effectiveEnd, current.occurrence.id);
+          const availability = requestedMeetingAvailability(startsAt, effectiveEnd, busy);
+          if (!availability.available) throw new MeetingAvailabilityConflictError({ conflicts: availability.conflicts });
+        }
+      }
+      if (payload.participantUserIds) {
+        const hosts = new Set(existing.filter(person => person.role !== "participant").map(person => person.userId));
+        const invited = [...new Set(payload.participantUserIds)].filter(id => !hosts.has(id));
+        const inviteSet = new Set(invited);
+        const removed = existing.filter(person => person.role === "participant" && !person.removedAt && !inviteSet.has(person.userId));
+        if (removed.length) await tx.update(workHubMeetingParticipantsTable)
+          .set({ removedAt: new Date(), removedById: session.userId, muted: true })
+          .where(inArray(workHubMeetingParticipantsTable.id, removed.map(person => person.id)));
+        for (const userId of invited) {
+          const person = existing.find(entry => entry.userId === userId);
+          const admissionState = current.meeting.admissionMode ? "pending" : null;
+          if (!person) await tx.insert(workHubMeetingParticipantsTable)
+            .values({ occurrenceId: current.occurrence.id, userId, role: "participant", admissionState });
+          else if (person.removedAt) await tx.update(workHubMeetingParticipantsTable)
+            .set({ removedAt: null, removedById: null, rsvp: "pending", admissionState, admissionRequestedAt: null, admissionDecidedAt: null, admissionDecidedById: null })
+            .where(eq(workHubMeetingParticipantsTable.id, person.id));
+        }
+        runtime.invitedUserIds = invited;
+      }
+      if (payload.title !== undefined || payload.agenda !== undefined || payload.timezone !== undefined ||
+        payload.attendanceConfirmationRequired !== undefined) await tx.update(workHubMeetingsTable).set({
         ...(payload.title !== undefined ? { title: payload.title } : {}),
         ...(payload.agenda !== undefined ? { agenda: payload.agenda } : {}),
         ...(payload.timezone !== undefined ? { timezone: payload.timezone } : {}),
+        ...(payload.attendanceConfirmationRequired !== undefined ? { attendanceConfirmationRequired: payload.attendanceConfirmationRequired } : {}),
       }).where(eq(workHubMeetingsTable.id, current.meeting.id));
       const [occurrence] = await tx.update(workHubMeetingOccurrencesTable).set({
-        ...(payload.startsAt !== undefined ? { startsAt: new Date(payload.startsAt) } : {}),
-        ...(payload.endsAt !== undefined ? { endsAt: payload.endsAt ? new Date(payload.endsAt) : null } : {}),
-        ...(payload.action === "cancel" ? { status: "cancelled" } : {}),
+        startsAt,
+        endsAt,
+        runtime,
       }).where(eq(workHubMeetingOccurrencesTable.id, current.occurrence.id)).returning();
-      return { meeting: { ...current.meeting, ...payload }, occurrence };
+      return { meeting: { ...current.meeting, ...payload }, occurrence, addedUserIds: [...new Set(addedUserIds)] };
     });
+    if (!result.replayed && result.resource.addedUserIds?.length) {
+      await notifyUsers(result.resource.addedUserIds, {
+        type: "work_hub_meeting_invite",
+        category: "system",
+        title: "Meeting invitation",
+        body: meetingInvitationBody(result.resource.meeting.title, result.resource.meeting.agenda),
+        link: `/work-hub/meetings/${result.resource.occurrence.id}`,
+        dedupeKey: `work-hub-meeting:${result.resource.occurrence.id}:invite:${envelope.operationId}`,
+      });
+    }
     return res.json(result);
   } catch (error) { return failure(res, error); }
 });
@@ -3185,7 +3370,7 @@ router.get("/work-hub/meetings/:occurrenceId/catch-up", async (req, res) => {
         eq(workHubMeetingParticipantsTable.userId, session.userId),
       ),
     );
-  if (!participant)
+  if (!participant || participant.removedAt)
     return sendApiError(res, 404, "work_hub.not_found", "Not found");
   const [occurrence] = await db
     .select({

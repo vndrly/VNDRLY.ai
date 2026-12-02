@@ -26,6 +26,8 @@ it("selects only current company names and returns canonical IDs", async () => {
   mocks.request.mockResolvedValue([
     { id: 12, displayName: "Joe", sameCompany: true },
     { id: 99, displayName: "Foreign coworker", sameCompany: false },
+    { id: 14, displayName: "Zoe", sameCompany: true },
+    { id: 13, displayName: "Alice", sameCompany: true },
   ]);
   const change = vi.fn(),
     ready = vi.fn();
@@ -38,6 +40,8 @@ it("selects only current company names and returns canonical IDs", async () => {
     />,
   );
   fireEvent.click(await screen.findByRole("checkbox", { name: "Joe" }));
+  expect(screen.getAllByRole("checkbox").map(option => option.parentElement?.textContent)).toEqual(["Alice", "Joe", "Zoe"]);
+  expect(screen.getByLabelText("Choose meeting participants").style.gridTemplateRows).toBe("repeat(2, auto)");
   expect(change).toHaveBeenLastCalledWith([12]);
   expect(screen.queryByText("Foreign coworker")).toBeNull();
   expect(screen.queryByLabelText("Participant user IDs")).toBeNull();

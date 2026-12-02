@@ -20,10 +20,10 @@ export function GateDropdown({ options, value, onValueChange, className, disable
   "data-guidance-id"?: string;
 }) {
   const brand = useBrand();
-  if (!embeddedIosGatePage && !showStatus) {
-    return <BrandedSelect {...trigger} className={className} value={value} disabled={disabled}
+  if (!embeddedIosGatePage) {
+    return <BrandedSelect {...trigger} className={cn("gate-native-select", className, showStatus && "gate-native-status-select")} value={value} disabled={disabled}
       onChange={event => onValueChange(event.target.value)}>
-      {options.map(option => <option key={option.value} value={option.value} disabled={option.disabled}>{option.label}</option>)}
+      {options.map(option => <option key={option.value} value={option.value} disabled={option.disabled} data-status={showStatus ? option.status : undefined}>{option.label}</option>)}
     </BrandedSelect>;
   }
   // Radix reserves the empty string for an unselected value. Gate also uses it for "All".
@@ -34,7 +34,7 @@ export function GateDropdown({ options, value, onValueChange, className, disable
       </SelectTrigger>
       <SelectContent className={cn("gate-dropdown-menu", showStatus && "gate-dropdown-status-menu")} style={brandStyleVars(brand)} align="start" collisionPadding={8}>
         {options.map(option => <SelectItem key={option.value} value={":" + option.value} disabled={option.disabled}>
-          {showStatus ? <span className="gate-dropdown-status-row"><span aria-hidden="true" className="gate-dropdown-status-dot" data-status={option.status} />{option.label}{option.status && <span className="sr-only">, {option.status === "incident" ? "reported incident" : option.status}</span>}</span> : option.label}
+          {showStatus ? <span className="gate-dropdown-status-row"><span aria-hidden="true" className="gate-dropdown-status-dot" data-status={option.status} />{option.label}</span> : option.label}
         </SelectItem>)}
       </SelectContent>
     </Select>

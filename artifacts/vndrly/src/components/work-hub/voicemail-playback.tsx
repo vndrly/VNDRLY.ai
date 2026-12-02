@@ -1,7 +1,7 @@
 import { useState, type RefObject } from "react";
 import { Pause, Play, Volume2, VolumeX } from "lucide-react";
 
-const controlClass = "grid size-8 shrink-0 place-items-center rounded-md border-0 bg-transparent text-[var(--brand-primary)] hover:brightness-125 focus-visible:outline-2 focus-visible:outline-current";
+import "./calls.css";
 
 function clock(seconds: number) {
   const whole = Math.floor(seconds);
@@ -27,7 +27,7 @@ export default function VoicemailPlayback({
   const muteLabel = muted ? "Unmute voicemail" : "Mute voicemail";
 
   return (
-    <div className="min-w-0">
+    <div className="hub-voicemail-player">
       <audio
         ref={audioRef}
         preload="none"
@@ -47,21 +47,21 @@ export default function VoicemailPlayback({
         }}
         onError={() => { setPlaying(false); setError(true); }}
       />
-      <div role="group" aria-label="Voicemail playback" className="flex w-full max-w-80 items-center gap-2 bg-transparent">
-        <button type="button" className={controlClass} aria-label={playLabel} title={playLabel} onClick={() => {
+      <div role="group" aria-label="Voicemail playback" className="hub-voicemail-playback">
+        <button type="button" className="hub-voicemail-player-button" aria-label={playLabel} title={playLabel} onClick={() => {
           const audio = audioRef.current;
           if (!audio) return;
           if (audio.paused) void audio.play().catch(() => setError(true));
           else audio.pause();
         }}>
-          {playing ? <Pause aria-hidden="true" className="size-4" /> : <Play aria-hidden="true" className="size-4" />}
+          {playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
         </button>
-        <span aria-hidden="true" className="shrink-0 text-xs tabular-nums">{clock(position)}</span>
+        <span aria-hidden="true" className="hub-voicemail-clock">{clock(position)}</span>
         <input
           type="range"
           aria-label="Voicemail position"
           aria-valuetext={`${clock(position)} of ${clock(duration)}`}
-          className="min-w-0 flex-1 cursor-pointer accent-[var(--brand-primary)]"
+          className="hub-voicemail-position"
           min={0}
           max={duration}
           step={0.01}
@@ -73,15 +73,15 @@ export default function VoicemailPlayback({
             setPosition(audioRef.current.currentTime);
           }}
         />
-        <button type="button" className={controlClass} aria-label={muteLabel} title={muteLabel} onClick={() => {
+        <button type="button" className="hub-voicemail-player-button" aria-label={muteLabel} title={muteLabel} onClick={() => {
           if (audioRef.current) audioRef.current.muted = !audioRef.current.muted;
         }}>
-          {muted || volume === 0 ? <VolumeX aria-hidden="true" className="size-4" /> : <Volume2 aria-hidden="true" className="size-4" />}
+          {muted || volume === 0 ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
         </button>
         <input
           type="range"
           aria-label="Voicemail volume"
-          className="w-12 shrink-0 cursor-pointer accent-[var(--brand-primary)]"
+          className="hub-voicemail-volume"
           min={0}
           max={100}
           value={muted ? 0 : Math.round(volume * 100)}

@@ -10,7 +10,7 @@ import {
   FormCampaignStateSchema,
   type FormCampaignConfig,
 } from "@workspace/api-zod";
-import { isWorkHubAdmin } from "@/lib/work-hub-client";
+import { isWorkHubAdmin, isWorkHubReadTimeout } from "@/lib/work-hub-client";
 import { CampaignEditor, EmployeeForm, OwnerProgress, PollActionButton } from "./form-campaigns";
 import { useCampaign } from "./form-campaigns/use-campaign";
 import type { PollSummary } from "./use-poll-campaigns";
@@ -130,6 +130,7 @@ export function NewPoll({ onCreated, onCancel }: { onCreated: (id: string) => vo
       }
     }
   };
+  const optionsError = isWorkHubReadTimeout(api.query.error) ? null : api.query.error;
   const retry = async () => {
     try {
       const result = await api.retryAsync();
@@ -285,9 +286,9 @@ export function NewPoll({ onCreated, onCancel }: { onCreated: (id: string) => vo
       )}
       {onCancel && <PollActionButton onClick={onCancel}>Cancel</PollActionButton>}
       </div>
-      {(validationError || api.query.error || api.mutation.error) && (
+      {(validationError || api.mutation.error || optionsError) && (
         <p role="alert" className="hub-poll-form-error">
-          {validationError || api.mutation.error?.message || api.query.error?.message}
+          {validationError || api.mutation.error?.message || optionsError?.message}
         </p>
       )}
       </>}

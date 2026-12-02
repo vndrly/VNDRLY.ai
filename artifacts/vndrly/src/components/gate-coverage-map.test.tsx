@@ -211,7 +211,7 @@ it("uses the viewing selector to focus one gate without creating or editing a ga
   const selector = await screen.findByTestId("select-gate-map-location");
   expect(screen.getByTestId("gate-gps-indicator").contains(selector)).toBe(true);
   expect(screen.getByTestId("gate-gps-indicator").getAttribute("data-gps-status")).toBe("unavailable");
-  expect(screen.getByText("GPS not evaluated on this map")).toBeTruthy();
+  expect(screen.queryByText("GPS not evaluated on this map")).toBeNull();
   expect(await screen.findByRole("option", { name: "Site A | South gate" })).toBeTruthy();
   fireEvent.change(selector, { target: { value: "b" } });
   expect(mocks.mapProps).toMatchObject({ selectedPointId: "gate:b", center: [-103, 32], zoom: 16, fitToData: false });
@@ -549,4 +549,11 @@ it("requires Drop Gate on iOS and lets placement be cancelled without creating a
  expect(mocks.mapProps.onMapClick).toBeUndefined();
  expect(mocks.read.mock.calls.every(call => !call[1]?.method || call[1].method === "GET")).toBe(true);
  window.history.replaceState({}, "", "/");
+});
+
+it("maps active and inactive named site destinations without requiring secured gates", async () => {
+  mocks.read.mockResolvedValue({at:new Date().toISOString(),gates:[{id:"main",siteId:10,siteName:"Test Site",name:"Main Gate",latitude:35,longitude:-97,topology:{kind:"independent",area:"",parentGateId:null,parallelGateId:null,destinations:[{id:"storage",name:"Storage",gateId:null,latitude:35.1,longitude:-97.1},{id:"old",name:"Old storage",gateId:null,latitude:35.2,longitude:-97.2,active:false}]}}],staff:[],duties:[]});
+  render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><GateCoverageMap /></QueryClientProvider>);
+  await waitFor(() => expect(mocks.points.find(point => point.id==="destination:10:storage")).toMatchObject({latitude:35.1,longitude:-97.1,title:"Storage"}));
+  expect(mocks.points.find(point => point.id==="destination:10:old")).toMatchObject({title:"Old storage",color:"#9ca3af"});
 });

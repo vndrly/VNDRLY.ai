@@ -70,6 +70,23 @@ export async function updateCatalogInstruction(actor:LibraryActor,courseId:strin
   try{next=instructionAction(course,previous.instruction??null,input,new Date().toISOString());}
   catch(error){throw new LibraryError(error instanceof Error?error.message:'Invalid learning action',400);}
   await tx.execute(sql`UPDATE vndrly_u_assignments SET progress=${JSON.stringify({...previous,instruction:next.progress})}::jsonb,updated_at=now() WHERE id=${row.id}`);
+  const completedSessions = (progress?: InstructionProgress) => course.sessions.filter(session =>
+   progress?.reviewed.includes(session.id) && session.checks.every(check => progress.responses[check.id]?.attempts.some(attempt => attempt.correct)));
+  const completedBefore = new Set(completedSessions(previous.instruction).map(session=>session.id));
+  const completedNow = completedSessions(next.progress);
+  const newCompletions = completedNow.filter(session=>!completedBefore.has(session.id));
+  if(newCompletions.length) {
+   const people=await companyLibraryPeople(tx,owner);
+   const admins=people.filter(person=>person.role==='admin' && person.userId!==actor.userId);
+   const held=await pausedNotificationUserIds(admins.map(person=>person.userId));
+   const recipients=admins.filter(person=>!held.has(person.userId)).map(person=>person.userId);
+   const learner=people.find(person=>person.userId===actor.userId)?.name ?? 'An employee';
+   for(const session of newCompletions) await queueCampaignNotice(tx,{
+    userIds:recipients,key:`catalog-section:${row.id}:${session.id}`,title:'Training section completed',type:'training_section_completed',category:'compliance',
+    body:`${learner} completed ${session.title} in ${course.title} (${completedNow.length}/${course.sessions.length} sections complete).`,
+    link:`/work-hub/course/${courseId}`,at:new Date(),
+   });
+  }
   if(courseId===GATEKEEPING_COURSE && completedCatalogInstruction(courseId,next.progress)) {
    const award={attempts:[],credential:{id:randomUUID(),awardedAt:next.progress.updatedAt,programId:GATEKEEPING_PROGRAM}};
    await tx.execute(sql`INSERT INTO vndrly_u_certifications(id,owner_type,owner_id,user_id,program_id,progress)
@@ -151,7 +168,8 @@ export async function requestCatalogTraining(actor:LibraryActor,input:unknown) {
     ON CONFLICT(owner_type,owner_id,user_id,target_id) WHERE status='pending' DO NOTHING RETURNING id`);
   if(result.rows.length) {
    const admins=(await companyLibraryPeople(tx,owner)).filter(p=>p.role==='admin');
-   await queueCampaignNotice(tx,{userIds:admins.map(p=>p.userId),key:`training-request:${result.rows[0].id}`,title:'Training requested',body:target.title,link:'/work-hub/training-requests',at:new Date()});
+   const held=await pausedNotificationUserIds(admins.map(p=>p.userId));
+   await queueCampaignNotice(tx,{userIds:admins.filter(p=>!held.has(p.userId)).map(p=>p.userId),key:`training-request:${result.rows[0].id}`,title:'Training requested',body:target.title,link:`/work-hub/${target.kind==='certification'?'bundle':'course'}/${targetId}`,at:new Date()});
   }
   return {status:'pending'};
  });
@@ -176,7 +194,9 @@ export async function reviewCatalogTrainingRequest(actor:LibraryActor,id:string,
   if(data.action==='approve')await assignTarget(tx,actor,String(request.target_id),[Number(request.user_id)]);
   const status=data.action==='approve'?'approved':'declined';
   await tx.execute(sql`UPDATE vndrly_u_training_requests SET status=${status},reason=${data.reason??null},reviewed_by=${actor.userId},reviewed_at=now() WHERE id=${id}`);
-  await queueCampaignNotice(tx,{userIds:[Number(request.user_id)],key:`training-request-reviewed:${id}`,title:`Training request ${status}`,body:catalogTarget(String(request.target_id)).title,link:`/work-hub/${String(request.target_id).includes('-')?'course':'bundle'}/${request.target_id}`,at:new Date()});
+  const requesterId=Number(request.user_id);
+  const held=await pausedNotificationUserIds([requesterId]);
+  if(!held.has(requesterId))await queueCampaignNotice(tx,{userIds:[requesterId],key:`training-request-reviewed:${id}`,title:`Training request ${status}`,body:catalogTarget(String(request.target_id)).title,link:`/work-hub/${String(request.target_id).includes('-')?'course':'bundle'}/${request.target_id}`,at:new Date()});
   return {status};
  });
 }

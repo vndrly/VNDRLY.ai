@@ -36,6 +36,7 @@ import type { MatchPartnerResponseItem } from "@workspace/api-client-react";
 import { useQueryClient, useQuery, useMutation } from "@tanstack/react-query";
 import { Link, useLocation, useSearch } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CommunicationConnections } from "@/components/work-hub/communication-connections";
 import { PngPillButton as PillButton } from "@/components/png-pill-rollover";
 import RemovePill from "@/components/remove-pill";
 import StatusBadge from "@/components/status-badge";
@@ -2128,6 +2129,7 @@ export default function PartnerDetail({ id }: { id: number }) {
             <div className="text-sm text-muted-foreground mb-1">{t("partners.aboutUs")}</div>
             <p className="text-sm whitespace-pre-wrap">{partner.blurb || "-"}</p>
           </div>
+          {canEditPartner && <CommunicationConnections enabledProviders={["teams", "slack"]} />}
           {/* Brand-colors read-only display intentionally hidden from
               the partner information card — the colors still apply to
               the rest of the UI (sidebar, branded buttons, printable

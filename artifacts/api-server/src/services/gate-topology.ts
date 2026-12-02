@@ -12,7 +12,7 @@ export const topologySchema = z.object({
   parentGateId:z.string().uuid().nullable().default(null),
   parallelGateId:z.string().uuid().nullable().default(null),
   boundaryCenter:z.literal('site').optional(),
-  destinations:z.array(z.object({id:z.string().uuid(),name:z.string().trim().min(1).max(100),gateId:z.string().uuid().nullable(),latitude:z.number().min(-90).max(90).optional(),longitude:z.number().min(-180).max(180).optional()})).max(50).optional(),
+  destinations:z.array(z.object({id:z.string().uuid(),name:z.string().trim().min(1).max(100),gateId:z.string().uuid().nullable(),latitude:z.number().min(-90).max(90).optional(),longitude:z.number().min(-180).max(180).optional(),active:z.boolean().optional()})).max(50).optional(),
   defaultDestinationId:z.string().uuid().nullable().optional(),
 }).strict();
 export type GateTopology = z.infer<typeof topologySchema>;
@@ -50,7 +50,7 @@ export function gateDestinations(gates:Array<{id:string;name:string;active?:bool
   const destinations = new Map<string, {id:string;name:string;gateId:string|null}>();
   for (const gate of gates) {
     if (gate.active === false) continue;
-    if (shared.has(gate.id)) for (const item of gate.topology?.destinations ?? []) destinations.set(item.id, item);
+    if (shared.has(gate.id)) for (const item of gate.topology?.destinations ?? []) if (item.active !== false) destinations.set(item.id, item);
     if (gate.topology?.kind === "series" && shared.has(gate.topology.parentGateId ?? "")) {
       const named = [...destinations.values()].some(item => item.gateId === gate.id);
       if (!named) destinations.set(gate.id, { id: gate.id, name: gate.topology.area || gate.name, gateId: gate.id });

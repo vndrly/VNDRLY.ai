@@ -1,6 +1,6 @@
 import BrandedCircleChrome from "@/components/branded-circle-chrome";
 import voiceBack from "@assets/white-circle-voice-back.png";
-import voiceOverlay from "@assets/white-circle-voice-overlay.png";
+import voiceOverlay from "@assets/white-circle-voice-overlay.png?inline";
 import { cn } from "@/lib/utils";
 
 interface GateVoiceCircleButtonProps {

@@ -17,13 +17,14 @@ it("lists each site and gate together and changes both IDs in one selection", as
   const change = vi.fn();
   render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false,gcTime:0}}})}>
     <GateSiteGateSelect sites={[{id:1,name:"Site A"},{id:2,name:"Site B"}]} siteId={1} gate={{id:"a1",name:"Gate 1"}}
-      onChange={change} gpsStatus="mismatch" gpsLabel="Outside selected location" />
+      onChange={change} gpsStatus="mismatch" />
   </QueryClientProvider>);
   await screen.findByRole("option", { name: "Site B" });
   const select = screen.getByRole("combobox", { name: "Site | Gate" });
   expect(within(select).getAllByRole("option").map(row => row.textContent)).toEqual(["Choose","Site A | Gate 1","Site A | Gate 2","Site B"]);
   expect(screen.getByTestId("gate-gps-indicator").contains(select)).toBe(true);
   expect(screen.getByTestId("gate-gps-indicator").getAttribute("data-gps-status")).toBe("mismatch");
+  expect(within(screen.getByTestId("gate-gps-indicator")).queryByRole("status")).toBeNull();
   expect(change).not.toHaveBeenCalled();
   fireEvent.change(select, { target: { value: "a2" } });
   expect(change).toHaveBeenLastCalledWith(1, "a2");
@@ -87,4 +88,9 @@ it.each([
  expect([...selector.options].map(option=>option.textContent)).toEqual(["Choose",...gates.map(gate=>gate.name)]);
  expect(selector.selectedOptions[0].textContent).toBe(selected.name);
  fireEvent.change(selector,{target:{value:gates[0].id}});expect(change).toHaveBeenCalledWith(site.id,gates[0].id);
+});
+
+it("keeps partner branding out of gate selector labels", () => {
+  expect(gateDashboardSelectorLabel("Warwick Cactus 152", "Main Gate")).toBe("Cactus 152 | Main Gate");
+  expect(gateDashboardSelectorLabel("Warwick San Roman Completions", "Warwick San Roman Completions 1")).toBe("San Roman Completions | 1");
 });

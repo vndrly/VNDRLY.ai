@@ -2,7 +2,6 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
 import { LogOut, Menu, type LucideIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { useBrand, brandStyleVars } from "@/hooks/use-brand";
 import NotificationsBell from "@/components/notifications-bell";
@@ -121,12 +120,12 @@ export function FieldOpsPortalShell({
   const navPaneStyle = { backgroundColor: NAV_PANE_DARK_BG } as const;
 
   const logoNode = useLayeredLogo ? (
-    <div className="relative w-16 h-16 shrink-0 mt-[2px] rounded-lg overflow-hidden">
+    <div className="portal-sidebar-logo-frame">
       <img
         src={logoUnderlay}
         alt=""
         aria-hidden="true"
-        className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+        className="portal-sidebar-logo-layer"
         style={{ opacity: 0.5 }}
         draggable={false}
       />
@@ -134,14 +133,14 @@ export function FieldOpsPortalShell({
         src={logoOverlay}
         alt=""
         aria-hidden="true"
-        className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+        className="portal-sidebar-logo-layer"
         style={{ opacity: 0.7 }}
         draggable={false}
       />
       <img
         src={displayLogo}
         alt={brand.name ? `${brand.name} Logo` : "Partner Logo"}
-        className="absolute inset-0 w-full h-full object-contain p-2"
+        className="portal-sidebar-logo-art"
         draggable={false}
         data-testid="img-sidebar-logo"
       />
@@ -150,12 +149,8 @@ export function FieldOpsPortalShell({
     <img
       src={displayLogo}
       alt={branded && brand.name ? `${brand.name} Logo` : "VNDRLY Logo"}
-      className={cn(
-        "rounded-lg shrink-0 mt-[2px]",
-        branded && (brand.logoSquareUrl || brand.logoUrl)
-          ? "h-10 w-auto max-w-[80px] object-contain bg-white/10 p-1"
-          : "w-10 h-10",
-      )}
+      className="portal-sidebar-logo"
+      data-brand-logo={Boolean(branded && (brand.logoSquareUrl || brand.logoUrl))}
       draggable={false}
       data-testid="img-sidebar-logo"
     />
@@ -178,7 +173,7 @@ export function FieldOpsPortalShell({
         <div className="portal-sidebar-heading">
           <div className="portal-sidebar-identity">
             {logoNode}
-            <div className="flex-1 min-w-0 self-end">
+            <div className="portal-sidebar-identity-details">
 
               {recentAvg !== null && (
                 <div className="flex items-center gap-1 mt-0.5" data-testid="sidebar-vendor-rating">
@@ -291,10 +286,10 @@ export function FieldOpsPortalShell({
             trigger={
               <button
                 type="button"
-                className="flex items-center gap-2 text-sm text-sidebar-foreground/80 leading-relaxed cursor-pointer transition-colors hover:[color:var(--brand-primary)] focus-visible:[color:var(--brand-primary)] focus:outline-none bg-transparent border-0 p-0"
+                className="portal-powered-by-trigger"
                 data-testid="button-askv-pane-refer-to-vndrly"
               >
-                <PoweredByVndrly textClassName="text-sidebar-foreground/80" />
+                <PoweredByVndrly />
               </button>
             }
           />

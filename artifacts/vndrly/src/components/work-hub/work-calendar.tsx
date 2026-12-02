@@ -46,11 +46,10 @@ export default function WorkCalendar({ month, selectedDay, items, onSelectDay, o
   ].map(group => ({ ...group, rows: selected.filter(item => item.kind === group.kind) })).filter(group => group.rows.length && !(personalShifts && group.kind==='Shift'));
   const calendar = <section className="hub-work-calendar" aria-label="Work calendar">
     <div className="hub-calendar-heading"><CardHeading as="h2">Work calendar</CardHeading><div className="flex flex-wrap items-center gap-2">{taskControl}{scheduleControl ?? (onSchedule && <WorkHubMiniCardButton data-tone="brand" aria-expanded={scheduling} onClick={onSchedule}>{scheduling ? "Close scheduling" : "Schedule"}</WorkHubMiniCardButton>)}</div></div>
-    {!embeddedIosGatePage && <p className="hub-calendar-muted">Daily company work across shifts, meetings, tasks, and scheduled operations. Scheduling reserves planned time; it does not start work.</p>}
     <div className="hub-month-navigation">
-      <button type="button" className="group inline-flex min-h-11 min-w-11 items-center justify-center justify-self-start rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)]" aria-label="Previous month" onClick={() => move(-1)}><SphereBackButton size={40} direction="left" /></button>
+      <button type="button" className="group inline-flex min-h-11 min-w-11 items-center justify-center justify-self-start rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)]" aria-label="Previous month" onClick={() => move(-1)}><SphereBackButton size={40} direction="left" backStyle /></button>
       <h3 aria-live="polite">{month.toLocaleDateString(undefined, { month: "long", year: "numeric" })}</h3>
-      <button type="button" className="group inline-flex min-h-11 min-w-11 items-center justify-center justify-self-end rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)]" aria-label="Next month" onClick={() => move(1)}><SphereBackButton size={40} direction="right" /></button>
+      <button type="button" className="group inline-flex min-h-11 min-w-11 items-center justify-center justify-self-end rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)]" aria-label="Next month" onClick={() => move(1)}><SphereBackButton size={40} direction="right" backStyle /></button>
     </div>
     <div className="hub-month-grid" aria-label="Calendar days">
       {monthCalendarDays(month).map(date => {

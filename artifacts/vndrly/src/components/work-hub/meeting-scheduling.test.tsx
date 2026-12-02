@@ -101,7 +101,6 @@ describe("meeting scheduling page", () => {
       </QueryClientProvider>,
     );
     const message = await screen.findByText("Select a meeting type or create your scheduling page.");
-    expect(message.parentElement?.className).toContain("text-center");
-    expect(message.parentElement?.querySelector("svg")?.getAttribute("class")).toContain("text-[var(--brand-primary)]");
+    expect(message.closest(".hub-scheduling-empty")?.querySelector("svg[aria-hidden=true]")).toBeTruthy();
   });
 });

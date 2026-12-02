@@ -2943,6 +2943,9 @@ router.get("/visits/:id", async (req, res): Promise<void> => {
       sitePartnerId: siteLocationsTable.partnerId,
       checkInTime: siteVisitsTable.checkInTime,
       checkOutTime: siteVisitsTable.checkOutTime,
+      gateStationId: siteVisitsTable.gateStationId,
+      checkInGpsEvidence: siteVisitsTable.checkInGpsEvidence,
+      checkOutGpsEvidence: siteVisitsTable.checkOutGpsEvidence,
       autoCheckedOut: siteVisitsTable.autoCheckedOut,
       checkInLatitude: siteVisitsTable.checkInLatitude,
       checkInLongitude: siteVisitsTable.checkInLongitude,
@@ -2994,7 +2997,42 @@ router.get("/visits/:id", async (req, res): Promise<void> => {
     res.status(403).json({ message: "Forbidden", code: VISIT_NO_ACCESS });
     return;
   }
-  res.json({ ...v, plateState: normalizePlateState(v.plateState) });
+  const { gateStationId, checkInGpsEvidence, checkOutGpsEvidence, ...detail } = v;
+  const checkInGate = gateStationId ?? checkInGpsEvidence?.gateStationId;
+  const checkOutGate = checkOutGpsEvidence?.gateStationId;
+  const inGate = typeof checkInGate === "string" ? checkInGate : null;
+  const outGate = typeof checkOutGate === "string" ? checkOutGate : null;
+  const result = inGate || outGate ? await db.execute<{
+    phase: string;
+    gateName: string;
+    watchName: string | null;
+  }>(sql`
+    WITH crossings(phase, gate_id, crossed_at) AS (
+      VALUES ('entry', ${inGate}::text, ${v.checkInTime.toISOString()}::timestamptz),
+             ('exit', ${outGate}::text, ${v.checkOutTime?.toISOString() ?? null}::timestamptz)
+    )
+    SELECT crossing.phase, gate.name AS "gateName", on_watch.name AS "watchName"
+    FROM crossings crossing
+    JOIN gate_stations gate ON gate.id::text = crossing.gate_id AND gate.site_id = ${v.siteLocationId}
+    LEFT JOIN LATERAL (
+      SELECT watch_user.display_name AS name
+      FROM gate_shifts watch
+      JOIN users watch_user ON watch_user.id = watch.operator_id
+      WHERE watch.station_id = gate.id AND watch.started_at <= crossing.crossed_at
+        AND (watch.ended_at IS NULL OR watch.ended_at > crossing.crossed_at)
+      ORDER BY watch.started_at DESC LIMIT 1
+    ) on_watch ON true
+  `) : null;
+  const entry = result?.rows.find(row => row.phase === "entry");
+  const exit = result?.rows.find(row => row.phase === "exit");
+  res.json({
+    ...detail,
+    plateState: normalizePlateState(detail.plateState),
+    checkInGateName: entry?.gateName ?? null,
+    checkOutGateName: exit?.gateName ?? null,
+    checkInWatchName: entry?.watchName ?? null,
+    checkOutWatchName: exit?.watchName ?? null,
+  });
 });
 
 // ---------- Auto-checkout sweep (called by rules engine) ----------

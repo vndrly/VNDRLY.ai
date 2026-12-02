@@ -1,0 +1,107 @@
+.hub-scheduling {
+  container-type: inline-size;
+  min-width: 0;
+  margin-block-start: 12px;
+  color: #ececec;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.hub-scheduling :is(h2, h3, h4, p) { margin: 0; }
+.hub-scheduling :is(h3, h4) { font-size: 14px; font-weight: 700; }
+.hub-scheduling p.hub-scheduling-muted { color: #b3b3b3; line-height: 1.45; }
+.hub-scheduling :is(.hub-scheduling-header, .hub-scheduling-type-heading, .hub-scheduling-window) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.hub-scheduling-header { padding-block-end: 12px; border-bottom: 1px solid #454548; }
+.hub-scheduling :is(.hub-scheduling-header, .hub-scheduling-type-heading) p { margin-top: 4px; }
+.hub-scheduling-layout { display: grid; min-width: 0; }
+.hub-scheduling-sidebar { display: grid; align-content: start; gap: 6px; min-width: 0; padding-block: 12px; }
+.hub-scheduling-tabs { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.hub-scheduling .hub-scheduling-tabs > button {
+  padding: 6px 2px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: #b3b3b3;
+  cursor: pointer;
+}
+.hub-scheduling .hub-scheduling-tabs > button[aria-selected="true"] {
+  border-bottom-color: var(--brand-primary);
+  color: #fff;
+}
+.hub-scheduling .hub-scheduling-page,
+.hub-scheduling .hub-scheduling-slots > button {
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid #454548;
+  border-radius: 8px;
+  background: transparent;
+  color: #ececec;
+  text-align: start;
+  cursor: pointer;
+}
+.hub-scheduling :is(.hub-scheduling-page, .hub-scheduling-slots > button):is([aria-pressed="true"], :hover, :focus-visible) {
+  border-color: var(--brand-primary);
+  background: color-mix(in srgb, var(--brand-primary) 12%, #242426);
+}
+.hub-scheduling :is(.hub-scheduling-page-meta, .hub-scheduling-section-heading) { display: flex; align-items: center; gap: 6px; }
+.hub-scheduling p.hub-scheduling-page-meta { margin-top: 3px; color: #b3b3b3; font-size: 12px; }
+.hub-scheduling :is(.hub-scheduling-page-meta, .hub-scheduling-section-heading, .hub-scheduling-empty) > svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--brand-primary);
+}
+.hub-scheduling :is(.hub-scheduling-content, .hub-scheduling-form, .hub-scheduling-field, .hub-scheduling-reservation) {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+}
+.hub-scheduling-content { align-content: start; padding-block: 12px; border-top: 1px solid #454548; }
+.hub-scheduling .hub-scheduling-field { gap: 4px; }
+.hub-scheduling .hub-scheduling-form { align-items: start; }
+.hub-scheduling .hub-scheduling-form > button { justify-self: start; }
+.hub-scheduling-type-form { padding-block: 12px; border-bottom: 1px solid #454548; }
+.hub-scheduling .hub-branded-field { box-sizing: border-box; min-width: 0; }
+.hub-scheduling textarea.hub-branded-field { min-height: 70px; padding-block: 8px; border-radius: 8px; resize: vertical; }
+.hub-scheduling-checkbox { display: flex; align-items: center; gap: 8px; }
+.hub-scheduling-checkbox input { width: 16px; height: 16px; margin: 0; accent-color: var(--brand-primary); }
+.hub-scheduling-availability { padding: 10px; border: 1px solid #454548; border-radius: 8px; }
+.hub-scheduling-availability > summary { cursor: pointer; font-weight: 600; }
+.hub-scheduling-availability > summary::marker { color: var(--brand-primary); }
+.hub-scheduling-availability[open] > :not(summary) { margin-block-start: 10px; }
+.hub-scheduling-windows { display: grid; gap: 8px; }
+.hub-scheduling-windows:empty { display: none; }
+.hub-scheduling-window { padding-block-end: 8px; border-bottom: 1px solid #454548; }
+.hub-scheduling-slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 6px;
+  max-height: 16rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.hub-scheduling-slots:empty { display: none; }
+.hub-scheduling-empty {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 8px;
+  min-height: 112px;
+  color: #b3b3b3;
+  text-align: center;
+}
+.hub-scheduling-booked a { color: var(--brand-primary); text-decoration: underline; }
+.hub-scheduling input[type="datetime-local"]::-webkit-calendar-picker-indicator { background-color: #fff; }
+@container (min-width: 34rem) {
+  .hub-scheduling-layout { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .hub-scheduling-sidebar { padding-inline-end: 12px; }
+  .hub-scheduling-content { padding-inline-start: 12px; border-top: 0; border-inline-start: 1px solid #454548; }
+}
+@container (min-width: 24rem) {
+  .hub-scheduling-type-form, .hub-scheduling-window-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

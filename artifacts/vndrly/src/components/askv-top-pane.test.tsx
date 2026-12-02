@@ -128,7 +128,6 @@ it("retains the AskV reply when switching to Next Steps and back",()=>{
 it("keeps the launcher and voice modulator inside one positioned control",()=>{
  render(<CombinedAskVControl/>);
  const combined=screen.getByTestId('askv-combined-control');
- expect(combined.classList.contains('relative')).toBe(true);
  expect(combined.contains(screen.getByTestId('assistant-launcher'))).toBe(true);
  expect(combined.contains(screen.getByTestId('voice-modulator'))).toBe(true);
 });

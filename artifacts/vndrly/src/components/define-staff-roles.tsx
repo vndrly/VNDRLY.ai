@@ -35,7 +35,7 @@ export default function DefineStaffRoles({ vendorId, operations, logoSrc, compan
   return <Card data-testid="define-roles-card" className="define-staff-roles">
     <CardHeader><CardTitle><UserCheck size={20} />Define Roles</CardTitle>{query.data?.canEdit && <button type="button" className="vendor-mini-card-button" onClick={() => { choose(""); setOpen(true); }}>Add/Edit Roles</button>}</CardHeader>
     <CardContent>
-      {query.isPending ? <p>Loading roles…</p> : query.error ? <p role="alert">{query.error.message} <button type="button" onClick={() => void query.refetch()}>Retry</button></p> : <>
+      {query.isPending ? null : query.error ? <p role="alert">{query.error.message} <button type="button" onClick={() => void query.refetch()}>Retry</button></p> : <>
         <details><summary>Staff positions ({roles.length})</summary><div className="staff-role-directory">{roles.map(role => <button key={role.id} type="button" disabled={!query.data?.canEdit} onClick={() => { choose(role.id); setOpen(true); }}>{role.label}</button>)}</div></details>
         {platform.length > 0 && <details><summary>VNDRLY operational roles ({platform.length})</summary><p className="staff-role-platform">{platform.map(role => role.label).join(" · ")}</p></details>}
       </>}

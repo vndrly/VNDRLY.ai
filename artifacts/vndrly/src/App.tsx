@@ -8,6 +8,8 @@ import { GateOfflineUploader } from "@/components/gate-offline-saved";
 import { NextStepsNavButton, NextStepsProvider } from "@/components/next-steps";
 import TrainingCachePrefetch from "@/components/work-hub/training-cache-prefetch";
 import WorkHubCommunicationsPage from "@/pages/work-hub-communications";
+import { SampleTicketCommentPage, sampleCommentTicket } from "@/components/work-hub/sample-ticket-comment";
+import { DemoVisitRecordPage, demoVisitRecord } from "@/components/work-hub/visitor-notification-detail";
 import { trainingProgressMethod } from "@/lib/training-progress-experiment";
 import { Redirect, Switch, Route, Router as WouterRouter, useLocation, useRoute, useSearch } from "wouter";
 import { lazy, Suspense, useEffect } from "react";
@@ -69,6 +71,7 @@ const BillingSettingsPage = lazy(() => import("@/pages/billing-settings"));
 const BillsToPayPage = lazy(() => import("@/pages/bills-to-pay"));
 const StatementPage = lazy(() => import("@/pages/statement"));
 const FlaggedTicketsPage = lazy(() => import("@/pages/flagged-tickets"));
+const SafetyRubricPage = lazy(() => import("@/pages/safety-rubric"));
 const SafetyInboxPage = lazy(() => import("@/pages/safety-inbox"));
 const SafetyEventDetailPage = lazy(() => import("@/pages/safety-event-detail"));
 const SafetyReportPage = lazy(() => import("@/pages/safety-report"));
@@ -185,6 +188,17 @@ function GatekeeperRootRedirect() {
   return null;
 }
 
+const localDemoRoute = () => import.meta.env.DEV && ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
+
+function TicketDetailRoute({ id }: { id: string }) {
+  if (id === sampleCommentTicket.slug) {
+    return localDemoRoute()
+      ? <SampleTicketCommentPage />
+      : <Redirect to="/work-hub/chat" replace />;
+  }
+  return <div className="current-theme-page current-theme-legacy"><TicketDetail id={parseInt(id, 10)} /></div>;
+}
+
 function AdminRoutes() {
   const { user } = useAuth();
   return (
@@ -210,12 +224,13 @@ function AdminRoutes() {
         <Route path="/tickets" component={Tickets} />
         <Route path="/groups"><div className="current-theme-page current-theme-legacy"><Groups /></div></Route>
         <Route path="/flagged"><div className="current-theme-page current-theme-legacy"><FlaggedTicketsPage /></div></Route>
+        <Route path="/safety-rubric" component={SafetyRubricPage} />
         <Route path="/safety-score">{() => <Redirect to="/work-hub/library?tab=certifications" replace />}</Route>
         <Route path="/safety"><div className="current-theme-page current-theme-legacy"><SafetyInboxPage /></div></Route>
         <Route path="/safety-report"><div className="current-theme-page current-theme-legacy"><SafetyReportPage /></div></Route>
         <Route path="/safety-training"><div className="current-theme-page current-theme-legacy"><SafetyTrainingPage /></div></Route>
         <Route path="/safety/:id" component={SafetyEventDetailPage} />
-        <Route path="/tickets/:id">{(params) => <div className="current-theme-page current-theme-legacy"><TicketDetail id={parseInt(params.id)} /></div>}</Route>
+        <Route path="/tickets/:id">{(params) => <TicketDetailRoute id={params.id} />}</Route>
         <Route path="/mapping/crew/:id">{(params) => <div className="current-theme-page current-theme-legacy"><CrewReplayPage employeeId={parseInt(params.id)} /></div>}</Route>
         <Route path="/site-map"><div className="current-theme-page current-theme-legacy"><SiteMapPage /></div></Route>
         <Route path="/gate-log"><div className="current-theme-page current-theme-legacy"><GateLogPage /></div></Route>
@@ -235,7 +250,9 @@ function AdminRoutes() {
         <Route path="/statement">{() => ACCOUNTING_ENABLED ? <div className="current-theme-page current-theme-legacy"><StatementPage /></div> : <NotFound />}</Route>
         <Route path="/reports"><div className="current-theme-page current-theme-legacy"><ReportsPage /></div></Route>
         <Route path="/visitors"><div className="current-theme-page current-theme-legacy"><VisitorsPage /></div></Route>
-        <Route path="/visits/:id">{(params) => <div className="current-theme-page current-theme-legacy"><VisitDetailPage id={params.id} /></div>}</Route>
+        <Route path="/visits/:id">{({ id }) => id === demoVisitRecord.slug
+          ? localDemoRoute() ? <DemoVisitRecordPage /> : <Redirect to="/work-hub/chat" replace />
+          : <div className="current-theme-page current-theme-legacy"><VisitDetailPage id={id} /></div>}</Route>
         <Route path="/admin/vndrly"><div className="current-theme-page current-theme-legacy"><AdminVndrly /></div></Route>
         <Route path="/admin/rate-limits"><div className="current-theme-page current-theme-legacy"><AdminRateLimits /></div></Route>
         <Route path="/admin/removed-comments"><div className="current-theme-page current-theme-legacy"><AdminRemovedComments /></div></Route>
@@ -410,7 +427,7 @@ function AuthenticatedRouter() {
               <Route path="/account/location" component={AccountLocation} />
               <Route path="/notifications/preferences"><NotificationPreferencesPage /></Route>
               <Route path="/notifications" component={NotificationsInboxPage} />
-              <Route path="/tickets/:id">{(params) => <div className="current-theme-page current-theme-legacy"><TicketDetail id={parseInt(params.id)} /></div>}</Route>
+              <Route path="/tickets/:id">{(params) => <TicketDetailRoute id={params.id} />}</Route>
               <Route path="/">
                 <ForemanRootRedirect />
               </Route>
@@ -436,7 +453,7 @@ function AuthenticatedRouter() {
               <Route path="/account/location" component={AccountLocation} />
               <Route path="/notifications/preferences"><NotificationPreferencesPage /></Route>
               <Route path="/notifications" component={NotificationsInboxPage} />
-              <Route path="/tickets/:id">{(params) => <div className="current-theme-page current-theme-legacy"><TicketDetail id={parseInt(params.id)} /></div>}</Route>
+              <Route path="/tickets/:id">{(params) => <TicketDetailRoute id={params.id} />}</Route>
               <Route path="/*splat">{() => <Redirect to="/field" replace />}</Route>
             </Switch>
           </FieldPortalLayout>

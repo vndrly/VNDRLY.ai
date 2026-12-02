@@ -207,6 +207,22 @@ it.each([
   }
 });
 
+it("scrolls to the Hotlist card when the dashboard opens at its anchor", async () => {
+  const originalUrl = window.location.href;
+  window.history.replaceState(null, "", "/#hotlist");
+  try {
+    summaryFetcher.mockResolvedValue({});
+    activityFetcher.mockResolvedValue([]);
+    statsFetcher.mockResolvedValue([]);
+    renderWithClient();
+    const card = screen.getByTestId("hotlist-stub").parentElement!;
+    card.scrollIntoView = vi.fn();
+    await waitFor(() => expect(card.scrollIntoView).toHaveBeenCalledWith({ block: "start" }));
+  } finally {
+    window.history.replaceState(null, "", originalUrl);
+  }
+});
+
 describe("dashboard — rate-limit gate (Task #710)", () => {
   it("parks all three widgets when summary returns a `dashboard.rate_limited` 429", async () => {
     // The summary 429 is enough to trip the gate; all three queries

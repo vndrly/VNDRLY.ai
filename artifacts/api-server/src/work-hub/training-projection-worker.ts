@@ -7,6 +7,7 @@ import { storedCompanySafetyMaturity, companySafetyScoreSummary } from '../lib/c
 import { storedCompanySafetyReadiness } from '../lib/company-safety-readiness';
 import { storedCompanySafetyCatalog } from '../lib/safety-training-catalog-view';
 import type { WorkHubOwner } from '@workspace/api-zod';
+import {storedCompanySafetyRubric} from '../lib/company-safety-rubric';
 import {computeSafetyMetrics} from '../lib/safety-metrics';
 import {storedLibraryRows} from './library-service';
 
@@ -16,6 +17,7 @@ export async function rebuildTrainingOwner(owner: WorkHubOwner) {
     await repositoryCertificationProgress(db,owner,null,{optimized:true});
     await companySafetyScoreSummary(owner,{optimized:true});
     await storedCompanySafetyMaturity(owner);
+    await storedCompanySafetyRubric(owner);
     await storedCompanySafetyReadiness(owner);
     await storedCompanySafetyCatalog(owner);
     await companyTrainingProgress(owner);

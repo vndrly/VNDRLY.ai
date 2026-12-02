@@ -1,3 +1,4 @@
+import "@/components/work-hub/formatting.css";
 import "@/pages/vendor-profile.css";
 import { embeddedGatePage } from "@/lib/gate-dashboard-session";
 import EmbeddedWorkspace from "@/components/work-hub/embedded-workspace";
@@ -331,6 +332,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     <div
       className="portal-layout"
       data-fixed-chrome={FIXED_APP_CHROME}
+      data-work-hub={inWorkHub}
       style={brandStyleVars(brand)}
     >
       <aside
@@ -348,12 +350,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             // middle, white glossy highlight overlay on top. The partner
             // logo is shrunk with extra padding so the vignette frame is
             // visible around it.
-            <div className="relative w-16 h-16 shrink-0 mt-[2px] rounded-lg overflow-hidden">
+            <div className="portal-sidebar-logo-frame">
               <img
                 src={logoUnderlay}
                 alt=""
                 aria-hidden="true"
-                className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+                className="portal-sidebar-logo-layer"
                 style={{ opacity: 0.5 }}
                 draggable={false}
               />
@@ -361,14 +363,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 src={logoOverlay}
                 alt=""
                 aria-hidden="true"
-                className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+                className="portal-sidebar-logo-layer"
                 style={{ opacity: 0.7 }}
                 draggable={false}
               />
               <img
                 src={displayLogo}
                 alt={brand.name ? `${brand.name} Logo` : "Partner Logo"}
-                className="absolute inset-0 w-full h-full object-contain p-2"
+                className="portal-sidebar-logo-art"
                 draggable={false}
                 data-testid="img-sidebar-logo"
               />
@@ -377,12 +379,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <img
               src={displayLogo}
               alt={branded && brand.name ? `${brand.name} Logo` : "VNDRLY Logo"}
-              className={cn(
-                "rounded-lg shrink-0 mt-[2px]",
-                branded && sidebarLogoUrl
-                  ? "h-10 w-auto max-w-[80px] object-contain bg-white/10 p-1"
-                  : "w-10 h-10",
-              )}
+              className="portal-sidebar-logo"
+              data-brand-logo={Boolean(branded && sidebarLogoUrl)}
               draggable={false}
               data-testid="img-sidebar-logo"
             />
@@ -394,7 +392,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               has moved out of this row and is rendered full-width
               underneath the logo so it can read the full sidebar
               width. */}
-          <div className="flex-1 min-w-0 self-end">
+          <div className="portal-sidebar-identity-details">
 
             {user?.role === "vendor" && recentAvg !== null && (
               <div className="flex items-center gap-1 mt-0.5" data-testid="sidebar-vendor-rating">
@@ -434,6 +432,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         </div>
         <nav
           className="portal-sidebar-navigation"
+          data-employees-nav={location === "/field-employees" || undefined}
         >
           {inWorkHub && <Link href="/gate/change-over" onClick={() => setSidebarOpen(false)}><SidebarButton isActive={false} activeOnHover testId="nav-return-to-gate" branded={branded} brandPrimary={brand.primary} brandAccent={brand.accent}><ArrowLeft className="h-4 w-4"/>{t("gateNav.returnToGate")}</SidebarButton></Link>}
           {inWorkHub ? <WorkHubNavigation onNavigate={() => setSidebarOpen(false)} footer={user ? <SidebarButton isActive={false} activeOnHover onClick={() => { logout(); }} testId="nav-sign-out-sidebar" branded={branded} brandPrimary={brand.primary} brandAccent={brand.accent}><LogOut className="w-4 h-4" />{t("nav.signOut")}</SidebarButton> : null} /> : navItems.map((item) => {
@@ -491,10 +490,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             trigger={
               <button
                 type="button"
-                className="flex items-center gap-2 text-sm text-sidebar-foreground/80 leading-relaxed cursor-pointer transition-colors hover:[color:var(--brand-primary)] focus-visible:[color:var(--brand-primary)] focus:outline-none bg-transparent border-0 p-0"
+                className="portal-powered-by-trigger"
                 data-testid="button-askv-pane-refer-to-vndrly"
               >
-                <PoweredByVndrly textClassName="text-sidebar-foreground/80" />
+                <PoweredByVndrly />
               </button>
             }
           />
