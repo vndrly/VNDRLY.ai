@@ -830,6 +830,9 @@ importers:
       '@livekit/react-native-webrtc':
         specifier: ^150.2.0
         version: 150.2.0(react-native@0.81.5(@babel/core@7.29.6)(@types/react@19.1.17)(react@19.1.0))
+      '@react-navigation/native':
+        specifier: 7.2.2
+        version: 7.2.2(react-native@0.81.5(@babel/core@7.29.6)(@types/react@19.1.17)(react@19.1.0))(react@19.1.0)
       '@rnmapbox/maps':
         specifier: ^10.3.5
         version: 10.3.5(expo@54.0.37)(react-dom@19.1.0(react@19.1.0))(react-native@0.81.5(@babel/core@7.29.6)(@types/react@19.1.17)(react@19.1.0))(react@19.1.0)

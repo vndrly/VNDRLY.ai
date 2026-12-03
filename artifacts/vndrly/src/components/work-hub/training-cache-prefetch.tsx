@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { isWorkHubAdmin, ownerForUser, workHubRequest } from "@/lib/work-hub-client";
@@ -10,12 +11,14 @@ import { effectiveTrainingProgressMethod, trainingProgressMethod } from "@/lib/t
  * the progress response still control whether team data can be displayed.
  */
 export default function TrainingCachePrefetch() {
+  const [location] = useLocation();
   const { user, isLoading } = useAuth();
   const cache = useQueryClient();
   const owner = ownerForUser(user);
   const method = effectiveTrainingProgressMethod();
   const enabled = method === "cache" || method === "render";
-  const canPrefetch = enabled && !isLoading && !!user && !!owner &&
+  const pageNeedsPrefetch = !/^\/work-hub\/(?:profile|calendar)\/?$/.test(location);
+  const canPrefetch = pageNeedsPrefetch && enabled && !isLoading && !!user && !!owner &&
     !user.offlineOnly && !user.requiresContextChoice && !user.mustChangePassword;
   const context = canPrefetch
     ? JSON.stringify([user?.userId, user?.activeMembershipId, owner?.type, owner?.id])
