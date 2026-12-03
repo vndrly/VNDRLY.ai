@@ -17,6 +17,30 @@ vi.mock("../assistant/askv-idempotency", async (importOriginal) => ({ ...await i
 import router from "./assistantConnection";
 import { resolveExecutableWorkHubToolRequest } from "../assistant/work-hub-tool-runtime";
 
+it("opens V work desk with actual grant context, no elevated tools, and no writes", async () => {
+  const { db } = await import("@workspace/db");
+  vi.spyOn(db,"select").mockReturnValueOnce({from:()=>({where:()=>({limit:async()=>[{name:"Synthetic company",primaryColor:"#168e98",logoUrl:null,logoSquareUrl:null}]})})} as never);
+  const credentials=await tokens("work_hub:read");
+  mocks.run.mockResolvedValue(JSON.stringify({tasks:[],shifts:[],meetings:[],announcements:[]}));
+  const result=await request(app).post(`${base}/mcp`).set("Authorization",`Bearer ${credentials.access_token}`).send({jsonrpc:"2.0",id:1,method:"tools/call",params:{name:"v_open_workdesk",arguments:{}}});
+  expect(result.body.result.isError,JSON.stringify(result.body)).toBe(false);
+  expect(result.body.result.structuredContent.view).toBe("my_workday");
+  const context=result.body.result._meta.vWorkdesk;
+  expect(context).toMatchObject({company:"Synthetic company",role:"vendor",grantedScopes:["work_hub:read"]});
+  expect(context.tools.length).toBeGreaterThan(0);
+  expect(context.tools.every((tool:{mode:string})=>tool.mode==="read")).toBe(true);
+  expect(context.tools.map((tool:{name:string})=>tool.name)).not.toContain("query_gate_stations");
+  expect(mocks.bound).not.toHaveBeenCalled();
+});
+
+it("denies a forged V work desk view outside the current connection grants", async () => {
+  const credentials=await tokens("work_hub:read");
+  const result=await request(app).post(`${base}/mcp`).set("Authorization",`Bearer ${credentials.access_token}`).send({jsonrpc:"2.0",id:1,method:"tools/call",params:{name:"v_open_workdesk",arguments:{view:"gate_board"}}});
+  expect(result.body.result.isError).toBe(true);
+  expect(mocks.run).not.toHaveBeenCalled();
+  expect(mocks.bound).not.toHaveBeenCalled();
+});
+
 it("recovers exact Fleet availability after an interrupted approved write without resending", async () => {
   const credentials = await tokens("fleet:dispatch");
   const actor = { ...session, activeMembershipId: 8, membershipRole: "admin" };

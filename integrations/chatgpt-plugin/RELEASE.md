@@ -1,3 +1,9 @@
+# VNDRLY plugin 1.23.0
+
+Adds V's interactive work desk inside ChatGPT using `v_open_workdesk`, existing company-scoped reads, and the same confirmation-bound actions. Shows server-derived account/company/role, connection scopes and available tools; supports Gate location selection, Work Hub records, calendar, assignments and VNDRLY/U training views; and filters only displayed records. The original compact dashboard and action panels remain compatible. Existing identities and permission grants are preserved.
+
+Uses VNDRLY grey, white lettering, branded card borders and rounded controls. ChatGPT owns conversation, voice and display-mode approval. Opening or refreshing never submits a check-in, marks notifications read, acknowledges policies or completes training. No support impersonation, shared improvement memory, model training, database migration or mobile release is introduced. Submission, approval and availability require separate evidence.
+
 # VNDRLY plugin 1.22.17
 
 Corrects MCP discovery metadata flagged by the publisher scanner. Reviewed action families expose fixed, individually named operations while preserving canonical authorization, permission checks and existing saved-action compatibility. Potentially destructive changes are advertised conservatively. Scheduling, flagging and reviewed action descriptions distinguish a pending preparation from execution. The generic action dispatcher remains accepted for older clients but is no longer advertised to the model. Existing plugin identities and grants remain unchanged.

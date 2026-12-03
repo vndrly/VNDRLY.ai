@@ -30,7 +30,7 @@ import { createRateLimiter } from "../lib/rate-limit-factory";
 import { validateAssistantSession, withAssistantGrants } from "../assistant/chatgpt-grant-store";
 import { ASSISTANT_ISSUER, ASSISTANT_RESOURCE, ASSISTANT_SCOPES, CHATGPT_CLIENT_ID, AssistantOAuthError, validateAssistantAuthorization, issueAssistantCode, exchangeAssistantCode, refreshAssistantTokens, assistantAccessMatches, assistantAccessHashMatches, assistantTokenHash, assistantTokenUserId } from "../assistant/chatgpt-oauth";
 import { chatGptActionTools, chatGptReadableTools, requireChatGptReadableTool, chatGptReadToolDescription, chatGptReadToolOutput, chatGptReadToolAnnotations } from "../assistant/chatgpt-tool-access";
-import { WORKSPACE_HTML, WORKSPACE_URI, WORKSPACE_TOOL, workspaceRequest, workspaceOutput } from "../assistant/chatgpt-workspace";
+import { WORKSPACE_HTML, WORKSPACE_URI, WORKSPACE_TOOL, workspaceRequest, workspaceOutput, V_WORKDESK_HTML, V_WORKDESK_URI, V_WORKDESK_TOOL, workdeskRequest } from "../assistant/chatgpt-workspace";
 import { askvPendingConfirmations, organizationKeyFromSession, runBoundTypedAskVTool } from "../assistant/askv-pending-confirmation";
 import { mutationIdempotencyKey, readPersistentAskVMutationResult } from "../assistant/askv-idempotency";
 import type { AssistantPreparedAction } from "../assistant/chatgpt-oauth";
@@ -350,11 +350,11 @@ router.post("/mcp", async (req, res) => {
   if (message.id === undefined) return res.status(202).end();
   if (message.method === "initialize") return reply({ protocolVersion: "2025-06-18", capabilities: { tools: { listChanged: false }, resources: { listChanged: false }, extensions: { "io.modelcontextprotocol/ui": {} } }, serverInfo: { name: "VNDRLY.ai", version: "1.3.0" }, instructions: "These tools access live VNDRLY records within the connected account permissions." });
   if (message.method === "ping") return reply({});
-  if (message.method === "resources/list") return reply({ resources: [{ uri: WORKSPACE_URI, name: "VNDRLY work desk", mimeType: "text/html;profile=mcp-app" }, { uri: ACTION_PANEL_URI, name: "VNDRLY action authorization", mimeType: "text/html;profile=mcp-app" }] });
+  if (message.method === "resources/list") return reply({ resources: [{ uri: V_WORKDESK_URI, name: "V · Gate and Work Hub", mimeType: "text/html;profile=mcp-app" }, { uri: WORKSPACE_URI, name: "VNDRLY work desk", mimeType: "text/html;profile=mcp-app" }, { uri: ACTION_PANEL_URI, name: "VNDRLY action authorization", mimeType: "text/html;profile=mcp-app" }] });
   if (message.method === "resources/read") {
     if ([ACTION_PANEL_URI, ATTENDANCE_ACTION_PANEL_URI, RECOVERY_ACTION_PANEL_URI, RECENT_ACTION_PANEL_URI, PREVIOUS_ACTION_PANEL_URI, LEGACY_ACTION_PANEL_URI].includes(message.params?.uri)) return reply({ contents: [{ uri: message.params.uri, mimeType: "text/html;profile=mcp-app", text: ACTION_PANEL_HTML, _meta: { "openai/widgetDescription": "VNDRLY action authorization panel. Shows the exact prepared change, current saved status, and actual result after submission. Location-dependent changes use the secure device authorization link.", ui: { csp: { connectDomains: [], resourceDomains: [] }, prefersBorder: true } } }] });
-    if (message.params?.uri !== WORKSPACE_URI) return res.json({ jsonrpc: "2.0", id: message.id, error: { code: -32602, message: "Unknown resource" } });
-    return reply({ contents: [{ uri: WORKSPACE_URI, mimeType: "text/html;profile=mcp-app", text: WORKSPACE_HTML, _meta: { "openai/ui": { availableDisplayModes: ["inline", "pip", "fullscreen"] }, ui: { csp: { connectDomains: [], resourceDomains: ["https://vndrly.ai", "https://bihjmgbdzbhcnsuhzzwo.supabase.co", ...((authorized.scopes.includes("crew:read") || authorized.scopes.includes("fleet:read")) ? ["https://api.mapbox.com"] : [])] }, prefersBorder: true } } }] });
+    if (![WORKSPACE_URI, V_WORKDESK_URI].includes(message.params?.uri)) return res.json({ jsonrpc: "2.0", id: message.id, error: { code: -32602, message: "Unknown resource" } });
+    return reply({ contents: [{ uri: message.params.uri, mimeType: "text/html;profile=mcp-app", text: message.params.uri === V_WORKDESK_URI ? V_WORKDESK_HTML : WORKSPACE_HTML, _meta: { "openai/ui": { availableDisplayModes: ["inline", "pip", "fullscreen"] }, ui: { csp: { connectDomains: [], resourceDomains: ["https://vndrly.ai", "https://bihjmgbdzbhcnsuhzzwo.supabase.co", ...((authorized.scopes.includes("crew:read") || authorized.scopes.includes("fleet:read")) ? ["https://api.mapbox.com"] : [])] }, prefersBorder: true } } }] });
   }
   if (message.method === "tools/list") {
     const fleetUpgrades = await fleetUpgradeDiscovery(authorized.session, authorized.scopes);
@@ -378,7 +378,7 @@ router.post("/mcp", async (req, res) => {
       if (authorized.session.role !== "admin" && ["get_work_hub_calendar", "get_work_hub_calendar_item", "get_work_hub_meeting_catchup", "find_work_hub_meeting_times"].every(name => reads.some(tool => tool.name === name)) && chatGptActionTools(authorized.session, authorized.scopes).some(tool => tool.name === "manage_work_hub_meeting")) reads.push(PLAN_EXECUTION_CALENDAR_TOOL);
       if (chatGptActionTools(authorized.session, authorized.scopes).some(tool => tool.name === "manage_work_hub_task")) reads.push(PLAN_EXECUTION_PREPARE_TOOL,...backgroundStepOperationTools(new Set([...availablePlanReadNames(authorized.session,authorized.scopes),...chatGptActionTools(authorized.session,authorized.scopes).map(tool=>tool.name)])));
     }
-    if (reads.some(tool => ["get_work_hub_briefing", "get_work_hub_calendar", "query_gate_stations", "lookup_user_progress", "query_tickets", "query_notifications", "query_field_trips", "query_fleet_briefing", "query_fleet_site_activity", "query_asset_custody", "search_marketplace_services"].includes(tool.name))) reads.push(WORKSPACE_TOOL);
+    if (reads.some(tool => ["get_work_hub_briefing", "get_work_hub_calendar", "query_gate_stations", "lookup_user_progress", "query_tickets", "query_notifications", "query_field_trips", "query_fleet_briefing", "query_fleet_site_activity", "query_asset_custody", "search_marketplace_services"].includes(tool.name))) reads.push(WORKSPACE_TOOL, V_WORKDESK_TOOL);
     const actions = chatGptActionTools(authorized.session, authorized.scopes);
     const upgradeTools = financeConsentUpgradeTools(authorized.session, authorized.scopes).map(tool => ({ name: tool.name, description: `${tool.description} Additional finance consent is required before preparation; this does not transfer money.`, inputSchema: { ...tool.inputSchema, properties: Object.fromEntries(Object.entries(tool.inputSchema.properties ?? {}).filter(([key]) => !SERVER_ACTION_FIELDS.has(key))), required: (tool.inputSchema.required ?? []).filter(key => !SERVER_ACTION_FIELDS.has(key)) }, securitySchemes: FINANCE_SECURITY_SCHEMES, annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false }, _meta: { securitySchemes: FINANCE_SECURITY_SCHEMES } }));
     upgradeTools.push(...fleetUpgradeDescriptors.filter(tool => !tool.annotations.readOnlyHint));
@@ -553,17 +553,17 @@ router.post("/mcp", async (req, res) => {
       const outcome = { reference: args.reference, status: saved.state, ok: saved.state === "completed" && !result?.error && result?.ok !== false, result };
       return reply({ structuredContent: outcome, content: [{ type: "text", text: JSON.stringify(outcome) }], isError: saved.state === "completed" && !outcome.ok });
     }
-    if (name === "v_show_workspace") {
+    if (name === "v_show_workspace" || name === "v_open_workdesk") {
       const allowedNames = new Set(chatGptReadableTools(authorized.session, authorized.scopes).map(tool => tool.name));
       const upgrades = typeof args.view === "string" && args.view.startsWith("fleet")
         ? await fleetUpgradeDiscovery(authorized.session, authorized.scopes) : [];
-      const request = workspaceRequest(args, new Set([...allowedNames, ...upgrades.filter(item => !item.tool.mutating).map(item => item.tool.name)]));
+      const request = (name === "v_open_workdesk" ? workdeskRequest : workspaceRequest)(args, new Set([...allowedNames, ...upgrades.filter(item => !item.tool.mutating).map(item => item.tool.name)]));
       const missing = upgrades.find(item => item.tool.name === request.sourceTool);
       if (missing) return reply(fleetConsentChallenge(ASSISTANT_ISSUER, authorized.scopes, missing.scope));
       const source = requireChatGptReadableTool(authorized.session, authorized.scopes, request.sourceTool);
       const raw = chatGptReadToolOutput(source.name, JSON.parse(await runTool(source.name, request.sourceArguments, authorized.session, "")), authorized.scopes);
       const output = workspaceOutput(request.view, source.name, request.sourceArguments, raw);
-      if(request.view === "my_workday") {
+      if(request.view === "my_workday" || name === "v_open_workdesk") {
         const table = authorized.session.vendorId ? vendorsTable : authorized.session.partnerId ? partnersTable : null;
         const organizationId = authorized.session.vendorId ?? authorized.session.partnerId;
         if(table && organizationId) {
@@ -618,7 +618,28 @@ router.post("/mcp", async (req, res) => {
         if (request.view !== "gate_board") await writeAskVActionAudit({ session: authorized.session, clientSurface: "api", inputMode: "web_text", provider: "chatgpt_mcp", toolName: "query_gate_stations", targetType: "site", toolInput: {}, toolOutput: gates, resultStatus: gates.error ? "failure" : "success" });
       }
       await writeAskVActionAudit({ session: authorized.session, clientSurface: "api", inputMode: "web_text", provider: "chatgpt_mcp", toolName: source.name, targetType: source.auditTarget, toolInput: request.sourceArguments, toolOutput: raw, resultStatus: "success" });
-      return reply({ content: [{ type: "text", text: JSON.stringify(output) }], structuredContent: output, isError: false });
+      const gateDiscovery = raw && typeof raw === "object" ? raw as {stations?:unknown;sites?:unknown} : {};
+      const workdeskMeta = name === "v_open_workdesk" ? { vWorkdesk: {
+        account: authorized.session.displayName || "Connected VNDRLY account",
+        company: output.branding?.name || (authorized.session.role === "admin" ? "VNDRLY platform" : "Company name unavailable"),
+        role: authorized.session.role, membershipRole: authorized.session.membershipRole, vendorRole: authorized.session.vendorRole,
+        grantedScopes: authorized.scopes, branding: output.branding,
+        locations: request.sourceTool === "query_gate_stations"
+          ? (Array.isArray(gateDiscovery.stations) ? gateDiscovery.stations : Array.isArray(gateDiscovery.sites) ? gateDiscovery.sites : []).slice(0,50).flatMap((value: unknown) => {
+            if (!value || typeof value !== "object") return [];
+            const location=value as Record<string,unknown>;
+            const station = Array.isArray(gateDiscovery.stations);
+            const id = location.id;
+            if (station ? typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id) : !Number.isSafeInteger(id) || Number(id) < 1) return [];
+            return [{ name: typeof location.name === "string" ? location.name : "Authorized location", ...(station ? {stationId:id} : {siteId:id}) }];
+          }) : [],
+        ...(request.view === "gate_board" && Number.isSafeInteger(request.sourceArguments.siteId) && output.availableViews.includes("gate_arrivals") ? { arrivalsSiteId: request.sourceArguments.siteId } : {}),
+        tools: [
+          ...exposedOperationTools(chatGptReadableTools(authorized.session, authorized.scopes)).map(tool => ({name:tool.name,description:chatGptReadToolDescription(tool),mode:"read"})),
+          ...exposedOperationTools(chatGptActionTools(authorized.session, authorized.scopes)).map(tool => ({name:tool.name,description:preparedToolDescription(tool),mode:"prepare"})),
+        ],
+      } } : undefined;
+      return reply({ content: [{ type: "text", text: JSON.stringify(output) }], structuredContent: output, ...(workdeskMeta ? { _meta: workdeskMeta } : {}), isError: false });
     }
     if (name === "v_action_status") {
       if (assistantTokenUserId(args.reference) !== authorized.session.userId) throw new Error("Action unavailable");
