@@ -90,6 +90,13 @@ export default defineConfig({
         DATABASE_URL: isolation.databaseUrl,
         TEST_DATABASE_URL: isolation.testDatabaseUrl,
         VNDRLY_ISOLATED_TEST_DB: "1",
+        // Deliberately configured after the isolated DB assertion above.
+        // Never forward inherited provider credentials or a remote server URL.
+        ...(process.env.VNDRLY_TEST_LIVEKIT === "1" ? {
+          LIVEKIT_URL: "ws://127.0.0.1:7880",
+          LIVEKIT_API_KEY: "devkey",
+          LIVEKIT_API_SECRET: "secret",
+        } : {}),
       },
       stdout: "ignore",
       stderr: "pipe",

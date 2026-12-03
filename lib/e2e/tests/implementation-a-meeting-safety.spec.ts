@@ -104,7 +104,7 @@ test("manual crash reporting persists and escalates even when live services are 
   }
 });
 
-test("a view-only call participant accepts once in place and immediately becomes active", async ({
+test("accepting a call authorizes participation and repeated consent remains active", async ({
   browser,
   page,
 }) => {
@@ -140,10 +140,10 @@ test("a view-only call participant accepts once in place and immediately becomes
     expect(viewOnlyResponse.status()).toBe(200);
     const viewOnly = await viewOnlyResponse.json();
     expect(viewOnly).toMatchObject({
-      participationMode: "view_only",
-      authorizationRequired: true,
-      consentAccepted: false,
-      roomId: null,
+      participationMode: "active",
+      authorizationRequired: false,
+      consentAccepted: true,
+      roomId: expect.any(String),
     });
     const authorization = await participantPage.request.post(
       `/api/work-hub/meetings/${call.occurrenceId}/consent`,

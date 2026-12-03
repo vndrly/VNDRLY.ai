@@ -8,7 +8,7 @@ import {
   View,
 } from "react-native";
 
-const BACKGROUND = "#3a3d42";
+export const VNDRLY_PAGE_BACKGROUND = "#3a3d42";
 
 type Props = {
   children: ReactNode;
@@ -22,7 +22,7 @@ export default function VndrlyPageBackground({ children }: Props) {
   }, []);
 
   return (
-    <View style={styles.root}>
+    <View style={styles.root} testID="vndrly-page-background">
       {width < 768 ? (
         <Image
           resizeMode="cover"
@@ -39,7 +39,7 @@ export default function VndrlyPageBackground({ children }: Props) {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: BACKGROUND,
+    backgroundColor: VNDRLY_PAGE_BACKGROUND,
   },
   backgroundImage: {
     position: "absolute",

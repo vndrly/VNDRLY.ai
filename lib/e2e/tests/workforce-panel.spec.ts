@@ -34,8 +34,8 @@ test("Workforce profiles, availability and real offers preserve the employee acc
     for (const employee of employees) await pool.query("INSERT INTO work_hub_availability(owner_org_type,owner_org_id,user_id,starts_at,ends_at,available) VALUES('vendor',$1,$2,$3,$4,true)", [admin.vendorId, employee.userId, startsAt, endsAt]);
 
     await loginAsVendor(page, admin);
-    await page.goto("/work-hub/calendar");
-    const workforce = page.getByRole("region", { name: "Workforce", exact: true });
+    await page.goto("/work-hub");
+    const workforce = page.getByRole("region", { name: "Shifts", exact: true });
     await workforce.getByRole("button", { name: /On Call.*1 on call.*1 unavailable/ }).click();
     await expect(workforce.getByRole("button", { name: /Alex Example/ })).toBeVisible();
     await workforce.getByRole("button", { name: "Unavailable · 1", exact: true }).click();
@@ -55,13 +55,15 @@ test("Workforce profiles, availability and real offers preserve the employee acc
 
     await page.request.post("/api/auth/logout");
     await loginAsVendor(page, employees[0]);
-    await page.goto("/work-hub/calendar");
-    await page.getByRole("button", { name: /My Shift Offers.*1/ }).click();
-    const responsePromise = page.waitForResponse(response => response.url().includes("/offers/") && response.url().endsWith("/respond") && response.request().method() === "POST");
-    await page.getByRole("region", { name: "My Shift Offers", exact: true }).getByRole("button", { name: "Accept", exact: true }).click();
-    const response = await responsePromise;
+    // The home card is summary-only; employee responses remain an authenticated API boundary.
+    const incomingResponse = await page.request.get("/api/work-hub/workforce/offers");
+    expect(incomingResponse.ok()).toBeTruthy();
+    const incoming = (await incomingResponse.json()).offers.find((offer: { shiftId: string }) => offer.shiftId === shift);
+    expect(incoming).toBeTruthy();
+    const response = await page.request.post(`/api/work-hub/shifts/${shift}/offers/${incoming.id}/respond`, {
+      data: { operationId: crypto.randomUUID(), expectedVersion: incoming.shiftVersion, decision: "accepted" },
+    });
     expect(response.status(), await response.text()).toBe(200);
-    await expect(page.getByText("Offer accepted. Assignment saved.", { exact: true })).toBeVisible();
     expect((await pool.query("SELECT user_id,status FROM work_hub_shift_assignments WHERE shift_id=$1", [shift])).rows).toEqual([{ user_id: employees[0].userId, status: "accepted" }]);
     expect((await pool.query("SELECT assigned_count,actual_count,state FROM workforce_coverage_records WHERE shift_id=$1", [shift])).rows[0]).toEqual({ assigned_count: 1, actual_count: 0, state: "uncovered" });
   } finally { await pool.end(); }
