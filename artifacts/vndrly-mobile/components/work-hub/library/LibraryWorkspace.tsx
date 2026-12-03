@@ -63,8 +63,10 @@ const assignmentsSchema = z
   }));
 export default function LibraryWorkspace({
   canManage = false,
+  quiet = false,
 }: {
   canManage?: boolean;
+  quiet?: boolean;
 }) {
   const { t } = useTranslation(),
     colors = useColors(),
@@ -157,11 +159,12 @@ export default function LibraryWorkspace({
           </View>
         )}
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 12, paddingBottom: 16 }}>
-        {!!relevant.error && (
+        {!quiet && !!relevant.error && (
           <Text accessibilityRole="alert" style={label}>{relevant.error}</Text>
         )}
         {(tab === "bundles" || tab === "training") && (
           <VndrlyUCatalog
+            quiet={quiet}
             mine={tab === "bundles" && mine}
             kind={tab === "bundles" ? "programs" : "courses"}
             search={search}

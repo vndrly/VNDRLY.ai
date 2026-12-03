@@ -27,6 +27,21 @@ beforeEach(() => {
 });
 
 describe("native auth scopes", () => {
+  it("keeps metadata normalization current but invalidates changed permissions and logout", async () => {
+    const auth = await import("./auth");
+    const user = { id: 7, username: "synthetic", displayName: "Synthetic User", role: "vendor", vendorId: 9, activeMembershipId: 3,
+      availableMemberships: [{ id: 3, orgType: "vendor" as const, orgId: 9, role: "admin", orgName: "Synthetic Company", orgLogoUrl: null, vendorPeopleId: null }] };
+    await auth.setUser(user);
+    const scope = auth.captureAuthScope();
+    await auth.setUser({ ...user, displayName: "Updated name", vendorRole: null, vendorPeopleId: null, managedSubcontractor: null, mustChangePassword: false,
+      availableMemberships: [{ ...user.availableMemberships[0], orgName: "Updated company name" }] });
+    expect(auth.isAuthScopeCurrent(scope)).toBe(true);
+    await auth.setUser({ ...user, availableMemberships: [{ ...user.availableMemberships[0], role: "field" }] });
+    expect(auth.isAuthScopeCurrent(scope)).toBe(false);
+    const next = auth.captureAuthScope();
+    await auth.setUser(null);
+    expect(auth.isAuthScopeCurrent(next)).toBe(false);
+  });
   it("preserves in-flight reads during an unchanged startup account refresh", async () => {
     const auth = await import("./auth");
     const user = { id: 1066, username: "test", displayName: "Test", role: "vendor", vendorId: 1054, activeMembershipId: 792 };

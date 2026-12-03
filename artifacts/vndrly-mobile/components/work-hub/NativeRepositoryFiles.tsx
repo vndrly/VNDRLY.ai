@@ -284,8 +284,6 @@ export default function NativeRepositoryFiles({
         </Text>
       )}
       {q.error && <Text accessibilityRole="alert" style={text}>{q.error.message}</Text>}
-      {q.isLoading && <Text style={{ color: c.mutedForeground }}>Loading files…</Text>}
-      {!q.isLoading && !q.error && visibleFiles.length === 0 && <Text style={{ color: c.mutedForeground }}>No files match this view.</Text>}
       {visibleFiles.map((f: any) => (
           <View key={f.id}>
             {button(f.data.name, () => {
