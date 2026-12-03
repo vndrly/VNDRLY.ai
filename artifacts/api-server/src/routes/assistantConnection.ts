@@ -242,9 +242,9 @@ router.get("/device/fleet/:handoff", async (req, res) => {
   }
 });
 router.get("/authorize", async (req, res) => {
-  // The consent POST redirects to the fixed ChatGPT callback. Helmet's default
-  // form-action self would otherwise block that browser redirect after success.
-  res.set("Content-Security-Policy", "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; form-action 'self' https://chatgpt.com/connector_platform_oauth_redirect");
+  // The ChatGPT callback relays scanner authorization back to the publisher.
+  // Browsers enforce form-action across both redirects after the consent POST.
+  res.set("Content-Security-Policy", "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; form-action 'self' https://chatgpt.com/connector_platform_oauth_redirect https://platform.openai.com/apps-manage/oauth");
   try {
     const authorizationRequest = await validateAssistantAuthorization(req.query, await clientRedirects());
     if (typeof req.query.state !== "string" || req.query.state.length > 4096) throw new AssistantOAuthError("invalid_request");

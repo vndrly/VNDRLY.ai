@@ -241,7 +241,8 @@ it.each([false, true])('rechecks observed plan completion at approval (changed t
 async function consent(scope = auth.scope) {
   const response = await request(app).get(`${base}/authorize`).query({ ...auth, scope }).set("Cookie", cookie());
   expect(response.status).toBe(200);
-  expect(response.headers["content-security-policy"]).toContain("form-action 'self' https://chatgpt.com/connector_platform_oauth_redirect");
+  expect(response.headers["content-security-policy"].split("; ").find((directive: string) => directive.startsWith("form-action ")))
+    .toBe("form-action 'self' https://chatgpt.com/connector_platform_oauth_redirect https://platform.openai.com/apps-manage/oauth");
   const consentValue = /name="consent" value="([^"]+)"/.exec(response.text)![1];
   const nonceCookie = response.headers["set-cookie"][0].split(";")[0];
   return { consentValue, selectedScopes: scope.split(" "), cookies: `${cookie()}; ${nonceCookie}` };
