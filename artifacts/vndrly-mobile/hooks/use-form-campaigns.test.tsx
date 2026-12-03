@@ -1,15 +1,15 @@
 import React from "react";
 import { renderHook, waitFor, act, cleanup } from "@testing-library/react";
 import { it, expect, vi, afterEach } from "vitest";
-const m = vi.hoisted(() => ({ fetch: vi.fn() }));
+const m = vi.hoisted(() => ({ fetch: vi.fn(), generation: 1, users: new Set<() => void>() }));
 vi.mock("@/lib/api", () => ({ apiFetch: m.fetch }));
 vi.mock("@/hooks/use-auth", () => ({
   useAuth: () => ({ user: { id: 7, vendorId: 9, activeMembershipId: 3 } }),
 }));
 vi.mock("@/lib/auth", () => ({
-  captureAuthScope: () => ({ generation: 1 }),
-  isAuthScopeCurrent: () => true,
-  subscribeUser: () => () => {},
+  captureAuthScope: () => ({ generation: m.generation }),
+  isAuthScopeCurrent: (scope: { generation: number }) => scope.generation === m.generation,
+  subscribeUser: (listener: () => void) => { m.users.add(listener); return () => m.users.delete(listener); },
   subscribeToken: () => () => {},
 }));
 vi.mock("expo-crypto", () => ({
@@ -25,6 +25,20 @@ import { useFormCampaigns } from "@/lib/use-form-campaigns";
 afterEach(() => {
   cleanup();
   m.fetch.mockReset();
+  m.generation = 1;
+  m.users.clear();
+});
+it("restarts a read after scope refresh even when the user/company key is unchanged", async () => {
+  let finishOld!: (value: unknown) => void;
+  m.fetch.mockImplementationOnce(() => new Promise(resolve => { finishOld = resolve; }))
+    .mockResolvedValue({ title: "Current authorized result" });
+  const h = renderHook(() => useFormCampaigns("/work-crews", value => value as { title: string }));
+  await waitFor(() => expect(m.fetch).toHaveBeenCalledOnce());
+  act(() => { m.generation += 1; m.users.forEach(listener => listener()); });
+  await waitFor(() => expect(h.result.current.data?.title).toBe("Current authorized result"));
+  expect(m.fetch).toHaveBeenCalledTimes(2);
+  await act(async () => finishOld({ title: "Obsolete result" }));
+  expect(h.result.current.data?.title).toBe("Current authorized result");
 });
 it("loads a new instance immediately and never installs an old read into its page", async () => {
   let resolveA: (v: any) => void = () => {};

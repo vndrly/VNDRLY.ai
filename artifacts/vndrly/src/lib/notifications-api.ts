@@ -1,5 +1,22 @@
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
+/** Keep slow background inbox reads out of Vite's six HTTP/1 browser slots.
+ * The local API already accepts this dev origin and uses the same localhost
+ * cookie. Hosted/embedded URLs and every mutation keep their original path.
+ */
+export function notificationReadUrl(input: string, origin = typeof window === "undefined" ? "" : window.location.origin): string {
+  const path = `${BASE}${input}`;
+  if (!import.meta.env.DEV || !/^\/api\/notifications(?:\/unread-count)?(?:\?|$)/.test(input)) return path;
+  try {
+    const page = new URL(origin);
+    const target = new URL(import.meta.env.VITE_API_PROXY_TARGET ?? "");
+    if (page.protocol !== "http:" || page.hostname !== "localhost" || page.port !== "5173"
+      || target.protocol !== "http:" || !["localhost", "127.0.0.1", "[::1]"].includes(target.hostname)
+      || target.port !== "8080" || target.pathname !== "/" || target.search || target.hash || target.username || target.password) return path;
+    return `http://localhost:8080${path}`;
+  } catch { return path; }
+}
+
 export const NOTIFICATION_CREATED_BROWSER_EVENT =
   "vndrly:notification-created";
 
@@ -76,7 +93,8 @@ export type NotificationPreferences = {
 // We try to parse JSON regardless of `Content-Type` because the rate-limit
 // factory always responds with a structured JSON body even on 429.
 async function jsonFetch<T>(input: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE}${input}`, { credentials: "include", headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) }, ...init });
+  const readOnly = !init?.method || ["GET", "HEAD"].includes(init.method.toUpperCase());
+  const res = await fetch(readOnly ? notificationReadUrl(input) : `${BASE}${input}`, { credentials: "include", headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) }, ...init });
   if (!res.ok) {
     let data: unknown = null;
     try {

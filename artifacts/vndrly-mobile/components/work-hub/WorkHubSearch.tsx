@@ -1,6 +1,6 @@
 import { ModalPressable as Pressable, ModalTextInput as TextInput } from "@/components/ModalDraft";
 import { GATE_ONLY_RELEASE } from "@/lib/gate-release";
-import React, { useId, useRef, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -61,10 +61,14 @@ export function WorkHubSearch({
   onOpen,
   initialFilters,
   embedded = false,
+  quiet = false,
+  autoSearch = false,
 }: {
   onOpen: (destination: WorkHubSearchDestination) => void;
   initialFilters?: WorkHubSearchFilters;
   embedded?: boolean;
+  quiet?: boolean;
+  autoSearch?: boolean;
 }) {
   const { t } = useTranslation();
   const typeLabel = (type: string) =>
@@ -135,6 +139,15 @@ export function WorkHubSearch({
       setLoading(false);
     }
   };
+
+  const initialSearchStarted = useRef(false);
+  useEffect(() => {
+    // Home's existing ?q= link should open its results without a second submit.
+    if (!initialSearchStarted.current && autoSearch && (initialFilters?.query.trim().length ?? 0) >= 2) {
+      initialSearchStarted.current = true;
+      void submit();
+    }
+  }, []);
 
   const loadMore = async () => {
     if (!nextCursor || !submittedFilters) return;
@@ -263,7 +276,7 @@ export function WorkHubSearch({
         testID="search-results-divider"
         style={{ height: 2, backgroundColor: colors.primary }}
       />
-      {error ? (
+      {!quiet && error ? (
         <Text
           nativeID={errorId}
           accessibilityRole="alert"
@@ -279,7 +292,7 @@ export function WorkHubSearch({
           {error}
         </Text>
       ) : null}
-      {loading ? (
+      {!quiet && loading ? (
         <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
           <ActivityIndicator color={colors.primary} />
           <Text style={{ color: colors.text }}>
@@ -287,17 +300,17 @@ export function WorkHubSearch({
           </Text>
         </View>
       ) : null}
-      {!loading && results === null ? (
+      {!quiet && !loading && results === null ? (
         <Text style={{ color: colors.mutedForeground }}>
           {t("workHubSearch.initial")}
         </Text>
       ) : null}
-      {!loading && results?.length === 0 ? (
+      {!quiet && !loading && results?.length === 0 ? (
         <Text style={{ color: colors.mutedForeground }}>
           {t("workHubSearch.empty")}
         </Text>
       ) : null}
-      {cappedSources.length > 0 ? (
+      {!quiet && cappedSources.length > 0 ? (
         <Text style={{ color: colors.mutedForeground }}>
           {t("workHubSearch.capped", {
             sources: cappedSources.map(typeLabel).join(", "),
@@ -344,7 +357,7 @@ export function WorkHubSearch({
           {t("workHubSearch.loadMore")}
         </ProfileMiniCardButton>
       ) : null}
-      {openingTitle ? (
+      {!quiet && openingTitle ? (
         <Text style={{ color: colors.mutedForeground }}>
           {t("workHubSearch.opening", { title: openingTitle })}
         </Text>

@@ -19,6 +19,7 @@ import { readWorkHubGateSites, readWorkHubHome } from "@/lib/work-hub-startup-re
 import { changeOverRequest } from "@/lib/change-over-api";
 import { embeddedIosGatePage } from "@/lib/gate-dashboard-session";
 import { subscribeSharedEventStream } from "@/lib/shared-notification-stream";
+import { notificationReadUrl } from "@/lib/notifications-api";
 import { useDailyWork } from "./daily-workspace";
 import { WorkHubMiniCardButton, WorkHubPageHeading, WorkHubSurface } from "./chrome";
 import { canUseGateWorkspace } from "./account-workspace";
@@ -30,7 +31,7 @@ import "./home.css";
 
 type Row = Record<string, any>;
 async function read<T>(path: string): Promise<T> {
-  const response = await fetch(path, { credentials: "include", signal: AbortSignal.timeout(30000) });
+  const response = await fetch(notificationReadUrl(path), { credentials: "include", signal: AbortSignal.timeout(30000) });
   if (!response.ok) throw new Error("Work Hub source unavailable");
   return response.json();
 }
