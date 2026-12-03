@@ -24,6 +24,13 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 function mount() { return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}><Subscriptions /></QueryClientProvider>); }
+it("explains a missing company context instead of showing an internal error key", async () => {
+  fetcher.mockResolvedValue({ ok: false, status: 400, json: async () => ({ code: "subscription.company_required" }) });
+  mount();
+  expect((await screen.findByRole("alert")).textContent).toContain("Select a company to view subscriptions.");
+  expect(screen.queryByText("subscription.company_required")).toBeNull();
+  expect(fetcher.mock.calls.every(([, init]) => init?.method !== "POST")).toBe(true);
+});
 it("creates an actual named subscription and employee assignment with the entered annual cost", async () => {
   mount(); fireEvent.click(await screen.findByRole("button", { name: "Add subscription" }));
   fireEvent.change(screen.getByLabelText("Subscription name"), { target: { value: "Popular Mechanics" } });

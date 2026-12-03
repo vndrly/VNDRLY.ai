@@ -504,6 +504,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         )}
         <main
           ref={contentRef}
+          data-admin-portal={user?.role === "admin" && !inWorkHub ? "true" : undefined}
           className={cn(
             "portal-phone-main",
             location === "/" && user?.role === "vendor" && "vendor-workspace-page vendor-dashboard-shell",
