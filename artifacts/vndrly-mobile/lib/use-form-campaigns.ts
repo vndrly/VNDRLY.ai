@@ -24,7 +24,8 @@ export function useFormCampaigns<T>(
   const [data, setData] = useState<T | null>(null),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
-    [loading, setLoading] = useState(false);
+    [loading, setLoading] = useState(false),
+    [authEpoch, setAuthEpoch] = useState(0);
   const scope = useRef(captureAuthScope()),
     mounted = useRef(false),
     pendingRead = useRef(new Set<string>()),
@@ -45,16 +46,17 @@ export function useFormCampaigns<T>(
   } | null>(null);
   const reload = useCallback(async () => {
     const view = `${key}:${path}`;
+    const current = scope.current;
+    const readKey = `${view}:${current.generation}`;
     if (
       !mounted.current ||
-      pendingRead.current.has(view) ||
+      pendingRead.current.has(readKey) ||
       !foreground.current ||
       currentView.current !== view
     )
       return;
-    const current = scope.current;
     const readParser = parser.current;
-    pendingRead.current.add(view);
+    pendingRead.current.add(readKey);
     setLoading(true);
     try {
       const raw = await apiFetch<unknown>(path, undefined, current);
@@ -84,7 +86,7 @@ export function useFormCampaigns<T>(
         setError(e instanceof Error ? e.message : "Campaign unavailable");
       }
     } finally {
-      pendingRead.current.delete(view);
+      pendingRead.current.delete(readKey);
       if (
         mounted.current &&
         isAuthScopeCurrent(current) &&
@@ -92,7 +94,7 @@ export function useFormCampaigns<T>(
       )
         setLoading(false);
     }
-  }, [path, key]);
+  }, [path, key, authEpoch]);
   useEffect(() => {
     scope.current = captureAuthScope();
     mounted.current = true;
@@ -102,10 +104,15 @@ export function useFormCampaigns<T>(
     setBusy(false);
     const invalidate = () => {
       if (!isAuthScopeCurrent(scope.current)) {
+        dataView.current = null;
         setData(null);
-        setError("Account changed. Reopen this page.");
+        setError("");
         attempt.current = null;
         mounted.current = false;
+        // A background /auth/me refresh can advance the scope without
+        // changing this view's user/company key. Restart through the effect
+        // so reads use the new scope rather than leaving this hook disabled.
+        setAuthEpoch(value => value + 1);
       }
     };
     const a = subscribeUser(invalidate),

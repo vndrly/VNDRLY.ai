@@ -1,11 +1,14 @@
-import { useEffect } from "react";
+import { useEffect, type CSSProperties } from "react";
+import { useGetPublicPlatformBrand } from "@workspace/api-client-react";
 import { AssistantPanel } from "@/components/assistant-panel";
 import { useAuth } from "@/hooks/use-auth";
 import { V_WIN_SESSION_CHANGE } from "@/lib/v-win";
+import { DEFAULT_BRAND_PRIMARY, DEFAULT_BRAND_ACCENT } from "@/hooks/use-brand";
 import "@/components/v-win.css";
 
 export default function VWinPage() {
   const { user, isLoading } = useAuth();
+  const { data: platformBrand } = useGetPublicPlatformBrand();
   useEffect(() => {
     document.title = "V/WIN";
     const handleSessionChange = (event: StorageEvent) => {
@@ -21,7 +24,10 @@ export default function VWinPage() {
   }
   const scope = [user.userId, user.role, user.activeMembershipId, user.vendorId, user.partnerId].join(":");
   return (
-    <main className="v-win">
+    <main className="v-win" style={{
+      "--brand-primary": platformBrand?.brandPrimaryColor || DEFAULT_BRAND_PRIMARY,
+      "--brand-accent": platformBrand?.brandAccentColor || DEFAULT_BRAND_ACCENT,
+    } as CSSProperties}>
       <AssistantPanel key={scope} open embedded windowConversationKey={`vndrly:v-win:conversation:${scope}`} onOpenChange={() => {}} />
     </main>
   );

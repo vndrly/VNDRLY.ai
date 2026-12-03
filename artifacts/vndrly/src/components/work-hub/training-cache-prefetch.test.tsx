@@ -27,6 +27,12 @@ it("does not prefetch without an organization", () => {
   expect(state.fetchQuery).not.toHaveBeenCalled();
   expect(state.prefetchQuery).not.toHaveBeenCalled();
 });
+it.each(["/work-hub/profile", "/work-hub/calendar"])("does not start unrelated training reads on %s", path => {
+  window.history.replaceState({}, "", path);
+  render(<TrainingCachePrefetch />);
+  expect(state.fetchQuery).not.toHaveBeenCalled();
+  expect(state.prefetchQuery).not.toHaveBeenCalled();
+});
 it("does not let a late old-company response start team reads in a new context", async () => {
   let resolveOld!: (value: { canViewTeamTraining: boolean }) => void;
   state.fetchQuery.mockReturnValueOnce(new Promise(resolve => { resolveOld = resolve; }));
