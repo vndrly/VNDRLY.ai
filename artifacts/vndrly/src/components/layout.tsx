@@ -222,6 +222,9 @@ const FIXED_APP_CHROME = true;
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
+  // These destinations use Work Hub's own navigation, not Fleet's portal
+  // navigation. Do not occupy startup connections discovering unused choices.
+  const portalNavigationNeeded = !/^\/work-hub(?:\/(?:profile|calendar))?\/?$/.test(location);
   const { user, logout } = useAuth();
   const { t, i18n } = useTranslation();
   const fleetText = fleetCopy(i18n.language);
@@ -252,13 +255,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     },
     // Mirrors the server's fleet actor guard: only vendor-company members can
     // read the overview, so admins and partners would always get a 403.
-    enabled: Boolean(user?.vendorId && (user.role === "vendor" || user.role === "field_employee")), retry: false, staleTime: 30_000,
+    enabled: Boolean(portalNavigationNeeded && user?.vendorId && (user.role === "vendor" || user.role === "field_employee")), retry: false, staleTime: 30_000,
   });
   const portalNavItems = useNavItems(user);
-  const siteFleetAccess = useQuery({ queryKey: ["fleet-site-choices", `${user?.userId}:${user?.activeMembershipId}:${user?.partnerId}`], queryFn: fleetClient.siteChoices, enabled: Boolean(user?.partnerId), retry: false, staleTime: 30_000 });
+  const siteFleetAccess = useQuery({ queryKey: ["fleet-site-choices", `${user?.userId}:${user?.activeMembershipId}:${user?.partnerId}`], queryFn: fleetClient.siteChoices, enabled: Boolean(portalNavigationNeeded && user?.partnerId), retry: false, staleTime: 30_000 });
   const canReadFleetSites = !siteFleetAccess.isError && siteFleetAccess.data?.capabilities.canReadSiteActivity === true;
   const canEnterFleet = Boolean(fleetAccess.data?.enabled && (fleetAccess.data.capabilities.canSetup || fleetAccess.data.capabilities.canDispatch || fleetAccess.data.capabilities.canDrive || fleetAccess.data.capabilities.canManage));
-  const supportFleetAccess = useQuery({queryKey:["fleet-support-choices", `${user?.userId}:${user?.activeMembershipId}`],queryFn:fleetClient.supportChoices,enabled:user?.role==="admin",retry:false,staleTime:30_000});
+  const supportFleetAccess = useQuery({queryKey:["fleet-support-choices", `${user?.userId}:${user?.activeMembershipId}`],queryFn:fleetClient.supportChoices,enabled:portalNavigationNeeded&&user?.role==="admin",retry:false,staleTime:30_000});
   const supportNav = !supportFleetAccess.isError && supportFleetAccess.data?.companies.length ? [{key:"fleet-support",href:"/fleet/support",label:fleetText.support,icon:Gauge}] : [];
   const standardNavItems = orderPortalNavigation(canEnterFleet ? [...portalNavItems, { key: "fleet", href: "/fleet", label: fleetText.workspace, icon: Gauge }] : canReadFleetSites ? [...portalNavItems, { key: "fleet-site-activity", href: "/fleet/site-activity", label: fleetText.siteActivity, icon: Gauge }] : [...portalNavItems, ...supportNav], user?.role);
   const inWorkHub = isWorkHubPath(location);

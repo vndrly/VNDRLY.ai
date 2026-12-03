@@ -104,7 +104,7 @@ test("gate watch survives sign-out and transfers only after the incoming account
     await loginAsVendor(page,incoming);
     await page.goto(`/gate/change-over?siteId=${site.id}&stationId=${gate}`,{waitUntil:'domcontentloaded'});
     expect((await pool.query("SELECT operator_id FROM gate_shifts WHERE station_id=$1 AND ended_at IS NULL",[gate])).rows).toEqual([]);
-    await expect(page.getByText(/Gate uncovered/)).toBeVisible();
+    await expect(page.getByRole('button',{name:'Assume Watch',exact:true})).toBeVisible();
     await page.screenshot({path:'.local/releases/handoff-uncovered-desktop.png',fullPage:true});
     const shiftNotes=page.locator('details[aria-label="Shift Notes"]');
     await shiftNotes.locator('summary').click();
