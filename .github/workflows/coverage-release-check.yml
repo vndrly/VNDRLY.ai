@@ -175,6 +175,7 @@ jobs:
             browser-page-help) pnpm run test:e2e tests/next-steps-partner-priority.spec.ts ;;
             browser-ticket-pickers) pnpm run test:e2e tests/deactivated-field-employee-pickers.spec.ts ;;
             browser-workspace) pnpm run test:e2e tests/work-hub-workspace.spec.ts ;;
+            browser-release-ui) pnpm run test:e2e tests/visit-public-mobile.spec.ts tests/work-hub-audio.spec.ts tests/work-hub-workspace.spec.ts tests/workforce-panel.spec.ts ;;
             browser-workforce) pnpm run test:e2e tests/managed-subcontractors.spec.ts tests/staff-role-catalog.spec.ts tests/org-members-flow.spec.ts ;;
             browser-gate) pnpm run test:e2e tests/gate-change-over.spec.ts ;;
             browser-*) shard='${{ matrix.check }}'; pnpm run test:e2e --shard="${shard#browser-}/4" ;;

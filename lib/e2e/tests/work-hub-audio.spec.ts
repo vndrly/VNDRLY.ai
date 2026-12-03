@@ -71,21 +71,13 @@ test("two invited users exchange real internal audio while recording stays off",
     }
     await Promise.all(pages.map(page => page.goto("/work-hub/calls")));
     await pages[1].getByRole("button", { name: "Accept", exact: true }).click();
-    await pages[0].getByRole("button").filter({ hasText: `Example Recipient ${stamp}` }).last().click();
-    await pages[0].getByRole("button", {name:"Join audio",exact:true}).click();
+    // Accepting explicitly joins the recipient; the caller joins automatically
+    // when the call becomes active. Current call controls expose Hold/Video,
+    // rather than the removed Join audio and Mute buttons.
     for (const page of pages) {
-      const activeCall = page.getByRole("complementary", {name:"Active call"});
+      const activeCall = page.getByRole("complementary", { name: "Active call" });
       await expect(activeCall).toBeVisible();
-      const consent = activeCall.getByRole("button", {name:"Accept and participate",exact:true});
-      const audioControl = activeCall.getByRole("button", {name:/^(Join audio|Unmute|Mute)$/});
-      await expect(consent.or(audioControl)).toBeVisible();
-      if (await consent.isVisible()) await consent.click();
-      await expect(audioControl).toBeVisible();
-      const join = activeCall.getByRole("button", {name:"Join audio",exact:true});
-      if (await join.isVisible()) await join.click();
-      await expect(activeCall.getByRole("button", {name:/^(Unmute|Mute)$/})).toBeVisible();
-      const unmute = activeCall.getByRole("button", {name:"Unmute",exact:true});
-      if (await unmute.isVisible()) await unmute.click();
+      await expect(activeCall.getByRole("button", { name: "Hold", exact: true })).toBeEnabled();
     }
     for (const page of pages) {
       await expect.poll(async () => {

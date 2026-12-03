@@ -89,40 +89,25 @@ test.describe("Work Hub workspace persisted flow", () => {
 
     await page.goto("/work-hub/chat?view=meetings");
     await page.getByRole("button", { name: "Schedule meeting", exact: true }).click();
-    await page.getByText("Meeting types and availability", { exact: true }).click();
-    await page
-      .getByRole("button", { name: "Create meeting type", exact: true })
-      .click();
-    await page
-      .getByLabel("Meeting title", { exact: true })
-      .fill(`Site review ${stamp}`);
-    await page
-      .getByLabel("Scheduling page", { exact: true })
-      .selectOption("shared");
-    await page
-      .locator("form")
-      .filter({ has: page.getByLabel("Meeting title", { exact: true }) })
-      .getByRole("button", { name: "Create meeting type", exact: true })
-      .click();
-    await expect(
-      page
-        .getByRole("heading", { name: `Site review ${stamp}`, exact: true })
-        .last(),
-    ).toBeVisible();
+    const schedule = page.getByRole("region", { name: "Schedule meeting", exact: true });
+    await expect(schedule.getByLabel("Title", { exact: true })).toBeVisible();
+    await expect(schedule.getByLabel("Agenda", { exact: true })).toBeVisible();
+    // Scheduling-page administration is no longer mounted in this popover.
+    // Keep its persistence coverage through the authenticated scheduling API.
+    const createdType = await page.request.post("/api/work-hub/scheduling/types", {
+      data: { title: `Site review ${stamp}`, description: "Synthetic scheduling coverage",
+        durationMinutes: 30, timezone: "America/Chicago", visibility: "shared", active: true,
+        operationId: crypto.randomUUID() },
+    });
+    expect(createdType.ok(), await createdType.text()).toBeTruthy();
+    const created = await createdType.json();
     const from = new Date(Date.now() + 30 * 86400000),
       until = new Date(from.getTime() + 3600000);
-    await page
-      .getByLabel("Available from", { exact: true })
-      .fill(from.toISOString().slice(0, 16));
-    await page
-      .getByLabel("Available until", { exact: true })
-      .fill(until.toISOString().slice(0, 16));
-    await page.getByRole("button", { name: "Add window", exact: true }).click();
-    const availabilitySaved = page.waitForResponse(response => response.url().endsWith("/availability") && response.request().method() === "PUT" && response.ok());
-    await page
-      .getByRole("button", { name: "Save availability", exact: true })
-      .click();
-    await availabilitySaved;
+    const savedAvailability = await page.request.put(`/api/work-hub/scheduling/types/${created.id}/availability`, {
+      data: { windows: [{ startsAt: from.toISOString(), endsAt: until.toISOString() }],
+        expectedVersion: created.version, operationId: crypto.randomUUID() },
+    });
+    expect(savedAvailability.ok(), await savedAvailability.text()).toBeTruthy();
 
     const typesResponse = await page.request.get(
       "/api/work-hub/scheduling/types",
