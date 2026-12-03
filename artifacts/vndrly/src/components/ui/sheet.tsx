@@ -73,6 +73,7 @@ const SheetContent = React.forwardRef<
     <SheetPortal forceMount={draft.task?.mounted || undefined}>
       {draft.task?.active !== false && <SheetOverlay />}
       <SheetPrimitive.Content
+          data-admin-sheet-side={side}
           forceMount={draft.task?.mounted || undefined}
           data-overlay-task={draft.task?.id}
           hidden={draft.task ? !draft.task.active : undefined}
