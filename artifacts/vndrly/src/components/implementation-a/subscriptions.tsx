@@ -60,7 +60,7 @@ export function Subscriptions() {
   function change<K extends keyof Draft>(property: K, value: Draft[K]) { setDraft(previous => previous ? { ...previous, [property]: value } : previous); }
   return <ImplementationSurface module="subscriptions" title={c("Subscriptions", "Suscripciones")} description={c("Track subscriptions, employee assignments, and costs.", "Controle suscripciones, empleados asignados y costos.")}>
     {query.isPending ? <p role="status">{c("Loading subscriptions…", "Cargando suscripciones…")}</p>
-      : query.isError ? <p role="alert">{query.error.message} <button type="button" className="underline" onClick={() => void query.refetch()}>{c("Retry", "Reintentar")}</button></p>
+      : query.isError ? <p role="alert">{query.error.message === "subscription.company_required" ? c("Select a company to view subscriptions.", "Seleccione una empresa para ver las suscripciones.") : query.error.message} <button type="button" className="underline" onClick={() => void query.refetch()}>{c("Retry", "Reintentar")}</button></p>
       : <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm">{query.data?.companyName}</p>{query.data?.canManage && <ProfileActionButton onClick={() => edit()} disabled={busy}>{c("Add subscription", "Añadir suscripción")}</ProfileActionButton>}</div>
         {notice && <p role="status" className="text-sm">{notice}</p>}
