@@ -15,6 +15,7 @@ export type HomeTask = {
   createdAt: string; assignedAt?: string | null; completedAt?: string | null;
   siteName?: string; gateName?: string;
   ownerOrgType?: "vendor" | "partner"; ownerOrgId?: number;
+  ticketLinked?: boolean;
   completionResolution?: string | null;
   gateHopper?: { completedById?: number; completionNote?: string; clearedAt?: string } | null;
 };

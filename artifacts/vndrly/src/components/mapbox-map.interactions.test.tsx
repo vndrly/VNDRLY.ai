@@ -9,7 +9,7 @@ vi.mock("mapbox-gl", () => {
     container: HTMLElement;
     scrollZoom = { disable() {} };
     constructor(options: any) { this.container = options.container; Object.defineProperties(this.container, { clientWidth: { value: 280 }, clientHeight: { value: 420 } }); }
-    addControl() {} on(event:string,handler:any) {if(event==="zoom")mock.zoomChanged=handler;if(event==="click")mock.click=handler;} once() {} remove() {} isStyleLoaded() { return false; }
+    addControl() {} off() {} on(event:string,handler:any) {if(event==="zoom")mock.zoomChanged=handler;if(event==="click")mock.click=handler;} once() {} remove() {} isStyleLoaded() { return false; }
     getZoom() { return mock.zoom; }
     setStyle = mock.setStyle;
     getCanvasContainer() { return this.container; }
@@ -19,6 +19,7 @@ vi.mock("mapbox-gl", () => {
   }
   class Popup {
     node = document.createElement("div");
+    getElement() { return this.node; }
     on() { return this; } off() { return this; }
     setDOMContent(node: HTMLElement) { this.node.append(node); return this; }
     setHTML(html: string) { this.node.innerHTML = html; return this; }
@@ -49,7 +50,7 @@ it("preserves a manually navigated view across refreshed and moving markers", as
   const view = render(tree(31));
   const marker = await screen.findByRole("button", { name: "Radio A" });
   expect(mock.fit).toHaveBeenCalled();
-  fireEvent.pointerDown(marker.parentElement!);
+  fireEvent.wheel(marker.parentElement!);
   mock.fit.mockClear();
   view.rerender(tree(31.01));
   expect(mock.fit).not.toHaveBeenCalled();

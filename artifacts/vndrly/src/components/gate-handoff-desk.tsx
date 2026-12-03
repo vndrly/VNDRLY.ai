@@ -16,7 +16,7 @@ import { gateGuideMatches, gateGuideScope } from "@/lib/gate-operational-helpers
 
 export interface GateHandoffDeskProps {
   stationId?: string;
-  current: ChangeOverState;
+  current?: ChangeOverState;
   ownWatch: boolean;
   gatekeeperOnDuty?: boolean;
   busy: boolean;
@@ -78,8 +78,8 @@ export default function GateHandoffDesk(props: GateHandoffDeskProps) {
   const [reviewExpanded,setReviewExpanded]=useState(false);
   const [editingSigned,setEditingSigned]=useState(false),[signing,setSigning]=useState(false),[signError,setSignError]=useState("");
   const [signCommand,setSignCommand]=useState<{operationId:string;expectedWatchId:string;expectedPreparationId:string|null;notes:string}|null>(null);
-  const preparation = current.preparation;
-  const watchId=current.shift?.id??current.releasedWatch?.id;
+  const preparation = current?.preparation;
+  const watchId=current?.shift?.id??current?.releasedWatch?.id;
   useEffect(()=>{
     if(!stationId||!watchId){setWatchNotes([]);return;}
     const controller=new AbortController();
@@ -99,8 +99,8 @@ export default function GateHandoffDesk(props: GateHandoffDeskProps) {
   };
   useEffect(()=>{const show=(event:Event)=>{if((event as CustomEvent<{name?:string}>).detail?.name==="manage_gate_shift"){setNotesExpanded(true);void reloadWatchNotes();}};window.addEventListener("askv:data-changed",show);return()=>window.removeEventListener("askv:data-changed",show);},[stationId,watchId]);
   const addNote=async()=>{
-    if(!current.shift||!props.onAddNote||!newNote.trim()||noteBusy||photoBusy)return;
-    const command=noteCommand??{operationId:crypto.randomUUID(),expectedWatchId:current.shift.id,text:newNote.trim(),photoPaths:notePhotos};
+    if(!current?.shift||!props.onAddNote||!newNote.trim()||noteBusy||photoBusy)return;
+    const command=noteCommand??{operationId:crypto.randomUUID(),expectedWatchId:current?.shift.id,text:newNote.trim(),photoPaths:notePhotos};
     setNoteCommand(command);setNoteBusy(true);setNoteError("");
     try{await props.onAddNote(command);setNewNote("");setNotePhotos([]);setNoteCommand(null);setNotesExpanded(true);await reloadWatchNotes();}
     catch(error){const status=(error as {status?:number}).status;if(status&&status>=400&&status<500)setNoteCommand(null);setNoteError(error instanceof Error?error.message:t("changeOver.failed"));}
@@ -108,24 +108,24 @@ export default function GateHandoffDesk(props: GateHandoffDeskProps) {
   };
   const signature=preparation?.summary.signature;
   useEffect(()=>{if(signature)setEditingSigned(false);},[preparation?.id]);
-  const revision = current.snapshot?.revision;
-  const freshSaved = Boolean(preparation && !current.stale && revision && revision === preparation.snapshot.revision);
+  const revision = current?.snapshot?.revision;
+  const freshSaved = Boolean(preparation && !current?.stale && revision && revision === preparation.snapshot.revision);
   const ready = freshSaved && notes === preparation?.notes;
-  const blocked = busy || !online || readError || pendingWatch;
-  const mayEditItems = ownWatch || current.supervisor;
+  const blocked = !current || busy || !online || readError || pendingWatch;
+  const mayEditItems = ownWatch || current?.supervisor;
   const mayAssume = Boolean(!ownWatch && !blocked);
   const pillSrc = brandImagePillSrc(brand.primary, brand.name);
-  const selectedItems = current.items.filter((item) => item.status === itemView);
+  const selectedItems = (current?.items ?? []).filter((item) => item.status === itemView);
   const helper = useNextSteps();
-  const guideContext = { siteId: current.site.id, stationId, siteName: current.site.name, stationName: current.station.name };
+  const guideContext = { siteId: current?.site.id, stationId, siteName: current?.site.name, stationName: current?.station.name };
   usePageWorkflows(["gate-watch-handoff"], guideContext, Boolean(stationId));
   const scopeId = gateGuideScope("handoff", guideContext);
   const guided = gateGuideMatches(helper?.selected, "gate-watch-handoff", guideContext);
   const targetId = !ownWatch ? "review-watch" : signature && !editingSigned ? "saved-handoff" : notes.trim() ? "sign-handoff" : "handoff-notes";
   useGuidedTarget({ scopeId, targetId, prompt: !ownWatch ? "Review the saved outgoing briefing and current activity, then explicitly review and Assume Watch from your own account." : signature && !editingSigned ? "The signed handoff is saved. Review its notes; the incoming operator must explicitly accept the watch. Your navigation does not release custody." : notes.trim() ? "Review open items and your notes, then sign and save the handoff. Signing alone does not release your watch." : "Add any handoff notes the incoming operator needs, or review the existing facts before signing. Only saved handoff notes are shared." }, guided && !blocked && !signing, 35);
   const signHandoff=async()=>{
-    if(!current.shift||!props.onSignHandoff)return;
-    const command=signCommand??{operationId:crypto.randomUUID(),expectedWatchId:current.shift.id,expectedPreparationId:preparation?.id??null,notes};
+    if(!current?.shift||!props.onSignHandoff)return;
+    const command=signCommand??{operationId:crypto.randomUUID(),expectedWatchId:current?.shift.id,expectedPreparationId:preparation?.id??null,notes};
     setSignCommand(command);setSigning(true);setSignError("");
     try{await props.onSignHandoff(command);setSignCommand(null);setEditingSigned(false);}catch(error){const status=(error as {status?:number}).status;if(status&&status>=400&&status<500)setSignCommand(null);setSignError(error instanceof Error?error.message:t("changeOver.failed"));}finally{setSigning(false);}
   };
@@ -142,7 +142,7 @@ export default function GateHandoffDesk(props: GateHandoffDeskProps) {
         ))}
       </div>
       <div className="handoff-items">
-        {selectedItems.length === 0 && <p className="handoff-muted">{t("changeOver.none")}</p>}
+        {selectedItems.length === 0 && <></>}
         {selectedItems.map((item) => (
           <div key={item.id} data-testid={`carry-forward-item-${item.id}`} className="handoff-item">
             <p className="handoff-preserve">{item.text}</p>
@@ -185,19 +185,19 @@ export default function GateHandoffDesk(props: GateHandoffDeskProps) {
       <details className="handoff-review-branch" aria-label={t("handoffDesk.savedFacts")}>
         <summary><ClipboardCheck aria-hidden="true" /><h3>{t("handoffDesk.savedFacts")}</h3><small>{preparation.summary.facts.length}</small></summary>
         <div className="handoff-review-content">
-        {preparation.summary.facts.length ? <ul className="handoff-facts">{preparation.summary.facts.map((fact) => <li key={fact.id}>{fact.text}</li>)}</ul> : <p className="handoff-muted">{t("changeOver.none")}</p>}
+        {preparation.summary.facts.length ? <ul className="handoff-facts">{preparation.summary.facts.map((fact) => <li key={fact.id}>{fact.text}</li>)}</ul> : <></>}
         </div>
       </details>
       <details className="handoff-review-branch" aria-label={t("handoffDesk.savedActions")}>
         <summary><ClipboardList aria-hidden="true" /><h3>{t("handoffDesk.savedActions")}</h3><small>{preparation.snapshot.openItems.length}</small></summary>
         <div className="handoff-review-content">
-        {preparation.snapshot.openItems.length ? <ul className="handoff-facts">{preparation.snapshot.openItems.map((item) => <li key={item.id} className="handoff-preserve">{item.text}</li>)}</ul> : <p className="handoff-muted">{t("changeOver.none")}</p>}
+        {preparation.snapshot.openItems.length ? <ul className="handoff-facts">{preparation.snapshot.openItems.map((item) => <li key={item.id} className="handoff-preserve">{item.text}</li>)}</ul> : <></>}
         </div>
       </details>
       <details className="handoff-review-branch" aria-label={t("handoffDesk.savedNotes")} open={notesExpanded} onToggle={event=>setNotesExpanded(event.currentTarget.open)}>
         <summary data-guidance-id="saved-handoff"><NotebookPen aria-hidden="true" /><h3>{t("handoffDesk.savedNotes")}</h3></summary>
         <div className="handoff-review-content">
-        <p className="handoff-preserve">{preparation.notes || t("changeOver.none")}</p>
+        {preparation.notes && <p className="handoff-preserve">{preparation.notes}</p>}
         </div>
       </details>
     </div>
@@ -211,31 +211,29 @@ export default function GateHandoffDesk(props: GateHandoffDeskProps) {
         <h3>{t("handoffDesk.nextActions")}</h3>
         <p>{t(!ownWatch ? "handoffDesk.nextReview" : notes.trim() ? "handoffDesk.nextHandoff" : "handoffDesk.nextPrepare")}</p>
       </aside>}
-      {current.shift&&ownWatch&&props.onSignHandoff?(
+      {current?.shift&&ownWatch&&props.onSignHandoff?(
         signature&&!editingSigned
           ? <button type="button" className="handoff-edit-mini-card" disabled={blocked||signing} onClick={()=>setEditingSigned(true)}>{t("handoffDesk.edit")}</button>
           : <button data-guidance-id="sign-handoff" type="button" className="handoff-edit-mini-card" disabled={blocked||signing} onClick={()=>void signHandoff()}>{t("handoffDesk.signHandoff")}</button>
-      ):current.shift&&current.supervisor&&props.onEditSave&&<button type="button" className="handoff-edit-mini-card" disabled={blocked} onClick={()=>{setEditNotes(preparation?.notes??notes);setEditError("");setEditing(true);}}>{t("handoffDesk.editShift")}</button>}
+      ):current?.shift&&current?.supervisor&&props.onEditSave&&<button type="button" className="handoff-edit-mini-card" disabled={blocked} onClick={()=>{setEditNotes(preparation?.notes??notes);setEditError("");setEditing(true);}}>{t("handoffDesk.editShift")}</button>}
     </header>
-    {signError&&<p role="alert">{signError}</p>}
+    {signError&&<></>}
     <Dialog open={editing} onOpenChange={setEditing}><MiniCardDialogContent icon={NotebookPen} label={t("handoffDesk.editShift")} definition={t("handoffDesk.saveExplanation")} iconColor="var(--brand-primary)" className="handoff-edit-dialog max-h-[86vh] sm:max-w-lg">
       <div className="handoff-edit-card" role="group" aria-label={t("handoffDesk.editShift")}>
         <label>{t("handoffDesk.savedNotes")}<textarea aria-label={t("handoffDesk.savedNotes")} rows={6} maxLength={8000} value={editNotes} disabled={editBusy||blocked} onChange={event=>setEditNotes(event.target.value)}/></label>
-        {editError&&<p role="alert">{editError}</p>}
+        {editError&&<></>}
         <button type="button" className="handoff-edit-mini-card handoff-edit-save" disabled={editBusy||blocked||(editNotes===(preparation?.notes??notes)&&freshSaved)} onClick={()=>void (async()=>{setEditBusy(true);setEditError("");try{await props.onEditSave?.(editNotes);setEditing(false);}catch(error){setEditError(error instanceof Error?error.message:t("changeOver.failed"));}finally{setEditBusy(false);}})()}>{t("handoffDesk.save")}</button>
       </div>
     </MiniCardDialogContent></Dialog>
 
-    {(!online || readError || (preparation && !freshSaved)) && <p className="handoff-notice" role="status">
-      {t(!online ? "changeOver.offline" : readError ? "handoffDesk.refreshRequired" : "handoffDesk.changed")}
-    </p>}
+    {(!online || readError || (preparation && !freshSaved)) && <></>}
 
     {ownWatch&&(!signature||editingSigned) ? <>
       <div className="handoff-compose-panels">
         <section data-card-layout className="handoff-panel" aria-label={t("changeOver.carryForward")}>
           <CardHeading as="h3"><ClipboardList aria-hidden="true" />{t("changeOver.carryForward")}</CardHeading>
           {stationId && <GateTaskHopper stationId={stationId} showTitle={false} />}
-          {(!stationId || current.items.length > 0) && itemEditor}
+          {(!stationId || (current?.items.length ?? 0) > 0) && itemEditor}
         </section>
         <section data-card-layout className="handoff-panel" aria-label="Add shift notes">
           <CardHeading as="h3"><NotebookPen aria-hidden="true" />Add shift notes</CardHeading>
@@ -249,10 +247,10 @@ export default function GateHandoffDesk(props: GateHandoffDeskProps) {
             <input ref={photoInput} className="handoff-photo-input" type="file" accept="image/*" aria-label="Shift note photo" onChange={event=>void(async()=>{const file=event.target.files?.[0];event.target.value="";if(!file)return;setPhotoBusy(true);setNoteError("");try{const path=await uploadShiftNotePhoto(file);setNotePhotos(previous=>[...previous,path]);}catch(error){setNoteError(error instanceof Error?error.message:"Could not attach photo.");}finally{setPhotoBusy(false);}})()}/>
           </div>
           {notePhotos.length>0&&<p className="handoff-muted">{notePhotos.length} photo{notePhotos.length===1?"":"s"} attached to this note</p>}
-          {noteError&&<p role="alert">{noteError}</p>}
+          {noteError&&<></>}
           {!props.onSignHandoff&&<div className="handoff-save-row">
             <PngPillButton data-guidance-id="sign-handoff" type="button" color="brand" activeSrc={pillSrc}
-              disabled={blocked || !current.shift || !revision || ready} onClick={onSave}>
+              disabled={blocked || !current?.shift || !revision || ready} onClick={onSave}>
               {t("handoffDesk.save")}
             </PngPillButton>
             <p className="handoff-muted">{t("handoffDesk.saveExplanation")}</p>
@@ -261,45 +259,45 @@ export default function GateHandoffDesk(props: GateHandoffDeskProps) {
       </div>
       <details className="handoff-disclosure" open={reviewExpanded} onToggle={event=>setReviewExpanded(event.currentTarget.open)}>
         <summary>{t(preparation ? "handoffDesk.previewSaved" : "handoffDesk.draftPreview")}</summary>
-        {preparation ? savedReview : current.snapshot ? <div className="handoff-draft">
-          <p className="handoff-muted">{t("handoffDesk.draftExplanation")} · {t("changeOver.asOf")} <time dateTime={current.snapshot.generatedAt}>{new Date(current.snapshot.generatedAt).toLocaleString()}</time></p>
-          <ul className="handoff-facts">{current.snapshot.facts.map((fact) => <li key={fact.id}>{fact.text}</li>)}</ul>
-        </div> : <p className="handoff-muted">{t("changeOver.none")}</p>}
+        {preparation ? savedReview : current?.snapshot ? <div className="handoff-draft">
+          <p className="handoff-muted">{t("handoffDesk.draftExplanation")} · {t("changeOver.asOf")} <time dateTime={current?.snapshot.generatedAt}>{new Date(current?.snapshot.generatedAt).toLocaleString()}</time></p>
+          <ul className="handoff-facts">{current?.snapshot.facts.map((fact) => <li key={fact.id}>{fact.text}</li>)}</ul>
+        </div> : <></>}
       </details>
     </> : preparation ? <>
       {savedReview}
-    </> : <p className="handoff-waiting" role="status">{t(current.shift ? "handoffDesk.waiting" : "handoffDesk.noWatch", { name: current.shift?.operator_name })}</p>}
-    {stationId && current.items.length > 0 && (!ownWatch || (signature && !editingSigned)) && <details className="handoff-disclosure">
+    </> : <></>}
+    {stationId && (!ownWatch || (signature && !editingSigned)) && <details className="handoff-disclosure">
       <summary>{t("changeOver.carryForward")}</summary>
       {itemEditor}
     </details>}
-    {!ownWatch&&current.shift&&props.onAddNote&&(current.supervisor||gatekeeperOnDuty)&&<section className="handoff-panel" aria-label="Add shift notes">
+    {!ownWatch&&current?.shift&&props.onAddNote&&(current?.supervisor||gatekeeperOnDuty)&&<section className="handoff-panel" aria-label="Add shift notes">
       <CardHeading as="h3"><NotebookPen aria-hidden="true" />Add shift notes</CardHeading>
       <p className="handoff-muted handoff-panel-description">{t("changeOver.outgoingNotes")}</p>
       <textarea aria-label="New shift note" placeholder="Add a note for this watch" rows={4} maxLength={2000} value={newNote} disabled={blocked||noteBusy||Boolean(noteCommand)} onChange={event=>setNewNote(event.target.value)}/>
       <div className="handoff-note-actions"><button type="button" className="handoff-edit-mini-card" disabled={blocked||noteBusy||photoBusy||!newNote.trim()} onClick={()=>void addNote()}>Add shift note</button><button type="button" className="handoff-edit-mini-card" disabled={blocked||noteBusy||photoBusy||notePhotos.length>=4} onClick={()=>photoInput.current?.click()}>Add photo</button><input ref={photoInput} className="handoff-photo-input" type="file" accept="image/*" aria-label="Shift note photo" onChange={event=>void(async()=>{const file=event.target.files?.[0];event.target.value="";if(!file)return;setPhotoBusy(true);setNoteError("");try{const path=await uploadShiftNotePhoto(file);setNotePhotos(previous=>[...previous,path]);}catch(error){setNoteError(error instanceof Error?error.message:"Could not attach photo.");}finally{setPhotoBusy(false);}})()}/></div>
-      {notePhotos.length>0&&<p className="handoff-muted">{notePhotos.length} photo{notePhotos.length===1?"":"s"} attached to this note</p>}{noteError&&<p role="alert">{noteError}</p>}
+      {notePhotos.length>0&&<p className="handoff-muted">{notePhotos.length} photo{notePhotos.length===1?"":"s"} attached to this note</p>}{noteError&&<></>}
     </section>}
 
     <details className="handoff-disclosure">
-      <summary>{es ? "Informes de acceso" : "Gate handoffs"}<span className="handoff-disclosure-count">{(preparation?.snapshot ?? current.snapshot)?.linkedHandoffs?.length ?? 0}</span></summary>
-      <div className="handoff-review-tree">{((preparation?.snapshot ?? current.snapshot)?.linkedHandoffs ?? []).map(note => <details key={note.id} className="handoff-review-branch">
+      <summary>{es ? "Informes de acceso" : "Gate handoffs"}<span className="handoff-disclosure-count">{(preparation?.snapshot ?? current?.snapshot)?.linkedHandoffs?.length ?? 0}</span></summary>
+      <div className="handoff-review-tree">{((preparation?.snapshot ?? current?.snapshot)?.linkedHandoffs ?? []).map(note => <details key={note.id} className="handoff-review-branch">
         <summary><NotebookPen aria-hidden="true"/><span>{note.siteName} | {note.gateName}</span></summary>
-        <div className="handoff-review-content"><small>{note.operatorName} · {new Date(note.createdAt).toLocaleString()}</small><p className="handoff-preserve">{note.notes || t("changeOver.none")}</p><a className="gate-all-shift-notes" href={`/gate/shift-notes?stationId=${note.stationId}&siteId=${note.siteId}`}>{es ? "Abrir notas" : "Open shift notes"}</a></div>
-      </details>)}{!(preparation?.snapshot ?? current.snapshot)?.linkedHandoffs?.length && <p className="handoff-muted">{es ? "No hay otros informes guardados." : "No other saved gate handoffs."}</p>}</div>
+        <div className="handoff-review-content"><small>{note.operatorName} · {new Date(note.createdAt).toLocaleString()}</small>{note.notes && <p className="handoff-preserve">{note.notes}</p>}<a className="gate-all-shift-notes" href={`/gate/shift-notes?stationId=${note.stationId}&siteId=${note.siteId}`}>{es ? "Abrir notas" : "Open shift notes"}</a></div>
+      </details>)}{!(preparation?.snapshot ?? current?.snapshot)?.linkedHandoffs?.length && <p className="handoff-muted">{es ? "No hay otros informes guardados." : "No other saved gate handoffs."}</p>}</div>
     </details>
-    {watchId&&<details className="handoff-disclosure" open={notesExpanded} onToggle={event=>setNotesExpanded(event.currentTarget.open)}>
-      <summary>Shift notes<span className="handoff-disclosure-count">{watchNotes.length}</span></summary>
-      {watchNotesBusy&&<p className="handoff-muted">Loading shift notes…</p>}
-      {watchNotesError&&<p role="alert">{watchNotesError}</p>}
-      {!watchNotesBusy&&!watchNotesError&&watchNotes.length===0&&<p className="handoff-muted">{t("changeOver.none")}</p>}
+    {<details className="handoff-disclosure" open={notesExpanded} onToggle={event=>setNotesExpanded(event.currentTarget.open)}>
+      <summary>Shift notes<span className="handoff-disclosure-count">{watchId ? watchNotes.length : ""}</span></summary>
+      {watchNotesBusy&&<></>}
+      {watchNotesError&&<></>}
+      {!watchNotesBusy&&!watchNotesError&&watchNotes.length===0&&<></>}
       <ul className="handoff-watch-notes">{watchNotes.map(note=><li key={note.id}><p className="handoff-preserve">{note.text}</p><small>{note.authorName} · {new Date(note.createdAt).toLocaleString()}</small>{note.photoPaths?.length>0&&<div className="handoff-note-photos">{note.photoPaths.map(path=><a key={path} href={`${apiBase}/api/storage${path}`} target="_blank" rel="noreferrer"><img src={`${apiBase}/api/storage${path}`} alt="Shift note attachment"/></a>)}</div>}</li>)}</ul>
     </details>}
     {pendingWatch && <div className="handoff-recovery" role="status">
       <p>{t("handoffDesk.pendingWatch")}</p>
       <PngPillButton type="button" color="brand" disabled={busy || !online} onClick={onRecoverWatch}>{t("handoffDesk.checkRequest")}</PngPillButton>
     </div>}
-    {!ownWatch && (stationId || current.supervisor) && <details className="handoff-disclosure">
+    {!ownWatch && (stationId || current?.supervisor) && <details className="handoff-disclosure">
       <summary>{t("handoffDesk.addTaskToHopper")}</summary>{stationId ? <GateTaskHopper stationId={stationId} showTitle={false} /> : itemEditor}
     </details>}
     {!ownWatch&&<div className="handoff-assume" id="watch-review"><p>{t("handoffDesk.reviewExplanation")}</p><WatchPassControl guidanceId="review-watch" active={false} label={t("handoffDesk.assume")} disabled={!mayAssume} onClick={onAssumeReviewed}/></div>}

@@ -497,7 +497,7 @@ describe("Work Hub conversations", () => {
     await screen.findByText("Original message");
     fireEvent.click(screen.getByRole("button", { name: "Home" }));
 
-    const tree = await screen.findByRole("group", { name: "Notifications" });
+    const tree = await screen.findByRole("group", { name: "Notifications" });fireEvent.click(tree.querySelector("summary")!);
     fireEvent.click(tree.querySelector("summary")!);
     await waitFor(() => expect(tree.querySelector("details[aria-label='Tickets notifications']")).toBeTruthy());
     expect(tree.querySelector("details[aria-label='Safety Incidents notifications']")).toBeTruthy();
@@ -633,7 +633,7 @@ describe("Work Hub conversations", () => {
     window.history.replaceState(null, "", "/work-hub/chat?notificationPreview=1");
     mount();
 
-    expect((await screen.findByRole("group", { name: "Notifications" })).hasAttribute("open")).toBe(true);
+    expect((await screen.findByRole("group", { name: "Notifications" })).hasAttribute("open")).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
     const panel = screen.getByRole("region", { name: "Notifications panel" });
     expect(within(panel).getByLabelText("Total notifications").textContent).toBe("(10)");
@@ -673,7 +673,7 @@ describe("Work Hub conversations", () => {
     fireEvent.click(within(bid).getByRole("button", { name: "Cancel" }));
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     const ticketTitle = "Ticket DEMO-H2S-014 · H2S service ticket completed";
-    const ticket = within(tree).getByRole("button", { name: `${ticketTitle}: Partner approved · Ready for billing · $5,344.00` });
+    const ticket = within(tree).getByRole("button", { name: `${ticketTitle}: Sample · Partner approved · Ready for billing · $5,344.00` });
     const rowTotal = within(ticket).getByText("$5,344.00");
     expect(rowTotal.getAttribute("data-paid")).toBe("false");
     fireEvent.click(ticket);
@@ -880,7 +880,7 @@ describe("Work Hub conversations", () => {
     fireEvent.click(within(tickets).getByRole("button", { name: /DEMO-H2S-014.*Cancelled unpaid/ }));
     expect(screen.getByRole("region", { name: "Ticket history" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
-    fireEvent.click(within(tickets).getByRole("button", { name: /^Service ticket approved: Cancelled unpaid/ }));
+    fireEvent.click(within(tickets).getByRole("button", { name: /^Service ticket approved: Sample · Cancelled unpaid/ }));
     const approval = screen.getByRole("dialog", { name: "Service ticket approved" });
     expect(approval.querySelector("time[data-cancelled=true]")?.getAttribute("datetime")).toBe(cancelledAt.dateTime);
     fireEvent.click(within(approval).getByRole("button", { name: "Archive" }));

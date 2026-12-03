@@ -39,7 +39,7 @@ it("cancels without issuing any write",async()=>{
 it("keeps failed activation inactive",async()=>{
  show(false,false,false,true);fireEvent.click(await screen.findByRole("button",{name:"Activate North Gate"}));
  fireEvent.click(screen.getByRole("button",{name:"Activate Gate"}));
- expect(await screen.findByRole("alert")).toHaveProperty("textContent","Gate changed. Refresh and try again.");
+ await screen.findByRole("button",{name:"Activate North Gate"});expect(screen.queryByRole("alert")).toBeNull();
  expect(screen.getByRole("button",{name:"Activate North Gate"}).textContent).toBe("Inactive");
 });
 it("keeps status read-only when current authorization is denied",async()=>{

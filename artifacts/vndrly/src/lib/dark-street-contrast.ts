@@ -1,4 +1,22 @@
-import type { Map, ExpressionSpecification } from "mapbox-gl";
+import type { Map, ExpressionSpecification, RasterLayerSpecification } from "mapbox-gl";
+
+/** Mapbox Dark image tiles bake the layers together. Keep land at #292929 and
+ * separate the darker footprint tones from the lighter road and label tones. */
+export const darkStreetRasterPaint = {
+  "raster-color": [
+    "interpolate", ["linear"], ["raster-value"],
+    0, "#000000",
+    31 / 255, "#0e1822",
+    37 / 255, "#252525",
+    41 / 255, "#292929",
+    44 / 255, "#333a40",
+    50 / 255, "#626e77",
+    61 / 255, "#9caab4",
+    83 / 255, "#b5c0c9",
+    110 / 255, "#d0d8df",
+    1, "#e3eaf0",
+  ],
+} satisfies RasterLayerSpecification["paint"];
 
 /** Preserve zoom-dependent widths while giving smaller roads a modest lift. */
 function strongerWidth(value: unknown): number | ExpressionSpecification | undefined {

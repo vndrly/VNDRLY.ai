@@ -19,6 +19,7 @@ vi.mock("@/hooks/useColors", () => ({
 }));
 
 vi.mock("expo-router", () => ({
+  Redirect: ({ href }: { href: string }) => <a href={href}>Profile preferences</a>,
   router: { canGoBack: () => true, back: (...args: unknown[]) => backMock(...args) },
   Stack: { Screen: () => null },
   usePathname: () => "/(tabs)/gate-notification-preferences",
@@ -56,29 +57,10 @@ import NotificationPreferencesScreen from "../notification-preferences";
 describe("Notification Preferences iPad shell", () => {
   afterEach(() => cleanup());
 
-  it("uses the standard header, returns to the previous screen, and right-aligns Save", async () => {
-    apiFetchMock.mockResolvedValue({
-      ticketsEnabled: true,
-      hotlistEnabled: true,
-      complianceEnabled: true,
-      crewEnabled: true,
-      systemEnabled: true,
-      pushEnabled: true,
-      dndStartHour: null,
-      dndEndHour: null,
-      commentsEnabled: true,
-      commentMentionEmailEnabled: true,
-      commentReplyEmailEnabled: true,
-    });
-
+  it("redirects the retired page to My Profile notification preferences without loading or writing preferences", () => {
+    apiFetchMock.mockClear();
     render(<NotificationPreferencesScreen />);
-
-    await waitFor(() => expect(screen.getByText("Do Not Disturb")).toBeTruthy());
-    expect(screen.getByTestId("notification-preferences-standard-header")).toBeTruthy();
-    expect(screen.getByTestId("preferences-inline-askv")).toBeTruthy();
-    expect(screen.getByTestId("notification-preferences-save-row")).toBeTruthy();
-
-    fireEvent.click(screen.getByTestId("notification-preferences-page-back"));
-    expect(backMock).toHaveBeenCalledOnce();
+    expect(screen.getByRole("link", { name: "Profile preferences" }).getAttribute("href")).toBe("/work-hub/profile?section=notifications");
+    expect(apiFetchMock).not.toHaveBeenCalled();
   });
 });

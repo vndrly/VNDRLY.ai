@@ -4,12 +4,12 @@ import {QueryClient,QueryClientProvider} from "@tanstack/react-query";
 import {afterEach,beforeEach,expect,it,vi} from "vitest";
 const m=vi.hoisted(()=>({request:vi.fn(),accounts:[] as any[]}));
 vi.mock("./connector-client",()=>({connectorRequest:m.request,useConnectorScope:()=>"user-one",useInboxCounts:()=>({counts:{gmail:17,outlook:23},total:40}),useAccounts:()=>({data:{accounts:m.accounts}}),enc:encodeURIComponent}));
-vi.mock("./chrome",()=>({WorkHubMiniCardButton:({children,type="button",...props}:any)=><button type={type} {...props}>{children}</button>}));
+vi.mock("./chrome",async(importOriginal)=>({...await importOriginal<typeof import("./chrome")>(),WorkHubMiniCardButton:({children,type="button",...props}:any)=><button type={type} {...props}>{children}</button>}));
 vi.mock("./provider-logo",()=>({ProviderLogo:()=> <span/>}));
 import {ConnectorTree,ConnectedWorkspace} from "./connected-workspace";
 const account={id:"account-one",provider:"gmail" as const,label:"fixture@example.com",status:"connected"};
 function mount(selection:any){render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><ConnectedWorkspace selection={selection} onSelect={vi.fn()}/></QueryClientProvider>);}
-beforeEach(()=>{localStorage.clear();sessionStorage.clear();m.accounts=[];m.request.mockReset();m.request.mockImplementation(async(path:string)=>path.includes("/messages/message-one")?{id:"message-one",from:"sender@example.com",subject:"Fixture mail",text:"Fixture body",to:["fixture@example.com"],attachments:[]}:{items:[]});});afterEach(cleanup);
+beforeEach(()=>{localStorage.clear();sessionStorage.clear();m.accounts=[account];m.request.mockReset();m.request.mockImplementation(async(path:string)=>path.includes("/messages/message-one")?{id:"message-one",from:"sender@example.com",subject:"Fixture mail",text:"Fixture body",to:["fixture@example.com"],attachments:[]}:{items:[]});});afterEach(cleanup);
 it("reads the selected account message inside Communications",async()=>{mount({account,kind:"email",folder:{id:"INBOX",name:"Inbox"},message:{id:"message-one"}});await screen.findByText("Fixture body");expect(m.request).toHaveBeenCalledWith("/accounts/account-one/messages/message-one",undefined,expect.any(AbortSignal));});
 it("sends a composed message through the selected account without opening a provider site",async()=>{
  mount({account,kind:"email"});fireEvent.click(screen.getByRole("button",{name:"Compose"}));
@@ -56,11 +56,12 @@ it("toggles the compact search row and Cancel clears it",async()=>{
  expect(toggle.getAttribute("aria-expanded")).toBe("false");
 });
 
-it("returns from the mailbox to the account chooser",()=>{
+it("keeps account navigation beside the mailbox without a redundant Back button",()=>{
  const back=vi.fn();
  render(<QueryClientProvider client={new QueryClient()}><ConnectedWorkspace selection={{account,kind:"email"}} onSelect={vi.fn()} onBack={back}/></QueryClientProvider>);
- fireEvent.click(screen.getByRole("button",{name:"Back to email accounts"}));
- expect(back).toHaveBeenCalledOnce();
+ expect(screen.queryByRole("button",{name:"Back to email accounts"})).toBeNull();
+ expect(screen.getByRole("button",{name:account.label})).toBeTruthy();
+ expect(back).not.toHaveBeenCalled();
 });
 
 it("shows folder totals separately without blocking messages",async()=>{
@@ -76,7 +77,8 @@ it("returns from an open message to its message list",async()=>{
  await screen.findByText("Fixture body");
  fireEvent.click(screen.getByRole("button",{name:"Back to messages"}));
  expect(screen.queryByText("Fixture body")).toBeNull();
- expect(screen.getByRole("button",{name:"Back to email accounts"})).toBeTruthy();
+ expect(screen.queryByRole("button",{name:"Back to email accounts"})).toBeNull();
+ expect(screen.getByRole("button",{name:account.label})).toBeTruthy();
 });
 
 it("resizes the folder pane with bounded keyboard controls",()=>{
@@ -126,8 +128,8 @@ it("builds Reply All without duplicate recipients or the mailbox owner",async()=
  mount({account,kind:"email",message:{id:"message-one"}});await screen.findByText("Body");
  fireEvent.click(screen.getByLabelText("Reply all"));
  expect((screen.getByLabelText("To",{exact:true}) as HTMLInputElement).value).toBe("sender@example.com, other@example.com");
- expect((screen.getByLabelText("Cc",{exact:true}) as HTMLInputElement).value).toBe("copy@example.com");
- expect((screen.getByLabelText("Bcc",{exact:true}) as HTMLInputElement).value).toBe("");
+ expect((screen.getByLabelText("CC",{exact:true}) as HTMLInputElement).value).toBe("copy@example.com");
+ expect(screen.queryByLabelText("BCC",{exact:true})).toBeNull();
 });
 it("shows cached summaries immediately during a pending refresh",async()=>{
  const key=JSON.stringify(["mail-summaries","user-one",account.id,"INBOX",undefined,"",50]);

@@ -1,0 +1,128 @@
+
+/* Only the bell's notification dialog; other modal surfaces keep their layout. */
+[data-testid="modal-notifications"] { position:fixed; inset:50% auto auto 50%; transform:translate(-50%,-50%); z-index:1000; display:flex; flex-direction:column; width:min(768px,calc(100vw - 24px)); max-width:calc(100vw - 24px); height:min(640px,calc(100dvh - 24px)); max-height:calc(100dvh - 24px); min-height:0; padding:0; overflow:hidden; box-sizing:border-box; border:2px solid var(--brand-primary); border-radius:16px; background:#242426; color:#ececec; }
+[data-testid="modal-notifications"] .notifications-popup-layout { position:relative; display:flex; flex:1; flex-direction:column; min-height:0; overflow:hidden; }
+[data-testid="modal-notifications"] [data-testid="app-modal-header"] { position:relative; flex:none; height:auto; min-height:64px; overflow:hidden; border-bottom:1px solid #ffffff26; }
+[data-testid="modal-notifications"] [data-testid="app-modal-header"] > div:last-child { position:relative; display:grid; grid-template-columns:40px minmax(0,1fr) auto; align-items:center; gap:10px; min-height:64px; padding:10px 12px; box-sizing:border-box; }
+[data-testid="modal-notifications-logo"], [data-testid="modal-notifications-logo"] img { display:block; width:40px; height:40px; max-width:40px; max-height:40px; object-fit:contain; flex:none; }
+[data-testid="modal-notifications"] [data-testid="app-modal-header"] [data-slot="dialog-title"] { margin:0; min-width:0; font-size:18px; font-weight:700; line-height:24px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+[data-testid="modal-notifications"] [data-testid="app-modal-header-controls"] { display:flex; align-items:center; justify-content:flex-end; gap:8px; margin:0; min-width:0; }
+[data-testid="modal-notifications"] [data-testid="app-modal-header-controls"] > div { display:flex; align-items:center; flex-wrap:wrap; justify-content:flex-end; gap:6px; }
+[data-testid="modal-notifications"] .notifications-popup-settings { display:inline-flex; align-items:center; justify-content:center; flex:none; width:32px; height:32px; padding:6px; color:#ececec; }
+[data-testid="modal-notifications"] .notifications-popup-settings svg { width:18px; height:18px; }
+[data-testid="modal-notifications"] .notifications-popup-tabs { display:flex; flex-direction:column; flex:1; min-height:0; overflow:hidden; }
+[data-testid="modal-notifications"] [role="tablist"] { display:flex; flex:none; flex-wrap:wrap; justify-content:flex-start; align-items:center; gap:6px; width:100%; height:auto; margin:0; padding:10px 12px; box-sizing:border-box; border-bottom:1px solid #ffffff26; background:#303034; }
+[data-testid="modal-notifications"] :is([role="tab"],[data-modal-pill-action]) { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:32px; padding:6px 10px; font-size:12px; line-height:18px; white-space:nowrap; }
+[data-testid="modal-notifications"] [role="tabpanel"] { flex:1; min-height:0; margin:0; padding:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; }
+[data-testid="modal-notifications"] [role="tabpanel"][hidden] { display:none; }
+[data-testid="modal-notifications"] .notifications-popup-row { padding:12px; border-bottom:1px solid #ffffff26; overflow-wrap:anywhere; }
+[data-testid="modal-notifications"] .notifications-popup-row .flex { display:flex; }
+[data-testid="modal-notifications"] .notifications-popup-row .flex-1 { flex:1; min-width:0; }
+[data-testid="modal-notifications"] .notifications-popup-row .flex-wrap { flex-wrap:wrap; }
+[data-testid="modal-notifications"] .notifications-popup-row .gap-2 { gap:8px; }
+[data-testid="modal-notifications"] .notifications-popup-row .justify-between { justify-content:space-between; }
+[data-testid="modal-notifications"] .notifications-popup-row :is(p,a) { margin:4px 0 0; line-height:20px; }
+[data-testid="modal-notifications"] .modal-safe-footer { display:flex; flex:none; justify-content:flex-end; align-items:center; gap:8px; min-height:52px; margin:0; padding:8px 12px; box-sizing:border-box; border-top:1px solid #ffffff26; }
+[data-testid="modal-notifications"] .modal-safe-footer button { min-height:36px; }
+@media(max-width:520px) {
+ [data-testid="modal-notifications"] [data-testid="app-modal-header"] > div:last-child { grid-template-columns:40px minmax(0,1fr) 32px; gap:6px 8px; }
+ [data-testid="modal-notifications-logo"] { grid-column:1; grid-row:1 / span 2; align-self:start; }
+ [data-testid="modal-notifications"] [data-testid="app-modal-header"] > div:last-child > div:nth-child(2) { grid-column:2; grid-row:1; }
+ [data-testid="modal-notifications"] [data-testid="app-modal-header-controls"] { display:contents; }
+ [data-testid="modal-notifications"] [data-testid="app-modal-header-controls"] > div { grid-column:2 / 4; grid-row:2; }
+ [data-testid="modal-notifications"] .notifications-popup-settings { grid-column:3; grid-row:1; }
+ [data-testid="modal-notifications"] [role="tablist"] { max-height:128px; overflow-y:auto; }
+}
+
+/* Categories are text links, with a single brand-blue rule beneath the row. */
+[data-testid="modal-notifications"] [role="tablist"] { flex-wrap:nowrap; gap:16px; padding:6px 12px; border:0; border-bottom:2px solid var(--brand-primary); border-radius:0; background:transparent; box-shadow:none; overflow-x:auto; overflow-y:hidden; max-height:none; scrollbar-width:thin; }
+[data-testid="modal-notifications"] [role="tab"] { flex:0 0 auto; width:auto; height:auto; min-height:32px; padding:4px 0; border:0!important; border-radius:0; background:transparent!important; background-image:none!important; box-shadow:none!important; color:#fff; font-size:12px; line-height:20px; font-weight:500; text-decoration:none; }
+[data-testid="modal-notifications"] [role="tab"][data-state="active"] { color:var(--brand-primary); }
+[data-testid="modal-notifications"] [role="tab"]:focus-visible { outline:2px solid var(--brand-primary); outline-offset:2px; }
+[data-testid="modal-notifications"] [role="tab"] > span { display:inline; min-width:0; height:auto; padding:0; margin-inline-start:4px; border:0; border-radius:0; background:transparent!important; color:inherit; font-size:11px; box-shadow:none; }
+
+[data-testid="modal-notifications"] .notifications-popup-settings { border:0; border-radius:0; background:transparent!important; box-shadow:none; color:var(--brand-primary); cursor:pointer; }
+[data-testid="modal-notifications"] .notifications-popup-settings:focus-visible { outline:2px solid var(--brand-primary); outline-offset:2px; }
+
+/* Compact single-row brand/title header, with the gear at the far right. */
+[data-testid="modal-notifications"] [data-testid="app-modal-header"] { min-height:56px; }
+[data-testid="modal-notifications"] [data-testid="app-modal-header"] > div:last-child { grid-template-columns:40px minmax(0,1fr) auto; gap:8px; min-height:56px; padding:8px 10px; }
+[data-testid="modal-notifications-logo"] { grid-column:1; grid-row:1; align-self:center; }
+[data-testid="modal-notifications"] [data-testid="app-modal-header"] > div:last-child > div:nth-child(2) { grid-column:2; grid-row:1; min-width:0; text-align:left; }
+[data-testid="modal-notifications"] [data-testid="app-modal-header"] [data-slot="dialog-title"] { font-size:16px; line-height:24px; }
+[data-testid="modal-notifications"] [data-testid="app-modal-header-controls"] { display:flex; grid-column:3; grid-row:1; align-items:center; justify-self:end; gap:6px; }
+[data-testid="modal-notifications"] [data-testid="app-modal-header-controls"] > div { flex-wrap:nowrap; }
+[data-testid="modal-notifications"] [data-testid="app-modal-header-controls"] > div:empty { display:none; }
+
+[data-testid="modal-notifications"] .notifications-popup-tabs { width:100%; margin:0; padding:0; border:0!important; border-radius:0; outline:0; box-shadow:none!important; }
+[data-testid="modal-notifications"] [role="tablist"] {
+ width:100%; max-width:none; margin:0; box-sizing:border-box;
+ border-top:0!important; border-left:0!important; border-right:0!important; border-bottom:2px solid var(--brand-primary)!important;
+ border-radius:0!important; outline:0!important; background:transparent!important; box-shadow:none!important;
+}
+
+/* A single 10px inner inset plus the modal's 2px border gives 12px total. */
+[data-testid="modal-notifications"] .modal-safe-footer { min-height:0; padding:4px 12px 10px; }
+[data-testid="modal-notifications"] .modal-safe-footer button { margin:0; }
+
+[data-testid="modal-notifications"] [data-testid="app-modal-header"] { border-bottom:0!important; }
+/* Existing Communications red-bubble visual; these counts are records, not unread. */
+[data-testid="modal-notifications"] [role="tab"] .hub-comms-unread-badge { position:static; display:inline-flex; align-items:center; justify-content:center; flex:none; height:18px; min-width:22px; margin-inline-start:4px; padding:0 4px; border:0; border-radius:999px; background:var(--hub-comms-badge-red,#dc2626)!important; color:#fff!important; font-size:10px; font-weight:700; line-height:1; box-sizing:border-box; }
+/* 12px from Cancel to the footer divider and to the modal's outer bottom edge. */
+[data-testid="modal-notifications"] .modal-safe-footer { padding:11px 12px 10px; }
+
+[data-testid="modal-notifications"] [role="tablist"] { padding-block:14px 4px; flex-wrap:nowrap; overflow-x:auto; overflow-y:hidden; touch-action:pan-x; -webkit-overflow-scrolling:touch; scroll-padding-inline:12px; }
+[data-testid="modal-notifications"] [role="tab"] > .notifications-popup-tab-label { position:relative; display:inline-block; margin:0; padding:0; line-height:20px; white-space:nowrap; }
+[data-testid="modal-notifications"] [role="tab"] .hub-comms-unread-badge { position:absolute; inset-inline-end:-10px; inset-inline-start:auto; top:-16px; margin:0; }
+
+/* Row navigation must not wrap its buttons/links in an inherited anchor. */
+[data-testid="modal-notifications"] .notifications-popup-row { color:#ececec; text-decoration:none; }
+[data-testid="modal-notifications"] .notifications-popup-row[role="link"] { cursor:pointer; }
+[data-testid="modal-notifications"] .notifications-popup-row:focus-visible { outline:2px solid var(--brand-primary); outline-offset:-2px; }
+[data-testid="modal-notifications"] .notifications-popup-row-content { display:flex; align-items:flex-start; gap:12px; min-width:0; }
+[data-testid="modal-notifications"] .notifications-popup-row-copy { flex:1 1 0; min-width:0; }
+[data-testid="modal-notifications"] .notifications-popup-row-copy p { color:#ececec; text-decoration:none; font-size:12px; line-height:18px; }
+[data-testid="modal-notifications"] .notifications-popup-row-copy p:first-of-type { font-size:14px; font-weight:600; }
+
+[data-testid="modal-notifications"] .notifications-popup-row-copy > span { display:inline-flex; align-items:center; gap:4px; font-size:10px; line-height:16px; }
+[data-testid="modal-notifications"] .notifications-popup-row-copy > span svg { width:12px; height:12px; flex:none; }
+[data-testid="modal-notifications"] .notifications-popup-row a { color:var(--brand-primary); text-decoration:none; }
+[data-testid="modal-notifications"] .notifications-popup-row a:hover { text-decoration:underline; }
+[data-testid="modal-notifications"] .notifications-popup-row-actions { display:flex; flex:0 1 290px; align-items:flex-start; justify-content:flex-end; flex-wrap:wrap; gap:6px; }
+[data-testid="modal-notifications"] .notifications-popup-row-actions > :is(button,a) { display:inline-flex; flex:0 0 auto; align-items:center; justify-content:center; align-self:flex-start; width:auto; height:32px; min-height:32px; max-height:32px; margin:0; padding:0 10px; box-sizing:border-box; font-size:11px; line-height:16px; text-decoration:none; white-space:nowrap; }
+@media(max-width:600px) {
+ [data-testid="modal-notifications"] .notifications-popup-row-content { flex-direction:column; gap:8px; }
+ [data-testid="modal-notifications"] .notifications-popup-row-copy { flex:auto; width:100%; }
+ [data-testid="modal-notifications"] .notifications-popup-row-actions { flex:0 0 auto; width:100%; justify-content:flex-start; }
+}
+[data-testid="modal-notifications"] .notifications-popup-row-actions > :is(button,a)[data-modal-pill-action] { height:32px!important; min-height:32px!important; max-height:32px!important; padding:0 10px!important; text-decoration:none!important; }
+[data-testid="modal-notifications"] .notifications-popup-row-copy > span { color:var(--brand-primary); }
+[data-testid="modal-notifications"] .notifications-popup-row-copy > span svg { color:var(--brand-primary); }
+[data-testid="modal-notifications"] .notifications-popup-row-copy p:first-of-type { color:#fff; }
+[data-testid="modal-notifications"] .notifications-popup-row[role="link"]:hover .notifications-popup-row-copy p:first-of-type { color:var(--brand-primary); }
+@media(min-width:768px) {
+ [data-testid="modal-notifications"] [role="tablist"] { gap:8px; padding-inline:8px; scrollbar-width:none; }
+ [data-testid="modal-notifications"] [role="tab"] { font-size:10px; }
+ [data-testid="modal-notifications"] [role="tab"] > .notifications-popup-tab-label { font-size:10px; margin:0; }
+}
+
+[data-testid="modal-notifications"] .notifications-popup-row-copy time { color:#aaa; font-size:10px; font-weight:400; text-transform:none; letter-spacing:normal; }
+/* Header and tab line boxes together leave 12px from logo to tab text. */
+[data-testid="modal-notifications"] [role="tablist"] { padding-top:2px; padding-bottom:4px; }
+[data-testid="modal-notifications"] [role="tab"] { min-height:20px; padding-block:0; }
+
+/* Compact three-line records; actions share the metadata line. */
+[data-testid="modal-notifications"] .notifications-popup-row { padding:5px 12px; }
+[data-testid="modal-notifications"] .notifications-popup-row-content { display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:auto auto auto; gap:2px 8px; width:100%; }
+[data-testid="modal-notifications"] .notifications-popup-row-copy { display:contents; }
+[data-testid="modal-notifications"] .notifications-popup-row-copy > span { grid-column:1; grid-row:1; align-self:center; min-width:0; margin:0; padding:0; overflow:hidden; white-space:nowrap; height:24px; }
+[data-testid="modal-notifications"] .notifications-popup-row-copy > p { grid-column:1 / -1; min-width:0; width:100%; margin:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; line-height:18px; }
+[data-testid="modal-notifications"] .notifications-popup-row-copy > p:first-of-type { grid-row:2; }
+[data-testid="modal-notifications"] .notifications-popup-row-copy > p:nth-of-type(2) { grid-row:3; }
+[data-testid="modal-notifications"] .notifications-popup-row-actions { grid-column:2; grid-row:1; display:flex; flex-wrap:nowrap; gap:5px; align-items:center; width:auto; }
+[data-testid="modal-notifications"] .notifications-popup-row-actions > :is(button,a)[data-modal-pill-action] { width:24px; height:24px!important; min-height:24px!important; max-height:24px!important; padding:3px!important; border:0!important; border-radius:4px; background:transparent!important; color:var(--brand-primary); }
+[data-testid="modal-notifications"] .notifications-popup-row-actions > :is(button,a) svg { width:16px; height:16px; flex:none; }
+[data-testid="modal-notifications"] .notifications-popup-row > .flex > span { width:6px; height:6px; flex:none; margin-top:9px; }
+
+[data-testid="modal-notifications"] .notifications-popup-row-actions > :is(button,a):not([data-modal-pill-action]) { width:24px; height:24px!important; min-height:24px!important; max-height:24px!important; padding:3px!important; border:0!important; background:transparent!important; color:var(--brand-primary); }
+[data-testid="modal-notifications"] .notifications-popup-row .notifications-popup-row-content { display:grid; }

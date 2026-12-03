@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, Text, View, type DimensionValue } from "react-native";
+import MapLocatorCaption from "./MapLocatorCaption";
 import Mapbox, { type Camera as CameraHandle } from "@rnmapbox/maps";
 
 import { useColors } from "@/hooks/useColors";
@@ -20,6 +21,9 @@ export type NativeMapPoint = {
   label?: string;
   title?: string | null;
   fullLabel?: string;
+  multilineLabel?:boolean;
+  companyHeader?:{name:string;logoUrl?:string|null};
+  watchStanders?:{name:string;presence:"on"|"off"|"unconfirmed"|"unavailable"}[];
   locationIcon?: MapLocationIcon;
   personColor?: MapPersonColor;
 };
@@ -65,6 +69,7 @@ type Props = {
   onAnchorPosition?: (x: number, y: number) => void;
   /** Starts the map where the person last left it instead of fitting the points. */
   initialCamera?: MapCamera;
+  deferInitialCamera?:boolean;
   /** Reports where the map came to rest after any pan, zoom, or camera command. */
   onCameraIdle?: (camera: MapCamera) => void;
   /** Shows the device's own continuously updated position. */
@@ -170,6 +175,7 @@ export default function MapboxNativeMap({
   anchorCoordinate,
   onAnchorPosition,
   initialCamera,
+  deferInitialCamera=false,
   onCameraIdle,
   userLocation = false,
   onUserLocation,
@@ -262,7 +268,7 @@ export default function MapboxNativeMap({
     });
   }, resetKey);
   useEffect(() => {
-    if (!controls) return;
+    if (!controls || deferInitialCamera) return;
     const first = firstCamera.current;
     firstCamera.current = false;
     if (first && initialCamera) return;
@@ -286,7 +292,7 @@ export default function MapboxNativeMap({
             animationDuration: first ? 0 : cameraAnimationDuration,
           },
     );
-  }, [resetKey, controls]);
+  }, [resetKey, controls, deferInitialCamera]);
   function changeZoom(delta: number) {
     const next = {
       ...currentCamera.current,
@@ -333,7 +339,7 @@ export default function MapboxNativeMap({
         style={styles.map}
         styleURL={styleURL}
         logoEnabled={false}
-        onMapIdle={() => { updateAnchor(); onCameraIdle?.(currentCamera.current); }}
+        onMapIdle={() => { updateAnchor(); if(!deferInitialCamera)onCameraIdle?.(currentCamera.current); }}
         onPress={event => { const [longitude, latitude] = event.geometry.coordinates; if (Number.isFinite(latitude) && Number.isFinite(longitude)) onMapPress?.(latitude, longitude); }}
         onLongPress={event => { const [longitude, latitude] = event.geometry.coordinates; if (Number.isFinite(latitude) && Number.isFinite(longitude)) onMapLongPress?.(latitude, longitude); }}
         onCameraChanged={(event) => {
@@ -348,7 +354,7 @@ export default function MapboxNativeMap({
         <Mapbox.Camera
           ref={camera}
           defaultSettings={
-            controls
+            controls && !deferInitialCamera
               ? initialCamera
                 ? { centerCoordinate: initialCamera.center, zoomLevel: initialCamera.zoom }
                 : { centerCoordinate: cameraCenter, zoomLevel: zoom }
@@ -435,11 +441,11 @@ export default function MapboxNativeMap({
         {validPoints.map((point) => {
           const selected = point.id === selectedPointId;
           const color = point.color ?? colors.primary;
-          const fullLabel = point.fullLabel ? <Text numberOfLines={1} style={[styles.fullLabel, { left: point.locationIcon ? 34 : point.personColor ? 22 : 26, top: point.locationIcon ? 7 : point.personColor ? -1 : 1 }]}>{point.fullLabel}</Text> : null;
+          const fullLabel=(refresh:()=>void)=><MapLocatorCaption point={point} onLoad={refresh} style={{left:point.locationIcon?34:point.personColor?22:26,top:point.locationIcon?7:point.personColor?-1:1}}/>;
           return (
             <PointMarker
               // Remount when the marker's look changes so iOS redraws its image; a data refresh alone keeps it.
-              key={`${point.id}:${color}:${point.label}:${point.fullLabel}:${point.locationIcon}:${point.personColor}:${selected}`}
+              key={`${point.id}:${color}:${point.label}:${point.fullLabel}:${point.locationIcon}:${point.personColor}:${JSON.stringify(point.companyHeader)}:${JSON.stringify(point.watchStanders)}:${selected}`}
               id={point.id}
               coordinate={[point.longitude, point.latitude]}
               draggable={point.id === draggablePointId}
@@ -447,9 +453,9 @@ export default function MapboxNativeMap({
               onDragEnd={(latitude, longitude) => onPointDragEnd?.(point.id, latitude, longitude)}
             >
               {refresh => point.locationIcon ? (
-                <View style={{ transform: [{ scale: selected ? 1.18 : 1 }] }}><MapLocationGlyph kind={point.locationIcon} color={color} />{fullLabel}</View>
+                <View style={{ transform: [{ scale: selected ? 1.18 : 1 }] }}><MapLocationGlyph kind={point.locationIcon} color={color} />{fullLabel(refresh)}</View>
               ) : point.personColor ? (
-                <View style={{ transform: [{ scale: selected ? 1.3 : 1 }] }}><MapPersonGlyph color={point.personColor} onLoad={refresh} />{fullLabel}</View>
+                <View style={{ transform: [{ scale: selected ? 1.3 : 1 }] }}><MapPersonGlyph color={point.personColor} onLoad={refresh} />{fullLabel(refresh)}</View>
               ) : <View
                 style={[
                   styles.pin,
@@ -465,7 +471,7 @@ export default function MapboxNativeMap({
                 <Text style={styles.pinText} numberOfLines={1}>
                   {point.label ?? "•"}
                 </Text>
-                {fullLabel}
+                {fullLabel(refresh)}
               </View>}
             </PointMarker>
           );

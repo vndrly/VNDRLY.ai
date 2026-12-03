@@ -77,6 +77,25 @@ describe("Work Hub home", () => {
       expect(screen.queryByRole("region", { name: "Assigned task details" })).toBeNull();
     }
   });
+  it("opens a completed task from the Tasks & Crews URL and keeps its category open when closing the detail", async () => {
+    const previousUrl = window.location.href;
+    window.history.replaceState(null, "", "/work-hub/managed-crews?task=done");
+    const view = render(<QueryClientProvider client={new QueryClient()}><DashboardTasks ticketAttribution taskPath="/work-hub/managed-crews" /></QueryClientProvider>);
+    try {
+      expect(await screen.findByRole("region", { name: "Task details: Finished" })).toBeTruthy();
+      expect(screen.getByText("Completed in 2h 0m")).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Link task to ticket: Finished" })).toBeTruthy();
+      fireEvent.click(screen.getByRole("link", { name: "Close task: Finished" }));
+      await waitFor(() => expect(screen.queryByRole("region", { name: "Task details: Finished" })).toBeNull());
+      const title = screen.getByRole("link", { name: "Finished" });
+      expect(title.getAttribute("href")).toBe("/work-hub/managed-crews?task=done");
+      fireEvent.click(title);
+      expect(await screen.findByRole("region", { name: "Task details: Finished" })).toBeTruthy();
+    } finally {
+      view.unmount();
+      window.history.replaceState(null, "", previousUrl);
+    }
+  });
   it("shows exact task counts from one summary read and defers history paging until a group opens", async () => {
     mocks.user = { ...mocks.user, role: "vendor", membershipRole: "admin", vendorRole: "office" };
     const original = mocks.request.getMockImplementation()!;

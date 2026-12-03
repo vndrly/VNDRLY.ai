@@ -7,7 +7,7 @@ import {
   type Audience,
 } from "./repository-audience";
 import OptionSwitch from "./library/option-switch";
-import { BrandedSelect } from "./chrome";
+import { BrandedInput, BrandedSelect } from "./chrome";
 export function RepositoryFolders({
   onSelect,
 }: { onSelect?: (id: string, category: string) => void } = {}) {
@@ -43,14 +43,14 @@ export function RepositoryFolders({
     setAudience(emptyAudience);
   };
   return (
-    <section className="repository-card space-y-2">
-      <h2 className="flex gap-2">
+    <section className="repository-card file-library-stack">
+      <h2 className="file-library-icon-heading">
         <FolderLock className="h-4 w-4 text-[var(--brand-primary)]" />
         Logical folders
       </h2>
-      <div className="flex flex-wrap gap-2">
+      <div className="file-library-actions">
         {d.folders.map((f) => (
-          <div key={f.id} className="flex gap-1">
+          <div key={f.id} className="file-library-actions">
             <button
               className="repo-action"
               onClick={() => onSelect?.(f.id, f.data.category)}
@@ -124,18 +124,17 @@ export function RepositoryFolders({
         )}
       </div>
       {d.canAdmin && editing && (
-        <div className="space-y-2">
-          <label className="block">
+        <div className="file-library-stack">
+          <label className="file-library-field">
             Folder/category name
-            <input
-              className="block rounded border p-2 w-full"
+            <BrandedInput
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
           </label>
-          <label>
+          <label className="file-library-field">
             Parent folder
-            <select
+            <BrandedSelect
               value={parentId}
               onChange={(e) => setParentId(e.target.value)}
             >
@@ -147,7 +146,7 @@ export function RepositoryFolders({
                     {f.data.name}
                   </option>
                 ))}
-            </select>
+            </BrandedSelect>
           </label>
           <RepositoryAudience
             value={audience}

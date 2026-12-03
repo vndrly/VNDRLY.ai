@@ -22,7 +22,7 @@ it("keeps the card open and expands calendar items within its row", () => {
   fireEvent.click(calendar);
   expect(calendar.getAttribute("aria-expanded")).toBe("true");
   fireEvent.click(screen.getByRole("button", { name: "My Work Unavailable" }));
-  expect(screen.getByText("Some work sources are unavailable. This list may be incomplete.")).toBeTruthy();
+  expect(screen.queryByText("Some work sources are unavailable. This list may be incomplete.")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "North gate shift" }));
   expect(onPress).toHaveBeenCalledOnce();
   expect(screen.queryByText("View all Calendar")).toBeNull();

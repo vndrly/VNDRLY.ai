@@ -15,8 +15,8 @@ export default function GateWatchTimeline() {
   });
   const sites = timeline.data?.sites ?? [];
   const time = (value: string, timezone?: string) => new Date(value).toLocaleString(es ? "es" : "en-US", { dateStyle: "medium", timeStyle: "short", ...(timezone ? { timeZone: timezone } : {}) });
-  const names = (kind: "previous" | "next") => timeline.isPending ? c("Loading…", "Cargando…") : timeline.isError ? c("Unavailable", "No disponible") : [...new Set(sites.flatMap(site => kind === "previous" ? site.previous ? [site.previous.name] : [] : site.next?.people.map(person => person.name) ?? []))].join(", ");
-  const unavailable = timeline.isPending ? <p>{c("Loading watches…", "Cargando guardias…")}</p> : timeline.isError ? <p role="status">{c("Watch history and schedule unavailable.", "Historial y horario de guardias no disponibles.")}</p> : !sites.length ? <p>{c("No gate sites available.", "No hay sitios de acceso disponibles.")}</p> : null;
+  const names = (kind: "previous" | "next") => timeline.isPending ? "" : timeline.isError ? "" : [...new Set(sites.flatMap(site => kind === "previous" ? site.previous ? [site.previous.name] : [] : site.next?.people.map(person => person.name) ?? []))].join(", ");
+  const unavailable = timeline.isPending ? <></> : timeline.isError ? <></> : !sites.length ? <></> : null;
   return <>
     <details className="gate-panel-disclosure">
       <summary><NotebookPen aria-hidden="true" /><span>{c("Previous watch", "Vigilancia anterior")}</span><small>{names("previous")}</small></summary>

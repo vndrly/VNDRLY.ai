@@ -127,7 +127,7 @@ it.each([
 
 it("identifies the actual operator while incoming waits for a saved handoff", () => {
   render(<GateHandoffDesk {...props({ current: { ...state(), preparation: null } })} />);
-  expect(screen.getByText("handoffDesk.waiting: Actual operator")).toBeTruthy();
+  expect(screen.queryByText("handoffDesk.waiting: Actual operator")).toBeNull();
   expect(screen.queryByRole("textbox")).toBeNull();
   expect((screen.getByRole("button", { name: "handoffDesk.assume" }) as HTMLButtonElement).disabled).toBe(false);
 });

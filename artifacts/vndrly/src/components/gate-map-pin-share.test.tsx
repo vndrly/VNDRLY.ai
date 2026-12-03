@@ -15,7 +15,7 @@ it("opens a compact recipient picker without sending and only shares on explicit
  fireEvent.click(screen.getByRole("button",{name:"Individuals"}));
  fireEvent.click(screen.getByLabelText("Admin"));m.request.mockResolvedValueOnce({notifiedCount:1});
  fireEvent.click(screen.getByRole("button",{name:"Share"}));
- await screen.findByText("Notified 1 people.");
+ await waitFor(()=>expect((screen.getByRole("button",{name:"Share"}) as HTMLButtonElement).disabled).toBe(true));expect(screen.queryByText("Notified 1 people.")).toBeNull();
  expect(m.request).toHaveBeenLastCalledWith("/map-pins/pin/share",expect.objectContaining({audience:"individuals",userIds:[3],operationId:expect.any(String)}));
  expect((screen.getByRole("button",{name:"Share"}) as HTMLButtonElement).disabled).toBe(true);
 });
@@ -23,7 +23,7 @@ it("keeps the same operation identity for an uncertain retry",async()=>{
  m.request.mockResolvedValueOnce({people:[{userId:2,name:"Worker"}],groups:[]}).mockRejectedValueOnce(Error("Not confirmed")).mockResolvedValueOnce({notifiedCount:1});
  render(<QueryClientProvider client={new QueryClient()}><GateMapPinShare pinId="pin" es={false}/></QueryClientProvider>);
  const disclosure=screen.getByText("Share Pin").closest("details")!;disclosure.open=true;fireEvent(disclosure,new Event("toggle"));
- await screen.findByRole("button",{name:"All"});fireEvent.click(screen.getByRole("button",{name:"All"}));await screen.findByText("1 company members");fireEvent.click(screen.getByRole("button",{name:"Share"}));await screen.findByText("Not confirmed");
- fireEvent.click(screen.getByRole("button",{name:"Share"}));await screen.findByText("Notified 1 people.");
+ await screen.findByRole("button",{name:"All"});fireEvent.click(screen.getByRole("button",{name:"All"}));await screen.findByText("1 company members");fireEvent.click(screen.getByRole("button",{name:"Share"}));await waitFor(()=>expect((screen.getByRole("button",{name:"Share"}) as HTMLButtonElement).disabled).toBe(false));expect(m.request).toHaveBeenCalledTimes(2);expect(screen.queryByText("Not confirmed")).toBeNull();
+ fireEvent.click(screen.getByRole("button",{name:"Share"}));await waitFor(()=>expect((screen.getByRole("button",{name:"Share"}) as HTMLButtonElement).disabled).toBe(true));expect(screen.queryByText("Notified 1 people.")).toBeNull();
  expect(m.request.mock.calls[1][1]).toEqual(m.request.mock.calls[2][1]);
 });

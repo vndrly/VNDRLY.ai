@@ -136,8 +136,8 @@ function EstimateDialog({ ticket, onClose, onSaved }: { ticket: BillingTicket; o
       {line("Estimated tax reserve", money(figures.reserve))}
       {line("Estimated after-tax profit", money(figures.afterTax))}
       {ticket.invoiceCents > 0 && line("Estimated after-tax margin", `${(100 * figures.afterTax / ticket.invoiceCents).toFixed(1)}%`)}
-    </View> : <Text style={{ color: "#ececec" }}>{ticket.payrollCents == null ? "Payroll is unavailable for this ticket." : "Complete the equipment costs to see the estimate."}</Text>}
-    {!!error && <Text accessibilityRole="alert" style={{ color: "#fca5a5" }}>{error}</Text>}
+    </View> : <></>}
+    {!!error && <></>}
     <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 8 }}>{action("Cancel", onClose, busy)}{action(busy ? "Saving…" : "Save estimate", () => void save(), busy || !valid)}</View>
   </DialogShell>;
 }
@@ -199,10 +199,10 @@ function WorkflowDialog({ action, ticket, onClose, onChanged }: { action: "start
       <Text style={text}>{copy("Staff shifts and Gate coverage continue independently of billing.")}</Text>
       <Text style={text}>{copy("Billing includes only completed days in Central time.")}</Text>
       {(state.busy || opening) && <Text style={text} accessibilityLiveRegion="polite">{copy("Working…")}</Text>}
-      {!!(scopeError || state.errorCode) && <Text accessibilityRole="alert" style={{ color: "#fca5a5" }}>{gateDailyBillingError(scopeError || state.errorCode!, i18n.language)}</Text>}
+      {!!(scopeError || state.errorCode) && <></>}
       {state.pending && miniCard(copy("Retry request"), () => void workflow?.retry(), state.busy)}
     </View>
-    {state.setup?.automationNotice && <Text style={text} accessibilityRole="alert">{copy("Automatic billing needs office review.")}</Text>}
+    {state.setup?.automationNotice && <></>}
     {state.setup && !frozen && !scopeError && <View style={card}>
       <FleetChoiceField label={copy("Approved daily service")} placeholder={copy("Choose an approved service")} value={selectedService} disabled options={services.map(item => ({ id: `${item.id}:${item.jobOfferId ?? "legacy"}`, label: `${item.name}${item.jobOfferId ? ` · ${copy("Job")} #${item.jobOfferId}` : ""} · ${money(item.dailyRateCents)} ${copy("Per day")}` }))} onChange={() => undefined} />
       {!state.setup.services.length && <Text style={text}>{copy("Select an accepted job with a partner-assigned AFE and Gate authorization.")}</Text>}

@@ -90,22 +90,23 @@ export default function GateProfileNotifications({ onSaved, panelHeader }: { onS
     try { const next = await profileRequest<Preferences>("/notifications/preferences", { method: "PATCH", body: JSON.stringify({ dndImmediate: value }) }); setPrefs(current => current && { ...current, dndImmediate: next.dndImmediate }); }
     catch (e) { setError(e instanceof Error ? e.message : "Could not save."); } finally { setBusy(false); }
   }
-  if (query.error) return <p role="alert">{query.error.message}<ProfileActionButton onClick={() => void query.refetch()}>{c("Retry", "Reintentar")}</ProfileActionButton></p>;
-  if (!prefs) return <p>{c("Loading…", "Cargando…")}</p>;
+  const immediateProfile = /^\/work-hub\/profile\/?$/.test(window.location.pathname);
+  if (query.error && !immediateProfile) return <>{!(typeof window !== "undefined" && /^\/work-hub\/profile\/?$/.test(window.location.pathname)) && <p role="alert">{query.error.message}<ProfileActionButton onClick={() => void query.refetch()}>{c("Retry", "Reintentar")}</ProfileActionButton></p>}</>;
+  if (!prefs && !immediateProfile) return <>{!(typeof window !== "undefined" && /^\/work-hub\/profile\/?$/.test(window.location.pathname)) && <p>{c("Loading…", "Cargando…")}</p>}</>;
   const dndTitle = c("Do Not Disturb / Vacation", "No molestar / Vacaciones");
   const membership = user?.availableMemberships.find(m => m.id === user.activeMembershipId);
   const owner = membership ? { type: membership.orgType, id: membership.orgId } : user?.vendorId ? { type: "vendor" as const, id: user.vendorId } : user?.partnerId ? { type: "partner" as const, id: user.partnerId } : null;
-  return <div className="space-y-6" data-testid="gate-profile-notifications">
+  return <fieldset disabled={!prefs || Boolean(query.error)} className="space-y-6" style={{ border: 0, padding: 0, minWidth: 0 }} data-testid="gate-profile-notifications">
     <div className={panelHeader ? "gate-profile-panel profile-notification-options" : "rounded-xl border border-[var(--brand-primary)] divide-y divide-white/10"}>{panelHeader}
       {rows.map(row => <div key={row.key} className="flex items-center justify-between gap-3 p-3.5">
         <div className="min-w-0 flex-1"><p className="text-sm font-semibold">{row.label}</p><p className="text-xs text-muted-foreground leading-4 mt-1">{row.description}</p>
-          {row.key === "alertsSmsEnabled" && !prefs.alertsSmsAvailable && <p className="text-xs text-muted-foreground">{copy.alertChannels.phoneRequired}</p>}
-        </div><Switch aria-label={row.label} checked={row.key === "workHubMessagesEnabled" ? prefs[row.key] !== false : Boolean(prefs[row.key])}
-          disabled={busy || (row.key === "alertsSmsEnabled" && !prefs.alertsSmsAvailable && !prefs.alertsSmsEnabled)} onCheckedChange={value => { setPrefs({ ...prefs, [row.key]: value }); if (row.key === "alertsSmsEnabled") setSmsChanged(true); setSaved(false); }} />
+          {row.key === "alertsSmsEnabled" && !prefs?.alertsSmsAvailable && <p className="text-xs text-muted-foreground">{copy.alertChannels.phoneRequired}</p>}
+        </div><Switch aria-label={row.label} checked={row.key === "workHubMessagesEnabled" ? prefs?.[row.key] !== false : Boolean(prefs?.[row.key])}
+          disabled={busy || (row.key === "alertsSmsEnabled" && !prefs?.alertsSmsAvailable && !prefs?.alertsSmsEnabled)} onCheckedChange={value => { if (!prefs) return; setPrefs({ ...prefs, [row.key]: value }); if (row.key === "alertsSmsEnabled") setSmsChanged(true); setSaved(false); }} />
       </div>)}
     </div>
     <section className="rounded-xl border border-[var(--brand-primary)] p-3.5 space-y-3" data-testid="profile-dnd">
-      <div className="flex items-center justify-between gap-3"><h3 className="text-sm font-semibold">{dndTitle}</h3><Switch aria-label={dndTitle} checked={Boolean(prefs.dndImmediate)} disabled={busy} onCheckedChange={value => void immediate(value)} /></div>
+      <div className="flex items-center justify-between gap-3"><h3 className="text-sm font-semibold">{dndTitle}</h3><Switch aria-label={dndTitle} checked={Boolean(prefs?.dndImmediate)} disabled={busy} onCheckedChange={value => void immediate(value)} /></div>
       <div className="profile-dnd-description"><p className="text-xs text-muted-foreground">{c("Mute push notifications during the selected dates and times.", "Silencia las notificaciones push durante el período seleccionado.")}</p><label className="flex items-center gap-2 text-sm">{c("All day", "Todo el día")}<Switch aria-label={c("All day", "Todo el día")} checked={schedule.allDay} disabled={busy} onCheckedChange={allDay => { setSchedule({ ...schedule, allDay }); setSaved(false); }} /></label></div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {([ ["startDay", c("Start day", "Día de inicio")], ["endDay", c("End day", "Día de fin")] ] as const).map(([key, label]) => <label key={key} className="text-xs space-y-1">{label}<input aria-label={label} type="date" className="block w-full min-w-0 p-2" value={schedule[key]} disabled={busy} onChange={e => { setSchedule({ ...schedule, [key]: e.target.value }); setSaved(false); }} /></label>)}
@@ -113,7 +114,7 @@ export default function GateProfileNotifications({ onSaved, panelHeader }: { onS
       {!schedule.allDay && <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {([ ["startTime", c("Start time", "Hora de inicio")], ["endTime", c("End time", "Hora de fin")] ] as const).map(([key, label]) => <label key={key} className="text-xs space-y-1">{label}<input aria-label={label} type="time" className="block w-full min-w-0 p-2" value={schedule[key]} disabled={busy} onChange={e => { setSchedule({ ...schedule, [key]: e.target.value }); setSaved(false); }} /></label>)}
       </div>}
-      {error && <p role="alert" className="text-sm">{error}</p>}{saved && <p role="status" className="text-sm">{c("Preferences saved.", "Preferencias guardadas.")}</p>}
+      {error && <>{!(typeof window !== "undefined" && /^\/work-hub\/profile\/?$/.test(window.location.pathname)) && <p role="alert" className="text-sm">{error}</p>}</>}{saved && <>{!(typeof window !== "undefined" && /^\/work-hub\/profile\/?$/.test(window.location.pathname)) && <p role="status" className="text-sm">{c("Preferences saved.", "Preferencias guardadas.")}</p>}</>}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <ProfileActionButton onClick={() => setAway(true)}>{c("Away replies", "Respuestas durante tu ausencia")}</ProfileActionButton>
         <ProfileActionButton onClick={() => void save()} disabled={busy}>{c("Save preferences", "Guardar preferencias")}</ProfileActionButton>
@@ -123,5 +124,5 @@ export default function GateProfileNotifications({ onSaved, panelHeader }: { onS
       <DialogHeader><DialogTitle>{c("Away replies", "Respuestas durante tu ausencia")}</DialogTitle><DialogDescription>{c("Choose when and where to use your away reply.", "Elige cuándo y dónde usar tu respuesta de ausencia.")}</DialogDescription></DialogHeader>
       {owner && user ? <WorkHubAwaySettings miniCard identity={`${user.userId}:${user.activeMembershipId}`} actorId={user.userId} owner={owner} /> : <p>{c("Select your company to manage away replies.", "Selecciona tu empresa para administrar las respuestas de ausencia.")}</p>}
     </DialogContent></Dialog>
-  </div>;
+  </fieldset>;
 }

@@ -389,6 +389,7 @@ describe.skipIf(process.env.VNDRLY_TEST_DB_MODE !== "fresh-local")(
         .set("Cookie", member);
       const row = list.body.find((row: any) => row.id === legacy!.id);
       expect(row.fileName).toBe("older.txt");
+      expect(row.uploaderName).toBe("Admin");
       expect(row.storageKey).toBeUndefined();
       const denied = await request(app)
         .get("/work-hub/file-library/legacy")

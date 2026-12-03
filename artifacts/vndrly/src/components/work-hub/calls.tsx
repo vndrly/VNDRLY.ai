@@ -1,3 +1,4 @@
+import { isIPhoneCommunications } from "@/lib/communications-device";
 import { CommsUnreadIcon, useCommsSeen } from "./comms-unread-icon";
 import { subscribeSharedEventStream } from "@/lib/shared-notification-stream";
 import { Fragment, useEffect, useId, useRef, useState } from "react";
@@ -209,11 +210,12 @@ function VoicemailRecorder({
           </WorkHubMiniCardButton>
         )}
       </div>
-      {recording && <p role="status">Recording…</p>}
+      {recording && <p role="status" data-comms-recording>Recording…</p>}
     </div>
   );
 }
 export function WorkHubCalls({ embedded = false, listOnly = false, dialOnly = false, deferData = false, toolbarTargetId, onActivate, onUnreadChange }: { embedded?: boolean; listOnly?: boolean; dialOnly?: boolean; deferData?: boolean; toolbarTargetId?: string; onActivate?: () => void; onUnreadChange?: (count: number) => void }) {
+  const nativePhone = isIPhoneCommunications();
   const [toolbarTarget, setToolbarTarget] = useState<HTMLElement | null>(null);
   useEffect(() => {
     setToolbarTarget(toolbarTargetId ? document.getElementById(toolbarTargetId) : null);
@@ -541,7 +543,7 @@ export function WorkHubCalls({ embedded = false, listOnly = false, dialOnly = fa
                 </WorkHubMiniCardButton>
               </div>
               <HubError error={dial.error} />
-              {!dialOnly && panel === "dial" && <WorkHubMiniCardButton onClick={() => setPanel("log")}>Exit</WorkHubMiniCardButton>}
+              {!dialOnly && panel === "dial" && <WorkHubMiniCardButton onClick={() => setPanel("log")}>{nativePhone ? "Back to call history" : "Exit"}</WorkHubMiniCardButton>}
           </section>);
   const callsToolbar = (<div role="group" aria-label="Calls controls" className={toolbarTarget ? "flex items-center gap-1" : "flex items-center gap-1 rounded-t-xl border-b border-white/20 bg-black/10 px-4 py-1 md:px-5"}>
           {([
@@ -554,7 +556,7 @@ export function WorkHubCalls({ embedded = false, listOnly = false, dialOnly = fa
           ))}
         </div>);
   const historyContent = <>
-          {historyLoading && <p role="status">Loading call log…</p>}
+          {historyLoading && <p data-communications-notice role="status">Loading call log…</p>}
           {history.length > 0 ? (
             <div className="hub-call-log-list">
               <table aria-label="Call log">
@@ -671,7 +673,7 @@ export function WorkHubCalls({ embedded = false, listOnly = false, dialOnly = fa
                 </tbody>
               </table>
             </div>
-          ) : !historyLoading && <p className="rounded-lg border p-4 text-sm text-muted-foreground">No calls or voicemail yet.</p>}
+          ) : !historyLoading && <p data-communications-notice className="rounded-lg border p-4 text-sm text-muted-foreground">No calls or voicemail yet.</p>}
   </>;
   if (listOnly) return <details className="hub-conversation-category">
     <summary><CommsUnreadIcon count={unreadCount} label="missed calls and voicemails"><Phone className="h-4 w-4 text-[color:var(--brand-primary)]" aria-hidden="true" /></CommsUnreadIcon>Calls<span aria-label={`${history.length} call history entries`}>{history.length}</span></summary>
@@ -742,7 +744,7 @@ export function WorkHubCalls({ embedded = false, listOnly = false, dialOnly = fa
               Available
             </label>
             <div className="hub-call-log-header-actions ml-auto flex shrink-0 items-center gap-3">
-            <Popover>
+            {nativePhone ? <WorkHubMiniCardButton onClick={() => setPanel("dial")}>New call</WorkHubMiniCardButton> : <Popover>
               <PopoverTrigger asChild>
                 <button type="button" className={callToolClass} aria-label="Start a call" title="Start a call">
                   <Phone className="size-5" aria-hidden="true" />
@@ -751,7 +753,7 @@ export function WorkHubCalls({ embedded = false, listOnly = false, dialOnly = fa
               <PopoverContent align="end" side="bottom" collisionBoundary={toolbarTarget?.closest('[aria-label="Communications panel"]') ?? undefined} collisionPadding={12} onOpenAutoFocus={event => event.preventDefault()} className="hub-start-call-flyout w-[min(23rem,calc(100vw-1.5rem))] p-3">
                 {startCallControls}
               </PopoverContent>
-            </Popover>
+            </Popover>}
             </div>
           </div>
           {availabilityChange.error && <p role="alert">{availabilityChange.error.message}</p>}

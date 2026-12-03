@@ -23,6 +23,7 @@ vi.mock("expo-location", () => ({
   getBackgroundPermissionsAsync: vi.fn().mockResolvedValue({ status: "granted" }),
 }));
 vi.mock("expo-router", () => ({
+  useLocalSearchParams: () => ({}),
   router: { push: vi.fn(), replace: mock.replace },
 }));
 vi.mock("@/hooks/use-auth", () => ({
@@ -118,9 +119,9 @@ it("surfaces failed company changes without navigating", async () => {
   mock.switchContext.mockRejectedValueOnce(new Error("Access changed"));
   render(<Profile />);
   fireEvent.click(screen.getByRole("button", { name: "Second company" }));
-  expect((await screen.findByRole("alert")).textContent).toContain(
-    "Access changed",
-  );
+  await waitFor(() => expect(mock.switchContext).toHaveBeenCalledWith(2));
+  await waitFor(() => expect((screen.getByRole("button", {name:"Second company"}) as HTMLButtonElement).disabled).toBe(false));
+  expect(screen.queryByRole("alert")).toBeNull();
   expect(mock.replace).not.toHaveBeenCalled();
 });
 it("stops both location systems instead of only hiding the indicator", async () => {

@@ -207,8 +207,8 @@ export default function GateMapToolbar(p: {
           {heading("package", c("Reveal Equipment", "Mostrar equipos"), p.equipmentVisible, p.onToggleEquipment)}
           {p.equipmentError && (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 4 }}>
-              <Text accessibilityRole="alert" style={{ flex: 1, color: "#fca5a5", fontSize: 12 }}>{p.equipmentError}</Text>
-              <Pressable accessibilityRole="button" onPress={p.onRetryEquipment} style={{ minHeight: 28, justifyContent: "center" }}><Text style={{ color: p.primary, fontSize: 12, fontWeight: "700" }}>{c("Retry", "Reintentar")}</Text></Pressable>
+              <></>
+              <></>
             </View>
           )}
           <ScrollView keyboardShouldPersistTaps="handled" indicatorStyle="black" style={thinDarkScrollbar}>

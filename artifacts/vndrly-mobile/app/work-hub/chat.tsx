@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { router, useLocalSearchParams, type Href } from "expo-router";
-import { Platform, ScrollView, useWindowDimensions } from "react-native";
+import { Platform, ScrollView, View, useWindowDimensions } from "react-native";
 import { useTranslation } from "react-i18next";
 import GateWebPage from "@/components/GateWebPage";
 import InPageHeader from "@/components/InPageHeader";
@@ -9,13 +9,17 @@ import { useGateHeaderActions } from "@/components/gate/GateHeaderActions";
 import CommunicationsDrawer from "@/components/work-hub/CommunicationsDrawer";
 import CommunicationsPollsPanel from "@/components/work-hub/CommunicationsPollsPanel";
 import CommunicationsConversationsPanel from "@/components/work-hub/CommunicationsConversationsPanel";
+import CommunicationsMeetingsPanel from "@/components/work-hub/CommunicationsMeetingsPanel";
+import CommunicationsEmailPanel from "@/components/work-hub/CommunicationsEmailPanel";
+import NotificationsScreen from "@/app/notifications";
+import WorkHubCalls from "@/components/WorkHubCalls";
 import NativeWorkHubCommunications from "@/components/work-hub/NativeWorkHubCommunications";
 import { useColors } from "@/hooks/useColors";
 import { iosPageLayout } from "@/lib/ios-page-layout";
 
-type Section = "polls" | "channels" | "chat";
+type Section = "polls" | "channels" | "chat" | "connected" | "calls" | "notifications" | "meetings";
 function inlineSection(view: unknown): Section | undefined {
-  if (view === "polls" || view === "channels" || view === "chat") return view;
+  if (view === "polls" || view === "channels" || view === "chat" || view === "connected" || view === "calls" || view === "notifications" || view === "meetings") return view;
 }
 
 export default function CommunicationsPage() {
@@ -23,7 +27,7 @@ export default function CommunicationsPage() {
   const section = inlineSection(params.view);
   const channel = section && section !== "polls" && typeof params.channel === "string" ? params.channel : undefined;
   const hasDetail = Object.keys(params).some(key => !key.startsWith("gate") && !(section && key === "view") && !(channel && key === "channel"));
-  return !iosPageLayout || hasDetail
+  return !iosPageLayout || (hasDetail && !section)
     ? <GateWebPage path="/work-hub/chat" />
     : <CommunicationsOverview key={JSON.stringify([section, channel])} initialSection={section} initialChannel={channel} />;
 }
@@ -36,9 +40,12 @@ function CommunicationsOverview({ initialSection, initialChannel }: { initialSec
   const [fullscreen, setFullscreen] = useState(false);
   const [section, setSection] = useState(initialSection);
   const [channel, setChannel] = useState(initialChannel);
-  const { width, height } = useWindowDimensions();
+  const params=useLocalSearchParams();
+  const [accountId,setAccountId]=useState(typeof params.accountId==="string"?params.accountId:undefined);
+  const { width } = useWindowDimensions();
   const phoneLayout = Platform.OS === "ios" ? !Platform.isPad : width <= 1000;
-  const chatLayout = section === "chat" && phoneLayout ? (height >= width ? "portrait" : "landscape") : undefined;
+  // iPhone uses list/detail in both orientations; iPad and desktop keep their layout.
+  const chatLayout = phoneLayout && (section === "chat" || section === "channels") ? "portrait" : undefined;
   const conversationOnly = chatLayout === "portrait" && Boolean(channel);
   const setShellFullscreen = useGateHeaderActions()?.setMapFullscreen;
   useEffect(() => {
@@ -53,6 +60,7 @@ function CommunicationsOverview({ initialSection, initialChannel }: { initialSec
     if (next) {
       setSearch("");
       setSection(next);
+      setAccountId(target.searchParams.get("accountId")??undefined);
       setChannel(target.searchParams.get("channel") ?? undefined);
       return;
     }
@@ -60,9 +68,9 @@ function CommunicationsOverview({ initialSection, initialChannel }: { initialSec
     router.push(href as Href);
   };
 
-  return <ScrollView testID="ios-communications-overview"
+  return <ScrollView testID="ios-communications-overview" scrollEnabled={!section} keyboardShouldPersistTaps="handled"
     style={{ flex: 1, backgroundColor: fullscreen ? "#242426" : "#3a3d42" }}
-    contentContainerStyle={fullscreen ? { flexGrow: 1 } : { paddingHorizontal: 4, paddingBottom: 16, gap: 12 }}>
+    contentContainerStyle={section?{flexGrow:1,height:"100%",paddingHorizontal:fullscreen?0:4,paddingBottom:fullscreen?0:8,gap:8}:fullscreen ? { flexGrow: 1 } : { paddingHorizontal: 4, paddingBottom: 16, gap: 12 }}>
     {!fullscreen && !conversationOnly && <InPageHeader title={spanish ? "Comunicaciones" : "Communications"} onBack={() => {
       if (channel) setChannel(undefined);
       else if (section) home();
@@ -72,7 +80,7 @@ function CommunicationsOverview({ initialSection, initialChannel }: { initialSec
       {spanish ? "Abrir espacio de trabajo" : "Open workspace"}
     </ProfileMiniCardButton>} />}
     <NativeWorkHubCommunications onNavigate={open} overviewCounters search={search} fullscreen={fullscreen} conversationOnly={conversationOnly}
-      panel={section ? ({ channels, polls }) => section === "polls" ? <CommunicationsPollsPanel polls={polls} search={search} onSearch={setSearch} /> :
+      panel={section ? ({ channels, polls }) => section === "meetings" ? <CommunicationsMeetingsPanel/> : section === "connected" ? <CommunicationsEmailPanel accountId={accountId}/> : section === "calls" ? <WorkHubCalls embedded/> : section === "notifications" ? <View style={{flex:1,minHeight:0}}><NotificationsScreen embedded onBack={home}/></View> : section === "polls" ? <CommunicationsPollsPanel polls={polls} search={search} onSearch={setSearch} /> :
         <CommunicationsConversationsPanel section={section} channels={channels} selected={channel} onSelect={setChannel} search={search} fullscreen={fullscreen} layout={chatLayout} /> : undefined}
       controls={<CommunicationsDrawer open={open} onHome={home} fullscreen={fullscreen} onFullscreen={() => setFullscreen(value => !value)} search={search} onSearch={setSearch} />} />
   </ScrollView>;

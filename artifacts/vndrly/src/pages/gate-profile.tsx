@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "wouter";
@@ -8,7 +8,8 @@ import ContentPaneBackLink from "@/components/content-pane-back-link";
 import { ProfileCard, ProfileRow, profileRequest } from "@/components/gate-profile-chrome";
 import FieldEditProfile from "./field-edit-profile";
 import GateProfileAgreements from "@/components/gate-profile-agreements";
-import ProfileCredentials from "@/components/profile-credentials";
+const ProfileCredentials = lazy(() => import("@/components/profile-credentials"));
+const CertificationsSection = lazy(() => import("@/components/certifications-section"));
 import ProfileSubscriptions from "@/components/profile-subscriptions";
 import { CommunicationConnections } from "@/components/work-hub/communication-connections";
 import "./gate-profile.css";
@@ -42,7 +43,7 @@ function ProfileContents() {
       <User className="h-5 w-5 shrink-0 text-[var(--brand-primary)]" aria-hidden />
       <h1>{c("My Profile", "Mi perfil")}</h1>
     </div>
-    {(error || me.error) && <p role="alert">{error || me.error?.message}<button className="ml-3 underline" onClick={() => void me.refetch()}>{c("Retry", "Reintentar")}</button></p>}
+    {(error || me.error) && <>{!(typeof window !== "undefined" && /^\/work-hub\/profile\/?$/.test(window.location.pathname)) && <p role="alert">{error || me.error?.message}<button className="ml-3 underline" onClick={() => void me.refetch()}>{c("Retry", "Reintentar")}</button></p>}</>}
     <ProfileCard title={c("Profile & Password Settings", "Configuración de perfil y contraseña")} icon={User} className="gate-profile-identity-card">
       <FieldEditProfile inline expanded={edit} onSaved={() => void cache.invalidateQueries({ queryKey: ["gate-profile"] })}
         summary={<div className="gate-profile-identity-summary min-w-0 flex-1 space-y-1 text-sm" data-testid="profile-user-info">
@@ -54,12 +55,10 @@ function ProfileContents() {
         editToggle={<ProfileRow label={c("Edit Profile & Update Password", "Editar perfil y actualizar contraseña")} open={edit} onClick={() => setEdit(!edit)} />}
       />
       <ProfileRow label={c("My credentials and compliance card", "Mis credenciales y tarjeta de cumplimiento")} icon={Award} open={complianceOpen} onClick={() => setComplianceOpen(!complianceOpen)}>
-        {me.isPending ? <p>{c("Loading credentials…", "Cargando credenciales…")}</p>
-          : me.error ? <p role="alert">{c("Could not load your credentials.", "No se pudieron cargar tus credenciales.")}</p>
-          : me.data?.employeeId ? <ProfileCredentials employeeId={me.data.employeeId} />
-          : <p>{c("No credentials are linked to this profile yet.", "Todavía no hay credenciales vinculadas a este perfil.")}</p>}
+        <Suspense fallback={null}>{me.data?.employeeId ? <ProfileCredentials employeeId={me.data.employeeId} /> : null}</Suspense>
       </ProfileRow>
       <ProfileSubscriptions />
+      
       {(user?.availableMemberships.length ?? 0) > 1 && user?.availableMemberships.map(m => <ProfileRow key={m.id} label={`${m.id === user.activeMembershipId ? "✓ " : ""}${m.orgName}`} disabled={busy || m.id === user.activeMembershipId} onClick={() => void run(async () => { await switchContext(m.id); navigate("/gate/change-over"); })} />)}
     </ProfileCard>
     <ProfileCard title={c("Email accounts", "Cuentas de correo")} icon={User}>

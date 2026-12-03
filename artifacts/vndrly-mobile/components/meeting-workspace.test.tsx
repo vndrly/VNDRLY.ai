@@ -2,6 +2,7 @@ vi.mock("expo-crypto",()=>({randomUUID:()=>globalThis.crypto.randomUUID()}));
 vi.mock("@/components/work-hub/ProviderLogo", () => ({ default: () => null }));
 vi.mock("@/components/work-hub/CommunicationConnections", () => ({ default: () => null }));
 vi.mock("@/components/implementation-a/ManagedCrews", () => ({ ManagedCrews: () => null }));
+vi.mock("@/components/work-hub/NativeWorkHubModule", () => ({ default: ({module}: {module:string}) => <div data-testid="native-companion-page">{module}</div> }));
 vi.mock("@/components/GateWebPage", () => ({ default: ({path}: {path:string}) => <div data-testid="companion-page">{path}</div> }));
 import { apiFetch } from "@/lib/api";
 
@@ -1436,4 +1437,4 @@ it('collapses a selected meeting tool and renders structured recap items as text
  render(<MeetingWorkspace occurrenceId="meeting-a"/>);fireEvent.click(screen.getByRole('button',{name:'Meeting Tools'}));fireEvent.click(screen.getByRole('button',{name:'Action Items'}));expect(screen.getByText('open · Inspect valve · Alex · Tomorrow')).toBeTruthy();fireEvent.click(screen.getByRole('button',{name:'Action Items'}));expect(screen.queryByText('open · Inspect valve · Alex · Tomorrow')).toBeNull();
 });
 
-it.each(["chat","calendar","tasks-forms"])("opens the restored %s companion while keeping the native meeting room separate", module => { env.moduleName=module; render(<WorkHubModuleScreen/>); expect(screen.getByTestId("companion-page").textContent).toBe(`/work-hub/${module === "tasks-forms" ? "managed-crews" : module}`); expect(screen.queryByTestId("audio-meeting-a")).toBeNull(); });
+it.each(["chat","calendar","tasks-forms"])("opens the restored %s companion while keeping the native meeting room separate", module => { env.moduleName=module; render(<WorkHubModuleScreen/>); if(module === "tasks-forms"){expect(screen.getByTestId("native-companion-page").textContent).toBe("managed-crews");expect(screen.queryByTestId("companion-page")).toBeNull();}else expect(screen.getByTestId("companion-page").textContent).toBe(`/work-hub/${module}`); expect(screen.queryByTestId("audio-meeting-a")).toBeNull(); });

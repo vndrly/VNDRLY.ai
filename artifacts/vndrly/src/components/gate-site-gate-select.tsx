@@ -1,3 +1,4 @@
+import { useGateSelectorOptions } from "@/hooks/use-gate-selector-options";
 import { gateLocationLabel } from "@/lib/warwick-gate-label";
 import { useId } from "react";
 import { useLinkedGates } from "@/hooks/use-linked-gates";
@@ -10,7 +11,7 @@ import GateGpsSelector from "./gate-gps-selector";
 import "./gate-dashboard.css";
 
 type GateChoice = { id: string; name: string; siteId: number; partnerName?: string | null; active?: boolean; operational?: boolean; disabled?: boolean; topology?: { parentGateId?: string | null; parallelGateId?: string | null } | null };
-export default function GateSiteGateSelect({ sites, siteId, gate, onChange, gpsStatus = "unavailable", testId, history = false, showGps = true, gateOptions, additionalGateOptions, allOptionLabel, stationOnly = false, formatOptionLabel, showGateStatus = false }: {
+export default function GateSiteGateSelect({ sites: suppliedSites, siteId, gate, onChange, gpsStatus = "unavailable", testId, history = false, showGps = true, gateOptions, additionalGateOptions, allOptionLabel, stationOnly = false, formatOptionLabel, showGateStatus = false }: {
   sites: { id: number; name: string; partnerName?: string | null }[];
   siteId: number;
   gate?: { id: string; name: string };
@@ -27,6 +28,9 @@ export default function GateSiteGateSelect({ sites, siteId, gate, onChange, gpsS
   showGateStatus?: boolean;
 }) {
   const { user } = useAuth();
+  const sharedGateMenu = /^\/gate(?:\/change-over|\/map|\/history|\/shift-notes)?\/?$/.test(window.location.pathname);
+  const discovery = useGateSelectorOptions(sharedGateMenu);
+  const sites = sharedGateMenu ? discovery.data?.sites ?? [] : suppliedSites;
   const { t, i18n } = useTranslation();
   const es = i18n?.language?.startsWith("es"), gradientId = useId();
   const reportConnection = /^\/gate(?:\/change-over)?\/?$/.test(window.location.pathname);
@@ -59,11 +63,11 @@ export default function GateSiteGateSelect({ sites, siteId, gate, onChange, gpsS
       const result = await changeOverRequest<{ stations: { id: string; name: string }[] }>(`/stations?siteId=${site.id}&mode=history`);
       return result.stations.map(gate => ({ ...gate, siteId: site.id }));
     }))).flat() } : changeOverRequest<{ gates: GateChoice[] }>(showGateStatus ? "/map?includeInactive=true" : "/map"),
-    enabled: gateOptions === undefined && sites.length > 0,
+    enabled: !sharedGateMenu && gateOptions === undefined && sites.length > 0,
     retry: false,
   });
-  const gates: GateChoice[] = [...(gateOptions ?? options.data?.gates ?? [])];
-  gates.unshift(...(additionalGateOptions ?? []).filter(row => !gates.some(gate => gate.id === row.id)));
+  const gates: GateChoice[] = [...(sharedGateMenu ? discovery.data?.gates ?? [] : gateOptions ?? options.data?.gates ?? [])];
+  if (!sharedGateMenu) gates.unshift(...(additionalGateOptions ?? []).filter(row => !gates.some(gate => gate.id === row.id)));
   // Keep the current selection visible while the all-site choices are loading.
   if (gate && !gates.some(row => row.id === gate.id)) gates.push({ ...gate, siteId });
   const gateChoices = sites.flatMap(site => gates.filter(row => row.siteId === site.id).map(row => {
@@ -78,6 +82,7 @@ export default function GateSiteGateSelect({ sites, siteId, gate, onChange, gpsS
     };
   }));
   const selector = <GateDropdown showStatus={showGateStatus} data-guidance-id="choose-gate" className="gate-dashboard-location-select" aria-label={label} data-testid={testId}
+          disabled={sharedGateMenu && discovery.isPending}
           options={[{ value: "", label: allOptionLabel ?? t("changeOver.choose"), disabled: !allOptionLabel }, ...gateChoices]}
           value={gate ? gate.id : ""} onValueChange={value => {
             if (allOptionLabel && !value) { onChange(0, ""); return; }

@@ -98,9 +98,9 @@ export function GateOfflineSaved({ user, entries, disabled, storageWarning, onCh
   const checkedOut = new Set(entries.map((entry) => entry.payload.entryOperationId));
   return (
     <section className="rounded-md border border-amber-500/60 bg-amber-500/10 p-3 text-sm text-foreground" data-testid="gate-offline-saved">
-      <p role="status" className="font-semibold">{t("gatekeeper.savedOnDeviceTitle")} ({shown.length})</p>
+      <></>
       <p className="text-muted-foreground">{t("gatekeeper.savedOnDeviceBody")}</p>
-      {storageWarning && <p role="alert" className="mt-1 font-medium">{t("gatekeeper.offlineStorageWarning")}</p>}
+      {storageWarning && <></>}
       <ul className="mt-2 space-y-1">
         {shown.map((entry) => (
           <li key={entry.operationId} className="flex flex-wrap items-center gap-2" data-testid="gate-offline-entry" data-state={entry.state}>

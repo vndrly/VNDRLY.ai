@@ -1,3 +1,4 @@
+import {Ionicons} from "@expo/vector-icons";
 import DismissibleModal from "@/components/DismissibleModal";
 import { useTranslation } from "react-i18next";
 import React, { useEffect, useState } from "react";
@@ -59,6 +60,7 @@ export default function WorkHubLiveMeetings({
     <View style={{ gap: 12 }}>
       <View
         style={{
+          flexWrap:"wrap",
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "space-between",
@@ -74,10 +76,9 @@ export default function WorkHubLiveMeetings({
             : {}),
         }}
       >
-        {!headerContent && !onMeetingsChange && (
-          <Text style={{ color: colors.text, fontSize: 18, fontWeight: "700" }}>
-            {t("liveMeetings.liveNow", { defaultValue: "Live now" })}
-          </Text>
+        {!headerContent && (
+          <View style={{flexGrow:1,gap:4}}><View style={{flexDirection:"row",alignItems:"center",gap:6}}><Ionicons name="radio-outline" size={20} color={colors.primary}/><Text style={{color:colors.text,fontSize:18,fontWeight:"700"}}>{t("liveMeetings.liveNow",{defaultValue:"Live now"})}</Text></View>
+          {onMeetingsChange&&live.data&&!live.data.meetings.some(m=>["live","active"].includes(m.status))&&<Text style={{color:colors.mutedForeground}}>{t("liveMeetings.noLive",{defaultValue:"No meetings in progress."})}</Text>}</View>
         )}
         {headerRightAction}
         {allowed && (

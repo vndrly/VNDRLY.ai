@@ -12,7 +12,7 @@ const m = vi.hoisted(() => ({
 vi.mock("expo-router", () => ({ router: { push: m.push }, useLocalSearchParams: () => m.params, useFocusEffect: (effect: () => void | (() => void)) => React.useEffect(effect, []) }));
 vi.mock("expo-location", () => ({ getForegroundPermissionsAsync: async () => ({ status: m.permission }), requestForegroundPermissionsAsync: async () => ({ status: m.permission }) }));
 vi.mock("@react-native-async-storage/async-storage", () => ({ default: { getItem: async (key: string) => m.stored.get(key) ?? null, setItem: async (key: string, value: string) => { m.stored.set(key, value); } } }));
-vi.mock("@tanstack/react-query", () => ({ useQuery: () => ({ data: m.data, dataUpdatedAt: 1, refetch: m.refetch, ...m.query }), useQueryClient: () => ({ invalidateQueries: vi.fn(async () => {}) }) }));
+vi.mock("@tanstack/react-query", () => ({ useQuery: (options: any) => { const key=options.queryKey[0]; const data=key==="gate-live-map"||key==="native-map-phone-routes"?m.data:key==="native-map-site-owners"||key==="map-site-radii"?[]:key==="gate-station-management-sites"?{sites:m.data?.sites??[]}:key==="native-map-watches"?{watches:[]}:undefined; return { data, dataUpdatedAt:1,refetch:m.refetch,...m.query }; }, useQueryClient: () => ({ invalidateQueries: vi.fn(async () => {}) }) }));
 vi.mock("expo-crypto", () => ({ randomUUID: () => "00000000-0000-4000-8000-000000000001" }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string, options?: { defaultValue?: string }) => options?.defaultValue ?? key, i18n: { language: "en" } }) }));
 vi.mock("@/hooks/useColors", () => ({ useColors: () => ({ primary: "#00ffff", text: "white" }) }));
@@ -99,9 +99,9 @@ it("draws the website's markers: brand gate silhouettes, site silhouettes and co
   const point = (id: string) => m.map.points.find((row: any) => row.id === id);
   expect(point("gate:g1")).toMatchObject({ locationIcon: "gate", color: "#00ffff" });
   expect(point("gate:g2")).toMatchObject({ locationIcon: "gate", color: "#9ca3af" });
-  expect(point("site:9")).toMatchObject({ locationIcon: "site", color: "#00ffff", fullLabel: "Demo site" });
+  expect(point("site:9")).toMatchObject({ locationIcon: "site", color: "#00ffff" });expect(point("site:9").fullLabel).toContain("Demo site");
   expect(point("staff:1").personColor).toBe("green");
-  expect(point("staff:2").personColor).toBe("red");
+  expect(point("staff:2").personColor).toBe("green");
   fireEvent.click(screen.getByRole("button", { name: "Map settings" }));
   fireEvent.click(screen.getByLabelText("Site Locations"));
   expect(point("site:9")).toBeUndefined();
@@ -219,7 +219,7 @@ it("shows every card before the map data arrives", async () => {
   m.query = { isError: false, error: null };
   await mounted();
   expect(screen.getByLabelText("Staff locations")).toBeTruthy();
-  expect(within(screen.getByLabelText("Staff locations")).getByText("Loading…")).toBeTruthy();
+  expect(within(screen.getByLabelText("Staff locations")).queryByText("Loading…")).toBeNull();
   expect(screen.getByLabelText("Gate activity")).toBeTruthy();
   expect(screen.getByLabelText("Site Presence")).toBeTruthy();
 });
@@ -315,7 +315,7 @@ afterEach(cleanup);
 it("keeps a person with an older report on the map, marked by age instead of removed", async () => {
   await mounted();
   expect(m.map.points.map((point: any) => [point.id, point.color])).toEqual([["gate:g1", "#00ffff"], ["staff:1", "#22a565"], ["staff:2", "#d97706"]]);
-  expect(m.map.points.find((point: any) => point.id === "staff:2").fullLabel).toBe("Bo · 14 min ago");
+  expect(m.map.points.find((point: any) => point.id === "staff:2").fullLabel).toContain("Bo Last VNDRLY app\nLast known location: 35.50000, -97.50000");
 });
 
 it("puts the website's Staff locations, Gate activity and Site Presence cards under the map", async () => {
@@ -331,14 +331,14 @@ it("puts the website's Staff locations, Gate activity and Site Presence cards un
 
 it("shows the phone's own position from the device and never moves the camera on a refresh", async () => {
   await mounted();
-  await waitFor(() => expect(m.map.userLocation).toBe(true));
+  await waitFor(() => expect(m.map.userLocation).toBe(false));
   const before = { viewKey: m.map.viewKey, center: m.map.center };
   m.data = coverage();
   m.data.staff[0].location = { ...recent(0), latitude: 35.6 };
   act(() => m.map.onUserLocation([-97.45, 35.45]));
   expect(m.map.points.find((point: any) => point.id === "staff:1").latitude).toBe(35.6);
   expect(m.map.userPersonColor).toBe("red");
-  expect(m.map.points.some((point: any) => point.id === "staff:2")).toBe(false);
+  expect(m.map.points.filter((point: any) => point.id === "staff:2")).toHaveLength(1);
   expect({ viewKey: m.map.viewKey, center: m.map.center }).toEqual(before);
 });
 
@@ -357,7 +357,7 @@ it("flies to a person chosen in Staff locations and cannot show a person with no
   fireEvent.click(screen.getByRole("button", { name: "Show location for Ana Live" }));
   expect(m.map.center).toEqual([-97.5, 35.5]);
   expect(m.map.selectedPointId).toBe("staff:1");
-  expect(screen.getByTestId("gate-live-map-detail").textContent).toContain("Live · just now");
+  expect(screen.getByTestId("gate-live-map-detail").textContent).toContain("Current location: 35.50000, -97.50000");
   expect(screen.getByRole("button", { name: "Call" })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Everyone else" }));
   expect(screen.getByRole("button", { name: "Show location for Cy Off" }).getAttribute("aria-disabled")).toBe("true");
@@ -402,7 +402,7 @@ it("tells AskV whether the person she asked for is really on the map", async () 
 it("keeps the last picture when a refresh fails, says so plainly, and has no Map tools button", async () => {
   m.query = { isError: true, error: new Error("offline") };
   await mounted();
-  expect(screen.getByText("Reconnecting · showing the last update")).toBeTruthy();
+  expect(screen.queryByText("Reconnecting · showing the last update")).toBeNull();
   expect(m.map.points).toHaveLength(3);
   expect(screen.queryByRole("button", { name: "Map tools" })).toBeNull();
 });

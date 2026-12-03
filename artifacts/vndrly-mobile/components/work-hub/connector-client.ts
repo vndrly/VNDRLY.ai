@@ -21,6 +21,8 @@ export type Row = {
   unread?: number | boolean;
   starred?: boolean;
   children?: number;
+  kind?: "system" | "user";
+  nestedFolders?: Row[];
   team?: boolean;
   draftId?: string;
   replies?: number;

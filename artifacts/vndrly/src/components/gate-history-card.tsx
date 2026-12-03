@@ -1,13 +1,14 @@
+import { useGateSelectorOptions } from "@/hooks/use-gate-selector-options";
 import { aggregateGateSnapshots } from "@/lib/aggregate-gate-snapshots";
 import type { ChangeOverState } from "@workspace/gate-booth";
 import { GateActivityCard } from "@/components/gate-activity-card";
 import { readGateSelection, saveGateSelection, useGateSelection } from "@/lib/gate-selection";
-import { GateAreaTraffic } from '@/components/gate-area-traffic';
+
 import { ContentCardHeader } from "@/components/ui/card";
 import { useLinkedGates } from "@/hooks/use-linked-gates";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { History, Loader2 } from "lucide-react";
+import { History } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import ContentPaneBackLink from "@/components/content-pane-back-link";
@@ -139,17 +140,12 @@ export default function GateHistoryCard({ standalone = false, showActivity = fal
     };
     window.addEventListener("popstate", navigate); return () => window.removeEventListener("popstate", navigate);
   }, []);
-  const sites = useQuery({ queryKey: ["change-over-history-sites",user?.userId,user?.activeMembershipId], queryFn: () => changeOverRequest<{ sites: { id: number; name: string }[] }>("/sites?mode=history"), retry: false });
+  const discovery = useGateSelectorOptions();
+  const sites = { ...discovery, data: discovery.data ? { sites: discovery.data.sites } : undefined };
   const resolvedSiteId = siteId;
   const allSiteIds = sites.data?.sites.map(site => site.id) ?? [];
-  const allGates = useQuery({
-    queryKey: ["gate-history-all-stations", user?.userId, user?.activeMembershipId, allSiteIds],
-    queryFn: async () => (await Promise.all(allSiteIds.map(async siteId => {
-      const result = await changeOverRequest<{ stations: { id: string; name: string }[] }>(`/stations?siteId=${siteId}&mode=history`);
-      return result.stations.map(gate => ({ ...gate, siteId }));
-    }))).flat(), enabled: allSiteIds.length > 0, retry: false,
-  });
-  const stations = useQuery({ queryKey: ["change-over-history-stations",user?.userId,user?.activeMembershipId, resolvedSiteId], queryFn: () => changeOverRequest<{ stations: { id: string; name: string }[] }>(`/stations?siteId=${resolvedSiteId}&mode=history`), enabled: Boolean(resolvedSiteId), retry: false });
+  const allGates = { ...discovery, data: discovery.data?.gates };
+  const stations = { ...discovery, data: discovery.data ? { stations: discovery.data.gates.filter(gate => String(gate.siteId) === resolvedSiteId) } : undefined };
   const resolvedStationId = stationId || (resolvedSiteId ? stations.data?.stations[0]?.id : "") || "";
     useEffect(()=>{if(initialLinkPending.current&&sites.data&&stations.data&&stations.data.stations.some(g=>g.id===resolvedStationId)){initialLinkPending.current=false;saveGateSelection(user,Number(resolvedSiteId),resolvedStationId);}},[sites.data,stations.data,resolvedSiteId,resolvedStationId]);
   const activityGates = resolvedStationId ? [resolvedStationId] : [...new Map((allGates.data ?? []).map(gate => [gate.siteId, gate.id])).values()];
@@ -245,7 +241,7 @@ export default function GateHistoryCard({ standalone = false, showActivity = fal
   const exportControl = <div id={standalone ? "gate-log-export-native-slot" : undefined}
     data-filters={standalone ? JSON.stringify(listFilters) : undefined}
     data-disabled={standalone ? rows.isLoading ? "1" : "0" : undefined}
-    className={standalone ? "absolute right-5 top-3" : undefined}><GateReportToolbar dropdown reportKind="history" filters={listFilters} disabled={rows.isLoading} /></div>;
+    className={standalone ? "absolute right-5 top-3" : undefined}><GateReportToolbar showNotices={false} dropdown reportKind="history" filters={listFilters} disabled={rows.isLoading} /></div>;
   return (
     <div className={standalone ? FIELD_OPS_PAGE_CLASS : "min-w-0 space-y-6"} data-guidance-scope={logHelp.scopeId} data-testid={standalone ? "gate-history-page" : "gate-history-card"} data-site-id={resolvedSiteId} data-station-id={resolvedStationId} data-range={range} data-from={customFrom} data-to={customTo} data-page={currentPage + 1} data-record-count={visibleRecords.length} data-loading={rows.isPending || rows.isFetching} data-error={rows.isError}>
       {standalone && <div id="gate-log-header-native-slot" data-title={t("gatekeeper.historyTitle")} className="gate-page-heading flex items-center gap-3">
@@ -273,7 +269,6 @@ export default function GateHistoryCard({ standalone = false, showActivity = fal
             {selectorSlot}
             {exportControl}
           </div>}
-          {resolvedSiteId && <details id={standalone ? "gate-log-movements-native-slot" : undefined} data-site-id={standalone ? Number(resolvedSiteId) : undefined} data-gate-id={standalone ? resolvedStationId : undefined} className="gate-panel-disclosure"><summary>{c("Current site movements (separate from the report)", "Movimientos actuales del sitio (separados del informe)")}</summary><p className="text-xs text-muted-foreground">{c("Live operations. Report date, search and export filters below do not apply to this section.", "Operaciones en vivo. Los filtros de fecha, búsqueda y exportación no se aplican a esta sección.")}</p><GateAreaTraffic siteId={Number(resolvedSiteId)||undefined} gateId={resolvedStationId} view="all" history /></details>}
           <div id={standalone ? "gate-log-filter-native-slot" : undefined} data-view={standalone ? trafficView : undefined} className="gate-history-filters" aria-label="Gate activity filters">
             {([['arrivals','Arrivals'],['on_site','On Site'],['departures','Departures'],['all','All']] as const).map(([type,label]) =>
               <button type="button" key={type} className="gate-history-filter" aria-pressed={trafficView === type} onClick={() => {
@@ -292,19 +287,9 @@ export default function GateHistoryCard({ standalone = false, showActivity = fal
               options={[...TYPE_OPTIONS.map(([value, label]) => ({ value, label })), { value: "on_site", label: "On site" }, { value: "arrivals", label: "Incoming arrivals" }]} />
           </div>
           {<div className="space-y-3" aria-label="Gate traffic records">
-            <div id={standalone ? "gate-log-status-native-slot" : undefined} data-loading={standalone ? rows.isLoading ? "1" : "0" : undefined} data-messages={standalone ? JSON.stringify([
-              checkoutError && { text: checkoutError, tone: "error" },
-              rows.isError && { text: t("gatekeeper.historyLoadFailed"), tone: "error" },
-              (trafficView === "arrivals" || trafficView === "all" && recordType === "all") && arrivals.isError && { text: t("gatekeeper.arrivalsLoadFailed"), tone: "error" },
-              (trafficView === "arrivals" || trafficView === "all") && arrivals.preview && { text: c("Sample arrivals · approval preview", "Llegadas de ejemplo · vista previa de aprobación"), tone: "muted" },
-            ].filter(Boolean)) : undefined}>
-            {checkoutError && <p role="alert" className="text-sm text-destructive">{checkoutError}</p>}
-            {rows.isLoading && <Loader2 className="animate-spin text-muted-foreground" />}
-            {rows.isError && <p role="alert" className="text-sm text-destructive">{t("gatekeeper.historyLoadFailed")}</p>}
-            {(trafficView === "arrivals" || trafficView === "all" && recordType === "all") && arrivals.isError && <p role="alert" className="text-sm text-destructive">{t("gatekeeper.arrivalsLoadFailed")}</p>}
-            {(trafficView === "arrivals" || trafficView === "all") && arrivals.preview && <p className="text-xs text-muted-foreground">{c("Sample arrivals · approval preview", "Llegadas de ejemplo · vista previa de aprobación")}</p>}
+            <div id={standalone ? "gate-log-status-native-slot" : undefined} data-loading={standalone ? rows.isLoading ? "1" : "0" : undefined} data-messages="[]">
             </div>
-            <div className="gate-log-record-page" ref={recordPageRef}>
+            <div className="gate-log-record-page" data-traffic-view={trafficView} ref={recordPageRef}>
             {pageRecords.map(item => {
               if (item.type === "arrival") {
                 const run = item.run;
@@ -360,17 +345,16 @@ export default function GateHistoryCard({ standalone = false, showActivity = fal
               </GateTrafficRecord></div>;
             })}
             </div>
-            {(trafficView === "arrivals" || trafficView === "all") && arrivals.data?.truncated && <p className="text-xs text-muted-foreground">{t("gatekeeper.arrivalsTruncated")}</p>}
           </div>}
           <nav id={standalone ? "gate-log-pages-native-slot" : undefined} data-start={standalone ? visibleRecords.length ? pageStart + 1 : 0 : undefined} data-end={standalone ? Math.min(pageStart + pageSize, visibleRecords.length) : undefined} data-total={standalone ? visibleRecords.length : undefined} data-page={standalone ? currentPage : undefined} data-last-page={standalone ? lastPage : undefined} aria-label={c("Gate Log pages", "Páginas del registro de acceso")} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-t border-white/10 pt-3">
             <button type="button" className="group inline-flex disabled:cursor-default disabled:opacity-35" aria-label={c("Previous records", "Registros anteriores")} disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}><SphereBackButton direction="left" size={32} /></button>
             <span role="status" className="text-center text-sm text-muted-foreground">{visibleRecords.length ? pageStart + 1 : 0}–{Math.min(pageStart + pageSize, visibleRecords.length)} {c("of", "de")} {visibleRecords.length} {c("Records", "registros")}</span>
             <button type="button" className="group inline-flex disabled:cursor-default disabled:opacity-35" aria-label={c("Next records", "Registros siguientes")} disabled={currentPage === lastPage} onClick={() => setPage(currentPage + 1)}><SphereBackButton direction="right" size={32} /></button>
           </nav>
-          <GateArrivalDetails siteId={arrivals.data?.arrivals.find(row => row.runId === runId)?.siteLocationId ?? Number(resolvedSiteId)} runId={runId} onClose={() => setRunId(null)} />
+          <GateArrivalDetails showNotices={false} siteId={arrivals.data?.arrivals.find(row => row.runId === runId)?.siteLocationId ?? Number(resolvedSiteId)} runId={runId} onClose={() => setRunId(null)} />
         </CardContent>
       </Card>
-      <GateHistoryRecordDetails open={recordId !== null} record={selectedRecord.data?.[0]} loading={selectedRecord.isLoading} failed={selectedRecord.isError} onClose={() => setRecordId(null)} />
+      <GateHistoryRecordDetails showNotices={false} open={recordId !== null} record={selectedRecord.data?.[0]} loading={selectedRecord.isLoading} failed={selectedRecord.isError} onClose={() => setRecordId(null)} />
     </div>
   );
 }

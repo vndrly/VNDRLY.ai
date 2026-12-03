@@ -25,7 +25,7 @@ export function GateShiftNoteContent({ note }: { note: ShiftNote }) {
       {parsed.length ? <ul className="mt-2 space-y-3">{parsed.map(item => <li key={item.id}>
         <p className="whitespace-pre-wrap">{item.text}</p>
         <small>{item.status === "resolved" ? es ? "Resuelto" : "Resolved" : es ? "Abierto" : "Open"}</small>
-        {item.status === "resolved" && <p className="whitespace-pre-wrap">{es ? "Resolución" : "Resolution"}: {item.resolution || (es ? "No se registró una resolución." : "No resolution was recorded.")}</p>}
+        {item.status === "resolved" && item.resolution && <p className="whitespace-pre-wrap">{es ? "Resolución" : "Resolution"}: {item.resolution}</p>}
       </li>)}</ul> : <p>{es ? "No hay tareas sin asignar." : "No unassigned tasks."}</p>}
     </section>
   </>;

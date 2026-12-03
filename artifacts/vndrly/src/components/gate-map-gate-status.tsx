@@ -42,7 +42,7 @@ export function GateMapGateStatus({stationId,siteId,userId,membershipId,active,h
     {confirming&&<span className="gate-map-status-confirm" role="group" aria-label={c("Confirm gate status change","Confirmar cambio de estado")}>
       <span>{confirming.active?c(`Are you sure you want to deactivate ${confirming.name}? It will no longer require coverage. Its history is retained.`,`¿Desactivar ${confirming.name}? Ya no requerirá cobertura. Su historial se conserva.`):c(`Are you sure you want to activate ${confirming.name}? It may now appear in coverage gaps and need staffing.`,`¿Activar ${confirming.name}? Puede aparecer en brechas de cobertura y necesitar personal.`)}</span>
       <span className="gate-map-status-actions"><button type="button" className="gate-history-filter" disabled={busy} onClick={()=>void save()}>{busy?c("Saving…","Guardando…"):c(confirming.active?"Deactivate Gate":"Activate Gate",confirming.active?"Desactivar acceso":"Activar acceso")}</button><button type="button" className="gate-history-filter" disabled={busy} onClick={()=>{setConfirming(null);operation.current=null;setError("");onConfirmingChange?.(false);}}>{c("Cancel","Cancelar")}</button></span>
-      {error&&<span role="alert">{error}</span>}
+      {error&&<></>}
     </span>}
   </>;
 }

@@ -103,6 +103,14 @@ button.gate-presence-tab.gate-arrivals-alert { color: #4ade80; }
 }
 [data-ios-gate] [data-testid="gate-card-switch"] { max-width: 100%; overflow-wrap: anywhere; }
 .gate-card-swap-icon { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: var(--brand-primary); cursor: pointer; }
+.gate-card-swap-icon > .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .gate-card-swap-icon svg { width: 26px; height: 26px; }
 [data-testid="gatekeeper-page"]:not([data-ios-gate]) .gate-card-swap-icon [data-testid="sphere-button-overlay"] > svg { width: 19.5px; height: 19.5px; }
 .gate-card-swap-icon:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: -2px; border-radius: 6px; }
@@ -152,17 +160,32 @@ button.gate-presence-tab.gate-arrivals-alert { color: #4ade80; }
   inset: 0;
 }
 [data-testid="gatekeeper-page"]:not([data-ios-gate]) [data-testid="gate-on-site-card"] {
+  display: flex;
+  flex-direction: column;
   height: 100%;
+  overflow: hidden;
+}
+[data-testid="gatekeeper-page"]:not([data-ios-gate]) [data-testid="gate-on-site-card"] > [data-slot="card-content"] {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+[data-testid="gatekeeper-page"]:not([data-ios-gate]) .gate-presence-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
 }
 [data-testid="gatekeeper-page"]:not([data-ios-gate]) .gate-presence-header {
   display: grid;
   flex-shrink: 0;
-  grid-template-columns: minmax(max-content, 1fr) minmax(0, 1fr) minmax(24px, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
   padding-bottom: 12px !important;
 }
 [data-testid="gatekeeper-page"]:not([data-ios-gate]) .gate-presence-header > .gate-presence-search {
-  grid-column: 2;
-  grid-row: 1;
+  grid-column: 1 / -1;
+  grid-row: 3;
 }
 [data-testid="gatekeeper-page"]:not([data-ios-gate]) .gate-presence-header > .gate-presence-tabs {
   grid-column: 1 / -1;
@@ -170,12 +193,47 @@ button.gate-presence-tab.gate-arrivals-alert { color: #4ade80; }
 }
 [data-testid="gatekeeper-page"]:not([data-ios-gate]) .gate-presence-header > .ml-auto {
   position: static;
-  grid-column: 3;
+  grid-column: 2;
   grid-row: 1;
 }
 [data-testid="gatekeeper-page"]:not([data-ios-gate]) .gate-presence-header + div {
   padding-top: 0;
 }
+
+.portal-layout:has([data-gate-panel-fullscreen="true"]) {
+  background: #242426;
+  min-height: 100dvh;
+}
+.portal-layout:has([data-gate-panel-fullscreen="true"]) :is(.portal-phone-sidebar, .portal-sidebar-scrim, .portal-mobile-footer, .portal-condensed-menu, .portal-condensed-fallback) {
+  display: none !important;
+}
+.portal-layout[data-fixed-chrome="true"]:has([data-gate-panel-fullscreen="true"]) .portal-layout-content {
+  margin-inline-start: 0;
+  border-inline-start: 0;
+}
+.portal-layout:has([data-gate-panel-fullscreen="true"]) .portal-phone-main {
+  display: flex;
+  flex-direction: column;
+  background: #242426 !important;
+  padding: 8px max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)) !important;
+}
+.portal-layout:has([data-gate-panel-fullscreen="true"]) .gate-portal-workspace {
+  width: 100%;
+  max-width: none;
+}
+.portal-phone-main:has([data-gate-panel-fullscreen="true"] #gate-activity-panel:not([hidden])) > .gate-portal-workspace,
+[data-gate-panel-fullscreen="true"]:has(#gate-activity-panel:not([hidden])),
+[data-gate-panel-fullscreen="true"] .gate-entry-content:has(#gate-activity-panel:not([hidden])) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+[data-testid="gatekeeper-page"][data-gate-panel-fullscreen="true"] #gate-entry-panel[inert] {
+  display: none;
+}
+[data-gate-panel-fullscreen="true"] > :not(.gate-entry-content) { display: none !important; }
+[data-testid="gatekeeper-page"][data-gate-panel-fullscreen="true"] .gate-entry-content { width: 100%; }
 [data-testid="gatekeeper-page"]:not([data-ios-gate]) #gate-activity-panel article:has(> .gate-visit-movement-history) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) fit-content(50%);
@@ -201,15 +259,17 @@ button.gate-presence-tab.gate-arrivals-alert { color: #4ade80; }
   min-height: 36px;
   overflow-wrap: anywhere;
 }
-[data-testid="gatekeeper-page"]:not([data-ios-gate]) #gate-activity-panel .gate-movement-actions {
+[data-testid="gatekeeper-page"]:not([data-ios-gate]) .gate-presence-list :is(.gate-movement-actions, .gate-visit-actions, .gate-presence-row-actions) {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 4px;
+  gap: 8px;
 }
-[data-testid="gatekeeper-page"]:not([data-ios-gate]) #gate-activity-panel .gate-movement-actions .gate-visit-edit {
-  order: 1;
-  min-height: 36px;
+[data-testid="gatekeeper-page"]:not([data-ios-gate]) .gate-presence-list :is(.gate-movement-actions > .vendor-mini-card-button, .gate-presence-row-actions > .vendor-mini-card-button, .gate-visit-actions > .gate-history-filter) {
+  min-height: 44px;
+  padding: 7px 10px;
+  font-size: 12px;
+  line-height: 16px;
 }
 [data-testid="gatekeeper-page"]:not([data-ios-gate]) #gate-activity-panel .gate-visit-movement-history {
   grid-column: 1 / -1;
@@ -225,6 +285,8 @@ button.gate-presence-tab.gate-arrivals-alert { color: #4ade80; }
 [data-ios-gate] .gate-card-swap-icon svg { width: 26px; height: 26px; }
 [data-compact-entry] .gate-entry-heading .app-card-heading,
 [data-ios-gate] .gate-presence-tabs.app-card-heading { margin: 0; gap: 6px; }
+[data-testid="gatekeeper-page"]:not([data-ios-gate]) [data-compact-entry] .gate-entry-title { gap: 8px; }
+.gate-entry-title > svg { align-self: center; }
 [data-compact-entry] .gate-entry-actions { flex: 0 0 auto; }
 [data-compact-entry] .gate-entry-actions button { min-height: 44px; font-size: 12px; line-height: 16px; color: var(--brand-primary); }
 [data-compact-entry] .gate-entry-heading { width: 100%; }
@@ -260,6 +322,17 @@ button.gate-presence-tab.gate-arrivals-alert { color: #4ade80; }
   justify-content: center;
   gap: 6px;
   min-width: 0;
+}
+
+[data-testid="gatekeeper-page"]:not([data-ios-gate]) .gate-entry-photo-actions > button > svg {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}
+
+[data-testid="gatekeeper-page"]:not([data-ios-gate]) #gate-vehicle-plate {
+  font-weight: 700;
+  letter-spacing: 0.1em;
 }
 
 [data-testid="gatekeeper-page"]:not([data-ios-gate]) [data-compact-entry] .gate-entry-notes {

@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useTranslation } from "react-i18next";
 import WorkHubConversation from "@/components/WorkHubConversation";
 import { useColors } from "@/hooks/useColors";
@@ -18,6 +18,10 @@ export default function CommunicationsConversationsPanel({ section, channels, se
 }) {
   const { i18n } = useTranslation();
   const { primary } = useColors();
+  const { height } = useWindowDimensions();
+  const listScroll = useRef<ScrollView>(null);
+  const listOffsets = useRef<Record<string,number>>({chat:0,channels:0});
+  useEffect(() => { if(layout === "portrait" && !selected) requestAnimationFrame(() => listScroll.current?.scrollTo({y:listOffsets.current[section] ?? 0,animated:false})); }, [layout,selected,section]);
   const [hiddenList, setHiddenList] = useState<"channels" | "chat">();
   const c = (en: string, es: string) => i18n.language.startsWith("es") ? es : en;
   const isChat = section === "chat";
@@ -32,7 +36,7 @@ export default function CommunicationsConversationsPanel({ section, channels, se
   const matches = rows.filter(row => (row.name ?? row.title ?? "").toLowerCase().includes(query));
   const portraitConversation = layout === "portrait" && Boolean(selected);
   const split = layout === "landscape";
-  const backLabel = c("Back to chats", "Volver a chats");
+  const backLabel = isChat ? c("Back to chats", "Volver a chats") : c("Back to channels", "Volver a canales");
   const back = () => onSelect();
   let status: string | undefined;
   if (channels.isPending) status = c("Loading conversations…", "Cargando conversaciones…");
@@ -48,11 +52,12 @@ export default function CommunicationsConversationsPanel({ section, channels, se
       </Pressable>}
     </View>
     {listVisible && <>
-      {status && <Text accessibilityLiveRegion="polite" style={{ color: "#b3b3b3" }}>{status}</Text>}
+      
       {matches.map(row => <WorkspaceRow key={row.id} icon={isChat ? "message-square" : "hash"} label={row.name || row.title || title}
         detail={row.lastMessageBody || undefined} value={row.unreadCount ? String(row.unreadCount) : undefined} onPress={() => onSelect(row.id)} />)}
     </>}
   </>;
+  const phoneList = <ScrollView ref={listScroll} keyboardShouldPersistTaps="handled" scrollEventThrottle={16} onScroll={event => {listOffsets.current[section]=event.nativeEvent.contentOffset.y;}} style={{maxHeight:Math.max(180,height-280)}} contentContainerStyle={{gap:12}}>{list}</ScrollView>;
   const conversation = active && <WorkHubConversation channel={active} backLabel={portraitConversation ? backLabel : undefined} onClose={back} />;
 
   return <View testID={`communications-${isChat ? "chats" : "channels"}-panel`}
@@ -65,6 +70,6 @@ export default function CommunicationsConversationsPanel({ section, channels, se
     </View> : active ? <>
       <Text accessibilityRole="header" style={{ color: "#ececec", fontSize: 17, fontWeight: "700" }}>{title}</Text>
       {conversation}
-    </> : list}
+    </> : layout === "portrait" ? phoneList : list}
   </View>;
 }

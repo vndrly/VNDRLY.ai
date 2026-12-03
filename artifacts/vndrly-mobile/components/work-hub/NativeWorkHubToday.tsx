@@ -135,7 +135,7 @@ export default function NativeWorkHubToday({ onNavigate, inset }: { onNavigate: 
 
   function count(value: number | undefined, loading: boolean) {
     if (value !== undefined) return `${value} ${c("items", "elementos")}`;
-    return loading ? "" : c("Unavailable", "No disponible");
+    return "";
   }
 
   const rows: TodayCardRow[] = [

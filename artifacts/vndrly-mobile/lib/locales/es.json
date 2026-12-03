@@ -1483,7 +1483,6 @@
     "field_email_in_use": "Esa dirección de correo ya está en uso.",
     "compliance_vendor_account_required": "Se requiere una cuenta de proveedor para usar la tarjeta de cumplimiento.",
     "compliance_account_not_found": "No encontramos la cuenta de cumplimiento para este perfil.",
-
     "compliance_profile_unavailable": "Su perfil de personal vinculado no está disponible en esta empresa. Pida a un administrador que revise su estado.",
     "internal_error": "Algo salió mal de nuestro lado. Inténtalo de nuevo.",
     "foreman_vendor_mismatch": "Ese capataz no pertenece a este proveedor. Elige otro empleado de campo.",
@@ -1991,7 +1990,6 @@
   "notifications": {
     "title": "Notificaciones",
     "description": "Revisa asignaciones, mensajes, relevos y alertas que requieren tu atención.",
-    "empty": "Sin notificaciones.",
     "markAll": "Marcar todas como leídas",
     "markRead": "Marcar como leída",
     "markUnread": "Marcar como no leída",
@@ -2034,8 +2032,6 @@
     "shareUnavailable": "No se pudo abrir la app de correo.",
     "actionFailed": "No se pudo actualizar esa notificación.",
     "preferencesTitle": "Ajustes de notificaciones",
-    "preferencesLoadFailed": "No se pudieron cargar los ajustes de notificaciones.",
-    "preferencesRetry": "Reintentar",
     "destinationUnavailable": "El destino de esta notificación no está disponible.",
     "emptyCategories": {
       "schedule": "No hay notificaciones de horario.",
@@ -2062,7 +2058,6 @@
       "compliance": "Tarjetas PEC, certificaciones, cualificaciones y recordatorios de vencimiento.",
       "alerts": "Alertas urgentes de seguridad, cierres de puerta, cambios de acceso, paros de trabajo y del sitio."
     },
-    "loadFailed": "No se pudieron cargar las notificaciones.",
     "types": {
       "ticket_assigned": "Asignado a ti",
       "ticket_note_added": "Nueva nota",
@@ -2104,10 +2099,7 @@
       "system": "Sistema",
       "safety": "Incidentes de seguridad"
     },
-    "slowDown": {
-      "brief": "Reduciendo el ritmo brevemente para mantener todo fluido.",
-      "retryIn": "Reduciendo el ritmo — reintentando en {{seconds}}s."
-    },
+    "slowDown": {},
     "toast": {},
     "rows": {
       "tickets": "Tickets",
@@ -2135,7 +2127,6 @@
     "dndStart": "Hora de inicio",
     "dndEnd": "Hora de fin",
     "save": "Guardar preferencias",
-    "saveFailed": "No se pudieron guardar las preferencias.",
     "ago": {
       "second": "hace {{n}}s",
       "minute": "hace {{n}}m",
@@ -3438,7 +3429,7 @@
       "other": "Otro"
     },
     "review": "Revisar detalles exactos",
-      "remove": "Quitar",
+    "remove": "Quitar",
     "check": "Consultar registro coincidente",
     "unknown": "El resultado no está verificado. Conserve estos detalles exactos; consulte los registros sin volver a enviar.",
     "matching": "Se guardó un registro de activo coincidente.",

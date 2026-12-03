@@ -15,6 +15,7 @@ import {
 } from "./repository-audience";
 import { WorkHubFiles } from "./files";
 import { workHubRequest } from "@/lib/work-hub-client";
+import { BrandedInput, BrandedSelect } from "./chrome";
 const money = (cents: number, currency = "USD") =>
   new Intl.NumberFormat(undefined, { style: "currency", currency }).format(
     cents / 100,
@@ -55,13 +56,13 @@ export function TravelDesk() {
       (totals.get(e.data.currency) ?? 0) + Number(e.data.amountCents),
     );
   return (
-    <section className="space-y-3">
-      <div className="repository-card">
-        <h2 className="flex items-center gap-2">
+    <section className="file-library-travel file-library-stack">
+      <div className="repository-card file-library-stack">
+        <h2 className="file-library-icon-heading">
           <Plane size={17} />
           Travel
         </h2>
-        <div className="flex flex-wrap gap-2">
+        <div className="file-library-actions">
           {d.canAssignTravel && (
             <>
               <button
@@ -77,11 +78,10 @@ export function TravelDesk() {
                 <Download size={15} />
                 Expense report CSV
               </a>
-              <select
+              <BrandedSelect
                 aria-label="Travel expenditures by person"
                 value={person}
                 onChange={(e) => setPerson(e.target.value)}
-                className="rounded border p-2"
               >
                 <option value="">All people</option>
                 {d.options.people.map((p) => (
@@ -89,7 +89,7 @@ export function TravelDesk() {
                     {p.name}
                   </option>
                 ))}
-              </select>
+              </BrandedSelect>
             </>
           )}
           {[...totals].map(([currency, total]) => (
@@ -101,7 +101,7 @@ export function TravelDesk() {
       </div>
       {create && d.canAssignTravel && (
         <form
-          className="repository-card space-y-3"
+          className="repository-card file-library-stack"
           onSubmit={async (e) => {
             e.preventDefault();
             await repo.save({
@@ -147,7 +147,7 @@ export function TravelDesk() {
             ).map((f) => (
               <label key={f.key}>
                 {f.label}
-                <input
+                <BrandedInput
                   type={"type" in f ? f.type : "text"}
                   step="any"
                   min={"type" in f && f.type === "number" ? "0" : undefined}
@@ -173,13 +173,15 @@ export function TravelDesk() {
             onChange={setAudience}
             options={d.options}
           />
-          <button className="repo-action" disabled={repo.pending}>
-            Authorize selected travelers
-          </button>
+          <div className="file-library-actions file-library-actions-end">
+            <button className="repo-action" disabled={repo.pending}>
+              Authorize selected travelers
+            </button>
+          </div>
         </form>
       )}
       {!trip && (
-        <div className="grid gap-3">
+        <div className="file-library-stack">
           {filtered.map((t) => {
             const expenses = d.expenses.filter((e) => e.data.tripId === t.id);
             return (
@@ -256,7 +258,7 @@ function TravelTemplate({
         <div className="repo-fields">
           <label>
             Name
-            <input value={name} onChange={(e) => setName(e.target.value)} />
+            <BrandedInput value={name} onChange={(e) => setName(e.target.value)} />
           </label>
           <label>
             Fields, one per line
@@ -342,12 +344,12 @@ function TravelTrip({
       payload: { tripId: trip.id, action, reason },
     });
   return (
-    <div className="space-y-3">
-      <section className="repository-card">
+    <div className="file-library-stack">
+      <section className="repository-card file-library-stack">
         <button className="repo-action" onClick={onBack}>
           Back to Travel
         </button>
-        <h2 className="mt-3 flex gap-2">
+        <h2 className="file-library-icon-heading">
           <Plane size={17} />
           {trip.data.title} · {trip.data.travelerName}
         </h2>
@@ -374,7 +376,7 @@ function TravelTrip({
           / mile · Per diem: {money(trip.data.perDiemCents, trip.data.currency)}{" "}
           / day
         </p>
-        <div className="flex flex-wrap gap-2">
+        <div className="file-library-actions">
           {editable && (
             <button
               className="repo-action"
@@ -386,9 +388,8 @@ function TravelTrip({
           )}
           {d.canAssignTravel && trip.data.status === "submitted" && (
             <>
-              <input
+              <BrandedInput
                 aria-label="Review notes"
-                className="rounded border p-2"
                 placeholder="Review / return notes"
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
@@ -436,7 +437,7 @@ function TravelTrip({
       <TripForms trip={trip} editable={editable} />
       {editable && (
         <section className="repository-card">
-          <h3 className="flex gap-2">
+          <h3 className="file-library-icon-heading">
             <ReceiptText size={16} />
             Trip receipts and documents
           </h3>
@@ -445,7 +446,7 @@ function TravelTrip({
       )}
       {editable && (
         <form
-          className="repository-card space-y-2"
+          className="repository-card file-library-stack"
           onSubmit={async (e) => {
             e.preventDefault();
             await repo.save({
@@ -480,14 +481,14 @@ function TravelTrip({
             });
           }}
         >
-          <h3 className="flex gap-2">
+          <h3 className="file-library-icon-heading">
             <Route size={16} />
             Add mileage / expense
           </h3>
           <div className="repo-fields">
             <label>
               Type
-              <select value={kind} onChange={(e) => setKind(e.target.value)}>
+              <BrandedSelect value={kind} onChange={(e) => setKind(e.target.value)}>
                 {[
                   "receipt",
                   "mileage",
@@ -501,11 +502,11 @@ function TravelTrip({
                     {k.replaceAll("_", " ")}
                   </option>
                 ))}
-              </select>
+              </BrandedSelect>
             </label>
             <label>
               Date
-              <input
+              <BrandedInput
                 required
                 type="date"
                 value={entry.date}
@@ -516,7 +517,7 @@ function TravelTrip({
             </label>
             <label>
               Description
-              <input
+              <BrandedInput
                 required
                 value={entry.description}
                 onChange={(e) =>
@@ -526,7 +527,7 @@ function TravelTrip({
             </label>
             <label>
               Merchant
-              <input
+              <BrandedInput
                 value={entry.merchant}
                 onChange={(e) =>
                   setEntry({ ...entry, merchant: e.target.value })
@@ -537,13 +538,13 @@ function TravelTrip({
               <>
                 <label>
                   Mileage entry
-                  <select
+                  <BrandedSelect
                     value={mileageMethod}
                     onChange={(e) => setMileageMethod(e.target.value)}
                   >
                     <option value="distance">Business miles</option>
                     <option value="odometer">Odometer readings</option>
-                  </select>
+                  </BrandedSelect>
                 </label>
                 {(mileageMethod === "distance"
                   ? ["distance"]
@@ -555,7 +556,7 @@ function TravelTrip({
                       : key === "odometerStart"
                         ? "Starting odometer"
                         : "Ending odometer"}
-                    <input
+                    <BrandedInput
                       type="number"
                       min="0"
                       step="any"
@@ -571,7 +572,7 @@ function TravelTrip({
             ) : (
               <label>
                 Amount ({trip.data.currency})
-                <input
+                <BrandedInput
                   type="number"
                   min="0"
                   step="0.01"
@@ -585,7 +586,7 @@ function TravelTrip({
             )}
             <label>
               Receipt/document
-              <select
+              <BrandedSelect
                 value={entry.documentId}
                 onChange={(e) =>
                   setEntry({ ...entry, documentId: e.target.value })
@@ -599,11 +600,11 @@ function TravelTrip({
                       {doc.data.name}
                     </option>
                   ))}
-              </select>
+              </BrandedSelect>
             </label>
             <label>
               Existing Communications receipt
-              <select
+              <BrandedSelect
                 value={entry.receiptId}
                 onChange={(e) => {
                   const r = receipts.data?.find((r) => r.id === e.target.value);
@@ -628,7 +629,7 @@ function TravelTrip({
                     {r.fields.currency}
                   </option>
                 ))}
-              </select>
+              </BrandedSelect>
             </label>
             <button
               type="button"
@@ -726,8 +727,8 @@ function TripForms({
   editable: boolean;
 }) {
   return (
-    <section className="repository-card space-y-2">
-      <h3 className="flex gap-2">
+    <section className="repository-card file-library-stack">
+      <h3 className="file-library-icon-heading">
         <ClipboardList size={16} />
         Assigned travel tools and forms
       </h3>
@@ -767,7 +768,7 @@ function TripForm({
         {form.fields.map((field: string) => (
           <label key={field}>
             {field}
-            <input
+            <BrandedInput
               disabled={!editable}
               value={values[field] ?? ""}
               onChange={(e) =>

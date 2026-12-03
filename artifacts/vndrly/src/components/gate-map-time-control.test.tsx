@@ -67,7 +67,7 @@ it("rejects nonexistent Central times and lets repeated DST times be selected ex
   render(<Control />);
   fireEvent.click(screen.getByRole("button", { name: "Day of" }));
   fireEvent.input(screen.getByLabelText("Date and time (Central Time)"), { target: { value: "2026-03-08T02:30" } });
-  expect(screen.getByRole("alert").textContent).toMatch(/does not exist/);
+  expect(screen.queryByRole("alert")).toBeNull();expect(screen.getByRole("button",{name:"Live"}).getAttribute("aria-pressed")).toBe("true");
   fireEvent.input(screen.getByLabelText("Date and time (Central Time)"), { target: { value: "2026-11-01T01:30" } });
   const occurrence = screen.getByLabelText("Repeated Central time");
   fireEvent.change(occurrence, { target: { value: "2026-11-01T07:30:00.000Z" } });

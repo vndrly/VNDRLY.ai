@@ -1,3 +1,4 @@
+import { useSearch } from "wouter";
 import StatusShield from './status-shield';
 import { agreementShield, notificationShield } from '@workspace/api-zod/profile-status';
 import { useEffect, useState } from "react";
@@ -23,7 +24,14 @@ export default function GateProfileAgreements({ name, hasProfilePhoto, profileLo
 }) {
   const { user, setPreferredLanguage } = useAuth(), { i18n } = useTranslation();
   const spanish = i18n.language.startsWith("es"), c = (en: string, es: string) => spanish ? es : en;
-  const [open, setOpen] = useState<string | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState("");
+  const search = useSearch();
+  const [open, setOpen] = useState<string | null>(() => new URLSearchParams(window.location.search).get("section") === "notifications" ? "notifications" : null), [busy, setBusy] = useState(false), [error, setError] = useState("");
+  useEffect(() => {
+    if(new URLSearchParams(search).get("section") !== "notifications") return;
+    setOpen("notifications");
+    const frame = requestAnimationFrame(() => document.getElementById("profile-setting-notifications")?.scrollIntoView({block:"start"}));
+    return () => cancelAnimationFrame(frame);
+  }, [search]);
   const [phone, setPhone] = useState("");
   const [smsAgree,setSmsAgree]=useState(false),[savedPhone,setSavedPhone]=useState("");
   const reviewKey = `vndrly.profile-setup.${user?.userId ?? 0}.${user?.activeMembershipId ?? 0}`;
@@ -93,7 +101,7 @@ export default function GateProfileAgreements({ name, hasProfilePhoto, profileLo
     { id: "notifications", label: c("Notification preferences", "Preferencias de notificaciones"), complete: Boolean(notificationPreferences.data && notificationPreferenceState(notificationPreferences.data) === "all") || Boolean(reviewed.notifications) },
   ];
   function content(doc: typeof documents[number], showHeader = true) { return <>
-    {showHeader && <ProfilePanelHeader name={name} title={doc.label} nameTrailing={doc.id==='sms'&&agreements.data?.smsPhone?<span className="ml-auto whitespace-nowrap" aria-label={c("Enrolled mobile number","Número móvil inscrito")}>{savedPhone?<span role="status" className="inline-flex items-center gap-1"><Check className="h-4 w-4 text-green-500" aria-hidden/>{savedPhone} · {c('Saved','Guardado')}</span>:formatPhone(agreements.data.smsPhone)}</span>:undefined} />}
+    {showHeader && <ProfilePanelHeader name={name} title={doc.label} nameTrailing={doc.id==='sms'&&agreements.data?.smsPhone?<span className="ml-auto whitespace-nowrap" aria-label={c("Enrolled mobile number","Número móvil inscrito")}>{savedPhone?<>{!(typeof window !== "undefined" && /^\/work-hub\/profile\/?$/.test(window.location.pathname)) && <span role="status" className="inline-flex items-center gap-1"><Check className="h-4 w-4 text-green-500" aria-hidden/>{savedPhone} · {c('Saved','Guardado')}</span>}</>:formatPhone(agreements.data.smsPhone)}</span>:undefined} />}
     {doc.sections.map((section, index) => <div key={index} className="space-y-2">{section.title && <h3 className="font-bold">{section.title}</h3>}{section.body.map((text, i) => <p key={i} className="whitespace-pre-wrap">{text}</p>)}</div>)}
     {doc.id === "sms" ? <>
       <label className="space-y-2 text-sm">{c("10-digit mobile number", "Número móvil de 10 dígitos")}<BrandedInput aria-label={c("10-digit mobile number", "Número móvil de 10 dígitos")} type="tel" inputMode="tel" autoComplete="tel-national" placeholder="(405) 555-1234" value={phone} onChange={e => {setPhone(e.target.value);setSavedPhone('');}} disabled={busy} /></label>
@@ -104,7 +112,7 @@ export default function GateProfileAgreements({ name, hasProfilePhoto, profileLo
   return <>
     <ProfileSetupSummary steps={setupSteps} loading={profileLoading || !agreements.data || notificationPreferences.isPending} onOpen={openSetupSection} onKeepOff={markReviewed} />
     <p className="py-2">{c("Platform Agreements and Settings", "Acuerdos y ajustes de la plataforma")}</p>
-    {(error || agreements.error) && <p role="alert" className="pb-3">{error || agreements.error?.message}</p>}
+    {(error || agreements.error) && <>{!(typeof window !== "undefined" && /^\/work-hub\/profile\/?$/.test(window.location.pathname)) && <p role="alert" className="pb-3">{error || agreements.error?.message}</p>}</>}
     {documents.filter(d => d.id !== "askv_microphone").map(doc => <div key={doc.id}>
       <ProfileRow anchorId={`profile-setting-${doc.id}`} label={doc.label} open={open === doc.id} onClick={() => toggle(doc.id)} trailing={<StatusShield status={doc.id==='sms' ? (checked('sms')?'green':'red') : doc.id==='location_sharing' ? (sharing===undefined?'grey':sharing?'green':'red') : agreementShield(checked(doc.id),agreements.data?.availableAt?.[doc.id])} label={doc.id==='location_sharing'?c(sharing?'Location sharing on':'Location sharing off',sharing?'Ubicación activada':'Ubicación desactivada'):doc.id==='sms'?c(checked('sms')?'Enrolled':'Unsubscribed',checked('sms')?'Inscrito':'Sin inscripción'):c(checked(doc.id)?'Accepted':'Not accepted',checked(doc.id)?'Aceptado':'Sin aceptar')}/>}>
         {content(doc)}
@@ -143,7 +151,7 @@ function ProfileLocation({onEnabled}: {onEnabled:()=>Promise<void>}) {
   }
   return <>
     <p>{c("Manage location sharing for your signed-in devices. You can change this browser's location permission in its site settings.", "Administre la ubicación compartida por sus dispositivos. Puede cambiar el permiso de ubicación de este navegador en la configuración del sitio.")}</p>
-    {(error || consents.error) && <p role="alert">{error || consents.error?.message}</p>}
+    {(error || consents.error) && <>{!(typeof window !== "undefined" && /^\/work-hub\/profile\/?$/.test(window.location.pathname)) && <p role="alert">{error || consents.error?.message}</p>}</>}
     {!active.length && !consents.isPending && !consents.isError && <p>{c("No devices are sharing location.", "Ningún dispositivo comparte ubicación.")}</p>}
     <button type="button" className="vendor-mini-card-button profile-location-sharing-button justify-self-start" disabled={busy || consents.isPending || consents.isError} onClick={() => void (active.length ? revoke() : enable())}>{active.length?c("Turn sharing off", "Desactivar ubicación compartida"):c("Turn sharing on", "Activar ubicación compartida")}</button>
   </>;
@@ -161,11 +169,11 @@ function ProfileDeletion() {
   }
   return <>
     <p>{c("Deleting your personal VNDRLY account ends your ability to sign in and access your profile, settings, and work through this account. VNDRLY reviews the request and may retain company records such as tickets and shift logs, along with records it is required to keep. Enter your current password below to confirm your deletion request.", "Eliminar su cuenta personal de VNDRLY impide que vuelva a iniciar sesión y acceder a su perfil, configuración y trabajo. VNDRLY revisa la solicitud y puede conservar registros de la empresa, como tickets y registros de turnos, además de los registros que deba conservar. Ingrese su contraseña actual para confirmar la solicitud.")}</p>
-    {(error || request.error) && <p role="alert">{error || request.error?.message}</p>}
+    {(error || request.error) && <>{!(typeof window !== "undefined" && /^\/work-hub\/profile\/?$/.test(window.location.pathname)) && <p role="alert">{error || request.error?.message}</p>}</>}
     {request.data?.request ? <p>{c("Your deletion request is awaiting processing.", "Su solicitud de eliminación está pendiente.")}</p> : request.data && <>
       <label>{c("Current password", "Contraseña actual")}<BrandedInput type="password" autoComplete="current-password" aria-label={c("Current password", "Contraseña actual")} value={password} onChange={e => setPassword(e.target.value)} disabled={busy} /></label>
       <label>{c("Repeat password", "Repetir contraseña")}<BrandedInput type="password" autoComplete="off" aria-label={c("Repeat password", "Repetir contraseña")} value={repeatPassword} onChange={e => setRepeatPassword(e.target.value)} disabled={busy} /></label>
-      {repeatPassword && password !== repeatPassword && <p role="alert">{c("Passwords must match.", "Las contraseñas deben coincidir.")}</p>}
+      {repeatPassword && password !== repeatPassword && <>{!(typeof window !== "undefined" && /^\/work-hub\/profile\/?$/.test(window.location.pathname)) && <p role="alert">{c("Passwords must match.", "Las contraseñas deben coincidir.")}</p>}</>}
       <label className="flex gap-2 items-center text-sm"><input type="checkbox" checked={checked} disabled={busy} onChange={e => setChecked(e.target.checked)} />{c("I want to request deletion of my account", "Quiero solicitar la eliminación de mi cuenta")}</label>
       {checked && <p>{c("Are you sure you want to request deletion of your account?", "¿Seguro que quiere solicitar la eliminación de su cuenta?")}</p>}
       <button type="button" className="vendor-mini-card-button justify-self-end" disabled={busy || !checked || !password || password !== repeatPassword} onClick={() => void submit()}>{c("Confirm deletion request", "Confirmar solicitud de eliminación")}</button>

@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   AppState,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -645,6 +646,36 @@ export default function WorkHubCalls({ incomingCall, embedded = false }: { incom
   };
   const backdrop = { flex: 1, backgroundColor: "rgba(0,0,0,0.65)", alignItems: "center", padding: 16, paddingTop: 76 } as const;
   const modalCard = { ...box, width: "100%", maxWidth: 540, maxHeight: "85%" } as const;
+  const phone=Platform.OS==="ios"&&!Platform.isPad;
+  const directoryContent=<View style={phone?{flex:1,padding:8}:backdrop}><View style={phone?{...box,flex:1}:modalCard}>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+            <Text style={{ color: colors.text, fontWeight: "700" }}>Start a call</Text>
+            {iconButton(phone?"Back to call history":"Close contacts", phone?"arrow-back":"close-outline", () => setDirectoryOpen(false))}
+          </View>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <TextInput accessibilityLabel="Find a contact" placeholder="Search by name, company, or role"
+              placeholderTextColor={colors.mutedForeground} value={search}
+              onChangeText={value => { setSearch(value); setContact(null); }}
+              style={{ flex: 1, minHeight: 38, color: colors.text, borderWidth: 1, borderColor: colors.primary, borderRadius: 20, paddingHorizontal: 12 }} />
+            {button("Call", () => { if (contact) void dial(contact.id); }, !contact || busy || recording)}
+          </View>
+          {!!error && <Text accessibilityRole="alert" style={{ color: colors.destructive }}>{error}</Text>}
+          <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 260 }}>
+            {contacts.map(({ person, saved, detail }) => (
+              <View key={person.id} style={{ flexDirection: "row", alignItems: "center", minHeight: 42, backgroundColor: contact?.id === person.id ? colors.muted : undefined }}>
+                {iconButton((saved ? "Remove " : "Add ") + person.displayName + (saved ? " from speed dial" : " to speed dial"), saved ? "star" : "star-outline",
+                  () => void action("/api/work-hub/calls/settings", { speedDialContact: { id: person.id, saved: !saved } }, "PUT"), busy)}
+                <Pressable accessibilityRole="button" accessibilityLabel={person.displayName}
+                  onPress={() => { setContact(person); setSearch(person.displayName); }} style={{ flex: 1, paddingVertical: 6 }}>
+                  <Text style={{ color: colors.text, fontWeight: "600" }}>{person.displayName}</Text>
+                  {!!detail && <Text style={{ color: colors.mutedForeground, fontSize: 12 }}>{detail}</Text>}
+                </Pressable>
+              </View>
+            ))}
+            {!contacts.length && <Text style={{ color: colors.mutedForeground }}>No matching contacts.</Text>}
+          </ScrollView>
+        </View></View>;
+  if(phone&&directoryOpen)return directoryContent;
   return (
     <View style={{ ...box, padding: 0, gap: 0, ...(embedded ? { borderWidth: 0, borderRadius: 0, backgroundColor: "transparent" } : {}) }}>
       <View style={{ flexDirection: "row", paddingHorizontal: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border }}>
@@ -663,9 +694,9 @@ export default function WorkHubCalls({ incomingCall, embedded = false }: { incom
         </View>
         {!!error && !directoryOpen && <Text accessibilityRole="alert" style={{ color: colors.destructive }}>{error}</Text>}
         {!!notice && <Text accessibilityLiveRegion="polite" style={{ color: colors.primary }}>{notice}</Text>}
-        {loading && <ActivityIndicator color={colors.primary} />}
+
         {!callCompanion && calls.filter(call => call.incoming && call.status === "ringing").map(incomingBanner)}
-        {!loading && !log.length && <Text style={{ color: colors.mutedForeground }}>No calls or voicemail yet.</Text>}
+
         {log.map(entry => {
           const call = entry.call;
           const open = expanded === entry.id;
@@ -727,34 +758,7 @@ export default function WorkHubCalls({ incomingCall, embedded = false }: { incom
         })}
       </View>
       <DismissibleModal contentHasCloseControl dismissLabel="close" visible={directoryOpen} transparent animationType="fade" onRequestClose={() => setDirectoryOpen(false)}>
-        <View style={backdrop}><View style={modalCard}>
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-            <Text style={{ color: colors.text, fontWeight: "700" }}>Start a call</Text>
-            {iconButton("Close contacts", "close-outline", () => setDirectoryOpen(false))}
-          </View>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <TextInput accessibilityLabel="Find a contact" placeholder="Search by name, company, or role"
-              placeholderTextColor={colors.mutedForeground} value={search}
-              onChangeText={value => { setSearch(value); setContact(null); }}
-              style={{ flex: 1, minHeight: 38, color: colors.text, borderWidth: 1, borderColor: colors.primary, borderRadius: 20, paddingHorizontal: 12 }} />
-            {button("Call", () => { if (contact) void dial(contact.id); }, !contact || busy || recording)}
-          </View>
-          {!!error && <Text accessibilityRole="alert" style={{ color: colors.destructive }}>{error}</Text>}
-          <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 260 }}>
-            {contacts.map(({ person, saved, detail }) => (
-              <View key={person.id} style={{ flexDirection: "row", alignItems: "center", minHeight: 42, backgroundColor: contact?.id === person.id ? colors.muted : undefined }}>
-                {iconButton((saved ? "Remove " : "Add ") + person.displayName + (saved ? " from speed dial" : " to speed dial"), saved ? "star" : "star-outline",
-                  () => void action("/api/work-hub/calls/settings", { speedDialContact: { id: person.id, saved: !saved } }, "PUT"), busy)}
-                <Pressable accessibilityRole="button" accessibilityLabel={person.displayName}
-                  onPress={() => { setContact(person); setSearch(person.displayName); }} style={{ flex: 1, paddingVertical: 6 }}>
-                  <Text style={{ color: colors.text, fontWeight: "600" }}>{person.displayName}</Text>
-                  {!!detail && <Text style={{ color: colors.mutedForeground, fontSize: 12 }}>{detail}</Text>}
-                </Pressable>
-              </View>
-            ))}
-            {!contacts.length && <Text style={{ color: colors.mutedForeground }}>No matching contacts.</Text>}
-          </ScrollView>
-        </View></View>
+        {directoryContent}
       </DismissibleModal>
       <DismissibleModal dismissLabel="close" visible={!!transcriptCall} transparent onRequestClose={() => setTranscriptCall(null)}>
         <View style={backdrop}><View style={modalCard}>

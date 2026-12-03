@@ -72,7 +72,7 @@ export default function GateDashboardActivityCard({ snapshot, historyBaseHref, a
 
   const metric = (key: Metric, recordType: string) => {
     const count = key === "exceptions" ? snapshot?.exceptions.length : snapshot?.metrics[key];
-    const value = count !== undefined ? String(count) : key === "exceptions" || hideUnavailable ? "—" : c("Unavailable", "No disponible");
+    const value = count !== undefined ? String(count) : key === "exceptions" || hideUnavailable ? "—" : "";
     const matching = (key === "exceptions"
       ? snapshot?.exceptions.map(item => ({ record: records.get(item.sourceId) ?? { id: item.sourceId, name: item.sourceId, kind: "visitor", company: null, plate: null, checkIn: "", notes: null }, detail: item.text as string | undefined, key: `${item.sourceId}:${item.code}` })) ?? []
       : (snapshot?.metricRecordIds?.[key] ?? []).map(id => records.get(id)).filter((record): record is RecordRow => Boolean(record)).map(record => ({ record, detail: undefined as string | undefined, key: record.id })))
@@ -125,7 +125,7 @@ export default function GateDashboardActivityCard({ snapshot, historyBaseHref, a
             </Pressable>;
           })}
         </ScrollView>}
-        {!matching.length && (snapshot || !!unavailable) && <Text style={{ color: "#b3b3b3", fontSize: 13 }}>{snapshot && count === 0 ? t("changeOver.none") : unavailable}</Text>}
+        {!matching.length && (snapshot || !!unavailable) && <></>}
         {showAllLogLink && <Pressable accessibilityRole="link" onPress={() => openLog(recordType)} style={{ borderTopWidth: 1, borderTopColor: "#3a3a3a", paddingVertical: 10 }}><Text style={{ color: "#b3b3b3", fontSize: 13, fontWeight: "600" }}>{c("Open Gate Log", "Abrir registro de acceso")}</Text></Pressable>}
       </View>}
     </View>;

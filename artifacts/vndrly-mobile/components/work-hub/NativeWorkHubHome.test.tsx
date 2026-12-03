@@ -10,6 +10,10 @@ import CommunicationsPage from "@/app/work-hub/chat";
 const navigation = vi.hoisted(() => ({ params: {} as Record<string, string>, push: vi.fn(), fullscreen: vi.fn(), width: 1024, height: 768 }));
 afterEach(cleanup);
 afterEach(() => { navigation.width = 1024; navigation.height = 768; });
+vi.mock("./CommunicationsEmailPanel",()=>({default:()=> <div>Email folders</div>}));
+vi.mock("./CommunicationsMeetingsPanel",()=>({default:()=> <div>Native meetings</div>}));
+vi.mock("@/components/WorkHubCalls",()=>({default:()=> <div>Native calls</div>}));
+vi.mock("@/app/notifications",()=>({default:()=> <div>Native notifications</div>}));
 vi.mock("react-native", async importOriginal => ({
   ...await importOriginal<typeof import("react-native")>(),
   useWindowDimensions: () => ({ width: navigation.width, height: navigation.height, scale: 1, fontScale: 1 }),
@@ -122,12 +126,12 @@ it("renders the iOS Communications page with pending and failed sources while ot
   expect(screen.queryByTitle("Communications workspace")).toBeNull();
   fireEvent.click(await screen.findByRole("button", { name: "Calls 1" }));
   fireEvent.click(screen.getByRole("button", { name: "Caller" }));
-  expect(navigation.push).toHaveBeenLastCalledWith("/work-hub/chat?view=calls");
+  expect(screen.getByText("Native calls")).toBeTruthy();
 
   navigation.params = { view: "calls" };
   try {
     view.rerender(<QueryClientProvider client={client}><CommunicationsPage /></QueryClientProvider>);
-    expect(screen.getByTitle("Communications workspace")).toBeTruthy();
+    expect(screen.getByText("Native calls")).toBeTruthy();
   } finally {
     navigation.params = {};
   }
@@ -210,7 +214,7 @@ it("collapses the native controls, filters conversations and toggles full screen
   expect(screen.getByRole("button", { name: "Hide chat list" })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Exit full screen" }));
   fireEvent.click(screen.getByRole("button", { name: "Calls" }));
-  expect(navigation.push).toHaveBeenLastCalledWith("/work-hub/chat?view=calls");
+  expect(screen.getByText("Native calls")).toBeTruthy();
 });
 
 it("opens Polls from the drawer and View all without leaving the Communications card", async () => {
@@ -233,7 +237,7 @@ it("opens Polls from the drawer and View all without leaving the Communications 
   expect(navigation.push).not.toHaveBeenCalled();
 });
 
-it("shows either the chat list or conversation in iPhone portrait and keeps both in landscape", async () => {
+it("shows one native chat pane in both iPhone orientations", async () => {
   navigation.width = 390;
   navigation.height = 844;
   vi.mocked(apiFetch).mockImplementation(path => path === "/api/work-hub/channels" ? Promise.resolve([
@@ -255,7 +259,7 @@ it("shows either the chat list or conversation in iPhone portrait and keeps both
   navigation.width = 844;
   navigation.height = 390;
   rerender(<QueryClientProvider client={client}><CommunicationsPage /></QueryClientProvider>);
-  expect(screen.getByRole("button", { name: "Crew lead chat" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Crew lead chat" })).toBeNull();
   expect(screen.getByText("Dispatch chat messages")).toBeTruthy();
 });
 

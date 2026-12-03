@@ -30,6 +30,7 @@ import {
   type PendingSignupChat,
 } from "@/hooks/use-assistant";
 import { AssistantMarkdown } from "@/components/assistant-markdown";
+import { VWinResults } from "@/components/v-win-results";
 import {
   detectSignupBrowserLanguage,
   parseAssistantPageContext,
@@ -125,6 +126,7 @@ export interface AssistantPanelProps {
   onOpenChange: (v: boolean) => void;
   /** Keep the complete Ask V experience inside its owning page card. */
   embedded?: boolean;
+  windowConversationKey?: string;
   /**
    * When set, the panel runs in unauthenticated field-employee invite
    * mode. It calls the token-scoped chat endpoint, fetches progress
@@ -271,7 +273,8 @@ function pickAskVRecordingMimeType(): string | undefined {
   return preferred.find((type) => MediaRecorder.isTypeSupported(type));
 }
 
-export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embedded = false }: AssistantPanelProps) {
+export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embedded = false, windowConversationKey }: AssistantPanelProps) {
+  const windowMode = Boolean(windowConversationKey);
   const [minimized, setMinimized] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const { t } = useTranslation();
@@ -319,7 +322,7 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
     if (tokenMode || signupMode || textOnly) return;
     speakAskV(text);
   }, [textOnly, tokenMode, signupMode]);
-  const legacyAssistant = useAssistant({ tokenMode, signupMode: effectiveSignupMode, pageContext, onAssistantReply: handleAssistantReply, liveUpdates: false });
+  const legacyAssistant = useAssistant({ tokenMode, signupMode: effectiveSignupMode, pageContext, onAssistantReply: handleAssistantReply, liveUpdates: false, windowConversationKey });
   const sharedAssistant = !tokenMode && !signupMode ? voiceSession.assistant : undefined;
   useEffect(() => {
     if (tokenMode || signupMode) return;
@@ -330,6 +333,7 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
     messages,
     conversationId,
     streaming,
+    restoringWindow,
     activeTool,
     error,
     send: legacySend,
@@ -351,12 +355,12 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
     setArchivedConversations(data.conversations ?? []);
   };
   useEffect(() => {
-    if (!open || tokenMode || signupMode) return;
+    if (!open || tokenMode || signupMode || windowMode) return;
     const prefill = window.sessionStorage.getItem("vndrly.askv.prefill");
     if (!prefill) return;
     window.sessionStorage.removeItem("vndrly.askv.prefill");
     setInput(prefill);
-  }, [open, tokenMode, signupMode]);
+  }, [open, tokenMode, signupMode, windowMode]);
 
   const [feedbackPendingId, setFeedbackPendingId] = useState<number | null>(null);
   const [assistantShare, setAssistantShare] = useState<AssistantShareContext | null>(null);
@@ -429,9 +433,9 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
   // the source of the pending chat and have no DB row to adopt into.
   useEffect(() => {
     if (!open) return;
-    if (tokenMode || signupMode) return;
+    if (tokenMode || signupMode || windowMode) return;
     setPendingSignup(readPendingSignupChat());
-  }, [open, tokenMode, signupMode]);
+  }, [open, tokenMode, signupMode, windowMode]);
 
   // Pull current onboarding progress when the panel opens (and after
   // each turn, since a tool call may have advanced the wizard). We use
@@ -610,7 +614,7 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
         }
         stopAskVSpeech();
         setInput("");
-        await send(text);
+        await (windowMode ? legacySend(text, "web_voice") : send(text));
       } catch (err) {
         const code = err instanceof Error ? err.message : "";
         if (code === "assistant.no_speech") {
@@ -626,7 +630,7 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
         setTranscribing(false);
       }
     },
-    [cleanupVoiceStream, send],
+    [cleanupVoiceStream, legacySend, send, windowMode],
   );
 
   const startVoiceRecording = useCallback(async () => {
@@ -645,6 +649,8 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
     const captureAbort = new AbortController(); voiceCaptureAbortRef.current = captureAbort;
     try {
       microphoneReleaseRef.current = await askVMicrophone.acquire('ptt', async () => {
+        // Normal cleanup already stopped the capture before releasing ownership.
+        if (voiceCaptureAbortRef.current !== captureAbort) return;
         recordingGeneration.current++; voiceCancelledRef.current = true;
         captureAbort.abort(); voiceMeterRef.current?.stop();
         const active = voiceRecorderRef.current;
@@ -929,7 +935,7 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
           title={
             <div className="flex items-center gap-2" data-testid="assistant-brand-controls">
               {!embedded && !tokenMode && !signupMode && askVUserId != null && <AskVPaneControls closePanel={() => onOpenChange(false)} />}
-              <DialogTitle className="sr-only">AskV</DialogTitle>
+              <DialogTitle className={windowMode ? "v-win-title" : "sr-only"}>{windowMode ? "V/WIN" : "AskV"}</DialogTitle>
               <DialogDescription className="sr-only">
                 Conversational assistant for VNDRLY. Ask questions about
                 your account, tickets, sites, and onboarding.
@@ -938,6 +944,16 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
           }
           settings={
             <div className="flex items-center gap-1">
+            {windowMode && document.fullscreenEnabled && (
+              <HeaderIconButton brandedDark onClick={() => {
+                const action = document.fullscreenElement
+                  ? document.exitFullscreen()
+                  : document.documentElement.requestFullscreen();
+                void action.catch(() => undefined);
+              }} title="Toggle full screen" testId="v-win-fullscreen">
+                <Maximize2 size={16} aria-hidden />
+              </HeaderIconButton>
+            )}
             {/* Pre-auth EN/ES toggle, only visible on the public
                 signup pages. Visitors have no saved language
                 ireference yet, so we let them flii explicitly when
@@ -976,7 +992,7 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
             {/* Header action buttons only render once a conversation is in
                 progress; before that they're all disabled, so hiding them
                 lets the header collaise to its minimum height. */}
-            {!tokenMode && !signupMode && (
+            {!tokenMode && !signupMode && !windowMode && (
               <HeaderIconButton brandedDark={embedded} onClick={() => { setArchiveOpen(value => !value); void refreshArchive().catch(() => setVoiceError("Could not load saved archives.")); }} disabled={streaming} testId="assistant-archive" title="Saved conversation archives">
                 <Archive className="w-4 h-4" />
               </HeaderIconButton>
@@ -1113,7 +1129,7 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
             </div>
           )}
 
-          {messages.map((m, messageIndex) => (
+          {messages.map((m, messageIndex) => windowMode && m.role === "assistant" && !m.content && !m.toolCalls?.length ? null : (
             <div
               key={m.id}
               className={
@@ -1139,9 +1155,10 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
                 }
               >
                 {m.role === "assistant" ? (
-                  m.content ? (
+                  m.content || (windowMode && m.toolCalls?.length) ? (
                     <>
-                      <AssistantMarkdown text={m.content} />
+                      <AssistantMarkdown text={m.content} windowMode={windowMode} />
+                      {windowMode && <VWinResults calls={m.toolCalls} />}
                       {m.confirmationReference && messageIndex === messages.length - 1 && !m.pending && (
                         <div className="mt-2 flex gap-2">
                           <button type="button" className="vendor-mini-card-button" disabled={streaming} onClick={() => void legacySend("Confirm", "web_text", m.confirmationReference)}>Confirm</button>
@@ -1221,9 +1238,9 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
             </div>
           ))}
 
-          {!tokenMode && !signupMode && <AskVGateHelperOffer question={messages.filter(message => message.role === "user").at(-1)?.content ?? ""} workflowOffer={messages.at(-1)?.gateWorkflowOffer} setupProgress={messages.at(-1)?.gateSetupProgress} onStarted={() => { if (!embedded) onOpenChange(false); }} />}
+          {!windowMode && !tokenMode && !signupMode && <AskVGateHelperOffer question={messages.filter(message => message.role === "user").at(-1)?.content ?? ""} workflowOffer={messages.at(-1)?.gateWorkflowOffer} setupProgress={messages.at(-1)?.gateSetupProgress} onStarted={() => { if (!embedded) onOpenChange(false); }} />}
 
-          {activeTool && (
+          {activeTool && !windowMode && (
             <div className="text-xs text-muted-foreground italic px-1">
               Looking ui {irettyTool(activeTool)}…
             </div>
@@ -1258,7 +1275,7 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
               placeholder="Ask anything about VNDRLY..."
               className={cn("resize-none min-h-[76px] max-h-40 rounded-2xl border-[color:var(--brand-primary)] focus-visible:ring-0 focus-visible:shadow-none", embedded ? "bg-[#303236] text-gray-100 placeholder:text-gray-300" : "bg-white text-gray-900")}
               rows={3}
-              disabled={streaming || transcribing || voiceRecording}
+              disabled={restoringWindow || streaming || transcribing || voiceRecording}
               data-testid="assistant-input"
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
@@ -1271,7 +1288,7 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
               <BrandPillButton
                 type="button"
                 onClick={handleVoiceClick}
-                disabled={streaming || transcribing}
+                disabled={restoringWindow || streaming || transcribing}
                 hoverSrc={sendHoverPillSrc}
                 className="min-w-[40px] shrink-0 px-2"
                 data-testid="assistant-voice"
@@ -1284,7 +1301,7 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
                 }
                 aria-pressed={voiceRecording}
               >
-                {transcribing ? (
+                {transcribing && !windowMode ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
                   <Mic className={cn("w-4 h-4", voiceRecording && "animate-pulse text-red-100")} />
@@ -1293,13 +1310,13 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
             )}
             <button
               type="submit"
-              disabled={streaming || transcribing || voiceRecording || !input.trim()}
+              disabled={restoringWindow || streaming || transcribing || voiceRecording || !input.trim()}
               className="group flex h-11 w-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] disabled:cursor-not-allowed disabled:opacity-50"
               data-testid="assistant-send"
               title="Send message"
               aria-label="Send message"
             >
-              {streaming ? (
+              {streaming && !windowMode ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
                 <SphereBackButton size={40} direction="up" />

@@ -1,3 +1,4 @@
+import { Radio } from "lucide-react";
 import { AppModalHeader } from "@/components/app-modal-header";
 import { BrandedCheckbox } from "@/components/branded-checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -112,10 +113,12 @@ export function LiveMeetingsPanel({
   canManage,
   onOpen,
   headerActions,
+  showBroadcastIcon = false,
 }: {
   owner: WorkHubOwner | null;
   canManage: boolean;
   headerActions?: ReactNode;
+  showBroadcastIcon?: boolean;
   onOpen: (id: string) => void;
 }) {
   const { t } = useTranslation();
@@ -158,7 +161,8 @@ export function LiveMeetingsPanel({
     <Popover open={start} onOpenChange={setStart}><section className="hub-live-meetings">
       <header className="hub-meeting-list-header">
         <h2>
-          {t("liveMeetings.liveNow", { defaultValue: "Live now" })}
+          {showBroadcastIcon && <Radio className="hub-meeting-live-icon" aria-hidden="true" />}
+          <span>{t("liveMeetings.liveNow", { defaultValue: "Live now" })}</span>
         </h2>
         <div className="hub-meeting-actions">
         {headerActions}
@@ -388,7 +392,7 @@ export function LiveMeetingLobby({
     return <>{children}</>;
   if (!live.data)
     return (
-      <p role="status">
+      <p data-communications-notice role="status">
         {live.isError
           ? "Meeting unavailable in this company."
           : t("liveMeetings.loading", {
@@ -496,7 +500,7 @@ export function LiveMeetingLobby({
         >
           {t("liveMeetings.copy", { defaultValue: "Copy meeting link" })}
         </WorkHubMiniCardButton>
-        {notice && <p>{notice}</p>}
+        {notice && <p data-communications-notice>{notice}</p>}
         {command.isError && (
           <div role="alert">
             {command.error.message}

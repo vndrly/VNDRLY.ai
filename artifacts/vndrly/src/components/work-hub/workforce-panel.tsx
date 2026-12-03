@@ -344,11 +344,11 @@ function Workforce({
   const toggle = (value: string) =>
     setExpanded(expanded === value ? null : value);
   const unknown = c("Unknown", "Sin verificar"),
-    missing = c("Unavailable", "No disponible");
+    missing = /^\/work-hub\/?$/.test(window.location.pathname) ? "" : c("Unavailable", "No disponible");
   const openEmployee = (person: Employee) => setProfile(person);
   const employeeList = (people: Employee[] | undefined) =>
     !people ? (
-      <p role="status">{missing}</p>
+      <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="status">{missing}</p>}</>
     ) : people.length ? (
       people.map((person) => (
         <button
@@ -419,15 +419,15 @@ function Workforce({
                 />
               ))
             ) : (
-              <p>
+              <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p>
                 {c(
                   "No recorded coverage gaps.",
                   "No hay brechas de cobertura registradas.",
                 )}
-              </p>
+              </p>}</>
             )
           ) : (
-            <p role="status">{missing}</p>
+            <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="status">{missing}</p>}</>
           )}
         </div>
       )}
@@ -611,20 +611,20 @@ function Workforce({
         </p>
       )}
       {incoming.isError && (
-        <p className="workforce-scope" role="status">
+        <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p className="workforce-scope" role="status">
           {c(
             "Shift offers are unavailable.",
             "Las ofertas de turno no están disponibles.",
           )}
-        </p>
+        </p>}</>
       )}
       {invalidJournal && (
-        <p role="alert" className="workforce-notice">
+        <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="alert" className="workforce-notice">
           {c(
             "A saved request could not be verified. Do not create a replacement request.",
             "No se pudo verificar una solicitud guardada. No cree otra solicitud.",
           )}
-        </p>
+        </p>}</>
       )}
       {attempt && (
         <button
@@ -640,9 +640,9 @@ function Workforce({
         </button>
       )}
       {message && (
-        <p role="status" className="workforce-notice">
+        <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="status" className="workforce-notice">
           {message}
-        </p>
+        </p>}</>
       )}
       </>}
       <Dialog
@@ -786,20 +786,20 @@ function CoverageGap({
       {canOffer ? (
         <>
           {(candidates.isPending || offers.isPending) && (
-            <p role="status">
+            <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="status">
               {c(
                 "Checking employees and saved offers…",
                 "Consultando empleados y ofertas guardadas…",
               )}
-            </p>
+            </p>}</>
           )}
           {(candidates.isError || offers.isError) && (
-            <p role="status">
+            <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="status">
               {c(
                 "Staffing records are unavailable. Refresh before offering this shift.",
                 "Los registros no están disponibles. Actualice antes de ofrecer este turno.",
               )}
-            </p>
+            </p>}</>
           )}
           {candidates.isSuccess &&
             candidates.data.candidates.map((person) => {

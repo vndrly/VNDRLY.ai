@@ -10,8 +10,9 @@ import {shiftTiming,type WorkLocation} from "./gate-post-policy";
 import { z } from "zod";
 import { readMapCredentialCompliance } from "./gate-map-compliance";
 import { workDeviceIds } from "./native-operations-policy";
+import { gateStaffDrives, latestGateStaffMotion } from "./gate-staff-drives";
 const demoLocation=z.object({synthetic:z.literal(true),sampleBatch:z.literal("gatego-static-map-2026-10-30"),userId:z.number().int(),label:z.string(),location:z.object({latitude:z.number().min(-90).max(90),longitude:z.number().min(-180).max(180),accuracy:z.number().nonnegative(),capturedAt:z.string().datetime()})});
-export async function readGateCoverageMap(s:SessionPayload,at=new Date(), readVehicles = (session: SessionPayload, siteId: number) => createGateArrivalsService().map(session, siteId)){
+export async function readGateCoverageMap(s:SessionPayload,at=new Date(), readVehicles = (session: SessionPayload, siteId: number) => createGateArrivalsService().map(session, siteId), phoneMotion=false, routeUserId?:number){
  if(!s.userId||!s.vendorId)throw new ChangeOverError(403,"gate_map.company_required","Active vendor company required");
  const c=await pool.connect();try{
  const actor=(await c.query("SELECT m.role,vp.vendor_role FROM user_org_memberships m JOIN users u ON u.id=m.user_id LEFT JOIN vendor_people vp ON vp.id=m.vendor_people_id AND vp.vendor_id=m.vendor_id AND vp.is_active=true AND vp.deleted_at IS NULL WHERE m.id=$1 AND m.user_id=$2 AND m.vendor_id=$3 AND m.org_type='vendor' AND u.suspended_at IS NULL AND u.session_version=$4",[s.activeMembershipId,s.userId,s.vendorId,s.sv])).rows[0];if(!actor)throw new ChangeOverError(403,"gate_map.membership_required","Current membership required");
@@ -31,6 +32,7 @@ export async function readGateCoverageMap(s:SessionPayload,at=new Date(), readVe
  const demoRows=!historical&&s.vendorId===1115?(await c.query("SELECT DISTINCT ON (target_id) tool_output FROM assistant_action_audit WHERE vendor_id=$1 AND target_type='gate-map-demonstration' AND provider='synthetic' AND EXISTS(SELECT 1 FROM vendors WHERE id=$1 AND name='GateGo') ORDER BY target_id,id DESC",[s.vendorId])).rows:[];
  const demonstrations=new Map(demoRows.flatMap(row=>{const parsed=demoLocation.safeParse(row.tool_output);return parsed.success?[[parsed.data.userId,parsed.data] as const]:[];}));
  for(const employee of members){const ownDuties=duties.filter(d=>d.user_id===employee.id);if(!companyOverview&&!ownDuties.some(d=>supervisorSites.includes(d.site_id))&&employee.id!==s.userId)continue;
+ if(routeUserId !== undefined && employee.id !== routeUserId) continue;
  const native=employee.native_operations??{};let duty=native.duty;let onCall=workforceOnCall(native,at);
  const demo=demonstrations.get(employee.id);
  if(!employee.app_installed&&!workDeviceIds(native).length&&!ownDuties.length&&!demo)continue;
@@ -42,9 +44,25 @@ export async function readGateCoverageMap(s:SessionPayload,at=new Date(), readVe
  if(historical&&callEvent)onCall=workforceOnCall({onCallActive:callEvent.payload.active,onCallWindows:callEvent.payload.windows},at);
  const windowStart=(native.onCallWindows??[]).filter((w:any)=>w.consent&&Date.parse(w.startsAt)<=at.getTime()&&Date.parse(w.endsAt)>at.getTime()).map((w:any)=>w.startsAt).sort()[0];
  const onCallStartedAt=onCall==="active"?(callEvent?.payload.active===true?new Date(callEvent.created_at).toISOString():windowStart??null):null;
- const nativeActive=!!duty?.active&&(!duty.endsAt||Date.parse(duty.endsAt)>at.getTime());const mayShowLocation=onShift||nativeActive||ownDuties.length>0||onCall==="active";
- const saved=mayShowLocation?(await c.query("SELECT a.tool_output FROM assistant_action_audit a WHERE a.user_id=$1 AND a.vendor_id=$2 AND a.target_type='work-duty-location' AND (a.tool_output->'location'->>'capturedAt')::timestamptz <= $3 AND EXISTS(SELECT 1 FROM location_consents lc WHERE lc.user_id=a.user_id AND lc.device_id=a.tool_output->>'deviceId' AND lc.revoked_at IS NULL) ORDER BY (a.tool_output->'location'->>'capturedAt')::timestamptz DESC,a.id DESC LIMIT 1",[employee.id,s.vendorId,at])).rows[0]?.tool_output:undefined;
- const location:WorkLocation|null=native.consent?.locationSharing&&saved&&workDeviceIds(native).includes(saved.deviceId)?saved.location:null;
+ const nativeActive=!!duty?.active&&(!duty.endsAt||Date.parse(duty.endsAt)>at.getTime());
+ const explicitlyOffDuty=!!duty?.overrideEndedAt&&!duty.active;
+ const mayShowLocation=!explicitlyOffDuty&&(onShift||nativeActive||ownDuties.length>0||onCall==="active");
+ const authorizedDevices=workDeviceIds(native);
+ const reports:{deviceId:string;location:WorkLocation}[]=mayShowLocation&&native.consent?.locationSharing&&authorizedDevices.length?(await c.query(`
+  SELECT a.tool_output FROM assistant_action_audit a
+  JOIN work_hub_devices device ON device.id::text=a.tool_output->>'deviceId'
+    AND device.user_id=a.user_id AND device.owner_org_type='vendor' AND device.owner_org_id=a.vendor_id
+    AND device.device_class IN ('phone','tablet') AND device.revoked_at IS NULL
+  WHERE a.user_id=$1 AND a.vendor_id=$2 AND a.target_type='work-duty-location' AND a.client_surface='ios'
+    AND a.tool_output->>'deviceId'=ANY($4::text[])
+    AND (a.tool_output->'location'->>'capturedAt')::timestamptz BETWEEN ($3::timestamptz - interval '7 days') AND $3
+    AND a.tool_output @? '$.location ? (@.latitude.type() == "number" && @.latitude >= -90 && @.latitude <= 90 && @.longitude.type() == "number" && @.longitude >= -180 && @.longitude <= 180)'
+    AND EXISTS(SELECT 1 FROM location_consents lc WHERE lc.user_id=a.user_id AND lc.device_id=a.tool_output->>'deviceId'
+      AND lc.revoked_at IS NULL AND lc.accepted_at <= (a.tool_output->'location'->>'capturedAt')::timestamptz)
+  ORDER BY (a.tool_output @? '$.location.accuracy ? (@ >= 0 && @ <= 100)') DESC,
+    (a.tool_output->'location'->>'capturedAt')::timestamptz DESC,a.id DESC LIMIT $5`,[employee.id,s.vendorId,at,authorizedDevices,routeUserId !== undefined?10080:phoneMotion?120:1])).rows.map(row=>row.tool_output):[];
+ const saved=reports[0];
+ const location:WorkLocation|null=saved&&authorizedDevices.includes(saved.deviceId)?saved.location:null;
  const age=location?at.getTime()-Date.parse(location.capturedAt):Infinity;const plotted=!!location&&age>= -30000&&Number.isFinite(location.latitude)&&Math.abs(location.latitude)<=90&&Number.isFinite(location.longitude)&&Math.abs(location.longitude)<=180;const fresh=plotted&&age<=120000&&Number.isFinite(location!.accuracy)&&location!.accuracy>=0&&location!.accuracy<=100;
  // An older or imprecise report stays available as a separately labeled last known position; it is never the current location.
  const lastKnownLocation=plotted&&!fresh&&age<=12*3600000?location:null;
@@ -53,7 +71,13 @@ export async function readGateCoverageMap(s:SessionPayload,at=new Date(), readVe
  const person=staff[staff.length-1];
  Object.assign(person,{compliance:await readMapCredentialCompliance(c,s.vendorId,employee.id,at)});
  if(demo&&!person.fresh){person.location=demo.location;person.locationReason="sample_location";person.assignment=demo.label;}
- Object.assign(person,{demonstration:!!demo&&!person.fresh});
+ Object.assign(person,{demonstration:!!demo&&!person.fresh,locationSource:!(demo&&!person.fresh)&&(fresh||lastKnownLocation)?"mobile_app":null});
+ const fixes=reports.filter(report=>report.deviceId===saved?.deviceId).map(report=>report.location).sort((a,b)=>Date.parse(b.capturedAt)-Date.parse(a.capturedAt));
+ const canReadRoutes=companyAdmin||["office","both"].includes(actor.vendor_role??"")||ownDuties.some(duty=>supervisorSites.includes(duty.site_id));
+ Object.assign(person,{
+   motion:phoneMotion&&fresh?latestGateStaffMotion(fixes):null,
+   drives:routeUserId !== undefined&&canReadRoutes&&!historical&&mayShowLocation?gateStaffDrives(fixes,at):[],
+ });
  }
  const projectedDuties=[];for(const d of duties){let coverage=d.post_coverage??{};if(historical){coverage=(await c.query("SELECT tool_output FROM assistant_action_audit WHERE vendor_id=$1 AND target_type='gate-post-state' AND target_id=$2 AND created_at<=$3 ORDER BY id DESC LIMIT 1",[s.vendorId,d.id,at])).rows[0]?.tool_output??{};}
  const {lastLocation:_privateLocation,...safeCoverage}=coverage;

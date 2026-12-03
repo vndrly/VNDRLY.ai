@@ -69,8 +69,14 @@ describe("Gate coverage map authorization",()=>{
  });
  it("shows a fresh report from any authorized work device and ignores other devices",async()=>{
   const report=(deviceId:string)=>mock.query.mockImplementation(async(sql:string)=>({rows:sql.includes("SELECT m.role")?[{role:"admin"}]:sql.includes("DISTINCT ON(u.id)")?[{id:2,display_name:"Two devices",app_installed:true,native_operations:{consent:{locationSharing:true},duty:{active:true},designatedDeviceId:"phone",workDeviceIds:["phone","tablet"]}}]:sql.includes("SELECT a.tool_output")?[{tool_output:{deviceId,location:{latitude:35,longitude:-97,accuracy:5,capturedAt:new Date().toISOString()}}}]:[]}));
-  report("tablet");expect((await readGateCoverageMap(session)).staff[0]).toMatchObject({fresh:true,locationReason:"current"});
-  report("other");expect((await readGateCoverageMap(session)).staff[0]).toMatchObject({location:null,fresh:false});
+  report("tablet");expect((await readGateCoverageMap(session)).staff[0]).toMatchObject({fresh:true,locationReason:"current",locationSource:"mobile_app"});
+  const [lookup,params]=mock.query.mock.calls.find(([sql])=>sql.includes("SELECT a.tool_output"))!;
+  expect(params[3]).toEqual(["phone","tablet"]);
+  expect(lookup).toContain("device.owner_org_id=a.vendor_id");
+  expect(lookup).toContain("device.revoked_at IS NULL");
+  expect(lookup).toContain("lc.accepted_at <=");
+  expect(lookup.indexOf("=ANY($4::text[])")).toBeLessThan(lookup.indexOf("LIMIT $5"));
+  report("other");expect((await readGateCoverageMap(session)).staff[0]).toMatchObject({location:null,fresh:false,locationSource:null});
  });
  it("never presents stale coordinates as a current staff position",async()=>{
   mock.query.mockImplementation(async(sql:string)=>({rows:sql.includes("SELECT m.role")?[{role:"admin"}]:sql.includes("DISTINCT ON(u.id)")?[{id:2,display_name:"Old report",app_installed:true,native_operations:{consent:{locationSharing:true},duty:{active:true},designatedDeviceId:"phone"}}]:sql.includes("SELECT a.tool_output")?[{tool_output:{deviceId:"phone",location:{latitude:35,longitude:-97,accuracy:5,capturedAt:new Date(Date.now()-3600000).toISOString()}}}]:[]}));

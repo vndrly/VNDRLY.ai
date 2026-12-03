@@ -383,7 +383,7 @@ export function WorkHubFiles({
   });
   return (
     <div className="vendor-repository company-file-library flex flex-col gap-4">
-      <label className="grid gap-1.5">
+      <label className="file-library-field grid gap-1.5">
         Sort by{" "}
         <BrandedSelect
           aria-label="Sort files"
@@ -406,7 +406,7 @@ export function WorkHubFiles({
           onClose={() => setDetails(null)}
         />
       )}
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_125px] items-center gap-2">
+      <div className="file-library-search grid min-w-0 grid-cols-[minmax(0,1fr)_125px] items-center gap-2">
         <label className="order-last min-w-0">
           <BrandedSelect
             aria-label="File filter"
@@ -457,7 +457,7 @@ export function WorkHubFiles({
           </CardHeader>
         )}
         <CardContent
-          className={fixedChannelId ? "!p-0 space-y-2" : "!p-1 flex flex-col gap-3"}
+          className={fixedChannelId ? "!p-0 space-y-2" : "file-library-upload !p-1 flex flex-col gap-3"}
         >
           {!fixedChannelId && !trainingMaterials && (
             <>
@@ -517,7 +517,7 @@ export function WorkHubFiles({
               )}
             </>
           )}
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <div className="file-library-actions flex min-w-0 flex-wrap items-center gap-2">
             {!fixedChannelId && (
               <button
                 type="button"
@@ -658,7 +658,7 @@ export function WorkHubFiles({
                 · Source: {doc.data.uploadSource ?? doc.data.scope}
                 {doc.data.purpose === "training" ? " · Training materials" : ""}
               </p>
-              <div className="flex flex-wrap gap-2">
+              <div className="file-library-actions flex flex-wrap gap-2">
                 {doc.data.state === "active" ? (
                   <>
                     {doc.data.currentFileId && (

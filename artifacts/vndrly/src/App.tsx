@@ -23,7 +23,9 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/hooks/use-auth";
 import { isManagedSubcontractor } from "@/lib/managed-subcontractor-access";
 import { AskVVoiceBoundary } from "@/hooks/use-askv-voice-session";
-import { BrandProvider } from "@/hooks/use-brand";
+import { V_WIN_PATH } from "@/lib/v-win";
+import { BrandProvider, useOrganizationBrandLoading } from "@/hooks/use-brand";
+import { Spinner } from "@/components/ui/spinner";
 import { ThemeProvider } from "@/hooks/use-theme";
 import { ACCOUNTING_ENABLED, TAX_REPORTING_ENABLED } from "@/lib/release-features";
 import { NotificationsModalProvider } from "@/components/notifications-modal-context";
@@ -63,7 +65,6 @@ const Catalog = lazy(() => import("@/pages/catalog"));
 const CatalogHealth = lazy(() => import("@/pages/catalog-health"));
 const PartnerCatalog = lazy(() => import("@/pages/partner-catalog"));
 const VendorCatalog = lazy(() => import("@/pages/vendor-catalog"));
-const NotificationPreferencesPage = lazy(() => import("@/pages/notification-preferences"));
 const NotificationsInboxPage = lazy(() => import("@/pages/notifications-inbox"));
 const InvoicesPage = lazy(() => import("@/pages/invoices"));
 const InvoiceDetailPage = lazy(() => import("@/pages/invoice-detail"));
@@ -84,6 +85,7 @@ const GatekeeperPage = lazy(() => import("@/pages/gatekeeper"));
 const GateDailyBillingPage=lazy(()=>import("@/pages/gate-daily-billing"));
 const GateHistoryPage = lazy(() => import("@/pages/gate-history"));
 const GateChangeOverPage = lazy(() => import("@/pages/gate-change-over"));
+const VWinPage = lazy(() => import("@/pages/v-win"));
 const GateMapPage = lazy(() => import("@/pages/gate-map"));
 const GateShiftNotesPage = lazy(() => import("@/pages/gate-change-over").then(m => ({ default: m.GateShiftNotesPage })));
 const VisitorsPage = lazy(() => import("@/pages/visitors"));
@@ -142,11 +144,14 @@ const WorkHubPage = lazy(() => import("@/pages/work-hub"));
 // Local benchmark: load precisely the existing home UI without unrelated module imports.
 const loadWorkHubHome = () => import("@/components/work-hub/home").then(module => ({ default: module.WorkHubHome }));
 const WorkHubHomePage = lazy(loadWorkHubHome);
+const WorkHubLandingPage = lazy(() => import("@/components/work-hub/home").then(module => ({ default: module.EmbeddedWorkHubHome })));
 const EmbeddedWorkHubHome = lazy(() => import("@/components/work-hub/home").then(module => ({ default: module.EmbeddedWorkHubHome })));
 const FleetPage = lazy(() => import("@/pages/fleet"));
 const MarketingHome = lazy(() => import("@/pages/marketing-home"));
 
 function RouteFallback() {
+  if (/^\/work-hub\/profile\/?$/.test(window.location.pathname)) return null;
+  if (/^\/work-hub\/?$/.test(window.location.pathname)) return null;
   return (
     <div className="min-h-[40vh] flex items-center justify-center">
       <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-amber-500" />
@@ -241,7 +246,7 @@ function AdminRoutes() {
         <Route path="/vendor-catalog"><div className="current-theme-page current-theme-legacy"><VendorCatalog /></div></Route>
         <Route path="/analytics/vendor/:id">{(params) => <div className="current-theme-page current-theme-legacy"><VendorAnalytics vendorId={parseInt(params.id)} /></div>}</Route>
         <Route path="/analytics/partner/:id">{(params) => <div className="current-theme-page current-theme-legacy"><PartnerAnalytics partnerId={parseInt(params.id)} /></div>}</Route>
-        <Route path="/notifications/preferences"><div className="current-theme-page current-theme-legacy"><NotificationPreferencesPage /></div></Route>
+        <Route path="/notifications/preferences"><Redirect to="/work-hub/profile?section=notifications#profile-setting-notifications" replace /></Route>
         <Route path="/notifications"><div className="current-theme-page current-theme-legacy"><NotificationsInboxPage /></div></Route>
         <Route path="/invoices">{() => ACCOUNTING_ENABLED ? <div className="current-theme-page current-theme-legacy"><InvoicesPage /></div> : <NotFound />}</Route>
         <Route path="/invoices/:id">{(params) => ACCOUNTING_ENABLED ? <div className="current-theme-page current-theme-legacy"><InvoiceDetailPage id={parseInt(params.id)} /></div> : <NotFound />}</Route>
@@ -292,12 +297,13 @@ function PersistentWorkHub({ renderProgressMethod }: { renderProgressMethod: boo
         }}</Route>
         <Route path="/work-hub/chat"><WorkHubCommunicationsPage /></Route>
         <Route path="/work-hub/:module"><WorkHubPage /></Route>
-        <Route path="/work-hub">{renderProgressMethod ? <WorkHubHomePage /> : <WorkHubPage />}</Route>
+        <Route path="/work-hub">{renderProgressMethod ? <WorkHubHomePage /> : <WorkHubLandingPage />}</Route>
   </Switch></Suspense></Layout>;
 }
 
 function AuthenticatedRouter() {
   const { user, isLoading } = useAuth();
+  const organizationBrandLoading = useOrganizationBrandLoading();
   const [location, navigate] = useLocation();
   const search = useSearch();
   const renderProgressMethod = trainingProgressMethod(search) === "render";
@@ -312,6 +318,13 @@ function AuthenticatedRouter() {
   const gateWorker = Boolean(user && !officeAccess && ((user.role === "vendor" && ["gatekeeper", "gate_supervisor"].includes(user.vendorRole ?? "")) || isManagedSubcontractor(user)));
 
   if (location === "/work-hub/chat" && (isLoading || user)) {
+    if (!embeddedGatePage && (isLoading || organizationBrandLoading)) {
+      return (
+        <div style={{ display: "grid", minHeight: "100dvh", placeItems: "center" }}>
+          <Spinner width={32} height={32} />
+        </div>
+      );
+    }
     return <div inert={isLoading}><Layout><WorkHubCommunicationsPage /></Layout></div>;
   }
 
@@ -319,6 +332,8 @@ function AuthenticatedRouter() {
     return <EmbeddedWorkspace><Suspense fallback={null}><EmbeddedWorkHubHome /></Suspense></EmbeddedWorkspace>;
   }
   if (isLoading) {
+    if (/^\/work-hub\/profile\/?$/.test(location)) return null;
+    if (/^\/work-hub\/?$/.test(location)) return null;
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-amber-500" />
@@ -425,7 +440,7 @@ function AuthenticatedRouter() {
               <Route path="/foreman/new-ticket">{() => <Redirect to="/work-hub/my-work" />}</Route>
               <Route path="/foreman/scan">{() => <Redirect to="/work-hub/my-work" />}</Route>
               <Route path="/account/location" component={AccountLocation} />
-              <Route path="/notifications/preferences"><NotificationPreferencesPage /></Route>
+              <Route path="/notifications/preferences"><Redirect to="/work-hub/profile?section=notifications#profile-setting-notifications" replace /></Route>
               <Route path="/notifications" component={NotificationsInboxPage} />
               <Route path="/tickets/:id">{(params) => <TicketDetailRoute id={params.id} />}</Route>
               <Route path="/">
@@ -451,7 +466,7 @@ function AuthenticatedRouter() {
                   external links / docs / tab match logic don't drift. */}
               <Route path="/field/scan">{() => <Redirect to="/work-hub/my-work" />}</Route>
               <Route path="/account/location" component={AccountLocation} />
-              <Route path="/notifications/preferences"><NotificationPreferencesPage /></Route>
+              <Route path="/notifications/preferences"><Redirect to="/work-hub/profile?section=notifications#profile-setting-notifications" replace /></Route>
               <Route path="/notifications" component={NotificationsInboxPage} />
               <Route path="/tickets/:id">{(params) => <TicketDetailRoute id={params.id} />}</Route>
               <Route path="/*splat">{() => <Redirect to="/field" replace />}</Route>
@@ -584,32 +599,43 @@ function EmbeddedGateHeader() {
   return <div className="fixed top-0 right-0 flex h-11 items-center">{new URLSearchParams(location.search).get("control") === "next-steps" ? <NextStepsNavButton className="translate-y-[5px]" /> : <NotificationsBell showNextSteps={false} />}</div>;
 }
 
+function AppWorkspace() {
+  const [vWin] = useRoute(V_WIN_PATH);
+  if (vWin) return <Suspense fallback={null}><VWinPage /></Suspense>;
+  return (
+    <>
+      <NextStepsProvider>
+        <NotificationsModalProvider>
+          {embeddedGateHeader ? <EmbeddedGateHeader /> : (
+            <AskVVoiceBoundary>
+              <WorkHubCallSession showPopup={!embeddedGatePage}>
+                <AuthenticatedRouter />
+                <AskVCompanion />
+              </WorkHubCallSession>
+            </AskVVoiceBoundary>
+          )}
+        </NotificationsModalProvider>
+      </NextStepsProvider>
+      {!embeddedGateHeader && !embeddedGatePage && <FirstLoginLanguage />}
+    </>
+  );
+}
+
 function App() {
+  const standaloneVWin = window.location.pathname === `${import.meta.env.BASE_URL.replace(/\/$/, "")}${V_WIN_PATH}`;
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <AuthProvider>
-          <TrainingCachePrefetch />
-          <GateOfflineUploader />
+          {!standaloneVWin && <TrainingCachePrefetch />}
+          {!standaloneVWin && <GateOfflineUploader />}
           <BrandProvider>
             <ThemeProvider>
               {(embeddedGateHeader || embeddedGatePage) && <style>{`@media (width < 768px) { .next-steps-avatar { display: none; } .next-steps-panel { --next-steps-avatar-gutter: 0px; } }`}</style>}
               <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-                <NextStepsProvider>
-                  <NotificationsModalProvider>
-                    {embeddedGateHeader ? <EmbeddedGateHeader /> : (
-                      <AskVVoiceBoundary>
-                        <WorkHubCallSession showPopup={!embeddedGatePage}>
-                          <AuthenticatedRouter />
-                          <AskVCompanion />
-                        </WorkHubCallSession>
-                      </AskVVoiceBoundary>
-                    )}
-                  </NotificationsModalProvider>
-                </NextStepsProvider>
+                <AppWorkspace />
               </WouterRouter>
               <Toaster />
-              {!embeddedGateHeader && !embeddedGatePage && <FirstLoginLanguage />}
             </ThemeProvider>
           </BrandProvider>
         </AuthProvider>

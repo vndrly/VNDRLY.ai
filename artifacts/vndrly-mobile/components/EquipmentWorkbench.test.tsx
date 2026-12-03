@@ -1,6 +1,8 @@
 import React from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as ImagePicker from "expo-image-picker";
+import { ActionSheetIOS } from "react-native";
 const env = vi.hoisted(() => ({ api: vi.fn(), refetch: vi.fn(), manage: false, held: false, parent: null as string | null, uuid: 0, cataloguePhotos: [] as string[], photoRequired: false }));
 vi.mock("@/lib/api", () => ({ apiFetch: env.api, getApiBase: () => "https://vndrly.ai" }));
 vi.mock("@/lib/auth", () => ({ captureAuthScope: () => ({ generation: 1 }), isAuthScopeCurrent: () => true, subscribeUser: () => () => {}, subscribeToken: () => () => {}, getToken: async () => "synthetic" }));
@@ -9,7 +11,16 @@ vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string, opti
 vi.mock("expo-router", () => ({ router: { push: vi.fn() } }));
 vi.mock("expo-crypto", () => ({ randomUUID: () => `00000000-0000-4000-8000-${String(++env.uuid).padStart(12, "0")}` }));
 vi.mock("expo-location", () => ({}));
-vi.mock("expo-image-picker", () => ({}));
+vi.mock("expo-image-picker", () => ({
+  MediaTypeOptions: { Images: "Images" },
+  requestMediaLibraryPermissionsAsync: vi.fn(async () => ({ status: "granted" })),
+  launchImageLibraryAsync: vi.fn(async () => ({ canceled: true, assets: null })),
+}));
+vi.mock("react-native", async importOriginal => ({
+  ...await importOriginal<typeof import("react-native")>(),
+  Platform: { OS: "ios", select: (values: Record<string, unknown>) => values.ios ?? values.default },
+  ActionSheetIOS: { showActionSheetWithOptions: vi.fn() },
+}));
 vi.mock("@/lib/photos", () => ({ captureAndUploadImage: vi.fn(), uploadAsset: vi.fn() }));
 vi.mock("@/components/TogglePillButton", () => ({ default: ({ children, onPress, disabled, accessibilityLabel }: any) => <button aria-label={accessibilityLabel} disabled={disabled} onClick={onPress}>{children}</button> }));
 vi.mock("@/components/FleetChoiceField", () => ({ default: ({ label, value, options, onChange, disabled }: any) => <select aria-label={label} disabled={disabled} value={value} onChange={e => onChange(e.target.value)}>{options.map((o: any) => <option key={o.id} value={o.id}>{o.label}</option>)}</select> }));
@@ -21,6 +32,25 @@ import { captureAndUploadImage } from "@/lib/photos";
 beforeEach(() => { env.uuid = 0; env.manage = false; env.held = false; env.parent = null; env.cataloguePhotos = []; env.photoRequired = false; env.refetch.mockResolvedValue({}); env.api.mockImplementation(async (path: string, init?: any) => init?.method ? asset() : { people: [{ id: 9, label: "Worker" }], tickets: [{ id: 11, label: "Job 11" }], tasks: [], sites: [] }); });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 describe("native shared equipment", () => {
+  it("opens the native add-photo sheet and routes each choice to its existing picker", async () => {
+    const sheet = vi.mocked(ActionSheetIOS.showActionSheetWithOptions);
+    render(<EquipmentWorkbench />);
+    fireEvent.click(screen.getByRole("button", { name: "Add new equipment" }));
+    const addPhoto = screen.getByRole("button", { name: "+ Add photo" });
+    fireEvent.click(addPhoto);
+    expect(sheet).toHaveBeenCalledWith({ options: ["Take photo", "Photo library", "Cancel"], cancelButtonIndex: 2 }, expect.any(Function));
+    sheet.mock.calls[0][1](2);
+    expect(captureAndUploadImage).not.toHaveBeenCalled();
+    expect(ImagePicker.launchImageLibraryAsync).not.toHaveBeenCalled();
+    fireEvent.click(addPhoto);
+    sheet.mock.calls[1][1](1);
+    await waitFor(() => expect(ImagePicker.launchImageLibraryAsync).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect((addPhoto as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(addPhoto);
+    sheet.mock.calls[2][1](0);
+    await waitFor(() => expect(captureAndUploadImage).toHaveBeenCalledWith(expect.objectContaining({ maxBytes: 10 * 1024 * 1024 })));
+    expect(env.api.mock.calls.some(([, init]) => init?.method)).toBe(false);
+  });
   it("submits newly captured custody photos using the backend's canonical relative route", async () => {
     const objectPath = "/objects/uploads/10000000-0000-4000-8000-000000000099";
     vi.mocked(captureAndUploadImage).mockResolvedValueOnce({ objectPath, contentType: "image/jpeg", size: 100 });
@@ -38,7 +68,8 @@ describe("native shared equipment", () => {
     env.cataloguePhotos = ["/api/storage/objects/uploads/10000000-0000-4000-8000-000000000098"]; env.photoRequired = true;
     render(<EquipmentWorkbench />); fireEvent.click(screen.getByRole("button", { name: "Open equipment Test booth" }));
     fireEvent.click(screen.getByRole("button", { name: "Check out for my job" }));
-    await screen.findAllByText("Add the required condition photo.");
+    await waitFor(() => expect((screen.getByRole("button", { name: "Check out for my job" }) as HTMLButtonElement).disabled).toBe(false));
+    expect(screen.queryByText("Add the required condition photo.")).toBeNull();
     expect(env.api.mock.calls.some(call => call[1]?.method)).toBe(false);
   });
   it("lets a worker check equipment out for a job without assigning a Fleet trip or another person", async () => {
@@ -57,7 +88,8 @@ describe("native shared equipment", () => {
   it("retries an uncertain check-in with the same operation and version", async () => {
     env.held = true; let attempts = 0; env.api.mockImplementation(async (_path: string, init?: any) => { if (init?.method) { attempts++; if (attempts === 1) throw Error("Connection lost"); return asset(); } return { people: [], tickets: [], tasks: [], sites: [] }; });
     render(<EquipmentWorkbench />); fireEvent.click(screen.getByRole("button", { name: "Open equipment Test booth" })); fireEvent.click(screen.getByRole("button", { name: "Check in equipment" }));
-    await screen.findAllByText("Connection lost");
+    await waitFor(() => expect((screen.getAllByRole("button", { name: "Retry saved operation" })[0] as HTMLButtonElement).disabled).toBe(false));
+    expect(screen.queryByText("Connection lost")).toBeNull();
     fireEvent.click(screen.getAllByRole("button", { name: "Retry saved operation" })[0]);
     await waitFor(() => expect(attempts).toBe(2)); const writes = env.api.mock.calls.filter(call => call[1]?.method); expect(writes[0][1].body).toBe(writes[1][1].body);
   });

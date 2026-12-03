@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, expect, it, vi } from "vitest";
 const read = vi.hoisted(() => vi.fn());
@@ -17,24 +17,63 @@ it("fetches the clicked gate, shows dashboard field counts and honestly labels c
   read.mockResolvedValue(data); show();
   expect(await screen.findByText("Check-in records")).toBeTruthy();
   expect(read).toHaveBeenCalledWith("/a/map-activity");
-  expect(screen.getByText("Current counts; map shows a historical time.")).toBeTruthy();
+  expect(screen.queryByText("Current counts; map shows a historical time.")).toBeNull();
   expect(screen.getByText("Site A · Main Gate ·")).toBeTruthy();
-  expect([...document.querySelectorAll("dd")].map(e => e.textContent)).toEqual(["4", "1", "5", "6"]);
+  await waitFor(() => expect([...document.querySelectorAll("dd")].map(e => e.textContent)).toEqual(["4", "1", "5", "6"]));
 });
-it("shows loading and failure instead of invented zeroes", async () => {
+it("keeps unknown count rows without loading or error notices", async () => {
   read.mockReturnValue(new Promise(() => {})); const view = show();
-  expect(screen.getByRole("status").textContent).toContain("Loading"); view.unmount();
+  expect(screen.queryByRole("status")).toBeNull(); view.unmount();
   read.mockRejectedValue(new Error("Unavailable")); show();
-  await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Activity unavailable"));
-  expect(document.querySelectorAll("dd").length).toBe(0);
+  await waitFor(() => expect(read).toHaveBeenCalled());
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect([...document.querySelectorAll("dd")].map(e => e.textContent)).toEqual(["—", "—", "—", "—"]);
 });
 it("rejects metrics returned for a different gate", async () => {
   read.mockResolvedValue({ ...data, stationId: "b" }); show();
-  expect(await screen.findByRole("alert")).toBeTruthy(); expect(document.querySelectorAll("dd").length).toBe(0);
+  await waitFor(() => expect(read).toHaveBeenCalled()); expect(screen.queryByRole("alert")).toBeNull(); expect([...document.querySelectorAll("dd")].map(e => e.textContent)).toEqual(["—", "—", "—", "—"]);
 });
 it("renders genuine empty counts as zero", async () => {
   read.mockResolvedValue({ ...data, metrics: { checkIns: 0, checkOuts: 0, pendingAdmission: 0, itemsToReview: 0 } }); show();
-  await screen.findByText("Check-in records"); expect([...document.querySelectorAll("dd")].map(e => e.textContent)).toEqual(["0", "0", "0", "0"]);
+  await waitFor(() => expect([...document.querySelectorAll("dd")].map(e => e.textContent)).toEqual(["0", "0", "0", "0"]));
+});
+it("renders Gate Entry header, counts and footer before the first response and keeps counts during polling", async () => {
+  vi.useFakeTimers();
+  const initial = Promise.withResolvers<typeof data>();
+  const refresh = Promise.withResolvers<typeof data>();
+  read.mockReturnValueOnce(initial.promise).mockReturnValueOnce(refresh.promise);
+  const client = new QueryClient();
+  const view = render(<QueryClientProvider client={client}>
+    <GateMapActivityPopup stationId="a" siteId={1} siteName="Site A" gateName="Main Gate" userId={1}
+      historical={false} es={false} onEnter={() => {}} onLeave={() => {}} gateEntryLayout action={<button>Edit Gate</button>} />
+  </QueryClientProvider>);
+  const values = () => [...view.container.querySelectorAll("dd")].map(cell => cell.textContent);
+  try {
+    expect(screen.getByRole("heading", { name: "Gate Entry" }).querySelector(".lucide-log-in")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Edit Gate" }).closest("footer")).toBeTruthy();
+    expect([...view.container.querySelectorAll("dt")].map(term => term.textContent)).toEqual([
+      "Check-in records", "Check-out records", "Pending admission", "Items to review",
+    ]);
+    expect(view.container.querySelectorAll("dt svg")).toHaveLength(4);
+    expect(values()).toEqual(["—", "—", "—", "—"]);
+    expect(screen.queryByRole("status")).toBeNull();
+
+    initial.resolve(data);
+    await act(async () => { await vi.advanceTimersByTimeAsync(5); });
+    expect(values()).toEqual(["4", "1", "5", "6"]);
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(values()).toEqual(["4", "1", "5", "6"]);
+    expect(screen.queryByRole("status")).toBeNull();
+
+    refresh.resolve({ ...data, metrics: { ...data.metrics, checkIns: 7 } });
+    await act(async () => { await vi.advanceTimersByTimeAsync(5); });
+    expect(values()).toEqual(["7", "1", "5", "6"]);
+  } finally {
+    view.unmount();
+    vi.useRealTimers();
+  }
 });
 it("shows compact confirmation in place of metrics and restores them on Cancel",async()=>{
   vi.stubGlobal("fetch",vi.fn(async()=>({ok:true,json:async()=>({gates:[{id:"a",siteId:1,name:"Main Gate",latitude:32,longitude:-102,geofenceRadiusM:150,active:true,version:2}]})})));

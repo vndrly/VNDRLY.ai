@@ -140,7 +140,7 @@ type StreamEvent =
   | { type: "client_intent"; intent: AskVClientIntent }
   | { type: "recovery"; completed: string[]; remaining: string[]; needed: string; taskId?: string | null }
   | { type: "usage_alert"; message: string }
-  | { type: "done"; content: string; assistantMessageId?: number }
+  | { type: "done"; content: string; assistantMessageId?: number; toolCalls?: AssistantMessage["toolCalls"] }
   | { type: "error"; message: string };
 
 export interface AssistantOptions {
@@ -180,6 +180,17 @@ export interface AssistantOptions {
   onAssistantReply?: (text: string) => void;
   /** Keep the cross-device event stream closed while no assistant UI is open. */
   liveUpdates?: boolean;
+  /** Restore only the conversation created in this window and account context. */
+  windowConversationKey?: string;
+}
+
+function windowConversation(key: string) {
+  try {
+    const id = Number(sessionStorage.getItem(key));
+    return Number.isSafeInteger(id) && id > 0 ? id : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -202,6 +213,8 @@ export function useAssistant(opts: AssistantOptions = {}) {
   // them into one flag here keeps the rest of the hook readable.
   const stateless = tokenMode !== null || signupMode !== null;
   const liveUpdates = opts.liveUpdates ?? true;
+  const windowConversationKey = opts.windowConversationKey;
+  const [restoringWindow, setRestoringWindow] = useState(() => Boolean(windowConversationKey && windowConversation(windowConversationKey)));
 
   // Track the latest signup language hint in a ref so toggling EN/ES
   // in the panel header is picked up by the next `send` without
@@ -256,8 +269,11 @@ export function useAssistant(opts: AssistantOptions = {}) {
     if (!res.ok) throw new Error("Failed to start conversation");
     const data = (await res.json()) as { id: number };
     setConversationId(data.id);
+    if (windowConversationKey) {
+      try { sessionStorage.setItem(windowConversationKey, String(data.id)); } catch { /* Chat still works in memory. */ }
+    }
     return data.id;
-  }, [conversationId, tokenMode]);
+  }, [conversationId, stateless, windowConversationKey]);
 
   // Reset the panel for a fresh conversation. Does NOT delete the
   // server-side history — that's what the trash button is for. Bumps
@@ -266,6 +282,9 @@ export function useAssistant(opts: AssistantOptions = {}) {
   // user's back, and pins hasRestoredRef=true so a re-render of the
   // panel won't auto-restore over the user's "New chat" decision.
   const startNew = useCallback(() => {
+    if (windowConversationKey) {
+      try { sessionStorage.removeItem(windowConversationKey); } catch { /* Storage is optional. */ }
+    }
     conversationIdRef.current = null;
     selectedConnection.current = null;
     savedTaskId.current = null;
@@ -280,7 +299,7 @@ export function useAssistant(opts: AssistantOptions = {}) {
     setStreaming(false);
     setActiveTool(null);
     setError(null);
-  }, []);
+  }, [windowConversationKey]);
 
   // One-shot guard so loadLatest() never resurrects a conversation
   // after the user clicks "New chat" or sends their first message in a
@@ -310,14 +329,15 @@ export function useAssistant(opts: AssistantOptions = {}) {
     hasRestoredRef.current = true;
     const myVersion = restoreVersionRef.current;
     try {
-      const listRes = await fetch(`${BASE}/api/assistant/conversations`, {
-        credentials: "include",
-      });
-      if (!listRes.ok || myVersion !== restoreVersionRef.current) return;
-      const list = (await listRes.json()) as { conversations?: ConversationSummary[] };
-      const latest = list.conversations?.[0];
-      if (!latest) return;
-      const detailRes = await fetch(`${BASE}/api/assistant/conversations/${latest.id}`, {
+      let id = windowConversationKey ? windowConversation(windowConversationKey) : null;
+      if (!windowConversationKey) {
+        const listRes = await fetch(`${BASE}/api/assistant/conversations`, { credentials: "include" });
+        if (!listRes.ok || myVersion !== restoreVersionRef.current) return;
+        const list = (await listRes.json()) as { conversations?: ConversationSummary[] };
+        id = list.conversations?.[0]?.id ?? null;
+      }
+      if (id === null) return;
+      const detailRes = await fetch(`${BASE}/api/assistant/conversations/${id}`, {
         credentials: "include",
       });
       if (!detailRes.ok || myVersion !== restoreVersionRef.current) return;
@@ -327,6 +347,7 @@ export function useAssistant(opts: AssistantOptions = {}) {
           id: number;
           role: "user" | "assistant";
           content: string;
+          toolCalls?: AssistantMessage["toolCalls"];
           feedbackRating?: AssistantFeedbackRating | null; confirmationReference?: string;
           gateSetupProgress?: GateSetupProgressHint; gateWorkflowOffer?: GateWorkflowOffer;
         }>;
@@ -344,6 +365,7 @@ export function useAssistant(opts: AssistantOptions = {}) {
           serverId: m.id,
           role: m.role,
           content: m.content,
+          ...(windowConversationKey ? { toolCalls: m.toolCalls } : {}),
           feedbackRating: m.feedbackRating ?? null, confirmationReference: m.confirmationReference ?? undefined,
           gateSetupProgress: m.gateSetupProgress, gateWorkflowOffer: m.gateWorkflowOffer,
         }));
@@ -351,8 +373,10 @@ export function useAssistant(opts: AssistantOptions = {}) {
       setMessages(restored);
     } catch {
       // Best-effort restore — silent failures keep the panel usable.
+    } finally {
+      if (windowConversationKey) setRestoringWindow(false);
     }
-  }, []);
+  }, [stateless, windowConversationKey]);
 
   // Called by the panel when it closes so the next open re-attempts a
   // fresh restore. Without this, a user who closes the panel after
@@ -476,7 +500,7 @@ export function useAssistant(opts: AssistantOptions = {}) {
           } else if (evt.type === "gate_workflow_offer") {
             setMessages(prev => prev.map(message => message.id === assistantId ? { ...message, gateWorkflowOffer: evt.offer } : message));
           } else if (evt.type === "client_intent") {
-            clientResults.push(await applyAskVClientIntentVerified(evt.intent));
+            if (!windowConversationKey) clientResults.push(await applyAskVClientIntentVerified(evt.intent));
           } else if (evt.type === "recovery") {
             setMessages(prev => prev.map(m => m.id === assistantId ? { ...m, recovery: { completed: evt.completed, remaining: evt.remaining, needed: evt.needed, taskId: evt.taskId } } : m));
           } else if (evt.type === "usage_alert") {
@@ -495,6 +519,7 @@ export function useAssistant(opts: AssistantOptions = {}) {
                       id: evt.assistantMessageId ? `db-${evt.assistantMessageId}` : m.id,
                       serverId: evt.assistantMessageId,
                       content: clientMessage || evt.content || m.content,
+                      ...(windowConversationKey ? { toolCalls: evt.toolCalls } : {}),
                       pending: false,
                     }
                   : m,
@@ -502,6 +527,28 @@ export function useAssistant(opts: AssistantOptions = {}) {
             );
             setActiveTool(null);
             if (spoken) onAssistantReplyRef.current?.(spoken);
+            // The live stream carries revenue results. Gate Log results are
+            // in the same turn's saved tool trace, available from the existing
+            // authenticated conversation endpoint once the turn completes.
+            if (windowConversationKey && evt.assistantMessageId != null) {
+              try {
+                const detail = await fetch(`${BASE}/api/assistant/conversations/${convId}`, {
+                  credentials: "include",
+                  signal: AbortSignal.any([ac.signal, AbortSignal.timeout(3500)]),
+                });
+                if (detail.ok) {
+                  const saved = (await detail.json() as { messages: Array<{ id: number; toolCalls?: AssistantMessage["toolCalls"] }> })
+                    .messages.find(message => message.id === evt.assistantMessageId);
+                  if (saved?.toolCalls) {
+                    setMessages(previous => previous.map(message => message.serverId === saved.id
+                      ? { ...message, toolCalls: saved.toolCalls }
+                      : message));
+                  }
+                }
+              } catch {
+                // The text response remains available if result readback fails.
+              }
+            }
           } else if (evt.type === "error") {
             setError(evt.message);
             // Clear the "Thinking…" placeholder so the bubble doesn't
@@ -524,7 +571,7 @@ export function useAssistant(opts: AssistantOptions = {}) {
         abortRef.current = null;
       }
     },
-    [ensureConversation, streaming],
+    [ensureConversation, streaming, windowConversationKey],
   );
 
   // Discard the current conversation server-side and reset. startNew()
@@ -727,6 +774,7 @@ export function useAssistant(opts: AssistantOptions = {}) {
     conversationId,
     messages,
     streaming,
+    restoringWindow,
     activeTool,
     error,
     cancel: () => { abortRef.current?.abort(); setStreaming(false); setMessages(previous => previous.map(message => message.pending ? { ...message, pending: false } : message)); },

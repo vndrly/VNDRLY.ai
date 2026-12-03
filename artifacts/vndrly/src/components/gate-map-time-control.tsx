@@ -53,7 +53,7 @@ export function GateMapTimeControl({ instant, onChange, liveConnected, children,
               onValueChange={value => { if (candidates.includes(value)) onChange(value); }}
               options={[{ value: "", label: es ? "Seleccione" : "Choose" }, ...candidates.map(value => ({ value, label: new Date(value).toLocaleTimeString("en-US", { timeZone: CENTRAL, timeZoneName: "short", hour12: true }) }))]} />
           </label>}
-          {error && <p className="text-sm text-red-500" role="alert">{error}</p>}
+          {error && <></>}
           <button type="button" className="text-xs underline underline-offset-2" onClick={reset}>{es ? "Restablecer" : "Reset"}</button>
         </PopoverContent>
       </Popover>

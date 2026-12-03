@@ -6,13 +6,15 @@ vi.mock("@/lib/change-over-api", () => ({ changeOverRequest: mock.request }));
 vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ user: { userId: 1, activeMembershipId: 3, vendorId: 2 } }) }));
 vi.mock("./gate-report-toolbar", () => ({ GateReportToolbar: ({ filters, dropdown, disabled }: any) => <select aria-label="Export" disabled={disabled} data-site={filters?.siteId} data-station={filters?.stationId} data-search={filters?.search} data-days={filters?.range} data-dropdown={String(dropdown)}><option>Export</option><option>PDF</option><option>Excel</option><option>Word</option><option>Email</option></select> }));
 import GateShiftNotesList from "./gate-shift-notes-list";
-const note = (id: number) => ({ id: `note-${id}`, notes: `Shift note ${id}`, outgoing_name: "Outgoing", incoming_name: "Incoming", filed_at: "2026-10-27T12:00:00Z", acknowledged_at: "2026-10-27T12:01:00Z", viewed_at: null, summary: { facts: [] }, snapshot: { openItems: [], metrics: { checkIns: 2, checkOuts: 1, pendingAdmission: 3 }, exceptions: [] } });
+const note = (id: number) => ({ id: `note-${id}`, station_id: "a", notes: `Shift note ${id}`, outgoing_name: "Outgoing", incoming_name: "Incoming", filed_at: "2026-10-27T12:00:00Z", acknowledged_at: "2026-10-27T12:01:00Z", viewed_at: null, summary: { facts: [] }, snapshot: { openItems: [], metrics: { checkIns: 2, checkOuts: 1, pendingAdmission: 3 }, exceptions: [] } });
 const scrollIntoView = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollIntoView");
 beforeEach(() => {
   vi.clearAllMocks(); window.history.replaceState({}, "", "/gate/shift-notes");
   Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: vi.fn() });
   Object.defineProperty(navigator, "geolocation", { configurable: true, value: { watchPosition: mock.watch.mockReturnValue(9), clearWatch: mock.clear } });
   mock.request.mockImplementation(async (path: string) => {
+    if (path === "/selector-options") return { sites: [{ id: 1, name: "Site A", latitude: 31, longitude: -102 }], gates: [{ id: "a", siteId: 1, name: "Main Gate", active: true, latitude: 31, longitude: -102 }, { id: "b", siteId: 1, name: "North Gate", active: true }, { id: "old", siteId: 1, name: "Main gate", active: false }] };
+    if (path === "/map?includeInactive=true") return { gates: [] };
     if (path === "/sites?mode=history") return { sites: [{ id: 1, name: "Site A", latitude: 31, longitude: -102 }] };
     if (path.startsWith("/stations?")) return { stations: [{ id: "a", name: "Main Gate", active: true, latitude: 31, longitude: -102 }, { id: "b", name: "North Gate", active: true }, { id: "old", name: "Main gate", active: false }] };
     if (path.endsWith("/viewed")) return { viewed: true };
@@ -62,7 +64,7 @@ it("uses one combined selector with a real GPS match indicator and switches gate
 it("shows per-gate empty and error states without inventing notes", async () => {
   const base = mock.request.getMockImplementation()!;
   mock.request.mockImplementation(async path => path.startsWith("/a/notes?") ? { rows: [], nextBefore: null, actions: [] } : base(path));
-  await mount(); expect(await screen.findByText("No shift notes in the last 30 days.")).toBeTruthy();
+  await mount();await waitFor(()=>expect(mock.request).toHaveBeenCalledWith("/a/notes?days=30"));expect(screen.queryByText("No shift notes in the last 30 days.")).toBeNull();expect(screen.queryByText(/Shift note \d+/)).toBeNull();
 });
 it("loads further notes with a timestamp and identity cursor", async () => {
   const base = mock.request.getMockImplementation()!;

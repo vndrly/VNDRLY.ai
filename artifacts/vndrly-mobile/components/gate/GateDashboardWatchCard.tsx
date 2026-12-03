@@ -63,7 +63,7 @@ function StaffingContacts({ alertId, es }: { alertId: string; es: boolean }) {
   return <View style={{ marginTop: 12, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.2)", paddingTop: 12 }}>
     <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(value => !value)}><Text style={{ color: "#fff", fontWeight: "600" }}>{es ? "Contactos para cubrir el turno" : "Coverage contacts"}</Text></Pressable>
     {open && <View style={{ marginTop: 8, gap: 8 }}>
-      {contacts.isPending && <Text style={{ color: "#fff" }}>{es ? "Cargando contactos…" : "Loading contacts…"}</Text>}
+      {contacts.isPending && <></>}
       {contacts.data && <>
         <Text style={{ color: "#fff", fontSize: 12 }}>{es ? "En verde: quiere turnos extra." : "Green: wants extra shifts."}</Text>
         {contacts.data.people.map(person => <View key={person.userId} style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8, borderRadius: 8, borderWidth: 1, borderColor: "rgba(255,255,255,0.2)", backgroundColor: "#242426", padding: 12 }}>
@@ -72,7 +72,7 @@ function StaffingContacts({ alertId, es }: { alertId: string; es: boolean }) {
           </View>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>{person.phone && link(es ? "Llamar" : "Call", `tel:${person.phone}`)}{person.email && link(es ? "Correo" : "Email", `mailto:${person.email}`)}</View>
         </View>)}
-        {!contacts.data.people.length && <Text style={{ color: "#fff" }}>{es ? "No hay personal de acceso registrado." : "No Gate staff recorded."}</Text>}
+        {!contacts.data.people.length && <></>}
       </>}
     </View>}
   </View>;
@@ -248,7 +248,7 @@ export default function GateDashboardWatchCard({ stationId, current, onAssume, o
   const sites = timeline.data?.sites ?? [];
   const time = (value: string, timezone?: string) => new Date(value).toLocaleString(es ? "es" : "en-US", { dateStyle: "medium", timeStyle: "short", ...(timezone ? { timeZone: timezone } : {}) });
   const timelineNames = (kind: "previous" | "next") => timeline.isPending ? c("Loading…", "Cargando…") : [...new Set(sites.flatMap(site => kind === "previous" ? site.previous ? [site.previous.name] : [] : site.next?.people.map(person => person.name) ?? []))].join(", ");
-  const timelineUnavailable = timeline.isPending ? <Text style={muted}>{c("Loading watches…", "Cargando guardias…")}</Text> : !sites.length ? <Text style={muted}>{c("No gate sites available.", "No hay sitios de acceso disponibles.")}</Text> : null;
+  const timelineUnavailable = timeline.isPending ? <></> : !sites.length ? <></> : null;
   const entry = (key: string | number, index: number, children: React.ReactNode, gap = 8) => <View key={key} style={index ? { borderTopWidth: 1, borderTopColor: "#3a3a3a", paddingTop: gap } : undefined}>{children}</View>;
   const notesHref = (params: Record<string, string>) => `/shift-notes?${new URLSearchParams(params)}`;
 
@@ -292,15 +292,15 @@ export default function GateDashboardWatchCard({ stationId, current, onAssume, o
           <Text style={{ color: "#ececec", fontSize: 14, fontWeight: "700" }}>{c("Available watch standers", "Personal disponible")}</Text>
           <Text style={{ color: "#b3b3b3", fontSize: 12, marginVertical: 6 }}>{w.siteName} · {w.gateName}</Text>
           <ScrollView nestedScrollEnabled style={{ maxHeight: 256, marginTop: 8 }}>
-            {standers.isPending ? <Text style={muted}>{c("Loading…", "Cargando…")}</Text>
+            {standers.isPending ? <></>
               : standers.data?.operators.length ? standers.data.operators.map(person => <Pressable key={person.membershipId} accessibilityRole="button" accessibilityLabel={c(`Assign to ${person.name}`, `Asignar a ${person.name}`)} disabled={blocked} onPress={() => void administer(commandFor(w, "assign", person.membershipId))} style={{ paddingVertical: 9, paddingHorizontal: 6, borderTopWidth: 1, borderTopColor: "#3a3a3a", opacity: blocked ? 0.5 : 1 }}>
                 <Text style={strong}>{person.name}</Text><Text style={{ color: "#b3b3b3", fontSize: 11 }}>{person.companyName}</Text>
               </Pressable>)
-              : <Text style={muted}>{c("No available watch standers.", "No hay personal disponible.")}</Text>}
+              : <></>}
           </ScrollView>
         </View>}
         <Text style={muted}>{w.siteName} · {w.gateName}</Text>
-      </>, 4)) : <Text style={muted}>{c("No gatekeepers currently on watch.", "No hay porteros de vigilancia.")}</Text>}
+      </>, 4)) : <></>}
     </Disclosure>
 
     {current?.releasedWatch && !current.shift && <Text style={[muted, { paddingBottom: 8 }]}>{c("Gate uncovered · saved handover available for relief", "Acceso sin cobertura · relevo guardado disponible")}</Text>}
@@ -317,7 +317,7 @@ export default function GateDashboardWatchCard({ stationId, current, onAssume, o
           {watch.filedAt && <Text style={muted}>{c("Notes filed", "Notas archivadas")} {time(watch.filedAt)}</Text>}
           <Text style={muted}>{watch.notes?.trim() || c("No saved shift notes for this watch.", "No hay notas de turno guardadas para esta guardia.")}</Text>
           {watch.handoffId && <View style={{ alignSelf: "flex-start" }}><TextAction label={c("Open shift notes", "Abrir notas del turno")} onPress={() => router.push(notesHref({ siteId: String(site.siteId), stationId: watch.stationId, handoffId: watch.handoffId! }) as never)} /></View>}
-        </> : <><Text style={strong}>{site.siteName}</Text><Text style={muted}>{c("No completed watch recorded.", "No hay guardias completadas registradas.")}</Text></>);
+        </> : <><Text style={strong}>{site.siteName}</Text><></></>);
       })}
     </Disclosure>
     <Disclosure icon="clock" title={c("Next Watch", "Próxima guardia")} value={timelineNames("next")} open={!!open.next} onToggle={() => toggle("next")}>
@@ -332,8 +332,8 @@ export default function GateDashboardWatchCard({ stationId, current, onAssume, o
     </Disclosure>
     <Disclosure icon="clipboard" title={c("Read shift notes", "Leer notas del turno")} open={!!open.notes} onToggle={() => toggle("notes")} detailGap={0}>
       <View accessibilityLabel={c("Recent shift notes", "Notas recientes del turno")}>
-        {notes.isPending ? <Text style={muted}>{c("Loading shift notes…", "Cargando notas del turno…")}</Text>
-          : !notes.data?.rows.length ? <Text style={muted}>{c("No filed shift notes.", "No hay notas de turno archivadas.")}</Text>
+        {notes.isPending ? <></>
+          : !notes.data?.rows.length ? <></>
           : notes.data.rows.slice(0, 10).map(note => {
             const color = note.outgoing_user_id === user?.id ? "#4ade80" : note.viewed_at ? "#a3a3a3" : "#ececec";
             const filed = note.filed_at ?? note.created_at ?? note.acknowledged_at;

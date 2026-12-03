@@ -23,7 +23,7 @@ function EmployeeShiftHours({ person, owner, range }: { person: { userId: number
       <div><strong>{person.name}</strong>{mine && <small>{c("Me", "Yo")}</small>}</div><span>{formatRecordedHours(person.milliseconds)}</span><ChevronRight aria-hidden="true" className={open ? "hub-hours-chevron-open" : ""} />
     </button>
     {open && <div className="hub-hours-employee-shifts" role="region" aria-label={`${person.name} ${c("shifts", "turnos")}`}>
-      {shifts.isError ? <p role="status">{c("Shift records are unavailable.", "Los registros de turnos no están disponibles.")}</p> : shifts.isPending ? <p role="status">{c("Loading shifts…", "Cargando turnos…")}</p> : <>
+      {shifts.isError ? <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="status">{c("Shift records are unavailable.", "Los registros de turnos no están disponibles.")}</p>}</> : shifts.isPending ? <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="status">{c("Loading shifts…", "Cargando turnos…")}</p>}</> : <>
         {shifts.data.shifts.map(shift => <Link className={`hub-mini-record${mine ? " hub-hours-mine hub-hours-person" : ""}`} key={shift.id} href={recordedShiftCalendarHref(shift, person.userId)}>
           <div><strong>{new Date(shift.startedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</strong><small>{shift.endedAt ? `${c("Ended", "Finalizó")} ${new Date(shift.endedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}` : shift.state === "on_break" ? c("On unpaid break", "En descanso no remunerado") : c("Shift in progress", "Turno en curso")}</small></div>
           <span>{formatRecordedHours(shift.milliseconds)}</span><ChevronRight aria-hidden="true" />
@@ -50,21 +50,21 @@ export default function DashboardShiftHours({ expanded, onToggle }: { expanded: 
     queryFn: ({ signal }) => readCompanyDashboardHours({ userId: user!.userId, owner: owner!, ...range }, path => workHubRequest(path, { signal, cache: "no-store" })),
     enabled: Boolean(user && owner && company), retry: false, refetchInterval: 15000,
   });
-  const value = company ? companyHours.isError ? c("Unavailable", "No disponible") : companyHours.data
+  const value = company ? companyHours.isError ? ((typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) ? "" : c("Unavailable", "No disponible")) : companyHours.data
     ? <span className="hub-hours-totals"><span className="hub-hours-mine">{formatRecordedHours(companyHours.data.mineMilliseconds)} {c("mine", "mías")}</span> | {formatRecordedHours(companyHours.data.totalMilliseconds)} {c("total", "total")}</span>
-    : c("Loading…", "Cargando…") : hours.isError ? c("Unavailable", "No disponible") : hours.data
+    : (/^\/gate\/change-over\/?$/.test(window.location.pathname) ? "" : ((typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) ? "" : c("Loading…", "Cargando…"))) : hours.isError ? ((typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) ? "" : c("Unavailable", "No disponible")) : hours.data
     ? `${formatRecordedHours(hours.data.milliseconds)} ${c("this month", "este mes")}${hours.data.state === "on_break" ? c(" · on break", " · en descanso") : ""}`
-    : c("Loading…", "Cargando…");
+    : (/^\/gate\/change-over\/?$/.test(window.location.pathname) ? "" : ((typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) ? "" : c("Loading…", "Cargando…")));
   return <>
     <WorkspaceRow icon={Clock3} label={c("Hours", "Horas")} value={value} onClick={onToggle} expanded={expanded} />
     {expanded && <div className="hub-inline-panel" role="region" aria-label={company ? c("Employee shift hours", "Horas de turno por empleado") : c("My shift hours", "Mis horas de turno")}>
       <p>{new Date(range.start).toLocaleDateString(undefined, { dateStyle: "medium" })} – {lastDay.toLocaleDateString(undefined, { dateStyle: "medium" })}</p>
-      {company ? companyHours.isError ? <p role="status">{c("Employee hours are unavailable.", "Las horas de los empleados no están disponibles.")}</p> : companyHours.isPending ? <p role="status">{c("Loading employee hours…", "Cargando horas de empleados…")}</p> : <>
+      {company ? companyHours.isError ? <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="status">{c("Employee hours are unavailable.", "Las horas de los empleados no están disponibles.")}</p>}</> : companyHours.isPending ? <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="status">{c("Loading employee hours…", "Cargando horas de empleados…")}</p>}</> : <>
         <div className="hub-hours-shifts">
           {companyHours.data.employees.map(person => <EmployeeShiftHours key={person.userId} person={person} owner={companyHours.data.owner} range={range} />)}
         </div>
         <p>{c("Recorded hours this month, including active shift time and excluding unpaid breaks. Total includes your hours.", "Horas registradas este mes, incluido el turno activo y sin descansos no remunerados. El total incluye sus horas.")}</p>
-      </> : hours.isError ? <p role="status">{c("Shift records are unavailable.", "Los registros de turnos no están disponibles.")}</p> : hours.isPending ? <p role="status">{c("Loading shifts…", "Cargando turnos…")}</p> : <>
+      </> : hours.isError ? <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="status">{c("Shift records are unavailable.", "Los registros de turnos no están disponibles.")}</p>}</> : hours.isPending ? <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="status">{c("Loading shifts…", "Cargando turnos…")}</p>}</> : <>
         <div className="hub-hours-shifts">
           {hours.data?.shifts.map(shift => <Link className="hub-mini-record" key={shift.id} href={recordedShiftCalendarHref(shift)}>
             <div><strong>{new Date(shift.startedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</strong><small>{shift.endedAt ? `${c("Ended", "Finalizó")} ${new Date(shift.endedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}` : shift.state === "on_break" ? c("On unpaid break", "En descanso no remunerado") : c("Shift in progress", "Turno en curso")}</small></div>

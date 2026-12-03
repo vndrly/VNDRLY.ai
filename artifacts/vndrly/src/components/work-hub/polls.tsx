@@ -264,7 +264,7 @@ export function NewPoll({ onCreated, onCancel }: { onCreated: (id: string) => vo
           ))}
         </div>
       )}
-      {kind !== "poll" && api.query.isPending && <p role="status">Loading notification choices…</p>}
+      {kind !== "poll" && api.query.isPending && <p data-communications-notice role="status">Loading notification choices…</p>}
       <div className="hub-poll-detail-actions hub-poll-form-footer">
       {api.uncertain ? (
         <PollActionButton

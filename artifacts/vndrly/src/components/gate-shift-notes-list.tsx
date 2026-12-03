@@ -1,3 +1,4 @@
+import { useGateSelectorOptions } from "@/hooks/use-gate-selector-options";
 import { CardHeading } from "@/components/ui/card-heading";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -31,26 +32,28 @@ function NoteRow({ note, gate, es, renderSnapshot }: { note: ShiftNote; gate: Ga
     <div className="gate-panel-detail">
       <GateShiftNoteContent note={note} />
       {renderSnapshot && <details><summary>{es ? "Registro guardado" : "Saved shift record"}</summary><ul>{note.summary.facts.map(fact => <li key={fact.id}>{fact.text}</li>)}</ul>{renderSnapshot(note)}</details>}
-      <Link className="underline" href={`/gate/shift-notes?${new URLSearchParams({ siteId: String(gate.siteId), stationId: gate.id, handoffId: note.id })}`}>{es ? "Abrir registro completo del turno" : "Open full shift record"}</Link>
+      <Link className="underline" style={{ color: "var(--brand-primary)" }} href={`/gate/shift-notes?${new URLSearchParams({ siteId: String(gate.siteId), stationId: gate.id, handoffId: note.id })}`}>{es ? "Abrir registro completo del turno" : "Open full shift record"}</Link>
     </div>
   </details>;
 }
 function GateNotesGroup({ gate, initialOpen, search, es, identity, linkedNote, renderSnapshot }: { gate: Gate; initialOpen: boolean; search: string; es: boolean; identity: string; linkedNote?: string | null; renderSnapshot?: (note: ShiftNote) => ReactNode }) {
   const [open, setOpen] = useState(initialOpen);
+  useEffect(() => { if (initialOpen) setOpen(true); }, [initialOpen]);
   const notes = useInfiniteQuery({
     queryKey: ["gate-shift-notes-by-gate", identity, gate.siteId, gate.id, search, 30, linkedNote],
     initialPageParam: null as { before: string; beforeId?: string } | null,
     queryFn: ({ pageParam }) => request<ShiftNotesResponse>(`/${gate.id}/notes?${new URLSearchParams({ ...(linkedNote ? { handoffId: linkedNote } : { days: "30" }), ...(search ? { search } : {}), ...(pageParam ?? {}) })}`),
     getNextPageParam: page => page.nextBefore ? { before: page.nextBefore, ...(page.nextBeforeId ? { beforeId: page.nextBeforeId } : {}) } : undefined,
+    enabled: open || initialOpen,
     retry: false,
   });
-  const rows = [...new Map((notes.data?.pages.flatMap(page => page.rows) ?? []).map(note => [note.id, note])).values()];
+  const rows = [...new Map((notes.data?.pages.flatMap(page => page.rows) ?? []).filter(note => (note as ShiftNote & { station_id?: string }).station_id === gate.id).map(note => [note.id, note])).values()];
   return <details className="gate-panel-disclosure gate-notes-gate-group" open={open} onToggle={event => setOpen(event.currentTarget.open)}>
     <summary><MapPin aria-hidden="true" /><span className="min-w-0 flex-1">{gate.siteName} | {gate.name}</span><small>{notes.isSuccess ? `${rows.length}${notes.hasNextPage ? "+" : ""}` : ""}</small></summary>
     {open && <div className="gate-notes-gate-content">
-      {notes.isPending && <p role="status">{es ? "Cargando notas…" : "Loading notes…"}</p>}
-      {notes.isError && <p role="alert">{es ? "No se pudieron cargar las notas." : "Notes could not be loaded."}<button type="button" className="ml-2 underline" onClick={() => void notes.refetch()}>{es ? "Reintentar" : "Retry"}</button></p>}
-      {notes.isSuccess && !rows.length && <p>{es ? "No hay notas de turno en los últimos 30 días." : "No shift notes in the last 30 days."}</p>}
+      {notes.isPending && <></>}
+      {notes.isError && <></>}
+      {notes.isSuccess && !rows.length && <></>}
       {rows.map(note => <NoteRow key={note.id} note={note} gate={gate} es={es} renderSnapshot={linkedNote ? renderSnapshot : undefined} />)}
       {notes.hasNextPage && <button type="button" className="gate-history-filter mt-2" disabled={notes.isFetchingNextPage} onClick={() => void notes.fetchNextPage()}>{es ? "Cargar más de los últimos 30 días" : "Load more from the last 30 days"}</button>}
     </div>}
@@ -79,20 +82,18 @@ export default function GateShiftNotesList({ renderSnapshot }: { renderSnapshot?
     return () => navigator.geolocation.clearWatch(watch);
   }, []);
   const identity = JSON.stringify([user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId]);
-  const discovery = useQuery({
-    queryKey: ["gate-shift-notes-discovery", identity],
+  const choices = useGateSelectorOptions();
+  const mapDetails = useQuery({ queryKey: ["gate-shift-note-map-details", identity],
     queryFn: async () => {
-      const { sites } = await request<{ sites: { id: number; name: string; latitude?: number | null; longitude?: number | null }[] }>("/sites?mode=history");
-      const gates: Gate[] = [];
-      // Bound discovery traffic; every gate still uses current server authorization.
-      for (const site of sites) {
-        const { stations } = await request<{ stations: { id: string; name: string; active?: boolean; latitude?: number | null; longitude?: number | null; geofenceRadiusM?: number }[] }>(`/stations?siteId=${site.id}&mode=history`);
-        gates.push(...stations.map(gate => ({ ...gate, siteId: site.id, siteName: site.name, siteLatitude: site.latitude, siteLongitude: site.longitude })));
-      }
-      return gates.sort((a, b) => a.siteName.localeCompare(b.siteName) || Number(b.active !== false) - Number(a.active !== false) || a.name.localeCompare(b.name));
-    },
-    enabled: Boolean(user?.userId), retry: false,
-  });
+      const result = await request<{ gates: Gate[] }>("/map?includeInactive=true");
+      if (!Array.isArray(result.gates)) throw new Error("Invalid gate map details");
+      return result;
+    }, enabled: Boolean(user?.userId), retry: false, staleTime: 60_000 });
+  const discovery = { ...choices, data: choices.data?.gates.map(gate => {
+    const site = choices.data!.sites.find(site => site.id === gate.siteId)!;
+    const details = mapDetails.data?.gates.find(row => row.id === gate.id);
+    return { ...gate, ...details, siteName: site.name, siteLatitude: site.latitude, siteLongitude: site.longitude };
+  }).sort((a, b) => a.siteName.localeCompare(b.siteName) || Number(b.active !== false) - Number(a.active !== false) || a.name.localeCompare(b.name)) };
   const activeGates = (discovery.data ?? []).filter(gate => gate.active !== false);
   const gates = embeddedIosGatePage ? activeGates : discovery.data ?? [];
   const selectedGate = gates.find(gate => gate.id === selectedGateId);
@@ -123,16 +124,16 @@ export default function GateShiftNotesList({ renderSnapshot }: { renderSnapshot?
         <CardHeading as="h2" className="flex items-center gap-2"><ClipboardList aria-hidden="true" className="h-5 w-5 text-[var(--brand-primary)]" />{es ? "Notas de turno" : "Shift Notes"}</CardHeading>
         {embeddedIosGatePage && gateSelector}
         <div className="gate-shift-notes-export" title={selectedGate ? `${es ? "Exportar" : "Export"}: ${selectedGate.siteName} · ${es ? "Todos los accesos · Últimos 30 días" : "All gates · Last 30 days"}` : es ? "Exportar todos los sitios · Últimos 30 días" : "Export all sites · Last 30 days"}>
-          <GateReportToolbar dropdown reportKind="shift_notes" filters={filters} disabled={!filters} />
+          <GateReportToolbar showNotices={false} dropdown reportKind="shift_notes" filters={filters} disabled={!filters} />
         </div>
       </header>
       <div className="gate-shift-notes-search-export">
         <BrandedInput aria-label={es ? "Buscar notas" : "Search notes"} placeholder={es ? "Buscar notas" : "Search notes"} className="gate-shift-notes-search min-w-0 flex-1" value={search} onChange={event => setSearch(event.target.value)} />
 
       </div>
-      {discovery.isError && <p role="alert">{es ? "No se pudieron cargar los accesos autorizados." : "Authorized gates could not be loaded."}</p>}
-      {discovery.isSuccess && !gates.length && <p>{es ? "No hay accesos autorizados." : "No authorized gates."}</p>}
-      {shownGates.map(gate => <GateNotesGroup key={`${identity}:${gate.id}`} gate={gate} initialOpen={gate.id === initialGate} search={search} es={es} identity={identity} linkedNote={gate.id === selectedGateId ? linkedNote : null} renderSnapshot={renderSnapshot} />)}
+      {discovery.isError && <></>}
+      
+      <div className="gate-shift-notes-list">{shownGates.map(gate => <GateNotesGroup key={`${identity}:${gate.id}`} gate={gate} initialOpen={gate.id === initialGate} search={search} es={es} identity={identity} linkedNote={gate.id === selectedGateId ? linkedNote : null} renderSnapshot={renderSnapshot} />)}</div>
     </section>
   </div>;
 }

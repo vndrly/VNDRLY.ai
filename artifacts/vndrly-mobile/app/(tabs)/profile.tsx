@@ -10,10 +10,10 @@ import { PLATFORM_EULA_TEXT, PLATFORM_EULA_TITLE, PLATFORM_EULA_VERSION } from "
 import { PRIVACY_POLICY_SECTIONS, TERMS_SECTIONS } from "../../../vndrly/src/lib/legal-docs";
 import { PRIVACY_POLICY_SECTIONS_ES, TERMS_SECTIONS_ES } from "../../../vndrly/src/lib/legal-docs-es";
 import { LEGAL_POLICY_VERSION, PUBLIC_SMS_CONSENT_DISCLOSURE, PUBLIC_SMS_CONSENT_DISCLOSURE_ES, WORK_PHONE_SMS_VERSION, WORK_PHONE_SMS_DISCLOSURE, WORK_PHONE_SMS_DISCLOSURE_ES } from "@workspace/api-zod/legal-policy";
-import React, { useEffect, useState } from "react";
-import { Image, Text, View, useWindowDimensions } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { Image, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import ProfileMiniCardButton from '@/components/ProfileMiniCardButton';
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useAuth } from "@/hooks/use-auth";
 import { useGateQuery } from "@/hooks/use-gate-query";
 import { apiFetch, logout, updatePreferredLanguage } from "@/lib/api";
@@ -57,7 +57,12 @@ function GateProfileContents() {
   const [editProfileOpen, setEditProfileOpen] = useState(false);
   const [languageMenuOpen, setLanguageMenuOpen] = useState(false);
   const [languageOpen, setLanguageOpen] = useState(false);
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const params=useLocalSearchParams<{section?:string}>();
+  const [notificationsOpen, setNotificationsOpen] = useState(params.section==="notifications");
+  const profileScroll=useRef<ScrollView>(null),preferenceScrolled=useRef(false);
+  const [preferencePosition,setPreferencePosition]=useState({card:0,row:0});
+  useEffect(()=>{if(params.section!=="notifications"){preferenceScrolled.current=false;return;}if(preferencePosition.card&&preferencePosition.row&&!preferenceScrolled.current){const frame=requestAnimationFrame(()=>{profileScroll.current?.scrollTo({y:Math.max(0,preferencePosition.card+preferencePosition.row),animated:false});preferenceScrolled.current=true;});return()=>cancelAnimationFrame(frame);}},[params.section,preferencePosition]);
+  useEffect(()=>{if(params.section==="notifications")setNotificationsOpen(true);},[params.section]);
   const [locationPanel, setLocationPanel] = useState<"location" | "stop" | null>(null);
   // Authorizing a work device turns location sharing on; this reloads the Location Sharing card.
   const [workDeviceRevision, setWorkDeviceRevision] = useState(0);
@@ -258,11 +263,8 @@ function GateProfileContents() {
   const roleLabel = (role: string) => roleLabels[role] ?? role;
 
   return (
-    <GatePage title={c("My Profile", "Mi perfil")} back icon="user" standardTopSpacing>
-      <GateError
-        message={error || me.error?.message}
-        retry={() => void me.refetch()}
-      />
+    <GatePage scrollRef={profileScroll} title={c("My Profile", "Mi perfil")} back icon="user" standardTopSpacing>
+      
       {notice && (
         <Text accessibilityRole="alert" style={gateStyle.text}>
           {notice}
@@ -274,7 +276,7 @@ function GateProfileContents() {
         testID="profile-identity-card"
         headerAction={<View style={{ width: 112 }} />}
       >
-        {me.isLoading && <GateLoading />}
+        
         {me.data && (
           <View style={{ minHeight: 100, paddingRight: 112, flexDirection: "row", alignItems: "flex-start", gap: 14 }}>
             <View testID="profile-user-info" style={{ flex: 1, minWidth: 0, gap: 5 }}>
@@ -335,6 +337,7 @@ function GateProfileContents() {
         )}
         </View>
       </GateCard>
+      <View onLayout={event=>setPreferencePosition(value=>({...value,card:event.nativeEvent.layout.y}))}>
       <GateCard title={c("Platform Agreements and Settings", "Acuerdos y configuración de la plataforma")} icon="file-text">
         <View>
         <View style={[gateStyle.row, { minHeight: sectionRow.minHeight, paddingTop: 0, paddingBottom: 1 }]}>
@@ -381,7 +384,7 @@ function GateProfileContents() {
         {!!user?.vendorId && <ProfileWorkDevice key={`work-device:${user.id}:${activeMembershipId}`}
           header={profilePanelHeader} agreementVersion={agreements.data?.versions.location_sharing}
           onSaved={async () => { setWorkDeviceRevision(revision => revision + 1); await agreements.refetch({ throwOnError: true }); }} />}
-        <GateRow
+        <View onLayout={event=>setPreferencePosition(value=>({...value,row:event.nativeEvent.layout.y}))}><GateRow
           label={c(
             "Notification preferences",
             "Preferencias de notificaciones",
@@ -391,7 +394,7 @@ function GateProfileContents() {
           labelSuffix={<Text style={{color:buttonColors.primary,textDecorationLine:'underline'}}>{c('Review','Revisar')}</Text>}
           expanded={notificationsOpen}
           onPress={() => setNotificationsOpen((open) => !open)}
-        />
+        /></View>
         {notificationsOpen && <View style={{ gap: 16 }}>
           {profilePanelHeader(c("Notification preferences", "Preferencias de notificaciones"))}
           <NotificationPreferences inline onSaved={()=>void notificationPrefs.refetch()} />
@@ -460,8 +463,8 @@ function GateProfileContents() {
                 "Eliminar tu cuenta personal de VNDRLY impide que vuelvas a iniciar sesión y acceder a tu perfil, configuración y trabajo desde esta cuenta. VNDRLY revisa la solicitud y puede conservar registros de la empresa, como tickets y registros de turnos, además de los registros que deba conservar. Ingresa tu contraseña actual abajo para confirmar tu solicitud de eliminación.",
               )}
             </Text>
-            {deletion.isPending && <GateLoading />}
-            <GateError message={deletion.error?.message} retry={() => void deletion.refetch()} />
+            
+            
             {deletion.data?.request ? (
               <Text style={gateStyle.text}>{c("Your deletion request is awaiting processing.", "Tu solicitud de eliminación está pendiente.")}</Text>
             ) : deletion.data && (
@@ -501,7 +504,7 @@ function GateProfileContents() {
           </View>
         )}
         </View>
-      </GateCard>
+      </GateCard></View>
       <Pressable accessibilityRole="button" style={{ alignSelf: "flex-start", minHeight: 44, justifyContent: "center", paddingHorizontal: 10, borderWidth: 1, borderRadius: 8, borderColor: buttonColors.primary, backgroundColor: "#2b2b2f" }}
         disabled={busy}
         onPress={() =>

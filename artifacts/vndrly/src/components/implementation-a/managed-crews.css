@@ -9,6 +9,84 @@ main:has(.managed-crews-page) { background:#3a3d42 !important; }
 }
 .managed-crews-page :is(h1,h2,h3,[data-slot="card-title"]) { color:#ececec !important; }
 .managed-crews-page .text-muted-foreground { color:#b3b3b3; }
+.portal-layout[data-work-hub=true] .managed-crews-page [data-gate-native-task-group] > .hub-home-row {
+  box-sizing:border-box; height:auto; min-height:36px; padding:6px 8px; gap:8px;
+}
+.managed-crews-page [data-gate-native-task-group] :is(.hub-row-value,.hub-hours-shifts .hub-mini-record > span) {
+  font-variant-numeric:tabular-nums;
+}
+.managed-crews-page [data-gate-native-task-group] > .hub-inline-panel { padding:4px 8px 8px 34px; }
+.managed-crews-page [data-gate-native-task-group] > .hub-inline-panel > p { margin:0; padding:8px 0; line-height:1.4; }
+.managed-crews-page [data-gate-native-task-group] .hub-mini-record {
+  box-sizing:border-box; min-height:40px; padding:7px 0; gap:8px; line-height:1.4; text-decoration:none;
+}
+.managed-crews-page [data-gate-native-task-group] .hub-mini-record strong { overflow-wrap:anywhere; }
+.managed-crews-page [data-gate-native-task-group] a.hub-mini-record:hover strong { text-decoration:underline; }
+.managed-crews-page .managed-task-title { display:flex; align-items:center; gap:6px; }
+.managed-crews-page .managed-task-title > a { min-width:0; color:inherit; text-decoration:none; }
+.managed-crews-page .managed-task-title > a:hover { text-decoration:underline; }
+.managed-crews-page .managed-task-record .hub-mini-record { align-items:flex-start; padding-block:4px; }
+.managed-crews-page .managed-task-assignee,
+.managed-crews-page .managed-task-status { line-height:16px; overflow-wrap:anywhere; }
+.managed-crews-page .managed-task-record .managed-task-status { margin-top:0; }
+.managed-crews-page .managed-task-assignee button { text-decoration:underline; text-underline-offset:2px; }
+.managed-crews-page .managed-task-progress { display:flex; align-items:center; }
+.managed-crews-page .managed-task-progress .hub-task-complete-control { min-height:20px; }
+.managed-crews-page .managed-task-detail {
+  margin:2px 0 6px; padding:8px 10px; border:1px solid #ffffff1a; border-radius:8px; background:#ffffff06;
+  white-space:pre-wrap; overflow-wrap:anywhere; font-size:12px;
+}
+.managed-crews-page .managed-task-detail p { margin:4px 0 0; }
+.managed-crews-page .managed-task-open { display:inline-flex; flex:none; color:#a3a3a3; }
+.managed-crews-page .managed-task-open svg { width:16px; height:16px; }
+.managed-crews-page .managed-task-open[aria-expanded=true] svg { transform:rotate(90deg); }
+.managed-task-ticket-plus { display:inline-grid; place-items:center; width:24px; height:24px; flex:none; color:var(--brand-primary); }
+.managed-task-ticket-plus:not(:disabled):hover { background:color-mix(in srgb,var(--brand-primary) 12%,transparent); border-radius:8px; }
+.managed-task-ticket-plus:disabled { opacity:.45; }
+.managed-task-ticket-form { max-width:calc(100vw - 24px); }
+.managed-task-ticket-form form { display:grid; gap:8px; }
+.managed-task-ticket-form label { display:grid; gap:4px; min-width:0; }
+.managed-task-ticket-time { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.managed-crews-page [data-gate-native-task-group] .hub-task-record { padding:2px 0 4px; }
+.managed-crews-page [data-gate-native-task-group] .hub-task-record:last-child { border-bottom:0; }
+.managed-crews-page [data-gate-native-task-group] .hub-task-assignment { max-width:100%; }
+.managed-crews-page [data-gate-native-task-group="hours"] .hub-hours-shifts {
+  border:1px solid #ffffff1a; border-radius:8px; background:#ffffff06;
+}
+.managed-crews-page [data-gate-native-task-group="hours"] .hub-mini-record { padding-inline:10px; }
+.managed-crews-page [data-gate-native-task-group="hours"] .hub-hours-person > div {
+  display:flex; flex-wrap:wrap; align-items:baseline; column-gap:8px;
+}
+.managed-crews-page [data-gate-native-task-group="hours"] .hub-hours-person small { margin:0; }
+.managed-crews-page [data-gate-native-task-group="hours"] .hub-hours-employee:last-child > button { border-bottom:0; }
+.managed-crews-page [data-gate-native-task-group="hours"] .hub-hours-employee-shifts { padding-inline-start:16px; }
+.managed-crews-page [data-gate-native-task-group="hours"] .hub-hours-employee-shifts .hub-mini-record > div { min-width:0; }
+@media (max-width:480px) {
+  .managed-crews-page [data-gate-native-task-group] > .hub-inline-panel { padding-inline-start:16px; }
+}
+.managed-crews-page [aria-label="Current work crews"] .hub-panel-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:12px; }
+.managed-crews-page [data-slot="card-header"].hub-checklists-header { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; }
+.managed-crews-dialog > .platform-agreement-header { min-height:44px; align-items:center; }
+.managed-crews-dialog > .platform-agreement-header p { margin:4px 0 0; }
+.managed-crews-dialog .crew-dialog-form { display:grid; gap:12px; }
+.managed-crews-dialog .crew-dialog-form p { margin:0; }
+.managed-crews-dialog .crew-dialog-field { display:grid; gap:4px; min-width:0; }
+.managed-crews-dialog .crew-dialog-field > :is(input,textarea) { box-sizing:border-box; width:100%; }
+.managed-crews-dialog .crew-dialog-field > textarea { min-height:88px; }
+.managed-crews-dialog .crew-dialog-check,
+.managed-crews-dialog .crew-worker-choice { display:flex; align-items:center; gap:8px; }
+.managed-crews-dialog :is(.crew-dialog-check,.crew-worker-choice) input { margin:0; }
+.managed-crews-dialog .crew-worker-fieldset { min-width:0; margin:0; padding:0; border:0; }
+.managed-crews-dialog .crew-worker-fieldset legend { margin-bottom:4px; padding:0; font-weight:600; }
+.managed-crews-dialog .crew-worker-options { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr)); gap:8px; margin:8px 0; }
+.managed-crews-dialog .crew-worker-choice { min-height:36px; padding:6px 8px; border:1px solid #ffffff26; border-radius:8px; cursor:pointer; }
+.managed-crews-dialog .crew-dialog-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
+.managed-crews-dialog :is(.crew-dialog-footer,.crew-announcement-footer) { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.managed-crews-dialog :is(.crew-dialog-footer,.crew-announcement-footer) .crew-dialog-actions { margin-inline-start:auto; }
+.managed-crews-dialog [aria-label="Created checklists"] > [data-slot="card-header"] { grid-template-columns:minmax(0,1fr) fit-content(60%); padding-block-end:8px !important; }
+.managed-crews-dialog [aria-label="Created checklists"] > [data-slot="card-content"] { padding:0 16px 16px; }
+.managed-crews-dialog [aria-label="Created checklists"] [data-slot="card-content"] > p { margin:0; }
+.crew-checklist-actions-menu { display:grid; gap:8px; }
 .managed-crews-page :is(input,textarea,select):not([type="checkbox"]):not([type="radio"]),
 .current-theme-legacy .managed-crews-page :is(input,textarea,select):not([type="checkbox"]):not([type="radio"]):is(:focus,:focus-visible) {
   border:1px solid var(--brand-primary) !important;
@@ -34,6 +112,22 @@ main:has(.managed-crews-page) { background:#3a3d42 !important; }
 }
 .managed-crews-page .hub-branded-select option:is(:focus,:focus-visible) {
   outline:none; box-shadow:none;
+}
+/* Keep the branded select's pill shape over the shared modal field radius. */
+.managed-crews-dialog .crew-dialog-form select.hub-branded-select { border-radius:999px !important; min-inline-size:0; }
+@supports (appearance: base-select) {
+  .managed-crews-dialog .crew-dialog-form .hub-branded-select::picker(select) {
+    box-sizing:border-box;
+    inline-size:anchor-size(width);
+    min-inline-size:0;
+    max-inline-size:calc(100vw - 24px);
+    overflow-x:hidden;
+  }
+  .managed-crews-dialog .crew-dialog-form .hub-branded-select option {
+    border-radius:999px;
+    white-space:normal;
+    overflow-wrap:anywhere;
+  }
 }
 .managed-crews-page textarea {
   padding:10px 12px; border-radius:12px; resize:vertical;

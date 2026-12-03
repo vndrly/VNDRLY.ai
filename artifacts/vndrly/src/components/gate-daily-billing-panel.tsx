@@ -243,11 +243,9 @@ function ScopedPanel({ request, dashboardPostId, showGateGoDemo }: { request: Ga
         {!state.busy && !dashboardPostId && !state.posts.length && !state.errorCode ? (
           <p>{copy("No authorized gate posts.")}</p>
         ) : null}
-        {state.busy ? <p role="status">{copy("Working…")}</p> : null}
+        {state.busy ? <></> : null}
         {state.errorCode ? (
-          <p role="alert">
-            {gateDailyBillingError(state.errorCode, i18n.language)}
-          </p>
+          <></>
         ) : null}
         {state.pending ? (
           <PngPillButton
@@ -259,7 +257,7 @@ function ScopedPanel({ request, dashboardPostId, showGateGoDemo }: { request: Ga
         ) : null}
       </section>
       {state.setup?.automationNotice ? (
-        <p role="alert">{copy("Automatic billing needs office review.")}</p>
+        <></>
       ) : null}
       {state.setup && (!dashboardPostId || !frozen) ? (
         <section className={card}>
@@ -509,9 +507,9 @@ function ScopedPanel({ request, dashboardPostId, showGateGoDemo }: { request: Ga
   if (!dashboardPostId) return content;
   return (
     <div className="gate-panel-body gate-billing-ticket-lists space-y-3">
-      {(scopeError || state.errorCode) && <p role="alert">{gateDailyBillingError(scopeError || state.errorCode!, i18n.language)}</p>}
-      {(!tickets && !inventoryError || opening) && <p role="status">{copy("Working…")}</p>}
-      {inventoryError && <p role="alert">{copy("Could not load billing tickets.")}</p>}
+      {(scopeError || state.errorCode) && <></>}
+      {(!tickets && !inventoryError || opening) && <></>}
+      {inventoryError && <></>}
       {tickets && (
         <section aria-label={copy("Ticketed Money Inflow/Outflow")} className="space-y-2 pb-1">
           <h3 className="text-sm font-semibold">{copy("Ticketed Money Inflow/Outflow")}</h3>

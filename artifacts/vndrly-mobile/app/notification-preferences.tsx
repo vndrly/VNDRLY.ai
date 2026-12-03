@@ -2,7 +2,7 @@ import { ModalPressable as Pressable, ModalTextInput as TextInput } from "@/comp
 import { useBrand } from "@/hooks/use-brand";
 import {} from "react-native";
 import MeetingDateTimeField from "@/components/MeetingDateTimeField";
-import { Stack } from "expo-router";
+import { Redirect, Stack } from "expo-router";
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -89,7 +89,7 @@ function subscribeAuth(listener: () => void) {
 const authGeneration = () => captureAuthScope().generation;
 
 export default function NotificationPreferencesScreen() {
-  return <NotificationPreferences />;
+  return <Redirect href="/work-hub/profile?section=notifications" />;
 }
 
 export function NotificationPreferences({ inline = false, onSaved }: { inline?: boolean; onSaved?:()=>void }) {
@@ -227,10 +227,7 @@ function NotificationPreferencesForm({ inline, onSaved }: { inline: boolean; onS
     return (
       <View style={[styles.container, { backgroundColor: colors.background, justifyContent: "center" }]}>
         {header}
-        {loadError ? <View style={{ padding: 16 }}>
-          <Text accessibilityRole="alert" style={{ color: colors.foreground }}>{t("notifications.preferencesLoadFailed")}</Text>
-          <AmberButton onPress={() => setRetry((value) => value + 1)}>{t("notifications.preferencesRetry")}</AmberButton>
-        </View> : <ActivityIndicator color={colors.primary} style={{ marginTop: 40 }} />}
+
       </View>
     );
   }
@@ -334,7 +331,7 @@ function NotificationPreferencesForm({ inline, onSaved }: { inline: boolean; onS
           </View>
           )}
           {inline && <>
-            {saveError && <Text accessibilityRole="alert" style={{ color: colors.foreground }}>{t("notifications.saveFailed")}</Text>}
+            
             <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", justifyContent: "space-between", gap: 8, marginTop: 8 }} testID="notification-preferences-save-row">
               <WorkHubAwaySettings inline />
               <Pressable accessibilityRole="button" onPress={save} disabled={saving}
@@ -346,12 +343,11 @@ function NotificationPreferencesForm({ inline, onSaved }: { inline: boolean; onS
         </View>
 
         {!inline && <>
-        {saveError && <Text accessibilityRole="alert" style={{ color: colors.foreground }}>{t("notifications.saveFailed")}</Text>}
+        
         <View style={styles.saveRow} testID="notification-preferences-save-row">
           <AmberButton
             onPress={save}
             disabled={saving}
-            loading={saving}
             style={styles.saveBtn}
             textStyle={styles.saveText}
           >

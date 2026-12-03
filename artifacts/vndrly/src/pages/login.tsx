@@ -275,13 +275,9 @@ export default function Login({ allowAccountSwitch = false }: { allowAccountSwit
       <div className="login-form-pane" style={{ backgroundColor: NAV_PANE_DARK_BG }}>
         <NavPaneHalftoneBackground enabled variant="auth" />
         <NavPaneHeaderBlur height={240} />
-        <PoweredByVndrly
-          className={cn("absolute bottom-4 right-4 z-20", "text-gray-300")}
-        />
+        <PoweredByVndrly className="login-powered-by" />
 
-        <div className="absolute top-4 left-4 z-20">
-          <LoginHomeLink />
-        </div>
+        <LoginHomeLink />
         <div className="login-form-content">
           <div className="login-company-heading">
             {(() => {
@@ -295,12 +291,11 @@ export default function Login({ allowAccountSwitch = false }: { allowAccountSwit
               const usingSquareLogo = !!brand.logoSquareUrl;
               if (branded && sidebarLogoUrl && usingSquareLogo) {
                 return (
-                  <div className="relative w-16 h-16 shrink-0 rounded-lg overflow-hidden">
+                  <div className="login-company-logo-stack">
                     <img
                       src={logoUnderlay}
                       alt=""
                       aria-hidden="true"
-                      className="absolute inset-0 w-full h-full object-cover pointer-events-none"
                       style={{ opacity: 0.5 }}
                       draggable={false}
                     />
@@ -308,14 +303,12 @@ export default function Login({ allowAccountSwitch = false }: { allowAccountSwit
                       src={logoOverlay}
                       alt=""
                       aria-hidden="true"
-                      className="absolute inset-0 w-full h-full object-cover pointer-events-none"
                       style={{ opacity: 0.7 }}
                       draggable={false}
                     />
                     <img
                       src={sidebarLogoUrl}
                       alt={brand.name ? `${brand.name} Logo` : "Partner Logo"}
-                      className="absolute inset-0 w-full h-full object-contain p-2"
                       draggable={false}
                       data-testid="img-login-partner-logo"
                     />
@@ -327,7 +320,7 @@ export default function Login({ allowAccountSwitch = false }: { allowAccountSwit
                   <img
                     src={sidebarLogoUrl}
                     alt={brand.name ? `${brand.name} Logo` : "Partner Logo"}
-                    className="h-16 w-auto max-w-[120px] object-contain shrink-0 rounded-lg bg-white/0 p-1"
+                    className="login-company-logo-wide"
                     draggable={false}
                     data-testid="img-login-partner-logo"
                   />
@@ -337,13 +330,13 @@ export default function Login({ allowAccountSwitch = false }: { allowAccountSwit
                 <img
                   src={vndrlyLogo}
                   alt="VNDRLY Logo"
-                  className="w-16 h-16 rounded-lg shrink-0"
+                  className="login-company-logo"
                   draggable={false}
                   data-testid="img-login-default-logo"
                 />
               );
             })()}
-            <div className="flex-1 min-w-0">
+            <div className="login-company-title">
               <h1 className={cn("text-2xl font-bold tracking-tight leading-none", "text-white")}>{branded && brand.name ? brand.name : "VNDRLY"}</h1>
               <p className={cn("text-sm font-semibold leading-tight mt-1", "text-gray-200")}>{location.startsWith("/gate") ? t("login.gateTitle") : t("login.title")}</p>
             </div>
@@ -421,7 +414,7 @@ export default function Login({ allowAccountSwitch = false }: { allowAccountSwit
               above. Text is left-aligned (rather than centered) for the
               same reason. The Reset my Password link sits inline next to
               the "Field Employees:" heading. */}
-          <div className={cn("mt-4 pt-4 px-6 border-t", "border-white/20")}>
+          <div className="login-help">
             <p className={cn("text-sm leading-relaxed", "text-gray-300")}>
               <span className={cn("font-medium", "text-gray-100")}>{t("login.fieldEmployees")}</span>{" "}
               <a
@@ -449,8 +442,8 @@ export default function Login({ allowAccountSwitch = false }: { allowAccountSwit
               <span className="italic">"{t("login.newToVndrlyQuote")}"</span>{" "}
               <span className={"text-gray-300"}>{t("login.newToVndrlyAttribution")}</span>
             </p>
-            <div className="mt-3 text-sm text-gray-300">
-              <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+            <div className="login-legal">
+              <div className="login-legal-links">
                 <a href="/legal/eula" className="hover:underline" onClick={(e) => { e.preventDefault(); navigate("/legal/eula"); }} data-testid="link-platform-eula" aria-label={t("login.eulaLink")}>EULA</a>
                 <span aria-hidden="true">·</span>
                 <a href={`${i18n.language.startsWith("es") ? "/es" : ""}/legal/privacy/`} className="hover:underline" data-testid="link-privacy-policy">{t("login.privacyPolicyLink")}</a>
@@ -468,7 +461,7 @@ export default function Login({ allowAccountSwitch = false }: { allowAccountSwit
               (which uses p-6 → 24px horizontal padding) so the visitor
               button lines up under "Sign In to Portal" at the exact same
               width. */}
-          <div className={cn("mt-5 pt-4 px-6 border-t", "border-white/20")}>
+          <div className="login-visitor">
             <SidebarButton
               isActive={false}
               testId="button-continue-as-visitor"

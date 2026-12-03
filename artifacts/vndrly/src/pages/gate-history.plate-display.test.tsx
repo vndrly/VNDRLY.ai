@@ -34,7 +34,7 @@ afterEach(() => {
 
 beforeEach(() => {
   incoming.mockResolvedValue({ arrivals: [{id:"arrival",runId:"run",title:"Inbound run",driverName:"Incoming driver",companyName:"Hauler",vehicleLabel:"Truck 7",ticketNumber:"T7",etaMinutes:10}], truncated:false });
-  changeOverRequest.mockImplementation((path: string) => path.startsWith("/sites")
+  changeOverRequest.mockImplementation((path: string) => path === "/selector-options" ? Promise.resolve({ sites: [{ id: 42, name: "Acme HQ" }], gates: [{ id: "00000000-0000-4000-8000-000000000042", siteId: 42, name: "Main gate" }] }) : path.startsWith("/sites")
     ? Promise.resolve({ sites: [{ id: 42, name: "Acme HQ" }] })
     : Promise.resolve({ stations: [{ id: "00000000-0000-4000-8000-000000000042", name: "Main gate" }] }));
 });
@@ -77,7 +77,9 @@ describe("GateHistoryPage plate display", () => {
   });
   it("queries every authorized site when All gates is selected and narrows to a chosen gate", async () => {
     window.history.replaceState({}, "", "/gate/history?siteId=");
-    changeOverRequest.mockImplementation(async (path: string) => path.startsWith("/sites")
+    changeOverRequest.mockImplementation(async (path: string) => path === "/selector-options"
+      ? { sites: [{ id: 42, name: "Acme HQ" }, { id: 43, name: "Second site" }], gates: [{ id: "gate-42", siteId: 42, name: "Main gate" }, { id: "gate-43", siteId: 43, name: "Main gate" }] }
+      : path.startsWith("/sites")
       ? { sites: [{ id: 42, name: "Acme HQ" }, { id: 43, name: "Second site" }] }
       : { stations: [{ id: path.includes("43") ? "gate-43" : "gate-42", name: "Main gate" }] });
     queryGateReportRows.mockResolvedValue([]);
@@ -181,7 +183,9 @@ describe("GateHistoryPage plate display", () => {
     correctGatePresence.mockRejectedValue(new Error("Correction not saved"));
     render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })}><GateHistoryPage /></QueryClientProvider>);
     fireEvent.click(await screen.findByRole("button", { name: "Check out: Taylor Reed" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("Correction not saved");
+    await waitFor(() => expect(correctGatePresence).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByRole<HTMLButtonElement>("button", { name: "Check out: Taylor Reed" }).disabled).toBe(false));
+    expect(screen.queryByText("Correction not saved")).toBeNull();
     expect(screen.getByText("Taylor Reed")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Check out: Taylor Reed" }));
     await waitFor(() => expect(correctGatePresence).toHaveBeenCalledTimes(2));
@@ -242,12 +246,12 @@ describe("GateHistoryPage plate display", () => {
     expect(screen.queryByText("Admitted truck")).toBeNull();
     expect(await screen.findByText("Incoming driver")).toBeTruthy();
   });
-  it("requests historical site and station discovery for past gate reports", async () => {
+  it("uses the shared authorized site/gate discovery for past gate reports", async () => {
     queryGateReportRows.mockResolvedValue([]);
     const cache = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
     render(<QueryClientProvider client={cache}><GateHistoryPage /></QueryClientProvider>);
-    await waitFor(() => expect(changeOverRequest).toHaveBeenCalledWith("/sites?mode=history"));
-    await waitFor(() => expect(changeOverRequest).toHaveBeenCalledWith("/stations?siteId=42&mode=history"));
+    await waitFor(() => expect(changeOverRequest).toHaveBeenCalledWith("/selector-options"));
+    expect(changeOverRequest).not.toHaveBeenCalledWith("/stations?siteId=42&mode=history");
   });
   it("shows a branded, shadow-free History icon beside the page heading", () => {
     queryGateReportRows.mockResolvedValue([]);

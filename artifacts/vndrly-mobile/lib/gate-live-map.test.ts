@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageText, askVMapView, liveMapPoints, mapSummary, ownVisibility, parseSavedMapView, personPosition, personStatus, staffGroups, type LiveCoverage, type LiveStaff } from "./gate-live-map";
+import { phoneLocatorLines, watchPresence, ageText, askVMapView, liveMapPoints, mapSummary, ownVisibility, parseSavedMapView, personPosition, personStatus, staffGroups, type LiveCoverage, type LiveStaff } from "./gate-live-map";
 
 const now = Date.parse("2026-11-26T18:00:00Z");
 const at = (minutesAgo: number) => ({ latitude: 35.5, longitude: -97.5, accuracy: 8, capturedAt: new Date(now - minutesAgo * 60000).toISOString() });
@@ -68,4 +68,15 @@ describe("native Gate Map rules", () => {
     expect(askVMapView({ reveal: "staff" }, coverage, false)).toEqual({ target: "staff", state: "displayed" });
     expect(askVMapView({ staffUserId: "2" }, undefined, true)).toEqual({ target: "staff:2", state: "error" });
   });
+});
+
+it("native phone facts retain ordered lines, correct pin coordinates and truthful motion",()=>{
+ const lines=phoneLocatorLines({...live,onShift:true,dutyStartedAt:new Date(now-240000).toISOString(),motion:{state:"moving",speedMps:10,capturedAt:at(0).capturedAt}},now);
+ expect(lines.slice(0,4)).toEqual(["Ana Live VNDRLY app","Current location: 35.50000, -97.50000","Time on location: 0 min","On shift: 4 min"]);expect(lines).toContain("Movement detected");expect(lines).toContain("Traveling at 22.4 mph");
+ expect(phoneLocatorLines({...live,motion:{state:"moving",speedMps:10,capturedAt:at(10).capturedAt}},now)).not.toContain("Traveling at 22.4 mph");
+ expect(personPosition({...live,locationReason:"sharing_off",lastKnownLocation:at(14)})).toBeNull();
+});
+it("native watch checks use exact gate GPS, keep offline gray and own unconfirmed amber",()=>{
+ const gate={...coverage.gates[0],latitude:35.5,longitude:-97.5,geofenceRadiusM:50};
+ expect(watchPresence(live,gate,now)).toBe("on");expect(watchPresence({...live,location:{...at(0),latitude:35.51}},gate,now)).toBe("off");expect(watchPresence(last,gate,now)).toBe("unavailable");expect(watchPresence({...live,fresh:false},gate,now,1)).toBe("unconfirmed");
 });

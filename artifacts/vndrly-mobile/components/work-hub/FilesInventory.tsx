@@ -30,7 +30,7 @@ type FileRow = { id: string; data: { name?: string; scope?: string; state?: stri
 type NoteRow = { id: string; channelId: string; title: string; body: string; version: number; createdById: number; createdAt: string; capabilities?: { canEdit: boolean } };
 type AssetRow = { id: string; name: string; category?: string; status?: string; condition?: string | null; version?: number; holderUserId?: number | null; currentHolderDisplayName?: string | null; currentLocation?: string | null; hold?: string | null; holds?: { id: string; reason: string; placedAt: string; source: "inventory" | "fleet_maintenance"; canRelease: boolean }[]; policy?: { photosRequiredOnCheckout: boolean; photosRequiredOnReturn: boolean; expectedReturnRequired: boolean; supervisorApprovalRequired: boolean }; capabilities?: { canCheckOut: boolean; canReturn: boolean; canVerifyIssued: boolean; canTransfer?: boolean } };
 type ChannelRow = { id: string; name: string; ownerOrgType: Owner["type"]; ownerOrgId: number; contextKind: string; contextId: string | number };
-type Props = { owner: Owner; capabilities: MobileWorkHubCapabilities; files: FileRow[]; notes: NoteRow[]; assets: AssetRow[]; channels: ChannelRow[]; onRefresh: () => void | Promise<void>; selectedAssetId?: string; inventoryOnly?: boolean };
+type Props = { owner: Owner; capabilities: MobileWorkHubCapabilities; files: FileRow[]; notes: NoteRow[]; assets: AssetRow[]; channels: ChannelRow[]; onRefresh: () => void | Promise<void>; selectedAssetId?: string; inventoryOnly?: boolean; notesOnly?:boolean };
 
 const command = (owner: Owner, payload: unknown, expectedVersion: number | null = null, context = { kind: "organization", id: owner.id as string | number }) => ({ operationId: nativeUuid(), owner, context, payloadVersion: 1, expectedVersion, payload });
 type RequestScope = { authScope: AuthScope; signal: AbortSignal; assertCurrent: () => void; registerTemporaryCleanup: (cleanup: (() => void) | null) => void };
@@ -40,7 +40,7 @@ export function FilesInventory(props: Props) {
   return <FilesInventoryContent key={`${props.owner.type}:${props.owner.id}`} {...props} />;
 }
 
-function FilesInventoryContent({ owner, capabilities, files, notes, assets, channels, onRefresh, selectedAssetId, inventoryOnly = false }: Props) {
+function FilesInventoryContent({ owner, capabilities, files, notes, assets, channels, onRefresh, selectedAssetId, inventoryOnly = false,notesOnly=false }: Props) {
   const { t } = useTranslation();
   const colors = useColors();
   const [busy, setBusy] = useState(false);
@@ -84,7 +84,7 @@ function FilesInventoryContent({ owner, capabilities, files, notes, assets, chan
   const fieldError = (field: "noteTitle" | "expectedReturn") => ({
     accessibilityHint: invalidField === field ? error : undefined,
     "aria-invalid": invalidField === field,
-    "aria-describedby": invalidField === field ? errorId : undefined,
+    "aria-describedby": !notesOnly && invalidField === field ? errorId : undefined,
   });
   const run = async (work: (scope: RequestScope) => Promise<void>) => {
     if (requestRef.current) return;
@@ -268,17 +268,17 @@ function FilesInventoryContent({ owner, capabilities, files, notes, assets, chan
   });
 
   return <View style={{ gap: 14 }}>
-    {!inventoryOnly && !selectedAssetId&&<NativeRepository/>}
-    {error ? <Text nativeID={errorId} accessibilityRole="alert" style={{ color: colors.text, backgroundColor: colors.card, borderColor: colors.destructive, borderWidth: 1, borderRadius: 6, padding: 8 }}>{error}</Text> : null}
-    {notice ? <Text accessibilityLiveRegion="polite" style={{ color: colors.text }}>{notice}</Text> : null}
+    {!inventoryOnly && !notesOnly && !selectedAssetId&&<NativeRepository/>}
+    {!notesOnly && error ? <Text nativeID={errorId} accessibilityRole="alert" style={{ color: colors.text, backgroundColor: colors.card, borderColor: colors.destructive, borderWidth: 1, borderRadius: 6, padding: 8 }}>{error}</Text> : null}
+    {!notesOnly && notice ? <Text accessibilityLiveRegion="polite" style={{ color: colors.text }}>{notice}</Text> : null}
     {!inventoryOnly && !selectedAssetId && <View style={card}>
       <Text style={{ color: colors.text, fontSize: 18, fontWeight: "700" }}>{t("filesInventory.filesNotes")}</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-        {capabilities.canUploadFile && !backgroundUploadAvailable ? <TogglePillButton color="brand" accessibilityLabel={t("filesInventory.uploadFile")} disabled={busy} onPress={upload}>{t("filesInventory.uploadFile")}</TogglePillButton> : null}
+        {!notesOnly&&capabilities.canUploadFile && !backgroundUploadAvailable ? <TogglePillButton color="brand" accessibilityLabel={t("filesInventory.uploadFile")} disabled={busy} onPress={upload}>{t("filesInventory.uploadFile")}</TogglePillButton> : null}
         {capabilities.canCreateNote ? <TogglePillButton color="brand" accessibilityLabel={t("filesInventory.addNote")} disabled={busy} onPress={() => { noteAttempt.current = null; setEditing(null); setNoteTitle(""); setNoteBody(""); setNoteOpen(true); }}>{t("filesInventory.addNote")}</TogglePillButton> : null}
       </View>
-      {capabilities.canUploadFile && !capabilities.canManageAsset && channels.length > 1 ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{channels.map(channel => <TogglePillButton key={channel.id} accessibilityLabel={t("filesInventory.fileGroup", { name: channel.name })} accessibilityState={{ selected: channelId === channel.id }} disabled={busy} solid={channelId === channel.id} onPress={() => setChannelId(channel.id)}>{channel.name}</TogglePillButton>)}</View> : null}
-      {capabilities.canUploadFile ? <BackgroundWorkHubUpload target={{owner: channelId || (!capabilities.canManageAsset && channels.length === 1) ? channelTarget(channelId || channels[0]!.id).owner : owner, scope: channelId || (!capabilities.canManageAsset && channels.length === 1) ? "channel" : capabilities.canManageAsset ? "company" : "personal", channelId: channelId || (!capabilities.canManageAsset && channels.length === 1 ? channels[0]!.id : undefined)}} disabled={busy || (!capabilities.canManageAsset && channels.length > 1 && !channelId)} onAvailability={setBackgroundUploadAvailable} onSaved={onRefresh} /> : null}
+      {!notesOnly&&capabilities.canUploadFile && !capabilities.canManageAsset && channels.length > 1 ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{channels.map(channel => <TogglePillButton key={channel.id} accessibilityLabel={t("filesInventory.fileGroup", { name: channel.name })} accessibilityState={{ selected: channelId === channel.id }} disabled={busy} solid={channelId === channel.id} onPress={() => setChannelId(channel.id)}>{channel.name}</TogglePillButton>)}</View> : null}
+      {!notesOnly&&capabilities.canUploadFile ? <BackgroundWorkHubUpload target={{owner: channelId || (!capabilities.canManageAsset && channels.length === 1) ? channelTarget(channelId || channels[0]!.id).owner : owner, scope: channelId || (!capabilities.canManageAsset && channels.length === 1) ? "channel" : capabilities.canManageAsset ? "company" : "personal", channelId: channelId || (!capabilities.canManageAsset && channels.length === 1 ? channels[0]!.id : undefined)}} disabled={busy || (!capabilities.canManageAsset && channels.length > 1 && !channelId)} onAvailability={setBackgroundUploadAvailable} onSaved={onRefresh} /> : null}
       {noteOpen ? <View style={{ gap: 8 }}>
         {!editing ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{channels.map(channel => <TogglePillButton key={channel.id} accessibilityLabel={t("filesInventory.useGroup", { name: channel.name })} accessibilityState={{ selected: channelId === channel.id }} disabled={busy} solid={channelId === channel.id} onPress={() => setChannelId(channel.id)}>{channel.name}</TogglePillButton>)}</View> : null}
         <TextInput ref={noteTitleRef} {...fieldError("noteTitle")} accessibilityLabel={t("filesInventory.noteTitle")} editable={!busy} value={noteTitle} onChangeText={setNoteTitle} placeholder={t("filesInventory.titlePlaceholder")} style={{ color: colors.text, borderWidth: 1, borderColor: colors.border, padding: 10, minHeight: 44 }} />
@@ -300,7 +300,7 @@ function FilesInventoryContent({ owner, capabilities, files, notes, assets, chan
         {capabilities.canEditNote && note.capabilities?.canEdit ? <TogglePillButton color="brand" accessibilityLabel={t("filesInventory.editNamedNote", { name: note.title })} disabled={busy} onPress={() => { noteAttempt.current = null; setEditing(note); setNoteTitle(note.title); setNoteBody(note.body); setNoteOpen(true); }}>{t("filesInventory.editNote")}</TogglePillButton> : null}
       </View>)}
     </View>}
-    <View style={{ ...card, borderWidth: 2, borderColor: colors.primary }}>
+    {!notesOnly&&<View style={{ ...card, borderWidth: 2, borderColor: colors.primary }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
         <Ionicons name="cube-outline" size={20} color={colors.primary} />
         <Text accessibilityRole="header" style={{ color: colors.text, fontSize: 18, fontWeight: "700" }}>{t("filesInventory.inventory")}</Text>
@@ -339,6 +339,6 @@ function FilesInventoryContent({ owner, capabilities, files, notes, assets, chan
           <TogglePillButton color="blue" accessibilityLabel={custodyUnknown ? t("inventoryCustody.retry") : t(`filesInventory.confirm.${custody.action}`)} disabled={busy} onPress={() => submitCustody(asset)}>{custodyUnknown ? t("inventoryCustody.retry") : t(`filesInventory.confirm.${custody.action}`)}</TogglePillButton>
         </View> : null}
       </View>)}
-    </View>
+    </View>}
   </View>;
 }

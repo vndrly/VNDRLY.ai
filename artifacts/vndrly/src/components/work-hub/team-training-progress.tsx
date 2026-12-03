@@ -19,11 +19,11 @@ export default function TeamTrainingProgress() {
   return <details className="hub-training-certificate" aria-label="Team Training"
     data-progress-team-state={query.isError ? "error" : query.data && !query.isFetching ? "ready" : "loading"}
     data-progress-team-updated-at={query.dataUpdatedAt}>
-    <summary className="hub-home-row hub-training-summary"><Users aria-hidden="true" className="hub-row-icon" /><span className="hub-row-label">Team Training</span><span className="hub-row-value">{query.data?.percentLabel ?? "…"}</span><ChevronRight aria-hidden="true" className="hub-chevron" /></summary>
+    <summary className="hub-home-row hub-training-summary"><Users aria-hidden="true" className="hub-row-icon" /><span className="hub-row-label">Team Training</span><span className="hub-row-value">{query.data?.percentLabel ?? (/^\/work-hub\/?$/.test(window.location.pathname) ? "" : "…")}</span><ChevronRight aria-hidden="true" className="hub-chevron" /></summary>
     <div className="team-training-people">
       <p className="text-xs text-muted-foreground py-2">Unfinished assignments: green through 7 days · amber over 7–14 days · red over 14 days.</p>
-      {query.isPending && <p role="status">Consulting your Advisor…</p>}
-      {query.isError && <p role="alert">Team training is unavailable. Try again shortly.</p>}
+      {query.isPending && <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="status">Consulting your Advisor…</p>}</>}
+      {query.isError && <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="alert">Team training is unavailable. Try again shortly.</p>}</>}
       {people.map(person => {
         const status = person.status;
         return <details key={person.userId} className="hub-training-certificate">
@@ -39,7 +39,7 @@ export default function TeamTrainingProgress() {
           </ul>
         </details>;
       })}
-      {query.data && !people.length && <p>No current company members.</p>}
+      {query.data && !people.length && <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p>No current company members.</p>}</>}
     </div>
   </details>;
 }

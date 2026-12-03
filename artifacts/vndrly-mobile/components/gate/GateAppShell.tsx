@@ -1,9 +1,10 @@
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
 import DismissibleModal from "@/components/DismissibleModal";
 import { useGateConnection } from "@/hooks/use-gate-connection";
-import React, { useState, useEffect } from "react";
+import React, { lazy, Suspense, useState, useEffect } from "react";
 import {
   ScrollView,
+  Platform,
   StatusBar,
   Text,
   View,
@@ -32,6 +33,7 @@ import { isGateReleasePath, GATE_HOME } from "@/lib/gate-release";
 import { nativeAskVContextPath } from "@/lib/askv-context-path";
 import { isGateVoicePage } from "@workspace/gate-booth";
 import { GateCard, GateRow, gateStyle, useGateCopy } from "./GateChrome";
+const NativeNotificationsPopup=lazy(()=>import("@/components/NativeNotificationsPopup"));
 export default function GateAppShell({
   children,
 }: {
@@ -44,6 +46,7 @@ export default function GateAppShell({
     path = usePathname(),
     c = useGateCopy();
   const [menu, setMenu] = useState(false);
+  const [notificationsOpen,setNotificationsOpen]=useState(false);
   const [mapFullscreen, setMapFullscreen] = useState(false);
   const inWorkHub = path === "/work-hub" || path.startsWith("/work-hub/");
   const hubPreferences = useQuery({
@@ -151,7 +154,7 @@ export default function GateAppShell({
       width={width}
       userName={user?.displayName ?? undefined}
       notificationCount={count}
-      onOpenNotifications={() => router.push("/(tabs)/gate-notifications")}
+      onOpenNotifications={() => setNotificationsOpen(true)}
       onActivate={activate}
       onSignOut={signOut}
     >
@@ -183,17 +186,27 @@ export default function GateAppShell({
           </Pressable>
           <GateHeaderActions
             count={count}
-            onNotifications={() => router.push("/(tabs)/gate-notifications")}
+            onNotifications={() => setNotificationsOpen(true)}
           />
         </AskVSwipeHeader>
       )}
       <GateInsetsContext.Provider value={width < 768}>
-        {mapFullscreen && <StatusBar hidden />}
+        {mapFullscreen && <StatusBar hidden={false} barStyle="light-content" />}
         {!mapFullscreen && !path.endsWith("/askv") && <GateAskVStatus gatePage={isGateVoicePage(nativeAskVContextPath(path))} pagePath={path} topInset={0} />}
         <SidebarNotificationsContext.Provider value={true}>
-          <View style={{ flex: 1, paddingTop: mapFullscreen ? insets.top : 0, paddingBottom: mapFullscreen ? insets.bottom : 0, paddingLeft: mapFullscreen ? insets.left : 0, paddingRight: mapFullscreen ? insets.right : 0 }}>{children}</View>
+          <View testID="gate-fullscreen-host" style={{ flex: 1,
+            // Paint the native safe areas too: transparent insets expose the page artwork.
+            backgroundColor: mapFullscreen ? "#242426" : undefined,
+            paddingTop: mapFullscreen ? insets.top : 0, paddingBottom: mapFullscreen ? insets.bottom : 0,
+            paddingLeft: mapFullscreen ? insets.left : 0, paddingRight: mapFullscreen ? insets.right : 0,
+            ...(mapFullscreen && Platform.OS === "ios" ? { position: "absolute", top: 0, bottom: 0, left: 0, right: 0, zIndex: 10 } : null),
+          }}>
+            {mapFullscreen && <View testID="gate-fullscreen-askv"><AskVSwipeHeader style={{backgroundColor:"#242426",minHeight:44,alignItems:"flex-end",paddingHorizontal:10}}><GateHeaderActions count={count} voiceOnly/></AskVSwipeHeader></View>}
+            {mapFullscreen && !path.endsWith("/askv") && <GateAskVStatus gatePage={isGateVoicePage(nativeAskVContextPath(path))} pagePath={path} topInset={0}/>}
+            {children}</View>
         </SidebarNotificationsContext.Provider>
       </GateInsetsContext.Provider>
+      {notificationsOpen&&<Suspense fallback={null}><NativeNotificationsPopup visible onClose={()=>setNotificationsOpen(false)}/></Suspense>}
       <DismissibleModal dismissLabel="close"
         visible={menu}
         transparent

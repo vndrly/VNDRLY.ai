@@ -1,9 +1,14 @@
+import { useNotificationDemo } from "@/hooks/use-notification-demo";
+import "./notifications-modal.css";
 import { useEffect, useMemo, useState, type ButtonHTMLAttributes } from "react";
 import { Link, useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   BellRing,
+  Mail,
+  MailOpen,
+  Trash2,
   Briefcase,
   UserMinus,
   UserPlus,
@@ -33,14 +38,13 @@ import {
   LogOut,
   Plug,
   ShieldAlert,
-  X,
+  Settings,
   type LucideIcon,
 } from "lucide-react";
-import { AppModalHeader, APP_MODAL_HEADER_ICON_CLASSNAME } from "@/components/app-modal-header";
+import { AppModalHeader } from "@/components/app-modal-header";
 import { hasVisiblePillLabel } from "@/lib/pill-action-label";
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -224,13 +228,14 @@ export default function NotificationsModal({ open, onOpenChange, initialTab = "a
   const timeAgo = useTimeAgo();
   const { user } = useAuth();
   const brand = useBrand();
+  const demo = useNotificationDemo(user);
   const displayLogo = portalDisplayLogo(brand, VNDRLY_LOGO_SQUARE);
   const modalTheme = NOTIFICATIONS_MODAL_DARK;
   const [, navigate] = useLocation();
   const qc = useQueryClient();
   const [activeTab, setActiveTab] = useState<string>("all");
   const [sendToNotification, setSendToNotification] = useState<NotificationRow | null>(null);
-  const categories = NOTIFICATION_CATEGORY_IDS.map((id) => ({ id, label: t(`notifications.categories.${id}`) }));
+  const categories = (demo.showSamples ? [...NOTIFICATION_CATEGORY_IDS,"kickbacks"] : NOTIFICATION_CATEGORY_IDS).map((id) => ({ id, label: id === "kickbacks" ? "Kickbacks" : t(`notifications.categories.${id}`) }));
   const enabled = !!user && open;
   const [rateLimitedState, setRateLimitedState] = useState(false);
 
@@ -247,7 +252,7 @@ export default function NotificationsModal({ open, onOpenChange, initialTab = "a
 
   const listQueryEnabled = enabled && !rateLimitedState;
   const {
-    data: list,
+    data: realList,
     error: listError,
     isPending: listPending,
     isFetching: listFetching,
@@ -263,13 +268,14 @@ export default function NotificationsModal({ open, onOpenChange, initialTab = "a
       return failureCount < 3;
     },
   });
+  const list = useMemo(() => demo.showSamples ? [...new Map([...(realList ?? []),...demo.rows].map(row => [row.type+":"+row.id,row])).values()] : realList, [realList,demo.showSamples,demo.rows]);
   const listLoading =
-    listQueryEnabled && !listIsError && (listPending || listFetching);
+    listQueryEnabled && !listIsError && (listPending || listFetching) && !(demo.showSamples && demo.rows.length);
 
   const countGate = useRateLimitGate(countError, "notifications.rate_limited");
   const listGate = useRateLimitGate(listError, "notifications.rate_limited");
   const rateLimited = countGate.rateLimited || listGate.rateLimited;
-  const listLoadFailed = listIsError && !rateLimited;
+  const listLoadFailed = listIsError && !rateLimited && !(demo.showSamples && demo.rows.length);
   const retryAfterSeconds =
     Math.max(countGate.retryAfterSeconds ?? 0, listGate.retryAfterSeconds ?? 0) || null;
 
@@ -335,15 +341,9 @@ export default function NotificationsModal({ open, onOpenChange, initialTab = "a
         data-testid="modal-notifications"
         aria-describedby={undefined}
       >
-        <div className="relative z-10 flex min-h-0 flex-1 flex-col">
-          <AppModalHeader
-            closeControl={
-              <DialogClose asChild>
-                <button type="button" className={APP_MODAL_HEADER_ICON_CLASSNAME} aria-label="Close notifications">
-                  <X className="h-4 w-4" />
-                </button>
-              </DialogClose>
-            }
+        <div className="notifications-popup-layout relative z-10 flex min-h-0 flex-1 flex-col">
+          <AppModalHeader compact
+            closeControl={<button type="button" className="notifications-popup-settings" aria-label="Notification settings" title="Notification settings" data-testid="link-modal-notification-prefs" onClick={() => {onOpenChange(false);navigate("/work-hub/profile?section=notifications#profile-setting-notifications");}}><Settings aria-hidden="true" /></button>}
             logo={{
               src: displayLogo,
               alt: brand.name ? `${brand.name} logo` : "VNDRLY logo",
@@ -351,22 +351,12 @@ export default function NotificationsModal({ open, onOpenChange, initialTab = "a
             }}
             settings={
               <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-                <FlatBubbleButton
-                  theme={modalTheme}
-                  tone="brand"
-                  onClick={() => {
-                    onOpenChange(false);
-                    navigate("/notifications/preferences");
-                  }}
-                  data-testid="link-modal-notification-prefs"
-                >
-                  {t("notifications.settings")}
-                </FlatBubbleButton>
+
                 {(list?.some((n) => !n.isRead) || count > 0) && (
                   <FlatBubbleButton
                     theme={modalTheme}
                     tone="brand"
-                    onClick={() => markAllRead.mutate()}
+                    onClick={() => { if(realList?.some(row => !row.isRead) || count > 0) markAllRead.mutate(); if(demo.showSamples)demo.setRows(demo.rows.map(row => ({...row,isRead:true}))); }}
                     data-testid="button-modal-mark-all-read"
                   >
                     {t("notifications.markAllRead")}
@@ -379,51 +369,18 @@ export default function NotificationsModal({ open, onOpenChange, initialTab = "a
 
           {open && <GateStaffingAlerts onNavigate={() => onOpenChange(false)} />}
 
-          {rateLimited && (
-            <div
-              className={modalTheme.rateLimitedBannerClassName}
-              data-testid="modal-notifications-slow-down"
-              role="status"
-            >
-              <Clock className="h-3 w-3 shrink-0" />
-              <span>
-                {retryAfterSeconds != null
-                  ? t("notifications.slowDown.retryIn", { seconds: retryAfterSeconds })
-                  : t("notifications.slowDown.brief")}
-              </span>
-            </div>
-          )}
-
-          <Tabs value={activeTab} onValueChange={setActiveTab} className={cn("flex min-h-0 flex-1 flex-col", modalTheme.bodySurfaceClassName)}>
+          <Tabs value={activeTab} onValueChange={setActiveTab} className={cn("notifications-popup-tabs flex min-h-0 flex-1 flex-col", modalTheme.bodySurfaceClassName)}>
             <TabsList className={modalTheme.tabsListClassName}>
               {categories.map((c) => {
                 const items = grouped[c.id] ?? [];
-                const unread = items.filter((n) => !n.isRead).length;
                 return (
                   <TabsTrigger
                     key={c.id}
                     value={c.id}
-                    data-modal-pill-action
-                    className={cn(
-                      PILL_HEIGHT_CLASS,
-                      PILL_MIN_HEIGHT_CLASS,
-                      modalTheme.tabTriggerExtraClassName,
-                      modalTheme.tabTriggerActiveClassName,
-                      modalTheme.tabTriggerInactiveClassName,
-                    )}
+                    className="notifications-popup-tab"
                     data-testid={`modal-tab-notif-${c.id}`}
                   >
-                    {c.label}
-                    {unread > 0 && (
-                      <span
-                        className={cn(
-                          "ml-1 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[9px] font-normal",
-                          modalTheme.tabUnreadBadgeClassName,
-                        )}
-                      >
-                        {unread}
-                      </span>
-                    )}
+                    <span className="notifications-popup-tab-label">{c.label} ({items.length})</span>
                   </TabsTrigger>
                 );
               })}
@@ -433,49 +390,22 @@ export default function NotificationsModal({ open, onOpenChange, initialTab = "a
               const items = grouped[c.id] ?? [];
               return (
                 <TabsContent key={c.id} value={c.id} className={modalTheme.tabsContentClassName}>
-                  {listLoading ? (
-                    <p className="px-4 py-8 text-center text-xs text-muted-foreground">
-                      {t("notifications.loading")}
-                    </p>
-                  ) : listLoadFailed ? (
-                    <div className="space-y-3 px-4 py-8 text-center">
-                      <p className="text-xs text-muted-foreground">
-                        {t("notifications.loadFailed")}
-                      </p>
-                      <FlatBubbleButton
-                        theme={modalTheme}
-                        tone="brand"
-                        onClick={() => {
-                          void refetchList();
-                        }}
-                        data-testid="modal-notifications-retry"
-                      >
-                        {t("common.refresh")}
-                      </FlatBubbleButton>
-                    </div>
-                  ) : rateLimited && list === undefined ? (
-                    <p className="px-4 py-8 text-center text-xs text-muted-foreground">
-                      {retryAfterSeconds != null
-                        ? t("notifications.slowDown.retryIn", { seconds: retryAfterSeconds })
-                        : t("notifications.slowDown.brief")}
-                    </p>
-                  ) : items.length === 0 ? (
-                    <p className="px-4 py-8 text-center text-xs text-muted-foreground">
-                      {t("notifications.noNotifications")}
-                    </p>
-                  ) : (
-                    items.map((n) => {
+                  {items.map((n) => {
                       const meta = typeMetaFor(n.type);
                       const Icon = meta.Icon;
                       const preserveCalendarContext = n.type === "gate_watch_radar" || n.type.startsWith("gate_coverage_") || ["gate_watch_assigned", "gate_watch_confirmed", "gate_watch_conflict", "gate_watch_conflict_urgent"].includes(n.type);
-                      const rowHref = n.link ? preserveCalendarContext ? n.link : stripLinkQuery(n.link) : null;
+                      const rowHref = n.type === "preview" ? `/work-hub/chat?view=notifications&sampleNotification=${n.id}` : n.link ? preserveCalendarContext ? n.link : stripLinkQuery(n.link) : null;
                       const siteLocation = n.link ? parseSiteLocationFromHref(n.link) : null;
                       const inner = (
                         <div
-                          className={modalTheme.rowHoverClassName}
+                          key={n.id}
+                          role={rowHref ? "link" : undefined}
+                          tabIndex={rowHref ? 0 : undefined}
+                          onKeyDown={(e) => { if (e.target === e.currentTarget && rowHref && e.key === "Enter") e.currentTarget.click(); }}
+                          className={cn("notifications-popup-row",modalTheme.rowHoverClassName)}
                           onClick={() => {
-                            if (!n.isRead) markRead.mutate(n.id);
-                            if (rowHref) onOpenChange(false);
+                            if (!n.isRead) {if(n.type === "preview")demo.update(n.id,true);else markRead.mutate(n.id);}
+                            if (rowHref) { onOpenChange(false); navigate(rowHref); }
                           }}
                           data-testid={`modal-notification-${n.id}`}
                         >
@@ -483,8 +413,8 @@ export default function NotificationsModal({ open, onOpenChange, initialTab = "a
                             {!n.isRead && (
                               <span className={cn("mt-1 h-2 w-2 shrink-0 rounded-full", modalTheme.unreadDotClassName)} />
                             )}
-                            <div className="flex min-w-0 flex-1 items-start justify-between gap-2">
-                              <div className="min-w-0 flex-1">
+                            <div className="notifications-popup-row-content flex min-w-0 flex-1 items-start justify-between gap-2">
+                              <div className="notifications-popup-row-copy min-w-0 flex-1">
                                 <span
                                   className={cn(
                                     "mb-1 inline-flex max-w-full h-[23px] items-center gap-1 rounded-full px-2 text-[10px] font-normal uppercase tracking-wide sm:px-3 sm:text-xs",
@@ -496,10 +426,12 @@ export default function NotificationsModal({ open, onOpenChange, initialTab = "a
                                 >
                                   <Icon className="h-3 w-3" />
                                   {t(meta.labelKey)}
+                                  <span aria-hidden="true">·</span>
+                                  <time dateTime={n.createdAt} title={new Date(n.createdAt).toLocaleString()}>{timeAgo(n.createdAt)}</time>
                                 </span>
-                                <p className="text-sm font-medium">{n.title}</p>
+                                <p className="text-sm font-medium" title={n.title}>{n.title}</p>
                                 {n.body && (
-                                  <p className="mt-0.5 text-xs text-muted-foreground">{n.body}</p>
+                                  <p className="mt-0.5 text-xs text-muted-foreground" title={n.body}>{n.type === "preview" ? "Sample · " : ""}{n.body}</p>
                                 )}
                                 {siteLocation && (
                                   <Link
@@ -516,33 +448,35 @@ export default function NotificationsModal({ open, onOpenChange, initialTab = "a
                                     })}
                                   </Link>
                                 )}
-                                <p className="mt-0.5 text-[10px] text-muted-foreground">
-                                  {timeAgo(n.createdAt)}
-                                </p>
                               </div>
-                              <div className="flex shrink-0 flex-wrap items-start justify-end gap-1.5">
+                              <div className="notifications-popup-row-actions flex shrink-0 flex-wrap items-start justify-end gap-1.5">
                                 <FlatBubbleButton
                                   theme={modalTheme}
                                   tone="grey"
                                   onClick={(e) => {
                                     stopRowAction(e);
-                                    if (n.isRead) markUnread.mutate(n.id);
+                                    if(n.type === "preview") demo.update(n.id,!n.isRead);
+                                    else if (n.isRead) markUnread.mutate(n.id);
                                     else markRead.mutate(n.id);
                                   }}
+                                  aria-label={n.isRead ? t("notifications.markUnread") : t("notifications.markRead")}
+                                  title={n.isRead ? t("notifications.markUnread") : t("notifications.markRead")}
                                   data-testid={`modal-notification-${n.id}-toggle-read`}
                                 >
-                                  {n.isRead ? t("notifications.markUnread") : t("notifications.markRead")}
+                                  {n.isRead ? <Mail aria-hidden="true" /> : <MailOpen aria-hidden="true" />}
                                 </FlatBubbleButton>
                                 <FlatBubbleButton
                                   theme={modalTheme}
                                   tone="danger"
                                   onClick={(e) => {
                                     stopRowAction(e);
-                                    deleteNotification.mutate(n.id);
+                                    if(n.type === "preview")demo.remove(n.id);else deleteNotification.mutate(n.id);
                                   }}
+                                  aria-label={t("notifications.delete")}
+                                  title={t("notifications.delete")}
                                   data-testid={`modal-notification-${n.id}-delete`}
                                 >
-                                  {t("notifications.delete")}
+                                  {<Trash2 aria-hidden="true" />}
                                 </FlatBubbleButton>
                                 {parseTicketIdFromNotificationLink(n.link ?? "") !== null ? (
                                   <FlatBubbleButton
@@ -552,9 +486,11 @@ export default function NotificationsModal({ open, onOpenChange, initialTab = "a
                                       stopRowAction(e);
                                       setSendToNotification(n);
                                     }}
-                                    data-testid={`modal-notification-${n.id}-send-to`}
+                                    aria-label={t("notifications.sendTo")}
+                                  title={t("notifications.sendTo")}
+                                  data-testid={`modal-notification-${n.id}-send-to`}
                                   >
-                                    {t("notifications.sendTo")}
+                                    {<Send aria-hidden="true" />}
                                   </FlatBubbleButton>
                                 ) : null}
                                 <FlatBubbleLink
@@ -562,31 +498,19 @@ export default function NotificationsModal({ open, onOpenChange, initialTab = "a
                                   tone="grey"
                                   href={buildNotificationMailtoUrl(n, t(meta.labelKey))}
                                   onClick={stopRowBubble}
+                                  aria-label={t("notifications.shareViaEmail")}
+                                  title={t("notifications.shareViaEmail")}
                                   data-testid={`modal-notification-${n.id}-share-email`}
                                 >
-                                  {t("notifications.shareViaEmail")}
+                                  {<Mail aria-hidden="true" />}
                                 </FlatBubbleLink>
                               </div>
                             </div>
                           </div>
                         </div>
                       );
-                      return rowHref ? (
-                        <Link
-                          key={n.id}
-                          href={rowHref}
-                          onClick={() => {
-                            if (!n.isRead) markRead.mutate(n.id);
-                            onOpenChange(false);
-                          }}
-                        >
-                          {inner}
-                        </Link>
-                      ) : (
-                        <div key={n.id}>{inner}</div>
-                      );
-                    })
-                  )}
+                      return inner;
+                    })}
                 </TabsContent>
               );
             })}

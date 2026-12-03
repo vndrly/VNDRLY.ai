@@ -7,6 +7,8 @@ import { canUseOfficeNavigation } from "@/lib/office-navigation";
 import "@/components/work-hub/compact-forms.css";
 import { Dialog } from "@/components/ui/dialog";
 import { VendorEditFlyout } from "@/components/vendor-edit-flyout";
+import { ModalDismissButton } from "@/components/modal-dismiss-button";
+import { useBrand } from "@/hooks/use-brand";
 import MeetingPreview from "@/components/work-hub/meeting-preview";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { WorkHubMiniCardButton } from "@/components/work-hub/chrome";
@@ -997,6 +999,7 @@ function CalendarModule() {
 
 function TasksModule({ management = false, assignmentsOnly = false }: { management?: boolean; assignmentsOnly?: boolean }) {
   const [showCompleted,setShowCompleted]=useState(false);
+  const brand = useBrand();
   const taskSearch = useSearch(), linkedTask = new URLSearchParams(taskSearch).get("task");
   const focusedTask = useRef<HTMLElement>(null);
   const { t } = useTranslation();
@@ -1014,9 +1017,10 @@ function TasksModule({ management = false, assignmentsOnly = false }: { manageme
     if (!selected) return;
     const completed = selected.status === "completed";
     if (showCompleted !== completed) { setShowCompleted(completed); return; }
+    if (assignmentsOnly && !selected.gateHopper) return;
     focusedTask.current?.scrollIntoView({ block: "center" });
     focusedTask.current?.focus({ preventScroll: true });
-  }, [linkedTask, tasks.data, showCompleted]);
+  }, [assignmentsOnly, linkedTask, tasks.data, showCompleted]);
   const admin = useQuery<Row>({
     queryKey: ["work-hub", "admin", user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId],
     queryFn: () => workHubRequest("/admin/checklists"),
@@ -1159,7 +1163,7 @@ function TasksModule({ management = false, assignmentsOnly = false }: { manageme
           </CardContent>
         </Card>);
   const requiredActionsCard = (<Card className="mt-4">
-        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
+        <CardHeader className={assignmentsOnly ? "hub-checklists-header" : "flex flex-row flex-wrap items-start justify-between gap-3"} data-card-header-row={assignmentsOnly || undefined}>
           <CardTitle><WorkHubCardTitle icon={ListChecks}>{assignmentsOnly ? "My Checklists" : "My checklists, forms, and approvals"}</WorkHubCardTitle></CardTitle>
           {assignmentsOnly && canManage && <WorkHubMiniCardButton onClick={() => setModifyOpen(true)}>Modify</WorkHubMiniCardButton>}
         </CardHeader>
@@ -1284,7 +1288,7 @@ function TasksModule({ management = false, assignmentsOnly = false }: { manageme
     {linkedTask && tasks.data?.some(row => row.id === linkedTask && row.gateHopper && row.assigneeUserId === user?.userId) && <GateTaskHopper taskId={linkedTask} allowCreate={false} personalOnly />}
     {assignmentsCard}{requiredActionsCard}
     {canManage && <Dialog open={modifyOpen} onOpenChange={setModifyOpen}>
-      <VendorEditFlyout title="Modify checklists" logoAlt="" onClose={() => setModifyOpen(false)}>
+      <VendorEditFlyout className="managed-crews-dialog" title="Modify checklists" logoSrc={brand.logoSquareUrl || brand.logoUrl || undefined} logoAlt={`${brand.name} logo`} onClose={() => setModifyOpen(false)}>
         <div className="managed-crews-page"><TasksModule management /></div>
       </VendorEditFlyout>
     </Dialog>}
@@ -1300,13 +1304,13 @@ function TasksModule({ management = false, assignmentsOnly = false }: { manageme
       {management && canManage && (
         <>
         <Card role="region" aria-label="Created checklists">
-          <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
+          <CardHeader className="hub-checklists-header" data-card-header-row>
             <CardTitle><WorkHubCardTitle icon={ListChecks}>Created checklists</WorkHubCardTitle></CardTitle>
-            <div className="flex gap-2">
+            <div className="crew-dialog-actions">
               <WorkHubMiniCardButton onClick={() => { publish.reset(); setEditingChecklist(null); setTemplate({ kind: "checklist", name: "", fields: "", workTypeId: "" }); setChecklistCreatorOpen(true); }}>Create checklist</WorkHubMiniCardButton>
               <Popover open={checklistActionsOpen} onOpenChange={setChecklistActionsOpen}>
                 <PopoverTrigger asChild><WorkHubMiniCardButton disabled={!selectedChecklist || removeChecklist.isPending}>Edit/Delete</WorkHubMiniCardButton></PopoverTrigger>
-                <PopoverContent align="end" className="w-40 grid gap-2">
+                <PopoverContent align="end" className="w-40 crew-checklist-actions-menu">
                   <WorkHubMiniCardButton onClick={() => {
                     const row = admin.data?.checklists?.find((item: Row) => item.id === selectedChecklist);
                     if (!row) return;
@@ -1344,16 +1348,25 @@ function TasksModule({ management = false, assignmentsOnly = false }: { manageme
           </CardContent>
         </Card>
         <Dialog open={checklistCreatorOpen} onOpenChange={value => { if (!publish.isPending) setChecklistCreatorOpen(value); }}>
-          <VendorEditFlyout title={editingChecklist ? "Edit checklist" : "Create checklist"} logoAlt="" onClose={() => setChecklistCreatorOpen(false)} dismissDisabled={publish.isPending}>
+          <VendorEditFlyout
+            className="managed-crews-dialog"
+            title={editingChecklist ? "Edit checklist" : "Create checklist"}
+            logoSrc={brand.logoSquareUrl || brand.logoUrl || undefined}
+            logoAlt={`${brand.name} logo`}
+            onClose={() => setChecklistCreatorOpen(false)}
+            dismissDisabled={publish.isPending}
+            showDefaultFooter={false}
+          >
           <div className="managed-crews-page">
             <form
-              className="grid gap-3"
+              className="crew-dialog-form"
               onSubmit={(e) => {
                 e.preventDefault();
                 publish.mutate();
               }}
             >
-              <Field label="Name">
+              <label className="crew-dialog-field">
+                <span>Name</span>
                 <Input
                   value={template.name}
                   onChange={(e) =>
@@ -1361,8 +1374,9 @@ function TasksModule({ management = false, assignmentsOnly = false }: { manageme
                   }
                   required
                 />
-              </Field>
-              <Field label="Fields (one per line)">
+              </label>
+              <label className="crew-dialog-field">
+                <span>Fields (one per line)</span>
                 <Textarea
                   rows={5}
                   value={template.fields}
@@ -1370,9 +1384,10 @@ function TasksModule({ management = false, assignmentsOnly = false }: { manageme
                     setTemplate({ ...template, fields: e.target.value })
                   }
                 />
-              </Field>
+              </label>
               <Notice error={publish.error} />
-              <Field label="Work type">
+              <label className="crew-dialog-field">
+                <span>Work type</span>
                 <BrandedSelect value={template.workTypeId} required disabled={admin.isPending || admin.isError} onChange={(event) => setTemplate({ ...template, workTypeId: event.target.value })}>
                   <option value="">Select work type</option>
                   <option value="other">Other</option>
@@ -1380,10 +1395,13 @@ function TasksModule({ management = false, assignmentsOnly = false }: { manageme
                 </BrandedSelect>
                 {template.workTypeId === "other" && <p className="text-sm text-muted-foreground">No work type attached.</p>}
                 {!admin.isPending && !admin.isError && !workTypes.length && <p className="text-sm text-muted-foreground">No work types are available in your company catalog.</p>}
-              </Field>
-              <ProfileActionButton type="submit" color="brand" disabled={!owner || publish.isPending || !template.workTypeId}>
-                {editingChecklist ? "Save changes" : "Create checklist"}
-              </ProfileActionButton>
+              </label>
+              <footer className="crew-dialog-actions">
+                <ProfileActionButton type="submit" color="brand" disabled={!owner || publish.isPending || !template.workTypeId}>
+                  {editingChecklist ? "Save changes" : "Create checklist"}
+                </ProfileActionButton>
+                <ModalDismissButton disabled={publish.isPending} onClick={() => setChecklistCreatorOpen(false)} />
+              </footer>
             </form>
           </div>
           </VendorEditFlyout>
@@ -1570,7 +1588,7 @@ function MeetingsContent({ embedded = false }: { embedded?: boolean }) {
         {editOpenMeeting && <div className="hub-meeting-actions"><MeetingEditControl meeting={editOpenMeeting} identity={meetingIdentity} /></div>}
         <LiveMeetingLobby occurrenceId={selected} owner={owner}><MeetingInvitationResponse occurrenceId={selected}
           mandatoryAttendance={catchUp.data?.occurrence?.mandatoryAttendance} /><MeetingWorkspace key={selected} occurrenceId={selected} onReturn={() => { setSelected(undefined); navigateMeeting("/work-hub/chat?view=meetings"); }} /></LiveMeetingLobby></section> : <>
-      <LiveMeetingsPanel owner={owner} canManage={canManage} onOpen={setSelected} headerActions={scheduleControl}/>
+      <LiveMeetingsPanel owner={owner} canManage={canManage} onOpen={setSelected} headerActions={scheduleControl} showBroadcastIcon={embedded}/>
       {canManage && owner?.type === "partner" && <div className="hub-meeting-actions">
         {scheduleControl}
         {owner?.type === "partner" && <WorkHubMiniCardButton disabled={startNow.isPending || startNow.isError || create.isPending || create.isError} onClick={() => startNow.mutate()}>Start meeting now</WorkHubMiniCardButton>}

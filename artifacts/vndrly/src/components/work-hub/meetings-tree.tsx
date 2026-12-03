@@ -106,7 +106,7 @@ export function MeetingsTree({onOpen, standalone = false}: { onOpen: (id: string
       {list.isError ? (
         <p role="alert">Could not load meetings. <button onClick={() => void list.refetch()}>Retry</button></p>
       ) : list.isPending ? (
-        <p className="hub-meeting-overview-empty">Loading meetings…</p>
+        <p data-communications-notice className="hub-meeting-overview-empty">Loading meetings…</p>
       ) : (["upcoming", "past"] as const).map(group => {
         const upcoming = group === "upcoming";
         const status = upcoming ? "Upcoming" : "Past";

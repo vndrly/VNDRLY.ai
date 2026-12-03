@@ -3,6 +3,7 @@ import { confirmGateSignIn, forgetGatePassword, heldGateSignIn, isGateOffline, o
 import { createContext, useContext, useState, useEffect, useCallback, useRef, type ReactNode } from "react";
 import i18n, { embeddedLanguage } from "@/lib/i18n";
 import { normalizeManagedSubcontractor } from "@/lib/managed-subcontractor-access";
+import { notifyVWinSessionChange } from "@/lib/v-win";
 
 type AuthErrorBody = { error?: string; code?: string; message?: string };
 
@@ -42,6 +43,7 @@ export interface MembershipSummary {
 }
 
 interface AuthUser {
+  iat?: number;
   offlineOnly?: boolean;
   managedSubcontractor?: import("@/lib/managed-subcontractor-access").ManagedSubcontractor;
   userId: number;
@@ -97,6 +99,7 @@ type RawMembership = {
 };
 
 type RawAuthResponse = {
+  iat?: unknown;
   managedSubcontractor?: unknown;
   userId?: unknown;
   id?: unknown;
@@ -158,6 +161,7 @@ function fromResponse(input: unknown): AuthUser {
       : null;
   return {
     userId: Number(data.userId ?? data.id ?? 0),
+    iat: typeof data.iat === "number" && Number.isFinite(data.iat) ? data.iat : undefined,
     role,
     displayName: typeof data.displayName === "string" ? data.displayName : "",
     partnerId: typeof data.partnerId === "number" ? data.partnerId : null,
@@ -372,6 +376,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(next);
     setIsLoading(false);
     applyLanguage(next.preferredLanguage);
+    notifyVWinSessionChange();
     return next;
   }, []);
 
@@ -397,6 +402,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Signed out: nobody is restored on this computer without the password.
     await releaseGateSignIn().catch(() => undefined);
     setUser(null);
+    notifyVWinSessionChange();
     const qs = loginBrandQuery ? `?${loginBrandQuery}` : "";
     // Hard navigate to the login page. A full reload is intentional here:
     // it tears down react-query caches, SSE streams (notifications/tickets
@@ -433,6 +439,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsLoading(false);
     applyLanguage(next.preferredLanguage);
     void confirmGateSignIn(next).catch(() => undefined);
+    notifyVWinSessionChange();
   }, []);
 
   return (

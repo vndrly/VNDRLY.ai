@@ -18,7 +18,7 @@ export function useGateAreaTraffic(siteId?:number,stationId?:string) {
   const {user}=useAuth();
   return useQuery({queryKey:['gate-area-traffic',user?.userId,user?.activeMembershipId,siteId,stationId],queryFn:()=>changeOverRequest<GateAreaTrafficResponse>(`/movements?siteId=${siteId}${stationId?`&stationId=${stationId}`:""}`),enabled:!!siteId&&stationId!=="",staleTime:15000,refetchInterval:15000,retry:false});
 }
-export function GateAreaTraffic({siteId,gateId,view='all',history=false,showDestinationControls=true,showHeading=true,showFinder=true,showLoadingMessage=true,search='',preview,checkoutConfirmation}:{siteId?:number;gateId?:string;view?:'arrivals'|'on_site'|'departures'|'all';history?:boolean;showDestinationControls?:boolean;showHeading?:boolean;showFinder?:boolean;showLoadingMessage?:boolean;search?:string;preview?:GateAreaTrafficResponse;checkoutConfirmation?:{visitIds:number[];confirm:(id:number)=>void;cancel:()=>void}}) {
+export function GateAreaTraffic({siteId,gateId,view='all',history=false,showDestinationControls=true,showHeading=true,showFinder=true,showLoadingMessage=true,showStatusMessages=true,search='',preview,checkoutConfirmation}:{siteId?:number;gateId?:string;view?:'arrivals'|'on_site'|'departures'|'all';history?:boolean;showDestinationControls?:boolean;showHeading?:boolean;showFinder?:boolean;showLoadingMessage?:boolean;showStatusMessages?:boolean;search?:string;preview?:GateAreaTrafficResponse;checkoutConfirmation?:{visitIds:number[];confirm:(id:number)=>void;cancel:()=>void}}) {
   const query=useGateAreaTraffic(siteId,gateId),cache=useQueryClient(),{i18n}=useTranslation(),es=i18n?.language?.startsWith('es');
   const t=(en:string,spanish:string)=>es?spanish:en;
   const data = query.data ?? (query.isPending ? preview : undefined);
@@ -41,8 +41,9 @@ export function GateAreaTraffic({siteId,gateId,view='all',history=false,showDest
   const target = movementKey && selectedVisit && gateGuideMatches(helper?.selected, movementKey, selectedContext) ? gateMovementTarget(movementKey, { open: !selectedVisit.checkOutTime, online: navigator.onLine, canManage: canAct, inner: Boolean(gate?.topology?.area), inside: selectedInside, expectedHere: selectedVisit.presence.expectedGateId === gateId, expectedInner: Boolean(selectedVisit.presence.expectedGateId) && !enteredSecureArea(selectedVisit), expectedSiteExit: selectedVisit.presence.expectedSiteExit, previouslyEntered: selectedVisit.movements.some(m => m.kind === 'enter' && m.gateId === gateId), showAll }) : null;
   const finderScope = gateGuideScope('traffic-finder', { siteId, stationId: gateId });
   useGuidedTarget(target && { ...target, scopeId: target.targetId === 'find-vehicle' ? finderScope : gateGuideScope('movement', selectedContext) }, Boolean(target), 45);
-  if(query.isLoading && !data)return showLoadingMessage ? <p role="status">{t('Loading site movements…','Cargando movimientos…')}</p> : null;
-  if(query.isError)return <div role="alert"><p>{t('Site movements could not be refreshed. Presence is unknown until refreshed.','No se pudieron actualizar los movimientos. La presencia es desconocida hasta actualizar.')}</p><button type="button" className="gate-history-filter" onClick={()=>void query.refetch()}>{t('Retry','Reintentar')}</button></div>;
+  if(query.isLoading && !data)return showStatusMessages && showLoadingMessage ? <></> : null;
+  if(query.isError && !showStatusMessages)return null;
+  if(query.isError)return <></>;
   if(!hasAreas||!gate)return null;
   const area=gate.topology?.area,root=!area;
   const entryGate=gates.find(g=>g.id===gate.topology?.parentGateId)??gate;
@@ -77,8 +78,8 @@ export function GateAreaTraffic({siteId,gateId,view='all',history=false,showDest
   return <section data-guidance-scope={finderScope} aria-label={heading} className="space-y-3 min-w-0">
     {heading && <h3 className="text-sm font-semibold">{heading}</h3>}
     {area&&showFinder&&<button data-guidance-id="find-vehicle" className="text-sm text-[var(--brand-primary)]" aria-pressed={showAll} onClick={()=>setShowAll(!showAll)}>{showAll?t('Show this gate’s queue','Mostrar lista de este acceso'):t('Find someone already on site / unexpected arrival','Buscar persona en el sitio / llegada no prevista')}</button>}
-    {message&&<p role="status" className="text-sm">{message}</p>}
-    {query.data&&(!online||!gateId||!query.data.movementGateIds?.includes(gateId))&&<p role="status">{!online?t('Offline — reconnect before recording a movement.','Sin conexión — reconecte antes de registrar un movimiento.'):t('View only — you cannot record movements at this gate.','Solo lectura — no puede registrar movimientos en este acceso.')}</p>}
+    {showStatusMessages&&message&&<></>}
+    {showStatusMessages&&query.data&&(!online||!gateId||!query.data.movementGateIds?.includes(gateId))&&<></>}
     {!visits.length&&<p className="text-sm text-muted-foreground">{search ? t('No matching visits.','No hay visitas que coincidan.') : t('No internal movements in this queue.','No hay movimientos internos en esta lista.')}</p>}
     {visits.map(v=>{const pending=!v.checkOutTime&&(view==='arrivals'?v.presence.expectedGateId===gateId:view==='departures'&&root&&v.presence.expectedSiteExit);const hours=v.checkInTime?(Date.now()-Date.parse(v.checkInTime))/3600000:0;const canLeaveArea=area&&(isInArea(v)||showAll&&!gates.find(g=>g.id===v.presence.currentGateId)?.topology?.area);
     const canConfirmArrival = Boolean(area && !isInArea(v) && (v.presence.expectedGateId === gateId || showAll));
@@ -87,12 +88,16 @@ export function GateAreaTraffic({siteId,gateId,view='all',history=false,showDest
       !gates.find(g => g.id === v.presence.currentGateId)?.topology?.area && (namedDestinations.length > 0 || routeGates.length > 0);
     const canCheckOut = !v.checkOutTime && Boolean(canLeaveArea || root);
     const confirmingCheckout = canCheckOut && (checkoutPending?.id === v.id || checkoutConfirmation?.visitIds.includes(v.id));
-    const visitActions = <>
-        {canCheckOut && (confirmingCheckout ? <>
+    const checkoutActions = canCheckOut && (confirmingCheckout ? <>
           <button className="vendor-mini-card-button" disabled={!canAct} onClick={()=>{if(checkoutConfirmation?.visitIds.includes(v.id))checkoutConfirmation.confirm(v.id);else if(checkoutPending)void act(v.id,checkoutPending.kind);setCheckoutPending(null);}}>{t('Confirm','Confirmar')}</button>
           <button className="vendor-mini-card-button" disabled={busy!==null} onClick={()=>{setCheckoutPending(null);checkoutConfirmation?.cancel();}}>{t('Cancel','Cancelar')}</button>
-        </>:<button data-guidance-id={root?'site-exit':'leave'} className="vendor-mini-card-button" disabled={!canAct} onClick={()=>setCheckoutPending({id:v.id,kind:root?'site_exit':'leave'})}>{t('Check out','Registrar salida')}</button>)}
-        {siteId && gateId && <GateVisitActions siteId={siteId} gateId={gateId} visit={v} disabled={!canAct} allowUndo={root && v.movements.some(movement => movement.kind === 'site_exit')} />}
+        </>:<button data-guidance-id={root?'site-exit':'leave'} className="vendor-mini-card-button" disabled={!canAct} onClick={()=>setCheckoutPending({id:v.id,kind:root?'site_exit':'leave'})}>{t('Check out','Registrar salida')}</button>);
+    const correctionActions = siteId && gateId && <GateVisitActions siteId={siteId} gateId={gateId} visit={v} disabled={!canAct} allowUndo={root && v.movements.some(movement => movement.kind === 'site_exit')} />;
+    const editBeforeCheckout = !showDestinationControls && (view === 'arrivals' || view === 'on_site' || (view === 'departures' && pending));
+    const visitActions = <>
+      {editBeforeCheckout && correctionActions}
+      {checkoutActions}
+      {!editBeforeCheckout && correctionActions}
     </>;
     const confirmArrival = !v.checkOutTime && canConfirmArrival && <button data-guidance-id="enter" className="gate-history-filter" disabled={!canAct} onClick={()=>void act(v.id,'enter')}>{t('Confirm arrival','Confirmar llegada')}</button>;
     const visitorDetails = [v.company, v.vehiclePlate].filter(Boolean).join(' · ');

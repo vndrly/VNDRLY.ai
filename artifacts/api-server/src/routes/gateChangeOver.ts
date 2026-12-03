@@ -87,6 +87,16 @@ const authentication = createRateLimiter({
   defaultWindowMs: 300000,
   message: "Too many sign-in attempts. Wait five minutes.",
 });
+const selectorReads = createRateLimiter({
+  resourcePrefix: "GATE_SELECTOR", errorCode: "gate_selector.rate_limited",
+  logKind: "gate_selector.rate_limit", defaultMax: 120, defaultWindowMs: 60000,
+  message: "Gate choices are temporarily unavailable",
+});
+const watchReads = createRateLimiter({
+  resourcePrefix: "GATE_WATCH_READ", errorCode: "gate_watch.rate_limited",
+  logKind: "gate_watch.rate_limit", defaultMax: 120, defaultWindowMs: 60000,
+  message: "Please wait before trying again",
+});
 
 router.use("/gate-change-over", async (req, res, next) => {
   const session = getSessionFromRequest(req);
@@ -95,9 +105,16 @@ router.use("/gate-change-over", async (req, res, next) => {
     res.status(401).json({ message: "Sign in required" });
     return;
   }
-  if (!(await reads.enforce(req, res, { ...session, userId: session.userId })))
+  const limiter = req.method === "GET" && req.path === "/selector-options" ? selectorReads
+    : req.method === "GET" && req.path === "/watches" ? watchReads : reads;
+  if (!(await limiter.enforce(req, res, { ...session, userId: session.userId })))
     return;
   next();
+});
+router.get("/gate-change-over/selector-options", async (req, res) => {
+  const sites = await listChangeOverSites(sessionFor(req), "history", true);
+  res.json({ sites: sites.map(({ lookupStations, ...site }) => site),
+    gates: sites.flatMap(site => (site.lookupStations ?? []).map((gate: { id:string;name:string }) => ({ ...gate, siteId:site.id }))) });
 });
 
 router.get("/gate-change-over/my-scheduled-watches", async(req,res)=>{
@@ -138,7 +155,7 @@ router.get("/gate-change-over/sites", async (req, res) => {
   res.json({ sites: await listChangeOverSites(sessionFor(req), discoveryMode.parse(req.query.mode)) });
 });
 router.get("/gate-change-over/coverage-map", async(req,res)=>{
- const at=req.query.at===undefined?new Date():new Date(z.string().datetime().parse(req.query.at));if(at.getTime()>Date.now()+30000||at.getTime()<Date.now()-365*86400000){res.status(400).json({error:"Choose a time within the past year."});return;}res.json(await readGateCoverageMap(sessionFor(req),at));
+ const at=req.query.at===undefined?new Date():new Date(z.string().datetime().parse(req.query.at));if(at.getTime()>Date.now()+30000||at.getTime()<Date.now()-365*86400000){res.status(400).json({error:"Choose a time within the past year."});return;}res.json(await readGateCoverageMap(sessionFor(req),at,undefined,req.query.phoneMotion==="true",req.query.routeUserId===undefined?undefined:z.coerce.number().int().positive().parse(req.query.routeUserId)));
 });
 router.post("/gate-change-over/map-pins", async(req,res)=>{
   res.json(await saveGateMapPin(sessionFor(req),req.body));
@@ -153,7 +170,7 @@ router.post("/gate-change-over/map-pins/:pinId/removal", async(req,res)=>{
 router.get("/gate-change-over/map-pins/:pinId/share-options",async(req,res)=>res.json(await gateMapPinShareOptions(sessionFor(req),uuid.parse(req.params.pinId))));
 router.post("/gate-change-over/map-pins/:pinId/share",async(req,res)=>res.json(await shareGateMapPin(sessionFor(req),uuid.parse(req.params.pinId),req.body)));
 router.get("/gate-change-over/work-location/status",async(req,res)=>res.json(await ownCoverageStatus(sessionFor(req),uuid.parse(req.query.deviceId))));
-router.post("/gate-change-over/work-location",async(req,res)=>{const value=z.object({deviceId:uuid,location:z.object({latitude:z.number().min(-90).max(90),longitude:z.number().min(-180).max(180),accuracy:z.number().min(0).max(10000),capturedAt:z.string().datetime()}).strict()}).strict().parse(req.body);const age=Date.now()-Date.parse(value.location.capturedAt);if(age>120000||age< -30000){res.status(400).json({error:"A fresh device location is required."});return;}res.json(await recordWorkCoverageLocation(sessionFor(req),value.deviceId,value.location));});
+router.post("/gate-change-over/work-location",async(req,res)=>{const value=z.object({deviceId:uuid,location:z.object({latitude:z.number().min(-90).max(90),longitude:z.number().min(-180).max(180),accuracy:z.number().min(0).max(10000),speedMps:z.number().min(0).max(70).optional(),capturedAt:z.string().datetime()}).strict()}).strict().parse(req.body);const age=Date.now()-Date.parse(value.location.capturedAt);if(age>120000||age< -30000){res.status(400).json({error:"A fresh device location is required."});return;}res.json(await recordWorkCoverageLocation(sessionFor(req),value.deviceId,value.location));});
 router.post("/gate-change-over/duty/:id/coverage-action",async(req,res)=>{const input=z.object({kind:z.enum(["departure","sharing"]),action:z.enum(["approve","acknowledge","resolve"]),reason:z.string().trim().min(1).max(500),until:z.string().datetime().optional()}).strict().parse(req.body);if(input.action==="approve"&&(!input.until||Date.parse(input.until)<Date.now()||Date.parse(input.until)>Date.now()+8*3600000)){res.status(400).json({error:"Approval needs a future end within eight hours."});return;}if(input.kind==="sharing"&&input.action==="approve"||input.kind==="departure"&&input.action==="acknowledge"){res.status(400).json({error:"Unsupported incident action."});return;}res.json(input.kind==="sharing"?await actOnGateSharingIncident(sessionFor(req),uuid.parse(req.params.id),input.action as "acknowledge"|"resolve",input.reason):await resolvePostIncident(sessionFor(req),uuid.parse(req.params.id),input.action as "approve"|"resolve",input.reason,input.until));});
 router.get("/gate-change-over/map", async (req, res) => {
   const session = sessionFor(req);

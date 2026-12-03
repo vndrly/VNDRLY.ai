@@ -39,8 +39,8 @@ function Controls({identity,userId,membershipId,owner,watchControl,onShiftChange
  {showSelectors && <ShiftAvailabilityControl identity={identity}/>}
  <div className="shift-card-feedback">
  {state?.priorPending?<div><p>{state.priorPending} {es?"originales de sesiones anteriores":"originals from earlier sign-ins"}</p><input aria-label={es?"Motivo de recuperación":"Recovery reason"} value={recoveryReason} onChange={e=>setRecoveryReason(e.target.value)}/><TogglePillButton disabled={busy||!recoveryReason.trim()} onClick={()=>void recover()}>{es?"Recuperar originales":"Recover originals"}</TogglePillButton></div>:null}
- {state?.pending?<span role="status">{state.pending} {es?"pendientes de sincronizar":"pending sync"}</span>:null}{state?.held?<span role="alert">{es?"Revisión necesaria; registros conservados":"Review needed; originals retained"}</span>:null}
- {message&&!state?.pending?<span role="status" style={{fontSize:12}}>{message}</span>:null}
+ {state?.pending?<>{!(typeof window !== "undefined" && /^\/gate(?:\/(?:change-over|map|history|shift-notes))?\/?$/.test(window.location.pathname)) && <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <span role="status">{state.pending} {es?"pendientes de sincronizar":"pending sync"}</span>}</>}</>:null}{state?.held?<>{!(typeof window !== "undefined" && /^\/gate(?:\/(?:change-over|map|history|shift-notes))?\/?$/.test(window.location.pathname)) && <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <span role="alert">{es?"Revisión necesaria; registros conservados":"Review needed; originals retained"}</span>}</>}</>:null}
+ {message&&!state?.pending?<>{!(typeof window !== "undefined" && /^\/gate(?:\/(?:change-over|map|history|shift-notes))?\/?$/.test(window.location.pathname)) && <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <span role="status" style={{fontSize:12}}>{message}</span>}</>}</>:null}
  </div>
  </section>;
 }

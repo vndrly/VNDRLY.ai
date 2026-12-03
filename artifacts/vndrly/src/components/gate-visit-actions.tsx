@@ -53,8 +53,8 @@ export function GateVisitActions({ siteId, gateId, visit, disabled, allowUndo = 
   const labels = { firstName: c("First name", "Nombre"), lastName: c("Last name", "Apellido"),
     company: c("Company", "Empresa"), vehiclePlate: c("Tag", "Placa"), plateState: c("Issuing state", "Estado emisor") };
   return <>
-    <div className="flex flex-wrap gap-2">
-      <button type="button" className="gate-history-filter gate-visit-edit" disabled={disabled} onClick={() => open("edit")}>{c("Edit", "Editar")}</button>
+    <div className="gate-visit-actions flex flex-wrap gap-2">
+      <button type="button" className="gate-history-filter" disabled={disabled} onClick={() => open("edit")}>{c("Edit", "Editar")}</button>
       {allowUndo && visit.checkOutTime && <button type="button" className="gate-history-filter" disabled={disabled} onClick={() => open("undo-checkout")}>{c("Undo check-out", "Revertir salida")}</button>}
     </div>
     <Dialog open={mode !== null} onOpenChange={next => { if (!next && !inFlight.current) setMode(null); }}>
@@ -68,7 +68,7 @@ export function GateVisitActions({ siteId, gateId, visit, disabled, allowUndo = 
                 onChange={event => setDetails(current => ({ ...current, [key]: event.target.value }))}
                 required={key === "firstName" || key === "lastName"} disabled={saving} />
             </label>)}
-          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          {error && <></>}
           <button type="submit" className="gate-history-filter justify-self-end" disabled={saving || disabled}>
             {mode === "edit" ? c("Save", "Guardar") : c("Restore to On Site", "Restaurar a En sitio")}
           </button>

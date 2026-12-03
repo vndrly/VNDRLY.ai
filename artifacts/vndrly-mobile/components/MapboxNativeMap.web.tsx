@@ -1,3 +1,4 @@
+import MapLocatorCaption from "./MapLocatorCaption";
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Image, Text, View, PanResponder } from "react-native";
@@ -35,6 +36,7 @@ export default function MapboxWebPreview({
   viewKey,
   fitPoints,
   initialCamera,
+  deferInitialCamera=false,
   onCameraIdle,
   userLocation = false,
   onUserLocation,
@@ -48,6 +50,7 @@ export default function MapboxWebPreview({
   showControls?: boolean;
   borderless?: boolean;
   initialCamera?: MapCamera;
+  deferInitialCamera?:boolean;
   onCameraIdle?: (camera: MapCamera) => void;
   userLocation?: boolean;
   onUserLocation?: (center: [number, number]) => void;
@@ -114,11 +117,12 @@ export default function MapboxWebPreview({
   const resetKey = `${viewKey}:${center?.[0]}:${center?.[1]}`;
   const firstCamera = useRef(true);
   useEffect(() => {
+    if(deferInitialCamera)return;
     const first = firstCamera.current;
     firstCamera.current = false;
     setOverride(controls ? (first && initialCamera ? initialCamera : base) : null);
     setDrag({ x: 0, y: 0 });
-  }, [resetKey, controls]);
+  }, [resetKey, controls,deferInitialCamera]);
   const effective = override ?? base,
     camera = useRef(effective);
   camera.current = effective;
@@ -277,11 +281,7 @@ export default function MapboxWebPreview({
                     {"locationIcon" in point && point.locationIcon
                       ? <MapLocationGlyph kind={point.locationIcon} color={point.color ?? colors.primary} />
                       : <MapPersonGlyph color={(point as NativeMapPoint).personColor!} />}
-                    {point.fullLabel ? (
-                      <Text style={{ whiteSpace: "nowrap", position: "absolute", left: glyph + 2, top: glyph / 2 - 8, borderRadius: 4, paddingHorizontal: 5, paddingVertical: 2, backgroundColor: "#202428", color: "#f4f4f4", fontSize: 10, fontWeight: "700" } as any}>
-                        {point.fullLabel}
-                      </Text>
-                    ) : null}
+                    <MapLocatorCaption point={point} style={{left:glyph+2,top:glyph/2-8}}/>
                   </Pressable>
                 );
                 return (
@@ -316,11 +316,7 @@ export default function MapboxWebPreview({
                     >
                       {point.label ?? "G"}
                     </Text>
-                    {"fullLabel" in point && point.fullLabel ? (
-                      <Text style={{ whiteSpace: "nowrap", position: "absolute", left: 36, top: 8, borderRadius: 4, paddingHorizontal: 5, paddingVertical: 2, backgroundColor: "#202428", color: "#f4f4f4", fontSize: 10, fontWeight: "700" } as any}>
-                        {point.fullLabel}
-                      </Text>
-                    ) : null}
+                    <MapLocatorCaption point={point as NativeMapPoint} style={{left:36,top:8}}/>
                   </Pressable>
                 );
               })}

@@ -1,3 +1,4 @@
+import { useGateSelectorOptions } from "./use-gate-selector-options";
 import { brandIconColor } from "@/lib/brand-color";
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -53,6 +54,7 @@ function isPublicSignupPath(): boolean {
 }
 
 const BrandContext = createContext<Brand>(DEFAULT_BRAND);
+const OrganizationBrandLoadingContext = createContext(false);
 
 type PublicLoginBrandResponse = {
   name: string | null;
@@ -111,18 +113,44 @@ export function BrandProvider({ children }: { children: ReactNode }) {
   const { user, isLoading: authLoading } = useAuth();
   const partnerId = user?.partnerId ?? 0;
   const vendorId = user?.vendorId ?? 0;
-  const { data: partner } = useGetPartner(partnerId, {
+  const gatePage = typeof window !== "undefined" && /^\/gate(?:\/(?:change-over|map|history|shift-notes))?\/?$/.test(window.location.pathname);
+  useGateSelectorOptions(gatePage);
+  const gateCompanyBrand = useQuery({
+    queryKey: ["gate-company-brand", user?.userId, user?.activeMembershipId, partnerId, vendorId],
+    enabled: gatePage && Boolean(user && (partnerId || vendorId)),
+    queryFn: async () => {
+      const query = new URLSearchParams(partnerId ? { partnerId: String(partnerId) } : { vendorId: String(vendorId) });
+      const response = await fetch(`${API_BASE}/api/public/login-brand?${query}`, { credentials: "include" });
+      if (!response.ok) throw new Error("Company branding request failed");
+      return brandFromPublicOrgPayload(await response.json());
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+  const partnerQuery = useGetPartner(partnerId, {
     query: {
       enabled: !!partnerId,
       queryKey: getGetPartnerQueryKey(partnerId),
+      staleTime: 5 * 60 * 1000,
     },
   });
-  const { data: vendor } = useGetVendor(vendorId, {
+  const vendorQuery = useGetVendor(vendorId, {
     query: {
       enabled: !!vendorId,
       queryKey: getGetVendorQueryKey(vendorId),
+      staleTime: 5 * 60 * 1000,
     },
   });
+  const partner = partnerQuery.data;
+  const vendor = vendorQuery.data;
+  // After a failed request, keep the workspace available while branding retries.
+  const partnerBrandLoading = partnerQuery.isLoading && !partnerQuery.failureCount && !partnerQuery.errorUpdatedAt;
+  const vendorBrandLoading = vendorQuery.isLoading && !vendorQuery.failureCount && !vendorQuery.errorUpdatedAt;
+  const organizationBrandLoading = Boolean(
+    !user?.offlineOnly && (
+      (partnerId && partnerBrandLoading) ||
+      (!partner && vendorId && vendorBrandLoading)
+    )
+  );
   const { data: platformSettings } = useGetPlatformSettings({
     query: {
       enabled: !!user && !partnerId && !vendorId,
@@ -149,7 +177,7 @@ export function BrandProvider({ children }: { children: ReactNode }) {
     },
   });
 
-  const brand: Brand = useMemo(() => {
+  const resolvedBrand: Brand = useMemo(() => {
     if (partner) {
       const primary = partner.brandPrimaryColor || DEFAULT_BRAND_PRIMARY;
       const accent = partner.brandAccentColor || primary;
@@ -232,6 +260,25 @@ export function BrandProvider({ children }: { children: ReactNode }) {
     return DEFAULT_BRAND;
   }, [partner, vendor, platformSettings, user, loginBrand, publicPlatformBrand]);
 
+  // Keep a previously resolved company brand through a Gate request failure.
+  // Scope it to this signed-in account and membership, never to another company.
+  const brandCacheKey = user && (partnerId || vendorId)
+    ? `gate-company-brand:${user.userId}:${user.activeMembershipId}:${partnerId}:${vendorId}` : null;
+  const cachedBrand = useMemo(() => {
+    if (!brandCacheKey) return null;
+    try {
+      const value = JSON.parse(sessionStorage.getItem(brandCacheKey) ?? "null") as Brand | null;
+      return value?.isOrgBranded && typeof value.primary === "string" ? value : null;
+    } catch { return null; }
+  }, [brandCacheKey]);
+  const brand = gatePage && !resolvedBrand.isOrgBranded
+    ? gateCompanyBrand.data?.isOrgBranded ? gateCompanyBrand.data : cachedBrand ?? resolvedBrand
+    : resolvedBrand;
+  useEffect(() => {
+    if (!brandCacheKey || !brand.isOrgBranded) return;
+    try { sessionStorage.setItem(brandCacheKey, JSON.stringify(brand)); } catch { /* Storage may be unavailable. */ }
+  }, [brandCacheKey, brand]);
+
   useEffect(() => {
     const root = document.documentElement;
     root.style.setProperty("--brand-primary", brand.primary);
@@ -239,7 +286,15 @@ export function BrandProvider({ children }: { children: ReactNode }) {
     root.style.setProperty("--brand-accent", brand.accent);
   }, [brand.primary, brand.accent]);
 
-  return <BrandContext.Provider value={brand}>{children}</BrandContext.Provider>;
+  return (
+    <OrganizationBrandLoadingContext.Provider value={organizationBrandLoading}>
+      <BrandContext.Provider value={brand}>{children}</BrandContext.Provider>
+    </OrganizationBrandLoadingContext.Provider>
+  );
+}
+
+export function useOrganizationBrandLoading(): boolean {
+  return useContext(OrganizationBrandLoadingContext);
 }
 
 export function useBrand(): Brand {

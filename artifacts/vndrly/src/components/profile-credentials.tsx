@@ -86,8 +86,8 @@ export default function ProfileCredentials({ employeeId }: { employeeId: number 
   }
 
   function list(rows: TrainingItem[], empty: string, showPercent = false) {
-    if (training.error) return <p role="alert">{training.error}</p>;
-    if (training.loading) return <p role="status">{c("Loading training…", "Cargando formación…")}</p>;
+    if (training.error && (!/^\/work-hub\/profile\/?$/.test(window.location.pathname) || !rows.length)) return <>{!(typeof window !== "undefined" && /^\/work-hub\/profile\/?$/.test(window.location.pathname)) && <p role="alert">{training.error}</p>}</>;
+    if (training.loading && (!/^\/work-hub\/profile\/?$/.test(window.location.pathname) || !rows.length)) return <>{!(typeof window !== "undefined" && /^\/work-hub\/profile\/?$/.test(window.location.pathname)) && <p role="status">{c("Loading training…", "Cargando formación…")}</p>}</>;
     if (!rows.length) return <p className="profile-training-empty text-sm text-muted-foreground">{empty}</p>;
     return <ul className="divide-y divide-white/10">{rows.map(item => <li key={item.instanceId} className="flex min-h-11 flex-wrap items-center justify-between gap-2 py-2 text-sm">
       <Link href={item.href} className="min-w-0 break-words text-[var(--brand-primary)] underline underline-offset-4">{formatTrainingTitle(item.title)}</Link>
@@ -97,7 +97,7 @@ export default function ProfileCredentials({ employeeId }: { employeeId: number 
     </li>)}</ul>;
   }
 
-  return <CertificationsSection employeeId={employeeId} variant="inline" testIdPrefix="profile-self-certifications" programStatuses={programStatuses} profileTraining={{
+  const profileTraining = {
     assigned: <section className="profile-assigned-training" aria-label={c("My assigned training", "Mi formación asignada")}>
       <div className="flex min-h-11 items-center justify-between gap-3">
         <h3 className="text-sm font-semibold" aria-label={c("My assigned training", "Mi formación asignada")}><VndrlyUWordmark /></h3>
@@ -105,8 +105,8 @@ export default function ProfileCredentials({ employeeId }: { employeeId: number 
       <div>
         <ProfileRow label={`${c("Assigned certifications", "Certificaciones asignadas")} (${assignedCount})`} open={certificationsOpen} onClick={() => setCertificationsOpen(value => !value)} trailing={completion(assignedCertifications.flatMap(([,group]) => group.courses), c("Assigned certifications completion", "Porcentaje de certificaciones asignadas"), catalogAssigned.flatMap(p=>p.courses.map(course=>course.percent)))} unframed>
           <ProfileCatalogTraining programs={catalogAssigned}/>
-          {catalog.error && <p role="alert">{String(catalog.error)}</p>}
-          {training.error ? <p role="alert">{training.error}</p> : training.loading ? <p role="status">{c("Loading training…", "Cargando formación…")}</p>
+          {catalog.error && <>{!(typeof window !== "undefined" && /^\/work-hub\/profile\/?$/.test(window.location.pathname)) && <p role="alert">{String(catalog.error)}</p>}</>}
+          {training.error ? <>{!(typeof window !== "undefined" && /^\/work-hub\/profile\/?$/.test(window.location.pathname)) && <p role="alert">{training.error}</p>}</> : training.loading ? <>{!(typeof window !== "undefined" && /^\/work-hub\/profile\/?$/.test(window.location.pathname)) && <p role="status">{c("Loading training…", "Cargando formación…")}</p>}</>
             : assignedCertifications.length ? assignedCertifications.map(([id, group]) => <section key={id} aria-label={group.title}>
               <h4 className="py-2 text-sm font-semibold">{group.title}</h4>
               {list(group.courses, "")}
@@ -124,5 +124,7 @@ export default function ProfileCredentials({ employeeId }: { employeeId: number 
       {!catalogCompleted.length && !completed.length && !catalog.loading && <CredentialEmptyRow>{c("No VNDRLY certifications yet.", "Aún no hay certificaciones de VNDRLY.")}</CredentialEmptyRow>}
     </ProfileRow>,
     completedCount: completedCertificationCount,
-  }} />;
+  };
+
+  return <CertificationsSection employeeId={employeeId} variant="inline" testIdPrefix="profile-self-certifications" programStatuses={programStatuses} profileTraining={profileTraining} />;
 }

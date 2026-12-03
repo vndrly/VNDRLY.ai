@@ -52,6 +52,7 @@ export interface FieldOpsTabDef {
 
 interface FieldOpsPortalShellProps {
   children: ReactNode;
+  navigationFooter?: ReactNode;
   tabs: FieldOpsTabDef[];
   portalLabelKey: string;
   navAriaKey: string;
@@ -59,6 +60,7 @@ interface FieldOpsPortalShellProps {
 
 export function FieldOpsPortalShell({
   children,
+  navigationFooter,
   tabs,
   portalLabelKey,
   navAriaKey,
@@ -261,6 +263,7 @@ export function FieldOpsPortalShell({
             </div>
           )}
         </nav>
+        {navigationFooter}
       </aside>
 
       {!FIXED_APP_CHROME && (

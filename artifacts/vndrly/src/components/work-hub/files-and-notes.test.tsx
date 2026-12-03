@@ -37,4 +37,20 @@ describe("Files and native notes", () => {
     const call = mocks.request.mock.calls.find(([path, init]) => path === "/channels/shared/notes/note" && init)!;
     expect(JSON.parse(call[1].body)).toMatchObject({ owner: { type: "partner", id: 88 }, expectedVersion: 4, payload: { title: "Safety briefing", body: "Updated briefing" } });
   });
+
+  it("shows recorded upload attribution and leaves unavailable metadata blank", async () => {
+    mocks.request.mockResolvedValueOnce([
+      { id: "first", fileName: "inspection.pdf", uploaderName: "Example Uploader", contentType: "application/pdf", byteSize: 0, finalizedAt: "2026-09-09T12:00:00Z" },
+      { id: "second", fileName: "archive.pdf", contentType: "application/pdf", byteSize: null, finalizedAt: null },
+    ]);
+    render(<QueryClientProvider client={new QueryClient()}><FilesAndNotes /></QueryClientProvider>);
+    fireEvent.click(screen.getByRole("tab", { name: "Existing uploads" }));
+    const recorded = (await screen.findByRole("heading", { name: "inspection.pdf" })).closest("article")!;
+    expect(recorded.textContent).toContain("Uploaded by Example Uploader");
+    expect(recorded.textContent).toContain("0 B");
+    expect(recorded.querySelector("time")?.dateTime).toBe("2026-09-09T12:00:00Z");
+    const incomplete = screen.getByRole("heading", { name: "archive.pdf" }).closest("article")!;
+    expect(incomplete.textContent).not.toContain("Uploaded by");
+    expect(incomplete.querySelector("time")).toBeNull();
+  });
 });

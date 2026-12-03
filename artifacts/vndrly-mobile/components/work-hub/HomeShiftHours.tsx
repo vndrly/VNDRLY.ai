@@ -71,8 +71,8 @@ function EmployeeHours({ person, owner, range, viewerId, webCard = false }: { pe
   const query = useQuery({ queryKey: ["work-hub", "employee-shift-hours", viewerId, owner.type, owner.id, person.userId, range.start], queryFn: () => loadHours(person.userId, owner, range), enabled: open, retry: false, refetchInterval: open ? 15000 : false });
   const own = person.userId === viewerId;
   return <View>{webCard ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ minHeight: 48, borderBottomWidth: 1, borderBottomColor: "#343434", paddingVertical: 9, flexDirection: "row", alignItems: "center", gap: 10 }}><View style={{ flex: 1 }}><Text style={{ color: own ? "#4ade80" : "#ececec", fontSize: 13, fontWeight: "700" }}>{person.name}</Text>{own ? <Text style={{ color: "#4ade80", fontSize: 11, marginTop: 2 }}>Me</Text> : null}</View><Text style={{ color: own ? "#4ade80" : "#ececec", fontSize: 13 }}>{formatHours(person.milliseconds)}</Text><View style={open ? { transform: [{ rotate: "90deg" }] } : undefined}><TaskIcon kind="chevron" size={16} /></View></Pressable> : <WorkspaceRow icon="user" label={person.name} value={formatHours(person.milliseconds)} onPress={() => setOpen(!open)} expanded={open} />}{open ? <View style={{ paddingLeft: webCard ? 12 : 20 }}>
-    {query.isPending ? <Text style={{ color: "#a3a3a3" }}>Loading shifts…</Text> : null}
-    {query.isError ? <Text accessibilityRole="alert" style={{ color: "#fca5a5" }}>Shift records are unavailable.</Text> : null}
+    
+    
     {query.data?.shifts.map(shift => webCard ? <ShiftRecord key={shift.id} shift={shift} worker={person.userId} mine={own} /> : <WorkspaceRow key={shift.id} icon="clock" label={new Date(shift.startedAt).toLocaleString()} value={formatHours(shift.milliseconds)} onPress={() => router.push(`/work-hub/calendar?day=${encodeURIComponent(shift.startedAt.slice(0, 10))}&worker=${person.userId}` as never)} />)}
     {query.data && !query.data.shifts.length ? <Text style={{ color: "#a3a3a3" }}>No recorded shifts in these dates.</Text> : null}
   </View> : null}</View>;
@@ -93,19 +93,19 @@ export default function HomeShiftHours({ expanded, onToggle, webCard = false }: 
     if (result.employees.reduce((sum, person) => sum + person.milliseconds, 0) !== result.totalMilliseconds) throw Error("Workday totals do not reconcile");
     return result;
   }, enabled: !!user && !!owner && company, retry: false, refetchInterval: 15000 });
-  const value = company ? all.isError ? c("Unavailable", "No disponible") : all.data ? `${formatHours(all.data.mineMilliseconds)} ${c("mine", "mías")} | ${formatHours(all.data.totalMilliseconds)} ${c("total", "total")}` : c("Loading…", "Cargando…") : mine.isError ? c("Unavailable", "No disponible") : mine.data ? `${formatHours(mine.data.milliseconds)} ${c("this month", "este mes")}${mine.data.state === "on_break" ? " · on break" : ""}` : c("Loading…", "Cargando…");
+  const value = company ? all.isError ? "" : all.data ? `${formatHours(all.data.mineMilliseconds)} ${c("mine", "mías")} | ${formatHours(all.data.totalMilliseconds)} ${c("total", "total")}` : "" : mine.isError ? "" : mine.data ? `${formatHours(mine.data.milliseconds)} ${c("this month", "este mes")}${mine.data.state === "on_break" ? " · on break" : ""}` : "";
   return <>{webCard ? <HomeTaskCardRow kind="hours" label={c("Hours", "Horas")} value={value} company={company} onPress={onToggle} expanded={expanded} /> : <WorkspaceRow icon="clock" label={c("Hours", "Horas")} value={value} onPress={onToggle} expanded={expanded} />}{expanded ? <View style={{ borderTopWidth: webCard ? 1 : 0, borderTopColor: "#3a3a3a", paddingLeft: 30, paddingTop: webCard ? 4 : 0, paddingBottom: 12 }}>
     <Text style={{ color: "#a3a3a3", fontSize: 12, paddingVertical: 8 }}>{new Date(range.start).toLocaleDateString()} – {new Date(Date.parse(range.end) - 86400000).toLocaleDateString()}</Text>
     {company ? <>
-      {all.isPending ? <Text style={{ color: "#a3a3a3" }}>Loading employee hours…</Text> : null}
-      {all.isError ? <Text accessibilityRole="alert" style={{ color: "#fca5a5" }}>Employee hours are unavailable.</Text> : null}
+      
+      
       <ScrollView style={webCard ? { maxHeight: 360 } : undefined}>{all.data?.employees.map(person => <EmployeeHours key={person.userId} person={person} owner={all.data.owner} range={range} viewerId={user!.id} webCard={webCard} />)}</ScrollView>
       {all.data ? <Text style={{ color: "#a3a3a3", fontSize: 12, paddingTop: 8 }}>Recorded hours this month, including active shift time and excluding unpaid breaks. Total includes your hours.</Text> : null}
     </> : <>
-      {mine.isPending ? <Text style={{ color: "#a3a3a3" }}>Loading shifts…</Text> : null}
-      {mine.isError ? <Text accessibilityRole="alert" style={{ color: "#fca5a5" }}>Shift records are unavailable.</Text> : null}
+      
+      
       <ScrollView style={webCard ? { maxHeight: 360 } : undefined}>{mine.data?.shifts.map(shift => webCard ? <ShiftRecord key={shift.id} shift={shift} /> : <WorkspaceRow key={shift.id} icon="clock" label={new Date(shift.startedAt).toLocaleString()} value={formatHours(shift.milliseconds)} onPress={() => router.push(`/work-hub/calendar?day=${encodeURIComponent(shift.startedAt.slice(0, 10))}` as never)} />)}</ScrollView>
-      {mine.data && !mine.data.shifts.length ? <Text style={{ color: "#a3a3a3" }}>No recorded shifts in these dates.</Text> : null}
+      
     </>}
   </View> : null}</>;
 }

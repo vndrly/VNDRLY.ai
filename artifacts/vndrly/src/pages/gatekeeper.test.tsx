@@ -467,6 +467,9 @@ describe("GatekeeperPage plate state", () => {
     } : undefined);
     fireEvent.click(screen.getByTestId("gate-card-switch"));
     const list = within(await screen.findByTestId("gate-on-site-entries"));
+    const searchToggle = screen.getByRole("button", { name: "Search by name, company, or plate" });
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    fireEvent.click(searchToggle);
     const search = screen.getByRole("searchbox", { name: "Search by name, company, or plate" });
     await list.findByText("Ada Brooks");
     await list.findByText("Owen Holt");
@@ -484,7 +487,12 @@ describe("GatekeeperPage plate state", () => {
     }
     fireEvent.change(search, { target: { value: "no-such-visit" } });
     expect(list.getByText("No matching visits.")).toBeTruthy();
-    fireEvent.change(search, { target: { value: "" } });
+    fireEvent.pointerDown(screen.getByTestId("gate-on-site-entries"));
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    fireEvent.click(searchToggle);
+    const reopenedSearch = screen.getByRole("searchbox");
+    expect((reopenedSearch as HTMLInputElement).value).toBe("no-such-visit");
+    fireEvent.change(reopenedSearch, { target: { value: "" } });
     expect(list.getByText("Owen Holt")).toBeTruthy();
     expect(api.list).toHaveBeenCalledTimes(reads);
   });
@@ -525,7 +533,9 @@ describe("GatekeeperPage plate state", () => {
     const reset = await screen.findByTestId("button-gate-reset-entry");
     const checkIn = screen.getByTestId("button-gate-check-in");
     await waitFor(() => expect(readGateVoiceDraft()?.siteLocationId).toBe(42));
-    expect(reset.previousElementSibling).toBe(checkIn);
+    expect(reset.parentElement).toBe(checkIn.parentElement);
+    expect(reset.getAttribute("aria-label")).toBe("Reset form");
+    expect(reset.nextElementSibling?.getAttribute("aria-label")).toBe("Full screen");
     fireEvent.change(screen.getByTestId("input-gate-first-name"), { target: { value: "Tara" } });
     fireEvent.change(screen.getByTestId("input-gate-last-name"), { target: { value: "Vega" } });
     fireEvent.change(screen.getByTestId("input-gate-company"), { target: { value: "Demo Hauling" } });
@@ -646,12 +656,12 @@ describe("GatekeeperPage plate state", () => {
   it("keeps a failed check-in from completing its guide", async () => {
     coaching.value={enabled:true,selected:{id:"gate-vehicle-check-in",context:{siteId:42}},startHelper:vi.fn(),recordCompletion:vi.fn()};api.gateCheckIn.mockRejectedValueOnce(new Error("Visit was not saved"));
     renderPage();await screen.findByTestId("input-gate-plate");fireEvent.change(screen.getByTestId("input-gate-first-name"),{target:{value:"Jordan"}});fireEvent.change(screen.getByTestId("input-gate-last-name"),{target:{value:"Hale"}});fireEvent.change(screen.getByTestId("input-gate-plate"),{target:{value:"4412"}});await waitFor(()=>expect((screen.getByTestId("button-gate-check-in") as HTMLButtonElement).disabled).toBe(false));fireEvent.click(screen.getByTestId("button-gate-check-in"));
-    await screen.findByText("Visit was not saved");expect(coaching.value.recordCompletion).not.toHaveBeenCalled();
+    await waitFor(() => expect((screen.getByTestId("button-gate-check-in") as HTMLButtonElement).disabled).toBe(false)); expect(api.gateCheckIn).toHaveBeenCalledTimes(1); expect(screen.queryByText("Visit was not saved")).toBeNull();expect(coaching.value.recordCompletion).not.toHaveBeenCalled();
   });
-  it("shows a failed save in plain words, never the raw server error", async () => {
+  it("retains a failed draft without a status message or raw server error", async () => {
     api.gateCheckIn.mockRejectedValueOnce(new Error("HTTP 500"));
     renderPage();await screen.findByTestId("input-gate-plate");fireEvent.change(screen.getByTestId("input-gate-first-name"),{target:{value:"Jordan"}});fireEvent.change(screen.getByTestId("input-gate-last-name"),{target:{value:"Hale"}});fireEvent.change(screen.getByTestId("input-gate-plate"),{target:{value:"4412"}});await waitFor(()=>expect((screen.getByTestId("button-gate-check-in") as HTMLButtonElement).disabled).toBe(false));fireEvent.click(screen.getByTestId("button-gate-check-in"));
-    await screen.findByText("We hit a snag on our end. Please try again in a moment.");expect(screen.queryByText("HTTP 500")).toBeNull();
+    await waitFor(() => expect((screen.getByTestId("button-gate-check-in") as HTMLButtonElement).disabled).toBe(false)); expect(api.gateCheckIn).toHaveBeenCalledTimes(1); expect(screen.queryByText("We hit a snag on our end. Please try again in a moment.")).toBeNull();expect(screen.queryByText("HTTP 500")).toBeNull();
   });
   it("locks the GPS-determined company and localizes the current-location selector", async () => {
     locale.spanish = true;
@@ -842,14 +852,14 @@ describe("GatekeeperPage plate state", () => {
     await waitFor(() => expect(api.readPlate).toHaveBeenCalled());
     await waitFor(() => {
       expect(stateSelect().selectedOptions[0]?.textContent).toBe("Texas (TX)");
-      expect(screen.getByText("Suggested state: TX")).toBeTruthy();
+      expect(screen.queryByText("Suggested state: TX")).toBeNull();
       expect(readGateVoiceDraft()).toMatchObject({ voiceMode: "check-in", vehiclePlate: "4412", plateState: "TX" });
     });
     act(() => fillGateVoiceDraft({ firstName: "Bob", lastName: "Smith", company: "Bob's Trucking" }));
     expect((screen.getByTestId("input-gate-first-name") as HTMLInputElement).value).toBe("Bob");
     expect(readGateVoiceDraft()).toMatchObject({ firstName: "Bob", company: "Bob's Trucking", vehiclePlate: "4412", plateState: "TX" });
     await selectState("Oklahoma (OK)");
-    expect(screen.getByText("State corrected: OK")).toBeTruthy();
+    expect(screen.queryByText("State corrected: OK")).toBeNull();
     fireEvent.change(screen.getByTestId("input-gate-first-name"), {
       target: { value: "Jordan" },
     });
@@ -1439,7 +1449,7 @@ describe("the Gate with no connection", () => {
     await fill();
     fireEvent.click(screen.getByTestId("button-gate-check-in"));
     const saved = await screen.findByTestId("gate-offline-saved");
-    expect(within(saved).getByText("gatekeeper.savedOnDeviceTitle (1)")).toBeTruthy();
+    expect(within(saved).queryByText("gatekeeper.savedOnDeviceTitle (1)")).toBeNull();
     expect(within(saved).getByText(/gatekeeper\.offlineCheckIn · Jordan Hale/)).toBeTruthy();
     expect(offlineStore.entries[0].payload).toMatchObject({
       siteLocationId: 42, gateStationId: "11111111-1111-4111-8111-111111111111", direction: "entry", plate: "4412",
@@ -1471,13 +1481,13 @@ describe("the Gate with no connection", () => {
     expect(offlineStore.entries[0].payload).toMatchObject({ direction: "entry", reportedVisitor: { firstName: "", lastName: "" } });
     expect(offlineStore.entries[0].payload.plate).toBeUndefined();
   });
-  it("says so plainly, and keeps the form, when this browser cannot save it", async () => {
+  it("keeps the form without a status message when this browser cannot save it", async () => {
     offlineStore.fail = true;
     api.gateCheckIn.mockRejectedValue(new TypeError("Failed to fetch"));
     renderPage();
     await fill();
     fireEvent.click(screen.getByTestId("button-gate-check-in"));
-    await screen.findByText("gatekeeper.offlineStorageError");
+    await waitFor(() => expect((screen.getByTestId("button-gate-check-in") as HTMLButtonElement).disabled).toBe(false)); expect(api.gateCheckIn).toHaveBeenCalledTimes(1); expect(screen.queryByText("gatekeeper.offlineStorageError")).toBeNull();
     expect(screen.queryByTestId("gate-offline-saved")).toBeNull();
     expect((screen.getByTestId("input-gate-first-name") as HTMLInputElement).value).toBe("Jordan");
   });
@@ -1486,7 +1496,7 @@ describe("the Gate with no connection", () => {
     renderPage();
     await fill();
     fireEvent.click(screen.getByTestId("button-gate-check-in"));
-    await screen.findByText("Not allowed here");
+    await waitFor(() => expect((screen.getByTestId("button-gate-check-in") as HTMLButtonElement).disabled).toBe(false)); expect(api.gateCheckIn).toHaveBeenCalledTimes(1); expect(screen.queryByText("Not allowed here")).toBeNull();
     expect(offlineStore.entries).toEqual([]);
   });
   it("saves a check-out on this computer and takes the visitor off the on-site list", async () => {

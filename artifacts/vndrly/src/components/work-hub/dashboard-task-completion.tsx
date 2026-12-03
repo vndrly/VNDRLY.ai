@@ -8,11 +8,11 @@ import { useGateHopperOptions } from "@/components/gate-task-hopper";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { PngPillButton } from "@/components/png-pill-rollover";
 
-export default function DashboardTaskCompletion({ task }: { task: DashboardTask }) {
+export default function DashboardTaskCompletion({ task, progressOnly = false }: { task: DashboardTask; progressOnly?: boolean }) {
   const { user } = useAuth();
-  return <Completion key={`${user?.userId}:${user?.activeMembershipId}:${user?.vendorId}:${user?.partnerId}:${task.id}`} task={task} />;
+  return <Completion key={`${user?.userId}:${user?.activeMembershipId}:${user?.vendorId}:${user?.partnerId}:${task.id}`} task={task} progressOnly={progressOnly} />;
 }
-function Completion({ task }: { task: DashboardTask }) {
+function Completion({ task, progressOnly }: { task: DashboardTask; progressOnly: boolean }) {
   const { user } = useAuth(), { i18n } = useTranslation(), cache = useQueryClient();
   const es = i18n.language.startsWith("es"), c = (en: string, spanish: string) => es ? spanish : en;
   const [open, setOpen] = useState(false), [resolution, setResolution] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState("");
@@ -47,7 +47,7 @@ function Completion({ task }: { task: DashboardTask }) {
   const locked = busy || Boolean(saved.current), allowed = !task.gateHopper || options.data?.canComplete;
   return <span className="hub-task-completion"><Popover open={open} onOpenChange={setOpen}><PopoverTrigger asChild>
     <button type="button" role="switch" aria-checked={completed} aria-label={`${c("Completed", "Completada")}: ${task.title}`} disabled={busy} className={`hub-task-complete-control${completed ? " is-complete" : ""}`}>
-      <span>{c("Completed", "Completada")}</span><span className="hub-task-complete-line" aria-hidden="true"><span /></span>
+      {!progressOnly && <span>{c("Completed", "Completada")}</span>}<span className="hub-task-complete-line" aria-hidden="true"><span /></span>
     </button>
   </PopoverTrigger><PopoverContent align="end" className="hub-task-assignment-flyout hub-task-resolution" aria-label={c("Task resolution", "Resolución de tarea")}>
     {completed ? <><strong>{c("Resolution", "Resolución")}</strong><p>{task.gateHopper?.completionNote ?? task.completionResolution ?? c("No resolution was recorded for this earlier task.", "No se registró una resolución para esta tarea anterior.")}</p></> : <form onSubmit={event => { event.preventDefault(); complete(); }}>

@@ -123,15 +123,14 @@ export default function HomeDashboardTasks({ webCard = true, onPanelChange, acti
       const waitingForHopper = selfScope && needsHopper && !hopper.data;
       const failed = summary.isError || summary.data === null && tasks.isError || waitingForHopper && hopper.isError;
       const loading = !saved && !tasks.data || waitingForHopper;
-      const value = failed ? c("Unavailable", "No disponible") : loading ? c("Loading…", "Cargando…") : group.key === "unassigned" ? `${total} ${c("total", "total")}` : `${company ? `${mine} ${c("mine", "mías")} | ` : ""}${total}${company || group.key === "stale" ? ` ${c("total", "total")}` : ""}${group.key === "stale" ? ` | ${unassignedCount} ${c("unassigned", "sin asignar")}` : ""}`;
+      const value = failed ? "" : loading ? "" : group.key === "unassigned" ? `${total} ${c("total", "total")}` : `${company ? `${mine} ${c("mine", "mías")} | ` : ""}${total}${company || group.key === "stale" ? ` ${c("total", "total")}` : ""}${group.key === "stale" ? ` | ${unassignedCount} ${c("unassigned", "sin asignar")}` : ""}`;
       return <React.Fragment key={group.key}>
         {webCard ? <HomeTaskCardRow kind={group.key} label={c(group.en, group.es)} value={value} company={!!company}
           pulseKey={`${user?.id}:${activeMembershipId}:task:${group.key}`}
           pulseValue={!failed && !loading ? JSON.stringify([total, company ? mine : null, group.key === "stale" ? unassignedCount : null]) : undefined} onPress={() => { setPanel(panel === group.key ? null : group.key); onPanelChange?.(group.key); }} expanded={panel === group.key} /> : <WorkspaceRow icon={group.icon} label={c(group.en, group.es)} value={value} onPress={() => { setPanel(panel === group.key ? null : group.key); onPanelChange?.(group.key); }} expanded={panel === group.key} />}
         {panel === group.key ? <ScrollView style={webCard ? { maxHeight: 360 } : undefined} contentContainerStyle={{ borderTopWidth: 1, borderTopColor: "#3a3a3a", paddingLeft: 30, paddingTop: webCard ? 4 : 0, paddingBottom: 10 }}>
-          {failed || tasks.isError ? <Text style={status}>{c("Task records are unavailable.", "Los registros de tareas no están disponibles.")}</Text>
-            : tasks.isPending || waitingForHopper ? <Text style={status}>{c("Loading task records…", "Cargando registros de tareas…")}</Text> : null}
-          {!failed && !loading && tasks.data && matches.length === 0 ? <Text style={status}>{c("No tasks in this status.", "No hay tareas con este estado.")}</Text> : null}
+
+          
           {tasks.data && !waitingForHopper ? matches.map(task => webCard ? <HomeTaskCardRecord key={task.id} task={task} company={company} mine={company && belongsToUser(task)} stale={unassigned(task) && stale(task, now)} elapsed={elapsed(task, now)} /> : <View key={task.id} style={{ borderBottomWidth: 1, borderBottomColor: "#3a3a3a", paddingVertical: 6 }}>
             <WorkspaceRow icon="check-square" label={task.title} onPress={() => router.push(`/work-hub/record?kind=task&id=${encodeURIComponent(task.id)}` as never)} />
             <Text style={{ color: "#a3a3a3", fontSize: 12, paddingLeft: 30 }}>{task.assigneeName ?? (task.assigneeUserId ? `Employee ${task.assigneeUserId}` : c("Unassigned", "Sin asignar"))} · {task.status.replaceAll("_", " ")}</Text>

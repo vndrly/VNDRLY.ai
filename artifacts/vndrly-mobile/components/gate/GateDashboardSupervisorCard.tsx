@@ -52,7 +52,7 @@ export default function GateDashboardSupervisorCard({ stationId, current, onChan
     {replacements.isError && <Text style={{ color: "#b3b3b3" }}>{t("changeOver.recoveryRosterUnavailable")}</Text>}
     <Text style={{ color: "#b3b3b3", fontSize: 12 }}>{t("changeOver.recoveryEffect")}</Text>
     {pending && <Text style={{ color: "#b3b3b3", fontSize: 12 }}>{t("changeOver.recoveryUnconfirmed")}</Text>}
-    {!!error && <Text accessibilityRole="alert" style={{ color: "#f87171", fontSize: 12 }}>{error}</Text>}
+    {!!error && <></>}
     {option(t(pending ? "changeOver.recoveryRetry" : "changeOver.recover"), () => void submit(), busy || !pending && !reason.trim())}
   </View>;
 }

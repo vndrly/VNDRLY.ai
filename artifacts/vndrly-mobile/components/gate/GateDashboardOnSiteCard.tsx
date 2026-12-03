@@ -67,7 +67,7 @@ export default function GateDashboardOnSiteCard({ snapshot, historyBaseHref, all
         <Pressable accessibilityRole="button" accessibilityLabel={t(`changeOver.${key}`)} accessibilityState={{ expanded: open }} onPress={() => { setExpanded(open ? null : key); onExpandedChange?.(key); }} style={{ minHeight: rowMinHeight, borderTopWidth: 1, borderTopColor: "#3a3a3a", flexDirection: "row", alignItems: "center", gap: 11 }}>
           <Feather name={icon} size={19} color={primary} />
           <Text style={{ color: "#ececec", fontSize: 14, fontWeight: "600", flex: 1 }}>{t(`changeOver.${key}`)}</Text>
-          <Text style={{ color: "#b3b3b3", fontSize: 12 }}>{value ?? (key === "outstanding" ? "—" : c("Unavailable", "No disponible"))}</Text>
+          <Text style={{ color: "#b3b3b3", fontSize: 12 }}>{value ?? (key === "outstanding" ? "—" : "")}</Text>
           <Feather name="chevron-right" size={18} color="#a3a3a3" style={open ? { transform: [{ rotate: "90deg" }] } : undefined} />
         </Pressable>
         {open && <View style={{ paddingLeft: 30, paddingBottom: 12 }}>
@@ -83,7 +83,7 @@ export default function GateDashboardOnSiteCard({ snapshot, historyBaseHref, all
               <Text style={{ color: "#b3b3b3", fontSize: 11 }}>{description}</Text>
             </Pressable>;
           })}
-          {!matching.length && <Text style={{ color: "#b3b3b3", fontSize: 13, paddingVertical: 8 }}>{snapshot && value === 0 ? t("changeOver.none") : c("Site records unavailable.", "Registros del sitio no disponibles.")}</Text>}
+          {!matching.length && <></>}
           <Pressable accessibilityRole="link" onPress={() => openLog(recordType)} style={{ paddingVertical: 8 }}><Text style={{ color: primary, fontSize: 13, fontWeight: "600" }}>{c("Open Gate Log", "Abrir registro de acceso")} ›</Text></Pressable>
         </View>}
       </View>;

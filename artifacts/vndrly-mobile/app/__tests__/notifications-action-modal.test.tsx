@@ -213,6 +213,6 @@ describe("NotificationsScreen action modal", () => {
       fireEvent.click(screen.getByLabelText("Notification settings"));
     });
 
-    expect(routerPushMock).toHaveBeenCalledWith("/(tabs)/gate-notification-preferences");
+    expect(routerPushMock).toHaveBeenCalledWith("/work-hub/profile?section=notifications");
   });
 });

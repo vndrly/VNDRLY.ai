@@ -1,11 +1,12 @@
-import { curatedMailFolders } from "./curated-mail-folders";
+import { isIPhoneCommunications } from "@/lib/communications-device";
+import { mailNavigationFolders } from "./curated-mail-folders";
 import { CommsUnreadIcon } from "./comms-unread-icon";
 import { readMailState, writeMailState, replyAllRecipients } from "./mail-local-state";
 import SphereBackButton from "@/components/sphere-back-button";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Mail, SquarePen, RefreshCw, Search, Reply, ReplyAll, Forward, MailOpen, Archive, Trash2, Star } from "lucide-react";
-import { WorkHubMiniCardButton as Button } from "./chrome";
+import { Mail, SquarePen, RefreshCw, Search, Reply, ReplyAll, Forward, MailOpen, Archive, Trash2, Star, Plus, Eye, EyeOff } from "lucide-react";
+import { BrandedInput, BrandedSelect, WorkHubMiniCardButton as Button } from "./chrome";
 import { ProviderLogo } from "./provider-logo";
 import {
   connectorRequest as request,
@@ -55,7 +56,7 @@ export function ConnectorTree({
         Emails
         <span aria-label="Total inbox emails">{accounts.isLoading ? "…" : inbox.total ?? "…"}</span>
       </summary>
-      {accounts.isLoading ? <p>Loading accounts…</p> : content}
+      {accounts.isLoading ? <p data-communications-notice>Loading accounts…</p> : content}
     </details>
   ) : (
     content
@@ -68,6 +69,7 @@ function AccountTree({
   onSelect,
 }: {
   count?: number;
+  countsById?: Record<string, number>;
   account: Account;
   kind: Selection["kind"];
   onSelect: (s: Selection) => void;
@@ -133,15 +135,17 @@ function FolderTree({
     retry: false,
   });
   return (
-    <div className={`hub-connected-folder-list hub-connected-folder-list-${kind} ml-2`}>
-      {q.isLoading && <p>Loading…</p>}
+    <div className={`hub-connected-folder-list hub-connected-folder-list-${kind} ${parent && kind === "email" ? "hub-email-child-folders" : ""} ml-2`}>
+      {q.isLoading && <p data-communications-notice>Loading…</p>}
       <ErrorText error={q.error} />
-      {(kind === "email" && !parent ? curatedMailFolders([...previous, ...(q.data?.items || [])], account.provider) : [...previous, ...(q.data?.items || [])]).map((f) => (
+      {(kind === "email" && !parent ? mailNavigationFolders([...previous, ...(q.data?.items || [])], account.provider) : [...previous, ...(q.data?.items || [])]).map((f) => (
         <FolderRow
           key={f.id}
           active={activeFolderId === f.id}
+          activeFolderId={activeFolderId}
           expandable={expandable}
           count={counts.data?.[f.id]}
+          countsById={counts.data}
           folder={f}
           account={account}
           kind={kind}
@@ -162,6 +166,8 @@ function FolderTree({
   );
 }
 function FolderRow({
+  countsById,
+  activeFolderId,
   active = false,
   expandable,
   count,
@@ -171,6 +177,8 @@ function FolderRow({
   folder,
 }: {
   count?: number;
+  countsById?: Record<string, number>;
+  activeFolderId?: string;
   expandable: boolean;
   active?: boolean;
   account: Account;
@@ -178,8 +186,10 @@ function FolderRow({
   onSelect: (s: Selection) => void;
   folder: Folder;
 }) {
-  const [open, setOpen] = useState(false);
   const scope = useConnectorScope();
+  const treeStateKey = JSON.stringify(["mail-folder-expanded",scope,account.id,folder.id,expandable]);
+  const [open, setOpen] = useState(() => readMailState<boolean>(sessionStorage,treeStateKey) ?? false);
+  useEffect(() => { writeMailState(sessionStorage,treeStateKey,open); }, [treeStateKey,open]);
   const q = useQuery({
     refetchInterval: 30_000,
     refetchIntervalInBackground: false,
@@ -210,21 +220,24 @@ function FolderRow({
     );
   return (
     <div>
-      <div className="flex items-center gap-2 py-1">
-        {kind === "email" && (expandable || !!folder.children) && (
+      <div className="hub-email-folder-row flex items-center gap-2 py-1" data-has-children={Boolean(folder.children || folder.nestedFolders?.length)}>
+        {kind === "email" && (folder.children || folder.nestedFolders?.length ? (
           <button
-            aria-label={`Expand ${folder.name}`}
+            type="button"
+            className="hub-email-folder-expander"
+            aria-label={`${open ? "Collapse" : "Expand"} ${folder.name}`}
             aria-expanded={open}
             onClick={() => setOpen((v) => !v)}
           >
             {open ? "▾" : "▸"}
           </button>
-        )}
+        ) : <span className="hub-email-folder-spacer" aria-hidden="true" />)}
         <button
-          className={`text-left flex-1 ${active ? "font-bold" : ""}`}
+          className={`hub-email-folder-link text-left flex-1 ${active ? "font-bold" : ""}`}
           aria-current={active ? "page" : undefined}
           style={{fontWeight:active ? 700 : 400}}
-          onClick={() => onSelect({ account, kind, folder })}
+          title={`Open ${folder.name} messages`}
+          onClick={() => { if (folder.children || folder.nestedFolders?.length) setOpen(true); onSelect({ account, kind, folder }); }}
         >
           {folder.name}
           {kind !== "email" && folder.unread ? ` (${folder.unread})` : ""}
@@ -234,7 +247,7 @@ function FolderRow({
       {expandable && open && (
         <div className="ml-4">
           <ErrorText error={q.error} />
-          {q.isLoading && <p>Loading messages…</p>}
+          {q.isLoading && <p data-communications-notice>Loading messages…</p>}
           {q.data?.items.map((m) => (
             <button
               key={m.id}
@@ -248,77 +261,73 @@ function FolderRow({
 
         </div>
       )}
-      {open && !!folder.children && <FolderTree account={account} kind={kind} parent={folder} onSelect={onSelect} expandable={expandable} activeFolderId={active ? folder.id : undefined} />}
+      {open && !!folder.children && <FolderTree account={account} kind={kind} parent={folder} onSelect={onSelect} expandable={expandable} activeFolderId={activeFolderId} />}
+      {open && !!folder.nestedFolders?.length && <div className="hub-email-nested-folders">{folder.nestedFolders.map(child => <FolderRow key={child.id} count={countsById?.[child.id]} countsById={countsById} folder={child} account={account} kind={kind} onSelect={onSelect} expandable={false} active={activeFolderId === child.id} activeFolderId={activeFolderId} />)}</div>}
     </div>
   );
 }
-export function ConnectedWorkspace({
-  onBack,
-  selection,
-  onSelect,
-}: {
-  onBack?: () => void;
-  selection: Selection | null;
-  onSelect: (s: Selection) => void;
+export function ConnectedWorkspace({ compact = false, onBack, selection, onSelect }: {
+ compact?: boolean; onBack?: () => void; selection: Selection | null; onSelect: (s: Selection) => void;
 }) {
-  const accounts = useAccounts();
-  const emails =
-    accounts.data?.accounts.filter((a) =>
-      ["outlook", "gmail"].includes(a.provider),
-    ) || [];
-  if (!selection)
-    return (
-      <section className="hub-email-interactions p-4 space-y-3">
-        <h2>Email</h2>
-        <ErrorText error={accounts.error} />
-        {accounts.isLoading ? (
-          <p>Loading accounts…</p>
-        ) : !emails.length ? (
-          <p>Connect an Outlook or Gmail account below to open your email.</p>
-        ) : (
-          emails.map((a) => (
-            <Button
-              key={a.id}
-              onClick={() => onSelect({ account: a, kind: "email" })}
-            >
-              <span className="flex gap-2 items-center">
-                <ProviderLogo provider={a.provider} size={16} />
-                {a.label}
-              </span>
-            </Button>
-          ))
-        )}
-      </section>
-    );
-  return (
-    <section
-      key={`${selection.account.id}:${selection.kind}:${selection.folder?.id}`}
-      className="hub-email-interactions p-3 space-y-3 h-full overflow-auto"
-    >
-      {(selection.kind !== "email" || selection.account.status !== "connected") && <div className="flex items-center gap-2">
-        <ProviderLogo provider={selection.account.provider} />
-        <h2>{selection.account.label}</h2>
-      </div>}
-      {selection.account.status !== "connected" ? (
-        <p>Reconnect this account below to continue.</p>
-      ) : selection.kind === "email" ? (
-        <EmailPanel selection={selection} onSelect={onSelect} onBack={onBack} />
-      ) : (
-        <ExternalChat selection={selection} />
-      )}
-    </section>
-  );
+ const accounts = useAccounts();
+ const nativePhone = isIPhoneCommunications();
+ const scope = useConnectorScope();
+ const paneKey = JSON.stringify(["phone-mail-pane",scope]);
+ const phoneFoldersOffset = useRef(0);
+ const [phonePane,setPhonePane] = useState<"folders"|"messages">(() => readMailState<"folders"|"messages">(sessionStorage,paneKey) ?? "folders");
+ const selectMail = (next: Selection) => { if(nativePhone) { const pane = next.folder || next.message ? "messages" : "folders"; setPhonePane(pane);writeMailState(sessionStorage,paneKey,pane); } onSelect(next); };
+ const emails = (accounts.data?.accounts ?? []).filter(account => account.status === "connected" && ["gmail", "outlook"].includes(account.provider));
+ if (!selection || selection.kind === "email") {
+  const account = emails.find(account => account.id === selection?.account.id) ?? emails[0];
+  const current: Selection | undefined = account ? selection?.account.id === account.id ? selection : { account, kind: "email" } : undefined;
+  return <section key={current ? JSON.stringify([current.account.id, current.folder?.id]) : "mail"} className="hub-email-interactions p-3 space-y-3 h-full overflow-auto">
+   {current ? <EmailPanel compact={compact} accounts={emails} selection={current} onSelect={selectMail} onBack={onBack} phonePane={phonePane} phoneFoldersOffset={phoneFoldersOffset} onFoldersBack={() => {setPhonePane("folders");writeMailState(sessionStorage,paneKey,"folders");}} /> : <><nav aria-label="Email accounts" className="hub-email-folder-sidebar" /></>}
+  </section>;
+ }
+ return <section key={JSON.stringify([selection.account.id,selection.kind,selection.folder?.id])} className="hub-email-interactions p-3 space-y-3 h-full overflow-auto">
+  <div className="flex items-center gap-2">{nativePhone && <button type="button" className="group hub-phone-pane-back" aria-label={selection.kind === "channels" ? "Back to channels" : "Back to chats"} onClick={onBack}><SphereBackButton size={28} /><span>Back</span></button>}<ProviderLogo provider={selection.account.provider} /><h2>{selection.account.label}</h2></div>
+  {selection.account.status === "connected" && <ExternalChat selection={selection} />}
+ </section>;
+}
+function MailAccountsNavigation({ accounts, selection, onSelect }: { accounts: Account[]; selection: Selection; onSelect: (selection: Selection) => void }) {
+ return <>{accounts.map(account => {
+  const expanded = account.id === selection.account.id;
+  return <div className="hub-email-account-tree" key={account.id}>
+   <button type="button" className="hub-email-account-heading" aria-expanded={expanded} onClick={() => onSelect({ account, kind: "email" })} title={account.label}>
+    <ProviderLogo provider={account.provider} size={16} /><span>{account.label}</span>
+   </button>
+   {expanded && <FolderTree account={account} kind="email" onSelect={onSelect} expandable={false} activeFolderId={selection.folder?.id ?? (account.provider === "gmail" ? "INBOX" : "inbox")} />}
+  </div>;
+ })}</>;
 }
 function EmailPanel({
+  phoneFoldersOffset,
+  phonePane = "folders",
+  onFoldersBack,
+  accounts,
+  compact = false,
   onBack,
   selection,
   onSelect,
 }: {
+  accounts: Account[];
+  phoneFoldersOffset?: {current:number};
+  phonePane?: "folders"|"messages";
+  onFoldersBack?: () => void;
+  compact?: boolean;
   onBack?: () => void;
   selection: Selection;
   onSelect: (s: Selection) => void;
 }) {
-  const [folderWidth, setFolderWidth] = useState(180);
+  const nativeIos = new URLSearchParams(window.location.search).get("gateDevice") === "ios";
+  const nativePhone = isIPhoneCommunications();
+  const phoneListScroll = useRef<HTMLDivElement>(null);
+  const phoneFoldersScroll = useRef<HTMLElement>(null);
+  const phoneListOffset = useRef(0);
+  const [folderWidths, setFolderWidths] = useState({ compact: 128, fullscreen: 180 });
+  const widthMode = compact ? "compact" : "fullscreen";
+  const folderWidth = folderWidths[widthMode];
+  const setFolderWidth = (width: number) => setFolderWidths(previous => ({ ...previous, [widthMode]: width }));
   const splitRef = useRef<HTMLDivElement>(null);
   const resizeStart = useRef<{x:number; width:number} | undefined>(undefined);
   const resizeFolders = (width:number) => setFolderWidth(Math.max(120, Math.min(width, Math.min(400, (splitRef.current?.clientWidth || 720) - 280))));
@@ -390,6 +399,7 @@ function EmailPanel({
   const destinations = useQuery({queryKey:["comms-folders", scope, `${base}/folders?`], queryFn:({signal})=>request<{items:Folder[]}>(`${base}/folders?`,undefined,signal)});
   const rows = list.data?.items || [];
   const totals = useQuery({queryKey:["comms-folder-counts",scope,`${base}/folders?`],queryFn:({signal})=>request<Record<string,number>>(`${base}/folder-counts?`,undefined,signal),staleTime:30_000});
+  const inboxTotal = useQuery({queryKey:["comms-inbox-count",scope,account.id],queryFn:({signal})=>request<{total:number}>(`${base}/inbox-summary`,undefined,signal),enabled:folder.id.toLowerCase() === "inbox",staleTime:30_000,retry:false});
   function turnPage(next:number) {
     const token=next > page ? list.data?.next : pages[next];
     if(next < 0 || (next > page && !token)) return;
@@ -421,6 +431,7 @@ function EmailPanel({
     for(const key of ["comms-folder-counts","comms-inbox-count","comms-preview"]) void cache.invalidateQueries({queryKey:[key,scope]});
     setBusy(false);
   }
+  useLayoutEffect(() => { if(nativePhone && !selected && !compose && phoneListScroll.current) phoneListScroll.current.scrollTop = phoneListOffset.current; if(nativePhone && phonePane === "folders" && !compose && phoneFoldersScroll.current && phoneFoldersOffset) phoneFoldersScroll.current.scrollTop = phoneFoldersOffset.current; }, [nativePhone,selected,compose,phonePane,phoneFoldersOffset]);
   const m = detail.data;
   const readAttempt = useRef<string | undefined>(undefined);
   useEffect(() => {
@@ -506,15 +517,9 @@ function EmailPanel({
   };
   return (
     <>
-      <div className="relative flex min-w-0 flex-wrap items-center gap-2">
-        {!selected && !compose && <div className="hub-email-pagination order-last ml-auto flex flex-wrap items-center justify-end gap-2 text-sm"><label className="flex items-center gap-2"><input type="checkbox" aria-label="Select all visible messages" disabled={busy || !rows.length} checked={!!rows.length && rows.every(row=>checked.has(row.id))} ref={node=>{if(node)node.indeterminate=rows.some(row=>checked.has(row.id))&&!rows.every(row=>checked.has(row.id));}} onChange={e=>setChecked(e.target.checked?new Set(rows.map(row=>row.id)):new Set())}/><span>Select all</span></label>
-          <span aria-live="polite" className="whitespace-nowrap">Emails {rows.length ? `${page*50+1}–${page*50+rows.length}` : "0"}{!query && ` of ${totals.data?.[folder.id] ?? "…"}`}</span>
-          <button type="button" className="hub-email-page" aria-label="Previous email page" disabled={busy || list.isFetching || page===0} onClick={()=>turnPage(page-1)}>‹</button>
-          <button type="button" className="hub-email-page" aria-label="Next email page" disabled={busy || list.isFetching || !list.data?.next} onClick={()=>turnPage(page+1)}>›</button>
-        </div>}
-        <button type="button" className="group hub-email-back shrink-0" aria-label="Back to email accounts" title="Back to email accounts" onClick={onBack}><SphereBackButton size={28} /></button>
-        <ProviderLogo provider={account.provider} size={16} />
-        <h2 className="min-w-0 flex-1 truncate" style={{ paddingRight: 28, fontSize: 14, lineHeight: "20px", fontWeight: 600 }}><span style={{display:"block",maxWidth:Math.max(60,folderWidth-56),overflow:"hidden",textOverflow:"ellipsis"}}>{account.label}</span></h2>
+      {!compose && (
+      <div className="hub-email-header relative flex min-w-0 flex-wrap items-center gap-2">
+
         {selected && m && !compose && (
           <div role="group" aria-label="Message actions" className="flex items-center gap-2">
             {(selected.draftId ? [{label:"Edit draft", Icon:SquarePen, run:()=>composeFrom("new")}] : [
@@ -539,6 +544,7 @@ function EmailPanel({
           void cache.invalidateQueries({ queryKey: ["comms-mail", scope, account.id] });
         }}><RefreshCw className="size-4" aria-hidden="true" /></button>
       </div>
+      )}
                 {searchOpen && folder && !compose && !selected && (
                   <form
                     onSubmit={(e) => {
@@ -575,9 +581,9 @@ function EmailPanel({
           }}
         />
       ) : (
-        <div ref={splitRef} className="hub-email-split" style={{"--email-folder-width": `${folderWidth}px`} as CSSProperties}>
-          <nav aria-label="Email folders" className="hub-email-folder-sidebar">
-            <FolderTree account={account} kind="email" onSelect={onSelect} expandable={false} activeFolderId={folder.id} />
+        <div ref={splitRef} className="hub-email-split" data-native-ios={nativeIos} data-phone-pane={nativePhone ? selected ? "detail" : phonePane : undefined} style={{"--email-folder-width": `${folderWidth}px`} as CSSProperties}>
+          <nav aria-label="Email folders" className="hub-email-folder-sidebar" ref={phoneFoldersScroll} onScroll={event => {if(nativePhone && phoneFoldersOffset)phoneFoldersOffset.current=event.currentTarget.scrollTop;}}>
+            <MailAccountsNavigation accounts={accounts} selection={selection} onSelect={onSelect} />
           </nav>
           <div role="separator" aria-label="Resize email folders" aria-orientation="vertical" aria-valuemin={120} aria-valuemax={400} aria-valuenow={folderWidth} tabIndex={0} className="hub-email-divider"
             onPointerDown={event=>{if(event.button !== 0) return; resizeStart.current={x:event.clientX,width:folderWidth};event.currentTarget.setPointerCapture(event.pointerId);event.preventDefault();}}
@@ -587,7 +593,8 @@ function EmailPanel({
             onLostPointerCapture={()=>{resizeStart.current=undefined;}}
             onKeyDown={event=>{if(event.key==="ArrowLeft" || event.key==="ArrowRight"){event.preventDefault();resizeFolders(folderWidth+(event.key==="ArrowRight"?16:-16));}}}
           />
-          <div className="hub-email-message-pane min-w-0">
+          <div className="hub-email-message-pane min-w-0" data-list-view={!selected}>
+            {nativePhone && !selected && <button type="button" className="group hub-phone-pane-back" aria-label="Back to email folders" onClick={onFoldersBack}><SphereBackButton size={28} /><span>Folders</span></button>}
             {selected ? (
               <>
                 <div className="flex items-center gap-2">
@@ -595,7 +602,7 @@ function EmailPanel({
                   <h3 className="text-sm font-semibold">{m?.subject || selected.subject || "Message"}</h3>
                 </div>
                 <ErrorText error={detail.error} />
-                {detail.isLoading && <p>Loading message…</p>}
+                {detail.isLoading && <p data-communications-notice>Loading message…</p>}
                 {m && (
                   <>
                     <p>{m.from}</p>
@@ -641,11 +648,13 @@ function EmailPanel({
             ) : (
               <>
                 <ErrorText error={list.error} />
-                {list.isLoading && !previous.length && <p>Loading email…</p>}
-                <div className="flex items-center gap-2" aria-label="Bulk email actions">
+                {list.isLoading && !previous.length && <p data-communications-notice>Loading email…</p>}
+                <div className="hub-email-selection-row flex items-center gap-2" aria-label="Bulk email actions">
+                  <label className="flex items-center gap-2"><input type="checkbox" aria-label="Select all visible messages" disabled={busy || !rows.length} checked={!!rows.length && rows.every(row=>checked.has(row.id))} ref={node=>{if(node)node.indeterminate=rows.some(row=>checked.has(row.id))&&!rows.every(row=>checked.has(row.id));}} onChange={e=>setChecked(e.target.checked?new Set(rows.map(row=>row.id)):new Set())}/><span>Select all</span></label>
 
                   {!!checked.size && <><span>{checked.size} selected</span><select aria-label="Move selected messages to" value={destination} onChange={e=>setDestination(e.target.value)} disabled={busy}><option value="">Choose folder</option>{destinations.data?.items.filter(f=>f.id!==folder.id).map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select><button type="button" disabled={busy || !destination} onClick={()=>void manage(rows.filter(r=>checked.has(r.id)).map(r=>r.id),"move",destination)}>Move selected</button><button type="button" className="hub-conversation-tool" title="Delete selected messages" aria-label="Delete selected messages" disabled={busy} onClick={()=>void manage(rows.filter(r=>checked.has(r.id)).map(r=>r.id),"trash")}><Trash2 className="size-4"/></button></>}
                 </div>
+                <div className="hub-email-list-scroll" ref={phoneListScroll} onScroll={event => {if(nativePhone)phoneListOffset.current=event.currentTarget.scrollTop;}}>
                 {rows.map(row=>(
                   <div key={row.id} className="hub-email-message-row flex items-start gap-2 py-3 border-b border-white/15">
                     <input type="checkbox" aria-label={`Select ${row.subject}`} checked={checked.has(row.id)} disabled={busy} onChange={()=>toggleChecked(row.id)}/>
@@ -655,8 +664,14 @@ function EmailPanel({
                     <button type="button" className="hub-conversation-tool shrink-0" aria-label={`Delete ${row.subject}`} title="Move to deleted" disabled={busy} onClick={()=>void manage([row.id],"trash")}><Trash2 className="size-4"/></button>
                   </div>
                 ))}
+                </div>
+                <div role="navigation" className="hub-email-list-pagination" aria-label="Email pages">
+                  <button type="button" className="group hub-email-page" aria-label="Previous email page" disabled={busy || list.isFetching || page===0} onClick={()=>turnPage(page-1)}><SphereBackButton size={28} direction="left" backStyle /></button>
+                  <span aria-live="polite" className="whitespace-nowrap">Emails {rows.length ? `${page*50+1}–${page*50+rows.length}` : "0"}{!query && ` of ${totals.data?.[folder.id] ?? (folder.id.toLowerCase() === "inbox" ? inboxTotal.data?.total : undefined) ?? ""}`}</span>
+                  <button type="button" className="group hub-email-page" aria-label="Next email page" disabled={busy || list.isFetching || !list.data?.next} onClick={()=>turnPage(page+1)}><SphereBackButton size={28} direction="right" backStyle /></button>
+                </div>
                 {list.data && !list.data.items.length && (
-                  <p>No messages in this view.</p>
+                  <p data-communications-notice>No messages in this view.</p>
                 )}
 
               </>
@@ -679,8 +694,15 @@ function MailComposer({
   onSaved: () => void;
 }) {
   const scope = useConnectorScope();
-  const draftKey = JSON.stringify(["mail-draft",scope,base,initial.draftId || initial.replyId || "new",initial.mode || "new"]);
-  const [recovered] = useState(()=>readMailState<{form:any;attachments:any[];attempt?:{signature:string;id:string}}>(localStorage,draftKey));
+  const attachmentInput = useRef<HTMLInputElement>(null);
+  const copyInputId = useId();
+  const accounts = useAccounts();
+  const sendingAccounts = (accounts.data?.accounts ?? []).filter(account => account.status === "connected" && ["gmail", "outlook"].includes(account.provider));
+  const [sendingBase, setSendingBase] = useState(base);
+  const sendingAccount = sendingAccounts.find(account => `/accounts/${account.id}` === sendingBase);
+  const sameAccount = sendingBase === base;
+  const draftKey = JSON.stringify(["mail-draft",scope,sendingBase,initial.draftId || initial.replyId || "new",initial.mode || "new", ...(sameAccount ? [] : ["from", base])]);
+  const [recovered] = useState(()=>readMailState<{form:any;attachments:any[];copyMode?:"cc"|"bcc";attempt?:{signature:string;id:string}}>(localStorage,draftKey));
   const [draftStatus,setDraftStatus] = useState(recovered ? "Recovered draft saved on this device" : "Draft saved on this device");
   const [form, setForm] = useState<{to:string;cc:string;bcc:string;subject:string;text:string}>(recovered?.form ?? {
       to: initial.to || "",
@@ -694,13 +716,15 @@ function MailComposer({
     >(recovered?.attachments ?? initial.attachments ?? []),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const [separateCopyRecipients] = useState(() => Boolean(form.cc.trim() && form.bcc.trim()));
+  const [copyMode, setCopyMode] = useState<"cc"|"bcc">(() => recovered?.copyMode === "bcc" || (!form.cc.trim() && Boolean(form.bcc.trim())) ? "bcc" : "cc");
   const attempt = useRef<{ signature: string; id: string } | undefined>(
     recovered?.attempt,
   );
   useEffect(()=>{
-    const ok=writeMailState(localStorage,draftKey,{form,attachments,attempt:attempt.current});
+    const ok=writeMailState(localStorage,draftKey,{form,attachments,copyMode,attempt:attempt.current});
     setDraftStatus(ok ? "Draft saved on this device" : "Unable to autosave on this device. Use Save draft before leaving.");
-  },[form,attachments,draftKey]);
+  },[form,attachments,copyMode,draftKey]);
   async function save(draft: boolean) {
     setBusy(true);
     setError("");
@@ -710,15 +734,16 @@ function MailComposer({
           .split(/[,;]+/)
           .map((s) => s.trim())
           .filter(Boolean);
+      if (!sendingAccount) throw new Error("Sending account is no longer connected.");
       const mail = {
         ...form,
         to: recipients(form.to),
-        cc: recipients(form.cc),
-        bcc: recipients(form.bcc),
+        cc: separateCopyRecipients || copyMode === "cc" ? recipients(form.cc) : [],
+        bcc: separateCopyRecipients || copyMode === "bcc" ? recipients(form.bcc) : [],
         attachments,
-        mode: initial.mode || "new",
-        replyId: initial.replyId,
-        draftId: initial.draftId,
+        mode: sameAccount ? initial.mode || "new" : "new",
+        replyId: sameAccount ? initial.replyId : undefined,
+        draftId: sameAccount ? initial.draftId : undefined,
       };
       const signature = JSON.stringify({ mail, draft });
       if (attempt.current && attempt.current.signature !== signature)
@@ -726,8 +751,8 @@ function MailComposer({
           "Check the previous delivery in Sent before changing and resending this draft.",
         );
       attempt.current ??= { signature, id: crypto.randomUUID() };
-      writeMailState(localStorage,draftKey,{form,attachments,attempt:attempt.current});
-      await request(`${base}/mail`, {
+      writeMailState(localStorage,draftKey,{form,attachments,copyMode,attempt:attempt.current});
+      await request(`${sendingBase}/mail`, {
         operationId: attempt.current.id,
         draft,
         mail,
@@ -742,34 +767,42 @@ function MailComposer({
   }
   return (
     <form
-      className="space-y-3"
+      className="hub-email-composer space-y-3"
       onSubmit={(e) => {
         e.preventDefault();
         void save(false);
       }}
     >
+      <label className="hub-email-from">
+        <span>From</span><div className="hub-email-from-control">{sendingAccount && <ProviderLogo provider={sendingAccount.provider} size={20} />}
+        <BrandedSelect aria-label="Sending account" value={sendingBase} disabled={busy || !!attempt.current} onChange={event => {
+          if (busy || attempt.current) return;
+          writeMailState(localStorage,draftKey,{form,attachments,copyMode,attempt:attempt.current});
+          setSendingBase(event.target.value);
+        }}>{sendingAccounts.map(account => <option key={account.id} value={`/accounts/${account.id}`}>{account.label} ({account.provider === "gmail" ? "Gmail" : "Outlook"})</option>)}</BrandedSelect></div>
+      </label>
       <p role="status" className="text-xs">{draftStatus}</p>
-      {(["to", "cc", "bcc", "subject"] as const).map((key) => (
-        <label key={key} className="block">
-          {{ to: "To", cc: "Cc", bcc: "Bcc", subject: "Subject" }[key]}
-          <input
-            className="block w-full rounded border bg-transparent p-2"
-            value={form[key]}
-            disabled={busy}
-            onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
-          />
-        </label>
-      ))}
-      <textarea
-        aria-label="Email message"
-        className="w-full min-h-48 rounded border bg-transparent p-2"
-        value={form.text}
-        disabled={busy}
-        onChange={(e) => setForm((f) => ({ ...f, text: e.target.value }))}
-      />
-      <label className="block">
-        Attachments (2 MB total)
-        <input
+      <label className="block">To<BrandedInput className="hub-email-entry" aria-label="To" value={form.to} disabled={busy} onChange={event => setForm(previous => ({...previous,to:event.target.value}))} /></label>
+      {separateCopyRecipients ? (["cc","bcc"] as const).map(key => <label key={key} className="block">{key.toUpperCase()}<BrandedInput className="hub-email-entry" aria-label={key.toUpperCase()} value={form[key]} disabled={busy} onChange={event => setForm(previous => ({...previous,[key]:event.target.value}))} /></label>) : <div className="hub-email-copy-row">
+        <label htmlFor={copyInputId}>{copyMode.toUpperCase()}</label>
+        <div className="hub-email-copy-control">
+          <BrandedInput id={copyInputId} className="hub-email-entry" aria-label={copyMode.toUpperCase()} value={form[copyMode]} disabled={busy} onChange={event => setForm(previous => ({...previous,[copyMode]:event.target.value,[copyMode === "cc" ? "bcc" : "cc"]:""}))} />
+          <button type="button" className="hub-conversation-tool" aria-label="Use BCC for copy recipients" aria-pressed={copyMode === "bcc"} title={copyMode === "bcc" ? "BCC: hide copy recipients; switch to CC" : "CC: visible copy recipients; switch to BCC"} disabled={busy || !!attempt.current} onClick={() => {
+            const next = copyMode === "cc" ? "bcc" : "cc";
+            setForm(previous => ({...previous,[next]:previous[copyMode],[copyMode]:""}));
+            setCopyMode(next);
+          }}>{copyMode === "bcc" ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}</button>
+        </div>
+      </div>}
+      <label className="block">Subject<BrandedInput className="hub-email-entry" aria-label="Subject" value={form.subject} disabled={busy} onChange={event => setForm(previous => ({...previous,subject:event.target.value}))} /></label>
+
+      <div className="hub-email-attachments">
+        <span>Attachments (2 MB total)</span>
+        <div className="hub-email-attachment-bar">
+          <button type="button" className="hub-conversation-tool hub-email-attach-button" aria-label="Add email attachments, 2 MB total maximum" title="Add attachments" disabled={busy} onClick={() => attachmentInput.current?.click()}><Plus aria-hidden="true" /></button>
+          <div className="hub-email-attachment-items">{attachments.map((attachment,index) => <span className="hub-email-attachment-item" key={index}><span>{attachment.name}</span><button type="button" disabled={busy} aria-label={`Remove attachment ${attachment.name}`} onClick={() => setAttachments(items => items.filter((_,position) => position !== index))}>Remove</button></span>)}</div>
+        </div>
+        <input ref={attachmentInput} hidden style={{display:"none"}} aria-label="Choose email attachments"
           type="file"
           multiple
           disabled={busy}
@@ -806,27 +839,25 @@ function MailComposer({
               .catch((e) => setError(e.message));
           }}
         />
+      </div>
+      <label className="hub-email-body">Body
+      <textarea
+        aria-label="Email message"
+        className="hub-branded-field hub-email-message-editor"
+        value={form.text}
+        disabled={busy}
+        onChange={(e) => setForm((f) => ({ ...f, text: e.target.value }))}
+      />
       </label>
-      {attachments.map((a, i) => (
-        <div key={i}>
-          {a.name}{" "}
-          <button
-            type="button"
-            onClick={() => setAttachments((v) => v.filter((_, n) => n !== i))}
-          >
-            Remove
-          </button>
-        </div>
-      ))}
       <ErrorText error={error} />
-      <div className="flex gap-2">
+      <div className="hub-email-compose-actions flex gap-2">
         <Button type="submit" disabled={busy}>
           Send
         </Button>
-        <Button disabled={busy} onClick={() => void save(true)}>
+        <Button type="button" disabled={busy} onClick={() => void save(true)}>
           Save draft
         </Button>
-        <Button disabled={busy} onClick={onClose}>
+        <Button type="button" disabled={busy} onClick={onClose}>
           Cancel
         </Button>
       </div>
@@ -883,7 +914,7 @@ function ExternalChat({ selection }: { selection: Selection }) {
         )}
       </div>
       <ErrorText error={q.error || error} />
-      {q.isLoading && <p>Loading messages…</p>}
+      {q.isLoading && <p data-communications-notice>Loading messages…</p>}
       {[...previous, ...(q.data?.items || [])].map((m) => (
         <article key={m.id} className="py-3 border-b border-white/15">
           <strong>{m.from}</strong>

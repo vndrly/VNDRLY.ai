@@ -6,6 +6,8 @@ import {
   ActivityIndicator,
   Alert,
   FlatList,
+  ScrollView,
+  Linking,
   RefreshControl,
   StyleSheet,
   Text,
@@ -14,11 +16,13 @@ import {
   useWindowDimensions,
 } from "react-native";
 
+import { buildNotificationMailtoUrl } from "@/lib/notification-mailto";
 import NotificationActionModal from "@/components/NotificationActionModal";
 import GateStaffingAlerts from "@/components/GateStaffingAlerts";
 import NotificationSendToModal from "@/components/NotificationSendToModal";
 import PortalPageHeader from "@/components/PortalPageHeader";
 import NotificationCategoryCarousel from "@/components/NotificationCategoryCarousel";
+import {useNativeNotificationDemo} from "@/hooks/use-notification-demo";
 import { useNotificationInbox } from "@/hooks/use-notification-inbox";
 import { useColors } from "@/hooks/useColors";
 import { apiFetch } from "@/lib/api";
@@ -35,13 +39,15 @@ import {
 // Task 7 supplies localized gate labels and empty copy; defaults keep the staged UI readable.
 const CATEGORY_LABELS: Record<string, string> = { all: "All", schedule: "Calendar", gate_crew: "Gate Crew", messages: "Messages", handoffs: "Handoffs", tasks: "Tasks", compliance: "Compliance", alerts: "Alerts" };
 
-export default function NotificationsScreen({ embedded = false, onBack }: { embedded?: boolean; onBack?: () => void }) {
+export default function NotificationsScreen({ embedded = false, onBack, popup = false }: { embedded?: boolean; onBack?: () => void; popup?: boolean }) {
   const colors = useColors();
   const { t } = useTranslation();
   const pathname = usePathname();
   const { width } = useWindowDimensions();
   const { category: categoryParam } = useLocalSearchParams<{ category?: string }>();
-  const { generation, activeCategory, selectCategory, categories, isGate, items, setItems, loading, refreshing, loadingMore, loadError, rateLimited, retryAfterSeconds, refresh, loadMore, retry } = useNotificationInbox(categoryParam ?? "all");
+  const { generation, activeCategory, selectCategory, categories, isGate, items:realItems, setItems, loading, refreshing, loadingMore, loadError, rateLimited, retryAfterSeconds, refresh, loadMore, retry } = useNotificationInbox(categoryParam ?? "all");
+  const demo=useNativeNotificationDemo(generation);
+  const items=useMemo(()=>[...new Map([...realItems,...demo.rows].map(item=>[`${item.type}:${item.id}`,item])).values()],[realItems,demo.rows]);
   const [selected, setSelected] = useState<NotificationRow | null>(null);
   const [sendToItem, setSendToItem] = useState<NotificationRow | null>(null);
   useEffect(() => { setSelected(null); setSendToItem(null); }, [generation]);
@@ -65,7 +71,8 @@ export default function NotificationsScreen({ embedded = false, onBack }: { embe
   );
 
   const filteredItems = useMemo(() => {
-    if (isGate || activeCategory === "all") return items;
+    if (activeCategory === "all") return items;
+    if(isGate)return items.filter(item=>item.displayCategory===activeCategory||effectiveNotificationCategory(item)===activeCategory);
     return items.filter((item) => effectiveNotificationCategory(item) === activeCategory);
   }, [activeCategory, items, isGate]);
 
@@ -88,6 +95,7 @@ export default function NotificationsScreen({ embedded = false, onBack }: { embe
   };
 
   const markRead = async (id: number) => {
+    if(id<0){demo.update(id,true);setSelected(cur=>cur?.id===id?{...cur,isRead:true}:cur);return;}
     try {
       await apiFetch(`/api/notifications/${id}/read`, { method: "POST" });
       updateItem(id, { isRead: true });
@@ -98,6 +106,7 @@ export default function NotificationsScreen({ embedded = false, onBack }: { embe
   };
 
   const markUnread = async (id: number) => {
+    if(id<0){demo.update(id,false);setSelected(cur=>cur?.id===id?{...cur,isRead:false}:cur);return;}
     try {
       await apiFetch(`/api/notifications/${id}/unread`, { method: "POST" });
       updateItem(id, { isRead: false });
@@ -108,6 +117,7 @@ export default function NotificationsScreen({ embedded = false, onBack }: { embe
   };
 
   const deleteNotification = async (id: number) => {
+    if(id<0){demo.remove(id);setSelected(cur=>cur?.id===id?null:cur);return;}
     try {
       await apiFetch(`/api/notifications/${id}`, { method: "DELETE" });
       setItems((xs) => xs.filter((x) => x.id !== id));
@@ -159,7 +169,7 @@ export default function NotificationsScreen({ embedded = false, onBack }: { embe
       {!embedded && <Text style={[styles.pageDescription, { color: colors.mutedForeground }]}>
         {t("notifications.description")}
       </Text>}
-      {embedded && <View style={styles.embeddedHeader}>
+      {embedded && !popup && <View style={styles.embeddedHeader}>
         <TouchableOpacity onPress={onBack} style={styles.embeddedBack} accessibilityRole="button" accessibilityLabel="Back">
           <Ionicons name="arrow-back-circle" size={36} color={colors.primary} />
         </TouchableOpacity>
@@ -167,7 +177,7 @@ export default function NotificationsScreen({ embedded = false, onBack }: { embe
         <Text style={[styles.embeddedTitle, { color: colors.foreground }]}>{t("notifications.title")}</Text>
         <View style={[styles.cardActions, styles.embeddedActions]}>
           <TouchableOpacity
-            onPress={() => router.push(pathname.endsWith("/gate-notifications") ? "/(tabs)/gate-notification-preferences" : "/notification-preferences")}
+            onPress={() => router.push("/work-hub/profile?section=notifications" as never)}
             style={styles.iconBtn}
             accessibilityRole="button"
             accessibilityLabel={t("notifications.preferencesTitle")}
@@ -192,9 +202,7 @@ export default function NotificationsScreen({ embedded = false, onBack }: { embe
         <TouchableOpacity
           onPress={() =>
             router.push(
-              pathname.endsWith("/gate-notifications")
-                ? "/(tabs)/gate-notification-preferences"
-                : "/notification-preferences",
+              "/work-hub/profile?section=notifications" as never,
             )
           }
           style={styles.iconBtn}
@@ -212,144 +220,35 @@ export default function NotificationsScreen({ embedded = false, onBack }: { embe
           <Feather name="check-circle" size={18} color={colors.primary} />
         </TouchableOpacity>
       </View>}
-      <NotificationCategoryCarousel
-        miniCard={embedded}
-        categories={categories}
-        activeCategory={activeCategory}
-        unread={categoryUnread}
-        width={width}
-        onSelect={selectCategory}
-        label={(id) => t(`notifications.categories.${id}`, { defaultValue: CATEGORY_LABELS[id] ?? id })}
-      />
-      <View
-        style={[styles.categoryDivider, { backgroundColor: colors.border }]}
-        testID="notifications-category-divider"
-      />
-      {rateLimited ? (
-        <View
-          style={[
-            styles.slowDownBanner,
-            { backgroundColor: colors.muted, borderColor: colors.border },
-          ]}
-          accessibilityRole="alert"
-          testID="notifications-slow-down-banner"
-        >
-          <Feather name="clock" size={14} color={colors.mutedForeground} />
-          <Text
-            style={[styles.slowDownText, { color: colors.mutedForeground }]}
-          >
-            {retryAfterSeconds != null
-              ? t("notifications.slowDown.retryIn", {
-                  seconds: retryAfterSeconds,
-                })
-              : t("notifications.slowDown.brief")}
-          </Text>
-        </View>
-      ) : null}
-
-      {loading ? (
-        <ActivityIndicator style={{ marginTop: 40 }} color={colors.primary} />
-      ) : (
+      <ScrollView testID="notifications-category-divider" horizontal showsHorizontalScrollIndicator={false} style={{flexGrow:0,borderBottomWidth:2,borderBottomColor:colors.primary}} contentContainerStyle={{gap:12,paddingHorizontal:12,paddingTop:12,paddingBottom:4}}>
+       {categories.map(id=><TouchableOpacity key={id} testID={`notifications-tab-${id}`} accessibilityRole="tab" accessibilityState={{selected:activeCategory===id}} aria-selected={activeCategory===id} onPress={()=>selectCategory(id)} style={{minHeight:32,justifyContent:"center"}}><Text style={{color:activeCategory===id?colors.primary:"#fff",fontSize:11}}>{t(`notifications.categories.${id}`,{defaultValue:CATEGORY_LABELS[id]??id})} ({items.filter(item=>id==="all"||(isGate&&item.displayCategory===id)||effectiveNotificationCategory(item)===id).length})</Text></TouchableOpacity>)}
+      </ScrollView>
         <FlatList
-          style={{ flex: 1 }}
+          style={{flex:1}}
           data={filteredItems}
-          keyExtractor={(item) => String(item.id)}
-          contentContainerStyle={{ padding: 16 }}
-          ListHeaderComponent={<GateStaffingAlerts />}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={refresh}
-            />
-          }
-          ListEmptyComponent={
-            <Text style={[styles.empty, { color: colors.mutedForeground }]}>
-              {loadError ? t("notifications.loadFailed") : isGate && activeCategory !== "all"
-                ? t(`notifications.emptyCategories.${activeCategory}`, { defaultValue: `No ${(CATEGORY_LABELS[activeCategory] ?? activeCategory).toLowerCase()} notifications yet.` })
-                : t("notifications.empty")}
-            </Text>
-          }
-          onEndReached={() => { if (!loadError) void loadMore(); }}
+          keyExtractor={item=>String(item.id)}
+          contentContainerStyle={{paddingHorizontal:12}}
+          refreshControl={<RefreshControl refreshing={false} onRefresh={()=>void refresh()} tintColor="transparent" colors={["transparent"]} progressBackgroundColor="transparent" />}
+          onEndReached={()=>loadMore()}
           onEndReachedThreshold={0.3}
-          ListFooterComponent={loadingMore ? <ActivityIndicator color={colors.primary} /> : loadError && !rateLimited ? (
-            <View testID="notifications-load-error" accessibilityRole="alert">
-              <Text style={{ color: colors.mutedForeground }}>{t("notifications.loadFailed")}</Text>
-              <TouchableOpacity onPress={retry} testID="notifications-retry" accessibilityRole="button">
-                <Text style={{ color: colors.primary }}>{t("common.retry", { defaultValue: "Retry" })}</Text>
-              </TouchableOpacity>
-            </View>
-          ) : null}
           renderItem={({ item }) => {
-            const meta = NOTIFICATION_TYPE_META[item.type];
-            const labelText = notificationTypeLabel(item, t);
-            return (
-              <TouchableOpacity
-                onPress={() => onCardPress(item)}
-                style={[
-                  styles.card,
-                  {
-                    backgroundColor: colors.card,
-                    borderColor: item.isRead ? colors.border : colors.primary,
-                  },
-                ]}
-                testID={`notification-${item.id}`}
-              >
-                <View style={styles.cardHeaderRow}>
-                  {meta ? (
-                    <View
-                      style={[
-                        styles.typeBadge,
-                        {
-                          backgroundColor: item.isRead ? colors.muted : colors.primary,
-                        },
-                      ]}
-                      testID={`notification-${item.id}-type-${item.type}`}
-                    >
-                      <Feather
-                        name={meta.icon}
-                        size={12}
-                        color={item.isRead ? colors.mutedForeground : colors.primaryForeground}
-                      />
-                      <Text
-                        style={[
-                          styles.typeBadgeText,
-                          {
-                            color: item.isRead
-                              ? colors.mutedForeground
-                              : colors.primaryForeground,
-                          },
-                        ]}
-                      >
-                        {labelText}
-                      </Text>
-                    </View>
-                  ) : (
-                    <Text style={[styles.cardCat, { color: colors.mutedForeground }]}>
-                      {labelText}
-                    </Text>
-                  )}
-                </View>
-                <Text
-                  style={[
-                    styles.cardTitle,
-                    { color: item.isRead ? colors.mutedForeground : colors.primary },
-                  ]}
-                >
-                  {item.title}
-                </Text>
-                {item.body ? (
-                  <Text numberOfLines={1} style={[styles.cardBody, { color: colors.foreground }]}>
-                    {item.body}
-                  </Text>
-                ) : null}
-                <Text style={[styles.cardMeta, { color: colors.mutedForeground }]}>
-                  {timeAgo(item.createdAt)}
-                </Text>
-              </TouchableOpacity>
-            );
+            const meta=NOTIFICATION_TYPE_META[item.type];
+            const labelText=notificationTypeLabel(item,t);
+            const action=(icon:React.ComponentProps<typeof Feather>["name"],label:string,run:()=>void)=><TouchableOpacity accessibilityRole="button" accessibilityLabel={label} onPress={event=>{event.stopPropagation();run();}} style={{width:24,height:24,alignItems:"center",justifyContent:"center"}}><Feather name={icon} size={16} color={colors.primary}/></TouchableOpacity>;
+            return <TouchableOpacity onPress={()=>onCardPress(item)} style={{paddingVertical:5,borderBottomWidth:1,borderBottomColor:colors.border,gap:2}} testID={`notification-${item.id}`}>
+              <View style={{flexDirection:"row",gap:8,alignItems:"center"}}>
+               <View style={{flex:1,minWidth:0,flexDirection:"row",gap:4,alignItems:"center"}}><Feather name={meta?.icon??"bell"} size={12} color={colors.primary}/><Text numberOfLines={1} style={{color:colors.primary,fontSize:10,flexShrink:1}}>{labelText} · {timeAgo(item.createdAt)}</Text></View>
+               <View style={{flexDirection:"row",gap:5}}>
+                {action(item.isRead?"mail":"check-circle",item.isRead?t("notifications.markUnread"):t("notifications.markRead"),()=>void(item.isRead?markUnread(item.id):markRead(item.id)))}
+                {action("trash-2",t("notifications.delete"),()=>void deleteNotification(item.id))}
+                {action("mail",t("notifications.shareViaEmail"),()=>void Linking.openURL(buildNotificationMailtoUrl({...item,typeLabel:labelText})))}
+               </View>
+              </View>
+              <Text numberOfLines={1} style={{color:"#fff",fontSize:14,fontWeight:"600",lineHeight:18}}>{item.title}</Text>
+              {item.body?<Text numberOfLines={1} style={{color:colors.foreground,fontSize:12,lineHeight:18}}>{item.type==="preview"?"Sample · ":""}{item.body}</Text>:null}
+            </TouchableOpacity>;
           }}
         />
-      )}
       </View>
 
       <NotificationActionModal

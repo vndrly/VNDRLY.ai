@@ -35,7 +35,7 @@ export function GateMapPinFlyout({ latitude, longitude, siteId, sites, es, onClo
       <div className="gate-map-pin-coordinates"><label>{t("Latitude", "Latitud")}<BrandedInput required type="number" step="any" min={-90} max={90} value={lat} onChange={event => setLat(event.target.value)} disabled={saving} /></label><label>{t("Longitude", "Longitud")}<BrandedInput required type="number" step="any" min={-180} max={180} value={lng} onChange={event => setLng(event.target.value)} disabled={saving} /></label></div>
       <label>{t("Details", "Detalles")}<textarea maxLength={2000} value={notes} onChange={event => setNotes(event.target.value)} disabled={saving} rows={3} /></label>
       <p className="text-xs text-muted-foreground">{t("Shared with your company", "Compartido con su empresa")}</p>
-      {error && <p role="alert">{error}</p>}
+      {error && <></>}
       <div className="gate-map-pin-actions"><PngPillButton color="brand" type="submit" disabled={saving || !label.trim() || !site}>{saving ? t("Saving…", "Guardando…") : t("Save Pin", "Guardar pin")}</PngPillButton><PngPillButton color="brand" type="button" disabled={saving} onClick={onClose}>{t("Cancel", "Cancelar")}</PngPillButton></div>
     </form>
   </VendorEditFlyout></Dialog.Root>;

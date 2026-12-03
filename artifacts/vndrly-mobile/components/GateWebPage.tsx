@@ -188,7 +188,7 @@ export default function GateWebPage({ path, control, nativeWorkday, nativeToday:
   if (path.startsWith("/work-hub")) Object.entries(params).forEach(([key, value]) => { if (key !== "module" && !key.startsWith("gate") && typeof value === "string") url.searchParams.set(key, value); });
   url.searchParams.set("gateBackBridge", "1");
   url.searchParams.set("gateLanguage", i18n.language?.startsWith("es") ? "es" : "en");
-  if (Platform.OS === "ios") url.searchParams.set("gateDevice", "ios");
+  if (Platform.OS === "ios") { url.searchParams.set("gateDevice", "ios"); if(path === "/work-hub/chat")url.searchParams.set("gateFormFactor", Platform.isPad ? "tablet" : "phone"); }
   if (nativeWorkday) url.searchParams.set("gateNativeWorkday", "1");
   if (CoverageCard) url.searchParams.set("gateNativeCoverage", "1");
   if (AwayCard) url.searchParams.set("gateNativeAway", "1");

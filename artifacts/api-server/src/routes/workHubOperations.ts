@@ -128,6 +128,7 @@ import {coverageOwners} from "../work-hub/coverage-rules";
 import workHubMeetingReplayRouter from "./workHubMeetingReplay";
 import { assertOwnerMatchesChannel, assertOwnerUsers } from "../work-hub/owner-users";
 import { canManageTaskAssignments, currentTaskAssignmentSession, taskAssignmentPeople } from "../work-hub/task-assignment";
+import { assertCanLinkTask, assertTaskHasNoTicket, assertTicketAcceptsTaskLink, readTaskLinkTicket, recordTaskTicketAttribution, taskTicketAttributionPayload, taskTicketEventType, taskTicketNumber } from "../work-hub/task-ticket-attribution";
 import { taskCreationAccess, isUnassignedTaskCompletion } from "../work-hub/task-hopper-policy";
 import {
   recordTrackingException,
@@ -669,11 +670,13 @@ router.get("/work-hub/tasks", async (req, res) => {
     const page = rows.slice(0, 100);
     const events = page.length ? await db.select().from(workHubTaskEventsTable)
       .where(and(inArray(workHubTaskEventsTable.taskId, page.map(task => task.id)),
-        inArray(workHubTaskEventsTable.eventType, ["assigned", "status.completed"])))
+        inArray(workHubTaskEventsTable.eventType, ["assigned", "status.completed", taskTicketEventType])))
       .orderBy(desc(workHubTaskEventsTable.createdAt)) : [];
+    const linkedTasks = new Set(events.filter(event => event.eventType === taskTicketEventType).map(event => event.taskId));
     return res.json({ scope: company ? "company" : "self", tasks: page.map(task => ({
       ...task,
       ...dashboardTaskTiming(task, events),
+      ticketLinked: linkedTasks.has(task.id),
     })), nextCursor: rows.length > 100 ? page.at(-1)!.id : null });
   }
   const exactTask = z.string().uuid().optional().safeParse(req.query.task);
@@ -1571,6 +1574,45 @@ router.get("/work-hub/tasks/:id/assignment-options", async (req, res) => {
     return res.json({ owner, people: await taskAssignmentPeople(owner) });
   } catch (error) { return failure(res, error); }
 });
+router.get("/work-hub/tasks/:id/ticket-link", async (req, res) => {
+  const saved = actor(req);
+  if (!saved) return sendApiError(res, 401, "auth.unauthenticated", "Authentication required");
+  res.setHeader("Cache-Control", "no-store");
+  try {
+    const session = await currentTaskAssignmentSession(saved);
+    const taskId = z.uuid().parse(req.params.id);
+    const ticketId = taskTicketNumber.parse(req.query.number);
+    const [task] = await db.select().from(workHubTasksTable).where(eq(workHubTasksTable.id, taskId)).limit(1);
+    assertCanLinkTask(session, task);
+    const ticket = await readTaskLinkTicket(db, session, task, ticketId);
+    await assertTicketAcceptsTaskLink(db, ticketId);
+    await assertTaskHasNoTicket(db, taskId);
+    return res.json({ ...ticket, owner: { type: task.ownerOrgType, id: task.ownerOrgId }, taskVersion: task.version });
+  } catch (error) { return failure(res, error); }
+});
+
+router.post("/work-hub/tasks/:id/ticket-link", async (req, res) => {
+  const saved = actor(req);
+  if (!saved) return sendApiError(res, 401, "auth.unauthenticated", "Authentication required");
+  try {
+    const session = { ...await currentTaskAssignmentSession(saved), userId: saved.userId };
+    const taskId = z.uuid().parse(req.params.id);
+    const envelope = workHubCommandEnvelopeSchema.parse(req.body);
+    const payload = taskTicketAttributionPayload.parse(envelope.payload);
+    const result = await executeWorkHubCommand({ userId: saved.userId, source: clientSource(req) }, "task.ticket-link", envelope,
+      tx => recordTaskTicketAttribution(tx, session, taskId, envelope.owner, envelope.expectedVersion, payload), async tx => {
+      const [task] = await tx.select().from(workHubTasksTable).where(eq(workHubTasksTable.id, taskId)).limit(1);
+      assertCanLinkTask(session, task);
+      if (task.ownerOrgType !== envelope.owner.type || task.ownerOrgId !== envelope.owner.id) throw new WorkHubAccessError("not_found");
+      await readTaskLinkTicket(tx, session, task, payload.ticketId);
+    });
+    if (result.resource.taskId !== taskId || result.resource.ticketId !== payload.ticketId || result.resource.minutesWorked !== payload.minutesWorked) {
+      throw new ChangeOverError(409, "work_hub.operation_conflict", "This link request was already used for another attribution.");
+    }
+    return res.json(result);
+  } catch (error) { return failure(res, error); }
+});
+
 router.patch("/work-hub/tasks/:id", async (req, res) => {
   const savedSession = actor(req);
   if (!savedSession)

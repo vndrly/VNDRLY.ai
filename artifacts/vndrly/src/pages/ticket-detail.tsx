@@ -54,6 +54,7 @@ import StarRating from "@/components/star-rating";
 import TicketStatusStepper from "@/components/ticket-status-stepper";
 import { TicketSiteVisitSummaryCard } from "@/components/ticket-site-visit-summary-card";
 import { CrewTimeSection } from "@/components/crew-time-section";
+import { TicketLinkedTasks } from "@/components/ticket-linked-tasks";
 import { TicketNudgePanel } from "@/components/ticket-nudge-panel";
 import { TicketFlagPanel } from "@/components/ticket-flag-panel";
 import { getGoogleMapsUrl } from "@/lib/maps";
@@ -2481,6 +2482,7 @@ export default function TicketDetail({ id }: { id: number }) {
         canEdit={canEdit && user?.role !== "admin" && user?.role !== "partner"}
         canEditRoster={canEdit && user?.role !== "partner"}
       />
+      <TicketLinkedTasks ticketId={id} />
 
       {ticket?.scheduledStartAt && (
         <CrewTrackerSection ticketId={id} canSee={canSeeCrewTracker} />

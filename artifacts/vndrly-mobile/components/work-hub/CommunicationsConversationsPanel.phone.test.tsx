@@ -1,0 +1,16 @@
+import React, { useState } from "react";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
+vi.mock("react-i18next",()=>({useTranslation:()=>({i18n:{language:"en"}})}));
+vi.mock("@/hooks/useColors", () => ({useColors:()=>({primary:"#00bcd4"})}));
+vi.mock("./NativeWorkHubCommunications",()=>({isDirectChat:(row:any)=>row.contextKind==="chat"}));
+vi.mock("./WorkspacePanel",()=>({WorkspaceRow:({label,onPress}:any)=><button onClick={onPress}>{label}</button>}));
+vi.mock("@/components/WorkHubConversation",()=>({default:({channel,onClose,backLabel}:any)=><section aria-label="Conversation"><span>{channel.name}</span><button onClick={onClose}>{backLabel}</button></section>}));
+import CommunicationsConversationsPanel from "./CommunicationsConversationsPanel";
+const channels={data:[{id:"chat",name:"Synthetic chat",contextKind:"chat"},{id:"crew",name:"Synthetic channel",contextKind:"crew"}],isPending:false,isError:false} as any;
+function Harness({section}:{section:"chat"|"channels"}){const [selected,onSelect]=useState<string>();return <CommunicationsConversationsPanel section={section} channels={channels} selected={selected} onSelect={onSelect} search="" layout="portrait" fullscreen/>;}
+for(const section of ["chat","channels"] as const)it(`phone ${section} uses list, full conversation, then Back`,()=>{
+ render(<Harness section={section}/>);const label=section==="chat"?"Synthetic chat":"Synthetic channel";
+ fireEvent.click(screen.getByRole("button",{name:label}));expect(screen.queryByRole("button",{name:label})).toBeNull();expect(screen.getByRole("region",{name:"Conversation"})).toBeTruthy();
+ fireEvent.click(screen.getByRole("button",{name:section==="chat"?"Back to chats":"Back to channels"}));expect(screen.queryByRole("region",{name:"Conversation"})).toBeNull();expect(screen.getByRole("button",{name:label})).toBeTruthy();
+});

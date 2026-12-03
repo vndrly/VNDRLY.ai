@@ -136,6 +136,11 @@ function createServer() {
 }
 
 function onListening(): void {
+  if (process.env.NODE_ENV === "development" && process.env.VNDRLY_LOCAL_REQUESTS_ONLY === "1") {
+    listenAttempts = 0;
+    logger.info({ port }, "Local API listening with startup jobs disabled");
+    return;
+  }
   if (!billingReconciler) {
     try {
       billingReconciler = createCanonicalBillingReconciler(() =>

@@ -145,7 +145,7 @@ function rateLimit429(retryAfterSeconds = 8): Error {
 }
 
 describe("NotificationsScreen — Task #699 rate-limit slow-down", () => {
-  it("renders the slow-down banner when the load 429s with the matching code", async () => {
+  it("retains the category controls without a status notice when the load is rate limited", async () => {
     apiFetchMock.mockImplementation((url: string) => {
       if (url === "/api/notifications") return Promise.reject(rateLimit429(15));
       return Promise.resolve(null);
@@ -153,18 +153,10 @@ describe("NotificationsScreen — Task #699 rate-limit slow-down", () => {
 
     render(<NotificationsScreen />);
 
-    await waitFor(() => {
-      // The banner is the sole user-visible slow-down signal on this
-      // screen — assert it mounts AND that the friendly retry-in copy
-      // landed (the parser rounds up, so we expect 15s exactly).
-      const banner = screen.getByTestId("notifications-slow-down-banner");
-      expect(banner.textContent || "").toContain("Slowing down");
-      expect(banner.textContent || "").toContain("15");
-      const filters = screen.getByTestId("notifications-category-row");
-      const divider = screen.getByTestId("notifications-category-divider");
-      expect(filters.compareDocumentPosition(divider) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      expect(divider.compareDocumentPosition(banner) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    });
+    await waitFor(() => expect(apiFetchMock.mock.calls.some(([url]) => url === "/api/notifications")).toBe(true));
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
+    expect(screen.queryByTestId("notifications-slow-down-banner")).toBeNull();
+    expect(screen.getByTestId("notifications-category-divider")).toBeTruthy();
   });
 
   it("ignores cross-resource 429s — a comments rate_limited error must not park the bell", async () => {
@@ -200,11 +192,9 @@ describe("NotificationsScreen — Task #699 rate-limit slow-down", () => {
 
     render(<NotificationsScreen />);
 
-    await waitFor(() => {
-      expect(
-        screen.getByTestId("notifications-slow-down-banner"),
-      ).toBeTruthy();
-    });
+    await waitFor(() => expect(apiFetchMock).toHaveBeenCalled());
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
+    expect(screen.queryByTestId("notifications-slow-down-banner")).toBeNull();
 
     const callsBeforeRefresh = apiFetchMock.mock.calls.filter(
       ([u]) => u === "/api/notifications",

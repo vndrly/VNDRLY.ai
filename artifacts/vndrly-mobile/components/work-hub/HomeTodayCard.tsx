@@ -137,7 +137,6 @@ export default function HomeTodayCard({
           accessibilityRole="button"
           accessibilityLabel={row.value ? `${row.label} ${row.value}` : row.label}
           accessibilityState={{ expanded: Boolean(expanded[row.key]) }}
-          disabled={!row.value}
           onPress={() => setExpanded(current => ({ ...current, [row.key]: !current[row.key] }))}
           style={({ pressed }) => ({
             ...disclosureRow,
@@ -173,11 +172,9 @@ export default function HomeTodayCard({
           </View>
         </Pressable>
         {expanded[row.key] && <View accessibilityLabel={`${row.label} items`} style={{ borderTopWidth: 1, borderTopColor: "#3a3a3a", paddingLeft: inset, paddingTop: 4, paddingBottom: 10 }}>
-          {row.warning && <Text style={{ color: "#a3a3a3", fontSize: 12, lineHeight: 18, paddingVertical: 10 }}>{row.warning}</Text>}
           {row.items.map((item, index) => item.onPress ? <Pressable key={`${item.key}:${index}`} accessibilityRole="link" accessibilityLabel={item.title} onPress={item.onPress} style={{ borderTopWidth: 1, borderTopColor: "#3a3a3a", minHeight: 48, justifyContent: "center", paddingVertical: 12 }}>
             <Text style={{ color: "#ececec", fontSize: 14, lineHeight: 20 }}>{item.title}</Text>
           </Pressable> : <Text key={`${item.key}:${index}`} style={{ borderTopWidth: 1, borderTopColor: "#3a3a3a", minHeight: 48, paddingVertical: 12, color: "#a3a3a3", fontSize: 12, lineHeight: 18 }}>{item.title}</Text>)}
-          {row.empty && <Text style={{ color: "#a3a3a3", fontSize: 12, lineHeight: 18, paddingVertical: 10 }}>{row.empty}</Text>}
         </View>}
       </React.Fragment>)}
       </View>

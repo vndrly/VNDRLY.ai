@@ -6,6 +6,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const { apiFetch, list, auth, params } = vi.hoisted(() => ({
@@ -170,9 +171,9 @@ it("uses server categories above the list and pages 25 rows with the exact compo
   render(<NotificationsScreen />);
   await screen.findByTestId("notification-26");
   expect(screen.getAllByTestId(/^notification-\d+$/)).toHaveLength(25);
-  expect(screen.getByTestId("notifications-tab-all").textContent).toBe("All");
+  expect(screen.getByTestId("notifications-tab-all").textContent).toBe("All (25)");
   expect(screen.getByTestId("notifications-tab-tasks").textContent).toBe(
-    "Tasks",
+    "Tasks (25)",
   );
   expect(
     screen
@@ -191,7 +192,7 @@ it("uses server categories above the list and pages 25 rows with the exact compo
   expect(
     screen
       .getByTestId("notification-results")
-      .contains(screen.getByTestId("notifications-category-row")),
+      .contains(screen.getByTestId("notifications-category-divider")),
   ).toBe(false);
   expect(
     screen
@@ -338,14 +339,14 @@ it("shows a category-specific empty state and keeps failed paging retryable with
   });
   render(<NotificationsScreen />);
   await screen.findByTestId("notification-10");
-  fireEvent.click(screen.getByTestId("load-more"));
-  await screen.findByTestId("notifications-load-error");
+  await act(async () => { await list.props.onEndReached(); });
+  expect(screen.queryByTestId("notifications-load-error")).toBeNull();
   expect(screen.getByTestId("notification-10")).toBeTruthy();
   fail = false;
-  fireEvent.click(screen.getByTestId("notifications-retry"));
+  fireEvent.click(screen.getByTestId("load-more"));
   await screen.findByTestId("notification-9");
   fireEvent.click(screen.getByTestId("notifications-tab-messages"));
-  await screen.findByText("No messages notifications yet.");
+  await waitFor(() => expect(screen.queryAllByTestId(/^notification-\d+$/)).toHaveLength(0));expect(screen.queryByText("No messages notifications yet.")).toBeNull();
   expect(screen.queryByTestId("notifications-load-error")).toBeNull();
 });
 
@@ -367,7 +368,7 @@ it("retries an office refresh after the shared notification cooldown expires", a
   });
   expect(screen.getByTestId("notification-1")).toBeTruthy();
   await act(async () => fireEvent.click(screen.getByTestId("refresh")));
-  expect(screen.getByTestId("notifications-slow-down-banner")).toBeTruthy();
+  expect(screen.queryByTestId("notifications-slow-down-banner")).toBeNull();
   await act(async () => vi.advanceTimersByTimeAsync(2100));
   expect(screen.getByTestId("notification-2")).toBeTruthy();
   expect(calls).toBe(3);
@@ -406,13 +407,9 @@ it("keeps a read-state change made while the next page is in flight", async () =
   await act(async () =>
     fireEvent.click(screen.getByLabelText("notifications.markAll")),
   );
-  expect(screen.getByTestId("notification-10").style.borderTopColor).toBe(
-    "rgb(128, 128, 128)",
-  );
+  expect(within(screen.getByTestId("notification-10")).getByLabelText("notifications.markUnread")).toBeTruthy();
   await act(async () => page.resolve(envelope([row(10), row(9)])));
-  expect(screen.getByTestId("notification-10").style.borderTopColor).toBe(
-    "rgb(128, 128, 128)",
-  );
+  expect(within(screen.getByTestId("notification-10")).getByLabelText("notifications.markUnread")).toBeTruthy();
 });
 
 it.each(["refresh", "retry"])(
@@ -438,8 +435,9 @@ it.each(["refresh", "retry"])(
     await screen.findByTestId("notification-1");
     fireEvent.click(screen.getByTestId("refresh"));
     if (operation === "retry") {
-      await screen.findByTestId("notifications-retry");
-      fireEvent.click(screen.getByTestId("notifications-retry"));
+      await waitFor(() => expect(listCalls()).toHaveLength(2));
+      await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
+      fireEvent.click(screen.getByTestId("refresh"));
     }
     const requestCount = operation === "refresh" ? 2 : 3;
     await waitFor(() => expect(listCalls()).toHaveLength(requestCount));

@@ -63,19 +63,18 @@ export function WorkHubHome() {
   const dashboardRead = nativeToday ? readWorkHubHome : workHubRequest;
   const home = useQuery<Row>({ queryKey: ["work-hub", "home", ...identity], queryFn: () => dashboardRead("/home"), enabled: !!user, refetchInterval: 15000 });
   const channels = useQuery<Row[]>({ queryKey: ["work-hub", "/channels", ...identity], queryFn: () => dashboardRead("/channels"), enabled: !!user, refetchInterval: 15000 });
-  const operationsQuery = { queryKey: ["work-hub-home-operations", ...identity], queryFn: () => read<{ categories: string[] }>("/api/company-operations") };
+  const operationsQuery = { staleTime: 60_000, queryKey: ["work-hub-home-operations", ...identity], queryFn: () => read<{ categories: string[] }>("/api/company-operations") };
   const operations = useQuery({ ...operationsQuery, enabled: !!user?.vendorId });
   const gate = canUseGateWorkspace(user, operations.data?.categories ?? []);
-  const showShiftShell = nativeWorkday && !gate && operations.isPending
-    && new URLSearchParams(window.location.search).get("gateWorkHubShifts") === "1";
-  const shiftsCard = gate ? <WorkforcePanel summaryOnly skipIncomingOffers={nativeWorkday} /> : showShiftShell ? <WorkforceSummaryShell /> : null;
+  const showShiftShell = !gate && !operations.data && canUseGateWorkspace(user, ["gate"]);
+  const shiftsCard = gate ? <WorkforcePanel summaryOnly skipIncomingOffers /> : showShiftShell ? <WorkforceSummaryShell /> : null;
   const sites = useQuery<{ sites: { id: number; name: string }[] }>({
     queryKey: ["work-hub-home-gates", ...identity],
     queryFn: () => nativeToday ? readWorkHubGateSites() : changeOverRequest("/sites"),
     enabled: gate, retry: false, refetchInterval: 30000,
   });
   const notices = useQuery({ queryKey: ["work-hub-home-notices", ...identity], queryFn: () => read<Row[] | { items: Row[]; nextCursor?: string }>("/api/notifications?limit=100"), enabled: !!user, refetchInterval: 30000 });
-  const { work, safety, pending } = useDailyWork(nativeToday ? () => qc.fetchQuery(operationsQuery) : undefined);
+  const { work, safety, pending } = useDailyWork(() => qc.fetchQuery(operationsQuery));
   const accounts = useAccounts(!nativeWorkday || Boolean(user));
   const emailAccounts = accounts.data?.accounts.filter(account => account.status === "connected" && ["gmail", "outlook"].includes(account.provider)) ?? [];
   const inbox = useInboxCounts(emailAccounts, !nativeWorkday);
@@ -101,9 +100,9 @@ export function WorkHubHome() {
   const noticeRows = notices.data ? Array.isArray(notices.data) ? notices.data : notices.data.items : undefined;
   const attentionNotices = noticeRows?.filter(n => n.type !== "safety_event_closed" && (!n.isRead || ["cert_expired", "cert_expiring", "safety_stop_work", "safety_event_hipo"].includes(n.type)) && !pending.some(event => n.link === `/safety/${event.id}`) && !(activeTasks ?? []).some(task => n.link === `/work-hub/tasks/${task.id}` || n.link === `/work-hub/tasks?task=${task.id}`));
   const openAnnouncements = home.data?.announcements?.filter(({ announcement, recipient }: Row) => announcement.urgency === "urgent" || announcement.acknowledgementRequired && !recipient?.acknowledgedAt) ?? [];
-  const attentionCount = activeTasks && safety.isSuccess && attentionNotices ? activeTasks.length + pending.length + attentionNotices.length + openAnnouncements.length : undefined;
-  const workCount = work.data && !work.data.unavailable.length && (!gate || sites.isSuccess) ? work.data.items.length + (gate ? sites.data?.sites.length ?? 0 : 0) : undefined;
-  const unavailable = c("Unavailable", "No disponible"), count = (value?: number, suffix = c("items", "elementos")) => value === undefined ? unavailable : `${value} ${suffix}`;
+  const attentionCount = activeTasks !== undefined || safety.data !== undefined || attentionNotices !== undefined ? (activeTasks?.length ?? 0) + pending.length + (attentionNotices?.length ?? 0) + openAnnouncements.length : undefined;
+  const workCount = work.data || gate && sites.data ? (work.data?.items.length ?? 0) + (gate ? sites.data?.sites.length ?? 0 : 0) : undefined;
+  const unavailable = "", count = (value?: number, suffix = c("items", "elementos")) => value === undefined ? unavailable : `${value} ${suffix}`;
 
   const todayTitle = c("Today", "Hoy");
   const todaySubtitle = c("Your schedule, work, and priorities", "Su horario, trabajo y prioridades");
@@ -111,24 +110,24 @@ export function WorkHubHome() {
   const todayRows = nativeToday ? [
     { key: "calendar", label: c("Calendar", "Calendario"), value: todayCount(calendar?.length, home.isPending),
       items: calendar?.map(item => ({ key: item.id, title: item.title, href: item.href })) ?? [],
-      empty: calendar?.length === 0 ? c("No upcoming calendar items.", "No hay próximos eventos.") : undefined },
+      empty: undefined },
     { key: "work", label: c("My Work", "Mi trabajo"), value: todayCount(workCount, work.isPending || Boolean(user?.vendorId && operations.isPending) || (gate && sites.isPending)),
-      warning: (work.isError || work.data?.unavailable.length || gate && sites.isError) ? c("Some work sources are unavailable. This list may be incomplete.", "Algunas fuentes no están disponibles. La lista puede estar incompleta.") : undefined,
+      warning: undefined,
       items: [...(work.data?.items ?? []).map(item => ({ key: item.id, title: item.title, href: item.href })),
         ...(gate ? sites.data?.sites ?? [] : []).map(site => ({ key: site.id, title: site.name, href: `/gate/change-over?siteId=${site.id}` }))],
-      empty: workCount === 0 ? c("No active work items.", "No hay trabajo activo.") : undefined },
+      empty: undefined },
     { key: "attention", label: c("Needs Attention", "Requiere atención"), value: todayCount(attentionCount, home.isPending || safety.isPending || notices.isPending),
       items: [...(activeTasks ?? []).map(task => ({ key: task.id, title: task.title, href: `/work-hub/tasks?task=${task.id}` })),
         ...(attentionNotices ?? []).map(notice => ({ key: notice.id, title: notice.title, href: notice.link || "/work-hub/chat?view=notifications" })),
         ...pending.map(row => ({ key: row.id, title: row.title, href: `/safety/${row.id}` })),
         ...openAnnouncements.map(({ announcement }: Row) => ({ key: announcement.id, title: announcement.title, href: undefined }))],
-      empty: attentionCount === 0 ? c("Nothing needs attention.", "Nada requiere atención.") : undefined },
+      empty: undefined },
     { key: "safety", label: c("Safety", "Seguridad"), value: todayCount(safety.isSuccess ? pending.length : undefined, safety.isPending),
       items: pending.map(row => ({ key: row.id, title: row.title, href: `/safety/${row.id}` })),
-      empty: safety.isSuccess && !pending.length ? c("No active safety items.", "No hay elementos de seguridad activos.") : undefined },
+      empty: undefined },
     { key: "tasks", label: c("Tasks & Crews", "Tareas y cuadrillas"), value: todayCount(activeTasks?.length, home.isPending),
       items: (activeTasks ?? []).map(task => ({ key: task.id, title: task.title, href: `/work-hub/tasks?task=${task.id}` })),
-      empty: activeTasks?.length === 0 ? c("No active tasks.", "No hay tareas activas.") : undefined },
+      empty: undefined },
   ] : [];
   const communicationsTitle = c("Communications", "Comunicaciones");
   const communicationsSubtitle = c("Stay connected with multi-role communications", "Manténgase conectado con comunicaciones entre roles");
@@ -141,15 +140,15 @@ export function WorkHubHome() {
     { key: "notifications", label: c("Notifications", "Notificaciones"), icon: Bell, rows: noticeRows },
   ].map(({ key, label, icon, rows }) => {
     const href = `/work-hub/chat?view=${key}`;
-    return { key, label, icon, value: rows ? String(rows.length) : "…", href, viewAll: `${c("View all", "Ver todos")} ${label}`,
-      empty: rows?.length === 0 ? c("No items.", "No hay elementos.") : undefined,
+    return { key, label, icon, value: rows ? String(rows.length) : "", href, viewAll: `${c("View all", "Ver todos")} ${label}`,
+      empty: undefined,
       items: rows?.map((row: Row, index) => ({ key: String(row.id ?? index), title: row.title || row.name || label,
         href: href + (["chat", "channels"].includes(key) ? `&channel=${encodeURIComponent(row.id)}` : "") })) ?? [] };
   });
   const emailLabel = c("Emails", "Correos");
-  const emailValue = String(inbox.total ?? "…");
+  const emailValue = String(inbox.total ?? "");
   const emailRows = emailAccounts.map(account => ({ key: `email:${account.id}`, provider: account.provider, label: account.label,
-    value: String(inbox.counts[account.id] ?? "…"), href: `/work-hub/chat?view=connected&accountId=${encodeURIComponent(account.id)}` }));
+    value: String(inbox.counts[account.id] ?? ""), href: `/work-hub/chat?view=connected&accountId=${encodeURIComponent(account.id)}` }));
   const certificatesCard = <HomeCard className="hub-certificates" title="VNDRLY/U Certificates" titleContent={<VndrlyUWordmark />} subtitle="Your certificates and assigned courses" icon={GraduationCap} actions={<TrainingCompletionTotal />}>
     <div className="hub-training-content">
       <CertificationProgress embedded />
@@ -164,20 +163,20 @@ export function WorkHubHome() {
       </form>
     } />}
     {!nativeWorkday && <WorkdayControls watchControl={companyLogo ? <img className="shift-card-logo" src={companyLogo} alt={brand.name ?? ""} onError={() => setFailedLogos((failed) => [...failed, companyLogo])} /> : undefined} />}
-    {home.isError && <p role="alert">{c("Work Hub summaries are unavailable. Open a row to check its records.", "Los resúmenes no están disponibles. Abra una fila para consultar sus registros.")}</p>}
+    {home.isError && <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="alert">{c("Work Hub summaries are unavailable. Open a row to check its records.", "Los resúmenes no están disponibles. Abra una fila para consultar sus registros.")}</p>}</>}
     <div className="hub-home-columns" key={JSON.stringify(identity)}>
 
       {nativeToday ? <NativeTodaySlot title={todayTitle} subtitle={todaySubtitle} rows={todayRows} onNavigate={navigate} /> :
       <HomeCard className="hub-today-card" title={c("Today", "Hoy")} subtitle={c("Your schedule, work, and priorities", "Su horario, trabajo y prioridades")} icon={Sun}>
         <WorkspaceDisclosure icon={CalendarDays} label={c("Calendar", "Calendario")} value={count(calendar?.length)}>
           {calendar?.map(item => <Link className="hub-record" key={item.id} href={item.href}>{item.title}</Link>)}
-          {calendar?.length === 0 && <p>{c("No upcoming calendar items.", "No hay próximos eventos.")}</p>}
+          {calendar?.length === 0 && <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p>{c("No upcoming calendar items.", "No hay próximos eventos.")}</p>}</>}
         </WorkspaceDisclosure>
         <WorkspaceDisclosure icon={Clock3} label={c("My Work", "Mi trabajo")} value={count(workCount)}>
-          {(work.isError || work.data?.unavailable.length || gate && sites.isError) ? <p role="status">{c("Some work sources are unavailable. This list may be incomplete.", "Algunas fuentes no están disponibles. La lista puede estar incompleta.")}</p> : null}
+          {(work.isError || work.data?.unavailable.length || gate && sites.isError) ? <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="status">{c("Some work sources are unavailable. This list may be incomplete.", "Algunas fuentes no están disponibles. La lista puede estar incompleta.")}</p>}</> : null}
           {work.data?.items.map(item => <Link className="hub-record" key={item.id} href={item.href}>{item.title}</Link>)}
           {gate && sites.data?.sites.map(site => <Link className="hub-record" key={site.id} href={`/gate/change-over?siteId=${site.id}`}>{site.name}</Link>)}
-          {workCount === 0 && <p>{c("No active work items.", "No hay trabajo activo.")}</p>}
+          {workCount === 0 && <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p>{c("No active work items.", "No hay trabajo activo.")}</p>}</>}
         </WorkspaceDisclosure>
         <WorkspaceDisclosure icon={Bell} label={c("Needs Attention", "Requiere atención")} value={count(attentionCount)}>
           {activeTasks?.map(task => <Link className="hub-record" key={task.id} href={`/work-hub/tasks?task=${task.id}`}>{task.title}</Link>)}

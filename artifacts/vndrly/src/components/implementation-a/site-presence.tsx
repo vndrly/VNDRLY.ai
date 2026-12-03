@@ -14,7 +14,7 @@ export function SitePresence({ snapshot, loading, sites, recordHref }: {
   const people = [...new Map((snapshot?.outstanding ?? []).filter(row => row.kind === "employee" || row.kind === "visitor").map(row => [row.id, row])).values()];
   const title = es ? "Presencia en el sitio" : "Site Presence";
   return <WorkspacePanel title={title} titleContent={<span className="site-presence-title"><span>{title}</span>{snapshot && <time dateTime={snapshot.generatedAt}>{new Date(snapshot.generatedAt).toLocaleString()}</time>}</span>} subtitle={es ? "Presencia registrada por el acceso" : "Gate-recorded on-site presence"} icon={MapPinned}>
-    {loading && !snapshot ? <p role="status">{es ? "Cargando presencia…" : "Loading site presence…"}</p> : !snapshot ? <p role="status">{es ? "Registros no disponibles." : "Site presence records unavailable."}</p> : <>
+    {loading && !snapshot ? <>{!(typeof window !== "undefined" && /^\/gate(?:\/(?:change-over|map|history|shift-notes))?\/?$/.test(window.location.pathname)) && <p role="status">{es ? "Cargando presencia…" : "Loading site presence…"}</p>}</> : !snapshot ? <>{!(typeof window !== "undefined" && /^\/gate(?:\/(?:change-over|map|history|shift-notes))?\/?$/.test(window.location.pathname)) && <p role="status">{es ? "Registros no disponibles." : "Site presence records unavailable."}</p>}</> : <>
       <ul className="divide-y divide-white/15">{people.map(person => <li key={person.id} className="py-3">
         <a className="block" href={`${recordHref(person.id)}&recordType=on_site&recordId=${encodeURIComponent(person.id)}&view=record`}>
           <strong>{person.name}</strong>

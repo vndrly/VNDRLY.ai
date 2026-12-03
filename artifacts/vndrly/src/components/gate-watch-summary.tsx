@@ -52,36 +52,29 @@ export default function GateWatchSummary({ stationId, current, onAssume, onHando
   return <WorkspacePanel title={c("Watch & handover", "Vigilancia y relevo")} subtitle={c("Custody, your watch time, and the last handover", "Custodia, tiempo de vigilancia y último relevo")} icon={Clock3}>
     <GateWatchRadar />
     <MyWatchSchedule prepare={current&&ownsWatch?<a className="gate-watch-text-action gate-watch-prepare" href="#gate-turnover" onClick={event=>event.stopPropagation()}>{c("Prepare turnover", "Preparar relevo")}</a>:undefined} />
-    {current&&!ownsWatch&&onAssume&&<button type="button" className="gate-watch-text-action" disabled={assumeDisabled} onClick={onAssume}>{c("Assume Watch","Asumir vigilancia")}</button>}
+    {!ownsWatch&&onAssume&&<button type="button" className="gate-watch-text-action" disabled={!current||assumeDisabled} onClick={onAssume}>{c("Assume Watch","Asumir vigilancia")}</button>}
     {assumeTarget&&<GateAssumeWatchFlyout stationId={assumeTarget.stationId} adminWatchId={assumeTarget.watchId!} open={assumeOpen} onOpenChange={setAssumeOpen} onPendingChange={setAssumePending}/>}
     {assumePending&&!assumeOpen&&<button type="button" className="gate-watch-text-action" onClick={()=>setAssumeOpen(true)}>{c("Check assumption","Comprobar guardia")}</button>}
     <div className="gate-watch-roster-row">
       <details className="gate-panel-disclosure gate-watch-roster">
-        <GateDashboardLiveSummary scope={liveScope} row="watch-roster" value={watchRevision}><UserCheck aria-hidden="true"/><span>{c("On watch", "En vigilancia")}</span>{current&&ownsWatch&&onHandoff&&<button type="button" className="gate-watch-text-action gate-watch-release" data-active="true" disabled={assumeDisabled} onClick={event=>{event.preventDefault();event.stopPropagation();onHandoff();}}>{c("Release watch","Liberar guardia")}</button>}<small>{watches.isSuccess && Array.isArray(watches.data?.watches) ? watches.data.watches.length : c("Unavailable","No disponible")}</small></GateDashboardLiveSummary>
+        <GateDashboardLiveSummary scope={liveScope} row="watch-roster" value={watchRevision}><UserCheck aria-hidden="true"/><span>{c("On watch", "En vigilancia")}</span>{current&&ownsWatch&&onHandoff&&<button type="button" className="gate-watch-text-action gate-watch-release" data-active="true" disabled={assumeDisabled} onClick={event=>{event.preventDefault();event.stopPropagation();onHandoff();}}>{c("Release watch","Liberar guardia")}</button>}<small>{watches.isSuccess && Array.isArray(watches.data?.watches) ? watches.data.watches.length : ""}</small></GateDashboardLiveSummary>
         <div className="gate-panel-detail">
-          {current?.shift && <p role="status" className="gate-watch-status">
-            {current.coverageUnconfirmed
-              ? c("Coverage unconfirmed · relief overdue", "Cobertura sin confirmar · relevo atrasado")
-              : current.preparation?.summary.signature
-              ? c("Turnover signed · release the watch when you leave", "Relevo firmado · libera la guardia al salir")
-              : c("Watch in progress", "Guardia en curso")}
-            {" · "}{current.shift.operator_name}
-          </p>}
+          {current?.shift && <></>}
           {watches.isSuccess && Array.isArray(watches.data?.watches) ? watches.data.watches.length ? watches.data.watches.map(w=><div className="gate-current-watch" key={`${w.stationId}:${w.userId}`}>
           <div className="gate-current-watch-heading"><strong>{w.name}</strong>{w.canManage&&w.watchId&&<span className="gate-watch-admin-actions" aria-label={c(`Manage ${w.name}'s watch at ${w.siteName}`,`Gestionar vigilancia de ${w.name} en ${w.siteName}`)}>
             <button type="button" className="gate-watch-text-action" disabled={blocked||w.userId===user?.userId} onClick={()=>{setAssumeTarget(w);setAssumeOpen(true);}}>{c("Assume","Asumir")}</button><span className="gate-watch-divider" aria-hidden="true">|</span>
             <Popover open={assignGate===w.stationId&&assignWatchId===w.watchId} onOpenChange={open=>{setAssignGate(open?w.stationId:null);setAssignWatchId(open?w.watchId!:null);}}><PopoverTrigger asChild><button type="button" className="gate-watch-text-action" disabled={blocked}>{c("Assign","Asignar")}</button></PopoverTrigger>
               <PopoverContent className="gate-watch-assign-flyout" align="end" aria-label={c(`Assign watch at ${w.siteName}`,`Asignar vigilancia en ${w.siteName}`)}>
                 <CardHeading as="h3">{c("Available watch standers","Personal disponible")}</CardHeading><p>{w.siteName} · {w.gateName}</p>
-                <div className="gate-watch-stander-list">{standers.isPending?<p role="status">{c("Loading…","Cargando…")}</p>:standers.isError?<p role="alert">{c("Available watch standers could not be loaded.","No se pudo cargar el personal disponible.")}</p>:standers.data?.operators.length?standers.data.operators.map(person=><button key={person.membershipId} type="button" aria-label={c(`Assign to ${person.name}`,`Asignar a ${person.name}`)} disabled={blocked} onClick={()=>void administer(commandFor(w,"assign",person.membershipId))}><strong>{person.name}</strong><small>{person.companyName}</small></button>):<p>{c("No available watch standers.","No hay personal disponible.")}</p>}</div>
+                <div className="gate-watch-stander-list">{standers.isPending?<></>:standers.isError?<></>:standers.data?.operators.length?standers.data.operators.map(person=><button key={person.membershipId} type="button" aria-label={c(`Assign to ${person.name}`,`Asignar a ${person.name}`)} disabled={blocked} onClick={()=>void administer(commandFor(w,"assign",person.membershipId))}><strong>{person.name}</strong><small>{person.companyName}</small></button>):<></>}</div>
               </PopoverContent>
             </Popover>
           </span>}</div><p>{w.siteName} · {w.gateName}</p>
-        </div>) : <p>{c("No gatekeepers currently on watch.","No hay porteros de vigilancia.")}</p> : <p>{c("Watch roster unavailable.","Lista de vigilancia no disponible.")}</p>}</div>
+        </div>) : <></> : <></>}</div>
       </details>
     </div>
-    {current?.releasedWatch && !current.shift && <p role="status">{c("Gate uncovered · saved handover available for relief", "Acceso sin cobertura · relevo guardado disponible")}</p>}
-    {adminMessage&&<p role="status" className="gate-watch-admin-message">{adminMessage}</p>}
+    {current?.releasedWatch && !current.shift && <></>}
+    {adminMessage&&<></>}
     {pendingAdmin&&!adminBusy&&<button type="button" className="gate-watch-text-action" onClick={()=>void checkAssignment()}>{c("Check assignment","Comprobar asignación")}</button>}
     <GateWatchTimeline />
     <GateRecentShiftNotes key={`${user?.userId}:${user?.activeMembershipId}:${user?.vendorId}:${user?.partnerId}:${stationId}`} stationId={stationId} siteId={current?.site?.id} />

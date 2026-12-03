@@ -6,6 +6,7 @@ import { embeddedGatePage } from "@/lib/gate-dashboard-session";
 const iosGatePage = new URLSearchParams(window.location.search).get("gateDevice") === "ios";
 import { useAuth } from "@/hooks/use-auth";
 import { canUseOfficeNavigation } from "@/lib/office-navigation";
+import { VWinLauncher } from "@/components/v-win-launcher";
 import "./gate-portal-workspace.css";
 import { type ReactNode } from "react";
 import { useLocation } from "wouter";
@@ -109,6 +110,7 @@ export function GatePortalLayout({
       tabs={tabs}
       portalLabelKey="gatekeeper.portal"
       navAriaKey="gateNav.aria"
+      navigationFooter={location === "/gate/change-over" && user && !user.offlineOnly ? <VWinLauncher /> : undefined}
     >
       <div className="gate-portal-workspace">
         {children}

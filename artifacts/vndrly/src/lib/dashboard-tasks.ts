@@ -1,9 +1,11 @@
 export type DashboardTask = {
   id: string; title: string; status: string; assigneeUserId?: number | null;
   assigneeName?: string | null; createdAt: string; assignedAt?: string | null; completedAt?: string | null;
+  description?: string | null; dueAt?: string | null; priority?: string;
   siteName?: string; gateName?: string;
   version?: number; ownerOrgType?: "vendor" | "partner"; ownerOrgId?: number;
   completionResolution?: string | null;
+  ticketLinked?: boolean;
   gateHopper?: { completedById?: number; completedAt?: string; completionNote?: string; clearedAt?: string } | null;
 };
 export type DashboardTaskPage = { tasks: DashboardTask[]; scope: "self" | "company"; nextCursor: string | null };

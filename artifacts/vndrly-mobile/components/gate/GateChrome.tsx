@@ -32,12 +32,14 @@ export function GatePage({
   back = false,
   icon = "shield",
   standardTopSpacing = false,
+  scrollRef,
 }: {
   title: string;
   children: React.ReactNode;
   back?: boolean;
   icon?: React.ComponentProps<typeof Feather>["name"];
   standardTopSpacing?: boolean;
+  scrollRef?:React.RefObject<ScrollView|null>;
 }) {
   const { primary } = useColors();
   const useStandardTopGap = standardTopSpacing && iosPageLayout;
@@ -47,7 +49,7 @@ export function GatePage({
         style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        <ScrollView
+        <ScrollView ref={scrollRef}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[gateStyle.body, useStandardTopGap && { paddingTop: SCREEN_TOP_GAP }]}
         >
@@ -169,6 +171,6 @@ export function GateError({
 export function GateLoading() {
   const colors = useColors();
   return (
-    <ActivityIndicator color={colors.primary} accessibilityLabel="Loading" />
+    <></>
   );
 }

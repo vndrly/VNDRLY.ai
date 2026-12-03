@@ -54,11 +54,13 @@ export function GateReportToolbar({
   filters,
   disabled = false,
   dropdown = false,
+  showNotices = true,
 }: {
   reportKind: "history" | "shift_notes";
   filters: GateReportFilters | null;
   disabled?: boolean;
   dropdown?: boolean;
+  showNotices?: boolean;
 }) {
   const { user } = useAuth();
   const [format, setFormat] = useState<"pdf" | "excel" | "word">("pdf");
@@ -142,7 +144,7 @@ export function GateReportToolbar({
       {dropdown ? <div className="w-36"><GateDropdown aria-label="Export" value="" disabled={disabled || busy || !filters} onValueChange={value => {
         if (value === "email") setShowEmail(true);
         else if (value === "pdf" || value === "excel" || value === "word") void download(value);
-      }} options={[{ value: "", label: busy ? "Exporting…" : "Export", disabled: true }, ...reportFormats, { value: "email", label: "Email" }]} /></div> : <div className="grid max-w-2xl grid-cols-2 gap-2 sm:grid-cols-4">
+      }} options={[{ value: "", label: busy && showNotices ? "Exporting…" : "Export", disabled: true }, ...reportFormats, { value: "email", label: "Email" }]} /></div> : <div className="grid max-w-2xl grid-cols-2 gap-2 sm:grid-cols-4">
         <RedButton disabled={disabled || busy || !filters} onClick={() => void download("pdf")} data-testid="button-gate-export-pdf"><FileText className="mr-1 h-4 w-4" />PDF</RedButton>
         <GreenButton disabled={disabled || busy || !filters} onClick={() => void download("excel")} data-testid="button-gate-export-excel"><Sheet className="mr-1 h-4 w-4" />Excel</GreenButton>
         <BlueButton disabled={disabled || busy || !filters} onClick={() => void download("word")} data-testid="button-gate-export-word"><FileText className="mr-1 h-4 w-4" />Word</BlueButton>
@@ -164,7 +166,7 @@ export function GateReportToolbar({
           <BrandPillButton disabled={busy || !selected.length} onClick={() => void send()}>Send secure link</BrandPillButton>
         </div>
       )}
-      {message && <p role="status" className="text-sm text-muted-foreground">{message}</p>}
+      {showNotices && message && <></>}
     </div>
   );
 }

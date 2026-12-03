@@ -12,8 +12,8 @@ import mapboxgl, { type GeoJSONSource, type LngLatBoundsLike, type Map as Mapbox
 import "mapbox-gl/dist/mapbox-gl.css";
 import "./mapbox-map.css";
 import { Plus, Minus } from "lucide-react";
-import { getMapboxStyleUrl, loadMapboxAccessToken, readMapboxAccessToken, type MapboxMapStyle } from "@/lib/maps";
-import { applyDarkStreetContrast } from "@/lib/dark-street-contrast";
+import { getMapboxStyleTileUrl, getMapboxStyleUrl, loadMapboxAccessToken, readMapboxAccessToken, type MapboxMapStyle } from "@/lib/maps";
+import { applyDarkStreetContrast, darkStreetRasterPaint } from "@/lib/dark-street-contrast";
 
 export type MapboxPoint = {
   id: string;
@@ -22,9 +22,14 @@ export type MapboxPoint = {
   color?: string;
   label?: string;
   fullLabel?: string;
+  watchStanders?: { name: string; presence: "on" | "off" | "unconfirmed" | "unavailable" }[];
+  watchLabel?: string;
+  companyHeader?: { name: string; logoUrl?: string | null; fallbackLogoUrl?: string };
   fullLabelMinZoom?: number;
   imageUrl?: string | null;
-  locationIcon?: "gate" | "site";
+  locationIcon?: "gate" | "site" | "desktop";
+  markerOffset?: [number, number];
+  lastKnown?: boolean;
   personMarker?: boolean;
   title?: string;
   popupHtml?: string;
@@ -63,9 +68,12 @@ type Props = {
   zoom?: number;
   styleKind?: MapboxMapStyle;
   enhancedStreetContrast?: boolean;
+  recoverBasemap?: boolean;
   height?: number | string;
   className?: string;
   fitToData?: boolean;
+  fallbackCenter?: [number, number];
+  requireKnownCenter?: boolean;
   fitPoints?: MapboxPoint[];
   fitPadding?: { top: number; left: number; right: number; bottom: number };
   selectedPointId?: string | null;
@@ -157,6 +165,23 @@ function setSourceData(map: MapboxMapInstance, id: string, data: FeatureCollecti
   source?.setData(data);
 }
 
+function loadBasemapImage(url: string, signal: AbortSignal): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    signal.throwIfAborted();
+    const image = new Image();
+    image.crossOrigin = "anonymous";
+    const clean = () => {
+      image.onload = image.onerror = null;
+      signal.removeEventListener("abort", cancel);
+    };
+    const cancel = () => { clean(); image.removeAttribute("src"); reject(signal.reason); };
+    signal.addEventListener("abort", cancel, { once: true });
+    image.onload = () => { clean(); resolve(image); };
+    image.onerror = () => { clean(); reject(new Error("Mapbox basemap image could not be loaded")); };
+    image.src = url;
+  });
+}
+
 export function MapboxMap({
   showSiteLocations,
   points = [],
@@ -166,9 +191,12 @@ export function MapboxMap({
   zoom = 14,
   styleKind = "satellite",
   enhancedStreetContrast = false,
+  recoverBasemap = false,
   height = 320,
   className,
   fitToData = true,
+  fallbackCenter,
+  requireKnownCenter = false,
   fitPoints,
   fitPadding,
   selectedPointId,
@@ -189,6 +217,8 @@ export function MapboxMap({
   const { i18n } = useTranslation();
   const es = i18n.language?.startsWith("es");
   const [mapReady, setMapReady] = useState(false);
+  const basemapFallbackTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const basemapStyleRevision = useRef(0);
   const [localSiteLocations, setLocalSiteLocations] = useState(false);
   const sitesVisible = showSiteLocations ?? localSiteLocations;
   const siteRadii = useQuery({
@@ -214,6 +244,7 @@ export function MapboxMap({
   const mapRef = useRef<MapboxMapInstance | null>(null);
   const explicitCamera = cameraRevision !== undefined;
   const appliedRevision = useRef<number | undefined>(undefined);
+  const appliedGateGeometry = useRef("");
   const currentStyle = useRef(styleKind);
   currentStyle.current = styleKind;
   const installedStyle = useRef(styleKind);
@@ -284,18 +315,19 @@ export function MapboxMap({
   const popupLatitude = anchoredPopup?.coordinates?.latitude ?? popupPoint?.latitude;
   const coordinatePopup = Boolean(anchoredPopup?.coordinates);
 
-  const initialCenter = useMemo<[number, number]>(() => {
+  const initialCenter = useMemo<[number, number] | null>(() => {
     if (center) return center;
     const first = points.find((p) => isValidLatLng(p.latitude, p.longitude));
     return first ? [first.longitude, first.latitude] : [-98.35, 39.5];
   }, [center, points]);
+  const knownCenterReady = initialCenter !== null;
   const initialCenterRef = useRef(initialCenter);
   initialCenterRef.current = initialCenter;
   const initialZoomRef = useRef(zoom);
   initialZoomRef.current = zoom;
 
   useEffect(() => {
-    if (!containerRef.current || mapRef.current || !token) return;
+    if (!containerRef.current || mapRef.current || !token || !initialCenterRef.current) return;
     setMapReady(false);
     installedStyle.current = currentStyle.current;
     mapboxgl.accessToken = token;
@@ -344,8 +376,52 @@ export function MapboxMap({
       mapContext.current(event.lngLat.lat,event.lngLat.lng,marker?.dataset.markerId);
     });
     if (!customZoomControls) map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), navigationPosition);
+    const fallbackId = "vndrly-raster-basemap";
+    let basemapTileFailed = false;
+    let satelliteImageryLoaded = false;
+    let preferImageBasemap = false;
+    let loadedBasemapStyle: MapboxMapStyle | undefined;
+    let loadedBasemapRevision = -1;
+    const recoverEmptyBasemap = () => {
+      if (!loadedBasemapStyle || loadedBasemapRevision !== basemapStyleRevision.current) return;
+      if (map.getSource(fallbackId) || !map.getLayer("vndrly-lines")) return;
+      if (!preferImageBasemap && (loadedBasemapStyle === "satellite" ? satelliteImageryLoaded :
+        map.queryRenderedFeatures().some(feature => feature.source && map.getSource(feature.source)?.type === "vector"))) return;
+
+      // Keep the same style and camera, with Gate overlays above the raster tiles.
+      const tileUrl = getMapboxStyleTileUrl(loadedBasemapStyle);
+      map.addSource(fallbackId, {
+        type: "custom", id: fallbackId, tileSize: 256,
+        loadTile: ({ z, x, y }, { signal }) => loadBasemapImage(tileUrl.replace("{z}", String(z)).replace("{x}", String(x)).replace("{y}", String(y)), signal),
+      });
+      map.addLayer({
+        id: fallbackId, type: "raster", source: fallbackId,
+        paint: { "raster-fade-duration": 0, ...(loadedBasemapStyle === "dark" ? darkStreetRasterPaint : {}) },
+      }, "vndrly-lines");
+      preferImageBasemap = true;
+    };
+    if (recoverBasemap) {
+      map.on("error", event => {
+        const { sourceId, tile } = event as typeof event & { sourceId?: string; tile?: unknown };
+        const sourceType = sourceId && map.getSource(sourceId)?.type;
+        if (tile && (sourceType === "vector" || sourceType === "raster")) basemapTileFailed = true;
+      });
+      map.on("sourcedata", event => {
+        const tile = (event as typeof event & { tile?: { state?: string } }).tile;
+        if (loadedBasemapStyle === "satellite" && loadedBasemapRevision === basemapStyleRevision.current &&
+          event.sourceId && map.getSource(event.sourceId)?.type === "raster" && tile?.state === "loaded") satelliteImageryLoaded = true;
+      });
+      map.on("idle", () => {
+        if (basemapTileFailed) recoverEmptyBasemap();
+      });
+    }
     map.on(explicitCamera ? "style.load" : "load", () => {
+      clearTimeout(basemapFallbackTimer.current);
+      basemapTileFailed = false;
+      satelliteImageryLoaded = false;
       const style = installedStyle.current;
+      loadedBasemapStyle = style;
+      loadedBasemapRevision = basemapStyleRevision.current;
       if (style === "dark" || (style === "street" && enhancedStreetContrast)) applyDarkStreetContrast(map, style === "dark");
       map.addSource("vndrly-lines", { type: "geojson", data: EMPTY_COLLECTION });
       map.addLayer({
@@ -378,6 +454,11 @@ export function MapboxMap({
           "line-opacity": 0.8,
         },
       });
+      // A worker or request can stall without an error or idle event.
+      if (recoverBasemap) {
+        if (preferImageBasemap) recoverEmptyBasemap();
+        else basemapFallbackTimer.current = setTimeout(recoverEmptyBasemap, 4000);
+      }
       setMapReady(true);
     });
     mapRef.current = map;
@@ -386,7 +467,7 @@ export function MapboxMap({
     const container = map.getContainer();
     const viewportObserver = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => map.resize()) : null;
     viewportObserver?.observe(container);
-    container.addEventListener("pointerdown", preserveView);
+    map.on("dragstart", preserveView);
     container.addEventListener("wheel", preserveView, { passive: true });
     container.addEventListener("keydown", preserveView);
     let longPress:ReturnType<typeof setTimeout>|undefined;
@@ -403,8 +484,9 @@ export function MapboxMap({
     map.on("zoom", updateLabels);
     map.on("moveend", updateLabels);
     return () => {
+      clearTimeout(basemapFallbackTimer.current);
       viewportObserver?.disconnect();
-      container.removeEventListener("pointerdown", preserveView);
+      map.off("dragstart", preserveView);
       container.removeEventListener("wheel", preserveView);
       container.removeEventListener("keydown", preserveView);
       cancelLongPress();container.removeEventListener('pointerdown',startLongPress);container.removeEventListener('pointermove',moveLongPress);container.removeEventListener('pointerup',cancelLongPress);container.removeEventListener('pointercancel',cancelLongPress);
@@ -415,11 +497,13 @@ export function MapboxMap({
       map.remove();
       mapRef.current = null;
     };
-  }, [scrollZoom, rebuildStyle, token, navigationPosition, customZoomControls, enhancedStreetContrast, explicitCamera]);
+  }, [scrollZoom, rebuildStyle, token, navigationPosition, customZoomControls, enhancedStreetContrast, explicitCamera, recoverBasemap, knownCenterReady]);
 
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !explicitCamera || installedStyle.current === styleKind) return;
+    clearTimeout(basemapFallbackTimer.current);
+    basemapStyleRevision.current++;
     installedStyle.current = styleKind;
     setMapReady(false);
     // Keep the live transform, including padding from the last fit-to-coverage.
@@ -496,6 +580,7 @@ export function MapboxMap({
           hoverPopup.current?.remove();
           hoverPopup.current = new mapboxgl.Popup({ offset: 18, closeButton: false, className: current.popupClassName })
             .setLngLat([current.longitude, current.latitude]).setHTML(current.popupHtml).addTo(map);
+          hoverPopup.current?.getElement()?.querySelectorAll<HTMLImageElement>("img[data-locator-fallback]").forEach(image => image.addEventListener("error", () => { const fallback = image.dataset.locatorFallback; if (fallback && image.src !== new URL(fallback, window.location.href).href) image.src = fallback; }, { once: true }));
         };
         const hideDetails = () => { hoverPoints.current.get(point.id)?.onLeave?.(); hoverPopup.current?.remove(); hoverPopup.current = null; };
         el.addEventListener("mouseenter", showDetails);
@@ -515,12 +600,24 @@ export function MapboxMap({
         marker.setDraggable?.(!!onPointDrag && (!draggablePointId || draggablePointId===point.id));
       }
       const el = marker.getElement();
+      if (point.markerOffset || el.dataset.offsetMarker === "1") {
+        marker.setOffset?.(point.markerOffset ?? [0, 0]);
+        el.dataset.offsetMarker = point.markerOffset ? "1" : "0";
+      }
+      el.classList.toggle("is-last-known", Boolean(point.lastKnown));
       el.classList.toggle("is-person", Boolean(point.personMarker));
       el.classList.toggle("is-location", Boolean(point.locationIcon));
       el.style.setProperty("--pin-color", point.color ?? "#2563eb");
       el.classList.toggle("is-selected", point.id === selectedPointId);
       el.dataset.flashing = point.flashing ? "1" : "0";
-      el.innerHTML = mapboxMarkerContent(point);
+      el.setAttribute("aria-label", point.title ?? point.label ?? "Map marker");
+      const content = mapboxMarkerContent(point);
+      if (point.id.startsWith("staff:app:") || point.id.startsWith("staff:pc:")) {
+        const contentKey = JSON.stringify(["locator-v2", content, point.fullLabel, point.popupHtml, point.popupClassName, point.companyHeader, point.watchStanders]);
+        if (el.dataset.staffContent === contentKey) continue;
+        el.dataset.staffContent = contentKey;
+      }
+      el.innerHTML = content;
       if (point.fullLabel) {
         const leader=document.createElementNS("http://www.w3.org/2000/svg","svg");
         leader.classList.add("vndrly-mapbox-marker-label-leader");leader.setAttribute("aria-hidden","true");
@@ -528,7 +625,34 @@ export function MapboxMap({
         el.appendChild(leader);
         const caption = document.createElement("div");
         caption.className = "vndrly-mapbox-marker-caption";
-        caption.textContent = point.fullLabel;
+        if (point.companyHeader) {
+          caption.style.textAlign = "left";
+          const header = document.createElement("div");
+          Object.assign(header.style, { display: "flex", alignItems: "center", gap: "6px", marginBottom: "6px", textAlign: "left", whiteSpace: "normal" });
+          if (point.companyHeader.logoUrl) { const logo = document.createElement("img"); logo.src = point.companyHeader.logoUrl; logo.alt = ""; logo.onerror = () => { logo.onerror = null; if (point.companyHeader?.fallbackLogoUrl && logo.src !== new URL(point.companyHeader.fallbackLogoUrl, window.location.href).href) logo.src = point.companyHeader.fallbackLogoUrl; }; Object.assign(logo.style, { width: "18px", height: "18px", objectFit: "contain", flex: "none" }); header.appendChild(logo); }
+          const companyName = document.createElement("strong"); companyName.textContent = point.companyHeader.name; header.appendChild(companyName); caption.appendChild(header);
+          const lines = document.createElement("div"); lines.textContent = point.fullLabel; caption.appendChild(lines);
+        } else caption.textContent = point.fullLabel;
+        if (point.watchStanders) {
+          const text = caption.lastElementChild instanceof HTMLDivElement && point.companyHeader ? caption.lastElementChild : caption;
+          text.textContent = point.fullLabel.slice(0, point.fullLabel.lastIndexOf("\n"));
+          const watch = document.createElement("div"); watch.style.whiteSpace = "normal"; watch.style.textAlign = "left";
+          watch.appendChild(document.createTextNode((point.watchLabel ?? "On watch") + ": "));
+          point.watchStanders.forEach((stander, index) => {
+            if (index) watch.appendChild(document.createTextNode(", "));
+            watch.appendChild(document.createTextNode(stander.name + " "));
+            const check = document.createElement("span");
+            Object.assign(check.style, { display: "inline-flex", transform: "none", verticalAlign: "middle", width: "13px", height: "13px", marginLeft: "2px", lineHeight: "1", pointerEvents: "auto", color: stander.presence === "on" ? "#22c55e" : stander.presence === "off" ? "#ef4444" : stander.presence === "unconfirmed" ? "#f59e0b" : "#9ca3af" });
+            const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+            icon.setAttribute("viewBox", "0 0 16 16"); icon.setAttribute("width", "13"); icon.setAttribute("height", "13"); icon.setAttribute("fill", "none"); icon.setAttribute("stroke", "currentColor"); icon.setAttribute("stroke-width", "2.5"); icon.setAttribute("stroke-linecap", "round"); icon.setAttribute("stroke-linejoin", "round"); icon.setAttribute("aria-hidden", "true"); icon.style.display = "block"; icon.style.transform = "none";
+            const path = document.createElementNS("http://www.w3.org/2000/svg", "path"); path.setAttribute("d", "M3 8l3 3 7-7"); icon.appendChild(path); check.appendChild(icon);
+            const presence = stander.presence === "on" ? "On location" : stander.presence === "off" ? "Off location" : stander.presence === "unconfirmed" ? "On watch; location not confirmed" : "Location unavailable";
+            check.title = presence; check.setAttribute("role", "img"); check.setAttribute("aria-label", presence); watch.appendChild(check);
+          });
+          caption.appendChild(watch);
+          el.setAttribute("aria-label", (point.title ?? point.label ?? "Gate") + ". " + (point.watchLabel ?? "On watch") + ": " + point.watchStanders.map(stander => stander.name + " — " + (stander.presence === "on" ? "On location" : stander.presence === "off" ? "Off location" : stander.presence === "unconfirmed" ? "On watch; location not confirmed" : "Location unavailable")).join(", "));
+        }
+        if (point.fullLabel.includes("\n")) { caption.style.whiteSpace = "pre-line"; caption.style.textAlign = "left"; }
         caption.setAttribute("aria-hidden", "true");
         el.appendChild(caption);
       }
@@ -537,9 +661,10 @@ export function MapboxMap({
         ring.className = "vndrly-mapbox-marker-flash";
         el.appendChild(ring);
       }
-      el.setAttribute("aria-label", point.title ?? point.label ?? "Map marker");
       if (point.popupHtml) {
-        marker.setPopup(new mapboxgl.Popup({ offset: 18, className: point.popupClassName }).setHTML(point.popupHtml));
+        const popup = new mapboxgl.Popup({ offset: 18, className: point.popupClassName }).setHTML(point.popupHtml);
+        popup.on("open", () => popup.getElement()?.querySelectorAll<HTMLImageElement>("img[data-locator-fallback]").forEach(image => image.addEventListener("error", () => { const fallback = image.dataset.locatorFallback; if (fallback && !image.dataset.fallbackApplied) { image.dataset.fallbackApplied = "1"; if (image.src !== new URL(fallback, window.location.href).href) image.src = fallback; } }, { once: true })));
+        marker.setPopup(popup);
       }
     }
     updateMarkerLabels.current();
@@ -566,21 +691,30 @@ export function MapboxMap({
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
+    // On the first Gate Map camera request, load tiles for the resolved view directly.
+    const initialCamera = cameraRevision !== undefined && appliedRevision.current === undefined;
+    if (recoverBasemap && initialCamera && fitToData) {
+      if (userNavigated.current) return;
+
+    }
+    const cameraPoints = fitPoints?.some(point => isValidLatLng(point.latitude, point.longitude)) ? fitPoints : points;
+    const gateGeometry = cameraPoints.filter(point => isValidLatLng(point.latitude, point.longitude)).map(point => `${point.id}:${point.latitude}:${point.longitude}`).sort().join("|");
+    const initialOptions = initialCamera ? { duration: 0 } : {};
     if (cameraRevision !== undefined) {
-      if (appliedRevision.current === cameraRevision) return;
+      if (appliedRevision.current === cameraRevision && !(recoverBasemap && fitToData && !userNavigated.current && gateGeometry && gateGeometry !== appliedGateGeometry.current)) return;
       if (!fitToData) {
         if (!center) return;
         const frame = map.getContainer();
         const offset = selectedPointId && anchoredPopup?.pointId === selectedPointId && frame.clientWidth < 560
           ? { offset: [0, frame.clientHeight / 2 - 22] as [number, number] } : {};
-        map.easeTo({ center, zoom, ...offset });
+        map.easeTo({ center, zoom, ...offset, ...initialOptions });
         appliedRevision.current = cameraRevision;
         return;
       }
     } else if (!fitToData || userNavigated.current) return;
     const bounds = new mapboxgl.LngLatBounds();
     let count = 0;
-    for (const point of fitPoints ?? points) {
+    for (const point of cameraPoints) {
       if (!isValidLatLng(point.latitude, point.longitude)) continue;
       bounds.extend([point.longitude, point.latitude]);
       count += 1;
@@ -592,11 +726,14 @@ export function MapboxMap({
         count += 1;
       }
     }
-    if (count === 0) return;
-    if (count === 1) map.easeTo({ center: bounds.getCenter(), zoom });
-    else map.fitBounds(bounds as LngLatBoundsLike, { padding: fitPadding ?? {top:36,left:36,right:36,bottom:hasBottomControls?86:36}, maxZoom: 17 });
+    if (count === 0) {
+      if (fallbackCenter && !userNavigated.current) map.easeTo({ center: fallbackCenter, zoom, duration: 0 });
+      return;
+    }
+    if (count === 1) map.easeTo({ center: bounds.getCenter(), zoom, ...initialOptions });
+    else map.fitBounds(bounds as LngLatBoundsLike, { padding: fitPadding ?? {top:36,left:36,right:36,bottom:hasBottomControls?86:36}, maxZoom: 17, ...initialOptions });
     appliedRevision.current = cameraRevision;
-  }, [cameraRevision, center, selectedPointId, anchoredPopup?.pointId, fitToData, fitPoints, fitPadding, lines, points, zoom, token, initialCenter, scrollZoom, styleKind, hasBottomControls]);
+  }, [cameraRevision, center, selectedPointId, anchoredPopup?.pointId, fitToData, fitPoints, fitPadding, lines, points, zoom, token, initialCenter, scrollZoom, styleKind, hasBottomControls, recoverBasemap, fallbackCenter]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -630,7 +767,7 @@ export function MapboxMap({
   if (!token) {
     return (
       <div data-map-ready="false" data-map-error={configuration.isError || !configuration.isPending} className={`flex items-center justify-center bg-muted text-sm text-muted-foreground ${className ?? ""}`} style={containerStyle}>
-        {configuration.isPending ? "Loading map..." : configuration.isError ? "Map configuration unavailable." : "Mapbox is not configured."}
+        {className?.includes("gate-map-canvas") ? null : configuration.isPending ? "Loading map..." : configuration.isError ? "Map configuration unavailable." : "Mapbox is not configured."}
       </div>
     );
   }
@@ -639,7 +776,7 @@ export function MapboxMap({
     <div data-map-ready={mapReady} data-native-circles={className?.includes("gate-map-canvas") ? JSON.stringify(displayedCircles) : undefined} data-native-map-token={className?.includes("gate-map-canvas") && token?.startsWith("pk.") ? token : undefined} className={`vndrly-mapbox relative overflow-hidden ${className ?? ""}`.trim()} style={containerStyle}>
       <div ref={containerRef} className="h-full w-full" />
       {showSiteLocations === undefined && user?.userId && <div className="vndrly-site-locations-toggle"><WorkdayStatusSwitch active={sitesVisible} label={es ? "Ubicaciones de sitios" : "Site Locations"} onClick={() => setLocalSiteLocations(value => !value)} /></div>}
-      {sitesVisible && (siteRadii.isPending || siteRadii.isError) && <p className="vndrly-site-locations-status" role="status">{siteRadii.isError ? (es ? "No se pudieron cargar los sitios." : "Site locations could not be loaded.") : (es ? "Cargando sitios…" : "Loading site locations…")}</p>}
+      {!className?.includes("gate-map-canvas") && sitesVisible && (siteRadii.isPending || siteRadii.isError) && <p className="vndrly-site-locations-status" role="status">{siteRadii.isError ? (es ? "No se pudieron cargar los sitios." : "Site locations could not be loaded.") : (es ? "Cargando sitios…" : "Loading site locations…")}</p>}
       {topControls && <div className="vndrly-map-top-controls">{topControls}</div>}
       {customZoomControls && <div className="vndrly-map-zoom" role="group" aria-label="Map zoom">
         <button type="button" aria-label="Zoom in" title="Zoom in" onClick={()=>{userNavigated.current=true;mapRef.current?.zoomIn();}}><Plus aria-hidden="true" /></button>

@@ -23,3 +23,29 @@ export function curatedMailFolders<T extends MailFolder>(folders: T[], provider:
   });
   return selected.sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name));
 }
+
+/** Full authorized mailbox navigation; never discard user folders or labels. */
+export function mailNavigationFolders(folders: import("./connector-client").Folder[], provider: string): import("./connector-client").Folder[] {
+ const authorized = folders.filter(folder => {
+  const label = folderLabel(folder);
+  if (folder.kind === "user") return true;
+  if (folder.kind === "system" || provider === "outlook") return label !== null && label !== "RSS Feeds";
+  return true; // The existing Gmail endpoint already excludes other system labels.
+ });
+ const unique = [...new Map(authorized.map(folder => [folder.id, folder])).values()];
+ const nodes = unique.map(folder => ({ ...folder, name: folderLabel(folder) ?? folder.name, nestedFolders: [] as import("./connector-client").Folder[] }));
+ const roots: import("./connector-client").Folder[] = [];
+ const byName = new Map(unique.map((folder, index) => [folder.name, nodes[index]]));
+ for (let index = 0; index < unique.length; index++) {
+  const original = unique[index], node = nodes[index];
+  const slash = original.name.lastIndexOf("/");
+  const parent = provider === "gmail" && slash > 0 ? byName.get(original.name.slice(0, slash)) : undefined;
+  if (parent) { node.name = original.name.slice(slash + 1); parent.nestedFolders.push(node); }
+  else roots.push(node);
+ }
+ const sort = (items: import("./connector-client").Folder[]) => {
+  items.sort((a,b) => { const rank = (folder: import("./connector-client").Folder) => {const label=folderLabel(folder);return label ? labels.indexOf(label) : labels.length;}; return rank(a)-rank(b)||a.name.localeCompare(b.name); });
+  for (const item of items) if (item.nestedFolders?.length) sort(item.nestedFolders);
+ };
+ sort(roots); return roots;
+}

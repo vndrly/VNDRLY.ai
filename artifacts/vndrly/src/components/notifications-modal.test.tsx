@@ -1,8 +1,9 @@
 import * as React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
+const navigation = vi.hoisted(() => vi.fn());
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (key: string, opts?: { seconds?: number; count?: number }) => {
@@ -14,10 +15,11 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 vi.mock("wouter", () => ({
+  useSearch: () => "",
   Link: ({ children, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement>) => (
     <a {...props}>{children}</a>
   ),
-  useLocation: () => ["/tickets", vi.fn()] as const,
+  useLocation: () => ["/tickets", navigation] as const,
 }));
 vi.mock("@/hooks/use-auth", () => ({
   useAuth: () => ({
@@ -55,6 +57,8 @@ function renderModal(open = true) {
 }
 
 beforeEach(() => {
+  navigation.mockClear();
+  vi.spyOn(notificationsApi, "markRead").mockResolvedValue({} as any);
   vi.spyOn(notificationsApi, "unreadCount").mockResolvedValue({ count: 0 });
 });
 
@@ -71,9 +75,9 @@ describe("NotificationsModal list states", () => {
     }]);
     renderModal();
     const row = await screen.findByTestId("modal-notification-8");
-    expect(row.closest("a")?.getAttribute("href")).toBe(href);
+    expect(row.getAttribute("role")).toBe("link");fireEvent.keyDown(row,{key:"Enter"});expect(navigation).toHaveBeenCalledWith(href);
   });
-  it("shows a retry affordance instead of infinite loading when the list fetch fails", async () => {
+  it("keeps the popup structure without loading, retry or error notices on failure", async () => {
     vi.spyOn(notificationsApi, "list").mockRejectedValue(
       Object.assign(new Error("Server error"), {
         status: 429,
@@ -84,9 +88,9 @@ describe("NotificationsModal list states", () => {
     renderModal();
 
     await waitFor(() => {
-      expect(screen.getByTestId("modal-notifications-retry")).toBeTruthy();
+      expect(notificationsApi.list).toHaveBeenCalled();
     });
-    expect(screen.getByText("notifications.loadFailed")).toBeTruthy();
+    expect(screen.queryByTestId("modal-notifications-retry")).toBeNull();expect(screen.queryByText("notifications.loadFailed")).toBeNull();
     expect(screen.queryByText("notifications.loading")).toBeNull();
   });
 

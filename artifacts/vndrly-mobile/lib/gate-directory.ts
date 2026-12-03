@@ -1,9 +1,9 @@
-import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { changeOverRequest } from "@/lib/change-over-api";
 import { nativeGateSelectionKey } from "@/lib/gate-selection";
 
-type Site = { id: number; name: string; latitude?: number | null; longitude?: number | null };
+type Site = { id: number; name: string; supervisor: boolean; latitude?: number | null; longitude?: number | null };
 type Station = { id: string; name: string; latitude?: number | null; longitude?: number | null; geofenceRadiusM?: number; active?: boolean };
 
 const discoveryCache = { staleTime: 5 * 60_000, retry: false } as const;
@@ -16,36 +16,22 @@ export function gateHistoryStationsOptions(scope: string, siteId: number) {
   });
 }
 
-export function useGateHistorySites(enabled = true) {
-  const { user, activeMembershipId } = useAuth();
-  const scope = nativeGateSelectionKey(user, activeMembershipId);
-  return useQuery({
-    queryKey: ["change-over-history-sites", scope],
-    queryFn: () => changeOverRequest<{ sites: Site[] }>("/sites?mode=history"),
-    enabled: enabled && Boolean(scope),
-    ...discoveryCache,
-  });
+export function useGateSelectorOptions(enabled = true) {
+ const {user,activeMembershipId}=useAuth();
+ const scope=nativeGateSelectionKey(user,activeMembershipId);
+ return useQuery({queryKey:["native-gate-selector-options-v1",scope],enabled:enabled&&Boolean(scope),staleTime:60000,gcTime:300000,retry:false,queryFn:async()=>{
+  const result=await changeOverRequest<{sites:Site[];gates:(Station&{siteId:number})[]}>("/selector-options");
+  if(!Array.isArray(result.sites)||!Array.isArray(result.gates))throw new Error("Invalid authorized gate choices");
+  return result;
+ }});
 }
-
+export function useGateHistorySites(enabled = true) {
+ const query=useGateSelectorOptions(enabled);
+ return {...query,data:query.data?{sites:query.data.sites}:undefined};
+}
 export function useGateDirectory(enabled = true) {
-  const { user, activeMembershipId } = useAuth();
-  const scope = nativeGateSelectionKey(user, activeMembershipId);
-  const cache = useQueryClient();
-  const sites = useGateHistorySites(enabled);
-  const gates = useQuery({
-    queryKey: ["gate-site-gate-history-options", scope, sites.data?.sites.map(site => site.id)],
-    enabled: enabled && Boolean(scope) && sites.isSuccess,
-    queryFn: async () => (await Promise.all((sites.data?.sites ?? []).map(async site => {
-      const { stations } = await cache.fetchQuery(gateHistoryStationsOptions(scope, site.id));
-      return stations.map(station => ({
-        ...station,
-        siteId: site.id,
-        siteName: site.name,
-        siteLatitude: site.latitude,
-        siteLongitude: site.longitude,
-      }));
-    }))).flat(),
-    ...discoveryCache,
-  });
-  return { sites, gates };
+ const query=useGateSelectorOptions(enabled);
+ const sites=query.data?.sites;
+ const gates=query.data?.gates.map(station=>{const site=sites?.find(site=>site.id===station.siteId);return {...station,siteName:site?.name??"",siteLatitude:site?.latitude,siteLongitude:site?.longitude};});
+ return {sites:{...query,data:sites?{sites}:undefined},gates:{...query,data:gates}};
 }

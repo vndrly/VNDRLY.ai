@@ -105,7 +105,7 @@ export default function GateMapCreateGateNative({ form, es, primary, onClose, on
           <TextInput accessibilityLabel={c("Latitude", "Latitud")} value={latitude} onChangeText={setLatitude} keyboardType="numbers-and-punctuation" editable={!busy} style={field} />
           <Text style={{ color: "#ddd" }}>{c("Longitude", "Longitud")}</Text>
           <TextInput accessibilityLabel={c("Longitude", "Longitud")} value={longitude} onChangeText={setLongitude} keyboardType="numbers-and-punctuation" editable={!busy} style={field} />
-          {!!error && <Text accessibilityRole="alert" style={{ color: "#fca5a5" }}>{error}</Text>}
+          {!!error && <></>}
           <View style={{ flexDirection: "row", gap: 10 }}>
             <TogglePillButton disabled={!valid || busy} onPress={() => void save()}>{busy ? c("Saving…", "Guardando…") : c("Create Gate", "Crear acceso")}</TogglePillButton>
             <TogglePillButton disabled={busy} onPress={onClose}>{c("Cancel", "Cancelar")}</TogglePillButton>

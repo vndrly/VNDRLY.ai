@@ -167,7 +167,7 @@ beforeEach(() => {
   });
   env.fetch.mockResolvedValue({ recipients: [] });
   env.api.mockImplementation(async (path: string) =>
-    path.startsWith("/sites")
+    path === "/selector-options" ? {sites:[{id:1,name:"Site",supervisor:false}],gates:[{id:"gate",name:"Main gate",siteId:1}]} : path.startsWith("/sites")
       ? { sites: [{ id: 1, name: "Site" }] }
       : path.startsWith("/stations")
         ? { stations: [{ id: "gate", name: "Main gate" }] }
@@ -730,7 +730,7 @@ it("assumes the reviewed watch using the current native account without replacin
 it("keeps site and gate choices compact until the combined selector opens", async () => {
   const base = env.api.getMockImplementation()!;
   env.api.mockImplementation((path, body) =>
-    path === "/sites"
+    path === "/selector-options" ? Promise.resolve({sites:[{id:1,name:"Current site",supervisor:false},{id:2,name:"Scheduled site",supervisor:false}],gates:[{id:"gate",name:"Main gate",siteId:1},{id:"gate-2",name:"West",siteId:2}]}) : path === "/sites"
       ? Promise.resolve({
           sites: [
             { id: 1, name: "Current site" },

@@ -3,7 +3,7 @@ import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { resolveExecutableWorkHubToolRequest } from "../assistant/work-hub-tool-runtime";
 
-const state = vi.hoisted(() => ({ actor: { userId: 1, role: "vendor", vendorId: 42 } as any, member: true, doc: {} as any, links: [] as any[], updates: [] as any[], inserted: [] as any[], channel: vi.fn() }));
+const state = vi.hoisted(() => ({ actor: { userId: 1, role: "vendor", vendorId: 42 } as any, member: true, doc: {} as any, legacy: [] as unknown[], links: [] as any[], updates: [] as any[], inserted: [] as any[], channel: vi.fn() }));
 vi.mock("../lib/session", () => ({ getSessionFromRequest: () => state.actor }));
 vi.mock("../work-hub/feature-access", () => ({ isWorkHubEnabled: async () => true }));
 vi.mock("../work-hub/queries", () => ({ resolveChannelAccess: state.channel }));
@@ -12,7 +12,9 @@ vi.mock("../work-hub/audit", () => ({ appendWorkHubAudit: async () => {} }));
 vi.mock("@workspace/db", async original => {
   const actual = await original<any>();
   return { ...actual, db: {
-    select: () => ({ from: (table: unknown) => ({ where: () => {
+    select: () => ({ from: (table: unknown) => ({
+      leftJoin: () => ({ where: () => ({ orderBy: async () => state.legacy }) }),
+      where: () => {
       const rows = table === actual.userOrgMembershipsTable ? state.member ? [{ role: "admin" }] : [] : [state.doc];
       return { limit: async () => rows, then: (resolve: any) => resolve(state.links) };
     } }) }),
@@ -28,11 +30,25 @@ const docId = "7be22c7d-4638-4144-bb18-0d2a66996a43";
 const shareId = "7be22c7d-4638-4144-bb18-0d2a66996a44";
 const otherShareId = "7be22c7d-4638-4144-bb18-0d2a66996a45";
 beforeEach(() => {
-  state.actor = { userId: 1, role: "vendor", vendorId: 42 }; state.member = true; state.updates = []; state.inserted = []; state.links = [];
+  state.actor = { userId: 1, role: "vendor", vendorId: 42 }; state.member = true; state.updates = []; state.inserted = []; state.links = []; state.legacy = [];
   state.doc = { id: docId, kind: "document", recordKey: docId, orgType: "vendor", orgId: 42, createdBy: 1, createdAt: new Date(), updatedAt: new Date(), data: { scope: "company", name: "Managed handoff.txt", state: "active", currentFileId: otherShareId, contentType: "text/plain", byteSize: 7, versions: [otherShareId] } };
   state.channel.mockReset().mockResolvedValue({ channel: { ownerOrgType: "vendor", ownerOrgId: 42 } });
 });
 describe("managed file exact reads and conversational sharing at the route boundary", () => {
+  it("returns recorded uploader metadata only to viewers with upload access", async () => {
+    const finalizedAt = new Date("2026-09-09T12:00:00Z");
+    state.legacy = [{
+      file: { id: docId, fileName: "legacy.txt", contentType: "text/plain", byteSize: 7, finalizedAt, state: "finalized", ownerOrgType: "vendor", ownerOrgId: 42, storageKey: "private-object" },
+      uploaderName: "Example Uploader",
+    }];
+    const result = await request(app).get("/work-hub/file-library/legacy");
+    expect(result.status).toBe(200);
+    expect(result.body).toEqual([{ id: docId, fileName: "legacy.txt", contentType: "text/plain", byteSize: 7, finalizedAt: finalizedAt.toISOString(), uploaderName: "Example Uploader" }]);
+    state.member = false;
+    const denied = await request(app).get("/work-hub/file-library/legacy");
+    expect(denied.status).toBe(200);
+    expect(denied.body).toEqual([]);
+  });
   it("reads an authorized managed document by document ID without leaking storage data", async () => {
     const response = await request(app).get(`/work-hub/file-library/${docId}`);
     expect(response.status).toBe(200);

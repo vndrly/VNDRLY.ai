@@ -43,6 +43,8 @@ it("uses dashboard definitions with explicit visitor/GPS and employee gate attri
   expect(sql).toContain("coalesce(gate_station_id::text,check_in_gps_evidence->>'gateStationId')=ANY($3::text[])");
   expect(sql).toContain("c.gate_station_id::text=ANY($3::text[])");
   expect(result).not.toHaveProperty("records");
+  expect(mock.query.mock.calls.some(([query]) => query.includes("FROM gate_shift_actions"))).toBe(false);
+  expect(mock.query.mock.calls.some(([query]) => query.includes("CROSS JOIN LATERAL"))).toBe(false);
   expect(mock.query).toHaveBeenCalledWith("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY");
 });
 it("rejects a stale session before reading activity", async () => {
@@ -58,4 +60,22 @@ it("rejects a different active membership before reading activity", async () => 
 it("uses another clicked gate and does not silently default to a site selector", async () => {
   await readGateMapActivity(session, "gate-b");
   expect(mock.query.mock.calls.find(([sql]) => sql.includes("FROM site_visits WHERE"))?.[1][2]).toEqual(["gate-b"]);
+});
+
+it("includes explicitly linked gates while excluding the site's unlinked gate", async () => {
+  const original = mock.query.getMockImplementation()!;
+  mock.query.mockImplementation(async (sql: string, values: any[]) => {
+    if (sql.startsWith('SELECT id,site_id AS "siteId",name,active,topology')) return {
+      rows: [
+        { id: "gate-a", siteId: 10, active: true, topology: { parallelGateId: "gate-b" } },
+        { id: "gate-b", siteId: 10, active: true, topology: null },
+        { id: "gate-c", siteId: 10, active: true, topology: null },
+      ],
+    };
+    return original(sql, values);
+  });
+  const result = await readGateMapActivity(session, "gate-a");
+  expect(result).toMatchObject({ stationId: "gate-a", scope: "linked_gates", metrics: { checkIns: 2, checkOuts: 1, pendingAdmission: 1, itemsToReview: 1 } });
+  expect(mock.query.mock.calls.find(([sql]) => sql.includes("FROM site_visits WHERE"))?.[1]).toEqual([[10], start, ["gate-a", "gate-b"], false]);
+  expect(mock.query.mock.calls.some(([sql]) => sql.includes("CROSS JOIN LATERAL"))).toBe(false);
 });

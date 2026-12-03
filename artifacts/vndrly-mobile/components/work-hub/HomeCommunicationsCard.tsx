@@ -68,8 +68,8 @@ export default function HomeCommunicationsCard({ title, subtitle, rows, height, 
   const highlight = /^#[\da-f]{6}$/i.test(primary) ? `${primary}14` : "#283438";
   return <View testID="work-hub-native-communications" accessibilityLabel={title}
     style={[{ backgroundColor: "#242426", borderColor: primary, borderWidth: 2, borderRadius: 16, minHeight: height },
-      fullscreen && { flexGrow: 1, borderWidth: 0, borderRadius: 0 }]}>
-    <View style={{ paddingHorizontal: 16, paddingTop: 16 }} onLayout={onHeight ? event => onHeight(event.nativeEvent.layout.height + 4) : undefined}>
+      Boolean(panel)&&{flex:1,minHeight:0}, fullscreen && { flexGrow: 1, borderWidth: 0, borderRadius: 0 }]}>
+    <View style={{ paddingHorizontal: 16, paddingTop: 16,...(panel?{flex:1,minHeight:0}:{}) }} onLayout={onHeight ? event => onHeight(event.nativeEvent.layout.height + 4) : undefined}>
     {!conversationOnly && <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, paddingBottom: 12 }}>
       <View style={{ height: gateDashboardCardTitle.lineHeight, justifyContent: "center" }}><CommunicationIcon kind="heading" size={20} color={primary} /></View>
       <View style={{ flex: 1 }}>
@@ -77,10 +77,10 @@ export default function HomeCommunicationsCard({ title, subtitle, rows, height, 
         <Text style={{ color: "#a3a3a3", fontFamily: "Inter_400Regular", fontSize: 12, lineHeight: 18, marginTop: 2 }}>{subtitle}</Text>
       </View>
     </View>}
-    {controls && <View style={conversationOnly ? { display: "none" } : undefined} accessibilityElementsHidden={conversationOnly}>
+    {controls && <View>
       {controls}
     </View>}
-    {panel ?? rows.filter(row => !row.provider).map(row => {
+    {panel ? <View style={{flex:1,minHeight:0}}>{panel}</View> : rows.filter(row => !row.provider).map(row => {
       const matchingItems = row.items?.filter(item => !query || item.title.toLowerCase().includes(query));
       const matchingAccounts = emailAccounts.filter(account => !query || account.label.toLowerCase().includes(query));
       const hasMatches = row.key === "emails" ? matchingAccounts.length > 0 : Boolean(matchingItems?.length);
@@ -117,7 +117,6 @@ export default function HomeCommunicationsCard({ title, subtitle, rows, height, 
               <Text style={{ color: "#ececec", fontFamily: "Inter_400Regular", fontSize: 16, lineHeight: 24 }}>{item.title}</Text>
               {item.detail && <Text style={{ color: "#a3a3a3", fontSize: 12 }}>{item.detail}</Text>}
             </Pressable>)}
-            {row.empty && <Text style={{ color: "#a3a3a3", fontFamily: "Inter_400Regular", fontSize: 12, lineHeight: 18, paddingVertical: 10 }}>{row.empty}</Text>}
           </>}
           {row.onViewAll && row.viewAll && <Pressable accessibilityRole="link" accessibilityLabel={row.viewAll} onPress={row.onViewAll}
             style={{ paddingVertical: 12 }}><Text style={{ color: primary, fontFamily: "Inter_400Regular", fontSize: 14, lineHeight: 21 }}>{row.viewAll}</Text></Pressable>}

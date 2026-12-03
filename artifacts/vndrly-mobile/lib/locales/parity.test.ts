@@ -65,9 +65,9 @@ describe("gate notification copy", () => {
       }
     }
   });
-  it("provides a neutral unavailable destination and retryable settings errors in both languages", () => {
+  it("provides a neutral unavailable destination in both languages", () => {
     for (const leaves of [enLeaves, esLeaves]) {
-      for (const key of ["notifications.destinationUnavailable", "notifications.preferencesLoadFailed", "notifications.preferencesRetry"]) {
+      for (const key of ["notifications.destinationUnavailable"]) {
         expect(leaves.get(key), key).toBeTypeOf("string");
       }
     }

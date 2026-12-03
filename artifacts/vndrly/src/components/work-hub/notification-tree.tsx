@@ -1,10 +1,12 @@
+import { useNotificationDemo } from "@/hooks/use-notification-demo";
+import { completedTicketPreviewId, approvedTicketPreviewId, credentialRenewalPreviewId, ticketCommentPreviewId, visitorPreviewId, completedTicketPreviewNumber, kickbackPreviewId, kickbackPreviewNumber, kickbackPreviewTitle, originalCrewSize, originalHoursPerTechnician, originalLaborHours, sampleAfe, sampleTicketFacts, sampleCharges, SampleCharge, KickbackAmendments, KickbackSubmission, KickbackPayment, LaborDraft, VariableChargeKind, ChargeDraft, variableChargeIndexes, EquipmentDraft, rentalCategories, sampleMoney, sampleTotal, sampleUnpaidStatus, samplePaidStatus, sampleCancelledStatus } from "./notification-preview-data";
 import { CommsUnreadIcon } from "./comms-unread-icon";
 import { ModalDismissButton } from "../modal-dismiss-button";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BellRing, Flame, Forklift, Receipt, Route, Users, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Link, useSearch } from "wouter";
+import { Link } from "wouter";
 import { BrandedSelect, WorkHubMiniCardButton } from "@/components/work-hub/chrome";
 import { TicketNudgePanel } from "@/components/ticket-nudge-panel";
 import { LinkedCredentialRenewal, SampleCredentialRenewal, type SampleRenewal } from "./credential-renewal-notification";
@@ -23,113 +25,6 @@ import { VisitorNotificationDetail, demoVisitRecord } from "./visitor-notificati
 import SafetyNotificationDetail from "./safety-notification-detail";
 
 const categoryIds = NOTIFICATION_CATEGORY_IDS.filter(category => category !== "all");
-const completedTicketPreviewId = -1;
-const approvedTicketPreviewId = -2;
-const credentialRenewalPreviewId = -4;
-const ticketCommentPreviewId = -7;
-const visitorPreviewId = -8;
-const completedTicketPreviewNumber = sampleCommentTicket.number;
-const kickbackPreviewId = -5;
-const kickbackPreviewNumber = "DEMO-H2S-015";
-const kickbackPreviewTitle = `Ticket ${kickbackPreviewNumber} · H2S service ticket`;
-const originalCrewSize = 2;
-const originalHoursPerTechnician = 24;
-const originalLaborHours = originalCrewSize * originalHoursPerTechnician;
-const sampleAfe = sampleCommentTicket.afe;
-const sampleTicketFacts = [
-  ["Partner", "Mesa Field Energy"],
-  ["Service company", "Basin Standby Services"],
-  ["Site", "Mesa Field, Pad 12"],
-  ["Work performed", "H2S monitoring and standby"],
-  ["Service window", "Nov 30, 7 AM to Dec 1, 2026, 7 AM"],
-];
-const sampleCharges = [
-  { id: "labor", label: "Technician labor", quantity: originalLaborHours, unit: "labor hours", rateCents: 9500 },
-  { id: "monitor", label: "Monitoring equipment", quantity: 24, unit: "equipment hours", rateCents: 2500, pieces: 1, rentalHours: 24 },
-  { id: "mileage", label: "Mileage", quantity: 72, unit: "miles", rateCents: 75 },
-  { id: "per-diem", label: "Per diem", quantity: 2, unit: "technicians", rateCents: 6500 },
-];
-type SampleCharge = (typeof sampleCharges)[number] & { technicians?: number; hoursPerTechnician?: number };
-type KickbackAmendments = { crewSize: number; afe: string; charges: SampleCharge[]; monitorRemoved: boolean };
-type KickbackSubmission = KickbackAmendments & { submittedAt: string };
-type KickbackPayment = KickbackAmendments & { paidAt: string };
-type LaborDraft = { id: string; technicians: string; hours: string; rate: string };
-type VariableChargeKind = "mileage" | "per-diem";
-type ChargeDraft = { id: string; kind: VariableChargeKind; quantity: string; rate: string };
-const variableChargeIndexes = { mileage: 2, "per-diem": 3 };
-type EquipmentDraft = { id: string; label: string; pieces: string; hours: string; rate: string };
-const rentalCategories = [
-  "Aerial lifts and cherry pickers",
-  "Cranes and rigging",
-  "Forklifts and telehandlers",
-  "Skid steers and earthmoving",
-  "Flatbeds and trailers",
-  "Gas detection and monitoring",
-  "Pressure testing and instruments",
-  "Pumps and fluid handling",
-  "Tanks and containment",
-  "Generators and light towers",
-  "Air compressors",
-  "Well control and flowback",
-  "Safety and site support",
-  "Other",
-];
-const sampleTotalCents = sampleCharges.reduce((total, charge) => total + charge.quantity * charge.rateCents, 0);
-const sampleMoney = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-const sampleTotal = sampleMoney.format(sampleTotalCents / 100);
-const sampleUnpaidStatus = "Partner approved · Ready for billing";
-const samplePaidStatus = "Paid in preview";
-const sampleCancelledStatus = "Cancelled unpaid";
-
-function createPreviewNotifications(): NotificationRow[] {
-  const examples = [
-    {
-      id: completedTicketPreviewId,
-      category: "tickets",
-      title: `Ticket ${completedTicketPreviewNumber} · H2S service ticket completed`,
-      body: `${sampleUnpaidStatus} · ${sampleTotal}`,
-      isRead: false,
-    },
-    { id: approvedTicketPreviewId, category: "tickets", title: "Service ticket approved", body: "The service ticket was approved this morning.", isRead: true },
-    { id: -3, category: "hotlist", title: "New Hotlist opportunity", body: "A field service opportunity is open for bids.", isRead: false },
-    { id: credentialRenewalPreviewId, category: "compliance", title: "Training renewal due", body: "PEC Basic Orientation is due for renewal next week.", isRead: false },
-    { id: kickbackPreviewId, category: "kickbacks", title: `${kickbackPreviewTitle} kicked back`, body: "Correct the labor hours and resubmit", isRead: false },
-    {
-      id: -6,
-      category: "crew",
-      title: "Crew assignment updated",
-      body: "Crew: Basin Standby Crew\nCrew members: Riley Morgan, Casey Reed\nShift: Morning\nSite: Mesa Field, Pad 12",
-      isRead: false,
-    },
-    {
-      id: ticketCommentPreviewId,
-      category: "comments",
-      title: "New ticket comment",
-      body: `From: ${sampleCommentTicket.author}\nComment: ${sampleCommentTicket.comment}`,
-      link: `/tickets/${sampleCommentTicket.slug}`,
-      isRead: false,
-    },
-    {
-      id: visitorPreviewId,
-      category: "visitor",
-      title: "Visitor checked in",
-      body: "First name: Taylor\nLast name: Brooks\nCompany: Mesa Supply Demo\nPlate: DEMO-418\nPlate issuing state: Texas\nVisit purpose: Delivery\nGate: Mesa Field north gate",
-      isRead: false,
-    },
-    { id: -9, category: "system", title: "Scheduled maintenance", body: "A maintenance window is scheduled for tonight.", isRead: false },
-    { id: -10, category: "safety", title: "Safety incident reported", body: "The site supervisor logged a slip incident and secured the walkway at Pad 12.", isRead: false },
-  ];
-  const now = Date.now();
-  return examples.map((example, index) => ({
-    link: null,
-    ...example,
-    userId: 0,
-    type: "preview",
-    dedupeKey: null,
-    createdAt: new Date(now - (index + 1) * 15 * 60_000).toISOString(),
-  }));
-}
-
 function totalLaborHours(charges: SampleCharge[]) {
   return Number(charges.reduce((total, charge) => total + (charge.unit === "labor hours" ? charge.quantity : 0), 0).toFixed(2));
 }
@@ -776,14 +671,9 @@ export function NotificationTree({ standalone = false, initialSelectedId }: { st
   const timestampIdPrefix = useId();
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const search = useSearch();
-  const localPreview = import.meta.env.DEV && initialSelectedId == null && !!user &&
-    ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
-  const previewParameter = new URLSearchParams(search).get("notificationPreview");
-  const samplesOnly = localPreview && previewParameter === "1";
-  const showSamples = samplesOnly || (localPreview && import.meta.env.MODE !== "test" && previewParameter == null);
-  const previewRows = useMemo(createPreviewNotifications, []);
-  const [readPreviewIds, setReadPreviewIds] = useState<ReadonlySet<number>>(() => new Set());
+  const demo = useNotificationDemo(user);
+  const showSamples = demo.showSamples;
+  const previewRows = demo.rows;
   const [sampleTicketArchived, setSampleTicketArchived] = useState(false);
   const [samplePaidAt, setSamplePaidAt] = useState<string | null>(null);
   const [sampleRenewal, setSampleRenewal] = useState<SampleRenewal | null>(null);
@@ -813,7 +703,7 @@ export function NotificationTree({ standalone = false, initialSelectedId }: { st
   const list = useQuery({
     queryKey: ["notifications", "list", user?.userId],
     queryFn: () => notificationsApi.list(),
-    enabled: !!user && !samplesOnly,
+    enabled: !!user,
     retry: false,
   });
   const rows = useMemo(() => {
@@ -825,7 +715,7 @@ export function NotificationTree({ standalone = false, initialSelectedId }: { st
       !(sampleTicketArchived && (row.id === approvedTicketPreviewId || row.id === completedTicketPreviewId)) &&
       !(kickbackArchived && row.id === kickbackPreviewId));
     const samples = visibleRows.map((example) => {
-      const row = readPreviewIds.has(example.id) ? { ...example, isRead: true } : example;
+      const row = example;
       if (row.id === completedTicketPreviewId || row.id === approvedTicketPreviewId) {
         if (sampleCancelledAt) return { ...row, body: `${sampleCancelledStatus} · ${sampleTotal}`, isRead: true };
         if (samplePaidAt) return { ...row, body: `${samplePaidStatus} · ${sampleTotal}` };
@@ -846,11 +736,12 @@ export function NotificationTree({ standalone = false, initialSelectedId }: { st
       };
       return row;
     });
-    return samplesOnly ? samples : [...(available ?? []), ...samples];
-  }, [list.data, showSamples, samplesOnly, previewRows, readPreviewIds, archivedCommentKeys, archiveStorageKey, storedArchiveIds, sampleTicketArchived, kickbackArchived, samplePaidAt, sampleCancelledAt, kickbackSubmission, kickbackCancelledAt, kickbackPayment]);
+    return [...(available ?? []), ...samples];
+  }, [list.data, showSamples, previewRows, archivedCommentKeys, archiveStorageKey, storedArchiveIds, sampleTicketArchived, kickbackArchived, samplePaidAt, sampleCancelledAt, kickbackSubmission, kickbackCancelledAt, kickbackPayment]);
+  useEffect(() => { if(showSamples && rows) demo.setRows(rows.filter(row => row.type === "preview")); }, [rows,showSamples,demo.setRows]);
   const activeNotification = selected?.type === "preview"
     ? showSamples ? rows?.find((row) => row.id === selected.id) ?? null : null
-    : samplesOnly ? null : rows?.find((row) => row.id === selected?.id) ?? null;
+    : rows?.find((row) => row.id === selected?.id) ?? null;
   const preview = activeNotification?.type === "preview";
   const notificationCategory = activeNotification ? effectiveNotificationCategory(activeNotification) : null;
   const sampleVisit = preview && activeNotification?.id === visitorPreviewId;
@@ -883,7 +774,7 @@ export function NotificationTree({ standalone = false, initialSelectedId }: { st
   const fullPanelDetail = !!hotlistVendorId || ticketDetail || complianceDetail || ticketCommentDetail || safetyDetail ||
     notificationCategory === "crew" || notificationCategory === "visitor";
   const openedFromAttention = useRef<number | undefined>(undefined);
-  useEffect(()=>{const row=list.data?.find(row=>row.id===initialSelectedId);if(row && openedFromAttention.current!==initialSelectedId){openedFromAttention.current=initialSelectedId;setSelected(row);}},[initialSelectedId,list.data]);
+  useEffect(()=>{const row=rows?.find(row=>row.id===initialSelectedId);if(row && openedFromAttention.current!==initialSelectedId){openedFromAttention.current=initialSelectedId;setSelected(row);}},[initialSelectedId,rows]);
   const grouped = useMemo(() => {
     const groups = new Map<string, NotificationRow[]>();
     for (const notification of rows ?? []) {
@@ -910,7 +801,7 @@ export function NotificationTree({ standalone = false, initialSelectedId }: { st
     },
   });
   const markPreviewRead = (id: number) => {
-    setReadPreviewIds(ids => new Set(ids).add(id));
+    demo.update(id,true);
     setSelected(null);
   };
   const markReadButton = activeNotification && (
@@ -938,15 +829,15 @@ export function NotificationTree({ standalone = false, initialSelectedId }: { st
   );
   const markReadError = !preview && markRead.error ? <p role="alert">{String(markRead.error)}</p> : null;
   return (
-    <Container role="group" aria-label="Notifications" open={!standalone && showSamples || undefined} className={standalone ? "space-y-4" : "hub-conversation-category"}>
+    <Container role="group" aria-label="Notifications"  className={standalone ? "space-y-4" : "hub-conversation-category"}>
       <Heading className={standalone ? "hub-comms-section-title" : undefined}>
         <CommsUnreadIcon count={unreadTotal} label="notifications"><BellRing className="h-4 w-4 text-[color:var(--brand-primary)]" aria-hidden="true" /></CommsUnreadIcon>
-        {samplesOnly ? "Notifications (preview)" : t("notifications.heading")}
+        {t("notifications.heading")}
         <span aria-label="Total notifications">{standalone ? `(${rows?.length ?? 0})` : rows?.length ?? 0}</span>
       </Heading>
       <div className="hub-notification-tree">
-        {!showSamples && list.isPending && <p className="py-2 text-xs text-muted-foreground">{t("notifications.loading")}</p>}
-        {!showSamples && list.isError && <p role="alert" className="py-2 text-xs text-red-400">{t("notifications.loadFailed")}</p>}
+        {!showSamples && list.isPending && <p data-communications-notice className="py-2 text-xs text-muted-foreground">{t("notifications.loading")}</p>}
+        {!showSamples && list.isError && <p data-communications-notice role="alert" className="py-2 text-xs text-red-400">{t("notifications.loadFailed")}</p>}
         {categories.map((category) => {
           const unread = category.items.filter((notification) => !notification.isRead).length;
           const total = category.items.length;
@@ -959,7 +850,7 @@ export function NotificationTree({ standalone = false, initialSelectedId }: { st
           return (
             <details
               key={category.id}
-              open={category.items.length > 0 || undefined}
+              
               aria-label={`${category.label} notifications`}
               className="hub-notification-category"
             >
@@ -972,11 +863,11 @@ export function NotificationTree({ standalone = false, initialSelectedId }: { st
               </summary>
               <div className="space-y-1 pb-2">
                 {(showSamples || list.isSuccess) && category.items.length === 0 && (
-                  <p className="hub-notification-category-empty">{t("notifications.noNotifications")}</p>
+                  <p data-communications-notice className="hub-notification-category-empty">{t("notifications.noNotifications")}</p>
                 )}
                 {category.items.map((notification) => {
                   const sample = notification.type === "preview";
-                  const sampleLabel = sample && !samplesOnly ? "Sample · " : "";
+                  const sampleLabel = sample ? "Sample · " : "";
                   const description = notification.body?.trim() || t("notifications.noNotifications");
                   const createdAt = Number.isFinite(Date.parse(notification.createdAt)) ? notification.createdAt : undefined;
                   const timestampId = `${timestampIdPrefix}-${notification.id}`;
@@ -1097,7 +988,7 @@ export function NotificationTree({ standalone = false, initialSelectedId }: { st
                 {sampleApprovalDetail ? (
                   <div className="hub-ticket-notification-actions" role="group" aria-label="Ticket actions">
                     <WorkHubMiniCardButton data-tone="blue" onClick={() => {
-                      setReadPreviewIds(ids => new Set(ids).add(approvedTicketPreviewId));
+                      demo.update(approvedTicketPreviewId,true);
                       setSelected((item) => item?.id === approvedTicketPreviewId ? { ...item, isRead: true } : item);
                     }}>Mark as read</WorkHubMiniCardButton>
                     {archiveSampleTicketButton}

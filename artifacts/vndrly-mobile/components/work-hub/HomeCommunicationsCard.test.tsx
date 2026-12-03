@@ -26,3 +26,8 @@ it("expands communication rows while account rows open directly", () => {
   fireEvent.click(screen.getByRole("button", { name: "user@example.com" }));
   expect(openAccount).toHaveBeenCalledOnce();
 });
+
+it("keeps category controls available in phone conversation detail",()=>{
+ render(<HomeCommunicationsCard title="Communications" subtitle="" rows={[]} conversationOnly controls={<button>Email category</button>} panel={<span>Conversation detail</span>}/>);
+ expect(screen.getByRole("button",{name:"Email category"})).toBeTruthy();
+});

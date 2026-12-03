@@ -1,4 +1,5 @@
 import React from 'react';
+import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import {render,screen,fireEvent,cleanup} from '@testing-library/react';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 import VndrlyUCatalog from './work-hub/library/VndrlyUCatalog';
@@ -22,7 +23,7 @@ it('shows assigned and completed certifications in Mine, with renewal and expira
 });
 it('keeps checklist administration hidden from gatekeepers and excludes others tasks',()=>{
  state.data['/api/work-hub/tasks']=[{id:'mine',title:'My task',assigneeUserId:7,status:'open'},{id:'other',title:'Other task',assigneeUserId:8,status:'open'}];
- render(<ManagedCrews/>);expect(screen.getByText('My task')).toBeTruthy();expect(screen.queryByText('Other task')).toBeNull();expect(screen.queryByText('Modify')).toBeNull();expect(state.read).not.toHaveBeenCalledWith('/api/work-hub/admin/checklists');
+ render(<QueryClientProvider client={new QueryClient()}><ManagedCrews/></QueryClientProvider>);expect(screen.getByText('My task')).toBeTruthy();expect(screen.queryByText('Other task')).toBeNull();expect(screen.queryByText('Modify')).toBeNull();expect(state.read).not.toHaveBeenCalledWith('/api/work-hub/admin/checklists');
 });
 it('opens checklist administration for office staff',()=>{
  state.user.vendorRole='office';render(<ManagedCrews/>);fireEvent.click(screen.getByText('Modify'));expect(screen.getByText('Created checklists')).toBeTruthy();expect(screen.getByText('Create checklist')).toBeTruthy();

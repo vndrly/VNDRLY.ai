@@ -249,8 +249,11 @@ it("requests only five summaries for the first Gmail page",async()=>{
 it("returns total folder messages including zero, not unread counts",async()=>{
  fetchMock.mockImplementation(async(url:string)=>response(url.endsWith("/labels")?{labels:[{id:"INBOX",name:"INBOX",type:"system"},{id:"SENT",name:"SENT",type:"system"}]}:url.endsWith("/INBOX")?{messagesTotal:42,messagesUnread:3}:{messagesTotal:0,messagesUnread:0}));
  expect(await folderCounts("gmail","fixture-token")).toEqual({INBOX:42,SENT:0});
- fetchMock.mockResolvedValue(response({value:[{id:"inbox",displayName:"Inbox",totalItemCount:12,unreadItemCount:2}]}));
- expect(await folderCounts("outlook","fixture-token")).toEqual({inbox:12});
+ fetchMock.mockImplementation(async (url: string, init: RequestInit) => {
+  if (url.endsWith("/$batch")) return response({ responses: JSON.parse(String(init.body)).requests.map((item: { id: string; url: string }) => ({ id: item.id, status: item.url.includes("/inbox?") ? 200 : 404, body: item.url.includes("/inbox?") ? { id: "inbox" } : {} })) });
+  return response({value:[{id:"inbox",displayName:"Inbox",totalItemCount:12,unreadItemCount:2}]});
+ });
+ expect(await folderCounts("outlook","folder-counts-outlook")).toEqual({inbox:12});
 });
 
 it("persists Gmail stars and removes the source folder when moving",async()=>{

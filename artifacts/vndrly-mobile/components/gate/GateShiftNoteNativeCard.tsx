@@ -33,7 +33,7 @@ export default function GateShiftNoteNativeCard({ note }: { note: ShiftNote }) {
     {!!notes && <Text style={{ color: "#ececec", fontSize: 13 }}>{notes}</Text>}
     <View style={{ paddingTop: 6, gap: 7 }} accessibilityLabel="Unassigned Task Hopper">
       <Text accessibilityRole="header" style={{ color: "#ececec", fontSize: 14, fontWeight: "700" }}>{c("Unassigned Task Hopper", "Tareas sin asignar")}</Text>
-      {parsed.length ? parsed.map(item => <View key={item.id} style={{ gap: 2 }}><Text style={{ color: "#ececec", fontSize: 13 }}>{item.text}</Text><Text style={muted}>{item.status === "resolved" ? c("Resolved", "Resuelto") : c("Open", "Abierto")}</Text>{item.status === "resolved" && <Text style={{ color: "#ececec", fontSize: 13 }}>{c("Resolution", "Resolución")}: {item.resolution || c("No resolution was recorded.", "No se registró una resolución.")}</Text>}</View>) : <Text style={muted}>{c("No unassigned tasks.", "No hay tareas sin asignar.")}</Text>}
+      {parsed.length ? parsed.map(item => <View key={item.id} style={{ gap: 2 }}><Text style={{ color: "#ececec", fontSize: 13 }}>{item.text}</Text><Text style={muted}>{item.status === "resolved" ? c("Resolved", "Resuelto") : c("Open", "Abierto")}</Text>{item.status === "resolved" && <></>}</View>) : <Text style={muted}>{c("No unassigned tasks.", "No hay tareas sin asignar.")}</Text>}
     </View>
   </View>;
 }

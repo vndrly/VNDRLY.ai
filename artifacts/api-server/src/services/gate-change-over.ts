@@ -535,7 +535,7 @@ export async function gateTrafficSnapshot(
   siteId: number,
   stationId: string,
   startedAt: Date | string,
-  gateOnly = false,
+  countsOnly = false,
   sourceAlreadyAuthorized = false,
 ): Promise<ShiftSnapshot> {
   const link = await gateTrafficScope(client, session, siteId, stationId, sourceAlreadyAuthorized);
@@ -578,9 +578,11 @@ export async function gateTrafficSnapshot(
   const assembled = assembleShiftSnapshot(
     records,
     // Revision describes the shared watch, before any viewer-specific redaction.
-    await currentItems(client, stationId, undefined, undefined,link.stationIds),
+    countsOnly ? [] : await currentItems(client, stationId, undefined, undefined,link.stationIds),
     new Date(windowStart).toISOString(),
   );
+  const linkedScope = {siteIds:link.siteIds,stationIds:link.stationIds,includeUnassigned:link.includeUnassigned, name:link.name, groupId:link.groupId??(link.stationIds.length>1?link.stationIds.slice().sort()[0]:null)};
+  if (countsOnly) return { ...assembled, linkedScope };
   const linkedHandoffs = link.stationIds.length>1 ? (await client.query(`SELECT g.id AS "stationId",g.site_id AS "siteId",g.name AS "gateName",s.name AS "siteName",p.id,p.notes,p.created_at AS "createdAt",u.display_name AS "operatorName"
     FROM gate_stations g JOIN site_locations s ON s.id=g.site_id
     CROSS JOIN LATERAL(SELECT p.* FROM gate_preparations p JOIN gate_shifts w ON w.id=p.shift_id WHERE w.station_id=g.id ORDER BY p.created_at DESC,p.id DESC LIMIT 1) p
@@ -588,7 +590,7 @@ export async function gateTrafficSnapshot(
   const visible = await projectGateTaskItems(client, assembled, session.vendorId);
   return {...visible, revision:link.stationIds.length>1 ? createHash("sha256").update(assembled.revision+JSON.stringify(linkedHandoffs)).digest("hex") : assembled.revision,
     coverage:link.stationIds.length>1?"Records shared across explicitly linked gates":"Records for this gate only",
-    linkedScope: {siteIds:link.siteIds,stationIds:link.stationIds,includeUnassigned:link.includeUnassigned, name:link.name, groupId:link.groupId??(link.stationIds.length>1?link.stationIds.slice().sort()[0]:null)}, linkedHandoffs};
+    linkedScope, linkedHandoffs};
 }
 export type GateDiscoveryMode = "operational" | "history";
 export async function listChangeOverSites(session: SessionPayload, mode: GateDiscoveryMode = "operational", includeStations = false) {
@@ -689,9 +691,9 @@ export async function listChangeOverSites(session: SessionPayload, mode: GateDis
          ))
      )
      SELECT account.id AS session_user_id,site.id,site.name,site.latitude,site.longitude,site.supervisor,(SELECT p.name FROM partners p JOIN site_locations sl ON sl.partner_id=p.id WHERE sl.id=site.id) AS "partnerName",
-       ${includeStations ? `(SELECT coalesce(jsonb_agg(jsonb_build_object('id', station.id, 'name', station.name) ORDER BY station.created_at,station.id),'[]'::jsonb)
+       ${includeStations ? `(SELECT coalesce(jsonb_agg(jsonb_build_object('id', station.id, 'name', station.name, 'active', station.active, 'topology', station.topology) ORDER BY station.created_at,station.id),'[]'::jsonb)
          FROM gate_stations station WHERE station.site_id=site.id
-         AND (station.active=true
+         AND (${mode === "history" ? "true OR " : ""}station.active=true
            OR EXISTS(SELECT 1 FROM gate_shifts watch WHERE watch.station_id=station.id AND watch.operator_id=$1 AND watch.ended_at IS NULL)
            OR EXISTS(SELECT 1 FROM gate_duty_sessions duty WHERE duty.station_id=station.id AND duty.user_id=$1 AND duty.ended_at IS NULL)
            OR EXISTS(SELECT 1 FROM gate_work_sessions work JOIN work_hub_shifts shift ON shift.id=work.work_hub_shift_id WHERE shift.gate_station_id=station.id AND work.user_id=$1 AND work.ended_at IS NULL))
@@ -944,7 +946,7 @@ export async function readGateMapActivity(session: SessionPayload, stationId: st
       metrics: { checkIns: current.metrics.checkIns, checkOuts: current.metrics.checkOuts,
         pendingAdmission: current.metrics.pendingAdmission, itemsToReview: current.exceptions.length },
     };
-  });
+  }, { repeatableRead: true });
 }
 
 export async function getChangeOverState(

@@ -47,9 +47,9 @@ function Schedule({prepare}:{prepare?:ReactNode}){
     finally{lock.current=false;if(alive.current)setBusy(false);}
   }
   return <details className="gate-panel-disclosure gate-my-watch-schedule">
-    <summary><Clock3 aria-hidden="true"/><span>{c("My Watch","Mi guardia")}</span>{prepare}<small>{schedule.isPending?c("Loading…","Cargando…"):schedule.isError?c("Schedule unavailable","Horario no disponible"):upcoming}</small></summary>
+    <summary><Clock3 aria-hidden="true"/><span>{c("My Watch","Mi guardia")}</span>{prepare}<small>{schedule.isPending?"":schedule.isError?"":upcoming}</small></summary>
     <div className="gate-panel-detail gate-scheduled-watch-list">
-      {schedule.isError?<p role="alert">{c("Your schedule could not be loaded.","No se pudo cargar tu horario.")}</p>:!watches.length&&!schedule.isPending?<p>{c("No scheduled watches.","Sin guardias programadas.")}</p>:watches.map(w=><article className="gate-scheduled-watch" key={w.assignmentId}>
+      {schedule.isError?<></>:!watches.length&&!schedule.isPending?<></>:watches.map(w=><article className="gate-scheduled-watch" key={w.assignmentId}>
         <strong>{w.siteName} · {w.gateName}</strong><p><time dateTime={w.startsAt}>{time(w)}</time> — <time dateTime={w.endsAt}>{time(w,w.endsAt)}</time></p>
         <div className="gate-scheduled-watch-actions"><Popover><PopoverTrigger asChild><button type="button" className="gate-watch-text-action">{w.scheduler.name}</button></PopoverTrigger><PopoverContent className="gate-watch-assign-flyout" aria-label={c("Scheduled by","Programado por")}>
           <strong>{w.scheduler.name}</strong>{w.scheduler.profileHref&&<a className="gate-watch-text-action" href={w.scheduler.profileHref}>{c("Open supervisor profile","Abrir perfil del supervisor")}</a>}
@@ -63,7 +63,7 @@ function Schedule({prepare}:{prepare?:ReactNode}){
           <button type="submit" className="gate-watch-text-action" disabled={busy||!!pending||!reason.trim()}>{c("Report conflict","Informar conflicto")}</button>
         </form>}
       </article>)}
-      {message&&<p role="status">{message}</p>}{pending&&!busy&&<button type="button" className="gate-watch-text-action" onClick={()=>void respond(pending)}>{c("Retry saved response","Reintentar respuesta guardada")}</button>}
+      {message&&<></>}{pending&&!busy&&<button type="button" className="gate-watch-text-action" onClick={()=>void respond(pending)}>{c("Retry saved response","Reintentar respuesta guardada")}</button>}
     </div>
   </details>;
 }

@@ -10,6 +10,7 @@ import { and, eq, desc, sql, or, isNull } from "drizzle-orm";
 import { z } from "zod/v4";
 import {
   db,
+  usersTable as users,
   userOrgMembershipsTable as memberships,
   workHubFilesTable as files,
   workHubChannelMembersTable as channelMembers,
@@ -290,12 +291,13 @@ router.get("/work-hub/file-library/legacy", async (req, res) => {
     const actor = getSessionFromRequest(req) as Actor | null;
     if (!actor?.userId) return res.sendStatus(401);
     const candidates = await db
-      .select()
+      .select({ file: files, uploaderName: users.displayName })
       .from(files)
+      .leftJoin(users, eq(users.id, files.uploadedById))
       .where(eq(files.state, "finalized"))
       .orderBy(desc(files.finalizedAt));
     const visible = [];
-    for (const file of candidates) {
+    for (const { file, uploaderName } of candidates) {
       try {
         await legacyFileAccess(actor, file);
         visible.push({
@@ -304,6 +306,7 @@ router.get("/work-hub/file-library/legacy", async (req, res) => {
           contentType: file.contentType,
           byteSize: file.byteSize,
           finalizedAt: file.finalizedAt,
+          uploaderName,
         });
       } catch {}
     }

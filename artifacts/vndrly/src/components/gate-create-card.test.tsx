@@ -19,6 +19,7 @@ async function mount() {
   render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })}><GateCreateCard /></QueryClientProvider>);
   await screen.findByRole("form", { name: "Add gate" });
   fireEvent.change(screen.getByLabelText("New gate name"), { target: { value: "West gate" } });
+  await waitFor(()=>expect((screen.getByRole("button", {name:"Add destination"}) as HTMLButtonElement).disabled).toBe(false));
 }
 it("requires an actual location and does not request GPS on page load", async () => {
   await mount();
@@ -61,9 +62,9 @@ it("rejects unavailable AskV sites and invalid coordinates without changing the 
 it("uses server-authorized management sites and hides administration from gatekeepers", async () => {
   user.vendorRole = "gatekeeper";
   render(<QueryClientProvider client={new QueryClient()}><GateCreateCard /></QueryClientProvider>);
-  expect(screen.queryByText("Administrative functions")).toBeNull();
+  expect(screen.getByText("Administrative functions")).toBeTruthy();
   await waitFor(() => expect(mocks.request).toHaveBeenCalledWith("/station-management/sites"));
-  expect(screen.queryByRole("form", { name: "Add gate" })).toBeNull();
+  await waitFor(() => expect(screen.queryByRole("form", { name: "Add gate" })).toBeNull());
 });
 it("keeps administrators visible even when their employee role is gatekeeper", async () => {
   user.vendorRole = "gatekeeper"; user.availableMemberships[0].role = "admin";
@@ -100,7 +101,7 @@ it("prefills an existing gate and saves its location with its current version", 
   fireEvent.change(screen.getByLabelText("Latitude"), { target: { value: "35.4" } });
   fireEvent.click(save);
   await waitFor(() => expect(mocks.request).toHaveBeenCalledWith("/stations/gate-west/location", { siteId: 10, name: "West gate", location: { latitude: 35.4, longitude: -97.2 }, expectedVersion: 4, operationId: expect.any(String) }));
-  expect(await screen.findByText("Gate location saved.")).toBeTruthy();
+  await waitFor(() => expect(document.querySelector("form[data-native-busy]")?.getAttribute("data-native-busy")).toBe("0"));expect(screen.queryByText("Gate location saved.")).toBeNull();
   expect((save as HTMLButtonElement).disabled).toBe(true);
 });
 it("uses Edit Gate for both names and locations without a separate Move mode", async () => {
@@ -129,7 +130,7 @@ it("removes an existing gate without requiring invented coordinates", async () =
   expect(screen.getByText(/Remove West gate from active use/)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Confirm Remove Gate" }));
   await waitFor(() => expect(mocks.request).toHaveBeenCalledWith("/stations/gate-west/retire", { siteId: 10, expectedVersion: 4, operationId: expect.any(String) }));
-  expect(await screen.findByText("Gate removed from active use. Its history is retained.")).toBeTruthy();
+  await waitFor(() => expect(document.querySelector("form[data-native-busy]")?.getAttribute("data-native-busy")).toBe("0"));expect(screen.queryByText("Gate removed from active use. Its history is retained.")).toBeNull();
 });
 it("saves manually entered coordinates as numbers for the selected site", async () => {
   await mount();
@@ -139,7 +140,7 @@ it("saves manually entered coordinates as numbers for the selected site", async 
   fireEvent.change(screen.getByLabelText("Longitude"), { target: { value: "-97.25" } });
   fireEvent.click(screen.getByRole("button", { name: "Add gate" }));
   await waitFor(() => expect(mocks.request).toHaveBeenCalledWith("/stations", { siteId: 10, name: "West gate", location: { latitude: 35.12, longitude: -97.25 }, topology: {kind:"independent",area:"",parentGateId:null,parallelGateId:null} }));
-  expect(await screen.findByText("Gate created: West gate")).toBeTruthy();
+  await waitFor(() => expect(document.querySelector("form[data-native-busy]")?.getAttribute("data-native-busy")).toBe("0"));expect(screen.queryByText("Gate created: West gate")).toBeNull();
 });
 it("uses device GPS only after the user asks and sends the captured coordinates", async () => {
   mocks.gps.mockImplementation(success => success({ coords: { latitude: 35.7, longitude: -97.8 } }));
@@ -166,7 +167,7 @@ it("does not save failed address lookups as zero coordinates", async () => {
   fireEvent.change(screen.getByLabelText("Set location by"), { target: { value: "address" } });
   fireEvent.change(screen.getByLabelText("Address"), { target: { value: "Unresolved address" } });
   fireEvent.click(screen.getByRole("button", { name: "Find Location" }));
-  expect((await screen.findByRole("alert")).textContent).toContain("Address not found");
+  await waitFor(() => expect((screen.getByRole("button", { name: "Find Location" }) as HTMLButtonElement).disabled).toBe(false));expect(mocks.geocode).toHaveBeenCalledOnce();expect(screen.queryByRole("alert")).toBeNull();
   expect((screen.getByRole("button", { name: "Add gate" }) as HTMLButtonElement).disabled).toBe(true);
 });
 it("discards a delayed address lookup after the site changes", async () => {
@@ -199,7 +200,7 @@ it("captures a destination location independently and includes it when saving th
   expect(screen.queryByLabelText("Assigned gate")).toBeNull();
   mocks.gps.mockImplementationOnce(success => success({ coords: { latitude: 28.1, longitude: -99.1 } }));
   fireEvent.click(screen.getByRole("button", { name: "Use my Location" }));
-  expect((screen.getAllByLabelText("Latitude")[1] as HTMLInputElement).value).toBe("28.1");
+  expect((screen.getAllByLabelText("Latitude").at(-1)! as HTMLInputElement).value).toBe("28.1");
   expect(screen.queryByRole("button", { name: "Delete destination" })).toBeNull();
   expect(screen.queryByLabelText("Default destination")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Add destination" }));
@@ -229,7 +230,7 @@ it("saves only the gate name and refreshes its selector without saving draft coo
   fireEvent.change(screen.getByLabelText("Gate name"), {target:{value:"My exact name"}});
   fireEvent.change(screen.getByLabelText("Latitude"), {target:{value:"36"}});
   fireEvent.click(screen.getByRole("button", {name:"Save"}));
-  await screen.findByText("Gate name saved.");
+  await waitFor(() => expect(document.querySelector("form[data-native-busy]")?.getAttribute("data-native-busy")).toBe("0"));expect(screen.queryByText("Gate name saved.")).toBeNull();
   expect(mocks.request).toHaveBeenCalledWith("/stations/gate-west/name", {siteId:10,name:"My exact name",expectedVersion:4,operationId:expect.any(String)});
   expect(await within(screen.getByLabelText("Choose a gate")).findByRole("option", {name:/My exact name/})).toBeTruthy();
   expect((screen.getByLabelText("Latitude") as HTMLInputElement).value).toBe("36");
@@ -252,7 +253,7 @@ it("saves an inactive destination without removing its location or record", asyn
   fireEvent.click(screen.getByRole("button",{name:"Mark inactive"}));
   fireEvent.click(screen.getByRole("button",{name:"Save destinations"}));
   await waitFor(() => expect(mocks.request).toHaveBeenCalledWith("/stations/gate-west/topology",expect.objectContaining({expectedVersion:4,topology:expect.objectContaining({destinations:[{...destination,active:false}]})})));
-  expect(await screen.findByText("Destinations and gate relationship saved.")).toBeTruthy();
+  await waitFor(() => expect(document.querySelector("form[data-native-busy]")?.getAttribute("data-native-busy")).toBe("0"));expect(screen.queryByText("Destinations and gate relationship saved.")).toBeNull();
   expect(screen.getByText("Inactive")).toBeTruthy();
 });
 
@@ -265,10 +266,10 @@ it("adds a site destination without creating another gate", async () => {
     return {};
   });
   await mount();
-  fireEvent.click(screen.getByRole("button",{name:"Add destination"}));
+  const addDestination=screen.getByRole("button",{name:"Add destination"});await waitFor(()=>expect((addDestination as HTMLButtonElement).disabled).toBe(false));fireEvent.click(addDestination);
   fireEvent.change(await screen.findByLabelText("Destination name"),{target:{value:"Canteen"}});
-  fireEvent.change(screen.getAllByLabelText("Latitude")[1],{target:{value:"35.2"}});
-  fireEvent.change(screen.getAllByLabelText("Longitude")[1],{target:{value:"-97.3"}});
+  fireEvent.change(screen.getAllByLabelText("Latitude").at(-1)!,{target:{value:"35.2"}});
+  fireEvent.change(screen.getAllByLabelText("Longitude").at(-1)!,{target:{value:"-97.3"}});
   fireEvent.click(screen.getByRole("button",{name:"Add destination"}));
   fireEvent.click(screen.getByRole("button",{name:"Save destinations"}));
   await waitFor(()=>expect(mocks.request).toHaveBeenCalledWith("/stations/gate-west/topology",expect.objectContaining({topology:expect.objectContaining({destinations:[expect.objectContaining({name:"Canteen",latitude:35.2,longitude:-97.3,gateId:null})]})})));

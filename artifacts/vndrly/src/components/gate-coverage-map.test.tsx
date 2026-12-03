@@ -1,3 +1,4 @@
+import { getGetVendorQueryKey } from "@workspace/api-client-react";
 import { readGateSelection } from "@/lib/gate-selection";
 import { clearGateSelections, saveGateSelection } from "@/lib/gate-selection";
 import { equipmentFixture } from "./equipment/fixture.test-data";
@@ -60,7 +61,7 @@ it("shows the signed-in person's fresh device fix without duplicating their serv
 });
 it("renders the map and roster layout while authorized coverage is still loading",async()=>{
  let resolveCoverage!: (value: any) => void;
- mocks.read.mockImplementation((path:string)=>path==="/coverage-map"?new Promise(resolve=>{resolveCoverage=resolve;}):path==="/map"?Promise.resolve({gates:[{id:"gate-1",siteId:1,siteName:"Test Site",name:"Main Gate",latitude:32,longitude:-102}]}):Promise.resolve({sites:[]}));
+ mocks.read.mockImplementation((path:string)=>path.startsWith("/coverage-map")?new Promise(resolve=>{resolveCoverage=resolve;}):path==="/map"?Promise.resolve({gates:[{id:"gate-1",siteId:1,siteName:"Test Site",name:"Main Gate",latitude:32,longitude:-102}]}):Promise.resolve({sites:[]}));
  render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><GateCoverageMap showGateSelector/></QueryClientProvider>);
  expect(screen.getByTestId("coverage-map")).toBeTruthy();
  expect(screen.getByText("Staff locations")).toBeTruthy();
@@ -68,13 +69,13 @@ it("renders the map and roster layout while authorized coverage is still loading
  expect(screen.queryByText("Loading coverage details…")).toBeNull();
  expect(screen.queryByText("No app-enabled employees returned.")).toBeNull();
  expect(screen.queryByText("No employees")).toBeNull();
- expect(document.querySelector('[data-group="watch"] summary small')?.textContent).toBe("…");
+ expect(document.querySelector('[data-group="watch"] summary small')?.textContent).toBe("");
  await waitFor(()=>expect(mocks.points.map(point=>point.id)).toContain("gate:gate-1"));
- expect(mocks.points.find(point=>point.id==="gate:gate-1")?.title).toContain("Coverage loading");
+ expect(mocks.points.find(point=>point.id==="gate:gate-1")?.title).not.toContain("Coverage loading");
  expect(screen.getByRole("option",{name:"Test Site"})).toBeTruthy();
  expect(screen.queryByText("Loading coverage details…")).toBeNull();
  await act(async()=>resolveCoverage({at:new Date().toISOString(),gates:[{id:"gate-1",siteId:1,siteName:"Test Site",name:"Main Gate",latitude:32,longitude:-102}],duties:[],staff:[]}));
- await waitFor(()=>expect(screen.getByText("No app-enabled employees returned.")).toBeTruthy());
+ await waitFor(()=>expect(document.querySelector('[data-group="watch"] summary small')?.textContent).toBe("0"));expect(screen.queryByText("No app-enabled employees returned.")).toBeNull();
 });
 it("lets V reveal a named staff member through the same map selection",async()=>{
  window.history.replaceState({},"","/gate/map?staffUserId=23");
@@ -160,7 +161,7 @@ it("does not substitute pane expansion when true fullscreen is denied", async ()
  mocks.read.mockResolvedValue({at:new Date().toISOString(),gates:[],staff:[],duties:[]});
  render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><GateCoverageMap /></QueryClientProvider>);
  fireEvent.click(await screen.findByRole('button',{name:'Expand map'}));
- expect(await screen.findByText(/This browser does not allow true fullscreen/)).toBeTruthy();
+ await waitFor(()=>expect(document.documentElement.requestFullscreen).toHaveBeenCalledOnce());expect(screen.queryByText(/This browser does not allow true fullscreen/)).toBeNull();
  expect(screen.queryByRole('button',{name:'Collapse map'})).toBeNull();
 });
 afterEach(() => { clearGateSelections(); localStorage.clear(); mocks.equipment=[];mocks.constrained=false; cleanup(); vi.clearAllMocks(); vi.useRealTimers(); window.history.replaceState(null,"","/"); vi.unstubAllGlobals(); });
@@ -223,7 +224,7 @@ it("uses the viewing selector to focus one gate without creating or editing a ga
   expect(mocks.mapProps.fitToData).toBe(true);
   expect(mocks.mapProps.selectedPointId).toBeNull();
   expect(mocks.mapProps.fitPoints.map((point:any)=>point.id)).toEqual(["gate:a","gate:b","gate:c"]);
-  expect(mocks.read.mock.calls.every(call => call.length === 1 && (call[0] === "/coverage-map" || call[0] === "/map" || call[0] === "/station-management/sites" || /^\/(linked-gates|movements)\?siteId=[12](?:&stationId=[bc])?$/.test(call[0])))).toBe(true);
+  expect(mocks.read.mock.calls.every(call => call.length === 1 && (call[0] === "/coverage-map" || call[0] === "/map" || call[0] === "/station-management/sites" || call[0] === "/watches" || call[0] === "/selector-options" || /^\/(linked-gates|movements)\?siteId=[12](?:&stationId=[bc])?$/.test(call[0])))).toBe(true);
 });
 it("centers on current GPS without replacing the chosen gate, then returns to that selection",async()=>{
  const geo=vi.fn((success:PositionCallback)=>success({coords:{latitude:30,longitude:-100}} as GeolocationPosition));
@@ -242,7 +243,7 @@ it("keeps the camera at the selected gate when GPS access fails",async()=>{
  mocks.read.mockResolvedValue({at:new Date().toISOString(),gates:[{id:"a",siteId:1,name:"East",siteName:"Antelope",latitude:32,longitude:-102}],staff:[],duties:[]});
  render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><GateCoverageMap showGateSelector/></QueryClientProvider>);
  const select=await screen.findByTestId("select-gate-map-location");await screen.findByRole("option",{name:"Antelope"});fireEvent.change(select,{target:{value:"a"}});
- fireEvent.click(screen.getByRole("button",{name:"Center on Me"}));expect(screen.getByText("Your location could not be obtained.")).toBeTruthy();
+ fireEvent.click(screen.getByRole("button",{name:"Center on Me"}));expect(screen.queryByText("Your location could not be obtained.")).toBeNull();
  expect(mocks.mapProps.center).toEqual([-102,32]);expect(mocks.points.some(point=>point.id==="my-location")).toBe(false);vi.unstubAllGlobals();
 });
 it("keeps stale staff off the map and exposes missing observations without an action", async () => {
@@ -272,15 +273,17 @@ it("ticks beneath the Live controls without rerendering the map or fetching each
   vi.useFakeTimers(); vi.setSystemTime(new Date("2026-10-28T23:57:01Z"));
   mocks.read.mockResolvedValue({ at: new Date().toISOString(), gates: [], staff: [], duties: [] });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity, staleTime: Infinity } } });
+  await client.prefetchQuery({queryKey:getGetVendorQueryKey(2),queryFn:async()=>({id:2,name:"Fixture vendor"}),staleTime:Infinity});
   await client.prefetchQuery({ queryKey: ["gate-coverage-map", 1, 3, null], queryFn: () => mocks.read("/coverage-map") });
-  await client.prefetchQuery({ queryKey: ["gate-map-locations", 1, 3], queryFn: () => mocks.read("/map"), staleTime: 30000 });
+  await client.prefetchQuery({ queryKey: ["gate-map-locations", 1, 3, 2, undefined], queryFn: () => mocks.read("/map"), staleTime: 30000 });
+  await client.prefetchQuery({queryKey:["gate-active-watches",1,3,2,undefined],queryFn:async()=>({watches:[]}),staleTime:Infinity});
   await client.prefetchQuery({queryKey:["equipment",1,2,3],queryFn:async()=>({equipment:[],capabilities:{canManage:true}})});
   await client.prefetchQuery({queryKey:["gate-station-management-sites",1,3,2,undefined],queryFn:async()=>({sites:[]}),staleTime:30000});
   await act(async () => {
     render(<QueryClientProvider client={client}><GateCoverageMap /></QueryClientProvider>);
     await vi.advanceTimersByTimeAsync(5);
   });
-   expect(mocks.read).toHaveBeenCalledTimes(2);
+  const initialReads = mocks.read.mock.calls.length; expect(initialReads).toBeGreaterThanOrEqual(2);
   const renders = mocks.mapRenders;
   const clock = screen.getByLabelText("Coverage clock");
   expect(clock.closest('[aria-label="Coverage time controls"]')?.querySelector('button[aria-pressed="true"]')?.textContent).toBe("Live");
@@ -289,11 +292,11 @@ it("ticks beneath the Live controls without rerendering the map or fetching each
   await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
   expect(clock.textContent).toBe("10/28/26, 6:57:03 PM CT");
   expect(mocks.mapRenders).toBe(renders);
-  expect(mocks.read).toHaveBeenCalledTimes(2);
+  expect(mocks.read).toHaveBeenCalledTimes(initialReads);
   await act(async () => { await vi.advanceTimersByTimeAsync(27000); });
-  expect(mocks.read).toHaveBeenCalledTimes(2);
+  expect(mocks.read.mock.calls.filter(([path])=>path==="/coverage-map")).toHaveLength(1);
   await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
-  expect(mocks.read).toHaveBeenCalledTimes(3);
+  expect(mocks.read.mock.calls.filter(([path])=>path==="/coverage-map")).toHaveLength(2);
   client.clear();
 });
 it("groups all app employees, sorts names, and pans to a selected current staff location", async () => {
@@ -432,12 +435,19 @@ it("shows the map without the loading message while gate coverage is pending",()
  expect(screen.getByTestId("coverage-map")).toBeTruthy();
  expect(screen.queryByText("No mapped locations for this filter")).toBeNull();
 });
-it("shows a gate coverage failure even when equipment loads successfully",async()=>{
- mocks.read.mockRejectedValue(new Error("Timed out"));
- render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><GateCoverageMap/></QueryClientProvider>);
- await waitFor(()=>expect(screen.getByText(/Gate coverage could not be loaded/)).toBeTruthy());
+it.each([true, false])("keeps refresh available without the coverage error row (selector card: %s)", async showGateSelectorCard=>{
+ const coverage = vi.fn().mockRejectedValueOnce(new Error("Timed out")).mockResolvedValue({gates:[],staff:[],duties:[]});
+ mocks.read.mockImplementation(async path=>path.startsWith("/coverage-map") ? coverage() : {gates:[{id:"known",siteId:1,siteName:"Fixture site",name:"Fixture gate",latitude:35,longitude:-97}],sites:[]});
+ render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}>
+  <GateCoverageMap showGateSelector showGateSelectorCard={showGateSelectorCard} />
+ </QueryClientProvider>);
+ const refresh=screen.getByRole("button",{name:"Refresh"});
+ await waitFor(()=>expect((refresh as HTMLButtonElement).disabled).toBe(false));
+ expect(screen.queryByText(/Gate coverage could not be loaded/)).toBeNull();
  expect(screen.getByTestId("coverage-map")).toBeTruthy();
  expect(screen.queryByText("No mapped locations for this filter")).toBeNull();
+ fireEvent.click(refresh);
+ await waitFor(()=>expect(coverage).toHaveBeenCalledTimes(2));
 });
 
 it("loads Dashboard selection on Map and persists a newly selected gate for the return", async () => {

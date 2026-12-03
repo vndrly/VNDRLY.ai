@@ -2,13 +2,14 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { commandEnvelope, workHubRequest, type WorkHubOwner } from "@/lib/work-hub-client";
 import { ProfileActionButton } from "@/components/gate-profile-chrome";
+import { ModalDismissButton } from "@/components/modal-dismiss-button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { BrandedSelect } from "./chrome";
 import type { WorkCrew } from "./work-crews";
 type Row=Record<string,any>;
 function Notice({error}:{error:unknown}) { return error ? <p role="alert">{error instanceof Error?error.message:String(error)}</p> : null; }
-export function CrewAnnouncements({owner,crews}:{owner:WorkHubOwner;crews:WorkCrew[]}) {
+export function CrewAnnouncements({owner,crews,onCancel}:{owner:WorkHubOwner;crews:WorkCrew[];onCancel:()=>void}) {
   const qc = useQueryClient();
   const crewQuery = {data:{crews}};
   const {data} = useQuery<Record<string, any>>({queryKey:["work-hub","admin",owner.type,owner.id],queryFn:()=>workHubRequest("/admin"),retry:false});
@@ -44,55 +45,58 @@ export function CrewAnnouncements({owner,crews}:{owner:WorkHubOwner;crews:WorkCr
   });
   return <div className="grid gap-3">
           <form
-            className="grid gap-2"
+            className="crew-dialog-form"
             onSubmit={(e) => {
               e.preventDefault();
               publish.mutate();
             }}
           >
-            <Input
-              aria-label="Announcement title"
-              value={announcement.title}
-              onChange={(e) =>
-                setAnnouncement({ ...announcement, title: e.target.value })
-              }
-              placeholder="Announcement title"
-              required
-            />
-            <Textarea
-              aria-label="Announcement body"
-              value={announcement.body}
-              onChange={(e) =>
-                setAnnouncement({ ...announcement, body: e.target.value })
-              }
-              placeholder="Operational announcement"
-              required
-            />
-            <label className="grid gap-1 text-sm">Crew
+            <label className="crew-dialog-field">Announcement title
+              <Input
+                value={announcement.title}
+                onChange={(e) => setAnnouncement({ ...announcement, title: e.target.value })}
+                placeholder="Announcement title"
+                required
+              />
+            </label>
+            <label className="crew-dialog-field">Announcement body
+              <Textarea
+                value={announcement.body}
+                onChange={(e) => setAnnouncement({ ...announcement, body: e.target.value })}
+                placeholder="Operational announcement"
+                required
+              />
+            </label>
+            <label className="crew-dialog-field">Crew
               <BrandedSelect aria-label="Announcement crew" style={{colorScheme:"dark"}} value={announcement.crewId} onChange={event=>setAnnouncement({...announcement,crewId:event.target.value})} required>
                 <option value="">Choose a work crew</option>
                 {(crewQuery.data?.crews??[]).filter(crew=>!crew.expired).map(crew=><option key={crew.id} value={crew.id}>{crew.name}</option>)}
               </BrandedSelect>
             </label>
-            <label className="grid gap-1 text-sm">Announcement priority
+            <label className="crew-dialog-field">Announcement priority
               <BrandedSelect aria-label="Announcement priority" style={{colorScheme:"dark"}} value={announcement.urgency} onChange={(e) => setAnnouncement({ ...announcement, urgency: e.target.value })}><option value="normal">Normal</option><option value="urgent">Urgent — notify recipients</option></BrandedSelect>
             </label>
-            <label className="flex gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={announcement.acknowledgementRequired}
-                onChange={(e) =>
-                  setAnnouncement({
-                    ...announcement,
-                    acknowledgementRequired: e.target.checked,
-                  })
-                }
-              />
-              Require acknowledgement
-            </label>
-            <ProfileActionButton type="submit" color="brand" disabled={!owner || !announcement.crewId || publish.isPending}>
-              Send announcement
-            </ProfileActionButton>
+            <footer className="crew-announcement-footer">
+              <label className="crew-dialog-check">
+                <input
+                  type="checkbox"
+                  checked={announcement.acknowledgementRequired}
+                  onChange={(e) =>
+                    setAnnouncement({
+                      ...announcement,
+                      acknowledgementRequired: e.target.checked,
+                    })
+                  }
+                />
+                Require acknowledgement
+              </label>
+              <div className="crew-dialog-actions">
+                <ProfileActionButton type="submit" color="brand" disabled={!owner || !announcement.crewId || publish.isPending}>
+                  Send announcement
+                </ProfileActionButton>
+                <ModalDismissButton onClick={onCancel} />
+              </div>
+            </footer>
           </form>
           <Notice error={publish.error ?? acknowledge.error} />
           {data?.announcements?.filter((row: Row) => row.workCrewId).map((row: Row) => (

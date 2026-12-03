@@ -14,6 +14,7 @@ export type Folder = {
   children?: number;
   team?: boolean;
   kind?: string;
+  nestedFolders?: Folder[];
 };
 export type Message = {
   id: string;

@@ -1,4 +1,4 @@
-import { Link } from "wouter";
+import { Link, useRouter } from "wouter";
 import {
   normalizeAssistantLinkHref,
   normalizeAssistantMarkdownInput,
@@ -13,7 +13,9 @@ import {
  * Why not react-markdown? It's another ~25KB and a dependency we don't
  * need for the small subset above.
  */
-export function AssistantMarkdown({ text }: { text: string }) {
+export function AssistantMarkdown({ text, windowMode = false }: { text: string; windowMode?: boolean }) {
+  const { base } = useRouter();
+  const windowBase = windowMode ? base : undefined;
   const normalized = normalizeAssistantMarkdownInput(text.replace(/\r\n/g, "\n"));
   // Strip Windows newlines and split into paragraph blocks.
   const paragraphs = normalized.split(/\n\n+/);
@@ -27,14 +29,14 @@ export function AssistantMarkdown({ text }: { text: string }) {
           return (
             <ul key={i} className="list-disc pl-5 space-y-1">
               {lines.map((l, j) => (
-                <li key={j}>{renderInline(l.replace(/^\s*[-*]\s+/, ""))}</li>
+                <li key={j}>{renderInline(l.replace(/^\s*[-*]\s+/, ""), windowBase)}</li>
               ))}
             </ul>
           );
         }
         return (
           <p key={i} className="whitespace-pre-wrap">
-            {renderInline(para)}
+            {renderInline(para, windowBase)}
           </p>
         );
       })}
@@ -43,7 +45,7 @@ export function AssistantMarkdown({ text }: { text: string }) {
 }
 
 // Inline pass: handles bold, code, and links.
-function renderInline(s: string): React.ReactNode {
+function renderInline(s: string, windowBase?: string): React.ReactNode {
   const nodes: React.ReactNode[] = [];
   let rest = s;
   let key = 0;
@@ -70,7 +72,11 @@ function renderInline(s: string): React.ReactNode {
         const isSafeAbsolute = /^(https?:|mailto:|tel:)/i.test(href);
         const linkClassName =
           "underline text-[color:var(--brand-primary)] hover:opacity-80 font-medium";
+        if (isInternal && windowBase !== undefined && !href.includes("\\")) {
+          return <a key={key++} className={linkClassName} href={windowBase + href} target="_blank" rel="noopener noreferrer">{m[1]}</a>;
+        }
         if (isInternal) {
+          if (windowBase !== undefined) return m[1];
           return (
             <Link href={href} key={key++} className={linkClassName}>
               {m[1]}
@@ -108,6 +114,18 @@ function renderInline(s: string): React.ReactNode {
       ),
     },
   ];
+  if (windowBase !== undefined) {
+    patterns.unshift({
+      re: /!\[([^\]]*)\]\(([^)]+)\)/,
+      render: (match) => {
+        const source = match[2].trim();
+        let url: URL;
+        try { url = new URL(source, window.location.origin); } catch { return match[1]; }
+        if (url.origin !== window.location.origin || !url.pathname.startsWith(`${windowBase}/api/storage/objects/`)) return match[1];
+        return <img key={key++} className="v-win-image" src={url.pathname + url.search} alt={match[1]} loading="lazy" referrerPolicy="no-referrer" />;
+      },
+    });
+  }
 
   // Greedy left-to-right walk: at each position pick the earliest match
   // across all patterns.

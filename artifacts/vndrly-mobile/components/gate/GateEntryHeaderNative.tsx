@@ -18,7 +18,7 @@ export default function GateEntryHeaderNative({ title, subtitle, backLabel, stat
     <View style={{ flex: 1 }}>
       <Text accessibilityRole="header" style={{ color: "#ececec", fontSize: 24, fontWeight: "700" }}>{title}</Text>
       {!!subtitle && <Text style={{ color: "#b3b3b3", fontSize: 14, marginTop: 4 }}>{subtitle}</Text>}
-      {statuses.map((status, index) => <Text key={`${index}:${status}`} accessibilityRole="alert" style={{ color: primary, fontSize: 14, fontWeight: "600", marginTop: 4 }}>{status}</Text>)}
+      {statuses.map((status, index) => <></>)}
     </View>
   </View>;
 }

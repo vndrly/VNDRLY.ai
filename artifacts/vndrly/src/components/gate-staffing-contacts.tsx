@@ -19,8 +19,8 @@ export default function GateStaffingContacts({ alertId, es }: { alertId: string;
   return <details className="mt-3 border-t border-current/20 pt-3" onToggle={event => setOpen(event.currentTarget.open)}>
     <summary className="cursor-pointer font-semibold">{es ? "Contactos para cubrir el turno" : "Coverage contacts"}</summary>
     {open && <div className="mt-2 space-y-2">
-      {contacts.isPending && <p role="status">{es ? "Cargando contactos…" : "Loading contacts…"}</p>}
-      {contacts.isError && <p role="alert">{es ? "No se pudieron cargar los contactos." : "Contacts could not load."} <button type="button" className="underline" onClick={() => void contacts.refetch()}>{es ? "Reintentar" : "Retry"}</button></p>}
+      {contacts.isPending && <></>}
+      {contacts.isError && <></>}
       {contacts.data && <>
         <p className="text-xs">{es ? "En verde: quiere turnos extra." : "Green: wants extra shifts."}</p>
         <ul className="space-y-2">{contacts.data.people.map(person => <li key={person.userId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-current/20 bg-[#242426] p-3 text-[#f8fafc]">

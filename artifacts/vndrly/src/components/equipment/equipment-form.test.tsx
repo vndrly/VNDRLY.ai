@@ -18,6 +18,6 @@ it("checks equipment out for a task without reusing catalogue photos as conditio
 });
 it("saves uploaded equipment photos as canonical storage references with tracking",async()=>{
  mocks.upload.mockResolvedValue("/objects/uploads/00000000-0000-4000-8000-000000000003");mocks.request.mockResolvedValue(equipmentFixture);show({action:"add",item:undefined});
- fireEvent.change(screen.getByLabelText("Name"),{target:{value:"New booth"}});fireEvent.click(screen.getByLabelText("Track on Map"));fireEvent.change(screen.getByLabelText("Add photo"),{target:{files:[new File(["photo"],"booth.jpg",{type:"image/jpeg"})]}});await screen.findByAltText("Equipment photo");
+ fireEvent.change(screen.getByLabelText("Name"),{target:{value:"New booth"}});fireEvent.click(screen.getByLabelText("Track on Map"));fireEvent.change(screen.getByLabelText("Choose equipment photo"),{target:{files:[new File(["photo"],"booth.jpg",{type:"image/jpeg"})]}});await screen.findByAltText("Equipment photo");
  fireEvent.click(screen.getByRole("button",{name:"Add Equipment"}));await waitFor(()=>expect(mocks.request).toHaveBeenCalled());const body=JSON.parse(mocks.request.mock.calls[0][1].body);expect(body.trackOnMap).toBe(true);expect(body.photoUrls).toEqual(["/api/storage/objects/uploads/00000000-0000-4000-8000-000000000003"]);
 });

@@ -1503,6 +1503,7 @@ describe("V on the native iPhone Gate tab", () => {
     submitGatekeeperVisitMock.mockResolvedValue({ ok: true, visitId: 101 });
     vi.mocked(apiFetch).mockImplementation(async (path: string) => {
       if (path.startsWith("/api/gate-change-over/stations")) return { stations: gates.map(gate => ({ ...gate, latitude: null, longitude: null, geofenceRadiusM: 500 })) };
+      if (path === "/api/gate-change-over/selector-options") return {sites:[{id:42,name:"Acme HQ",supervisor:false}],gates:gates.map(gate=>({...gate,siteId:42}))};
       if (path.startsWith("/api/gate-change-over/sites?mode=history")) return { sites: [{ id: 42 }] };
       if (path.startsWith("/api/gate-change-over/map")) return { gates: gates.map(gate => ({ ...gate, siteId: 42 })) };
       return undefined;
@@ -1530,6 +1531,24 @@ describe("V on the native iPhone Gate tab", () => {
   }
   const hear = (id: string, transcript: string) => act(() => {
     voice.sessions[0].emit("transport_event", { type: "conversation.item.input_audio_transcription.completed", item_id: id, transcript });
+  });
+  it("keeps the native AskV top edge available as Gate Entry and Gate Log go fullscreen", async () => {
+    await openGateWithV({ shell: true, pickGate: false });
+    const entry = firstByTestId("gate-entry-header");
+    tap(entry.querySelector('[aria-label="Full screen"]') as HTMLElement);
+    expect(await screen.findByTestId("gate-fullscreen-askv")).toBeTruthy();
+    expect(screen.getByTestId("gate-fullscreen-askv").querySelector('[aria-label="Stop AskV"]')).toBeTruthy();
+    tap(firstByTestId("gate-card-switch-entry"));
+    tap(firstByTestId("gate-log-search-toggle"));
+    const search = await screen.findByTestId("gate-log-search") as HTMLInputElement;
+    fireEvent.change(search, { target: { value: "Partial name" } });
+    tap(firstByTestId("gate-log-search-toggle"));
+    expect(screen.queryByTestId("gate-log-search")).toBeNull();
+    tap(firstByTestId("gate-log-search-toggle"));
+    expect((await screen.findByTestId("gate-log-search") as HTMLInputElement).value).toBe("Partial name");
+    const log = firstByTestId("gate-log-card");
+    tap(log.querySelector('[aria-label="Exit full screen"]') as HTMLElement);
+    expect(screen.queryByTestId("gate-fullscreen-askv")).toBeNull();
   });
   async function approveAndExpectSavedAtNorthGate() {
     expect(voice.typedSend).not.toHaveBeenCalled();
@@ -1608,6 +1627,7 @@ describe("V on the native iPhone Gate tab", () => {
     vi.mocked(apiFetch).mockImplementation(async (path: string) => {
       if (path.startsWith("/api/gate-change-over/stations") && path.includes("mode=history")) return { stations: gates };
       if (path.startsWith("/api/gate-change-over/stations")) return { stations: gates.slice(++stationReads === 1 ? 1 : 0).map(gate => ({ ...gate, latitude: null, longitude: null, geofenceRadiusM: 500 })) };
+      if (path === "/api/gate-change-over/selector-options") return {sites:[{id:42,name:"Acme HQ",supervisor:false}],gates:gates.map(gate=>({...gate,siteId:42}))};
       if (path.startsWith("/api/gate-change-over/sites?mode=history")) return { sites: [{ id: 42 }] };
       if (path.startsWith("/api/gate-change-over/map")) return { gates: gates.map(gate => ({ ...gate, siteId: 42 })) };
       return undefined;
@@ -1642,6 +1662,7 @@ describe("John's spoken check-in of Mary Lamb on the iPhone Gate tab", () => {
     submitGatekeeperVisitMock.mockResolvedValue({ ok: true, visitId: 202 });
     vi.mocked(apiFetch).mockImplementation(async (path: string) => {
       if (path.startsWith("/api/gate-change-over/stations")) return { stations: gates.map(gate => ({ ...gate, latitude: null, longitude: null, geofenceRadiusM: 500 })) };
+      if (path === "/api/gate-change-over/selector-options") return {sites:[{id:77,name:"Gutter Circle",supervisor:false}],gates:gates.map(gate=>({...gate,siteId:77}))};
       if (path.startsWith("/api/gate-change-over/sites?mode=history")) return { sites: [{ id: 77 }] };
       if (path.startsWith("/api/gate-change-over/map")) return { gates: gates.map(gate => ({ ...gate, siteId: 77 })) };
       return undefined;

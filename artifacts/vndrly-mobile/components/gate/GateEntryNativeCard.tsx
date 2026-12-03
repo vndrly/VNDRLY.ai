@@ -65,11 +65,11 @@ export default function GateEntryNativeCard({ card, onAction, onChange, onFocus,
   return <View accessibilityLabel={card.title} pointerEvents="box-none" style={{ backgroundColor: "#242426", borderColor: primary, borderWidth: 2, borderRadius: 12, padding: 14, gap: 12 }}>
     <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 7 }}><Pressable accessibilityRole="button" accessibilityLabel={card.switchLabel} onPress={() => onAction("switch")}><Feather name="copy" color={primary} size={20} /></Pressable><Text accessibilityRole="header" style={{ color: "#eee", fontSize: 17, fontWeight: "700", flexGrow: 1 }}>{card.title}</Text>{control(card.checkInLabel,"checkin",card.checkInDisabled)}{control(card.resetLabel,"reset",card.resetDisabled)}</View>
     {card.arrival && <View style={{ borderColor: "#555", borderWidth: 1, borderRadius: 6, padding: 9, gap: 6 }}>{card.arrival.text.map((line,index) => <Text key={index} style={{ color: "#ddd", fontSize: 12 }}>{line}</Text>)}<View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>{card.arrival.actions.map((label,index) => <View key={index}>{control(label,index === 0 ? "arrival-use" : "arrival-remove")}</View>)}</View></View>}
-    {!!card.error && <Text accessibilityRole="alert" style={{ color: "#ff9292", fontSize: 13, borderColor: "#d66", borderWidth: 1, borderRadius: 6, padding: 8 }}>{card.error}</Text>}
+    {!!card.error && <></>}
     {card.voice && <View style={{ borderColor: primary, borderWidth: 1, borderRadius: 7, padding: 9, gap: 7 }}><Text style={{ color: "#eee", fontWeight: "600" }}>{card.voice.prompt}</Text><View style={{ flexDirection: "row", gap: 8 }}>{control(card.voice.cancel,"voice-cancel")}{control(card.voice.confirm,"voice-confirm",card.voice.confirmDisabled)}</View></View>}
     <Text style={{ color: "#eee", fontSize: 15, fontWeight: "700" }}>{field("gate-vehicle-plate")?.label} *</Text>
     <View style={{ flexDirection: "row", gap: 8 }}><Pressable accessibilityRole="button" accessibilityLabel={card.platePhotoLabel} disabled={card.platePhotoDisabled} onPress={() => void capture("plate")} style={{ flex: 1, minHeight: 39, borderColor: primary, borderWidth: 1, borderRadius: 7, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 5 }}><Feather name="camera" size={15} color={primary} /><Text style={{ color: "#eee", fontSize: 12 }}>{card.platePhotoLabel}</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel={card.vehiclePhotoLabel} disabled={card.vehiclePhotoDisabled} onPress={() => void capture("vehicle")} style={{ flex: 1, minHeight: 39, borderColor: primary, borderWidth: 1, borderRadius: 7, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 5 }}><Feather name="camera" size={15} color={primary} /><Text style={{ color: "#eee", fontSize: 12 }}>{card.vehiclePhotoLabel}</Text></Pressable></View>
-    {!!captureError && <Text accessibilityRole="alert" style={{ color: "#ff9292" }}>{captureError}</Text>}
+    {!!captureError && <></>}
     <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>{renderField("gate-vehicle-plate")}<View style={{ flex: 1, minWidth: 120 }}><PlateStatePicker value={(card.plateState || null) as PlateStateCode | null} preferredStates={card.preferredStates} error={card.plateStateError || undefined} onChange={state => onPlateState(state)} /></View></View>
     <View style={{ flexDirection: "row", gap: 8 }}>{renderField("gate-first-name")}{renderField("gate-last-name")}</View>
     <View style={{ flexDirection: "row", gap: 8 }}>{renderField("gate-company")}{renderSelect("gate-expected-duration")}</View>
@@ -84,7 +84,7 @@ export default function GateEntryNativeCard({ card, onAction, onChange, onFocus,
         onResponderRelease={() => { cropStart.current=null; }} style={{ width: "100%", height: imageHeight }}>
         <Image source={{uri:card.recognition.preview}} resizeMode="stretch" style={{width:"100%",height:imageHeight,borderRadius:5}} />
         <View pointerEvents="none" style={{ position:"absolute",left:`${box.x*100}%`,top:`${box.y*100}%`,width:`${box.w*100}%`,height:`${box.h*100}%`,borderColor:"#fbbf24",borderWidth:2 }} />
-      </View> : <Text style={{ color: "#aaa" }}>{card.es ? "Cargando foto…" : "Loading photo…"}</Text>}
+      </View> : <></>}
       <Text style={{ color: "#bbb", fontSize: 12 }}>{card.es ? "Recorte (porcentaje)" : "Crop controls (percent)"}</Text>
       <View style={{ flexDirection: "row", gap: 6 }}>{(["x","y","w","h"] as const).map((key,index) => <View key={key} style={{flex:1,gap:3}}><Text style={{color:"#bbb",fontSize:10}}>{(card.es?["Izq.","Arriba","Ancho","Alto"]:["Left","Top","Width","Height"])[index]}</Text><TextInput keyboardType="numeric" accessibilityLabel={key} value={String(Math.round(box[key]*100))} onChangeText={value => { const number=Number(value); if(!Number.isFinite(number))return;setBox(current=>{const next={...current,[key]:Math.max(0,Math.min(1,number/100))};next.w=Math.min(next.w,1-next.x);next.h=Math.min(next.h,1-next.y);return next;}); }} style={{color:"#eee",borderColor:primary,borderWidth:1,borderRadius:5,minHeight:32,textAlign:"center"}} /></View>)}</View>
       {card.recognition.summary.map((line,index) => <Text key={index} style={{color:"#ddd",fontSize:12}}>{line}</Text>)}
@@ -92,7 +92,7 @@ export default function GateEntryNativeCard({ card, onAction, onChange, onFocus,
         <Pressable accessibilityRole="button" accessibilityLabel={card.recognition.cropLabel} disabled={card.recognition.disabled || !card.recognition.preview || box.w < .05 || box.h < .05} onPress={() => onCrop(box)} style={{ minHeight:38,borderColor:primary,borderWidth:1,borderRadius:7,paddingHorizontal:10,justifyContent:"center" }}><Text style={{color:"#eee",fontSize:12}}>{card.recognition.cropLabel}</Text></Pressable></View>
     </View>}
     {renderSelect("gate-destination")}
-    {card.siteLoading && <ActivityIndicator accessibilityLabel={card.es ? "Cargando sitio" : "Loading site"} color={primary} />}
+    {card.siteLoading && <></>}
     <View style={{ flexDirection: "row", gap: 8 }}>{renderSelect("gate-purpose")}</View>
     {renderField("gate-notes")}
   </View>;

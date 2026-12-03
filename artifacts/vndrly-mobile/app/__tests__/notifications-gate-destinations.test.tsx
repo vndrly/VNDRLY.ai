@@ -6,6 +6,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { Alert } from "react-native";
 
@@ -151,6 +152,6 @@ it.each(["reject", "external"])(
     expect(apiFetch.mock.calls.some(([path]) => path.endsWith("/read"))).toBe(
       false,
     );
-    expect(screen.getByTestId("notification-42").style.borderTopColor).toBe("rgb(255, 165, 0)");
+    expect(within(screen.getByTestId("notification-42")).getByLabelText("notifications.markRead")).toBeTruthy();
   },
 );

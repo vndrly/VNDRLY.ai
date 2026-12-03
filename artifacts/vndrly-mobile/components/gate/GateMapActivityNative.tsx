@@ -26,7 +26,7 @@ export default function GateMapActivityNative({ mode, status, statusTone, snapsh
   const statusText = status ? <Text accessibilityRole={statusTone === "error" ? "alert" : "text"} style={{ color: statusTone === "error" ? "#f87171" : "#b3b3b3", fontSize: 12, marginBottom: 5 }}>{status}</Text> : null;
   return <View accessibilityLabel={es ? "Actividad del acceso" : "Gate activity"} style={{ backgroundColor: "#242426", borderColor: primary, borderWidth: 2, borderRadius: 14, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 4 }}>
     <View style={{ flexDirection: "row", alignItems: "center", gap: 9, paddingBottom: 10 }}><Feather name="log-in" size={20} color={primary} style={gateDashboardTitleIcon} /><Text accessibilityRole="header" style={gateDashboardCardTitle}>{es ? "Actividad del acceso" : "Gate activity"}</Text></View>
-    {statusText}
-    {mode === "metrics" && <GateDashboardActivityCard contentOnly snapshot={snapshot} historyBaseHref={historyBaseHref} recordHistoryHrefs={recordHistoryHrefs} showAllLogLink={showAllLogLink} showSubtitle={false} onExpandedChange={onExpandedChange} />}
+    {null}
+    {mode === "metrics" && <GateDashboardActivityCard hideUnavailable contentOnly snapshot={snapshot} historyBaseHref={historyBaseHref} recordHistoryHrefs={recordHistoryHrefs} showAllLogLink={showAllLogLink} showSubtitle={false} onExpandedChange={onExpandedChange} />}
   </View>;
 }

@@ -10,7 +10,7 @@ export function ManagedCrews({ children, personalTasks }: { scope?: "assigned" |
     <section className="w-full space-y-5 p-4 md:p-6">
       <WorkHubPageHeading module="managedCrews" title="Tasks & Crews" description="Manage crews, task assignments, and unassigned work." />
       <WorkCrews />
-      <DashboardTasks />
+      <DashboardTasks ticketAttribution taskPath="/work-hub/managed-crews" />
       {personalTasks}
       {children && <div data-work-hub-card className={`w-full p-5 ${WORK_HUB_CARD_CLASS}`}>{children}</div>}
     </section>

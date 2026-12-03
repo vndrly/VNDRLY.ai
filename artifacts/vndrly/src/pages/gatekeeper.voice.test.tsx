@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("react-i18next", () => ({
   // The page hides a reply that has no translation, so this one key gets a sentence.
-  useTranslation: () => ({ t: (key: string) => (key === "gatekeeper.askvDurationCaptured" ? "Yes. The expected on-site time is entered." : key) }),
+  useTranslation: () => ({ i18n: { language: "en" }, t: (key: string) => (key === "gatekeeper.askvDurationCaptured" ? "Yes. The expected on-site time is entered." : key) }),
 }));
 
 vi.mock("@/hooks/use-auth", () => ({
@@ -318,9 +318,7 @@ describe("GatekeeperPage voice entry", () => {
     );
     expect(recognition.abort).not.toHaveBeenCalled();
     expect(recognition.stop).not.toHaveBeenCalled();
-    const listeningStatus = screen.getByText("gatekeeper.voiceListening");
-    expect(listeningStatus.getAttribute("role")).toBe("status");
-    expect(listeningStatus.getAttribute("aria-live")).toBe("polite");
+    expect(screen.queryByText("gatekeeper.voiceListening")).toBeNull();
   });
 
   it("keeps listening after a recoverable recognition error", async () => {
@@ -344,7 +342,7 @@ describe("GatekeeperPage voice entry", () => {
     );
     expect(recognition.abort).not.toHaveBeenCalled();
     expect(recognition.stop).not.toHaveBeenCalled();
-    expect(screen.getByText("gatekeeper.voiceListening")).toBeTruthy();
+    expect(screen.queryByText("gatekeeper.voiceListening")).toBeNull();
   });
 
   it("answers a duration question from the selected Gate draft without mutating it", async () => {
@@ -438,7 +436,7 @@ describe("GatekeeperPage voice entry", () => {
     const recorder = FakeMediaRecorder.instances[0];
     expect(recorder.start).toHaveBeenCalledTimes(1);
     expect(recorder.stop).not.toHaveBeenCalled();
-    expect(screen.getByText("gatekeeper.voiceListening")).toBeTruthy();
+    expect(screen.queryByText("gatekeeper.voiceListening")).toBeNull();
 
     act(() => requestGateVoiceEntry());
     await waitFor(() => expect(recorder.stop).toHaveBeenCalledTimes(1));

@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod/v4";
 import {
   ConnectorError,
@@ -99,6 +99,33 @@ export async function inboxSummary(p: Provider, t: string) {
     : await graph(t, "/me/mailFolders/inbox?$select=id,totalItemCount,unreadItemCount");
   return { total: p === "gmail" ? value.messagesTotal : value.totalItemCount, unread: (p === "gmail" ? value.messagesUnread : value.unreadItemCount) ?? 0 };
 }
+// Resolve Outlook system-folder identities rather than guessing from display names.
+const outlookFolderKinds = new Map<string, { expires: number; value: Promise<Map<string, string | null>> }>();
+const outlookSystemAliases: Record<string, string | null> = {
+ inbox: "Inbox", sentitems: "Sent", drafts: "Drafts", junkemail: "Junk", deleteditems: "Deleted",
+ archive: null, clutter: null, conflicts: null, conversationhistory: null, localfailures: null,
+ outbox: null, recoverableitemsdeletions: null, scheduled: null, searchfolders: null,
+ serverfailures: null, syncissues: null,
+};
+async function outlookNavigationKinds(token: string) {
+ const key = createHash("sha256").update(token).digest("hex");
+ const saved = outlookFolderKinds.get(key);
+ if (saved && saved.expires > Date.now()) return saved.value;
+ const aliases = Object.keys(outlookSystemAliases);
+ const value = graph(token, "/$batch", "POST", { requests: aliases.map((alias, index) => ({ id: String(index), method: "GET", url: "/me/mailFolders/" + alias + "?$select=id" })) }).then(result => {
+  if (!Array.isArray(result.responses) || result.responses.length !== aliases.length) throw new ConnectorError("provider_request_failed", 502);
+  const kinds = new Map<string, string | null>();
+  for (const response of result.responses) {
+   const alias = aliases[Number(response.id)];
+   if (!alias || ![200,404].includes(response.status)) throw new ConnectorError("provider_request_failed", 502);
+   if (response.status === 200 && typeof response.body?.id === "string") kinds.set(response.body.id, outlookSystemAliases[alias]);
+  }
+  return kinds;
+ }).catch(error => { outlookFolderKinds.delete(key); throw error; });
+ if (outlookFolderKinds.size >= 100) outlookFolderKinds.delete(outlookFolderKinds.keys().next().value!);
+ outlookFolderKinds.set(key, { expires: Date.now() + 15 * 60_000, value });
+ return value;
+}
 export async function folders(
   p: Provider,
   t: string,
@@ -133,20 +160,22 @@ export async function folders(
               } as Record<string, string>
             )[l.id] || l.name,
           children: 0,
+          kind: l.type === "user" ? "user" : "system",
         })),
     };
   }
   const path = parent
     ? `/me/mailFolders/${segment(parent)}/childFolders`
     : "/me/mailFolders";
-  const r = await graph(
+  const [r, kinds] = await Promise.all([graph(
     t,
     pageGraph(cursor, path, `${path}?$top=100&includeHiddenFolders=false`),
-  );
+  ), outlookNavigationKinds(t)]);
   return {
-    items: (r.value || []).map((f: any) => ({
+    items: (r.value || []).filter((f: any) => !f.isHidden && (!kinds.has(f.id) || kinds.get(f.id) !== null)).map((f: any) => ({
       id: f.id,
-      name: f.displayName,
+      name: kinds.get(f.id) ?? f.displayName,
+      kind: kinds.has(f.id) ? "system" : "user",
       unread: f.unreadItemCount,
       total: f.totalItemCount,
       children: f.childFolderCount,

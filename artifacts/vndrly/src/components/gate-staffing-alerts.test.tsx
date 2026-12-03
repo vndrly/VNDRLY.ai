@@ -132,7 +132,7 @@ it("keeps held staffing facts neutral and suppresses bell alarm cards, pulse, an
 });
 it("preserves unrelated browser notifications when the optional staffing query fails", async () => {
   failed = true; mount();
-  await screen.findAllByText(/Watch Radar is unavailable/);
+  await waitFor(() => expect(reads.length).toBeGreaterThan(0));expect(screen.queryAllByText(/Watch Radar is unavailable/)).toHaveLength(0);
   await act(async () => { state.stream?.("notification.created", new MessageEvent("notification.created", { data: JSON.stringify({ type: "notification.created", notifType: "ticket_assigned", title: "Assigned ticket", link: "/tickets/8" }) })); });
   expect(state.browserShow).toHaveBeenCalledWith(expect.objectContaining({ title: "Assigned ticket" }));
 });

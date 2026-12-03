@@ -21,7 +21,7 @@ export default function GateProfileDevices() {
       <p className="font-bold">{owner ? t("workHubDevices.voiceActiveOn", { device: owner.friendlyName }) : t("workHubDevices.noActiveVoice")}</p>
       <p className="text-muted-foreground">{t("workHubDevices.contentAvailable")}</p>
     </div>
-    {devices.error && <p role="alert">{devices.error.message}<button type="button" className="ml-3 underline" onClick={() => void devices.refetch()}>Retry</button></p>}
+    {devices.error && <>{!(typeof window !== "undefined" && /^\/work-hub\/profile\/?$/.test(window.location.pathname)) && <p role="alert">{devices.error.message}<button type="button" className="ml-3 underline" onClick={() => void devices.refetch()}>Retry</button></p>}</>}
     <ProfileRow label={t("workHubDevices.connectedDevices", "Connected devices")} open={open} onClick={() => setOpen(!open)}>
       {connected.map(device => { const Icon = device.deviceClass === "phone" ? Smartphone : device.deviceClass === "tablet" ? Tablet : Laptop;
         return <div key={device.id} className="flex items-center gap-3 border-b border-white/10 pb-3"><Icon className="h-5 w-5 text-[var(--brand-primary)]" /><div>

@@ -1,9 +1,9 @@
 import { beforeEach, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({ records: new Map<string,string>(), api: vi.fn(), start: vi.fn(), stop: vi.fn(), running: false, allowed: true, consent: true, permission: true, epoch: 0, companyId: 54, task: null as any }));
 vi.mock("expo-secure-store", () => ({ AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: "device", getItemAsync: async (k:string) => m.records.get(k) ?? null, setItemAsync: async (k:string,v:string) => { m.records.set(k,v); }, deleteItemAsync: async (k:string) => { m.records.delete(k); } }));
-vi.mock("expo-location", () => ({ Accuracy: { Balanced: 1 }, ActivityType: { Other: 1 }, getForegroundPermissionsAsync: async () => ({ status: m.permission ? "granted" : "denied" }), getBackgroundPermissionsAsync: async () => ({ status: m.permission ? "granted" : "denied" }), hasStartedLocationUpdatesAsync: async () => m.running, startLocationUpdatesAsync: async (...args:any[]) => { m.running=true; m.start(...args); }, stopLocationUpdatesAsync: async () => { m.running=false; m.stop(); } }));
+vi.mock("expo-location", () => ({ Accuracy: { Balanced: 1, High: 2 }, watchPositionAsync: async () => ({ remove: vi.fn() }), ActivityType: { Other: 1 }, getForegroundPermissionsAsync: async () => ({ status: m.permission ? "granted" : "denied" }), getBackgroundPermissionsAsync: async () => ({ status: m.permission ? "granted" : "denied" }), hasStartedLocationUpdatesAsync: async () => m.running, startLocationUpdatesAsync: async (...args:any[]) => { m.running=true; m.start(...args); }, stopLocationUpdatesAsync: async () => { m.running=false; m.stop(); } }));
 vi.mock("expo-task-manager", () => ({ isTaskDefined: () => false, defineTask: (name:string,callback:any) => { m.task={name,callback}; } }));
-vi.mock("react-native", () => ({ Platform: { OS: "ios" } }));
+vi.mock("react-native", () => ({ Platform: { OS: "ios" }, AppState: { currentState: "active" } }));
 vi.mock("./api", () => ({ apiFetch: m.api }));
 vi.mock("./deviceId", () => ({ getDeviceId: async () => "device" }));
 vi.mock("./native-operations", () => ({ nativeLocationLocallyAllowed: async () => m.allowed }));
@@ -33,4 +33,14 @@ it("cannot publish a cold callback against a different company", async () => {
 it("does not restart OS sharing after a local end duty or denied permission", async () => {
   m.allowed=false; await synchronizeDutyBackgroundLocation(); expect(m.start).not.toHaveBeenCalled();
   m.allowed=true; m.permission=false; await synchronizeDutyBackgroundLocation(); expect(m.start).not.toHaveBeenCalled();
+});
+it("includes a measured phone speed and omits the unavailable OS sentinel", async () => {
+  await synchronizeDutyBackgroundLocation();
+  await reportDutyBackgroundSample({ ...sample(), coords: { ...sample().coords, speed: 12 } });
+  const first = m.api.mock.calls.find(call => call[1]?.method === "POST");
+  expect(JSON.parse(first![1].body).location.speedMps).toBe(12);
+  m.api.mockClear();
+  await reportDutyBackgroundSample({ ...sample(), coords: { ...sample().coords, speed: -1 } });
+  const second = m.api.mock.calls.find(call => call[1]?.method === "POST");
+  expect(JSON.parse(second![1].body).location).not.toHaveProperty("speedMps");
 });

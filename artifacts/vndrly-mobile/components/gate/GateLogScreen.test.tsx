@@ -46,8 +46,7 @@ const context = () => readVoicePageContext("/gate-history")!;
 beforeEach(() => {
   m.params = {}; m.role = "admin"; m.recordId = null; m.exportFilters = null; vi.clearAllMocks();
   m.data = {
-    "change-over-history-sites": { sites: [{ id: 9, name: "Demo site" }, { id: 10, name: "North site" }] },
-    "gate-site-gate-history-options": [{ id: "g1", name: "Main gate", siteId: 9, siteName: "Demo site" }, { id: "g2", name: "Back gate", siteId: 10, siteName: "North site" }],
+    "native-gate-selector-options-v1": {sites:[{ id: 9, name: "Demo site" }, { id: 10, name: "North site" }],gates:[{ id: "g1", name: "Main gate", siteId: 9, siteName: "Demo site" }, { id: "g2", name: "Back gate", siteId: 10, siteName: "North site" }]},
     "gate-history-stations": { stations: [{ id: "g1", name: "Main gate" }] },
     "gate-log-report": rows(),
   };

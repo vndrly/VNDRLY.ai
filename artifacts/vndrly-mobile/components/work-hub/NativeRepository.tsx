@@ -28,12 +28,14 @@ export function NativeRepository({
   completedOnly = false,
   filesOnly = false,
   trainingOnly = false,
+  libraryMode,
 }: {
   progressOnly?: boolean;
   augmentationsOnly?: boolean;
   completedOnly?: boolean;
   filesOnly?: boolean;
   trainingOnly?: boolean;
+  libraryMode?:"files"|"travel";
 }) {
   const { user, activeMembershipId } = useAuth(),
     colors = useColors(),
@@ -73,7 +75,7 @@ export function NativeRepository({
       queryFn: () =>
         apiFetch<any>("/api/work-hub/repository", {}, captureAuthScope()),
     }),
-    d = query.data;
+    d = ([401,403].includes((query.error as {status?:number}|null)?.status??0)?undefined:query.data) ?? (libraryMode?{folders:[],trips:[],certifications:[],completedCertifications:[],people:[],templates:[],receipts:[],expenses:[]}:undefined);
   const receiptQuery = useQuery({
     queryKey: [...key, "receipts"],
     enabled: !!user && !filesOnly,
@@ -283,12 +285,12 @@ export function NativeRepository({
   const trip = d.trips.find((t: Row) => t.id === tripId);
   return (
     <View style={{ gap: 12 }}>
-      {error && (
+      {!libraryMode && error && (
         <Text accessibilityRole="alert" style={text}>
           {error}
         </Text>
       )}
-      {(completedOnly ? d.completedCertifications : d.certifications)
+      {!libraryMode && (completedOnly ? d.completedCertifications : d.certifications)
         .map((c: any) => (
           <View style={card} key={c.id}>
             <Text style={{ ...text, fontWeight: "700" }}>
@@ -330,7 +332,7 @@ export function NativeRepository({
             ))}
           </View>
         ))}
-      {!progressOnly && owner && (
+      {!progressOnly && libraryMode!=="travel" && owner && (
         <NativeRepositoryFiles
           owner={owner}
           data={d}
@@ -343,7 +345,7 @@ export function NativeRepository({
       )}
       {!progressOnly && (
         <>
-          <View style={card}>
+          {libraryMode!=="travel"&&<View style={card}>
             <Text style={{ ...text, fontWeight: "700" }}>Logical folders</Text>
             {d.folders.map((f: Row) => (
               <View key={f.id}>
@@ -476,7 +478,8 @@ export function NativeRepository({
                   )}
               </>
             )}
-          </View>
+          </View>}
+          {libraryMode!=="files"&&<>
           {d.canAdmin && (
             <View style={card}>
               <Text style={{ ...text, fontWeight: "700" }}>
@@ -874,6 +877,7 @@ export function NativeRepository({
               </View>
             )}
           </View>
+          </>}
         </>
       )}
     </View>

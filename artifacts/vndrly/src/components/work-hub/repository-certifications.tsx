@@ -2,7 +2,7 @@ import StatusShield from '../status-shield';
 import { expirationShield } from '@workspace/api-zod/profile-status';
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { workHubRequest } from "@/lib/work-hub-client";
+import { workHubRequest, isWorkHubAdmin } from "@/lib/work-hub-client";
 import { useAuth } from "@/hooks/use-auth";
 import { useState } from "react";
 import { GraduationCap, Layers, CheckCircle, Plus, ChevronRight } from "lucide-react";
@@ -31,12 +31,13 @@ export function TrainingCompletionTotal() {
     queryFn: () => workHubRequest<{ score: number; maximum: number; bonus: number; incomplete: boolean }>("/repository/safety-summary"),
     enabled: !!repo.owner, staleTime: 15_000, refetchInterval: 30_000, retry: false,
   });
-  if (!progress.data) return trainingProgressExperimentsEnabled ? <span hidden data-progress-overall-state={progress.isError || safety.isError ? "error" : "loading"} /> : null;
+  const landing = /^\/work-hub\/?$/.test(window.location.pathname);
+  if (!progress.data && !landing) return trainingProgressExperimentsEnabled ? <span hidden data-progress-overall-state={progress.isError || safety.isError ? "error" : "loading"} /> : null;
   return <span className="inline-flex items-center gap-2 whitespace-nowrap text-sm font-semibold"
     data-progress-overall-state={progress.isError || safety.isError ? "error" : safety.data && !progress.isFetching && !safety.isFetching ? "ready" : "loading"}
     data-progress-personal-updated-at={progress.dataUpdatedAt}
     data-progress-safety-updated-at={safety.dataUpdatedAt}>
-    <span aria-label="Overall training completion">{progress.data.overallPercent}%</span>
+    <span aria-label="Overall training completion">{progress.data ? `${progress.data.overallPercent}%` : ""}</span>
     {safety.data && <><span aria-label="Company safety score" title={safety.data.incomplete ? "Safety assessment is incomplete" : "Combined company safety score"}>{safety.data.score}/{safety.data.maximum}</span><span aria-label="Safety bonus points">+{safety.data.bonus}</span></>}
   </span>;
 }
@@ -49,15 +50,16 @@ export function CertificationProgress({
 }) {
   const { repo, progress } = useTrainingProgress();
   const d = progress.data;
-  if (!d) return progress.isError ? <p role="alert" data-progress-personal-state="error">Training progress is unavailable. Refresh to try again.</p> : embedded ? <p role="status" data-progress-personal-state="loading">Consulting your Advisor…</p> : null;
-  const groups = profile ? d.profileGroups : d.displayGroups;
-  if (!Array.isArray(groups)) return <p role="status">Saved training progress is unavailable. Refresh to try again.</p>;
-  if (!groups.length && !(embedded && d.canViewTeamTraining)) return trainingProgressExperimentsEnabled ? <span hidden data-progress-personal-state={progress.isError ? "error" : progress.isFetching ? "loading" : "ready"} data-progress-team-required="false" /> : null;
+  const landing = /^\/work-hub\/?$/.test(window.location.pathname);
+  if (!d && !landing) return progress.isError ? <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="alert" data-progress-personal-state="error">Training progress is unavailable. Refresh to try again.</p>}</> : embedded ? <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="status" data-progress-personal-state="loading">Consulting your Advisor…</p>}</> : null;
+  const groups = (profile ? d?.profileGroups : d?.displayGroups) ?? [];
+  if (!Array.isArray(groups)) return <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="status">Saved training progress is unavailable. Refresh to try again.</p>}</>;
+  if (!landing && !groups.length && !(embedded && d?.canViewTeamTraining)) return trainingProgressExperimentsEnabled ? <span hidden data-progress-personal-state={progress.isError ? "error" : progress.isFetching ? "loading" : "ready"} data-progress-team-required="false" /> : null;
   return (
     <section className={embedded ? "vendor-repository" : "vendor-repository space-y-3"}
       data-progress-personal-state={progress.isError ? "error" : progress.isFetching ? "loading" : "ready"}
       data-progress-personal-updated-at={progress.dataUpdatedAt}
-      data-progress-team-required={embedded && d.canViewTeamTraining ? "true" : "false"}>
+      data-progress-team-required={embedded && (d?.canViewTeamTraining || landing && isWorkHubAdmin(repo.user)) ? "true" : "false"}>
       {!embedded && <h2 className="flex gap-2 font-bold">
         <GraduationCap size={19} />
         {profile ? "My certifications" : "My training and certifications"}
@@ -136,8 +138,8 @@ export function CertificationProgress({
       ))}
         </section>
       ))}
-      {embedded && d.canViewTeamTraining && <TeamTrainingProgress />}
-      {repo.error && <p role="alert">{repo.error}</p>}
+      {embedded && (d?.canViewTeamTraining || landing && isWorkHubAdmin(repo.user)) && <TeamTrainingProgress />}
+      {repo.error && <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="alert">{repo.error}</p>}</>}
     </section>
   );
 }
@@ -355,7 +357,7 @@ export function VendorAugmented() {
         </form>
       )}
       <CertificationProgress />
-      {repo.error && <p role="alert">{repo.error}</p>}
+      {repo.error && <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="alert">{repo.error}</p>}</>}
     </section>
   );
 }
@@ -407,7 +409,7 @@ export function PartnerAugmentationSummary({ vendorId }: { vendorId: number }) {
       {open && (
         <>
           {query.isPending && <p>Loading augmentation details…</p>}
-          {query.error && <p role="alert">{query.error.message}</p>}
+          {query.error && <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="alert">{query.error.message}</p>}</>}
           {query.data && (
             <>
               <p>{query.data.bonusScore.toFixed(2)} / 10 bonus</p>

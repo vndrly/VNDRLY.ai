@@ -82,9 +82,9 @@ export default function GateSiteGateSelect({
   const tablet =
     Platform.OS === "ios" ? Platform.isPad === true : viewport.width >= 768;
   const label = `${t("changeOver.site")} | ${t("changeOver.gate")}`;
-  const directory = useGateDirectory(open && sites.length > 0 && !gateOptions);
-  const siteNames = new Map(sites.map(site => [site.id, site.name]));
-  const choices = (gateOptions ?? directory.gates.data ?? []).filter(row => siteNames.has(row.siteId));
+  const directory = useGateDirectory();
+  const siteNames = new Map((directory.sites.data?.sites ?? sites).map(site => [site.id, site.name]));
+  const choices = (directory.gates.data ?? gateOptions ?? []).filter(row => siteNames.has(row.siteId));
   if (gate?.name && siteId && siteNames.has(siteId) && !choices.some(row => row.id === gate.id))
     choices.push({ ...gate, siteId });
   const current = choices.find(row => row.id === gate?.id && row.siteId === siteId);
@@ -326,20 +326,6 @@ export default function GateSiteGateSelect({
                 borderRadius: 8,
               }, brandFocusRing(colors.primary)]}
             />}
-            {!gateOptions && (directory.sites.isError || directory.gates.isError) && (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => void (directory.sites.isError ? directory.sites.refetch() : directory.gates.refetch())}
-              >
-                <Text style={{ color: colors.destructive, padding: 12 }}>
-                  {(directory.sites.error ?? directory.gates.error)?.message} ·{" "}
-                  {t("common.retry", { defaultValue: "Retry" })}
-                </Text>
-              </Pressable>
-            )}
-            {!gatePage && !gateOptions && (directory.sites.isFetching || directory.gates.isFetching) && !directory.gates.data && (
-              <Text accessibilityLiveRegion="polite" style={{ color: colors.foreground, padding: 12 }}>{t("common.loading")}</Text>
-            )}
             <ScrollView>
               {allOptionLabel && <Pressable accessibilityRole="button" accessibilityLabel={allOptionLabel} accessibilityState={{ selected: !gate }} onPress={() => { onChange(0, ""); setOpen(false); }} style={gatePage ? { minHeight: 32, alignItems: "center", flexDirection: "row", gap: 8, paddingHorizontal: 10 } : { minHeight: 44, justifyContent: "center", padding: 10 }}>
                 {gatePage && <><Feather name="check" size={14} color={!gate ? colors.primary : "transparent"} />{dot()}</>}<Text style={{ color: !gate ? colors.primary : colors.foreground }}>{allOptionLabel}</Text>

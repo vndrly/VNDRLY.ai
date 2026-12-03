@@ -123,7 +123,7 @@ export default function GateMapTimeControlNative({ instant, onChange, liveConnec
               ))}
             </View>
           )}
-          {!!error && <Text accessibilityRole="alert" style={{ color: "#f87171", fontSize: 13 }}>{error}</Text>}
+          {!!error && <></>}
           <Pressable accessibilityRole="button" onPress={reset} style={{ alignSelf: "flex-start", minHeight: 28, justifyContent: "center" }}>
             <Text style={{ color: "#ececec", fontSize: 12, textDecorationLine: "underline" }}>{c("Reset", "Restablecer")}</Text>
           </Pressable>

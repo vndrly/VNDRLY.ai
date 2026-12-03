@@ -32,7 +32,7 @@ it("loads only when expanded, links the last ten exact notes, and retains the al
 it("keeps the all-notes link available when the recent request fails", async () => {
   api.request.mockRejectedValue(new Error("offline"));
   mount(); fireEvent.click(screen.getByText("Read shift notes"));
-  expect(await screen.findByText("Shift notes unavailable.")).toBeTruthy();
+  await waitFor(() => expect(api.request).toHaveBeenCalledWith("/gate-2/notes?limit=10"));expect(screen.queryByText("Shift notes unavailable.")).toBeNull();
   expect(screen.getByRole("link", { name: "All shift notes ›" })).toBeTruthy();
   expect(screen.queryByText("No filed shift notes.")).toBeNull();
 });

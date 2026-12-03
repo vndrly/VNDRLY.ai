@@ -30,7 +30,7 @@ function partnerSiteLabel(site: { name: string; partnerName?: string | null }) {
   return `${partner} ${site.name}`;
 }
 
-async function forwardGeocode(query: string) {
+export async function forwardGeocode(query: string) {
   const q = query.trim();
   if (!q) return null;
   try {
@@ -51,12 +51,12 @@ async function devicePosition() {
 }
 
 /** The website Gate Map's "Administrative functions" card (gate-create-card.tsx) as native controls. */
-export default function GateMapAdministrationCard({ es }: { es: boolean }) {
+export default function GateMapAdministrationCard({ es,initialSiteId,initialGateId }: { es: boolean;initialSiteId?:number;initialGateId?:string }) {
   const { user, activeMembershipId } = useAuth();
   const { primary } = useColors();
   const cache = useQueryClient();
   const c = (en: string, spanish: string) => es ? spanish : en;
-  const [selectedSite, setSelectedSite] = useState("");
+  const [selectedSite, setSelectedSite] = useState(initialSiteId?String(initialSiteId):"");
   const [topology, setTopology] = useState<Topology>(independent);
   const [link, setLink] = useState(emptyLink);
   const [mode, setMode] = useState<"create" | "edit">("create");
@@ -93,6 +93,8 @@ export default function GateMapAdministrationCard({ es }: { es: boolean }) {
     enabled: canManage && Boolean(siteId), retry: false,
   });
   const stations = editableGates.data?.stations ?? [];
+  const initializedGate=useRef<string|undefined>(undefined);
+  useEffect(()=>{if(initialGateId&&initializedGate.current!==initialGateId&&stations.some(gate=>gate.id===initialGateId)){initializedGate.current=initialGateId;setMode("edit");loadGate(initialGateId);}},[initialGateId,stations]);
   useEffect(() => { setDestinationDraft(null); setOpenDestinationId(null); }, [siteId, mode, editingGate?.id]);
   const lat = Number(latitude), lng = Number(longitude);
   const validLocation = latitude.trim() !== "" && longitude.trim() !== "" && Number.isFinite(lat) && Math.abs(lat) <= 90 && Number.isFinite(lng) && Math.abs(lng) <= 180;
@@ -404,13 +406,13 @@ export default function GateMapAdministrationCard({ es }: { es: boolean }) {
       </View>}
     </View>
 
-    {!canManage ? <Text accessibilityRole="alert" style={muted}>{c("Loading…", "Cargando…")}</Text> : <View style={{ gap: 12 }}>
+    {!canManage ? <></> : <View style={{ gap: 12 }}>
       {sectionTitle("clipboard", c("Gate Details", "Detalles del acceso"))}
       {select("site", c("Site", "Sitio"), String(siteId ?? ""), available.map(row => ({ value: String(row.id), label: siteLabel(row) })), changeSite, busy)}
       {mode !== "create" && select("gate", c("Choose a gate", "Elegir acceso"), editingGate?.id ?? "", [{ value: "", label: c("Choose a gate", "Elegir acceso") }, ...stations.map(gate => ({ value: gate.id, label: gate.name }))], loadGate, busy || editableGates.isFetching)}
       {field(mode !== "create" ? c("Gate name", "Nombre del acceso") : c("New gate name", "Nombre del nuevo acceso"), name, value => { setName(value); setSaved(""); }, { disabled: busy || !editable, maxLength: 80 })}
       {mode === "edit" && button(c("Save", "Guardar"), () => void saveGateName(), busy || !editingGate || !name.trim() || name.trim() === editingGate?.name, false, { alignSelf: "flex-end" })}
-      {mode !== "create" && editableGates.isError && <Text accessibilityRole="alert" style={{ color: "#f87171", fontSize: 13 }}>{c("Gates could not load. Refresh to try again.", "No se pudieron cargar los accesos. Actualice para reintentar.")}</Text>}
+      {mode !== "create" && editableGates.isError && <></>}
 
       {select("relationship", c("Gate relationship", "Relación del acceso"), topology.kind, relationshipOptions, value => setTopology({ ...independent, kind: value as Topology["kind"] }), busy)}
       {topology.kind === "series" && <>
@@ -483,7 +485,7 @@ export default function GateMapAdministrationCard({ es }: { es: boolean }) {
           <TogglePillButton color="blue" disabled={busy} onPress={() => setRemoveRequested(false)}>{c("Cancel", "Cancelar")}</TogglePillButton>
         </View>
       </View>}
-      {!!error && <Text accessibilityRole="alert" style={{ color: "#f87171", fontSize: 14 }}>{error}</Text>}
+      {!!error && <></>}
       {!!saved && <Text accessibilityRole="text" style={{ color: "#4ade80", fontSize: 14 }}>{saved}</Text>}
     </View>}
   </View>;

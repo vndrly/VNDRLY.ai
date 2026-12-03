@@ -13,6 +13,8 @@ import WorkdayControls from "@/components/workday-controls";
 import "@/components/gate-dashboard.css";
 import { gateHistoryFromIso } from "@/lib/gate-history";
 import "@/components/gate-presence-tabs.css";
+import { Maximize2, Minimize2, Search } from "lucide-react";
+import { useHostFullscreen } from "@/components/map-viewport";
 import GateSiteGateSelect from "@/components/gate-site-gate-select";
 import { gateDashboardSelectorLabel } from "@/lib/warwick-gate-label";
 import { GateArrivalsPanel, useGateArrivals } from "@/components/gate-arrivals-panel";
@@ -36,6 +38,7 @@ import {
   Copy,
   History,
   Loader2,
+  LogIn,
   RefreshCw,
   Shield,
 } from "lucide-react";
@@ -306,7 +309,26 @@ function GatekeeperWorkspace() {
   const [notes, setNotes] = useState("");
   const [presenceView, setPresenceView] = useState<"arrivals" | "active" | "departures">("active");
   const [onSiteSearch, setOnSiteSearch] = useState("");
+  const [logSearchOpen, setLogSearchOpen] = useState(false);
   const [visibleCard, setVisibleCard] = useState<"entry" | "activity">("entry");
+  const [panelFullscreen, setPanelFullscreen] = useState(false);
+  const logHeader = useRef<HTMLDivElement>(null);
+  useHostFullscreen(panelFullscreen, () => setPanelFullscreen(false));
+  useEffect(() => {
+    if (!logSearchOpen) return;
+    const outside = (event: PointerEvent) => {
+      if (!logHeader.current?.contains(event.target as Node)) setLogSearchOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setLogSearchOpen(false);
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [logSearchOpen]);
   const entryRevision = useRef(0);
   const silentEntry = useRef(false);
   const [detailVisitId, setDetailVisitId] = useState<number | null>(null);
@@ -1154,6 +1176,15 @@ function GatekeeperWorkspace() {
     ? allOnSiteVisits.filter(visit => gateVisitMatchesSearch(visit, visitSearch)).slice(0, 100)
     : onSiteVisits;
   const visitSearchLabel = i18n?.language?.startsWith("es") ? "Buscar por nombre, empresa o placa" : "Search by name, company, or plate";
+  const fullScreenText = i18n.language.startsWith("es")
+    ? panelFullscreen ? "Salir de pantalla completa" : "Pantalla completa"
+    : panelFullscreen ? "Exit full screen" : "Full screen";
+  const FullScreenIcon = panelFullscreen ? Minimize2 : Maximize2;
+  const fullscreenControl = <button type="button" className="gate-presence-refresh"
+    aria-label={fullScreenText} title={fullScreenText} aria-pressed={panelFullscreen}
+    onClick={() => setPanelFullscreen(current => !current)}>
+    <FullScreenIcon size={16} aria-hidden="true" />
+  </button>;
   const activityScopeReady = Boolean(site.data && !site.isError && areaTraffic.isSuccess && (!hasSecureAreas || selectedGateLocation));
   const areaArrivals = gateActivityVisits(areaTraffic.data, selectedGateLocation?.id, "arrivals");
   const areaOnSite = gateActivityVisits(areaTraffic.data, selectedGateLocation?.id, "on_site");
@@ -1731,7 +1762,7 @@ function GatekeeperWorkspace() {
     </span>
   </button>;
   return (
-    <div className={FIELD_OPS_PAGE_CLASS} data-ios-gate={iosGate || undefined} data-guidance-scope={entryScope} data-testid="gatekeeper-page">
+    <div className={FIELD_OPS_PAGE_CLASS} data-ios-gate={iosGate || undefined} data-gate-panel-fullscreen={panelFullscreen || undefined} data-guidance-scope={entryScope} data-testid="gatekeeper-page">
       <div id="gate-entry-header-native-slot" className="flex items-center justify-between gap-3">
         <div className="gate-page-heading flex items-center gap-3">
           <ContentPaneBackLink href="/gate/change-over" ariaLabel={t("nav.dashboard")} testId="button-back" vectorArrow />
@@ -1741,23 +1772,13 @@ function GatekeeperWorkspace() {
             {t("gatekeeper.title")}
           </h1>
           {voiceListening && (
-            <p role="status" aria-live="polite" className="mt-1 text-sm font-medium text-[color:var(--brand-primary)]">
-              {t("gatekeeper.voiceListening")}
-            </p>
+            <></>
           )}
           {voiceTranscribing && (
-            <p role="status" aria-live="polite" className="mt-1 text-sm font-medium text-[color:var(--brand-primary)]">
-              {t("gatekeeper.voiceTranscribing")}
-            </p>
+            <></>
           )}
-          {voiceResponse && voiceResponse.messageKey !== "gatekeeper.checkedInTitle" && t(voiceResponse.messageKey, voiceResponse.params) !== voiceResponse.messageKey && (
-            <p
-              className="mt-1 text-sm font-medium text-[color:var(--brand-primary)]"
-              data-testid="gate-askv-response"
-              role="status"
-            >
-              {t(voiceResponse.messageKey, voiceResponse.params)}
-            </p>
+          {voiceResponse && ["gatekeeper.askvDurationCaptured", "gatekeeper.askvDurationMissing"].includes(voiceResponse.messageKey) && t(voiceResponse.messageKey, voiceResponse.params) !== voiceResponse.messageKey && (
+            <p className="mt-1 text-sm font-medium text-[color:var(--brand-primary)]" data-testid="gate-askv-response">{t(voiceResponse.messageKey, voiceResponse.params)}</p>
           )}
           </div>
         </div>
@@ -1842,13 +1863,15 @@ function GatekeeperWorkspace() {
         >
           <CardHeader className="px-4">
             <div className="gate-entry-heading flex flex-wrap items-center gap-2">
-              <div className="app-card-heading gate-entry-title flex items-center">{cardSwitch("entry")}<h2>{t("gatekeeper.compactEntry")}</h2></div>
+              <div className="app-card-heading gate-entry-title flex items-center">
+                {cardSwitch("entry")}
+                {!iosGate && <LogIn aria-hidden="true" data-testid="gate-entry-icon" />}
+                <h2>{t("gatekeeper.compactEntry")}</h2>
+              </div>
               <div className="ml-auto flex items-center gap-2 gate-entry-actions">
-                <button type="button" className="gate-history-filter" onClick={() => void checkIn()} disabled={busy || !site.data || !canRecord}
-                  data-testid="button-gate-check-in" data-guidance-id="save-check-in">
-                  {busy ? t("gatekeeper.working") : t("gatekeeper.checkInVisitor")}
-                </button>
-                <button type="button" className="gate-history-filter" data-testid="button-gate-reset-entry"
+                <button type="button" className="gate-presence-refresh" data-testid="button-gate-reset-entry"
+                  aria-label={i18n.language.startsWith("es") ? "Restablecer formulario" : "Reset form"}
+                  title={i18n.language.startsWith("es") ? "Restablecer formulario" : "Reset form"}
                   disabled={busy || voiceTranscribing}
                   onClick={() => {
                     if (gateSaveInFlightRef.current) return;
@@ -1856,7 +1879,12 @@ function GatekeeperWorkspace() {
                     setError(null);
                     setVoiceResponse(null);
                   }}>
-                  {t("gatekeeper.resetEntry")}
+                  <RefreshCw size={16} aria-hidden="true" />
+                </button>
+                {fullscreenControl}
+                <button type="button" className="gate-history-filter" onClick={() => void checkIn()} disabled={busy || !site.data || !canRecord}
+                  data-testid="button-gate-check-in" data-guidance-id="save-check-in">
+                  {busy ? t("gatekeeper.working") : t("gatekeeper.checkInVisitor")}
                 </button>
               </div>
             </div>
@@ -1865,12 +1893,7 @@ function GatekeeperWorkspace() {
             {arrivalDraft && <section data-native-entry-arrival className="space-y-2 rounded border p-3" aria-label={i18n?.language?.startsWith("es") ? "Revisar llegada" : "Review arrival"}><p>{arrivalDraft.driverName} · {arrivalDraft.companyName} · {arrivalDraft.vehicleLabel}</p><p>{arrivalDraft.destinationName} · #{arrivalDraft.ticketNumber}</p><p>{i18n?.language?.startsWith("es") ? "Verifique el conductor, la placa y el sitio. Aún no se ha registrado la entrada." : "Verify the driver, plate and site. No check-in has been recorded."}</p><button type="button" className="gate-history-filter" onClick={()=>{ const names=(arrivalDraft.driverName??"").trim().split(/\s+/); setFirstName(names.shift()??"");setLastName(names.join(" "));setCompany(arrivalDraft.companyName); }}>{i18n?.language?.startsWith("es") ? "Usar conductor y empresa" : "Use driver and company"}</button><button type="button" className="gate-history-filter" onClick={()=>setArrivalDraft(null)}>{i18n?.language?.startsWith("es") ? "Quitar vínculo de llegada" : "Remove arrival link"}</button></section>}
 
             {error && (
-              <div
-                role="alert"
-                data-native-entry-error className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
-              >
-                {error}
-              </div>
+              <></>
             )}
             {voiceCheckInPending && (
               <div
@@ -1977,7 +2000,7 @@ function GatekeeperWorkspace() {
                       <option key={code} value={code}>{name} ({code})</option>
                     ))}
                   </BrandedSelect>
-                  {plateStateError && <p id="gate-issuing-state-error" role="alert" className="text-destructive">{plateStateError}</p>}
+                  {plateStateError && <></>}
                 </div>
               )}
               </div>
@@ -2119,14 +2142,7 @@ function GatekeeperWorkspace() {
               </p>
             )}
             {ocrStateNotice ? (
-              <p data-native-entry-notice className="text-sm text-muted-foreground" role="status">
-                {t(
-                  ocrStateNotice.selectedState === ocrStateNotice.suggestedState
-                    ? "gatekeeper.plateStateSuggested"
-                    : "gatekeeper.plateStateCorrected",
-                  { state: ocrStateNotice.selectedState },
-                )}
-              </p>
+              <></>
             ) : null}
             {(checkInDestinations.length > 0 || selectedDestination.destinationNeedsReview) && <label htmlFor="gate-destination" className="grid gap-1 text-sm">
               {i18n?.language?.startsWith('es') ? 'Destino previsto' : 'Expected destination'}
@@ -2139,7 +2155,7 @@ function GatekeeperWorkspace() {
               {selectedDestination.destinationNeedsReview && <span data-native-entry-notice className="text-muted-foreground">{destinationNotice}</span>}
             </label>}
             {iosGate && site.isLoading && (
-              <Loader2 data-native-entry-site-loading className="animate-spin text-muted-foreground" />
+              <></>
             )}
             {site.error && (
               <p data-native-entry-notice className="text-sm text-destructive">
@@ -2203,14 +2219,8 @@ function GatekeeperWorkspace() {
             height: iosGate ? activityHeight : undefined,
           }}
         >
-          <CardHeader className="gate-presence-header flex-row items-center justify-between gap-2 space-y-0 px-4">
+          <CardHeader ref={logHeader} className="gate-presence-header flex-row items-center justify-between gap-2 space-y-0 px-4">
             <div className="gate-presence-title">{cardSwitch("activity")}<History aria-hidden="true" style={{ color: brand.primary }} /><h2>{i18n?.language?.startsWith("es") ? "Registro de accesos" : "Gate log"}</h2></div>
-            {!iosGate && <div className="gate-presence-search relative min-w-0">
-              <BrandedInput type="search" value={onSiteSearch} onChange={event => {
-                setOnSiteSearch(event.target.value);
-                if (event.target.value.trim()) setPresenceView("active");
-              }} aria-label={visitSearchLabel} placeholder={visitSearchLabel} />
-            </div>}
             <div className="gate-presence-tabs" role="group" aria-label={t("gatekeeper.activityViews")}>
               <div className="gate-presence-minicards">
                 {(["arrivals", "active", "departures"] as const).map(view => {
@@ -2244,18 +2254,30 @@ function GatekeeperWorkspace() {
               >
                 <RefreshCw className="h-4 w-4" aria-hidden="true" />
               </button>
+              {fullscreenControl}
+              {!iosGate && <button type="button" className="gate-presence-refresh"
+                aria-label={visitSearchLabel} aria-expanded={logSearchOpen}
+                title={visitSearchLabel} onClick={() => setLogSearchOpen(current => !current)}>
+                <Search size={16} aria-hidden="true" />
+              </button>}
             </div>
+            {!iosGate && logSearchOpen && <div className="gate-presence-search">
+              <BrandedInput type="search" autoFocus value={onSiteSearch} onChange={event => {
+                setOnSiteSearch(event.target.value);
+                if (event.target.value.trim()) setPresenceView("active");
+              }} aria-label={visitSearchLabel} placeholder={visitSearchLabel} />
+            </div>}
           </CardHeader>
           <CardContent className="flex min-h-0 flex-1 flex-col gap-3">
             <div
-              className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1"
+              className="gate-presence-list min-h-0 flex-1 space-y-3 overflow-y-auto pr-1"
               data-testid={presenceView === "arrivals" ? "gate-arrivals" : presenceView === "departures" ? "gate-recent-departures" : "gate-on-site-entries"}
               role="region"
               aria-label={t(presenceView === "arrivals" ? "gatekeeper.arrivalsTab" : presenceView === "departures" ? "gatekeeper.departuresTab" : "gatekeeper.onSiteTab")}
             >
             {!(areaOffline && presenceView === 'active') && <GateAreaTraffic siteId={activitySiteId} gateId={activityStationId} view={presenceView==='active'?'on_site':presenceView} showDestinationControls={iosGate} showHeading={iosGate} showFinder={iosGate} showLoadingMessage={iosGate || presenceView !== "active"} search={visitSearch} preview={presenceView === "active" ? preview?.traffic : undefined} checkoutConfirmation={{visitIds:voiceCheckoutMatches.map(visit=>visit.id),confirm:id=>{setVoiceCheckoutMatches([]);void checkOut(id);},cancel:()=>setVoiceCheckoutMatches([])}} />}
             {presenceView === "arrivals" ? <>
-            {visits.isError && <p role="alert">{t("gatekeeper.presenceLoadFailed", { defaultValue: "Records could not be refreshed. Use Refresh to retry." })}</p>}
+            {visits.isError && <></>}
             {pendingVisits.length > 0 && <div className="space-y-2" data-testid="gate-pending-visitors">
               <p className="text-sm font-semibold text-foreground">{t("gatekeeper.pendingAdmit")}</p>
               {pendingVisits.map(visit => <GateTrafficRecord key={visit.id} name={`${visit.firstName} ${visit.lastName}`}
@@ -2266,8 +2288,8 @@ function GatekeeperWorkspace() {
                 action={<>{!isGateEntryCleared(visit) && <button type="button" className="gate-history-filter" onClick={() => void admitVisit(visit.id)} disabled={busy || visits.isError || !canRecord} data-testid={`button-gate-admit-${visit.id}`}>{t("gatekeeper.admit")}</button>}{visitActions(visit)}</>} />)}
             </div>}
             <GateArrivalsPanel query={arrivals} onOpen={setDetailRunId} onPrepare={run => { setArrivalDraft(run); setDetailRunId(null); setVisibleCard("entry"); }} limit={100 - pendingVisits.length} hideEmpty={!iosGate || pendingVisits.length > 0} /></> : presenceView === "departures" ? (
-              departures.isLoading || site.isLoading ? <Loader2 className="animate-spin text-muted-foreground" />
-              : departures.isError ? <p role="alert" className="text-sm text-destructive">{t("gatekeeper.departuresLoadFailed")}</p>
+              departures.isLoading || site.isLoading ? <></>
+              : departures.isError ? <></>
               : recentDepartures.length === 0 ? <p className="text-sm text-muted-foreground">{t("gatekeeper.noRecentDepartures")}</p>
               : !hasSecureAreas && recentDepartures.map(visit => <GateTrafficRecord key={visit.id} testId="gate-recent-departure"
                   name={`${visit.firstName} ${visit.lastName}`} description={[visit.company, displayPlate(visit.plateState, visit.vehiclePlate)].filter(Boolean).join(" · ")}
@@ -2280,18 +2302,27 @@ function GatekeeperWorkspace() {
                   {visit.checkOutNotes && <span className="whitespace-pre-wrap text-xs text-muted-foreground">{visit.checkOutNotes}</span>}
                 </GateTrafficRecord>)
             ) : <>
-            {showingVisitPreview ? null : visits.isError ? <p role="alert" className="text-sm text-destructive">{t("gatekeeper.presenceLoadFailed", { defaultValue: "Records could not be refreshed. Do not treat this as an empty site. Use Refresh to retry." })}</p> : visits.isLoading ? (iosGate ? <Loader2 className="animate-spin text-muted-foreground" /> : null) : matchingOnSiteVisits.length === 0 ? (!hasSecureAreas || areaOffline || !visitSearch) && (
+            {showingVisitPreview ? null : visits.isError ? <></> : visits.isLoading ? (iosGate ? <></> : null) : matchingOnSiteVisits.length === 0 ? (!hasSecureAreas || areaOffline || !visitSearch) && (
               <p className="text-sm text-muted-foreground">{visitSearch
                 ? i18n?.language?.startsWith("es") ? "No hay visitas que coincidan." : "No matching visits."
                 : t("gatekeeper.noActive")}</p>
             ) : (!hasSecureAreas || areaOffline) && matchingOnSiteVisits.map(visit => {
               const dwell = onSiteDwell({ checkInTime: visit.checkInTime, expectedDurationMinutes: visit.expectedDurationMinutes });
+              const checkoutActions = voiceCheckoutMatches.some(match=>match.id===visit.id) ? <>
+                <button type="button" className="vendor-mini-card-button" disabled={busy||!canRecord} onClick={()=>{setVoiceCheckoutMatches([]);void checkOut(visit.id);}}>{t("gatekeeper.voiceConfirm")}</button>
+                <button type="button" className="vendor-mini-card-button" disabled={busy} onClick={()=>setVoiceCheckoutMatches([])}>{t("common.cancel")}</button>
+              </> : <button type="button" className="vendor-mini-card-button" onClick={() => setVoiceCheckoutMatches([visit])} disabled={busy || !canRecord}>{t("gatekeeper.checkOut")}</button>;
               return <GateTrafficRecord key={visit.id} name={`${visit.firstName} ${visit.lastName}`}
                 description={[visit.company, displayPlate(visit.plateState, visit.vehiclePlate), visit.siteName].filter(Boolean).join(" · ")}
                 status={t("gatekeeper.onSiteTab")} overdue={dwell.overdue} onOpen={() => setDetailVisitId(visit.id)}
                 className={live.flash?.visitId === visit.id ? "ring-2 ring-amber-500" : ""}
                 flags={gateRecordFlags({ ...visit, expectedMinutes: visit.expectedDurationMinutes }, i18n?.language?.startsWith("es"))}
-                action={<><label className="gate-history-filter">{t('gateProof.exitPhoto')} ({exitCaptures[visit.id]?.length??0})<input data-native-exit-visit={visit.id} aria-label={t('gateProof.exitPhoto')} type="file" accept="image/*" capture="environment" disabled={busy||!canRecord} className="sr-only" onChange={event=>{const file=event.target.files?.[0];if(file)void captureExit(visit.id,file);event.target.value='';}}/></label>{voiceCheckoutMatches.some(match=>match.id===visit.id)?<><button type="button" className="vendor-mini-card-button" disabled={busy||!canRecord} onClick={()=>{setVoiceCheckoutMatches([]);void checkOut(visit.id);}}>{t("gatekeeper.voiceConfirm")}</button><button type="button" className="vendor-mini-card-button" disabled={busy} onClick={()=>setVoiceCheckoutMatches([])}>{t("common.cancel")}</button></>:<button type="button" className="vendor-mini-card-button" onClick={() => setVoiceCheckoutMatches([visit])} disabled={busy || !canRecord}>{t("gatekeeper.checkOut")}</button>}{visitActions(visit)}</>}>
+                action={<>
+                  <label className="gate-history-filter">{t('gateProof.exitPhoto')} ({exitCaptures[visit.id]?.length??0})<input data-native-exit-visit={visit.id} aria-label={t('gateProof.exitPhoto')} type="file" accept="image/*" capture="environment" disabled={busy||!canRecord} className="sr-only" onChange={event=>{const file=event.target.files?.[0];if(file)void captureExit(visit.id,file);event.target.value='';}}/></label>
+                  {iosGate ? <>{checkoutActions}{visitActions(visit)}</> : (
+                    <div className="gate-presence-row-actions">{visitActions(visit)}{checkoutActions}</div>
+                  )}
+                </>}>
                 <span className="text-xs text-muted-foreground">{t("gatekeeper.historyCheckedIn")} · {new Date(visit.checkInTime).toLocaleString()}</span>
                 {(visit.reconciliationState === "observed" || visit.reconciliationState === "needs_review" || visit.reconciliationState === "needs_supervisor_review") && <span className="text-xs text-amber-400" data-testid={`gate-reconciliation-status-${visit.id}`}>{t(visit.reconciliationState === "observed" ? "gatekeeper.reconciliationObserved" : "gatekeeper.reconciliationReview")}</span>}
               </GateTrafficRecord>;

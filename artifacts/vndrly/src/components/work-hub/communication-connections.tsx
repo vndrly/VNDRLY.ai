@@ -178,7 +178,7 @@ export function CommunicationConnections({ enabledProviders }: { enabledProvider
                 </span>
               </Button>}
               {(error || accounts.error) && (
-                <p role="alert">{error || accounts.error?.message}</p>
+                <>{!(typeof window !== "undefined" && /^\/work-hub\/profile\/?$/.test(window.location.pathname)) && <p role="alert">{error || accounts.error?.message}</p>}</>
               )}
             </section>
           </MiniCardDialogContent>

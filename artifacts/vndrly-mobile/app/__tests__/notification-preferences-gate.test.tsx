@@ -23,7 +23,7 @@ vi.mock("@/components/AmberButton", () => ({
 vi.mock("@/hooks/useColors", () => ({ useColors: () => ({}) }));
 function translate(key: string) { return key.split(".").reduce<any>((value, part) => value?.[part], en) ?? key; }
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: translate }) }));
-import NotificationPreferencesScreen from "../notification-preferences";
+import { NotificationPreferences as NotificationPreferencesScreen } from "../notification-preferences";
 
 const gate = {
   mode: "gate", scheduleEnabled: true, gateCrewEnabled: true, messagesEnabled: true,
@@ -94,12 +94,13 @@ describe("role-specific notification preferences", () => {
     expect(JSON.parse(apiFetch.mock.calls[1][1].body)).toEqual({ ...office, workHubMessagesEnabled: true });
   });
 
-  it("shows a retry after loading fails and never exposes editable defaults", async () => {
+  it("keeps failed preferences noneditable without notices and loads them when reopened", async () => {
     apiFetch.mockRejectedValueOnce(new Error("offline")).mockResolvedValue(gate);
-    render(<NotificationPreferencesScreen />);
-    await screen.findByText("Couldn't load notification settings.");
-    expect(screen.queryByRole("switch")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    const view=render(<NotificationPreferencesScreen />);
+    await waitFor(()=>expect(apiFetch).toHaveBeenCalledOnce());
+    await act(async()=>{await new Promise(resolve=>setTimeout(resolve,0));});
+    expect(screen.queryByRole("switch")).toBeNull();expect(screen.queryByText("Couldn't load notification settings.")).toBeNull();
+    view.unmount();render(<NotificationPreferencesScreen />);
     await screen.findByRole("switch", { name: "Schedule" });
   });
 
@@ -109,7 +110,7 @@ describe("role-specific notification preferences", () => {
     render(<NotificationPreferencesScreen />);
     fireEvent.click(await screen.findByRole("switch", { name: "Messages" }));
     fireEvent.click(screen.getByRole("button", { name: "Save preferences" }));
-    await screen.findByText("Couldn't save preferences.");
+    await waitFor(()=>expect((screen.getByRole("button",{name:"Save preferences"}) as HTMLButtonElement).disabled).toBe(false));expect(screen.queryByText("Couldn't save preferences.")).toBeNull();
     expect((screen.getByRole("switch", { name: "Messages" }) as HTMLInputElement).checked).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Save preferences" }));
     await waitFor(() => expect((screen.getByRole("switch", { name: "Messages" }) as HTMLInputElement).checked).toBe(true));
@@ -153,10 +154,10 @@ describe("role-specific notification preferences", () => {
     expect(apiFetch.mock.calls.filter((call) => call[1]?.method === "PATCH")).toHaveLength(0);
   });
 
-  it.each([null, { ...gate, scheduleEnabled: "yes" }, { ...gate, dndStartHour: 30 }])("shows a load error for malformed server preferences %#", async (response) => {
+  it.each([null, { ...gate, scheduleEnabled: "yes" }, { ...gate, dndStartHour: 30 }])("keeps malformed server preferences noneditable without a status notice %#", async (response) => {
     apiFetch.mockResolvedValue(response);
     render(<NotificationPreferencesScreen />);
-    await screen.findByText("Couldn't load notification settings.");
+    await waitFor(()=>expect(apiFetch).toHaveBeenCalled());await act(async()=>{await new Promise(resolve=>setTimeout(resolve,0));});expect(screen.queryByText("Couldn't load notification settings.")).toBeNull();
     expect(screen.queryByRole("switch")).toBeNull();
   });
 
@@ -165,7 +166,7 @@ describe("role-specific notification preferences", () => {
     render(<NotificationPreferencesScreen />);
     fireEvent.click(await screen.findByRole("switch", { name: "Messages" }));
     fireEvent.click(screen.getByRole("button", { name: "Save preferences" }));
-    await screen.findByText("Couldn't save preferences.");
+    await waitFor(()=>expect((screen.getByRole("button",{name:"Save preferences"}) as HTMLButtonElement).disabled).toBe(false));expect(screen.queryByText("Couldn't save preferences.")).toBeNull();
     expect((screen.getByRole("switch", { name: "Messages" }) as HTMLInputElement).checked).toBe(false);
   });
 });

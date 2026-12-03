@@ -1483,7 +1483,6 @@
     "field_email_in_use": "That email address is already in use.",
     "compliance_vendor_account_required": "A vendor account is required to use the compliance card.",
     "compliance_account_not_found": "We couldn't find the compliance account for this profile.",
-
     "compliance_profile_unavailable": "Your linked staff profile is unavailable in this company. Ask an administrator to check its status.",
     "internal_error": "Something went wrong on our end. Please try again.",
     "foreman_vendor_mismatch": "That foreman isn't on this vendor. Pick a different field employee.",
@@ -1991,7 +1990,6 @@
   "notifications": {
     "title": "Notifications",
     "description": "Review assignments, messages, handoffs, and alerts that need your attention.",
-    "empty": "No notifications.",
     "markAll": "Mark all as read",
     "markRead": "Mark read",
     "markUnread": "Mark unread",
@@ -2034,8 +2032,6 @@
     "shareUnavailable": "Could not open the mail app.",
     "actionFailed": "Couldn't update that notification.",
     "preferencesTitle": "Notification settings",
-    "preferencesLoadFailed": "Couldn't load notification settings.",
-    "preferencesRetry": "Retry",
     "destinationUnavailable": "This notification's destination is unavailable.",
     "emptyCategories": {
       "schedule": "No schedule notifications.",
@@ -2062,7 +2058,6 @@
       "compliance": "PEC cards, certifications, qualifications, and expiry reminders.",
       "alerts": "Urgent safety, gate closures, access changes, stop-work, and site alerts."
     },
-    "loadFailed": "Couldn't load notifications.",
     "types": {
       "ticket_assigned": "Assigned to you",
       "ticket_note_added": "New note",
@@ -2104,10 +2099,7 @@
       "system": "System",
       "safety": "Safety Incidents"
     },
-    "slowDown": {
-      "brief": "Slowing down briefly to keep things smooth.",
-      "retryIn": "Slowing down — retrying in {{seconds}}s."
-    },
+    "slowDown": {},
     "toast": {},
     "rows": {
       "tickets": "Tickets",
@@ -2135,7 +2127,6 @@
     "dndStart": "Start hour",
     "dndEnd": "End hour",
     "save": "Save preferences",
-    "saveFailed": "Couldn't save preferences.",
     "ago": {
       "second": "{{n}}s ago",
       "minute": "{{n}}m ago",

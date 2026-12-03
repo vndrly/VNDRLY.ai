@@ -42,7 +42,7 @@ it("explicitly permits a watch without a handover and uses the same flow for an 
 });
 it("retains an uncertain command through close and rechecks its receipt before retrying",async()=>{
   let writes=0;m.request.mockImplementation(async(path:string)=>{if(path.split("?")[0].endsWith("/state"))return current();if(path.includes("/operations/"))return {receipt:null};if(path.endsWith("/assume")&&++writes===1)throw Error("Lost response");return {};});
-  const close=mount();await confirm();await screen.findByText("Lost response");
+  const close=mount();await confirm();await waitFor(()=>expect((screen.getByRole("button",{name:"Check assumption"}) as HTMLButtonElement).disabled).toBe(false));expect(screen.queryByText("Lost response")).toBeNull();
   const original=m.request.mock.calls.find(([path])=>path.endsWith("/assume"));fireEvent.click(screen.getByRole("button",{name:"Close watch summary"}));expect(close).toHaveBeenCalledWith(false);
   fireEvent.click(screen.getByRole("button",{name:"Check assumption"}));
   await waitFor(()=>expect(writes).toBe(2));expect(m.request.mock.calls.filter(([path])=>path.endsWith("/assume"))[1]).toEqual(original);
@@ -56,7 +56,7 @@ it("records a discrepancy against the reviewed watch without assuming it", async
   });
   expect((screen.getByRole("button", { name: "ASSUME" }) as HTMLButtonElement).disabled).toBe(true);
   fireEvent.click(screen.getByRole("button", { name: "Save discrepancy" }));
-  await screen.findByText("Discrepancy added to the gate’s open items.");
+  await waitFor(()=>expect((screen.getByRole("textbox",{name:"What needs to be checked?"}) as HTMLTextAreaElement).value).toBe(""));expect(screen.queryByText("Discrepancy added to the gate’s open items.")).toBeNull();
   expect(m.request).toHaveBeenCalledWith("/gate/handoff/discrepancy", {
     operationId: expect.any(String), expectedWatchId: "old-watch", text: "Confirm the vehicle count at South Gate",
   });
@@ -66,7 +66,7 @@ it("requires the reviewed calendar site to match the loaded gate before assuming
   mount({calendarContext:{siteId:99,shiftId:"scheduled",date:"2026-11-09",startsAt:new Date(Date.now()-60000).toISOString(),endsAt:new Date(Date.now()+60000).toISOString()}});
   await screen.findByText("Radio battery replaced");
   expect((screen.getByRole("button",{name:"ASSUME"}) as HTMLButtonElement).disabled).toBe(true);
-  expect(screen.getByText(/calendar gate could not be verified/i)).toBeTruthy();
+  expect(screen.queryByText(/calendar gate could not be verified/i)).toBeNull();
   expect(m.request.mock.calls.some(([,body])=>body)).toBe(false);
 });
 it("records helper completion only from the confirmed saved own watch, never the reviewed outgoing watch", async () => {
@@ -85,5 +85,5 @@ it("records helper completion only from the confirmed saved own watch, never the
 it("does not complete a watch guide on a failed save or uncertain response",async()=>{
   m.helper={selected:{id:"gate-watch-handoff",context:{siteId:1,stationId:"gate"}},recordCompletion:vi.fn()};
   m.request.mockImplementation(async(path:string)=>{if(path.includes("/state"))return current();if(path.endsWith("/assume"))throw Error("No saved confirmation");return {};});
-  mount();await confirm();await screen.findByText("No saved confirmation");expect(m.helper.recordCompletion).not.toHaveBeenCalled();
+  mount();await confirm();await waitFor(()=>expect((screen.getByRole("button",{name:"Check assumption"}) as HTMLButtonElement).disabled).toBe(false));expect(screen.queryByText("No saved confirmation")).toBeNull();expect(m.helper.recordCompletion).not.toHaveBeenCalled();
 });

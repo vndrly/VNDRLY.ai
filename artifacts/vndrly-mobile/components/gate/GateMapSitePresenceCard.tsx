@@ -42,10 +42,10 @@ export default function GateMapSitePresenceCard({ snapshot, loading, sites, reco
   }));
   return <View accessibilityLabel={c("Site Presence", "Presencia en el sitio")} style={{ backgroundColor: "#242426", borderColor: primary, borderWidth: 2, borderRadius: 14, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12 }}>
     <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 9, paddingBottom: 10 }}><Feather name="map-pin" size={19} color={primary} /><View style={{ flex: 1 }}><Text accessibilityRole="header" style={{ color: "#ececec", fontSize: 17, fontWeight: "700" }}>{c("Site Presence", "Presencia en el sitio")}</Text><Text style={{ color: "#b3b3b3", fontSize: 12 }}>{c("Gate-recorded on-site presence", "Presencia registrada por el acceso")}</Text></View></View>
-    {loading && !snapshot ? <Text accessibilityRole="alert" style={{ color: "#b3b3b3" }}>{c("Loading site presence…", "Cargando presencia…")}</Text> : !snapshot ? <Text accessibilityRole="alert" style={{ color: "#b3b3b3" }}>{c("Site presence records unavailable.", "Registros no disponibles.")}</Text> : <>
+    {loading && !snapshot ? <></> : !snapshot ? <></> : <>
       <Text style={{ color: "#b3b3b3", fontSize: 12, paddingBottom: 4 }}>{new Date(snapshot.generatedAt).toLocaleString()}</Text>
       {people.map(person => <Pressable key={person.id} accessibilityRole="link" accessibilityLabel={person.name} onPress={() => openRecord(person.id)} style={{ paddingVertical: 10, borderTopColor: "#454545", borderTopWidth: 1 }}><Text style={{ color: "#ececec", fontSize: 14, fontWeight: "700" }}>{person.name}</Text><Text style={{ color: "#ececec", fontSize: 12 }}>{where(person)}</Text><Text style={{ color: "#b3b3b3", fontSize: 12 }}>{c("Checked in", "Entrada")}: {new Date(person.checkIn).toLocaleString()}</Text></Pressable>)}
-      {!people.length && <Text style={{ color: "#b3b3b3", fontSize: 13 }}>{c("No people are currently recorded on site.", "No hay personas registradas en el sitio.")}</Text>}
+      {!people.length && <></>}
     </>}
   </View>;
 }

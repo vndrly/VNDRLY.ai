@@ -20,6 +20,11 @@ export type LiveStaff = {
   groups?: { id: string; name: string }[];
   onShift?: boolean;
   onCallStartedAt?: string | null;
+  locationSource?: "mobile_app" | null;
+  dutyStartedAt?: string | null;
+  onDuty?: boolean;
+  motion?: {state:"moving"|"stopped";speedMps:number;capturedAt:string;stoppedSince?:string}|null;
+  drives?: {startedAt:string;endedAt:string|null;coordinates:[number,number][]}[];
   compliance?: { color: "red" | "amber" | "green" } | null;
 };
 export type LiveGate = {
@@ -33,23 +38,26 @@ export type LiveGate = {
   siteLongitude?: number | null;
   linkGroupId?: string | null;
   active?: boolean;
+  geofenceRadiusM?:number|null;
+  partnerName?:string|null;
   siteRadiusMeters?: number | null;
   topology?: { boundaryCenter?: "site"; parentGateId?: string | null } | null;
 };
 export type LiveCoverage = {
   gates: LiveGate[];
   staff: LiveStaff[];
-  duties: { id: string; userId: number; stationId: string }[];
+  duties: { id: string; userId: number; stationId: string; name?:string; startedAt?:string }[];
   pins?: { id: string; label: string; latitude: number; longitude: number }[];
   vehicles?: { runId: string; latitude: number; longitude: number; vehicleLabel?: string | null }[];
 };
-export type LiveMapPoint = { id: string; latitude: number; longitude: number; color: string; label: string; title: string; fullLabel?: string; locationIcon?: "gate" | "site"; personColor?: "red" | "amber" | "green" };
+export type LiveMapPoint = { id: string; latitude: number; longitude: number; color: string; label: string; title: string; fullLabel?: string; locationIcon?: "gate" | "site"; personColor?: "red" | "amber" | "green"; multilineLabel?:boolean; companyHeader?:{name:string;logoUrl?:string|null}; watchStanders?:{name:string;presence:"on"|"off"|"unconfirmed"|"unavailable"}[] };
 export type PersonPosition = LiveLocation & { kind: "live" | "last" | "sample" };
 export type SavedMapView = { camera?: { center: [number, number]; zoom: number }; styleKind: "satellite" | "street"; listOpen: boolean };
 export const LIVE_COLOR = "#22a565", LAST_COLOR = "#d97706", SAMPLE_COLOR = "#8b5cf6", GATE_COLOR = "#0f766e", EMPTY_GATE_COLOR = "#6b7280";
 
 /** A current report wins; otherwise the server's separately labeled last known position. */
-export function personPosition(person: Pick<LiveStaff, "location" | "lastKnownLocation" | "fresh" | "demonstration">): PersonPosition | null {
+export function personPosition(person: Pick<LiveStaff, "location" | "lastKnownLocation" | "fresh" | "demonstration"> & {locationReason?:string}): PersonPosition | null {
+  if(["sharing_off","off_duty","work_device_not_authorized"].includes(person.locationReason??""))return null;
   if (person.location && (person.fresh || person.demonstration)) return { ...person.location, kind: person.fresh ? "live" : "sample" };
   return person.lastKnownLocation ? { ...person.lastKnownLocation, kind: "last" } : null;
 }
@@ -103,6 +111,32 @@ export function liveMapPoints(coverage: LiveCoverage, now: number, es = false, b
         fullLabel: position.kind === "last" ? `${first} · ${ageText(position.capturedAt, now, es)}` : first }];
     }),
   ];
+}
+
+/** Phone facts use the same reports as the pin, never session elapsed time. */
+export function phoneLocatorLines(person:LiveStaff,now:number,es=false){
+ const raw=personPosition(person),age=raw?now-Date.parse(raw.capturedAt):Infinity;
+ const position=raw&&raw.kind==="live"&&(!Number.isFinite(age)||age< -30000||age>120000)?{...raw,kind:"last" as const}:raw,motion=person.motion;
+ const motionAge=motion?now-Date.parse(motion.capturedAt):Infinity;
+ const usable=position?.kind==="live"&&Number.isFinite(motionAge)&&motionAge>=-30000&&motionAge<=120000;
+ const stop=motion?.state==="stopped"&&motion.stoppedSince?Math.max(0,Math.floor((Date.parse(motion.capturedAt)-Date.parse(motion.stoppedSince))/60000)):0;
+ const duty=person.dutyStartedAt?Date.parse(person.dutyStartedAt):NaN;
+ const shift=(person.onShift||person.onDuty||person.onWatch)&&Number.isFinite(duty)&&duty<=now?Math.floor((now-duty)/60000):0;
+ const lines=[`${person.name} VNDRLY app`,`${position?.kind==="live"?(es?"Ubicación actual":"Current location"):(es?"Última ubicación conocida":"Last known location")}${position?`: ${position.latitude.toFixed(5)}, ${position.longitude.toFixed(5)}`:""}`,
+ `${es?"Tiempo en ubicación":"Time on location"}: ${Number.isFinite(stop)?stop:0} min`,`${es?"En turno":"On shift"}: ${shift} min`,usable&&motion?.state==="moving"?(es?"Movimiento detectado":"Movement detected"):(es?"Estacionario":"Stationary")];
+ if(usable&&motion?.state==="moving"){
+  if(Number.isFinite(motion.speedMps)&&motion.speedMps>=0&&motion.speedMps<=70)lines.push(`${es?"Viajando a":"Traveling at"} ${(motion.speedMps*2.2369362921).toFixed(1)} mph`);
+  const drive=person.drives?.find(drive=>!drive.endedAt&&drive.coordinates.length);
+  if(drive){lines.push(`${es?"Origen registrado":"Recorded origin"}: ${drive.coordinates[0].map(value=>value.toFixed(5)).join(", ")}`);lines.push(`${es?"Ruta grabada":"Recorded route"}: ${drive.coordinates.length} ${es?"puntos":"points"}`);}
+ }
+ return lines;
+}
+export function watchPresence(person:LiveStaff|undefined,gate:LiveGate,now:number,ownUserId?:number,assignedUserId=person?.userId):"on"|"off"|"unconfirmed"|"unavailable"{
+ const fix=person?.fresh&&!person.demonstration?person.location:null;
+ const age=fix?now-Date.parse(fix.capturedAt):Infinity;
+ if(!fix||!Number.isFinite(age)||age< -30000||age>120000||!Number.isFinite(fix.accuracy)||fix.accuracy!<0||fix.accuracy!>100||typeof gate.latitude!=="number"||typeof gate.longitude!=="number"||!Number.isFinite(gate.latitude)||!Number.isFinite(gate.longitude)||!gate.geofenceRadiusM)return assignedUserId!==undefined&&assignedUserId===ownUserId?"unconfirmed":"unavailable";
+ const center=gatePosition(gate)!,r=Math.PI/180,x=Math.sin((fix.latitude-center.latitude)*r/2)**2+Math.cos(fix.latitude*r)*Math.cos(center.latitude*r)*Math.sin((fix.longitude-center.longitude)*r/2)**2,distance=6371000*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
+ return distance+fix.accuracy!<=gate.geofenceRadiusM?"on":distance-fix.accuracy!>gate.geofenceRadiusM?"off":"unconfirmed";
 }
 
 /** Same three rosters as the website map; people who can be seen come first. */

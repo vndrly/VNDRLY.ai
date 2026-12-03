@@ -67,14 +67,30 @@ it("shows the full dashboard selection and each San Roman number while keeping t
 
 it("loads dashboard gate choices before the native selector receives focus", async () => {
   window.history.replaceState(null, "", "/gate/change-over");
-  api.mockResolvedValue({ gates: [{ id: "a1", siteId: 1, name: "Gate 1" }] });
+  api.mockResolvedValue({ sites: [{ id: 1, name: "Site A" }], gates: [{ id: "a1", siteId: 1, name: "Gate 1" }] });
   const change = vi.fn();
   render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false,gcTime:0}}})}>
     <GateSiteGateSelect sites={[{id:1,name:"Site A"}]} siteId={0} onChange={change} />
   </QueryClientProvider>);
   await screen.findByRole("option", { name: "Site A" });
-  expect(api).toHaveBeenCalledWith("/map");
+  expect(api).toHaveBeenCalledWith("/selector-options");
   expect(change).not.toHaveBeenCalled();
+});
+
+it("reuses the same authorized choices on all five Gate pages despite empty page-specific data", async () => {
+  api.mockResolvedValue({ sites: [{ id: 1, name: "Site A" }], gates: [{ id: "a1", siteId: 1, name: "Gate 1" }, { id: "a2", siteId: 1, name: "Gate 2" }] });
+  const client = new QueryClient({defaultOptions:{queries:{retry:false}}});
+  for (const path of ["/gate/change-over", "/gate", "/gate/map", "/gate/history", "/gate/shift-notes"]) {
+    window.history.replaceState(null, "", path);
+    const view = render(<QueryClientProvider client={client}>
+      <GateSiteGateSelect sites={[]} gateOptions={[]} siteId={0} allOptionLabel="All gates" onChange={() => {}} />
+    </QueryClientProvider>);
+    await screen.findByRole("option", { name: "Site A | Gate 2" });
+    expect(screen.getAllByRole("option")).toHaveLength(3);
+    expect(screen.queryByText(/Retry loading|Loading gates/)).toBeNull();
+    view.unmount();
+  }
+  expect(api.mock.calls.filter(call => call[0] === "/selector-options")).toHaveLength(1);
 });
 
 it.each([

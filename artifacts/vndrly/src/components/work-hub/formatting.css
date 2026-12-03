@@ -72,10 +72,6 @@
 .portal-layout[data-work-hub=true] .work-hub-surface [data-slot=card-title] { font-size:17px; font-weight:700; }
 .portal-layout[data-work-hub=true] .hub-panel-actions > span { display:inline-flex; align-items:center; gap:8px; font-size:13px; white-space:nowrap; }
 .portal-layout[data-work-hub=true] [aria-label="Current work crews"][data-work-hub-card] { padding:12px; border-width:2px; }
-.portal-layout[data-work-hub=true] [aria-label="Current work crews"] > header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:8px; }
-.portal-layout[data-work-hub=true] [aria-label="Current work crews"] h2 { margin:0; font-size:17px; }
-.portal-layout[data-work-hub=true] [aria-label="Current work crews"] [data-card-heading-title] { display:flex; align-items:center; gap:8px; font-size:17px; }
-.portal-layout[data-work-hub=true] [aria-label="Current work crews"] [data-card-heading-title] > svg { width:20px; height:20px; }
 .portal-layout[data-work-hub=true] .work-hub-surface [data-card-heading-title] { display:inline-flex; align-items:center; gap:8px; font-size:17px; }
 .portal-layout[data-work-hub=true] .work-hub-surface [data-card-heading-title] > svg { width:20px; height:20px; flex:none; }
 .portal-layout[data-work-hub=true] .work-hub-surface > section.vendor-repository { padding:12px; border:2px solid var(--brand-primary); background:#242426; }

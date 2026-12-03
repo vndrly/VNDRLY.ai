@@ -35,7 +35,9 @@ export default function WorkHubMeetings({
   meetings,
   onOpen,
   onSaved,
+  compactPanel=false,
 }: {
+  compactPanel?:boolean;
   meetings: Meeting[];
   onOpen: (id: string) => void;
   onSaved: () => Promise<unknown>;
@@ -105,7 +107,7 @@ export default function WorkHubMeetings({
       ? new Date(m.startsAt).toLocaleString()
       : "Time not available";
   return (
-    <View style={{ gap: 14 }}>
+    <View style={{ gap: 8, ...(compactPanel?{flex:1,minHeight:0}:{}) }}> 
       <WorkHubLiveMeetings
         onOpen={onOpen}
         onMeetingsChange={setDiscovered}
@@ -118,7 +120,7 @@ export default function WorkHubMeetings({
           ) : null
         }
       />
-      <View style={card}>
+      <View style={[card,compactPanel&&{flex:1,minHeight:0}]}>
         <Text style={{ color: colors.text, fontSize: 20, fontWeight: "700" }}>
           Meetings
         </Text>
@@ -157,7 +159,7 @@ export default function WorkHubMeetings({
             color: colors.text,
           }}
         />
-        <View style={{ flexDirection: wide ? "row" : "column", gap: 14 }}>
+        <ScrollView nestedScrollEnabled style={compactPanel?{flex:1,minHeight:0}:undefined} contentContainerStyle={{ flexDirection: wide ? "row" : "column", gap: 14 }}>
           <View style={{ flex: 1, gap: 8 }}>
             {visible.map((m) => (
               <View key={m.id} style={card}>
@@ -266,7 +268,7 @@ export default function WorkHubMeetings({
               </ProfileMiniCardButton>
             </View>
           )}
-        </View>
+        </ScrollView>
       </View>
       <DismissibleModal
         visible={scheduling}

@@ -1,3 +1,4 @@
+import { useGateSelectorOptions } from "@/hooks/use-gate-selector-options";
 import { aggregateGateSnapshots } from "@/lib/aggregate-gate-snapshots";
 import { embeddedIosGatePage, iosPreviewParentOrigin } from "@/lib/gate-dashboard-session";
 import { suggestGateFromGps, type GateLocationObservation } from "@workspace/gate-booth";
@@ -112,9 +113,9 @@ export function ShiftSnapshotView({
       const matching = ids ? ids.map(id => records.get(id)).filter((row): row is RecordRow => Boolean(row)) :
         (snapshot?.outstanding ?? []).filter(row => key === "onSiteVisitorRecords" ? row.kind === "visitor" : key === "onSiteEmployeeRecords" ? row.kind === "employee" : false);
       return <details key={key} className="gate-panel-disclosure" data-testid={`dashboard-metric-${key}`}>
-        <GateDashboardLiveSummary scope={liveScope} row={key} value={snapshot?.metrics[key]}><Icon aria-hidden="true" /><span className="flex-1">{t(`changeOver.${key}`)}</span><small>{snapshot ? String(snapshot.metrics[key]) : c("Unavailable", "No disponible")}</small></GateDashboardLiveSummary>
+        <GateDashboardLiveSummary scope={liveScope} row={key} value={snapshot?.metrics[key]}><Icon aria-hidden="true" /><span className="flex-1">{t(`changeOver.${key}`)}</span><small>{snapshot ? String(snapshot.metrics[key]) : ""}</small></GateDashboardLiveSummary>
         <div className="gate-panel-detail"><div className="gate-metric-records">{matching.map(row => recordLink(row, metricRecordType[key]))}</div>
-          {!matching.length && <p>{snapshot && snapshot.metrics[key] === 0 ? t("changeOver.none") : unavailable}</p>}
+          {!matching.length && <></>}
           <Link className="gate-all-shift-notes" href={`${historyBaseHref}&recordType=${metricRecordType[key]}`}>{c("Open Gate Log", "Abrir registro de acceso")}</Link>
         </div>
       </details>;
@@ -127,7 +128,7 @@ export function ShiftSnapshotView({
       <div id="gate-on-site-native-slot" data-all-gates={allGates ? "1" : "0"}>
       <WorkspacePanel title={c("On site", "En el sitio")} subtitle={allGates ? c("Recorded presence across all gates", "Presencia registrada en todos los accesos") : snapshot?.linkedScope?.name ? `${snapshot.linkedScope.name} · ${c("Shared linked-gate presence", "Presencia compartida de accesos vinculados")}` : c("Recorded presence across this site", "Presencia registrada en este sitio")} icon={Users}>
         {metric("onSiteVisitorRecords", Users)}{metric("onSiteEmployeeRecords", UserCheck)}{metric("onSiteVehicles", Car)}
-        <details className="gate-panel-disclosure" data-testid="dashboard-metric-outstanding"><GateDashboardLiveSummary scope={liveScope} row="outstanding" value={snapshot?.outstanding.length}><ClipboardList aria-hidden="true" /><span className="flex-1">{t("changeOver.outstanding")}</span><small>{snapshot?.outstanding.length ?? "—"}</small></GateDashboardLiveSummary><div className="gate-panel-detail"><div className="gate-metric-records">{snapshot?.outstanding.map(row => recordLink(row, "on_site"))}</div>{!snapshot ? <p>{unavailable}</p> : !snapshot.outstanding.length && <p>{t("changeOver.none")}</p>}<Link className="gate-all-shift-notes" href={`${historyBaseHref}&recordType=on_site`}>{c("Open Gate Log", "Abrir registro de acceso")}</Link></div></details>
+        <details className="gate-panel-disclosure" data-testid="dashboard-metric-outstanding"><GateDashboardLiveSummary scope={liveScope} row="outstanding" value={snapshot?.outstanding.length}><ClipboardList aria-hidden="true" /><span className="flex-1">{t("changeOver.outstanding")}</span><small>{snapshot?.outstanding.length ?? "—"}</small></GateDashboardLiveSummary><div className="gate-panel-detail"><div className="gate-metric-records">{snapshot?.outstanding.map(row => recordLink(row, "on_site"))}</div>{!snapshot ? <></> : !snapshot.outstanding.length && <></>}<Link className="gate-all-shift-notes" href={`${historyBaseHref}&recordType=on_site`}>{c("Open Gate Log", "Abrir registro de acceso")}</Link></div></details>
       </WorkspacePanel>
       </div>
     </>;
@@ -161,7 +162,7 @@ export function ShiftSnapshotView({
       </p>
       <h3 className="font-bold">{t("changeOver.outstanding")}</h3>
       {snapshot.outstanding.length === 0 ? (
-        <p>{t("changeOver.none")}</p>
+        <></>
       ) : (
         <ul className="space-y-2">
           {snapshot.outstanding.map((row) => (
@@ -179,7 +180,7 @@ export function ShiftSnapshotView({
       )}
       <h3 className="font-bold">{t("changeOver.exceptions")}</h3>
       {snapshot.exceptions.length === 0 ? (
-        <p>{t("changeOver.none")}</p>
+        <></>
       ) : (
         <ul>
           {snapshot.exceptions.map((e) => (
@@ -266,33 +267,14 @@ function GateChangeOverContent({ history, selectionKey }: { history: boolean; se
     return ()=>navigator.geolocation.clearWatch(id);
   },[history]);
   const gateScope = [user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId];
-  const sites = useQuery({
-    queryKey: ["change-over-sites", ...gateScope, history],
-    staleTime: 60_000,
-    queryFn: () =>
-      request<{ sites: { id: number; name: string; supervisor: boolean; latitude?:number|null;longitude?:number|null }[] }>(
-        history ? "/sites?mode=history" : "/sites",
-      ),
-    retry: false,
-  });
+  const discovery = useGateSelectorOptions();
+  const sites = { ...discovery, data: discovery.data ? { sites: discovery.data.sites } : undefined };
   const dashboardGateStatus = !history && !embeddedIosGatePage;
   const gpsGates = useQuery({
     queryKey: ["gate-site-gate-options", ...gateScope, false, ...(dashboardGateStatus ? ["include-inactive"] : [])],
     queryFn: () => request<{ gates: { id: string; siteId: number; name: string; active?: boolean; operational?: boolean; latitude?: number | null; longitude?: number | null; geofenceRadiusM?: number | null }[] }>(dashboardGateStatus ? "/map?includeInactive=true" : "/map"),
     enabled: !history,
     retry: false,
-  });
-  const sanRomanSiteId = sites.data?.sites.find(site => /^(?:Warwick\s+)?San Roman Completions$/i.test(site.name.trim()))?.id;
-  const sanRomanInactiveGates = useQuery({
-    queryKey: ["gate-dashboard-san-roman-stations", ...gateScope, sanRomanSiteId],
-    enabled: !history && !dashboardGateStatus && sanRomanSiteId !== undefined,
-    staleTime: 5 * 60_000,
-    retry: false,
-    queryFn: async () => {
-      const siteId = sanRomanSiteId!;
-      const { stations } = await request<{ stations: { id: string; name: string; active: boolean }[] }>(`/stations?siteId=${siteId}&mode=history`);
-      return stations.filter(station => station.active === false).map(station => ({ ...station, siteId, disabled: true }));
-    },
   });
   useEffect(() => {
     if (!prefillFromGps || locationChosen.current || !gpsPosition || !sites.data || !gpsGates.data?.gates) return;
@@ -303,19 +285,14 @@ function GateChangeOverContent({ history, selectionKey }: { history: boolean; se
 
   }, [prefillFromGps, gpsPosition, sites.data, gpsGates.data]);
   const allowedSite = sites.data?.sites.some(site => String(site.id) === selectedSite);
-  const siteId = history ? selectedSite || String(sites.data?.sites[0]?.id ?? "") : allowedSite ? selectedSite : "";
-  const stations = useQuery({
-    queryKey: ["change-over-stations", ...gateScope, siteId, history],
-    staleTime: 60_000,
-    queryFn: () =>
-      request<{ stations: { id: string; name: string;latitude?:number|null;longitude?:number|null;geofenceRadiusM?:number|null }[] }>(
-        `/stations?siteId=${siteId}${history ? "&mode=history" : ""}`,
-      ),
-    enabled: Boolean(siteId),
-    retry: false,
-  });
+  const siteId = history ? selectedSite || String(sites.data?.sites[0]?.id ?? "") : selectedSite;
+  const stations = { ...discovery, data: discovery.data ? { stations: discovery.data.gates.filter(gate => String(gate.siteId) === siteId) } : undefined };
   const allowedStation = allowedSite && stations.data?.stations.some(station => station.id === selectedStation);
-  const stationId = history ? selectedStation || stations.data?.stations[0]?.id || "" : allowedStation ? selectedStation : "";
+  useEffect(() => {
+    if (history || !discovery.isSuccess || !selectedStation || allowedStation) return;
+    setSelectedSite(""); setSelectedStation(""); saveGateSelection(user, 0, "");
+  }, [history, discovery.isSuccess, allowedStation, selectedStation, user?.userId, user?.activeMembershipId]);
+  const stationId = history ? selectedStation || stations.data?.stations[0]?.id || "" : selectedStation;
   useEffect(()=>{if(!history && selectedSite && selectedStation && siteId && stationId && !sites.isLoading && !stations.isLoading) saveGateSelection(user,Number(siteId),stationId);},[history,siteId,stationId,sites.isLoading,stations.isLoading,user?.userId,user?.activeMembershipId]);
   const dashboardScope = user?.userId ? JSON.stringify([...gateScope, user.role, user.vendorRole]) : undefined;
   const trafficScope = dashboardScope && stationId ? `${dashboardScope}:${stationId}` : undefined;
@@ -482,8 +459,7 @@ function GateChangeOverContent({ history, selectionKey }: { history: boolean; se
   }, [history, user?.userId, user?.activeMembershipId]);
   const locationSelectors = !history ? <GateSiteGateSelect stationOnly={embeddedIosGatePage} formatOptionLabel={gateDashboardSelectorLabel}
     showGateStatus={dashboardGateStatus}
-    gateOptions={dashboardGateStatus ? gpsGates.data?.gates ?? [] : undefined}
-    additionalGateOptions={sanRomanInactiveGates.data}
+    gateOptions={discovery.data?.gates ?? []}
     sites={sites.data?.sites ?? []} siteId={Number(siteId)} gate={gpsGate} allOptionLabel={i18n.language.startsWith("es") ? "Todos los accesos" : "All gates"}
     onChange={(nextSite, nextGate) => {
       locationChosen.current = true;
@@ -553,18 +529,10 @@ function GateChangeOverContent({ history, selectionKey }: { history: boolean; se
         data-testid={history && !linkedNote ? "shift-notes-main-card" : undefined}
       >
       {history && !linkedNote && locationSelectors}
-      {!online && <p role="status" data-gate-dashboard-status-native-slot={!history ? "offline" : undefined} data-gate-linked-status-native-slot={history && linkedNote ? "offline" : undefined}>{t("changeOver.offline")}</p>}
-      {loading && <p role="status" data-gate-dashboard-status-native-slot={!history ? "loading" : undefined} data-gate-linked-status-native-slot={history && linkedNote ? "loading" : undefined}>{t("changeOver.loading")}</p>}
+      {!online && <></>}
+      {loading && <></>}
       {(error || loadError) && (
-        <p role="alert" className="text-destructive" data-gate-dashboard-status-native-slot={!history ? "error" : undefined} data-gate-linked-status-native-slot={history && linkedNote ? "error" : undefined} data-native-message={!history || linkedNote ? String(error || (loadError as Error).message) : undefined}>
-          {error || (loadError as Error).message}
-          {loadError && <button type="button" className="ml-2 underline" onClick={() => {
-            if (sites.isError) void sites.refetch();
-            else if (stations.isError) void stations.refetch();
-            else if (history) void log.refetch();
-            else void state.refetch();
-          }}>{t("common.retry", { defaultValue: "Retry" })}</button>}
-        </p>
+        <></>
       )}
       {!loading && sites.data?.sites.length === 0 && (
         <p data-gate-dashboard-status-native-slot={!history ? "no-sites" : undefined} data-gate-linked-status-native-slot={history && linkedNote ? "no-sites" : undefined}>{t("changeOver.noSites")}</p>
@@ -642,33 +610,19 @@ function GateChangeOverContent({ history, selectionKey }: { history: boolean; se
         </>
       ) : null}
       </div>}
-      {!history && !siteId && (!selectedSite || (sites.isSuccess && !sites.data.sites.some(site => String(site.id) === selectedSite))) && <div className="gate-dashboard-panels" data-testid="all-gates-dashboard">
+      {!history && !siteId && <div className="gate-dashboard-panels" data-testid="all-gates-dashboard">
         <div id="gate-tasks-native-slot"><DashboardTasks liveScope={`${user?.userId}:all-gates`} /></div>
         <ShiftSnapshotView allGates snapshot={allSnapshot} liveScope={`${user?.userId}:all-gates`} historyBaseHref="/gate/history?range=24h" activityWindow={allActivity.data?.some(state => state.shift) ? undefined : "24h"} />
       </div>}
-      {!history && !current && (Boolean(siteId) || (Boolean(selectedSite) && (sites.isPending || sites.isError))) && (
-        <div className="gate-dashboard-panels" data-testid="gate-dashboard-loading-cards">
-          <div id="gate-watch-native-slot" data-station-id={stationId} data-phase={loadError ? "error" : "pending"}>
-            <GateWatchSummary stationId={stationId} liveScope={dashboardScope} />
-          </div>
-          <div id="gate-tasks-native-slot"><DashboardTasks liveScope={dashboardScope} /></div>
-          <ShiftSnapshotView snapshot={null} liveScope={trafficScope} activityWindow="24h" historyBaseHref={`/gate/history?${new URLSearchParams({ siteId, stationId, range: "24h" })}`} />
-          <div id="gate-handoff-native-slot" data-station-id={stationId} data-phase={loadError ? "error" : "pending"}>
-            <WorkspacePanel title={i18n.language.startsWith("es") ? "Relevo del turno" : "Shift handoff"} subtitle={i18n.language.startsWith("es") ? "Deja un informe claro para el próximo operador." : "Leave the next operator a clear watch brief."} icon={ClipboardList}>
-              <p role="status" className="gate-panel-body text-sm text-muted-foreground">{loadError ? i18n.language.startsWith("es") ? "No se pudieron cargar los detalles del relevo." : "Handoff details could not be loaded." : i18n.language.startsWith("es") ? "Cargando detalles del relevo…" : "Loading handoff details…"}</p>
-            </WorkspacePanel>
-          </div>
-        </div>
-      )}
-      {!history && current && (
+      {!history && Boolean(siteId) && (
           <div className="gate-dashboard-panels">
-            <div id="gate-watch-native-slot" data-station-id={stationId} data-phase="ready" data-current={JSON.stringify(current)}>
+            <div id="gate-watch-native-slot" data-station-id={stationId} data-phase={current ? "ready" : "pending"} data-current={JSON.stringify(current)}>
               <GateWatchSummary stationId={stationId} current={current} onAssume={openWatch} onHandoff={()=>void act(releaseWatch)} assumeDisabled={busy || !online || Boolean(pendingWatch) || state.isError} liveScope={dashboardScope} />
             </div>
             <div id="gate-tasks-native-slot"><DashboardTasks liveScope={dashboardScope} /></div>
-            <ShiftSnapshotView snapshot={current.snapshot} liveScope={trafficScope} activityWindow={current.shift ? undefined : "24h"} historyBaseHref={`/gate/history?${new URLSearchParams({ siteId, stationId, range: current.shift ? "current_shift" : "24h" })}`} />
+            <ShiftSnapshotView snapshot={current?.snapshot ?? null} liveScope={trafficScope} activityWindow={current?.shift ? undefined : "24h"} historyBaseHref={`/gate/history?${new URLSearchParams({ siteId, stationId, range: current?.shift ? "current_shift" : "24h" })}`} />
             <div id="gate-handoff-native-slot" data-station-id={stationId} data-phase="ready" data-current={JSON.stringify(current)} data-gatekeeper-on-duty={onDuty && (user?.vendorRole === "gatekeeper" || user?.vendorRole === "gate_supervisor" || Boolean(user?.managedSubcontractor?.siteGrants.some(grant=>grant.siteId===Number(siteId)))) ? "1" : "0"} data-online={online ? "1" : "0"} data-read-error={state.isError ? "1" : "0"} data-pending-watch={pendingWatch ? "1" : "0"}>
-            <GateHandoffDesk key={`${user?.userId}:${stationId}:${current.shift?.id ?? "none"}`} stationId={stationId} current={current} ownWatch={ownShift} gatekeeperOnDuty={onDuty && (user?.vendorRole === "gatekeeper" || user?.vendorRole === "gate_supervisor" || Boolean(user?.managedSubcontractor?.siteGrants.some(grant=>grant.siteId===Number(siteId))))} busy={busy} online={online} readError={state.isError}
+            <GateHandoffDesk key={`${user?.userId}:${stationId}`} stationId={stationId} current={current} ownWatch={ownShift} gatekeeperOnDuty={onDuty && (user?.vendorRole === "gatekeeper" || user?.vendorRole === "gate_supervisor" || Boolean(user?.managedSubcontractor?.siteGrants.some(grant=>grant.siteId===Number(siteId))))} busy={busy} online={online} readError={!current || state.isError}
               notes={notes} onNotesChange={setNotes} itemText={itemText} onItemTextChange={setItemText}
               itemNotes={itemNotes} onItemNoteChange={(id, text) => setItemNotes(value => ({ ...value, [id]: text }))}
               onItemAction={(itemId, kind) => void act(async () => {
@@ -688,7 +642,7 @@ function GateChangeOverContent({ history, selectionKey }: { history: boolean; se
               reason={reason} onReasonChange={setReason} onWithdraw={() => void act(() => mutate("cancel", { reason }))}
             />
             </div>
-            {current.supervisor && current.shift && !ownShift && (
+            {current?.supervisor && current.shift && !ownShift && (
               <div id="gate-supervisor-native-slot" data-station-id={stationId} data-current={JSON.stringify(current)}>
               <WorkspacePanel title={t("changeOver.supervisor")} subtitle={t("changeOver.gate")} icon={Shield}>
                 <div className="gate-panel-body space-y-3">
@@ -712,9 +666,9 @@ function GateChangeOverContent({ history, selectionKey }: { history: boolean; se
                             .map(operator => ({ value: String(operator.membershipId), label: operator.name + " · " + operator.companyName }))]}
                         />
                       </label>
-                      {replacements.isError && <p role="status">{t("changeOver.recoveryRosterUnavailable")}</p>}
+                      {replacements.isError && <></>}
                       <p>{t("changeOver.recoveryEffect")}</p>
-                      {pendingRecovery && <p role="status">{t("changeOver.recoveryUnconfirmed")}</p>}
+                      {pendingRecovery && <></>}
                       <BrandPillButton
                         disabled={busy || !online || Boolean(pendingWatch) || (!pendingRecovery && (!recoveryReason.trim() || state.isError))}
                         onClick={() => void act(recoverAbandonedWatch)}>

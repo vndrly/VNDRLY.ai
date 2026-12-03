@@ -15,13 +15,6 @@ if (Number.isNaN(port) || port <= 0) {
 }
 
 const basePath = process.env.BASE_PATH ?? "/";
-const pollApiOverrideFile = path.resolve(import.meta.dirname, "../../.local/poll-api-proxy-target");
-const pollApiOverride = fs.existsSync(pollApiOverrideFile)
-  ? fs.readFileSync(pollApiOverrideFile, "utf8").trim()
-  : "";
-const pollApiProxyTarget = /^http:\/\/localhost:\d{1,5}$/.test(pollApiOverride)
-  ? pollApiOverride
-  : undefined;
 const legalImages = new Map([
   ['back-sphere.png', 'VNDRLYai-Button-blank_1777361718577.png'],
   ['back-gloss.png', 'download_1777663665476.png'],
@@ -130,12 +123,6 @@ export default defineConfig({
     ...(process.env.VITE_API_PROXY_TARGET
       ? {
           proxy: {
-            ...(pollApiProxyTarget ? {
-              "^/api/work-hub/form-campaigns(?:/|\\?|$)": {
-                target: pollApiProxyTarget,
-                changeOrigin: true,
-              },
-            } : {}),
             ...(process.env.VITE_COVERAGE_API_PROXY_TARGET ? {
                 "/api/storage/upload/": {
                   target: process.env.VITE_COVERAGE_API_PROXY_TARGET,

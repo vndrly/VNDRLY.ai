@@ -19,7 +19,7 @@ it("replaces elapsed watch time with the next scheduled date and expands all per
 it("confirms the exact assignment without assuming watch or starting a shift",async()=>{
   m.request.mockImplementation(async(path:string)=>path.endsWith('/response')?{response:"confirm",escalated:false,notifiedCount:1}:{watches:[watch]});
   mount();fireEvent.click(await screen.findByText("My Watch"));fireEvent.click(await screen.findByRole("button",{name:"Confirm"}));
-  expect(await screen.findByText("Watch confirmed. Scheduler notified.")).toBeTruthy();
+  await waitFor(()=>expect(m.request).toHaveBeenCalledWith('/my-scheduled-watches/shift-one/response',expect.objectContaining({response:'confirm'})));expect(screen.queryByText("Watch confirmed. Scheduler notified.")).toBeNull();
   expect(m.request).toHaveBeenCalledWith('/my-scheduled-watches/shift-one/response',expect.objectContaining({assignmentId:'assignment-one',expectedVersion:2,response:'confirm',operationId:expect.any(String)}));
   expect(m.request.mock.calls.some(([path])=>/assume|workday|release/.test(path))).toBe(false);
 });
@@ -28,7 +28,7 @@ it("requires a reason for Conflict and displays the server's urgent escalation r
   mount();fireEvent.click(await screen.findByText("My Watch"));fireEvent.click(await screen.findByRole("button",{name:"Conflict"}));
   const report=screen.getByRole('button',{name:'Report conflict'});expect((report as HTMLButtonElement).disabled).toBe(true);
   fireEvent.change(screen.getByRole('textbox',{name:'Scheduling conflict'}),{target:{value:'Personal appointment'}});fireEvent.click(report);
-  expect(await screen.findByText(/Scheduler and office\/admin notified/)).toBeTruthy();
+  await waitFor(()=>expect(screen.queryByRole('textbox',{name:'Scheduling conflict'})).toBeNull());expect(screen.queryByText(/Scheduler and office\/admin notified/)).toBeNull();
   expect(m.request).toHaveBeenCalledWith('/my-scheduled-watches/shift-one/response',expect.objectContaining({response:'conflict',reason:'Personal appointment'}));
 });
 it("retries an uncertain result with the original assignment and operation ID",async()=>{

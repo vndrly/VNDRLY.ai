@@ -271,7 +271,7 @@ export default function GateCreateCard({initialLocation,initialGateId,initialSit
     target: busy || locating || error || saved ? null : removeRequested ? "confirm-remove" : mode === "edit" && !editingGate ? "choose-gate" : helpRemoval ? "remove-gate" : !name.trim() ? "gate-name" : !validLocation ? "location-method" : mode === "create" || hasEdits ? "save-gate" : "gate-name",
     prompt: error || (busy ? c("Saving. Wait for the server result.", "Guardando. Espere el resultado del servidor.") : saved) || (removeRequested ? c(`Review removal of ${editingGate?.name ?? ""}. Nothing changes until you confirm.`, `Revise el retiro de ${editingGate?.name ?? ""}. Nada cambia hasta confirmar.`) : mode === "edit" && !editingGate ? c("Choose the gate you want to edit.", "Elija el acceso que desea editar.") : helpRemoval && editingGate ? c("Use Remove Gate to review the confirmation. Nothing is removed until you confirm.", "Use Retirar acceso para revisar la confirmación. Nada se retira hasta confirmar.") : !name.trim() ? c("Enter the exact gate name.", "Ingrese el nombre exacto del acceso.") : !validLocation ? c("Set a valid location. GPS uses your device’s current position; Address requires Find Location.", "Establezca una ubicación válida. GPS usa su posición actual; Dirección requiere Buscar ubicación.") : mode === "edit" && !hasEdits ? c("Gate loaded. Change the name or location to enable Save Gate Changes. Relationship and link changes have their own save buttons.", "Acceso cargado. Cambie nombre o ubicación para habilitar Guardar. Relaciones y vínculos tienen sus propios botones.") : c("Review the name and location, then use the save button.", "Revise nombre y ubicación y use el botón Guardar.")),
   });
-  if (!canManage || !sites.isSuccess || !available.length) return null;
+  if (sites.isSuccess && !canManage) return null;
   return <WorkspacePanel className="gate-administration-card" title={c("Administrative functions", "Funciones administrativas")} subtitle={c("Create gates and edit gate locations.", "Crear accesos y editar sus ubicaciones.")} icon={Settings2}
     actions={<GateDropdown aria-label={c("Administrative function", "Función administrativa")} value={mode} disabled={busy}
       options={[{ value: "create", label: c("Create Gate", "Crear acceso") }, { value: "edit", label: c("Edit a Gate", "Editar un acceso") }]}
@@ -292,8 +292,8 @@ export default function GateCreateCard({initialLocation,initialGateId,initialSit
           <label className="grid min-w-0 gap-1 text-sm font-medium">{t("changeOver.site")}<BrandedSelect data-guidance-id="gate-site" value={siteId} disabled={busy} onChange={event => { setRemoveRequested(false); setSelectedSite(event.target.value); setLink(emptyGateLink); setEditingGate(null); if (mode !== "create") setName(""); clearLocation(); setAddress(""); }}>{available.map(site => <option key={site.id} value={site.id}>{siteLabel(site)}</option>)}</BrandedSelect></label>
           {mode !== "create" && <label className="grid min-w-0 gap-1 text-sm font-medium">{c("Choose a gate", "Elegir acceso")}<BrandedSelect data-guidance-id="choose-gate" value={editingGate?.id ?? ""} disabled={busy || editableGates.isFetching} onChange={event => loadGate(event.target.value)}><option value="">{c("Choose a gate", "Elegir acceso")}</option>{stations.map(gate => <option key={gate.id} value={gate.id}>{gate.name}</option>)}</BrandedSelect></label>}
           <label className="grid min-w-0 gap-1 text-sm font-medium">{mode !== "create" ? c("Gate name", "Nombre del acceso") : t("changeOver.newGate")}<BrandedInput data-guidance-id="gate-name" required value={name} maxLength={80} disabled={busy || !editable} onChange={event => { setName(event.target.value); setSaved(""); }} /></label>
-          {mode === "edit" && <button type="button" className="gate-history-filter self-end justify-self-end" disabled={busy || !editingGate || !name.trim() || name.trim() === editingGate.name || !navigator.onLine} onClick={() => void saveGateName()}>{c("Save", "Guardar")}</button>}
-          {mode !== "create" && editableGates.isError && <p role="alert">{c("Gates could not load. Refresh to try again.", "No se pudieron cargar los accesos. Actualice para reintentar.")}</p>}
+          {mode === "edit" && <button type="button" className="gate-history-filter gate-name-save" disabled={busy || !editingGate || !name.trim() || name.trim() === editingGate.name || !navigator.onLine} onClick={() => void saveGateName()}>{c("Save", "Guardar")}</button>}
+          {mode !== "create" && editableGates.isError && <></>}
         </div>
       </section>
       <div className="pb-3">
@@ -343,7 +343,7 @@ export default function GateCreateCard({initialLocation,initialGateId,initialSit
                   <button type="button" className="gate-history-filter" disabled={busy} onClick={() => { setDestinationDraft(null); setOpenDestinationId(null); }}>{c("Cancel", "Cancelar")}</button>
                 </div>
               </div>
-            </div> : <button type="button" className="gate-history-filter justify-self-start" disabled={busy} onClick={() => { if (!editingGate && stations.length) { startDestinationAfterGateLoad.current = true; setMode("edit"); loadGate(stations.find(gate => gate.active)?.id ?? stations[0].id); } else { setOpenDestinationId(null); setDestinationDraft({id:crypto.randomUUID(),name:'',gateId:null}); } }}>{c('Add destination','Agregar destino')}</button>}
+            </div> : <button type="button" className="gate-history-filter justify-self-start" disabled={busy || !canManage || editableGates.isPending} onClick={() => { if (!editingGate && stations.length) { startDestinationAfterGateLoad.current = true; setMode("edit"); loadGate(stations.find(gate => gate.active)?.id ?? stations[0].id); } else { setOpenDestinationId(null); setDestinationDraft({id:crypto.randomUUID(),name:'',gateId:null}); } }}>{c('Add destination','Agregar destino')}</button>}
             {stations.some(gate => gate.id !== editingGate?.id && (gate.topology?.destinations?.length ?? 0) > 0) && <div className="gate-destination-directory">
               {stations.filter(gate => gate.id !== editingGate?.id).flatMap(gate => (gate.topology?.destinations ?? []).map(destination => <div key={`${gate.id}:${destination.id}`} className="gate-destination-summary">
                 <div><strong>{destination.name}</strong><p>{destination.latitude != null && destination.longitude != null ? `${destination.latitude.toFixed(6)}, ${destination.longitude.toFixed(6)}` : gate.name}{destination.active === false ? c(" · Inactive", " · Inactivo") : ""}</p></div>
@@ -375,8 +375,8 @@ export default function GateCreateCard({initialLocation,initialGateId,initialSit
         <TogglePillButton type="button" color="red" data-guidance-id="confirm-remove" disabled={busy || !navigator.onLine} onClick={() => void removeGate()}>{c("Confirm Remove Gate", "Confirmar retiro")}</TogglePillButton>
         <TogglePillButton type="button" color="blue" disabled={busy} onClick={() => setRemoveRequested(false)}>{c("Cancel", "Cancelar")}</TogglePillButton>
       </section>}
-      {error && <p role="alert" className="pt-2 text-sm text-red-400">{error}</p>}
-      {saved && <p role="status" className="pt-2 text-sm text-green-400">{saved}</p>}
+      {error && <></>}
+      {saved && <></>}
     </form>
   </WorkspacePanel>;
 }

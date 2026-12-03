@@ -24,7 +24,7 @@ const mount = () => render(<QueryClientProvider client={new QueryClient({ defaul
 afterEach(cleanup);
 beforeEach(() => {
   vi.clearAllMocks();
-  env.changeOver.mockImplementation(async (path: string) => path.startsWith("/sites") ? { sites: [{ id: 7, name: "Big Cs Deep" }] } : { stations: [{ id: "station-1", name: "Main gate" }] });
+  env.changeOver.mockImplementation(async (path: string) => path === "/selector-options" ? {sites:[{id:7,name:"Big Cs Deep",supervisor:false}],gates:[{id:"station-1",name:"Main gate",siteId:7}]} : path.startsWith("/sites") ? { sites: [{ id: 7, name: "Big Cs Deep" }] } : { stations: [{ id: "station-1", name: "Main gate" }] });
   env.api.mockImplementation(async (path: string) => path.includes("/recipients") ? { recipients: [{ userId: 1, name: "Me" }, { userId: 2, name: "Supervisor" }] } : path.includes("/query") ? { rows: [{ id: 9, name: "Bob Villa", vehiclePlate: "ABC123" }] } : { deliveries: [] });
   env.raw.mockResolvedValue({ arrayBuffer: async () => new ArrayBuffer(2) });
 });

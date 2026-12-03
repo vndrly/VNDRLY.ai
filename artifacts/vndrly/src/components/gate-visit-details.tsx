@@ -7,7 +7,7 @@ import { visitsApi } from "@/lib/visits-api";
 import { formatPlateForDisplay } from "@/lib/plate-display";
 import { gateArrivalsApi } from "@/lib/gate-arrivals-api";
 
-export function GateVisitDetails({ visitId, onClose, onOpenRun }: { visitId: number | null; onClose: () => void; onOpenRun?: (runId: string) => void }) {
+export function GateVisitDetails({ visitId, onClose, onOpenRun, showNotices = true }: { showNotices?: boolean; visitId: number | null; onClose: () => void; onOpenRun?: (runId: string) => void }) {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const record = useQuery({
@@ -19,29 +19,29 @@ export function GateVisitDetails({ visitId, onClose, onOpenRun }: { visitId: num
     queryKey: ["gate-visit-runs", user?.userId, user?.activeMembershipId, visit?.siteLocationId, visitId],
     queryFn: () => gateArrivalsApi.visitLinks(visit!.siteLocationId, visitId!), enabled: Boolean(visit && onOpenRun), retry: false,
   });
-  const elapsed = visit ? Math.max(0, Math.floor(((visit.checkOutTime ? Date.parse(visit.checkOutTime) : Date.now()) - Date.parse(visit.checkInTime)) / 60_000)) : 0;
+  const elapsed = visit ? Math.max(0, Math.floor(((visit?.checkOutTime ? Date.parse(visit?.checkOutTime) : Date.now()) - Date.parse(visit?.checkInTime)) / 60_000)) : 0;
   return <Dialog open={visitId !== null} onOpenChange={open => { if (!open) onClose(); }}>
     <DialogContent className="max-w-lg">
       <DialogTitle>{t("gatekeeper.recordDetails")}</DialogTitle>
-      <DialogDescription>{t("gatekeeper.recordDetailsHint")}</DialogDescription>
-      {record.isLoading ? <Loader2 className="animate-spin" /> : record.isError ? <p role="alert">{t("gatekeeper.recordLoadFailed")}</p> : visit ? <div className="space-y-3 text-sm">
-        <p className="text-lg font-bold">{visit.firstName} {visit.lastName}</p>
+      
+      {<div className="space-y-3 text-sm">
+        <p className="text-lg font-bold">{visit?.firstName} {visit?.lastName}</p>
         <dl className="gate-record-facts">
           {[
-            [t("gatekeeper.company"), visit.company],
-            [t("gatekeeper.vehiclePlate"), formatPlateForDisplay(visit.plateState, visit.vehiclePlate, t("gatekeeper.plateStateUnconfirmed"))],
-            [t("changeOver.site"), visit.siteName],
-            [t("gatekeeper.historyCheckedIn"), new Date(visit.checkInTime).toLocaleString()],
-            [t("gatekeeper.historyCheckedOut"), visit.checkOutTime ? new Date(visit.checkOutTime).toLocaleString() : t("gatekeeper.onSiteTab")],
-            [t("gatekeeper.timeOnSite"), t("gatekeeper.minutesOnSite", { minutes: elapsed })],
-            [t("gatekeeper.purpose"), visit.purpose],
-            [t("gatekeeper.notes"), visit.notes],
-          ].filter(([, value]) => value).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+            [t("gatekeeper.company"), visit?.company],
+            [t("gatekeeper.vehiclePlate"), visit ? formatPlateForDisplay(visit.plateState, visit.vehiclePlate, t("gatekeeper.plateStateUnconfirmed")) : ""],
+            [t("changeOver.site"), visit?.siteName],
+            [t("gatekeeper.historyCheckedIn"), visit?.checkInTime ? new Date(visit.checkInTime).toLocaleString() : ""],
+            [t("gatekeeper.historyCheckedOut"), visit ? visit.checkOutTime ? new Date(visit.checkOutTime).toLocaleString() : t("gatekeeper.onSiteTab") : ""],
+            [t("gatekeeper.timeOnSite"), visit ? t("gatekeeper.minutesOnSite", { minutes: elapsed }) : ""],
+            [t("gatekeeper.purpose"), visit?.purpose],
+            [t("gatekeeper.notes"), visit?.notes],
+          ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
         </dl>
-        {visit.gateCapture?.images?.length ? <section aria-label={i18n?.language?.startsWith("es") ? "Fotos del cruce" : "Crossing photos"} className="grid grid-cols-2 gap-2">{visit.gateCapture.images.map((image,index)=><a key={image.objectPath} href={"/api/storage"+image.originalPath} target="_blank" rel="noreferrer"><img src={"/api/storage"+image.objectPath} alt={image.kind + " " + (index+1)} className="max-h-40 object-contain"/><span>{i18n?.language?.startsWith("es") ? "Ver original" : "View original"} · {new Date(image.capturedAt).toLocaleString()}</span></a>)}</section> : null}
+        {visit?.gateCapture?.images?.length ? <section aria-label={i18n?.language?.startsWith("es") ? "Fotos del cruce" : "Crossing photos"} className="grid grid-cols-2 gap-2">{visit?.gateCapture.images.map((image,index)=><a key={image.objectPath} href={"/api/storage"+image.originalPath} target="_blank" rel="noreferrer"><img src={"/api/storage"+image.objectPath} alt={image.kind + " " + (index+1)} className="max-h-40 object-contain"/><span>{i18n?.language?.startsWith("es") ? "Ver original" : "View original"} · {new Date(image.capturedAt).toLocaleString()}</span></a>)}</section> : null}
         {onOpenRun && links.data?.runs.map(run => <button className="gate-record-link" key={run.id} type="button" onClick={() => onOpenRun(run.runId)}>{run.title} · #{run.ticketNumber}</button>)}
-        {links.isError && <p role="alert" className="text-xs text-muted-foreground">{t("gatekeeper.linkedRunsUnavailable")}</p>}
-      </div> : null}
+        {showNotices && links.isError && <></>}
+      </div>}
     </DialogContent>
   </Dialog>;
 }

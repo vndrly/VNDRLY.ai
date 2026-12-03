@@ -9,7 +9,7 @@ import { EquipmentForm, type EquipmentAction } from "./equipment-form";
 import { equipmentPhoto, equipmentRequest } from "./client";
 import { equipmentTypes, equipmentActivities, equipmentSource } from "./labels";
 import "./equipment.css";
-export function EquipmentWorkspace(){
+export function EquipmentWorkspace({fileLibrary=false}:{fileLibrary?:boolean}={}){
  const {user}=useAuth(),{i18n}=useTranslation(),es=i18n.language.startsWith("es"),t=(a:string,b:string)=>es?b:a,qc=useQueryClient();
  const identity=JSON.stringify([user?.userId,user?.vendorId,user?.partnerId,user?.activeMembershipId]);
  const [form,setForm]=useState<{item?:EquipmentItem;action:EquipmentAction}|null>(null),[search,setSearch]=useState("");
@@ -37,6 +37,6 @@ export function EquipmentWorkspace(){
  <div className="equipment-actions">{item.capabilities.canManage&&<><button className="equipment-mini" onClick={()=>setForm({item,action:"edit"})}>{t("Edit / Track","Editar / Mapa")}</button><button className="equipment-mini" onClick={()=>setForm({item,action:"assign"})}>{t("(Re)Assign","(Re)Asignar")}</button></>}{item.capabilities.canCheckout&&<button className="equipment-mini" onClick={()=>setForm({item,action:"checkout"})}>{t("Check Out","Retirar")}</button>}{item.capabilities.canReturn&&<button className="equipment-mini" onClick={()=>setForm({item,action:"return"})}>{t("Check In","Devolver")}</button>}{item.capabilities.canOperate&&<><button className="equipment-mini" onClick={()=>setForm({item,action:item.profile.parentAssetId?"disconnect":"connect"})}>{item.profile.parentAssetId?t("Disconnect / Drop","Desconectar / Dejar"):t("Connect","Conectar")}</button><button className="equipment-mini" onClick={()=>setForm({item,action:"location"})}>{t("Location / Activity","Ubicación / Actividad")}</button></>}</div>
  <details><summary>{t("Equipment history","Historial del equipo")} ({item.profile.history.length})</summary><ol className="equipment-history">{[...item.profile.history].reverse().map(event=><li key={event.operationId}><strong>{event.action}</strong> · {new Date(event.occurredAt).toLocaleString()}{event.ticketId&&<> · Ticket #{event.ticketId}</>}{event.taskId&&<> · {t("Task","Tarea")}</>}{event.note&&<p>{event.note}</p>}{event.location&&<small>{event.location.latitude.toFixed(5)}, {event.location.longitude.toFixed(5)}</small>}</li>)}</ol></details>
  </div></details>)}
- {form&&<EquipmentForm key={`${identity}:${form.item?.id??"new"}:${form.action}`} {...form} items={items} identity={identity} onClose={()=>setForm(null)} onSaved={saved}/>}
+ {form&&<EquipmentForm key={`${identity}:${form.item?.id??"new"}:${form.action}`} {...form} items={items} identity={identity} onClose={()=>setForm(null)} onSaved={saved} fileLibrary={fileLibrary}/>}
  </section>;
 }

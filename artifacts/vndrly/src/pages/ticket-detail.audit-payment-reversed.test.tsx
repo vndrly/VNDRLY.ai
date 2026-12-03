@@ -1,3 +1,5 @@
+// Linked-task fetching is covered with its own real QueryClient harness.
+vi.mock("@/components/ticket-linked-tasks", () => ({ TicketLinkedTasks: () => null }));
 import * as React from "react";
 
 // These legacy ticket fixtures have no submitted proof. Keep this page harness

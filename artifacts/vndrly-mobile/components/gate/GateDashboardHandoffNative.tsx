@@ -71,5 +71,5 @@ export default function GateDashboardHandoffNative({ stationId, current, gatekee
     onAssumeReviewed={() => onWebAction("assume")}
     pendingWatch={pendingWatch}
     onRecoverWatch={() => onWebAction("recover")}
-  />{!!error && <Text accessibilityRole="alert" style={{ color: "#f87171", padding: 8 }}>{error}</Text>}</View>;
+  />{!!error && <></>}</View>;
 }

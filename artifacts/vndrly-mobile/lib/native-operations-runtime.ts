@@ -28,6 +28,7 @@ import {
 
 import {
   synchronizeDutyBackgroundLocation,
+  pauseDutyForegroundLocation,
   stopDutyBackgroundLocation,
 } from "./duty-background-location";
 
@@ -71,10 +72,10 @@ async function pollCurrentRequests() {
     const readiness = await readNativeDeviceReadiness().catch(() => null);
     if (Date.now() - lastPoll < (readiness?.lowPower ? 60_000 : 10_000)) return;
     lastPoll = Date.now();
-    const scope = captureAuthScope(),
-      status = await readNativeOperations(scope);
-    if (isAuthScopeCurrent(scope))
-      await synchronizeDutyBackgroundLocation().catch(() => undefined);
+    const scope = captureAuthScope();
+    if (isAuthScopeCurrent(scope)) await synchronizeDutyBackgroundLocation().catch(() => undefined);
+    if (!isAuthScopeCurrent(scope)) return;
+    const status = await readNativeOperations(scope);
     for (const request of status.requests.filter(
       (item) => item.kind === "location" && requestIsActionable(item),
     )) {
@@ -125,6 +126,7 @@ if (
 }
 export async function startNativeOperationsRuntime() {
   if (Platform.OS === "web" || isExpoGo) return () => undefined;
+  void synchronizeDutyBackgroundLocation().catch(() => undefined);
   if (await TaskManager.isAvailableAsync())
     await Notifications.registerTaskAsync(NATIVE_OPERATIONS_PUSH_TASK).catch(
       () => undefined,
@@ -136,7 +138,8 @@ export async function startNativeOperationsRuntime() {
       );
     },
   );
-  const state = AppState.addEventListener("change", () => {
+  const state = AppState.addEventListener("change", state => {
+    if (state !== "active") pauseDutyForegroundLocation();
     void pollCurrentRequests().catch(() => undefined);
   });
   const timer = setInterval(() => {

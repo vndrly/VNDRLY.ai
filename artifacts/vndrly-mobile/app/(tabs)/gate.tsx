@@ -9,6 +9,8 @@ import GateAreaTraffic from "@/components/GateAreaTraffic";
 import GateArrivalsCard from "@/components/GateArrivalsCard";
 import type { GateArrival } from "@workspace/api-zod";
 import GateVoiceControl from "@/components/gate/GateVoiceControl";
+import { useGateHeaderActions } from "@/components/gate/GateHeaderActions";
+import { useAskVVoiceSession } from "@/hooks/use-askv-voice-session";
 import GatePageNextSteps, { type GatePageWorkflow } from "@/components/gate/GatePageNextSteps";
 import { useGateOperatingContext } from "@/hooks/use-gate-operating-context";
 import { useGateSelection } from "@/lib/gate-selection";
@@ -260,10 +262,25 @@ function GatekeeperWorkspace() {
   const [offlineCaptureOpen, setOfflineCaptureOpen] = useState(false);
   const [presenceView, setPresenceView] = useState<"arrivals" | "active" | "departures">("active");
   const [visibleCard, setVisibleCard] = useState<"entry" | "log">("entry");
+  const [panelFullscreen, setPanelFullscreen] = useState(false);
+  const [panelHeight, setPanelHeight] = useState(0);
+  const setShellFullscreen = useGateHeaderActions()?.setMapFullscreen;
+  const togglePanelFullscreen = () => {
+    setPanelFullscreen(!panelFullscreen);
+    setShellFullscreen?.(!panelFullscreen);
+    gateScrollRef.current?.scrollTo?.({ y: 0, animated: false });
+  };
+  useEffect(() => () => setShellFullscreen?.(false), [setShellFullscreen]);
   const visibleCardRef = useRef(visibleCard);
   visibleCardRef.current = visibleCard;
   const logSearchRef = useRef<React.ElementRef<typeof TextInput>>(null);
   const [logSearch, setLogSearch] = useState("");
+  const [logSearchOpen, setLogSearchOpen] = useState(false);
+  useEffect(() => {
+    if (visibleCard !== "log" || !logSearchOpen) return;
+    const frame = requestAnimationFrame(() => logSearchRef.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [visibleCard, logSearchOpen]);
   // The Gate log card takes the entry card's height; only its list scrolls.
   const [entryCardHeight, setEntryCardHeight] = useState(0);
   const [gps, setGps] = useState<GpsLockState>("searching");
@@ -337,7 +354,7 @@ function GatekeeperWorkspace() {
       registerAskVControlAliases(paths, "gateLogArrivals", showLog("arrivals")),
       registerAskVControlAliases(paths, "gateLogOnSite", showLog("active")),
       registerAskVControlAliases(paths, "gateLogDepartures", showLog("departures")),
-      registerAskVControlAliases(paths, "gateLogSearch", focus(logSearchRef, "log")),
+      registerAskVControlAliases(paths, "gateLogSearch", () => { setVisibleCard("log"); setLogSearchOpen(true); return true; }),
     ];
     return () => unregister.forEach(remove => remove());
   }, []);
@@ -1767,8 +1784,13 @@ function GatekeeperWorkspace() {
     ] : []),
   ];
 
+  const fullscreenControl = <TouchableOpacity accessibilityRole="button"
+    accessibilityLabel={panelFullscreen ? c("Exit full screen", "Salir de pantalla completa") : c("Full screen", "Pantalla completa")}
+    accessibilityState={{ selected: panelFullscreen }} onPress={togglePanelFullscreen} style={styles.panelIcon}>
+    <Feather name={panelFullscreen ? "minimize-2" : "maximize-2"} size={16} color={colors.foreground} />
+  </TouchableOpacity>;
   return (
-    <ScreenSafeArea includeTopGap={!iosPageLayout} style={styles.flex}>
+    <ScreenSafeArea includeTopGap={!iosPageLayout && !panelFullscreen} style={[styles.flex, panelFullscreen && styles.fullscreenSurface]}>
       <GatePageNextSteps workflows={pageWorkflows} />
       <KeyboardAvoidingView
         style={styles.flex}
@@ -1776,10 +1798,11 @@ function GatekeeperWorkspace() {
       >
         <ScrollView
           ref={gateScrollRef}
-          contentContainerStyle={styles.container}
+          contentContainerStyle={[styles.container, panelFullscreen && styles.fullscreenContainer]}
           keyboardShouldPersistTaps="handled"
+          onLayout={event => setPanelHeight(event.nativeEvent.layout.height)}
         >
-          
+          <View style={panelFullscreen ? styles.hiddenCard : styles.pageDetails}>
           {arrivalDraft && (
             <View style={{ gap: 8, padding: 12 }}>
               <Text style={{ color: colors.foreground }}>
@@ -1891,6 +1914,7 @@ function GatekeeperWorkspace() {
               gateSelector
             );
           })()}
+          </View>
 
           <View
             testID="gate-entry-card"
@@ -1911,6 +1935,11 @@ function GatekeeperWorkspace() {
                 {c("Gate entry", "Entrada")}
               </Text>
               <View style={styles.entryActions}>
+                <TouchableOpacity testID="gate-reset-entry" accessibilityRole="button" accessibilityLabel={c("Reset form", "Restablecer formulario")}
+                  disabled={busy || voiceTranscribing} onPress={resetForm} style={styles.panelIcon}>
+                  <Feather name="refresh-cw" size={16} color={colors.foreground} />
+                </TouchableOpacity>
+                {fullscreenControl}
                 <WorkHubMiniCardButton
                   testID="check-in-btn"
                   onPress={() => void onCheckIn()}
@@ -1921,13 +1950,6 @@ function GatekeeperWorkspace() {
                   }
                 >
                   {busy ? c("Working…", "Trabajando…") : c("Start Check-in", "Iniciar registro")}
-                </WorkHubMiniCardButton>
-                <WorkHubMiniCardButton
-                  testID="gate-reset-entry"
-                  disabled={busy || voiceTranscribing}
-                  onPress={resetForm}
-                >
-                  {c("Reset", "Restablecer")}
                 </WorkHubMiniCardButton>
               </View>
             </View>
@@ -2304,42 +2326,33 @@ function GatekeeperWorkspace() {
             style={[
               styles.card,
               { borderColor: colors.primary, backgroundColor: colors.card },
-              entryCardHeight ? { height: entryCardHeight } : null,
+              panelFullscreen && panelHeight ? { height: panelHeight } : entryCardHeight ? { height: entryCardHeight } : null,
               visibleCard === "log" ? null : styles.hiddenCard,
             ]}
           >
             <View style={styles.logHeader}>
-              <View style={[styles.logHeaderColumn, styles.logTitle]}>
+              <View style={styles.logTitle}>
                 {cardSwap("log")}
                 <Feather name="clock" size={20} color={colors.primary} style={gateDashboardTitleIcon} />
                 <Text accessibilityRole="header" style={[gateDashboardCardTitle, { color: colors.foreground, flexShrink: 1 }]}>
                   {c("Gate log", "Registro de accesos")}
                 </Text>
               </View>
-              <View style={styles.logHeaderColumn}>
-              <TextInput
-                ref={logSearchRef}
-                testID="gate-log-search"
-                value={logSearch}
-                onChangeText={value => { setLogSearch(value); if (value.trim()) setPresenceView("active"); }}
-                placeholder={c("Search plate, name, company", "Buscar placa, nombre, empresa")}
-                placeholderTextColor="#9a9a9a"
-                autoCapitalize="none"
-                autoCorrect={false}
-                clearButtonMode="while-editing"
-                accessibilityLabel={c("Search the gate log", "Buscar en el registro")}
-                style={[brandField, styles.logSearch]}
-              />
-              </View>
-              <View style={styles.logHeaderColumn}>
+              <View style={styles.panelActions}>
               <TouchableOpacity
                 testID="gate-log-refresh"
                 accessibilityRole="button"
                 accessibilityLabel={c("Refresh", "Actualizar")}
                 onPress={refreshLog}
-                style={styles.logRefresh}
+                style={styles.panelIcon}
               >
                 <Feather name="refresh-cw" size={16} color={colors.foreground} />
+              </TouchableOpacity>
+              {fullscreenControl}
+              <TouchableOpacity testID="gate-log-search-toggle" accessibilityRole="button"
+                accessibilityLabel={c("Search the gate log", "Buscar en el registro")} accessibilityState={{ expanded: logSearchOpen }}
+                style={styles.panelIcon} onPress={() => setLogSearchOpen(open => !open)}>
+                <Feather name="search" size={16} color={colors.foreground} />
               </TouchableOpacity>
               </View>
             </View>
@@ -2353,7 +2366,7 @@ function GatekeeperWorkspace() {
                       testID={`gate-log-tab-${view}`}
                       accessibilityState={{ selected }}
                       solid={selected}
-                      onPress={() => setPresenceView(view)}
+                      onPress={() => { setLogSearchOpen(false); setPresenceView(view); }}
                       style={[styles.logTab, selected ? { borderWidth: 2 } : null]}
                     >
                       <GatePulse active={alert}>
@@ -2368,11 +2381,26 @@ function GatekeeperWorkspace() {
                   );
                 })}
             </View>
+            {logSearchOpen && <TextInput
+              ref={logSearchRef}
+              testID="gate-log-search"
+              value={logSearch}
+              onChangeText={value => { setLogSearch(value); if (value.trim()) setPresenceView("active"); }}
+              onBlur={() => setLogSearchOpen(false)}
+              placeholder={c("Search plate, name, company", "Buscar placa, nombre, empresa")}
+              placeholderTextColor="#9a9a9a"
+              autoCapitalize="none"
+              autoCorrect={false}
+              clearButtonMode="while-editing"
+              accessibilityLabel={c("Search the gate log", "Buscar en el registro")}
+              style={[brandField, styles.logSearch]}
+            />}
             <ScrollView
               testID="gate-log-list"
               indicatorStyle="white"
               nestedScrollEnabled
               keyboardShouldPersistTaps="handled"
+              onTouchStart={() => { if (logSearchOpen) setLogSearchOpen(false); }}
               style={[styles.logScroll, { marginTop: 2 }]}
               contentContainerStyle={styles.logList}
             >
@@ -2549,6 +2577,10 @@ function GatekeeperWorkspace() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  fullscreenSurface: { backgroundColor: "#242426" },
+  fullscreenContainer: { paddingTop: 0, paddingBottom: 0 },
+  fullscreenVoiceRow: { alignItems: "flex-end", paddingHorizontal: 8 },
+  pageDetails: { gap: 12 },
   container: { gap: 12, paddingTop: iosPageLayout ? SCREEN_TOP_GAP : 20, paddingHorizontal: 2, paddingBottom: 40 },
   pageTitleRow: {
     alignItems: "center",
@@ -2581,8 +2613,8 @@ const styles = StyleSheet.create({
   plateInput: { fontFamily: "Inter_700Bold", letterSpacing: 2 },
   notesInput: { borderRadius: 12, minHeight: 72, paddingVertical: 8, textAlignVertical: "top" },
   logHeader: { flexDirection: "row", alignItems: "center", gap: 6 },
-  logHeaderColumn: { flex: 1, minWidth: 0 },
-  logTitle: { flexDirection: "row", alignItems: "center", gap: 6 },
+  logTitle: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 6 },
+  panelActions: { flexDirection: "row", alignItems: "center", gap: 2 },
   logTabs: { flexDirection: "row", gap: 6 },
   logTab: { flex: 1, minHeight: 40, paddingVertical: 4 },
   logTabLabel: { color: "#ececec", fontSize: 11, fontWeight: "600" },
@@ -2592,7 +2624,7 @@ const styles = StyleSheet.create({
   logSearch: { width: "100%", height: 36, minWidth: 0, color: "#f4f4f4" },
   logScroll: { flex: 1, minHeight: 0 },
   logList: { gap: 12 },
-  logRefresh: { alignSelf: "flex-end", minHeight: 36, minWidth: 36, alignItems: "center", justifyContent: "center" },
+  panelIcon: { minHeight: 36, minWidth: 32, alignItems: "center", justifyContent: "center" },
   logSection: { fontFamily: "Inter_600SemiBold", fontSize: 13 },
   logRow: {
     flexDirection: "row",

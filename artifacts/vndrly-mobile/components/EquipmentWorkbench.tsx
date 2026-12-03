@@ -1,7 +1,7 @@
 import { ModalPressable as Pressable, ModalTextInput as TextInput } from "@/components/ModalDraft";
 import DismissibleModal from "@/components/DismissibleModal";
 import React, { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Image, ScrollView, Switch, Text, View } from "react-native";
+import { ActionSheetIOS, ActivityIndicator, Alert, Image, Platform, ScrollView, Switch, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { router } from "expo-router";
 import * as Crypto from "expo-crypto";
@@ -30,7 +30,7 @@ function EquipmentPhoto({ uri }: { uri: string }) {
 export default function EquipmentWorkbench({ initialAssetId, onSaved }: { initialAssetId?: string; onSaved?: () => unknown | Promise<unknown> }) {
   const colors = useColors(), { i18n } = useTranslation(), es = i18n.language.startsWith("es"), c = (en: string, spanish: string) => es ? spanish : en;
   const { user } = useAuth();
-  const query = useEquipmentData(), items = query.data?.equipment ?? [];
+  const query = useEquipmentData(), items = [401,403].includes((query.error as {status?:number}|null)?.status??0)?[]:query.data?.equipment ?? [];
   const [selectedId, setSelectedId] = useState(initialAssetId ?? ""), [create, setCreate] = useState(false), [search, setSearch] = useState("");
   const [name, setName] = useState(""), [legalOwner, setLegalOwner] = useState(""), [equipmentType, setEquipmentType] = useState<EquipmentType>("other"), [track, setTrack] = useState(false), [photos, setPhotos] = useState<string[]>([]), [evidencePhotos, setEvidencePhotos] = useState<string[]>([]);
   const [options, setOptions] = useState<EquipmentOptions>({ people: [], tickets: [], tasks: [], sites: [] });
@@ -71,22 +71,40 @@ export default function EquipmentWorkbench({ initialAssetId, onSaved }: { initia
   const text = { color: colors.text }, muted = { color: colors.mutedForeground }, row = { flexDirection: "row", flexWrap: "wrap", gap: 8 } as const;
   const input = (label: string, value: string, change: (value: string) => void) => <TextInput accessibilityLabel={label} placeholder={label} placeholderTextColor={colors.mutedForeground} value={value} editable={!locked} onChangeText={change} style={{ color: colors.text, borderWidth: 1, borderColor: colors.primary, borderRadius: 8, padding: 12, minHeight: 44 }} />;
   const choice = (label: string, value: string, values: { id: string | number; label: string }[], change: (value: string) => void) => <FleetChoiceField label={label} value={value} disabled={locked} options={[{ id: "", label: c("Unassigned", "Sin asignar") }, ...values.map(item => ({ ...item, id: String(item.id) }))]} onChange={change} />;
-  const photoFields = <><View style={row}><TogglePillButton color="blue" disabled={locked || photos.length >= 20} onPress={() => photo(true)}>{c("Take photo", "Tomar foto")}</TogglePillButton><TogglePillButton color="blue" disabled={locked || photos.length >= 20} onPress={() => photo(false)}>{c("Choose photo", "Elegir foto")}</TogglePillButton></View><ScrollView horizontal contentContainerStyle={{ gap: 8 }}>{photos.map((uri, index) => <View key={`${uri}:${index}`} style={{ gap: 4 }}><EquipmentPhoto uri={uri} /><TogglePillButton color="red" disabled={locked} onPress={() => { setPhotos(prior => prior.filter((_, i) => i !== index)); setEvidencePhotos(prior => prior.filter(photo => photo !== uri)); }}>{c("Remove photo", "Quitar foto")}</TogglePillButton></View>)}</ScrollView></>;
+  const takePhoto = c("Take photo", "Tomar foto"), choosePhoto = c("Photo library", "Fototeca"), cancelPhoto = c("Cancel", "Cancelar");
+  const choosePhotoSource = () => {
+    if (Platform.OS === "ios") {
+      ActionSheetIOS.showActionSheetWithOptions({ options: [takePhoto, choosePhoto, cancelPhoto], cancelButtonIndex: 2 }, index => {
+        if (index === 0 || index === 1) photo(index === 0);
+      });
+      return;
+    }
+    Alert.alert(c("Add photo", "Agregar foto"), undefined, [
+      { text: takePhoto, onPress: () => photo(true) },
+      { text: choosePhoto, onPress: () => photo(false) },
+      { text: cancelPhoto, style: "cancel" },
+    ]);
+  };
+  const photoDisabled = locked || photos.length >= 20;
+  const photoFields = <><View style={row}>{create
+    ? <TogglePillButton color="blue" disabled={photoDisabled} onPress={choosePhotoSource}>{c("+ Add photo", "+ Agregar foto")}</TogglePillButton>
+    : <><TogglePillButton color="blue" disabled={photoDisabled} onPress={() => photo(true)}>{takePhoto}</TogglePillButton><TogglePillButton color="blue" disabled={photoDisabled} onPress={() => photo(false)}>{c("Choose photo", "Elegir foto")}</TogglePillButton></>}
+    </View><ScrollView horizontal contentContainerStyle={{ gap: 8 }}>{photos.map((uri, index) => <View key={`${uri}:${index}`} style={{ gap: 4 }}><EquipmentPhoto uri={uri} /><TogglePillButton color="red" disabled={locked} onPress={() => { setPhotos(prior => prior.filter((_, i) => i !== index)); setEvidencePhotos(prior => prior.filter(photo => photo !== uri)); }}>{c("Remove photo", "Quitar foto")}</TogglePillButton></View>)}</ScrollView></>;
   return <View style={card}>
     <Text accessibilityRole="header" style={{ ...text, fontWeight: "700", fontSize: 18 }}>{c("Equipment", "Equipo")}</Text>
     <Text style={muted}>{c("Shared Inventory · Field & Gate", "Inventario compartido · Campo y Acceso")}</Text>
-    {query.isLoading && <ActivityIndicator />}{query.error && <Text accessibilityRole="alert" style={{ color: colors.destructive }}>{query.error.message}</Text>}
-    {error ? <Text accessibilityRole="alert" style={{ color: colors.destructive }}>{error}</Text> : null}{notice ? <Text accessibilityLiveRegion="polite" style={text}>{notice}</Text> : null}
-    {pending && <View style={{ gap: 8 }}><Text style={muted}>{c("The result is unconfirmed. Retry the exact saved operation before making another change.", "El resultado no está confirmado. Reintente la misma operación antes de otro cambio.")}</Text><TogglePillButton disabled={busy} onPress={() => send(pendingRef.current!)}>{c("Retry saved operation", "Reintentar operación guardada")}</TogglePillButton></View>}
+
+
+    {pending && <View style={{ gap: 8 }}><TogglePillButton disabled={busy} onPress={() => send(pendingRef.current!)}>{c("Retry saved operation", "Reintentar operación guardada")}</TogglePillButton></View>}
     <TogglePillButton color="blue" disabled={locked} onPress={() => { setSelectedId(""); setCreate(true); setName(""); setLegalOwner(""); setEquipmentType("other"); setTrack(false); setPhotos([]); setEvidencePhotos([]); }}>{c("Add new equipment", "Agregar equipo nuevo")}</TogglePillButton>
     {input(c("Search equipment", "Buscar equipo"), search, setSearch)}
-    {!query.isLoading && !items.length && <Text style={muted}>{c("No equipment recorded.", "No hay equipo registrado.")}</Text>}
+
     {items.filter(item => `${item.name} ${item.profile.equipmentType}`.toLowerCase().includes(search.toLowerCase())).map(item => <Pressable accessibilityRole="button" accessibilityLabel={`${c("Open equipment", "Abrir equipo")} ${item.name}`} key={item.id} disabled={locked} onPress={() => { setSelectedId(item.id); setCreate(false); setError(""); }} style={{ paddingVertical: 12, borderTopWidth: 1, borderColor: colors.border }}><Text style={{ ...text, fontWeight: "700" }}>{item.name}</Text><Text style={muted}>{equipmentLabel(item.profile.equipmentType, es)} · {equipmentLabel(item.profile.activity, es)} · {item.currentHolderDisplayName || c("Unassigned", "Sin asignar")}</Text></Pressable>)}
     <DismissibleModal draftValue={{name,legalOwner,equipmentType,track,photos,evidencePhotos,person,ticket,task,parent,activity,condition,expectedReturn,note}} dismissDisabled={locked} visible={create || !!selected} transparent animationType="fade" onRequestClose={() => { if (!locked) { setCreate(false); setSelectedId(""); } }}>
       <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 16, backgroundColor: "rgba(0,0,0,0.65)" }}><View accessibilityViewIsModal style={{ ...card, width: "100%", maxWidth: 600, maxHeight: "90%" }}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}><Text accessibilityRole="header" style={{ ...text, fontWeight: "700", fontSize: 18 }}>{create ? c("Add new equipment", "Agregar equipo nuevo") : selected?.name}</Text><TogglePillButton disabled={locked} onPress={() => { setCreate(false); setSelectedId(""); }}>{c("Close", "Cerrar")}</TogglePillButton></View>
         <ScrollView contentContainerStyle={{ gap: 12 }} keyboardShouldPersistTaps="handled">
-          {error ? <Text accessibilityRole="alert" style={{ color: colors.destructive }}>{error}</Text> : null}
+          
           {pending && <TogglePillButton disabled={busy} onPress={() => send(pendingRef.current!)}>{c("Retry saved operation", "Reintentar operación guardada")}</TogglePillButton>}
           {(create || selected?.capabilities.canManage) && <>{input(c("Equipment name", "Nombre del equipo"), name, setName)}{create && input(c("Legal owner", "Propietario legal"), legalOwner, setLegalOwner)}<View style={row}>{equipmentTypes.map(type => <TogglePillButton disabled={locked} key={type} solid={equipmentType === type} onPress={() => setEquipmentType(type)}>{equipmentLabel(type, es)}</TogglePillButton>)}</View></>}
           {(create || selected?.capabilities.canOperate) && <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><Text style={text}>{c("Track on Map", "Mostrar en el mapa")}</Text><Switch accessibilityLabel={c("Track on Map", "Mostrar en el mapa")} disabled={locked} value={track} onValueChange={setTrack} /></View>}

@@ -35,7 +35,7 @@ export function GateHeaderActionsProvider({ children, onMapFullscreenChange = ()
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 
-export default function GateHeaderActions({ count, onNotifications }: { count: number; onNotifications?: () => void }) {
+export default function GateHeaderActions({ count, onNotifications, voiceOnly = false }: { count: number; onNotifications?: () => void; voiceOnly?: boolean }) {
   const header = useGateHeaderActions();
   const brand = useBrand();
   const voice = useAskVVoiceSession();
@@ -47,12 +47,12 @@ export default function GateHeaderActions({ count, onNotifications }: { count: n
       <AskVNavLogo active={active} size={40} />
       <Text style={{ fontSize: 9, color: brand.primary }}>{voice.state === "error" ? "Retry" : voice.asleep ? "asleep" : active ? voice.state : "Stopped"}</Text>
     </Pressable>
-    {header?.state.enabled && <Pressable accessibilityRole="button" accessibilityLabel="Next Steps"
+    {!voiceOnly && header?.state.enabled && <Pressable accessibilityRole="button" accessibilityLabel="Next Steps"
       accessibilityState={{ expanded: header.state.open }} onPress={header.toggle} testID="gate-header-next-steps"
       style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
       <Feather name="list" size={25} color={brand.primary} />
       <Text style={{ position: "absolute", right: 0, top: 0, color: brand.primary, fontSize: 11, borderWidth: 1, borderColor: brand.primary, borderRadius: 4, paddingHorizontal: 3 }}>{header.state.pending ? "…" : header.state.error ? "?" : header.state.count}</Text>
     </Pressable>}
-    <NotificationBell count={count} onPress={onNotifications} />
+    {!voiceOnly && <NotificationBell count={count} onPress={onNotifications} />}
   </View>;
 }

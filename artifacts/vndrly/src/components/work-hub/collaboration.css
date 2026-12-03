@@ -1463,3 +1463,322 @@ summary.hub-meeting-overview-row:is(:hover, :focus-visible) {
   .hub-meeting-mandatory-icon { inset-inline-start: 17px; }
   .hub-meeting-overview-roster { padding-inline-start: calc(var(--hub-overview-status-column, 90px) + 42px); }
 }
+
+/* Communications utility recovery, scoped to the existing page. */
+.hub-chat-page .flex { display:flex; }
+.hub-chat-page .flex-wrap { flex-wrap:wrap; }
+.hub-chat-page .flex-col { flex-direction:column; }
+.hub-chat-page .items-center { align-items:center; }
+.hub-chat-page .items-start { align-items:flex-start; }
+.hub-chat-page .justify-between { justify-content:space-between; }
+.hub-chat-page .justify-end { justify-content:flex-end; }
+.hub-chat-page .flex-1 { flex:1 1 0%; min-width:0; }
+.hub-chat-page .shrink-0 { flex-shrink:0; }
+.hub-chat-page .gap-2 { gap:8px; }
+.hub-chat-page .gap-3 { gap:12px; }
+.hub-chat-page .gap-4 { gap:16px; }
+.hub-chat-page .min-w-0 { min-width:0; }
+.hub-chat-page .block { display:block; }
+.hub-chat-page .text-left { text-align:left; }
+.hub-chat-page .text-xs { font-size:12px; line-height:18px; }
+.hub-chat-page .text-sm { font-size:14px; line-height:20px; }
+.hub-chat-page .space-y-3 > :not([hidden]) ~ :not([hidden]) { margin-top:12px; }
+.hub-chat-page section.hub-email-interactions { min-width:0; padding:12px; }
+.hub-chat-page .hub-email-interactions > button { margin:0 8px 8px 0; }
+.hub-chat-page .hub-email-interactions > button > span { display:inline-flex; align-items:center; gap:8px; }
+.hub-chat-page .hub-email-interactions > .relative { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+.hub-chat-page .hub-email-pagination { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-left:auto; }
+.hub-chat-page .hub-email-pagination label { display:inline-flex; align-items:center; gap:6px; }
+.hub-chat-page .hub-email-message-row { display:grid; grid-template-columns:18px 32px minmax(0,1fr) auto 32px; align-items:start; gap:8px; padding:12px 0; border-bottom:1px solid #ffffff26; }
+.hub-chat-page .hub-email-message-content { min-width:0; text-align:left; overflow-wrap:anywhere; }
+.hub-chat-page .hub-email-message-content > :is(strong,span) { display:block; line-height:20px; }
+.hub-chat-page .hub-email-message-row > time { font-size:12px; line-height:20px; }
+.hub-chat-page .hub-email-message-row > input { margin-top:8px; }
+.hub-chat-page .hub-email-message-pane { min-width:0; overflow-y:auto; overflow-x:hidden; }
+.hub-chat-page .hub-email-title { overflow-wrap:anywhere; }
+.hub-chat-page .hub-notification-category > div { padding:4px 0 12px; }
+.hub-chat-page .hub-notification-row { row-gap:6px; padding-block:12px; min-height:64px; }
+.hub-chat-page .hub-notification-row-description { white-space:normal; overflow-wrap:anywhere; line-height:18px; }
+.hub-chat-page .hub-chat-sidebar { min-height:0; overflow-y:auto; padding:12px; }
+.hub-chat-page .hub-chat-sidebar > button { display:flex; align-items:center; gap:8px; padding:10px 8px; width:100%; text-align:left; }
+.hub-chat-page .hub-meetings-pane { min-height:0; overflow:auto; }
+.hub-chat-page .hub-meetings-pane [data-card-layout] { display:grid; gap:12px; padding:16px; margin:12px 0; flex:none; }
+.hub-chat-page .hub-meetings-pane [data-card-layout] > div { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.hub-chat-page .meeting-workspace { flex:none; min-height:0; height:auto; overflow:visible; }
+.hub-chat-page .meeting-timeline { min-height:160px; max-height:40dvh; overflow-y:auto; }
+.hub-chat-page p:is([role="status"],[role="alert"]):not([data-comms-recording]),
+.hub-chat-page :is(.hub-saved-poll-status,.hub-notification-category-empty,.animate-spin,[data-slot="skeleton"]) { display:none; }
+@media(max-width:1100px) {
+ .hub-chat-page .hub-email-message-row { grid-template-columns:18px 32px minmax(0,1fr) 32px; }
+ .hub-chat-page .hub-email-message-row > time { grid-column:3; grid-row:2; white-space:normal; }
+ .hub-chat-page .hub-email-message-row > button:last-child { grid-column:4; grid-row:1; }
+}
+
+.hub-chat-page [data-communications-notice],
+.hub-chat-page :is(.hub-chat-list-empty,.meeting-empty,.meeting-progress,.lucide-loader-circle,.lucide-loader-2) { display:none; }
+/* Let invitation and admission controls take their natural height. */
+.hub-chat-page [aria-label="Meetings panel"]:has(.meeting-workspace),
+.hub-chat-page [aria-label="Meetings panel"] :has(.meeting-workspace):not(.meeting-workspace) { flex:0 0 auto; overflow:visible; }
+.hub-chat-page [aria-label="Meetings panel"]:has(.meeting-workspace) { display:block; overflow-y:auto; }
+.hub-chat-page .meeting-workspace { display:flex; flex-direction:column; flex:none; overflow:visible; }
+.hub-chat-page .meeting-scroll-content { flex:none; overflow:visible; }
+.hub-chat-page .meeting-scroll-content .meeting-timeline { height:clamp(160px,32dvh,360px); min-height:160px; max-height:360px; overflow-y:auto; }
+.hub-chat-page .hub-meetings-pane [data-card-layout] > :is(h2,h3) { display:flex; align-items:center; gap:8px; line-height:24px; margin:0; }
+.hub-chat-page .hub-meetings-pane [data-card-layout] p { margin:0; line-height:20px; }
+.hub-chat-page .hub-meetings-pane [data-card-layout] button { min-height:40px; padding:8px 12px; }
+.hub-chat-page .meeting-timeline-label { margin-top:12px; margin-bottom:8px; }
+.hub-chat-page .meeting-composer { flex:none; }
+
+.hub-chat-page .hub-meeting-overview-empty { display:none; }
+body:has(.hub-chat-page) [role="dialog"] :is(p[role="status"],p[role="alert"],[data-communications-notice],.animate-spin,[data-slot="skeleton"]) { display:none; }
+
+/* Only notification child groups receive a left disclosure arrow. */
+.hub-chat-page .hub-notification-tree > .hub-notification-category > summary {
+ position:relative;
+ padding-inline-start:calc(var(--hub-notification-category-indent, 12px) + 18px);
+}
+.hub-chat-page .hub-notification-tree > .hub-notification-category > summary::before {
+ content:"";
+ position:absolute;
+ inset-inline-start:var(--hub-notification-category-indent, 12px);
+ top:50%;
+ width:7px;
+ height:7px;
+ border-right:2px solid #fff;
+ border-bottom:2px solid #fff;
+ transform:translateY(-50%) rotate(-45deg);
+ pointer-events:none;
+}
+.hub-chat-page .hub-notification-tree > .hub-notification-category[open] > summary::before {
+ transform:translateY(-70%) rotate(45deg);
+}
+
+/* Compact email presentation only inside the embedded Communications card. */
+.hub-chat-page .hub-conversations-panel[data-fullscreen="false"] .hub-email-folder-link::before {
+ content:"›"; display:inline-block; margin-inline-end:7px; color:#fff; font-size:16px; line-height:18px;
+}
+.hub-chat-page .hub-conversations-panel[data-fullscreen="false"] .hub-email-folder-sidebar .hub-connected-folder-list { margin:0; }
+.hub-chat-page .hub-conversations-panel[data-fullscreen="false"] .hub-email-folder-sidebar .hub-email-folder-link { font-size:13px; line-height:22px; }
+.hub-chat-page .hub-conversations-panel[data-fullscreen="false"] .hub-email-message-pane { container-type:inline-size; }
+.hub-chat-page .hub-conversations-panel[data-fullscreen="false"] .hub-email-message-row {
+ grid-template-columns:16px 24px minmax(0,1fr) 148px 24px;
+ align-items:start; gap:6px; padding:6px 0; min-height:48px;
+}
+.hub-chat-page .hub-conversations-panel[data-fullscreen="false"] .hub-email-message-row .hub-email-title {
+ display:block; font-size:13px; line-height:18px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.hub-chat-page .hub-conversations-panel[data-fullscreen="false"] .hub-email-message-content > span {
+ font-size:11px; line-height:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.hub-chat-page .hub-conversations-panel[data-fullscreen="false"] .hub-email-message-row > time {
+ grid-column:4; grid-row:1; font-size:11px; line-height:18px!important; white-space:nowrap; text-align:right;
+}
+.hub-chat-page .hub-conversations-panel[data-fullscreen="false"] .hub-email-message-row > button:last-child { grid-column:5; grid-row:1; }
+.hub-chat-page .hub-conversations-panel[data-fullscreen="false"] .hub-email-message-row > .hub-conversation-tool { width:24px; height:24px; padding:3px; }
+.hub-chat-page .hub-conversations-panel[data-fullscreen="false"] .hub-email-message-row > .hub-conversation-tool svg { width:17px; height:17px; }
+@container (max-width:450px) {
+ .hub-chat-page .hub-conversations-panel[data-fullscreen="false"] .hub-email-message-row { grid-template-columns:16px 24px minmax(0,1fr) 24px; }
+ .hub-chat-page .hub-conversations-panel[data-fullscreen="false"] .hub-email-message-row > time { grid-column:3; grid-row:2; text-align:left; }
+ .hub-chat-page .hub-conversations-panel[data-fullscreen="false"] .hub-email-message-row > button:last-child { grid-column:4; }
+}
+
+/* Email account header, list selection and bottom-page controls. */
+.hub-chat-page .hub-email-header { justify-content:flex-start; }
+.hub-chat-page .hub-email-header > .hub-email-back { order:0; margin:0; }
+.hub-chat-page .hub-email-header > h2 { margin:0; }
+.hub-chat-page .hub-email-selection-row { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:0 0 8px; }
+.hub-chat-page .hub-email-selection-row > label { display:inline-flex; align-items:center; gap:8px; font-size:12px; line-height:20px; }
+.hub-chat-page .hub-email-selection-row input[type="checkbox"] { width:14px; height:14px; margin:0; flex:none; }
+.hub-chat-page .hub-email-list-pagination { display:grid; grid-template-columns:28px minmax(0,1fr) 28px; align-items:center; gap:8px; width:100%; margin:8px 0 0; padding:8px 0; }
+.hub-chat-page .hub-email-list-pagination > span { text-align:center; font-size:12px; line-height:20px; }
+.hub-chat-page .hub-email-list-pagination > button:first-child { justify-self:start; }
+.hub-chat-page .hub-email-list-pagination > button:last-child { justify-self:end; }
+
+/* Reserve the footer inside the card; only message rows consume scroll height. */
+.hub-chat-page .hub-conversation-active > section.hub-email-interactions:has(.hub-email-split) {
+ display:flex; flex-direction:column; height:100%; min-height:0; overflow:hidden; box-sizing:border-box;
+}
+.hub-chat-page section.hub-email-interactions:has(.hub-email-split) > .hub-email-header { flex:none; }
+.hub-chat-page section.hub-email-interactions > .hub-email-split { flex:1; min-height:0; overflow:hidden; }
+.hub-chat-page .hub-email-message-pane[data-list-view="true"] {
+ display:flex; flex-direction:column; min-height:0; max-height:none; height:100%; overflow:hidden;
+}
+.hub-chat-page .hub-email-message-pane[data-list-view="true"] > .hub-email-selection-row { flex:none; }
+.hub-chat-page .hub-email-list-scroll { flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; scrollbar-gutter:stable; }
+.hub-chat-page .hub-email-list-pagination { flex:none; min-height:36px; margin-top:0; background:#242426; box-sizing:border-box; }
+
+/* Embedded email footer: one 12px border inset, 10px above its controls. */
+.hub-chat-page .hub-conversations-panel[data-fullscreen="false"]:has(.hub-email-list-pagination) { padding-bottom:12px; }
+.hub-chat-page .hub-conversations-panel[data-fullscreen="false"]:has(.hub-email-list-pagination) > .hub-selected-workspace {
+ display:flex; flex-direction:column; flex:1; min-height:0; padding-bottom:0; margin-bottom:0;
+}
+.hub-chat-page .hub-conversations-panel[data-fullscreen="false"]:has(.hub-email-list-pagination) .hub-conversation-active { flex:1; min-height:0; height:auto; }
+.hub-chat-page .hub-conversations-panel[data-fullscreen="false"] section.hub-email-interactions:has(.hub-email-list-pagination) { padding-bottom:0; margin-bottom:0; }
+.hub-chat-page .hub-conversations-panel[data-fullscreen="false"] .hub-email-split:has(.hub-email-list-pagination) { margin-bottom:0; padding-bottom:0; }
+.hub-chat-page .hub-conversations-panel[data-fullscreen="false"] .hub-email-list-pagination {
+ grid-template-rows:24px; min-height:34px; height:34px; padding:10px 0 0; margin:0; border:0; flex:0 0 34px;
+}
+.hub-chat-page .hub-conversations-panel[data-fullscreen="false"] .hub-email-list-pagination > .hub-email-page { height:24px; min-height:24px; padding:0; line-height:24px; }
+
+/* 10px to the outer edge of the existing 2px card border. */
+.hub-chat-page .hub-conversations-panel[data-fullscreen="false"]:has(.hub-email-list-pagination) { padding-bottom:calc(10px - 2px); }
+.hub-chat-page .hub-conversations-panel[data-fullscreen="false"] .hub-email-list-pagination {
+ grid-template-columns:28px minmax(0,1fr) 28px; grid-template-rows:28px; min-height:38px; height:38px; flex-basis:38px;
+}
+.hub-chat-page .hub-conversations-panel[data-fullscreen="false"] .hub-email-list-pagination > .hub-email-page {
+ display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; min-height:28px; padding:0; line-height:28px; background:transparent;
+}
+.hub-chat-page .hub-conversations-panel[data-fullscreen="false"] .hub-email-list-pagination > .hub-email-page:is(:hover,:focus-visible) { background:transparent; box-shadow:none; }
+
+/* Fullscreen shares navigation controls, retaining its existing email typography. */
+.hub-chat-page .hub-conversations-panel[data-fullscreen="true"] .hub-email-folder-link::before {
+ content:"›"; display:inline-block; margin-inline-end:7px; color:#fff; font-size:16px; line-height:18px;
+}
+.hub-chat-page .hub-conversations-panel[data-fullscreen="true"]:has(.hub-email-list-pagination) { padding-bottom:10px; }
+.hub-chat-page .hub-conversations-panel[data-fullscreen="true"]:has(.hub-email-list-pagination) > .hub-selected-workspace {
+ display:flex; flex-direction:column; flex:1; min-height:0; padding-bottom:0; margin-bottom:0;
+}
+.hub-chat-page .hub-conversations-panel[data-fullscreen="true"]:has(.hub-email-list-pagination) .hub-conversation-active { flex:1; min-height:0; height:auto; }
+.hub-chat-page .hub-conversations-panel[data-fullscreen="true"] section.hub-email-interactions:has(.hub-email-list-pagination) { padding-bottom:0; margin-bottom:0; }
+.hub-chat-page .hub-conversations-panel[data-fullscreen="true"] .hub-email-split:has(.hub-email-list-pagination) { margin-bottom:0; padding-bottom:0; }
+.hub-chat-page .hub-conversations-panel[data-fullscreen="true"] .hub-email-list-pagination {
+ grid-template-columns:28px minmax(0,1fr) 28px; grid-template-rows:28px; min-height:38px; height:38px; padding:10px 0 0; margin:0; border:0; flex:0 0 38px;
+}
+.hub-chat-page .hub-conversations-panel[data-fullscreen="true"] .hub-email-list-pagination > .hub-email-page {
+ display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; min-height:28px; padding:0; line-height:28px; background:transparent;
+}
+.hub-chat-page .hub-conversations-panel[data-fullscreen="true"] .hub-email-list-pagination > .hub-email-page:is(:hover,:focus-visible) { background:transparent; box-shadow:none; }
+
+/* Connected mailbox accounts share one navigation tree. */
+.hub-chat-page .hub-email-header-spacer { flex:1; min-width:0; }
+.hub-chat-page .hub-email-folder-sidebar { overflow-y:auto; max-height:100%; min-height:0; }
+.hub-chat-page .hub-email-account-tree + .hub-email-account-tree { margin-top:12px; }
+.hub-chat-page .hub-email-account-heading { display:flex; align-items:center; gap:6px; width:100%; padding:6px 0; text-align:left; color:var(--brand-primary); font-size:12px; line-height:18px; }
+.hub-chat-page .hub-email-account-heading > span:last-child { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.hub-chat-page .hub-email-account-heading > .hub-provider-logo { flex:none; }
+.hub-chat-page .hub-email-nested-folders { margin-inline-start:14px; }
+.hub-chat-page .hub-email-folder-sidebar .hub-connected-folder-list { margin-inline-start:0; }
+.hub-chat-page .hub-email-folder-sidebar .hub-email-folder-link { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* The iPhone Email detail uses GateWebPage's explicit native marker. */
+.hub-chat-page .hub-email-split[data-native-ios="true"] { grid-template-columns:minmax(100px,30%) minmax(0,1fr); gap:8px; }
+.hub-chat-page .hub-email-split[data-native-ios="true"] > .hub-email-divider { display:none; }
+/* Compose uses the available card width, with the existing form/button palette. */
+.hub-chat-page .hub-conversation-active > section.hub-email-interactions:has(.hub-email-composer) { height:100%; min-height:0; overflow-y:auto; box-sizing:border-box; }
+.hub-chat-page .hub-email-composer { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; width:100%; min-width:0; padding:4px 0 12px; }
+.hub-chat-page .hub-email-composer > label:not(.hub-email-attachments) { display:grid; grid-template-columns:64px minmax(0,1fr); align-items:center; gap:10px; margin:0; font-size:13px; line-height:20px; }
+.hub-chat-page .hub-email-composer :is(input:not([type="file"]),select,textarea) { min-width:0; width:100%; box-sizing:border-box; border:1px solid #66666c; border-radius:8px; background:#303034; color:#ececec; padding:8px 10px; font:inherit; line-height:20px; }
+.hub-chat-page .hub-email-composer :is(input:not([type="file"]),select) { min-height:38px; }
+.hub-chat-page .hub-email-from-control { display:flex; align-items:center; gap:8px; min-width:0; }
+.hub-chat-page .hub-email-from-control > .hub-provider-logo { flex:none; }
+.hub-chat-page .hub-email-from-control > select { flex:1; }
+.hub-chat-page .hub-email-composer .hub-email-message-editor { min-height:clamp(180px,32dvh,400px); resize:vertical; }
+.hub-chat-page .hub-email-composer > .hub-email-attachments { display:grid; gap:8px; margin:0; font-size:12px; }
+.hub-chat-page .hub-email-attachments input[type="file"] { display:block; width:100%; min-width:0; font-size:12px; }
+.hub-chat-page .hub-email-attachments input::file-selector-button { border:1px solid var(--brand-primary); border-radius:8px; background:#303034; color:#ececec; margin-inline-end:10px; padding:8px 12px; cursor:pointer; }
+.hub-chat-page .hub-email-attachment-row { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; padding:6px 0; font-size:12px; overflow-wrap:anywhere; }
+.hub-chat-page .hub-email-compose-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:0; padding-top:4px; }
+.hub-chat-page .hub-email-compose-actions > button { min-height:40px; min-width:88px; }
+@media(max-width:600px) {
+ .hub-chat-page .hub-email-composer > label:not(.hub-email-attachments) { grid-template-columns:minmax(0,1fr); gap:4px; }
+ .hub-chat-page .hub-email-composer .hub-email-message-editor { min-height:180px; }
+}
+
+/* Keep mailbox actions directly beneath, and separate from, the main menu. */
+.hub-chat-page .hub-conversations-panel:has(section.hub-email-interactions) > .hub-selected-workspace { padding-top:40px; }
+.hub-chat-page .hub-conversation-active > section.hub-email-interactions { padding-top:0; }
+.hub-chat-page section.hub-email-interactions > .hub-email-header {
+ justify-content:flex-end; align-items:center; gap:4px; min-height:28px; padding:0; margin:0; flex:none;
+}
+.hub-chat-page .hub-email-header > .hub-conversation-tool { width:28px; height:28px; min-height:28px; padding:4px; }
+.hub-chat-page section.hub-email-interactions > .hub-email-split { margin-top:0; }
+.hub-chat-page .hub-email-header [aria-label="Message actions"] { flex-wrap:wrap; }
+
+.hub-chat-page .hub-conversations-panel:has(section.hub-email-interactions) > .hub-selected-workspace { padding-top:42px; }
+.hub-chat-page .hub-conversations-panel section.hub-email-interactions > .hub-email-split { margin-top:0; }
+
+/* Compose reuses the established branded pill entry/select controls. */
+.hub-chat-page form.hub-email-composer .hub-branded-field { border:2px solid var(--brand-primary); border-radius:999px; background:#303236; color:#ececec; }
+.hub-chat-page form.hub-email-composer .hub-branded-field:focus { outline:none; background:color-mix(in srgb,var(--brand-primary) 8%,#303236); }
+.hub-chat-page .hub-email-from-control { position:relative; display:block; width:100%; }
+.hub-chat-page .hub-email-from-control > .hub-provider-logo { position:absolute; inset-inline-start:12px; top:50%; transform:translateY(-50%); z-index:1; pointer-events:none; }
+.hub-chat-page .hub-email-from-control > .hub-branded-select-wrap { display:block; width:100%; min-width:0; }
+.hub-chat-page form.hub-email-composer .hub-email-from-control select.hub-branded-select { width:100%; padding-inline-start:40px; padding-inline-end:32px; }
+.hub-chat-page form.hub-email-composer .hub-email-message-editor { border-radius:16px; }
+.hub-chat-page .hub-email-attachments { display:grid; gap:8px; font-size:12px; }
+.hub-chat-page .hub-email-attachment-bar { display:flex; align-items:center; gap:8px; width:100%; min-height:40px; box-sizing:border-box; border:2px solid var(--brand-primary); border-radius:20px; background:#303236; padding:4px 8px 4px 4px; }
+.hub-chat-page .hub-email-attach-button { flex:none; width:28px; height:28px; padding:4px; color:var(--brand-primary); }
+.hub-chat-page .hub-email-attach-button svg { width:20px; height:20px; }
+.hub-chat-page .hub-email-attachment-items { display:flex; flex:1; min-width:0; align-items:center; flex-wrap:wrap; gap:6px 12px; }
+.hub-chat-page .hub-email-attachment-item { display:inline-flex; align-items:center; gap:8px; max-width:100%; min-width:0; }
+.hub-chat-page .hub-email-attachment-item > span { min-width:0; overflow-wrap:anywhere; }
+.hub-chat-page .hub-email-attachment-item > button { flex:none; color:var(--brand-primary); font-size:11px; }
+
+.hub-chat-page .hub-email-copy-row { display:grid; grid-template-columns:64px minmax(0,1fr); align-items:center; gap:10px; margin:0; font-size:13px; line-height:20px; }
+.hub-chat-page .hub-email-copy-row > label { margin:0; }
+.hub-chat-page .hub-email-copy-control { position:relative; min-width:0; width:100%; }
+.hub-chat-page form.hub-email-composer .hub-email-copy-control > input { padding-inline-end:44px; }
+.hub-chat-page .hub-email-copy-control > button { position:absolute; inset-inline-end:8px; top:50%; transform:translateY(-50%); width:28px; height:28px; padding:4px; color:var(--brand-primary); }
+.hub-chat-page .hub-email-copy-control > button svg { width:18px; height:18px; }
+@media(max-width:600px) { .hub-chat-page .hub-email-copy-row { grid-template-columns:minmax(0,1fr); gap:4px; } }
+
+/* Compose uses one full-width stack with a consistent 5px rhythm. */
+.hub-chat-page form.hub-email-composer { gap:5px; }
+.hub-chat-page form.hub-email-composer > :not([hidden]) ~ :not([hidden]) { margin-top:0; }
+.hub-chat-page form.hub-email-composer > label:not(.hub-email-attachments),
+.hub-chat-page form.hub-email-composer > .hub-email-copy-row {
+ display:grid; grid-template-columns:minmax(0,1fr); align-items:start; gap:5px; margin:0; padding:0;
+}
+.hub-chat-page form.hub-email-composer > .hub-email-attachments { display:grid; gap:5px; margin:0; padding:0; }
+.hub-chat-page form.hub-email-composer .hub-email-copy-row > label { margin:0; padding:0; }
+.hub-chat-page form.hub-email-composer :is(.hub-email-from-control,.hub-email-copy-control) { width:100%; }
+
+.hub-chat-page .hub-email-folder-row[data-has-children="true"] > .hub-email-folder-link::before { display:none; }
+.hub-chat-page .hub-email-folder-expander { flex:none; width:16px; min-height:22px; padding:0; color:#fff; text-align:center; }
+
+/* Meetings overview: live information stays above the only scrolling history. */
+.hub-chat-page .hub-meetings-pane:has(.hub-meeting-toolbar-history):not(:has(.meeting-workspace)) {
+ display:flex; flex-direction:column; height:100%; min-height:0; overflow:hidden; box-sizing:border-box;
+}
+.hub-chat-page .hub-meetings-pane:has(.hub-meeting-toolbar-history) > .hub-meeting-panel-content {
+ display:flex; flex-direction:column; flex:1; min-height:0; overflow:hidden; gap:8px;
+}
+.hub-chat-page .hub-meetings-pane .hub-meeting-toolbar-history { flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; margin:0; }
+.hub-chat-page .hub-meetings-pane .hub-live-meetings {
+ display:grid; flex:none; grid-template-columns:minmax(0,1fr) auto; align-items:start; column-gap:12px; row-gap:4px;
+}
+.hub-chat-page .hub-meetings-pane .hub-meeting-list-header { display:contents; }
+.hub-chat-page .hub-meetings-pane .hub-meeting-list-header > h2 { grid-column:1; grid-row:1; margin:0; line-height:20px; }
+.hub-chat-page .hub-meetings-pane .hub-meeting-list-header > .hub-meeting-actions { grid-column:2; grid-row:1 / span 2; align-self:start; }
+.hub-chat-page .hub-meetings-pane .hub-live-meetings > .hub-meeting-list-empty { grid-column:1; grid-row:2; margin:0; padding:0; line-height:20px; }
+.hub-chat-page .hub-meetings-pane .hub-live-meetings > .hub-meeting-list-row { grid-column:1 / -1; }
+@media(max-width:600px) {
+ .hub-chat-page .hub-meetings-pane .hub-live-meetings { grid-template-columns:minmax(0,1fr); }
+ .hub-chat-page .hub-meetings-pane .hub-meeting-list-header > .hub-meeting-actions { grid-column:1; grid-row:3; }
+}
+
+.hub-chat-page .hub-meetings-pane .hub-meeting-list-header > h2 { display:flex; align-items:center; gap:8px; }
+.hub-chat-page .hub-meeting-live-icon { width:16px; height:16px; flex:none; color:var(--brand-primary); }
+.hub-chat-page .hub-meetings-pane .hub-live-meetings:has(.hub-meeting-live-icon) > .hub-meeting-list-empty { padding-inline-start:24px; }
+
+/* Reflect only real folder hierarchy; leaves reserve the parent-arrow column. */
+.hub-chat-page .hub-email-folder-sidebar .hub-email-child-folders,
+.hub-chat-page .hub-email-folder-sidebar .hub-email-nested-folders { margin-inline-start:0; padding-inline-start:16px; box-sizing:border-box; }
+.hub-chat-page .hub-conversations-panel .hub-email-folder-row > .hub-email-folder-link::before { content:none; display:none; }
+.hub-chat-page .hub-email-folder-spacer { display:block; flex:0 0 16px; width:16px; min-height:22px; }
+
+/* iPhone is identified by the native container, independently of web viewport width. */
+.hub-chat-page[data-iphone="true"][data-phone-conversation] .hub-selected-workspace { display:flex; flex-direction:column; min-width:0; }
+.hub-chat-page[data-iphone="true"][data-phone-conversation="list"] .hub-conversation-active { display:none; }
+.hub-chat-page[data-iphone="true"][data-phone-conversation="detail"] .hub-chat-sidebar { display:none; }
+.hub-chat-page[data-iphone="true"] .hub-chat-sidebar { width:100%; min-width:0; flex:1; }
+.hub-phone-pane-back { display:flex; align-items:center; gap:8px; min-height:36px; margin:0; padding:4px 0; flex:none; color:var(--brand-primary); font-size:13px; }
+.hub-chat-page .hub-email-split[data-phone-pane] { display:flex; flex-direction:column; min-width:0; }
+.hub-chat-page .hub-email-split[data-phone-pane] > .hub-email-divider { display:none; }
+.hub-chat-page .hub-email-split[data-phone-pane] > :is(.hub-email-folder-sidebar,.hub-email-message-pane) { width:100%; min-width:0; flex:1; min-height:0; max-height:none; }
+.hub-chat-page .hub-email-split[data-phone-pane="folders"] > .hub-email-message-pane { display:none; }
+.hub-chat-page .hub-email-split:is([data-phone-pane="messages"],[data-phone-pane="detail"]) > .hub-email-folder-sidebar { display:none; }
+.hub-chat-page .hub-email-split[data-phone-pane] .hub-email-account-heading { font-size:13px; min-height:36px; }
+.hub-chat-page[data-iphone="true"] .hub-chat-heading { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.hub-chat-page[data-iphone="true"] .hub-phone-pane-back .sphere-button { flex:none; }
+
+.hub-chat-page[data-iphone="true"] [aria-label="Communications panel"]:not([data-fullscreen="true"]) { --conversation-panel-height:max(220px,calc(80dvh - 128px)); }

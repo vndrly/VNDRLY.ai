@@ -8,11 +8,11 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 
 type Options = { people: { userId: number; name: string; membershipRole: string; vendorRole: string | null }[] };
 type SavedRequest = { path: string; method: string; body: string };
-export default function DashboardTaskAssignment({ task }: { task: DashboardTask }) {
+export default function DashboardTaskAssignment({ task, triggerLabel }: { task: DashboardTask; triggerLabel?: string }) {
   const { user } = useAuth();
-  return <TaskAssignment key={`${user?.userId}:${user?.activeMembershipId}:${user?.vendorId}:${user?.partnerId}:${task.id}`} task={task} />;
+  return <TaskAssignment key={`${user?.userId}:${user?.activeMembershipId}:${user?.vendorId}:${user?.partnerId}:${task.id}`} task={task} triggerLabel={triggerLabel} />;
 }
-function TaskAssignment({ task }: { task: DashboardTask }) {
+function TaskAssignment({ task, triggerLabel }: { task: DashboardTask; triggerLabel?: string }) {
   const { user } = useAuth(), { i18n } = useTranslation(), cache = useQueryClient();
   const es = i18n.language.startsWith("es"), c = (en: string, spanish: string) => es ? spanish : en;
   const [open, setOpen] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState("");
@@ -46,7 +46,7 @@ function TaskAssignment({ task }: { task: DashboardTask }) {
   }
   const locked = busy || Boolean(pending.current);
   return <span className="hub-task-assignment">
-    <Popover open={open} onOpenChange={setOpen}><PopoverTrigger asChild><button type="button" disabled={locked} aria-label={`${c("(Re)Assign", "(Re)Asignar")} ${task.title}`}>{c("(Re)Assign", "(Re)Asignar")}</button></PopoverTrigger>
+    <Popover open={open} onOpenChange={setOpen}><PopoverTrigger asChild><button type="button" disabled={locked} aria-label={`${triggerLabel ?? c("(Re)Assign", "(Re)Asignar")} ${task.title}`}>{triggerLabel ?? c("(Re)Assign", "(Re)Asignar")}</button></PopoverTrigger>
       <PopoverContent align="end" className="hub-task-assignment-flyout" aria-label={c("Assign task to company member", "Asignar tarea a miembro de la empresa")}>
         <strong>{c("Assign to", "Asignar a")}</strong>
         {options.isPending ? <p>{c("Loading people…", "Cargando personas…")}</p> : options.isError ? <p role="alert">{c("People could not load. Close and reopen to retry.", "No se pudieron cargar las personas. Cierre y vuelva a abrir.")}</p> : <div className="hub-task-assignment-people">
@@ -56,7 +56,7 @@ function TaskAssignment({ task }: { task: DashboardTask }) {
           {options.data?.people.length === 0 && <p>{c("No available company members.", "No hay miembros disponibles.")}</p>}
         </div>}
       </PopoverContent>
-    </Popover><span aria-hidden="true"> | </span><button type="button" disabled={locked || task.assigneeUserId === user.userId} onClick={() => assign(user.userId)} aria-label={`${c("Assume task", "Asumir tarea")} ${task.title}`}>{c("Assume", "Asumir")}</button>
+    </Popover>{!triggerLabel && <><span aria-hidden="true"> | </span><button type="button" disabled={locked || task.assigneeUserId === user.userId} onClick={() => assign(user.userId)} aria-label={`${c("Assume task", "Asumir tarea")} ${task.title}`}>{c("Assume", "Asumir")}</button></>}
     {error && <span className="hub-task-assignment-error" role="alert">{error}{pending.current && !busy && <button type="button" onClick={() => void send()}>{c("Retry saved request", "Reintentar solicitud guardada")}</button>}</span>}
   </span>;
 }

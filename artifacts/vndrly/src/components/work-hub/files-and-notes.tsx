@@ -8,16 +8,10 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { WorkHubFiles } from "./files";
 import { HubError } from "./collaboration";
-import { WorkHubMiniCardButton } from "@/components/work-hub/chrome";
-import {
-  PngPillButton,
-  brandImagePillSrc,
-} from "@/components/png-pill-rollover";
-import { useBrand } from "@/hooks/use-brand";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { commandEnvelope, workHubRequest } from "@/lib/work-hub-client";
-import { WorkHubPageHeading, WORK_HUB_CARD_CLASS } from "./chrome";
+import { formatSnapshotBytes } from "@/lib/format-bytes";
+import { BrandedInput, BrandedSelect, WorkHubMiniCardButton, WorkHubPageHeading } from "./chrome";
 type Channel = {
   id: string;
   name: string;
@@ -70,12 +64,11 @@ export function NativeNotes() {
     },
   });
   return (
-    <div className="grid gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
-      <aside>
-        <label className="grid gap-2 text-sm font-semibold">
+    <div className="file-library-notes">
+      <aside className="repository-card">
+        <label className="file-library-field">
           Notes shared with
-          <select
-            className="h-10 rounded border bg-background px-3"
+          <BrandedSelect
             value={active ?? ""}
             onChange={(e) => {
               setSelected(e.target.value);
@@ -89,22 +82,22 @@ export function NativeNotes() {
                 {c.name}
               </option>
             ))}
-          </select>
+          </BrandedSelect>
         </label>
         <p className="mt-3 text-xs text-muted-foreground">
           Native notes stay with the channel and retain version history when
           edited.
         </p>
       </aside>
-      <main className="space-y-4">
+      <div className="file-library-stack">
         <HubError error={channels.error ?? notes.error ?? save.error} />
         {notes.isLoading && <p role="status">Loading notes…</p>}
         {notes.data?.map((note) => (
-          <article data-card-layout key={note.id} className="rounded-lg border bg-card p-4">
+          <article data-card-layout key={note.id} className="repository-card file-library-note">
             <CardHeading as="h2" className="font-semibold">{note.title}</CardHeading>
-            <p className="my-3 whitespace-pre-wrap text-sm">{note.body}</p>
-            <div className="flex items-center justify-between gap-3">
-              <time className="text-xs text-muted-foreground">
+            <p className="file-library-note-body">{note.body}</p>
+            <div className="file-library-note-meta">
+              <time className="text-xs text-muted-foreground" dateTime={note.updatedAt}>
                 Updated {new Date(note.updatedAt).toLocaleString()} · Version{" "}
                 {note.version}
               </time>
@@ -127,7 +120,7 @@ export function NativeNotes() {
         )}
         {channel && (
           <form
-            className="grid gap-3 rounded-lg border bg-card p-4"
+            className="repository-card file-library-stack"
             onSubmit={(e) => {
               e.preventDefault();
               save.mutate();
@@ -136,7 +129,8 @@ export function NativeNotes() {
             <h2 className="font-semibold">
               {edit ? "Edit note" : "New native note"}
             </h2>
-            <Input
+            <label className="file-library-field">Note title
+            <BrandedInput
               aria-label="Note title"
               placeholder="Note title"
               required
@@ -144,13 +138,16 @@ export function NativeNotes() {
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
             />
+            </label>
+            <label className="file-library-field">Note text
             <Textarea
               aria-label="Note text"
               placeholder="Write a working note"
               value={form.body}
               onChange={(e) => setForm({ ...form, body: e.target.value })}
             />
-            <div className="flex gap-3">
+            </label>
+            <div className="file-library-actions file-library-actions-end">
               <WorkHubMiniCardButton
                 data-tone="blue"
                 type="submit"
@@ -172,7 +169,7 @@ export function NativeNotes() {
             </div>
           </form>
         )}
-      </main>
+      </div>
     </div>
   );
 }
@@ -183,15 +180,16 @@ function ExistingUploads() {
       id: string;
       fileName: string;
       contentType: string;
-      byteSize: number;
-      finalizedAt: string;
+      byteSize: number | null;
+      finalizedAt: string | null;
+      uploaderName?: string | null;
     }>
   >({
     queryKey: ["work-hub", "legacy-files", user?.userId, user?.activeMembershipId],
     queryFn: () => workHubRequest("/file-library/legacy"),
   });
   return (
-    <div className="space-y-3">
+    <div className="file-library-stack">
       <p className="text-sm text-muted-foreground">
         Files uploaded before the new library remain available with their
         original access permissions.
@@ -201,24 +199,26 @@ function ExistingUploads() {
       {files.data?.map((file) => (
         <article data-card-layout
           key={file.id}
-          className="flex flex-wrap items-center justify-between gap-4 rounded-lg border bg-card p-4"
+          className="repository-card file-library-note-meta"
         >
           <div>
             <CardHeading as="h2" className="font-semibold">{file.fileName}</CardHeading>
-            <p className="text-xs text-muted-foreground">
-              {file.contentType} · {Math.ceil(file.byteSize / 1024)} KB ·{" "}
-              {new Date(file.finalizedAt).toLocaleString()}
-            </p>
+            <div className="file-library-upload-meta">
+              {file.uploaderName && <span>Uploaded by {file.uploaderName}</span>}
+              {file.finalizedAt && <time dateTime={file.finalizedAt}>{new Date(file.finalizedAt).toLocaleString()}</time>}
+              {typeof file.byteSize === "number" && <span>{formatSnapshotBytes(file.byteSize)}</span>}
+              <span>{file.contentType}</span>
+            </div>
           </div>
-          <div className="flex gap-4 text-sm">
+          <div className="file-library-actions">
             <a
-              className="underline"
+              className="repo-action"
               href={`/api/work-hub/file-library/legacy/${file.id}/download`}
             >
               Download
             </a>
             <a
-              className="underline"
+              className="repo-action"
               href={`/api/work-hub/file-library/legacy/${file.id}/download?preview=1`}
               target="_blank"
               rel="noreferrer"
@@ -239,12 +239,10 @@ function ExistingUploads() {
 export function FilesAndNotes() {
   const [tab, setTab] = useState("files");
   const [folderView,setFolderView]=useState<string|null>(null);
-  const brand = useBrand();
-  const brandPillSrc = brandImagePillSrc(brand.primary, brand.name);
   return (
     <>
     <div className="mx-auto mb-3 max-w-7xl"><WorkHubPageHeading module="files" title="File Library" /></div>
-    <section data-work-hub-card className={`mx-auto max-w-7xl p-4 md:p-6 rounded-xl vendor-repository`}>
+    <section data-work-hub-card className="mx-auto max-w-7xl p-4 md:p-6 rounded-xl vendor-repository file-library-page">
       <div className="my-5 flex flex-wrap gap-2" role="tablist">
         {["files", "travel", "notes", "equipment", "existing"].map((key) => (
           <button type="button" className="repo-action"
@@ -262,7 +260,7 @@ export function FilesAndNotes() {
           </button>
         ))}
       </div>
-      {tab === "travel" ? <TravelDesk/> : tab === "equipment" ? <EquipmentWorkspace /> : tab === "files" ? (
+      {tab === "travel" ? <TravelDesk/> : tab === "equipment" ? <EquipmentWorkspace fileLibrary /> : tab === "files" ? (
         <><RepositoryFolders onSelect={(id,category)=>category==="Travel"?setTab("travel"):setFolderView(id)}/>{folderView&&<button className="repo-action" onClick={()=>setFolderView(null)}>All folders</button>}<WorkHubFiles folderView={folderView}/></>
       ) : tab === "notes" ? (
         <NativeNotes />

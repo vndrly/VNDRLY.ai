@@ -72,9 +72,9 @@ function Group({ gate, initialOpen, search, identity, es }: { gate: GateShiftNot
       <Feather name="map-pin" size={19} color="#08b5d5" /><Text style={[gateDashboardRowTitle, { flex: 1 }]}>{gate.siteName} | {gate.name}</Text><Text style={{ color: "#b3b3b3" }}>{notes.isSuccess ? `${rows.length}${notes.hasNextPage ? "+" : ""}` : ""}</Text><Feather name={open ? "chevron-down" : "chevron-right"} size={18} color="#b3b3b3" />
     </Pressable>
     {open && <View style={{ paddingLeft: 16, gap: 8 }}>
-      {notes.isPending && <Text style={{ color: "#b3b3b3" }}>{es ? "Cargando notas…" : "Loading notes…"}</Text>}
-      {notes.isError && <Pressable accessibilityRole="button" onPress={() => void notes.refetch()}><Text accessibilityRole="alert" style={{ color: "#fca5a5" }}>{es ? "No se pudieron cargar las notas. Reintentar" : "Notes could not be loaded. Retry"}</Text></Pressable>}
-      {notes.isSuccess && !rows.length && <Text style={{ color: "#b3b3b3" }}>{es ? "No hay notas de turno en los últimos 30 días." : "No shift notes in the last 30 days."}</Text>}
+      {notes.isPending && <></>}
+      {notes.isError && <Pressable accessibilityRole="button" onPress={() => void notes.refetch()}><></></Pressable>}
+      {notes.isSuccess && !rows.length && <></>}
       {rows.map(note => <Note key={note.id} note={note} gate={gate} es={es} />)}
       {notes.hasNextPage && <TogglePillButton disabled={notes.isFetchingNextPage} onPress={() => void notes.fetchNextPage()}>{es ? "Cargar más de los últimos 30 días" : "Load more from the last 30 days"}</TogglePillButton>}
     </View>}
@@ -107,7 +107,7 @@ export default function GateShiftNotesListNative({ gates, sites, siteId, gateId,
     </GateSiteGateCard>
     <View accessibilityLabel={es ? "Notas de turno" : "Shift Notes"} style={{ borderWidth: 2, borderColor: primary, borderRadius: 14, backgroundColor: "#242426", padding: 16, gap: 10 }}>
     <GateShiftNotesHeaderNative filters={filters} search={search} onSearch={onSearch} />
-    {error && <Text accessibilityRole="alert" style={{ color: "#fca5a5" }}>{es ? "No se pudieron cargar los accesos autorizados." : "Authorized gates could not be loaded."}</Text>}
+    {error && <></>}
     {!loading && !error && !gates.length && <Text style={{ color: "#b3b3b3" }}>{es ? "No hay accesos autorizados." : "No authorized gates."}</Text>}
     <View>
       {shown.map(gate => <Group key={`${identity}:${gate.id}`} gate={gate} initialOpen={gate.id === gateId} search={search} identity={identity} es={es} />)}

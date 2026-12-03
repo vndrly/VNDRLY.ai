@@ -16,6 +16,7 @@ import {drizzle} from "drizzle-orm/node-postgres";
 import * as nativeDatabaseSchema from "@workspace/db/schema";
 import {requireMeasuredArrival} from "../services/native-arrival-policy";
 import {validateAssistantSession} from "../assistant/chatgpt-grant-store";
+import { readTicketTaskAttributions } from "../work-hub/task-ticket-attribution";
 import { hasAcceptedMarketplaceAccess } from "../lib/accepted-marketplace-access";
 import { ticketCrewTable } from "@workspace/db/schema";
 
@@ -5627,6 +5628,16 @@ router.delete("/tickets/:id/note-logs/:noteId", async (req, res): Promise<void> 
       ),
     );
   res.json({ success: true });
+});
+
+router.get("/tickets/:id/linked-tasks", async (req, res): Promise<void> => {
+  const params = GetTicketParams.safeParse(req.params);
+  if (!params.success) { sendValidationFailed(res, params.error); return; }
+  const session = getSessionFromRequest(req);
+  if (!session?.userId) { res.sendStatus(401); return; }
+  if (!(await ensureFieldOwnership(req, res, params.data.id))) return;
+  res.setHeader("Cache-Control", "no-store");
+  res.json(await readTicketTaskAttributions(db, session, params.data.id));
 });
 
 router.get("/tickets/:id/line-items", async (req, res): Promise<void> => {

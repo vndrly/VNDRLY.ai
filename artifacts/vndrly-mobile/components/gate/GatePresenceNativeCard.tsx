@@ -36,9 +36,9 @@ function NativeSelect({ node, onChange }: { node: PresenceNode; onChange: (id: s
 
 function NativeNode({ node, onPress, onChange, onPhoto, es, depth = 0 }: { node: PresenceNode; onPress: (id: string) => void; onChange: (id: string, value: string) => void; onPhoto: (visitId: string, base64: string, mime: string) => void; es: boolean; depth?: number }) {
   const { primary } = useColors();
-  if (node.kind === "loading") return <ActivityIndicator color={primary} />;
+  if (node.kind === "loading") return <></>;
   if (node.kind === "text") return <Text style={{ color: node.alert ? "#f59e0b" : depth === 0 ? "#eee" : "#ccc", fontSize: depth === 0 ? 14 : 12, fontWeight: depth === 0 ? "600" : "400" }}>{node.text}</Text>;
-  if (node.kind === "image") return <AuthedImage uri={node.uri ?? ""} resizeMode="contain" style={{ width: "100%", height: 140 }} fallback={<Text style={{ color: "#aaa" }}>{es ? "Foto no disponible" : "Photo unavailable"}</Text>} />;
+  if (node.kind === "image") return <AuthedImage uri={node.uri ?? ""} resizeMode="contain" style={{ width: "100%", height: 140 }} fallback={<></>} />;
   if (node.kind === "input") return <NativeInput node={node} onChange={onChange} />;
   if (node.kind === "select") return <NativeSelect node={node} onChange={onChange} />;
   if (node.kind === "photo") return <Pressable accessibilityRole="button" accessibilityLabel={node.text} disabled={node.disabled} onPress={async () => { try { const permission = await ImagePicker.requestCameraPermissionsAsync(); if (!permission.granted) { Alert.alert(es ? "Se necesita permiso de cámara" : "Camera permission required"); return; } const result = await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], base64: true, quality: .65 }); const asset = result.assets?.[0]; if (!result.canceled && asset?.base64) onPhoto(node.id!, asset.base64, asset.mimeType === "image/png" ? "image/png" : "image/jpeg"); } catch { Alert.alert(es ? "No se pudo capturar la foto" : "Photo capture failed"); } }} style={{ borderColor: primary, borderWidth: 1, borderRadius: 6, padding: 7, opacity: node.disabled ? .5 : 1 }}><Text style={{ color: "#eee", fontSize: 12 }}>{node.text}</Text></Pressable>;

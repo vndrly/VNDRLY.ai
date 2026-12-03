@@ -28,10 +28,10 @@ it("counts each authorized site once in All mode and preserves each record's cor
   fireEvent.click(row.querySelector("summary")!);
   expect(within(row).getByRole("link", { name: /Visitor 2/ }).getAttribute("href")).toContain("siteId=2&stationId=b");
 });
-it("shows unavailable instead of zero when the activity request fails", async () => {
+it("retains unknown count rows without notices or invented zeroes on failure", async () => {
   request.mockRejectedValue(new Error("Forbidden")); mount("a");
-  expect(await screen.findByRole("alert")).toBeTruthy();
-  expect(screen.getByTestId("dashboard-metric-checkIns").querySelector("summary small")?.textContent).toBe("Unavailable");
+  await waitFor(() => expect(request).toHaveBeenCalledWith("/a/state")); expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.getByTestId("dashboard-metric-checkIns").querySelector("summary small")?.textContent).toBe("");
 });
 it("counts a parallel group's shared totals and records once in All mode", async () => {
   const shared=state("a",1,5);
