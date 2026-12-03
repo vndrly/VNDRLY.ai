@@ -63,10 +63,24 @@ export function subscribeUser(
   };
 }
 
+function authorizationIdentity(user: StoredUser | null) {
+  if (!user) return null;
+  return JSON.stringify([
+    user.id, user.role, user.vendorId ?? null, user.partnerId ?? null,
+    user.vendorRole ?? null, user.vendorPeopleId ?? null,
+    user.activeMembershipId ?? null, user.managedSubcontractor ?? null,
+    Boolean(user.requiresContextChoice), Boolean(user.mustChangePassword),
+    (user.availableMemberships ?? []).map(member => [member.id, member.orgType,
+      member.orgId, member.role, member.vendorPeopleId ?? null]).sort((a, b) => Number(a[0]) - Number(b[0])),
+  ]);
+}
+
 function notifyUser(user: StoredUser | null) {
   // Startup /auth/me refreshes must not cancel in-flight gate reads when
   // the stored identity has not changed. Real identity changes still do.
-  const unchanged = cachedUserLoaded && JSON.stringify(cachedUser) === JSON.stringify(user);
+  // Name/logo/language updates and undefined-to-null normalization do not
+  // change authorization. Context, roles, grants and credential changes do.
+  const unchanged = cachedUserLoaded && authorizationIdentity(cachedUser) === authorizationIdentity(user);
   cachedUser = user;
   cachedUserLoaded = true;
   cachedRole = user?.role ?? null;

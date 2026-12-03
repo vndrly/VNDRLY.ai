@@ -1,4 +1,5 @@
 import { navigateBackInApp } from "@/lib/in-app-navigation";
+import "./visit-public.css";
 import { useLocation } from "wouter";
 import { CardHeading } from "@/components/ui/card-heading";
 import { PngPillButton } from "@/components/png-pill-rollover";
@@ -381,7 +382,7 @@ export default function VisitPublicPage({ siteCode }: { siteCode: string }) {
 
   return (
     <div
-      className="min-h-screen bg-background flex items-start justify-center p-4 relative"
+      className="visitor-public-page min-h-screen bg-background flex items-start justify-center p-4 relative"
       // Scope partner brand colors to this page (Task #158). The visitor
       // route is unauthenticated, so the global --brand-primary set by
       // BrandProvider falls back to VNDRLY amber. Overriding here ensures

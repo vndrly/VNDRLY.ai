@@ -78,6 +78,13 @@ vi.mock("react-i18next", () => ({
 
 vi.mock("@expo/vector-icons", () => ({ Feather: () => null }));
 
+// Navigation's native CommonJS dependencies load Flow source outside Vite's
+// react-native-web alias. Keep this shell test on its theme-provider boundary.
+vi.mock("@react-navigation/native", () => ({
+  ThemeProvider: ({ children }: { children?: React.ReactNode }) => children,
+  useTheme: () => ({ dark: false, colors: { background: "#fff" } }),
+}));
+
 // The real shell and sidebar stay mounted below. Only the native SVG renderer
 // used by the sidebar artwork needs a jsdom boundary: its CommonJS entrypoint
 // loads React Native's Flow source outside Vite's react-native-web alias.

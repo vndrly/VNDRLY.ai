@@ -142,6 +142,27 @@ jobs:
             pnpm --filter @workspace/e2e exec playwright install-deps chromium
             pnpm --filter @workspace/e2e exec node --input-type=module -e "import {chromium} from '@playwright/test'; const browser=await chromium.launch(); await browser.close();"
           fi
+      - name: Start isolated call-audio service
+        if: matrix.check == 'browser' || matrix.check == 'browser-4' || matrix.check == 'browser-release-ui'
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Match the application's existing LiveKit transport using a runner-
+          # local service and public development credentials, never production.
+          lk_dir="$RUNNER_TEMP/vndrly-livekit"
+          mkdir -p "$lk_dir"
+          curl -fsSL --retry 3 https://github.com/livekit/livekit/releases/download/v1.13.11/livekit_1.13.11_linux_amd64.tar.gz -o "$lk_dir/livekit.tgz"
+          echo '1e9ee90ca301e1842b2887fc77cb122759756a9c8aeb4334ee91de3325ec43fb  '"$lk_dir/livekit.tgz" | sha256sum --check --status
+          tar -xzf "$lk_dir/livekit.tgz" -C "$lk_dir"
+          "$lk_dir/livekit-server" --dev --bind 127.0.0.1 --node-ip 127.0.0.1 > "$RUNNER_TEMP/vndrly-livekit.log" 2>&1 &
+          for attempt in {1..30}; do
+            if curl -fsS http://127.0.0.1:7880 >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:7880 >/dev/null
+          echo 'LIVEKIT_URL=ws://127.0.0.1:7880' >> "$GITHUB_ENV"
+          echo 'LIVEKIT_API_KEY=devkey' >> "$GITHUB_ENV"
+          echo 'LIVEKIT_API_SECRET=secret' >> "$GITHUB_ENV"
       - name: Run required check
         shell: bash
         run: |
@@ -175,6 +196,7 @@ jobs:
             browser-page-help) pnpm run test:e2e tests/next-steps-partner-priority.spec.ts ;;
             browser-ticket-pickers) pnpm run test:e2e tests/deactivated-field-employee-pickers.spec.ts ;;
             browser-workspace) pnpm run test:e2e tests/work-hub-workspace.spec.ts ;;
+            browser-release-ui) pnpm run test:e2e tests/visit-public-mobile.spec.ts tests/work-hub-audio.spec.ts tests/work-hub-workspace.spec.ts tests/workforce-panel.spec.ts ;;
             browser-workforce) pnpm run test:e2e tests/managed-subcontractors.spec.ts tests/staff-role-catalog.spec.ts tests/org-members-flow.spec.ts ;;
             browser-gate) pnpm run test:e2e tests/gate-change-over.spec.ts ;;
             browser-*) shard='${{ matrix.check }}'; pnpm run test:e2e --shard="${shard#browser-}/4" ;;
