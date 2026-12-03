@@ -59,6 +59,15 @@ afterEach(() => {
 });
 
 describe("Work Hub Search", () => {
+  it("opens a home search query once without rendering progress or empty notices", async () => {
+    network.api.mockResolvedValue({ results: [], cappedSources: [] });
+    render(<WorkHubSearch onOpen={vi.fn()} initialFilters={{ query: "Synthetic" }} autoSearch quiet />);
+    expect(screen.getByDisplayValue("Synthetic")).toBeTruthy();
+    await waitFor(() => expect(network.api).toHaveBeenCalledOnce());
+    expect(network.api.mock.calls[0][0]).toContain("q=Synthetic");
+    expect(screen.queryByText(en.workHubSearch.searching)).toBeNull();
+    expect(screen.queryByText(en.workHubSearch.empty)).toBeNull();
+  });
   it("focuses a short search query and associates its validation error", () => {
     render(<WorkHubSearch onOpen={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Search" }));

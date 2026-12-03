@@ -1268,13 +1268,30 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
             handleSend();
           }}
         >
-          <div className="flex items-center gap-2">
+          {windowMode && <div className="v-win-composer-brand">
+            <img src={VNDRLY_LOGO_SQUARE} alt="VNDRLY.ai" draggable={false} />
+            <span>VNDRLY.ai</span>
+          </div>}
+          <div className={windowMode ? "v-win-composer-row" : "flex items-center gap-2"}>
+            {windowMode && showVoiceInput && <button
+              type="button"
+              className="group v-win-sphere-control"
+              onClick={handleVoiceClick}
+              disabled={restoringWindow || streaming || transcribing}
+              data-testid="assistant-voice"
+              title={voiceRecording ? "Stop recording" : transcribing ? "Transcribing" : "Speak to V"}
+              aria-label={voiceRecording ? "Stop recording" : transcribing ? "Transcribing" : "Speak to V"}
+              aria-pressed={voiceRecording}
+            >
+              <SphereBackButton size={40} backStyle overlay={<Mic size={20} aria-hidden="true" />} />
+            </button>}
             <Textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask anything about VNDRLY..."
               className={cn("resize-none min-h-[76px] max-h-40 rounded-2xl border-[color:var(--brand-primary)] focus-visible:ring-0 focus-visible:shadow-none", embedded ? "bg-[#303236] text-gray-100 placeholder:text-gray-300" : "bg-white text-gray-900")}
               rows={3}
+              aria-label={windowMode ? "Message V" : undefined}
               disabled={restoringWindow || streaming || transcribing || voiceRecording}
               data-testid="assistant-input"
               onKeyDown={(e) => {
@@ -1284,7 +1301,7 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
                 }
               }}
             />
-            {showVoiceInput && (
+            {!windowMode && showVoiceInput && (
               <BrandPillButton
                 type="button"
                 onClick={handleVoiceClick}
