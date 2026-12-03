@@ -1,4 +1,6 @@
-# VNDRLY plugin 1.23.0
+# VNDRLY plugin 1.23.1
+
+Scanner consent now permits the fixed OpenAI publisher return path after the ChatGPT callback, without changing granted permissions or action approval requirements.
 
 Adds V's interactive work desk inside ChatGPT using `v_open_workdesk`, existing company-scoped reads, and the same confirmation-bound actions. Shows server-derived account/company/role, connection scopes and available tools; supports Gate location selection, Work Hub records, calendar, assignments and VNDRLY/U training views; and filters only displayed records. The original compact dashboard and action panels remain compatible. Existing identities and permission grants are preserved.
 
