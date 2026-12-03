@@ -33,7 +33,8 @@ import {
   NOTIFICATION_ACTIONS,
 } from "@/lib/notification-actions";
 import * as SplashScreen from "expo-splash-screen";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { ThemeProvider, useTheme } from "@react-navigation/native";
 import { Appearance, Platform } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -49,7 +50,7 @@ import AskVVoiceIndicator from "@/components/AskVVoiceIndicator";
 
 import { subscribeAskVDataChanged } from "@/lib/askv-client-tools";
 import { initApi } from "@/lib/api";
-import VndrlyPageBackground from "@/components/VndrlyPageBackground";
+import VndrlyPageBackground, { VNDRLY_PAGE_BACKGROUND } from "@/components/VndrlyPageBackground";
 import { MeetingCompanionProvider } from "@/components/MeetingCompanionProvider";
 import { NativeCallCompanionProvider } from "@/components/NativeCallCompanion";
 import {
@@ -396,7 +397,7 @@ function AuthGate() {
   useEffect(() => ensureNotificationSoundLifecycle(), []);
 
   const skipWorkHubSplash = (Platform.OS === "ios" || (__DEV__ && Platform.OS === "web"))
-    && pathname === "/work-hub" && hasAuth;
+    && ["/work-hub", "/work-hub/managed-crews", "/work-hub/files", "/work-hub/assets", "/work-hub/search", "/work-hub/library"].includes(pathname) && hasAuth;
   if (!checked || (!minSplashElapsed && !skipWorkHubSplash)) {
     return <SplashLogo />;
   }
@@ -415,6 +416,13 @@ function AuthGate() {
 }
 
 function RootLayout() {
+  const navigationTheme = useTheme();
+  const pageTheme = useMemo(() => ({
+    ...navigationTheme,
+    // The shared native backdrop owns the entire page, including the area
+    // below short content. Scene defaults must not paint another color over it.
+    colors: { ...navigationTheme.colors, background: "transparent" },
+  }), [navigationTheme]);
   useEffect(() => {
     if (Platform.OS !== "web") Appearance.setColorScheme("dark");
   }, []);
@@ -433,7 +441,8 @@ function RootLayout() {
   }, [fontsLoaded, fontError]);
 
   return (
-    <SafeAreaProvider>
+    <ThemeProvider value={pageTheme}>
+    <SafeAreaProvider style={{ backgroundColor: VNDRLY_PAGE_BACKGROUND }}>
       <ErrorBoundary>
         <QueryClientProvider client={queryClient}>
           <AuthProvider>
@@ -458,6 +467,7 @@ function RootLayout() {
         </QueryClientProvider>
       </ErrorBoundary>
     </SafeAreaProvider>
+    </ThemeProvider>
   );
 }
 

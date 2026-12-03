@@ -7,12 +7,12 @@ import { embeddedGateHeader, embeddedGatePage, embeddedIosGatePage, iosPreviewPa
 import { GateOfflineUploader } from "@/components/gate-offline-saved";
 import { NextStepsNavButton, NextStepsProvider } from "@/components/next-steps";
 import TrainingCachePrefetch from "@/components/work-hub/training-cache-prefetch";
-import WorkHubCommunicationsPage from "@/pages/work-hub-communications";
 import { SampleTicketCommentPage, sampleCommentTicket } from "@/components/work-hub/sample-ticket-comment";
 import { DemoVisitRecordPage, demoVisitRecord } from "@/components/work-hub/visitor-notification-detail";
 import { trainingProgressMethod } from "@/lib/training-progress-experiment";
 import { Redirect, Switch, Route, Router as WouterRouter, useLocation, useRoute, useSearch } from "wouter";
 import { lazy, Suspense, useEffect } from "react";
+const WorkHubCommunicationsPage = lazy(() => import("@/pages/work-hub-communications"));
 const WorkHubLibraryPage = lazy(() => import("@/pages/work-hub-library"));
 const PayrollPage = lazy(() => import("@/pages/payroll"));
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
@@ -57,7 +57,8 @@ const Tickets = lazy(() => import("@/pages/tickets"));
 const TicketDetail = lazy(() => import("@/pages/ticket-detail"));
 const FieldSchedule = lazy(() => import("@/pages/field-schedule"));
 const FieldProfile = lazy(() => import("@/pages/field-profile"));
-const GateProfile = lazy(() => import("@/pages/gate-profile"));
+const loadGateProfile = () => import("@/pages/gate-profile");
+const GateProfile = lazy(loadGateProfile);
 const FieldEditProfile = lazy(() => import("@/pages/field-edit-profile"));
 const FieldCompliance = lazy(() => import("@/pages/field-compliance"));
 const FieldCrew = lazy(() => import("@/pages/field-crew"));
@@ -140,11 +141,13 @@ const Admin1099Transmitter = lazy(() => import("@/pages/admin-1099-transmitter")
 const BillingPayrollPage = lazy(() => import("@/pages/billing-payroll"));
 const AdminImportExportPage = lazy(() => import("@/pages/work-hub").then(module => ({ default: module.AdminImportExportPage })));
 const SubscriptionsPage = lazy(() => import("@/components/implementation-a/subscriptions").then(module => ({ default: module.Subscriptions })));
-const WorkHubPage = lazy(() => import("@/pages/work-hub"));
+const loadWorkHubPage = () => import("@/pages/work-hub");
+const WorkHubPage = lazy(loadWorkHubPage);
 // Local benchmark: load precisely the existing home UI without unrelated module imports.
 const loadWorkHubHome = () => import("@/components/work-hub/home").then(module => ({ default: module.WorkHubHome }));
 const WorkHubHomePage = lazy(loadWorkHubHome);
-const WorkHubLandingPage = lazy(() => import("@/components/work-hub/home").then(module => ({ default: module.EmbeddedWorkHubHome })));
+const loadWorkHubLanding = () => import("@/components/work-hub/home").then(module => ({ default: module.EmbeddedWorkHubHome }));
+const WorkHubLandingPage = lazy(loadWorkHubLanding);
 const EmbeddedWorkHubHome = lazy(() => import("@/components/work-hub/home").then(module => ({ default: module.EmbeddedWorkHubHome })));
 const FleetPage = lazy(() => import("@/pages/fleet"));
 const MarketingHome = lazy(() => import("@/pages/marketing-home"));
@@ -306,6 +309,33 @@ function AuthenticatedRouter() {
   const organizationBrandLoading = useOrganizationBrandLoading();
   const [location, navigate] = useLocation();
   const search = useSearch();
+  useEffect(() => {
+    // Start the selected page's code alongside session verification, rather
+    // than only after auth has finished and the sidebar is already painted.
+    const load = location === "/work-hub/profile" ? loadGateProfile
+      : location === "/work-hub/calendar" ? loadWorkHubPage
+      : location === "/work-hub" ? loadWorkHubLanding : undefined;
+    if (load) void load().catch(() => undefined);
+  }, [location]);
+  useEffect(() => {
+    if (!user || !/^\/work-hub(?:\/|$)/.test(location)) return;
+    // These are adjacent sidebar destinations. Loading code makes navigation
+    // independent of their API reads; it neither fetches records nor grants access.
+    let cancelled = false;
+    let frame = 0;
+    const selected = location === "/work-hub/profile" ? loadGateProfile()
+      : location === "/work-hub/calendar" ? loadWorkHubPage() : loadWorkHubLanding();
+    void selected.then(() => {
+      // Let the requested screen paint before warming its neighbours, so
+      // preloading cannot itself compete with that first visible screen.
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => {
+          if (!cancelled) void Promise.allSettled([loadGateProfile(), loadWorkHubPage(), loadWorkHubLanding()]);
+        });
+      });
+    }).catch(() => undefined);
+    return () => { cancelled = true; cancelAnimationFrame(frame); };
+  }, [Boolean(user), /^\/work-hub(?:\/|$)/.test(location)]);
   const renderProgressMethod = trainingProgressMethod(search) === "render";
   useEffect(() => {
     if ((renderProgressMethod || embeddedIosGatePage) && /^\/work-hub\/?$/.test(location)) void loadWorkHubHome();
@@ -325,7 +355,7 @@ function AuthenticatedRouter() {
         </div>
       );
     }
-    return <div inert={isLoading}><Layout><WorkHubCommunicationsPage /></Layout></div>;
+    return <div inert={isLoading}><Layout><Suspense fallback={null}><WorkHubCommunicationsPage /></Suspense></Layout></div>;
   }
 
   if (!renderProgressMethod && embeddedIosGatePage && location === "/work-hub" && (isLoading || user)) {
