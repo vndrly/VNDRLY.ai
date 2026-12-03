@@ -1,0 +1,19 @@
+.work-hub-floating-call {
+  position: fixed;
+  inset: 56px 12px auto;
+  z-index: 70;
+  box-sizing: border-box;
+  max-height: calc(100dvh - 68px);
+  overflow: auto;
+  border: 1px solid var(--brand-primary);
+  border-radius: var(--radius, 12px);
+  background: #242426;
+  color: #f3f4f6;
+  padding: 16px;
+  box-shadow: 0 20px 25px -5px #0005;
+}
+.work-hub-floating-call > * + * { margin-top: 12px; }
+@media (min-width: 640px) {
+  .work-hub-floating-call { left: auto; width: min(26rem, calc(100vw - 24px)); }
+  .work-hub-floating-call-active { width: min(42rem, calc(100vw - 24px)); }
+}

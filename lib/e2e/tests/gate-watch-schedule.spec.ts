@@ -28,11 +28,12 @@ test('My Watch confirms a personal scheduled watch and escalates a short-notice 
     const panel=page.locator('.gate-my-watch-schedule');await panel.locator('summary').click();
     await expect(panel.locator('article')).toHaveCount(2);
     await panel.getByRole('button',{name:'Confirm',exact:true}).first().click();
-    await expect(panel.getByText('Watch confirmed. Scheduler notified.',{exact:true})).toBeVisible();
+    await expect(panel.getByText('Confirmed',{exact:true})).toBeVisible();
+    await expect.poll(async()=> (await pool.query("SELECT count(*)::int AS n FROM notifications WHERE type='gate_watch_confirmed' AND link=$1 AND user_id=$2",[`/work-hub/calendar?shift=${shifts[0]}`,scheduler.userId])).rows[0].n).toBe(1);
     await panel.getByRole('button',{name:'Conflict',exact:true}).first().click();
     await panel.getByRole('textbox',{name:'Scheduling conflict',exact:true}).fill('Personal schedule conflict');
     await panel.getByRole('button',{name:'Report conflict',exact:true}).click();
-    await expect(panel.getByText('Conflict recorded. Scheduler and office/admin notified for urgent coverage.',{exact:true})).toBeVisible();
+    await expect(panel.getByText('Conflict · urgent coverage',{exact:true})).toBeVisible();
     expect((await pool.query("SELECT user_id FROM notifications WHERE type='gate_watch_conflict_urgent' AND link=$1 ORDER BY user_id",[`/work-hub/calendar?shift=${shifts[0]}`])).rows.map(r=>r.user_id).sort()).toEqual([scheduler.userId,office.userId].sort());
     expect((await pool.query("SELECT status FROM work_hub_shift_assignments WHERE shift_id=$1 AND user_id=$2",[shifts[0],worker.userId])).rows[0].status).toBe('accepted');
     expect((await pool.query("SELECT count(*)::int AS n FROM gate_shifts WHERE station_id=$1",[gate])).rows[0].n).toBe(0);

@@ -2049,7 +2049,6 @@
       "safety_event_closed": "Safety closed"
     },
     "slowDown": {
-      "brief": "Slowing down briefly to keep things smooth.",
       "retryIn": "Slowing down — retrying in {{seconds}}s."
     },
     "timeAgo": {

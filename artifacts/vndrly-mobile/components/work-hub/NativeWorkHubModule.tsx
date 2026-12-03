@@ -14,7 +14,7 @@ export default function NativeWorkHubModule({module}:{module:Module}) {
 }
 function NativeModuleContent({module}:{module:Module}) {
  const {user,activeMembershipId}=useAuth();
- return <ScrollView testID={`native-work-hub-${module}`} keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:8,gap:12,paddingBottom:16}}>
+ return <ScrollView testID={`native-work-hub-${module}`} style={{flex:1}} keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:16,gap:16,paddingBottom:20}}>
   <InPageHeader title={module==="files"?"File Library":module==="assets"?"Inventory":"Tasks & Crews"}/>
   <View style={{gap:12}}>
    {module==="managed-crews"&&<ManagedCrews/>}

@@ -2049,7 +2049,6 @@
       "safety_event_closed": "Seguridad cerrada"
     },
     "slowDown": {
-      "brief": "Reduciendo el ritmo brevemente para mantener todo fluido.",
       "retryIn": "Reduciendo el ritmo — reintentando en {{seconds}}s."
     },
     "timeAgo": {
