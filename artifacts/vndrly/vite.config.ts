@@ -24,6 +24,12 @@ const readLegalImage = (source: string) => fs.readFileSync(path.resolve(import.m
 
 export default defineConfig({
   base: basePath,
+  optimizeDeps: {
+    // Linked workspace packages are otherwise served file by file in dev.
+    // This schema barrel fans out into hundreds of modules before a page
+    // can mount, competing with normal API reads for localhost connections.
+    include: ["@workspace/api-zod"],
+  },
   plugins: [react(), {
     name: 'public-privacy-document',
     configureServer(server) {
