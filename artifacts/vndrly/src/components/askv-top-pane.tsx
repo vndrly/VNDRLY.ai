@@ -19,6 +19,16 @@ export function AskVCompanion() {
   const [page]=useLocation();
   const c = (en: string, es: string) => i18n.language.startsWith("es") ? es : en;
   const [open, setOpen] = useState(false), [more, setMore] = useState(false);
+  const [mapPanel, setMapPanel] = useState<{ target: HTMLElement; open: boolean } | null>(null);
+  useEffect(() => {
+    const update = (event: Event) => {
+      const panel = (event as CustomEvent<{ target: HTMLElement; open: boolean } | null>).detail;
+      setMapPanel(panel);
+      if (panel && !panel.open) setMore(false);
+    };
+    window.addEventListener("vndrly-gate-map-askv", update);
+    return () => window.removeEventListener("vndrly-gate-map-askv", update);
+  }, []);
   const [sendError, setSendError] = useState("");
   const [gateDraft, setGateDraft] = useState(readGateVoiceDraft);
   const focusEntered = useRef(false);
@@ -105,16 +115,18 @@ export function AskVCompanion() {
     if (!withinWorkHub) { setOpen(false); setMore(false); }
   }, [page]);
   useEffect(() => {
-    voice.setPanelOpen?.(open || more);
+    voice.setPanelOpen?.(mapPanel ? mapPanel.open : open || more);
     return () => voice.setPanelOpen?.(false);
-  }, [open, more, voice.setPanelOpen]);
+  }, [open, more, mapPanel, voice.setPanelOpen]);
   useEffect(() => { if(open && !focused && !nativeState && !assistant?.messages.length) void assistant?.loadLatest(); }, [open, focused]);
   const message = gateDraft?.silentCheckIn === true
     ? c("Use the form’s check-in button when ready.", "Usa el botón del formulario cuando esté listo.")
     : sendError || nativeState?.error || (!focused || nativeState?.message !== focusNativeReply.current ? nativeState?.message : undefined) || assistant?.error || voice.error || (voice.paused ? pausedHint : undefined) || reply || voice.greeting ||
       (voice.state === "listening" ? c("Listening…", "Escuchando…") : voice.state === "thinking" || assistant?.streaming ? c("Thinking…", "Pensando…") : focused ? c("Say check in to start.", "Di «check in» para empezar.") : c("Ask V about your work.", "Pregunta a V sobre tu trabajo."));
+  const target = mapPanel?.target ?? document.getElementById("askv-conversation-slot");
+  const visible = mapPanel ? mapPanel.open : !voice.asleep && (showReview || (open && mode === "askv") || (live && Boolean(voice.error || voice.paused)));
   return <>
-    {!voice.asleep && (showReview || (open && mode === "askv") || (live && Boolean(voice.error || voice.paused))) && document.getElementById("askv-conversation-slot") && createPortal(<section data-guidance-surface className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 py-1 text-gray-100" style={{ backgroundColor: ASKV_PANE_BG }} data-testid="askv-top-conversation" aria-label="AskV">
+    {visible && target && createPortal(<section data-guidance-surface className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 py-1 text-gray-100" style={{ backgroundColor: ASKV_PANE_BG }} data-testid="askv-top-conversation" aria-label="AskV">
       {review && entryOpen ? <div data-testid="askv-live-check-in" className="text-sm leading-5" aria-live="polite">
         <div>{checkout ? c(`Check out${where}:`, `Registrar salida${where}:`) : c(`Check in${where}:`, `Registrar entrada${where}:`)}</div>
         <div className="min-h-5">{[review.firstName, review.lastName].filter(Boolean).join(" ")}</div>
@@ -126,7 +138,7 @@ export function AskVCompanion() {
           <button type="button" className="min-h-11 text-[var(--brand-primary)] underline underline-offset-2 cursor-pointer" onClick={() => void voice.sendText("confirm")}>{c("Confirm?", "¿Confirmar?")}</button>
           {pauseToggle}
         </div>
-      </div> : <><button type="button" className="min-h-11" onClick={() => setMore(value => !value)}>{c("More", "Más")}</button>{pauseToggle}<button type="button" className="next-steps-icon-button self-end" onClick={() => { setOpen(false); voice.closePanel(); }} aria-label={c("Close AskV", "Cerrar AskV")}>×</button>
+      </div> : <><button type="button" className="min-h-11" onClick={() => setMore(value => !value)}>{c("More", "Más")}</button>{pauseToggle}<button type="button" className="next-steps-icon-button self-end" hidden={Boolean(mapPanel)} onClick={() => { setOpen(false); voice.closePanel(); }} aria-label={c("Close AskV", "Cerrar AskV")}>×</button>
       {gateDraft && gateCheckInFocusAvailable({ path: window.location.pathname, gateDraft }) && <div data-testid="askv-live-check-in" className="flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label={c("Current check-in", "Registro actual")}>
         {[ ["firstName", c("First name", "Nombre")], ["lastName", c("Last name", "Apellido")], ["vehiclePlate", c("Tag", "Placa")], ["plateState", c("State", "Estado")], ["company", c("Company", "Empresa")] ].map(([key, label]) => gateDraft[key] ? <span key={key}>{label}: {String(gateDraft[key])}</span> : null)}
       </div>}
@@ -138,7 +150,7 @@ export function AskVCompanion() {
       {!focused && !nativeState && <AskVGateHelperOffer question={latestUser?.content ?? ""} workflowOffer={latestReply?.gateWorkflowOffer} setupProgress={latestReply?.gateSetupProgress} toolCalls={latestReply?.toolCalls} />}
       {more && <Suspense fallback={null}><AssistantPanel embedded open onOpenChange={setMore} /></Suspense>}
       </>}
-    </section>, document.getElementById("askv-conversation-slot")!)}
+    </section>, target)}
 
   </>;
 }

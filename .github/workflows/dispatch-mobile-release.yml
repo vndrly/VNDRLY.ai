@@ -1,10 +1,10 @@
 name: Dispatch mobile release
 
-# Release dispatch trigger: iPhone Gate screens rebuild update, 2026-11-29
+# Release dispatch trigger: Ask V gatekeeper navigation and full-screen controls
 
 # The cloud-agent GitHub token cannot call workflow_dispatch. This
-# workflow runs only when this file changes and starts the iOS OTA and
-# TestFlight tracks for the current main commit. GITHUB_TOKEN is
+# workflow runs only when this file changes. An explicit "OTA only:" commit
+# starts the OTA track without submitting a native build. GITHUB_TOKEN is
 # allowed to create workflow_dispatch runs.
 on:
   push:
@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   dispatch:
-    name: Dispatch OTA and TestFlight
+    name: Dispatch requested mobile tracks
     runs-on: ubuntu-latest
     steps:
       - name: Start mobile release tracks
@@ -29,4 +29,6 @@ jobs:
           set -euo pipefail
           subject=$(printf '%s\n' "$RELEASE_MESSAGE" | head -n 1)
           gh workflow run mobile-ota.yml --repo "$GITHUB_REPOSITORY" --ref main -f message="$subject"
-          gh workflow run mobile-testflight.yml --repo "$GITHUB_REPOSITORY" --ref main -f message="$subject"
+          if [[ "$subject" != "OTA only:"* ]]; then
+            gh workflow run mobile-testflight.yml --repo "$GITHUB_REPOSITORY" --ref main -f message="$subject"
+          fi

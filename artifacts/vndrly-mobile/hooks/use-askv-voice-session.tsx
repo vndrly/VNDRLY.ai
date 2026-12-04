@@ -1,4 +1,4 @@
-import { waitForGateCapture } from "@workspace/gate-booth";
+import { gateVoiceNavigation, waitForGateCapture } from "@workspace/gate-booth";
 import { router, usePathname } from "expo-router";
 import { AppState } from "react-native";
 import { Audio } from "expo-av";
@@ -905,6 +905,20 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
               if (isAskVPause(transcript)) { ignore(); pause(live, true); live.prompts.say("Paused."); return; }
               // "Let's finish the check-in" while she is already listening: say where it stands.
               if (wake === "" && whereLeftOff(live)) { ignore(); return; }
+            }
+            const destination = gateVoiceNavigation(transcript);
+            if (destination) {
+              ignore();
+              const navigation = { expires: Date.now() + 10_000 };
+              askVNavigation.current = navigation;
+              void executeAskVClientIntent({ name: "open_screen", arguments: destination }, pathRef.current).then(result => {
+                if (!result.opened && askVNavigation.current === navigation) askVNavigation.current = null;
+                if (valid(live)) live.prompts.say(result.opened ? "Opened." : "I couldn't open that Gate page.");
+              }).catch(() => {
+                if (askVNavigation.current === navigation) askVNavigation.current = null;
+                if (valid(live)) live.prompts.say("I couldn't open that Gate page.");
+              });
+              return;
             }
             const collected = collectShiftNote(live, transcript) || collectCheckIn(live, transcript, Boolean(partial?.trigger && partial.trigger === gateVoiceTrigger(transcript)), event.item_id);
             live.audioTurns.set(event.item_id, collected);

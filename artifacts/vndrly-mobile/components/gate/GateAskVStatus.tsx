@@ -13,7 +13,7 @@ import { useGateCopy } from "./GateChrome";
 import { iosPageLayout } from "@/lib/ios-page-layout";
 
 /** Compact native readback shared by every workspace page; Gate keeps its check-in controls. */
-export default function GateAskVStatus({ hidden = false, gatePage = true, pagePath = "", topInset = 0 }: { hidden?: boolean; gatePage?: boolean; pagePath?: string; topInset?: number }) {
+export default function GateAskVStatus({ hidden = false, gatePage = true, pagePath = "", topInset = 0, onCollapse }: { hidden?: boolean; gatePage?: boolean; pagePath?: string; topInset?: number; onCollapse?: () => void }) {
   const voice = useAskVVoiceSession(), brand = useBrand(), c = useGateCopy(), { t, i18n } = useTranslation();
   const active = !voice.muted && ["connecting", "greeting", "listening", "thinking", "speaking"].includes(voice.state);
   const message = [...voice.assistant.messages].reverse().find(item => item.role === "assistant");
@@ -34,7 +34,11 @@ export default function GateAskVStatus({ hidden = false, gatePage = true, pagePa
   const errorText = !voice.error ? "" : i18n.exists(voice.error) ? t(voice.error) : plainGateError(voice.error, gatePage ? c("V could not connect. Your Gate form is still available. Tap AskV to retry.", "V no pudo conectarse. El formulario sigue disponible. Toca AskV para reintentar.") : c("V could not connect. Tap AskV to retry.", "V no pudo conectarse. Toca AskV para reintentar."));
   const shiftNote = voice.shiftNoteDraft;
   const panelKey = `${last?.id ?? voice.assistant.messages.length}:${voice.error ?? ""}:${shiftNote?.text ?? ""}:${shiftNote?.status ?? ""}`;
-  const close = () => { setDismissed(panelKey); voice.setMuted(true); };
+  const close = () => {
+    if (onCollapse) { onCollapse(); return; }
+    setDismissed(panelKey);
+    voice.setMuted(true);
+  };
   useEffect(() => { if (!voice.muted) setDismissed(null); }, [voice.muted]);
   const [gateDraft, setGateDraft] = useState(readGateVoiceDraft);
   useEffect(() => subscribeGateVoiceDraft(() => queueMicrotask(() => setGateDraft(readGateVoiceDraft()))), []);

@@ -1,4 +1,4 @@
-import { checkoutSpeech, waitForGateCapture, confirmGateCheckIn, isGateVoiceConfirm, decideGateVoiceReply, checkInPrompt, checkInReceipt, CHECK_OUT_PROMPT, GATE_VOICE_DECLINED, plainGateError, plainGateFailure, askVWake, checkInProgress, isAskVPause, gateChoiceQuestion, matchGateChoice, chooseGateVoiceGate } from "@workspace/gate-booth";
+import { gateVoiceNavigation, checkoutSpeech, waitForGateCapture, confirmGateCheckIn, isGateVoiceConfirm, decideGateVoiceReply, checkInPrompt, checkInReceipt, CHECK_OUT_PROMPT, GATE_VOICE_DECLINED, plainGateError, plainGateFailure, askVWake, checkInProgress, isAskVPause, gateChoiceQuestion, matchGateChoice, chooseGateVoiceGate } from "@workspace/gate-booth";
 import { speakAskV, stopAskVSpeech } from "@/lib/askv-speech";
 import { createTranscriptCleanup } from "@workspace/askv-realtime-sdk/transcript-cleanup";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -578,6 +578,14 @@ export function useAskVRealtime(options?: Options) {
               if (isAskVPause(transcript)) { ignore(); pause(live, true); live.prompts.say("Paused."); return; }
               // "Let's finish the check-in" while she is already listening: say where it stands.
               if (wake === "" && whereLeftOff(live)) { ignore(); return; }
+            }
+            const destination = gateVoiceNavigation(transcript);
+            if (destination) {
+              ignore();
+              void applyAskVClientIntentVerified({ name: "open_screen", arguments: destination })
+                .then(result => { if (valid(live)) live.prompts.say(result.ok ? "Opened." : "I couldn't open that Gate page."); })
+                .catch(() => { if (valid(live)) live.prompts.say("I couldn't open that Gate page."); });
+              return;
             }
             const collected = collectCheckIn(live, transcript, Boolean(partial?.trigger && partial.trigger === gateVoiceTrigger(transcript)), false, event.item_id);
             if (import.meta.env.DEV) console.debug("[AskV received speech]", transcript, "collected:", collected);

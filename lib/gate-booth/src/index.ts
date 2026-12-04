@@ -187,3 +187,5 @@ export {
   VOICE_PULSE_MS, VOICE_REFRESH_AFTER_MS, VOICE_REFRESH_BY_MS, VOICE_RETRY_WAITS_MS, VOICE_STEADY_MS,
   createVoiceLinkPulse, createVoiceRetryLadder, voiceLinkReceived, voiceRefreshDue,
 } from "./voice-link";
+
+export { gateVoiceNavigation } from "./voice-navigation";

@@ -1550,8 +1550,11 @@ function GatekeeperWorkspace() {
       if (!result.ok) return fail(t("visitor.locationDenied"));
       gateSavedFlagsRef.current = result.flags ?? [];
       resetForm();
-      await qc.invalidateQueries({ queryKey: ["gatekeeper-visits"] });
-      await qc.invalidateQueries({ queryKey: ["gatekeeper-recent-visits"] });
+      // The crossing is saved. Refresh the lists without holding up the receipt.
+      void Promise.allSettled([
+        qc.invalidateQueries({ queryKey: ["gatekeeper-visits"] }),
+        qc.invalidateQueries({ queryKey: ["gatekeeper-recent-visits"] }),
+      ]);
       if (!voice)
         Alert.alert(
           t("gatekeeper.checkedInTitle"),

@@ -1540,11 +1540,12 @@ function GatekeeperWorkspace() {
       gateSavedFlagsRef.current = gateReviewReasons(savedVisit ?? {});
       resetEntry();
       setVoiceResponse(null);
-      await queryClient.invalidateQueries({ queryKey: ["gatekeeper-visits"] });
-      await queryClient.invalidateQueries({ queryKey: ["gatekeeper-departures"] });
-      await queryClient.invalidateQueries({
-        queryKey: ["gatekeeper-recent-visits"],
-      });
+      // The crossing is saved. Refresh the lists without holding up the receipt.
+      void Promise.allSettled([
+        queryClient.invalidateQueries({ queryKey: ["gatekeeper-visits"] }),
+        queryClient.invalidateQueries({ queryKey: ["gatekeeper-departures"] }),
+        queryClient.invalidateQueries({ queryKey: ["gatekeeper-recent-visits"] }),
+      ]);
       if (savedVisit?.id && helper?.recordCompletion) void helper.recordCompletion("gate-vehicle-check-in", { recordType: "gate-visit", recordId: savedVisit.id, siteId: context.site.id });
       return true;
     } catch (reason) {
