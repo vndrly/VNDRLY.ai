@@ -1,5 +1,6 @@
 import { CardHeading } from "@/components/ui/card-heading";
 import "./marketing-home.css";
+import "./public-entry.css";
 import {
   ArrowRight,
   BadgeCheck,
@@ -56,7 +57,7 @@ function PrimaryLink({ children, href }: { children: React.ReactNode; href: stri
       color="amber"
       height={30}
       data-testid="marketing-primary-cta"
-      className="min-w-36 text-[13px] font-bold"
+      className="marketing-primary min-w-36 text-[13px] font-bold"
       labelClassName="text-[13px] font-black"
     >
       {children}
@@ -120,7 +121,7 @@ export default function MarketingHome() {
             <a href="#partners" className="text-sm font-semibold text-white hover:text-[var(--vndrly-amber)]">For partners</a>
             <a href="#vendors" className="text-sm font-semibold text-white hover:text-[var(--vndrly-amber)]">For vendors</a>
           </div>
-          <PngPillLink href="/login" color="amber" height={30} className="ml-auto min-w-36 lg:ml-2" labelClassName="text-[15px] font-black">Sign In</PngPillLink>
+          <PngPillLink href="/login" color="amber" height={30} className="marketing-sign-in ml-auto min-w-36 lg:ml-2" labelClassName="text-[15px] font-black">Sign In</PngPillLink>
         </nav>
       </header>
 
@@ -143,7 +144,7 @@ export default function MarketingHome() {
           </div>
           <aside data-testid="marketing-card" className="rounded-3xl border-2 border-[#9ca3af] bg-[#2b3035] p-6 shadow-2xl backdrop-blur-md sm:p-8" aria-label="Verified network highlights">
             <div className="flex items-center gap-3"><Network className="h-8 w-8 text-[var(--vndrly-amber)]" /><div><p className="text-xs font-black uppercase tracking-[.18em] text-[var(--vndrly-amber)]">A living vendor directory</p><p className="font-bold text-white">Maintained by the people doing the work</p></div></div>
-            <div className="mt-7 grid gap-4 sm:grid-cols-2">
+            <div className="marketing-highlights mt-7 grid gap-4 sm:grid-cols-2">
               {[
                 [BadgeCheck, "Verified fit", "Services, geography, eligibility, and current operational context."],
                 [Star, "Earned reputation", "Ratings and activity signals grounded in completed work."],
@@ -256,7 +257,7 @@ export default function MarketingHome() {
       </section>
 
       <SectionDivider />
-      <section className="mx-auto grid max-w-7xl gap-10 px-4 py-20 lg:grid-cols-[1fr_.9fr]">
+      <section className="marketing-split mx-auto grid max-w-7xl gap-10 px-4 py-20 lg:grid-cols-[1fr_.9fr]">
         <div>
           <SectionLabel>Trust without exposure</SectionLabel>
           <h2 className="mt-3 text-3xl font-black sm:text-5xl">Useful signals. Private relationships.</h2>
@@ -297,7 +298,7 @@ export default function MarketingHome() {
 
       <SectionDivider />
       <section className="bg-white">
-        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-20 lg:grid-cols-2">
+        <div className="marketing-split mx-auto grid max-w-7xl gap-10 px-4 py-20 lg:grid-cols-2">
           <div><SectionLabel featured>Getting started</SectionLabel><h2 className="mt-3 text-3xl font-black">Bring your organization into one connected operating picture.</h2><ol className="mt-7 space-y-5">{[["Choose your path","Register as a partner or vendor organization."],["Build your operating profile","Add people, services, locations, credentials, and permissions."],["Connect the work","Use the VNDRLY modules available to your role and organization."]].map(([title,copy],index)=><li key={title} className="flex gap-4"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--vndrly-amber)] text-sm font-black text-slate-950">{index+1}</span><div><h3 className="font-black">{title}</h3><p className="mt-1 text-sm text-slate-600">{copy}</p></div></li>)}</ol></div>
           <div><SectionLabel featured>Frequently asked questions</SectionLabel><div className="mt-3 divide-y">{[["What do I need to sign up?","Start with your organization, role, and contact details. Additional operating information can be completed during onboarding."],["How long does signup take?","The initial registration is brief. The time to complete onboarding depends on your organization, services, people, and review needs."],["Does the public Product Guide see my account?","No. It uses approved public product information only. Authenticated Ask V operates separately after sign-in."],["How do I talk to sales?","Request a demo or contact VNDRLY support. You control what information is sent."]].map(([q,a])=><details key={q} className="py-5"><summary className="cursor-pointer font-black">{q}</summary><p className="mt-2 text-sm leading-6 text-slate-600">{a}</p></details>)}</div></div>
         </div>
@@ -306,7 +307,7 @@ export default function MarketingHome() {
       <SectionDivider />
       <section className="relative overflow-hidden bg-[#20262b] text-center text-white">
         <img src={halftone} alt="" className="absolute left-1/2 top-1/2 w-[70rem] max-w-none -translate-x-1/2 -translate-y-1/2 opacity-10"/>
-        <div className="relative mx-auto max-w-4xl px-4 py-24"><p className="text-sm font-black uppercase tracking-[.22em] text-[var(--vndrly-amber)]">A better vendor network starts here</p><h2 className="mt-4 text-4xl font-black sm:text-6xl">Find the right fit. Run the work. Keep the proof.</h2><p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-slate-300">Start your VNDRLY profile or let us walk through the workflow with your team.</p><div className="mt-9 flex flex-wrap justify-center gap-4"><PrimaryLink href={marketingCtaHref}>Get started <ArrowRight className="h-4 w-4"/></PrimaryLink><DemoEntry /></div></div>
+        <div className="marketing-endcap relative mx-auto max-w-4xl px-4 py-24"><p className="text-sm font-black uppercase tracking-[.22em] text-[var(--vndrly-amber)]">A better vendor network starts here</p><h2 className="mt-4 text-4xl font-black sm:text-6xl">Find the right fit. Run the work. Keep the proof.</h2><p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-slate-300">Start your VNDRLY profile or let us walk through the workflow with your team.</p><div className="mt-9 flex flex-wrap justify-center gap-4"><PrimaryLink href={marketingCtaHref}>Get started <ArrowRight className="h-4 w-4"/></PrimaryLink><DemoEntry /></div></div>
       </section>
 
       <footer className="border-t border-white/10 bg-[#15191d] text-slate-300"><div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 text-sm sm:flex-row sm:items-center sm:justify-between"><span>© {new Date().getFullYear()} VNDRLY</span><div className="flex flex-wrap gap-5"><a href="/legal/privacy" className="hover:text-white">Privacy</a><a href="/legal/terms" className="hover:text-white">Terms</a><a href="mailto:support@vndrly.ai" className="hover:text-white">Support</a><DemoEntry /></div></div></footer>
