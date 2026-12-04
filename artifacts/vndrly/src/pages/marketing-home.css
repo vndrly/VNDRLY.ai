@@ -201,5 +201,6 @@
 .public-askv-panel [data-testid="app-modal-header-controls"] button { display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 1px solid #ffffff4a; border-radius: 8px; background: transparent; color: #fff; }
 .public-askv-panel [data-testid="app-modal-header-controls"] svg { width: 18px; height: 18px; }
 .public-askv-panel > .modal-safe-footer { margin: 0; }
-.public-askv-body button[data-modal-pill-action] { display: inline-flex; position: relative; isolation: isolate; align-items: center; justify-content: center; padding-inline: 16px; border: 0; background: transparent; color: #272727; }
-.public-askv-body button[data-modal-pill-action] > span:last-child { position: relative; font-weight: 750; font-size: .875rem; z-index: 1; }
+.public-demo-popover button[data-modal-pill-action] { width: 100%; }
+:is(.public-askv-body, .public-demo-popover) button[data-modal-pill-action] { display: inline-flex; position: relative; isolation: isolate; align-items: center; justify-content: center; padding-inline: 16px; border: 0; background: transparent; color: #272727; }
+:is(.public-askv-body, .public-demo-popover) button[data-modal-pill-action] > span:last-child { position: relative; font-weight: 750; font-size: .875rem; z-index: 1; }
