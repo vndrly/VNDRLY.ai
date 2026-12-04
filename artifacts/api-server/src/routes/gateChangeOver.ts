@@ -46,6 +46,9 @@ import {
   assumeGateWatch,
   getGateWatchOperation,
   listActiveGateWatches,
+  getGateClosureOptions,
+  getGateActivityStatusReceipt,
+  setGateActivityStatus,
   releaseGateWatch,
   administerGateWatch,
   getAdminGateWatchOperation,
@@ -132,6 +135,22 @@ const sessionFor = (req: Parameters<typeof getSessionFromRequest>[0]) =>
 router.get("/gate-change-over/operating-context",async(req,res)=>res.json(await getGateOperatingContext(sessionFor(req))));
 router.get("/gate-change-over/my-last-shift", async(req,res)=>res.json(await readMyLastGateShift(sessionFor(req))));
 router.get("/gate-change-over/watches",async(req,res)=>res.json(await listActiveGateWatches(sessionFor(req))));
+router.get("/gate-change-over/:stationId/activity/closure-options", async (req, res) => {
+  res.json(await getGateClosureOptions(sessionFor(req), uuid.parse(req.params.stationId)));
+});
+router.get("/gate-change-over/:stationId/activity/status/:operationId", async (req, res) => {
+  res.json(await getGateActivityStatusReceipt(sessionFor(req), uuid.parse(req.params.stationId), uuid.parse(req.params.operationId)));
+});
+router.post("/gate-change-over/:stationId/activity/status", async (req, res) => {
+  const input = z.discriminatedUnion("active", [
+    z.object({ active: z.literal(true), operationId: uuid, expectedVersion: z.number().int().nonnegative() }).strict(),
+    z.object({
+      active: z.literal(false), operationId: uuid, expectedVersion: z.number().int().nonnegative(),
+      receivingGateId: uuid.optional(), expectedReceivingGateId: uuid.nullable().optional(), expectedWatchId: uuid.nullable().optional(),
+    }).strict(),
+  ]).parse(req.body);
+  res.json(await setGateActivityStatus(sessionFor(req), { ...input, stationId: uuid.parse(req.params.stationId) }));
+});
 router.get("/gate-change-over/watch-timeline",async(req,res)=>res.json(await listGateWatchTimeline(sessionFor(req))));
 router.get("/gate-change-over/:stationId/watch/standers",async(req,res)=>res.json(await listAvailableGateWatchStanders(sessionFor(req),uuid.parse(req.params.stationId))));
 router.get("/gate-change-over/:stationId/watch/admin-operations/:operationId",async(req,res)=>res.json(await getAdminGateWatchOperation(sessionFor(req),uuid.parse(req.params.stationId),uuid.parse(req.params.operationId))));

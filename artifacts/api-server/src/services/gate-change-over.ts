@@ -256,9 +256,10 @@ async function stationForOfficeSelfAssume(client:Queryable,session:SessionPayloa
   return {station:row.station,site:row.site,user:row.account,supervisor:false,temporaryOfficeCoverage:true};
 }
 async function lockStation(client: PoolClient, stationId: string) {
-  await client.query("SELECT id FROM gate_stations WHERE id=$1 FOR UPDATE", [
+  const result = await client.query("SELECT id,active FROM gate_stations WHERE id=$1 FOR UPDATE", [
     stationId,
   ]);
+  return result.rows[0]?.active as boolean | undefined;
 }
 async function activeShift(client: Queryable, stationId: string) {
   return (
@@ -371,6 +372,115 @@ async function requireGateWatchAdmin(client: Queryable, session:SessionPayload, 
     [session.activeMembershipId,session.userId,session.vendorId?"vendor":"partner",session.vendorId??session.partnerId])).rowCount);
   if(!access.supervisor||!membership)return fail(403,"admin_required","Administrator access required");
   return access;
+}
+
+type GateClosureDestination = { id: string; name: string; siteId: number; active: boolean };
+
+async function gateClosureDestinations(client: Queryable, session: SessionPayload, access: Awaited<ReturnType<typeof requireGateWatchAdmin>>) {
+  const { station, site } = access;
+  const scope = await gateTrafficScope(client, session, site.id, station.id, true);
+  const gates = (scope.gates as GateClosureDestination[])
+    .filter(gate => gate.id !== station.id && gate.active)
+    .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+  const preferred = [station.topology?.parentGateId, station.topology?.parallelGateId]
+    .map(id => gates.find(gate => gate.id === id)).find(Boolean) ?? gates[0];
+  return { gates, defaultGateId: preferred?.id ?? null };
+}
+
+export async function getGateClosureOptions(session: SessionPayload, stationId: string) {
+  const access = await requireGateWatchAdmin(pool, session, stationId);
+  const [destinations, watch] = await Promise.all([
+    gateClosureDestinations(pool, session, access),
+    activeShift(pool, stationId),
+  ]);
+  return {
+    ...destinations,
+    watch: watch ? { id: watch.id, operatorName: watch.operator_name ?? "Gatekeeper" } : null,
+  };
+}
+
+export async function getGateActivityStatusReceipt(session: SessionPayload, stationId: string, operationId: string) {
+  const access = await requireGateWatchAdmin(pool, session, stationId);
+  const receipt = (await pool.query(`SELECT metadata->'result' AS result FROM work_hub_audit_log
+    WHERE actor_user_id=$1 AND operation_id=$2 AND action='gate.operating_status.changed'
+      AND owner_org_type=$3 AND owner_org_id=$4 AND subject_id=$5`,
+    [session.userId, operationId, session.vendorId ? "vendor" : "partner", session.vendorId ?? access.site.partner_id, stationId])).rows[0]?.result;
+  return { receipt: receipt ?? null };
+}
+
+export async function setGateActivityStatus(session: SessionPayload, input: {
+  stationId: string;
+  active: boolean;
+  expectedVersion: number;
+  operationId: string;
+  receivingGateId?: string;
+  expectedReceivingGateId?: string | null;
+  expectedWatchId?: string | null;
+}) {
+  return changeOverTransaction(async client => {
+    const access = await requireGateWatchAdmin(client, session, input.stationId);
+    const { stationId, active } = input;
+    const fingerprint = createHash("sha256").update(JSON.stringify(input)).digest("hex");
+    // Serialize retries even if an operation ID is accidentally used for another gate.
+    await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", [`gate-status:${session.userId}:${input.operationId}`]);
+    const ownerType = session.vendorId ? "vendor" : "partner";
+    const ownerId = session.vendorId ?? access.site.partner_id;
+    const previous = (await client.query(`SELECT metadata FROM work_hub_audit_log WHERE actor_user_id=$1 AND operation_id=$2
+      AND action='gate.operating_status.changed' AND owner_org_type=$3 AND owner_org_id=$4`,
+    [session.userId, input.operationId, ownerType, ownerId])).rows[0]?.metadata;
+    if (previous) {
+      if (previous.fingerprint !== fingerprint) return fail(409, "operation_conflict", "This operation belongs to a different gate change.");
+      return previous.result;
+    }
+
+    // Lock both gates in a common order so two simultaneous closures cannot route to one another.
+    const destinations = active ? null : await gateClosureDestinations(client, session, access);
+    const receivingGateId = input.receivingGateId ?? destinations?.defaultGateId;
+    if (input.receivingGateId && !destinations?.gates.some(gate => gate.id === input.receivingGateId))
+      return fail(409, "receiving_gate_unavailable", "Choose an active linked gate or retry with the automatic choice.");
+    const ids = receivingGateId ? [stationId, receivingGateId] : [stationId];
+    const locked = (await client.query("SELECT id,name,version,active FROM gate_stations WHERE id=ANY($1::uuid[]) ORDER BY id FOR UPDATE", [ids])).rows;
+    const gate = locked.find(row => row.id === stationId);
+    if (!gate || gate.version !== input.expectedVersion || gate.active === active)
+      return fail(409, "gate_version_conflict", "Gate status changed. Refresh and try again.");
+    const receivingGate = locked.find(row => row.id === receivingGateId && row.active);
+    if (input.receivingGateId && !receivingGate)
+      return fail(409, "receiving_gate_unavailable", "The receiving gate closed. Choose another gate or retry with the automatic choice.");
+
+    const now = new Date();
+    const shift = active ? null : await activeShift(client, stationId);
+    if (input.expectedWatchId !== undefined && input.expectedWatchId !== (shift?.id ?? null))
+      return fail(409, "shift_changed", "The watch changed. Review who is on watch before closing the gate.");
+    if (input.expectedReceivingGateId !== undefined && input.expectedReceivingGateId !== (receivingGate?.id ?? null))
+      return fail(409, "receiving_gate_changed", "The receiving gate changed. Review the updated handoff before closing the gate.");
+    if (shift) {
+      const facts = await gateTrafficSnapshot(client, session, access.site.id, stationId, shift.started_at, false, true);
+      const signed = shift.preparation_id
+        ? (await client.query("SELECT notes,summary FROM gate_preparations WHERE id=$1", [shift.preparation_id])).rows[0]
+        : null;
+      const preparation = (await client.query(
+        "INSERT INTO gate_preparations(shift_id,prepared_by,snapshot,notes,summary) VALUES($1,$2,$3,$4,$5) RETURNING id",
+        [shift.id, session.userId, JSON.stringify(facts), signed?.notes ?? "", JSON.stringify({
+          source: "structured_facts", facts: facts.facts, signature: signed?.summary?.signature,
+          watchReleased: true, gateClosed: true, receivingGateId: receivingGate?.id ?? null,
+        })],
+      )).rows[0];
+      await client.query("UPDATE gate_shifts SET ended_at=$2,preparation_id=$3 WHERE id=$1", [shift.id, now, preparation.id]);
+    }
+    if (!active) await client.query(
+      "UPDATE gate_duty_sessions SET ended_at=$2,ended_by_user_id=$3,end_reason='Gate closed by administrator' WHERE station_id=$1 AND ended_at IS NULL",
+      [stationId, now, session.userId],
+    );
+    await client.query("UPDATE gate_stations SET active=$2,version=version+1 WHERE id=$1", [stationId, active]);
+    const result = {
+      stationId, active, version: gate.version + 1, endedWatchId: shift?.id ?? null,
+      receivingGate: receivingGate ? { id: receivingGate.id, name: receivingGate.name } : null,
+    };
+    await client.query(`INSERT INTO work_hub_audit_log(actor_user_id,owner_org_type,owner_org_id,action,subject_type,subject_id,prior_version,new_version,source,operation_id,metadata)
+      VALUES($1,$2,$3,'gate.operating_status.changed','gate_location',$4,$5,$6,'web',$7,$8::jsonb)`,
+    [session.userId, ownerType, ownerId, stationId, gate.version, result.version, input.operationId, JSON.stringify({ fingerprint, result })]);
+    return result;
+  });
 }
 
 async function availableWatchStanders(client:Queryable,session:SessionPayload,stationId:string) {
@@ -586,7 +696,8 @@ export async function gateTrafficSnapshot(
   const linkedHandoffs = link.stationIds.length>1 ? (await client.query(`SELECT g.id AS "stationId",g.site_id AS "siteId",g.name AS "gateName",s.name AS "siteName",p.id,p.notes,p.created_at AS "createdAt",u.display_name AS "operatorName"
     FROM gate_stations g JOIN site_locations s ON s.id=g.site_id
     CROSS JOIN LATERAL(SELECT p.* FROM gate_preparations p JOIN gate_shifts w ON w.id=p.shift_id WHERE w.station_id=g.id ORDER BY p.created_at DESC,p.id DESC LIMIT 1) p
-    JOIN users u ON u.id=p.prepared_by WHERE g.id=ANY($1::uuid[]) AND g.id<>$2 AND g.active=true ORDER BY s.name,g.name`, [link.stationIds,stationId])).rows : [];
+    JOIN users u ON u.id=p.prepared_by WHERE g.id=ANY($1::uuid[]) AND g.id<>$2
+    AND (g.active=true OR p.summary->>'receivingGateId'=($2::uuid)::text) ORDER BY s.name,g.name`, [link.stationIds,stationId])).rows : [];
   const visible = await projectGateTaskItems(client, assembled, session.vendorId);
   return {...visible, revision:link.stationIds.length>1 ? createHash("sha256").update(assembled.revision+JSON.stringify(linkedHandoffs)).digest("hex") : assembled.revision,
     coverage:link.stationIds.length>1?"Records shared across explicitly linked gates":"Records for this gate only",
@@ -691,7 +802,7 @@ export async function listChangeOverSites(session: SessionPayload, mode: GateDis
          ))
      )
      SELECT account.id AS session_user_id,site.id,site.name,site.latitude,site.longitude,site.supervisor,(SELECT p.name FROM partners p JOIN site_locations sl ON sl.partner_id=p.id WHERE sl.id=site.id) AS "partnerName",
-       ${includeStations ? `(SELECT coalesce(jsonb_agg(jsonb_build_object('id', station.id, 'name', station.name, 'active', station.active, 'topology', station.topology) ORDER BY station.created_at,station.id),'[]'::jsonb)
+       ${includeStations ? `(SELECT coalesce(jsonb_agg(jsonb_build_object('id', station.id, 'name', station.name, 'active', station.active, 'version', station.version, 'topology', station.topology) ORDER BY station.created_at,station.id),'[]'::jsonb)
          FROM gate_stations station WHERE station.site_id=site.id
          AND (${mode === "history" ? "true OR " : ""}station.active=true
            OR EXISTS(SELECT 1 FROM gate_shifts watch WHERE watch.station_id=station.id AND watch.operator_id=$1 AND watch.ended_at IS NULL)
@@ -732,13 +843,13 @@ export async function listChangeOverStations(
   // History navigation uses the same current site authorization as notes/reports,
   // without requiring an active gate or a future scheduled shift.
   if (mode === "history") return (await pool.query(
-      "SELECT id,name,site_id,latitude,longitude,active,topology FROM gate_stations WHERE site_id=$1 AND ($2::uuid[] IS NULL OR id=ANY($2::uuid[])) ORDER BY created_at,id",
+      "SELECT id,name,site_id,latitude,longitude,active,version,topology FROM gate_stations WHERE site_id=$1 AND ($2::uuid[] IS NULL OR id=ANY($2::uuid[])) ORDER BY created_at,id",
       [siteId,access.temporaryStationIds??null],
   )).rows;
   // The operator's own boundary: a testing allowance widens it for that one user and never changes the saved gate.
   return (
     await pool.query(
-      `SELECT * FROM (SELECT station.id, station.name, station.site_id, station.latitude, station.longitude, station.geofence_radius_m AS "geofenceRadiusM", station.active, station.topology, station.created_at,
+      `SELECT * FROM (SELECT station.id, station.name, station.site_id, station.latitude, station.longitude, station.geofence_radius_m AS "geofenceRadiusM", station.active, station.version, station.topology, station.created_at,
          (station.active=true
            OR EXISTS (SELECT 1 FROM gate_shifts finishing WHERE finishing.station_id=station.id AND finishing.operator_id=$2 AND finishing.ended_at IS NULL)
            OR EXISTS (SELECT 1 FROM gate_duty_sessions finishing WHERE finishing.station_id=station.id AND finishing.user_id=$2 AND finishing.ended_at IS NULL)
@@ -1544,8 +1655,8 @@ export async function assumeGateWatch(session: SessionPayload, input: {
     const access = input.expectedWatchId!==undefined && input.acknowledged===true
       ? await stationForOfficeSelfAssume(c,session,input.stationId)
       : await stationAccess(c, session, input.stationId);
-    await lockStation(c, input.stationId);
-    if (access.station.active === false) return fail(409, "station_inactive", "This gate is inactive");
+    const stationActive = await lockStation(c, input.stationId);
+    if (stationActive === false) return fail(409, "station_inactive", "This gate is inactive");
     // Check receipts before the current watch: a retry must not assume a later watch.
     const receipt = await watchReceipt(c, session, input.stationId, input.operationId);
     if (receipt) {

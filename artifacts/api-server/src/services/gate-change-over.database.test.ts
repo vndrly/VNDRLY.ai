@@ -19,6 +19,8 @@ import {
   requireChangeOverAccess,
   listChangeOverSites,
   listChangeOverStations,
+  getGateClosureOptions,
+  setGateActivityStatus,
 } from "./gate-change-over";
 import type { SessionPayload } from "../lib/session";
 import { buildTestCookie } from "../test-utils/session";
@@ -151,6 +153,55 @@ describe("Change Over database guarantees", () => {
     );
     await pool.query(migration);
     await pool.query(migration);
+  });
+  it("closes an occupied gate and hands its notes to the linked outer gate without requiring a selection", async () => {
+    const f = await fixture();
+    const outer = (await pool.query(
+      "INSERT INTO gate_stations(site_id,name) VALUES($1,'Test outer gate') RETURNING id",
+      [f.site],
+    )).rows[0].id;
+    const gate = (await pool.query(
+      "UPDATE gate_stations SET topology=$2 WHERE id=$1 RETURNING version",
+      [f.station, JSON.stringify({ kind: "series", area: "Inner", parentGateId: outer, parallelGateId: null })],
+    )).rows[0];
+    await f.prepare();
+    await pool.query("UPDATE user_org_memberships SET role='admin' WHERE id=$1", [f.supervisor.activeMembershipId]);
+    const administrator: SessionPayload = { ...f.supervisor, membershipRole: "admin" };
+    const input = { stationId: f.station, active: false, expectedVersion: gate.version, operationId: randomUUID() };
+    await expect(setGateActivityStatus(f.outgoing, input)).rejects.toMatchObject({ status: 403 });
+    await expect(getGateClosureOptions(administrator, f.station)).resolves.toMatchObject({ defaultGateId: outer });
+    const watch = (await getChangeOverState(f.outgoing, f.station)).shift;
+    const duty = (await pool.query(`INSERT INTO gate_duty_sessions(station_id,user_id,source_legacy_shift_id,source,idempotency_key)
+      VALUES($1,$2,$3,'web',$4) RETURNING id`, [f.station, f.outgoing.userId, watch?.id, randomUUID()])).rows[0];
+    const cookie = buildTestCookie(administrator);
+    const gates = await request(app).get("/gate-change-over/selector-options").set("Cookie", cookie).expect(200);
+    expect(gates.body.gates).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: f.station, active: true, version: gate.version }),
+    ]));
+    const frozen = { operationId: input.operationId, active: false, expectedVersion: gate.version,
+      expectedWatchId: watch?.id, expectedReceivingGateId: outer };
+    const url = `/gate-change-over/${f.station}/activity/status`;
+    const changed = await request(app).post(url).set("Cookie", cookie).send(frozen).expect(200);
+    const result = changed.body;
+    expect(result).toMatchObject({ active: false, version: gate.version + 1, endedWatchId: watch?.id, receivingGate: { id: outer } });
+    const verified = await request(app).get(`${url}/${input.operationId}`).set("Cookie", cookie).expect(200);
+    expect(verified.body.receipt).toEqual(result);
+    const refreshed = await request(app).get("/gate-change-over/selector-options").set("Cookie", cookie).expect(200);
+    expect(refreshed.body.gates).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: f.station, active: false, version: result.version }),
+    ]));
+    const replay = await request(app).post(url).set("Cookie", cookie).send(frozen).expect(200);
+    expect(replay.body).toEqual(result);
+    const receiving = await getChangeOverState(administrator, outer);
+    expect(receiving.snapshot?.linkedHandoffs).toEqual(expect.arrayContaining([
+      expect.objectContaining({ stationId: f.station, notes: "Check north barrier" }),
+    ]));
+    await expect(startGateShift(f.outgoing, f.station)).rejects.toMatchObject({ status: 409 });
+    await expect(setGateActivityStatus(administrator, { ...input, active: true, expectedVersion: result.version, operationId: randomUUID() }))
+      .resolves.toMatchObject({ active: true, endedWatchId: null });
+    expect((await pool.query("SELECT ended_at FROM gate_shifts WHERE id=$1", [watch?.id])).rows[0].ended_at).toBeTruthy();
+    expect((await pool.query("SELECT ended_at,ended_by_user_id FROM gate_duty_sessions WHERE id=$1", [duty.id])).rows[0])
+      .toMatchObject({ ended_at: expect.any(Date), ended_by_user_id: administrator.userId });
   });
   it("returns only currently authorized active station names in the joined lookup", async () => {
     const f = await fixture();
