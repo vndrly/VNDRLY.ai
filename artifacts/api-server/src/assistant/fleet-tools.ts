@@ -64,7 +64,7 @@ const action = (
 ): AskVToolDefinition => ({
   ...read(name, description, directOperationTools.has(name) ? { ...properties, operationId: { ...id, description: "Fresh operation UUID for this exact command; preserve it across retries." } } : properties,
     directOperationTools.has(name) && name !== "manage_fleet_run" ? [...new Set([...required, "operationId"])] : required),
-  ...(name === "manage_fleet_run" ? { inputSchema: { type: "object", properties: { ...properties, operationId: id }, required, additionalProperties: false, allOf: [{if:{properties:{action:{not:{const:"create"}}},required:["action"]},then:{required:["operationId"]}}] } } : {}),
+  ...(name === "manage_fleet_run" ? { inputSchema: { type: "object", properties: { ...properties, operationId: { ...id, description:"Required for dispatch, reassign, cancel and link_ticket: fresh operation UUID, preserved across retries. The create action derives its operation identity on the server." } }, required, additionalProperties: false } } : {}),
   mutating: true,
   confirmation: "required",
   risk: "high",

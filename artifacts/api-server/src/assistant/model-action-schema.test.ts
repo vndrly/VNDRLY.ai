@@ -23,6 +23,11 @@ const directFleetCases:[string,Record<string,unknown>][]=[
  ['review_fleet_closeout',{runId:stationId,expectedVersion:1,decision:'return',reason:'Needs correction'}],
 ];
 describe('Model action schemas agree with canonical execution',()=>{
+ it.each(['schedule_ticket_crew','set_ticket_flag','post_ticket_comment'])('registers %s pending preview before asking for approval',name=>{
+  const tool=toolsForRealtime({role:'vendor',workflow:'tickets'}).find(t=>t.name===name)!;
+  expect(tool.description).toContain('first call');expect(tool.description).toContain('confirmed:false');
+  expect(tool.description).toContain('later explicit Confirm');
+ });
  it('registers notification pending preview before asking for one explicit approval',()=>{
   const tool=toolsForRealtime({role:'vendor',workflow:'notifications'}).find(t=>t.name==='mark_notifications_read')!;
   expect(tool.description).toContain('first call');expect(tool.description).toContain('confirmed:false');
@@ -35,7 +40,7 @@ describe('Model action schemas agree with canonical execution',()=>{
   expect(tool.mutating).toBe(true);expect(tool.confirmation).toBe('required');
   const schema=tool.inputSchema as any;
   expect(schema.properties.operationId).toMatchObject({type:'string',format:'uuid'});
-  if(name==='manage_fleet_run')expect(schema.allOf).toContainEqual({if:{properties:{action:{not:{const:'create'}}},required:['action']},then:{required:['operationId']}});
+  if(name==='manage_fleet_run'){expect(schema).not.toHaveProperty('allOf');expect(schema.properties.operationId.description).toContain('Required for dispatch');expect(schema.required).not.toContain('operationId');}
   else expect(schema.required).toContain('operationId');
   expect(resolveExecutableWorkHubToolRequest(name,input,true)).toHaveProperty('error');
   expect(resolveExecutableWorkHubToolRequest(name,{...input,operationId},false)).toMatchObject({requiresConfirmation:true});
@@ -55,7 +60,9 @@ describe('Model action schemas agree with canonical execution',()=>{
  it('requires dictated add-shift-note text and exact watch/operation IDs without requiring note fields on other actions',()=>{
   const tool=toolsForRealtime({role:'vendor',workflow:'gate_notes'}).find(t=>t.name==='manage_gate_shift')!;
   const schema=tool.inputSchema as any;
-  expect(schema.allOf).toContainEqual({if:{properties:{action:{const:'add_shift_note'}},required:['action']},then:{required:['expectedWatchId','operationId','text'],not:{required:['notes']}}});
+  expect(schema).not.toHaveProperty('allOf');
+  for(const field of ['expectedWatchId','operationId'])expect(schema.properties[field].description).toContain('Required for add_shift_note');
+  expect(schema.properties.notes.description).toContain('never use for add_shift_note');
   expect(schema.required).toEqual(['action','stationId']);
   expect(schema.properties.text.description).toContain('add_shift_note');
   const recorded={action:'add_shift_note',stationId,expectedWatchId:watchId,operationId,notes:'Synthetic handoff: inspect the east latch at 09:12.'};

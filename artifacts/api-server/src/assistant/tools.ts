@@ -830,7 +830,7 @@ export const TOOLS: Anthropic.Tool[] = [
   {
     name: "schedule_ticket_crew",
     description:
-      "Schedules one active crew member onto a ticket using the same server workflow as the ticket Schedule modal: scope checks, conflict detection, certification checks, schedule reminders, and crew notifications. Use for requests like 'schedule Daniel Elerick to ticket #10959 for 8am tomorrow'. Before calling, confirm the exact ticket, crew member, and scheduled date/time with the user. Pass confirmed:true only after that confirmation. If the tool returns requiresConfirm/conflicts, summarize the conflict and ask before re-calling with force:true.",
+      "Schedules one active crew member onto a ticket using the same server workflow as the ticket Schedule modal: scope checks, conflict detection, certification checks, schedule reminders, and crew notifications. Resolve the exact ticket, crew member and concrete scheduled date/time first; ask only if ambiguous. For a clear request, first call with confirmed:false to register the server pending preview before asking for a later explicit Confirm or Cancel; reuse the exact prepared arguments afterward. The original request is not approval. If the tool returns requiresConfirm/conflicts, summarize the conflict and ask before re-calling with force:true.",
     input_schema: {
       type: "object",
       properties: {
@@ -845,7 +845,7 @@ export const TOOLS: Anthropic.Tool[] = [
           description: "Optional reminder offsets. Defaults to 1d, 12h, and 1h.",
         },
         force: { type: "boolean", description: "Only true after the user confirms they want to override returned scheduling conflicts." },
-        confirmed: { type: "boolean", description: "Must be true only after explicit user confirmation of ticket, crew member, and exact start time." },
+        confirmed: { type: "boolean", description: "Use false when registering the pending preview; the server supplies authority only after later explicit Confirm of the exact prepared ticket, crew and start time." },
       },
       required: ["ticketId", "scheduledStartAt", "confirmed"],
       additionalProperties: false,
@@ -854,14 +854,14 @@ export const TOOLS: Anthropic.Tool[] = [
   {
     name: "set_ticket_flag",
     description:
-      "Flags or clears a flag on a ticket using the same server workflow as the Flagged tab: ticket access checks, terminal-ticket protection, and flag notifications. Use for explicit requests like 'flag ticket #10959 for safety follow-up' or 'clear the flag on #10959'. Before calling, confirm the exact ticket and whether the user wants it flagged or unflagged. Pass confirmed:true only after that confirmation.",
+      "Flags or clears a flag on a ticket using the same server workflow as the Flagged tab: ticket access checks, terminal-ticket protection, and flag notifications. Resolve the exact ticket and flag/unflag selection first; ask only if ambiguous. For a clear request, first call with confirmed:false to register the server pending preview before asking for a later explicit Confirm or Cancel; reuse the exact prepared arguments afterward. The original request is not approval.",
     input_schema: {
       type: "object",
       properties: {
         ticketId: { type: "number", description: "Ticket number/id, e.g. 10959." },
         flagged: { type: "boolean", description: "true to flag the ticket; false to clear the active flag." },
         reason: { type: "string", description: "Optional reason for a new flag. Keep concise; ignored when clearing a flag." },
-        confirmed: { type: "boolean", description: "Must be true only after explicit user confirmation of the ticket and flag/unflag action." },
+        confirmed: { type: "boolean", description: "Use false when registering the pending preview; the server supplies authority only after later explicit Confirm of the exact prepared flag action." },
       },
       required: ["ticketId", "flagged", "confirmed"],
       additionalProperties: false,
@@ -870,13 +870,13 @@ export const TOOLS: Anthropic.Tool[] = [
   {
     name: "post_ticket_comment",
     description:
-      "Posts a text comment into a ticket's Crew Comms/comments thread and notifies ticket participants. Use for explicit requests like 'tell the crew on #10959 I am running 20 minutes late'. Before calling, confirm the exact ticket and exact message text. Pass confirmed:true only after confirmation.",
+      "Posts a text comment into a ticket's Crew Comms/comments thread and notifies ticket participants. Resolve the exact ticket and message text first; ask only if ambiguous. For a clear request, first call with confirmed:false to register the server pending preview before asking for a later explicit Confirm or Cancel; reuse the exact prepared arguments afterward. The original request is not approval or proof of message delivery.",
     input_schema: {
       type: "object",
       properties: {
         ticketId: { type: "number", description: "Ticket number/id, e.g. 10959." },
         content: { type: "string", description: "Exact comment text to post." },
-        confirmed: { type: "boolean", description: "Must be true only after explicit user confirmation of ticket and message text." },
+        confirmed: { type: "boolean", description: "Use false when registering the pending preview; the server supplies authority only after later explicit Confirm of the exact prepared ticket and message." },
       },
       required: ["ticketId", "content", "confirmed"],
       additionalProperties: false,
