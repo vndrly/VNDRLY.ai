@@ -525,6 +525,8 @@
     "arriving": "Arriving",
     "arrivalEta": "ETA ~{{minutes}} min",
     "arrivalsTruncated": "The incoming-run list is limited. Additional records may not be shown.",
+    "checkedInTab": "Checked In",
+    "checkedOutTab": "Checked Out",
     "historyCheckedIn": "Checked in",
     "historyCheckedOut": "Checked out",
     "onSiteTab": "On Site",

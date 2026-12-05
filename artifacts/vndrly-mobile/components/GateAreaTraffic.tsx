@@ -14,7 +14,8 @@ import {
 } from "@/lib/gate-traffic";
 import { gatekeeperCheckOut } from "@/lib/gatekeeper";
 import { gateActivityVisits, gateLogMatches } from "@/lib/gate-activity-visits";
-import type { AreaVisit } from "@workspace/gate-booth";
+import GatePulse from "./GatePulse";
+import { isPendingOuterCheckout, isPendingInnerArrival, type AreaVisit } from "@workspace/gate-booth";
 import { ModalPressable as Pressable } from "./ModalDraft";
 import TogglePillButton from "./TogglePillButton";
 import GateVisitActions from "./GateVisitActions";
@@ -28,14 +29,18 @@ export default function GateAreaTraffic({
   view = "on_site",
   onSiteExit,
   exitAction,
+  checkoutReviewIds,
+  clearCheckoutReview,
   search = "",
 }: {
   siteId: number | null;
   gateId?: string;
   history?: boolean;
-  view?: "arrivals" | "on_site" | "departures";
+  view?: "arrivals" | "on_site" | "departures" | "checked_out";
   /** Records a site check-out with the page's exit photos instead of a bare check-out. */
   onSiteExit?: (visitId: number) => Promise<void>;
+  checkoutReviewIds?: number[];
+  clearCheckoutReview?: () => void;
   exitAction?: (visitId: number) => React.ReactNode;
   /** Gate log search box text; narrows the live rows. */
   search?: string;
@@ -221,16 +226,18 @@ export default function GateAreaTraffic({
   const visits = gateActivityVisits(query.data, gateId, view, showAll)
     .filter(v => gateLogMatches(search, [`${v.firstName ?? ""} ${v.lastName ?? ""}`, v.company, v.vehiclePlate]));
   return <View testID="gate-area-traffic" style={{ gap: 8 }}>
-    {!!area && <Pressable accessibilityRole="button" accessibilityState={{ selected: showAll }} onPress={() => setShowAll(value => !value)}><Text style={{ color: colors.primary, fontSize: 13 }}>{showAll ? c("Show this gate’s queue", "Mostrar lista de este acceso") : c("Find someone already on site / unexpected arrival", "Buscar persona en el sitio / llegada no prevista")}</Text></Pressable>}
+    {!!area && view !== "checked_out" && <Pressable accessibilityRole="button" accessibilityState={{ selected: showAll }} onPress={() => setShowAll(value => !value)}><Text style={{ color: colors.primary, fontSize: 13 }}>{showAll ? c("Show this gate’s queue", "Mostrar lista de este acceso") : c("Find someone already on site / unexpected arrival", "Buscar persona en el sitio / llegada no prevista")}</Text></Pressable>}
     {!visits.length && <Text style={{ color: "#aaa", fontSize: 13 }}>{c("No internal movements in this queue.", "No hay movimientos internos en esta lista.")}</Text>}
     {visits.map(v => {
-      const pending = !v.checkOutTime && (view === "arrivals" ? v.presence.expectedGateId === gateId : view === "departures" && root && !!v.presence.expectedSiteExit);
+      const awaitingArrival = Boolean(area && gateId && isPendingInnerArrival(v, gateId));
+      const readyToCheckOut = root && isPendingOuterCheckout(v);
+      const pending = awaitingArrival || readyToCheckOut;
       const hours = v.checkInTime ? Math.max(0, (Date.now() - Date.parse(v.checkInTime)) / 3_600_000) : 0;
       const currentArea = gates.find(item => item.id === v.presence.currentGateId)?.topology?.area;
       const isIn = inArea(v.presence.currentGateId);
       const canEnter = !!area && !isIn && (v.presence.expectedGateId === gateId || showAll);
       const canLeaveArea = !!area && (isIn || (showAll && !currentArea));
-      const confirming = checkoutPending === v.id;
+      const confirming = checkoutPending === v.id || checkoutReviewIds?.includes(v.id);
       const historyOpen = !!openHistory[v.id];
       const overdue = view === "on_site" && hours >= 48;
       const aged = view === "on_site" && hours >= 24;
@@ -242,15 +249,20 @@ export default function GateAreaTraffic({
             <Text style={{ color: "#d8d8d8", fontSize: 12 }}>
               {visitorDetails}{visitorDetails ? " · " : ""}
               {view === "on_site" && !!v.checkInTime && <><Text style={{ color: overdue ? "#f87171" : aged ? "#fbbf24" : "#d8d8d8" }}>{c("Time on site", "Tiempo en el sitio")}: {Math.floor(hours)}:{String(Math.floor(hours * 60) % 60).padStart(2, "0")}</Text>{" · "}</>}
-              <Text style={{ color: pending ? "#4ade80" : "#d8d8d8" }}>{pending ? (view === "arrivals" ? c("Awaiting arrival confirmation", "Esperando confirmar llegada") : c("Awaiting site checkout", "Esperando salida del sitio")) : v.presence.label}</Text>
+              {!readyToCheckOut && <Text style={{ color: awaitingArrival ? "#4ade80" : "#d8d8d8" }}>
+                {awaitingArrival ? c("Pending arrival", "Llegada pendiente") : view === "checked_out" ? c("Checked Out", "Salida registrada") : root && v.presence.expectedGateId ? c("Checked In", "Entrada registrada") : v.presence.label}
+              </Text>}
             </Text>
           </View>
+          {readyToCheckOut && <GatePulse active>
+            <Text style={{ color: "#4ade80", fontWeight: "600" }}>{c("Ready to check out", "Listo para registrar salida")}</Text>
+          </GatePulse>}
           <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
-            {root && view === "on_site" && !v.checkOutTime && exitAction?.(v.id)}
+            {root && !v.checkOutTime && exitAction?.(v.id)}
             {!v.checkOutTime && canEnter && <WorkHubMiniCardButton disabled={!allowed} inactive={steady} onPress={() => void act(v.id, "enter")}>{c("Confirm arrival", "Confirmar llegada")}</WorkHubMiniCardButton>}
             {!v.checkOutTime && (canLeaveArea || root) && (confirming ? <>
-              <WorkHubMiniCardButton testID={`gate-confirm-checkout-${v.id}`} disabled={!allowed} inactive={steady} onPress={() => { setCheckoutPending(null); void act(v.id, root ? "site_exit" : "leave"); }}>{c("Confirm", "Confirmar")}</WorkHubMiniCardButton>
-              <WorkHubMiniCardButton disabled={busy} onPress={() => setCheckoutPending(null)}>{c("Cancel", "Cancelar")}</WorkHubMiniCardButton>
+              <WorkHubMiniCardButton testID={`gate-confirm-checkout-${v.id}`} disabled={!allowed} inactive={steady} onPress={() => { setCheckoutPending(null); clearCheckoutReview?.(); void act(v.id, root ? "site_exit" : "leave"); }}>{c("Confirm", "Confirmar")}</WorkHubMiniCardButton>
+              <WorkHubMiniCardButton disabled={busy} onPress={() => { setCheckoutPending(null); clearCheckoutReview?.(); }}>{c("Cancel", "Cancelar")}</WorkHubMiniCardButton>
             </> : <WorkHubMiniCardButton testID={`gate-checkout-${v.id}`} disabled={!allowed} inactive={steady} onPress={() => setCheckoutPending(v.id)}>{c("Check out", "Registrar salida")}</WorkHubMiniCardButton>)}
             {!!gateId && <GateVisitActions siteId={siteId} gateId={gateId} visit={v} disabled={!allowed} inactive={steady} allowUndo={root && v.movements.some(m => m.kind === "site_exit")} />}
           </View>

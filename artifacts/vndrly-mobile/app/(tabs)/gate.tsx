@@ -6,8 +6,6 @@ import WorkdayControls from "@/components/WorkdayControls";
 import { iosPageLayout } from "@/lib/ios-page-layout";
 import { readGateAreaTraffic, recordGateMovement } from "@/lib/gate-traffic";
 import GateAreaTraffic from "@/components/GateAreaTraffic";
-import GateArrivalsCard from "@/components/GateArrivalsCard";
-import type { GateArrival } from "@workspace/api-zod";
 import GateVoiceControl from "@/components/gate/GateVoiceControl";
 import { useGateHeaderActions } from "@/components/gate/GateHeaderActions";
 import { useAskVVoiceSession } from "@/hooks/use-askv-voice-session";
@@ -49,7 +47,6 @@ import GatePulse from "@/components/GatePulse";
 import GateSiteGateCard from "@/components/gate/GateSiteGateCard";
 import { gateDashboardCardTitle, gateDashboardRowTitle, gateDashboardTitleIcon } from "@/components/gate/gate-dashboard-density";
 import { brandFocusRing } from "@/lib/brand-focus-ring";
-import { gateArrivalsApi } from "@/lib/gate-arrivals-api";
 import { useAuth } from "@/hooks/use-auth";
 import { useColors } from "@/hooks/useColors";
 import NativeGateJournal from "@/components/work-hub/NativeGateJournal";
@@ -80,7 +77,6 @@ import {
   deleteGateEvidence,
   fetchGatekeeperRecentVisits,
   fetchGatekeeperVisits,
-  gateAdmit,
   gatekeeperCheckOut,
   readGatePlate,
   submitGatekeeperVisit,
@@ -260,7 +256,7 @@ function GatekeeperWorkspace() {
   const [purpose, setPurpose] = useState("");
   const [notes, setNotes] = useState("");
   const [offlineCaptureOpen, setOfflineCaptureOpen] = useState(false);
-  const [presenceView, setPresenceView] = useState<"arrivals" | "active" | "departures">("active");
+  const [presenceView, setPresenceView] = useState<"active" | "departures">("active");
   const [visibleCard, setVisibleCard] = useState<"entry" | "log">("entry");
   const [panelFullscreen, setPanelFullscreen] = useState(false);
   const [panelHeight, setPanelHeight] = useState(0);
@@ -324,7 +320,6 @@ function GatekeeperWorkspace() {
   const [areaDestination, setAreaDestination] = useState<{ id?: string; spoken?: string; stationId?: string } | null>(null);
   const areaDestinationRef = useRef(areaDestination);
   const [platePhotoUrl, setPlatePhotoUrl] = useState<string | null>(null);
-  const [arrivalDraft, setArrivalDraft] = useState<GateArrival | null>(null);
   const gateScrollRef = useRef<ScrollView>(null);
   const plateInputRef = useRef<React.ElementRef<typeof TextInput>>(null);
   const firstNameInputRef = useRef<React.ElementRef<typeof TextInput>>(null);
@@ -339,7 +334,7 @@ function GatekeeperWorkspace() {
       setTimeout(() => input.current?.focus(), 0);
       return true;
     };
-    const showLog = (view?: "arrivals" | "active" | "departures") => () => {
+    const showLog = (view?: "active" | "departures") => () => {
       setVisibleCard("log");
       if (view) setPresenceView(view);
       return true;
@@ -351,8 +346,10 @@ function GatekeeperWorkspace() {
       registerAskVControlAliases(paths, "company", focus(companyInputRef, "entry")),
       registerAskVControlAliases(paths, "gateEntry", () => { setVisibleCard("entry"); return true; }),
       registerAskVControlAliases(paths, "gateLog", showLog()),
-      registerAskVControlAliases(paths, "gateLogArrivals", showLog("arrivals")),
+      registerAskVControlAliases(paths, "gateLogArrivals", showLog("active")),
+      registerAskVControlAliases(paths, "gateLogCheckedIn", showLog("active")),
       registerAskVControlAliases(paths, "gateLogOnSite", showLog("active")),
+      registerAskVControlAliases(paths, "gateLogCheckedOut", showLog("departures")),
       registerAskVControlAliases(paths, "gateLogDepartures", showLog("departures")),
       registerAskVControlAliases(paths, "gateLogSearch", () => { setVisibleCard("log"); setLogSearchOpen(true); return true; }),
     ];
@@ -388,12 +385,6 @@ function GatekeeperWorkspace() {
   const checkoutReviewRef = useRef<ActiveVisit | undefined>(undefined);
   checkoutReviewRef.current = voiceCheckoutMatches.length === 1 ? voiceCheckoutMatches[0] : undefined;
   useEffect(() => notifyGateVoiceDraftChanged(), [voiceCheckoutMatches]);
-  // A spoken check-out is confirmed on that person's Gate log row; a check-in on the entry form.
-  useEffect(() => {
-    if (!voiceCheckoutMatches.length) return;
-    setVisibleCard("log");
-    setPresenceView("active");
-  }, [voiceCheckoutMatches]);
   const [selectedPartnerId, setSelectedPartnerId] = useState<number | null>(
     null,
   );
@@ -757,10 +748,6 @@ function GatekeeperWorkspace() {
       if (voiceMountedRef.current) setVoiceTranscribing(true);
       const transcript = await transcribeAskVRecording(uri);
       if (!voiceMountedRef.current) return;
-      if (arrivalDraft && arrivalDraft.siteLocationId !== selectedSiteId) {
-        Alert.alert(t("visitor.error"), t("gateArrivalReview.wrongSite"));
-        return;
-      }
       if (gateSaveInFlightRef.current) return;
       const context = { path: "/mobile/gate", gateDraft: readGateVoiceDraft() };
       if (gateDictation.current.hear(context, transcript)) return;
@@ -893,7 +880,6 @@ function GatekeeperWorkspace() {
     setCheckInDestination(null);
     captureState.current = { pending: false, error: "", id: recognitionSequence.current + 1 };
     setEntryError(null);
-    setArrivalDraft(null);
     draftRef.current = {
       firstName: "",
       lastName: "",
@@ -946,7 +932,7 @@ function GatekeeperWorkspace() {
       ? { gateChoices: gateLocations.data!.stations.map((gate) => ({ id: gate.id, name: gate.name })) } : {}),
     platePhotoUrl: platePhotoUrl ?? undefined,
     vehiclePhotoUrl: vehiclePhotoUrl ?? undefined,
-    gateCapture: { images: captureImages, ...(arrivalDraft ? { arrivalRunId: arrivalDraft.runId } : {}) },
+    gateCapture: { images: captureImages },
     latitude: origin?.latitude,
     longitude: origin?.longitude,
   };
@@ -1075,7 +1061,6 @@ function GatekeeperWorkspace() {
       platePhotoUrl,
       vehiclePhotoUrl,
       captureImages,
-      arrivalDraft,
       origin?.latitude,
       origin?.longitude,
     ],
@@ -1103,8 +1088,8 @@ function GatekeeperWorkspace() {
   })), []);
   useEffect(() => notifyVoicePageContextChanged(), [vehiclePlate, plateState, plateStateError, firstName, lastName, company, visibleCard]);
   useEffect(() => {
-    if (voiceCheckInPending || voiceListening || voiceTranscribing || arrivalDraft) setVisibleCard("entry");
-  }, [voiceCheckInPending, voiceListening, voiceTranscribing, arrivalDraft]);
+    if (voiceCheckInPending || voiceListening || voiceTranscribing) setVisibleCard("entry");
+  }, [voiceCheckInPending, voiceListening, voiceTranscribing]);
 
   useEffect(() => {
     let cancelled = false;
@@ -1163,11 +1148,8 @@ function GatekeeperWorkspace() {
     (visit) =>
       selectedSiteId == null || visit.siteLocationId === selectedSiteId,
   );
-  const pendingVisits = selectedActiveVisits.filter(
-    (visit) => visit.admissionStatus === "pending",
-  );
   const onSiteVisits = selectedActiveVisits.filter(
-    (visit) => visit.admissionStatus !== "pending",
+    (visit) => !visit.checkOutTime && visit.admissionStatus !== "pending",
   );
   const logTraffic = useQuery({
     queryKey: ["gate-area-traffic", user?.id, activeMembershipId, selectedSiteId, selectedGate?.id],
@@ -1176,15 +1158,8 @@ function GatekeeperWorkspace() {
     refetchInterval: 15000,
     retry: false,
   });
-  const gateArrivals = useQuery({
-    queryKey: ["gate-arrivals", user?.id, activeMembershipId, selectedSiteId],
-    queryFn: () => gateArrivalsApi.list(selectedSiteId!),
-    enabled: !!selectedSiteId,
-    refetchInterval: 15000,
-    retry: false,
-  });
   const hasSecureAreas = (logTraffic.data ?? areaTraffic.data)?.gates.some(
-    (gate) => gate.topology?.area || gate.topology?.destinations?.length,
+    gate => gate.topology?.area || gate.topology?.destinations?.length,
   ) ?? false;
   const recentDepartures = (recentVisits.data ?? [])
     .filter((visit) => visit.siteLocationId === selectedSiteId && !!visit.checkOutTime)
@@ -1192,39 +1167,37 @@ function GatekeeperWorkspace() {
     .slice(0, 100);
   const matchesLog = (visit: { firstName?: string | null; lastName?: string | null; company?: string | null; vehiclePlate?: string | null }) =>
     gateLogMatches(logSearch, [`${visit.firstName ?? ""} ${visit.lastName ?? ""}`, visit.company, visit.vehiclePlate]);
-  const shownPending = pendingVisits.filter(matchesLog);
   const shownOnSite = onSiteVisits.filter(matchesLog);
   const shownDepartures = recentDepartures.filter(matchesLog);
-  const shownGateArrivals = (gateArrivals.data?.arrivals ?? []).filter((row) =>
-    gateLogMatches(logSearch, [row.driverName, row.companyName, row.vehicleLabel]),
-  ).length;
-  const areaVisits = (view: "arrivals" | "on_site" | "departures") =>
-    gateActivityVisits(logTraffic.data, selectedGate?.id, view).filter(matchesLog);
+  const areaDepartures = gateActivityVisits(logTraffic.data, selectedGate?.id, "checked_out");
+  const readyToCheckOut = areaDepartures.some(visit => !visit.checkOutTime);
+  // Show the spoken checkout review in the panel containing the saved visit.
+  useEffect(() => {
+    if (!voiceCheckoutMatches.length) return;
+    setVisibleCard("log");
+    const ready = areaDepartures.some(row => !row.checkOutTime && voiceCheckoutMatches.some(match => match.id === row.id));
+    setPresenceView(ready ? "departures" : "active");
+  }, [voiceCheckoutMatches, logTraffic.data, selectedGate?.id]);
   const activityCounts = {
-    arrivals: new Set([...shownPending, ...areaVisits("arrivals")].map((visit) => visit.id)).size + shownGateArrivals,
-    active: hasSecureAreas ? areaVisits("on_site").length : shownOnSite.length,
-    departures: hasSecureAreas ? areaVisits("departures").length : shownDepartures.length,
+    active: hasSecureAreas ? gateActivityVisits(logTraffic.data, selectedGate?.id, "on_site").length : onSiteVisits.length,
+    departures: hasSecureAreas ? areaDepartures.filter(visit => visit.checkOutTime).length : recentDepartures.length,
   };
   const logLoaded = !!selectedSiteId && logTraffic.isSuccess;
   const activityAttention = useGateActivityAttention(
     JSON.stringify([user?.id, activeMembershipId, selectedSiteId, selectedGate?.id]),
     {
-      arrivals: logLoaded && activeVisits.isSuccess && gateArrivals.isSuccess ? [
-        ...pendingVisits.map((visit) => `pending:${visit.id}`),
-        ...gateActivityVisits(logTraffic.data, selectedGate?.id, "arrivals").map((visit) => gateActivityEventKey(visit, "arrivals", selectedGate?.id)),
-        ...(gateArrivals.data?.arrivals ?? []).map((run) => `run:${run.id}`),
-      ] : null,
+      arrivals: null,
       active: logLoaded && (hasSecureAreas || activeVisits.isSuccess) ? (hasSecureAreas
         ? gateActivityVisits(logTraffic.data, selectedGate?.id, "on_site").map((visit) => gateActivityEventKey(visit, "on_site", selectedGate?.id))
         : onSiteVisits.map((visit) => `visit:${visit.id}`)) : null,
       departures: logLoaded && (hasSecureAreas || recentVisits.isSuccess) ? (hasSecureAreas
-        ? gateActivityVisits(logTraffic.data, selectedGate?.id, "departures").map((visit) => gateActivityEventKey(visit, "departures", selectedGate?.id))
+        ? areaDepartures.map((visit) => gateActivityEventKey(visit, "departures", selectedGate?.id))
         : recentDepartures.map((visit) => `visit:${visit.id}:${visit.checkOutTime}`)) : null,
     },
     visibleCard === "log" ? presenceView : null,
   );
   const cardSwap = (card: "entry" | "log") => (
-    <GatePulse period={2000} active={card === "entry" && (activityAttention.arrivals || activityAttention.active || activityAttention.departures)}>
+    <GatePulse period={2000} active={card === "entry" && (readyToCheckOut || activityAttention.active || activityAttention.departures)}>
       <SphereBackButton
         size={44}
         testID={`gate-card-switch-${card}`}
@@ -1232,8 +1205,9 @@ function GatekeeperWorkspace() {
         overlay={<Feather name="copy" size={12} color="#ffffff" />}
         onPress={() => {
           if (card === "log") return setVisibleCard("entry");
-          const unread = (["departures", "arrivals", "active"] as const).find((view) => activityAttention[view]);
-          if (unread) setPresenceView(unread);
+          const unread = (["departures", "active"] as const).find((view) => activityAttention[view]);
+          if (readyToCheckOut) setPresenceView("departures");
+          else if (unread) setPresenceView(unread);
           setVisibleCard("log");
         }}
       />
@@ -1242,11 +1216,7 @@ function GatekeeperWorkspace() {
   const holdsHere = !busy && !!operatingContext.holdsGate?.(selectedSiteId, selectedGate?.id);
   const refreshLog = () => {
     void logTraffic.refetch();
-    void (presenceView === "arrivals"
-      ? Promise.all([gateArrivals.refetch(), activeVisits.refetch()])
-      : presenceView === "departures"
-        ? recentVisits.refetch()
-        : activeVisits.refetch());
+    void (presenceView === "departures" ? recentVisits.refetch() : activeVisits.refetch());
   };
 
   const fenceSentence =
@@ -1513,8 +1483,6 @@ function GatekeeperWorkspace() {
     if (!ctx) return fail(t("visitor.siteLookupFailed"));
     if ((gateLocations.data?.stations.length ?? 0) > 1 && !gateStationId)
       return fail(t("gatekeeper.selectGateLocation"));
-    if (voice && arrivalDraft && arrivalDraft.siteLocationId !== ctx.site.id)
-      return fail(t("gateArrivalReview.wrongSite"));
     const destination = readCheckInDestination();
     const statedDestination =
       destination.destinationNeedsReview && destination.destinationName
@@ -1541,7 +1509,6 @@ function GatekeeperWorkspace() {
         vehiclePhotoUrl: evidenceRef.current.vehiclePhotoUrl ?? undefined,
         gateCapture: {
           images: evidenceRef.current.captureImages,
-          ...(arrivalDraft ? { arrivalRunId: arrivalDraft.runId } : {}),
         },
         coordinates: origin,
         gateStationId,
@@ -1604,25 +1571,6 @@ function GatekeeperWorkspace() {
   };
   submitGateRef.current = onCheckIn;
 
-  const onAdmit = async (visitId: number) => {
-    if (!operatingContext.canOperate(selectedSiteId, selectedGate?.id)) {
-      Alert.alert(t("visitor.error"), t("gateOperating.readOnly"));
-      return;
-    }
-    setBusy(true);
-    try {
-      await gateAdmit(visitId);
-      await qc.invalidateQueries({ queryKey: ["gatekeeper-visits"] });
-    } catch (e) {
-      Alert.alert(
-        t("visitor.error"),
-        gateFailure(e, t("tickets.errorCheckIn")),
-      );
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const [exitCaptures, setExitCaptures] = useState<
     Record<
       number,
@@ -1660,7 +1608,6 @@ function GatekeeperWorkspace() {
     setVehiclePhotoUrl(null);
     setRecognition(null);
     setRecognitionPreview(null);
-    setArrivalDraft(null);
   }, [user?.id, activeMembershipId, selectedSiteId, selectedGate?.id]);
   const captureExit = async (visitId: number) => {
     if (busy || !operatingContext.canOperate(selectedSiteId, selectedGate?.id))
@@ -1806,32 +1753,6 @@ function GatekeeperWorkspace() {
           onLayout={event => setPanelHeight(event.nativeEvent.layout.height)}
         >
           <View style={panelFullscreen ? styles.hiddenCard : styles.pageDetails}>
-          {arrivalDraft && (
-            <View style={{ gap: 8, padding: 12 }}>
-              <Text style={{ color: colors.foreground }}>
-                {arrivalDraft.driverName} · {arrivalDraft.companyName} ·{" "}
-                {arrivalDraft.vehicleLabel}
-              </Text>
-              <Text style={{ color: colors.foreground }}>
-                {t("gateArrivalReview.notAdmitted")}
-              </Text>
-              <WorkHubMiniCardButton
-                onPress={() => {
-                  const names = (arrivalDraft.driverName ?? "")
-                    .trim()
-                    .split(/\s+/);
-                  setFirstName(names[0] ?? "");
-                  setLastName(names.slice(1).join(" "));
-                  setCompany(arrivalDraft.companyName ?? "");
-                }}
-              >
-                {t("gateArrivalReview.use")}
-              </WorkHubMiniCardButton>
-              <WorkHubMiniCardButton onPress={() => setArrivalDraft(null)}>
-                {t("gateArrivalReview.remove")}
-              </WorkHubMiniCardButton>
-            </View>
-          )}
           <NativeJournal />
           <NativeGateJournal
             siteId={selectedSiteId}
@@ -2360,7 +2281,7 @@ function GatekeeperWorkspace() {
               </View>
             </View>
             <View style={styles.logTabs} accessibilityRole="tablist">
-                {(["arrivals", "active", "departures"] as const).map((view) => {
+                {(["active", "departures"] as const).map((view) => {
                   const selected = presenceView === view;
                   const alert = activityAttention[view];
                   return (
@@ -2374,7 +2295,7 @@ function GatekeeperWorkspace() {
                     >
                       <GatePulse active={alert}>
                         <Text testID={`gate-unread-${view}`} accessibilityLabel={alert ? c("New activity not yet viewed", "Actividad nueva sin revisar") : undefined} style={[styles.logTabLabel, alert ? styles.logTabAlert : null]}>
-                          {view === "arrivals" ? c("Arrivals", "Llegadas") : view === "active" ? c("On Site", "En sitio") : c("Departures", "Salidas")}
+                          {t(view === "active" ? "gatekeeper.checkedInTab" : "gatekeeper.checkedOutTab")}
                         </Text>
                         <Text testID={`gate-count-${view}`} style={[styles.logTabCount, alert ? styles.logTabAlert : null]}>
                           {activityCounts[view]}
@@ -2388,7 +2309,7 @@ function GatekeeperWorkspace() {
               ref={logSearchRef}
               testID="gate-log-search"
               value={logSearch}
-              onChangeText={value => { setLogSearch(value); if (value.trim()) setPresenceView("active"); }}
+              onChangeText={setLogSearch}
               onBlur={() => setLogSearchOpen(false)}
               placeholder={c("Search plate, name, company", "Buscar placa, nombre, empresa")}
               placeholderTextColor="#9a9a9a"
@@ -2411,8 +2332,10 @@ function GatekeeperWorkspace() {
               search={logSearch}
               siteId={selectedSiteId}
               gateId={selectedGate?.id}
-              view={presenceView === "active" ? "on_site" : presenceView}
+              view={presenceView === "active" ? "on_site" : "checked_out"}
               onSiteExit={onCheckOut}
+              checkoutReviewIds={voiceCheckoutMatches.map(visit => visit.id)}
+              clearCheckoutReview={() => setVoiceCheckoutMatches([])}
               exitAction={(visitId) => (
                 <WorkHubMiniCardButton
                   testID={`gate-exit-photo-${visitId}`}
@@ -2424,48 +2347,10 @@ function GatekeeperWorkspace() {
                 </WorkHubMiniCardButton>
               )}
             />
-            {presenceView === "arrivals" ? (
-              <>
-                {shownPending.length > 0 ? (
-                  <Text style={[styles.logSection, { color: colors.foreground }]}>
-                    {t("gatekeeper.pendingAdmit")}
-                  </Text>
-                ) : null}
-                {shownPending.map((visit) => (
-                  <View key={visit.id} style={styles.logRow}>
-                    <View style={styles.logRowText}>
-                      <Text style={styles.logName}>{visit.firstName} {visit.lastName}</Text>
-                      <Text style={styles.logDetail}>
-                        {[visit.company, formatPlateForDisplay(visit.plateState, visit.vehiclePlate, t("gatekeeper.plateStateUnconfirmed")), visit.siteName].filter(Boolean).join(" · ")}
-                      </Text>
-                    </View>
-                    <View style={styles.logActions}>
-                      <WorkHubMiniCardButton
-                        testID={`gate-admit-${visit.id}`}
-                        disabled={busy}
-                        onPress={() => onAdmit(visit.id)}
-                      >
-                        {t("gatekeeper.admit")}
-                      </WorkHubMiniCardButton>
-                      {selectedSiteId && selectedGate ? (
-                        <GateVisitActions siteId={selectedSiteId} gateId={selectedGate.id} visit={visit} disabled={busy || !operatingContext.canOperate(selectedSiteId, selectedGate.id)} inactive={holdsHere} />
-                      ) : null}
-                    </View>
-                  </View>
-                ))}
-                <GateArrivalsCard
-                  search={logSearch}
-                  siteId={selectedSiteId}
-                  onReview={(row) => {
-                    setArrivalDraft(row);
-                    gateScrollRef.current?.scrollTo({ y: 0, animated: true });
-                  }}
-                />
-              </>
-            ) : presenceView === "departures" ? (
+            {presenceView === "departures" ? (
               hasSecureAreas || recentVisits.isLoading ? null : shownDepartures.length === 0 ? (
                 <Text style={[styles.muted, { color: colors.mutedForeground }]}>
-                  {c("No departures yet.", "Aún no hay salidas.")}
+                  {c("No completed checkouts yet.", "Aún no hay salidas.")}
                 </Text>
               ) : (
                 shownDepartures.map((visit) => (

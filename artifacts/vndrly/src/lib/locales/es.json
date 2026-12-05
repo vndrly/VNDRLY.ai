@@ -5693,6 +5693,8 @@
     "recognitionMultiple": "Se ve más de un vehículo. Tome una foto más cercana del vehículo correcto.",
     "recognitionUnavailable": "El reconocimiento no está disponible o tardó demasiado. Reintente o escriba la placa; la foto guardada sigue adjunta.",
     "historyCheckedIn": "Entrada registrada",
+    "checkedInTab": "Entrada registrada",
+    "checkedOutTab": "Salida registrada",
     "arrivalsTab": "Llegadas",
     "onSiteTab": "En sitio",
     "departuresTab": "Salidas",

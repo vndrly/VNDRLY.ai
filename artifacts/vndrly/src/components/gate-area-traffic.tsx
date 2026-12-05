@@ -1,3 +1,4 @@
+import { isPendingOuterCheckout, isPendingInnerArrival } from "@workspace/gate-booth";
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -18,7 +19,7 @@ export function useGateAreaTraffic(siteId?:number,stationId?:string) {
   const {user}=useAuth();
   return useQuery({queryKey:['gate-area-traffic',user?.userId,user?.activeMembershipId,siteId,stationId],queryFn:()=>changeOverRequest<GateAreaTrafficResponse>(`/movements?siteId=${siteId}${stationId?`&stationId=${stationId}`:""}`),enabled:!!siteId&&stationId!=="",staleTime:15000,refetchInterval:15000,retry:false});
 }
-export function GateAreaTraffic({siteId,gateId,view='all',history=false,showDestinationControls=true,showHeading=true,showFinder=true,showLoadingMessage=true,showStatusMessages=true,search='',preview,checkoutConfirmation}:{siteId?:number;gateId?:string;view?:'arrivals'|'on_site'|'departures'|'all';history?:boolean;showDestinationControls?:boolean;showHeading?:boolean;showFinder?:boolean;showLoadingMessage?:boolean;showStatusMessages?:boolean;search?:string;preview?:GateAreaTrafficResponse;checkoutConfirmation?:{visitIds:number[];confirm:(id:number)=>void;cancel:()=>void}}) {
+export function GateAreaTraffic({siteId,gateId,view='all',history=false,showDestinationControls=true,showHeading=true,showFinder=true,showLoadingMessage=true,showStatusMessages=true,search='',preview,checkoutConfirmation}:{siteId?:number;gateId?:string;view?:'arrivals'|'on_site'|'departures'|'checked_out'|'all';history?:boolean;showDestinationControls?:boolean;showHeading?:boolean;showFinder?:boolean;showLoadingMessage?:boolean;showStatusMessages?:boolean;search?:string;preview?:GateAreaTrafficResponse;checkoutConfirmation?:{visitIds:number[];confirm:(id:number)=>void;cancel:()=>void}}) {
   const query=useGateAreaTraffic(siteId,gateId),cache=useQueryClient(),{i18n}=useTranslation(),es=i18n?.language?.startsWith('es');
   const t=(en:string,spanish:string)=>es?spanish:en;
   const data = query.data ?? (query.isPending ? preview : undefined);
@@ -77,11 +78,15 @@ export function GateAreaTraffic({siteId,gateId,view='all',history=false,showDest
   const heading = showHeading ? t('Site and secure-area movements','Movimientos del sitio y áreas seguras') : undefined;
   return <section data-guidance-scope={finderScope} aria-label={heading} className="space-y-3 min-w-0">
     {heading && <h3 className="text-sm font-semibold">{heading}</h3>}
-    {area&&showFinder&&<button data-guidance-id="find-vehicle" className="text-sm text-[var(--brand-primary)]" aria-pressed={showAll} onClick={()=>setShowAll(!showAll)}>{showAll?t('Show this gate’s queue','Mostrar lista de este acceso'):t('Find someone already on site / unexpected arrival','Buscar persona en el sitio / llegada no prevista')}</button>}
+    {area&&view!=="checked_out"&&showFinder&&<button data-guidance-id="find-vehicle" className="text-sm text-[var(--brand-primary)]" aria-pressed={showAll} onClick={()=>setShowAll(!showAll)}>{showAll?t('Show this gate’s queue','Mostrar lista de este acceso'):t('Find someone already on site / unexpected arrival','Buscar persona en el sitio / llegada no prevista')}</button>}
     {showStatusMessages&&message&&<></>}
     {showStatusMessages&&query.data&&(!online||!gateId||!query.data.movementGateIds?.includes(gateId))&&<></>}
     {!visits.length&&<p className="text-sm text-muted-foreground">{search ? t('No matching visits.','No hay visitas que coincidan.') : t('No internal movements in this queue.','No hay movimientos internos en esta lista.')}</p>}
-    {visits.map(v=>{const pending=!v.checkOutTime&&(view==='arrivals'?v.presence.expectedGateId===gateId:view==='departures'&&root&&v.presence.expectedSiteExit);const hours=v.checkInTime?(Date.now()-Date.parse(v.checkInTime))/3600000:0;const canLeaveArea=area&&(isInArea(v)||showAll&&!gates.find(g=>g.id===v.presence.currentGateId)?.topology?.area);
+    {visits.map(v=>{
+    const awaitingArrival = Boolean(area && gateId && isPendingInnerArrival(v, gateId));
+    const readyToCheckOut = root && isPendingOuterCheckout(v);
+    const pending = awaitingArrival || readyToCheckOut;
+    const hours=v.checkInTime?(Date.now()-Date.parse(v.checkInTime))/3600000:0;const canLeaveArea=area&&(isInArea(v)||showAll&&!gates.find(g=>g.id===v.presence.currentGateId)?.topology?.area);
     const canConfirmArrival = Boolean(area && !isInArea(v) && (v.presence.expectedGateId === gateId || showAll));
     const showCheckoutDestination = showDestinationControls && Boolean(canLeaveArea);
     const showRouteDestination = showDestinationControls && root && view === 'on_site' &&
@@ -105,20 +110,20 @@ export function GateAreaTraffic({siteId,gateId,view='all',history=false,showDest
       ? `${t('Time on site','Tiempo en el sitio')}: ${Math.floor(Math.max(0,hours))}:${String(Math.floor(Math.max(0,hours)*60)%60).padStart(2,'0')}`
       : '';
     const presence = pending
-      ? t(view==='arrivals'?'Awaiting arrival confirmation':'Awaiting site checkout',view==='arrivals'?'Esperando confirmar llegada':'Esperando salida del sitio')
-      : v.presence.label;
-    return <article data-guidance-scope={gateGuideScope('movement', { siteId, stationId: gateId, vehicleId: v.id })} key={v.id} className={`rounded-lg border border-white/20 bg-[#27272a] p-3 space-y-2 text-sm ${pending?"gate-movement-pending":view==='on_site'&&hours>=48?"gate-movement-overdue":view==='on_site'&&hours>=24?"gate-movement-aged":""}`}>
+      ? awaitingArrival ? t('Pending arrival','Llegada pendiente') : t('Ready to check out','Listo para registrar salida')
+      : view === 'checked_out' ? t('Checked Out','Salida registrada') : root && v.presence.expectedGateId ? t('Checked In','Entrada registrada') : v.presence.label;
+    return <article data-ready-checkout={readyToCheckOut || undefined} data-guidance-scope={gateGuideScope('movement', { siteId, stationId: gateId, vehicleId: v.id })} key={v.id} className={`rounded-lg border border-white/20 bg-[#27272a] p-3 space-y-2 text-sm ${pending?"gate-movement-pending":view==='on_site'&&hours>=48?"gate-movement-overdue":view==='on_site'&&hours>=24?"gate-movement-aged":""}`}>
       <div className="gate-movement-header flex flex-wrap items-start justify-between gap-3"><div className="min-w-0 space-y-1">
         {showDestinationControls ? <>
           <strong>{v.firstName} {v.lastName}</strong><p>{visitorDetails}</p>
-          {timeOnSite && <p>{timeOnSite}</p>}<p className={pending ? "gate-pending-text" : undefined}>{presence}</p>
+          {timeOnSite && <p>{timeOnSite}</p>}<p className={readyToCheckOut ? "gate-pending-text" : awaitingArrival ? "gate-arriving" : undefined}>{presence}</p>
         </> : <>
           <h4 className="font-semibold">{v.firstName} {v.lastName}</h4>
           <p>
             {visitorDetails}{visitorDetails && timeOnSite && ' · '}
             {timeOnSite && <span className="gate-visit-time-on-site">{timeOnSite}</span>}
             {(visitorDetails || timeOnSite) && presence && ' · '}
-            <span className={pending ? "gate-pending-text" : undefined}>{presence}</span>
+            <span className={readyToCheckOut ? "gate-pending-text" : awaitingArrival ? "gate-arriving" : undefined}>{presence}</span>
           </p>
         </>}
       </div>{showDestinationControls && <div className="flex flex-wrap justify-end gap-2">{visitActions}</div>}</div>

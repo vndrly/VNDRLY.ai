@@ -24,3 +24,31 @@ it('retains operation ID on uncertain-response retry',async()=>{state.record.moc
 it('shows movement history and visit correction controls in the Gate Log card',async()=>{state.read.mockResolvedValueOnce({gates:[{id:'inner',siteId:2,name:'Inner',active:true,topology:{area:'secure',parentGateId:null}}],movementGateIds:['inner'],visits:[{id:4,firstName:'Pat',lastName:'Driver',vehiclePlate:'ABC',checkOutTime:null,movements:[{operationId:'movement-1',kind:'enter',gateId:'inner',gateName:'Inner',area:'secure',destination:'remain',at:'2026-11-23T12:00:00Z'}],presence:{currentGateId:'inner',expectedGateId:null,label:'Inside secure area'}}]});mount(true);await screen.findByText('Pat Driver');expect(screen.getByText('Movement history (1)')).toBeTruthy();fireEvent.click(screen.getByText('Edit'));expect(screen.getByText('Edit visit')).toBeTruthy();expect(screen.getByText('First name')).toBeTruthy();});
 it('sends the selected Gate Log visit correction with an operation ID',async()=>{state.read.mockResolvedValueOnce({gates:[{id:'inner',siteId:2,name:'Inner',active:true,topology:{area:'secure',parentGateId:null}}],movementGateIds:['inner'],visits:[{id:4,firstName:'Pat',lastName:'Driver',vehiclePlate:'ABC',checkOutTime:null,movements:[],presence:{currentGateId:'inner',expectedGateId:null,label:'Inside secure area'}}]});mount(true);await screen.findByText('Pat Driver');fireEvent.click(screen.getByText('Edit'));fireEvent.click(screen.getByText('Save'));await waitFor(()=>expect(state.correct).toHaveBeenCalledWith('/visit-corrections',expect.objectContaining({siteId:2,gateId:'inner',visitId:4,action:'edit',operationId:'stable-operation',details:expect.objectContaining({firstName:'Pat',lastName:'Driver'})})));});
 it('gives an on-site row a labelled Check out with Confirm, the exit photo action and Edit',async()=>{state.read.mockResolvedValueOnce({gates:[{id:'main',siteId:2,name:'Main',active:true,topology:null},{id:'inner',siteId:2,name:'Inner',active:true,topology:{area:'secure',parentGateId:'main'}}],movementGateIds:['main'],visits:[{id:9,firstName:'Sam',lastName:'Hill',vehiclePlate:'XYZ',checkInTime:'2026-11-28T10:00:00Z',checkOutTime:null,entryGateId:'main',movements:[],presence:{currentGateId:'main',expectedGateId:null,label:'Checked in at Main'}}]});const onSiteExit=vi.fn(async()=>undefined);const client=new QueryClient({defaultOptions:{queries:{retry:false}}});render(<QueryClientProvider client={client}><GateAreaTraffic siteId={2} gateId="main" view="on_site" onSiteExit={onSiteExit} exitAction={id=><button>Exit photo {id}</button>}/></QueryClientProvider>);await screen.findByText('Sam Hill');expect(screen.getByText('Exit photo 9')).toBeTruthy();expect(screen.getByText('Edit')).toBeTruthy();fireEvent.click(screen.getByTestId('gate-checkout-9'));expect(onSiteExit).not.toHaveBeenCalled();fireEvent.click(screen.getByTestId('gate-confirm-checkout-9'));await waitFor(()=>expect(onSiteExit).toHaveBeenCalledWith(9));});
+
+it('shows the outer checkout queue with a ready departure and a regular completed checkout', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const saveCheckout = vi.fn(async () => undefined);
+  const ready = {
+    id: 11, firstName: "Ready", lastName: "Driver", checkOutTime: null,
+    entryGateId: "outer", movements: [{ kind: "leave", gateId: "inner", area: "Yard", destination: "site_exit" }],
+    presence: { currentGateId: null, expectedSiteExit: true, lastConfirmedGateId: "inner" },
+  };
+  state.read.mockResolvedValueOnce({
+    gates: [
+      { id: "outer", siteId: 2, name: "Outer", topology: null },
+      { id: "inner", siteId: 2, name: "Inner", topology: { area: "Yard", parentGateId: "outer" } },
+    ],
+    movementGateIds: ["outer"],
+    visits: [ready, { ...ready, id: 12, firstName: "Completed", checkOutTime: "2026-12-04T19:00:00Z" }],
+  });
+  render(<QueryClientProvider client={client}>
+    <GateAreaTraffic siteId={2} gateId="outer" view="checked_out" onSiteExit={saveCheckout} />
+  </QueryClientProvider>);
+  expect(await screen.findByText("Ready to check out")).toBeTruthy();
+  expect(screen.getByText("Checked Out")).toBeTruthy();
+  expect(screen.queryByTestId("gate-checkout-12")).toBeNull();
+  fireEvent.click(screen.getByTestId("gate-checkout-11"));
+  expect(saveCheckout).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByTestId("gate-confirm-checkout-11"));
+  await waitFor(() => expect(saveCheckout).toHaveBeenCalledWith(11));
+});

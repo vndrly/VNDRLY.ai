@@ -525,6 +525,8 @@
     "arriving": "En camino",
     "arrivalEta": "Llegada en ~{{minutes}} min",
     "arrivalsTruncated": "La lista de viajes entrantes es limitada. Es posible que no se muestren todos los registros.",
+    "checkedInTab": "Entrada registrada",
+    "checkedOutTab": "Salida registrada",
     "historyCheckedIn": "Entrada registrada",
     "historyCheckedOut": "Salió",
     "onSiteTab": "En sitio",

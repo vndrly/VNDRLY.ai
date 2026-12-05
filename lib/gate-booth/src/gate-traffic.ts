@@ -45,6 +45,21 @@ export function matchGateCheckInDestination(value: string, destinations: ReturnT
   return matches.length === 1 ? matches[0] : undefined;
 }
 
-export type Movement={operationId:string;kind:string;gateId:string;gateName:string;area:string;destination:string;at:string;actorName?:string;actorId?:number;note?:string};
+export type Movement={operationId:string;kind:string;gateId:string;gateName:string;area:string;destination:string;destinationGateId?:string|null;at:string;actorName?:string;actorId?:number;note?:string};
 export type AreaVisit={id:number;entryGateId?:string|null;firstName:string;lastName:string;company:string|null;vehiclePlate:string|null;plateState?:string|null;checkInTime?:string;checkOutTime:string|null;movements:Movement[];presence:{currentGateId:string|null;expectedGateId:string|null;expectedSiteExit:boolean;label:string;lastConfirmedGateId?:string|null;lastConfirmedLocation?:string;intendedDestination?:string|null}};
 export type GateAreaTrafficResponse = {gates:PhysicalGate[];visits:AreaVisit[];canManage:boolean;movementGateIds:string[]};
+
+/** An outer-gate route can queue a visit at its assigned inner gate. */
+export function isPendingInnerArrival(visit: AreaVisit, gateId: string): boolean {
+  const latest = visit.movements.filter(movement =>
+    movement.kind === "route" || movement.kind === "enter" || movement.kind === "leave" || movement.kind === "site_exit").at(-1);
+  return !visit.checkOutTime && visit.presence.expectedGateId === gateId &&
+    latest?.kind === "route" && !latest.area && latest.gateId !== gateId && latest.destinationGateId === gateId;
+}
+
+/** Only a recorded secure-area departure can queue the final property checkout. */
+export function isPendingOuterCheckout(visit: AreaVisit): boolean {
+  return !visit.checkOutTime && visit.presence.expectedSiteExit &&
+    visit.movements.some(movement => movement.kind === "leave" && !!movement.area &&
+      movement.destination === "site_exit" && movement.gateId === visit.presence.lastConfirmedGateId);
+}
