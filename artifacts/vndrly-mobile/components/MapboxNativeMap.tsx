@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { StyleSheet, Text, View, type DimensionValue } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions, type DimensionValue } from "react-native";
 import MapLocatorCaption from "./MapLocatorCaption";
 import Mapbox, { type Camera as CameraHandle } from "@rnmapbox/maps";
 
@@ -11,9 +11,10 @@ import {
   useMapLocation,
   type MapCamera,
 } from "./MapCameraControls";
-import { MapLocationGlyph, MapPersonGlyph, type MapLocationIcon, type MapPersonColor } from "./MapMarkerGlyph";
+import { LOCATION_MARKER_SIZE, MapLocationGlyph, MapPersonGlyph, PERSON_MARKER_SIZE, type MapLocationIcon, type MapPersonColor } from "./MapMarkerGlyph";
 
 export type NativeMapPoint = {
+  markerOffset?: [number,number];
   id: string;
   latitude: number;
   longitude: number;
@@ -22,6 +23,7 @@ export type NativeMapPoint = {
   title?: string | null;
   fullLabel?: string;
   multilineLabel?:boolean;
+  interactiveCaption?: boolean;
   companyHeader?:{name:string;logoUrl?:string|null};
   watchStanders?:{name:string;presence:"on"|"off"|"unconfirmed"|"unavailable"}[];
   locationIcon?: MapLocationIcon;
@@ -441,6 +443,10 @@ export default function MapboxNativeMap({
         {validPoints.map((point) => {
           const selected = point.id === selectedPointId;
           const color = point.color ?? colors.primary;
+          if (Platform.OS === "ios" && point.interactiveCaption && point.fullLabel &&
+              (point.locationIcon || point.personColor) && point.id !== draggablePointId) {
+            return <LocatorMarker key={point.id} point={point} color={color} selected={selected} onPress={() => onPointPress?.(point.id)} />;
+          }
           const fullLabel=(refresh:()=>void)=><MapLocatorCaption point={point} onLoad={refresh} style={{left:point.locationIcon?34:point.personColor?22:26,top:point.locationIcon?7:point.personColor?-1:1}}/>;
           return (
             <PointMarker
@@ -486,6 +492,25 @@ export default function MapboxNativeMap({
       ) : null}
     </View>
   );
+}
+
+/** Keep the caption in the measured view so iOS can display and hit-test the whole card. */
+function LocatorMarker({ point, color, selected, onPress }: { point: NativeMapPoint; color: string; selected: boolean; onPress: () => void }) {
+  const glyphWidth = point.locationIcon ? LOCATION_MARKER_SIZE : PERSON_MARKER_SIZE;
+  const { width: windowWidth } = useWindowDimensions();
+  const labelWidth = Math.min(300, Math.max(188, windowWidth * 0.62));
+  const [width, setWidth] = useState(glyphWidth);
+  const label = [point.companyHeader?.name, point.fullLabel, ...point.watchStanders?.map(stander => stander.name) ?? []].filter(Boolean).join(", ");
+  return <Mapbox.MarkerView coordinate={[point.longitude, point.latitude]} anchor={{ x: glyphWidth / (2 * Math.max(width, glyphWidth)), y: 0.5 }}
+    allowOverlap allowOverlapWithPuck isSelected={selected}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected }} onPress={onPress}
+      onLayout={event => setWidth(event.nativeEvent.layout.width)} style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingTop: Math.max(0,(point.markerOffset?.[1] ?? 0)*2), paddingBottom: Math.max(0,-(point.markerOffset?.[1] ?? 0)*2) }}>
+      {point.locationIcon
+        ? <MapLocationGlyph kind={point.locationIcon} color={color} />
+        : point.personColor && <MapPersonGlyph color={point.personColor} />}
+      <MapLocatorCaption point={point} style={{ position: "relative", maxWidth: labelWidth, borderWidth: 1, borderColor: color }} />
+    </Pressable>
+  </Mapbox.MarkerView>;
 }
 
 /** iOS snapshots an annotation once; an image that finishes loading afterwards must ask for a redraw. */

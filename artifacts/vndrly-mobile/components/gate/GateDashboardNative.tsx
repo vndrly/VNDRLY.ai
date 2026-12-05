@@ -3,7 +3,7 @@ import { ScrollView, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import type { ChangeOverSnapshot, ChangeOverState } from "@workspace/gate-booth";
+import { scopedGateActivityStations, type ChangeOverSnapshot, type ChangeOverState } from "@workspace/gate-booth";
 import ScreenSafeArea from "@/components/ScreenSafeArea";
 import { SCREEN_TOP_GAP } from "@/lib/screen-insets";
 import { iosPageLayout } from "@/lib/ios-page-layout";
@@ -18,6 +18,7 @@ import GateDashboardWorkdayCard from "./GateDashboardWorkdayCard";
 import GateDashboardStatusNative from "./GateDashboardStatusNative";
 import GateDashboardWatchCard from "./GateDashboardWatchCard";
 import GateDashboardActivityCard from "./GateDashboardActivityCard";
+import GateActivityStations from "./GateActivityStations";
 import GateDashboardOnSiteCard from "./GateDashboardOnSiteCard";
 import GateDashboardHandoffNative from "./GateDashboardHandoffNative";
 import GateDashboardSupervisorCard from "./GateDashboardSupervisorCard";
@@ -91,7 +92,7 @@ function Dashboard() {
   const stationId = station?.id ?? "";
   useEffect(() => { if (siteId && stationId) remembered.save(Number(siteId), stationId); }, [siteId, stationId]);
   const state = useQuery({ queryKey: ["change-over-state", ...scope, stationId], enabled: Boolean(stationId), retry: false, refetchInterval: 5000, networkMode: "always", queryFn: () => changeOverRequest<ChangeOverState>(`/${stationId}/state`) });
-  const allGateIds = [...new Map((gates.data?.gates ?? []).filter(gate => sites.data?.sites.some(site => site.id === gate.siteId)).map(gate => [gate.siteId, gate.id])).values()];
+  const allGateIds = [...new Map((gates.data?.gates ?? []).filter(gate => gate.active !== false && sites.data?.sites.some(site => site.id === gate.siteId)).map(gate => [gate.siteId, gate.id])).values()];
   const allActivity = useQuery({ queryKey: ["all-gate-dashboard-activity", ...scope, allGateIds], enabled: !siteId && allGateIds.length > 0, retry: false, refetchInterval: 30000, queryFn: () => Promise.all(allGateIds.map(id => changeOverRequest<ChangeOverState>(`/${id}/state`))) });
   const current = state.data;
   const ownShift = current?.shift?.operator_id === user?.id;
@@ -148,11 +149,15 @@ function Dashboard() {
   const historyBase = (range: string) => `/gate/history?${new URLSearchParams({ siteId, stationId, range })}`;
   const gatekeeperOnDuty = onDuty && (user?.vendorRole === "gatekeeper" || user?.vendorRole === "gate_supervisor" || Boolean(user?.managedSubcontractor?.siteGrants.some(grant => grant.siteId === Number(siteId))));
   const isAdmin = user?.role === "vendor" && activeMembership?.role === "admin";
+  const activityScope = JSON.stringify([...scope, siteId, stationId]);
+  const activityGates = scopedGateActivityStations(gates.data?.gates ?? [], siteId, stationId);
+  const gateControls = sites.data && <GateActivityStations key={activityScope} scope={activityScope} gates={activityGates} sites={sites.data.sites}
+    admin={user?.role === "admin" || activeMembership?.role === "admin"} />;
   const cells: React.ReactNode[] = [];
   if (!siteId && (!selectedSite || sites.isSuccess && !allowedSite)) {
     cells.push(
       <HomeDashboardTasks key="tasks" webCard />,
-      <GateDashboardActivityCard key="activity" snapshot={aggregateGateSnapshots(allActivity.data ?? [])} historyBaseHref="/gate/history?range=24h" activityWindow={allActivity.data?.some(row => row.shift) ? undefined : "24h"} scopeLabel={c("All gates", "Todos los accesos")} liveScope={liveScope} hideUnavailable />,
+      <GateDashboardActivityCard key="activity" snapshot={aggregateGateSnapshots(allActivity.data ?? [])} historyBaseHref="/gate/history?range=24h" activityWindow={allActivity.data?.some(row => row.shift) ? undefined : "24h"} scopeLabel={c("All gates", "Todos los accesos")} liveScope={liveScope} hideUnavailable gateControls={gateControls} gateCount={activityGates.length} />,
       <GateDashboardOnSiteCard key="on-site" allGates snapshot={aggregateGateSnapshots(allActivity.data ?? [])} historyBaseHref="/gate/history?range=24h" />,
     );
   } else {
@@ -164,7 +169,7 @@ function Dashboard() {
         onTurnover={() => scroll.current?.scrollTo({ y: 20 + panelsTop.current + handoffTop.current, animated: true })}
         assumeDisabled={busy || pendingWatch || !current} />,
       <HomeDashboardTasks key="tasks" webCard />,
-      <GateDashboardActivityCard key="activity" snapshot={shown.snapshot} activityWindow={shown.shift ? undefined : "24h"} historyBaseHref={historyBase(shown.shift ? "current_shift" : "24h")} liveScope={liveScope} hideUnavailable />,
+      <GateDashboardActivityCard key="activity" snapshot={shown.snapshot} activityWindow={shown.shift ? undefined : "24h"} historyBaseHref={historyBase(shown.shift ? "current_shift" : "24h")} liveScope={liveScope} hideUnavailable gateControls={gateControls} gateCount={activityGates.length} />,
       <GateDashboardOnSiteCard key="on-site" snapshot={shown.snapshot} historyBaseHref={historyBase(shown.shift ? "current_shift" : "24h")} />,
       <View key="handoff" testID="gate-dashboard-handoff">
         <GateDashboardHandoffNative key={`${user?.id}:${stationId}:${shown.shift?.id ?? "none"}`} stationId={stationId} current={shown} gatekeeperOnDuty={gatekeeperOnDuty} online={!!current} readError={false} pendingWatch={pendingWatch} onWebAction={() => setAssumeOpen(true)} onChanged={() => void state.refetch()} />

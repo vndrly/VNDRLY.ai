@@ -1,7 +1,7 @@
 import { useGateSelectorOptions } from "@/hooks/use-gate-selector-options";
 import { aggregateGateSnapshots } from "@/lib/aggregate-gate-snapshots";
 import { embeddedIosGatePage, iosPreviewParentOrigin } from "@/lib/gate-dashboard-session";
-import { suggestGateFromGps, type GateLocationObservation } from "@workspace/gate-booth";
+import { scopedGateActivityStations, suggestGateFromGps, type GateLocationObservation } from "@workspace/gate-booth";
 import { useGateOperatingContext } from "@/hooks/use-gate-operating-context";
 import { readGateSelection, useGateSelection, saveGateSelection } from "@/lib/gate-selection";
 import GateDailyBillingPanel from "@/components/gate-daily-billing-panel";
@@ -9,6 +9,7 @@ import { CardHeading } from "@/components/ui/card-heading";
 import { GateShiftNoteContent } from "@/components/gate-shift-note-content";
 import GateShiftNotesList from "@/components/gate-shift-notes-list";
 import { GateActivityCard } from "@/components/gate-activity-card";
+import { GateActivityStations } from "@/components/gate-activity-stations";
 import { GateDashboardLiveSummary } from "@/components/gate-dashboard-live-summary";
 import WorkdayControls from "@/components/workday-controls";
 import GateHandoffDesk from "@/components/gate-handoff-desk";
@@ -73,12 +74,14 @@ export function ShiftSnapshotView({
   activityWindow,
   liveScope,
   allGates = false,
+  gateControls,
 }: {
   snapshot: ChangeOverSnapshot | null;
   historyBaseHref?: string;
   activityWindow?: "24h";
   liveScope?: string;
   allGates?: boolean;
+  gateControls?: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
   const es = (i18n?.language ?? "en").startsWith("es"), c = (en: string, spanish: string) => es ? spanish : en;
@@ -123,7 +126,7 @@ export function ShiftSnapshotView({
     return <>
       <div id="gate-activity-native-slot" data-snapshot={snapshot ? JSON.stringify(snapshot) : ""} data-history-base-href={historyBaseHref} data-activity-window={activityWindow ?? ""} data-scope-label={allGates ? c("All gates", "Todos los accesos") : ""}
         data-check-ins={snapshot?.metrics.checkIns} data-check-outs={snapshot?.metrics.checkOuts} data-pending-admission={snapshot?.metrics.pendingAdmission} data-items-to-review={snapshot?.exceptions.length} data-since={allGates ? undefined : snapshot?.startedAt}>
-        <GateActivityCard snapshot={snapshot} historyBaseHref={historyBaseHref} activityWindow={activityWindow} liveScope={liveScope} scopeLabel={allGates ? c("All gates", "Todos los accesos") : undefined} />
+        <GateActivityCard snapshot={snapshot} historyBaseHref={historyBaseHref} activityWindow={activityWindow} liveScope={liveScope} scopeLabel={allGates ? c("All gates", "Todos los accesos") : undefined} gateControls={gateControls} />
       </div>
       <div id="gate-on-site-native-slot" data-all-gates={allGates ? "1" : "0"}>
       <WorkspacePanel title={c("On site", "En el sitio")} subtitle={allGates ? c("Recorded presence across all gates", "Presencia registrada en todos los accesos") : snapshot?.linkedScope?.name ? `${snapshot.linkedScope.name} · ${c("Shared linked-gate presence", "Presencia compartida de accesos vinculados")}` : c("Recorded presence across this site", "Presencia registrada en este sitio")} icon={Users}>
@@ -293,6 +296,10 @@ function GateChangeOverContent({ history, selectionKey }: { history: boolean; se
     setSelectedSite(""); setSelectedStation(""); saveGateSelection(user, 0, "");
   }, [history, discovery.isSuccess, allowedStation, selectedStation, user?.userId, user?.activeMembershipId]);
   const stationId = history ? selectedStation || stations.data?.stations[0]?.id || "" : selectedStation;
+  const activityScope = JSON.stringify([...gateScope, siteId, stationId]);
+  const gateControls = discovery.data && <GateActivityStations key={activityScope} scope={activityScope}
+    sites={discovery.data.sites} gates={scopedGateActivityStations(discovery.data.gates, siteId, stationId)}
+    admin={user?.role === "admin" || Boolean(user?.availableMemberships?.some(membership => membership.id === user.activeMembershipId && membership.role === "admin"))} />;
   useEffect(()=>{if(!history && selectedSite && selectedStation && siteId && stationId && !sites.isLoading && !stations.isLoading) saveGateSelection(user,Number(siteId),stationId);},[history,siteId,stationId,sites.isLoading,stations.isLoading,user?.userId,user?.activeMembershipId]);
   const dashboardScope = user?.userId ? JSON.stringify([...gateScope, user.role, user.vendorRole]) : undefined;
   const trafficScope = dashboardScope && stationId ? `${dashboardScope}:${stationId}` : undefined;
@@ -612,7 +619,7 @@ function GateChangeOverContent({ history, selectionKey }: { history: boolean; se
       </div>}
       {!history && !siteId && <div className="gate-dashboard-panels" data-testid="all-gates-dashboard">
         <div id="gate-tasks-native-slot"><DashboardTasks liveScope={`${user?.userId}:all-gates`} /></div>
-        <ShiftSnapshotView allGates snapshot={allSnapshot} liveScope={`${user?.userId}:all-gates`} historyBaseHref="/gate/history?range=24h" activityWindow={allActivity.data?.some(state => state.shift) ? undefined : "24h"} />
+        <ShiftSnapshotView allGates snapshot={allSnapshot} liveScope={`${user?.userId}:all-gates`} historyBaseHref="/gate/history?range=24h" activityWindow={allActivity.data?.some(state => state.shift) ? undefined : "24h"} gateControls={gateControls} />
       </div>}
       {!history && Boolean(siteId) && (
           <div className="gate-dashboard-panels">
@@ -620,7 +627,7 @@ function GateChangeOverContent({ history, selectionKey }: { history: boolean; se
               <GateWatchSummary stationId={stationId} current={current} onAssume={openWatch} onHandoff={()=>void act(releaseWatch)} assumeDisabled={busy || !online || Boolean(pendingWatch) || state.isError} liveScope={dashboardScope} />
             </div>
             <div id="gate-tasks-native-slot"><DashboardTasks liveScope={dashboardScope} /></div>
-            <ShiftSnapshotView snapshot={current?.snapshot ?? null} liveScope={trafficScope} activityWindow={current?.shift ? undefined : "24h"} historyBaseHref={`/gate/history?${new URLSearchParams({ siteId, stationId, range: current?.shift ? "current_shift" : "24h" })}`} />
+            <ShiftSnapshotView snapshot={current?.snapshot ?? null} liveScope={trafficScope} activityWindow={current?.shift ? undefined : "24h"} historyBaseHref={`/gate/history?${new URLSearchParams({ siteId, stationId, range: current?.shift ? "current_shift" : "24h" })}`} gateControls={gateControls} />
             <div id="gate-handoff-native-slot" data-station-id={stationId} data-phase="ready" data-current={JSON.stringify(current)} data-gatekeeper-on-duty={onDuty && (user?.vendorRole === "gatekeeper" || user?.vendorRole === "gate_supervisor" || Boolean(user?.managedSubcontractor?.siteGrants.some(grant=>grant.siteId===Number(siteId)))) ? "1" : "0"} data-online={online ? "1" : "0"} data-read-error={state.isError ? "1" : "0"} data-pending-watch={pendingWatch ? "1" : "0"}>
             <GateHandoffDesk key={`${user?.userId}:${stationId}`} stationId={stationId} current={current} ownWatch={ownShift} gatekeeperOnDuty={onDuty && (user?.vendorRole === "gatekeeper" || user?.vendorRole === "gate_supervisor" || Boolean(user?.managedSubcontractor?.siteGrants.some(grant=>grant.siteId===Number(siteId))))} busy={busy} online={online} readError={!current || state.isError}
               notes={notes} onNotesChange={setNotes} itemText={itemText} onItemTextChange={setItemText}

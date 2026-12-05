@@ -17,11 +17,13 @@ on:
       - "scripts/work-hub-*-migration.mjs"
       - "scripts/provision-work-hub-audio.sh"
       - "scripts/provision-assistant-discovery.sh"
+      - "scripts/companygo-seed-deploy-guard.mjs"
       - ".github/workflows/deploy-api.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: vndrly-production-api
@@ -63,6 +65,19 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends sshpass
 
+      - name: Find last successful API deployment for fixture changes
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          successful_api_sha="$(gh api 'repos/${{ github.repository }}/actions/workflows/deploy-api.yml/runs?branch=main&status=success&per_page=1' --jq '.workflow_runs[0].head_sha // empty')"
+          if [ -n "$successful_api_sha" ] && [[ ! "$successful_api_sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "Invalid successful API deployment baseline" >&2
+            exit 1
+          fi
+          printf 'SUCCESSFUL_API_SHA=%s\n' "$successful_api_sha" >> "$GITHUB_ENV"
+
       - name: Fetch, build, migrate, and restart API
         shell: bash
         env:
@@ -94,7 +109,7 @@ jobs:
             -o PubkeyAuthentication=no \
             -o StrictHostKeyChecking=accept-new \
             "$VPS_USER@$VPS_HOST" \
-            "EXPECTED_SHA=$EXPECTED_SHA RELAY_HOST=$VPS_HOST bash -s" <<'REMOTE'
+            "EXPECTED_SHA=$EXPECTED_SHA SUCCESSFUL_API_SHA=$SUCCESSFUL_API_SHA RELAY_HOST=$VPS_HOST bash -s" <<'REMOTE'
           set -euo pipefail
           trap 'sudo rm -f /tmp/vndrly-assemblyai-key /tmp/vndrly-massive-key' EXIT
           APP_DIR=/var/www/vndrly
@@ -227,7 +242,14 @@ jobs:
           sudo -u vndrly env HOME=/home/vndrly DATABASE_URL="$database_url" pnpm --filter @workspace/db run migrate:fleet-compliance
           sudo -u vndrly env HOME=/home/vndrly DATABASE_URL="$database_url" pnpm --filter @workspace/db run migrate:fleet-pricing
           sudo -u vndrly env HOME=/home/vndrly DATABASE_URL="$database_url" pnpm --filter @workspace/api-server run migrate:fleet-mobile-workflows
-          (cd /var/www/vndrly/artifacts/api-server && sudo -u vndrly env HOME=/home/vndrly node --env-file=/var/www/vndrly/.env.production --import tsx scripts/seed-companygo-fleet-workflows.ts --apply)
+          # Checkout HEAD may belong to a failed attempt. Compare only with the
+          # last fully successful API workflow; never suppress a required seed failure.
+          companygo_seed_action="$(sudo -u vndrly node scripts/companygo-seed-deploy-guard.mjs "$SUCCESSFUL_API_SHA" "$EXPECTED_SHA")"
+          if [ "$companygo_seed_action" = run ]; then
+            (cd /var/www/vndrly/artifacts/api-server && sudo -u vndrly env HOME=/home/vndrly node --env-file=/var/www/vndrly/.env.production --import tsx scripts/seed-companygo-fleet-workflows.ts --apply)
+          else
+            echo "Skipping CompanyGo fixture/storage provisioning: inputs unchanged since successful API deployment $SUCCESSFUL_API_SHA"
+          fi
           demo_database_url="$(sudo sed -n 's/^DEMO_DATABASE_URL=//p' .env.production | head -n 1)"
           if [ -n "$demo_database_url" ]; then
             sudo -u vndrly env HOME=/home/vndrly DATABASE_URL="$database_url" DEMO_DATABASE_URL="$demo_database_url" pnpm --filter @workspace/db run migrate:ios-parity-demo

@@ -1,7 +1,7 @@
 import MapLocatorCaption from "./MapLocatorCaption";
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Image, Text, View, PanResponder } from "react-native";
+import { Image, Text, View, PanResponder, type GestureResponderEvent } from "react-native";
 import Svg, { Circle, Polyline } from "react-native-svg";
 import { LOCATION_MARKER_SIZE, MapLocationGlyph, MapPersonGlyph, PERSON_MARKER_SIZE, type MapPersonColor } from "./MapMarkerGlyph";
 import { readMapboxAccessToken, type MapboxMapStyle } from "@/lib/maps";
@@ -42,11 +42,13 @@ export default function MapboxWebPreview({
   onUserLocation,
   zoomCommand,
   onMapPress,
+  onMapLongPress,
   userPersonColor,
 }: {
   userPersonColor?: MapPersonColor;
   zoomCommand?: { sequence: number; delta: number };
   onMapPress?: (latitude: number, longitude: number) => void;
+  onMapLongPress?: (latitude: number, longitude: number) => void;
   showControls?: boolean;
   borderless?: boolean;
   initialCamera?: MapCamera;
@@ -81,6 +83,7 @@ export default function MapboxWebPreview({
       Math.abs(p.longitude) <= 180,
   );
   const [measuredHeight, setMeasuredHeight] = useState(0);
+  const surface = useRef<React.ElementRef<typeof Pressable>>(null);
   const h = typeof height === "number" ? height : measuredHeight || 500,
     w = Math.max(100, width - 4),
     mapHeight = h - 4,
@@ -208,6 +211,19 @@ export default function MapboxWebPreview({
     ih +
     "?attribution=false&logo=false&access_token=" +
     encodeURIComponent(token ?? "");
+  const visitCoordinate = (event: GestureResponderEvent, handler?: (latitude: number, longitude: number) => void) => {
+    if (!handler) return;
+    const { locationX, locationY, changedTouches, touches } = event.nativeEvent;
+    const pointer = changedTouches?.[0] ?? touches?.[0] ?? event.nativeEvent;
+    const { pageX, pageY } = pointer;
+    const target = surface.current as unknown as HTMLElement | null;
+    const rect = target?.getBoundingClientRect?.();
+    const localX = rect && Number.isFinite(pageX) ? pageX - window.scrollX - rect.left : locationX;
+    const localY = rect && Number.isFinite(pageY) ? pageY - window.scrollY - rect.top : locationY;
+    if (!Number.isFinite(localX) || !Number.isFinite(localY)) return;
+    const [longitude, latitude] = mapCoordinate(x + (localX - w / 2) / scale, y + (localY - mapHeight / 2) / scale);
+    handler(latitude, longitude);
+  };
   return (
     <View
       onLayout={(event) => { setWidth(event.nativeEvent.layout.width); setMeasuredHeight(event.nativeEvent.layout.height); }}
@@ -245,13 +261,11 @@ export default function MapboxWebPreview({
               }}
             >
               <Pressable
+                ref={surface}
                 accessible={false}
-                disabled={!onMapPress}
-                onPress={(event: any) => {
-                  const { locationX, locationY } = event.nativeEvent;
-                  const [longitude, latitude] = mapCoordinate(x + (locationX - w / 2) / scale, y + (locationY - mapHeight / 2) / scale);
-                  onMapPress?.(latitude, longitude);
-                }}
+                disabled={!onMapPress && !onMapLongPress}
+                onPress={onMapPress ? event => visitCoordinate(event, onMapPress) : undefined}
+                onLongPress={onMapLongPress ? event => visitCoordinate(event, onMapLongPress) : undefined}
               >
                 <Image
                   accessibilityLabel="Coverage map"
@@ -276,12 +290,13 @@ export default function MapboxWebPreview({
                     accessibilityLabel={point.title ?? point.id}
                     accessibilityState={{ selected: selectedPointId === point.id }}
                     onPress={() => onPointPress?.(point.id)}
-                    style={{ position: "absolute", left: left - glyph / 2, top: top - glyph / 2, width: glyph, height: glyph, transform: [{ scale: selectedPointId === point.id ? 1.25 : 1 }] }}
+                    style={{ position: "absolute", left: left - glyph / 2 + (point.markerOffset?.[0] ?? 0), top: top - glyph / 2 + (point.markerOffset?.[1] ?? 0), width: glyph, height: glyph, transform: [{ scale: selectedPointId === point.id ? 1.25 : 1 }] }}
                   >
                     {"locationIcon" in point && point.locationIcon
                       ? <MapLocationGlyph kind={point.locationIcon} color={point.color ?? colors.primary} />
                       : <MapPersonGlyph color={(point as NativeMapPoint).personColor!} />}
-                    <MapLocatorCaption point={point} style={{left:glyph+2,top:glyph/2-8}}/>
+                    <MapLocatorCaption point={point} style={{ left: glyph + 2, top: glyph / 2 - 8,
+                      ...(point.interactiveCaption ? { width: Math.min(300, Math.max(188, w * 0.62)), maxWidth: 300 } : {}) }} />
                   </Pressable>
                 );
                 return (

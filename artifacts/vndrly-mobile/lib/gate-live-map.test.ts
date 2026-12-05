@@ -1,3 +1,4 @@
+import { expandDeviceStaff } from "@workspace/gate-booth";
 import { describe, expect, it } from "vitest";
 import { phoneLocatorLines, watchPresence, ageText, askVMapView, liveMapPoints, mapSummary, ownVisibility, parseSavedMapView, personPosition, personStatus, staffGroups, type LiveCoverage, type LiveStaff } from "./gate-live-map";
 
@@ -79,4 +80,34 @@ it("native phone facts retain ordered lines, correct pin coordinates and truthfu
 it("native watch checks use exact gate GPS, keep offline gray and own unconfirmed amber",()=>{
  const gate={...coverage.gates[0],latitude:35.5,longitude:-97.5,geofenceRadiusM:50};
  expect(watchPresence(live,gate,now)).toBe("on");expect(watchPresence({...live,location:{...at(0),latitude:35.51}},gate,now)).toBe("off");expect(watchPresence(last,gate,now)).toBe("unavailable");expect(watchPresence({...live,fresh:false},gate,now,1)).toBe("unconfirmed");
+});
+
+
+describe("separate authorized work devices", () => {
+  it("plots both overlapping reports independently and suppresses the device without consent", () => {
+    const staff = expandDeviceStaff([{...live, deviceLocations: [
+      { deviceId:"phone",deviceName:"iPhone",location:at(0),fresh:true,locationReason:"current" },
+      { deviceId:"tablet",deviceName:"iPad",location:null,lastKnownLocation:at(14),fresh:false,locationReason:"stale" },
+      { deviceId:"off",deviceName:"Private",location:at(0),fresh:true,locationReason:"sharing_off" },
+    ]}]);
+    const points = liveMapPoints({...coverage,gates:[],pins:[],vehicles:[],staff},now);
+    expect(points.map(point=>point.id)).toEqual(["staff:1:device:phone","staff:1:device:tablet"]);
+    expect(points.map(point=>point.title)).toEqual(["Ana Live · iPhone","Ana Live · iPad"]);
+    expect(points[0].latitude).toBe(points[1].latitude);
+    expect(points[0].longitude).toBe(points[1].longitude);
+    expect(points[0].markerOffset).not.toEqual(points[1].markerOffset);
+    expect(points[1].color).toBe("#d97706");
+  });
+});
+
+
+it("omits motion and duration claims for device reports without motion metadata",()=>{
+ const [device]=expandDeviceStaff([{...live,deviceLocations:[{deviceId:"phone",deviceName:"iPhone",location:at(0),fresh:true,locationReason:"current"}]}]);
+ const lines=phoneLocatorLines(device,now);
+ expect(lines).not.toContain("Stationary");
+ expect(lines.some(line=>line.startsWith("Time on location:"))).toBe(false);
+ expect(lines).toContain("Current location: 35.50000, -97.50000");
+ const stopped=phoneLocatorLines({...device,motion:{state:"stopped",speedMps:0,capturedAt:at(0).capturedAt,stoppedSince:at(3).capturedAt}},now);
+ expect(stopped).toContain("Stationary");
+ expect(stopped).toContain("Time on location: 3 min");
 });

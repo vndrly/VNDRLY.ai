@@ -30,6 +30,8 @@ export function AskVCompanion() {
     return () => window.removeEventListener("vndrly-gate-map-askv", update);
   }, []);
   const [sendError, setSendError] = useState("");
+  const [mapRequest, setMapRequest] = useState("");
+  const [mapSending, setMapSending] = useState(false);
   const [gateDraft, setGateDraft] = useState(readGateVoiceDraft);
   const focusEntered = useRef(false);
   const focusReply = useRef<string | number | undefined>(undefined);
@@ -126,7 +128,7 @@ export function AskVCompanion() {
   const target = mapPanel?.target ?? document.getElementById("askv-conversation-slot");
   const visible = mapPanel ? mapPanel.open : !voice.asleep && (showReview || (open && mode === "askv") || (live && Boolean(voice.error || voice.paused)));
   return <>
-    {visible && target && createPortal(<section data-guidance-surface className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 py-1 text-gray-100" style={{ backgroundColor: ASKV_PANE_BG }} data-testid="askv-top-conversation" aria-label="AskV">
+    {visible && target && createPortal(<section data-guidance-surface className={mapPanel ? "gate-map-askv-content" : "flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 py-1 text-gray-100"} style={{ backgroundColor: ASKV_PANE_BG }} data-testid="askv-top-conversation" aria-label="AskV">
       {review && entryOpen ? <div data-testid="askv-live-check-in" className="text-sm leading-5" aria-live="polite">
         <div>{checkout ? c(`Check out${where}:`, `Registrar salida${where}:`) : c(`Check in${where}:`, `Registrar entrada${where}:`)}</div>
         <div className="min-h-5">{[review.firstName, review.lastName].filter(Boolean).join(" ")}</div>
@@ -138,17 +140,32 @@ export function AskVCompanion() {
           <button type="button" className="min-h-11 text-[var(--brand-primary)] underline underline-offset-2 cursor-pointer" onClick={() => void voice.sendText("confirm")}>{c("Confirm?", "¿Confirmar?")}</button>
           {pauseToggle}
         </div>
-      </div> : <><button type="button" className="min-h-11" onClick={() => setMore(value => !value)}>{c("More", "Más")}</button>{pauseToggle}<button type="button" className="next-steps-icon-button self-end" hidden={Boolean(mapPanel)} onClick={() => { setOpen(false); voice.closePanel(); }} aria-label={c("Close AskV", "Cerrar AskV")}>×</button>
+      </div> : <>{!mapPanel && <><button type="button" className="min-h-11" onClick={() => setMore(value => !value)}>{c("More", "Más")}</button><button type="button" className="next-steps-icon-button self-end" onClick={() => { setOpen(false); voice.closePanel(); }} aria-label={c("Close AskV", "Cerrar AskV")}>×</button></>}{!mapPanel && pauseToggle}
       {gateDraft && gateCheckInFocusAvailable({ path: window.location.pathname, gateDraft }) && <div data-testid="askv-live-check-in" className="flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label={c("Current check-in", "Registro actual")}>
         {[ ["firstName", c("First name", "Nombre")], ["lastName", c("Last name", "Apellido")], ["vehiclePlate", c("Tag", "Placa")], ["plateState", c("State", "Estado")], ["company", c("Company", "Empresa")] ].map(([key, label]) => gateDraft[key] ? <span key={key}>{label}: {String(gateDraft[key])}</span> : null)}
       </div>}
       {(voice as typeof voice & {focusMode?:boolean}).focusMode && <div data-testid="askv-focus-dialog">{latestUser?.content}</div>}
       <div data-testid="askv-top-reply" role="log" aria-live="polite" aria-label={c("AskV reply", "Respuesta de AskV")}
         className="min-w-0 flex-1 overflow-y-auto overscroll-contain break-words text-sm leading-5 [&_p]:mb-2 [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_pre]:overflow-auto"
-        style={{ maxHeight: "min(28vh, 280px)", overflowWrap: "anywhere" }}><AssistantMarkdown text={message} /></div>
+        style={{ maxHeight: mapPanel ? "min(15dvh, 104px)" : "min(28vh, 280px)", overflowWrap: "anywhere" }}><AssistantMarkdown text={message} /></div>
+      {mapPanel && !nativeState && <form className="gate-map-askv-composer" onSubmit={async event => {
+        event.preventDefault();
+        const text = mapRequest.trim();
+        if (!text || mapSending || assistant?.streaming) return;
+        setMapSending(true);
+        setSendError("");
+        try { await voice.sendText(text); setMapRequest(""); }
+        catch { setSendError(c("Could not send. Try again.", "No se pudo enviar. Inténtalo de nuevo.")); }
+        finally { setMapSending(false); }
+      }}>
+        <AskVStatusIndicator />
+        {pauseToggle}
+        <input aria-label={c("Ask V about the map", "Preguntar a V sobre el mapa")} placeholder={c("Ask V…", "Pregunta a V…")} value={mapRequest} onChange={event => setMapRequest(event.target.value)} />
+        <button type="submit" disabled={!mapRequest.trim() || mapSending || assistant?.streaming}>{c("Send", "Enviar")}</button>
+      </form>}
       {!focused && nativeState?.confirmationReference && <button type="button" className="min-h-11" disabled={nativeSending || nativeState.busy} onClick={() => nativeSend(undefined,nativeState.confirmationReference)}>{c("Confirm current request", "Confirmar solicitud actual")}</button>}
-      {!focused && !nativeState && <AskVGateHelperOffer question={latestUser?.content ?? ""} workflowOffer={latestReply?.gateWorkflowOffer} setupProgress={latestReply?.gateSetupProgress} toolCalls={latestReply?.toolCalls} />}
-      {more && <Suspense fallback={null}><AssistantPanel embedded open onOpenChange={setMore} /></Suspense>}
+      {!mapPanel && !focused && !nativeState && <AskVGateHelperOffer question={latestUser?.content ?? ""} workflowOffer={latestReply?.gateWorkflowOffer} setupProgress={latestReply?.gateSetupProgress} toolCalls={latestReply?.toolCalls} />}
+      {!mapPanel && more && <Suspense fallback={null}><AssistantPanel embedded open onOpenChange={setMore} /></Suspense>}
       </>}
     </section>, target)}
 

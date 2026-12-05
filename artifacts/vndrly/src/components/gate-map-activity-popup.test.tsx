@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, expect, it, vi } from "vitest";
 const read = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/change-over-api", () => ({ changeOverRequest: read }));
+vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ user: { userId: 1, role: "admin" } }) }));
 import { GateMapActivityPopup } from "./gate-map-activity-popup";
 afterEach(() => { cleanup(); vi.clearAllMocks(); vi.unstubAllGlobals(); });
 it("labels an inactive gate beside its name", async () => {
@@ -13,6 +14,29 @@ it("labels an inactive gate beside its name", async () => {
 });
 const data = { stationId: "a", siteId: 1, scope: "gate_attributed", generatedAt: "2026-10-28T20:00:00Z", startedAt: "2026-10-28T08:00:00Z", window: "current_shift", metrics: { checkIns: 4, checkOuts: 1, pendingAdmission: 5, itemsToReview: 6 } };
 const show = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><GateMapActivityPopup stationId="a" siteId={1} siteName="Site A" gateName="Main Gate" userId={1} historical es={false} onEnter={() => {}} onLeave={() => {}} /></QueryClientProvider>);
+it("uses the watch-ending closure on an authorized gate's map card", async () => {
+  read.mockImplementation(async (path: string) => {
+    if (path === "/selector-options") return {
+      sites: [{ id: 1, name: "Site A", supervisor: true }],
+      gates: [{ id: "a", siteId: 1, name: "Main Gate", active: true, version: 2 }],
+    };
+    if (path === "/a/activity/closure-options") return { gates: [], defaultGateId: null, watch: { id: "watch-a", operatorName: "Synthetic gatekeeper" } };
+    if (path === "/a/activity/status") return { active: false, stationId: "a", version: 3, endedWatchId: "watch-a", receivingGate: null };
+    return data;
+  });
+  render(<QueryClientProvider client={new QueryClient()}><GateMapActivityPopup stationId="a" siteId={1}
+    siteName="Site A" gateName="Main Gate" active userId={1} historical={false} es={false}
+    manageOperatingStatus onEnter={() => {}} onLeave={() => {}} /></QueryClientProvider>);
+  fireEvent.click(await screen.findByRole("button", { name: "Close gate" }));
+  expect(read.mock.calls.some(([path]) => path.endsWith("/activity/status"))).toBe(false);
+  expect(await screen.findByText("This ends Synthetic gatekeeper’s watch.")).toBeTruthy();
+  expect(screen.getByText("No gate taking over.")).toBeTruthy();
+  const confirm = screen.getByRole("button", { name: "Close gate and end watch" });
+  await waitFor(() => expect((confirm as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.click(confirm);
+  await waitFor(() => expect(read).toHaveBeenCalledWith("/a/activity/status",
+    { active: false, expectedVersion: 2, operationId: expect.any(String), expectedWatchId: "watch-a", expectedReceivingGateId: null }));
+});
 it("fetches the clicked gate, shows dashboard field counts and honestly labels current counts on a historical map", async () => {
   read.mockResolvedValue(data); show();
   expect(await screen.findByText("Check-in records")).toBeTruthy();

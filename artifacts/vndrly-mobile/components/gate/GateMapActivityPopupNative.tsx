@@ -37,7 +37,7 @@ export type GateMapActivityPopupData = {
 
 type Action = "edit" | "status" | "confirm" | "cancel" | "retry";
 
-export default function GateMapActivityPopupNative({ data, onAction, onOpenGate }: { data: GateMapActivityPopupData; onAction: (action: Action) => void;onOpenGate?:()=>void }) {
+export default function GateMapActivityPopupNative({ data, onAction, onOpenGate, operatingControls }: { data: GateMapActivityPopupData; onAction: (action: Action) => void;onOpenGate?:()=>void; operatingControls?: React.ReactNode }) {
   const { primary } = useColors();
   const [directionsOpen, setDirectionsOpen] = useState(false);
   const c = (en: string, es: string) => data.es ? es : en;
@@ -59,9 +59,10 @@ export default function GateMapActivityPopupNative({ data, onAction, onOpenGate 
   return <View accessibilityLabel={c("Gate activity", "Actividad del acceso")} style={{ backgroundColor: "#242426", borderColor: primary, borderWidth: 2, borderRadius: 12, padding: 12, gap: 7 }}>
     <View style={{flexDirection:"row",alignItems:"center",gap:8}}><Feather name="log-in" size={20} color={primary}/><Text accessibilityRole="header" style={{ ...text, fontSize: 17, fontWeight: "700" }}>{c("Gate Entry", "Entrada de acceso")}</Text></View>
     <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 4 }}>
-      <Text style={{ ...text, fontWeight: "700" }}>{data.siteName} · {data.gateName} ·</Text>
+      <Text numberOfLines={1} style={{ ...text, flexShrink: 1, fontWeight: "700" }}>{data.siteName} · {data.gateName} ·</Text>
       {data.statusActionLabel && !data.historical ? <Pressable accessibilityRole="button" accessibilityLabel={data.statusActionLabel} onPress={() => onAction("status")} style={[button, { paddingVertical: 4 }]}><Text style={text}>{data.statusLabel}</Text></Pressable> : <Text style={text}>{data.statusLabel || c(data.active ? "Active" : "Inactive", data.active ? "Activo" : "Inactivo")}</Text>}
     </View>
+    {operatingControls}
     {data.confirmation ? <>
       <Text style={text}>{data.confirmation}</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>

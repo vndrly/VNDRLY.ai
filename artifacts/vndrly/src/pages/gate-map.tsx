@@ -1,4 +1,3 @@
-import { useLayoutEffect, useRef, useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { MapPin } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -7,22 +6,7 @@ import { GateCoverageMap } from "@/components/gate-coverage-map";
 import GateCreateCard from "@/components/gate-create-card";
 import { useGateSelection } from "@/lib/gate-selection";
 import { FIELD_OPS_PAGE_CLASS } from "@/lib/field-ops-content-pane";
-
-function FullscreenAskV() {
-  const { t } = useTranslation();
-  const target = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(false);
-  useLayoutEffect(() => {
-    window.dispatchEvent(new CustomEvent("vndrly-gate-map-askv", { detail: { target: target.current, open } }));
-    return () => { window.dispatchEvent(new CustomEvent("vndrly-gate-map-askv", { detail: null })); };
-  }, [open]);
-  return <>
-    <button type="button" className="gate-history-filter ml-auto" aria-expanded={open} onClick={() => setOpen(value => !value)}>
-      {open ? t("common.close", { defaultValue: "Close" }) : "Ask V"}
-    </button>
-    <div ref={target} hidden={!open} className="basis-full max-h-[30dvh] overflow-auto" />
-  </>;
-}
+import { FullscreenAskV } from "@/components/gate-map-fullscreen-askv";
 
 export default function GateMapPage() {
   const { t } = useTranslation();

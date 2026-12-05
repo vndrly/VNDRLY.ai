@@ -13,6 +13,7 @@ vi.mock("expo-router", () => ({ router: { push: m.push }, useLocalSearchParams: 
 vi.mock("expo-location", () => ({ getForegroundPermissionsAsync: async () => ({ status: m.permission }), requestForegroundPermissionsAsync: async () => ({ status: m.permission }) }));
 vi.mock("@react-native-async-storage/async-storage", () => ({ default: { getItem: async (key: string) => m.stored.get(key) ?? null, setItem: async (key: string, value: string) => { m.stored.set(key, value); } } }));
 vi.mock("@tanstack/react-query", () => ({ useQuery: (options: any) => { const key=options.queryKey[0]; const data=key==="gate-live-map"||key==="native-map-phone-routes"?m.data:key==="native-map-site-owners"||key==="map-site-radii"?[]:key==="gate-station-management-sites"?{sites:m.data?.sites??[]}:key==="native-map-watches"?{watches:[]}:undefined; return { data, dataUpdatedAt:1,refetch:m.refetch,...m.query }; }, useQueryClient: () => ({ invalidateQueries: vi.fn(async () => {}) }) }));
+vi.mock("@/lib/deviceId", () => ({ getDeviceId: async () => "test-local-device" }));
 vi.mock("expo-crypto", () => ({ randomUUID: () => "00000000-0000-4000-8000-000000000001" }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string, options?: { defaultValue?: string }) => options?.defaultValue ?? key, i18n: { language: "en" } }) }));
 vi.mock("@/hooks/useColors", () => ({ useColors: () => ({ primary: "#00ffff", text: "white" }) }));
@@ -22,7 +23,7 @@ vi.mock("@/lib/askv-client-tools", () => ({
   subscribeAskVGateCreateDraft: (listener: any) => { m.gateDraft = listener; return () => { m.gateDraft = null; }; },
   registerAskVControlResolver: (paths: string[], resolve: any) => { m.controlPaths = paths; m.resolve = resolve; return () => { m.resolve = null; }; },
 }));
-vi.mock("@/lib/gate-selection", () => ({ useGateSelection: () => ({ selection: null, save: vi.fn() }) }));
+vi.mock("@/lib/gate-selection", () => ({ useGateSelection: () => ({ selection: null, save: vi.fn() }), nativeGateSelectionKey: () => "test-gate-scope" }));
 vi.mock("./GateHeaderActions", () => ({ useGateHeaderActions: () => null }));
 vi.mock("./GatePageNextSteps", () => ({ default: (props: any) => { m.workflows = props.workflows; return null; } }));
 vi.mock("@/components/MapboxNativeMap", () => ({ default: (props: any) => { m.map = props; return <div data-testid="map" />; } }));
@@ -46,12 +47,13 @@ const key = "gate-live-map-v2:2:7";
 const mounted = async () => { render(<GateLiveMap />); await waitFor(() => expect(screen.getByTestId("map")).toBeTruthy()); };
 beforeEach(() => { m.map = null; m.params = {}; m.stored.clear(); m.permission = "granted"; m.query = { isError: false, error: null }; m.data = coverage(); m.equipment = []; vi.clearAllMocks(); });
 
-it("opens directions at a tap or long press and uses the plus to name that pin", async () => {
+it("reserves directions for a long press and uses the plus to name that pin", async () => {
   await mounted();
-  act(() => m.map.onMapPress(35.1, -97.1));
-  expect(screen.getByRole("heading", { name: "Get Directions" })).toBeTruthy();
-  expect(m.map.anchorCoordinate).toEqual([-97.1, 35.1]);
+  expect(m.map.onMapPress).toBeUndefined();
+  act(() => m.map.onMapLongPress(NaN, NaN));
+  expect(screen.queryByRole("heading", { name: "Get Directions" })).toBeNull();
   act(() => m.map.onMapLongPress(35.2, -97.2));
+  expect(screen.getByRole("heading", { name: "Get Directions" })).toBeTruthy();
   expect(m.map.anchorCoordinate).toEqual([-97.2, 35.2]);
   expect(screen.queryByRole("heading", { name: "Create Gate Here" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Save location" }));
@@ -97,10 +99,10 @@ it("draws the website's markers: brand gate silhouettes, site silhouettes and co
   m.data.staff[0].compliance = { color: "green" };
   await mounted();
   const point = (id: string) => m.map.points.find((row: any) => row.id === id);
-  expect(point("gate:g1")).toMatchObject({ locationIcon: "gate", color: "#00ffff" });
+  expect(point("gate:g1")).toMatchObject({ locationIcon: "gate", color: "#00ffff", interactiveCaption: true });
   expect(point("gate:g2")).toMatchObject({ locationIcon: "gate", color: "#9ca3af" });
-  expect(point("site:9")).toMatchObject({ locationIcon: "site", color: "#00ffff" });expect(point("site:9").fullLabel).toContain("Demo site");
-  expect(point("staff:1").personColor).toBe("green");
+  expect(point("site:9")).toMatchObject({ locationIcon: "site", color: "#00ffff", interactiveCaption: true });expect(point("site:9").fullLabel).toContain("Demo site");
+  expect(point("staff:1")).toMatchObject({ personColor: "green", interactiveCaption: true });
   expect(point("staff:2").personColor).toBe("green");
   fireEvent.click(screen.getByRole("button", { name: "Map settings" }));
   fireEvent.click(screen.getByLabelText("Site Locations"));
@@ -115,13 +117,14 @@ it("zooms the map in and out from the map's own controls", async () => {
   expect(m.map.zoomCommand).toEqual({ sequence: 2, delta: -1 });
 });
 
-it("drops a gate where the manager taps and creates it through the same endpoint as the website", async () => {
+it("drops a gate only where the manager presses and holds after arming placement", async () => {
   const { changeOverRequest } = await import("@/lib/change-over-api");
   m.data = { ...coverage(), sites: [{ id: 9, name: "Demo site" }] };
   await mounted();
   fireEvent.click(screen.getByRole("button", { name: "Drop Gate" }));
-  expect(screen.getByText(/Tap once to place the gate/)).toBeTruthy();
-  act(() => m.map.onMapPress(35.123456, -97.654321));
+  expect(screen.getByText(/Press and hold to place the gate/)).toBeTruthy();
+  expect(m.map.onMapPress).toBeUndefined();
+  act(() => m.map.onMapLongPress(35.123456, -97.654321));
   expect(screen.getByRole("heading", { name: "Create Gate Here" })).toBeTruthy();
   fireEvent.change(screen.getAllByLabelText("New gate name").at(-1)!, { target: { value: "North gate" } });
   fireEvent.click(screen.getByRole("button", { name: "Create Gate" }));
@@ -253,11 +256,12 @@ it("opens a linked piece of equipment on the native map", async () => {
   expect(m.map.points.filter((point: any) => point.id.startsWith("equipment:")).map((point: any) => point.id)).toEqual(["equipment:e2"]);
 });
 
-it("hides Drop Gate from people who cannot manage a site, and drops a pin where they tap", async () => {
+it("hides Drop Gate from people who cannot manage a site, and drops a pin on a long press", async () => {
   await mounted();
   expect(screen.queryByRole("button", { name: "Drop Gate" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Drop Pin" }));
-  act(() => m.map.onMapPress(35.2, -97.2));
+  expect(m.map.onMapPress).toBeUndefined();
+  act(() => m.map.onMapLongPress(35.2, -97.2));
   expect(screen.getByRole("heading", { name: "Drop Pin" })).toBeTruthy();
   expect((screen.getByLabelText("Latitude") as HTMLInputElement).value).toBe("35.200000");
 });
@@ -412,4 +416,30 @@ it("asks for Settings instead of showing a position when location is turned off"
   await mounted();
   await waitFor(() => expect(screen.getByText(/Location is off for VNDRLY Gate/)).toBeTruthy());
   expect(m.map.userLocation).toBe(false);
+});
+
+
+it("focuses an actual device marker when AskV requests an account with two devices", async () => {
+  m.params = {staffUserId:"1"};
+  m.data.staff[0].deviceLocations = [
+    {deviceId:"phone",deviceName:"iPhone",location:recent(0),fresh:true,locationReason:"current"},
+    {deviceId:"tablet",deviceName:"iPad",location:{...recent(0),latitude:36},fresh:true,locationReason:"current"},
+  ];
+  await mounted();
+  await waitFor(()=>expect(m.map.selectedPointId).toBe("staff:1:device:phone"));
+  expect(m.map.center).toEqual([-97.5,35.5]);
+  expect(readVoicePageContext("/gate/map")?.mapView).toEqual({target:"staff:1",state:"displayed"});
+});
+
+
+it("keeps the server device report in Day of and hides the live local position", async () => {
+  m.data.staff[1].deviceLocations = [{deviceId:"test-local-device",deviceName:"iPhone",location:recent(0),fresh:true,locationReason:"current"}];
+  await mounted();
+  await waitFor(()=>expect(m.map.userLocation).toBe(true));
+  act(()=>m.map.onUserLocation([-98,36]));
+  await waitFor(()=>expect(m.map.points.some((point:any)=>point.id==="staff:2:device:test-local-device")).toBe(false));
+  fireEvent.click(screen.getByRole("button", {name:"Day of"}));
+  fireEvent.click(screen.getByRole("button", {name:"View this time"}));
+  await waitFor(()=>expect(m.map.userLocation).toBe(false));
+  expect(m.map.points.find((point:any)=>point.id==="staff:2:device:test-local-device")).toMatchObject({latitude:35.5,longitude:-97.5});
 });

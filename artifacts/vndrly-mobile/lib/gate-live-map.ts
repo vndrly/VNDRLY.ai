@@ -1,6 +1,10 @@
+import { deviceStaffPointId, type StaffDeviceLocation } from "@workspace/gate-booth";
 /** Pure rules for the native Gate Map: who is plotted, how fresh, and what the map remembers. */
 export type LiveLocation = { latitude: number; longitude: number; accuracy?: number; capturedAt: string };
 export type LiveStaff = {
+  deviceId?: string;
+  deviceLocations?: StaffDeviceLocation[];
+  markerOffset?: [number,number];
   userId: number;
   name: string;
   email?: string | null;
@@ -50,7 +54,7 @@ export type LiveCoverage = {
   pins?: { id: string; label: string; latitude: number; longitude: number }[];
   vehicles?: { runId: string; latitude: number; longitude: number; vehicleLabel?: string | null }[];
 };
-export type LiveMapPoint = { id: string; latitude: number; longitude: number; color: string; label: string; title: string; fullLabel?: string; locationIcon?: "gate" | "site"; personColor?: "red" | "amber" | "green"; multilineLabel?:boolean; companyHeader?:{name:string;logoUrl?:string|null}; watchStanders?:{name:string;presence:"on"|"off"|"unconfirmed"|"unavailable"}[] };
+export type LiveMapPoint = { markerOffset?: [number,number]; id: string; latitude: number; longitude: number; color: string; label: string; title: string; fullLabel?: string; locationIcon?: "gate" | "site"; personColor?: "red" | "amber" | "green"; multilineLabel?:boolean; companyHeader?:{name:string;logoUrl?:string|null}; watchStanders?:{name:string;presence:"on"|"off"|"unconfirmed"|"unavailable"}[] };
 export type PersonPosition = LiveLocation & { kind: "live" | "last" | "sample" };
 export type SavedMapView = { camera?: { center: [number, number]; zoom: number }; styleKind: "satellite" | "street"; listOpen: boolean };
 export const LIVE_COLOR = "#22a565", LAST_COLOR = "#d97706", SAMPLE_COLOR = "#8b5cf6", GATE_COLOR = "#0f766e", EMPTY_GATE_COLOR = "#6b7280";
@@ -106,7 +110,7 @@ export function liveMapPoints(coverage: LiveCoverage, now: number, es = false, b
       const position = personPosition(person);
       if (!position || !plottable(position.latitude, position.longitude)) return [];
       const first = person.name.split(/\s+/)[0] || person.name;
-      return [{ id: `staff:${person.userId}`, latitude: position.latitude, longitude: position.longitude,
+      return [{ id: deviceStaffPointId(person), markerOffset:person.markerOffset, latitude: position.latitude, longitude: position.longitude,
         color: position.kind === "live" ? LIVE_COLOR : position.kind === "last" ? LAST_COLOR : SAMPLE_COLOR, label: initials(person.name), title: person.name, personColor: person.compliance?.color ?? "red",
         fullLabel: position.kind === "last" ? `${first} · ${ageText(position.capturedAt, now, es)}` : first }];
     }),
@@ -123,7 +127,7 @@ export function phoneLocatorLines(person:LiveStaff,now:number,es=false){
  const duty=person.dutyStartedAt?Date.parse(person.dutyStartedAt):NaN;
  const shift=(person.onShift||person.onDuty||person.onWatch)&&Number.isFinite(duty)&&duty<=now?Math.floor((now-duty)/60000):0;
  const lines=[`${person.name} VNDRLY app`,`${position?.kind==="live"?(es?"Ubicación actual":"Current location"):(es?"Última ubicación conocida":"Last known location")}${position?`: ${position.latitude.toFixed(5)}, ${position.longitude.toFixed(5)}`:""}`,
- `${es?"Tiempo en ubicación":"Time on location"}: ${Number.isFinite(stop)?stop:0} min`,`${es?"En turno":"On shift"}: ${shift} min`,usable&&motion?.state==="moving"?(es?"Movimiento detectado":"Movement detected"):(es?"Estacionario":"Stationary")];
+ ...(!person.deviceId || (usable && motion) ? [`${es?"Tiempo en ubicación":"Time on location"}: ${Number.isFinite(stop)?stop:0} min`] : []),`${es?"En turno":"On shift"}: ${shift} min`,...(usable&&motion?.state==="moving"?[(es?"Movimiento detectado":"Movement detected")]:usable&&motion?.state==="stopped"?[(es?"Estacionario":"Stationary")]:[])];
  if(usable&&motion?.state==="moving"){
   if(Number.isFinite(motion.speedMps)&&motion.speedMps>=0&&motion.speedMps<=70)lines.push(`${es?"Viajando a":"Traveling at"} ${(motion.speedMps*2.2369362921).toFixed(1)} mph`);
   const drive=person.drives?.find(drive=>!drive.endedAt&&drive.coordinates.length);

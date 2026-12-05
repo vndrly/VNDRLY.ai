@@ -65,8 +65,11 @@ export async function readGateCoverageMap(s:SessionPayload,at=new Date(), readVe
     AND EXISTS(SELECT 1 FROM location_consents lc WHERE lc.user_id=a.user_id AND lc.device_id=a.tool_output->>'deviceId'
       AND lc.revoked_at IS NULL AND lc.accepted_at <= (a.tool_output->'location'->>'capturedAt')::timestamptz)
   ) report WHERE report.device_rank=1 OR $6::boolean
-  ORDER BY (report.tool_output @? '$.location.accuracy ? (@ >= 0 && @ <= 100)') DESC,
-    (report.tool_output->'location'->>'capturedAt')::timestamptz DESC LIMIT $5`,[employee.id,s.vendorId,at,authorizedDevices,routeUserId !== undefined?10080:phoneMotion?120:authorizedDevices.length,routeUserId !== undefined||phoneMotion])).rows.map(row=>row.tool_output):[];
+  -- Reserve every device's selected fix before the bounded motion history.
+  ORDER BY (report.device_rank=1) DESC,
+    (report.tool_output @? '$.location.accuracy ? (@ >= 0 && @ <= 100)') DESC,
+    (report.tool_output->'location'->>'capturedAt')::timestamptz DESC
+  LIMIT $5 + CASE WHEN $6::boolean THEN cardinality($4::text[]) ELSE 0 END`,[employee.id,s.vendorId,at,authorizedDevices,routeUserId !== undefined?10080:phoneMotion?120:authorizedDevices.length,routeUserId !== undefined||phoneMotion])).rows.map(row=>row.tool_output):[];
  const saved=reports[0];
  const location:WorkLocation|null=saved&&authorizedDevices.includes(saved.deviceId)?saved.location:null;
  const age=location?at.getTime()-Date.parse(location.capturedAt):Infinity;const plotted=!!location&&age>= -30000&&Number.isFinite(location.latitude)&&Math.abs(location.latitude)<=90&&Number.isFinite(location.longitude)&&Math.abs(location.longitude)<=180;const fresh=plotted&&age<=120000&&Number.isFinite(location!.accuracy)&&location!.accuracy>=0&&location!.accuracy<=100;

@@ -294,6 +294,8 @@ main:has(.gate-dashboard), main:has([data-testid="gatekeeper-page"]) {
 .gate-map-activity-popup .mapboxgl-popup-content { padding:0; background:#242426; color:#ececec; border:2px solid var(--brand-primary); border-radius:12px; box-shadow:0 4px 18px #0005; }
 .gate-map-activity-popup .mapboxgl-popup-close-button { width:44px; height:44px; color:inherit; font-size:24px; }
 .gate-map-activity-card { width:min(320px,calc(100vw - 116px)); padding:12px; font-family:inherit; font-size:12px; line-height:1.4; }
+.gate-map-operating-popup .gate-map-activity-card { width:min(440px,calc(100vw - 44px)); }
+.gate-map-operating-popup .gate-map-activity-name { white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
 .gate-map-activity-card .gate-map-gate-status { display:inline; min-width:0;min-height:0;padding:0;border:0;background:none;font:inherit;color:#c7c7cb;text-decoration:none; }
 .gate-map-activity-card .gate-map-gate-status[data-active=true] { color:#22c55e; }
 .gate-map-activity-card button.gate-map-gate-status { cursor:pointer; }
@@ -703,7 +705,17 @@ main:has(.gate-dashboard), main:has([data-testid="gatekeeper-page"]) {
 .gate-map-fullscreen > :not(.gate-map-frame) { margin-inline:8px; }
 .gate-map-fullscreen .gate-map-page-header { padding-top:6px; }
 .gate-map-fullscreen .gate-map-frame { flex:1;min-height:0;border:0;border-radius:0; }
-.gate-map-fullscreen > #gate-map-time-native-slot.gate-map-fullscreen-time-row {
+.gate-map-fullscreen-header { display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:4px 8px;flex-shrink:0; }
+.gate-map-fullscreen-gate-picker { min-width:0;max-width:min(28vw,320px); }
+.gate-map-askv-toggle { min-height:32px;padding:0 8px;border:1px solid #6b6b6b;border-radius:6px;color:inherit;white-space:nowrap; }
+.gate-map-askv-drawer { grid-column:1/-1;min-width:0;max-height:min(32dvh,190px);overflow:auto;border:1px solid var(--brand-primary);border-radius:8px; }
+.gate-map-page-header .gate-map-askv-drawer { flex-basis:100%; }
+.gate-map-askv-content { padding:4px 8px;color:#ececec; }
+.gate-map-askv-composer { display:flex;align-items:center;gap:8px; }
+.gate-map-askv-composer input { flex:1;min-width:0;min-height:34px;padding:4px 8px;color:#ececec;background:#242426;border:1px solid #787878;border-radius:5px; }
+.gate-map-askv-composer button[type="submit"] { min-height:34px;color:var(--brand-primary);padding-inline:4px; }
+.gate-map-askv-composer button:disabled { opacity:.55; }
+.gate-map-fullscreen > .gate-map-fullscreen-time-row {
   flex-shrink: 0;
   margin-block-end: -6px;
 }

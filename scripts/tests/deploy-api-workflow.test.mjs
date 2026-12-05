@@ -9,6 +9,16 @@ const workflowUrl = new URL(
 
 const workflow = await readFile(workflowUrl, "utf8");
 
+test('CompanyGo storage fixtures use a successful workflow baseline and skip unchanged inputs', () => {
+  assert.match(workflow, /actions: read/);
+  assert.match(workflow, /actions\/workflows\/deploy-api\.yml\/runs\?branch=main&status=success&per_page=1/);
+  assert.match(workflow, /\.workflow_runs\[0\]\.head_sha/);
+  assert.match(workflow, /SUCCESSFUL_API_SHA=\$SUCCESSFUL_API_SHA/);
+  assert.match(workflow, /node scripts\/companygo-seed-deploy-guard\.mjs "\$SUCCESSFUL_API_SHA" "\$EXPECTED_SHA"/);
+  assert.match(workflow, /if \[ "\$companygo_seed_action" = run \]; then\s*\(cd[^\n]*seed-companygo-fleet-workflows\.ts --apply\)\s*else\s*echo "Skipping CompanyGo fixture\/storage provisioning: inputs unchanged since successful API deployment/);
+  assert.match(workflow, /migrate:fleet-mobile-workflows/);
+});
+
 test("API deploy is a separate main workflow with guarded VPS access", () => {
   assert.match(workflow, /^name:\s*Deploy API\s*$/m);
   assert.match(workflow, /^\s*workflow_dispatch:\s*$/m);

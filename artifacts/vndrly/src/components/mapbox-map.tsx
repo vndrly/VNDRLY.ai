@@ -83,6 +83,7 @@ type Props = {
   scrollZoom?: boolean;
   onPointDrag?: (id: string, latitude: number, longitude: number) => void;
   onMapClick?: (latitude: number, longitude: number) => void;
+  touchHoldForMapClick?: boolean;
   onMapContext?: (latitude:number,longitude:number,pointId?:string) => void;
   draggablePointId?: string;
   bottomControls?: ReactNode;
@@ -205,6 +206,7 @@ export function MapboxMap({
   scrollZoom = true,
   onPointDrag,
   onMapClick,
+  touchHoldForMapClick = false,
   onMapContext,
   draggablePointId,
   bottomControls,
@@ -278,7 +280,7 @@ export function MapboxMap({
       element.classList.toggle("has-visible-label", visible&&inView);
       const caption = element.querySelector<HTMLElement>(".vndrly-mapbox-marker-caption");
       if (!visible || !inView || !caption) continue;
-      caption.style.maxWidth = `${Math.max(100,Math.min(280,container.clientWidth-16))}px`;
+      caption.style.maxWidth = `${Math.max(100,Math.min(touchHoldForMapClick ? 320 : 280,container.clientWidth-16))}px`;
       const width=caption.offsetWidth, height=caption.offsetHeight;
       if (!width || !height) continue;
       const topLimit=bottomControls?50:8;
@@ -305,6 +307,8 @@ export function MapboxMap({
   popupClose.current = anchoredPopup?.onClose;
   const mapClick = useRef(onMapClick);
   mapClick.current = onMapClick;
+  const holdForMapClick = useRef(touchHoldForMapClick);
+  holdForMapClick.current = touchHoldForMapClick;
   const mapContext=useRef(onMapContext);
   mapContext.current=onMapContext;
   const pointDrag=useRef(onPointDrag);
@@ -339,7 +343,7 @@ export function MapboxMap({
       attributionControl: true,
     });
     if (!scrollZoom) map.scrollZoom.disable();
-    // A placement click must be a short, stationary single-finger tap.
+    // Do not let a touch gesture turn into a synthetic background click.
     const canvas = map.getCanvasContainer();
     let touch: { x: number; y: number; at: number; invalid: boolean } | null = null;
     let suppressClickUntil = 0;
@@ -351,7 +355,7 @@ export function MapboxMap({
       if (touch && (event.touches.length !== 1 || Math.hypot(event.touches[0].clientX - touch.x, event.touches[0].clientY - touch.y) > 8)) touch.invalid = true;
     };
     const endTouch = (event: TouchEvent) => {
-      if (touch && (touch.invalid || Date.now() - touch.at > 500 || event.type === "touchcancel")) suppressClickUntil = Date.now() + 800;
+      if (touch && (holdForMapClick.current || touch.invalid || Date.now() - touch.at > 500 || event.type === "touchcancel")) suppressClickUntil = Date.now() + 800;
       if (!event.touches.length) touch = null;
     };
     canvas.addEventListener("touchstart", startTouch, { passive: true, capture: true });
@@ -370,6 +374,10 @@ export function MapboxMap({
       mapClick.current?.(event.lngLat.lat, event.lngLat.lng);
     });
     map.on('contextmenu',event=>{
+      if (holdForMapClick.current && (touch || Date.now() < suppressClickUntil)) {
+        event.originalEvent.preventDefault();
+        return;
+      }
       if(!mapContext.current)return;
       event.originalEvent.preventDefault();
       const marker=(event.originalEvent.target as Element|null)?.closest<HTMLElement>('.vndrly-mapbox-marker');
@@ -474,9 +482,20 @@ export function MapboxMap({
     let touchStart:{x:number;y:number}|null=null;
     const cancelLongPress=()=>{clearTimeout(longPress);touchStart=null;};
     const startLongPress=(event:PointerEvent)=>{
-      if(event.pointerType!=='touch'||!mapContext.current)return;
+      if(event.pointerType!=='touch')return;
+      if (event.isPrimary === false) { cancelLongPress(); return; }
+      const target = event.target as Element | null;
+      const hold = holdForMapClick.current;
+      if (hold && target?.closest(".vndrly-mapbox-marker,.mapboxgl-popup,button,input")) return;
+      if (!(hold ? mapClick.current : mapContext.current)) return;
       touchStart={x:event.clientX,y:event.clientY};
-      longPress=setTimeout(()=>{const rect=container.getBoundingClientRect(),point=map.unproject([event.clientX-rect.left,event.clientY-rect.top]);const marker=(event.target as Element|null)?.closest<HTMLElement>('.vndrly-mapbox-marker');mapContext.current?.(point.lat,point.lng,marker?.dataset.markerId);cancelLongPress();},650);
+      longPress=setTimeout(()=>{
+        if (touch?.invalid) { cancelLongPress(); return; }
+        const rect=container.getBoundingClientRect(), point=map.unproject([event.clientX-rect.left,event.clientY-rect.top]);
+        if (hold) mapClick.current?.(point.lat,point.lng);
+        else mapContext.current?.(point.lat,point.lng,target?.closest<HTMLElement>(".vndrly-mapbox-marker")?.dataset.markerId);
+        cancelLongPress();
+      },650);
     };
     const moveLongPress=(event:PointerEvent)=>{if(touchStart&&Math.hypot(event.clientX-touchStart.x,event.clientY-touchStart.y)>10)cancelLongPress();};
     container.addEventListener('pointerdown',startLongPress);container.addEventListener('pointermove',moveLongPress);container.addEventListener('pointerup',cancelLongPress);container.addEventListener('pointercancel',cancelLongPress);
@@ -624,19 +643,21 @@ export function MapboxMap({
         leader.appendChild(document.createElementNS("http://www.w3.org/2000/svg","line"));
         el.appendChild(leader);
         const caption = document.createElement("div");
-        caption.className = "vndrly-mapbox-marker-caption";
+        caption.className = touchHoldForMapClick
+          ? "vndrly-mapbox-marker-caption vndrly-mapbox-marker-caption-interactive"
+          : "vndrly-mapbox-marker-caption";
         if (point.companyHeader) {
           caption.style.textAlign = "left";
           const header = document.createElement("div");
-          Object.assign(header.style, { display: "flex", alignItems: "center", gap: "6px", marginBottom: "6px", textAlign: "left", whiteSpace: "normal" });
+          Object.assign(header.style, { display: "flex", alignItems: "center", gap: "6px", marginBottom: "6px", textAlign: "left", whiteSpace: touchHoldForMapClick ? "nowrap" : "normal" });
           if (point.companyHeader.logoUrl) { const logo = document.createElement("img"); logo.src = point.companyHeader.logoUrl; logo.alt = ""; logo.onerror = () => { logo.onerror = null; if (point.companyHeader?.fallbackLogoUrl && logo.src !== new URL(point.companyHeader.fallbackLogoUrl, window.location.href).href) logo.src = point.companyHeader.fallbackLogoUrl; }; Object.assign(logo.style, { width: "18px", height: "18px", objectFit: "contain", flex: "none" }); header.appendChild(logo); }
           const companyName = document.createElement("strong"); companyName.textContent = point.companyHeader.name; header.appendChild(companyName); caption.appendChild(header);
           const lines = document.createElement("div"); lines.textContent = point.fullLabel; caption.appendChild(lines);
         } else caption.textContent = point.fullLabel;
-        if (point.watchStanders) {
+        if (point.watchStanders?.length) {
           const text = caption.lastElementChild instanceof HTMLDivElement && point.companyHeader ? caption.lastElementChild : caption;
           text.textContent = point.fullLabel.slice(0, point.fullLabel.lastIndexOf("\n"));
-          const watch = document.createElement("div"); watch.style.whiteSpace = "normal"; watch.style.textAlign = "left";
+          const watch = document.createElement("div"); watch.style.whiteSpace = touchHoldForMapClick ? "nowrap" : "normal"; watch.style.textAlign = "left";
           watch.appendChild(document.createTextNode((point.watchLabel ?? "On watch") + ": "));
           point.watchStanders.forEach((stander, index) => {
             if (index) watch.appendChild(document.createTextNode(", "));
@@ -652,7 +673,7 @@ export function MapboxMap({
           caption.appendChild(watch);
           el.setAttribute("aria-label", (point.title ?? point.label ?? "Gate") + ". " + (point.watchLabel ?? "On watch") + ": " + point.watchStanders.map(stander => stander.name + " — " + (stander.presence === "on" ? "On location" : stander.presence === "off" ? "Off location" : stander.presence === "unconfirmed" ? "On watch; location not confirmed" : "Location unavailable")).join(", "));
         }
-        if (point.fullLabel.includes("\n")) { caption.style.whiteSpace = "pre-line"; caption.style.textAlign = "left"; }
+        if (point.fullLabel.includes("\n")) { caption.style.whiteSpace = touchHoldForMapClick ? "pre" : "pre-line"; caption.style.textAlign = "left"; }
         caption.setAttribute("aria-hidden", "true");
         el.appendChild(caption);
       }

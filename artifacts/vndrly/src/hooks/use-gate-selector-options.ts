@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "./use-auth";
 import { changeOverRequest } from "@/lib/change-over-api";
+import type { GateActivityStation } from "@workspace/gate-booth";
 export type GateSelectorSite = { id: number; name: string; supervisor: boolean; partnerName?: string | null; latitude?: number | null; longitude?: number | null };
-export type GateSelectorGate = { id: string; name: string; siteId: number; active?: boolean; latitude?: number | null; longitude?: number | null; geofenceRadiusM?: number; topology?: { parentGateId?: string | null; parallelGateId?: string | null } | null };
+export type GateSelectorGate = GateActivityStation & { latitude?: number | null; longitude?: number | null; geofenceRadiusM?: number; topology?: { parentGateId?: string | null; parallelGateId?: string | null } | null };
 export function useGateSelectorOptions(enabled = true) {
  const { user } = useAuth();
  return useQuery({ queryKey: ["gate-selector-options-v1", user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId],

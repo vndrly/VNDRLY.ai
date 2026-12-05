@@ -36,7 +36,7 @@ function Summary({ icon, label, value, open, onPress, pulseKey }: { icon: Icon; 
   </Animated.View>;
 }
 
-export default function GateDashboardActivityCard({ snapshot, historyBaseHref, activityWindow, scopeLabel, showSubtitle = true, showAllLogLink = true, contentOnly = false, recordHistoryHrefs, onExpandedChange, liveScope, hideUnavailable = false }: {
+export default function GateDashboardActivityCard({ snapshot, historyBaseHref, activityWindow, scopeLabel, showSubtitle = true, showAllLogLink = true, contentOnly = false, recordHistoryHrefs, onExpandedChange, liveScope, hideUnavailable = false, gateControls, gateCount }: {
   snapshot: ChangeOverSnapshot | null;
   historyBaseHref: string;
   activityWindow?: "24h";
@@ -48,11 +48,14 @@ export default function GateDashboardActivityCard({ snapshot, historyBaseHref, a
   onExpandedChange?: (key: Metric) => void;
   liveScope?: string;
   hideUnavailable?: boolean;
+  gateControls?: React.ReactNode;
+  gateCount?: number;
 }) {
   const { t, i18n } = useTranslation();
   const es = (i18n.language ?? "en").startsWith("es");
   const c = (en: string, spanish: string) => es ? spanish : en;
   const [expanded, setExpanded] = useState<Metric[]>([]);
+  const [gatesOpen, setGatesOpen] = useState(false);
   const unavailable = hideUnavailable ? "" : c("Site records unavailable.", "Registros del sitio no disponibles.");
   const records = new Map<string, RecordRow>([...(snapshot?.records ?? []), ...(snapshot?.outstanding ?? [])].map(row => [row.id, row]));
   const openLog = (recordType: string, record?: RecordRow) => {
@@ -129,7 +132,10 @@ export default function GateDashboardActivityCard({ snapshot, historyBaseHref, a
         {showAllLogLink && <Pressable accessibilityRole="link" onPress={() => openLog(recordType)} style={{ borderTopWidth: 1, borderTopColor: "#3a3a3a", paddingVertical: 10 }}><Text style={{ color: "#b3b3b3", fontSize: 13, fontWeight: "600" }}>{c("Open Gate Log", "Abrir registro de acceso")}</Text></Pressable>}
       </View>}
     </View>;
-  })}</>;
+  })}{gateControls && <>
+    <Summary icon="map-pin" label={c("My gates", "Mis accesos")} value={String(gateCount ?? 0)} open={gatesOpen} onPress={() => setGatesOpen(value => !value)} />
+    {gatesOpen && gateControls}
+  </>}</>;
 
   return contentOnly ? <View accessibilityLabel={c("Gate activity", "Actividad del acceso")}>{contents}</View>
     : <WorkspacePanel title={c("Gate activity", "Actividad del acceso")} subtitle={subtitle} icon="log-in" collapsible={false} subtitleBelowHeader gateDashboardHeading>{contents}</WorkspacePanel>;

@@ -27,6 +27,26 @@ it("refuses stale GPS before opening any database connection", async () => {
   await expect(recordWorkCoverageLocation(session,"device",{latitude:35,longitude:-97,accuracy:5,capturedAt:new Date(Date.now()-180000).toISOString()})).rejects.toMatchObject({status:400});
   expect(m.connect).not.toHaveBeenCalled();
 });
+it("retains a delayed second device fix while deduplicating that device's repeated fixes", async () => {
+  const reports: Array<{deviceId:string;location:{capturedAt:string}}> = [];
+  m.query.mockImplementation(async (sql:string,args:any[] = []) => {
+    if(sql.includes("SELECT native_operations")) return {rowCount:1,rows:[{native_operations:{consent:{locationSharing:true},workDeviceIds:["phone","tablet"]}}]};
+    if(sql.includes("SELECT tool_output")) {
+      const previous = reports.filter(report => !args[2] || report.deviceId === args[2]).at(-1);
+      return {rowCount:previous?1:0,rows:previous?[{tool_output:previous}]:[]};
+    }
+    if(sql.includes("INSERT INTO assistant_action_audit") && args[2] === "work-duty-location") reports.push(JSON.parse(args[4]));
+    return {rowCount:1,rows:[]};
+  });
+  const now = Date.now();
+  const phone = {latitude:35,longitude:-97,accuracy:5,capturedAt:new Date(now-1000).toISOString()};
+  const tablet = {...phone,capturedAt:new Date(now-2000).toISOString()};
+  await recordWorkCoverageLocation(session,"phone",phone);
+  expect(await recordWorkCoverageLocation(session,"tablet",tablet)).not.toMatchObject({duplicate:true});
+  expect(reports.map(report => report.deviceId)).toEqual(["phone","tablet"]);
+  expect(await recordWorkCoverageLocation(session,"tablet",tablet)).toMatchObject({duplicate:true});
+  expect(reports).toHaveLength(2);
+});
 it("rechecks consent inside the same native authority lock before recording GPS", async () => {
   m.query.mockImplementation(async (sql:string) => ({ rowCount:1,rows:sql.includes("SELECT native_operations")?[{native_operations:{consent:{locationSharing:false},designatedDeviceId:"device"}}]:[] }));
   await expect(recordWorkCoverageLocation(session,"device",{latitude:35,longitude:-97,accuracy:5,capturedAt:new Date().toISOString()})).rejects.toMatchObject({status:403});
@@ -34,8 +54,23 @@ it("rechecks consent inside the same native authority lock before recording GPS"
   expect(m.query.mock.calls.some(c=>c[0].includes("INSERT INTO assistant_action_audit"))).toBe(false);
   expect(m.release).toHaveBeenCalledTimes(1);
 });
+it("records a delayed device fix without rewinding newer gate-post state", async () => {
+  const now = Date.now();
+  const newer = {latitude:36,longitude:-97,accuracy:5,capturedAt:new Date(now-1000).toISOString()};
+  const coverage = {vendorId:54,lastLocation:newer,incident:{id:"incident",departedAt:new Date(now-5000).toISOString()}};
+  m.query.mockImplementation(async (sql:string) => {
+    if(sql.includes("SELECT native_operations"))return {rowCount:1,rows:[{native_operations:{consent:{locationSharing:true},workDeviceIds:["tablet"]}}]};
+    if(sql.includes("SELECT d.*"))return {rowCount:1,rows:[{id:"duty",site_id:10,station_id:"station",latitude:35,longitude:-97,geofence_radius_m:1000,post_coverage:coverage}]};
+    return {rowCount:1,rows:[]};
+  });
+  await recordWorkCoverageLocation(session,"tablet",{latitude:35,longitude:-97,accuracy:5,capturedAt:new Date(now-2000).toISOString()});
+  expect(m.query.mock.calls.filter(([sql,args]) => sql.includes("INSERT INTO assistant_action_audit") && args[2] === "work-duty-location")).toHaveLength(1);
+  expect(m.query.mock.calls.some(([sql]) => sql.startsWith("UPDATE gate_duty_sessions"))).toBe(false);
+  expect(coverage.lastLocation).toEqual(newer);
+  expect(coverage.incident).not.toHaveProperty("resolvedAt");
+});
 it("logs sharing off and on while retaining an unresolved inquiry for supervisor action", async () => {
-  const duty:any={id:"duty",site_id:10,station_id:"station",display_name:"Synthetic worker",post_coverage:{}};
+  const duty:any={id:"duty",site_id:10,station_id:"station",display_name:"Synthetic worker",post_coverage:{lastLocation:{latitude:35,longitude:-97,accuracy:5,capturedAt:new Date().toISOString()}}};
   m.query.mockImplementation(async (sql:string,args:any[]) => {
     if(sql.includes("SELECT d.*"))return {rows:[duty]};
     if(sql.includes("SELECT DISTINCT m.user_id"))return {rows:[{user_id:2}]};

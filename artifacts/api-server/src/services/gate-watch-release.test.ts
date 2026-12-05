@@ -11,6 +11,7 @@ beforeEach(()=>{
   m.query.mockImplementation(async(sql:string,args:any[]=[])=>{
     let rows:any[]=[];
     if(sql.startsWith("SELECT * FROM gate_stations"))rows=[{id:"gate",site_id:3,active:true}];
+    else if(sql==="SELECT id,active FROM gate_stations WHERE id=$1 FOR UPDATE"&&args[0]==="gate")rows=[{id:"gate",active:true}];
     else if(sql.startsWith('SELECT id,site_id AS "siteId",name,active,topology')) rows=[{id:"gate",siteId:3,name:"Gate",active:true,topology:null}];
     else if(sql.startsWith("SELECT id, role, session_version"))rows=[{id:7,role:"admin",session_version:1}];
     else if(sql.startsWith("SELECT id, name, partner_id"))rows=[{id:3,name:"Site",partner_id:5}];
@@ -18,7 +19,7 @@ beforeEach(()=>{
     else if(sql.startsWith("SELECT * FROM gate_shifts WHERE id="))rows=[shift];
     else if(sql.startsWith("INSERT INTO gate_preparations"))rows=[{id:"prep"}];
     else if(sql.startsWith("UPDATE gate_shifts")){shift={...shift,ended_at:args[1],preparation_id:args[2]};}
-    else if(sql.startsWith("UPDATE gate_duty_sessions")||sql.startsWith("INSERT INTO gate_shift_actions")||sql.startsWith("SELECT id FROM gate_stations")||sql.includes("FROM gate_shift_actions")||sql.includes("FROM site_visits WHERE")||["BEGIN","COMMIT","ROLLBACK"].includes(sql)||sql.startsWith("SET LOCAL")){}
+    else if(sql.startsWith("UPDATE gate_duty_sessions")||sql.startsWith("INSERT INTO gate_shift_actions")||sql.includes("FROM gate_shift_actions")||sql.includes("FROM site_visits WHERE")||["BEGIN","COMMIT","ROLLBACK"].includes(sql)||sql.startsWith("SET LOCAL")){}
     else throw Error(`Unexpected effect: ${sql}`);
     return {rows,rowCount:rows.length};
   });

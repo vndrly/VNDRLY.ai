@@ -5,7 +5,7 @@ const env = vi.hoisted(() => ({ startHelper: vi.fn(() => true), startVoice: vi.f
 vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ user: { userId: 7, role: "vendor", vendorRole: "office", vendorId: 22 } }) }));
 vi.mock("./next-steps", () => ({ useNextSteps: () => ({ enabled: true, scope: "22:7", count: 0, selected: null, startHelper: env.startHelper }) }));
 vi.mock("wouter", () => ({ useLocation: () => [env.page, vi.fn()] }));
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ i18n: { language: "en" } }) }));
+vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string, options?: { defaultValue?: string }) => options?.defaultValue ?? key, i18n: { language: "en" } }) }));
 vi.mock("./askv-status-indicator", () => ({ default: () => <span data-testid="voice-modulator"/> }));
 vi.mock("./askv-logo", () => ({ AskVFloatingLauncherMark: () => null, ASKV_LAUNCHER_HEIGHT: 32, ASKV_LAUNCHER_WIDTH: 64 }));
 vi.mock("./assistant-markdown", () => ({ AssistantMarkdown: ({ text }: { text: string }) => <p>{text}</p> }));
@@ -15,10 +15,27 @@ vi.mock("@/hooks/use-askv-voice-session", () => ({ useAskVVoiceSession: () => ({
 ] } }) }));
 import { registerGateHelper } from "@/lib/gate-helper-registry";
 import CombinedAskVControl, { AskVCompanion as AskVTopPane } from "./askv-top-pane";
+import { FullscreenAskV } from "./gate-map-fullscreen-askv";
 import {selectGuidance} from "./guidance-surface";
 beforeEach(()=>{env.state="listening";env.page="/gate";env.error=null;env.paused=false;env.asleep=false;env.setPaused.mockClear();env.sendText.mockClear();env.startVoice.mockClear();env.startHelper.mockClear();selectGuidance("askv");});
 afterEach(()=>{cleanup();window.history.replaceState({},"","/");});
 function mountOpen(){const view=render(<><CombinedAskVControl/><AskVTopPane/></>);fireEvent.click(screen.getByTestId("assistant-launcher"));return view;}
+it("opens a full-screen map drawer with typing and voice controls while voice is stopped", async () => {
+  env.page = "/gate/map";
+  env.state = "stopped";
+  render(<><AskVTopPane /><FullscreenAskV /></>);
+  expect(screen.queryByRole("textbox", { name: "Ask V about the map" })).toBeNull();
+  const toggle = screen.getByRole("button", { name: "Ask V" });
+  fireEvent.click(toggle);
+  expect(toggle.getAttribute("aria-expanded")).toBe("true");
+  expect(screen.getByTestId("voice-modulator")).toBeTruthy();
+  fireEvent.change(screen.getByRole("textbox", { name: "Ask V about the map" }), { target: { value: "Show the outer gate" } });
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Send" })));
+  expect(env.sendText).toHaveBeenCalledWith("Show the outer gate");
+  fireEvent.click(toggle);
+  expect(toggle.getAttribute("aria-expanded")).toBe("false");
+  expect(screen.queryByRole("textbox", { name: "Ask V about the map" })).toBeNull();
+});
 it("shows only the requested check-in summary inside the header during voice capture", async () => {
  const unregister=registerGateVoiceForm({read:()=>({silentCheckIn:true,siteLocationId:9,firstName:"Matt",lastName:"Smith",company:"Matt's Trucking",plateState:"OK",vehiclePlate:"ABC123"}),saved:()=>{}});
  try {

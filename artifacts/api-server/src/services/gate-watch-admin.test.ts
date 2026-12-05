@@ -22,6 +22,7 @@ beforeEach(()=>{
     else if(sql.startsWith("SELECT r.status"))rows=[{status:"approved"}];
     else if(sql.startsWith("SELECT t.id FROM tickets"))rows=[{id:99}];
     else if(sql.startsWith("SELECT * FROM gate_stations"))rows=[{id:"gate",site_id:3,name:"Main Gate",active:true}];
+    else if(sql==="SELECT id,active FROM gate_stations WHERE id=$1 FOR UPDATE"&&args[0]==="gate")rows=[{id:"gate",active:true}];
     else if(sql.startsWith('SELECT id,site_id AS "siteId",name,active,topology')) rows=[{id:"gate",siteId:3,name:"Gate",active:true,topology:null}];
     else if(sql.startsWith("SELECT id, role, session_version"))rows=[{id:args[0],role:"vendor",session_version:1,display_name:"Admin"}];
     else if(sql.startsWith("SELECT id, name, partner_id"))rows=[{id:3,name:"Antelope Draw",partner_id:5}];
@@ -41,7 +42,7 @@ beforeEach(()=>{
     else if(sql.startsWith("INSERT INTO gate_shifts")){currentId="new-watch";rows=[{id:currentId}];}
     else if(sql.startsWith("INSERT INTO notifications"))rows=[{id:99,userId:8,type:"gate_watch_assigned",title:args[1],body:args[2],link:args[3],createdAt:new Date().toISOString()}];
     else if(sql.startsWith("INSERT INTO work_hub_client_operations"))receipt=JSON.parse(args[4]);
-    else if(sql.startsWith("INSERT INTO gate_")||sql.startsWith("UPDATE gate_")||sql.startsWith("UPDATE work_hub_shift")||sql.startsWith("INSERT INTO work_hub_shift")||sql.startsWith("SELECT id FROM users")||sql.startsWith("SELECT id FROM gate_stations")||sql.includes("FROM gate_shift_actions")||sql.includes("FROM site_visits WHERE")||["BEGIN","COMMIT","ROLLBACK"].includes(sql)||sql.startsWith("SET LOCAL")){}
+    else if(sql.startsWith("INSERT INTO gate_")||sql.startsWith("UPDATE gate_")||sql.startsWith("UPDATE work_hub_shift")||sql.startsWith("INSERT INTO work_hub_shift")||sql.startsWith("SELECT id FROM users")||sql.includes("FROM gate_shift_actions")||sql.includes("FROM site_visits WHERE")||["BEGIN","COMMIT","ROLLBACK"].includes(sql)||sql.startsWith("SET LOCAL")){}
     else throw Error(`Unexpected effect: ${sql}`);
     return {rows,rowCount:rows.length};
   });

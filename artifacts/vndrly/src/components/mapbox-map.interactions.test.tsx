@@ -14,6 +14,7 @@ vi.mock("mapbox-gl", () => {
     setStyle = mock.setStyle;
     getCanvasContainer() { return this.container; }
     getContainer() { return this.container; } project() { return { x: 100, y: 100 }; }
+    unproject() { return { lat: 31, lng: -102 }; }
     easeTo = mock.ease;
     fitBounds = mock.fit;
   }
@@ -157,4 +158,51 @@ it("rejects pinch, drag and long-press clicks but accepts a deliberate short tap
  now+=1000;
  fireEvent.touchStart(canvas,{touches:[finger]});now+=80;fireEvent.touchEnd(canvas,{touches:[]});click();expect(place).toHaveBeenCalledWith(31,-102);
  time.mockRestore();view.unmount();
+});
+
+it("uses a stationary touch hold for Gate Map actions while leaving mouse clicks and markers available", async () => {
+  const place = vi.fn(), select = vi.fn();
+  const view = render(<QueryClientProvider client={new QueryClient()}>
+    <MapboxMap points={[{ id: "test", title: "Touch gate", latitude: 31, longitude: -102, onClick: select }]}
+      onMapClick={place} touchHoldForMapClick />
+  </QueryClientProvider>);
+  const marker = await screen.findByRole("button", { name: "Touch gate" });
+  const canvas = marker.parentElement!;
+  const pointer = (target: HTMLElement, type: string, clientX = 10) => {
+    const event = new Event(type, { bubbles: true });
+    Object.assign(event, { pointerType: "touch", isPrimary: true, clientX, clientY: 10 });
+    fireEvent(target, event);
+  };
+  const clickBackground = () => mock.click({ originalEvent: { target: canvas }, lngLat: { lat: 31, lng: -102 } });
+  vi.useFakeTimers();
+  try {
+    const finger = { clientX: 10, clientY: 10 };
+    fireEvent.touchStart(canvas, { touches: [finger] });
+    pointer(canvas, "pointerdown");
+    pointer(canvas, "pointerup");
+    fireEvent.touchEnd(canvas, { touches: [] });
+    clickBackground();
+    expect(place).not.toHaveBeenCalled();
+
+    pointer(canvas, "pointerdown");
+    pointer(canvas, "pointermove", 40);
+    vi.advanceTimersByTime(700);
+    expect(place).not.toHaveBeenCalled();
+
+    pointer(marker, "pointerdown");
+    vi.advanceTimersByTime(700);
+    fireEvent.click(marker);
+    expect(select).toHaveBeenCalledOnce();
+    expect(place).not.toHaveBeenCalled();
+
+    pointer(canvas, "pointerdown");
+    vi.advanceTimersByTime(650);
+    expect(place).toHaveBeenCalledExactlyOnceWith(31, -102);
+    vi.advanceTimersByTime(900);
+    clickBackground();
+    expect(place).toHaveBeenCalledTimes(2);
+  } finally {
+    vi.useRealTimers();
+    view.unmount();
+  }
 });
