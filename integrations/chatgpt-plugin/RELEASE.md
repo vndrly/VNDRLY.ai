@@ -1,6 +1,6 @@
 # VNDRLY plugin 1.23.3
 
-Matches Ask V company-scoped task filtering and pagination, explicit read-eligibility errors, and existing Fleet commercial read capabilities. Task company filters narrow existing access; they do not grant another company's records. Existing plugin identity, grants, views, branding and service skills are preserved. Source validation, live API behavior, plugin submission and public availability remain separate verification steps.
+Matches Ask V company-scoped task filtering and pagination, explicit read-eligibility errors, existing Fleet commercial reads, bounded shift-note history with paired continuation cursors, and correctly filtered workforce directory reads. Task company filters narrow existing access; they do not grant another company's records. Directory results are scoped returned records, not a verified employee headcount. Existing plugin identity, grants, views, branding and service skills are preserved. Source validation, live API behavior, plugin submission and public availability remain separate verification steps.
 
 # VNDRLY plugin 1.23.2
 

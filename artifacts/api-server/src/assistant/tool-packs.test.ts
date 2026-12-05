@@ -4,6 +4,11 @@ import { toolsForRealtime, VOICE_WORKFLOWS } from "./tool-packs";
 import { DATA_TOOL_NAMES } from "./tool-names";
 
 describe("AskV realtime tool packs", () => {
+  it("makes the existing ACL-scoped people directory reachable from workforce without replacing collaboration",()=>{
+    for (const workflow of ["workforce","collaboration"] as const) {
+      expect(toolsForRealtime({role:"vendor",membershipRole:"admin",workflow,path:"/neutral"}).find(tool=>tool.name==="find_work_hub_people")).toMatchObject({mutating:false,confirmation:"none"});
+    }
+  });
   it("includes existing Fleet commercial reads in the explicit workflow without widening their roles", () => {
     for (const role of ["vendor", "field_employee", "partner", "admin"] as const) {
       const pack = toolsForRealtime({ role, membershipRole: "admin", workflow: "fleet_commercial", path: "/neutral" });

@@ -146,7 +146,7 @@ export function isVoiceWorkflow(value: unknown): value is VoiceWorkflow {
 }
 const WORKFLOW_TOOLS: Record<Exclude<VoiceWorkflow, "auto">, Set<string>> = {
   assets: new Set(ASSET_CAPABILITY_TOOLS.map(tool => tool.name)),
-  workforce: new Set([...WORKFORCE_CAPABILITY_TOOLS, ...INVITATION_CAPABILITY_TOOLS].map(tool => tool.name)),
+  workforce: new Set([...WORKFORCE_CAPABILITY_TOOLS, ...INVITATION_CAPABILITY_TOOLS].map(tool => tool.name).concat("find_work_hub_people")),
   trips: new Set(TRIP_CAPABILITY_TOOLS.map(tool => tool.name)),
   accounts: new Set(ACCOUNT_CAPABILITY_TOOLS.map(tool => tool.name)),
   notifications: new Set(["query_notifications", "mark_notifications_read"]),

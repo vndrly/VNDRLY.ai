@@ -16,6 +16,12 @@ const command = {
   context: { kind: "organization" as const, id: 42 },
   expectedVersion: null,
 };
+it("forwards directory name search using the canonical key and labels company-count limits",()=>{
+ expect(resolveWorkHubToolRequest("find_work_hub_people",{query:"GateGo synthetic"})).toMatchObject({method:"GET",path:"/work-hub/people?search=GateGo+synthetic"});
+ const people=[{id:1,displayName:"Own colleague",sameCompany:true},{id:2,displayName:"Partner peer",sameCompany:false}];
+ expect(describeWorkHubToolResult("find_work_hub_people",{},people)).toMatchObject({rows:people,returnedCount:2,sameCompanyReturnedCount:1,excludesCaller:true,rosterTotalKnown:false});
+ expect(describeWorkHubToolResult("find_work_hub_people",{},[{id:1,displayName:"Unscoped person"}])).toMatchObject({sameCompanyReturnedCount:null,rosterTotalKnown:false});
+});
 it("reads offered Fleet templates without accepting a company override",()=>{
  const session={userId:9,role:"vendor",vendorId:42,membershipRole:"admin"};
  expect(resolveExecutableWorkHubToolRequest("query_fleet_service_templates",bindWorkHubToolScope({},session,"query_fleet_service_templates"),false,session)).toMatchObject({method:"GET",path:"/fleet/service-templates"});

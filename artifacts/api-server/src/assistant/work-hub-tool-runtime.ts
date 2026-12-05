@@ -67,6 +67,13 @@ export function inferWorkHubAuditTargetId(rawInput: unknown, rawOutput?: unknown
 }
 
 export function describeWorkHubToolResult(name: string, rawInput: unknown, result: Record<string, unknown> | unknown[]) {
+  if (name === "find_work_hub_people" && Array.isArray(result)) {
+    const knownCompanies = result.every(person => typeof record(person).sameCompany === "boolean");
+    return { rows: result, returnedCount: result.length,
+      sameCompanyReturnedCount: knownCompanies ? result.filter(person => record(person).sameCompany === true).length : null,
+      excludesCaller: true, limit: 50, mayBeCapped: result.length >= 50, rosterTotalKnown: false,
+      scope: "Existing active-company directory permissions, including eligible relationship/channel peers. Count sameCompany=true separately; this excludes the caller and is not a complete employee roster total." };
+  }
   if (name === "query_gate_visit_movements") return projectGateMovements(rawInput, result);
   if (name === "query_gate_setup_progress") {
     if (Array.isArray(result) || result.ok === false || result.error) return result;
@@ -637,7 +644,7 @@ export function resolveWorkHubToolRequest(
     case "get_work_hub_activity":
       return request("GET", queryPath("/work-hub/activity", { q: input.query }));
     case "find_work_hub_people":
-      return request("GET", queryPath("/work-hub/people", { q: input.query }));
+      return request("GET", queryPath("/work-hub/people", { search: input.query }));
     case "list_work_hub_crews":
       return request("GET", "/work-hub/crews");
     case "get_work_hub_crew_members":
