@@ -46,10 +46,15 @@ export async function readGateCoverageMap(s:SessionPayload,at=new Date(), readVe
  const onCallStartedAt=onCall==="active"?(callEvent?.payload.active===true?new Date(callEvent.created_at).toISOString():windowStart??null):null;
  const nativeActive=!!duty?.active&&(!duty.endsAt||Date.parse(duty.endsAt)>at.getTime());
  const explicitlyOffDuty=!!duty?.overrideEndedAt&&!duty.active;
- const mayShowLocation=!explicitlyOffDuty&&(onShift||nativeActive||ownDuties.length>0||onCall==="active");
+ const mayShowLocation=onCall==="active"||(!explicitlyOffDuty&&(onShift||nativeActive||ownDuties.length>0));
  const authorizedDevices=workDeviceIds(native);
- const reports:{deviceId:string;location:WorkLocation}[]=mayShowLocation&&native.consent?.locationSharing&&authorizedDevices.length?(await c.query(`
-  SELECT a.tool_output FROM assistant_action_audit a
+ const reports:{deviceId:string;deviceName?:string;location:WorkLocation}[]=mayShowLocation&&native.consent?.locationSharing&&authorizedDevices.length?(await c.query(`
+  SELECT report.tool_output FROM (
+  SELECT a.tool_output || jsonb_build_object('deviceName',device.friendly_name) AS tool_output,
+    row_number() OVER (PARTITION BY a.tool_output->>'deviceId' ORDER BY
+      (a.tool_output @? '$.location.accuracy ? (@ >= 0 && @ <= 100)') DESC,
+      (a.tool_output->'location'->>'capturedAt')::timestamptz DESC,a.id DESC) AS device_rank
+  FROM assistant_action_audit a
   JOIN work_hub_devices device ON device.id::text=a.tool_output->>'deviceId'
     AND device.user_id=a.user_id AND device.owner_org_type='vendor' AND device.owner_org_id=a.vendor_id
     AND device.device_class IN ('phone','tablet') AND device.revoked_at IS NULL
@@ -59,8 +64,9 @@ export async function readGateCoverageMap(s:SessionPayload,at=new Date(), readVe
     AND a.tool_output @? '$.location ? (@.latitude.type() == "number" && @.latitude >= -90 && @.latitude <= 90 && @.longitude.type() == "number" && @.longitude >= -180 && @.longitude <= 180)'
     AND EXISTS(SELECT 1 FROM location_consents lc WHERE lc.user_id=a.user_id AND lc.device_id=a.tool_output->>'deviceId'
       AND lc.revoked_at IS NULL AND lc.accepted_at <= (a.tool_output->'location'->>'capturedAt')::timestamptz)
-  ORDER BY (a.tool_output @? '$.location.accuracy ? (@ >= 0 && @ <= 100)') DESC,
-    (a.tool_output->'location'->>'capturedAt')::timestamptz DESC,a.id DESC LIMIT $5`,[employee.id,s.vendorId,at,authorizedDevices,routeUserId !== undefined?10080:phoneMotion?120:1])).rows.map(row=>row.tool_output):[];
+  ) report WHERE report.device_rank=1 OR $6::boolean
+  ORDER BY (report.tool_output @? '$.location.accuracy ? (@ >= 0 && @ <= 100)') DESC,
+    (report.tool_output->'location'->>'capturedAt')::timestamptz DESC LIMIT $5`,[employee.id,s.vendorId,at,authorizedDevices,routeUserId !== undefined?10080:phoneMotion?120:authorizedDevices.length,routeUserId !== undefined||phoneMotion])).rows.map(row=>row.tool_output):[];
  const saved=reports[0];
  const location:WorkLocation|null=saved&&authorizedDevices.includes(saved.deviceId)?saved.location:null;
  const age=location?at.getTime()-Date.parse(location.capturedAt):Infinity;const plotted=!!location&&age>= -30000&&Number.isFinite(location.latitude)&&Math.abs(location.latitude)<=90&&Number.isFinite(location.longitude)&&Math.abs(location.longitude)<=180;const fresh=plotted&&age<=120000&&Number.isFinite(location!.accuracy)&&location!.accuracy>=0&&location!.accuracy<=100;
@@ -69,6 +75,14 @@ export async function readGateCoverageMap(s:SessionPayload,at=new Date(), readVe
  const ticket=(await c.query("SELECT id FROM tickets WHERE vendor_id=$1 AND status='in_progress' AND (field_employee_id IN(SELECT id FROM vendor_people WHERE user_id=$2 AND vendor_id=$1) OR foreman_user_id=$2) LIMIT 1",[s.vendorId,employee.id])).rows[0];
  staff.push({userId:employee.id,name:employee.display_name,email:companyOverview||ownDuties.some(d=>supervisorSites.includes(d.site_id))?employee.email:null,phone:companyOverview||ownDuties.some(d=>supervisorSites.includes(d.site_id))?employee.phone??null:null,onShift,onCallStartedAt,role:employee.vendor_role??"employee",roles:employee.roles??[],membershipRole:employee.membership_role??null,vendorManaged:employee.vendor_managed===true,groups:employee.staff_groups??[],onDuty:!!nativeActive||ownDuties.length>0,onWatch:ownDuties.length>0,onCall: onCall==="active",dutyStartedAt:ownDuties[0]?.started_at??duty?.startedAt??null,gateDutyIds:ownDuties.map(d=>d.id),location:fresh?location:null,lastKnownLocation,fresh,locationReason:!native.consent?.locationSharing?"sharing_off":!mayShowLocation?"off_duty":!location?"no_report":!fresh?"stale_or_inaccurate":"current",assignment:ownDuties.length?ownDuties.map(d=>`${gates.find(g=>g.id===d.station_id)?.siteName??""} | ${d.gate_name??gates.find(g=>g.id===d.station_id)?.name??"Gate"}`).join("; "):ticket?"Field ticket #"+ticket.id:"No active assignment recorded",reliefCandidate:companyAdmin&&["gatekeeper","gate_supervisor"].includes(employee.vendor_role)&&!ownDuties.length&&!ticket});
  const person=staff[staff.length-1];
+ const devices=new Map<string,typeof reports[number]>();
+ for(const report of reports)if(authorizedDevices.includes(report.deviceId)&&!devices.has(report.deviceId))devices.set(report.deviceId,report);
+ Object.assign(person,{deviceLocations:[...devices.values()].flatMap(report=>{
+   const fix=report.location,age=at.getTime()-Date.parse(fix.capturedAt);
+   if(!Number.isFinite(age)||age < -30000||age>12*3600000||!Number.isFinite(fix.latitude)||Math.abs(fix.latitude)>90||!Number.isFinite(fix.longitude)||Math.abs(fix.longitude)>180)return [];
+   const current=age<=120000&&Number.isFinite(fix.accuracy)&&fix.accuracy>=0&&fix.accuracy<=100;
+   return [{deviceId:report.deviceId,deviceName:report.deviceName??"Work device",location:current?fix:null,lastKnownLocation:current?null:fix,fresh:current,locationReason:current?"current":"stale_or_inaccurate"}];
+ })});
  Object.assign(person,{compliance:await readMapCredentialCompliance(c,s.vendorId,employee.id,at)});
  if(demo&&!person.fresh){person.location=demo.location;person.locationReason="sample_location";person.assignment=demo.label;}
  Object.assign(person,{demonstration:!!demo&&!person.fresh,locationSource:!(demo&&!person.fresh)&&(fresh||lastKnownLocation)?"mobile_app":null});

@@ -9,6 +9,27 @@ import {summarizeWorkday} from "@workspace/api-zod";
 const session={userId:1,vendorId:54,activeMembershipId:7,sv:2} as any;
 beforeEach(()=>{vi.clearAllMocks();mock.connect.mockResolvedValue({query:mock.query,release:mock.release});mock.access.mockResolvedValue({supervisor:true});});
 describe("Gate coverage map authorization",()=>{
+ it("keeps an on-call admin visible after ending a shift",async()=>{
+  const location={latitude:35,longitude:-97,accuracy:5,capturedAt:new Date().toISOString()};
+  mock.query.mockImplementation(async(sql:string)=>({rows:sql.includes("SELECT m.role")?[{role:"admin"}]:sql.includes("DISTINCT ON(u.id)")?[{id:2,display_name:"On-call admin",app_installed:true,native_operations:{consent:{locationSharing:true},duty:{active:false,overrideEndedAt:new Date().toISOString()},onCallActive:true,workDeviceIds:["phone"]}}]:sql.includes("SELECT a.tool_output")?[{tool_output:{deviceId:"phone",location}}]:[]}));
+  expect((await readGateCoverageMap(session)).staff[0]).toMatchObject({onCall:true,onDuty:false,fresh:true,location});
+ });
+ it("keeps separate fresh phone and tablet locations for the same account",async()=>{
+  const now=new Date(),location={latitude:35,longitude:-97,accuracy:5,capturedAt:now.toISOString()};
+  mock.query.mockImplementation(async(sql:string)=>({rows:sql.includes("SELECT m.role")?[{role:"admin"}]:sql.includes("DISTINCT ON(u.id)")?[{id:2,display_name:"Device owner",app_installed:true,native_operations:{consent:{locationSharing:true},duty:{active:true},workDeviceIds:["phone","tablet"]}}]:sql.includes("SELECT a.tool_output")?[
+   {tool_output:{deviceId:"phone",deviceName:"iPhone",location}},
+   {tool_output:{deviceId:"tablet",deviceName:"iPad",location:{...location,latitude:35.001}}},
+   {tool_output:{deviceId:"unrelated",deviceName:"Other",location}},
+  ]:[]}));
+  const result=await readGateCoverageMap(session,now);
+  expect((result.staff[0] as any).deviceLocations).toEqual([
+   expect.objectContaining({deviceId:"phone",deviceName:"iPhone",fresh:true,location}),
+   expect.objectContaining({deviceId:"tablet",deviceName:"iPad",fresh:true,location:{...location,latitude:35.001}}),
+  ]);
+  const [lookup,params]=mock.query.mock.calls.find(([sql])=>sql.includes("SELECT a.tool_output"))!;
+  expect(lookup).toContain("PARTITION BY a.tool_output->>'deviceId'");
+  expect(params[4]).toBe(2);
+ });
  it("shows explicitly synthetic GateGo positions without recording them as fresh phone GPS",async()=>{
   const sample={synthetic:true,sampleBatch:"gatego-static-map-2026-10-30",userId:2,label:"GateGo office · Web terminal",location:{latitude:32.18,longitude:-101.83,accuracy:0,capturedAt:"2026-10-30T12:00:00.000Z"}};
   mock.query.mockImplementation(async(sql:string)=>({rows:sql.includes("SELECT m.role")?[{role:"admin"}]:sql.includes("DISTINCT ON(u.id)")?[{id:2,display_name:"Sample worker",vendor_role:"office"}]:sql.includes("target_type='gate-map-demonstration'")?[{tool_output:sample}]:[]}));

@@ -12,6 +12,11 @@ it("revalidates native duty and retains a borrowed transaction client", async ()
   expect((await ownCoverageStatus(session,"device",client)).canReport).toBe(true);
   expect(m.active).toHaveBeenCalledWith(client,session); expect(m.release).not.toHaveBeenCalled();
 });
+it("allows an authorized on-call device to report after the shift ends",async()=>{
+ m.active.mockResolvedValue(false);
+ m.query.mockImplementation(async(sql:string)=>({rowCount:sql.includes("SELECT d.id")?0:1,rows:sql.includes("SELECT native_operations")?[{native_operations:{consent:{locationSharing:true},duty:{active:false,overrideEndedAt:new Date().toISOString()},onCallActive:true,workDeviceIds:["device"]}}]:[]}));
+ expect((await ownCoverageStatus(session,"device",client)).canReport).toBe(true);
+});
 it("lets every authorized work device report, and no other device", async () => {
   m.query.mockImplementation(async (sql:string) => ({ rowCount:1, rows:sql.includes("SELECT native_operations")?[{native_operations:{consent:{locationSharing:true},designatedDeviceId:"phone",workDeviceIds:["phone","tablet"]}}]:[] }));
   expect((await ownCoverageStatus(session,"tablet",client)).canReport).toBe(true);
