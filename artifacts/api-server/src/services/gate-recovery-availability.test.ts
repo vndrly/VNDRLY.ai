@@ -14,6 +14,7 @@ beforeEach(() => {
   query.mockImplementation(async (sql: string, values: unknown[] = []) => {
     let rows: unknown[];
     if (sql.startsWith("SELECT * FROM gate_stations")) rows = [{ id: "gate", site_id: 42 }];
+    else if (sql === "SELECT id,active FROM gate_stations WHERE id=$1 FOR UPDATE" && values[0] === "gate") rows = [{ id: "gate", active: true }];
     else if (sql.startsWith("SELECT id, role, session_version")) rows = [{ id: values[0], role: values[0] === 1 ? "admin" : "vendor", session_version: 1 }];
     else if (sql.startsWith("SELECT id, name, partner_id")) rows = [{ id: 42, name: "Site", partner_id: 5 }];
     else if (sql.includes("SELECT m.id AS membership_id")) rows = candidates;
@@ -23,7 +24,7 @@ beforeEach(() => {
     else if (sql.startsWith("SELECT s.*, u.display_name")) rows = [{ id: "outgoing-watch", operator_id: 9 }];
     else if (sql.startsWith("SELECT id FROM gate_shifts WHERE operator_id")) rows = [{ id: "other-watch" }];
     else if (sql.startsWith("SELECT s.*,p.summary")) rows = [];
-    else if (sql === "BEGIN" || sql === "ROLLBACK" || sql.startsWith("SET LOCAL") || sql.startsWith("LOCK TABLE") || sql.startsWith("SELECT id FROM gate_stations")) rows = [];
+    else if (sql === "BEGIN" || sql === "ROLLBACK" || sql.startsWith("SET LOCAL") || sql.startsWith("LOCK TABLE")) rows = [];
     else throw new Error(`Unexpected query: ${sql}`);
     return { rows, rowCount: rows.length };
   });

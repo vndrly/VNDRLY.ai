@@ -215,7 +215,7 @@ jobs:
   # Full ship prechecks are sequential. The final stubbed web/iPhone smoke is
   # recorded separately after this rebuilt API; this job never publishes.
   fullship-ordered-checks:
-    if: ${{ startsWith(github.ref, 'refs/heads/release/coverage-fullship-') }}
+    if: ${{ startsWith(github.ref, 'refs/heads/release/coverage-fullship-') && !endsWith(github.ref, '-api-repair') }}
     name: Full ship ordered prechecks
     runs-on: ubuntu-24.04
     timeout-minutes: 90
@@ -289,6 +289,85 @@ jobs:
         if: always()
         with:
           name: fullship-ordered-prechecks-${{ github.sha }}
+          path: |
+            .local/fullship-validation
+            ${{ runner.temp }}/vndrly-postgres.log
+          include-hidden-files: true
+          if-no-files-found: error
+
+  # Fixture-only continuation: evidence reuse is refused unless the pinned prior
+  # job and the exact source diff pass the proof guard. Smoke remains separate.
+  fullship-api-repair:
+    if: ${{ startsWith(github.ref, 'refs/heads/release/coverage-fullship-') && endsWith(github.ref, '-api-repair') }}
+    name: Full ship verified API fixture continuation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: read
+    env:
+      NODE_OPTIONS: --max-old-space-size=6144
+      VITEST_MAX_WORKERS: '1'
+      VNDRLY_TEST_DB_MODE: fresh-local
+      VNDRLY_TEST_DB_MAINTENANCE_URL: postgresql://postgres@127.0.0.1:55439/postgres
+      VNDRLY_LOAD_ENV_LOCAL: '0'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Verify prior successful checks and exact fixture-only source diff
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          node --test scripts/tests/fullship-api-repair-proof.test.mjs scripts/tests/coverage-fullship-workflow.test.mjs
+          node scripts/fullship-api-repair-proof.mjs
+      - run: pnpm install --frozen-lockfile
+      - name: Restore shared declaration outputs without repeating proven library checks
+        run: pnpm exec tsc --build --noCheck
+      - name: Recheck API types including repaired fixtures
+        run: |
+          set -euo pipefail
+          pnpm --filter @workspace/api-server run typecheck 2>&1 | tee .local/fullship-validation/api-typecheck.log
+      - name: Start new isolated runner database
+        run: |
+          set -euo pipefail
+          if ! command -v pg_config >/dev/null || ! test -x "$(pg_config --bindir)/initdb"; then
+            sudo apt-get update -qq
+            sudo apt-get install -y postgresql
+          fi
+          pg_bin="$(pg_config --bindir)"
+          pg_data="$RUNNER_TEMP/vndrly-fullship-api-repair"
+          test ! -e "$pg_data"
+          "$pg_bin/initdb" --pgdata="$pg_data" --username=postgres --auth=trust
+          "$pg_bin/pg_ctl" --pgdata="$pg_data" --log="$RUNNER_TEMP/vndrly-postgres.log" --options="-h 127.0.0.1 -p 55439 -k '$RUNNER_TEMP'" --wait start
+      - name: Prove repaired API suites - all 14 tests and zero skipped
+        run: |
+          set -euo pipefail
+          pnpm --filter @workspace/api-server exec tsx scripts/run-with-test-db.ts -- corepack pnpm exec vitest run src/services/gate-recovery-availability.test.ts src/services/gate-watch-admin.test.ts src/services/gate-watch-release.test.ts --no-file-parallelism --maxWorkers=1 --reporter=default --reporter=json --outputFile.json=../../.local/fullship-validation/repaired-api-vitest.json 2>&1 | tee .local/fullship-validation/repaired-api-tests.log
+          node scripts/fullship-api-repair-proof.mjs --check-repaired-json .local/fullship-validation/repaired-api-vitest.json
+      - name: Rebuild API after verified continuation
+        run: |
+          set -euo pipefail
+          pnpm --filter @workspace/api-server run build 2>&1 | tee .local/fullship-validation/api-build.log
+          find artifacts/api-server/dist -type f -print0 | sort -z | xargs -0 sha256sum > .local/fullship-validation/api-artifacts.sha256
+          git diff --exit-code
+          git diff --cached --exit-code
+          printf 'Verified fixture-only continuation for %s: prior successful type/unit checks retained, API types refreshed, repaired suites 14/14 with zero skipped, API rebuilt. Final stubbed web/iPhone smoke remains required.\n' "$GITHUB_SHA" | tee .local/fullship-validation/result.txt >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fullship-api-repair-${{ github.sha }}
           path: |
             .local/fullship-validation
             ${{ runner.temp }}/vndrly-postgres.log
