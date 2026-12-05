@@ -567,3 +567,16 @@ it("maps active and inactive named site destinations without requiring secured g
   await waitFor(() => expect(mocks.points.find(point => point.id==="destination:10:storage")).toMatchObject({latitude:35.1,longitude:-97.1,title:"Storage"}));
   expect(mocks.points.find(point => point.id==="destination:10:old")).toMatchObject({title:"Old storage",color:"#9ca3af"});
 });
+
+
+it("does not invent stationary or duration facts for a device without motion metadata",async()=>{
+ const fix={latitude:35.5,longitude:-97.5,capturedAt:new Date().toISOString()};
+ mocks.read.mockResolvedValue({at:new Date().toISOString(),gates:[],duties:[],staff:[{userId:8,name:"Device worker",fresh:true,location:fix,locationReason:"current",assignment:"Office",deviceLocations:[{deviceId:"phone",deviceName:"iPhone",location:fix,fresh:true,locationReason:"current"}]}]});
+ render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><GateCoverageMap showGateSelector showGateSelectorCard /></QueryClientProvider>);
+ fireEvent.click(await screen.findByText("Device worker · iPhone"));
+ await waitFor(()=>expect(mocks.points.some(point=>point.id==="staff:app:8:device:phone")).toBe(true));
+ const label=mocks.points.find(point=>point.id==="staff:app:8:device:phone").fullLabel;
+ expect(label).not.toContain("Stationary");
+ expect(label).not.toContain("Time on location:");
+ expect(label).toContain("Current location: 35.50000, -97.50000");
+});

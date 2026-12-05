@@ -72,7 +72,7 @@ function phoneMotionText(person: PhoneDetails & { lastKnown?: boolean }, es: boo
   }
   return parts.join(" · ");
 }
-function locatorLines(person: PhoneDetails & { name: string; lastKnown?: boolean; onShift?: boolean; onDuty?: boolean; onWatch?: boolean; dutyStartedAt?: string | null; location?: { latitude: number; longitude: number } | null }, es: boolean) {
+function locatorLines(person: PhoneDetails & { name: string; deviceId?: string; lastKnown?: boolean; onShift?: boolean; onDuty?: boolean; onWatch?: boolean; dutyStartedAt?: string | null; location?: { latitude: number; longitude: number } | null }, es: boolean) {
   const moving = !person.lastKnown && person.motion?.state === "moving" && Date.now() - Date.parse(person.motion.capturedAt) <= locationFreshMs;
   const stoppedSince = person.motion?.state === "stopped" ? person.motion.stoppedSince : undefined;
   const minutes = stoppedSince && person.motion ? Math.max(0, Math.floor((Date.parse(person.motion.capturedAt) - Date.parse(stoppedSince)) / 60000)) : person.observedStopMinutes ?? null;
@@ -81,7 +81,7 @@ function locatorLines(person: PhoneDetails & { name: string; lastKnown?: boolean
   const locationLabel = person.lastKnown ? es ? "Última ubicación conocida" : "Last known location" : es ? "Ubicación actual" : "Current location";
   const locationValue = person.location ? `${person.location.latitude.toFixed(5)}, ${person.location.longitude.toFixed(5)}` : "";
   const lines = [`${person.name} VNDRLY app`, `${locationLabel}${locationValue ? ": " + locationValue : ""}`,
-    (es ? "Tiempo en ubicación: " : "Time on location: ") + (minutes ?? 0) + " min",
+    ...(!person.deviceId || person.motion || (person.observedStopMinutes ?? 0)>0 ? [(es ? "Tiempo en ubicación: " : "Time on location: ") + (minutes ?? 0) + " min"] : []),
     (es ? "En turno: " : "On shift: ") + shiftMinutes + " min"];
   const motionAge = person.motion ? Date.now() - Date.parse(person.motion.capturedAt) : Infinity;
   const currentMotion = !person.lastKnown && Number.isFinite(motionAge) && motionAge >= -30000 && motionAge <= locationFreshMs;
@@ -94,7 +94,7 @@ function locatorLines(person: PhoneDetails & { name: string; lastKnown?: boolean
       lines.push((es ? "Ruta grabada: " : "Recorded route: ") + drive.coordinates.length + (es ? " puntos" : " points"));
       lines.push((es ? "Seguimiento desde: " : "Tracking since: ") + new Date(drive.startedAt).toLocaleString());
     }
-  } else {
+  } else if (currentMotion && person.motion?.state === "stopped") {
     lines.push(es ? "Estacionario" : "Stationary");
   }
   return lines;

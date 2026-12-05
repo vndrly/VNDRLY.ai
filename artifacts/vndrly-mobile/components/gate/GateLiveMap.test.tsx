@@ -13,6 +13,7 @@ vi.mock("expo-router", () => ({ router: { push: m.push }, useLocalSearchParams: 
 vi.mock("expo-location", () => ({ getForegroundPermissionsAsync: async () => ({ status: m.permission }), requestForegroundPermissionsAsync: async () => ({ status: m.permission }) }));
 vi.mock("@react-native-async-storage/async-storage", () => ({ default: { getItem: async (key: string) => m.stored.get(key) ?? null, setItem: async (key: string, value: string) => { m.stored.set(key, value); } } }));
 vi.mock("@tanstack/react-query", () => ({ useQuery: (options: any) => { const key=options.queryKey[0]; const data=key==="gate-live-map"||key==="native-map-phone-routes"?m.data:key==="native-map-site-owners"||key==="map-site-radii"?[]:key==="gate-station-management-sites"?{sites:m.data?.sites??[]}:key==="native-map-watches"?{watches:[]}:undefined; return { data, dataUpdatedAt:1,refetch:m.refetch,...m.query }; }, useQueryClient: () => ({ invalidateQueries: vi.fn(async () => {}) }) }));
+vi.mock("@/lib/deviceId", () => ({ getDeviceId: async () => "test-local-device" }));
 vi.mock("expo-crypto", () => ({ randomUUID: () => "00000000-0000-4000-8000-000000000001" }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string, options?: { defaultValue?: string }) => options?.defaultValue ?? key, i18n: { language: "en" } }) }));
 vi.mock("@/hooks/useColors", () => ({ useColors: () => ({ primary: "#00ffff", text: "white" }) }));
@@ -428,4 +429,17 @@ it("focuses an actual device marker when AskV requests an account with two devic
   await waitFor(()=>expect(m.map.selectedPointId).toBe("staff:1:device:phone"));
   expect(m.map.center).toEqual([-97.5,35.5]);
   expect(readVoicePageContext("/gate/map")?.mapView).toEqual({target:"staff:1",state:"displayed"});
+});
+
+
+it("keeps the server device report in Day of and hides the live local position", async () => {
+  m.data.staff[1].deviceLocations = [{deviceId:"test-local-device",deviceName:"iPhone",location:recent(0),fresh:true,locationReason:"current"}];
+  await mounted();
+  await waitFor(()=>expect(m.map.userLocation).toBe(true));
+  act(()=>m.map.onUserLocation([-98,36]));
+  await waitFor(()=>expect(m.map.points.some((point:any)=>point.id==="staff:2:device:test-local-device")).toBe(false));
+  fireEvent.click(screen.getByRole("button", {name:"Day of"}));
+  fireEvent.click(screen.getByRole("button", {name:"View this time"}));
+  await waitFor(()=>expect(m.map.userLocation).toBe(false));
+  expect(m.map.points.find((point:any)=>point.id==="staff:2:device:test-local-device")).toMatchObject({latitude:35.5,longitude:-97.5});
 });

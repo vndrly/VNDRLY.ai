@@ -127,7 +127,7 @@ export function phoneLocatorLines(person:LiveStaff,now:number,es=false){
  const duty=person.dutyStartedAt?Date.parse(person.dutyStartedAt):NaN;
  const shift=(person.onShift||person.onDuty||person.onWatch)&&Number.isFinite(duty)&&duty<=now?Math.floor((now-duty)/60000):0;
  const lines=[`${person.name} VNDRLY app`,`${position?.kind==="live"?(es?"Ubicación actual":"Current location"):(es?"Última ubicación conocida":"Last known location")}${position?`: ${position.latitude.toFixed(5)}, ${position.longitude.toFixed(5)}`:""}`,
- `${es?"Tiempo en ubicación":"Time on location"}: ${Number.isFinite(stop)?stop:0} min`,`${es?"En turno":"On shift"}: ${shift} min`,usable&&motion?.state==="moving"?(es?"Movimiento detectado":"Movement detected"):(es?"Estacionario":"Stationary")];
+ ...(!person.deviceId || (usable && motion) ? [`${es?"Tiempo en ubicación":"Time on location"}: ${Number.isFinite(stop)?stop:0} min`] : []),`${es?"En turno":"On shift"}: ${shift} min`,...(usable&&motion?.state==="moving"?[(es?"Movimiento detectado":"Movement detected")]:usable&&motion?.state==="stopped"?[(es?"Estacionario":"Stationary")]:[])];
  if(usable&&motion?.state==="moving"){
   if(Number.isFinite(motion.speedMps)&&motion.speedMps>=0&&motion.speedMps<=70)lines.push(`${es?"Viajando a":"Traveling at"} ${(motion.speedMps*2.2369362921).toFixed(1)} mph`);
   const drive=person.drives?.find(drive=>!drive.endedAt&&drive.coordinates.length);

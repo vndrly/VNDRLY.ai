@@ -99,3 +99,15 @@ describe("separate authorized work devices", () => {
     expect(points[1].color).toBe("#d97706");
   });
 });
+
+
+it("omits motion and duration claims for device reports without motion metadata",()=>{
+ const [device]=expandDeviceStaff([{...live,deviceLocations:[{deviceId:"phone",deviceName:"iPhone",location:at(0),fresh:true,locationReason:"current"}]}]);
+ const lines=phoneLocatorLines(device,now);
+ expect(lines).not.toContain("Stationary");
+ expect(lines.some(line=>line.startsWith("Time on location:"))).toBe(false);
+ expect(lines).toContain("Current location: 35.50000, -97.50000");
+ const stopped=phoneLocatorLines({...device,motion:{state:"stopped",speedMps:0,capturedAt:at(0).capturedAt,stoppedSince:at(3).capturedAt}},now);
+ expect(stopped).toContain("Stationary");
+ expect(stopped).toContain("Time on location: 3 min");
+});

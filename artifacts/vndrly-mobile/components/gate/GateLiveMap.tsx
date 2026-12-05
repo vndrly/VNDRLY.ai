@@ -179,7 +179,7 @@ export default function GateLiveMap() {
       label: item.profile.equipmentType === "booth" ? "B" : item.profile.equipmentType === "trailer" ? "T" : "E", title: item.name, fullLabel: item.name }] : []) : []), [equipment, equipmentVisible, equipmentIds, colors.primary]);
   const points = useMemo(() => [
     // Like the website, the phone's own marker replaces the server's copy of me.
-    ...(coverage ? liveMapPoints(coverage, now, es, colors.primary, showSites) : []).filter(point => !point.id.startsWith("staff:") || (!(me && localDeviceId && point.id === deviceStaffPointId({userId:user?.id ?? 0,deviceId:localDeviceId})) && staffVisible && (revealedStaffIds === null || revealedStaffIds.includes(Number(point.id.split(":")[1]))))),
+    ...(coverage ? liveMapPoints(coverage, now, es, colors.primary, showSites) : []).filter(point => !point.id.startsWith("staff:") || (!(!at && me && localDeviceId && point.id === deviceStaffPointId({userId:user?.id ?? 0,deviceId:localDeviceId})) && staffVisible && (revealedStaffIds === null || revealedStaffIds.includes(Number(point.id.split(":")[1]))))),
     ...equipmentPoints,
   ].map(point=>{
     const companyHeader=company.data?.name?{name:company.data.name,logoUrl:company.data.logoSquareUrl??company.data.logoUrl}:undefined;
@@ -522,7 +522,7 @@ export default function GateLiveMap() {
           <>
             <MapboxNativeMap controls showControls={false} borderless={expanded} height="100%" points={points} fitPoints={fitPoints} lines={lines} circles={circles} selectedPointId={selected}
               styleKind={saved.styleKind === "street" ? (dark ? "dark" : "street") : "satellite"} initialCamera={saved.camera} deferInitialCamera={deferredCamera} center={command.center??(!saved.camera&&!points.length?me??companyHome.data??undefined:undefined)} zoom={command.zoom ?? 15} viewKey={String(command.key)} cameraAnimationDuration={600}
-              userLocation={locationAllowed === true && !points.some(point=>point.id===`staff:${user?.id}`) && coverage?.staff.find(person=>person.userId===user?.id)?.locationReason!=="sharing_off"} userPersonColor={ownPersonColor} onUserLocation={setMe} onCameraIdle={(camera: MapCamera) => remember({ camera })}
+              userLocation={!at && locationAllowed === true && !points.some(point=>point.id===`staff:${user?.id}`) && coverage?.staff.find(person=>person.userId===user?.id)?.locationReason!=="sharing_off"} userPersonColor={ownPersonColor} onUserLocation={setMe} onCameraIdle={(camera: MapCamera) => remember({ camera })}
               onPointPress={id => { setDirectionsPoint(null); setPopupAnchor(null); setSelected(id); }} zoomCommand={zoomCommand}
               onMapLongPress={mapLongPress} anchorCoordinate={popupPoint ? [popupPoint.longitude, popupPoint.latitude] : undefined}
               onAnchorPosition={(x, y) => setPopupAnchor([x, y])} />
