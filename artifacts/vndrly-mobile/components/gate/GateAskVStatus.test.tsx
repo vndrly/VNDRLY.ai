@@ -23,6 +23,23 @@ vi.mock("@/hooks/use-brand", () => ({ useBrand: () => ({ primary: "#00a8b8" }) }
 vi.mock("./GateChrome", () => ({ useGateCopy: () => (en: string) => en }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { exists: (key: string) => key.startsWith("askv.") } }) }));
 afterEach(cleanup);
+it("keeps the full-screen map composer available with voice stopped", () => {
+  const previous = { muted: voice.muted, state: voice.state, messages: voice.assistant.messages };
+  try {
+    voice.muted = true;
+    voice.state = "stopped";
+    voice.assistant.messages = [];
+    voice.assistant.send.mockClear();
+    const view = render(<GateAskVStatus gatePage={false} fullscreenDrawer />);
+    fireEvent.change(view.getByLabelText("Ask V on this page"), { target: { value: "Show the outer gate" } });
+    fireEvent.click(view.getByRole("button", { name: "Send to V" }));
+    expect(voice.assistant.send).toHaveBeenCalledWith("Show the outer gate", "ios_text", undefined, true);
+  } finally {
+    voice.muted = previous.muted;
+    voice.state = previous.state;
+    voice.assistant.messages = previous.messages;
+  }
+});
 it("shows checkout details in the pane and routes confirmation to checkout", () => {
  const unregister=registerGateVoiceForm({read:()=>({checkoutReview:{firstName:"John",lastName:"Smith",company:"John's Trucking",plateState:"OK",vehiclePlate:"ABC123"}}),saved:()=>{}});
  try {

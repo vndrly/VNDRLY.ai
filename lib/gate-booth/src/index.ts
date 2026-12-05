@@ -3,6 +3,40 @@ export { waitForGateCapture, registerGateVoiceForm, readGateVoiceDraft, notifyGa
 export { createGateCheckInFocus, gateCheckInFocusAvailable } from "./check-in-focus";
 export { askVAudioInput, createSilentGateCheckIn, gateCheckInBinding, gateCheckInReview, gateVoiceAudioInput, gateVoiceTrigger, gateCheckOutQuery, checkInQuestion, missingCheckInField, isGateVoicePage, isWatchGateDraft, gateVoiceFormOpen, isGateVoiceConfirm, isGateSaveNow, gateEntryStarted, type GateCheckInField } from "./silent-check-in";
 export { createWatchGateForm } from "./watch-form";
+export type GateActivityStation = { id: string; name: string; siteId: number; active?: boolean; version?: number };
+export type GateClosureOptions = {
+  gates: { id: string; name: string }[];
+  defaultGateId: string | null;
+  watch: { id: string; operatorName: string } | null;
+};
+export type GateActivityStatusCommand = { active: boolean; expectedVersion: number; operationId: string; receivingGateId?: string; expectedReceivingGateId?: string | null; expectedWatchId?: string | null };
+export type GateActivityStatusResult = { stationId: string; active: boolean; version: number; endedWatchId: string | null; receivingGate: { id: string; name: string } | null };
+export type GateActivityStatusRequest = { stationId: string; body: GateActivityStatusCommand };
+
+export function reuseGateActivityOperation(previous: GateActivityStatusRequest | undefined, next: GateActivityStatusRequest) {
+  if (previous?.stationId !== next.stationId) return next;
+  return JSON.stringify({ ...previous.body, operationId: undefined }) === JSON.stringify({ ...next.body, operationId: undefined }) ? previous : next;
+}
+
+export async function saveGateActivityStatus(
+  request: <T>(path: string, body?: unknown) => Promise<T>,
+  { stationId, body }: GateActivityStatusRequest,
+): Promise<GateActivityStatusResult> {
+  const path = `/${stationId}/activity/status`;
+  try {
+    return await request<GateActivityStatusResult>(path, body);
+  } catch (error) {
+    const status = (error as { status?: number })?.status;
+    if (status && status >= 400 && status < 500) throw error;
+    const { receipt } = await request<{ receipt: GateActivityStatusResult | null }>(`${path}/${body.operationId}`);
+    if (receipt) return receipt;
+    throw error;
+  }
+}
+
+export function scopedGateActivityStations<T extends GateActivityStation>(gates: T[], siteId: string, stationId: string) {
+  return gates.filter(gate => stationId ? gate.id === stationId : !siteId || String(gate.siteId) === siteId);
+}
 export { createGateVoicePrompter } from "./voice-prompter";
 export { parseVoicePageContext, registerVoicePageContext, readVoicePageContext, notifyVoicePageContextChanged, subscribeVoicePageContext, type VoicePageContext, type VoicePageControl } from "./voice-page-context";
 export { gateLogViewPath, waitForGateLogView } from "./gate-log-view";
@@ -189,3 +223,5 @@ export {
 } from "./voice-link";
 
 export { gateVoiceNavigation } from "./voice-navigation";
+
+export { expandDeviceStaff, deviceStaffPointId, type StaffDeviceLocation } from './device-staff';

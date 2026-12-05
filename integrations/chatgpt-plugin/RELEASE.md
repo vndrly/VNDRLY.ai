@@ -1,3 +1,7 @@
+# VNDRLY plugin 1.23.2
+
+Matches the Gate map device-location projection: separate authorized device identities, truthful current and last-known locations, and On Call visibility independent of shift status. Existing MCP tools, embedded views, five service skills, branding, plugin identity and permission grants remain intact. Submission, approval and public availability require separate verification.
+
 # VNDRLY plugin 1.23.1
 
 Scanner consent now permits the fixed OpenAI publisher return path after the ChatGPT callback, without changing granted permissions or action approval requirements.

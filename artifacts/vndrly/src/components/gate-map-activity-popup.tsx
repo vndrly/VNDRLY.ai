@@ -6,6 +6,8 @@ import { formatGateMapTime } from "./gate-map-time-control";
 import { GateMapDirections } from "./gate-map-directions";
 import { GateMapGateStatus } from "./gate-map-gate-status";
 import { useState, type ReactNode } from "react";
+import { useGateSelectorOptions } from "@/hooks/use-gate-selector-options";
+import { GateActivityStations } from "./gate-activity-stations";
 
 export type GateMapActivity = {
   stationId: string; siteId: number; gateName: string; siteName: string;
@@ -28,12 +30,20 @@ export function gateMapActivityQuery(userId: number, membershipId: number | null
   };
 }
 
-export function GateMapActivityPopup({ stationId, siteId, siteName, gateName, active, latitude, longitude, userId, membershipId, historical, visit = 0, es, onEnter, onLeave, action, gateEntryLayout = false }: {
+function OperatingStatusControls({ stationId, siteId, scope }: { stationId: string; siteId: number; scope: string }) {
+  const { data } = useGateSelectorOptions();
+  const gate = data?.gates.find(row => row.id === stationId && row.siteId === siteId);
+  if (!data || !gate || !data.sites.some(site => site.id === siteId && site.supervisor)) return null;
+  return <GateActivityStations inline admin scope={scope} gates={[gate]} sites={data.sites} />;
+}
+
+export function GateMapActivityPopup({ stationId, siteId, siteName, gateName, active, latitude, longitude, userId, membershipId, historical, visit = 0, es, onEnter, onLeave, action, gateEntryLayout = false, manageOperatingStatus = false }: {
   stationId: string; siteId: number; siteName: string; gateName: string; active?: boolean;
   latitude?: number | null; longitude?: number | null;
   userId: number; membershipId?: number | null; historical: boolean; visit?: number; es: boolean;
   action?: ReactNode;
   gateEntryLayout?: boolean;
+  manageOperatingStatus?: boolean;
   onEnter: () => void; onLeave: () => void;
 }) {
   const c = (en: string, spanish: string) => es ? spanish : en;
@@ -43,6 +53,8 @@ export function GateMapActivityPopup({ stationId, siteId, siteName, gateName, ac
     refetchOnMount: "always", refetchInterval: 30000,
   });
   const responseStatus = (activity.error as (Error & { status?: number }) | null)?.status;
+  const manageWatch = manageOperatingStatus && !historical && ![401, 403, 404].includes(responseStatus ?? 0);
+  const operatingScope = JSON.stringify([userId, membershipId, stationId]);
   const metrics = responseStatus === 401 || responseStatus === 403 || responseStatus === 404
     ? undefined : activity.data?.metrics;
   const rows = [
@@ -66,7 +78,10 @@ export function GateMapActivityPopup({ stationId, siteId, siteName, gateName, ac
     <CardHeading as="h3" icon={gateEntryLayout ? <LogIn aria-hidden="true" /> : undefined}>
       {gateEntryLayout ? c("Gate Entry", "Entrada de acceso") : c("Gate activity", "Actividad del acceso")}
     </CardHeading>
-    <strong className="gate-map-activity-name">{siteName} · {gateName} · <GateMapGateStatus stationId={stationId} siteId={siteId} userId={userId} membershipId={membershipId} active={active} historical={historical} es={es} onConfirmingChange={setChangingStatus} /></strong>
+    <strong className="gate-map-activity-name">{siteName} · {gateName} · {manageWatch ? (
+      <span className="gate-map-gate-status" data-active={active !== false}>{active === false ? c("Inactive", "Inactivo") : c("Active", "Activo")}</span>
+    ) : <GateMapGateStatus stationId={stationId} siteId={siteId} userId={userId} membershipId={membershipId} active={active} historical={historical} es={es} onConfirmingChange={setChangingStatus} />}</strong>
+    {manageWatch && <OperatingStatusControls key={operatingScope} stationId={stationId} siteId={siteId} scope={operatingScope} />}
     {!changingStatus&&<>
     <></>
     {historical && <></>}

@@ -1,3 +1,4 @@
+import { deviceStaffPointId } from "@workspace/gate-booth";
 import { gateDashboardCardTitle, gateDashboardRowTitle, gateDashboardTitleIcon } from "./gate-dashboard-density";
 import React, { useState } from "react";
 import { Linking, Text, View } from "react-native";
@@ -8,6 +9,7 @@ import { useColors } from "@/hooks/useColors";
 import { useAskVSection } from "@/lib/askv-page-surface";
 
 export type MapStaffPerson = {
+  deviceId?: string;
   userId: number;
   name: string;
   assignment: string;
@@ -28,7 +30,7 @@ export default function GateMapStaffLocationsCard({ groups, loading = false, loc
   locationError: string;
   sort: StaffSort;
   onSort: (sort: StaffSort) => void;
-  onFocus: (userId: number) => void;
+  onFocus: (userId: number, deviceId?:string) => void;
   onExpandedChange: (group: MapStaffGroup["id"], open: boolean) => void;
 }) {
   const { i18n } = useTranslation();
@@ -64,7 +66,7 @@ export default function GateMapStaffLocationsCard({ groups, loading = false, loc
       { id: "sort-on-call", label: c("Sort On Call", "Ordenar disponibles"), kind: "choice", value: sortLabel(sort), options: sortOptions.map(option => sortLabel(option.key)), disabled: !groups.some(group => group.id === "call"),
         run: (value?: string) => { const option = sortOptions.find(row => sortLabel(row.key) === value); if (option) onSort(option.key); else setSortOpen(open => !open); return true; } },
       { id: "show-staff-location", label: c("Show location for", "Mostrar ubicación de"), kind: "choice", options: [...new Set(groups.flatMap(group => group.people.filter(showable).map(person => person.name)))],
-        run: (value?: string) => { const person = groups.flatMap(group => group.people).find(row => row.name === value && showable(row)); if (person) onFocus(person.userId); return true; } },
+        run: (value?: string) => { const person = groups.flatMap(group => group.people).find(row => row.name === value && showable(row)); if (person) onFocus(person.userId,person.deviceId); return true; } },
       { id: "call-on-call", label: c("Call an On Call person", "Llamar a una persona disponible"), kind: "choice", options: callPeople.filter(person => person.phone).map(person => person.name),
         run: (value?: string) => { const person = callPeople.find(row => row.name === value && row.phone); if (person) void Linking.openURL(`tel:${person.phone!.replace(/[^+0-9]/g, "")}`); return true; } },
       { id: "email-on-call", label: c("Email an On Call person", "Enviar correo a una persona disponible"), kind: "choice", options: callPeople.filter(person => person.email).map(person => person.name),
@@ -96,8 +98,8 @@ export default function GateMapStaffLocationsCard({ groups, loading = false, loc
       </View>
       {open[group.id] && <View style={{ paddingLeft: 26, paddingBottom: 8 }}>
         {group.id === "call" && !!locationError && <></>}
-        {group.people.map(person => <View key={person.userId} style={{ paddingVertical: 8, borderTopColor: "#383838", borderTopWidth: 1, gap: 3 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`${c("Show location for", "Mostrar ubicación de")} ${person.name}`} disabled={!showable(person)} onPress={() => onFocus(person.userId)} style={{ opacity: showable(person) ? 1 : 0.7 }}><Text style={gateDashboardRowTitle}>{person.name}</Text><Text style={muted}>{person.assignment} · {person.locationReason.replaceAll("_", " ")}{group.id === "call" && person.location ? ` · ${new Date(person.location.capturedAt).toLocaleString()}` : ""}</Text></Pressable>
+        {group.people.map(person => <View key={deviceStaffPointId(person)} style={{ paddingVertical: 8, borderTopColor: "#383838", borderTopWidth: 1, gap: 3 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`${c("Show location for", "Mostrar ubicación de")} ${person.name}`} disabled={!showable(person)} onPress={() => onFocus(person.userId,person.deviceId)} style={{ opacity: showable(person) ? 1 : 0.7 }}><Text style={gateDashboardRowTitle}>{person.name}</Text><Text style={muted}>{person.assignment} · {person.locationReason.replaceAll("_", " ")}{group.id === "call" && person.location ? ` · ${new Date(person.location.capturedAt).toLocaleString()}` : ""}</Text></Pressable>
           {group.id === "call" && <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}><Pressable accessibilityRole="link" disabled={!person.phone} onPress={() => void Linking.openURL(`tel:${person.phone?.replace(/[^+0-9]/g, "")}`)}><Text style={person.phone ? { color: primary, fontSize: 12 } : muted}>{person.phone ?? c("No phone", "Sin teléfono")}</Text></Pressable><Pressable accessibilityRole="link" disabled={!person.email} onPress={() => void Linking.openURL(`mailto:${person.email}`)}><Text style={person.email ? { color: primary, fontSize: 12 } : muted}>{person.email ?? c("No email", "Sin correo")}</Text></Pressable></View>}
         </View>)}
         {!group.people.length && <Text style={muted}>{c("No employees", "Ningún empleado")}</Text>}

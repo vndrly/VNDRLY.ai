@@ -46,6 +46,9 @@
   pointer-events:none;
 }
 .vndrly-mapbox-marker.has-visible-label .vndrly-mapbox-marker-caption {display:block;}
+.vndrly-mapbox-marker-caption-interactive { pointer-events:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+.vndrly-mapbox-marker-caption-interactive > div,
+.vndrly-mapbox-marker-caption-interactive strong { min-width:0;overflow:hidden;text-overflow:ellipsis; }
 .vndrly-mapbox-marker-label-leader {display:none;position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none;}
 .vndrly-mapbox-marker-label-leader line {stroke:#ececec80;stroke-width:1;}
 .vndrly-mapbox-marker.has-visible-label .vndrly-mapbox-marker-label-leader {display:block;}

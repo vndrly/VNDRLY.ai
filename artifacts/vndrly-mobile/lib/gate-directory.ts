@@ -2,9 +2,10 @@ import { queryOptions, useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { changeOverRequest } from "@/lib/change-over-api";
 import { nativeGateSelectionKey } from "@/lib/gate-selection";
+import type { GateActivityStation } from "@workspace/gate-booth";
 
 type Site = { id: number; name: string; supervisor: boolean; latitude?: number | null; longitude?: number | null };
-type Station = { id: string; name: string; latitude?: number | null; longitude?: number | null; geofenceRadiusM?: number; active?: boolean };
+type Station = Omit<GateActivityStation, "siteId"> & { latitude?: number | null; longitude?: number | null; geofenceRadiusM?: number };
 
 const discoveryCache = { staleTime: 5 * 60_000, retry: false } as const;
 

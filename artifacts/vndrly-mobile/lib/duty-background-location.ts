@@ -15,7 +15,8 @@ type Binding = { userId: number; membershipId: number; companyId: number; device
 type Authority = Binding & { active: boolean; canReport: boolean };
 let foregroundSubscription: Location.LocationSubscription | null = null;
 let foregroundBinding = "";
-export function pauseDutyForegroundLocation() { foregroundSubscription?.remove(); foregroundSubscription = null; foregroundBinding = ""; }
+let lastForegroundReadAt = 0;
+export function pauseDutyForegroundLocation() { foregroundSubscription?.remove(); foregroundSubscription = null; foregroundBinding = ""; lastForegroundReadAt = 0; }
 let generation = 0;
 let serial: Promise<unknown> = Promise.resolve();
 function exclusive<T>(work: () => Promise<T>): Promise<T> {
@@ -26,6 +27,7 @@ async function stopOS() {
 }
 export function stopDutyBackgroundLocation() {
   generation++;
+  pauseDutyForegroundLocation();
   return exclusive(async () => { try { await stopOS(); } finally { if (Platform.OS !== "web") await SecureStore.deleteItemAsync(KEY); } });
 }
 async function authority() {
@@ -40,6 +42,7 @@ async function authority() {
 /** Start only with existing consent and permission; OS permission prompts remain user initiated. */
 export function synchronizeDutyBackgroundLocation() {
   const request = generation;
+  const heartbeat: { value: Awaited<ReturnType<typeof authority>> } = {value:null};
   return exclusive(async () => {
     if (isExpoGo || Platform.OS === "web") return;
     const current = await authority();
@@ -51,6 +54,11 @@ export function synchronizeDutyBackgroundLocation() {
         const subscription = await Location.watchPositionAsync({ accuracy: Location.Accuracy.High, timeInterval: 30_000, distanceInterval: 5 }, sample => { void reportDutyBackgroundSample(sample, true).catch(() => undefined); });
         if (request !== generation || !isAuthScopeCurrent(current.scope) || AppState.currentState !== "active") { subscription.remove(); return; }
         foregroundSubscription = subscription; foregroundBinding = binding;
+      }
+      // iOS ignores timeInterval on watchers. A stationary work device still
+      // needs a newly measured fix before the server's freshness window expires.
+      if (Date.now()-lastForegroundReadAt >= 30_000) {
+        lastForegroundReadAt=Date.now();heartbeat.value=current;
       }
     } else pauseDutyForegroundLocation();
     if ((await Location.getBackgroundPermissionsAsync()).status !== "granted") { await stopOS(); await SecureStore.deleteItemAsync(KEY); return; }
@@ -66,6 +74,14 @@ export function synchronizeDutyBackgroundLocation() {
       foregroundService: { notificationTitle: "VNDRLY duty sharing", notificationBody: "Sharing this work phone during your active duty." },
     });
     if (request !== generation || !isAuthScopeCurrent(current.scope)) { await stopOS(); await SecureStore.deleteItemAsync(KEY); }
+  }).then(async () => {
+    const current=heartbeat.value;
+    if(!current||request!==generation||!isAuthScopeCurrent(current.scope)||AppState.currentState!=="active")return;
+    try {
+      const sample=await Location.getCurrentPositionAsync({accuracy:Location.Accuracy.High});
+      if(request===generation&&isAuthScopeCurrent(current.scope)&&foregroundBinding===JSON.stringify(current.binding))
+        await reportDutyBackgroundSample(sample,true);
+    } catch { /* Watch callbacks remain available; the next poll retries the fix. */ }
   });
 }
 /** No queue: old or inaccurate callbacks never become fabricated current GPS. */

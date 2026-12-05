@@ -337,7 +337,11 @@ function GateProfileContents() {
         )}
         </View>
       </GateCard>
-      <View onLayout={event=>setPreferencePosition(value=>({...value,card:event.nativeEvent.layout.y}))}>
+      <View onLayout={event=>{
+        // Native layout events are pooled; copy the coordinate before React queues the update.
+        const y=event.nativeEvent.layout.y;
+        setPreferencePosition(value=>value.card===y?value:{...value,card:y});
+      }}>
       <GateCard title={c("Platform Agreements and Settings", "Acuerdos y configuración de la plataforma")} icon="file-text">
         <View>
         <View style={[gateStyle.row, { minHeight: sectionRow.minHeight, paddingTop: 0, paddingBottom: 1 }]}>
@@ -384,7 +388,10 @@ function GateProfileContents() {
         {!!user?.vendorId && <ProfileWorkDevice key={`work-device:${user.id}:${activeMembershipId}`}
           header={profilePanelHeader} agreementVersion={agreements.data?.versions.location_sharing}
           onSaved={async () => { setWorkDeviceRevision(revision => revision + 1); await agreements.refetch({ throwOnError: true }); }} />}
-        <View onLayout={event=>setPreferencePosition(value=>({...value,row:event.nativeEvent.layout.y}))}><GateRow
+        <View onLayout={event=>{
+          const y=event.nativeEvent.layout.y;
+          setPreferencePosition(value=>value.row===y?value:{...value,row:y});
+        }}><GateRow
           label={c(
             "Notification preferences",
             "Preferencias de notificaciones",

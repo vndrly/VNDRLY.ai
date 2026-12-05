@@ -23,7 +23,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   compile:
-    if: ${{ github.event_name != 'push' && inputs.full_required != true }}
+    if: ${{ !startsWith(github.ref, 'refs/heads/release/coverage-fullship-') && github.event_name != 'push' && inputs.full_required != true }}
     runs-on: ubuntu-latest
     timeout-minutes: 12
     env:
@@ -43,7 +43,7 @@ jobs:
       - run: pnpm --filter @workspace/vndrly run typecheck
       - run: pnpm lint:i18n
   conversations:
-    if: ${{ github.event_name != 'push' && inputs.compile_only != true && inputs.full_required != true }}
+    if: ${{ !startsWith(github.ref, 'refs/heads/release/coverage-fullship-') && github.event_name != 'push' && inputs.compile_only != true && inputs.full_required != true }}
     runs-on: ubuntu-latest
     timeout-minutes: 12
     env:
@@ -82,7 +82,7 @@ jobs:
   required-checks:
     # The configured GitHub connector can push a release branch but cannot
     # dispatch workflows. Use the same parallel gates for that entry point.
-    if: ${{ github.event_name == 'push' || inputs.full_required == true }}
+    if: ${{ !startsWith(github.ref, 'refs/heads/release/coverage-fullship-') && (github.event_name == 'push' || inputs.full_required == true) }}
     name: ${{ matrix.check }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -211,3 +211,86 @@ jobs:
             lib/e2e/playwright-report
             lib/e2e/test-results
 
+
+  # Full ship prechecks are sequential. The final stubbed web/iPhone smoke is
+  # recorded separately after this rebuilt API; this job never publishes.
+  fullship-ordered-checks:
+    if: ${{ startsWith(github.ref, 'refs/heads/release/coverage-fullship-') }}
+    name: Full ship ordered prechecks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      NODE_OPTIONS: --max-old-space-size=6144
+      VITEST_MAX_WORKERS: '2'
+      VNDRLY_TEST_DB_MODE: fresh-local
+      VNDRLY_TEST_DB_MAINTENANCE_URL: postgresql://postgres@127.0.0.1:55439/postgres
+      VNDRLY_LOAD_ENV_LOCAL: '0'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Identify exact validation tree
+        run: |
+          set -euo pipefail
+          mkdir -p .local/fullship-validation
+          git rev-parse HEAD > .local/fullship-validation/commit.txt
+          git rev-parse 'HEAD^{tree}' > .local/fullship-validation/tree.txt
+          printf 'Run: %s/%s/actions/runs/%s\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > .local/fullship-validation/run.txt
+      - name: '1/4 Typechecks - libraries, website, iPhone, API'
+        run: |
+          set -euo pipefail
+          {
+            pnpm run typecheck:libs
+            pnpm --filter @workspace/vndrly run typecheck
+            pnpm --filter @workspace/vndrly-mobile run typecheck
+            pnpm --filter @workspace/api-server run typecheck
+            pnpm lint:i18n
+          } 2>&1 | tee .local/fullship-validation/1-typechecks.log
+      - name: '2/4 Unit tests - libraries, website, iPhone'
+        run: |
+          set -euo pipefail
+          {
+            pnpm run test:libs
+            pnpm run test:web
+            pnpm run test:mobile
+          } 2>&1 | tee .local/fullship-validation/2-unit-tests.log
+      - name: Start isolated runner database
+        run: |
+          set -euo pipefail
+          if ! command -v pg_config >/dev/null || ! test -x "$(pg_config --bindir)/initdb"; then
+            sudo apt-get update -qq
+            sudo apt-get install -y postgresql
+          fi
+          pg_bin="$(pg_config --bindir)"
+          pg_data="$RUNNER_TEMP/vndrly-fullship-check"
+          test ! -e "$pg_data"
+          "$pg_bin/initdb" --pgdata="$pg_data" --username=postgres --auth=trust
+          "$pg_bin/pg_ctl" --pgdata="$pg_data" --log="$RUNNER_TEMP/vndrly-postgres.log" --options="-h 127.0.0.1 -p 55439 -k '$RUNNER_TEMP'" --wait start
+      - name: '3/4 Isolated API suite including Gate check-in and check-out'
+        run: |
+          set -euo pipefail
+          pnpm run test:api 2>&1 | tee .local/fullship-validation/3-api-tests.log
+      - name: '4/4 Rebuild API after passing checks'
+        run: |
+          set -euo pipefail
+          pnpm --filter @workspace/api-server run build 2>&1 | tee .local/fullship-validation/4-api-build.log
+          find artifacts/api-server/dist -type f -print0 | sort -z | xargs -0 sha256sum > .local/fullship-validation/api-artifacts.sha256
+          printf 'All four ordered cloud stages passed for %s. Final stubbed web/iPhone smoke remains required.\n' "$GITHUB_SHA" | tee .local/fullship-validation/result.txt >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fullship-ordered-prechecks-${{ github.sha }}
+          path: |
+            .local/fullship-validation
+            ${{ runner.temp }}/vndrly-postgres.log
+          include-hidden-files: true
+          if-no-files-found: error

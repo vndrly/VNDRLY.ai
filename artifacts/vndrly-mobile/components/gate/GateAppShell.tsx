@@ -49,6 +49,8 @@ export default function GateAppShell({
   const [notificationsOpen,setNotificationsOpen]=useState(false);
   const [mapFullscreen, setMapFullscreen] = useState(false);
   const [fullscreenAskVOpen, setFullscreenAskVOpen] = useState(false);
+  const askVPath = nativeAskVContextPath(path);
+  const fullscreenGateMap = askVPath === "/mobile/gate-map" || askVPath === "/mobile/gate/map";
   const inWorkHub = path === "/work-hub" || path.startsWith("/work-hub/");
   const hubPreferences = useQuery({
     queryKey: ["work-hub", "preferences", user?.id, activeMembershipId],
@@ -214,6 +216,7 @@ export default function GateAppShell({
               </AskVSwipeHeader>
             </View>}
             {mapFullscreen && fullscreenAskVOpen && !path.endsWith("/askv") && (
+              fullscreenGateMap ? <GateAskVStatus gatePage={false} pagePath={path} topInset={0} fullscreenDrawer onCollapse={() => setFullscreenAskVOpen(false)} /> :
               <ScrollView style={{ flexGrow: 0, maxHeight: "30%" }} keyboardShouldPersistTaps="handled">
                 <GateAskVStatus gatePage={isGateVoicePage(nativeAskVContextPath(path))} pagePath={path} topInset={0} onCollapse={() => setFullscreenAskVOpen(false)} />
               </ScrollView>
