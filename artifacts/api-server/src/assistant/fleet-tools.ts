@@ -53,13 +53,18 @@ const read = (
   pack: "role",
   auditTarget: "work_hub",
 });
+// These canonical legacy handlers consume a model-provided operation UUID.
+// Commercial/Inventory commands instead derive their identity on the server.
+const directOperationTools = new Set(["edit_fleet_draft", "reconcile_fleet_gate_visit", "manage_fleet_saved_view", "report_fleet_defect", "manage_fleet_maintenance", "manage_fleet_run", "acknowledge_fleet_assignment", "transition_fleet_run", "review_fleet_closeout"]);
 const action = (
   name: string,
   description: string,
   properties: Record<string, unknown>,
   required: string[],
 ): AskVToolDefinition => ({
-  ...read(name, description, properties, required),
+  ...read(name, description, directOperationTools.has(name) ? { ...properties, operationId: { ...id, description: "Fresh operation UUID for this exact command; preserve it across retries." } } : properties,
+    directOperationTools.has(name) && name !== "manage_fleet_run" ? [...new Set([...required, "operationId"])] : required),
+  ...(name === "manage_fleet_run" ? { inputSchema: { type: "object", properties: { ...properties, operationId: id }, required, additionalProperties: false, allOf: [{if:{properties:{action:{not:{const:"create"}}},required:["action"]},then:{required:["operationId"]}}] } } : {}),
   mutating: true,
   confirmation: "required",
   risk: "high",
@@ -173,6 +178,7 @@ export const FLEET_TOOLS: AskVToolDefinition[] = [
     "Prepare saving or archiving your own authorized Fleet filters. Archive retains history; no company setting or business record changes.",
     {
       action: { type: "string", enum: ["save", "archive"] },
+      operationId: { ...id, description: "Fresh operation UUID for this exact saved-view save or archive command." },
       viewId: id,
       expectedVersion: { type: "integer", minimum: 1 },
       name: { type: "string", minLength: 1, maxLength: 100 },
@@ -182,7 +188,7 @@ export const FLEET_TOOLS: AskVToolDefinition[] = [
         additionalProperties: false,
       },
     },
-    ["action"],
+    ["action", "operationId"],
   ),
   read(
     "query_fleet_maintenance",
@@ -423,7 +429,7 @@ export const FLEET_TOOLS: AskVToolDefinition[] = [
   read("query_fleet_driver_availability", "Read bounded saved availability records and exact fingerprint for a driver in your current authorized Fleet. Managers/dispatchers can read shared-fleet drivers; drivers can read only themselves. Records are not physical readiness. Read query_fleet_run_detail for exact run-window blockers.", { driverUserId: { type: "integer", minimum: 1 } }, ["driverUserId"]),
   {
     ...action("record_fleet_driver_availability", "Prepare recording or replacing one current-company driver's availability interval. Fleet Manager or Dispatcher in the driver's shared Fleet only. Read records/fingerprint first; select recordId or null for a new nonoverlapping record, exact window/timezone and available boolean. Human approval required. This records planning evidence, never starts duty or verifies physical readiness. Current commitments, permissions and snapshot are rechecked.", {}, []),
-    inputSchema: { type: "object", properties: z.toJSONSchema(FleetAvailabilityInputSchema.omit({ operationId: true })).properties ?? {}, required: ["driverUserId", "recordId", "expectedFingerprint", "window", "available"], additionalProperties: false },
+    inputSchema: { type: "object", properties: z.toJSONSchema(FleetAvailabilityInputSchema).properties ?? {}, required: ["operationId", "driverUserId", "recordId", "expectedFingerprint", "window", "available"], additionalProperties: false },
   },
   action(
     "manage_fleet_run",

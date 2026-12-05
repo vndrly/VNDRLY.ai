@@ -16,8 +16,8 @@ const tool = (
   description,
   inputSchema: {
     type: "object",
-    properties,
-    required,
+    properties: mutating ? { ...properties, operationId: { ...id, description: "Fresh operation UUID for this exact command; preserve it across retries." } } : properties,
+    required: mutating ? [...new Set([...required, "operationId"])] : required,
     additionalProperties: false,
   },
   roles: ["vendor", "field_employee"],

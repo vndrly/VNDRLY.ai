@@ -812,7 +812,7 @@ export const TOOLS: Anthropic.Tool[] = [
   {
     name: "mark_notifications_read",
     description:
-      "Marks one notification or all unread notifications as read for the signed-in user — the same action as the bell inbox Mark all read button. Use when the user asks to clear their notification badge or mark alerts as read. Before calling, confirm whether the user wants one notification or all unread notifications marked read. Pass confirmed:true only after confirmation.",
+      "Marks one notification or all unread notifications as read for the signed-in user. Resolve the exact single notification or all-unread selection first; ask only if ambiguous. For a clear request, first call this tool with confirmed:false and the exact selection to register the server pending preview before asking for approval. This first call saves nothing. Show the preview, ask for a later explicit Confirm or Cancel, then reuse the same prepared selection. The server supplies confirmation authority; never treat target selection or the original request as approval.",
     input_schema: {
       type: "object",
       properties: {
@@ -821,7 +821,7 @@ export const TOOLS: Anthropic.Tool[] = [
           type: "boolean",
           description: "When true (default if notificationId omitted), mark every unread notification read.",
         },
-        confirmed: { type: "boolean", description: "Must be true only after explicit user confirmation of the notification-read action." },
+        confirmed: { type: "boolean", description: "Use false when registering the pending preview; reuse prepared arguments after later explicit Confirm. This model field never grants server execution authority." },
       },
       required: ["confirmed"],
       additionalProperties: false,
