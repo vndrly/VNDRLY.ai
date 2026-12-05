@@ -677,15 +677,27 @@ describe("GatekeeperScreen", () => {
     renderScreen();
     await findFirstByTestId("gate-first-name");
     const shown = (id: string) => getComputedStyle(firstByTestId(id)).display !== "none";
-    act(() => { askVControls.get("gateLogDepartures")?.(); });
+    act(() => { askVControls.get("gateLogCheckedOut")?.(); });
     expect(shown("gate-log-card")).toBe(true);
-    expect(screen.queryAllByTestId("gate-recent-departure").length > 0 || !!screen.queryByText("No departures yet.")).toBe(true);
+    expect(screen.queryAllByTestId("gate-recent-departure").length > 0 || !!screen.queryByText("No completed checkouts yet.")).toBe(true);
     act(() => { askVControls.get("gateEntry")?.(); });
     expect(shown("gate-entry-card")).toBe(true);
     act(() => { askVControls.get("gateLog")?.(); });
     expect(shown("gate-log-card")).toBe(true);
     act(() => { askVControls.get("firstName")?.(); });
     expect(shown("gate-entry-card")).toBe(true);
+  });
+
+  it("keeps native activity totals stable while filtering the visible rows", async () => {
+    fetchSiteContextMock.mockResolvedValue(SITE_CTX);
+    fetchGatekeeperVisitsMock.mockResolvedValue([{ id: 88, firstName: "Taylor", lastName: "Reed", company: "Acme", siteLocationId: 42, checkOutTime: null }]);
+    renderScreen();
+    await findFirstByTestId("gate-first-name");
+    tap(firstByTestId("gate-card-switch-entry"));
+    await waitFor(() => expect(firstByTestId("gate-log-tab-active").textContent).toContain("1"));
+    tap(firstByTestId("gate-log-search-toggle"));
+    fireEvent.change(await screen.findByTestId("gate-log-search"), { target: { value: "Nobody matches" } });
+    expect(firstByTestId("gate-log-tab-active").textContent).toContain("1");
   });
 
   it("offers Expected Time and Visit reason as dropdowns with the website's choices", async () => {
@@ -1547,6 +1559,11 @@ describe("V on the native iPhone Gate tab", () => {
     tap(firstByTestId("gate-log-search-toggle"));
     expect((await screen.findByTestId("gate-log-search") as HTMLInputElement).value).toBe("Partial name");
     const log = firstByTestId("gate-log-card");
+    expect(firstByTestId("gate-log-tab-active")).toBeTruthy();
+    expect(firstByTestId("gate-log-tab-departures")).toBeTruthy();
+    expect(screen.queryByTestId("gate-log-tab-arrivals")).toBeNull();
+    tap(firstByTestId("gate-log-tab-departures"));
+    expect(await screen.findByText("No completed checkouts yet.")).toBeTruthy();
     tap(log.querySelector('[aria-label="Exit full screen"]') as HTMLElement);
     expect(screen.queryByTestId("gate-fullscreen-askv")).toBeNull();
   });

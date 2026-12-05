@@ -1,6 +1,6 @@
 name: Dispatch mobile release
 
-# Release dispatch trigger: device map parity, stationary GPS and native Profile crash repair
+# Release dispatch trigger: Checked In / Checked Out Gate panels and routed checkout parity
 
 # The cloud-agent GitHub token cannot call workflow_dispatch. This
 # workflow runs only when this file changes. An explicit "OTA only:" commit

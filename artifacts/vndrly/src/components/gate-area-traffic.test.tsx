@@ -57,7 +57,7 @@ it('keeps confirmed arrivals neutral and restricts their controls to the respons
  expect(row.className).not.toContain('gate-movement-pending');expect(screen.queryByRole('button',{name:'Confirm arrival'})).toBeNull();expect(screen.getByRole('button',{name:'Check out'})).toBeTruthy();
 });
 it('marks expected arrivals pending and confirms only at their destination gate',async()=>{
- mocks.data={gates,visits:[visit(7,'main','one')]};show('one','arrivals');const row=(await screen.findByText('Visitor7 Test')).closest('article')!;expect(row.className).toContain('gate-movement-pending');
+ mocks.data={gates,visits:[{...visit(7,'main','one'),entryGateId:'main',movements:[{kind:'route',gateId:'main',area:'',destinationGateId:'one'}]}]};show('one','on_site');const row=(await screen.findByText('Visitor7 Test')).closest('article')!;expect(row.className).toContain('gate-movement-pending');
  fireEvent.click(screen.getByRole('button',{name:'Confirm arrival'}));await waitFor(()=>expect(mocks.request).toHaveBeenCalledWith('/movements',expect.objectContaining({visitId:7,gateId:'one',kind:'enter'})));
 });
 it('offers outer checkout for both early turnaround and a missed inner departure',async()=>{
