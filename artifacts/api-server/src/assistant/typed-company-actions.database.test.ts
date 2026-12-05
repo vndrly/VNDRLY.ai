@@ -40,7 +40,7 @@ async function fixture(){
  }
  await pool.query("INSERT INTO partner_vendor_relationships(partner_id,vendor_id,status) VALUES($1,$2,'approved')",[partner,vendor]);
  const site=(await pool.query("INSERT INTO site_locations(partner_id,name,address,latitude,longitude,site_code) VALUES($1,'Synthetic company site','Fixture',30,-100,$2) RETURNING id",[partner,tag])).rows[0].id as number;
- const work=(await pool.query("INSERT INTO work_types(name,category) VALUES($1,'service') RETURNING id",[tag])).rows[0].id as number;
+ const work=(await pool.query("INSERT INTO work_types(name,category,partner_id) VALUES($1,'service',$2) RETURNING id",[tag,partner])).rows[0].id as number;
  await pool.query("INSERT INTO vendor_work_types(vendor_id,work_type_id,unit_price,unit) VALUES($1,$2,25,'per_hour')",[vendor,work]);
  return {vendor,partner,site,work,manager:actors[0]!,partnerAdmin:actors[1]!};
 }
