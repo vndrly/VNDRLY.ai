@@ -1,5 +1,5 @@
 import {describe,it,expect,vi} from 'vitest';
-import {writeFileSync,readFileSync} from 'node:fs';
+import {writeFileSync} from 'node:fs';
 import {runBoundTypedAskVTool,typedAskVPendingAction} from '../askv-pending-confirmation';
 import {resolveExecutableWorkHubToolRequest} from '../work-hub-tool-runtime';
 const state=vi.hoisted(()=>({saved:new Map<string,any>(),attempts:0,fail:false,events:[] as any[]}));
@@ -54,10 +54,8 @@ describe('Typed production confirmation boundary with stateful synthetic task ex
   const saved=JSON.parse(await runBoundTypedAskVTool({...retry,turnId:2,phrase:'Confirm'}));expect(saved.saved).toBe(true);expect(state.saved.size).toBe(2);
   writeFileSync('../../.local/askv-capability-evaluation/typed-boundary-results.json',JSON.stringify({scope:'Production typed confirmation + request mapping; persistent mutation adapter replaced with production in-memory idempotency store; stateful synthetic domain callback, no real database',previewConfirmed:true,cancelAndChangedTargetBlocked:true,sameKeyFailurePreserved:true,newPreparedRetrySaved:true,attempts:state.attempts,canonicalSavedRecords:[...state.saved.values()],events:state.events},null,2));
  });
- it('carries a real typed model request through preview, user confirmation, production boundary and canonical synthetic save',async()=>{
-  const {openAiEnvPath}=await import('../../../../../scripts/secrets-path.mjs');
-  const {parseLocalSecret}=await import('../../../../../scripts/parse-local-secret.mjs');
-  const apiKey=Object.entries(parseLocalSecret(readFileSync(openAiEnvPath(),'utf8'))).find(([k])=>k.toUpperCase()==='OPENAI_API_KEY')?.[1] as string;
+ it.skipIf(!process.env.OPENAI_API_KEY)('carries a real typed model request through preview, user confirmation, production boundary and canonical synthetic save',async()=>{
+  const apiKey=process.env.OPENAI_API_KEY!;
   const {requestOpenAIVRound}=await import('../cooperative-v-providers');
   const {toolsForRealtime}=await import('../tool-packs');
   const {buildSystemPrompt}=await import('../prompts/system');

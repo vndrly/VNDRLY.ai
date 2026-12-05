@@ -1,3 +1,7 @@
+# VNDRLY plugin 1.23.3
+
+Matches Ask V company-scoped task filtering and pagination, explicit read-eligibility errors, and existing Fleet commercial read capabilities. Task company filters narrow existing access; they do not grant another company's records. Existing plugin identity, grants, views, branding and service skills are preserved. Source validation, live API behavior, plugin submission and public availability remain separate verification steps.
+
 # VNDRLY plugin 1.23.2
 
 Matches the Gate map device-location projection: separate authorized device identities, truthful current and last-known locations, and On Call visibility independent of shift status. Existing MCP tools, embedded views, five service skills, branding, plugin identity and permission grants remain intact. Submission, approval and public availability require separate verification.
