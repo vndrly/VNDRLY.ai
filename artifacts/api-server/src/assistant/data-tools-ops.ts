@@ -31,6 +31,7 @@ import type { SessionPayload } from "../lib/session";
 import { z } from "zod";
 import { ChangeOverError, getChangeOverState, getShiftNotes, listChangeOverSites, listChangeOverStations, listGateRecoveryOperators } from "../services/gate-change-over";
 import { aggregateGateSnapshots, type ChangeOverState } from "@workspace/gate-booth";
+import { projectGateNoteHistory } from "./gate-note-history-projection";
 import { companySafetyReadiness } from "../lib/company-safety-readiness";
 import { computeSafetyMetrics, loadSiteOperationalStatus } from "../lib/safety-metrics";
 import {
@@ -1514,8 +1515,8 @@ export async function runOpsDataTool(
             : null;
           return JSON.stringify({...state,scheduledWatches});
         }
-        const filters = z.object({ days: z.number().int().min(1).max(3650).optional(), search: z.string().max(200).optional(), before: z.string().datetime().optional() }).parse(args);
-        return JSON.stringify(await getShiftNotes(session, { ...filters, stationId }));
+        const { limit, ...filters } = z.object({ days: z.number().int().min(1).max(3650).optional(), search: z.string().max(200).optional(), before: z.string().datetime().optional(), beforeId: z.string().uuid().optional(), limit: z.number().int().min(1).max(10).default(5) }).refine(value => !value.beforeId || Boolean(value.before)).parse(args);
+        return JSON.stringify(projectGateNoteHistory(await getShiftNotes(session, { ...filters, stationId }), limit));
       } catch (error) {
         if (error instanceof ChangeOverError || error instanceof z.ZodError) return err(error instanceof ChangeOverError ? error.message : "Provide a valid gate and date range.");
         throw error;

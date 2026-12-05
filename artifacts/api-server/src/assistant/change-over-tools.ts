@@ -64,6 +64,8 @@ export const CHANGE_OVER_TOOLS: Anthropic.Tool[] = [
           type: "string",
           description: "Pagination cursor returned as nextBefore",
         },
+        beforeId: { type: "string", format: "uuid", description: "Use nextBeforeId together with before so handoffs sharing a timestamp are not skipped." },
+        limit: { type: "integer", minimum: 1, maximum: 10, description: "Requested handoffs per assistant page; default 5. Saved snapshots are omitted and long text is explicitly marked truncated." },
       },
       required: ["stationId"],
       additionalProperties: false,
