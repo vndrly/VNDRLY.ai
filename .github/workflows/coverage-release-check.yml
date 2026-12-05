@@ -195,6 +195,7 @@ jobs:
             api-gate) pnpm --filter @workspace/api-server exec tsx scripts/run-with-test-db.ts -- corepack pnpm exec vitest run src/services/gate-arrivals.database.test.ts src/services/gate-arrivals.test.ts src/routes/visits.test.ts --no-file-parallelism --maxWorkers=1 ;;
             browser) pnpm run test:e2e ;;
             browser-askv-typed) pnpm run test:e2e --config=askv-typed.playwright.config.ts ;;
+            browser-askv-iphone) pnpm run test:e2e --config=askv-typed.playwright.config.ts --project=typed-iphone-web-preview ;;
             browser-page-help) pnpm run test:e2e tests/next-steps-partner-priority.spec.ts ;;
             browser-ticket-pickers) pnpm run test:e2e tests/deactivated-field-employee-pickers.spec.ts ;;
             browser-admin-formatting) E2E_PRODUCTION_PREVIEW=1 pnpm run test:e2e tests/admin-formatting.spec.ts ;;

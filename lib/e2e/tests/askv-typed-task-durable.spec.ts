@@ -40,7 +40,7 @@ test('typed task preview saves only after rendered Confirm and survives reload',
   await expect(input).toBeVisible();
   const count=async()=>(await pool.query('SELECT count(*)::int AS count FROM work_hub_tasks WHERE owner_org_type=\'vendor\' AND owner_org_id=$1 AND title=$2',[vendor.id,title])).rows[0].count;
   expect(await count()).toBe(0);
-  const requestMatches=(response:import('@playwright/test').Response)=>response.request().method()==='POST'&&/\/api\/assistant\/conversations\/\d+\/messages$/.test(new URL(response.url()).pathname);
+  const requestMatches=(response:import('@playwright/test').Response)=>response.request().method()==='POST'&&(mobile?new URL(response.url()).pathname==='/api/assistant/chat':/\/api\/assistant\/conversations\/\d+\/messages$/.test(new URL(response.url()).pathname));
   await input.fill(`Create ${title} as an unassigned task with no due date.`);
   const previewResponse=page.waitForResponse(requestMatches);await send.click();
   const preview=await previewResponse;expect(preview.ok()).toBe(true);expect(preview.headers()['content-type']).toContain('text/event-stream');
