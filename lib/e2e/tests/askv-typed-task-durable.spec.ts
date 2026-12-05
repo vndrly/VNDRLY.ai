@@ -44,18 +44,23 @@ test('typed task preview saves only after rendered Confirm and survives reload',
   await input.fill(`Create ${title} as an unassigned task with no due date.`);
   const previewResponse=page.waitForResponse(requestMatches);await send.click();
   const preview=await previewResponse;expect(preview.ok()).toBe(true);expect(preview.headers()['content-type']).toContain('text/event-stream');
-  const previewEvents=await preview.text();expect(previewEvents).toContain('event: confirmation');
+  // Expo's browser transport can release CDP response bodies before Playwright
+  // reads them. Observe network completion plus the actual confirmation control.
+  if(mobile)expect(await preview.finished()).toBeNull();
+  else{const previewEvents=await preview.text();expect(previewEvents).toContain('event: confirmation');}
   const confirm=mobile?page.getByTestId('askv-confirm'):page.getByRole('button',{name:'Confirm',exact:true});
   await expect(confirm).toBeVisible();expect(await count()).toBe(0);
   await page.screenshot({path:testInfo.outputPath('typed-task-preview.png'),fullPage:true});
   const saveResponse=page.waitForResponse(requestMatches);await confirm.click();
   const saved=await saveResponse;expect(saved.ok()).toBe(true);expect(saved.request().postDataJSON()).toMatchObject({message:'Confirm',confirmationReference:expect.any(String)});
-  const savedEvents=await saved.text();expect(savedEvents).toContain('event: done');
+  if(mobile){expect(saved.headers()['content-type']).toContain('text/event-stream');expect(await saved.finished()).toBeNull();}
+  else{const savedEvents=await saved.text();expect(savedEvents).toContain('event: done');}
   await expect.poll(count).toBe(1);
   const task=(await pool.query('SELECT id,title,status,assignee_user_id,due_at,owner_org_type,owner_org_id FROM work_hub_tasks WHERE owner_org_id=$1 AND title=$2',[vendor.id,title])).rows[0];
   expect(task).toMatchObject({title,assignee_user_id:null,due_at:null,owner_org_type:'vendor',owner_org_id:vendor.id});
   // Do not infer success from a spinner, toast, or the user's echoed title.
   await expect(page.getByText(`Saved task ${task.id}: ${title}.`,{exact:false})).toBeVisible();
+  if(mobile)await expect(input).toBeEditable();
   expect((await pool.query("SELECT count(*)::int AS count FROM work_hub_task_events WHERE task_id=$1 AND event_type='created'",[task.id])).rows[0].count).toBe(1);
   expect((await pool.query("SELECT count(*)::int AS count FROM work_hub_client_operations WHERE user_id=$1 AND operation_id=$2 AND command_kind='task.create'",[user.id,id])).rows[0].count).toBe(1);
   const canonical=await page.request.get(`http://localhost:18080/api/work-hub/tasks?task=${task.id}`,mobile?{headers:{Authorization:`Bearer ${(await page.evaluate(()=>sessionStorage.getItem('vndrly.token')))}`}}:{});

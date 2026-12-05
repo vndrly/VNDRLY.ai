@@ -106,8 +106,11 @@ describe.skipIf(process.env.VNDRLY_TEST_DB_MODE!=='fresh-local')('Typed Fleet re
   expect(toolsForRealtime({role:'vendor',workflow:'fleet_commercial'}).some(t=>t.name==='save_fleet_service_template')).toBe(true);
   const saved=await confirm(f,'save_fleet_service_template',{operationId,expectedRevision:0,template},async()=>{expect((await pool.query("SELECT count(*)::int AS count FROM assistant_action_audit WHERE vendor_id=$1 AND target_type='fleet-service-template'",[f.vendor])).rows[0].count).toBe(0);});
   expect(saved.receipt.status).toBe('applied');
+  // Commercial commands derive the canonical operation from the server-bound
+  // confirmation key, rather than reusing the model-supplied operation ID.
+  expect(saved.operationId).toBe(saved.receipt.operationId);
   const actual=(await pool.query("SELECT tool_output FROM assistant_action_audit WHERE vendor_id=$1 AND target_type='fleet-service-template' AND target_id=$2 ORDER BY id DESC LIMIT 1",[f.vendor,String(f.work.id)])).rows[0].tool_output;expect(actual.template).toEqual(template);
-  expect((await pool.query("SELECT count(*)::int AS count FROM assistant_action_audit WHERE vendor_id=$1 AND target_type='fleet-service-template-operation' AND target_id=$2",[f.vendor,operationId])).rows[0].count).toBe(1);
+  expect((await pool.query("SELECT count(*)::int AS count FROM assistant_action_audit WHERE vendor_id=$1 AND target_type='fleet-service-template-operation' AND target_id=$2",[f.vendor,saved.operationId])).rows[0].count).toBe(1);
   expect((await pool.query('SELECT unit_price::text FROM vendor_work_types WHERE vendor_id=$1 AND work_type_id=$2',[f.vendor,f.work.id])).rows[0].unit_price).toBe('12.34');
   expect((await pool.query('SELECT count(*)::int AS count FROM tickets WHERE vendor_id=$1',[f.vendor])).rows[0].count).toBe(0);
  });
