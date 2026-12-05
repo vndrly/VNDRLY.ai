@@ -14,6 +14,7 @@ import visits from '../routes/visits';
 import {buildTestCookie} from '../test-utils/session';
 import {attachTestErrorMiddleware} from '../test-utils/route-app';
 import type {SessionPayload} from '../lib/session';
+import {loadAuthorizedVendorSiteIds} from '../lib/vendor-person-access';
 import {runBoundTypedAskVTool,typedAskVPendingAction,organizationKeyFromSession} from './askv-pending-confirmation';
 import {mutationIdempotencyKey,readPersistentAskVMutationResult,type AskVMutationScope} from './askv-idempotency';
 import {resolveExecutableWorkHubToolRequest} from './work-hub-tool-runtime';
@@ -82,16 +83,19 @@ describe.skipIf(process.env.VNDRLY_TEST_DB_MODE!=='fresh-local')('Typed actions 
  it('persists exact Gate checkout through the real route and preserves its original saved timestamp on durable replay',async()=>{
   const f=await actorFixture(),tag=randomUUID();
   const partner=(await pool.query("INSERT INTO partners(name,contact_name,contact_email) VALUES($1,'Synthetic','fixture@example.invalid') RETURNING id",[tag])).rows[0].id;
+  await pool.query("INSERT INTO partner_vendor_relationships(partner_id,vendor_id,status) VALUES($1,$2,'approved')",[partner,f.vendor]);
   const site=(await pool.query("INSERT INTO site_locations(partner_id,name,address,latitude,longitude,site_code) VALUES($1,'Synthetic durable Gate','Fixture',30,-100,$2) RETURNING id",[partner,tag])).rows[0].id;
   const work=(await pool.query("INSERT INTO work_types(name,category) VALUES($1,'gate') RETURNING id",[tag])).rows[0].id;
   await pool.query('INSERT INTO site_work_assignments(site_location_id,work_type_id,vendor_id,is_gate_contractor) VALUES($1,$2,$3,true)',[site,work,f.vendor]);
+  expect(await loadAuthorizedVendorSiteIds(f.vendor)).toContain(site);
   const station=(await pool.query("INSERT INTO gate_stations(site_id,name) VALUES($1,'Synthetic outer gate') RETURNING id",[site])).rows[0].id;
   await pool.query('INSERT INTO gate_shifts(station_id,operator_id) VALUES($1,$2)',[station,f.userId]);
   const visitId=(await pool.query("INSERT INTO site_visits(site_location_id,gate_station_id,first_name,last_name,host_type,admission_status) VALUES($1,$2,'Synthetic','Orchid','partner','admitted') RETURNING id",[site,station])).rows[0].id;
   const input={visitId,firstName:'Synthetic',lastName:'Orchid',gateStationId:station};let routeExecutions=0;
   const action={name:'confirm_visitor_check_out',input,session:f.session,conversationId:f.userId+1000000,turnId:1,contextKey:`/gate:${site}`,phrase:`Check Synthetic Orchid out at station ${station}.`,execute:async(raw:unknown)=>{
-   routeExecutions++;expect((raw as {confirmed?:boolean}).confirmed).toBe(true);
-   const response=await request(app).post(`/visits/gate/${visitId}/check-out`).set('Cookie',f.cookie).send({gateStationId:station});
+   routeExecutions++;const approved=raw as {confirmed?:boolean;visitId:number;gateStationId:string};
+   expect(approved).toMatchObject({confirmed:true,visitId,gateStationId:station});
+   const response=await request(app).post(`/visits/gate/${approved.visitId}/check-out`).set('Cookie',f.cookie).send({gateStationId:approved.gateStationId});
    expect(response.status,JSON.stringify(response.body)).toBe(200);return JSON.stringify(response.body);
   }};
   const saved=JSON.parse(await runBoundTypedAskVTool(action));expect(saved.id).toBe(visitId);expect(saved.checkOutTime).toBeTruthy();
