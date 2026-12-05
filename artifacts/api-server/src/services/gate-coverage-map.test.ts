@@ -30,6 +30,20 @@ describe("Gate coverage map authorization",()=>{
   expect(lookup).toContain("PARTITION BY a.tool_output->>'deviceId'");
   expect(params[4]).toBe(2);
  });
+ it.each([undefined,2])("reserves latest device fixes before bounded motion history (route user %s)",async(routeUserId)=>{
+  const now=new Date();
+  mock.query.mockImplementation(async(sql:string)=>({rows:sql.includes("SELECT m.role")?[{role:"admin"}]:sql.includes("DISTINCT ON(u.id)")?[{id:2,display_name:"Two work devices",app_installed:true,native_operations:{consent:{locationSharing:true},duty:{active:true},workDeviceIds:["phone","tablet"]}}]:[]}));
+  await readGateCoverageMap(session,now,undefined,true,routeUserId);
+  const [sql,params]=mock.query.mock.calls.find(([sql])=>sql.includes("SELECT a.tool_output"))!;
+  // A busy phone can fill the history budget before a tablet's <=12h fix.
+  // Rank-one fixes must precede that global budget and have reserved capacity.
+  expect(sql).toContain("ORDER BY (report.device_rank=1) DESC,");
+  expect(sql).toContain("LIMIT $5 + CASE WHEN $6::boolean THEN cardinality($4::text[]) ELSE 0 END");
+  expect(params[4]).toBe(routeUserId===undefined?120:10080);
+  expect(params[5]).toBe(true);
+  expect(sql).toContain("device.revoked_at IS NULL");
+  expect(sql).toContain("lc.revoked_at IS NULL");
+ });
  it("shows explicitly synthetic GateGo positions without recording them as fresh phone GPS",async()=>{
   const sample={synthetic:true,sampleBatch:"gatego-static-map-2026-10-30",userId:2,label:"GateGo office · Web terminal",location:{latitude:32.18,longitude:-101.83,accuracy:0,capturedAt:"2026-10-30T12:00:00.000Z"}};
   mock.query.mockImplementation(async(sql:string)=>({rows:sql.includes("SELECT m.role")?[{role:"admin"}]:sql.includes("DISTINCT ON(u.id)")?[{id:2,display_name:"Sample worker",vendor_role:"office"}]:sql.includes("target_type='gate-map-demonstration'")?[{tool_output:sample}]:[]}));
