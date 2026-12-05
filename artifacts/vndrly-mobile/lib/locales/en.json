@@ -576,7 +576,6 @@
     "reconciliationObserved": "Observed entry - details needed",
     "reconciliationReview": "Gate Supervisor review needed",
     "flagged": "Flagged: {{reason}}",
-    "admit": "Admit",
     "captureLimit": "Twelve photos are already attached. Save this entry before adding more."
   },
   "login": {
@@ -4002,11 +4001,7 @@
     "failed": "Arrivals could not be refreshed.",
     "empty": "No arrivals recorded.",
     "review": "Review for check-in",
-    "truncated": "More arrivals exist than this source returned. This is not the complete queue.",
-    "wrongSite": "This arrival belongs to another site. Verify the selected site before saving.",
-    "notAdmitted": "Not checked in. Verify the driver, plate and company before saving.",
-    "use": "Use driver and company",
-    "remove": "Remove arrival link"
+    "truncated": "More arrivals exist than this source returned. This is not the complete queue."
   },
   "gateMovement": {
     "saved": "Movement recorded.",
