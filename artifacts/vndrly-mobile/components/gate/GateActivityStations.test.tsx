@@ -20,7 +20,7 @@ afterEach(cleanup);
 
 it("allows an administrator to override the receiving gate and close the current watch", async () => {
   request.mockImplementation(async (path: string) => path.endsWith("closure-options")
-    ? { defaultGateId: "outer", gates: [{ id: "outer", name: "Outer Circle" }, { id: "west", name: "West Gate" }] }
+    ? { watch: { id: "watch", operatorName: "Synthetic operator" }, defaultGateId: "outer", gates: [{ id: "outer", name: "Outer Circle" }, { id: "west", name: "West Gate" }] }
     : { stationId: "inner", active: false, version: 2, endedWatchId: "watch", receivingGate: { id: "west", name: "West Gate" } });
   render(<QueryClientProvider client={new QueryClient()}>
     <GateActivityStations gates={[{ id: "inner", name: "Inner Circle", siteId: 1, active: true, version: 1 }]}
@@ -32,6 +32,6 @@ it("allows an administrator to override the receiving gate and close the current
   fireEvent.click(screen.getByRole("button", { name: "Close gate and end watch" }));
   await waitFor(() => expect(screen.getByText("Gate closed. Coverage goes to West Gate.")).toBeTruthy());
   expect(request).toHaveBeenCalledWith("/inner/activity/status", {
-    active: false, expectedVersion: 1, operationId: "test-operation", receivingGateId: "west",
+    active: false, expectedVersion: 1, operationId: "test-operation", receivingGateId: "west", expectedReceivingGateId: "west", expectedWatchId: "watch",
   });
 });

@@ -94,15 +94,15 @@ const state = () => ({
   stale: false,
   items: [],
 });
-it("lists only the selected gate and closes its watch with the default receiving gate", async () => {
+it("lists only the selected gate and closes it with the default receiving gate", async () => {
   const gates = [
     { id: "inner", name: "Inner Circle", siteId: 1, active: true, version: 1 },
     { id: "outer", name: "Outer Circle", siteId: 1, active: true, version: 1 },
   ];
   const sites = [{ id: 1, name: "Synthetic site", supervisor: true }];
   api.mockImplementation(async (path: string) => path.endsWith("closure-options")
-    ? { defaultGateId: "outer", gates: [gates[1]] }
-    : { stationId: "inner", active: false, version: 2, endedWatchId: "watch", receivingGate: gates[1] });
+    ? { defaultGateId: "outer", gates: [gates[1]], watch: null }
+    : { stationId: "inner", active: false, version: 2, endedWatchId: null, receivingGate: gates[1] });
   const view = (stationId: string) => <ShiftSnapshotView snapshot={snapshot} historyBaseHref="/gate/history?siteId=1"
     gateControls={<GateActivityStations key={stationId} gates={scopedGateActivityStations(gates, "", stationId)} sites={sites} admin scope={stationId} />} />;
   const { rerender } = render(view(""), {
@@ -118,7 +118,7 @@ it("lists only the selected gate and closes its watch with the default receiving
   fireEvent.click(screen.getByRole("button", { name: "Close gate and end watch" }));
   await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Coverage goes to Outer Circle"));
   const submitted = api.mock.calls.find(([path]) => path === "/inner/activity/status")?.[1];
-  expect(submitted).toEqual({ active: false, expectedVersion: 1, operationId: expect.any(String) });
+  expect(submitted).toEqual({ active: false, expectedVersion: 1, operationId: expect.any(String), expectedReceivingGateId: "outer", expectedWatchId: null });
 });
 it("shows two-line counter records and links visitor and employee identities to exact Gate Log records", () => {
   const visitor = { id: "visit:88", kind: "visitor", name: "Taylor Reed", company: "Acme (fictional)", plate: "TX:ABC123", checkIn: "2026-10-22T08:00:00Z", checkOut: null, notes: null };

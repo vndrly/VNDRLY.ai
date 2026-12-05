@@ -20,7 +20,7 @@ it("uses the watch-ending closure on an authorized gate's map card", async () =>
       sites: [{ id: 1, name: "Site A", supervisor: true }],
       gates: [{ id: "a", siteId: 1, name: "Main Gate", active: true, version: 2 }],
     };
-    if (path === "/a/activity/closure-options") return { gates: [], defaultGateId: null };
+    if (path === "/a/activity/closure-options") return { gates: [], defaultGateId: null, watch: { id: "watch-a", operatorName: "Synthetic gatekeeper" } };
     if (path === "/a/activity/status") return { active: false, stationId: "a", version: 3, endedWatchId: "watch-a", receivingGate: null };
     return data;
   });
@@ -29,9 +29,13 @@ it("uses the watch-ending closure on an authorized gate's map card", async () =>
     manageOperatingStatus onEnter={() => {}} onLeave={() => {}} /></QueryClientProvider>);
   fireEvent.click(await screen.findByRole("button", { name: "Close gate" }));
   expect(read.mock.calls.some(([path]) => path.endsWith("/activity/status"))).toBe(false);
-  fireEvent.click(screen.getByRole("button", { name: "Close gate and end watch" }));
+  expect(await screen.findByText("This ends Synthetic gatekeeper’s watch.")).toBeTruthy();
+  expect(screen.getByText("No gate taking over.")).toBeTruthy();
+  const confirm = screen.getByRole("button", { name: "Close gate and end watch" });
+  await waitFor(() => expect((confirm as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.click(confirm);
   await waitFor(() => expect(read).toHaveBeenCalledWith("/a/activity/status",
-    { active: false, expectedVersion: 2, operationId: expect.any(String) }));
+    { active: false, expectedVersion: 2, operationId: expect.any(String), expectedWatchId: "watch-a", expectedReceivingGateId: null }));
 });
 it("fetches the clicked gate, shows dashboard field counts and honestly labels current counts on a historical map", async () => {
   read.mockResolvedValue(data); show();
