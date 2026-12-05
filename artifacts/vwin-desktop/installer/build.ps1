@@ -1,7 +1,7 @@
 param(
     [Parameter(Mandatory=$true)][string]$ApplicationDirectory,
     [Parameter(Mandatory=$true)][string]$OutputDirectory,
-    [string]$Version = '2026.12.05.2'
+    [string]$Version = '2026.12.05.3'
 )
 $ErrorActionPreference = 'Stop'
 if ($Version -notmatch '^\d{4}\.\d{1,2}\.\d{1,2}\.\d+$') { throw 'A four-part release version is required.' }

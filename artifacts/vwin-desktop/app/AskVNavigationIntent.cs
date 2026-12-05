@@ -74,6 +74,7 @@ internal sealed class AskVNavigationIntent
                         "Use target for poll answer text, receiving gate name, or named chat/channel; use comms live meetings to list active meetings and meeting join when asked to join an active meeting; pass the meeting title in target when given. " +
                         "Requests to call a named VNDRLY contact use call start with the name as target; requests to hang up use call end. Voicemail inbox requests use comms voicemail; requests to hear a message use voicemail play, with the named sender or latest in target. Comms email means inbox, comms urgent means important email, comms missed means missed calls. Do not invent any results. " +
                         "Record searches, filtered lists, balances, memberships, grants, notifications and future meeting queries use live, preserving the user's filters. Opening a module is only for navigation requests, not a substitute for answering a record lookup. Native review close/activate/assign/assume and confirm gate review are exclusively gate operations, never invoices, payments or other business approvals. " +
+                        "Visitor check-in/check-out, ticket assignments or acknowledgements, and onboarding drafts use live. For live leave target empty; use choice only for workday. The original complete user request goes to the live workflow unchanged. " +
                         "Use live for questions about VNDRLY records, aggregate questions about company rosters or counting stations by status, and workflows beyond the native actions. Use clarify only if neither workspace context nor a live lookup can resolve the request.",
                     max_output_tokens = 560,
                     input = turn,
@@ -108,11 +109,14 @@ internal sealed class AskVNavigationIntent
         var chat = Regex.Match(text, @"^(?:open|show)\s+(?:(?:my|the)\s+)?chat\s+with\s+(.+?)[.!]?$", options);
         if (chat.Success && chat.Groups[1].Value.Length <= 300)
             return new AskVNavigationIntent { Action = "comms chats", Target = chat.Groups[1].Value.Trim(), Choice = "" };
+        var liveWorkflow = Regex.IsMatch(text,
+            @"\btickets?(?=\b|\d)|\bonboarding\b|\bcheck[ -]?(?:in|out)\b|\bcheck\s+.{1,160}?\s+(?:in|out)\b", options);
         var recordDomain = Regex.IsMatch(text,
             @"\b(invoices?|balances?|(?:account|company) memberships?|access grants?|notifications?|unfilled shifts?|open shifts?|work assignments?|service tickets?|qualifications?|certifications?|(?:overdue|open|unassigned|completed) tasks?)\b", options);
         var recordLookup = Regex.IsMatch(text, @"\b(find|search|read|list|show|check|count|which|what|how many)\b", options);
-        var explicitPage = Regex.IsMatch(text, @"^(open|navigate to|go to)\s+(the\s+)?", options) ||
-            Regex.IsMatch(text, @"\b(page|screen|library|dashboard)\s*$", options);
+        var explicitPage = Regex.IsMatch(text,
+            @"^(?:open|navigate to|go to|show(?: me)?)\s+(?:the\s+)?(?:tickets?|onboarding|(?:visitor\s+)?check[ -]?in|file library|inventory|payroll|billing(?: and payroll)?|admin|work hub|tasks and crews|fleet|gate(?: map| dashboard)?|notifications?|accounts?|staffing|calendar|invoices?)(?:\s+(?:page|screen|library|dashboard))?[.!]?$", options);
+        if (liveWorkflow && !explicitPage) return LiveRequest();
         var fileLookup = Regex.IsMatch(text, @"\b(files?|documents?)\b", options) &&
             Regex.IsMatch(text, @"\b(find|search|named|called|containing|about)\b", options);
         var siteList = Regex.IsMatch(text, @"\b(sites|locations)\b", options) &&
@@ -139,6 +143,13 @@ internal sealed class AskVNavigationIntent
         var action = WorkHubApi.Text(arguments, "action");
         var target = WorkHubApi.Text(arguments, "target").Trim();
         var choice = WorkHubApi.Text(arguments, "choice").Trim();
+#if VWIN_TEST
+        if (action == "live" && choice == "fixture browser control" && target.Length <= 300)
+            return new AskVNavigationIntent { Action = action, Target = target, Choice = choice };
+#endif
+        // Live execution uses the original request, never a model paraphrase.
+        if (action == "live")
+            return new AskVNavigationIntent { Action = "live", Target = "", Choice = string.Equals(choice, "workday", StringComparison.OrdinalIgnoreCase) ? "workday" : "" };
         if (!Actions.Contains(action) || target.Length > 300 || choice.Length > 150 || (action == "focus" && target.Length == 0))
             return null;
         return new AskVNavigationIntent { Action = action, Target = target, Choice = choice };
