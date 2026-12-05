@@ -28,11 +28,11 @@ internal static class InspectDesktopTests
         var controller=Activator.CreateInstance(updaterType,BindingFlags.Instance|BindingFlags.NonPublic,null,new object[]{window,updater},null);
         var render=updaterType.GetMethod("RenderRelease",BindingFlags.Instance|BindingFlags.NonPublic);
         render.Invoke(controller,new object[]{null});
-        Assert(!updater.IsEnabled && ((SolidColorBrush)updater.Background).Color==Color.FromRgb(91,99,108),"Current version is disabled gray");
+        Assert(!updater.IsEnabled && ((SolidColorBrush)updater.Background).Color==Color.FromArgb(34,0,0,0),"Current version is inset and uncolored");
         var release=assembly.CreateInstance("DesktopRelease",true);
         release.GetType().GetProperty("version").SetValue(release,"2026.12.06.1",null);
         render.Invoke(controller,new[]{release});
-        Assert(updater.IsEnabled && ((SolidColorBrush)updater.Background).Color==Color.FromRgb(52,128,224),"Available update is enabled blue");
+        Assert(updater.IsEnabled && Object.ReferenceEquals(updater.Background,window.FindResource("ControlFocusBrush")),"Available update uses the brand brush");
         ((IDisposable)controller).Dispose();
         var input=(TextBox)window.FindName("AskText");
         var padding=input.Padding; var font=input.FontSize;
@@ -43,6 +43,10 @@ internal static class InspectDesktopTests
         var bar=(Grid)window.FindName("VwinUpdateBar"); var composer=(Grid)window.FindName("Composer");
         Assert(Grid.GetRow(bar)<Grid.GetRow(composer),"Update control is above AskV input");
         var voice=(Button)window.FindName("Voice");
+        var send=(Button)window.FindName("Send");
+        Assert(voice.Width==32 && voice.Height==32,"Mic matches the regular web Back button size");
+        Assert(voice.VerticalAlignment==VerticalAlignment.Center && input.VerticalAlignment==VerticalAlignment.Center && send.VerticalAlignment==VerticalAlignment.Center,"Composer controls share a center line");
+        Assert(((SolidColorBrush)voice.Foreground).Color==Colors.White,"Mic icon is white");
         voice.ApplyTemplate();
         var ring=(System.Windows.Shapes.Ellipse)voice.Template.FindName("ListeningRing",voice);
         Assert(ring!=null && ring.Visibility==Visibility.Collapsed,"Voice outline starts hidden");

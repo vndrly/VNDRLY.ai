@@ -545,7 +545,7 @@ internal sealed partial class WorkHubDesk
             {
                 var color = (Color)ColorConverter.ConvertFromString(primary);
                 voice.Background = new SolidColorBrush(color);
-                voice.Foreground = color.R * .299 + color.G * .587 + color.B * .114 >= 128 ? Brushes.Black : Brushes.White;
+                voice.Foreground = Brushes.White;
                 SetCompanyAccent(color);
             }
             var image = await api.CompanyLogo(WorkHubApi.Text(brand, "logoSquareUrl"));
@@ -662,6 +662,8 @@ internal sealed partial class WorkHubDesk
         SetAccentBrush("ControlFocusBrush", primary.HasValue ? Shade(color, 205) : Color.FromArgb(180, 187, 221, 247));
         SetAccentBrush("FieldFocusBrush", MixFieldColor(color, 8));
         SetAccentBrush("SelectionBrush", MixFieldColor(color, 29));
+        SetAccentBrush("TranscriptUserBrush", Shade(color, 181));
+        SetAccentBrush("TranscriptAssistantBrush", Shade(color, 136));
         var shadow = (System.Windows.Media.Effects.DropShadowEffect)Find<Border>("Pane").Effect;
         shadow.Color = color;
         workspaceWidget.SetScheduleShadow(color);

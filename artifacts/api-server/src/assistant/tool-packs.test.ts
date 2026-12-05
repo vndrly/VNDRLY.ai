@@ -1,8 +1,22 @@
 import { describe, expect, it } from "vitest";
+import { FLEET_COMMERCIAL_READ_TOOLS } from "./fleet-commercial-tools";
 import { toolsForRealtime, VOICE_WORKFLOWS } from "./tool-packs";
 import { DATA_TOOL_NAMES } from "./tool-names";
 
 describe("AskV realtime tool packs", () => {
+  it("includes existing Fleet commercial reads in the explicit workflow without widening their roles", () => {
+    for (const role of ["vendor", "field_employee", "partner", "admin"] as const) {
+      const pack = toolsForRealtime({ role, membershipRole: "admin", workflow: "fleet_commercial", path: "/neutral" });
+      for (const tool of FLEET_COMMERCIAL_READ_TOOLS) {
+        const exposed = pack.find(row => row.name === tool.name);
+        if (tool.roles.includes(role)) {
+          expect(exposed, `${role}: ${tool.name}`).toMatchObject({ mutating: false, confirmation: "none", roles: tool.roles });
+        } else {
+          expect(exposed, `${role}: ${tool.name}`).toBeUndefined();
+        }
+      }
+    }
+  });
   it("exposes previously unreachable operations through explicit workflows while preserving read-only pages", () => {
     for (const [workflow, name] of [["gate", "manage_gate_shift"], ["fleet_cargo", "prepare_fleet_cargo_transfer"], ["fleet_maintenance", "manage_fleet_maintenance"], ["tickets", "manage_ticket_record"], ["finance_actions", "record_ticket_payment"], ["tasks", "manage_work_hub_task"]] as const) {
       expect(toolsForRealtime({ role: workflow === "finance_actions" ? "partner" : "vendor", membershipRole: "admin", workflow }).map(tool => tool.name)).toContain(name);

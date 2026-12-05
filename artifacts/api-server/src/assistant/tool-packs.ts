@@ -1,4 +1,4 @@
-import {FLEET_AUXILIARY_TOOLS,FLEET_COMMERCIAL_TOOLS} from "./fleet-commercial-tools";
+import {FLEET_AUXILIARY_TOOLS,FLEET_COMMERCIAL_TOOLS,FLEET_COMMERCIAL_READ_TOOLS} from "./fleet-commercial-tools";
 import { INVITATION_CAPABILITY_TOOLS } from "./capabilities/invitations";
 import { WORKFORCE_CAPABILITY_TOOLS } from "./capabilities/workforce";
 import { ASSET_CAPABILITY_TOOLS } from "./capabilities/assets";
@@ -153,7 +153,7 @@ const WORKFLOW_TOOLS: Record<Exclude<VoiceWorkflow, "auto">, Set<string>> = {
   fleet: new Set(ASK_V_TOOL_REGISTRY.filter(tool => /fleet/.test(tool.name) && !/cargo|replacement|maintenance|defect|compliance|agreement|rate|invoice|billing/.test(tool.name)).map(tool => tool.name)),
   fleet_cargo: new Set(ASK_V_TOOL_REGISTRY.filter(tool => /fleet/.test(tool.name) && /cargo|replacement/.test(tool.name)).map(tool => tool.name)),
   fleet_maintenance: new Set(ASK_V_TOOL_REGISTRY.filter(tool => /fleet/.test(tool.name) && /maintenance|defect|compliance/.test(tool.name)).map(tool => tool.name)),
-  fleet_commercial: new Set([...FLEET_COMMERCIAL_TOOLS, ...FLEET_AUXILIARY_TOOLS].map(tool => tool.name)),
+  fleet_commercial: new Set([...FLEET_COMMERCIAL_TOOLS, ...FLEET_AUXILIARY_TOOLS, ...FLEET_COMMERCIAL_READ_TOOLS].map(tool => tool.name)),
   finance_actions: new Set(["record_ticket_payment", "reverse_ticket_payment_record", ...WORK_HUB_TOOL_NAMES_BY_FAMILY.finance]),
   collaboration: new Set(WORK_HUB_TOOL_NAMES_BY_FAMILY.collaboration),
   tasks: new Set(WORK_HUB_TOOL_NAMES_BY_FAMILY.tasks),

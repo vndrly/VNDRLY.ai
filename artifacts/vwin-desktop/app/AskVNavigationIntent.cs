@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Net.WebSockets;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
@@ -31,6 +32,8 @@ internal sealed class AskVNavigationIntent
 
     internal static async Task<AskVNavigationIntent> Resolve(WorkHubApi api, string request, CalendarRange current, object workspaceContext = null, IEnumerable<object> recent = null)
     {
+        var recordRequest = GuardRequest(request, null);
+        if (recordRequest != null) return recordRequest;
         using (var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8)))
         using (var socket = new ClientWebSocket())
         {
@@ -70,8 +73,9 @@ internal sealed class AskVNavigationIntent
                         "When the newest message answers an open sharedReview, use live. For any other request use its appropriate action. Confirm a gate review or submit a poll only on an explicit instruction to proceed with that currently displayed review, never while opening the initial request or answering a question. " +
                         "Use target for poll answer text, receiving gate name, or named chat/channel; use comms live meetings to list active meetings and meeting join when asked to join an active meeting; pass the meeting title in target when given. " +
                         "Requests to call a named VNDRLY contact use call start with the name as target; requests to hang up use call end. Voicemail inbox requests use comms voicemail; requests to hear a message use voicemail play, with the named sender or latest in target. Comms email means inbox, comms urgent means important email, comms missed means missed calls. Do not invent any results. " +
+                        "Record searches, filtered lists, balances, memberships, grants, notifications and future meeting queries use live, preserving the user's filters. Opening a module is only for navigation requests, not a substitute for answering a record lookup. Native review close/activate/assign/assume and confirm gate review are exclusively gate operations, never invoices, payments or other business approvals. " +
                         "Use live for questions about VNDRLY records, aggregate questions about company rosters or counting stations by status, and workflows beyond the native actions. Use clarify only if neither workspace context nor a live lookup can resolve the request.",
-                    max_output_tokens = 225,
+                    max_output_tokens = 560,
                     input = turn,
                     tools = new[] { new {
                         type = "function", name = Tool, description = "Select one native V/WIN action or ask for clarification when the request is genuinely ambiguous.",
@@ -89,10 +93,40 @@ internal sealed class AskVNavigationIntent
             {
                 var frame = await Receive(socket, json, timeout.Token).ConfigureAwait(false);
                 if (frame == null || WorkHubApi.Text(frame, "type") == "error") return null;
-                if (WorkHubApi.Text(frame, "type") == "response.done") return ReadCompleted(frame, json);
+                if (WorkHubApi.Text(frame, "type") == "response.done") return GuardRequest(request, ReadCompleted(frame, json));
             }
         }
         return null;
+    }
+
+    // Record requests retain their complete utterance in the live workflow. Opening a
+    // page here would discard filters; native gate reviews must never approve invoices.
+    internal static AskVNavigationIntent GuardRequest(string request, AskVNavigationIntent intent)
+    {
+        var text = (request ?? "").Trim();
+        var options = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
+        var chat = Regex.Match(text, @"^(?:open|show)\s+(?:(?:my|the)\s+)?chat\s+with\s+(.+?)[.!]?$", options);
+        if (chat.Success && chat.Groups[1].Value.Length <= 300)
+            return new AskVNavigationIntent { Action = "comms chats", Target = chat.Groups[1].Value.Trim(), Choice = "" };
+        var recordDomain = Regex.IsMatch(text,
+            @"\b(invoices?|balances?|(?:account|company) memberships?|access grants?|notifications?|unfilled shifts?|open shifts?|work assignments?|service tickets?|qualifications?|certifications?|(?:overdue|open|unassigned|completed) tasks?)\b", options);
+        var recordLookup = Regex.IsMatch(text, @"\b(find|search|read|list|show|check|count|which|what|how many)\b", options);
+        var explicitPage = Regex.IsMatch(text, @"^(open|navigate to|go to)\s+(the\s+)?", options) ||
+            Regex.IsMatch(text, @"\b(page|screen|library|dashboard)\s*$", options);
+        var fileLookup = Regex.IsMatch(text, @"\b(files?|documents?)\b", options) &&
+            Regex.IsMatch(text, @"\b(find|search|named|called|containing|about)\b", options);
+        var siteList = Regex.IsMatch(text, @"\b(sites|locations)\b", options) &&
+            Regex.IsMatch(text, @"\b(list|find|all|authorized|which|how many)\b", options);
+        var futureMeetings = Regex.IsMatch(text, @"\bmeetings?\b", options) &&
+            Regex.IsMatch(text, @"\b(upcoming|scheduled|future|tomorrow|next week)\b", options);
+        var financeAction = Regex.IsMatch(text, @"\binvoices?\b", options) &&
+            Regex.IsMatch(text, @"\b(approve|reject|pay|review|submit|cancel)\b", options);
+        var unrelatedGateReview = intent != null &&
+            (intent.Action.StartsWith("review ", StringComparison.Ordinal) || intent.Action.Contains("gate review")) &&
+            Regex.IsMatch(text, @"\b(invoices?|payments?|bills?|purchase orders?|memberships?|access grants?|files?|documents?|notifications?|qualifications?|certifications?)\b", options);
+        if (financeAction || unrelatedGateReview || !explicitPage && (recordLookup && recordDomain || fileLookup || siteList || futureMeetings))
+            return LiveRequest();
+        return intent;
     }
 
     internal static AskVNavigationIntent ReadCompleted(Dictionary<string, object> frame, JavaScriptSerializer json)

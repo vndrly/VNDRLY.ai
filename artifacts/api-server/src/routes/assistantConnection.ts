@@ -72,6 +72,7 @@ import { recoverTicketLaborFinalizationAction } from "../assistant/ticket-labor-
 import { recoverGateShiftClaimAction } from "../assistant/gate-shift-claim-recovery";
 import { recoverWorkHubShiftCreationAction } from "../assistant/shift-creation-recovery";
 import { INVOICE_ACTIVITY_TOOL, handleInvoiceActivityTool, invoiceActivityAvailable } from "../assistant/invoice-activity-chatgpt";
+import { pluginReadEligibilityError } from "../assistant/plugin-read-errors";
 import { TICKET_INVOICE_CANDIDATES_TOOL, handleTicketInvoiceCandidatesTool, ticketInvoiceCandidatesAvailable } from "../assistant/ticket-invoice-candidates-tools";
 import { TICKET_INVOICE_PREPARATION_TOOL } from "../assistant/ticket-invoice-preparation-tools";
 import { WORKDAY_OPPORTUNITY_TOOLS, availableWorkdayOpportunityTools, handleWorkdayOpportunityTool } from "../assistant/workday-opportunity-chatgpt";
@@ -392,6 +393,11 @@ router.post("/mcp", async (req, res) => {
     let name = message.params?.name;
     let args = message.params?.arguments ?? {};
     if (typeof name !== "string" || !args || typeof args !== "object" || Array.isArray(args)) throw new Error("Invalid tool request");
+    const eligibilityError = pluginReadEligibilityError(name, authorized.session, authorized.scopes);
+    if (eligibilityError) {
+      await writeAskVActionAudit({ session: authorized.session, clientSurface: "api", inputMode: "web_text", provider: "chatgpt_mcp", toolName: name, toolInput: { rejected: true }, resultStatus: "failure", errorCode: eligibilityError.code });
+      return reply({ content: [{ type: "text", text: JSON.stringify(eligibilityError) }], structuredContent: eligibilityError, isError: true });
+    }
     const opportunityTool = WORKDAY_OPPORTUNITY_TOOLS.find(tool => tool.name === name);
     if (name === TICKET_INVOICE_CANDIDATES_TOOL.name) {
       const output = await handleTicketInvoiceCandidatesTool(args, authorized.session, authorized.scopes);

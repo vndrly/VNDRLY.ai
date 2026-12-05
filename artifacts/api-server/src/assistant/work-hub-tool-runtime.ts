@@ -785,6 +785,8 @@ export function resolveWorkHubToolRequest(
     case "list_work_hub_tasks":
       return request("GET", queryPath("/work-hub/tasks", {
         paginated: "1",
+        ownerOrgType: input.ownerOrgType,
+        ownerOrgId: input.ownerOrgId,
         cursor: input.cursor,
         limit: input.limit,
         task: input.taskId,
@@ -1223,6 +1225,10 @@ export function resolveExecutableWorkHubToolRequest(
   if (session && metadata.companyAdminOnly && session.membershipRole !== "admin") return { error: "Organization administrator access is required." };
   if (session && name.includes("gate_location") && (session.role !== "vendor" || !session.vendorId || session.membershipRole !== "admin" || session.managedSubcontractor)) return { error: "Only a current vendor organization administrator may manage gate locations." };
   const input = record(rawInput);
+  if (name === "list_work_hub_tasks" && (input.ownerOrgType !== undefined || input.ownerOrgId !== undefined)) {
+    if (!["vendor", "partner"].includes(String(input.ownerOrgType)) || typeof input.ownerOrgId !== "number" || !Number.isInteger(input.ownerOrgId) || input.ownerOrgId <= 0)
+      return { error: "Supply both a vendor or partner company type and a positive integer company ID. This filter cannot expand your authorized access." };
+  }
   if (name === "manage_ticket_record" && session && !ticketRecordActionsForRole(session.role ?? "").includes(String(input.action) as never)) return { error: "This ticket action is unavailable to your role." };
   if (metadata.mutating && !mutationAuthorizedByServer)
     return {

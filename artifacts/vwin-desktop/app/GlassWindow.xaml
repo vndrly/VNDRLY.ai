@@ -249,6 +249,8 @@
         </Style>
 
         <SolidColorBrush x:Key="GlassButtonBackground" Color="#D5293F5D"/>
+        <SolidColorBrush x:Key="TranscriptUserBrush" Color="#B55A94E8"/>
+        <SolidColorBrush x:Key="TranscriptAssistantBrush" Color="#885A94E8"/>
         <Style x:Key="GlassButton" TargetType="Button">
             <Setter Property="Background" Value="{StaticResource GlassButtonBackground}"/>
             <Setter Property="Foreground" Value="#FFF1F7FF"/>
@@ -340,8 +342,8 @@
             </Setter>
         </Style>
         <Style x:Key="AskVVoiceButton" TargetType="Button">
-            <Setter Property="Width" Value="34"/>
-            <Setter Property="Height" Value="34"/>
+            <Setter Property="Width" Value="32"/>
+            <Setter Property="Height" Value="32"/>
             <Setter Property="MinHeight" Value="0"/>
             <Setter Property="Background" Value="{DynamicResource ControlFocusBrush}"/>
             <Setter Property="Foreground" Value="White"/>
@@ -921,7 +923,7 @@
                     </Grid>
                     <Grid x:Name="VwinUpdateBar" Grid.Row="1" Visibility="Collapsed" Margin="0,5,0,2">
                         <Button x:Name="VwinUpdateButton" Width="30" Height="30" HorizontalAlignment="Left"
-                                IsEnabled="False" Background="#5B636C" Foreground="White" BorderThickness="0"
+                                IsEnabled="False" Background="#22000000" Foreground="White" BorderThickness="0"
                                 ToolTipService.ShowOnDisabled="True" ToolTip="Checking for published updates…"
                                 AutomationProperties.Name="Checking for published updates">
                             <Button.Template><ControlTemplate TargetType="Button">
@@ -940,12 +942,12 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <Button x:Name="Voice" Content="AskV" Style="{StaticResource AskVVoiceButton}"
-                                ToolTip="Speak to AskV" AutomationProperties.Name="Speak to AskV" Margin="0,0,8,0" VerticalAlignment="Bottom"/>
+                                ToolTip="Speak to AskV" AutomationProperties.Name="Speak to AskV" Margin="0,0,8,0" VerticalAlignment="Center"/>
                         <TextBox x:Name="AskText" Grid.Column="1" Style="{StaticResource GlassInput}"
                                  AutomationProperties.Name="AskV request" ToolTip="Enter to send. Shift+Enter for a new line."
-                                 MinHeight="34" MaxHeight="116" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"/>
+                                 MinHeight="34" MaxHeight="116" VerticalAlignment="Center" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"/>
                         <Button x:Name="Send" Grid.Column="2" Content="Send" Style="{StaticResource CompactAction}"
-                                Margin="8,0,0,0" VerticalAlignment="Bottom"/>
+                                Margin="8,0,0,0" VerticalAlignment="Center"/>
                     </Grid>
                 </Grid>
             </Border>

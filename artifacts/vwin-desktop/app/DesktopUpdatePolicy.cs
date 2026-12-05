@@ -14,7 +14,7 @@ internal sealed class DesktopRelease
 
 internal static class DesktopUpdatePolicy
 {
-    internal const string CurrentVersion = "2026.12.05.1";
+    internal const string CurrentVersion = "2026.12.05.2";
     internal const string ManifestUrl = "https://raw.githubusercontent.com/vndrly/VNDRLY.ai/main/artifacts/vwin-desktop/release.json";
     internal static DesktopRelease NewerRelease(string json, string current)
     {

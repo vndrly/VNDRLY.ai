@@ -683,10 +683,14 @@ router.get("/work-hub/tasks", async (req, res) => {
   if (!exactTask.success) return sendApiError(res, 400, "work_hub.invalid_task", "Invalid task identity");
   if (req.query.paginated === "1") {
     const page = z.object({cursor:z.string().uuid().optional(),limit:z.coerce.number().int().min(1).max(100).default(50),
-      assigneeUserId:z.coerce.number().int().positive().optional(),status:z.enum(["open","in_progress","completed","cancelled"]).optional()}).safeParse(req.query);
+      ownerOrgType:z.enum(["vendor","partner"]).optional(),ownerOrgId:z.coerce.number().int().positive().optional(),
+      assigneeUserId:z.coerce.number().int().positive().optional(),status:z.enum(["open","in_progress","completed","cancelled"]).optional()})
+      .refine(value=>Boolean(value.ownerOrgType)===Boolean(value.ownerOrgId),'Company type and ID must be supplied together').safeParse(req.query);
     if (!page.success) return sendApiError(res,400,"work_hub.invalid_task","Invalid task page or filter");
-    const {cursor,limit,assigneeUserId,status}=page.data;
+    const {cursor,limit,assigneeUserId,status,ownerOrgType,ownerOrgId}=page.data;
     const found=await db.select().from(workHubTasksTable).where(and(ownerFilter(session),
+      ownerOrgType ? eq(workHubTasksTable.ownerOrgType,ownerOrgType) : undefined,
+      ownerOrgId ? eq(workHubTasksTable.ownerOrgId,ownerOrgId) : undefined,
       exactTask.data ? eq(workHubTasksTable.id,exactTask.data) : undefined,
       cursor ? gt(workHubTasksTable.id,cursor) : undefined,
       assigneeUserId ? eq(workHubTasksTable.assigneeUserId,assigneeUserId) : undefined,

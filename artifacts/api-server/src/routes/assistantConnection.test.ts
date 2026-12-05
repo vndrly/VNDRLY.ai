@@ -154,6 +154,20 @@ const app = express();
 app.use(cookieParser(), express.json(), express.urlencoded({ extended: false }));
 app.use("/api/assistant-connection", router);
 const base = "/api/assistant-connection";
+
+it('returns safe company eligibility failures for installed admin read tools without dispatching', async () => {
+ const credentials=await tokens('work_hub:read finance:read');
+ grants[0].session={userId:834,role:'admin',sv:1,exp:Math.floor(Date.now()/1000)+600};
+ for(const [name,args,code] of [
+  ['get_work_hub_gate_locations',{siteId:399},'gate_locations.vendor_admin_required'],
+  ['query_invoice_activity',{basis:'recorded_invoice_activity'},'assistant_connection.company_context_required'],
+ ] as const) {
+  const result=await request(app).post(`${base}/mcp`).set('Authorization',`Bearer ${credentials.access_token}`).send({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}});
+  expect(result.body.result).toMatchObject({isError:true,structuredContent:{ok:false,status:403,code}});
+ }
+ expect(mocks.run).not.toHaveBeenCalled();
+ expect(mocks.audit).toHaveBeenCalledWith(expect.objectContaining({errorCode:'assistant_connection.company_context_required',resultStatus:'failure'}));
+});
 const redirect = "https://chatgpt.com/connector_platform_oauth_redirect";
 const verifier = "q".repeat(43);
 const auth = { client_id: CHATGPT_CLIENT_ID, redirect_uri: redirect, response_type: "code", resource: ASSISTANT_RESOURCE, code_challenge_method: "S256", code_challenge: assistantPkceChallenge(verifier), scope: "gate:read work_hub:read", state: "opaque-state" };

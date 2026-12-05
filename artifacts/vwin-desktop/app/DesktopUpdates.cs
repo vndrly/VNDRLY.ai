@@ -31,7 +31,7 @@ internal sealed class DesktopUpdates : IDisposable
     void Current(string description)
     {
         button.IsEnabled = false;
-        button.Background = new SolidColorBrush(Color.FromRgb(91, 99, 108));
+        button.Background = new SolidColorBrush(Color.FromArgb(34, 0, 0, 0));
         button.ToolTip = description;
         AutomationProperties.SetName(button, description);
     }
@@ -62,7 +62,7 @@ internal sealed class DesktopUpdates : IDisposable
         available = release;
         if (release == null) { Current("V/WIN " + DesktopUpdatePolicy.CurrentVersion + " — up to date"); return; }
         button.IsEnabled = true;
-        button.Background = new SolidColorBrush(Color.FromRgb(52, 128, 224));
+        button.SetResourceReference(Control.BackgroundProperty, "ControlFocusBrush");
         button.ToolTip = "Install V/WIN " + release.version + " and restart";
         AutomationProperties.SetName(button, "Update V/WIN and restart");
     }
@@ -113,7 +113,7 @@ internal sealed class DesktopUpdates : IDisposable
         } catch (Exception error) {
             if (!disposed) {
                 button.IsEnabled = true;
-                button.Background = new SolidColorBrush(Color.FromRgb(52, 128, 224));
+                button.SetResourceReference(Control.BackgroundProperty, "ControlFocusBrush");
                 button.ToolTip = "Update failed; V/WIN is still open. Click to retry. " + error.Message;
                 AutomationProperties.SetName(button, "Retry V/WIN update");
             }

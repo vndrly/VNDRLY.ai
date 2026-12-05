@@ -47,6 +47,27 @@ describe.skipIf(!isolated)("Dashboard personal and company task projection", () 
     expect(exact.body.rows.map((row:{id:string})=>row.id)).toEqual([taskId]); expect(exact.body.hasMore).toBe(false);
     for(const bad of [{cursor:"bad"},{limit:0},{assigneeUserId:"bad"}]) expect((await request(app).get("/work-hub/tasks").query({paginated:"1",...bad}).set("Cookie",adminCookie)).status).toBe(400);
   });
+  it('intersects explicit task company scope with actor authority across every cursor page',async()=>{
+    const query={paginated:'1',ownerOrgType:'vendor',ownerOrgId:vendorId,status:'open',limit:25};
+    const platformCookie=buildTestCookie({userId:adminId,role:'admin'});
+    const ids=new Set<string>(); let cursor:string|undefined;
+    do {
+      const result=await request(app).get('/work-hub/tasks').query({...query,...(cursor?{cursor}:{})}).set('Cookie',platformCookie);
+      expect(result.status).toBe(200);
+      expect(result.body.rows.every((row:{ownerOrgType:string;ownerOrgId:number})=>row.ownerOrgType==='vendor'&&row.ownerOrgId===vendorId)).toBe(true);
+      for(const row of result.body.rows) {expect(ids.has(row.id)).toBe(false);ids.add(row.id);}
+      cursor=result.body.nextCursor??undefined;
+      expect(Boolean(cursor)).toBe(result.body.hasMore);
+    } while(cursor);
+    expect(ids.size).toBe(105);
+    const foreign=(await db.select().from(workHubTasksTable).where(eq(workHubTasksTable.title,'Foreign company task')))[0];
+    const denied=await request(app).get('/work-hub/tasks').query({...query,ownerOrgId:foreign.ownerOrgId}).set('Cookie',adminCookie);
+    expect(denied.status).toBe(200);expect(denied.body.rows).toEqual([]);expect(denied.body.hasMore).toBe(false);
+    const allowed=await request(app).get('/work-hub/tasks').query({...query,ownerOrgId:foreign.ownerOrgId}).set('Cookie',platformCookie);
+    expect(allowed.body.rows.map((row:{id:string})=>row.id)).toContain(foreign.id);
+    for(const bad of [{ownerOrgType:'vendor'},{ownerOrgId:vendorId},{ownerOrgType:'other',ownerOrgId:vendorId},{ownerOrgType:'vendor',ownerOrgId:0}])
+      expect((await request(app).get('/work-hub/tasks').query({paginated:'1',...bad}).set('Cookie',adminCookie)).status).toBe(400);
+  });
   it("returns exact dashboard counts without sending or paging the task history", async () => {
     const result = await request(app).get("/work-hub/tasks?dashboard=summary").set("Cookie", adminCookie);
     expect(result.status).toBe(200);

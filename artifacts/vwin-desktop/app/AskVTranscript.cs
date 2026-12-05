@@ -64,13 +64,16 @@ internal sealed partial class WorkHubDesk
         var content = new StackPanel();
         content.Children.Add(heading);
         content.Children.Add(body);
+        var fromUser = author.StartsWith("You", StringComparison.Ordinal);
         var card = new Border
         {
             CornerRadius = new CornerRadius(13), BorderThickness = new Thickness(1),
-            Padding = new Thickness(12, 9, 12, 10), Margin = new Thickness(0, 0, 0, 7),
-            Background = new SolidColorBrush(author == "AskV" ? Color.FromArgb(221, 20, 33, 49) : Color.FromArgb(195, 33, 47, 66)),
+            Padding = new Thickness(12, 9, 12, 10),
+            Margin = fromUser ? new Thickness(20, 0, 0, 7) : new Thickness(0, 0, 20, 7),
             Child = content
         };
+        card.SetResourceReference(Border.BackgroundProperty,
+            fromUser ? "TranscriptUserBrush" : "TranscriptAssistantBrush");
         card.SetResourceReference(Border.BorderBrushProperty, "ControlEdgeBrush");
         transcriptMessages.Children.Add(card);
         if (transcriptMessages.Children.Count > TurnHistoryLimit)
