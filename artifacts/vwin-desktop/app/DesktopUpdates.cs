@@ -1,0 +1,124 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Net.Http;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Threading;
+using System.Threading.Tasks;
+
+internal sealed class DesktopUpdates : IDisposable
+{
+    readonly Button button;
+    readonly HttpClient client = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
+    readonly DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromHours(4) };
+    DesktopRelease available;
+    bool checking, downloading, disposed;
+
+    internal DesktopUpdates(Window window, Button button)
+    {
+        this.button = button;
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("VWIN/" + DesktopUpdatePolicy.CurrentVersion);
+        Current("Checking for published updates…");
+        button.Click += async (sender, args) => await DownloadAndInstall();
+        window.Loaded += async (sender, args) => await Check();
+        timer.Tick += async (sender, args) => await Check();
+        timer.Start();
+    }
+
+    void Current(string description)
+    {
+        button.IsEnabled = false;
+        button.Background = new SolidColorBrush(Color.FromRgb(91, 99, 108));
+        button.ToolTip = description;
+        AutomationProperties.SetName(button, description);
+    }
+
+    async Task Check()
+    {
+        if (checking || downloading || disposed) return;
+        checking = true;
+        try {
+            using (var request = new HttpRequestMessage(HttpMethod.Get, DesktopUpdatePolicy.ManifestUrl))
+            {
+                request.Headers.CacheControl = new System.Net.Http.Headers.CacheControlHeaderValue { NoCache = true };
+                using (var response = await client.SendAsync(request)) {
+                    response.EnsureSuccessStatusCode();
+                    var json = await response.Content.ReadAsStringAsync();
+                    if (disposed) return;
+                    available = DesktopUpdatePolicy.NewerRelease(json, DesktopUpdatePolicy.CurrentVersion);
+                }
+            }
+            RenderRelease(available);
+        } catch (Exception) {
+            if (!disposed && available == null) Current("Could not check for updates. Will retry automatically.");
+        } finally { checking = false; }
+    }
+
+    void RenderRelease(DesktopRelease release)
+    {
+        available = release;
+        if (release == null) { Current("V/WIN " + DesktopUpdatePolicy.CurrentVersion + " — up to date"); return; }
+        button.IsEnabled = true;
+        button.Background = new SolidColorBrush(Color.FromRgb(52, 128, 224));
+        button.ToolTip = "Install V/WIN " + release.version + " and restart";
+        AutomationProperties.SetName(button, "Update V/WIN and restart");
+    }
+
+    async Task DownloadAndInstall()
+    {
+        if (downloading || available == null || disposed) return;
+        downloading = true;
+        var release = available;
+        Current("Downloading V/WIN update…");
+        try {
+            var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VWIN", "updates");
+            Directory.CreateDirectory(directory);
+            var installer = Path.Combine(directory, "VWIN-Setup-" + release.version + "-" + release.sha256.Substring(0, 12) + ".exe");
+            if (!DesktopUpdatePolicy.Verify(installer, release))
+            {
+                var partial = installer + "." + Guid.NewGuid().ToString("N") + ".partial";
+                using (var response = await client.GetAsync(release.url, HttpCompletionOption.ResponseHeadersRead))
+                {
+                    response.EnsureSuccessStatusCode();
+                    if (response.Content.Headers.ContentLength.HasValue && response.Content.Headers.ContentLength.Value != release.bytes)
+                        throw new InvalidDataException("The installer download size did not match the published release.");
+                    using (var input = await response.Content.ReadAsStreamAsync())
+                    using (var output = new FileStream(partial, FileMode.CreateNew, FileAccess.Write))
+                    {
+                        var buffer = new byte[81920]; long total = 0; int read;
+                        while ((read = await input.ReadAsync(buffer, 0, buffer.Length)) > 0)
+                        {
+                            total += read;
+                            if (total > release.bytes) throw new InvalidDataException("The installer download exceeded its published size.");
+                            await output.WriteAsync(buffer, 0, read);
+                        }
+                    }
+                }
+                if (!DesktopUpdatePolicy.Verify(partial, release)) throw new InvalidDataException("The installer did not match the published checksum. V/WIN has stayed open.");
+                // This path is our version/hash-specific updater cache, never application data.
+                if (File.Exists(installer)) File.Delete(installer);
+                File.Move(partial, installer);
+            }
+            if (disposed) return;
+            using (var current = Process.GetCurrentProcess())
+            {
+                var arguments = "--update " + current.Id + " " + current.StartTime.ToUniversalTime().Ticks + " \"" + current.MainModule.FileName + "\"";
+                Process.Start(new ProcessStartInfo(installer, arguments) { UseShellExecute = true, WorkingDirectory = directory });
+            }
+            // Shutdown raises the existing cleanup handlers for media, calls and voice.
+            Application.Current.Shutdown();
+        } catch (Exception error) {
+            if (!disposed) {
+                button.IsEnabled = true;
+                button.Background = new SolidColorBrush(Color.FromRgb(52, 128, 224));
+                button.ToolTip = "Update failed; V/WIN is still open. Click to retry. " + error.Message;
+                AutomationProperties.SetName(button, "Retry V/WIN update");
+            }
+        } finally { downloading = false; }
+    }
+
+    public void Dispose() { disposed = true; timer.Stop(); client.Dispose(); }
+}

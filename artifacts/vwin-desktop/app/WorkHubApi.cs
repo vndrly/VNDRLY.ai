@@ -1,0 +1,345 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Web.Script.Serialization;
+
+internal sealed class WorkHubApi : IDisposable
+{
+#if VWIN_TEST
+    private static readonly Uri Origin = new Uri("http://127.0.0.1:17643");
+#else
+    private static readonly Uri Origin = new Uri("https://vndrly.ai");
+#endif
+    private readonly HttpClient client = new HttpClient(new HttpClientHandler
+    {
+        AllowAutoRedirect = false,
+        UseCookies = false
+    }) { BaseAddress = Origin, Timeout = TimeSpan.FromSeconds(20) };
+    private readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = 8 * 1024 * 1024 };
+    private string token;
+    internal string EmbeddedSessionToken { get { return token; } }
+
+    public async Task SignIn(string username, string password)
+    {
+        token = null;
+        var result = await Request("/api/auth/login", new { username, password });
+        SetToken(result);
+    }
+
+    public Task<Dictionary<string, object>> Session() { return Request("/api/auth/me"); }
+
+    public async Task SwitchCompany(int membershipId)
+    {
+        SetToken(await Request("/api/auth/switch-context", new { membershipId }));
+    }
+
+    public async Task SignOut()
+    {
+        await Request("/api/auth/logout", new { });
+        ForgetSession();
+    }
+
+    public bool HasSession { get { return token != null; } }
+    public void ForgetSession()
+    {
+        var previous = token;
+        token = null;
+        if (previous != null)
+            DesktopSessionStore.Forget(previous);
+    }
+
+    public void RememberDesktopSession(Dictionary<string, object> session)
+    {
+        if (token != null)
+            DesktopSessionStore.Save(token, DesktopScope(session));
+    }
+
+    public async Task<Dictionary<string, object>> RestoreDesktopSession()
+    {
+        var saved = DesktopSessionStore.Load();
+        if (saved == null || string.IsNullOrEmpty(saved.Token) || string.IsNullOrEmpty(saved.Scope))
+            return null;
+        token = saved.Token;
+        Dictionary<string, object> session;
+        try { session = await Session(); }
+        catch (WorkHubRequestException error)
+        {
+            if (error.Status == HttpStatusCode.Unauthorized || error.Status == HttpStatusCode.Forbidden)
+            {
+                ForgetSession();
+                return null;
+            }
+            token = null;
+            throw;
+        }
+        catch
+        {
+            token = null;
+            throw;
+        }
+        if (saved.Scope != DesktopScope(session) || true.Equals(Get(session, "requiresContextChoice")) ||
+            true.Equals(Get(session, "mustChangePassword")))
+        {
+            ForgetSession();
+            return null;
+        }
+        return session;
+    }
+
+    private static string DesktopScope(Dictionary<string, object> session)
+    {
+        return GateOperationJournal.Scope(session) + "_" + Text(session, "role");
+    }
+
+    public Task<Dictionary<string, object>> Brand(int vendorId, int partnerId)
+    {
+        var key = partnerId > 0 ? "partnerId=" + partnerId : "vendorId=" + vendorId;
+        return Request("/api/public/login-brand?" + key);
+    }
+
+    public async Task<byte[]> CompanyLogo(string path)
+    {
+        Uri uri;
+        if (!Uri.TryCreate(Origin, path, out uri) || !uri.GetLeftPart(UriPartial.Authority).Equals(Origin.GetLeftPart(UriPartial.Authority), StringComparison.OrdinalIgnoreCase))
+            return null;
+        if (!uri.AbsolutePath.StartsWith("/api/storage/", StringComparison.Ordinal))
+            return null;
+        using (var request = new HttpRequestMessage(HttpMethod.Get, uri))
+        {
+            Authorize(request);
+            using (var response = await client.SendAsync(request))
+            {
+                if (!response.IsSuccessStatusCode || response.Content.Headers.ContentLength > 4 * 1024 * 1024)
+                    return null;
+                var bytes = await response.Content.ReadAsByteArrayAsync();
+                return bytes.Length <= 4 * 1024 * 1024 ? bytes : null;
+            }
+        }
+    }
+
+    public Task<Dictionary<string, object>> Calendar(DateTime start, DateTime end)
+    {
+        var from = Uri.EscapeDataString(start.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture));
+        var until = Uri.EscapeDataString(end.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture));
+        return Request("/api/work-hub/calendar?start=" + from + "&end=" + until);
+    }
+
+    public Task<Dictionary<string, object>> GateStations()
+    {
+        return Request("/api/gate-change-over/map");
+    }
+
+    public DateTimeOffset? MapHistoryAt;
+    public Task<Dictionary<string, object>> GateCoverage() { return Request("/api/gate-change-over/coverage-map" + (MapHistoryAt.HasValue ? "?at=" + Uri.EscapeDataString(MapHistoryAt.Value.ToUniversalTime().ToString("o")) : "")); }
+    public Task<Dictionary<string, object>> MapEquipment() { return Request("/api/equipment"); }
+    public Task<Dictionary<string, object>> MapPinOptions(string id) { return Request("/api/gate-change-over/map-pins/" + Uri.EscapeDataString(id) + "/share-options"); }
+    public Task<Dictionary<string, object>> MapPinAction(string id,string action,object body) { return Request("/api/gate-change-over/map-pins/" + Uri.EscapeDataString(id) + "/" + action,body); }
+    internal Task<Dictionary<string, object>> TrestleInvoiceCount(string status) { return Request("/api/invoices?countOnly=true&status=" + Uri.EscapeDataString(status)); }
+    internal Task<Dictionary<string, object>> TrestleTicketSummary() { return Request("/api/dashboard/summary"); }
+    public Task<Dictionary<string, object>> CommunicationsRead(string path) { return Request("/api/work-hub/" + path, null, true); }
+    public Task<Dictionary<string, object>> CommunicationsSend(string path, object body, HttpMethod method = null) { return Request("/api/work-hub/" + path, body, false, method); }
+    internal async Task<Tuple<byte[], string>> GetVoicemailAudio(string id)
+    {
+        using (var request = new HttpRequestMessage(HttpMethod.Get, "/api/work-hub/voicemail/" + Uri.EscapeDataString(id) + "/audio"))
+        {
+            Authorize(request);
+            using (var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead))
+            {
+                if (!response.IsSuccessStatusCode) throw new WorkHubRequestException(response.StatusCode);
+                var type = response.Content.Headers.ContentType;
+                string extension;
+                switch (type == null ? "" : type.MediaType.ToLowerInvariant())
+                {
+                    case "audio/wav": case "audio/x-wav": case "audio/wave": extension = ".wav"; break;
+                    case "audio/mp4": extension = ".m4a"; break;
+                    case "audio/webm": case "video/webm": extension = ".webm"; break;
+                    case "audio/mpeg": extension = ".mp3"; break;
+                    case "audio/ogg": extension = ".ogg"; break;
+                    default: throw new InvalidOperationException("VNDRLY returned an unsupported voicemail audio format.");
+                }
+                await response.Content.LoadIntoBufferAsync(20 * 1024 * 1024);
+                return Tuple.Create(await response.Content.ReadAsByteArrayAsync(), extension);
+            }
+        }
+    }
+
+    public Task<Dictionary<string, object>> GateWatches() { return Request("/api/gate-change-over/watches"); }
+    public Task<Dictionary<string, object>> GateState(Guid station)
+    {
+        return Request("/api/gate-change-over/" + station + "/state");
+    }
+
+    public Task<Dictionary<string, object>> ManagedSubcontractors(int vendorId)
+    {
+        return Request("/api/vendors/" + vendorId.ToString(CultureInfo.InvariantCulture) + "/managed-subcontractors");
+    }
+
+    public Task<Dictionary<string, object>> StaffingRead(string path)
+    {
+        return Request("/api/" + path, null, true);
+    }
+
+    public Task<Dictionary<string, object>> StaffingSave(string path, object body, HttpMethod method)
+    {
+        return Request("/api/" + path, body, false, method);
+    }
+
+    public Task<Dictionary<string, object>> PeopleAccess(int vendorId)
+    {
+        return Request("/api/vendors/" + vendorId.ToString(CultureInfo.InvariantCulture) + "/people-access");
+    }
+
+    internal Task<Dictionary<string, object>> CompanyWorkedHours(DateTime from, DateTime to)
+    {
+        return CommunicationsRead("workday/dashboard-hours?start=" +
+            Uri.EscapeDataString(from.ToUniversalTime().ToString("o",CultureInfo.InvariantCulture)) +
+            "&end=" + Uri.EscapeDataString(to.ToUniversalTime().ToString("o",CultureInfo.InvariantCulture)));
+    }
+
+    internal Task<Dictionary<string, object>> GateCrossings(int siteId, Guid station, DateTime from, DateTime to)
+    {
+        var filters = new Dictionary<string, object> {
+            { "siteId", siteId }, { "range", "custom" }, { "recordType", "all" },
+            { "from", from.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture) },
+            { "to", to.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture) }
+        };
+        if (station != Guid.Empty) filters["stationId"] = station;
+        return Request("/api/gate-report/query", new { reportKind = "history", filters });
+    }
+
+    public Task<Dictionary<string, object>> GateSelectors() { return Request("/api/gate-change-over/selector-options"); }
+    public Task<Dictionary<string, object>> GateActionRead(string path) { return Request("/api/" + path); }
+    public Task<Dictionary<string, object>> GateActionSave(string path, Dictionary<string, object> body)
+    {
+        return Request("/api/" + path, body);
+    }
+    public Task<Dictionary<string, object>> GateActivity(Guid station)
+    {
+        return Request("/api/gate-change-over/" + station + "/map-activity");
+    }
+
+    public async Task<byte[]> AskVSpeech(string message)
+    {
+        var response = await Request("/api/assistant/tts", new { text = message, voice = "cedar" });
+        var audio = Text(response, "audioBase64");
+        return audio.Length == 0 ? null : Convert.FromBase64String(audio);
+    }
+
+    public async Task<string> TranscribeAskV(byte[] audio, CancellationToken cancel = default(CancellationToken))
+    {
+        var response = await Request("/api/assistant/transcribe",
+            new { audioBase64 = Convert.ToBase64String(audio), mimeType = "audio/wav" }, false, null, cancel);
+        return Text(response, "text");
+    }
+
+    private string mapKey;
+
+    public async Task<byte[]> GateBasemap(string camera, bool satellite = false)
+    {
+        if (mapKey == null)
+            mapKey = Text(await Request("/api/public-config"), "mapboxAccessToken");
+        if (!mapKey.StartsWith("pk.", StringComparison.Ordinal))
+            return null;
+        var style = satellite ? "satellite-streets-v12" : "dark-v11";
+        var imageUrl = "https://api.mapbox.com/styles/v1/mapbox/" + style + "/static/" + camera +
+                       "?access_token=" + Uri.EscapeDataString(mapKey);
+        // The VNDRLY bearer stays on VNDRLY. Only the public map credential
+        // and camera viewport are sent to the basemap provider.
+        using (var response = await client.GetAsync(imageUrl))
+            return response.IsSuccessStatusCode ? await response.Content.ReadAsByteArrayAsync() : null;
+    }
+
+    private void SetToken(Dictionary<string, object> response)
+    {
+        var signed = Text(response, "token");
+        if (string.IsNullOrWhiteSpace(signed))
+            throw new InvalidOperationException("VNDRLY did not start a desktop session.");
+        token = signed;
+    }
+
+    private void Authorize(HttpRequestMessage request)
+    {
+        if (token != null)
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+    }
+
+    internal Task<Dictionary<string, object>> BeginAskVNavigation(CancellationToken cancel, string path = "/gate/map")
+    {
+        return Request("/api/assistant/voice/session", new { path, manualAudioResponses = true }, false, null, cancel);
+    }
+
+    internal Task<Dictionary<string, object>> RunAskVLiveTool(string name, string arguments, string sessionId,
+        string eventId, string utterance, string callId, string path, CancellationToken cancel, string idempotencyKey = null)
+    {
+        return Request("/api/assistant/voice/actions", new { name, arguments, sessionId, callId, path, idempotencyKey,
+            clientSurface = "web", utterance = new { eventId, text = utterance } }, false, null, cancel);
+    }
+
+    private async Task<Dictionary<string, object>> Request(string path, object body = null, bool allowList = false,
+        HttpMethod method = null, CancellationToken cancel = default(CancellationToken))
+    {
+        using (var request = new HttpRequestMessage(method ?? (body == null ? HttpMethod.Get : HttpMethod.Post), path))
+        {
+            Authorize(request);
+            if (body != null)
+                request.Content = new StringContent(json.Serialize(body), Encoding.UTF8, "application/json");
+            using (var response = await client.SendAsync(request, cancel))
+            {
+                if (!response.IsSuccessStatusCode)
+                    throw new WorkHubRequestException(response.StatusCode);
+                var result = json.DeserializeObject(await response.Content.ReadAsStringAsync());
+                var fields = result as Dictionary<string, object>;
+                if (fields != null)
+                    return fields;
+                if (allowList && result is System.Collections.IList)
+                    return new Dictionary<string, object> { { "items", result } };
+                throw new InvalidOperationException("VNDRLY returned an unexpected response.");
+            }
+        }
+    }
+
+    public static object Get(Dictionary<string, object> data, string key)
+    {
+        object value;
+        return data != null && data.TryGetValue(key, out value) ? value : null;
+    }
+
+    public static string Text(Dictionary<string, object> data, string key)
+    {
+        return Get(data, key) as string ?? "";
+    }
+
+    public static int Number(Dictionary<string, object> data, string key)
+    {
+        var value = Get(data, key);
+        return value is int ? (int)value : 0;
+    }
+
+    public static IEnumerable<Dictionary<string, object>> Rows(Dictionary<string, object> data, string key)
+    {
+        var values = Get(data, key) as System.Collections.IEnumerable;
+        if (values == null)
+            yield break;
+        foreach (var entry in values)
+        {
+            var row = entry as Dictionary<string, object>;
+            if (row != null)
+                yield return row;
+        }
+    }
+
+    public void Dispose() { client.Dispose(); }
+}
+
+internal sealed class WorkHubRequestException : Exception
+{
+    public readonly HttpStatusCode Status;
+    public WorkHubRequestException(HttpStatusCode status) { Status = status; }
+}
+

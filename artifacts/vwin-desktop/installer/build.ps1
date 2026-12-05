@@ -1,8 +1,10 @@
 param(
     [Parameter(Mandatory=$true)][string]$ApplicationDirectory,
-    [Parameter(Mandatory=$true)][string]$OutputDirectory
+    [Parameter(Mandatory=$true)][string]$OutputDirectory,
+    [string]$Version = '2026.12.05.1'
 )
 $ErrorActionPreference = 'Stop'
+if ($Version -notmatch '^\d{4}\.\d{1,2}\.\d{1,2}\.\d+$') { throw 'A four-part release version is required.' }
 $application = (Resolve-Path -LiteralPath $ApplicationDirectory).Path
 $output = [IO.Path]::GetFullPath($OutputDirectory)
 New-Item -ItemType Directory -Force -Path $output | Out-Null
@@ -39,12 +41,14 @@ $sums = Get-ChildItem -LiteralPath $stage -File -Recurse | Sort-Object FullName 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip = Join-Path $output ('payload-' + [Guid]::NewGuid().ToString('N') + '.zip')
 [IO.Compression.ZipFile]::CreateFromDirectory($stage, $zip, [IO.Compression.CompressionLevel]::Optimal, $false)
-$installer = Join-Path $output 'VWIN-Setup-2026.12.04.exe'
+$installer = Join-Path $output "VWIN-Setup-$Version.exe"
+$versionFile = Join-Path $output 'version.txt'
+[IO.File]::WriteAllText($versionFile, $Version)
 $compiler = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
-& $compiler /nologo /target:winexe /platform:x64 "/out:$installer" "/win32icon:$(Join-Path $application 'V-WIN.ico')" "/resource:$zip,payload.zip" /reference:System.Windows.Forms.dll,System.Drawing.dll,System.IO.Compression.dll,System.IO.Compression.FileSystem.dll,Microsoft.CSharp.dll (Join-Path $PSScriptRoot 'Setup.cs')
+& $compiler /nologo /target:winexe /platform:x64 "/out:$installer" "/win32icon:$(Join-Path $application 'V-WIN.ico')" "/resource:$zip,payload.zip" "/resource:$versionFile,version.txt" /reference:System.Windows.Forms.dll,System.Drawing.dll,System.IO.Compression.dll,System.IO.Compression.FileSystem.dll,Microsoft.CSharp.dll (Join-Path $PSScriptRoot 'Setup.cs')
 if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed.' }
 $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
 [IO.File]::WriteAllText("$installer.sha256", "$hash  $([IO.Path]::GetFileName($installer))`n")
-$proof = [ordered]@{ installer=$installer; sha256=$hash; bytes=(Get-Item -LiteralPath $installer).Length; payload=$stage; bootstrapperSignature=$signature.Status.ToString(); files=$sums }
+$proof = [ordered]@{ version=$Version; installer=$installer; sha256=$hash; bytes=(Get-Item -LiteralPath $installer).Length; payload=$stage; bootstrapperSignature=$signature.Status.ToString(); files=$sums }
 $proof | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $output 'package-proof.json')
 [pscustomobject]$proof | Select-Object installer,sha256,bytes,bootstrapperSignature | ConvertTo-Json

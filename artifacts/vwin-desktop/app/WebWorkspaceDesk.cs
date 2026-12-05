@@ -1,0 +1,391 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Automation;
+using System.Windows.Media;
+using System.Web.Script.Serialization;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.Wpf;
+
+internal sealed partial class WorkHubDesk
+{
+    private WebView2CompositionControl webView;
+    private Border webSurface;
+    private string webArea;
+    private string webPreviousTitle, webPreviousStatus;
+    private bool WebWorkspaceOpen { get { return webSurface != null && webSurface.IsVisible && !loadingWorkHubPages; } }
+    private string WebWorkspacePath { get { return WebWorkspaceOpen && webView.Source != null ? webView.Source.AbsolutePath : null; } }
+#if VWIN_TEST
+    private static readonly Uri WebOrigin = new Uri("http://127.0.0.1:17643");
+#else
+    private static readonly Uri WebOrigin = new Uri("https://vndrly.ai");
+#endif
+    private static bool IsVndrlyWebUri(Uri uri)
+    {
+        return uri != null && uri.IsAbsoluteUri && uri.GetLeftPart(UriPartial.Authority) ==
+            WebOrigin.GetLeftPart(UriPartial.Authority) && uri.UserInfo.Length == 0;
+    }
+    private static string NativeCommunicationsMode(string path)
+    {
+        var parts = path.Split(new[] { '/' }, StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length < 2 || parts[0] != "work-hub") return null;
+        switch (parts[1])
+        {
+            case "chat": return "chats";
+            case "channels": return "channels";
+            case "meeting": case "meetings": return "meetings";
+            case "calls": return "calls";
+            case "email": return "email";
+            case "polls": return "polls";
+            default: return null;
+        }
+    }
+    private async Task<object> OpenWebWorkspace(string path, string area = null, bool loadMenuOnly = false)
+    {
+        Uri url;
+        if (!path.StartsWith("/", StringComparison.Ordinal) || !Uri.TryCreate(WebOrigin, path, out url) ||
+            !IsVndrlyWebUri(url)) return new { ok = false, message = "VNDRLY did not supply an internal page." };
+        var nativeMode = NativeCommunicationsMode(url.AbsolutePath);
+        if (nativeMode != null)
+        {
+            CloseWebWorkspace();
+            await OpenCommunications(nativeMode);
+            return new { ok = communicationsPanel.IsVisible, message = commsStatus.Text };
+        }
+        var session = desktopSession;
+        if (session == null) return new { ok = false, message = "Sign in to VNDRLY." };
+        if (!loadMenuOnly && StaffingIsOpen) CloseStaffing();
+        if (webSurface == null)
+        {
+            webView = new WebView2CompositionControl { AllowExternalDrop = false, DefaultBackgroundColor = System.Drawing.Color.FromArgb(24,37,55) };
+            webSurface = new Border { Child = webView, Padding = new Thickness(8),
+                Background = new SolidColorBrush(Color.FromRgb(24,37,55)),
+                CornerRadius = new CornerRadius(14), Visibility = Visibility.Collapsed };
+            Grid.SetRow(webSurface,2); Grid.SetRowSpan(webSurface,2); Panel.SetZIndex(webSurface,25);
+            ((Grid)calendarPanel).Children.Add(webSurface);
+        }
+        if (loadMenuOnly)
+        {
+            webSurface.Opacity = 0;
+            webSurface.IsHitTestVisible = false;
+            webSurface.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            if (!WebWorkspaceOpen) { webPreviousTitle = deskTitle.Text; webPreviousStatus = deskStatus.Text; }
+            webArea = area ?? AreaForPath(url.AbsolutePath);
+            deskTitle.Text = webArea;
+            webSurface.Visibility = Visibility.Visible;
+            UpdateWorkspaceShortcuts();
+        }
+        try
+        {
+            if (webView.CoreWebView2 == null)
+            {
+                var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"VNDRLY","VWIN-WebWorkspace");
+#if VWIN_TEST
+                folder = Path.Combine(Environment.GetEnvironmentVariable("VWIN_TEST_SESSION_DIRECTORY"), "WebWorkspace");
+#endif
+                var environment = await CoreWebView2Environment.CreateAsync(null, folder);
+                await webView.EnsureCoreWebView2Async(environment);
+                var browser = webView.CoreWebView2;
+                browser.Settings.AreDevToolsEnabled = false;
+                browser.Settings.AreHostObjectsAllowed = false;
+                browser.NavigationStarting += (sender, args) =>
+                {
+                    Uri destination;
+                    if (!Uri.TryCreate(args.Uri, UriKind.Absolute, out destination) || !IsVndrlyWebUri(destination)) { args.Cancel = true; return; }
+                    var mode = NativeCommunicationsMode(destination.AbsolutePath);
+                    if (mode != null)
+                    {
+                        args.Cancel = true;
+                        window.Dispatcher.InvokeAsync(async () => await Run(async () =>
+                        {
+                            CloseWebWorkspace();
+                            await OpenCommunications(mode);
+                        }));
+                    }
+                };
+                browser.SourceChanged += (sender, args) => RecordEmbeddedNavigation();
+                browser.NewWindowRequested += (sender, args) => { args.Handled = true; };
+                browser.PermissionRequested += (sender, args) =>
+                {
+                    if (args.PermissionKind == CoreWebView2PermissionKind.Microphone)
+                        args.State = CoreWebView2PermissionState.Deny;
+                };
+                await browser.AddScriptToExecuteOnDocumentCreatedAsync(
+                    @"addEventListener('DOMContentLoaded',()=>{if(location.origin!=='https://vndrly.ai')return;
+                      const s=document.createElement('style');s.textContent=
+                      '[data-testid=askv-pane],.portal-phone-sidebar,.portal-sidebar-scrim,.portal-mobile-footer,.portal-condensed-navigation{display:none!important}' +
+                      '.portal-layout .portal-layout-content{margin-inline-start:0!important;border-inline-start:0!important}' +
+                      '.portal-layout .portal-phone-main{padding-block-end:24px!important}';document.head.append(s);});");
+            }
+            if (!ReferenceEquals(session,desktopSession)) { CloseWebWorkspace(); return new { ok = false, message = "Company changed." }; }
+            var web = webView.CoreWebView2;
+            var cookie = web.CookieManager.CreateCookie("vndrly_session",api.EmbeddedSessionToken,WebOrigin.Host,"/");
+            cookie.IsHttpOnly = true; cookie.IsSecure = WebOrigin.Scheme == "https";
+            web.CookieManager.AddOrUpdateCookie(cookie);
+            var completed = new TaskCompletionSource<bool>();
+            EventHandler<CoreWebView2NavigationCompletedEventArgs> handler = (sender, args) => completed.TrySetResult(args.IsSuccess);
+            web.NavigationCompleted += handler;
+            try
+            {
+                webReview = null;
+                web.Navigate(url.AbsoluteUri);
+                if (await Task.WhenAny(completed.Task,Task.Delay(TimeSpan.FromSeconds(16))) != completed.Task ||
+                    !await completed.Task || !IsVndrlyWebUri(webView.Source) || webView.Source.AbsolutePath == "/login")
+                { CloseWebWorkspace(); return new { ok = false, message = "The embedded VNDRLY page could not be verified." }; }
+            }
+            finally { web.NavigationCompleted -= handler; }
+            if (loadMenuOnly) return new { ok = true };
+            webArea = area ?? AreaForPath(webView.Source.AbsolutePath);
+            deskTitle.Text = webArea;
+            UpdateWorkspaceShortcuts();
+            return new { ok = true, message = "Opened " + webArea + " in V/WIN.", path = webView.Source.AbsolutePath };
+        }
+        catch (Exception) { CloseWebWorkspace(); return new { ok = false, message = "The WebView2 workspace could not start." }; }
+    }
+    private static string AreaForPath(string path)
+    {
+        if (path.StartsWith("/work-hub", StringComparison.Ordinal)) return "Work Hub";
+        if (path.StartsWith("/gate", StringComparison.Ordinal)) return "Gate";
+        if (path.StartsWith("/admin/", StringComparison.Ordinal) || path == "/payroll" || path == "/field-employees") return "Admin";
+        if (path.StartsWith("/fleet", StringComparison.Ordinal)) return "Fleet";
+        return "VNDRLY Workspace";
+    }
+
+    private string CurrentPagesArea()
+    {
+        if (WebWorkspaceOpen) return webArea;
+        if (StaffingIsOpen) return "Admin";
+        if (gateMapBody.Visibility == Visibility.Visible) return "Gate";
+        return "Work Hub";
+    }
+
+    private async Task OpenNativeWorkHubPages()
+    {
+        if (busy || loadingWorkHubPages || desktopSession == null) return;
+        var area = CurrentPagesArea();
+        if (area == "Work Hub")
+        {
+            ShowImmediateWorkHubPages(workHubPages);
+            return;
+        }
+        var path = area == "Gate" ? "/gate" : "/";
+        var source = webView == null ? null : webView.Source;
+        if (!WebWorkspaceOpen && (!IsVndrlyWebUri(source) ||
+            (AreaForPath(source.AbsolutePath) != area && source.AbsolutePath != path)))
+        {
+            loadingWorkHubPages = true;
+            try { await Run(() => OpenWebWorkspace(path, area, true)); }
+            finally
+            {
+                if (webSurface != null)
+                {
+                    webSurface.Visibility = Visibility.Collapsed;
+                    webSurface.Opacity = 1;
+                    webSurface.IsHitTestVisible = true;
+                }
+                loadingWorkHubPages = false;
+            }
+        }
+        if (workHubPages.IsVisible && desktopSession != null && CurrentPagesArea() == area)
+            await ShowWorkspacePages(workHubPages, area);
+    }
+
+    private bool loadingWorkHubPages;
+
+    private ContextMenu CreateWorkspacePagesMenu(Button anchor)
+    {
+        var menu = new ContextMenu { PlacementTarget = anchor, Placement = PlacementMode.Bottom,
+            Style = (Style)window.FindResource("WorkspacePagesMenu"), BorderBrush = (Brush)window.FindResource("ControlEdgeBrush") };
+        menu.Resources["ControlEdgeBrush"] = window.FindResource("ControlEdgeBrush");
+        menu.Resources["SelectionBrush"] = window.FindResource("SelectionBrush");
+        menu.ItemContainerStyle = (Style)window.FindResource("WorkspacePagesMenuItem");
+        return menu;
+    }
+
+    private void ShowImmediateWorkHubPages(Button anchor)
+    {
+        var menu = CreateWorkspacePagesMenu(anchor);
+        AddWorkspacePage(menu,"Work Hub","/work-hub","Work Hub");
+        AddWorkspacePage(menu,"Profile","/work-hub/profile","Work Hub");
+        AddWorkspacePage(menu,"Calendar","/work-hub/calendar","Work Hub");
+        AddWorkspacePage(menu,"Communications","/work-hub/chat","Work Hub");
+        if (CanOpenAdminWorkspace())
+        {
+            AddWorkspacePage(menu,"Tasks & Crews","/work-hub/managed-crews","Work Hub");
+            AddWorkspacePage(menu,"Inventory","/work-hub/assets","Work Hub");
+        }
+        AddWorkspacePage(menu,"File Library","/work-hub/files","Work Hub");
+        if (CanOpenAdminWorkspace()) AddWorkspacePage(menu,"Search","/work-hub/search","Work Hub");
+        AddWorkspacePage(menu,"AskV","/work-hub/askv","Work Hub");
+        AddWorkspacePage(menu,"VNDRLY/U","/work-hub/library","Work Hub");
+        anchor.ContextMenu = menu;
+        menu.IsOpen = true;
+    }
+
+    private void AddWorkspacePage(ContextMenu menu, string label, string path, string area)
+    {
+        var item = new MenuItem { Header = label, Style = menu.ItemContainerStyle };
+        item.Click += async (sender, args) => await Run(async () =>
+        {
+            var page = path.Split('?', '#')[0];
+            if (page == "/work-hub/calendar") await LoadCalendar(displayedRange);
+            else if (page == "/work-hub/askv") showAssistant();
+            else if (page == "/gate/map") await LoadGateMap();
+            else await OpenWebWorkspace(path, area);
+        });
+        menu.Items.Add(item);
+    }
+
+    private async Task ShowWorkspacePages(Button anchor, string area)
+    {
+        var startingPage = webView == null ? null : webView.Source;
+        var session = desktopSession;
+        var menu = CreateWorkspacePagesMenu(anchor);
+        if (IsVndrlyWebUri(startingPage))
+        {
+            try
+            {
+                for (var attempt = 0; attempt < 10 && anchor.IsVisible; attempt++)
+                {
+                    if (!ReferenceEquals(session, desktopSession) || webView == null || webView.Source != startingPage) return;
+                    var raw = await webView.ExecuteScriptAsync(@"(()=>Array.from(document.querySelectorAll(
+                      '[aria-label=""Work Hub navigation""] a[href],.portal-sidebar-navigation a[href],.portal-mobile-footer a[href],nav a[href]')).flatMap(link=>{
+                        const path=new URL(link.href,location.href);
+                        if(path.origin!==location.origin||path.pathname==='/login'||link.closest('[aria-hidden=true],[inert]'))return [];
+                        const name=(link.getAttribute('aria-label')||link.textContent||'').trim().replace(/\s+/g,' ');
+                        return name?[{name,path:path.pathname+path.search+path.hash}]:[];
+                    }))()");
+                    var rows = new JavaScriptSerializer().DeserializeObject(raw) as System.Collections.IEnumerable;
+                    var entries = (rows ?? new object[0]).OfType<Dictionary<string,object>>()
+                        .GroupBy(row => WorkHubApi.Text(row,"path"), StringComparer.OrdinalIgnoreCase)
+                        .Select(group => group.First());
+                    foreach (var entry in entries)
+                    {
+                        var path = WorkHubApi.Text(entry, "path");
+                        if (AreaForPath(path.Split('?', '#')[0]) != area) continue;
+                        AddWorkspacePage(menu,WorkHubApi.Text(entry,"name"),path,area);
+                    }
+                    if (menu.Items.Count != 0) break;
+                    await Task.Delay(200);
+                }
+            }
+            catch (InvalidOperationException) { }
+        }
+        if (!ReferenceEquals(session, desktopSession) || !anchor.IsVisible) return;
+        if (menu.Items.Count == 0) menu.Items.Add(new MenuItem { Header = "No page links available here", IsEnabled = false });
+        anchor.ContextMenu = menu;
+        menu.IsOpen = true;
+    }
+
+    private void CloseWebWorkspace()
+    {
+        webReview = null;
+        if (webSurface == null || webSurface.Visibility != Visibility.Visible) return;
+        webSurface.Visibility = Visibility.Collapsed;
+        UpdateWorkspaceShortcuts();
+        deskTitle.Text = webPreviousTitle;
+        deskStatus.Text = webPreviousStatus;
+    }
+    private void ResetWebWorkspace()
+    {
+        CloseWebWorkspace();
+        if (webView == null) return;
+        if (webView.CoreWebView2 != null) webView.CoreWebView2.CookieManager.DeleteAllCookies();
+        webView.Dispose();
+        ((Grid)calendarPanel).Children.Remove(webSurface);
+        webSurface = null; webView = null;
+    }
+    private sealed class WebReview
+    {
+        internal string Action, Label, Value, Scope, Stamp, Summary;
+        internal DateTime Expires;
+        internal bool Presented;
+    }
+    private WebReview webReview;
+    private static readonly string webControls = ReadWebControls();
+    private static string ReadWebControls()
+    {
+        using (var stream = typeof(WorkHubDesk).Assembly.GetManifestResourceStream("WorkspaceControls.js"))
+        using (var reader = new StreamReader(stream))
+            return reader.ReadToEnd();
+    }
+    private async Task<string> ConfirmWebReview()
+    {
+        var pending = webReview;
+        webReview = null;
+        if (pending == null || !pending.Presented || pending.Expires <= DateTime.UtcNow || !WebWorkspaceOpen)
+            return "There is no current workspace review to confirm.";
+        var page = WebWorkspacePath;
+        var before = await ReadWebControlMessages();
+        var result = await InvokeWebControl(pending.Action, pending.Label, pending.Scope, pending.Value, pending.Stamp);
+        if (true.Equals(WorkHubApi.Get(result, "invoked")))
+        {
+            for (int attempt = 0; attempt < 8 && WebWorkspaceOpen && WebWorkspacePath == page; attempt++)
+            {
+                await Task.Delay(250);
+                var messages = await ReadWebControlMessages();
+                var update = messages.Except(before).ToArray();
+                if (update.Length > 0) return string.Join("\n", update);
+            }
+        }
+        return WorkHubApi.Text(result,"message");
+    }
+    private async Task<string[]> ReadWebControlMessages()
+    {
+        var report = await InvokeWebControl("status", "", "", "");
+        var raw = WorkHubApi.Get(report, "messages") as System.Collections.IEnumerable;
+        return raw == null ? new string[0] : raw.OfType<string>().ToArray();
+    }
+    private async Task<Dictionary<string, object>> InvokeWebControl(string action, string label, string scope, string value, string approval = null)
+    {
+        if (!WebWorkspaceOpen || !IsVndrlyWebUri(webView.Source))
+            return new Dictionary<string, object> { { "ok", false }, { "message", "Open the relevant VNDRLY page first." } };
+        var json = new JavaScriptSerializer();
+        var input = json.Serialize(new { action, label, scope, value, approval });
+        var raw = await webView.ExecuteScriptAsync(webControls.Replace("JSONVALUE",input));
+        return json.DeserializeObject(raw) as Dictionary<string, object> ?? new Dictionary<string,object>();
+    }
+    private async Task<object> OperateWebWorkspace(Dictionary<string, object> arguments)
+    {
+        var action = WorkHubApi.Text(arguments,"action");
+        var label = WorkHubApi.Text(arguments,"label");
+        var scope = WorkHubApi.Text(arguments,"scope");
+        var value = WorkHubApi.Text(arguments,"value");
+        if (label.Length > 300 || scope.Length > 150 || value.Length > 4000)
+            return new { ok = false, message = "The workspace instruction is too long." };
+        var result = await InvokeWebControl(action,label,scope,value);
+        string path = WorkHubApi.Text(result,"path");
+        if (path.Length > 0) return await OpenWebWorkspace(path);
+        if (!true.Equals(WorkHubApi.Get(result,"needsReview"))) return result;
+        var stamp = WorkHubApi.Text(result,"stamp");
+        if (stamp.Length == 0) return new { ok = false, message = "The page could not prepare a review." };
+        var details = WorkHubApi.Rows(result,"fields").Select(row => WorkHubApi.Text(row,"label") + ": " +
+            Convert.ToString(WorkHubApi.Get(row,"value"),System.Globalization.CultureInfo.CurrentCulture)).ToArray();
+        var summary = action == "set" ? "Enter “" + value + "” into " + label + "." : "Activate “" + label + "” on the current VNDRLY page.";
+        if (action != "set" && details.Length != 0) summary += "\nCurrent values: " + string.Join(" · ",details);
+        webReview = new WebReview { Action = action, Label = label, Scope = scope, Value = value, Stamp = stamp,
+            Summary = summary, Expires = DateTime.UtcNow.AddMinutes(3) };
+        return new { ok = false, needsConfirmation = true, message = summary + "\nReview the page and confirm if this is correct." };
+    }
+
+    private async Task<object> FocusWebControl(string controlId)
+    {
+        if (!WebWorkspaceOpen || !IsVndrlyWebUri(webView.Source))
+            return new { ok = false, message = "Open the relevant VNDRLY workspace page first." };
+        var json = new JavaScriptSerializer();
+        string script = @"(id=>{const e=document.getElementById(id)||Array.from(document.querySelectorAll('[data-testid]')).find(x=>x.getAttribute('data-testid')===id);
+            if(!(e instanceof HTMLElement)||!e.getClientRects().length||e.matches(':disabled'))return false;
+            e.scrollIntoView({block:'center'});e.focus();return document.activeElement===e;})(JSONVALUE)";
+        string result = await webView.ExecuteScriptAsync(script.Replace("JSONVALUE",json.Serialize(controlId)));
+        return new { ok = result == "true", message = result == "true" ? "Focused the requested control." : "That control was not available." };
+    }
+}
+

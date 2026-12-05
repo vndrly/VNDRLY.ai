@@ -15,6 +15,31 @@ internal static class Setup
     [STAThread]
     static int Main(string[] args)
     {
+        if (args.Length == 3 && args[0] == "--verify-update-wait")
+        {
+            try { WaitForOldProcess(Int32.Parse(args[1]), Int64.Parse(args[2])); return 0; }
+            catch { return 1; }
+        }
+        if (args.Length == 4 && args[0] == "--update")
+        {
+            var previous = Path.GetFullPath(args[3]);
+            bool stopped = false;
+            try {
+                if (!String.Equals(Path.GetFileName(previous), "GlassWidget.exe", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException("Unexpected V/WIN executable.");
+                WaitForOldProcess(Int32.Parse(args[1]), Int64.Parse(args[2]));
+                stopped = true;
+                var updated = Install();
+                Process.Start(new ProcessStartInfo(updated) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(updated) });
+                return 0;
+            } catch (Exception error) {
+                // An installation failure must leave the previous version usable.
+                if (stopped && File.Exists(previous))
+                    Process.Start(new ProcessStartInfo(previous) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(previous) });
+                MessageBox.Show("V/WIN could not finish the update. " + error.Message, "V/WIN update", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return 1;
+            }
+        }
         // Verification extracts only into a new directory. It never installs runtimes,
         // writes shortcuts, starts the application, or touches sign-in information.
         if (args.Length == 2 && (args[0] == "--verify-payload" || args[0] == "--verify-install-layout"))
@@ -94,7 +119,7 @@ internal static class Setup
     static string PrepareApplication(string root)
     {
         Directory.CreateDirectory(root);
-        var destination = Path.Combine(root, "2026.12.04-" + PayloadHash().Substring(0, 12));
+        var destination = Path.Combine(root, PackageVersion() + "-" + PayloadHash().Substring(0, 12));
         if (!Directory.Exists(destination))
         {
             // Only publish a complete, verified directory. A power loss or failed
@@ -119,6 +144,39 @@ internal static class Setup
                 if (key != null && Version.TryParse(Convert.ToString(key.GetValue("pv")), out version) && version > new Version(0, 0, 0, 0)) return true;
             }
         return false;
+    }
+
+    static void WaitForOldProcess(int pid, long started)
+    {
+        Process old;
+        try { old = Process.GetProcessById(pid); }
+        catch (ArgumentException) { return; } // Already exited; never act on a replacement PID.
+        using (old)
+        {
+            if (old.HasExited) return;
+            if (old.StartTime.ToUniversalTime().Ticks != started) return;
+            if (old.Id == Process.GetCurrentProcess().Id || old.ProcessName != "GlassWidget" ||
+                old.SessionId != Process.GetCurrentProcess().SessionId)
+                throw new InvalidOperationException("The update could not identify the previous V/WIN process.");
+            if (old.WaitForExit(60000)) return;
+            old.CloseMainWindow();
+            if (old.WaitForExit(10000)) return;
+            // Only the exact PID/start time from the app that requested this update.
+            old.Kill();
+            if (!old.WaitForExit(10000)) throw new InvalidOperationException("The previous V/WIN instance is still running.");
+        }
+    }
+
+    static string PackageVersion()
+    {
+        using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("version.txt"))
+        using (var reader = new StreamReader(stream))
+        {
+            var version = reader.ReadToEnd().Trim();
+            Version parsed;
+            if (!Version.TryParse(version, out parsed)) throw new InvalidDataException("Invalid package version.");
+            return version;
+        }
     }
 
     static Stream Payload() { return Assembly.GetExecutingAssembly().GetManifestResourceStream("payload.zip"); }
