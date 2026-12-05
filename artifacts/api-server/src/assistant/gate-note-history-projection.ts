@@ -12,6 +12,27 @@ function fields(row: Record<string, unknown>, names: string[]) {
 function text(value: unknown, max: number) {
   return typeof value === "string" ? value.slice(0, max) : null;
 }
+const SUMMARY_TEXT_FIELDS = ["source", "text", "summary", "narrative"];
+function projectSummary(value: unknown) {
+  if (typeof value === "string") return text(value, 2000);
+  if (!value || typeof value !== "object") return null;
+  const source = value as Record<string, unknown>;
+  const projected: Record<string, unknown> = Object.fromEntries(Object.entries(source)
+    .filter(([key, item]) => SUMMARY_TEXT_FIELDS.includes(key) && typeof item === "string")
+    .map(([key, item]) => [key, text(item, 2000)]));
+  if (Array.isArray(source.facts)) {
+    const facts = source.facts.filter((fact): fact is Record<string, unknown> =>
+      Boolean(fact && typeof fact === "object" && typeof fact.id === "string" && typeof fact.text === "string"));
+    // Preserve the recorded traffic/occupancy briefing even when item lists are long.
+    const ordered = [...facts.filter(fact => String(fact.id).startsWith("metrics:")),
+      ...facts.filter(fact => !String(fact.id).startsWith("metrics:"))];
+    projected.facts = ordered.slice(0, 20).map(fact => ({id: text(fact.id, 200), idTruncated: String(fact.id).length > 200, text: text(fact.text, 600),
+      textTruncated: String(fact.text).length > 600}));
+    projected.factsAvailable = source.facts.length;
+    projected.factsTruncated = source.facts.length > 20 || facts.length !== source.facts.length;
+  }
+  return projected;
+}
 /** Assistant-only projection. Canonical handoff snapshots and the history UI stay intact. */
 export function projectGateNoteHistory(history: History, limit = 5) {
   const selected = history.rows.slice(0, limit);
@@ -20,9 +41,8 @@ export function projectGateNoteHistory(history: History, limit = 5) {
     notes: text(row.notes, 4000),
     notesLength: typeof row.notes === "string" ? row.notes.length : 0,
     notesTruncated: typeof row.notes === "string" && row.notes.length > 4000,
-    summary: typeof row.summary === "string" ? text(row.summary, 2000) : row.summary && typeof row.summary === "object"
-      ? Object.fromEntries(Object.entries(row.summary).filter(([key, value]) => ["source", "text", "summary", "narrative"].includes(key) && typeof value === "string").map(([key, value]) => [key, text(value, 2000)])) : null,
-    summaryDetailsOmitted: Boolean(row.summary && typeof row.summary === "object" && Object.keys(row.summary).some(key => !["source", "text", "summary", "narrative"].includes(key))),
+    summary: projectSummary(row.summary),
+    summaryDetailsOmitted: Boolean(row.summary && typeof row.summary === "object" && Object.entries(row.summary).some(([key, value]) => !SUMMARY_TEXT_FIELDS.includes(key) && !(key === "facts" && Array.isArray(value)))),
     summaryTextTruncated: typeof row.summary === "string" ? row.summary.length > 2000 : Boolean(row.summary && typeof row.summary === "object" && Object.values(row.summary).some(value => typeof value === "string" && value.length > 2000)),
   }));
   const last = selected.at(-1);
