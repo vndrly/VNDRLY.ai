@@ -91,6 +91,9 @@ export function classifyGateIntent(
   ) {
     return { action, authorization: "cancel", normalizedUtterance };
   }
+  const spokenStation = normalizedUtterance.match(/\bstation\s+([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\b/i)?.[1];
+  if (spokenStation && normalize(String(input.toolArguments?.gateStationId ?? "")) !== spokenStation)
+    return { action, authorization: "clarify", normalizedUtterance };
   if (speech.submit && input.toolName !== `confirm_visitor_${speech.action === "check-out" ? "check_out" : "check_in"}`)
     return { action, authorization: "clarify", normalizedUtterance };
   if (speech.submit && input.toolArguments && (
@@ -131,6 +134,12 @@ export function classifyGateIntent(
 }
 const PLATE_TARGET = /\b(?=[a-z0-9-]{2,10}\b)(?=[a-z0-9-]*[a-z])(?=[a-z0-9-]*\d)[a-z0-9-]+\b/;
 
+function plateTarget(text: string): string | null {
+  // A copied station/record UUID is context, never a vehicle plate.
+  const withoutRecordIds = text.replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, " ");
+  return withoutRecordIds.match(PLATE_TARGET)?.[0] ?? null;
+}
+
 function fullNameTarget(text: string): [string, string] | null {
   const patterns = [
     /\bcheck\s+([a-z'-]+)\s+([a-z'-]+)\s+(?:in|out)\b/,
@@ -147,7 +156,7 @@ function fullNameTarget(text: string): [string, string] | null {
 }
 
 function hasSufficientNewTarget(text: string): boolean {
-  return PLATE_TARGET.test(text) || fullNameTarget(text) !== null;
+  return plateTarget(text) !== null || fullNameTarget(text) !== null;
 }
 
 function resolvedTargetMatches(
@@ -155,7 +164,7 @@ function resolvedTargetMatches(
   args: Record<string, unknown>,
 ): boolean {
   const spokenName = fullNameTarget(text);
-  const spokenPlate = text.match(PLATE_TARGET)?.[0] ?? null;
+  const spokenPlate = plateTarget(text);
   if (spokenName) {
     const firstName = normalize(String(args.firstName ?? ""));
     const lastName = normalize(String(args.lastName ?? ""));

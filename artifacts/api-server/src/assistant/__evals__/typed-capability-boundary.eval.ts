@@ -90,4 +90,34 @@ describe('Typed production confirmation boundary with stateful synthetic task ex
   expect(preview).toBeTruthy();expect(confirmed).toBe(true);expect(mutations).toBe(1);expect(saved.title).toBe('Synthetic GateGo typed lifecycle');
   writeFileSync('../../.local/askv-capability-evaluation/typed-model-boundary-results.json',JSON.stringify({scope:'Real production model+prompt+tools through typed confirmation boundary and production request mapping, stateful synthetic saved callback, durable adapter mocked; no live write',turns,preview,saved,mutations},null,2));
  },180_000);
+ it.skipIf(!process.env.OPENAI_API_KEY)('executes an exact typed Gate checkout through the production authorization boundary and reports the synthetic saved visit',async()=>{
+  const {requestOpenAIVRound}=await import('../cooperative-v-providers');
+  const {toolsForRealtime}=await import('../tool-packs');
+  const {buildSystemPrompt}=await import('../prompts/system');
+  const pack=toolsForRealtime({role:'vendor',membershipRole:'admin',path:'/gate',workflow:'gate'});
+  const system=buildSystemPrompt({user:{userId:session.userId,role:'vendor',vendorId:1115,partnerId:null,displayName:'Synthetic GateGo reviewer',preferredLanguage:'en'},docs:[],pageContext:{path:'/gate'},onboarding:{active:false,orgType:'vendor',currentStep:null,completedSteps:[],skippedSteps:[]}});
+  const stationId='44c6bfee-e3a1-4a49-a1f0-b3ff58ffb82c';
+  const phrase=`Check Synthetic Orchid out of Antelope Draw East Gate, station ${stationId}.`;
+  const messages:any[]=[{role:'user',content:phrase}],turns:any[]=[];
+  let visit:any={id:900995,visitId:900995,firstName:'Synthetic',lastName:'Orchid',siteLocationId:399,gateStationId:stationId,checkedOutAt:null};let writes=0,ack='';
+  for(let round=0;round<7;round++){
+   const answer=await requestOpenAIVRound({system,messages,tools:pack.map(t=>({name:t.name,description:t.description,input_schema:t.inputSchema})),maxTokens:1800},{apiKey:process.env.OPENAI_API_KEY!});turns.push(answer.content);
+   const calls=answer.content.filter(b=>b.type==='tool_use');
+   if(!calls.length){ack=answer.content.filter(b=>b.type==='text').map(b=>b.text).join('\n');break;}
+   const outputs=[];
+   for(const call of calls){let result:string;
+    if(call.name==='confirm_visitor_check_out'){
+     result=await runBoundTypedAskVTool({name:call.name,input:call.input,session:session as any,conversationId:999996,turnId:1,contextKey:'/gate:399',phrase,execute:async(raw:any)=>{
+      expect(raw.confirmed).toBe(true);expect(raw.visitId).toBe(900995);writes++;
+      visit={...visit,checkedOutAt:'2026-12-05T21:30:00.000Z'};return JSON.stringify({ok:true,saved:true,visitId:visit.id,visit,message:'Synthetic Orchid checked out.'});
+     }});
+    }else if(call.name==='query_gate_stations')result=JSON.stringify({ok:true,stations:[{id:stationId,name:'East Gate',siteLocationId:399,siteName:'Antelope Draw Central Tank Battery',active:true}]});
+    else if(['find_active_visitors','prepare_visitor_check_out','query_active_visitors'].includes(call.name))result=JSON.stringify({ok:true,visit,matches:[visit],visitors:[visit],requiresChoice:false,ready:true});
+    else result=JSON.stringify({ok:false,error:'No synthetic fixture for this tool'});
+    outputs.push({type:'tool_result',tool_use_id:call.id,content:result});
+   }messages.push({role:'assistant',content:answer.content},{role:'user',content:outputs});
+  }
+  writeFileSync('../../.local/askv-capability-evaluation/typed-gate-model-boundary-results.json',JSON.stringify({scope:'Real typed model and production Gate authorization boundary with synthetic visitor state only; no live Gate write/domain-handler execution',turns,writes,canonicalSyntheticVisit:visit,ack},null,2));
+  expect(writes).toBe(1);expect(visit.checkedOutAt).toBeTruthy();expect(ack).toMatch(/checked out/i);
+ },180_000);
 });
