@@ -21,6 +21,7 @@ function setCors(res, origin) {
     "authorization,content-type,accept,x-requested-with,x-vndrly-client,x-work-hub-source,x-work-hub-device-id,x-vndrly-actor-user,x-vndrly-vendor,x-vndrly-membership",
   );
   res.setHeader("access-control-allow-methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS");
+  res.setHeader("access-control-expose-headers", "X-Conversation-Id");
   res.setHeader("vary", "origin");
 }
 
@@ -75,6 +76,8 @@ const server = http.createServer(async (req, res) => {
     };
     const cacheControl = upstream.headers.get("cache-control");
     if (cacheControl) responseHeaders["cache-control"] = cacheControl;
+    const conversationId = upstream.headers.get("x-conversation-id");
+    if (conversationId) responseHeaders["x-conversation-id"] = conversationId;
     res.writeHead(upstream.status, responseHeaders);
     if (req.method === "HEAD") {
       res.end();
