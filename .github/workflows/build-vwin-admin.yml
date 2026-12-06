@@ -1,0 +1,30 @@
+name: Build native VWin Admin
+on:
+  workflow_dispatch:
+  push:
+    branches: ['codex/vwin-admin-rnw']
+    paths: ['artifacts/vwin-admin-native/**', 'pnpm-lock.yaml', '.github/workflows/build-vwin-admin.yml']
+permissions:
+  contents: read
+jobs:
+  native-admin:
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile --filter @workspace/vwin-admin-native --ignore-scripts
+      - name: Build real RNW Fabric child surface
+        shell: pwsh
+        run: ./artifacts/vwin-admin-native/scripts/build-windows.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vwin-admin-native-${{ github.sha }}
+          path: artifacts/vwin-admin-native/dist/
+          if-no-files-found: error

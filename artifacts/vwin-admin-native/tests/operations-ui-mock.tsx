@@ -1,0 +1,18 @@
+import React from 'react';
+export const Page=({title,children,actions}:any)=><main><h1>{title}</h1>{actions}{children}</main>;
+export const Card=({title,children,actions,subtitle,testID}:any)=><section aria-label={title} data-testid={testID}><h2>{title}</h2>{subtitle&&<p>{subtitle}</p>}{actions}{children}</section>;
+export const Subcard=({title,children}:any)=><section aria-label={title}>{title&&<h3>{title}</h3>}{children}</section>;
+export const Row=({children}:any)=><div>{children}</div>;
+export const Column=Row;export const Grid=Row;
+export const Button=({children,onPress,disabled,busy}:any)=><button disabled={disabled||busy} onClick={onPress}>{children}</button>;
+export const Field=({label,value,onChangeText,editable=true}:any)=><label>{label}<input aria-label={label} value={value} disabled={!editable} onChange={e=>onChangeText(e.target.value)}/></label>;
+export const Select=({label,value,onChangeValue,options,disabled}:any)=><label>{label}<select aria-label={label} value={value} disabled={disabled} onChange={e=>onChangeValue(e.target.value)}>{options.map((o:any)=><option key={o.value} value={o.value}>{o.label}</option>)}</select></label>;
+export const Check=({label,value,onChangeValue,disabled}:any)=><label><input type="checkbox" aria-label={label} checked={value} disabled={disabled} onChange={e=>onChangeValue(e.target.checked)}/>{label}</label>;
+export const Tabs=({items,value,onChange}:any)=><div role="tablist">{items.map((i:any)=><button role="tab" aria-selected={i.id===value} key={i.id} onClick={()=>onChange(i.id)}>{i.label}</button>)}</div>;
+export const Notice=({children,kind}:any)=><div role={kind==='error'?'alert':'status'}>{children}</div>;
+export const Empty=({children}:any)=><p>{children}</p>;export const Loading=()=> <p>Loading…</p>;
+export const Modal=({visible,title,children,actions}:any)=>visible?<div role="dialog" aria-label={title}>{children}{actions}</div>:null;
+export const TextLine=({label,value}:any)=><p>{label}: {value}</p>;
+export const Metric=({label,value,hint}:any)=><div>{label}: {value} {hint}</div>;
+export const Table=({columns,rows}:any)=><table><thead><tr>{columns.map((c:any)=><th key={c.key}>{c.title}</th>)}</tr></thead><tbody>{rows.map((r:any,i:number)=><tr key={i}>{columns.map((c:any)=><td key={c.key}>{c.render?c.render(r):String(r[c.key]??'—')}</td>)}</tr>)}</tbody></table>;
+export const Icon=()=>null;export const Logo=()=>null;export const Divider=()=> <hr/>;

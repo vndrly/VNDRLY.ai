@@ -1,7 +1,7 @@
 param(
     [Parameter(Mandatory=$true)][string]$ApplicationDirectory,
     [Parameter(Mandatory=$true)][string]$OutputDirectory,
-    [string]$Version = '2026.12.06.6',
+    [string]$Version = '2026.12.06.7',
     [string]$WebViewBootstrapper
 )
 $ErrorActionPreference = 'Stop'
@@ -37,6 +37,8 @@ foreach ($action in @(@('Update',50,96,205),@('Uninstall',190,61,64))) {
     $stream.Dispose(); $icon.Dispose(); $font.Dispose(); $brush.Dispose(); $graphics.Dispose(); $bitmap.Dispose()
 }
 Copy-Item -LiteralPath (Join-Path $application 'NativeVideo') -Destination $stage -Recurse
+if(!(Test-Path -LiteralPath (Join-Path $application 'VWinAdmin/VWinAdmin.exe')) -or !(Test-Path -LiteralPath (Join-Path $application 'VWinAdmin/Bundle/index.windows.bundle'))){throw 'The React Native Admin runtime and production bundle are required.'}
+Copy-Item -LiteralPath (Join-Path $application 'VWinAdmin') -Destination $stage -Recurse
 Copy-Item -LiteralPath (Join-Path $application 'WebView2Sdk/LICENSE.txt') -Destination (Join-Path $stage 'WebView2-LICENSE.txt')
 $bootstrapper = Join-Path $stage 'MicrosoftEdgeWebview2Setup.exe'
 if ($WebViewBootstrapper) { Copy-Item -LiteralPath (Resolve-Path -LiteralPath $WebViewBootstrapper).Path -Destination $bootstrapper }

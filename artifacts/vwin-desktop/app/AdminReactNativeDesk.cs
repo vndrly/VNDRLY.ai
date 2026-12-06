@@ -1,0 +1,220 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Security.AccessControl;
+using System.Security.Cryptography;
+using System.Security.Principal;
+using System.Text;
+using System.Threading.Tasks;
+using System.Web.Script.Serialization;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Documents;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+
+internal sealed partial class WorkHubDesk
+{
+    private ReactNativeAdminSurface rnAdmin;
+    private Dictionary<string,object> rnAdminSession;
+    private string rnAdminContextKey;
+    private readonly JavaScriptSerializer rnAdminJson=new JavaScriptSerializer {MaxJsonLength=24*1024*1024};
+    private sealed class AdminSelection {internal string Name,Mime,Context;internal byte[] Bytes;}
+    private readonly Dictionary<string,AdminSelection> rnAdminFiles=new Dictionary<string,AdminSelection>();
+    private readonly Dictionary<string,string> rnAdminUploadUrls=new Dictionary<string,string>();
+    private async Task<object> OpenNativeAdmin(string path)
+    {
+        path=NativeWorkspaceAlias(path);
+        if(!NativeAdminPath(path)||!CanOpenAdminWorkspace())return new{ok=false,message="This Admin route is unavailable in the current company."};
+        CloseWebWorkspace();if(StaffingIsOpen)CloseStaffing();
+        if(rnAdmin!=null&&(!ReferenceEquals(rnAdminSession,desktopSession)||!rnAdmin.IsAlive))ResetAdmin();
+        if(rnAdmin==null)
+        {
+            rnAdminSession=desktopSession;rnAdminContextKey=Guid.NewGuid().ToString("N");
+            rnAdmin=new ReactNativeAdminSurface(DispatchAdmin,(message)=>deskStatus.Text=message);
+            adminSurface=new Border {Child=rnAdmin,Background=new SolidColorBrush(Color.FromRgb(36,36,36)),Visibility=Visibility.Collapsed};
+            Grid.SetRow(adminSurface,2);Grid.SetRowSpan(adminSurface,2);Panel.SetZIndex(adminSurface,24);
+            ((Grid)calendarPanel).Children.Add(adminSurface);
+        }
+        adminPath=path;adminSurface.Visibility=Visibility.Visible;deskTitle.Text="Admin";UpdateWorkspaceShortcuts();
+        await rnAdmin.Notify("VWinAdminRouteChanged",rnAdminJson.Serialize(await AdminBootstrap()));
+        return new{ok=true,message="Opened React Native Admin."};
+    }
+    private void ResetAdmin()
+    {
+        CloseAdmin();rnAdminFiles.Clear();rnAdminUploadUrls.Clear();
+        if(rnAdmin!=null){rnAdmin.Dispose();rnAdmin=null;}
+        if(adminSurface!=null){((Grid)calendarPanel).Children.Remove(adminSurface);adminSurface=null;}
+        rnAdminSession=null;rnAdminContextKey=null;
+    }
+    private async Task EnsureAdminContext(string key)
+    {
+        var captured=rnAdminSession;
+        if(captured==null||!ReferenceEquals(captured,desktopSession)||key!=rnAdminContextKey)throw new InvalidOperationException("Company changed.");
+        if(!SameCompany(captured,await api.Session())||!ReferenceEquals(captured,desktopSession)||key!=rnAdminContextKey)throw new InvalidOperationException("Company changed.");
+    }
+    private async Task<object> AdminBootstrap()
+    {
+        await EnsureAdminContext(rnAdminContextKey);
+        var current=await api.Session();await EnsureAdminContext(rnAdminContextKey);
+        var memberships=WorkHubApi.Rows(current,"availableMemberships").Select(member=>new{id=WorkHubApi.Number(member,"id"),orgType=WorkHubApi.Text(member,"orgType"),orgId=WorkHubApi.Number(member,"orgId"),orgName=WorkHubApi.Text(member,"orgName"),role=WorkHubApi.Text(member,"role")}).ToArray();
+        var vendor=WorkHubApi.Number(rnAdminSession,"vendorId");var partner=WorkHubApi.Number(rnAdminSession,"partnerId");
+        var brand=vendor>0||partner>0?await api.Brand(vendor,partner):new Dictionary<string,object>();
+        await EnsureAdminContext(rnAdminContextKey);
+        return new{route=adminPath,contextKey=rnAdminContextKey,apiBaseUrl="https://vndrly.ai",identity=new{userId=WorkHubApi.Number(rnAdminSession,"userId"),role=WorkHubApi.Text(current,"role"),membershipRole=WorkHubApi.Text(current,"membershipRole"),displayName=WorkHubApi.Text(current,"displayName"),availableMemberships=memberships,vendorId=vendor,partnerId=partner,activeMembershipId=WorkHubApi.Get(rnAdminSession,"activeMembershipId"),orgName=companyName.Text},brand=new{primary=WorkHubApi.Text(brand,"brandPrimaryColor"),accent=WorkHubApi.Text(brand,"brandAccentColor"),companyLogoUrl=WorkHubApi.Text(brand,"logoUrl"),squareLogoUrl=WorkHubApi.Text(brand,"logoSquareUrl")},locale="en",features=new{semanticServiceMarketplaceEnabled=true,accountingEnabled=false,taxReportingEnabled=false}};
+    }
+    private async Task<object> DispatchAdmin(string method,string[] args)
+    {
+        if(!ReferenceEquals(rnAdminSession,desktopSession))throw new InvalidOperationException("Company changed.");
+        Func<int,string> arg=index=>index<args.Length?args[index]:"";
+        switch(method)
+        {
+            case "getBootstrap":return await AdminBootstrap();
+            case "navigate":
+            {
+                var route=arg(0);Uri target;
+                if(!route.StartsWith("/",StringComparison.Ordinal)||route.StartsWith("//",StringComparison.Ordinal)||route.Contains("\\")||!Uri.TryCreate(WebOrigin,route,out target)||!IsVndrlyWebUri(target))throw new InvalidOperationException("Choose an internal VNDRLY page.");
+                var path=NativeWorkspaceAlias(target.AbsolutePath);
+                if(!NativeAdminPath(path)&&path!="/work-hub"&&!path.StartsWith("/work-hub/",StringComparison.Ordinal)&&path!="/gate"&&!path.StartsWith("/gate/",StringComparison.Ordinal)&&path!="/fleet"&&!path.StartsWith("/fleet/",StringComparison.Ordinal))throw new InvalidOperationException("This destination is unavailable from Admin.");
+                await EnsureAdminContext(rnAdminContextKey);await OpenWebWorkspace(route);return true;
+            }
+            case "createOperationId":return Guid.NewGuid().ToString();
+            case "request":
+            {
+                await EnsureAdminContext(arg(3));
+                var headers=rnAdminJson.DeserializeObject(arg(4).Length==0?"{}":arg(4)) as Dictionary<string,object>;
+                var result=await api.NativeAdminRequest(arg(0).ToUpperInvariant(),arg(1),arg(2),headers);
+                await EnsureAdminContext(arg(3));
+                var body=WorkHubApi.Get(result,"body") as Dictionary<string,object>;
+                var upload=WorkHubApi.Text(body,"uploadURL");
+                if(upload.Length>0&&arg(1).Split('?')[0]=="/api/storage/uploads/request-url")rnAdminUploadUrls[upload]=rnAdminContextKey;
+                return result;
+            }
+            case "pickFile":return AdminPickFile(arg(0));
+            case "readFile":return new UTF8Encoding(false,true).GetString(AdminSelectedFile(arg(0)).Bytes).TrimStart('\ufeff');
+            case "cropImage":return AdminCropImage(arg(0),arg(1));
+            case "getCurrentLocation":
+            {
+                var fix=await ReadDesktopMapLocation();var location=WorkHubApi.Get(fix,"location") as Dictionary<string,object>;
+                if(location==null)throw new InvalidOperationException("A current Windows location is unavailable.");return location;
+            }
+            case "upload":
+            {
+                await EnsureAdminContext(arg(3));var file=AdminSelectedFile(arg(2));
+                var fields=rnAdminJson.DeserializeObject(arg(1).Length==0?"{}":arg(1)) as Dictionary<string,object> ?? new Dictionary<string,object>();
+                string issued;Uri uri;Dictionary<string,object> result;
+                if(rnAdminUploadUrls.TryGetValue(arg(0),out issued)&&issued==rnAdminContextKey&&Uri.TryCreate(arg(0),UriKind.Absolute,out uri)&&uri.Scheme=="https")
+                {
+                    // Signed storage uploads use a credential-free, nonredirecting client.
+                    using(var anonymous=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false}){Timeout=TimeSpan.FromSeconds(60)})
+                    using(var bytes=new ByteArrayContent(file.Bytes))
+                    {bytes.Headers.ContentType=new System.Net.Http.Headers.MediaTypeHeaderValue(file.Mime);using(var response=await anonymous.PutAsync(uri,bytes))result=new Dictionary<string,object>{{"status",(int)response.StatusCode},{"body",null}};}
+                }
+                else result=await api.NativeAdminUpload(arg(0),fields,file.Bytes,file.Name,file.Mime);
+                await EnsureAdminContext(arg(3));return result;
+            }
+            case "resolveImage":
+            {
+                await EnsureAdminContext(arg(1));var bytes=await api.NativeAdminDownload(arg(0),10*1024*1024);
+                await EnsureAdminContext(arg(1));return "data:"+AdminImageMime(bytes)+";base64,"+Convert.ToBase64String(bytes);
+            }
+            case "download":
+            {
+                await EnsureAdminContext(arg(2));var dialog=new Microsoft.Win32.SaveFileDialog{FileName=Path.GetFileName(arg(1)),Filter="Export files|*.*"};if(dialog.ShowDialog(window)!=true)return false;
+                await EnsureAdminContext(arg(2));var bytes=await api.NativeAdminDownload(arg(0));await EnsureAdminContext(arg(2));File.WriteAllBytes(dialog.FileName,bytes);return true;
+            }
+            case "downloadRequest":
+            {
+                await EnsureAdminContext(arg(4));var dialog=new Microsoft.Win32.SaveFileDialog{FileName=Path.GetFileName(arg(3)),Filter="Export files|*.*"};if(dialog.ShowDialog(window)!=true)return false;
+                await EnsureAdminContext(arg(4));
+                var headers=rnAdminJson.DeserializeObject(arg(5).Length==0?"{}":arg(5)) as Dictionary<string,object>;
+                var bytes=await api.NativeAdminDownloadRequest(arg(0).ToUpperInvariant(),arg(1),arg(2),headers);
+                await EnsureAdminContext(arg(4));File.WriteAllBytes(dialog.FileName,bytes);return true;
+            }
+            case "saveFile":
+            {
+                var bytes=Convert.FromBase64String(arg(1));if(bytes.Length>64*1024*1024)throw new InvalidOperationException("Export is too large.");
+                var dialog=new Microsoft.Win32.SaveFileDialog{FileName=Path.GetFileName(arg(0)),Filter="Export files|*.*"};if(dialog.ShowDialog(window)!=true)return false;File.WriteAllBytes(dialog.FileName,bytes);return true;
+            }
+            case "openExternal":
+            {
+                Uri uri;if(!Uri.TryCreate(arg(0),UriKind.Absolute,out uri)||uri.Scheme!="https"||uri.UserInfo.Length>0)throw new InvalidOperationException("A secure external URL is required.");
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri.AbsoluteUri){UseShellExecute=true});return true;
+            }
+            case "getSecureValue":return AdminSecureRead(arg(0));
+            case "setSecureValue":AdminSecureWrite(arg(0),arg(1));return true;
+            case "removeSecureValue":var secure=AdminSecurePath(arg(0));if(File.Exists(secure))File.Delete(secure);return true;
+            case "printDocument":return AdminPrint(arg(0),arg(1));
+            case "close":CloseAdmin();await OpenTrestleBoard();return true;
+            default:throw new InvalidOperationException("Unsupported native Admin method.");
+        }
+    }
+    private object AdminPickFile(string kind)
+    {
+        if(rnAdminFiles.Count>15)throw new InvalidOperationException("Too many staged files. Reopen Admin before choosing more.");
+        var dialog=new Microsoft.Win32.OpenFileDialog{Multiselect=false,Filter=kind=="image"?"Images|*.png;*.jpg;*.jpeg;*.bmp;*.webp;*.gif":"CSV and text|*.csv;*.txt|All files|*.*"};
+        if(dialog.ShowDialog(window)!=true)return null;
+        var info=new FileInfo(dialog.FileName);if(info.Length>10*1024*1024)throw new InvalidOperationException("Choose a file smaller than 10 MB.");
+        var bytes=File.ReadAllBytes(dialog.FileName);var mime=kind=="image"?AdminImageMime(bytes):Path.GetExtension(dialog.FileName).Equals(".csv",StringComparison.OrdinalIgnoreCase)?"text/csv":"text/plain";
+        var id=Guid.NewGuid().ToString("N");var file=new AdminSelection{Name=Path.GetFileName(dialog.FileName),Mime=mime,Bytes=bytes,Context=rnAdminContextKey};rnAdminFiles[id]=file;
+        return new{selectionId=id,name=file.Name,mimeType=mime,size=bytes.Length,previewUri=kind=="image"?"data:"+mime+";base64,"+Convert.ToBase64String(bytes):null};
+    }
+    private AdminSelection AdminSelectedFile(string id)
+    {AdminSelection selected;if(!rnAdminFiles.TryGetValue(id,out selected)||selected.Context!=rnAdminContextKey)throw new InvalidOperationException("Choose the file again in the current company.");return selected;}
+    private object AdminCropImage(string id,string rectJson)
+    {
+        var file=AdminSelectedFile(id);var rect=rnAdminJson.DeserializeObject(rectJson) as Dictionary<string,object>;
+        Func<string,double> number=key=>Convert.ToDouble(WorkHubApi.Get(rect,key),CultureInfo.InvariantCulture);
+        var x=number("x");var y=number("y");var width=number("width");var height=number("height");
+        if(double.IsNaN(x)||double.IsNaN(y)||double.IsNaN(width)||double.IsNaN(height)||x<0||y<0||width<=0||height<=0||x+width>1.00001||y+height>1.00001)throw new InvalidOperationException("Choose a crop inside the image.");
+        BitmapFrame source;using(var input=new MemoryStream(file.Bytes)){source=BitmapFrame.Create(input,BitmapCreateOptions.PreservePixelFormat,BitmapCacheOption.OnLoad);source.Freeze();}
+        var crop=new CroppedBitmap(source,new Int32Rect((int)(source.PixelWidth*x),(int)(source.PixelHeight*y),Math.Max(1,(int)(source.PixelWidth*width)),Math.Max(1,(int)(source.PixelHeight*height))));
+        var scaled=new TransformedBitmap(crop,new ScaleTransform(Math.Min(1,1024d/crop.PixelWidth),Math.Min(1,1024d/crop.PixelWidth)));
+        var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(scaled));byte[] bytes;using(var output=new MemoryStream()){encoder.Save(output);bytes=output.ToArray();}
+        var next=Guid.NewGuid().ToString("N");rnAdminFiles[next]=new AdminSelection{Name=Path.GetFileNameWithoutExtension(file.Name)+".png",Mime="image/png",Bytes=bytes,Context=rnAdminContextKey};
+        return new{selectionId=next,name=rnAdminFiles[next].Name,mimeType="image/png",size=bytes.Length,previewUri="data:image/png;base64,"+Convert.ToBase64String(bytes)};
+    }
+    private static string AdminImageMime(byte[] bytes)
+    {
+        if(bytes.Length>8&&bytes[0]==137&&bytes[1]==80&&bytes[2]==78&&bytes[3]==71)return "image/png";
+        if(bytes.Length>3&&bytes[0]==255&&bytes[1]==216&&bytes[2]==255)return "image/jpeg";
+        if(bytes.Length>6&&Encoding.ASCII.GetString(bytes,0,3)=="GIF")return "image/gif";
+        if(bytes.Length>12&&Encoding.ASCII.GetString(bytes,0,4)=="RIFF"&&Encoding.ASCII.GetString(bytes,8,4)=="WEBP")return "image/webp";
+        if(bytes.Length>2&&bytes[0]==66&&bytes[1]==77)return "image/bmp";
+        throw new InvalidOperationException("Choose a supported image file.");
+    }
+    private string AdminSecurePath(string key)
+    {
+        if(string.IsNullOrEmpty(key)||key.Length>500)throw new ArgumentException("Invalid secure value key.");
+        var scope=string.Join(":",new[]{"userId","vendorId","partnerId","activeMembershipId"}.Select(field=>Convert.ToString(WorkHubApi.Get(rnAdminSession,field),CultureInfo.InvariantCulture)));
+        string hash;using(var sha=SHA256.Create())hash=BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(scope+":"+key))).Replace("-","").ToLowerInvariant();
+        var folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"VNDRLY","VWIN","AdminSecure");
+        if(!Directory.Exists(folder)){Directory.CreateDirectory(folder);var security=new DirectorySecurity();var sid=WindowsIdentity.GetCurrent().User;security.SetOwner(sid);security.SetAccessRuleProtection(true,false);security.AddAccessRule(new FileSystemAccessRule(sid,FileSystemRights.FullControl,InheritanceFlags.ContainerInherit|InheritanceFlags.ObjectInherit,PropagationFlags.None,AccessControlType.Allow));Directory.SetAccessControl(folder,security);}
+        return Path.Combine(folder,hash+".bin");
+    }
+    private string AdminSecureRead(string key)
+    {var path=AdminSecurePath(key);return File.Exists(path)?Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(path),Encoding.UTF8.GetBytes("VNDRLY-RNW-Admin-v1"),DataProtectionScope.CurrentUser)):null;}
+    private void AdminSecureWrite(string key,string value)
+    {
+        if(value.Length>2*1024*1024)throw new InvalidOperationException("Secure value is too large.");
+        var path=AdminSecurePath(key);var bytes=ProtectedData.Protect(Encoding.UTF8.GetBytes(value),Encoding.UTF8.GetBytes("VNDRLY-RNW-Admin-v1"),DataProtectionScope.CurrentUser);var staging=path+"."+Guid.NewGuid().ToString("N")+".tmp";File.WriteAllBytes(staging,bytes);if(File.Exists(path))File.Replace(staging,path,null);else File.Move(staging,path);
+    }
+    private bool AdminPrint(string title,string documentJson)
+    {
+        var data=rnAdminJson.DeserializeObject(documentJson) as Dictionary<string,object> ?? new Dictionary<string,object>();var print=new PrintDialog();if(print.ShowDialog()!=true)return false;
+        var document=new FlowDocument{PagePadding=new Thickness(40),FontFamily=new FontFamily("Segoe UI"),FontSize=12,ColumnWidth=double.PositiveInfinity};
+        document.Blocks.Add(new Paragraph(new Run(WorkHubApi.Text(data,"heading").Length>0?WorkHubApi.Text(data,"heading"):title)){FontSize=22,FontWeight=FontWeights.Bold});
+        document.Blocks.Add(new Paragraph(new Run(WorkHubApi.Text(data,"subtitle"))));
+        foreach(var paragraph in (WorkHubApi.Get(data,"paragraphs") as IEnumerable ?? new object[0]).Cast<object>())document.Blocks.Add(new Paragraph(new Run(Convert.ToString(paragraph))));
+        var table=new Table{CellSpacing=0};var group=new TableRowGroup();table.RowGroups.Add(group);
+        foreach(var values in new[]{WorkHubApi.Get(data,"columns")}.Concat((WorkHubApi.Get(data,"rows") as IEnumerable ?? new object[0]).Cast<object>()))
+        {var cells=values as IEnumerable;if(cells==null)continue;var row=new TableRow();foreach(var value in cells.Cast<object>())row.Cells.Add(new TableCell(new Paragraph(new Run(Convert.ToString(value)))){Padding=new Thickness(5),BorderThickness=new Thickness(0,0,0,1),BorderBrush=Brushes.LightGray});group.Rows.Add(row);}
+        document.Blocks.Add(table);
+        foreach(var total in WorkHubApi.Rows(data,"totals"))document.Blocks.Add(new Paragraph(new Run(WorkHubApi.Text(total,"label")+": "+WorkHubApi.Text(total,"value"))){FontWeight=FontWeights.Bold});
+        document.Blocks.Add(new Paragraph(new Run(WorkHubApi.Text(data,"footer"))));print.PrintDocument(((IDocumentPaginatorSource)document).DocumentPaginator,title);return true;
+    }
+}

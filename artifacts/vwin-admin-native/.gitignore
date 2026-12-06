@@ -1,0 +1,12 @@
+node_modules/
+windows/Bundle/
+windows/x64/
+windows/ARM64/
+windows/.vs/
+windows/packages/
+windows/**/Generated Files/
+windows/**/Debug/
+windows/**/Release/
+windows/**/*.user
+windows/**/*.VC.db
+dist/

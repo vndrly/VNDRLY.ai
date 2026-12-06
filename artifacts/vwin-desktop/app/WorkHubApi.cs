@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Globalization;
 using System.Net;
 using System.Net.Http;
@@ -336,6 +337,81 @@ internal sealed class WorkHubApi : IDisposable
         request.Headers.TryAddWithoutValidation("x-vndrly-client", "vwin");
         if (token != null)
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+    }
+
+    internal async Task<Dictionary<string,object>> NativeAdminRequest(string method,string path,string body,Dictionary<string,object> headers)
+    {
+        var uri=NativeAdminUri(path);
+        NativeAdminValidateMethod(method,uri);
+        using(var request=new HttpRequestMessage(new HttpMethod(method),uri))
+        {
+            Authorize(request);
+            NativeAdminHeaders(request,headers);
+            if(!string.IsNullOrEmpty(body)&&method!="GET")request.Content=new StringContent(body,Encoding.UTF8,"application/json");
+            using(var response=await client.SendAsync(request,HttpCompletionOption.ResponseHeadersRead))
+            {
+                var bytes=await NativeAdminReadBytes(response,24*1024*1024);
+                object value=null;
+                if(bytes.Length>0)
+                {
+                    var type=response.Content.Headers.ContentType;
+                    if(type!=null&&(type.MediaType=="application/json"||type.MediaType.EndsWith("+json",StringComparison.OrdinalIgnoreCase)))value=json.DeserializeObject(Encoding.UTF8.GetString(bytes));
+                    else value=new {base64=Convert.ToBase64String(bytes),mimeType=type==null?"application/octet-stream":type.MediaType};
+                }
+                return new Dictionary<string,object>{{"status",(int)response.StatusCode},{"body",value}};
+            }
+        }
+    }
+    internal static Uri NativeAdminUri(string path)
+    {
+        Uri uri;if(!Uri.TryCreate(Origin,path,out uri)||uri.GetLeftPart(UriPartial.Authority)!=Origin.GetLeftPart(UriPartial.Authority)||uri.UserInfo.Length>0||!uri.AbsolutePath.StartsWith("/api/",StringComparison.Ordinal)||path.Contains("\\"))throw new ArgumentException("Only the current VNDRLY API origin is allowed.");
+        return uri;
+    }
+    private static void NativeAdminValidateMethod(string method,Uri uri)
+    {
+        if(!new[]{"GET","POST","PUT","PATCH","DELETE"}.Contains(method))throw new ArgumentException("Unsupported API method.");
+        if(uri.AbsolutePath.StartsWith("/api/auth/",StringComparison.Ordinal)&&!(method=="GET"&&uri.AbsolutePath=="/api/auth/me"))throw new ArgumentException("Authentication stays in the desktop host.");
+    }
+    private static void NativeAdminHeaders(HttpRequestMessage request,Dictionary<string,object> headers)
+    {
+        foreach(var header in headers ?? new Dictionary<string,object>())
+        {
+            if(!header.Key.Equals("Idempotency-Key",StringComparison.OrdinalIgnoreCase)&&!header.Key.Equals("If-Match",StringComparison.OrdinalIgnoreCase))throw new ArgumentException("Unsupported caller header.");
+            var value=header.Value as string;if(value==null||value.Length>250||value.Contains("\r")||value.Contains("\n"))throw new ArgumentException("Invalid caller header.");
+            request.Headers.Add(header.Key,value);
+        }
+    }
+    internal Task<byte[]> NativeAdminDownload(string path,int limit=64*1024*1024)
+    {return NativeAdminDownloadRequest("GET",path,null,null,limit);}
+    internal async Task<byte[]> NativeAdminDownloadRequest(string method,string path,string body,Dictionary<string,object> headers,int limit=64*1024*1024)
+    {
+        var uri=NativeAdminUri(path);NativeAdminValidateMethod(method,uri);
+        using(var request=new HttpRequestMessage(new HttpMethod(method),uri))
+        {
+            Authorize(request);NativeAdminHeaders(request,headers);
+            if(!string.IsNullOrEmpty(body)&&method!="GET")request.Content=new StringContent(body,Encoding.UTF8,"application/json");
+            using(var response=await client.SendAsync(request,HttpCompletionOption.ResponseHeadersRead))
+            {if(!response.IsSuccessStatusCode)throw new WorkHubRequestException(response.StatusCode);return await NativeAdminReadBytes(response,limit);}
+        }
+    }
+    internal async Task<Dictionary<string,object>> NativeAdminUpload(string path,Dictionary<string,object> fields,byte[] bytes,string filename,string mime)
+    {
+        var uri=NativeAdminUri(path);NativeAdminValidateMethod("POST",uri);
+        using(var request=new HttpRequestMessage(HttpMethod.Post,uri))
+        using(var multipart=new MultipartFormDataContent())
+        {
+            Authorize(request);
+            foreach(var pair in fields){if(!System.Text.RegularExpressions.Regex.IsMatch(pair.Key,"^[a-zA-Z0-9_-]{1,80}$"))throw new ArgumentException("Invalid upload field.");multipart.Add(new StringContent(Convert.ToString(pair.Value,System.Globalization.CultureInfo.InvariantCulture)),pair.Key);}
+            var file=new ByteArrayContent(bytes);file.Headers.ContentType=new MediaTypeHeaderValue(mime);multipart.Add(file,"file",filename);request.Content=multipart;
+            using(var response=await client.SendAsync(request,HttpCompletionOption.ResponseHeadersRead))
+            {var result=await NativeAdminReadBytes(response,8*1024*1024);return new Dictionary<string,object>{{"status",(int)response.StatusCode},{"body",result.Length==0?null:json.DeserializeObject(Encoding.UTF8.GetString(result))}};}
+        }
+    }
+    private static async Task<byte[]> NativeAdminReadBytes(HttpResponseMessage response,int limit)
+    {
+        if(response.Content.Headers.ContentLength>limit)throw new InvalidOperationException("The response exceeds the native file limit.");
+        using(var input=await response.Content.ReadAsStreamAsync())using(var output=new System.IO.MemoryStream())
+        {var buffer=new byte[81920];int count;while((count=await input.ReadAsync(buffer,0,buffer.Length))>0){if(output.Length+count>limit)throw new InvalidOperationException("The response exceeds the native file limit.");await output.WriteAsync(buffer,0,count);}return output.ToArray();}
     }
 
     internal Task<Dictionary<string, object>> BeginAskVNavigation(CancellationToken cancel, string path = "/gate/map")

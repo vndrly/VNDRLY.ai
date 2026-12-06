@@ -1,7 +1,8 @@
 param(
     [Parameter(Mandatory=$true)][string]$DependencyDirectory,
     [Parameter(Mandatory=$true)][string]$OutputDirectory,
-    [string]$GoExecutable='go'
+    [string]$GoExecutable='go',
+    [string]$AdminRuntimeDirectory=(Join-Path $PSScriptRoot '../vwin-admin-native/dist')
 )
 $ErrorActionPreference = 'Stop'
 $dependencies = (Resolve-Path -LiteralPath $DependencyDirectory).Path
@@ -43,4 +44,17 @@ foreach ($file in @('V-WIN.ico','Microsoft.Web.WebView2.Core.dll','Microsoft.Web
 if (!(Test-Path -LiteralPath (Join-Path $output 'NativeVideo'))) { Copy-Item -LiteralPath (Join-Path $dependencies 'NativeVideo') -Destination $output -Recurse }
 New-Item -ItemType Directory -Force -Path (Join-Path $output 'WebView2Sdk') | Out-Null
 Copy-Item -LiteralPath (Join-Path $dependencies 'WebView2Sdk/LICENSE.txt') -Destination (Join-Path $output 'WebView2Sdk/LICENSE.txt')
+$adminRuntime=(Resolve-Path -LiteralPath $AdminRuntimeDirectory).Path
+if(!(Test-Path -LiteralPath (Join-Path $adminRuntime 'VWinAdmin.exe')) -or !(Test-Path -LiteralPath (Join-Path $adminRuntime 'Bundle/index.windows.bundle'))){throw 'The complete React Native Admin runtime is required; build/download the RNW cloud artifact first.'}
+$adminProof=Get-Content -LiteralPath (Join-Path $adminRuntime 'runtime-proof.json') -Raw | ConvertFrom-Json
+foreach($entry in $adminProof.files){
+    $candidate=[IO.Path]::GetFullPath((Join-Path $adminRuntime $entry.path))
+    if(!$candidate.StartsWith($adminRuntime.TrimEnd('\')+'\',[StringComparison]::OrdinalIgnoreCase)){throw 'Invalid native runtime proof path.'}
+    if((Get-FileHash -LiteralPath $candidate -Algorithm SHA256).Hash.ToLowerInvariant() -ne $entry.sha256){throw 'React Native Admin runtime hash mismatch.'}
+}
+$proofPaths=@($adminProof.files | ForEach-Object {[IO.Path]::GetFullPath((Join-Path $adminRuntime $_.path))})
+foreach($file in Get-ChildItem -LiteralPath $adminRuntime -File -Recurse){if($file.Name -ne 'runtime-proof.json' -and $file.FullName -notin $proofPaths){throw 'An unverified React Native Admin runtime file was found.'}}
+$adminOutput=Join-Path $output 'VWinAdmin'
+if(Test-Path -LiteralPath $adminOutput){throw 'Use a fresh application output directory to avoid stale React Native runtime files.'}
+Copy-Item -LiteralPath $adminRuntime -Destination $adminOutput -Recurse
 Write-Output "Built V/WIN desktop distribution: $output"

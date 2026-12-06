@@ -240,6 +240,7 @@ internal sealed partial class WorkHubDesk
         window.Loaded += RestoreLastSignIn;
         window.Closed += (sender, args) =>
         {
+            ResetAdmin();
             closed = true;
             desktopUpdates.Dispose();
             incomingMediaPoll.Stop();
@@ -756,7 +757,7 @@ internal sealed partial class WorkHubDesk
 
     private void ClearSession()
     {
-        CloseAdmin();
+        ResetAdmin();
         DisposeParkedMedia();
         StopVoice();
         StopSpeech();
