@@ -246,7 +246,10 @@ function gmailMessage(m: any) {
     html = "";
   function walk(part: any) {
     const disposition = (part.headers ?? []).find((h: any) => h.name?.toLowerCase() === "content-disposition")?.value ?? "";
-    if (part.filename || part.body?.attachmentId || (/^attachment\b/i.test(disposition) && part.body?.data))
+    const embeddedFile = part.body?.data && part.mimeType &&
+      !["text/plain", "text/html"].includes(part.mimeType.toLowerCase()) &&
+      !part.mimeType.toLowerCase().startsWith("multipart/");
+    if (part.filename || part.body?.attachmentId || (/^attachment\b/i.test(disposition) && part.body?.data) || embeddedFile)
       attachments.push({
         id: part.body?.attachmentId || `part:${part.partId}`,
         name: part.filename || `attachment-${part.partId ?? attachments.length}`,

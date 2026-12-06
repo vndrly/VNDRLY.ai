@@ -4,6 +4,13 @@ const request = vi.fn();
 const response = (value: unknown) => new Response(JSON.stringify(value), {status:200,headers:{"content-type":"application/json"}});
 beforeEach(()=>{vi.stubGlobal("fetch",request);request.mockReset();});
 afterEach(()=>vi.unstubAllGlobals());
+it("preserves Gmail inline binary parts without filenames or attachment IDs when forwarding",async()=>{
+ request.mockResolvedValueOnce(response({id:"source",payload:{headers:[],parts:[{partId:"1",mimeType:"image/png",headers:[{name:"Content-Disposition",value:"inline"}],body:{data:"aGk",size:2}}]}}))
+ .mockResolvedValueOnce(response({id:"source",payload:{parts:[{partId:"1",mimeType:"image/png",body:{data:"aGk"}}]}}))
+ .mockResolvedValueOnce(response({id:"sent"}));
+ await writeMail("gmail","inline-fixture","sender@example.test",mailSchema.parse({to:["recipient@example.test"],subject:"Fwd: inline",text:"Quoted original",mode:"forward",replyId:"source"}),false);
+ const sent=JSON.parse(request.mock.calls.at(-1)![1].body);expect(Buffer.from(sent.raw,"base64url").toString()).toContain("aGk=");
+});
 it("orders Outlook oldest globally and follows the provider pagination order",async()=>{
  request.mockResolvedValueOnce(response({value:[],"@odata.nextLink":"https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages?$orderby=receivedDateTime%20asc&$skip=25"})).mockResolvedValueOnce(response({value:[]}));
  const first=await messages("outlook","fixture","inbox",undefined,undefined,25,"oldest");
