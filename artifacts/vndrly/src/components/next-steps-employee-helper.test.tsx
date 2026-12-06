@@ -6,6 +6,7 @@ import NextStepsEmployeeHelper from "./next-steps-employee-helper";
 import StaffProfileDialog from "./staff-profile-dialog";
 import type { SavedNextStepsWorker } from "./next-steps";
 const state = vi.hoisted(() => ({ show: vi.fn(), saved: vi.fn() }));
+vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ user: { userId: 101, role: "vendor", vendorId: 7, activeMembershipId: 501, vendorRole: "office", availableMemberships: [], requiresContextChoice: false }, isLoading: false }) }));
 vi.mock("./next-steps", () => ({ useNextSteps: () => ({ show: state.show, selected: { id: "first-watch", action: { href: "/field-employees?siteId=3" } } }) }));
 vi.mock("@workspace/api-client-react", () => ({ useGetVendor: () => ({ data: { name: "GateCo" } }), getGetVendorQueryKey: (id: number) => ["vendor", id] }));
 vi.mock("@/hooks/use-brand", () => ({ useBrand: () => ({ name: "GateCo", primary: "#187650" }) }));
@@ -27,13 +28,34 @@ const response = (body: unknown, ok = true) => ({ ok, json: async () => structur
 let failAccess: boolean;
 let failManaged: boolean;
 beforeEach(() => {
-  cleanup(); vi.clearAllMocks(); failAccess = false; failManaged = false;
+  cleanup(); localStorage.clear(); sessionStorage.clear(); vi.clearAllMocks(); failAccess = false; failManaged = false;
   cache = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   vi.stubGlobal("confirm", () => true);
+  let directProfile: Record<string, unknown> | null = null;
+  let directAccess: Record<string, unknown> | null = null;
+  const receipts = new Map<string, Record<string, unknown>>();
+  const actor = { role: "vendor", userId: 101, vendorId: 7, activeMembershipId: 501, membershipRole: "admin" };
+  const snapshot = (profileId: number | null) => ({ ok: true, vendorId: 7, profileId, profile: profileId ? directProfile : null, access: profileId ? directAccess : null, actor, authorizedSiteIds: [3], fingerprint: (directProfile ? "1" : "0").repeat(64) });
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+    if (url.includes("/staff-profile-actions")) {
+      const query = new URL(url, "https://example.invalid").searchParams;
+      if (init?.method === "POST") {
+        const body = JSON.parse(String(init.body));
+        if (failAccess) return response({ error: "Employee profile and permissions were not saved" }, false);
+        if (!receipts.has(body.operationId)) {
+          directProfile = { ...body.profile, id: 30, vendorId: 7, userId: null, vendorRole: "gatekeeper" };
+          directAccess = { isAdmin: false, ...body.access };
+          receipts.set(body.operationId, { ok: true, status: "committed", operationId: body.operationId, profileId: 30 });
+        }
+        return response(receipts.get(body.operationId));
+      }
+      if (query.has("operationId")) {
+        const operationId = query.get("operationId")!;
+        return response(receipts.has(operationId) ? { ok: true, status: "committed", operationId, result: receipts.get(operationId), current: snapshot(30) } : { ok: false, status: "not_recorded", operationId });
+      }
+      return response(snapshot(query.get("profileId") === "null" ? null : Number(query.get("profileId"))));
+    }
     if (url.endsWith("people-access")) return response({ eligibleSites: [{ id: 3, name: "Main Gate" }], people: [] });
-    if (url.endsWith("/access")) return response(failAccess ? { error: "Access was not saved" } : {}, !failAccess);
-    if (url.endsWith("/contacts") && init?.method === "POST") return response({ id: 30, userId: null });
     if (url.includes("vendor-contacts")) return response([person]);
     if (url.includes("field-employees")) return response([]);
     if (url.endsWith("/actual-employer/workers")) return response(failManaged ? { error: "Contract employee was not saved" } : { id: "saved-sponsorship", userId: 42, name: "Managed Worker", role: "gatekeeper", siteIds: [3] }, !failManaged);
@@ -71,7 +93,7 @@ it("requires an explicit path and person choice without auto-opening or writing 
   expect(fetch).not.toHaveBeenCalled();
 });
 
-it("creates one direct profile through the shared editor and exposes its saved ID only after access succeeds", async () => {
+it("creates one direct profile through the shared editor and exposes its ID only after atomic save and canonical readback", async () => {
   render(<Flow />);
   fireEvent.click(screen.getByRole("button", { name: "Add direct employee" }));
   fireEvent.change(await screen.findByLabelText("First name"), { target: { value: "New" } });
@@ -84,16 +106,28 @@ it("creates one direct profile through the shared editor and exposes its saved I
   expect(screen.getByText("Existing login controls for 30")).toBeTruthy();
   expect(screen.getByText("Existing certifications")).toBeTruthy();
   const writes = vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === "POST" || init?.method === "PUT");
-  expect(writes).toHaveLength(2);
-  expect(JSON.parse(String(writes[1][1]?.body))).toEqual({ operationalRoles: ["gatekeeper"], siteLocationIds: [3] });
+  expect(writes).toHaveLength(1);
+  expect(String(writes[0][0])).toBe("/api/vendors/7/staff-profile-actions");
+  const approved = JSON.parse(String(writes[0][1]?.body));
+  expect(approved.profileId).toBeNull();
+  expect(approved.profile).toEqual(expect.objectContaining({ firstName: "New", lastName: "Direct", email: "direct@example.invalid" }));
+  expect(approved.access).toEqual({ operationalRoles: ["gatekeeper"], siteLocationIds: [3] });
+  expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).endsWith(`operationId=${approved.operationId}`))).toBe(true);
+  expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).endsWith("profileId=30"))).toBe(true);
 });
 
-it("does not advance a direct worker when only profile details were saved and access failed", async () => {
+it("does not advance a direct worker or expose a saved ID when the atomic save fails", async () => {
   failAccess = true; render(<Flow />);
   fireEvent.click(screen.getByRole("button", { name: "Add direct employee" }));
-  await screen.findByLabelText("First name"); fireEvent.submit(screen.getByTestId("shared-staff-profile"));
+  fireEvent.change(await screen.findByLabelText("First name"), { target: { value: "New" } });
+  fireEvent.change(screen.getByLabelText("Last name"), { target: { value: "Direct" } });
+  fireEvent.change(screen.getByLabelText("Email"), { target: { value: "direct@example.invalid" } });
+  fireEvent.submit(screen.getByTestId("shared-staff-profile"));
   expect((await screen.findByRole("alert")).textContent).toContain("permissions were not saved");
   expect(state.saved).not.toHaveBeenCalled();
+  expect(screen.queryByText("Existing login controls for 30")).toBeNull();
+  expect(screen.queryByText("Existing certifications")).toBeNull();
+  expect(vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(1);
 });
 
 it("saves a contracted worker under the explicitly selected real employer and carries its actual sponsorship/user IDs", async () => {
