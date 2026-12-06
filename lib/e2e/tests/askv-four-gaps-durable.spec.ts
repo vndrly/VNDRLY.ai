@@ -9,7 +9,7 @@ import {createPartner,createUser,createUserOrgMembership,setActiveMembership} fr
 // HTTP and PostgreSQL. This deliberately does not claim model selection or iOS proof.
 const fixtureModule=fileURLToPath(new URL('../helpers/askv-four-gaps-rendered.tsx',import.meta.url)).replaceAll('\\','/');
 async function run(page:Page,id:string,value:string){return page.evaluate(async({id,value})=>(window as any).askvFourGaps.run(id,value),{id,value});}
-async function controls(page:Page){return page.evaluate(()=>(window as any).askvFourGaps.controls() as Array<{id:string;options?:string[];disabled:boolean}>);}
+async function controls(page:Page){return page.evaluate(()=>(window as any).askvFourGaps.controls() as Array<{id:string;kind:string;options?:string[];disabled:boolean}>);}
 async function readyControl(page:Page,id:string,option?:string){await expect.poll(async()=>{const c=(await controls(page)).find(c=>c.id===id);return !!c&&!c.disabled&&(!option||c.options?.includes(option));}).toBe(true);}
 async function confirmToken(page:Page,id:string){await expect.poll(async()=>((await controls(page)).find(c=>c.id===id)?.options??[]).find(v=>v.startsWith('confirm:'))??'').not.toBe('');return ((await controls(page)).find(c=>c.id===id)!.options!).find(v=>v.startsWith('confirm:'))!;}
 async function setup(page:Page,mode:string){
@@ -68,7 +68,11 @@ for(const failure of ['none','create','publish'] as const)test(`Poll rendered As
  try{
   const count=async()=>(await f.pool.query('SELECT count(*)::int AS count FROM work_hub_form_templates WHERE owner_org_type=\'partner\' AND owner_org_id=$1 AND name=$2',[f.partner.id,title])).rows[0].count;
   await readyControl(page,'poll-title');for(const [id,value] of Object.entries({'poll-title':title,'poll-question':'Which synthetic shift?','poll-choices':'Morning\nEvening'})){expect((await run(page,id,value)).ok,id).toBe(true);await expect(page.locator(`#${id}`)).toHaveValue(value);}
-  await readyControl(page,'poll-timezone','America/Denver');expect((await run(page,'poll-timezone','America/Denver')).ok).toBe(true);
+  await readyControl(page,'poll-timezone');
+  expect((await controls(page)).find(c=>c.id==='poll-timezone')).toMatchObject({kind:'text'});
+  expect((await controls(page)).find(c=>c.id==='poll-timezone')?.options).toBeUndefined();
+  expect((await run(page,'poll-timezone','Not/A_Real_Zone')).ok).toBe(false);
+  expect((await run(page,'poll-timezone','America/Denver')).ok).toBe(true);
   expect(await count()).toBe(0);expect((await run(page,'poll-review','review')).ok).toBe(true);expect(await count()).toBe(0);
   const token=await confirmToken(page,'poll-save');expect((await run(page,'poll-save','confirm:wrong')).ok).toBe(false);expect(await count()).toBe(0);
   const bodies=loseResponse?await loseOneCommittedResponse(page,'/api/work-hub/form-campaigns'):[];
