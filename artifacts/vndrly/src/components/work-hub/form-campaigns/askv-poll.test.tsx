@@ -3,6 +3,7 @@ import {act,render,screen,cleanup,waitFor} from '@testing-library/react';
 import {it,expect,vi,afterEach} from 'vitest';
 import {FormCampaignConfigSchema} from '@workspace/api-zod';
 import {CampaignEditor,OwnerProgress} from './index';
+import {readAskVPageContext} from '@/lib/askv-page-context';
 import {readAskVFormControl,executeAskVFormControl} from '@/lib/askv-form-controls';
 const state=vi.hoisted(()=>({pending:null as any,retry:vi.fn(),data:null as any,identity:'actor:company',sendAsync:vi.fn(),read:vi.fn()}));
 vi.mock('@/lib/work-hub-client',()=>({isWorkHubAdmin:()=>true,workHubRequest:(...args:any[])=>state.read(...args)}));
@@ -64,11 +65,20 @@ it('requires a separate publication review then verifies published readback',asy
  expect(result).toMatchObject({ok:true,verified:true});expect(result.message).toMatch(/published and read back/);
  expect(state.sendAsync).toHaveBeenCalledWith({path:`/form-campaigns/${id}/publish`,payload:{},version:1,durable:true});
 });
-it('offers every rendered timezone including Denver',async()=>{
- await mount();const element=document.querySelector<HTMLElement>('[data-testid="poll-timezone"]')!;
- expect(readAskVFormControl(element)!.options!()).toContain('America/Denver');
- expect((await executeAskVFormControl(element,'America/Denver')).ok).toBe(true);
+it('exposes validated timezone text through actual parsed page context without a truncated enum',async()=>{
+ await mount();const element=document.querySelector<HTMLSelectElement>('[data-testid="poll-timezone"]')!;
+ const control=readAskVPageContext('/work-hub').pageControls!.find(control=>control.id==='poll-timezone')!;
+ expect(control.kind).toBe('text');expect(control.options).toBeUndefined();
+ for(const value of ['America/Chicago','America/Denver','UTC']){
+  await act(async()=>{expect((await executeAskVFormControl(element,value)).ok).toBe(true);});expect(element.value).toBe(value);
+ }
+ await act(async()=>{expect((await executeAskVFormControl(element,'Not/A_Timezone')).ok).toBe(false);});expect(element.value).toBe('UTC');
+ // Intl accepts this alias, but it is not a rendered option and must also be refused.
+ if(![...element.options].some(option=>option.value==='US/Mountain')){
+  await act(async()=>{expect((await executeAskVFormControl(element,'US/Mountain')).ok).toBe(false);});expect(element.value).toBe('UTC');
+ }
 });
+
 it.each(['unmount','account','view'])('does not certify a publication after current context changes: %s',async(mode)=>{
  const id='00000000-0000-4000-8000-000000000001';state.data={campaignId:id,config:initial(),state:{status:'draft',version:1},canManage:true,counts:{assigned:0,eligible:0,responded:0,pending:0,overdue:0,excluded:0},resultsVisible:true,totals:null,receipts:null,briefings:[]};
  const view=render(<OwnerProgress id={id}/>);await act(async()=>{await executeAskVFormControl(document.getElementById(`poll-publication-review-${id}`)!,'review');});
@@ -80,7 +90,7 @@ it.each(['unmount','account','view'])('does not certify a publication after curr
 
 it('offers usable voice recovery on an uncertain remounted draft instead of another create',async()=>{
  const config=initial();state.pending={durable:true,path:'/form-campaigns',payload:config};state.retry.mockResolvedValue({resource:{campaignId:'recovered',state:{version:1}}});state.read.mockResolvedValue({config,state:{version:1}});
- await mount();const button=document.getElementById('poll-review')!;expect(button.matches(':disabled')).toBe(false);expect(readAskVFormControl(button)!.options!()).toContain('recover');
+ await mount();const timezone=document.querySelector<HTMLSelectElement>('[data-testid="poll-timezone"]')!;const before=timezone.value;expect((await executeAskVFormControl(timezone,'America/Denver')).ok).toBe(false);expect(timezone.value).toBe(before);const button=document.getElementById('poll-review')!;expect(button.matches(':disabled')).toBe(false);expect(readAskVFormControl(button)!.options!()).toContain('recover');
  let result:any;await act(async()=>{result=await executeAskVFormControl(button,'recover');});expect(result).toMatchObject({ok:true,verified:true});expect(state.retry).toHaveBeenCalledTimes(1);expect(state.sendAsync).not.toHaveBeenCalled();
 });
 

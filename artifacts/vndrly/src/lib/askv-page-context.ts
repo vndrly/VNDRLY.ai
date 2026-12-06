@@ -26,7 +26,7 @@ export function readAskVWebControls(): { element: HTMLElement; control: VoicePag
     const kind: VoicePageControl["kind"] = registered?.kind ?? draft?.kind ?? ( element instanceof HTMLSelectElement ? "choice" : element instanceof HTMLInputElement && ["checkbox", "radio"].includes(element.type) ? "toggle" : element instanceof HTMLInputElement && !["button", "submit"].includes(element.type) || element instanceof HTMLTextAreaElement ? "text" : element instanceof HTMLAnchorElement ? "link" : "button");
     return [{ element, control: { id, label: name(element) || element.textContent?.trim().slice(0,120) || id, kind, disabled,
       ...(staffProfileSaveOptions(element) ? { options: staffProfileSaveOptions(element) } : {}),
-      ...(element instanceof HTMLSelectElement ? { options: [...element.options].filter(option => !option.disabled).map(option => option.label) } : {}),
+      ...(!registered && element instanceof HTMLSelectElement ? { options: [...element.options].filter(option => !option.disabled).map(option => option.label) } : {}),
       ...((kind === "button" || kind === "link") && element.dataset.askvAction === "activate" && element.dataset.askvSaves === "false" ? { options: ["activate"] } : {}),
       ...(draft ? { options: draft.options } : {}),
       ...(registered?.options ? { options: registered.options() } : {}),

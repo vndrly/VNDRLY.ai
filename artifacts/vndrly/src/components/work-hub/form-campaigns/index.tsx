@@ -230,8 +230,9 @@ export function CampaignEditor({
       if (!kindOptions.some(o=>o.value===value)) return {ok:false,message:"Choose a listed campaign kind."};
       selectKind(value);return {ok:true,message:"Draft kind updated."};
     }});
-    bind("poll-timezone", {kind:"choice",options:()=>timezoneOptions.map(option=>option.value),run(value){
-      try {new Intl.DateTimeFormat("en",{timeZone:value});} catch {return {ok:false,message:"Invalid timezone."};}
+    bind("poll-timezone", {kind:"text",run(value){
+      if(voiceBusy.current || voiceUnverified.current || api.mutation.isPending || api.uncertain) return {ok:false,message:"Resolve the pending poll operation before editing its timezone."};
+      if(!timezoneOptions.some(option=>option.value===value)) return {ok:false,message:"Use an exact timezone value from the visible timezone dropdown."};
       edit({timezone:value});return {ok:true,message:"Draft timezone updated."};
     }});
     // Native draft inputs use React's existing controlled handlers, including audience toggles.
