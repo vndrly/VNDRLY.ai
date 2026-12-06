@@ -88,6 +88,8 @@ internal static class AdminPagesIntegrationTests
    Wait(desk,"DispatchAdmin","upload",new string[]{"/api/storage/fixture-upload","{}",retryId,"fixture-context"});
    Check(((System.Collections.IDictionary)selections).Count==1&&Call(desk,"AdminSelectedFile",retryId)!=null,"successful upload retains original bytes for finalize or profile-save retry");
    Call(desk,"AdminReleaseSelection",retryId);Check(((System.Collections.IDictionary)selections).Count==0,"explicit committed-workflow release clears staged upload bytes");
+   foreach(var path in new[]{"/work-hub","/work-hub/library","/safety-report","/visits/97"})Check((bool)Call(desk,"NativeAdminNavigationPath",path)&&!(bool)Call(desk,"NativeAdminPath",path),"retained non-Admin destination delegates outside Admin: "+path);
+   Check(!(bool)Call(desk,"NativeAdminNavigationPath","/api/auth/login"),"navigation cannot open authentication API paths");
    Console.WriteLine("RNW host boundary checks passed: "+checks);return 0;
   }catch(Exception error){Console.Error.WriteLine(error);return 1;}
  }

@@ -37,6 +37,10 @@ internal sealed partial class WorkHubDesk
             path == "/tickets" || System.Text.RegularExpressions.Regex.IsMatch(path,"^/tickets/[1-9][0-9]*$") || path == "/invoices" || System.Text.RegularExpressions.Regex.IsMatch(path,"^/invoices/[1-9][0-9]*$") || path == "/flagged-tickets" || path == "/reports" || path == "/vendors/"+vendor ||
             path == "/analytics/vendor/"+vendor || path == "/admin/billing-payroll" || path == "/admin/import-export";
     }
+    private bool NativeAdminNavigationPath(string path)
+    {
+        return NativeAdminPath(path)||System.Text.RegularExpressions.Regex.IsMatch(path,"^/visits/[1-9][0-9]*$")||path=="/safety-report"||path=="/work-hub"||path.StartsWith("/work-hub/",StringComparison.Ordinal)||path=="/gate"||path.StartsWith("/gate/",StringComparison.Ordinal)||path=="/fleet"||path.StartsWith("/fleet/",StringComparison.Ordinal);
+    }
     private void CloseAdmin()
     {
         ++adminGeneration;

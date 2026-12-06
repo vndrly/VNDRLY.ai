@@ -51,7 +51,7 @@ WebView, WPF property renderer, or arbitrary object dump renders these pages.
 ## Verification and boundaries
 
 `pnpm exec vitest run --config artifacts/vwin-admin-native/tests/operations.vitest.config.ts`
-passed 14 focused behavior tests (`.local/dec6-rnw-operations-tests.log`): exact
+passed 15 focused behavior tests (`.local/dec6-rnw-operations-nav-tests.log`): exact
 frozen financial replay, cross-context isolation, CSV mapping / preview-before-
 apply, Analytics card order / uncertainty, bottom-positioned Flagged Tickets,
 CSV/money/UTF-8/map/period invariants, and canonical invoice uncertain-payment
@@ -114,3 +114,15 @@ A small failure-path regression performs 17 replacement selections against a
 mock of the host's 16-concurrent-handle limit and verifies every handle is
 released, no capacity accumulates, and no API write is sent. The focused suite
 passed all 15 tests (`.local/dec6-rnw-operations-file-lifecycle-tests.log`).
+
+
+## Selected visitor navigation
+
+Mapping preserves the canonical web `/visits/:id` saved-visit detail route,
+which the host now delegates through its narrow numeric-visit allowlist.
+It does not substitute Gate history's current-shift/station-filtered record
+lookup for older saved visits. Full visitors log uses the supported retained
+`/gate/history?siteId=:id` workspace directly. The Site-detail regression opens
+an older saved visit and asserts its exact ID, the site's full-log destination,
+and no mutation. Latest focused run: 15/15 passed
+(`.local/dec6-rnw-operations-nav-tests.log`).

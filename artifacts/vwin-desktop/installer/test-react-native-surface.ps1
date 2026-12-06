@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][string]$AssemblyPath,[Parameter(Mandatory=$true)][string]$AdminRuntimeDirectory,[Parameter(Mandatory=$true)][string]$OutputDirectory)
+param([Parameter(Mandatory=$true)][string]$AssemblyPath,[Parameter(Mandatory=$true)][string]$AdminRuntimeDirectory,[Parameter(Mandatory=$true)][string]$OutputDirectory,[string]$FixturesPath='')
 $ErrorActionPreference='Stop'
 $output=[IO.Path]::GetFullPath($OutputDirectory)
 $runtime=(Resolve-Path -LiteralPath $AdminRuntimeDirectory).Path
@@ -18,6 +18,7 @@ if($LASTEXITCODE -ne 0){throw 'RNW isolated fixture probe compilation failed.'}
 $assembly=(Resolve-Path -LiteralPath $AssemblyPath).Path
 $logo=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../app/VndrlyLogo.png')).Path
 $proofFolder=Join-Path $output 'proof'
-$process=Start-Process -FilePath $exe -ArgumentList @(('"'+$assembly+'"'),('"'+$proofFolder+'"'),('"'+$logo+'"')) -WindowStyle Hidden -PassThru
+$probeArguments=@(('"'+$assembly+'"'),('"'+$proofFolder+'"'),('"'+$logo+'"'));if($FixturesPath){$probeArguments+='"'+(Resolve-Path -LiteralPath $FixturesPath).Path+'"'}
+$process=Start-Process -FilePath $exe -ArgumentList $probeArguments -WindowStyle Hidden -PassThru
 [ordered]@{probePid=$process.Id;runtimeCommit=$proof.sourceCommit;runtimeVersion=$proof.version;fixtureOnly=$true;productionSessionAccessed=$false;proofDirectory=$proofFolder;controlFile=(Join-Path $proofFolder 'probe-control.json')} | ConvertTo-Json | Set-Content (Join-Path $output 'probe-launch.json')
 Get-Content (Join-Path $output 'probe-launch.json')

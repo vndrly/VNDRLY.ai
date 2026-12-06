@@ -8,6 +8,7 @@ import {
   cleanup,
   act,
   renderHook,
+  within,
 } from "@testing-library/react";
 import {
   catalogPayload,
@@ -39,6 +40,7 @@ const state = vi.hoisted(() => ({
   releaseSelection: vi.fn(),
   cropImage: vi.fn(),
   uploadFile: vi.fn(),
+  printDocument: vi.fn(),
   identity: {
     userId: 1,
     role: "vendor",
@@ -77,7 +79,8 @@ vi.mock("../../shared/context", () => ({
   getCurrentLocation: vi.fn(),
   openExternal: vi.fn(),
   saveFile: vi.fn(),
-  printDocument: vi.fn(),
+  printDocument: state.printDocument,
+  requireHost: () => ({ close: vi.fn() }),
 }));
 vi.mock("../../shared/ui", () => {
   const container = ({ children, title, testID, actions }: any) => (
@@ -354,6 +357,127 @@ describe("native Admin business parity", () => {
     expect(state.request.mock.calls[1]).toEqual(original);
     expect(original[2].amountCents).toBe(1234);
     expect(original[2].operationId).toBeTruthy();
+  });
+  it("unlocks a definitely rejected subscription date for correction and cancellation", async () => {
+    render(<Employees />);
+    await screen.findByText("Fixture Company Staffing");
+    fireEvent.click(screen.getByText("Add subscription"));
+    fireEvent.change(screen.getByLabelText("Subscription name"), {
+      target: { value: "Field Maps" },
+    });
+    fireEvent.change(screen.getByLabelText("Assigned employee"), {
+      target: { value: "person:11" },
+    });
+    fireEvent.change(screen.getByLabelText("Cost per billing period"), {
+      target: { value: "12.34" },
+    });
+    fireEvent.change(screen.getByLabelText("Next renewal (YYYY-MM-DD)"), {
+      target: { value: "2026-02-30" },
+    });
+    state.request.mockRejectedValueOnce(
+      new AdminRequestError(
+        "Check the subscription details and employee.",
+        400,
+        "subscription.invalid_fields",
+      ),
+    );
+    fireEvent.click(screen.getByText("Save subscription"));
+    await screen.findByText("Check the subscription details and employee.");
+    expect(
+      (screen.getByLabelText("Next renewal (YYYY-MM-DD)") as HTMLInputElement)
+        .disabled,
+    ).toBe(false);
+    fireEvent.change(screen.getByLabelText("Next renewal (YYYY-MM-DD)"), {
+      target: { value: "2026-03-01" },
+    });
+    expect((screen.getByText("Cancel") as HTMLButtonElement).disabled).toBe(
+      false,
+    );
+    fireEvent.click(screen.getByText("Cancel"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(state.request).toHaveBeenCalledTimes(1);
+  });
+  it("rebases an explicitly rejected subscription version to the canonical record", async () => {
+    const read = state.get.getMockImplementation()!;
+    let version = 1;
+    state.get.mockImplementation(async (path: string) =>
+      path === "/api/implementation-a/subscriptions"
+        ? {
+            canManage: true,
+            employees: [{ key: "person:11", name: "Fixture Worker" }],
+            subscriptions: [
+              {
+                id: "subscription-1",
+                version,
+                name: version === 1 ? "Old Maps" : "Current Maps",
+                employeeKey: "person:11",
+                amountCents: 1500,
+                currency: "USD",
+                billingInterval: "month",
+                status: "active",
+              },
+            ],
+          }
+        : read(path),
+    );
+    render(<Employees />);
+    await screen.findByText("Old Maps");
+    fireEvent.click(within(screen.getByTestId("employee-subscriptions")).getByText("Edit"));
+    version = 2;
+    state.request.mockRejectedValueOnce(
+      new AdminRequestError(
+        "This subscription changed.",
+        409,
+        "subscription.version_conflict",
+      ),
+    );
+    fireEvent.click(screen.getByText("Save subscription"));
+    await screen.findByText(
+      "This subscription changed. Review the current details before saving again.",
+    );
+    expect(
+      (screen.getByLabelText("Subscription name") as HTMLInputElement).value,
+    ).toBe("Current Maps");
+    expect(
+      (screen.getByLabelText("Subscription name") as HTMLInputElement).disabled,
+    ).toBe(false);
+    fireEvent.click(screen.getByText("Save subscription"));
+    await waitFor(() => expect(state.request).toHaveBeenCalledTimes(2));
+    expect(state.request.mock.calls[1][2]).toMatchObject({
+      expectedVersion: 2,
+      name: "Current Maps",
+    });
+  });
+  it("prints ticket lines, selected proof, notes and calculated totals using the native structured schema", async () => {
+    ticketFixture("submitted");
+    const read = state.get.getMockImplementation()!;
+    state.get.mockImplementation(async (path: string) =>
+      path.endsWith("/note-logs")
+        ? [{ content: "Verified pressure", createdAt: "2026-12-06" }]
+        : read(path),
+    );
+    render(<TicketDetail id={44} />);
+    await screen.findByText("Recorded fixture labor");
+    fireEvent.click(screen.getByText("Print"));
+    expect(state.printDocument).toHaveBeenCalledTimes(1);
+    const [title, doc] = state.printDocument.mock.calls[0];
+    expect(title).toBe("Tracking #44");
+    expect(doc.heading).toBe("VNDRLY Tracking #44");
+    expect(doc.rows).toEqual([
+      ["labor", "Recorded fixture labor", "1", "USD 100.00", "USD 100.00"],
+    ]);
+    expect(doc.paragraphs).toContain(
+      "Field note (2026-12-06): Verified pressure",
+    );
+    expect(doc.paragraphs.join("\n")).toContain("Submitted proof revision 2");
+    expect(doc.paragraphs.join("\n")).toContain("fixture-2");
+    expect(doc.totals).toEqual([
+      { label: "Subtotal", value: "USD 100.00" },
+      { label: "Tax", value: "USD 0.00" },
+      { label: "Total", value: "USD 100.00" },
+    ]);
+    expect(doc).not.toHaveProperty("ticket");
+    expect(state.request).not.toHaveBeenCalled();
   });
   it("keeps canonical staff fields locked on an uncertain original operation and does not create another command", async () => {
     render(<Employees />);
@@ -1378,3 +1502,4 @@ function ticketFixture(status: string) {
   });
   return ticket;
 }
+

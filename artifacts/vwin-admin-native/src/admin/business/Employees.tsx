@@ -3,6 +3,7 @@ import React, { useRef, useState } from "react";
 import { Text, StyleSheet } from "react-native";
 import { useAdmin, createOperationId, secureStore } from "../../shared/context";
 import { useRemote } from "../../shared/data";
+import { AdminRequestError } from "../../shared/api";
 import {
   Page,
   Card,
@@ -1136,6 +1137,36 @@ function Subscriptions() {
       setDraft(null);
       await query.reload();
     } catch (e) {
+      // These exact server responses precede any committed subscription write.
+      // Transport failures and operation conflicts must retain the original command.
+      if (
+        e instanceof AdminRequestError &&
+        ((e.status === 400 && e.code === "subscription.invalid_fields") ||
+          (e.status === 409 && e.code === "subscription.version_conflict"))
+      ) {
+        pending.current = null;
+        if (e.code === "subscription.version_conflict") {
+          try {
+            const current = await api.get<RecordData>(
+              "/api/implementation-a/subscriptions",
+            );
+            const saved = list(current, "subscriptions").find(
+              (row) => row.id === draft.id,
+            );
+            if (saved)
+              setDraft({
+                ...saved,
+                amount: (saved.amountCents / 100).toFixed(2),
+              });
+          } catch {
+            /* Keep the editable draft and its stale version; never silently overwrite. */
+          }
+          setError(
+            "This subscription changed. Review the current details before saving again.",
+          );
+          return;
+        }
+      }
       setError(friendlyError(e));
     } finally {
       lock.current = false;

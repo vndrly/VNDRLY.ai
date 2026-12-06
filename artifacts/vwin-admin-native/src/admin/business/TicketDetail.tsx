@@ -1,4 +1,5 @@
 import { useFileSelections } from "./fileSelections";
+import { ticketPrintDocument } from "./ticketPrint";
 import React, { useEffect, useRef, useState } from "react";
 import { Text, StyleSheet } from "react-native";
 import {
@@ -411,12 +412,17 @@ function Detail({ id }: { id: number }) {
             </Button>
             <Button
               onPress={() =>
-                void printDocument(`Tracking #${id}`, {
-                  ticket,
-                  lineItems: lines.data,
-                  notes: notes.data,
-                  tax,
-                })
+                void printDocument(
+                  `Tracking #${id}`,
+                  ticketPrintDocument(
+                    ticket,
+                    list(lines.data),
+                    list(notes.data),
+                    tax,
+                    proof.data,
+                    revision,
+                  ),
+                )
               }
             >
               Print

@@ -81,7 +81,7 @@ internal sealed partial class WorkHubDesk
                 var route=arg(0);Uri target;
                 if(!route.StartsWith("/",StringComparison.Ordinal)||route.StartsWith("//",StringComparison.Ordinal)||route.Contains("\\")||!Uri.TryCreate(WebOrigin,route,out target)||!IsVndrlyWebUri(target))throw new InvalidOperationException("Choose an internal VNDRLY page.");
                 var path=NativeWorkspaceAlias(target.AbsolutePath);
-                if(!NativeAdminPath(path)&&path!="/work-hub"&&!path.StartsWith("/work-hub/",StringComparison.Ordinal)&&path!="/gate"&&!path.StartsWith("/gate/",StringComparison.Ordinal)&&path!="/fleet"&&!path.StartsWith("/fleet/",StringComparison.Ordinal))throw new InvalidOperationException("This destination is unavailable from Admin.");
+                if(!NativeAdminNavigationPath(path))throw new InvalidOperationException("This destination is unavailable from Admin.");
                 await EnsureAdminContext(rnAdminContextKey);await OpenWebWorkspace(route);return true;
             }
             case "createOperationId":return Guid.NewGuid().ToString();

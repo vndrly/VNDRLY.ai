@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Text, View, StyleSheet } from "react-native";
-import { useAdmin, createOperationId } from "../../shared/context";
+import { useAdmin, createOperationId,requireHost } from "../../shared/context";
 import {
   PlatformAgreement,
   LogoEditor,
@@ -638,7 +638,7 @@ function Profile({ vendorId }: { vendorId: number }) {
                   ) {
                     const removed = remove;
                     setRemove("");
-                    if (removed === "vendor") navigate("/vendors");
+                    if (removed === "vendor") await requireHost().close();
                     else await ratings.reload();
                   }
                 })()

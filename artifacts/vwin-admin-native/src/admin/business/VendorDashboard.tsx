@@ -95,11 +95,11 @@ function Dashboard() {
     }
   }
   const steps = [
-    ["company-basics", "Company Basics", "/vendor-profile"],
-    ["platform-eula", "Platform Agreement", "/vendor-profile"],
-    ["legal-consent", "Privacy & Messaging", "/vendor-profile"],
-    ["branding", "Branding", "/vendor-profile"],
-    ["tax-ids", "Tax IDs", "/vendor-profile"],
+    ["company-basics", "Company Basics", `/vendors/${identity.vendorId}`],
+    ["platform-eula", "Platform Agreement", `/vendors/${identity.vendorId}`],
+    ["legal-consent", "Privacy & Messaging", `/vendors/${identity.vendorId}`],
+    ["branding", "Branding", `/vendors/${identity.vendorId}`],
+    ["tax-ids", "Tax IDs", `/vendors/${identity.vendorId}`],
     ["work-types", "Service & Work Types", "/vendor-catalog"],
     ["first-employee", "Admin Profile", "/field-employees"],
   ];
@@ -448,7 +448,7 @@ function JourneyModal({
                 {query.data?.canRecordPayment && (
                   <Button
                     onPress={() =>
-                      navigate(`/billing-payroll?invoice=${row.id}`)
+                      navigate(`/invoices/${row.id}`)
                     }
                   >
                     Record payment
@@ -491,7 +491,7 @@ function WorkdaySummary() {
   );
 }
 function Hotlist() {
-  const { api, contextKey, navigate } = useAdmin();
+  const { api, identity,contextKey, navigate } = useAdmin();
   const [all, setAll] = useState(false),
     [bid, setBid] = useState<RecordData | null>(null),
     [amount, setAmount] = useState(""),
@@ -520,7 +520,7 @@ function Hotlist() {
       ) : query.data?.reason === "missing_operating_area" ? (
         <>
           <Notice>Set your operating area to see jobs near you.</Notice>
-          <Button onPress={() => navigate("/vendor-profile")}>
+          <Button onPress={() => navigate(`/vendors/${identity.vendorId}`)}>
             Set Operating Area
           </Button>
         </>

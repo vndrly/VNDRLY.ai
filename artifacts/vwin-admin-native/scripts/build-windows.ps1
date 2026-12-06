@@ -14,6 +14,10 @@ Write-Output "Building RNW with Windows SDK $windowsSdkVersion and Visual Studio
 
 Push-Location $appRoot
 try {
+  & corepack pnpm exec react-native autolink-windows --sln windows/VWinAdmin.sln --proj windows/VWinAdmin/VWinAdmin.vcxproj
+  if($LASTEXITCODE -ne 0){throw 'Official RNW autolinking failed.'}
+  & git diff --exit-code -- windows/VWinAdmin/AutolinkedNativeModules.g.cpp windows/VWinAdmin/AutolinkedNativeModules.g.h windows/VWinAdmin/AutolinkedNativeModules.g.props windows/VWinAdmin/AutolinkedNativeModules.g.targets windows/VWinAdmin.sln
+  if($LASTEXITCODE -ne 0){throw 'Commit the official generated autolink changes before building a provenance-verified runtime.'}
   New-Item -ItemType Directory -Force windows/Bundle | Out-Null
   & corepack pnpm run bundle:windows
   if($LASTEXITCODE -ne 0){throw 'Admin JavaScript bundle failed.'}
@@ -29,6 +33,14 @@ try {
   Copy-Item windows/Bundle -Destination $OutputDirectory -Recurse -Force
   Copy-Item (Join-Path $appRoot 'node_modules/react-native-windows/LICENSE') (Join-Path $OutputDirectory 'ReactNativeWindows-LICENSE.txt')
   Copy-Item (Join-Path $appRoot 'node_modules/react-native/LICENSE') (Join-Path $OutputDirectory 'ReactNative-LICENSE.txt')
+  $repoRoot=(Resolve-Path -LiteralPath (Join-Path $appRoot '../..')).Path
+  $inputScopes=@('artifacts/vwin-admin-native','artifacts/vwin-desktop/app','artifacts/vwin-desktop/build.ps1','artifacts/vwin-desktop/installer/build.ps1','artifacts/vwin-desktop/installer/Setup.cs','.github/workflows/build-vwin-admin.yml','package.json','pnpm-lock.yaml','pnpm-workspace.yaml','lib/form1099/src','lib/db/src/sales-tax','lib/db/src/ticket-tax-preview.ts','lib/ticket-nudge-ui/src','lib/api-zod/src/ticket-labor-finalization.ts','lib/platform-eula/src','artifacts/vndrly/src/lib/csv.ts','artifacts/vndrly/src/lib/gps-timeline-csv.ts','artifacts/vndrly/src/lib/proof-packet.ts')
+  $inputFiles=@(& git -C $repoRoot ls-files -- @inputScopes) | Where-Object {$_ -notmatch '(\.test\.[^/]+$|/README\.md$|/\.gitignore$)' } | Sort-Object -Unique
+  $inputs=@($inputFiles | ForEach-Object {[ordered]@{path=$_;sha256=(Get-FileHash -LiteralPath (Join-Path $repoRoot $_) -Algorithm SHA256).Hash.ToLowerInvariant()}})
+  $inputJson=ConvertTo-Json -InputObject $inputs -Depth 4 -Compress
+  $algorithm=[Security.Cryptography.SHA256]::Create()
+  try{$inputHash=[BitConverter]::ToString($algorithm.ComputeHash([Text.Encoding]::UTF8.GetBytes($inputJson))).Replace('-','').ToLowerInvariant()}finally{$algorithm.Dispose()}
+  [ordered]@{sourceCommit=(& git -C $repoRoot rev-parse HEAD);manifestHash=$inputHash;files=$inputs;windowsSdk=$windowsSdkVersion;visualStudio=(& $vswhere -latest -products '*' -version '[18.0,19.0)' -property installationVersion);dotnet=(& dotnet --version)} | ConvertTo-Json -Depth 6 | Set-Content (Join-Path $OutputDirectory 'build-input-manifest.json')
   $sourceProof=Get-ChildItem $OutputDirectory -File -Recurse | ForEach-Object {[ordered]@{path=[IO.Path]::GetRelativePath($OutputDirectory,$_.FullName);sha256=(Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()}}
   [ordered]@{version='2026.12.06.7';runtime='react-native-windows@0.85.0';windowsSdk=$windowsSdkVersion;reactNative='0.85.3';sourceCommit=(& git rev-parse HEAD);files=$sourceProof} | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $OutputDirectory 'runtime-proof.json')
 } finally {Pop-Location}

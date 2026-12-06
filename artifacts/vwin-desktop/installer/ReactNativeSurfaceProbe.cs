@@ -18,8 +18,8 @@ internal static class ReactNativeSurfaceProbe
 {
  static readonly JavaScriptSerializer Json=new JavaScriptSerializer{MaxJsonLength=24*1024*1024};
  static readonly BindingFlags F=BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic;
- static string folder,route="/vendors/2000000003",logo,control;static object surface;static Window window;static int reads,blocked;static string failure,lastCommand;static readonly List<string> paths=new List<string>();
- static object Bootstrap(){return new{route,contextKey="isolated-rnw-fixture",identity=new{userId=2000000001,role="vendor",membershipRole="admin",displayName="Fixture Administrator",vendorId=2000000003,partnerId=(int?)null,activeMembershipId=2000000002,orgName="Field Services Fixture"},brand=new{primary="#152A43",accent="#08B5D5",companyLogoUrl=logo,squareLogoUrl=logo},locale="en",features=new{semanticServiceMarketplaceEnabled=true,accountingEnabled=false,taxReportingEnabled=false}};}
+ static string folder,route="/vendors/2000000003",logo,control;static object surface;static Window window;static int reads,blocked;static string failure,lastCommand;static readonly List<string> paths=new List<string>();static readonly Dictionary<string,string> secure=new Dictionary<string,string>();static Dictionary<string,object> fixtures=new Dictionary<string,object>();
+ static object Bootstrap(){return new{route,contextKey="isolated-rnw-fixture",identity=new{userId=2000000001,role="vendor",membershipRole="admin",displayName="Fixture Administrator",vendorId=2000000003,partnerId=(int?)null,activeMembershipId=2000000002,orgName="Field Services Fixture"},brand=new{primary="#0fb0c7",accent="#08B5D5",companyLogoUrl=logo,squareLogoUrl=logo},locale="en",features=new{semanticServiceMarketplaceEnabled=true,accountingEnabled=false,taxReportingEnabled=false}};}
  static Task<object> Dispatch(string method,string[] args)
  {
   object value=null;
@@ -35,12 +35,16 @@ internal static class ReactNativeSurfaceProbe
     else if(path.EndsWith("/transcription-policy"))body=new{enabled=false,retentionDays=30};
     else if(path.Contains("/connections"))body=new{connections=new object[0]};
     else if(path=="/api/marketplace/service-requests")body=new{items=new object[0]};
+    object replacement;if(fixtures.TryGetValue(args[1],out replacement)||fixtures.TryGetValue(path,out replacement))body=replacement;
     value=new{status=200,body};
    }
   }
   else if(method=="navigate"){route=args[0];var notify=(Task)surface.GetType().GetMethod("Notify",F).Invoke(surface,new object[]{"VWinAdminRouteChanged",Json.Serialize(Bootstrap())});value=true;}
   else if(method=="createOperationId")value=Guid.NewGuid().ToString();
-  else if(method=="getSecureValue")value=null;
+  else if(method=="getSecureValue"){string saved;value=secure.TryGetValue(args[0],out saved)?saved:null;}
+  else if(method=="setSecureValue"){secure[args[0]]=args[1];value=true;}
+  else if(method=="removeSecureValue"){secure.Remove(args[0]);value=true;}
+  else if(method=="releaseSelection")value=true;
   else if(method=="resolveImage")value=logo;
   else throw new InvalidOperationException("This isolated probe blocks " + method);
   SaveProof();return Task.FromResult(value);
@@ -48,6 +52,7 @@ internal static class ReactNativeSurfaceProbe
  static void SaveProof(){if(folder==null||window==null)return;var hwnd=new WindowInteropHelper(window).Handle;var nodes=new List<object>();if(hwnd!=IntPtr.Zero)EnumChildWindows(hwnd,(child,data)=>{uint pid;GetWindowThreadProcessId(child,out pid);Rect rect;GetWindowRect(child,out rect);nodes.Add(new{hwnd=child.ToInt64(),pid,left=rect.Left,top=rect.Top,width=rect.Right-rect.Left,height=rect.Bottom-rect.Top,dpi=GetDpiForWindow(child),isDescendant=IsChild(hwnd,child)});return true;},IntPtr.Zero);File.WriteAllText(Path.Combine(folder,"probe-state.json"),Json.Serialize(new{timestamp=DateTime.UtcNow.ToString("o"),fixtureOnly=true,networkRequests=0,reads,blockedMutations=blocked,paths=paths.ToArray(),route,hostPid=Process.GetCurrentProcess().Id,hostHwnd=hwnd.ToInt64(),parentDpi=hwnd==IntPtr.Zero?0:GetDpiForWindow(hwnd),width=window.ActualWidth,height=window.ActualHeight,childWindows=nodes,failure}));}
  [STAThread] static int Main(string[] args){try{
   folder=Path.GetFullPath(args[1]);Directory.CreateDirectory(folder);control=Path.Combine(folder,"probe-control.json");logo="data:image/png;base64,"+Convert.ToBase64String(File.ReadAllBytes(args[2]));
+  var fixtureFile=args.Length>3?args[3]:Path.Combine(folder,"api-fixtures.json");if(File.Exists(fixtureFile))fixtures=Json.Deserialize<Dictionary<string,object>>(File.ReadAllText(fixtureFile));
   var app=new Application{ShutdownMode=ShutdownMode.OnMainWindowClose};var assembly=Assembly.LoadFrom(Path.GetFullPath(args[0]));var type=assembly.GetType("ReactNativeAdminSurface");
   SynchronizationContextInstall();surface=Activator.CreateInstance(type,F,null,new object[]{(Func<string,string[],Task<object>>)Dispatch,(Action<string>)(message=>{failure=message;SaveProof();})},null);
   window=new Window{Title="V/Win .7 React Native Admin · isolated fixture probe",Width=1180,Height=820,Left=50,Top=60,ShowActivated=false,Background=new SolidColorBrush(Color.FromRgb(36,36,36)),Content=(UIElement)surface};
