@@ -1,9 +1,9 @@
 {
-  "version": "2026.12.05.8",
-  "url": "https://github.com/vndrly/VNDRLY.ai/releases/download/vwin-2026.12.05.8/VWIN-Setup-2026.12.05.8.exe",
-  "sha256": "450b7f56c391f12e0dd14f1a464872e14d218238eba4eaf41961750c93f3debf",
-  "bytes": 91699200,
-  "updateUrl": "https://github.com/vndrly/VNDRLY.ai/releases/download/vwin-2026.12.05.8/VWIN-Update-2026.12.05.8.zip",
-  "updateSha256": "2871f619512c324d881f05de32dd66af80747c73918d9114d57120ebc3c9aaa2",
-  "updateBytes": 91260193
+  "version": "2026.12.06.1",
+  "url": "https://github.com/vndrly/VNDRLY.ai/releases/download/vwin-2026.12.06.1/VWIN-Setup-2026.12.06.1.exe",
+  "sha256": "edf246eb289b93b7fab1364ad23294d21ca61229cd7fe922e38417cdb048d990",
+  "bytes": 91722752,
+  "updateUrl": "https://github.com/vndrly/VNDRLY.ai/releases/download/vwin-2026.12.06.1/VWIN-Update-2026.12.06.1.zip",
+  "updateSha256": "5f151d3727c539a69887b7549d77afe134388c3092792e9cc1cab6fdb9147d4e",
+  "updateBytes": 91283528
 }
