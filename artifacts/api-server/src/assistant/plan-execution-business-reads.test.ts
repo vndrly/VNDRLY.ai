@@ -47,6 +47,18 @@ describe("candidate business reads, not workflow completion", () => {
     expect(JSON.parse(result.summary)).toMatchObject({ unknownCustodyDatesCount: 1, records: [{ holderUserId: 19, currentHolderDisplayName: "Actual holder", responsibleCompanyKey: "vendor:4", checkedOutAt: "2026-01-01T00:00:00Z" }] });
     const tickets = harness(step("query_tickets", { status: "approved" }), { tickets: [{ id: 1, status: "approved" }] }); expect((await tickets.read(tickets.authorization, tickets.selected)).summary).toContain("does not prove uninvoiced eligibility");
   });
+  it("retains inventory completeness but marks bounded projections incomplete without inventing another page", async () => {
+    const selected=step("query_asset_custody",{checkedOutLongerThanDays:90});
+    const asset={id:uuid(8),name:"Synthetic radio",status:"checked_out",holderUserId:19};
+    const page={returnedCount:20,total:20,complete:true,paginated:false,hasMore:false,nextCursor:null,scope:"authorized_company_assets_with_known_custody_age"};
+    const raw={assets:Array.from({length:20},(_,i)=>({...asset,id:uuid(i+10)})),unknownCustodyDates:[],evaluatedAt:"2026-10-07T00:00:00Z",page};
+    const h=harness(selected,raw);const summary=JSON.parse((await h.read(h.authorization,selected)).summary);
+    expect(summary).toMatchObject({partial:false,page:{...page,sourceComplete:true,projectionTruncated:false}});
+    const large=harness(selected,{...raw,assets:[...raw.assets,{...asset,id:uuid(40)}],page:{...page,returnedCount:21,total:21}});
+    const clipped=JSON.parse((await large.read(large.authorization,selected)).summary);
+    expect(clipped.records).toHaveLength(20);
+    expect(clipped).toMatchObject({partial:true,page:{returnedCount:20,total:21,complete:false,sourceComplete:true,projectionTruncated:true,paginated:false,hasMore:false,nextCursor:null}});
+  });
   it("preserves actual invoice creation time and aging company source references", async () => {
     const h = harness(step("query_invoices"), { invoices: [{ id: 1, invoiceNumber: "INV1", status: "sent", createdAt: "2026-10-01T00:00:00Z", dueDate: "2026-10-31" }] });
     expect(JSON.parse((await h.read(h.authorization, h.selected)).summary).records[0].createdAt).toBe("2026-10-01T00:00:00Z");
@@ -77,4 +89,17 @@ it("projects populated shifts and mixed calendar families using their actual fie
     const bad = harness(selected, { ...output, shifts: [{ item: { ...output.shifts[0].item, ...invalid } }] });
     await expect(bad.read(bad.authorization, selected)).rejects.toThrow();
   }
+});
+
+it("preserves coverage continuation and date window through delegated read projection", async () => {
+ const selected=step("query_workforce_coverage",{startsAt:"2026-11-01T00:00:00-05:00",endsAt:"2026-11-08T00:00:00-06:00",limit:20,cursor:"previous-page"});
+ const page={limit:20,returnedCount:1,hasMore:true,nextCursor:"signed-next",complete:false,window:{startsAt:"2026-11-01T05:00:00.000Z",endsAt:"2026-11-08T06:00:00.000Z",overlap:"[startsAt,endsAt)"},population:"authorized_saved_coverage_records",note:"Saved records only"};
+ const coverage=[{id:uuid(9),shiftId:uuid(8),shiftTitle:"Saved shift",startsAt:"2026-11-01T05:00:00.000Z",endsAt:"2026-11-02T05:00:00.000Z",requiredCount:2,assignedCount:0,actualCount:0,state:"uncovered",version:1}];
+ const h=harness(selected,{coverage,page});const result=await h.read(h.authorization,selected);
+ expect(h.execute).toHaveBeenCalledWith("query_workforce_coverage",selected.arguments,expect.any(Object));
+ expect(JSON.parse(result.summary)).toMatchObject({page,partial:true,records:coverage});
+ const legacy=harness(step("query_workforce_coverage"),{coverage:[]});
+ expect(JSON.parse((await legacy.read(legacy.authorization,legacy.selected)).summary)).toMatchObject({partial:true,page:{complete:false}});
+ const oversized=harness(selected,{coverage:Array.from({length:21},()=>coverage[0]),page});
+ await expect(oversized.read(oversized.authorization,selected)).rejects.toThrow("projection limit");
 });
