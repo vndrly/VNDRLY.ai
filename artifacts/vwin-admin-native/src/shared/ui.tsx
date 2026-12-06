@@ -3,10 +3,10 @@ import {ActivityIndicator,Image,Modal as RNModal,Pressable,ScrollView,StyleSheet
 import {useAdmin} from './context';
 import {requireHost} from './native';
 import {iconAssets} from './icons';
+export {formatDate} from './dates';
 
 export const colors={page:'#3a3d42',card:'#232323',tile:'#303133',text:'#ececec',muted:'#b3b3b3',line:'#ffffff26',danger:'#ffb0ad'};
 export const formatMoney=(value:number|string|null|undefined,currency='USD')=>new Intl.NumberFormat('en-US',{style:'currency',currency}).format(Number(value)||0);
-export const formatDate=(value:string|number|Date|null|undefined)=>{if(!value)return '—';const date=new Date(value);return Number.isNaN(date.getTime())?'—':date.toLocaleDateString();};
 export const formatPhone=(value:string|null|undefined)=>{const digits=(value??'').replace(/\D/g,'');return digits.length===10?`(${digits.slice(0,3)}) ${digits.slice(3,6)}-${digits.slice(6)}`:value||'—';};
 type ChildrenProps={children?:ReactNode;style?:StyleProp<ViewStyle>;testID?:string};
 export function Icon({name,size=20,color}:{name:string;size?:number;color?:string}){const {brand}=useAdmin(),key=name.replace(/([a-z0-9])([A-Z])/g,'$1-$2').replace(/_/g,'-').toLowerCase(),source=iconAssets[key]??iconAssets[key.replace(/-([0-9])/g,'$1')];return source?<Image accessibilityElementsHidden importantForAccessibility="no" source={source} resizeMode="contain" style={{width:size,height:size,tintColor:color??brand.primary}}/>:<Text accessibilityElementsHidden style={{color:color??brand.primary,fontSize:size,lineHeight:size+2}}>◇</Text>;}

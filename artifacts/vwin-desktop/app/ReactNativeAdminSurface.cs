@@ -101,11 +101,13 @@ internal sealed class ReactNativeAdminSurface : HwndHost
     {
         disposed=true;if(pipe!=null)pipe.Dispose();
         // WM_CLOSE unloads RN normally. Never close or kill the surrounding WPF app.
-        if(child!=null&&!child.HasExited){EnumChildWindows(container,(hwnd,lparam)=>{PostMessage(hwnd,0x0010,IntPtr.Zero,IntPtr.Zero);return true;},IntPtr.Zero);}
+        if(child!=null&&!child.HasExited){EnumChildWindows(container,(hwnd,lparam)=>{uint pid;GetWindowThreadProcessId(hwnd,out pid);if(GetParent(hwnd)==container&&pid==(uint)child.Id)PostMessage(hwnd,0x0010,IntPtr.Zero,IntPtr.Zero);return true;},IntPtr.Zero);}
         DestroyWindow(handle.Handle);container=IntPtr.Zero;
     }
     [DllImport("kernel32.dll",SetLastError=true)]private static extern bool GetNamedPipeClientProcessId(IntPtr pipe,out uint processId);
     [DllImport("user32.dll",CharSet=CharSet.Unicode,SetLastError=true)]private static extern IntPtr CreateWindowEx(int ex,string cls,string title,int style,int x,int y,int width,int height,IntPtr parent,IntPtr menu,IntPtr instance,IntPtr data);
+    [DllImport("user32.dll")]private static extern IntPtr GetParent(IntPtr hwnd);
+    [DllImport("user32.dll")]private static extern uint GetWindowThreadProcessId(IntPtr hwnd,out uint processId);
     [DllImport("user32.dll")]private static extern bool DestroyWindow(IntPtr hwnd);
     [DllImport("user32.dll")]private static extern bool PostMessage(IntPtr hwnd,uint message,IntPtr wparam,IntPtr lparam);
     private delegate bool EnumWindow(IntPtr hwnd,IntPtr lparam);
