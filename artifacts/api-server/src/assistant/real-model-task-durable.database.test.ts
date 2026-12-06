@@ -154,4 +154,3 @@ describe.skipIf(process.env.VNDRLY_ASKV_REAL_MODEL_CHAIN!=='1')('Real model to a
   if(report){mkdirSync(dirname(report),{recursive:true});writeFileSync(report,JSON.stringify({status:'passed',source:process.env.GITHUB_SHA??null,database:process.env.VNDRLY_FRESH_TEST_DB_NAME,scope:'One real production-model task creation through actual typed confirmation, canonical route, isolated PostgreSQL readback and fresh-process durable replay. No UI/device or other workflow certification.',turns,preview,canonical,readback:readback.body,executionCount,acknowledgment,restarted},null,2));}
  },1_200_000);
 });
-
