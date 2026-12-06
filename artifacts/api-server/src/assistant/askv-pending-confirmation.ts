@@ -174,10 +174,24 @@ export function synchronizeTypedAskVContext(
 // actual authorized read scoped to this actor, company, session and screen. Domain
 // save still checks that exact snapshot against current database state.
 const typedStaffBaselines = new Map<string, {fingerprint:string;expiresAt:number}>();
-function staffBaselineKey(args:{session:SessionPayload;conversationId:number;contextKey:string}, input:Record<string,unknown>):string {
+type StaffReviewScope={session:SessionPayload;conversationId:number|string;contextKey:string};
+function staffBaselineKey(args:StaffReviewScope, input:Record<string,unknown>):string {
  return stableArguments([args.session.userId,organizationKeyFromSession(args.session),args.session.activeMembershipId??null,args.session.sv,args.session.role,args.session.membershipRole??null,args.conversationId,args.contextKey,args.session.role==='admin'?input.vendorId:args.session.vendorId,input.profileId]);
 }
 function withoutStaffFingerprint(input:Record<string,unknown>){const {expectedFingerprint:_fingerprint,...fields}=input;return fields;}
+export function rememberStaffProfileBaseline(args:StaffReviewScope,raw:unknown,output:string):void {
+ if(!args.session.userId || !raw || typeof raw!=='object' || Array.isArray(raw))return;
+ const input=raw as Record<string,unknown>;
+ try {const result=JSON.parse(output);if(result.ok!==true || result.profileId!==input.profileId || !/^[a-f0-9]{64}$/.test(result.fingerprint) || result.vendorId!==(args.session.role==='admin'?input.vendorId:args.session.vendorId))return;
+  for(const [key,value] of typedStaffBaselines)if(value.expiresAt<=Date.now())typedStaffBaselines.delete(key);
+  const key=staffBaselineKey(args,input);typedStaffBaselines.delete(key);typedStaffBaselines.set(key,{fingerprint:result.fingerprint,expiresAt:Date.now()+300_000});
+  while(typedStaffBaselines.size>256)typedStaffBaselines.delete(typedStaffBaselines.keys().next().value!);
+ } catch { /* A failed/unstructured read is never a baseline. */ }
+}
+export function bindStaffProfileBaseline(args:StaffReviewScope,input:Record<string,unknown>,reviewed?:Record<string,unknown>):void {
+ if(reviewed && stableArguments(withoutStaffFingerprint(reviewed))===stableArguments(withoutStaffFingerprint(input)))input.expectedFingerprint=reviewed.expectedFingerprint;
+ else {const baseline=typedStaffBaselines.get(staffBaselineKey(args,input));if(baseline && baseline.expiresAt>Date.now())input.expectedFingerprint=baseline.fingerprint;}
+}
 /** Typed requests use the same server-owned confirmation and replay rules as voice. */
 export async function runBoundTypedAskVTool(args: {
   name: string;
@@ -192,16 +206,7 @@ export async function runBoundTypedAskVTool(args: {
   const tool = findAskVTool(args.name);
   if (!tool?.mutating) {
     const output=await args.execute(args.input);
-    if(args.name==='query_staff_profiles' && args.session.userId && args.input && typeof args.input==='object' && !Array.isArray(args.input)) {
-      const input=args.input as Record<string,unknown>;
-      try {const result=JSON.parse(output);if(result.ok===true && result.profileId===input.profileId && /^[a-f0-9]{64}$/.test(result.fingerprint) && result.vendorId===(args.session.role==='admin'?input.vendorId:args.session.vendorId)) {
-        for(const [key,value] of typedStaffBaselines)if(value.expiresAt<=Date.now())typedStaffBaselines.delete(key);
-        const key=staffBaselineKey(args,input);
-        typedStaffBaselines.delete(key);
-        typedStaffBaselines.set(key,{fingerprint:result.fingerprint,expiresAt:Date.now()+300_000});
-        while(typedStaffBaselines.size>256)typedStaffBaselines.delete(typedStaffBaselines.keys().next().value!);
-      }} catch { /* A failed/unstructured read is never a baseline. */ }
-    }
+    if(args.name==='query_staff_profiles')rememberStaffProfileBaseline(args,args.input,output);
     return output;
   }
   if (!args.session.userId)
@@ -219,10 +224,7 @@ export async function runBoundTypedAskVTool(args: {
   const sessionId = askVConfirmationScopeId(args.conversationId, `typed:${args.conversationId}`);
   if(args.name==='save_staff_profile') {
     const pending=askvPendingConfirmations.peek(userId,organizationKey,sessionId);
-    const reviewed=pending?.toolName===args.name && pending.contextKey===args.contextKey && stableArguments(withoutStaffFingerprint(pending.arguments as Record<string,unknown>))===stableArguments(withoutStaffFingerprint(input));
-    const baseline=typedStaffBaselines.get(staffBaselineKey(args,input));
-    if(reviewed)input.expectedFingerprint=(pending!.arguments as Record<string,unknown>).expectedFingerprint;
-    else if(baseline && baseline.expiresAt>Date.now())input.expectedFingerprint=baseline.fingerprint;
+    bindStaffProfileBaseline(args,input,pending?.toolName===args.name && pending.contextKey===args.contextKey ? pending.arguments as Record<string,unknown> : undefined);
   }
   const fingerprint = mutationIdempotencyKey(userId, args.name, input);
   const turnKey = stableArguments([
