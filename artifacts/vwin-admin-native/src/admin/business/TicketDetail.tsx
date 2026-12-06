@@ -33,14 +33,22 @@ import { computeTicketTaxPreview } from "../../../../../lib/db/src/ticket-tax-pr
 import { TicketProof, TicketVisits, TicketAudit } from "./ticketProof";
 import { TicketCrew, TicketSchedule } from "./ticketCrew";
 import { TicketComments, TicketAttention } from "./ticketSocial";
+import { TicketPollingProvider, useTicketPolling } from "./ticketPolling";
 export default function TicketDetail({ id: provided }: { id?: number } = {}) {
   const { route, contextKey } = useAdmin();
   const id = provided ?? Number(route.match(/\/tickets\/(\d+)/)?.[1]);
   return <Detail key={`${contextKey}:${id}`} id={id} />;
 }
 function Detail({ id }: { id: number }) {
-  const { api, identity, contextKey, navigate, uploadFile, downloadFile } =
-    useAdmin();
+  const {
+    api,
+    identity,
+    contextKey,
+    recoveryKey,
+    navigate,
+    uploadFile,
+    downloadFile,
+  } = useAdmin();
   const query = useRemote<RecordData>(`ticket:${contextKey}:${id}`, () =>
     api.get(`/api/tickets/${id}`),
   );
@@ -89,7 +97,18 @@ function Detail({ id }: { id: number }) {
   const lock = useRef(false),
     pending = useRef<RecordData | null>(null),
     alive = useRef(true);
-  const pendingKey = `rnw:ticket-action:${identity.userId}:${identity.activeMembershipId}:${id}`;
+  const pendingKey = `${recoveryKey}:ticket-action:${id}`;
+  const polling = useTicketPolling(
+    [query, lines, notes, site, eligible, proof],
+    busy ||
+      !!edit ||
+      !!action ||
+      schedule ||
+      !!newLine ||
+      !!removeLine ||
+      !!note.trim() ||
+      !!pending.current,
+  );
   useEffect(() => {
     alive.current = true;
     void secureStore.get(pendingKey).then((raw) => {
@@ -107,12 +126,7 @@ function Detail({ id }: { id: number }) {
     };
   }, []);
   async function refresh() {
-    await Promise.all([
-      query.reload(),
-      lines.reload(),
-      notes.reload(),
-      proof.reload(),
-    ]);
+    await polling.reloadAll();
   }
   async function run(work: () => Promise<unknown>, success = "Saved.") {
     if (lock.current) return false;
@@ -236,7 +250,7 @@ function Detail({ id }: { id: number }) {
       let retained = pending.current;
       let body: RecordData | undefined;
       if (retained) {
-        if (retained.action !== action || retained.contextKey !== contextKey)
+        if (retained.action !== action || retained.recoveryKey !== recoveryKey)
           throw Error(
             "The retained approval belongs to another action or context. No new write was submitted.",
           );
@@ -295,7 +309,7 @@ function Detail({ id }: { id: number }) {
           retained = {
             action,
             form,
-            contextKey,
+            recoveryKey,
             updatedAt: String(ticket.updatedAt),
             targetStatus:
               action === "disperse-funds" ? "funds_dispersed" : "approved",
@@ -366,858 +380,899 @@ function Detail({ id }: { id: number }) {
   const change = (key: string, value: unknown) =>
     setForm((current) => ({ ...current, [key]: value }));
   return (
-    <Page
-      title={`VNDRLY Tracking #${id}`}
-      subtitle={`${ticket.siteName} — ${ticket.workTypeName}`}
-      icon="receipt"
-      actions={
-        <>
-          <Button disabled={busy} onPress={() => void refresh()}>
-            Refresh
-          </Button>
-          <Button
-            onPress={() =>
-              void printDocument(`Tracking #${id}`, {
-                ticket,
-                lineItems: lines.data,
-                notes: notes.data,
-                tax,
-              })
-            }
-          >
-            Print
-          </Button>
-          {canEdit &&
-            ["admin", "vendor", "field_employee"].includes(identity.role) && (
-              <Button onPress={() => setSchedule(true)}>
-                {ticket.scheduledStartAt ? "Scheduled" : "Schedule"}
-              </Button>
-            )}
-        </>
-      }
-    >
-      {!!error && <Notice kind="error">{error}</Notice>}
-      {!!notice && <Notice kind="success">{notice}</Notice>}
-      {assignmentRemoved && (
-        <Notice kind="warning">
-          The partner removed this vendor or service assignment. Contact the
-          partner or cancel the ticket. Submission is paused until the
-          assignment is restored.
-        </Notice>
-      )}
-      <Card title="Ticket status" icon="route" testID="ticket-status">
-        <Row>
-          {[
-            "awaiting_acceptance",
-            "initiated",
-            "in_progress",
-            "pending_review",
-            "submitted",
-            "approved",
-            "awaiting_payment",
-            "funds_dispersed",
-          ].map((status) => (
-            <Subcard key={status}>
-              <Text
-                style={[
-                  styles.status,
-                  ticket.status === status && styles.currentStatus,
-                ]}
-              >
-                {status.replaceAll("_", " ")}
-              </Text>
-            </Subcard>
-          ))}
-        </Row>
-        <TextLine
-          label="Office status"
-          value={ticket.status.replaceAll("_", " ")}
-        />
-        <TextLine
-          label="Field lifecycle"
-          value={ticket.lifecycleState?.replaceAll("_", " ") || "—"}
-        />
-        {ticket.unlockedAt && (
-          <Notice>
-            Reopened by {ticket.unlockedByName || "Administrator"} ·{" "}
-            {formatDate(ticket.unlockedAt)} · {ticket.unlockCount || 1}{" "}
-            reopen(s)
-          </Notice>
-        )}
-      </Card>
-      {ticket.status === "awaiting_acceptance" &&
-        identity.role === "vendor" && (
-          <Card title="Work Invitation" icon="mail">
-            <Text style={styles.body}>
-              Review this partner’s ticket scope before accepting.
-            </Text>
-            <Row>
-              <Button onPress={() => begin("accept")}>Accept Invitation</Button>
-              <Button tone="danger" onPress={() => begin("deny")}>
-                Deny Invitation
-              </Button>
-            </Row>
-          </Card>
-        )}
-      {["denied", "awaiting_acceptance"].includes(ticket.status) &&
-        ["admin", "partner"].includes(identity.role) && (
-          <NearbyVendors
-            ticketId={id}
-            onSelect={(vendorId) => begin("reinvite", { vendorId })}
-          />
-        )}
-      <Card
-        title="Tracking Details"
-        icon="clipboard-list"
-        testID="ticket-details"
+    <TicketPollingProvider value={polling.value}>
+      <Page
+        title={`VNDRLY Tracking #${id}`}
+        subtitle={`${ticket.siteName} — ${ticket.workTypeName}`}
+        icon="receipt"
         actions={
-          canWriteDetails ? (
-            <Button
-              disabled={busy}
-              onPress={() => {
-                setEdit({
-                  description: ticket.description ?? "",
-                  notes: ticket.notes ?? "",
-                  employee: ticket.gateEmployeeUserId
-                    ? `managed:${ticket.gateEmployeeUserId}`
-                    : String(ticket.fieldEmployeeId ?? "none"),
-                });
-                setError("");
-              }}
-            >
-              Edit Details
-            </Button>
-          ) : undefined
-        }
-      >
-        <Grid columns={2}>
-          <TextLine label="Site" value={ticket.siteName} />
-          <Subcard title="Partner">
-            <Logo uri={ticket.partnerLogoUrl} width={200} height={56} />
-            <Text style={styles.body}>{ticket.partnerName}</Text>
-          </Subcard>
-          <Subcard title="Vendor">
-            <Logo uri={ticket.vendorLogoUrl} width={140} height={40} />
-            <Text style={styles.body}>{ticket.vendorName}</Text>
-          </Subcard>
-          <TextLine label="Service" value={ticket.workTypeName} />
-          <TextLine label="AFE" value={ticket.afe || "—"} />
-          <TextLine label="Initiated by" value={ticket.createdByName || "—"} />
-          <TextLine label="Closed by" value={ticket.closedByName || "—"} />
-          <TextLine
-            label="Assigned employee"
-            value={ticket.fieldEmployeeName || "Unassigned"}
-          />
-        </Grid>
-        <Subcard title="Description">
-          <Text style={styles.body}>{ticket.description || "—"}</Text>
-        </Subcard>
-        {ticket.kickbackReason && (
-          <Notice kind="warning">
-            Correction reason: {ticket.kickbackReason}
-          </Notice>
-        )}
-      </Card>
-      <TicketVisits ticketId={id} />
-      <TicketProof
-        ticket={ticket}
-        lines={list(lines.data)}
-        notes={list(notes.data)}
-        history={proof.data}
-        historyError={proof.error}
-        revision={revision}
-        onRevision={setRevision}
-        onSaved={refresh}
-      />
-      {ticket.paymentDispersedAt && (
-        <Card title="Payment Details" icon="dollar-sign">
-          <Grid columns={2}>
-            <TextLine label="Payment method" value={ticket.paymentMethod} />
-            <TextLine
-              label="Reference"
-              value={ticket.paymentReference || "—"}
-            />
-            <TextLine
-              label="Dispersed"
-              value={formatDate(ticket.paymentDispersedAt)}
-            />
-            <TextLine
-              label="Dispersed by"
-              value={ticket.paymentDispersedByName || "—"}
-            />
-          </Grid>
-          {ticket.paymentReceiptUrl && (
-            <>
-              <Logo
-                uri={storageUrl(ticket.paymentReceiptUrl)}
-                width={200}
-                height={140}
-              />
-              <Button
-                onPress={() =>
-                  void downloadFile(
-                    storageUrl(ticket.paymentReceiptUrl),
-                    `ticket-${id}-payment-receipt`,
-                  )
-                }
-              >
-                Open Payment Receipt
-              </Button>
-            </>
-          )}
-          {identity.role === "admin" && (
-            <Button
-              tone="danger"
-              onPress={() => begin("reverse-funds-dispersal")}
-            >
-              Reverse / Void Payment
-            </Button>
-          )}
-          {ticket.viewerCanReverseDispersal && identity.role !== "admin" && (
-            <Button tone="danger" onPress={() => begin("reverse-dispersal")}>
-              Reverse Dispersal
-            </Button>
-          )}
-        </Card>
-      )}
-      <TicketComments ticketId={id} />
-      <TicketAudit ticketId={id} />
-      <TicketCrew
-        ticket={ticket}
-        canEdit={canWriteDetails}
-        canEditRoster={canRoster}
-        employees={list(eligible.data).filter(
-          (row) => row.vendorId === ticket.vendorId && row.isActive !== false,
-        )}
-        onSaved={refresh}
-      />
-      <Card
-        title="Parts & Labor"
-        icon="wrench"
-        testID="ticket-parts-labor"
-        actions={
-          canWriteDetails ? (
-            <Button
-              disabled={busy}
-              onPress={() =>
-                setNewLine({
-                  type: "labor",
-                  description: "",
-                  quantity: "",
-                  unitPrice: "",
-                })
-              }
-            >
-              Add line item
-            </Button>
-          ) : undefined
-        }
-      >
-        {lines.error && (
-          <Notice kind="error">Unable to load line items.</Notice>
-        )}
-        {list(lines.data).map((row) => (
-          <Subcard key={row.id} title={row.description}>
-            <Row>
-              <TextLine label="Type" value={row.type} />
-              <TextLine label="Quantity" value={row.quantity} />
-              <TextLine label="Unit price" value={formatMoney(row.unitPrice)} />
-              <TextLine
-                label="Total"
-                value={formatMoney(
-                  Number(row.quantity) * Number(row.unitPrice),
-                )}
-              />
-              {canWriteDetails && (
-                <Button
-                  tone="danger"
-                  disabled={busy}
-                  onPress={() => setRemoveLine(row)}
-                >
-                  Remove
-                </Button>
-              )}
-            </Row>
-          </Subcard>
-        ))}
-        {!list(lines.data).length && <Empty>No line items yet.</Empty>}
-        <TextLine
-          label="Tax classification"
-          value={ticket.effectiveTaxTreatment?.replaceAll("_", " ") || "—"}
-        />
-        <TextLine label="Subtotal" value={formatMoney(tax.subtotal)} />
-        <TextLine
-          label="Merchandise tax"
-          value={formatMoney(tax.merchandiseTax)}
-        />
-        <TextLine label="Labor tax" value={formatMoney(tax.laborTax)} />
-        <TextLine label="Total tax" value={formatMoney(tax.taxAmount)} />
-        <Metric label="Total" value={formatMoney(tax.grandTotal)} />
-      </Card>
-      <Card title="Field Notes" icon="book-open">
-        {list(notes.data).map((row) => (
-          <Subcard key={row.id} title={row.createdByName || "Field note"}>
-            <Text style={styles.body}>{row.content}</Text>
-            <Text style={styles.muted}>{formatDate(row.createdAt)}</Text>
-          </Subcard>
-        ))}
-        {canWriteDetails && (
           <>
-            <Field
-              label="Log a field note"
-              value={note}
-              onChangeText={setNote}
-              multiline
-              editable={!busy}
-            />
             <Button
-              busy={busy}
-              disabled={!note.trim()}
+              disabled={
+                busy ||
+                !!edit ||
+                !!action ||
+                schedule ||
+                !!newLine ||
+                !!removeLine
+              }
               onPress={() =>
                 void (async () => {
-                  if (
-                    await run(() =>
-                      api.post(`/api/tickets/${id}/note-logs`, {
-                        content: note.trim(),
-                      }),
-                    )
-                  ) {
-                    setNote("");
-                    await notes.reload();
-                  }
+                  if (!(await polling.manualRefresh()))
+                    setNotice(
+                      "Refresh is paused while a form or request is active. Finish that action and refresh again.",
+                    );
                 })()
               }
             >
-              Log Note
+              Refresh
             </Button>
-          </>
-        )}
-      </Card>
-      <TicketAttention ticket={ticket} />
-      <Card title="Actions" icon="check-square">
-        <Row>
-          {identity.role === "vendor" &&
-            [
-              "draft",
-              "in_progress",
-              "pending_review",
-              "completed",
-              "kicked_back",
-            ].includes(ticket.status) && (
-              <>
-                <Button
-                  disabled={busy || tax.grandTotal <= 0 || assignmentRemoved}
-                  onPress={() => begin("submit")}
-                >
-                  Submit Ticket
-                </Button>
-                <Button tone="danger" onPress={() => begin("cancel")}>
-                  Cancel Job
-                </Button>
-              </>
-            )}
-          {identity.role === "field_employee" &&
-            ["initiated", "draft", "in_progress"].includes(ticket.status) &&
-            !["on_site", "off_site"].includes(ticket.lifecycleState) && (
-              <Button
-                disabled={assignmentRemoved}
-                onPress={() =>
-                  begin(
-                    ticket.lifecycleState === "on_location"
-                      ? "check-in"
-                      : ticket.lifecycleState === "en_route"
-                        ? "on-location"
-                        : "en-route",
-                  )
-                }
-              >
-                {ticket.lifecycleState === "on_location"
-                  ? "Check In"
-                  : ticket.lifecycleState === "en_route"
-                    ? "Record Arrival"
-                    : "Start Travel"}
-              </Button>
-            )}
-          {identity.role === "field_employee" &&
-            ["in_progress", "kicked_back"].includes(ticket.status) && (
-              <Button
-                disabled={assignmentRemoved}
-                onPress={() => begin("check-out")}
-              >
-                Send for Review
-              </Button>
-            )}
-          {ticket.status === "submitted" && canApprove && (
-            <Button
-              disabled={
-                proof.loading ||
-                !!proof.error ||
-                (revision ?? proof.data?.revision) !== proof.data?.revision
-              }
-              onPress={() => begin("approve")}
-            >
-              Approve Ticket
-            </Button>
-          )}
-          {ticket.status === "submitted" && approvalAdmin && (
-            <>
-              <Button tone="danger" onPress={() => begin("kickback")}>
-                Return for Correction
-              </Button>
-              <Button tone="danger" onPress={() => begin("reject-submission")}>
-                Reject Submitted Work
-              </Button>
-            </>
-          )}
-          {identity.role === "admin" &&
-            ["submitted", "approved"].includes(ticket.status) && (
-              <Button onPress={() => begin("unlock")}>
-                Unlock for Editing
-              </Button>
-            )}
-          {approvalAdmin &&
-            !["approved", "cancelled"].includes(ticket.status) && (
-              <Button tone="danger" onPress={() => begin("cancel")}>
-                Cancel Job
-              </Button>
-            )}
-          {["vendor", "admin"].includes(identity.role) &&
-            ticket.status === "cancelled" && (
-              <Button onPress={() => begin("reactivate")}>
-                Restore / Undo Cancel
-              </Button>
-            )}
-          {(ticket.status === "in_progress" &&
-            ["vendor", "admin"].includes(identity.role)) ||
-          (ticket.status === "approved" &&
-            canApproval2 &&
-            ticket.viewerCanDisperseFunds) ? (
-            <Button onPress={() => begin("awaiting-payment")}>
-              Mark Awaiting Payment
-            </Button>
-          ) : null}
-          {ticket.viewerCanDisperseFunds &&
-            ((approvalAdmin &&
-              ["approved", "awaiting_payment"].includes(ticket.status)) ||
-              (canApproval3 && ticket.status === "awaiting_payment")) && (
-              <Button onPress={() => begin("disperse-funds")}>
-                Disperse Funds
-              </Button>
-            )}
-          {ticket.siteLocationId && (
             <Button
               onPress={() =>
-                navigate(
-                  `/safety-report?siteLocationId=${ticket.siteLocationId}&ticketId=${id}`,
-                )
+                void printDocument(`Tracking #${id}`, {
+                  ticket,
+                  lineItems: lines.data,
+                  notes: notes.data,
+                  tax,
+                })
               }
             >
-              Safety Report
+              Print
             </Button>
-          )}
-        </Row>
-      </Card>
-      <Modal
-        visible={!!action}
-        title={actionLabel[action] || "Review ticket action"}
-        busy={busy}
-        onClose={() => !busy && !pending.current && setAction("")}
-        actions={
-          <>
-            <Button
-              disabled={busy || !!pending.current}
-              onPress={() => setAction("")}
-            >
-              Cancel
-            </Button>
-            <Button busy={busy} onPress={() => void perform()}>
-              {pending.current
-                ? "Retry Original Approval"
-                : "Confirm " + (actionLabel[action] || "Action")}
-            </Button>
+            {canEdit &&
+              ["admin", "vendor", "field_employee"].includes(identity.role) && (
+                <Button onPress={() => setSchedule(true)}>
+                  {ticket.scheduledStartAt ? "Scheduled" : "Schedule"}
+                </Button>
+              )}
           </>
         }
       >
         {!!error && <Notice kind="error">{error}</Notice>}
-        <TextLine
-          label={`Ticket #${id}`}
-          value={`${ticket.siteName} · ${ticket.workTypeName}`}
-        />
-        <TextLine
-          label="Current status"
-          value={ticket.status.replaceAll("_", " ")}
-        />
-        {reviewing && (
-          <TextLine
-            label="Reviewed proof revision"
-            value={String(revision ?? proof.data?.revision ?? "Unavailable")}
-          />
-        )}
-        {reasonRequired && (
-          <Field
-            label="Reason"
-            value={form.reason || ""}
-            multiline
-            editable={!busy && !pending.current}
-            onChangeText={(value) => change("reason", value.slice(0, 500))}
-          />
-        )}
-        <Text style={styles.body}>
-          {actionHelp[action] || "Confirm this change to the reviewed ticket."}
-        </Text>
-        {action === "approve" && identity.role === "partner" && (
-          <>
-            <Select
-              label="Vendor rating"
-              value={form.rating}
-              disabled={busy}
-              onChangeValue={(value) => change("rating", value)}
-              options={[
-                { value: "0", label: "Pick a rating" },
-                ...[1, 2, 3, 4, 5].map((value) => ({
-                  value: String(value),
-                  label: `${value} of 5`,
-                })),
-              ]}
-            />
-            <Field
-              label="Review (optional)"
-              value={form.review || ""}
-              onChangeText={(value) => change("review", value)}
-              multiline
-              editable={!busy}
-            />
-          </>
-        )}
-        {action === "en-route" && (
-          <Field
-            label="Starting mileage (optional)"
-            value={form.startingMileage || ""}
-            keyboardType="decimal-pad"
-            editable={!busy}
-            onChangeText={(value) => change("startingMileage", value)}
-          />
-        )}
-        {["awaiting-payment", "disperse-funds"].includes(action) && (
-          <Field
-            label="Note (optional)"
-            value={form.note || ""}
-            editable={!busy && !pending.current}
-            multiline
-            onChangeText={(value) => change("note", value.slice(0, 500))}
-          />
-        )}
-        {action === "disperse-funds" && (
-          <>
-            <Select
-              label="Payment method"
-              value={form.paymentMethod}
-              disabled={busy || !!pending.current}
-              options={[
-                { value: "etf", label: "Electronic transfer" },
-                { value: "check", label: "Check" },
-                { value: "other", label: "Other" },
-              ]}
-              onChangeValue={(value) => change("paymentMethod", value)}
-            />
-            <Field
-              label="Payment reference"
-              value={form.paymentReference || ""}
-              editable={!busy && !pending.current}
-              required={form.paymentMethod === "check"}
-              onChangeText={(value) => change("paymentReference", value)}
-            />
-            <TextLine
-              label="Reviewed ticket total"
-              value={formatMoney(tax.grandTotal)}
-            />
-            <Logo
-              uri={
-                form.paymentReceiptUrl
-                  ? storageUrl(form.paymentReceiptUrl)
-                  : undefined
-              }
-              width={180}
-              height={120}
-            />
-            <Button
-              disabled={busy || !!pending.current}
-              onPress={() =>
-                void run(async () => {
-                  const file = await pickFile("image", { accept: "image/*" });
-                  if (!file) return;
-                  const upload = await api.post<RecordData>(
-                    "/api/storage/uploads/request-url",
-                    {
-                      name: file.name,
-                      size: file.size,
-                      contentType: file.mimeType,
-                    },
-                  );
-                  await uploadFile(upload.uploadURL, {}, file.selectionId);
-                  await api.post("/api/storage/uploads/finalize", {
-                    objectURL: upload.uploadURL,
-                    visibility: "public",
-                  });
-                  change("paymentReceiptUrl", upload.objectPath);
-                }, "Payment receipt attached.")
-              }
-            >
-              Attach Payment Receipt
-            </Button>
-            {!!form.paymentReceiptUrl && (
-              <Button
-                disabled={busy || !!pending.current}
-                onPress={() => change("paymentReceiptUrl", null)}
-              >
-                Remove Receipt Attachment
-              </Button>
-            )}
-          </>
-        )}
-        {pending.current && (
-          <Notice kind="warning">
-            The original payment approval is retained and its fields are locked
-            until the outcome is verified.
+        {polling.paused && (
+          <Notice kind="info">
+            Automatic refresh is paused after an access or rate-limit response.
+            Use Refresh to read the current ticket again.
           </Notice>
         )}
-      </Modal>
-      <Modal
-        visible={!!edit}
-        title="Edit Tracking Details"
-        busy={busy}
-        onClose={() => !busy && setDiscard(true)}
-        actions={
-          <>
-            <Button disabled={busy} onPress={() => setDiscard(true)}>
-              Cancel
-            </Button>
+        {!!notice && <Notice kind="success">{notice}</Notice>}
+        {assignmentRemoved && (
+          <Notice kind="warning">
+            The partner removed this vendor or service assignment. Contact the
+            partner or cancel the ticket. Submission is paused until the
+            assignment is restored.
+          </Notice>
+        )}
+        <Card title="Ticket status" icon="route" testID="ticket-status">
+          <Row>
+            {[
+              "awaiting_acceptance",
+              "initiated",
+              "in_progress",
+              "pending_review",
+              "submitted",
+              "approved",
+              "awaiting_payment",
+              "funds_dispersed",
+            ].map((status) => (
+              <Subcard key={status}>
+                <Text
+                  style={[
+                    styles.status,
+                    ticket.status === status && styles.currentStatus,
+                  ]}
+                >
+                  {status.replaceAll("_", " ")}
+                </Text>
+              </Subcard>
+            ))}
+          </Row>
+          <TextLine
+            label="Office status"
+            value={ticket.status.replaceAll("_", " ")}
+          />
+          <TextLine
+            label="Field lifecycle"
+            value={ticket.lifecycleState?.replaceAll("_", " ") || "—"}
+          />
+          {ticket.unlockedAt && (
+            <Notice>
+              Reopened by {ticket.unlockedByName || "Administrator"} ·{" "}
+              {formatDate(ticket.unlockedAt)} · {ticket.unlockCount || 1}{" "}
+              reopen(s)
+            </Notice>
+          )}
+        </Card>
+        {ticket.status === "awaiting_acceptance" &&
+          identity.role === "vendor" && (
+            <Card title="Work Invitation" icon="mail">
+              <Text style={styles.body}>
+                Review this partner’s ticket scope before accepting.
+              </Text>
+              <Row>
+                <Button onPress={() => begin("accept")}>
+                  Accept Invitation
+                </Button>
+                <Button tone="danger" onPress={() => begin("deny")}>
+                  Deny Invitation
+                </Button>
+              </Row>
+            </Card>
+          )}
+        {["denied", "awaiting_acceptance"].includes(ticket.status) &&
+          ["admin", "partner"].includes(identity.role) && (
+            <NearbyVendors
+              ticketId={id}
+              onSelect={(vendorId) => begin("reinvite", { vendorId })}
+            />
+          )}
+        <Card
+          title="Tracking Details"
+          icon="clipboard-list"
+          testID="ticket-details"
+          actions={
+            canWriteDetails ? (
+              <Button
+                disabled={busy}
+                onPress={() => {
+                  setEdit({
+                    description: ticket.description ?? "",
+                    notes: ticket.notes ?? "",
+                    employee: ticket.gateEmployeeUserId
+                      ? `managed:${ticket.gateEmployeeUserId}`
+                      : String(ticket.fieldEmployeeId ?? "none"),
+                  });
+                  setError("");
+                }}
+              >
+                Edit Details
+              </Button>
+            ) : undefined
+          }
+        >
+          <Grid columns={2}>
+            <TextLine label="Site" value={ticket.siteName} />
+            <Subcard title="Partner">
+              <Logo uri={ticket.partnerLogoUrl} width={200} height={56} />
+              <Text style={styles.body}>{ticket.partnerName}</Text>
+            </Subcard>
+            <Subcard title="Vendor">
+              <Logo uri={ticket.vendorLogoUrl} width={140} height={40} />
+              <Text style={styles.body}>{ticket.vendorName}</Text>
+            </Subcard>
+            <TextLine label="Service" value={ticket.workTypeName} />
+            <TextLine label="AFE" value={ticket.afe || "—"} />
+            <TextLine
+              label="Initiated by"
+              value={ticket.createdByName || "—"}
+            />
+            <TextLine label="Closed by" value={ticket.closedByName || "—"} />
+            <TextLine
+              label="Assigned employee"
+              value={ticket.fieldEmployeeName || "Unassigned"}
+            />
+          </Grid>
+          <Subcard title="Description">
+            <Text style={styles.body}>{ticket.description || "—"}</Text>
+          </Subcard>
+          {ticket.kickbackReason && (
+            <Notice kind="warning">
+              Correction reason: {ticket.kickbackReason}
+            </Notice>
+          )}
+        </Card>
+        <TicketVisits ticketId={id} />
+        <TicketProof
+          ticket={ticket}
+          lines={list(lines.data)}
+          notes={list(notes.data)}
+          history={proof.data}
+          historyError={proof.error}
+          revision={revision}
+          onRevision={setRevision}
+          onSaved={refresh}
+        />
+        {ticket.paymentDispersedAt && (
+          <Card title="Payment Details" icon="dollar-sign">
+            <Grid columns={2}>
+              <TextLine label="Payment method" value={ticket.paymentMethod} />
+              <TextLine
+                label="Reference"
+                value={ticket.paymentReference || "—"}
+              />
+              <TextLine
+                label="Dispersed"
+                value={formatDate(ticket.paymentDispersedAt)}
+              />
+              <TextLine
+                label="Dispersed by"
+                value={ticket.paymentDispersedByName || "—"}
+              />
+            </Grid>
+            {ticket.paymentReceiptUrl && (
+              <>
+                <Logo
+                  uri={storageUrl(ticket.paymentReceiptUrl)}
+                  width={200}
+                  height={140}
+                />
+                <Button
+                  onPress={() =>
+                    void downloadFile(
+                      storageUrl(ticket.paymentReceiptUrl),
+                      `ticket-${id}-payment-receipt`,
+                    )
+                  }
+                >
+                  Open Payment Receipt
+                </Button>
+              </>
+            )}
+            {identity.role === "admin" && (
+              <Button
+                tone="danger"
+                onPress={() => begin("reverse-funds-dispersal")}
+              >
+                Reverse / Void Payment
+              </Button>
+            )}
+            {ticket.viewerCanReverseDispersal && identity.role !== "admin" && (
+              <Button tone="danger" onPress={() => begin("reverse-dispersal")}>
+                Reverse Dispersal
+              </Button>
+            )}
+          </Card>
+        )}
+        <TicketComments ticketId={id} />
+        <TicketAudit ticketId={id} />
+        <TicketCrew
+          ticket={ticket}
+          canEdit={canWriteDetails}
+          canEditRoster={canRoster}
+          employees={list(eligible.data).filter(
+            (row) => row.vendorId === ticket.vendorId && row.isActive !== false,
+          )}
+          onSaved={refresh}
+        />
+        <Card
+          title="Parts & Labor"
+          icon="wrench"
+          testID="ticket-parts-labor"
+          actions={
+            canWriteDetails ? (
+              <Button
+                disabled={busy}
+                onPress={() =>
+                  setNewLine({
+                    type: "labor",
+                    description: "",
+                    quantity: "",
+                    unitPrice: "",
+                  })
+                }
+              >
+                Add line item
+              </Button>
+            ) : undefined
+          }
+        >
+          {lines.error && (
+            <Notice kind="error">Unable to load line items.</Notice>
+          )}
+          {list(lines.data).map((row) => (
+            <Subcard key={row.id} title={row.description}>
+              <Row>
+                <TextLine label="Type" value={row.type} />
+                <TextLine label="Quantity" value={row.quantity} />
+                <TextLine
+                  label="Unit price"
+                  value={formatMoney(row.unitPrice)}
+                />
+                <TextLine
+                  label="Total"
+                  value={formatMoney(
+                    Number(row.quantity) * Number(row.unitPrice),
+                  )}
+                />
+                {canWriteDetails && (
+                  <Button
+                    tone="danger"
+                    disabled={busy}
+                    onPress={() => setRemoveLine(row)}
+                  >
+                    Remove
+                  </Button>
+                )}
+              </Row>
+            </Subcard>
+          ))}
+          {!list(lines.data).length && <Empty>No line items yet.</Empty>}
+          <TextLine
+            label="Tax classification"
+            value={ticket.effectiveTaxTreatment?.replaceAll("_", " ") || "—"}
+          />
+          <TextLine label="Subtotal" value={formatMoney(tax.subtotal)} />
+          <TextLine
+            label="Merchandise tax"
+            value={formatMoney(tax.merchandiseTax)}
+          />
+          <TextLine label="Labor tax" value={formatMoney(tax.laborTax)} />
+          <TextLine label="Total tax" value={formatMoney(tax.taxAmount)} />
+          <Metric label="Total" value={formatMoney(tax.grandTotal)} />
+        </Card>
+        <Card title="Field Notes" icon="book-open">
+          {list(notes.data).map((row) => (
+            <Subcard key={row.id} title={row.createdByName || "Field note"}>
+              <Text style={styles.body}>{row.content}</Text>
+              <Text style={styles.muted}>{formatDate(row.createdAt)}</Text>
+            </Subcard>
+          ))}
+          {canWriteDetails && (
+            <>
+              <Field
+                label="Log a field note"
+                value={note}
+                onChangeText={setNote}
+                multiline
+                editable={!busy}
+              />
+              <Button
+                busy={busy}
+                disabled={!note.trim()}
+                onPress={() =>
+                  void (async () => {
+                    if (
+                      await run(() =>
+                        api.post(`/api/tickets/${id}/note-logs`, {
+                          content: note.trim(),
+                        }),
+                      )
+                    ) {
+                      setNote("");
+                      await notes.reload();
+                    }
+                  })()
+                }
+              >
+                Log Note
+              </Button>
+            </>
+          )}
+        </Card>
+        <TicketAttention ticket={ticket} />
+        <Card title="Actions" icon="check-square">
+          <Row>
+            {identity.role === "vendor" &&
+              [
+                "draft",
+                "in_progress",
+                "pending_review",
+                "completed",
+                "kicked_back",
+              ].includes(ticket.status) && (
+                <>
+                  <Button
+                    disabled={busy || tax.grandTotal <= 0 || assignmentRemoved}
+                    onPress={() => begin("submit")}
+                  >
+                    Submit Ticket
+                  </Button>
+                  <Button tone="danger" onPress={() => begin("cancel")}>
+                    Cancel Job
+                  </Button>
+                </>
+              )}
+            {identity.role === "field_employee" &&
+              ["initiated", "draft", "in_progress"].includes(ticket.status) &&
+              !["on_site", "off_site"].includes(ticket.lifecycleState) && (
+                <Button
+                  disabled={assignmentRemoved}
+                  onPress={() =>
+                    begin(
+                      ticket.lifecycleState === "on_location"
+                        ? "check-in"
+                        : ticket.lifecycleState === "en_route"
+                          ? "on-location"
+                          : "en-route",
+                    )
+                  }
+                >
+                  {ticket.lifecycleState === "on_location"
+                    ? "Check In"
+                    : ticket.lifecycleState === "en_route"
+                      ? "Record Arrival"
+                      : "Start Travel"}
+                </Button>
+              )}
+            {identity.role === "field_employee" &&
+              ["in_progress", "kicked_back"].includes(ticket.status) && (
+                <Button
+                  disabled={assignmentRemoved}
+                  onPress={() => begin("check-out")}
+                >
+                  Send for Review
+                </Button>
+              )}
+            {ticket.status === "submitted" && canApprove && (
+              <Button
+                disabled={
+                  proof.loading ||
+                  !!proof.error ||
+                  (revision ?? proof.data?.revision) !== proof.data?.revision
+                }
+                onPress={() => begin("approve")}
+              >
+                Approve Ticket
+              </Button>
+            )}
+            {ticket.status === "submitted" && approvalAdmin && (
+              <>
+                <Button tone="danger" onPress={() => begin("kickback")}>
+                  Return for Correction
+                </Button>
+                <Button
+                  tone="danger"
+                  onPress={() => begin("reject-submission")}
+                >
+                  Reject Submitted Work
+                </Button>
+              </>
+            )}
+            {identity.role === "admin" &&
+              ["submitted", "approved"].includes(ticket.status) && (
+                <Button onPress={() => begin("unlock")}>
+                  Unlock for Editing
+                </Button>
+              )}
+            {approvalAdmin &&
+              !["approved", "cancelled"].includes(ticket.status) && (
+                <Button tone="danger" onPress={() => begin("cancel")}>
+                  Cancel Job
+                </Button>
+              )}
+            {["vendor", "admin"].includes(identity.role) &&
+              ticket.status === "cancelled" && (
+                <Button onPress={() => begin("reactivate")}>
+                  Restore / Undo Cancel
+                </Button>
+              )}
+            {(ticket.status === "in_progress" &&
+              ["vendor", "admin"].includes(identity.role)) ||
+            (ticket.status === "approved" &&
+              canApproval2 &&
+              ticket.viewerCanDisperseFunds) ? (
+              <Button onPress={() => begin("awaiting-payment")}>
+                Mark Awaiting Payment
+              </Button>
+            ) : null}
+            {ticket.viewerCanDisperseFunds &&
+              ((approvalAdmin &&
+                ["approved", "awaiting_payment"].includes(ticket.status)) ||
+                (canApproval3 && ticket.status === "awaiting_payment")) && (
+                <Button onPress={() => begin("disperse-funds")}>
+                  Disperse Funds
+                </Button>
+              )}
+            {ticket.siteLocationId && (
+              <Button
+                onPress={() =>
+                  navigate(
+                    `/safety-report?siteLocationId=${ticket.siteLocationId}&ticketId=${id}`,
+                  )
+                }
+              >
+                Safety Report
+              </Button>
+            )}
+          </Row>
+        </Card>
+        <Modal
+          visible={!!action}
+          title={actionLabel[action] || "Review ticket action"}
+          busy={busy}
+          onClose={() => !busy && !pending.current && setAction("")}
+          actions={
+            <>
+              <Button
+                disabled={busy || !!pending.current}
+                onPress={() => setAction("")}
+              >
+                Cancel
+              </Button>
+              <Button busy={busy} onPress={() => void perform()}>
+                {pending.current
+                  ? "Retry Original Approval"
+                  : "Confirm " + (actionLabel[action] || "Action")}
+              </Button>
+            </>
+          }
+        >
+          {!!error && <Notice kind="error">{error}</Notice>}
+          <TextLine
+            label={`Ticket #${id}`}
+            value={`${ticket.siteName} · ${ticket.workTypeName}`}
+          />
+          <TextLine
+            label="Current status"
+            value={ticket.status.replaceAll("_", " ")}
+          />
+          {reviewing && (
+            <TextLine
+              label="Reviewed proof revision"
+              value={String(revision ?? proof.data?.revision ?? "Unavailable")}
+            />
+          )}
+          {reasonRequired && (
+            <Field
+              label="Reason"
+              value={form.reason || ""}
+              multiline
+              editable={!busy && !pending.current}
+              onChangeText={(value) => change("reason", value.slice(0, 500))}
+            />
+          )}
+          <Text style={styles.body}>
+            {actionHelp[action] ||
+              "Confirm this change to the reviewed ticket."}
+          </Text>
+          {action === "approve" && identity.role === "partner" && (
+            <>
+              <Select
+                label="Vendor rating"
+                value={form.rating}
+                disabled={busy}
+                onChangeValue={(value) => change("rating", value)}
+                options={[
+                  { value: "0", label: "Pick a rating" },
+                  ...[1, 2, 3, 4, 5].map((value) => ({
+                    value: String(value),
+                    label: `${value} of 5`,
+                  })),
+                ]}
+              />
+              <Field
+                label="Review (optional)"
+                value={form.review || ""}
+                onChangeText={(value) => change("review", value)}
+                multiline
+                editable={!busy}
+              />
+            </>
+          )}
+          {action === "en-route" && (
+            <Field
+              label="Starting mileage (optional)"
+              value={form.startingMileage || ""}
+              keyboardType="decimal-pad"
+              editable={!busy}
+              onChangeText={(value) => change("startingMileage", value)}
+            />
+          )}
+          {["awaiting-payment", "disperse-funds"].includes(action) && (
+            <Field
+              label="Note (optional)"
+              value={form.note || ""}
+              editable={!busy && !pending.current}
+              multiline
+              onChangeText={(value) => change("note", value.slice(0, 500))}
+            />
+          )}
+          {action === "disperse-funds" && (
+            <>
+              <Select
+                label="Payment method"
+                value={form.paymentMethod}
+                disabled={busy || !!pending.current}
+                options={[
+                  { value: "etf", label: "Electronic transfer" },
+                  { value: "check", label: "Check" },
+                  { value: "other", label: "Other" },
+                ]}
+                onChangeValue={(value) => change("paymentMethod", value)}
+              />
+              <Field
+                label="Payment reference"
+                value={form.paymentReference || ""}
+                editable={!busy && !pending.current}
+                required={form.paymentMethod === "check"}
+                onChangeText={(value) => change("paymentReference", value)}
+              />
+              <TextLine
+                label="Reviewed ticket total"
+                value={formatMoney(tax.grandTotal)}
+              />
+              <Logo
+                uri={
+                  form.paymentReceiptUrl
+                    ? storageUrl(form.paymentReceiptUrl)
+                    : undefined
+                }
+                width={180}
+                height={120}
+              />
+              <Button
+                disabled={busy || !!pending.current}
+                onPress={() =>
+                  void run(async () => {
+                    const file = await pickFile("image", { accept: "image/*" });
+                    if (!file) return;
+                    const upload = await api.post<RecordData>(
+                      "/api/storage/uploads/request-url",
+                      {
+                        name: file.name,
+                        size: file.size,
+                        contentType: file.mimeType,
+                      },
+                    );
+                    await uploadFile(upload.uploadURL, {}, file.selectionId);
+                    await api.post("/api/storage/uploads/finalize", {
+                      objectURL: upload.uploadURL,
+                      visibility: "public",
+                    });
+                    change("paymentReceiptUrl", upload.objectPath);
+                  }, "Payment receipt attached.")
+                }
+              >
+                Attach Payment Receipt
+              </Button>
+              {!!form.paymentReceiptUrl && (
+                <Button
+                  disabled={busy || !!pending.current}
+                  onPress={() => change("paymentReceiptUrl", null)}
+                >
+                  Remove Receipt Attachment
+                </Button>
+              )}
+            </>
+          )}
+          {pending.current && (
+            <Notice kind="warning">
+              The original payment approval is retained and its fields are
+              locked until the outcome is verified.
+            </Notice>
+          )}
+        </Modal>
+        <Modal
+          visible={!!edit}
+          title="Edit Tracking Details"
+          busy={busy}
+          onClose={() => !busy && setDiscard(true)}
+          actions={
+            <>
+              <Button disabled={busy} onPress={() => setDiscard(true)}>
+                Cancel
+              </Button>
+              <Button
+                busy={busy}
+                onPress={() =>
+                  void (async () => {
+                    if (!edit) return;
+                    const current = list(eligible.data).filter(
+                      (row) =>
+                        row.vendorId === ticket.vendorId &&
+                        row.isActive !== false,
+                    );
+                    if (
+                      edit.employee !== "none" &&
+                      !current.some(
+                        (row) =>
+                          String(
+                            row.managedUserId
+                              ? `managed:${row.managedUserId}`
+                              : row.id,
+                          ) === edit.employee,
+                      )
+                    ) {
+                      setError(
+                        "The selected employee is no longer eligible. Select an active employee.",
+                      );
+                      return;
+                    }
+                    if (
+                      await run(() =>
+                        api.patch(`/api/tickets/${id}`, {
+                          description: edit.description.trim() || null,
+                          notes: edit.notes.trim() || null,
+                          fieldEmployeeId:
+                            edit.employee !== "none" &&
+                            !edit.employee.startsWith("managed:")
+                              ? Number(edit.employee)
+                              : null,
+                          gateEmployeeUserId: edit.employee.startsWith(
+                            "managed:",
+                          )
+                            ? Number(edit.employee.slice(8))
+                            : null,
+                        }),
+                      )
+                    ) {
+                      setEdit(null);
+                      await query.reload();
+                    }
+                  })()
+                }
+              >
+                Save Changes
+              </Button>
+            </>
+          }
+        >
+          {!!error && <Notice kind="error">{error}</Notice>}
+          {edit && (
+            <>
+              <Select
+                label="Assigned employee"
+                value={edit.employee}
+                disabled={busy}
+                onChangeValue={(employee) => setEdit({ ...edit, employee })}
+                options={[
+                  { value: "none", label: "Unassigned" },
+                  ...list(eligible.data)
+                    .filter(
+                      (row) =>
+                        row.vendorId === ticket.vendorId &&
+                        row.isActive !== false,
+                    )
+                    .map((row) => ({
+                      value: row.managedUserId
+                        ? `managed:${row.managedUserId}`
+                        : String(row.id),
+                      label: `${row.firstName} ${row.lastName}${row.credentialMatch?.status === "recorded_match" ? " · Recorded credentials match" : ""}`,
+                    })),
+                ]}
+              />
+              <Field
+                label="Description"
+                value={edit.description}
+                multiline
+                editable={!busy}
+                onChangeText={(description) =>
+                  setEdit({ ...edit, description })
+                }
+              />
+              <Field
+                label="Notes"
+                value={edit.notes}
+                multiline
+                editable={!busy}
+                onChangeText={(notes) => setEdit({ ...edit, notes })}
+              />
+            </>
+          )}
+        </Modal>
+        <Modal
+          visible={discard}
+          title="Discard tracking changes?"
+          onClose={() => setDiscard(false)}
+          actions={
+            <>
+              <Button onPress={() => setDiscard(false)}>Keep editing</Button>
+              <Button
+                tone="danger"
+                onPress={() => {
+                  setEdit(null);
+                  setDiscard(false);
+                }}
+              >
+                Discard
+              </Button>
+            </>
+          }
+        >
+          <Text style={styles.body}>
+            Unsaved description, notes and assignment changes will be discarded.
+          </Text>
+        </Modal>
+        <Modal
+          visible={!!newLine}
+          title="Add Parts / Labor"
+          busy={busy}
+          onClose={() => !busy && setNewLine(null)}
+          actions={
             <Button
               busy={busy}
               onPress={() =>
                 void (async () => {
-                  if (!edit) return;
-                  const current = list(eligible.data).filter(
-                    (row) =>
-                      row.vendorId === ticket.vendorId &&
-                      row.isActive !== false,
-                  );
                   if (
-                    edit.employee !== "none" &&
-                    !current.some(
-                      (row) =>
-                        String(
-                          row.managedUserId
-                            ? `managed:${row.managedUserId}`
-                            : row.id,
-                        ) === edit.employee,
-                    )
+                    !newLine?.description.trim() ||
+                    !/^\d+(\.\d+)?$/.test(newLine.quantity) ||
+                    Number(newLine.quantity) <= 0 ||
+                    !/^\d+(\.\d+)?$/.test(newLine.unitPrice)
                   ) {
                     setError(
-                      "The selected employee is no longer eligible. Select an active employee.",
+                      "Enter a description, positive quantity, and valid unit price.",
                     );
                     return;
                   }
                   if (
                     await run(() =>
-                      api.patch(`/api/tickets/${id}`, {
-                        description: edit.description.trim() || null,
-                        notes: edit.notes.trim() || null,
-                        fieldEmployeeId:
-                          edit.employee !== "none" &&
-                          !edit.employee.startsWith("managed:")
-                            ? Number(edit.employee)
-                            : null,
-                        gateEmployeeUserId: edit.employee.startsWith("managed:")
-                          ? Number(edit.employee.slice(8))
-                          : null,
+                      api.post(`/api/tickets/${id}/line-items`, {
+                        type: newLine.type,
+                        description: newLine.description.trim(),
+                        quantity: newLine.quantity,
+                        unitPrice: newLine.unitPrice,
                       }),
                     )
                   ) {
-                    setEdit(null);
-                    await query.reload();
+                    setNewLine(null);
+                    await lines.reload();
                   }
                 })()
               }
             >
-              Save Changes
+              Add Line Item
             </Button>
-          </>
-        }
-      >
-        {!!error && <Notice kind="error">{error}</Notice>}
-        {edit && (
-          <>
-            <Select
-              label="Assigned employee"
-              value={edit.employee}
-              disabled={busy}
-              onChangeValue={(employee) => setEdit({ ...edit, employee })}
-              options={[
-                { value: "none", label: "Unassigned" },
-                ...list(eligible.data)
-                  .filter(
-                    (row) =>
-                      row.vendorId === ticket.vendorId &&
-                      row.isActive !== false,
-                  )
-                  .map((row) => ({
-                    value: row.managedUserId
-                      ? `managed:${row.managedUserId}`
-                      : String(row.id),
-                    label: `${row.firstName} ${row.lastName}${row.credentialMatch?.status === "recorded_match" ? " · Recorded credentials match" : ""}`,
-                  })),
-              ]}
-            />
-            <Field
-              label="Description"
-              value={edit.description}
-              multiline
-              editable={!busy}
-              onChangeText={(description) => setEdit({ ...edit, description })}
-            />
-            <Field
-              label="Notes"
-              value={edit.notes}
-              multiline
-              editable={!busy}
-              onChangeText={(notes) => setEdit({ ...edit, notes })}
-            />
-          </>
-        )}
-      </Modal>
-      <Modal
-        visible={discard}
-        title="Discard tracking changes?"
-        onClose={() => setDiscard(false)}
-        actions={
-          <>
-            <Button onPress={() => setDiscard(false)}>Keep editing</Button>
+          }
+        >
+          {!!error && <Notice kind="error">{error}</Notice>}
+          {newLine && (
+            <>
+              <Select
+                label="Type"
+                value={newLine.type}
+                onChangeValue={(type) => setNewLine({ ...newLine, type })}
+                disabled={busy}
+                options={options(["labor", "part", "equipment", "other"])}
+              />
+              {[
+                ["description", "Description"],
+                ["quantity", "Quantity"],
+                ["unitPrice", "Unit price"],
+              ].map(([key, label]) => (
+                <Field
+                  key={key}
+                  label={label}
+                  value={newLine[key]}
+                  editable={!busy}
+                  onChangeText={(value) =>
+                    setNewLine({ ...newLine, [key]: value })
+                  }
+                />
+              ))}
+            </>
+          )}
+        </Modal>
+        <Modal
+          visible={!!removeLine}
+          title="Remove line item?"
+          busy={busy}
+          onClose={() => !busy && setRemoveLine(null)}
+          actions={
             <Button
               tone="danger"
-              onPress={() => {
-                setEdit(null);
-                setDiscard(false);
-              }}
+              busy={busy}
+              onPress={() =>
+                void (async () => {
+                  if (
+                    await run(() =>
+                      api.delete(
+                        `/api/tickets/${id}/line-items/${removeLine?.id}`,
+                      ),
+                    )
+                  ) {
+                    setRemoveLine(null);
+                    await lines.reload();
+                  }
+                })()
+              }
             >
-              Discard
+              Confirm Remove
             </Button>
-          </>
-        }
-      >
-        <Text style={styles.body}>
-          Unsaved description, notes and assignment changes will be discarded.
-        </Text>
-      </Modal>
-      <Modal
-        visible={!!newLine}
-        title="Add Parts / Labor"
-        busy={busy}
-        onClose={() => !busy && setNewLine(null)}
-        actions={
-          <Button
-            busy={busy}
-            onPress={() =>
-              void (async () => {
-                if (
-                  !newLine?.description.trim() ||
-                  !/^\d+(\.\d+)?$/.test(newLine.quantity) ||
-                  Number(newLine.quantity) <= 0 ||
-                  !/^\d+(\.\d+)?$/.test(newLine.unitPrice)
-                ) {
-                  setError(
-                    "Enter a description, positive quantity, and valid unit price.",
-                  );
-                  return;
-                }
-                if (
-                  await run(() =>
-                    api.post(`/api/tickets/${id}/line-items`, {
-                      type: newLine.type,
-                      description: newLine.description.trim(),
-                      quantity: newLine.quantity,
-                      unitPrice: newLine.unitPrice,
-                    }),
-                  )
-                ) {
-                  setNewLine(null);
-                  await lines.reload();
-                }
-              })()
-            }
-          >
-            Add Line Item
-          </Button>
-        }
-      >
-        {!!error && <Notice kind="error">{error}</Notice>}
-        {newLine && (
-          <>
-            <Select
-              label="Type"
-              value={newLine.type}
-              onChangeValue={(type) => setNewLine({ ...newLine, type })}
-              disabled={busy}
-              options={options(["labor", "part", "equipment", "other"])}
-            />
-            {[
-              ["description", "Description"],
-              ["quantity", "Quantity"],
-              ["unitPrice", "Unit price"],
-            ].map(([key, label]) => (
-              <Field
-                key={key}
-                label={label}
-                value={newLine[key]}
-                editable={!busy}
-                onChangeText={(value) =>
-                  setNewLine({ ...newLine, [key]: value })
-                }
-              />
-            ))}
-          </>
-        )}
-      </Modal>
-      <Modal
-        visible={!!removeLine}
-        title="Remove line item?"
-        busy={busy}
-        onClose={() => !busy && setRemoveLine(null)}
-        actions={
-          <Button
-            tone="danger"
-            busy={busy}
-            onPress={() =>
-              void (async () => {
-                if (
-                  await run(() =>
-                    api.delete(
-                      `/api/tickets/${id}/line-items/${removeLine?.id}`,
-                    ),
-                  )
-                ) {
-                  setRemoveLine(null);
-                  await lines.reload();
-                }
-              })()
-            }
-          >
-            Confirm Remove
-          </Button>
-        }
-      >
-        <Text style={styles.body}>{removeLine?.description}</Text>
-      </Modal>
-      <TicketSchedule
-        visible={schedule}
-        ticket={ticket}
-        employees={list(eligible.data).filter(
-          (row) => row.vendorId === ticket.vendorId && row.isActive !== false,
-        )}
-        onClose={() => setSchedule(false)}
-        onSaved={refresh}
-      />
-    </Page>
+          }
+        >
+          <Text style={styles.body}>{removeLine?.description}</Text>
+        </Modal>
+        <TicketSchedule
+          visible={schedule}
+          ticket={ticket}
+          employees={list(eligible.data).filter(
+            (row) => row.vendorId === ticket.vendorId && row.isActive !== false,
+          )}
+          onClose={() => setSchedule(false)}
+          onSaved={refresh}
+        />
+      </Page>
+    </TicketPollingProvider>
   );
 }
 function NearbyVendors({

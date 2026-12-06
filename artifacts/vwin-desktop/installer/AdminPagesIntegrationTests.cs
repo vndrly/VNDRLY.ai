@@ -30,13 +30,14 @@ internal static class AdminPagesIntegrationTests
  static int checks;static Type apiType,deskType;static object api,desk;static HostFixture fixture;
  const BindingFlags F=BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic;
  static object Call(object target,string name,params object[] args){return target.GetType().GetMethod(name,F).Invoke(target,args);}
- static object Wait(object target,string name,params object[] args){var task=(Task)Call(target,name,args);task.GetAwaiter().GetResult();var property=task.GetType().GetProperty("Result");return property==null?null:property.GetValue(task,null);}
+ static object Wait(object target,string name,params object[] args){var task=(Task)Call(target,name,args);while(!task.IsCompleted){var frame=new System.Windows.Threading.DispatcherFrame();System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background,new Action(()=>frame.Continue=false));System.Windows.Threading.Dispatcher.PushFrame(frame);}task.GetAwaiter().GetResult();var property=task.GetType().GetProperty("Result");return property==null?null:property.GetValue(task,null);}
  static void Check(bool value,string label){if(!value)throw new Exception(label);Console.WriteLine("PASS "+label);checks++;}
  static void Rejected(Action action,string label){try{action();}catch(Exception){Check(true,label);return;}throw new Exception("Expected rejection: "+label);}
  static void Set(object target,string key,object value){target.GetType().GetField(key,F).SetValue(target,value);}
  [STAThread] static int Main(string[] args)
  {
   try{
+   SynchronizationContext.SetSynchronizationContext(new System.Windows.Threading.DispatcherSynchronizationContext(System.Windows.Threading.Dispatcher.CurrentDispatcher));
    var assembly=Assembly.LoadFrom(System.IO.Path.GetFullPath(args[0]));apiType=assembly.GetType("WorkHubApi");deskType=assembly.GetType("WorkHubDesk");
    api=Activator.CreateInstance(apiType,true);fixture=new HostFixture();Set(api,"client",new HttpClient(fixture){BaseAddress=new Uri("https://vndrly.ai")} );Set(api,"token","synthetic-token");
    var headers=new Dictionary<string,object>{{"Idempotency-Key","fixture-operation-1"}};
@@ -71,6 +72,22 @@ internal static class AdminPagesIntegrationTests
     Rejected(()=>Call(camera,"LocalUrl",new Uri("https://other.example.test/segment.ts")),"camera playlist cannot change authorized remote origin");
    }finally{((IDisposable)camera).Dispose();}
    Rejected(()=>Wait(desk,"PlayAdminCamera","not-a-channel","Fixture","fixture-context"),"camera channel must be a UUID");
+   fixture.Status=HttpStatusCode.OK;fixture.Content="{}";fixture.Mime="application/json";Set(desk,"companyName",new System.Windows.Controls.TextBlock{Text="Fixture Company"});Set(desk,"adminPath","/vendors/2000000003");
+   var bootstrap=new JavaScriptSerializer().Deserialize<Dictionary<string,object>>(new JavaScriptSerializer().Serialize(Wait(desk,"AdminBootstrap")));
+   var brand=(Dictionary<string,object>)bootstrap["brand"];Check((string)brand["primary"]=="#e6ac00"&&brand["companyLogoUrl"]==null&&brand["squareLogoUrl"]==null,"missing brand uses web primary and nullable logos");
+   Check((string)bootstrap["apiBaseUrl"]=="https://vndrly.ai","bootstrap exposes configured API origin only");
+   var selections=Activator.CreateInstance(deskType.GetField("rnAdminFiles",F).FieldType);Set(desk,"rnAdminFiles",selections);Set(desk,"rnAdminJson",new JavaScriptSerializer{MaxJsonLength=24*1024*1024});
+   byte[] picture;var bitmap=System.Windows.Media.Imaging.BitmapSource.Create(1,1,96,96,System.Windows.Media.PixelFormats.Bgra32,null,new byte[]{0,0,255,255},4);var encoder=new System.Windows.Media.Imaging.PngBitmapEncoder();encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));using(var output=new System.IO.MemoryStream()){encoder.Save(output);picture=output.ToArray();}
+   for(var attempt=0;attempt<24;attempt++){
+    var staged=Call(desk,"AdminStageSelection","fixture.png","image/png",picture,null);var original=(string)staged.GetType().GetProperty("selectionId").GetValue(staged,null);var selected=original;
+    for(var crop=0;crop<3;crop++){var cropped=Call(desk,"AdminCropImage",selected,"{\"x\":0,\"y\":0,\"width\":1,\"height\":1}");selected=(string)cropped.GetType().GetProperty("selectionId").GetValue(cropped,null);if(((System.Collections.IDictionary)selections).Count>2)throw new Exception("Intermediate crop handles leaked");}
+    Call(desk,"AdminReleaseSelection",original);if(((System.Collections.IDictionary)selections).Count!=0)throw new Exception("File release leaked root/cropped selection");
+   }
+   Check(true,"24 repeated choose/crop/release cycles retain no bytes or lifetime quota");
+   Set(desk,"rnAdminUploadUrls",new Dictionary<string,string>());var retryFile=Call(desk,"AdminStageSelection","retry.png","image/png",picture,null);var retryId=(string)retryFile.GetType().GetProperty("selectionId").GetValue(retryFile,null);
+   Wait(desk,"DispatchAdmin","upload",new string[]{"/api/storage/fixture-upload","{}",retryId,"fixture-context"});
+   Check(((System.Collections.IDictionary)selections).Count==1&&Call(desk,"AdminSelectedFile",retryId)!=null,"successful upload retains original bytes for finalize or profile-save retry");
+   Call(desk,"AdminReleaseSelection",retryId);Check(((System.Collections.IDictionary)selections).Count==0,"explicit committed-workflow release clears staged upload bytes");
    Console.WriteLine("RNW host boundary checks passed: "+checks);return 0;
   }catch(Exception error){Console.Error.WriteLine(error);return 1;}
  }

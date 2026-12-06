@@ -1,3 +1,4 @@
+import { useTicketReadSync } from "./ticketPolling";
 import React, { useEffect, useRef, useState } from "react";
 import { Text, StyleSheet } from "react-native";
 import { useAdmin } from "../../shared/context";
@@ -57,6 +58,10 @@ export function TicketCrew({
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const lock = useRef(false);
+  useTicketReadSync(
+    [sessions, summary, roster, tasks],
+    busy || !!correct || !!confirm || !!employee || !!rosterEmployee,
+  );
   async function action(method: string, suffix: string, body?: unknown) {
     if (lock.current) return;
     lock.current = true;
@@ -66,6 +71,8 @@ export function TicketCrew({
       await api.request(method, path + suffix, body);
       setCorrect(null);
       setConfirm(null);
+      setEmployee("");
+      setRosterEmployee("");
       await Promise.all([
         sessions.reload(),
         summary.reload(),
@@ -448,6 +455,7 @@ function CrewTracker({ ticket }: { ticket: RecordData }) {
         ? api.get(`/api/tickets/${ticket.id}/crew-tracker`)
         : Promise.resolve({}),
   );
+  useTicketReadSync([query]);
   if (!allowed) return null;
   return (
     <Card
@@ -564,6 +572,7 @@ function ScheduleForm({
     [certWarnings, setCertWarnings] = useState<RecordData[]>([]),
     [expiring, setExpiring] = useState<RecordData[]>([]);
   const lock = useRef(false);
+  useTicketReadSync([], true);
   useEffect(() => {
     if (query.data) {
       setStart(localDateTime(query.data.scheduledStartAt));

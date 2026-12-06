@@ -24,6 +24,7 @@ internal sealed class WorkHubApi : IDisposable
     }) { BaseAddress = Origin, Timeout = TimeSpan.FromSeconds(20) };
     private readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = 8 * 1024 * 1024 };
     private string token;
+    internal string NativeAdminOrigin {get {return Origin.GetLeftPart(UriPartial.Authority);}}
     internal string EmbeddedSessionToken { get { return token; } }
 
     public async Task SignIn(string username, string password)

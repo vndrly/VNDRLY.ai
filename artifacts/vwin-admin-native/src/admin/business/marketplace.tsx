@@ -1,9 +1,10 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Text, StyleSheet } from "react-native";
 import {
   useAdmin,
   createOperationId,
   openExternal,
+  secureStore,
 } from "../../shared/context";
 import { useRemote } from "../../shared/data";
 import {
@@ -614,22 +615,56 @@ function PartnerRate({
   );
 }
 function JobOffers({ vendorId }: { vendorId: number }) {
-  const { api, contextKey, navigate } = useAdmin();
+  const { api, contextKey, recoveryKey, navigate } = useAdmin();
+  const journalKey = `${recoveryKey}:marketplace-accept:${vendorId}`;
   const query = useRemote<RecordData>(`offers:${contextKey}`, () =>
     api.get(`${root}/vendors/${vendorId}/job-offers`),
   );
   const [selected, setSelected] = useState<RecordData | null>(null),
     [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
-  const operation = useRef<{ id: number; version: number; key: string } | null>(
-      null,
-    ),
+    [error, setError] = useState(""),
+    [recovering, setRecovering] = useState(true);
+  const operation = useRef<{
+      id: number;
+      version: number;
+      key: string;
+      selected: RecordData;
+    } | null>(null),
     lock = useRef(false);
+  useEffect(() => {
+    let active = true;
+    void secureStore
+      .get(journalKey)
+      .then((raw) => {
+        if (!active || !raw) return;
+        const retained = JSON.parse(raw);
+        if (
+          !Number.isSafeInteger(retained.id) ||
+          !Number.isSafeInteger(retained.version) ||
+          typeof retained.key !== "string" ||
+          retained.selected?.id !== retained.id
+        )
+          throw Error(
+            "The retained marketplace approval could not be verified. No write was sent.",
+          );
+        operation.current = retained;
+        setSelected(retained.selected);
+      })
+      .catch((e) => {
+        if (active) setError(friendlyError(e));
+      })
+      .finally(() => {
+        if (active) setRecovering(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [journalKey]);
   const open = (row: RecordData) =>
     ["offered", "vendor_reviewing"].includes(row.status) &&
     Date.parse(row.expiresAt) > Date.now();
   async function run(action: () => Promise<void>) {
-    if (lock.current) return;
+    if (lock.current || recovering) return;
     lock.current = true;
     setBusy(true);
     setError("");
@@ -669,7 +704,7 @@ function JobOffers({ vendorId }: { vendorId: number }) {
           <Text style={styles.body}>{row.scope}</Text>
           {open(row) && (
             <Button
-              disabled={busy}
+              disabled={busy || recovering || !!operation.current}
               onPress={() =>
                 void run(async () => {
                   const current = await api.get<RecordData>(
@@ -727,17 +762,31 @@ function JobOffers({ vendorId }: { vendorId: number }) {
               Decline
             </Button>
             <Button
-              disabled={!selected || !open(selected)}
+              disabled={
+                recovering ||
+                !selected ||
+                (!operation.current && !open(selected))
+              }
               busy={busy}
               onPress={() =>
                 void run(async () => {
                   if (!selected) return;
-                  if (!operation.current)
+                  if (!operation.current) {
+                    if (await secureStore.get(journalKey))
+                      throw Error(
+                        "An earlier marketplace approval is unresolved. Reopen it before starting another acceptance.",
+                      );
                     operation.current = {
                       id: selected.id,
                       version: selected.version,
                       key: await createOperationId(),
+                      selected,
                     };
+                    await secureStore.set(
+                      journalKey,
+                      JSON.stringify(operation.current),
+                    );
+                  }
                   const original = operation.current;
                   if (
                     original.id !== selected.id ||
@@ -752,6 +801,14 @@ function JobOffers({ vendorId }: { vendorId: number }) {
                     { version: original.version },
                     { headers: { "Idempotency-Key": original.key } },
                   );
+                  if (
+                    !Number.isSafeInteger(receipt.ticketId) ||
+                    receipt.ticketId <= 0
+                  )
+                    throw Error(
+                      "The accepted job receipt is unverified. Retry the original approval.",
+                    );
+                  await secureStore.remove(journalKey);
                   operation.current = null;
                   setSelected(null);
                   await query.reload();
@@ -844,7 +901,8 @@ function OfferSummary({ offer }: { offer: RecordData }) {
   );
 }
 function JobTickets({ offer }: { offer: RecordData }) {
-  const { api, contextKey, navigate } = useAdmin();
+  const { api, contextKey, recoveryKey, navigate } = useAdmin();
+  const journalKey = `${recoveryKey}:marketplace-ticket:${offer.id}`;
   const query = useRemote<RecordData>(
     `job-tickets:${contextKey}:${offer.id}`,
     () => api.get(`${root}/job-offers/${offer.id}/tickets`),
@@ -852,11 +910,41 @@ function JobTickets({ offer }: { offer: RecordData }) {
   const [start, setStart] = useState(""),
     [end, setEnd] = useState(""),
     [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [recovering, setRecovering] = useState(true);
   const pending = useRef<RecordData | null>(null),
     lock = useRef(false);
+  useEffect(() => {
+    let active = true;
+    void secureStore
+      .get(journalKey)
+      .then((raw) => {
+        if (!active || !raw) return;
+        const original = JSON.parse(raw);
+        if (
+          typeof original.key !== "string" ||
+          !original.body?.requestedStartAt ||
+          !original.body?.requestedEndAt
+        )
+          throw Error(
+            "The retained shift ticket could not be verified. No write was sent.",
+          );
+        pending.current = original;
+        setStart(original.body.requestedStartAt);
+        setEnd(original.body.requestedEndAt);
+      })
+      .catch((e) => {
+        if (active) setError(friendlyError(e));
+      })
+      .finally(() => {
+        if (active) setRecovering(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [journalKey]);
   async function save() {
-    if (lock.current) return;
+    if (lock.current || recovering) return;
     const from = Date.parse(start),
       to = Date.parse(end);
     if (
@@ -876,19 +964,31 @@ function JobTickets({ offer }: { offer: RecordData }) {
     lock.current = true;
     setBusy(true);
     try {
-      pending.current ??= {
-        body: {
-          requestedStartAt: new Date(from).toISOString(),
-          requestedEndAt: new Date(to).toISOString(),
-        },
-        key: await createOperationId(),
-      };
+      if (!pending.current) {
+        if (await secureStore.get(journalKey))
+          throw Error(
+            "Another original shift ticket is unresolved. Reopen it before starting another.",
+          );
+        pending.current = {
+          body: {
+            requestedStartAt: new Date(from).toISOString(),
+            requestedEndAt: new Date(to).toISOString(),
+          },
+          key: await createOperationId(),
+        };
+        await secureStore.set(journalKey, JSON.stringify(pending.current));
+      }
       const result = await api.request<RecordData>(
         "POST",
         `${root}/job-offers/${offer.id}/tickets`,
         pending.current.body,
         { headers: { "Idempotency-Key": pending.current.key } },
       );
+      if (!Number.isSafeInteger(result.ticketId) || result.ticketId <= 0)
+        throw Error(
+          "The shift ticket receipt is unverified. Retry the original request.",
+        );
+      await secureStore.remove(journalKey);
       pending.current = null;
       await query.reload();
       navigate(`/tickets/${result.ticketId}`);
@@ -912,21 +1012,21 @@ function JobTickets({ offer }: { offer: RecordData }) {
       <Field
         label="Shift start (local date and time)"
         value={start}
-        editable={!busy && !pending.current}
+        editable={!busy && !recovering && !pending.current}
         placeholder="YYYY-MM-DDTHH:mm"
         onChangeText={setStart}
       />
       <Field
         label="Shift end (local date and time)"
         value={end}
-        editable={!busy && !pending.current}
+        editable={!busy && !recovering && !pending.current}
         placeholder="YYYY-MM-DDTHH:mm"
         onChangeText={setEnd}
       />
       {!!error && <Notice kind="error">{error}</Notice>}
       <Button
         busy={busy}
-        disabled={!offer.afeReference?.trim()}
+        disabled={recovering || !offer.afeReference?.trim()}
         onPress={() => void save()}
       >
         {pending.current ? "Retry original ticket" : "Create shift ticket"}

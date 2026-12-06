@@ -6,8 +6,15 @@ import {
   fireEvent,
   waitFor,
   cleanup,
+  act,
 } from "@testing-library/react";
-import { catalogPayload, monthlyCost, subscriptionFields,utf8Base64,textFromBase64 } from "./model";
+import {
+  catalogPayload,
+  monthlyCost,
+  subscriptionFields,
+  utf8Base64,
+  textFromBase64,
+} from "./model";
 vi.mock("react-native", () => ({
   NativeModules: {},
   NativeEventEmitter: class {},
@@ -24,6 +31,9 @@ const state = vi.hoisted(() => ({
   delete: vi.fn(),
   store: new Map<string, string>(),
   navigate: vi.fn(),
+  contextKey: "fixture",
+  recoveryKey: "fixture-origin|1|vendor:7|membership:9",
+  uuid: vi.fn(),
   identity: {
     userId: 1,
     role: "vendor",
@@ -38,13 +48,15 @@ vi.mock("../../shared/context", () => ({
   useAdmin: () => ({
     api: state,
     identity: state.identity,
-    contextKey: "fixture",
+    contextKey: state.contextKey,
+    recoveryKey: state.recoveryKey,
+    locale: "en",
     brand: { primary: "#3273aa" },
     features: { semanticServiceMarketplaceEnabled: false },
     navigate: state.navigate,
     uploadFile: vi.fn(),
   }),
-  createOperationId: async () => "10000000-0000-4000-8000-000000000001",
+  createOperationId: () => state.uuid(),
   secureStore: {
     get: async (key: string) => state.store.get(key) ?? null,
     set: async (key: string, value: string) => {
@@ -148,16 +160,28 @@ import VendorProfile from "./VendorProfile";
 import VendorDashboard from "./VendorDashboard";
 import TicketDetail from "./TicketDetail";
 import { TicketSchedule } from "./ticketCrew";
+import { AdminRequestError } from "../../shared/api";
 import ServicesRates from "./ServicesRates";
 import Employees from "./Employees";
 import { MarketplaceCards } from "./marketplace";
 import { EmployeeLogin, EmployeeCredentials } from "./employeeProfileDetails";
-import {EmployeeLicenses,OutsideTrainingCredit} from "./employeeQualifications";
-import {Enrollment} from "./employeeExtras";
-afterEach(cleanup);
+import {
+  EmployeeLicenses,
+  OutsideTrainingCredit,
+} from "./employeeQualifications";
+import { Enrollment } from "./employeeExtras";
+import { AdministrativeTeam } from "./employeeMemberships";
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 beforeEach(() => {
   vi.clearAllMocks();
   state.identity.role = "vendor";
+  state.identity.vendorId = 7;
+  state.contextKey = "fixture";
+  state.recoveryKey = "fixture-origin|1|vendor:7|membership:9";
+  state.uuid.mockResolvedValue("10000000-0000-4000-8000-000000000001");
   state.store.clear();
   state.get.mockImplementation(async (path: string) => {
     if (path === "/api/vendors/7")
@@ -559,6 +583,10 @@ describe("native Admin business parity", () => {
     ).toBe(true);
     expect(state.store.size).toBe(1);
     const original = state.post.mock.calls[0];
+    cleanup();
+    state.contextKey = "restarted-payment-host";
+    render(<TicketDetail id={44} />);
+    await screen.findByText("Retry Original Approval");
     state.post.mockImplementationOnce(async () => {
       fixture.status = "funds_dispersed";
       fixture.paymentReference = "FIXTURE-44";
@@ -692,7 +720,7 @@ describe("native Admin business parity", () => {
     const fixture = ticketFixture("pending_review"),
       operationId = "10000000-0000-4000-8000-000000000001";
     state.store.set(
-      "rnw:finalize-labor:1:9:44",
+      `${state.recoveryKey}:finalize-labor:44`,
       JSON.stringify({ operationId, expectedUpdatedAt: fixture.updatedAt }),
     );
     const get = state.get.getMockImplementation()!;
@@ -722,9 +750,367 @@ describe("native Admin business parity", () => {
     expect(state.post).not.toHaveBeenCalled();
     expect(state.store.size).toBe(0);
   });
-  it('saves an employer equipment authorization through the canonical license schema without manufacturing a government license',async()=>{state.get.mockResolvedValue([]);render(<EmployeeLicenses employeeId={11} disabled={false}/>);fireEvent.click(screen.getByText('Add Record'));fireEvent.change(screen.getByLabelText('Record type'),{target:{value:'equipment-authorization'}});fireEvent.change(screen.getByLabelText('Authorizing employer'),{target:{value:'Fixture Company'}});fireEvent.change(screen.getByLabelText('Equipment classes / models / capacities'),{target:{value:'Fixture forklift'}});fireEvent.click(screen.getByText('Save Record'));await waitFor(()=>expect(state.request).toHaveBeenCalledWith('POST','/api/field-employees/11/licenses',expect.objectContaining({type:'equipment-authorization',issuer:'Fixture Company',scope:'Fixture forklift',noExpiration:false,number:''}))); });
-  it('records only explicitly selected outside-training topics and review evidence',async()=>{state.get.mockResolvedValue([{familyId:'FIX-1',title:'Fixture Topic',purpose:'Fixture coverage',practicalBoundary:'Separate practical authorization'}]);render(<OutsideTrainingCredit employeeId={11} certificate={{id:12}} disabled={false} onSaved={async()=>{}}/>);fireEvent.click(screen.getByText('Review outside training credit'));await screen.findByText('FIX-1 | Fixture Topic');fireEvent.click(screen.getByLabelText('Verified complete coverage'));fireEvent.change(screen.getByLabelText('Evidence reviewed (syllabus, version, and verification source)'),{target:{value:'Fixture syllabus and issuer record checked.'}});fireEvent.click(screen.getByText('Save Review'));await waitFor(()=>expect(state.put).toHaveBeenCalledWith('/api/field-employees/11/certifications/12/training-credit',{familyIds:['FIX-1'],reviewNote:'Fixture syllabus and issuer record checked.'}));});
-  it('uses the canonical enrollment email preview without sending an invitation and safely decodes the host HTML envelope',async()=>{state.get.mockImplementation(async(path:string)=>path.includes('/preview?')?{base64:utf8Base64('<html><style>hidden-css</style><p>Canonical fixture invitation for José</p><script>never-execute</script></html>'),mimeType:'text/html'}:{entries:{'person:11':{state:'unsent',email:'worker@example.com',expired:false,hasLogin:false}}});render(<Enrollment vendorId={7} personKey="person:11" name="José Fixture" email="worker@example.com"/>);await screen.findByText('SEND');fireEvent.click(screen.getByText('SEND'));fireEvent.click(screen.getByText('Preview email'));await screen.findByText('Canonical fixture invitation for José');expect(screen.queryByText('never-execute')).toBeNull();expect(state.post).not.toHaveBeenCalled();expect(textFromBase64(utf8Base64('José ✓'))).toBe('José ✓');});
+  it("saves an employer equipment authorization through the canonical license schema without manufacturing a government license", async () => {
+    state.get.mockResolvedValue([]);
+    render(<EmployeeLicenses employeeId={11} disabled={false} />);
+    fireEvent.click(screen.getByText("Add Record"));
+    fireEvent.change(screen.getByLabelText("Record type"), {
+      target: { value: "equipment-authorization" },
+    });
+    fireEvent.change(screen.getByLabelText("Authorizing employer"), {
+      target: { value: "Fixture Company" },
+    });
+    fireEvent.change(
+      screen.getByLabelText("Equipment classes / models / capacities"),
+      { target: { value: "Fixture forklift" } },
+    );
+    fireEvent.click(screen.getByText("Save Record"));
+    await waitFor(() =>
+      expect(state.request).toHaveBeenCalledWith(
+        "POST",
+        "/api/field-employees/11/licenses",
+        expect.objectContaining({
+          type: "equipment-authorization",
+          issuer: "Fixture Company",
+          scope: "Fixture forklift",
+          noExpiration: false,
+          number: "",
+        }),
+      ),
+    );
+  });
+  it("records only explicitly selected outside-training topics and review evidence", async () => {
+    state.get.mockResolvedValue([
+      {
+        familyId: "FIX-1",
+        title: "Fixture Topic",
+        purpose: "Fixture coverage",
+        practicalBoundary: "Separate practical authorization",
+      },
+    ]);
+    render(
+      <OutsideTrainingCredit
+        employeeId={11}
+        certificate={{ id: 12 }}
+        disabled={false}
+        onSaved={async () => {}}
+      />,
+    );
+    fireEvent.click(screen.getByText("Review outside training credit"));
+    await screen.findByText("FIX-1 | Fixture Topic");
+    fireEvent.click(screen.getByLabelText("Verified complete coverage"));
+    fireEvent.change(
+      screen.getByLabelText(
+        "Evidence reviewed (syllabus, version, and verification source)",
+      ),
+      { target: { value: "Fixture syllabus and issuer record checked." } },
+    );
+    fireEvent.click(screen.getByText("Save Review"));
+    await waitFor(() =>
+      expect(state.put).toHaveBeenCalledWith(
+        "/api/field-employees/11/certifications/12/training-credit",
+        {
+          familyIds: ["FIX-1"],
+          reviewNote: "Fixture syllabus and issuer record checked.",
+        },
+      ),
+    );
+  });
+  it("uses the canonical enrollment email preview without sending an invitation and safely decodes the host HTML envelope", async () => {
+    state.get.mockImplementation(async (path: string) =>
+      path.includes("/preview?")
+        ? {
+            base64: utf8Base64(
+              "<html><style>hidden-css</style><p>Canonical fixture invitation for José</p><script>never-execute</script></html>",
+            ),
+            mimeType: "text/html",
+          }
+        : {
+            entries: {
+              "person:11": {
+                state: "unsent",
+                email: "worker@example.com",
+                expired: false,
+                hasLogin: false,
+              },
+            },
+          },
+    );
+    render(
+      <Enrollment
+        vendorId={7}
+        personKey="person:11"
+        name="José Fixture"
+        email="worker@example.com"
+      />,
+    );
+    await screen.findByText("SEND");
+    fireEvent.click(screen.getByText("SEND"));
+    fireEvent.click(screen.getByText("Preview email"));
+    await screen.findByText("Canonical fixture invitation for José");
+    expect(screen.queryByText("never-execute")).toBeNull();
+    expect(state.post).not.toHaveBeenCalled();
+    expect(textFromBase64(utf8Base64("José ✓"))).toBe("José ✓");
+  });
+  it("polls ticket reads every 30 seconds, stops on 429, and resumes only after manual refresh", async () => {
+    const fixture = ticketFixture("draft"),
+      get = state.get.getMockImplementation()!;
+    let ticketReads = 0,
+      rateLimit = true;
+    state.get.mockImplementation(async (path: string) => {
+      if (path === "/api/tickets/44") {
+        ticketReads++;
+        if (ticketReads === 2 && rateLimit)
+          throw new AdminRequestError("Slow down", 429);
+      }
+      return get(path);
+    });
+    vi.useFakeTimers();
+    await act(async () => {
+      render(<TicketDetail id={44} />);
+    });
+    expect(ticketReads).toBe(1);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30000);
+    });
+    expect(ticketReads).toBe(2);
+    expect(screen.getByText(/Automatic refresh is paused/)).toBeTruthy();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(90000);
+    });
+    expect(ticketReads).toBe(2);
+    rateLimit = false;
+    await act(async () => {
+      fireEvent.click(screen.getByText("Refresh", { exact: true }));
+    });
+    expect(ticketReads).toBe(3);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30000);
+    });
+    expect(ticketReads).toBe(4);
+    expect(state.post).not.toHaveBeenCalled();
+  });
+  it("keeps draft comments intact and pauses all automatic ticket reads while composing", async () => {
+    ticketFixture("draft");
+    let reads = 0;
+    const get = state.get.getMockImplementation()!;
+    state.get.mockImplementation(async (path: string) => {
+      if (path === "/api/tickets/44") reads++;
+      return get(path);
+    });
+    vi.useFakeTimers();
+    await act(async () => {
+      render(<TicketDetail id={44} />);
+    });
+    fireEvent.change(screen.getByLabelText("Comment"), {
+      target: { value: "Unsent fixture draft" },
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60000);
+    });
+    expect(reads).toBe(1);
+    expect((screen.getByLabelText("Comment") as HTMLInputElement).value).toBe(
+      "Unsent fixture draft",
+    );
+    fireEvent.change(screen.getByLabelText("Comment"), {
+      target: { value: "" },
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30000);
+    });
+    expect(reads).toBe(2);
+    expect(state.post).not.toHaveBeenCalled();
+  });
+  it("requires an explicit owner transfer confirmation and prevents self membership removal", async () => {
+    state.get.mockResolvedValue({
+      ownerUserId: 1,
+      members: [
+        {
+          membershipId: 9,
+          userId: 1,
+          displayName: "Fixture Owner",
+          username: "owner@example.com",
+          role: "admin",
+        },
+        {
+          membershipId: 10,
+          userId: 2,
+          displayName: "Fixture Successor",
+          username: "next@example.com",
+          role: "admin",
+        },
+      ],
+    });
+    render(
+      <AdministrativeTeam
+        vendorId={7}
+        pendingProfiles={[]}
+        onEdit={vi.fn()}
+        onEditPending={vi.fn()}
+        onRemovePending={vi.fn()}
+        onAdd={vi.fn()}
+      />,
+    );
+    await screen.findByText("Transfer Ownership");
+    const remove = screen.getAllByText(
+      "Remove Company Access",
+    ) as HTMLButtonElement[];
+    expect(remove[0].disabled).toBe(true);
+    fireEvent.click(screen.getByText("Transfer Ownership"));
+    expect(state.post).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("Confirm Transfer Ownership"));
+    await waitFor(() =>
+      expect(state.post).toHaveBeenCalledWith(
+        "/api/orgs/vendor/7/transfer-ownership",
+        { userId: 2, confirmOwnership: true },
+      ),
+    );
+  });
+  it("restores an uncertain employee operation across a new host nonce without generating another operation ID", async () => {
+    render(<Employees />);
+    await screen.findByText("Fixture Company Staffing");
+    fireEvent.click(screen.getByText("Add Employee"));
+    await screen.findByLabelText("First name");
+    fireEvent.change(screen.getByLabelText("First name"), {
+      target: { value: "Restart" },
+    });
+    fireEvent.change(screen.getByLabelText("Last name"), {
+      target: { value: "Fixture" },
+    });
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "restart@example.com" },
+    });
+    state.post.mockRejectedValueOnce(Error("Network request failed"));
+    fireEvent.click(screen.getByText("Save Profile"));
+    await screen.findByText("Retry original employee save");
+    const original = state.post.mock.calls[0];
+    expect(state.uuid).toHaveBeenCalledTimes(1);
+    cleanup();
+    state.contextKey = "new-host-nonce";
+    render(<Employees />);
+    await screen.findByText("Fixture Company Staffing");
+    fireEvent.click(screen.getByText("Add Employee"));
+    await screen.findByText("Retry original employee save");
+    expect(
+      (screen.getByLabelText("First name") as HTMLInputElement).value,
+    ).toBe("Restart");
+    expect(
+      (screen.getByLabelText("First name") as HTMLInputElement).disabled,
+    ).toBe(true);
+    fireEvent.click(screen.getByText("Retry original employee save"));
+    await waitFor(() => expect(state.post).toHaveBeenCalledTimes(2));
+    expect(state.post.mock.calls[1]).toEqual(original);
+    expect(state.uuid).toHaveBeenCalledTimes(1);
+    expect([...state.store.keys()][0]).toBe(
+      `${state.recoveryKey}:staff-profile:7`,
+    );
+  });
+  it("recovers the original marketplace acceptance after restart while a different company sees no retained approval", async () => {
+    const offer = {
+      id: 21,
+      version: 3,
+      status: "vendor_reviewing",
+      expiresAt: "2099-01-01",
+      scope: "Fixture service",
+      commercialSnapshot: { unitPrice: 100, currency: "USD", unit: "per_hour" },
+    };
+    const get = state.get.getMockImplementation()!;
+    state.get.mockImplementation(async (path: string) =>
+      path.includes("/vendors/8/job-offers")
+        ? { items: [] }
+        : path.includes("/job-offers")
+          ? path.endsWith("/21")
+            ? offer
+            : { items: [offer] }
+          : get(path),
+    );
+    render(<MarketplaceCards vendorId={7} />);
+    await screen.findByText("Review offer");
+    fireEvent.click(screen.getByText("Review offer"));
+    await screen.findByText("Confirm Accept");
+    state.request.mockRejectedValueOnce(Error("Network request failed"));
+    fireEvent.click(screen.getByText("Confirm Accept"));
+    await screen.findByText("Retry original acceptance");
+    const original = state.request.mock.calls[0],
+      originalRecovery = state.recoveryKey;
+    expect(state.uuid).toHaveBeenCalledTimes(1);
+    cleanup();
+    state.contextKey = "company-eight-nonce";
+    state.identity.vendorId = 8;
+    state.recoveryKey = "fixture-origin|1|vendor:8|membership:9";
+    render(<MarketplaceCards vendorId={8} />);
+    await screen.findByText("No job offers.");
+    expect(screen.queryByText("Retry original acceptance")).toBeNull();
+    expect(state.request).toHaveBeenCalledTimes(1);
+    expect(state.store.has(`${originalRecovery}:marketplace-accept:7`)).toBe(
+      true,
+    );
+    cleanup();
+    state.identity.vendorId = 7;
+    state.recoveryKey = originalRecovery;
+    state.contextKey = "fresh-vendor-seven-nonce";
+    render(<MarketplaceCards vendorId={7} />);
+    await screen.findByText("Retry original acceptance");
+    state.request.mockResolvedValueOnce({ ticketId: 99 });
+    fireEvent.click(screen.getByText("Retry original acceptance"));
+    await waitFor(() =>
+      expect(state.navigate).toHaveBeenCalledWith("/tickets/99"),
+    );
+    expect(state.request.mock.calls[1]).toEqual(original);
+    expect(state.uuid).toHaveBeenCalledTimes(1);
+    expect(state.store.size).toBe(0);
+  });
+  it("restores an uncertain accepted-job shift ticket with its exact dates and Idempotency-Key", async () => {
+    const offer = {
+      id: 21,
+      status: "accepted",
+      version: 3,
+      createdTicketId: 99,
+      scope: "Fixture service",
+      afeReference: "AFE-FIX",
+      scheduledStartAt: "2026-12-10T00:00:00Z",
+      scheduledEndAt: "2026-12-11T00:00:00Z",
+    };
+    state.get.mockImplementation(async (path: string) =>
+      path.includes("/vendors/7/job-offers")
+        ? { items: [offer] }
+        : path.endsWith("/job-offers/21/tickets")
+          ? { items: [] }
+          : { items: [] },
+    );
+    render(<MarketplaceCards vendorId={7} />);
+    await screen.findByLabelText("Shift start (local date and time)");
+    fireEvent.change(
+      screen.getByLabelText("Shift start (local date and time)"),
+      { target: { value: "2026-12-10T10:00:00Z" } },
+    );
+    fireEvent.change(screen.getByLabelText("Shift end (local date and time)"), {
+      target: { value: "2026-12-10T12:00:00Z" },
+    });
+    state.request.mockRejectedValueOnce(Error("Network request failed"));
+    fireEvent.click(screen.getByText("Create shift ticket"));
+    await screen.findByText("Retry original ticket");
+    const original = state.request.mock.calls[0];
+    cleanup();
+    state.contextKey = "restart-shift-nonce";
+    render(<MarketplaceCards vendorId={7} />);
+    await screen.findByText("Retry original ticket");
+    expect(
+      (
+        screen.getByLabelText(
+          "Shift start (local date and time)",
+        ) as HTMLInputElement
+      ).disabled,
+    ).toBe(true);
+    state.request.mockResolvedValueOnce({ ticketId: 100 });
+    fireEvent.click(screen.getByText("Retry original ticket"));
+    await waitFor(() =>
+      expect(state.navigate).toHaveBeenCalledWith("/tickets/100"),
+    );
+    expect(state.request.mock.calls[1]).toEqual(original);
+    expect(state.uuid).toHaveBeenCalledTimes(1);
+    expect(state.store.size).toBe(0);
+  });
   it("preserves partner-scoped catalog updates and exact cents/monthly equivalents", () => {
     expect(
       catalogPayload(

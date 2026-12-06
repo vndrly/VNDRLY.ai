@@ -1,3 +1,4 @@
+import { useTicketReadSync } from "./ticketPolling";
 import React, { useEffect, useRef, useState } from "react";
 import { Text, StyleSheet } from "react-native";
 import { useAdmin, pickFile } from "../../shared/context";
@@ -42,6 +43,10 @@ export function TicketComments({ ticketId }: { ticketId: number }) {
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const lock = useRef(false);
+  useTicketReadSync(
+    [query, participants],
+    busy || !!content.trim() || !!attachments.length || !!edit || !!remove,
+  );
   async function run(work: () => Promise<unknown>) {
     if (lock.current) return false;
     lock.current = true;
@@ -400,6 +405,7 @@ function Flag({ ticketId, status }: { ticketId: number; status: string }) {
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const lock = useRef(false);
+  useTicketReadSync([query], busy || reason !== (query.data?.reason ?? ""));
   useEffect(() => {
     if (query.data?.reason) setReason(query.data.reason);
   }, [query.data]);
@@ -460,6 +466,7 @@ function Nudges({ ticketId }: { ticketId: number }) {
     [notice, setNotice] = useState("");
   const directions = nudgeDirectionsForRole(identity.role),
     lock = useRef(false);
+  useTicketReadSync([query], busy || !!message.trim() || !!confirm);
   async function send() {
     if (lock.current) return;
     lock.current = true;

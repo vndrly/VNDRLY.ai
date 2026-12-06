@@ -51,11 +51,11 @@ WebView, WPF property renderer, or arbitrary object dump renders these pages.
 ## Verification and boundaries
 
 `pnpm exec vitest run --config artifacts/vwin-admin-native/tests/operations.vitest.config.ts`
-passed 11 focused behavior tests (`.local/dec6-rnw-operations-tests.log`): exact
+passed 14 focused behavior tests (`.local/dec6-rnw-operations-tests.log`): exact
 frozen financial replay, cross-context isolation, CSV mapping / preview-before-
 apply, Analytics card order / uncertainty, bottom-positioned Flagged Tickets,
 CSV/money/UTF-8/map/period invariants, and canonical invoice uncertain-payment
-ledger readback without duplicate writes, vendor site-detail readonly card order, camera UUID/online eligibility routing, crew replay controls/actual exported ping rows, and unresolved finance retention after authority revocation.
+ledger readback without duplicate writes, vendor site-detail readonly card order, camera UUID/online eligibility routing, crew replay controls/actual exported ping rows, unresolved finance retention after authority revocation, and preservation of edited late-fee values after a failed save/server refresh.
 
 These tests deliberately mock native controls to exercise page behavior. They
 are **not** evidence of actual Windows rendering. Actual RNW bundle/native host
@@ -73,3 +73,26 @@ native frame player; signed playback URLs are not passed to JavaScript.
 Actual stream playback remains a runtime verification item. QR print sends the
 actual image data URI to native structured-document printing, rather than an
 HTML document or a text-only substitute.
+
+
+## Durable recovery scope correction
+
+Financial recovery storage uses the shared stable `useAdmin().recoveryKey`
+(API origin, user, vendor/partner, and active membership scope). It does not use
+`contextKey`, whose per-process nonce correctly guards stale requests but cannot
+identify a journal after restart. Billing's in-memory attempts map uses the same
+stable scope. Request guards, cache keys, and transient cleanup retain
+`contextKey`; async writes capture their original stable journal key before
+awaiting host calls.
+
+The two actual operations secure-storage consumers are `BillingPayroll.tsx`
+and `Invoices.tsx`; all get/set/remove calls were checked. A changed account
+scope clears the displayed pending operation without deleting or reusing the
+previous company's journal. A new process nonce with the same stable scope
+restores the exact original financial payload/operation ID, or canonical invoice
+readback protection. The restart regression reloads the Billing module so its
+in-memory map is empty, proving recovery comes from durable storage.
+
+Focused recovery run: 14 tests passed, including process-nonce changes and
+company isolation (`.local/dec6-rnw-operations-recovery-tests.log`). No external
+business writes were used.

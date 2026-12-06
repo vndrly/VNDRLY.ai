@@ -1,3 +1,4 @@
+import { AdministrativeTeam } from "./employeeMemberships";
 import React, { useRef, useState } from "react";
 import { Text, StyleSheet } from "react-native";
 import { useAdmin, createOperationId, secureStore } from "../../shared/context";
@@ -165,6 +166,12 @@ function Roster() {
         </Row>
         <AdministrativeTeam
           vendorId={vendorId}
+          pendingProfiles={list(roster.data?.office).filter((person) =>
+            person.roles?.includes("Administrative Team"),
+          )}
+          onEditPending={setPerson}
+          onRemovePending={setRemove}
+          onAdd={() => add("Office Staff", "Team Member")}
           onEdit={(row) => {
             const found = all.find(
               (person) =>
@@ -212,7 +219,8 @@ function Roster() {
           .map((group) => {
             const rows = filtered.filter((row) =>
               group.category === "staff"
-                ? workforceCategories(row, access(row.id)).length === 0
+                ? workforceCategories(row, access(row.id)).length === 0 &&
+                  !row.roles?.includes("Administrative Team")
                 : group.category === "gate_supervisor"
                   ? workforceDisplayRoles("gate", row, access(row.id)).includes(
                       "gate_supervisor",
@@ -517,34 +525,6 @@ function DefineRoles({
     </Card>
   );
 }
-function AdministrativeTeam({
-  vendorId,
-  onEdit,
-}: {
-  vendorId: number;
-  onEdit: (row: RecordData) => void;
-}) {
-  const { api, contextKey } = useAdmin();
-  const query = useRemote<RecordData>(`members:${contextKey}`, () =>
-    api.get(`/api/orgs/vendor/${vendorId}/members`),
-  );
-  return (
-    <Subcard title="Administrative Team">
-      {query.error && (
-        <Notice kind="error">Unable to load administrative members.</Notice>
-      )}
-      {list(query.data, "members")
-        .filter((row) => ["admin", "member", "ap"].includes(row.role))
-        .map((row) => (
-          <Row key={row.membershipId}>
-            <TextLine label={row.displayName} value={row.username} />
-            <Text style={styles.muted}>{row.role}</Text>
-            <Button onPress={() => onEdit(row)}>Edit staff</Button>
-          </Row>
-        ))}
-    </Subcard>
-  );
-}
 function StaffEditor({
   person,
   defaultType,
@@ -589,9 +569,9 @@ function StaffForm({
   onClose,
   onSaved,
 }: any) {
-  const { api, identity, contextKey } = useAdmin();
+  const { api, identity, contextKey, recoveryKey } = useAdmin();
   const actionPath = `/api/vendors/${vendorId}/staff-profile-actions`,
-    scope = `rnw:staff-profile:${identity.userId}:${vendorId}`;
+    scope = `${recoveryKey}:staff-profile:${vendorId}`;
   const roles = [
     ...(roleCatalog?.version
       ? roleCatalog.entries.map((row: RecordData) => ({
@@ -658,7 +638,9 @@ function StaffForm({
           phone: saved?.phone ?? "",
           jobTitle: primary,
           photoUrl: saved?.photoUrl ?? null,
-          roles: saved?.roles ?? [],
+          roles:
+            saved?.roles ??
+            (defaultRole === "Team Member" ? ["Administrative Team"] : []),
           staffType: type,
           duties: (saved?.roles ?? []).filter(
             (label: string) =>
@@ -786,7 +768,7 @@ function StaffForm({
         command = {
           targetPersonId: person?.id || null,
           accountUserId: person?.accountUserId ?? null,
-          contextKey,
+          recoveryKey,
           actor: canonical.actor,
           form,
           access,
@@ -810,7 +792,7 @@ function StaffForm({
       if (receipt.status !== "committed") {
         const live = await read(command.body.profileId);
         if (
-          command.contextKey !== contextKey ||
+          command.recoveryKey !== recoveryKey ||
           JSON.stringify(live.actor) !== JSON.stringify(command.actor)
         )
           throw Error(

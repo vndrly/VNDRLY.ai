@@ -1,3 +1,4 @@
+import { useTicketReadSync } from "./ticketPolling";
 import React, { useEffect, useRef, useState } from "react";
 import { Text, View, Image, Pressable, StyleSheet } from "react-native";
 import {
@@ -230,6 +231,7 @@ function GateEvidence({ ticketId }: { ticketId: number }) {
     `gate-proof:${contextKey}:${ticketId}`,
     () => api.get(`/api/tickets/${ticketId}/gate-proof`),
   );
+  useTicketReadSync([query]);
   return (
     <Subcard title="Gate Proof">
       {query.loading ? (
@@ -298,8 +300,8 @@ function LaborFinalize({
   ticket: RecordData;
   onSaved: () => Promise<void>;
 }) {
-  const { api, identity, contextKey } = useAdmin();
-  const storageKey = `rnw:finalize-labor:${identity.userId}:${identity.activeMembershipId}:${ticket.id}`;
+  const { api, identity, contextKey, recoveryKey } = useAdmin();
+  const storageKey = `${recoveryKey}:finalize-labor:${ticket.id}`;
   const [attempt, setAttempt] = useState<TicketLaborFinalizationInput | null>(
       null,
     ),
@@ -333,6 +335,7 @@ function LaborFinalize({
       setReview(false);
     }
   }, [ticket.updatedAt]);
+  useTicketReadSync([], busy || review || !!attempt);
   if (!ticket.viewerCanFinalizeLabor && !attempt && !message) return null;
   async function finalize() {
     if (lock.current) return;
@@ -422,6 +425,7 @@ export function TicketVisits({ ticketId }: { ticketId: number }) {
   const [selected, setSelected] = useState<string | null>(null),
     [routeOpen, setRouteOpen] = useState(false);
   const data = query.data;
+  useTicketReadSync([query]);
   return (
     <Card
       title="Site Visit Summary"
@@ -759,6 +763,7 @@ export function TicketAudit({ ticketId }: { ticketId: number }) {
     [role, setRole] = useState(""),
     [from, setFrom] = useState(""),
     [to, setTo] = useState("");
+  useTicketReadSync([transitions, unlocks]);
   const rows = list(transitions.data).filter(
     (row) =>
       (!kind || transitionKind(row) === kind) &&

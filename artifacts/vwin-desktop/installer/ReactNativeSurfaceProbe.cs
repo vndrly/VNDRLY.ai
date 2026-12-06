@@ -1,0 +1,65 @@
+// Isolated fixture-only RNW probe. It never restores real sessions or sends HTTP.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading.Tasks;
+using System.Web.Script.Serialization;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Threading;
+internal static class ReactNativeSurfaceProbe
+{
+ static readonly JavaScriptSerializer Json=new JavaScriptSerializer{MaxJsonLength=24*1024*1024};
+ static readonly BindingFlags F=BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic;
+ static string folder,route="/vendors/2000000003",logo,control;static object surface;static Window window;static int reads,blocked;static string failure,lastCommand;static readonly List<string> paths=new List<string>();
+ static object Bootstrap(){return new{route,contextKey="isolated-rnw-fixture",identity=new{userId=2000000001,role="vendor",membershipRole="admin",displayName="Fixture Administrator",vendorId=2000000003,partnerId=(int?)null,activeMembershipId=2000000002,orgName="Field Services Fixture"},brand=new{primary="#152A43",accent="#08B5D5",companyLogoUrl=logo,squareLogoUrl=logo},locale="en",features=new{semanticServiceMarketplaceEnabled=true,accountingEnabled=false,taxReportingEnabled=false}};}
+ static Task<object> Dispatch(string method,string[] args)
+ {
+  object value=null;
+  if(method=="getBootstrap")value=Bootstrap();
+  else if(method=="request"){
+   if(args[0]!="GET"){blocked++;value=new{status=403,body=new{message="Business mutations are blocked by the isolated fixture probe."}};}
+   else{reads++;var path=args[1].Split('?')[0];paths.Add(path);object body=new{items=new object[0]};
+    if(path=="/api/vendors/2000000003")body=new{id=2000000003,name="Field Services Fixture",logoUrl=logo,logoSquareUrl=logo,createdAt="2020-02-14T00:00:00Z",physicalAddress="125 Industrial Way, Midland, TX 79701",billingAddress="PO Box 125, Midland, TX 79702",businessPhone="4325550100",hoursOfOperation="Monday–Friday, 7 AM–5 PM",stateTaxId="Fixture state ID",federalTaxId="Fixture federal ID",blurb="Field service crews supporting safe, reliable operations with experienced people and responsive service.",contactName="Fixture Administrator",contactEmail="office@example.test"};
+    else if(path.EndsWith("/ratings"))body=new{average=4.8,count=12,ratings=new object[0]};
+    else if(path.EndsWith("/work-types"))body=new{items=new[]{new{id=7,name="Field Service",selected=true,unit="per_hour",unitPrice="125.00",currency="USD"}}};
+    else if(path.EndsWith("/operating-area"))body=new{operatingRadiusMiles=150,latitude=31.9973,longitude=-102.0779};
+    else if(path.EndsWith("/partner-relationships"))body=new{items=new object[0]};
+    else if(path.EndsWith("/transcription-policy"))body=new{enabled=false,retentionDays=30};
+    else if(path.Contains("/connections"))body=new{connections=new object[0]};
+    else if(path=="/api/marketplace/service-requests")body=new{items=new object[0]};
+    value=new{status=200,body};
+   }
+  }
+  else if(method=="navigate"){route=args[0];var notify=(Task)surface.GetType().GetMethod("Notify",F).Invoke(surface,new object[]{"VWinAdminRouteChanged",Json.Serialize(Bootstrap())});value=true;}
+  else if(method=="createOperationId")value=Guid.NewGuid().ToString();
+  else if(method=="getSecureValue")value=null;
+  else if(method=="resolveImage")value=logo;
+  else throw new InvalidOperationException("This isolated probe blocks " + method);
+  SaveProof();return Task.FromResult(value);
+ }
+ static void SaveProof(){if(folder==null||window==null)return;var hwnd=new WindowInteropHelper(window).Handle;var nodes=new List<object>();if(hwnd!=IntPtr.Zero)EnumChildWindows(hwnd,(child,data)=>{uint pid;GetWindowThreadProcessId(child,out pid);Rect rect;GetWindowRect(child,out rect);nodes.Add(new{hwnd=child.ToInt64(),pid,left=rect.Left,top=rect.Top,width=rect.Right-rect.Left,height=rect.Bottom-rect.Top,dpi=GetDpiForWindow(child),isDescendant=IsChild(hwnd,child)});return true;},IntPtr.Zero);File.WriteAllText(Path.Combine(folder,"probe-state.json"),Json.Serialize(new{timestamp=DateTime.UtcNow.ToString("o"),fixtureOnly=true,networkRequests=0,reads,blockedMutations=blocked,paths=paths.ToArray(),route,hostPid=Process.GetCurrentProcess().Id,hostHwnd=hwnd.ToInt64(),parentDpi=hwnd==IntPtr.Zero?0:GetDpiForWindow(hwnd),width=window.ActualWidth,height=window.ActualHeight,childWindows=nodes,failure}));}
+ [STAThread] static int Main(string[] args){try{
+  folder=Path.GetFullPath(args[1]);Directory.CreateDirectory(folder);control=Path.Combine(folder,"probe-control.json");logo="data:image/png;base64,"+Convert.ToBase64String(File.ReadAllBytes(args[2]));
+  var app=new Application{ShutdownMode=ShutdownMode.OnMainWindowClose};var assembly=Assembly.LoadFrom(Path.GetFullPath(args[0]));var type=assembly.GetType("ReactNativeAdminSurface");
+  SynchronizationContextInstall();surface=Activator.CreateInstance(type,F,null,new object[]{(Func<string,string[],Task<object>>)Dispatch,(Action<string>)(message=>{failure=message;SaveProof();})},null);
+  window=new Window{Title="V/Win .7 React Native Admin · isolated fixture probe",Width=1180,Height=820,Left=50,Top=60,ShowActivated=false,Background=new SolidColorBrush(Color.FromRgb(36,36,36)),Content=(UIElement)surface};
+  window.SizeChanged+=(s,e)=>SaveProof();window.Closed+=(s,e)=>{((IDisposable)surface).Dispose();SaveProof();};
+  var timer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(1)};timer.Tick+=(s,e)=>{if(File.Exists(control)){var raw=File.ReadAllText(control);if(raw!=lastCommand){lastCommand=raw;var command=Json.DeserializeObject(raw) as Dictionary<string,object>;var action=Convert.ToString(command["action"]);if(action=="resize"){window.Width=Convert.ToDouble(command["width"]);window.Height=Convert.ToDouble(command["height"]);}else if(action=="route"){route=Convert.ToString(command["route"]);var task=(Task)type.GetMethod("Notify",F).Invoke(surface,new object[]{"VWinAdminRouteChanged",Json.Serialize(Bootstrap())});}else if(action=="close"){window.Close();}}}SaveProof();};timer.Start();app.Run(window);return 0;
+ }catch(Exception error){if(folder!=null)File.WriteAllText(Path.Combine(folder,"probe-error.txt"),error.ToString());Console.Error.WriteLine(error);return 1;}}
+ static void SynchronizationContextInstall(){System.Threading.SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));}
+ struct Rect{public int Left,Top,Right,Bottom;}
+ delegate bool Callback(IntPtr hwnd,IntPtr data);
+ [DllImport("user32.dll")]static extern bool EnumChildWindows(IntPtr parent,Callback callback,IntPtr data);
+ [DllImport("user32.dll")]static extern uint GetWindowThreadProcessId(IntPtr hwnd,out uint pid);
+ [DllImport("user32.dll")]static extern bool GetWindowRect(IntPtr hwnd,out Rect rect);
+ [DllImport("user32.dll")]static extern uint GetDpiForWindow(IntPtr hwnd);
+ [DllImport("user32.dll")]static extern bool IsChild(IntPtr parent,IntPtr child);
+}

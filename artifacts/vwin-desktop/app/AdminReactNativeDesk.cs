@@ -23,7 +23,7 @@ internal sealed partial class WorkHubDesk
     private Dictionary<string,object> rnAdminSession;
     private string rnAdminContextKey;
     private readonly JavaScriptSerializer rnAdminJson=new JavaScriptSerializer {MaxJsonLength=24*1024*1024};
-    private sealed class AdminSelection {internal string Name,Mime,Context;internal byte[] Bytes;}
+    private sealed class AdminSelection {internal string Name,Mime,Context,OriginalId;internal byte[] Bytes;internal DateTime Accessed=DateTime.UtcNow;}
     private readonly Dictionary<string,AdminSelection> rnAdminFiles=new Dictionary<string,AdminSelection>();
     private readonly Dictionary<string,string> rnAdminUploadUrls=new Dictionary<string,string>();
     private async Task<object> OpenNativeAdmin(string path)
@@ -65,8 +65,9 @@ internal sealed partial class WorkHubDesk
         var vendor=WorkHubApi.Number(rnAdminSession,"vendorId");var partner=WorkHubApi.Number(rnAdminSession,"partnerId");
         var brand=vendor>0||partner>0?await api.Brand(vendor,partner):new Dictionary<string,object>();
         await EnsureAdminContext(rnAdminContextKey);
-        return new{route=adminPath,contextKey=rnAdminContextKey,apiBaseUrl="https://vndrly.ai",identity=new{userId=WorkHubApi.Number(rnAdminSession,"userId"),role=WorkHubApi.Text(current,"role"),membershipRole=WorkHubApi.Text(current,"membershipRole"),displayName=WorkHubApi.Text(current,"displayName"),availableMemberships=memberships,vendorId=vendor,partnerId=partner,activeMembershipId=WorkHubApi.Get(rnAdminSession,"activeMembershipId"),orgName=companyName.Text},brand=new{primary=WorkHubApi.Text(brand,"brandPrimaryColor"),accent=WorkHubApi.Text(brand,"brandAccentColor"),companyLogoUrl=WorkHubApi.Text(brand,"logoUrl"),squareLogoUrl=WorkHubApi.Text(brand,"logoSquareUrl")},locale="en",features=new{semanticServiceMarketplaceEnabled=true,accountingEnabled=false,taxReportingEnabled=false}};
+        return new{route=adminPath,contextKey=rnAdminContextKey,apiBaseUrl=api.NativeAdminOrigin,identity=new{userId=WorkHubApi.Number(rnAdminSession,"userId"),role=WorkHubApi.Text(current,"role"),membershipRole=WorkHubApi.Text(current,"membershipRole"),displayName=WorkHubApi.Text(current,"displayName"),availableMemberships=memberships,vendorId=vendor,partnerId=partner,activeMembershipId=WorkHubApi.Get(rnAdminSession,"activeMembershipId"),orgName=companyName.Text},brand=new{primary=AdminOptionalText(brand,"brandPrimaryColor")??"#e6ac00",accent=AdminOptionalText(brand,"brandAccentColor"),companyLogoUrl=AdminOptionalText(brand,"logoUrl"),squareLogoUrl=AdminOptionalText(brand,"logoSquareUrl")},locale="en",features=new{semanticServiceMarketplaceEnabled=true,accountingEnabled=false,taxReportingEnabled=false}};
     }
+    private static string AdminOptionalText(Dictionary<string,object> value,string key){var text=WorkHubApi.Text(value,key);return string.IsNullOrWhiteSpace(text)?null:text;}
     private async Task<object> DispatchAdmin(string method,string[] args)
     {
         if(!ReferenceEquals(rnAdminSession,desktopSession))throw new InvalidOperationException("Company changed.");
@@ -96,6 +97,7 @@ internal sealed partial class WorkHubDesk
                 return result;
             }
             case "pickFile":return AdminPickFile(arg(0));
+            case "releaseSelection":AdminReleaseSelection(arg(0));return true;
             case "readFile":return new UTF8Encoding(false,true).GetString(AdminSelectedFile(arg(0)).Bytes).TrimStart('\ufeff');
             case "cropImage":return AdminCropImage(arg(0),arg(1));
             case "getCurrentLocation":
@@ -156,16 +158,26 @@ internal sealed partial class WorkHubDesk
     }
     private object AdminPickFile(string kind)
     {
-        if(rnAdminFiles.Count>15)throw new InvalidOperationException("Too many staged files. Reopen Admin before choosing more.");
         var dialog=new Microsoft.Win32.OpenFileDialog{Multiselect=false,Filter=kind=="image"?"Images|*.png;*.jpg;*.jpeg;*.bmp;*.webp;*.gif":"CSV and text|*.csv;*.txt|All files|*.*"};
         if(dialog.ShowDialog(window)!=true)return null;
         var info=new FileInfo(dialog.FileName);if(info.Length>10*1024*1024)throw new InvalidOperationException("Choose a file smaller than 10 MB.");
         var bytes=File.ReadAllBytes(dialog.FileName);var mime=kind=="image"?AdminImageMime(bytes):Path.GetExtension(dialog.FileName).Equals(".csv",StringComparison.OrdinalIgnoreCase)?"text/csv":"text/plain";
-        var id=Guid.NewGuid().ToString("N");var file=new AdminSelection{Name=Path.GetFileName(dialog.FileName),Mime=mime,Bytes=bytes,Context=rnAdminContextKey};rnAdminFiles[id]=file;
-        return new{selectionId=id,name=file.Name,mimeType=mime,size=bytes.Length,previewUri=kind=="image"?"data:"+mime+";base64,"+Convert.ToBase64String(bytes):null};
+        return AdminStageSelection(Path.GetFileName(dialog.FileName),mime,bytes,null);
+    }
+    private object AdminStageSelection(string name,string mime,byte[] bytes,string original)
+    {
+        foreach(var expired in rnAdminFiles.Where(item=>DateTime.UtcNow-item.Value.Accessed>TimeSpan.FromMinutes(30)).Select(item=>item.Key).ToArray())AdminReleaseSelection(expired);
+        if(bytes.Length>10*1024*1024||rnAdminFiles.Count>=16||rnAdminFiles.Values.Sum(item=>(long)item.Bytes.Length)+bytes.Length>64*1024*1024)throw new InvalidOperationException("Too many files are open. Close an unused file form before choosing another.");
+        var id=Guid.NewGuid().ToString("N");rnAdminFiles[id]=new AdminSelection{Name=name,Mime=mime,Bytes=bytes,Context=rnAdminContextKey,OriginalId=original};
+        return new{selectionId=id,name,mimeType=mime,size=bytes.Length,previewUri=mime.StartsWith("image/",StringComparison.Ordinal)?"data:"+mime+";base64,"+Convert.ToBase64String(bytes):null};
+    }
+    private void AdminReleaseSelection(string id)
+    {
+        foreach(var child in rnAdminFiles.Where(item=>item.Value.OriginalId==id).Select(item=>item.Key).ToArray())rnAdminFiles.Remove(child);
+        rnAdminFiles.Remove(id);
     }
     private AdminSelection AdminSelectedFile(string id)
-    {AdminSelection selected;if(!rnAdminFiles.TryGetValue(id,out selected)||selected.Context!=rnAdminContextKey)throw new InvalidOperationException("Choose the file again in the current company.");return selected;}
+    {AdminSelection selected;if(!rnAdminFiles.TryGetValue(id,out selected)||selected.Context!=rnAdminContextKey)throw new InvalidOperationException("Choose the file again in the current company.");selected.Accessed=DateTime.UtcNow;return selected;}
     private object AdminCropImage(string id,string rectJson)
     {
         var file=AdminSelectedFile(id);var rect=rnAdminJson.DeserializeObject(rectJson) as Dictionary<string,object>;
@@ -176,8 +188,8 @@ internal sealed partial class WorkHubDesk
         var crop=new CroppedBitmap(source,new Int32Rect((int)(source.PixelWidth*x),(int)(source.PixelHeight*y),Math.Max(1,(int)(source.PixelWidth*width)),Math.Max(1,(int)(source.PixelHeight*height))));
         var scaled=new TransformedBitmap(crop,new ScaleTransform(Math.Min(1,1024d/crop.PixelWidth),Math.Min(1,1024d/crop.PixelWidth)));
         var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(scaled));byte[] bytes;using(var output=new MemoryStream()){encoder.Save(output);bytes=output.ToArray();}
-        var next=Guid.NewGuid().ToString("N");rnAdminFiles[next]=new AdminSelection{Name=Path.GetFileNameWithoutExtension(file.Name)+".png",Mime="image/png",Bytes=bytes,Context=rnAdminContextKey};
-        return new{selectionId=next,name=rnAdminFiles[next].Name,mimeType="image/png",size=bytes.Length,previewUri="data:image/png;base64,"+Convert.ToBase64String(bytes)};
+        var result=AdminStageSelection(Path.GetFileNameWithoutExtension(file.Name)+".png","image/png",bytes,file.OriginalId??id);
+        if(file.OriginalId!=null)rnAdminFiles.Remove(id);return result;
     }
     private static string AdminImageMime(byte[] bytes)
     {

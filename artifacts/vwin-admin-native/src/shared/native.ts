@@ -2,12 +2,13 @@ import {NativeEventEmitter, NativeModules} from 'react-native';
 
 export interface AdminIdentity {userId:number;role:string;vendorId:number|null;partnerId:number|null;activeMembershipId:number|null;orgName:string;membershipRole?:string;displayName?:string;availableMemberships?:{id:number;orgType:string;orgId:number;orgName:string;role:string}[]}
 export interface AdminBrand {primary:string;accent?:string;companyLogoUrl?:string;squareLogoUrl?:string}
-export interface AdminBootstrap {route:string;contextKey:string;identity:AdminIdentity;brand:AdminBrand;locale:string;features?:{semanticServiceMarketplaceEnabled?:boolean;accountingEnabled?:boolean;taxReportingEnabled?:boolean}}
+export interface AdminBootstrap {route:string;contextKey:string;apiBaseUrl?:string;identity:AdminIdentity;brand:AdminBrand;locale:string;features?:{semanticServiceMarketplaceEnabled?:boolean;accountingEnabled?:boolean;taxReportingEnabled?:boolean}}
 export interface FileSelection {selectionId:string;name:string;mimeType:string;size:number;previewUri?:string}
 interface NativeAdminHost {
  getBootstrap():Promise<string>;
  request(method:string,path:string,bodyJson:string,contextKey:string,headersJson:string):Promise<string>;
  pickFile(kind:string,optionsJson:string):Promise<string>;
+ releaseSelection(selectionId:string):Promise<void>;
  upload(path:string,fieldsJson:string,selectionId:string,contextKey:string):Promise<string>;
  saveFile(name:string,base64:string,mimeType:string):Promise<boolean>;
  download(url:string,fileName:string,contextKey:string):Promise<boolean>;
@@ -45,4 +46,5 @@ export const cropImage=async(selectionId:string,rect:{x:number;y:number;width:nu
 export const saveFile=(name:string,base64:string,mimeType:string)=>requireHost().saveFile(name,base64,mimeType);
 export const openExternal=(url:string)=>requireHost().openExternal(url);
 export const readFile=(selectionId:string)=>requireHost().readFile(selectionId);
+export const releaseSelection=(selectionId:string)=>requireHost().releaseSelection(selectionId);
 export const printDocument=(title:string,document:unknown)=>requireHost().printDocument(title,JSON.stringify(document));

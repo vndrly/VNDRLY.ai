@@ -39,6 +39,8 @@ struct VWinAdminHost {
       winrt::Microsoft::ReactNative::ReactPromise<std::string> promise) noexcept { StringRequest("request", {method,path,body,context,headers}, promise); }
   REACT_METHOD(pickFile)
   void pickFile(std::string kind, std::string options, winrt::Microsoft::ReactNative::ReactPromise<std::string> promise) noexcept { StringRequest("pickFile", {kind,options}, promise); }
+  REACT_METHOD(releaseSelection)
+  void releaseSelection(std::string selection,winrt::Microsoft::ReactNative::ReactPromise<void> promise) noexcept {VoidRequest("releaseSelection",{selection},promise);}
   REACT_METHOD(readFile)
   void readFile(std::string selection,winrt::Microsoft::ReactNative::ReactPromise<std::string> promise) noexcept {StringRequest("readFile",{selection},promise);}
   REACT_METHOD(playCamera)
