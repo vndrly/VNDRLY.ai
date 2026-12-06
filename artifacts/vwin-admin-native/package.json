@@ -4,14 +4,16 @@
   "private": true,
   "scripts": {
     "start": "react-native start --port 8093",
-    "bundle:windows": "react-native bundle --platform windows --dev false --entry-file index.js --bundle-output windows/Bundle/index.windows.bundle --assets-dest windows/Bundle",
+    "bundle:windows": "react-native bundle --platform windows --dev false --entry-file index.js --bundle-output windows/Bundle/index.windows.bundle --assets-dest windows/Bundle --max-workers 2",
     "build:windows": "powershell -NoProfile -File scripts/build-windows.ps1",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@workspace/form1099": "workspace:*",
     "react": "19.2.3",
     "react-native": "0.85.3",
-    "react-native-windows": "0.85.0"
+    "react-native-windows": "0.85.0",
+    "@babel/runtime": "7.29.2"
   },
   "devDependencies": {
     "@babel/core": "^7.29.6",
@@ -19,6 +21,7 @@
     "@react-native/babel-preset": "0.85.3",
     "@react-native/metro-config": "0.85.3",
     "@types/react": "^19.2.3",
-    "typescript": "~5.9.2"
+    "typescript": "~5.9.2",
+    "@babel/plugin-transform-export-namespace-from": "7.27.1"
   }
 }

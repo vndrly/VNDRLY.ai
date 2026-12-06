@@ -18,11 +18,13 @@ interface NativeAdminHost {
  readFile(selectionId:string):Promise<string>;
  printDocument(title:string,documentJson:string):Promise<boolean>;
  resolveImage(url:string,contextKey:string):Promise<string>;
+ playCamera(channelId:string,title:string,contextKey:string):Promise<boolean>;
  createOperationId():Promise<string>;
  getSecureValue(key:string):Promise<string|null>;
  setSecureValue(key:string,value:string):Promise<void>;
  removeSecureValue(key:string):Promise<void>;
  close():Promise<void>;
+ navigate(route:string):Promise<void>;
  addListener?(name:string):void;
  removeListeners?(count:number):void;
 }

@@ -13,12 +13,13 @@ using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 internal sealed class HostFixture : HttpMessageHandler
 {
- internal int Sends; internal Action DuringSession; internal string Method,Path,Body,Key,Client,Auth;internal HttpStatusCode Status=HttpStatusCode.OK;internal string Content="{}",Mime="application/json";
+ internal int Sends; internal Action DuringSession; internal string Method,Path,Body,Key,Client,Auth,Revision;internal HttpStatusCode Status=HttpStatusCode.OK;internal string Content="{}",Mime="application/json";
  internal readonly Dictionary<string,object> Session=new Dictionary<string,object>{{"userId",2000000001},{"activeMembershipId",2000000002},{"vendorId",2000000003},{"partnerId",0},{"role","vendor"}};
  protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken cancel)
  {
   Sends++;Method=request.Method.Method;Path=request.RequestUri.PathAndQuery;Body=request.Content==null?null:await request.Content.ReadAsStringAsync();
   Key=request.Headers.Contains("Idempotency-Key")?request.Headers.GetValues("Idempotency-Key").Single():null;
+  Revision=request.Headers.Contains("X-Submission-Revision")?request.Headers.GetValues("X-Submission-Revision").Single():null;
   Client=request.Headers.GetValues("x-vndrly-client").Single();Auth=request.Headers.Authorization==null?null:request.Headers.Authorization.ToString();
   if(request.RequestUri.AbsolutePath=="/api/auth/me"){if(DuringSession!=null){var action=DuringSession;DuringSession=null;action();}return new HttpResponseMessage(HttpStatusCode.OK){Content=new StringContent(new JavaScriptSerializer().Serialize(Session),Encoding.UTF8,"application/json")};}
   return new HttpResponseMessage(Status){Content=new StringContent(Content,Encoding.UTF8,Mime)};
@@ -41,6 +42,7 @@ internal static class AdminPagesIntegrationTests
    var headers=new Dictionary<string,object>{{"Idempotency-Key","fixture-operation-1"}};
    var result=(Dictionary<string,object>)Wait(api,"NativeAdminRequest","POST","/api/work-hub/finance/invoices","{\"amount\":100}",headers);
    Check((int)result["status"]==200&&fixture.Method=="POST"&&fixture.Key=="fixture-operation-1","POST body and operation header reach actual host transport");
+   Wait(api,"NativeAdminRequest","POST","/api/tickets/1/approve","{}",new Dictionary<string,object>{{"X-Submission-Revision","3"}});Check(fixture.Revision=="3","ticket submission revision header reaches authenticated transport");
    Check(fixture.Auth=="Bearer synthetic-token"&&fixture.Client=="vwin","host owns fixed client identity and bearer");
    foreach(var name in new[]{"Authorization","Cookie","x-vndrly-client"})Rejected(()=>Wait(api,"NativeAdminRequest","POST","/api/tickets","{}",new Dictionary<string,object>{{name,"injected"}}),"caller cannot override "+name);
    Rejected(()=>Wait(api,"NativeAdminRequest","POST","/api/tickets","{}",new Dictionary<string,object>{{"Idempotency-Key","bad\r\nheader"}}),"caller header newline rejected");
@@ -59,8 +61,16 @@ internal static class AdminPagesIntegrationTests
    Wait(desk,"EnsureAdminContext","fixture-context");Check(true,"current company preflight succeeds");
    fixture.DuringSession=()=>Set(desk,"desktopSession",new Dictionary<string,object>(fixture.Session));Rejected(()=>Wait(desk,"EnsureAdminContext","fixture-context"),"session identity switched during awaited preflight rejects before command");
    Set(desk,"desktopSession",fixture.Session);Rejected(()=>Wait(desk,"EnsureAdminContext","old-context"),"stale context key rejects");
-   foreach(var route in new[]{"/","/vendors/2000000003","/vendor-catalog","/field-employees","/mapping","/tickets","/tickets/7","/flagged-tickets","/admin/billing-payroll","/admin/import-export","/analytics/vendor/2000000003","/reports"})Check((bool)Call(desk,"NativeAdminPath",route),"retained Admin route "+route);
+   foreach(var route in new[]{"/","/vendors/2000000003","/vendor-catalog","/field-employees","/mapping","/mapping/sites/7","/mapping/sites/7/cameras","/mapping/crew/7","/tickets","/tickets/7","/invoices","/invoices/7","/flagged-tickets","/admin/billing-payroll","/admin/import-export","/analytics/vendor/2000000003","/reports"})Check((bool)Call(desk,"NativeAdminPath",route),"retained Admin route "+route);
    Check(!(bool)Call(desk,"NativeAdminPath","/admin/unknown"),"unknown Admin routes do not become a wrong page");
+   var cameraType=assembly.GetType("AdminCameraPlayback");var camera=Activator.CreateInstance(cameraType,F,null,new object[]{new Uri("https://camera.example.test/live/index.m3u8?token=private"),DateTimeOffset.UtcNow.AddMinutes(1),(Func<bool>)(()=>true)},null);
+   var listener=(System.Net.Sockets.TcpListener)cameraType.GetField("listener",F).GetValue(camera);listener.Start();
+   try{
+    var manifest=(string)Call(camera,"RewritePlaylist",new Uri("https://camera.example.test/live/index.m3u8?token=private"),"#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI=\"key.bin?token=secret\"\nsegment.ts?token=secret\n");
+    Check(!manifest.Contains("secret")&&!manifest.Contains("camera.example.test")&&manifest.Contains("http://127.0.0.1:"),"HLS keys and segments use local opaque capabilities without signed URLs");
+    Rejected(()=>Call(camera,"LocalUrl",new Uri("https://other.example.test/segment.ts")),"camera playlist cannot change authorized remote origin");
+   }finally{((IDisposable)camera).Dispose();}
+   Rejected(()=>Wait(desk,"PlayAdminCamera","not-a-channel","Fixture","fixture-context"),"camera channel must be a UUID");
    Console.WriteLine("RNW host boundary checks passed: "+checks);return 0;
   }catch(Exception error){Console.Error.WriteLine(error);return 1;}
  }

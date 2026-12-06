@@ -1,45 +1,858 @@
-import React from 'react';
-import {afterEach,beforeEach,describe,expect,it,vi} from 'vitest';
-import {render,screen,fireEvent,waitFor,cleanup} from '@testing-library/react';
-import {catalogPayload,monthlyCost,subscriptionFields} from './model';
-vi.mock('react-native',()=>({NativeModules:{},NativeEventEmitter:class {},Text:({children}:any)=><span>{children}</span>,View:({children}:any)=><div>{children}</div>,StyleSheet:{create:(value:any)=>value}}));
-const state=vi.hoisted(()=>({get:vi.fn(),request:vi.fn(),post:vi.fn(),put:vi.fn(),patch:vi.fn(),delete:vi.fn(),store:new Map<string,string>(),navigate:vi.fn()}));
-vi.mock('../../shared/context',()=>({useAdmin:()=>({api:state,identity:{userId:1,role:'vendor',vendorId:7,activeMembershipId:9,orgName:'Fixture Company',membershipRole:'admin'},contextKey:'fixture',brand:{primary:'#3273aa'},features:{semanticServiceMarketplaceEnabled:false},navigate:state.navigate,uploadFile:vi.fn()}),createOperationId:async()=>'10000000-0000-4000-8000-000000000001',secureStore:{get:async(key:string)=>state.store.get(key)??null,set:async(key:string,value:string)=>{state.store.set(key,value);},remove:async(key:string)=>{state.store.delete(key);}},pickFile:vi.fn(),cropImage:vi.fn(),getCurrentLocation:vi.fn(),openExternal:vi.fn()}));
-vi.mock('../../shared/ui',()=>{
- const container=({children,title,testID,actions}:any)=><section data-testid={testID}>{title&&<h2>{title}</h2>}{actions}{children}</section>;
- return {Page:container,Card:container,Subcard:container,Row:container,Grid:container,Column:container,Modal:({visible,children,title,actions}:any)=>visible?<section role="dialog"><h2>{title}</h2>{children}{actions}</section>:null,
- TextLine:({label,value}:any)=><p>{label}: {value}</p>,Button:({children,onPress,disabled,busy}:any)=><button disabled={disabled||busy} onClick={onPress}>{children}</button>,Field:({label,value,onChangeText,editable=true}:any)=><label>{label}<input aria-label={label} value={value} disabled={!editable} onChange={event=>onChangeText(event.target.value)}/></label>,Select:({label,value,onChangeValue,options,disabled}:any)=><label>{label}<select aria-label={label} value={value} disabled={disabled} onChange={event=>onChangeValue(event.target.value)}>{options.map((row:any)=><option key={row.value} value={row.value}>{row.label}</option>)}</select></label>,Check:({label,value,onChangeValue,disabled}:any)=><label><input type="checkbox" checked={value} disabled={disabled} onChange={event=>onChangeValue(event.target.checked)}/>{label}</label>,Notice:({children}:any)=><div role="alert">{children}</div>,Empty:container,Loading:()=> <p>Loading</p>,Logo:({uri}:any)=>uri?<img src={uri} alt="Company logo"/>:null,Divider:()=> <hr/>,Metric:container,formatDate:(value:any)=>value??'—',formatMoney:(value:any,currency='USD')=>`${currency} ${value}`,formatPhone:(value:any)=>value??'—'};
+import React from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  cleanup,
+} from "@testing-library/react";
+import { catalogPayload, monthlyCost, subscriptionFields,utf8Base64,textFromBase64 } from "./model";
+vi.mock("react-native", () => ({
+  NativeModules: {},
+  NativeEventEmitter: class {},
+  Text: ({ children }: any) => <span>{children}</span>,
+  View: ({ children }: any) => <div>{children}</div>,
+  StyleSheet: { create: (value: any) => value },
+}));
+const state = vi.hoisted(() => ({
+  get: vi.fn(),
+  request: vi.fn(),
+  post: vi.fn(),
+  put: vi.fn(),
+  patch: vi.fn(),
+  delete: vi.fn(),
+  store: new Map<string, string>(),
+  navigate: vi.fn(),
+  identity: {
+    userId: 1,
+    role: "vendor",
+    vendorId: 7,
+    activeMembershipId: 9,
+    orgName: "Fixture Company",
+    membershipRole: "admin",
+    displayName: "Fixture Admin",
+  },
+}));
+vi.mock("../../shared/context", () => ({
+  useAdmin: () => ({
+    api: state,
+    identity: state.identity,
+    contextKey: "fixture",
+    brand: { primary: "#3273aa" },
+    features: { semanticServiceMarketplaceEnabled: false },
+    navigate: state.navigate,
+    uploadFile: vi.fn(),
+  }),
+  createOperationId: async () => "10000000-0000-4000-8000-000000000001",
+  secureStore: {
+    get: async (key: string) => state.store.get(key) ?? null,
+    set: async (key: string, value: string) => {
+      state.store.set(key, value);
+    },
+    remove: async (key: string) => {
+      state.store.delete(key);
+    },
+  },
+  pickFile: vi.fn(),
+  cropImage: vi.fn(),
+  getCurrentLocation: vi.fn(),
+  openExternal: vi.fn(),
+  saveFile: vi.fn(),
+  printDocument: vi.fn(),
+}));
+vi.mock("../../shared/ui", () => {
+  const container = ({ children, title, testID, actions }: any) => (
+    <section data-testid={testID}>
+      {title && <h2>{title}</h2>}
+      {actions}
+      {children}
+    </section>
+  );
+  return {
+    Page: container,
+    Card: container,
+    Subcard: container,
+    Row: container,
+    Grid: container,
+    Column: container,
+    Modal: ({ visible, children, title, actions }: any) =>
+      visible ? (
+        <section role="dialog">
+          <h2>{title}</h2>
+          {children}
+          {actions}
+        </section>
+      ) : null,
+    TextLine: ({ label, value }: any) => (
+      <p>
+        {label}: {value}
+      </p>
+    ),
+    Button: ({ children, onPress, disabled, busy }: any) => (
+      <button disabled={disabled || busy} onClick={onPress}>
+        {children}
+      </button>
+    ),
+    Field: ({ label, value, onChangeText, editable = true }: any) => (
+      <label>
+        {label}
+        <input
+          aria-label={label}
+          value={value}
+          disabled={!editable}
+          onChange={(event) => onChangeText(event.target.value)}
+        />
+      </label>
+    ),
+    Select: ({ label, value, onChangeValue, options, disabled }: any) => (
+      <label>
+        {label}
+        <select
+          aria-label={label}
+          value={value}
+          disabled={disabled}
+          onChange={(event) => onChangeValue(event.target.value)}
+        >
+          {options.map((row: any) => (
+            <option key={row.value} value={row.value}>
+              {row.label}
+            </option>
+          ))}
+        </select>
+      </label>
+    ),
+    Check: ({ label, value, onChangeValue, disabled }: any) => (
+      <label>
+        <input
+          type="checkbox"
+          checked={value}
+          disabled={disabled}
+          onChange={(event) => onChangeValue(event.target.checked)}
+        />
+        {label}
+      </label>
+    ),
+    Notice: ({ children }: any) => <div role="alert">{children}</div>,
+    Empty: container,
+    Loading: () => <p>Loading</p>,
+    Logo: ({ uri }: any) => (uri ? <img src={uri} alt="Company logo" /> : null),
+    Divider: () => <hr />,
+    Metric: container,
+    formatDate: (value: any) => value ?? "—",
+    formatMoney: (value: any, currency = "USD") => `${currency} ${value}`,
+    formatPhone: (value: any) => value ?? "—",
+  };
 });
-import VendorProfile from './VendorProfile';
-import VendorDashboard from './VendorDashboard';
-import ServicesRates from './ServicesRates';
-import Employees from './Employees';
-import {MarketplaceCards} from './marketplace';
-import {EmployeeLogin,EmployeeCredentials} from './employeeProfileDetails';
+import VendorProfile from "./VendorProfile";
+import VendorDashboard from "./VendorDashboard";
+import TicketDetail from "./TicketDetail";
+import { TicketSchedule } from "./ticketCrew";
+import ServicesRates from "./ServicesRates";
+import Employees from "./Employees";
+import { MarketplaceCards } from "./marketplace";
+import { EmployeeLogin, EmployeeCredentials } from "./employeeProfileDetails";
+import {EmployeeLicenses,OutsideTrainingCredit} from "./employeeQualifications";
+import {Enrollment} from "./employeeExtras";
 afterEach(cleanup);
-beforeEach(()=>{vi.clearAllMocks();state.store.clear();state.get.mockImplementation(async(path:string)=>{
- if(path==='/api/vendors/7')return {id:7,name:'Fixture Company',logoUrl:'/fixture-logo.png',physicalAddress:'123 Fixture Road',blurb:'Line one\nLine two',contactEmail:'office@example.com'};
- if(path.endsWith('/ratings'))return {average:4,count:1,items:[{id:1,partnerName:'Fixture Partner',rating:4,review:'Clear and reliable'}]};
- if(path.endsWith('/work-types'))return {items:[{id:4,name:'Water Hauling',category:'Fleet',selected:true,unitPrice:'100',unit:'per_hour',currency:'USD',partnerId:10}]};
- if(path.endsWith('/work-type-partners'))return {partners:[{id:10,name:'Fixture Partner'}],workTypePartners:[{workTypeId:4,partnerId:10}],partnerWorkTypes:[]};
- if(path.includes('implementation-a/subscriptions'))return {canManage:true,subscriptions:[],employees:[{key:'person:11',name:'Fixture Worker'}]};
- if(path.includes('/finance?'))return {permissions:{administer:false}};
- if(path.includes('/people-access'))return {eligibleSites:[{id:3,name:'Fixture Site'}],people:[]};
- if(path.includes('staff-profile-actions'))return {ok:true,fingerprint:'fixture-fingerprint',vendorId:7,actor:{userId:1,role:'vendor',vendorId:7,activeMembershipId:9}};
- if(path.includes('company-operations'))return {categories:['field','fleet','gate']};
- if(path.includes('/staff-roles'))return {version:1,canEdit:true,entries:[{id:'office',label:'Office Staff',group:'Office'}]};
- if(path.includes('field-employees')||path.includes('vendor-contacts'))return [];
- if(path.includes('/members'))return {members:[]};
- return {items:[],accounts:[]};
- });state.put.mockResolvedValue({});state.request.mockResolvedValue({});state.post.mockResolvedValue({});state.patch.mockResolvedValue({});state.delete.mockResolvedValue({});});
-describe('native Admin business parity',()=>{
- it('renders real profile logo and multiline About Us in the approved card order without writes',async()=>{render(<VendorProfile/>);await screen.findByText('Line one Line two',{exact:false});expect(screen.getByAltText('Company logo').getAttribute('src')).toBe('/fixture-logo.png');const titles=screen.getAllByRole('heading').map(node=>node.textContent);expect(titles.indexOf('Vendor Information')).toBeLessThan(titles.indexOf('Ratings & Reviews'));expect(titles.indexOf('Ratings & Reviews')).toBeLessThan(titles.indexOf('Services & Pricing (1)'));expect(state.patch).not.toHaveBeenCalled();expect(state.post).not.toHaveBeenCalled();});
- it('saves catalog unit/notes/prices through the current bulk contract',async()=>{render(<ServicesRates/>);await screen.findByText('Water Hauling');fireEvent.change(screen.getByLabelText('Unit price'),{target:{value:'125.50'}});fireEvent.change(screen.getByLabelText('Notes'),{target:{value:'Night shift'}});fireEvent.click(screen.getByText('Save changes'));await waitFor(()=>expect(state.put).toHaveBeenCalledWith('/api/vendors/7/work-types',{items:[{workTypeId:4,unitPrice:'125.50',unit:'per_hour',currency:'USD',notes:'Night shift'}]}));});
- it('places subscriptions above Manage Groups and retains immutable uncertain subscription retry',async()=>{render(<Employees/>);await screen.findByText('Fixture Company Staffing');const subscription=screen.getByTestId('employee-subscriptions'),groups=screen.getByTestId('manage-groups');expect(subscription.compareDocumentPosition(groups)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();fireEvent.click(screen.getByText('Add subscription'));fireEvent.change(screen.getByLabelText('Subscription name'),{target:{value:'Field Maps'}});fireEvent.change(screen.getByLabelText('Assigned employee'),{target:{value:'person:11'}});fireEvent.change(screen.getByLabelText('Cost per billing period'),{target:{value:'12.34'}});state.request.mockRejectedValueOnce(Error('Network request failed'));fireEvent.click(screen.getByText('Save subscription'));await screen.findByText('Retry original subscription');expect((screen.getByLabelText('Subscription name') as HTMLInputElement).disabled).toBe(true);const original=state.request.mock.calls[0];fireEvent.click(screen.getByText('Retry original subscription'));await waitFor(()=>expect(state.request).toHaveBeenCalledTimes(2));expect(state.request.mock.calls[1]).toEqual(original);expect(original[2].amountCents).toBe(1234);expect(original[2].operationId).toBeTruthy();});
- it('keeps canonical staff fields locked on an uncertain original operation and does not create another command',async()=>{render(<Employees/>);await screen.findByText('Fixture Company Staffing');fireEvent.click(screen.getByText('Add Employee'));await screen.findByLabelText('First name');fireEvent.change(screen.getByLabelText('First name'),{target:{value:'Fixture'}});fireEvent.change(screen.getByLabelText('Last name'),{target:{value:'Worker'}});fireEvent.change(screen.getByLabelText('Email'),{target:{value:'worker@example.com'}});state.post.mockRejectedValueOnce(Error('Network request failed'));fireEvent.click(screen.getByText('Save Profile'));await screen.findByText('Retry original employee save');expect((screen.getByLabelText('First name') as HTMLInputElement).disabled).toBe(true);expect(state.store.size).toBe(1);const original=state.post.mock.calls[0];fireEvent.click(screen.getByText('Retry original employee save'));await waitFor(()=>expect(state.post).toHaveBeenCalledTimes(2));expect(state.post.mock.calls[1]).toEqual(original);expect(original[0]).toBe('/api/vendors/7/staff-profile-actions');expect(original[1].expectedFingerprint).toBe('fixture-fingerprint');});
- it('sends marketplace acceptance with retained Idempotency-Key and exact reviewed version',async()=>{const offer={id:21,version:3,status:'vendor_reviewing',expiresAt:'2099-01-01',scope:'Fixture service',commercialSnapshot:{unitPrice:100,currency:'USD',unit:'per_hour'}};const get=state.get.getMockImplementation()!;state.get.mockImplementation(async(path:string)=>path.includes('/job-offers')?path.endsWith('/21')?offer:{items:[offer]}:get(path));render(<MarketplaceCards vendorId={7}/>);await screen.findByText('Review offer');fireEvent.click(screen.getByText('Review offer'));await screen.findByText('Confirm Accept');state.request.mockRejectedValueOnce(Error('Network request failed'));fireEvent.click(screen.getByText('Confirm Accept'));await screen.findByText('Retry original acceptance');const original=state.request.mock.calls[0];state.request.mockResolvedValueOnce({ticketId:99});fireEvent.click(screen.getByText('Retry original acceptance'));await waitFor(()=>expect(state.navigate).toHaveBeenCalledWith('/tickets/99'));expect(state.request.mock.calls[1]).toEqual(original);expect(original).toEqual(['POST','/api/service-marketplace/job-offers/21/accept',{version:3},{headers:{'Idempotency-Key':'10000000-0000-4000-8000-000000000001'}}]);});
- it('keeps vendor dashboard ticket journeys grouped and recent activity linked without writes',async()=>{const get=state.get.getMockImplementation()!;state.get.mockImplementation(async(path:string)=>path==='/api/dashboard/ticket-journeys'?{tickets:[{id:33,status:'in_progress',siteName:'Fixture Well',partnerName:'Fixture Partner',vendorId:7,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),paid:false}]}:path==='/api/dashboard/recent-activity'?[{id:44,ticketId:33,siteName:'Fixture Well',description:'Field work',action:'in_progress',timestamp:new Date().toISOString()}]:path==='/api/onboarding/me'?{progress:{completedAt:'2026-12-06'}}:get(path));render(<VendorDashboard/>);await screen.findByText('Open Tickets (1)');expect(screen.queryByText('Vendor Onboarding')).toBeNull();const active=screen.getByText('Active Work (1)').closest('section')!;fireEvent.click(active.querySelector('button')!);await screen.findByText('#33 · Fixture Well');fireEvent.click(screen.getByText('Open ticket'));expect(state.navigate).toHaveBeenCalledWith('/tickets/33');expect(state.post).not.toHaveBeenCalled();expect(state.request).not.toHaveBeenCalled();});
- it('creates employee portal login using the actual POST contract without changing an existing password implicitly',async()=>{state.get.mockResolvedValue({hasLogin:false,portalLoginEnabled:false});render(<EmployeeLogin employeeId={11} email="worker@example.com" disabled={false}/>);await screen.findByText('Save Login');await waitFor(()=>expect(state.get).toHaveBeenCalled());fireEvent.click(screen.getByLabelText('Enable web portal and app login'));fireEvent.change(screen.getByLabelText('Temporary password'),{target:{value:'Fixture-only-123!'}});fireEvent.click(screen.getByText('Save Login'));await waitFor(()=>expect(state.post).toHaveBeenCalledWith('/api/field-employees/11/login',expect.objectContaining({email:'worker@example.com',portalLoginEnabled:true,password:'Fixture-only-123!'})));expect(state.put).not.toHaveBeenCalled();});
- it('verifies employee certification using PATCH with preserved saved fields',async()=>{state.get.mockImplementation(async(path:string)=>path.includes('certification-names')?['PEC']:[{id:12,name:'PEC',issuer:'Fixture Issuer',certNumber:'FIX-12',issuedDate:'2026-01-01',expirationDate:'2027-01-01',documentUrl:'/api/storage/fixture',documentPath:'/fixture',vendorVerified:false}]);render(<EmployeeCredentials employeeId={11} disabled={false}/>);await screen.findByText('Verify credential');fireEvent.click(screen.getByText('Verify credential'));await waitFor(()=>expect(state.patch).toHaveBeenCalledWith('/api/field-employees/11/certifications/12',expect.objectContaining({name:'PEC',certNumber:'FIX-12',vendorVerified:true,documentPath:'/fixture'})));});
- it('preserves partner-scoped catalog updates and exact cents/monthly equivalents',()=>{expect(catalogPayload({1:{selected:true,unitPrice:'',unit:'',currency:'USD',notes:''},2:{selected:true,unitPrice:'25',unit:'per_job',currency:'USD',notes:''}},[{id:1,partnerId:10},{id:2,partnerId:20}],'10')).toEqual({items:[{workTypeId:1,unitPrice:null,unit:null,currency:'USD',notes:null}],partnerId:10});expect(subscriptionFields({name:' License ',employeeKey:'person:1',amount:'0.29',currency:'USD',billingInterval:'year',category:'',purpose:'',status:'active'}).amountCents).toBe(29);expect(monthlyCost({amountCents:12000,billingInterval:'year'})).toBe(1000);expect(()=>subscriptionFields({name:'x',employeeKey:'person:1',amount:'1.001',currency:'USD'})).toThrow();});
+beforeEach(() => {
+  vi.clearAllMocks();
+  state.identity.role = "vendor";
+  state.store.clear();
+  state.get.mockImplementation(async (path: string) => {
+    if (path === "/api/vendors/7")
+      return {
+        id: 7,
+        name: "Fixture Company",
+        logoUrl: "/fixture-logo.png",
+        physicalAddress: "123 Fixture Road",
+        blurb: "Line one\nLine two",
+        contactEmail: "office@example.com",
+      };
+    if (path.endsWith("/ratings"))
+      return {
+        average: 4,
+        count: 1,
+        items: [
+          {
+            id: 1,
+            partnerName: "Fixture Partner",
+            rating: 4,
+            review: "Clear and reliable",
+          },
+        ],
+      };
+    if (path.endsWith("/work-types"))
+      return {
+        items: [
+          {
+            id: 4,
+            name: "Water Hauling",
+            category: "Fleet",
+            selected: true,
+            unitPrice: "100",
+            unit: "per_hour",
+            currency: "USD",
+            partnerId: 10,
+          },
+        ],
+      };
+    if (path.endsWith("/work-type-partners"))
+      return {
+        partners: [{ id: 10, name: "Fixture Partner" }],
+        workTypePartners: [{ workTypeId: 4, partnerId: 10 }],
+        partnerWorkTypes: [],
+      };
+    if (path.includes("implementation-a/subscriptions"))
+      return {
+        canManage: true,
+        subscriptions: [],
+        employees: [{ key: "person:11", name: "Fixture Worker" }],
+      };
+    if (path.includes("/finance?"))
+      return { permissions: { administer: false } };
+    if (path.includes("/people-access"))
+      return { eligibleSites: [{ id: 3, name: "Fixture Site" }], people: [] };
+    if (path.includes("staff-profile-actions"))
+      return {
+        ok: true,
+        fingerprint: "fixture-fingerprint",
+        vendorId: 7,
+        actor: {
+          userId: 1,
+          role: "vendor",
+          vendorId: 7,
+          activeMembershipId: 9,
+        },
+      };
+    if (path.includes("company-operations"))
+      return { categories: ["field", "fleet", "gate"] };
+    if (path.includes("/staff-roles"))
+      return {
+        version: 1,
+        canEdit: true,
+        entries: [{ id: "office", label: "Office Staff", group: "Office" }],
+      };
+    if (path.includes("field-employees") || path.includes("vendor-contacts"))
+      return [];
+    if (path.includes("/members")) return { members: [] };
+    return { items: [], accounts: [] };
+  });
+  state.put.mockResolvedValue({});
+  state.request.mockResolvedValue({});
+  state.post.mockResolvedValue({});
+  state.patch.mockResolvedValue({});
+  state.delete.mockResolvedValue({});
 });
+describe("native Admin business parity", () => {
+  it("renders real profile logo and multiline About Us in the approved card order without writes", async () => {
+    render(<VendorProfile />);
+    await screen.findByText("Line one Line two", { exact: false });
+    expect(screen.getByAltText("Company logo").getAttribute("src")).toBe(
+      "/fixture-logo.png",
+    );
+    const titles = screen
+      .getAllByRole("heading")
+      .map((node) => node.textContent);
+    expect(titles.indexOf("Vendor Information")).toBeLessThan(
+      titles.indexOf("Ratings & Reviews"),
+    );
+    expect(titles.indexOf("Ratings & Reviews")).toBeLessThan(
+      titles.indexOf("Services & Pricing (1)"),
+    );
+    expect(state.patch).not.toHaveBeenCalled();
+    expect(state.post).not.toHaveBeenCalled();
+  });
+  it("saves catalog unit/notes/prices through the current bulk contract", async () => {
+    render(<ServicesRates />);
+    await screen.findByText("Water Hauling");
+    fireEvent.change(screen.getByLabelText("Unit price"), {
+      target: { value: "125.50" },
+    });
+    fireEvent.change(screen.getByLabelText("Notes"), {
+      target: { value: "Night shift" },
+    });
+    fireEvent.click(screen.getByText("Save changes"));
+    await waitFor(() =>
+      expect(state.put).toHaveBeenCalledWith("/api/vendors/7/work-types", {
+        items: [
+          {
+            workTypeId: 4,
+            unitPrice: "125.50",
+            unit: "per_hour",
+            currency: "USD",
+            notes: "Night shift",
+          },
+        ],
+      }),
+    );
+  });
+  it("places subscriptions above Manage Groups and retains immutable uncertain subscription retry", async () => {
+    render(<Employees />);
+    await screen.findByText("Fixture Company Staffing");
+    const subscription = screen.getByTestId("employee-subscriptions"),
+      groups = screen.getByTestId("manage-groups");
+    expect(
+      subscription.compareDocumentPosition(groups) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    fireEvent.click(screen.getByText("Add subscription"));
+    fireEvent.change(screen.getByLabelText("Subscription name"), {
+      target: { value: "Field Maps" },
+    });
+    fireEvent.change(screen.getByLabelText("Assigned employee"), {
+      target: { value: "person:11" },
+    });
+    fireEvent.change(screen.getByLabelText("Cost per billing period"), {
+      target: { value: "12.34" },
+    });
+    state.request.mockRejectedValueOnce(Error("Network request failed"));
+    fireEvent.click(screen.getByText("Save subscription"));
+    await screen.findByText("Retry original subscription");
+    expect(
+      (screen.getByLabelText("Subscription name") as HTMLInputElement).disabled,
+    ).toBe(true);
+    const original = state.request.mock.calls[0];
+    fireEvent.click(screen.getByText("Retry original subscription"));
+    await waitFor(() => expect(state.request).toHaveBeenCalledTimes(2));
+    expect(state.request.mock.calls[1]).toEqual(original);
+    expect(original[2].amountCents).toBe(1234);
+    expect(original[2].operationId).toBeTruthy();
+  });
+  it("keeps canonical staff fields locked on an uncertain original operation and does not create another command", async () => {
+    render(<Employees />);
+    await screen.findByText("Fixture Company Staffing");
+    fireEvent.click(screen.getByText("Add Employee"));
+    await screen.findByLabelText("First name");
+    fireEvent.change(screen.getByLabelText("First name"), {
+      target: { value: "Fixture" },
+    });
+    fireEvent.change(screen.getByLabelText("Last name"), {
+      target: { value: "Worker" },
+    });
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "worker@example.com" },
+    });
+    state.post.mockRejectedValueOnce(Error("Network request failed"));
+    fireEvent.click(screen.getByText("Save Profile"));
+    await screen.findByText("Retry original employee save");
+    expect(
+      (screen.getByLabelText("First name") as HTMLInputElement).disabled,
+    ).toBe(true);
+    expect(state.store.size).toBe(1);
+    const original = state.post.mock.calls[0];
+    fireEvent.click(screen.getByText("Retry original employee save"));
+    await waitFor(() => expect(state.post).toHaveBeenCalledTimes(2));
+    expect(state.post.mock.calls[1]).toEqual(original);
+    expect(original[0]).toBe("/api/vendors/7/staff-profile-actions");
+    expect(original[1].expectedFingerprint).toBe("fixture-fingerprint");
+  });
+  it("sends marketplace acceptance with retained Idempotency-Key and exact reviewed version", async () => {
+    const offer = {
+      id: 21,
+      version: 3,
+      status: "vendor_reviewing",
+      expiresAt: "2099-01-01",
+      scope: "Fixture service",
+      commercialSnapshot: { unitPrice: 100, currency: "USD", unit: "per_hour" },
+    };
+    const get = state.get.getMockImplementation()!;
+    state.get.mockImplementation(async (path: string) =>
+      path.includes("/job-offers")
+        ? path.endsWith("/21")
+          ? offer
+          : { items: [offer] }
+        : get(path),
+    );
+    render(<MarketplaceCards vendorId={7} />);
+    await screen.findByText("Review offer");
+    fireEvent.click(screen.getByText("Review offer"));
+    await screen.findByText("Confirm Accept");
+    state.request.mockRejectedValueOnce(Error("Network request failed"));
+    fireEvent.click(screen.getByText("Confirm Accept"));
+    await screen.findByText("Retry original acceptance");
+    const original = state.request.mock.calls[0];
+    state.request.mockResolvedValueOnce({ ticketId: 99 });
+    fireEvent.click(screen.getByText("Retry original acceptance"));
+    await waitFor(() =>
+      expect(state.navigate).toHaveBeenCalledWith("/tickets/99"),
+    );
+    expect(state.request.mock.calls[1]).toEqual(original);
+    expect(original).toEqual([
+      "POST",
+      "/api/service-marketplace/job-offers/21/accept",
+      { version: 3 },
+      {
+        headers: { "Idempotency-Key": "10000000-0000-4000-8000-000000000001" },
+      },
+    ]);
+  });
+  it("keeps vendor dashboard ticket journeys grouped and recent activity linked without writes", async () => {
+    const get = state.get.getMockImplementation()!;
+    state.get.mockImplementation(async (path: string) =>
+      path === "/api/dashboard/ticket-journeys"
+        ? {
+            tickets: [
+              {
+                id: 33,
+                status: "in_progress",
+                siteName: "Fixture Well",
+                partnerName: "Fixture Partner",
+                vendorId: 7,
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+                paid: false,
+              },
+            ],
+          }
+        : path === "/api/dashboard/recent-activity"
+          ? [
+              {
+                id: 44,
+                ticketId: 33,
+                siteName: "Fixture Well",
+                description: "Field work",
+                action: "in_progress",
+                timestamp: new Date().toISOString(),
+              },
+            ]
+          : path === "/api/onboarding/me"
+            ? { progress: { completedAt: "2026-12-06" } }
+            : get(path),
+    );
+    render(<VendorDashboard />);
+    await screen.findByText("Open Tickets (1)");
+    expect(screen.queryByText("Vendor Onboarding")).toBeNull();
+    const active = screen.getByText("Active Work (1)").closest("section")!;
+    fireEvent.click(active.querySelector("button")!);
+    await screen.findByText("#33 · Fixture Well");
+    fireEvent.click(screen.getByText("Open ticket"));
+    expect(state.navigate).toHaveBeenCalledWith("/tickets/33");
+    expect(state.post).not.toHaveBeenCalled();
+    expect(state.request).not.toHaveBeenCalled();
+  });
+  it("creates employee portal login using the actual POST contract without changing an existing password implicitly", async () => {
+    state.get.mockResolvedValue({ hasLogin: false, portalLoginEnabled: false });
+    render(
+      <EmployeeLogin
+        employeeId={11}
+        email="worker@example.com"
+        disabled={false}
+      />,
+    );
+    await screen.findByText("Save Login");
+    await waitFor(() => expect(state.get).toHaveBeenCalled());
+    fireEvent.click(screen.getByLabelText("Enable web portal and app login"));
+    fireEvent.change(screen.getByLabelText("Temporary password"), {
+      target: { value: "Fixture-only-123!" },
+    });
+    fireEvent.click(screen.getByText("Save Login"));
+    await waitFor(() =>
+      expect(state.post).toHaveBeenCalledWith(
+        "/api/field-employees/11/login",
+        expect.objectContaining({
+          email: "worker@example.com",
+          portalLoginEnabled: true,
+          password: "Fixture-only-123!",
+        }),
+      ),
+    );
+    expect(state.put).not.toHaveBeenCalled();
+  });
+  it("verifies employee certification using PATCH with preserved saved fields", async () => {
+    state.get.mockImplementation(async (path: string) =>
+      path.includes("certification-names")
+        ? ["PEC"]
+        : [
+            {
+              id: 12,
+              name: "PEC",
+              issuer: "Fixture Issuer",
+              certNumber: "FIX-12",
+              issuedDate: "2026-01-01",
+              expirationDate: "2027-01-01",
+              documentUrl: "/api/storage/fixture",
+              documentPath: "/fixture",
+              vendorVerified: false,
+            },
+          ],
+    );
+    render(<EmployeeCredentials employeeId={11} disabled={false} />);
+    await screen.findByText("Verify credential");
+    fireEvent.click(screen.getByText("Verify credential"));
+    await waitFor(() =>
+      expect(state.patch).toHaveBeenCalledWith(
+        "/api/field-employees/11/certifications/12",
+        expect.objectContaining({
+          name: "PEC",
+          certNumber: "FIX-12",
+          vendorVerified: true,
+          documentPath: "/fixture",
+        }),
+      ),
+    );
+  });
+  it("opens canonical ticket cards and saves a reviewed parts/labor item with the actual string quantity contract", async () => {
+    ticketFixture("draft");
+    render(<TicketDetail id={44} />);
+    await screen.findByText("Tracking Details");
+    expect(screen.getByTestId("ticket-proof-packet")).toBeTruthy();
+    expect(screen.getByTestId("ticket-visit-summary")).toBeTruthy();
+    expect(screen.getByTestId("ticket-crew-time")).toBeTruthy();
+    expect(state.post).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("Add line item"));
+    fireEvent.change(screen.getByLabelText("Description"), {
+      target: { value: "Fixture rental" },
+    });
+    fireEvent.change(screen.getByLabelText("Quantity"), {
+      target: { value: "2.5" },
+    });
+    fireEvent.change(screen.getByLabelText("Unit price"), {
+      target: { value: "100.25" },
+    });
+    fireEvent.click(screen.getByText("Add Line Item"));
+    await waitFor(() =>
+      expect(state.post).toHaveBeenCalledWith("/api/tickets/44/line-items", {
+        type: "labor",
+        description: "Fixture rental",
+        quantity: "2.5",
+        unitPrice: "100.25",
+      }),
+    );
+  });
+  it("allows review only on the selected latest proof revision and sends its revision header", async () => {
+    state.identity.role = "admin";
+    ticketFixture("submitted");
+    render(<TicketDetail id={44} />);
+    await screen.findByText("Tracking Details");
+    expect(screen.queryByText("Edit Details")).toBeNull();
+    const revision = await screen.findByLabelText("Submission revision");
+    fireEvent.change(revision, { target: { value: "1" } });
+    expect(
+      (screen.getByText("Approve Ticket") as HTMLButtonElement).disabled,
+    ).toBe(true);
+    fireEvent.change(revision, { target: { value: "2" } });
+    fireEvent.click(screen.getByText("Approve Ticket"));
+    fireEvent.click(screen.getByText("Confirm Approve Ticket"));
+    await waitFor(() =>
+      expect(state.post).toHaveBeenCalledWith(
+        "/api/tickets/44/approve",
+        undefined,
+        { headers: { "X-Submission-Revision": "2" } },
+      ),
+    );
+  });
+  it("retains the exact payment command after uncertain response and verifies the same outcome before unlocking", async () => {
+    state.identity.role = "admin";
+    const fixture = ticketFixture("approved");
+    render(<TicketDetail id={44} />);
+    await screen.findByText("Disperse Funds");
+    fireEvent.click(screen.getByText("Disperse Funds"));
+    fireEvent.change(screen.getByLabelText("Payment reference"), {
+      target: { value: "FIXTURE-44" },
+    });
+    state.post.mockRejectedValueOnce(Error("Network request failed"));
+    fireEvent.click(screen.getByText("Confirm Disperse Funds"));
+    await screen.findByText("Retry Original Approval");
+    expect(
+      (screen.getByLabelText("Payment reference") as HTMLInputElement).disabled,
+    ).toBe(true);
+    expect(state.store.size).toBe(1);
+    const original = state.post.mock.calls[0];
+    state.post.mockImplementationOnce(async () => {
+      fixture.status = "funds_dispersed";
+      fixture.paymentReference = "FIXTURE-44";
+      return fixture;
+    });
+    fireEvent.click(screen.getByText("Retry Original Approval"));
+    await waitFor(() => expect(state.store.size).toBe(0));
+    expect(state.post.mock.calls[1]).toEqual(original);
+    expect(original[0]).toBe("/api/tickets/44/disperse-funds");
+    expect(original[1]).toEqual({
+      paymentMethod: "etf",
+      paymentReference: "FIXTURE-44",
+      note: null,
+      paymentReceiptUrl: null,
+    });
+  });
+  it("requires explicit admin confirmation before applying a server-certified scheduling override", async () => {
+    state.identity.role = "admin";
+    state.get.mockImplementation(async (path: string) =>
+      path.endsWith("/schedule")
+        ? {
+            scheduledStartAt: "2026-12-10T10:00:00.000Z",
+            scheduledDurationMinutes: 120,
+            foremanUserId: 1,
+            crew: [{ employeeId: 11 }],
+            warningKinds: ["1h"],
+          }
+        : path.includes("/certifications")
+          ? []
+          : {},
+    );
+    render(
+      <TicketSchedule
+        visible
+        ticket={{ id: 44, siteName: "Fixture Well", vendorId: 7 }}
+        employees={[
+          {
+            id: 11,
+            vendorId: 7,
+            userId: 1,
+            firstName: "Fixture",
+            lastName: "Worker",
+          },
+        ]}
+        onClose={vi.fn()}
+        onSaved={async () => {}}
+      />,
+    );
+    await waitFor(() =>
+      expect(
+        (screen.getByLabelText("Duration (hours)") as HTMLInputElement).value,
+      ).toBe("2"),
+    );
+    state.post.mockRejectedValueOnce(
+      Object.assign(Error("Required credentials missing"), {
+        status: 400,
+        details: {
+          error: "certifications_blocked",
+          blockingCertifications: ["PEC"],
+          blockingMissing: [
+            {
+              employeeId: 11,
+              employeeName: "Fixture Worker",
+              missing: ["PEC"],
+            },
+          ],
+          canOverride: true,
+        },
+      }),
+    );
+    fireEvent.click(screen.getByText("Save Schedule"));
+    await screen.findByText("Confirm Admin Certification Override");
+    expect(state.post.mock.calls[0][1].overrideBlockingCerts).toBeUndefined();
+    expect(state.post.mock.calls[0][1].force).toBe(false);
+    state.post.mockResolvedValueOnce({
+      certWarnings: [],
+      certExpiringSoon: [],
+    });
+    fireEvent.click(screen.getByText("Confirm Admin Certification Override"));
+    await waitFor(() => expect(state.post).toHaveBeenCalledTimes(2));
+    expect(state.post.mock.calls[1][1]).toEqual({
+      ...state.post.mock.calls[0][1],
+      overrideBlockingCerts: true,
+    });
+  });
+  it("never grants vendor users a platform-only certification override even when a response claims it", async () => {
+    state.get.mockImplementation(async (path: string) =>
+      path.endsWith("/schedule")
+        ? {
+            scheduledStartAt: "2026-12-10T10:00:00.000Z",
+            scheduledDurationMinutes: 120,
+            foremanUserId: null,
+            crew: [],
+            warningKinds: ["1h"],
+          }
+        : {},
+    );
+    render(
+      <TicketSchedule
+        visible
+        ticket={{ id: 44, siteName: "Fixture Well", vendorId: 7 }}
+        employees={[]}
+        onClose={vi.fn()}
+        onSaved={async () => {}}
+      />,
+    );
+    await waitFor(() =>
+      expect(
+        (screen.getByLabelText("Duration (hours)") as HTMLInputElement).value,
+      ).toBe("2"),
+    );
+    state.post.mockRejectedValueOnce(
+      Object.assign(Error("Required credentials missing"), {
+        status: 400,
+        details: {
+          error: "certifications_blocked",
+          blockingCertifications: ["PEC"],
+          blockingMissing: [],
+          canOverride: true,
+        },
+      }),
+    );
+    fireEvent.click(screen.getByText("Save Schedule"));
+    await screen.findByText("Blocking Certifications");
+    expect(
+      screen.queryByText("Confirm Admin Certification Override"),
+    ).toBeNull();
+    expect(state.post.mock.calls[0][1].overrideBlockingCerts).toBeUndefined();
+  });
+  it("resolves retained labor finalization from its canonical receipt before any replay", async () => {
+    const fixture = ticketFixture("pending_review"),
+      operationId = "10000000-0000-4000-8000-000000000001";
+    state.store.set(
+      "rnw:finalize-labor:1:9:44",
+      JSON.stringify({ operationId, expectedUpdatedAt: fixture.updatedAt }),
+    );
+    const get = state.get.getMockImplementation()!;
+    state.get.mockImplementation(async (path: string) =>
+      path.includes("/close/operations/")
+        ? {
+            receipt: {
+              ticketId: 44,
+              operationId,
+              actorUserId: 1,
+              expectedUpdatedAt: fixture.updatedAt,
+              updatedAt: "2026-12-06T18:01:00.000Z",
+              closedAt: "2026-12-06T18:01:00.000Z",
+              closedById: 1,
+              autoLaborLineCount: 1,
+              status: "applied",
+              physicalWorkVerified: false,
+              submitted: false,
+            },
+          }
+        : get(path),
+    );
+    render(<TicketDetail id={44} />);
+    await screen.findByText("Check Saved Request");
+    fireEvent.click(screen.getByText("Check Saved Request"));
+    await screen.findByText("Recorded labor totals saved and frozen.");
+    expect(state.post).not.toHaveBeenCalled();
+    expect(state.store.size).toBe(0);
+  });
+  it('saves an employer equipment authorization through the canonical license schema without manufacturing a government license',async()=>{state.get.mockResolvedValue([]);render(<EmployeeLicenses employeeId={11} disabled={false}/>);fireEvent.click(screen.getByText('Add Record'));fireEvent.change(screen.getByLabelText('Record type'),{target:{value:'equipment-authorization'}});fireEvent.change(screen.getByLabelText('Authorizing employer'),{target:{value:'Fixture Company'}});fireEvent.change(screen.getByLabelText('Equipment classes / models / capacities'),{target:{value:'Fixture forklift'}});fireEvent.click(screen.getByText('Save Record'));await waitFor(()=>expect(state.request).toHaveBeenCalledWith('POST','/api/field-employees/11/licenses',expect.objectContaining({type:'equipment-authorization',issuer:'Fixture Company',scope:'Fixture forklift',noExpiration:false,number:''}))); });
+  it('records only explicitly selected outside-training topics and review evidence',async()=>{state.get.mockResolvedValue([{familyId:'FIX-1',title:'Fixture Topic',purpose:'Fixture coverage',practicalBoundary:'Separate practical authorization'}]);render(<OutsideTrainingCredit employeeId={11} certificate={{id:12}} disabled={false} onSaved={async()=>{}}/>);fireEvent.click(screen.getByText('Review outside training credit'));await screen.findByText('FIX-1 | Fixture Topic');fireEvent.click(screen.getByLabelText('Verified complete coverage'));fireEvent.change(screen.getByLabelText('Evidence reviewed (syllabus, version, and verification source)'),{target:{value:'Fixture syllabus and issuer record checked.'}});fireEvent.click(screen.getByText('Save Review'));await waitFor(()=>expect(state.put).toHaveBeenCalledWith('/api/field-employees/11/certifications/12/training-credit',{familyIds:['FIX-1'],reviewNote:'Fixture syllabus and issuer record checked.'}));});
+  it('uses the canonical enrollment email preview without sending an invitation and safely decodes the host HTML envelope',async()=>{state.get.mockImplementation(async(path:string)=>path.includes('/preview?')?{base64:utf8Base64('<html><style>hidden-css</style><p>Canonical fixture invitation for José</p><script>never-execute</script></html>'),mimeType:'text/html'}:{entries:{'person:11':{state:'unsent',email:'worker@example.com',expired:false,hasLogin:false}}});render(<Enrollment vendorId={7} personKey="person:11" name="José Fixture" email="worker@example.com"/>);await screen.findByText('SEND');fireEvent.click(screen.getByText('SEND'));fireEvent.click(screen.getByText('Preview email'));await screen.findByText('Canonical fixture invitation for José');expect(screen.queryByText('never-execute')).toBeNull();expect(state.post).not.toHaveBeenCalled();expect(textFromBase64(utf8Base64('José ✓'))).toBe('José ✓');});
+  it("preserves partner-scoped catalog updates and exact cents/monthly equivalents", () => {
+    expect(
+      catalogPayload(
+        {
+          1: {
+            selected: true,
+            unitPrice: "",
+            unit: "",
+            currency: "USD",
+            notes: "",
+          },
+          2: {
+            selected: true,
+            unitPrice: "25",
+            unit: "per_job",
+            currency: "USD",
+            notes: "",
+          },
+        },
+        [
+          { id: 1, partnerId: 10 },
+          { id: 2, partnerId: 20 },
+        ],
+        "10",
+      ),
+    ).toEqual({
+      items: [
+        {
+          workTypeId: 1,
+          unitPrice: null,
+          unit: null,
+          currency: "USD",
+          notes: null,
+        },
+      ],
+      partnerId: 10,
+    });
+    expect(
+      subscriptionFields({
+        name: " License ",
+        employeeKey: "person:1",
+        amount: "0.29",
+        currency: "USD",
+        billingInterval: "year",
+        category: "",
+        purpose: "",
+        status: "active",
+      }).amountCents,
+    ).toBe(29);
+    expect(monthlyCost({ amountCents: 12000, billingInterval: "year" })).toBe(
+      1000,
+    );
+    expect(() =>
+      subscriptionFields({
+        name: "x",
+        employeeKey: "person:1",
+        amount: "1.001",
+        currency: "USD",
+      }),
+    ).toThrow();
+  });
+});
+
+function ticketFixture(status: string) {
+  const ticket: any = {
+    id: 44,
+    siteName: "Fixture Well",
+    siteLocationId: 3,
+    partnerName: "Fixture Partner",
+    partnerId: 10,
+    vendorId: 7,
+    vendorName: "Fixture Company",
+    workTypeId: 4,
+    workTypeName: "Fixture Service",
+    status,
+    lifecycleState: "on_site",
+    updatedAt: "2026-12-06T18:00:00.000Z",
+    viewerCanDisperseFunds: true,
+    description: "Fixture scope",
+    notes: "",
+    viewerCanFinalizeLabor: false,
+  };
+  state.get.mockImplementation(async (path: string) => {
+    if (path === "/api/tickets/44") return { ...ticket };
+    if (path.endsWith("/line-items"))
+      return [
+        {
+          id: 1,
+          type: "labor",
+          description: "Recorded fixture labor",
+          quantity: "1",
+          unitPrice: "100",
+        },
+      ];
+    if (path.endsWith("/proof-submissions"))
+      return {
+        revision: 2,
+        approvedRevision: null,
+        submissions: [1, 2].map((revision) => ({
+          revision,
+          ticketId: 44,
+          submittedAt: "2026-12-06",
+          ticket: {},
+          lineItems: [],
+          notes: [],
+          checkIns: [],
+          gps: [],
+          digest: `fixture-${revision}`,
+        })),
+      };
+    if (path.endsWith("/site-visit-summary"))
+      return { site: null, totals: {}, people: [], route: [] };
+    if (path.endsWith("/gate-proof")) return { visits: [] };
+    if (path.endsWith("/flag")) return { flagged: false };
+    if (path.endsWith("/labor-summary")) return { people: [], totals: {} };
+    if (
+      path.includes("/field-employees") ||
+      path.includes("crew-") ||
+      path.endsWith("/comments") ||
+      path.endsWith("/comments-participants") ||
+      path.endsWith("/note-logs") ||
+      path.endsWith("/transitions") ||
+      path.endsWith("/unlocks") ||
+      path.endsWith("/linked-tasks") ||
+      path.endsWith("/nudges")
+    )
+      return [];
+    return {};
+  });
+  return ticket;
+}

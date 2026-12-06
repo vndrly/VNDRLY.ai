@@ -46,7 +46,7 @@ internal sealed partial class WorkHubDesk
     }
     private void ResetAdmin()
     {
-        CloseAdmin();rnAdminFiles.Clear();rnAdminUploadUrls.Clear();
+        StopAdminCamera();CloseAdmin();rnAdminFiles.Clear();rnAdminUploadUrls.Clear();
         if(rnAdmin!=null){rnAdmin.Dispose();rnAdmin=null;}
         if(adminSurface!=null){((Grid)calendarPanel).Children.Remove(adminSurface);adminSurface=null;}
         rnAdminSession=null;rnAdminContextKey=null;
@@ -73,6 +73,7 @@ internal sealed partial class WorkHubDesk
         Func<int,string> arg=index=>index<args.Length?args[index]:"";
         switch(method)
         {
+            case "playCamera":return await PlayAdminCamera(arg(0),arg(1),arg(2));
             case "getBootstrap":return await AdminBootstrap();
             case "navigate":
             {
@@ -210,6 +211,14 @@ internal sealed partial class WorkHubDesk
         document.Blocks.Add(new Paragraph(new Run(WorkHubApi.Text(data,"heading").Length>0?WorkHubApi.Text(data,"heading"):title)){FontSize=22,FontWeight=FontWeights.Bold});
         document.Blocks.Add(new Paragraph(new Run(WorkHubApi.Text(data,"subtitle"))));
         foreach(var paragraph in (WorkHubApi.Get(data,"paragraphs") as IEnumerable ?? new object[0]).Cast<object>())document.Blocks.Add(new Paragraph(new Run(Convert.ToString(paragraph))));
+        var imageUri=WorkHubApi.Text(data,"imageUri");
+        if(imageUri.Length>0)
+        {
+            var comma=imageUri.IndexOf(',');if(!imageUri.StartsWith("data:image/",StringComparison.Ordinal)||comma<0||!imageUri.Substring(0,comma).EndsWith(";base64",StringComparison.Ordinal))throw new InvalidOperationException("Resolve the printable image in the current company first.");
+            var bytes=Convert.FromBase64String(imageUri.Substring(comma+1));if(bytes.Length>10*1024*1024)throw new InvalidOperationException("Printable image is too large.");AdminImageMime(bytes);
+            BitmapFrame image;using(var input=new MemoryStream(bytes)){image=BitmapFrame.Create(input,BitmapCreateOptions.PreservePixelFormat,BitmapCacheOption.OnLoad);image.Freeze();}
+            document.Blocks.Add(new BlockUIContainer(new Image{Source=image,Width=260,Height=260,Stretch=Stretch.Uniform}));
+        }
         var table=new Table{CellSpacing=0};var group=new TableRowGroup();table.RowGroups.Add(group);
         foreach(var values in new[]{WorkHubApi.Get(data,"columns")}.Concat((WorkHubApi.Get(data,"rows") as IEnumerable ?? new object[0]).Cast<object>()))
         {var cells=values as IEnumerable;if(cells==null)continue;var row=new TableRow();foreach(var value in cells.Cast<object>())row.Cells.Add(new TableCell(new Paragraph(new Run(Convert.ToString(value)))){Padding=new Thickness(5),BorderThickness=new Thickness(0,0,0,1),BorderBrush=Brushes.LightGray});group.Rows.Add(row);}

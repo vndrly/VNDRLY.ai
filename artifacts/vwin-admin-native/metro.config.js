@@ -4,6 +4,6 @@ module.exports = mergeConfig(getDefaultConfig(__dirname), {
   watchFolders: [path.resolve(__dirname, '../..')],
   resolver: {
     nodeModulesPaths: [path.resolve(__dirname, 'node_modules'), path.resolve(__dirname, '../../node_modules')],
-    blockList: [/[/\\]windows[/\\].*/, /.*\.ProjectImports\.zip/],
+    blockList: [/[/\\]\.local[/\\].*/, /[/\\]\.git[/\\].*/, /[/\\]windows[/\\].*/, /.*\.ProjectImports\.zip/],
   },
 });

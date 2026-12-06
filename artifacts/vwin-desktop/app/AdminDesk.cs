@@ -33,8 +33,8 @@ internal sealed partial class WorkHubDesk
     private bool NativeAdminPath(string path)
     {
         var vendor=WorkHubApi.Number(desktopSession,"vendorId");
-        return path == "/" || path == "/field-employees" || path == "/vendor-catalog" || path == "/mapping" ||
-            path == "/tickets" || System.Text.RegularExpressions.Regex.IsMatch(path,"^/tickets/[1-9][0-9]*$") || path == "/flagged-tickets" || path == "/reports" || path == "/vendors/"+vendor ||
+        return path == "/" || path == "/field-employees" || path == "/vendor-catalog" || path == "/mapping" || System.Text.RegularExpressions.Regex.IsMatch(path,"^/mapping/(sites/[1-9][0-9]*(/cameras)?|crew/[1-9][0-9]*)$") ||
+            path == "/tickets" || System.Text.RegularExpressions.Regex.IsMatch(path,"^/tickets/[1-9][0-9]*$") || path == "/invoices" || System.Text.RegularExpressions.Regex.IsMatch(path,"^/invoices/[1-9][0-9]*$") || path == "/flagged-tickets" || path == "/reports" || path == "/vendors/"+vendor ||
             path == "/analytics/vendor/"+vendor || path == "/admin/billing-payroll" || path == "/admin/import-export";
     }
     private void CloseAdmin()

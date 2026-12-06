@@ -16,3 +16,4 @@ export const TextLine=({label,value}:any)=><p>{label}: {value}</p>;
 export const Metric=({label,value,hint}:any)=><div>{label}: {value} {hint}</div>;
 export const Table=({columns,rows}:any)=><table><thead><tr>{columns.map((c:any)=><th key={c.key}>{c.title}</th>)}</tr></thead><tbody>{rows.map((r:any,i:number)=><tr key={i}>{columns.map((c:any)=><td key={c.key}>{c.render?c.render(r):String(r[c.key]??'—')}</td>)}</tr>)}</tbody></table>;
 export const Icon=()=>null;export const Logo=()=>null;export const Divider=()=> <hr/>;
+export const formatDate=(value:any)=>value?new Date(value).toLocaleDateString():"—";

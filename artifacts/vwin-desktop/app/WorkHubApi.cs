@@ -376,7 +376,7 @@ internal sealed class WorkHubApi : IDisposable
     {
         foreach(var header in headers ?? new Dictionary<string,object>())
         {
-            if(!header.Key.Equals("Idempotency-Key",StringComparison.OrdinalIgnoreCase)&&!header.Key.Equals("If-Match",StringComparison.OrdinalIgnoreCase))throw new ArgumentException("Unsupported caller header.");
+            if(!header.Key.Equals("Idempotency-Key",StringComparison.OrdinalIgnoreCase)&&!header.Key.Equals("If-Match",StringComparison.OrdinalIgnoreCase)&&!header.Key.Equals("X-Submission-Revision",StringComparison.OrdinalIgnoreCase))throw new ArgumentException("Unsupported caller header.");
             var value=header.Value as string;if(value==null||value.Length>250||value.Contains("\r")||value.Contains("\n"))throw new ArgumentException("Invalid caller header.");
             request.Headers.Add(header.Key,value);
         }
