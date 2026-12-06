@@ -685,6 +685,7 @@ function StaffForm({
   const disabled = busy || photoBusy || !!pending.current;
   function close() {
     if (disabled) return;
+    if (!form || !access || !baseline.current) { onClose(); return; }
     if (JSON.stringify({ form, access }) !== baseline.current) setDiscard(true);
     else onClose();
   }

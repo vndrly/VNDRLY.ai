@@ -198,6 +198,7 @@ function Profile({ vendorId }: { vendorId: number }) {
             uri={value.logoUrl || value.logoSquareUrl || brand.companyLogoUrl}
             width={176}
             height={56}
+            fitIntrinsic
           />
           <Text style={styles.muted}>
             Vendor since {formatDate(value.createdAt)}
@@ -235,10 +236,10 @@ function Profile({ vendorId }: { vendorId: number }) {
           </View>
           {canEdit && (
             <>
-              <Button icon="file-text" style={{minHeight:44}} onPress={() => setAgreement(true)}>
+              <Button icon="file-text" style={{minHeight:44,alignSelf:'flex-end'}} onPress={() => setAgreement(true)}>
                 View Platform Agreement
               </Button>
-              <Button icon="pencil" style={{minHeight:44}} onPress={startEdit}>
+              <Button icon="pencil" style={{minHeight:44,alignSelf:'flex-end'}} onPress={startEdit}>
                 Edit
               </Button>
             </>

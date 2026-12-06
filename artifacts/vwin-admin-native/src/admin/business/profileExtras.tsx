@@ -133,7 +133,7 @@ export function LogoEditor({
   return (
     <Subcard title="Company Branding">
       <Row>
-        <Logo uri={value.logoUrl} width={176} height={56} />
+        <Logo uri={value.logoUrl} width={176} height={56} fitIntrinsic />
         <Button busy={busy} onPress={() => void upload(false)}>
           {value.logoUrl ? "Replace company logo" : "Upload company logo"}
         </Button>
