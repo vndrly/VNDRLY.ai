@@ -54,3 +54,28 @@ has been exercised with a live model, real customer data and every device.
 
 MidCon's notification hold remains mandatory. Operational writes for acceptance
 must use clearly synthetic records or isolated fixtures, not customer assignments.
+
+## December 6 acceptance follow-up
+
+A single continuous production-model task workflow now has cloud-isolated save
+proof, beyond the earlier separate model and persistence checks. The real model
+received IDs created by the disposable database, prepared the exact task, waited
+for one Confirm, and submitted those same arguments through the canonical typed
+confirmation boundary and task route. The saved result was returned to the same
+model conversation. Exact authenticated GET and SQL readback matched; a separate
+process recovered the original durable receipt. Assertions found one task, one
+created event and one command receipt, with one executor invocation.
+
+Evidence: focused cloud run `47621274577`, acceptance source
+`49c5c7e6a2d906ca6d0a501232b79ea4d42b52e8`, new
+`src/assistant/real-model-task-durable.database.test.ts`. The test fails closed
+when explicitly enabled without a real model or exact request-bound relay;
+ordinary suites skip this opt-in test. Provider credentials stayed local; cloud
+relays contained synthetic fixture data only. No customer records, notifications,
+calls or messages were created. The raw transcript and proof remain in the local
+acceptance evidence folder rather than public documentation.
+
+This proves one representative task path. It does not certify all action
+variants, every UI form, the installed plugin's natural-language approval, actual
+microphone recognition or physical iPhone/iPad behavior. The 29-group matrix and
+23 representative isolated write groups retain their separate coverage limits.
