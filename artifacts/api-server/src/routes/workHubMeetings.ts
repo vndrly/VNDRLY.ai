@@ -1,3 +1,4 @@
+import { meetingCompanyPolicyAuthorization } from "../work-hub/meeting-company-policy";
 import { scheduleMeetingRecap } from "../work-hub/meeting-live-recap-worker";
 import type { LiveRecap } from "../work-hub/meeting-live-recap";
 import { meetingInvitationBody } from "../work-hub/meeting-invitation-body";
@@ -12,7 +13,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { and, asc, eq, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod/v4";
 import {
-  db, usersTable, workHubMeetingsTable as meetings, workHubMeetingOccurrencesTable as occurrences,
+  db, vendorsTable, usersTable, workHubMeetingsTable as meetings, workHubMeetingOccurrencesTable as occurrences,
   workHubMeetingParticipantsTable as participants, workHubMeetingAttendanceTable as attendance,
   workHubMeetingConsentsTable as consents, workHubMeetingChatTable as chat,
   workHubMeetingArtifactsTable as artifacts, workHubTranscriptSegmentsTable as segments,
@@ -155,12 +156,32 @@ async function meetingConnection(req: Request, ctx: Context, source: "body" | "q
 async function audit(tx: Tx, ctx: Context, action: string, metadata: Record<string, unknown> = {}) {
   await appendWorkHubAudit({ actorUserId: ctx.session.userId, owner: { type: ctx.meeting.ownerOrgType as "vendor" | "partner", id: ctx.meeting.ownerOrgId }, action, subjectType: "meeting_occurrence", subjectId: ctx.id, source: ctx.source, metadata }, tx);
 }
+async function companyAuthorization(tx: Tx, ctx: Context) {
+  const denied = { authorized: false as const, source: "individual_consent" as const };
+  if (ctx.meeting.ownerOrgType !== "vendor" || ctx.session.vendorId !== ctx.meeting.ownerOrgId) return denied;
+  // Lock policy and identities through this operation; disabling the policy cannot
+  // race authorization of another audio frame. Never insert individual consent.
+  const [vendor] = await tx.select({ policy: vendorsTable.callTranscriptionPolicy }).from(vendorsTable).where(eq(vendorsTable.id, ctx.meeting.ownerOrgId)).for("share").limit(1);
+  if (!vendor?.policy?.enabled) return denied;
+  const ids = ctx.all.filter(p => !p.removedAt).map(p => p.userId);
+  if (!ids.length) return denied;
+  const members = await tx.select({ userId: userOrgMembershipsTable.userId, sessionVersion: usersTable.sessionVersion, activeMembershipId: usersTable.activeMembershipId })
+    .from(userOrgMembershipsTable).innerJoin(usersTable, eq(usersTable.id, userOrgMembershipsTable.userId))
+    .where(and(eq(userOrgMembershipsTable.orgType, "vendor"), eq(userOrgMembershipsTable.vendorId, ctx.meeting.ownerOrgId), inArray(userOrgMembershipsTable.userId, ids), isNull(usersTable.suspendedAt))).for("share");
+  const actor = members.find(m => m.userId === ctx.session.userId);
+  if (!actor || !ctx.session.sv || actor.sessionVersion !== ctx.session.sv || (actor.activeMembershipId !== null && actor.activeMembershipId !== ctx.session.activeMembershipId)) return denied;
+  return meetingCompanyPolicyAuthorization({ ownerOrgType: ctx.meeting.ownerOrgType, ownerOrgId: ctx.meeting.ownerOrgId, actorOrgId: ctx.session.vendorId, actorUserId: ctx.session.userId, participantIds: ids, currentMemberIds: members.map(m => m.userId), policy: vendor.policy });
+}
 async function captureState(tx: Tx, ctx: Context, runtime = ctx.runtime) {
+  const company = await companyAuthorization(tx, ctx);
+  if (company.authorized) return ctx.occurrence.status === "live" && presentUserIds(runtime).length > 0;
   const policyVersion = effectiveMeetingTranscriptionPolicyVersion(ctx.meeting.policyVersion, transcriptionProvider());
   const accepted = await tx.select().from(consents).where(and(eq(consents.occurrenceId, ctx.id), eq(consents.policyVersion, policyVersion), eq(consents.response, "accepted")));
   return !["ended", "cancelled"].includes(ctx.occurrence.status) && captureAllowed(Boolean(ctx.occurrence.askvInvitedAt), runtime, ctx.all.filter((p) => !p.removedAt).map((p) => p.userId), accepted.map((p) => p.userId));
 }
 async function participationAccepted(tx: Tx, ctx: Context, lock = false) {
+  const company = await companyAuthorization(tx, ctx);
+  if (company.authorized) return new Date(company.effectiveAt);
   const authorizationQuery = tx.select().from(participationAuthorizations).where(and(eq(participationAuthorizations.userId, ctx.session.userId), eq(participationAuthorizations.policyVersion, ctx.meeting.policyVersion), isNull(participationAuthorizations.revokedAt))).limit(1);
   const [authorization] = await (lock ? authorizationQuery.for("share") : authorizationQuery);
   if (authorization) return authorization.acceptedAt;
@@ -249,7 +270,8 @@ router.post("/:occurrenceId/join", route(async (req, _res, tx, ctx) => {
   const { audioStandby } = z.object({ audioStandby: z.boolean().optional() }).parse(req.body ?? {});
   const now = Date.now();
   const onPhone = await activePhoneCall(tx, ctx);
-  const authorizationAcceptedAt = onPhone ? new Date() : await participationAccepted(tx, ctx);
+  const company = await companyAuthorization(tx, ctx);
+  const authorizationAcceptedAt = onPhone ? new Date() : company.authorized ? new Date(company.effectiveAt) : await participationAccepted(tx, ctx);
   if (!authorizationAcceptedAt) {
     const participation = participationState({ authorizationAcceptedAt: null });
     return { roomId: null, userId: ctx.session.userId, deviceId: connection.deviceId, connectionId: connection.connectionId, startedAt: ctx.runtime.startedAt ?? null, participants: [ctx.participant], peerConnections: [], recordingAllowed: false, policyVersion: ctx.meeting.policyVersion, consentAccepted: false, participationMode: participation.mode, authorizationRequired: true, transcription: false, iceServers: [] };
@@ -265,7 +287,8 @@ router.post("/:occurrenceId/join", route(async (req, _res, tx, ctx) => {
   const runtime = upsertDevicePresence({ ...cleanRuntime, startedAt: ctx.runtime.startedAt ?? new Date(now).toISOString() }, { userId: ctx.session.userId, deviceId: connection.deviceId, connectionId: connection.connectionId, seenAt: now, joinedAt, speaking: false, ...(audioStandby ? { audioStandby } : {}) });
   if (!attending) {
     await tx.insert(attendance).values({ occurrenceId: ctx.id, userId: ctx.session.userId });
-    await tx.insert(consents).values({ occurrenceId: ctx.id, userId: ctx.session.userId, policyVersion: ctx.meeting.policyVersion, response: authorizationAcceptedAt ? "accepted" : "declined" }).onConflictDoUpdate({ target: [consents.occurrenceId, consents.userId, consents.policyVersion], set: authorizationAcceptedAt ? { response: "accepted", respondedAt: new Date(now) } : { respondedAt: new Date(now) } });
+    if (company.authorized) await audit(tx, ctx, "meeting.company_policy_participation", { ...company, disclosure: "persistent", individualConsentRecorded: false });
+    if (!company.authorized) await tx.insert(consents).values({ occurrenceId: ctx.id, userId: ctx.session.userId, policyVersion: ctx.meeting.policyVersion, response: authorizationAcceptedAt ? "accepted" : "declined" }).onConflictDoUpdate({ target: [consents.occurrenceId, consents.userId, consents.policyVersion], set: authorizationAcceptedAt ? { response: "accepted", respondedAt: new Date(now) } : { respondedAt: new Date(now) } });
   }
   const roomId = ctx.occurrence.providerRoomId ?? `vndrly-${ctx.id}`;
   await saveRuntime(tx, ctx, runtime, { providerRoomId: roomId, status: "live", ...(!attending ? { recordingState: "off", transcriptState: "off" } : {}) });
@@ -277,8 +300,8 @@ router.post("/:occurrenceId/join", route(async (req, _res, tx, ctx) => {
     ? await tx.select({ userId: audioLeases.userId, deviceId: audioLeases.deviceId }).from(audioLeases).where(and(eq(audioLeases.occurrenceId, ctx.id), eq(audioLeases.state, "active"), gt(audioLeases.expiresAt, new Date())))
     : [];
   const peerConnections = meetingAudioPeerConnections(runtime, connection.connectionId, new Map(activeAudioRows.map(value => [value.userId, value.deviceId]))).filter(value => value.userId !== ctx.session.userId).map(value => ({ userId: value.userId, deviceId: value.deviceId, connectionId: value.connectionId }));
-  const participation = onPhone ? participationState({ authorizationAcceptedAt: new Date() }) : participationState({ authorizationAcceptedAt: consent?.response === "accepted" ? consent.respondedAt : null });
-  return { roomId, userId: ctx.session.userId, deviceId: connection.deviceId, connectionId: connection.connectionId, startedAt: runtime.startedAt, participants: ctx.all.filter((p) => !p.removedAt && (p.userId === ctx.session.userId || presentUserIds(runtime).includes(p.userId))), peerConnections: participation.audioAllowed ? peerConnections : [], recordingAllowed: ctx.meeting.recordingAllowed, policyVersion: ctx.meeting.policyVersion, consentAccepted: consent?.response === "accepted", participationMode: participation.mode, authorizationRequired: participation.mode === "view_only", transcription: await captureState(tx, ctx, runtime), iceServers: legacyIceServers.length ? legacyIceServers : resolveVndrlyIceServers() };
+  const participation = onPhone || company.authorized ? participationState({ authorizationAcceptedAt: new Date() }) : participationState({ authorizationAcceptedAt: consent?.response === "accepted" ? consent.respondedAt : null });
+  return { roomId, userId: ctx.session.userId, deviceId: connection.deviceId, connectionId: connection.connectionId, startedAt: runtime.startedAt, participants: ctx.all.filter((p) => !p.removedAt && (p.userId === ctx.session.userId || presentUserIds(runtime).includes(p.userId))), peerConnections: participation.audioAllowed ? peerConnections : [], recordingAllowed: ctx.meeting.recordingAllowed, policyVersion: ctx.meeting.policyVersion, consentAccepted: consent?.response === "accepted", transcriptionAuthorization: company, participationMode: participation.mode, authorizationRequired: participation.mode === "view_only", transcription: await captureState(tx, ctx, runtime), iceServers: legacyIceServers.length ? legacyIceServers : resolveVndrlyIceServers() };
 }));
 
 async function saveDeviceDeparture(req: Request, tx: Tx, ctx: Context, runtime: MeetingRuntime) {
@@ -359,7 +382,8 @@ router.get("/:occurrenceId/audio-state", route(async (_req, _res, tx, ctx) => {
   const activeHere = connection.legacy || mediaConnections.some(device => device.connectionId === connection.connectionId);
   const peerConnections = activeHere ? mediaConnections.filter(value => value.userId !== ctx.session.userId)
     .map(value => ({ userId: value.userId, deviceId: value.deviceId, connectionId: value.connectionId })) : [];
-  return { presentUserIds: presentUserIds(runtime).filter((id) => ctx.all.some((p) => p.userId === id && !p.removedAt)), connectionPresent: Boolean(presence), peerConnections, recordingState: ctx.occurrence.recordingState ?? "off", audioOwnership, automaticBackupDeviceId };
+  const transcriptionAuthorization = await companyAuthorization(tx, ctx);
+  return { transcriptionAuthorization, transcription: await captureState(tx, ctx, runtime), presentUserIds: presentUserIds(runtime).filter((id) => ctx.all.some((p) => p.userId === id && !p.removedAt)), connectionPresent: Boolean(presence), peerConnections, recordingState: ctx.occurrence.recordingState ?? "off", audioOwnership, automaticBackupDeviceId };
 }));
 
 function requireModernAudioConnection(connection: Awaited<ReturnType<typeof meetingConnection>>) {
@@ -799,7 +823,7 @@ async function requireMeetingCapture(req: Request, tx: Tx) {
   } else if (!authorization.success || !await audioLeaseService.validate(leaseActor(ctx, connection.deviceId), authorization.data.token, authorization.data.generation)) {
     throw new MeetingError(409, "Audio ownership expired or moved to another device.");
   }
-  if (ctx.participant.muted || !presentUserIds(ctx.runtime).includes(ctx.session.userId) || !await captureState(tx, ctx)) throw new MeetingError(409, "Audio capture is paused until you are present, unmuted, and everyone present consents to Ask V.");
+  if (ctx.participant.muted || !presentUserIds(ctx.runtime).includes(ctx.session.userId) || !await captureState(tx, ctx)) throw new MeetingError(409, "Audio capture is paused until you are present, unmuted, and transcription is authorized.");
   return ctx;
 }
 
@@ -952,9 +976,11 @@ router.post("/:occurrenceId/transcript", route(async (req, _res, tx, ctx) => {
     return segment;
   }
   active(ctx);
-  if (!presentUserIds(ctx.runtime).includes(ctx.session.userId) || !await captureState(tx, ctx)) throw new MeetingError(409, "Transcription is paused until everyone present consents");
+  if (!presentUserIds(ctx.runtime).includes(ctx.session.userId) || !await captureState(tx, ctx)) throw new MeetingError(409, "Transcription is paused until authorized");
   let [artifact] = await tx.select().from(artifacts).where(and(eq(artifacts.occurrenceId, ctx.id), eq(artifacts.artifactType, "transcript")));
   if (!artifact) [artifact] = await tx.insert(artifacts).values({ occurrenceId: ctx.id, artifactType: "transcript", state: "active", metadata: { policyVersion: ctx.meeting.policyVersion } }).returning();
+  const company = await companyAuthorization(tx, ctx);
+  if (company.authorized) await audit(tx, ctx, "meeting.company_policy_transcript", { ...company, disclosure: "persistent", individualConsentRecorded: false });
   const [segment] = await tx.insert(segments).values({ ...payload, artifactId: artifact.id, speakerUserId: ctx.session.userId }).onConflictDoNothing().returning();
   await tx.update(occurrences).set({ transcriptState: "active" }).where(eq(occurrences.id, ctx.id));
   if (segment) answerMeetingWakeAfterCommit(req, ctx, "transcript", segment.id, segment.text);
@@ -1618,7 +1644,8 @@ router.get("/:occurrenceId/catch-up", route(async (req, _res, tx, ctx) => {
   // Runtime includes SDP/ICE for other participants and must never be serialized.
   const { runtime: _runtime, providerRoomId: _room, ...occurrence } = ctx.occurrence;
   const provider = transcriptionProvider();
-  const myParticipation = await activePhoneCall(tx, ctx)
+  const transcriptionAuthorization = await companyAuthorization(tx, ctx);
+  const myParticipation = transcriptionAuthorization.authorized || await activePhoneCall(tx, ctx)
     ? participationState({ authorizationAcceptedAt: new Date() })
     : participationState({ authorizationAcceptedAt: await participationAccepted(tx, ctx) });
   let canManageAssistantInvitation = false;
@@ -1639,7 +1666,8 @@ router.get("/:occurrenceId/catch-up", route(async (req, _res, tx, ctx) => {
     meeting: ctx.meeting, userId: ctx.session.userId, canManage: ctx.participant.role === "host", canManageAssistantInvitation, assistantInvitationVersion: meetingInvitationVersion(ctx.occurrence.runtime ?? {}), canModerate: ["host", "co_host"].includes(ctx.participant.role), canViewAttendance: privileged,
     transcription, nativeCaptureAvailable: provider === "native" && nativeTranscriptionAvailable(),
     streamingCaptureAvailable: provider === "assemblyai" && assemblyAIStreamingAvailable() && streamingTrialAudienceAllows(ctx.all.filter((participant) => !participant.removedAt).map((participant) => participant.userId)),
-    myConsent: consent[0]?.response ?? "pending", participationMode: myParticipation.mode, authorizationRequired: myParticipation.mode === "view_only", transcriptionIndicator: ctx.occurrence.askvInvitedAt ? "persistent" : "off", assistantParticipant, mySpeakRequest: mySpeakRequest ?? null,
+    transcriptionAuthorization,
+    myConsent: consent[0]?.response ?? "pending", participationMode: myParticipation.mode, authorizationRequired: myParticipation.mode === "view_only", transcriptionIndicator: transcriptionAuthorization.authorized || ctx.occurrence.askvInvitedAt ? "persistent" : "off", assistantParticipant, mySpeakRequest: mySpeakRequest ?? null,
     participants: ctx.all.map((p) => { const presence = aggregateUserPresence(ctx.runtime, p.userId); return { userId: p.userId, displayName: names.get(p.userId) ?? "Attendee", photoUrl: participantPhotos.get(p.userId) ?? null, role: p.role, joinedAt: presence?.joinedAt, muted: p.muted, hostMutedAt: p.hostMutedAt, hostMutedById: p.hostMutedById, hostMuteGeneration: p.hostMuteGeneration, handRaisedAt: p.handRaisedAt, removedAt: p.removedAt, present: !p.removedAt && present.includes(p.userId), presenceKind: admitted.includes(p.userId) && !connected.includes(p.userId) ? "host_confirmed_invitation" : connected.includes(p.userId) ? "authenticated_device" : null, speaking: !p.removedAt && connected.includes(p.userId) && !p.muted && !p.hostMutedAt && Boolean(presence?.speaking) }; }),
     activity: visibleMeetingActivities(ctx.runtime, ctx.session.userId, ctx.all.filter((p) => !p.removedAt).map((p) => p.userId)),
     attendance: records, chat: messages.map((m) => {

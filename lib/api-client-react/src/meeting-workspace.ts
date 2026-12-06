@@ -63,6 +63,7 @@ export type MeetingSnapshot = {
   canViewAttendance: boolean;
   transcription: boolean;
   myConsent: string;
+  transcriptionAuthorization?: { authorized: boolean; source: "company_policy" | "individual_consent"; policyVersion?: number; verifiedByUserId?: number; effectiveAt?: string };
   participationMode?: "view_only" | "active";
   authorizationRequired?: boolean;
   transcriptionIndicator?: "off" | "persistent";

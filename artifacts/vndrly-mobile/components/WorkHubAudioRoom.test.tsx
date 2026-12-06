@@ -585,3 +585,17 @@ describe("native meeting microphone lifecycle", () => {
     expect(screen.getByRole("button", { name: "Withdraw recording consent" })).toBeTruthy();
   });
 });
+
+it("starts company-authorized native transcription without individual consent or recording and stops when policy is revoked",async()=>{
+ const native={start:vi.fn(async()=>{}),setMuted:vi.fn(async()=>{}),setTranscription:vi.fn(async()=>{}),createOffer:vi.fn(async()=>{}),applySignal:vi.fn(async()=>{}),removePeer:vi.fn(async()=>{}),stop:vi.fn(async()=>{})};
+ const company={authorized:true,source:"company_policy",policyVersion:4,verifiedByUserId:3,effectiveAt:"2026-01-01"};let enabled=true;
+ env.nativeFactory.mockReturnValue(native);
+ env.api.mockImplementation(async path=>path.endsWith("/join")?{...info,recordingAllowed:false,consentAccepted:false,transcriptionAuthorization:company,transcription:true}:path.endsWith("/audio-state")?{presentUserIds:[1],recordingState:"off",transcription:enabled,transcriptionAuthorization:enabled?company:{authorized:false,source:"individual_consent"}}:response(path));
+ render(<WorkHubAudioRoom occurrenceId="room-a"/>);await join();await tick();
+ expect(native.setTranscription).not.toHaveBeenCalledWith(true,4);
+ fireEvent.click(screen.getByRole("button",{name:"Unmute"}));await settle();await tick();
+ expect(native.setTranscription).toHaveBeenCalledWith(true,4);
+ expect(writes("consent")).toHaveLength(0);
+ enabled=false;await tick();await settle();
+ expect(native.setTranscription).toHaveBeenCalledWith(false,0);
+});

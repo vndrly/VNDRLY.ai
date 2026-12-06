@@ -19,8 +19,8 @@ export function useMeetingTranscription(
   const stop = useRef<() => void>(() => undefined);
   const person = snapshot?.participants.find((participant) => participant.userId === snapshot.userId);
   const startedAt = Date.parse(snapshot?.occurrence.startedAt ?? "");
-  const baseAllowed = Boolean(joined && !muted && snapshot?.transcription && snapshot.myConsent === "accepted"
-    && snapshot.occurrence.askvInvitedAt && snapshot.occurrence.status === "live"
+  const baseAllowed = Boolean(joined && !muted && snapshot?.transcription && (snapshot.transcriptionAuthorization?.authorized === true && snapshot.transcriptionAuthorization.source === "company_policy" || snapshot.myConsent === "accepted")
+    && (snapshot.transcriptionAuthorization?.authorized === true && snapshot.transcriptionAuthorization.source === "company_policy" || snapshot.occurrence.askvInvitedAt) && snapshot.occurrence.status === "live"
     && person?.present && !person.removedAt && Number.isFinite(startedAt));
   const streamingAllowed = Number.isFinite(startedAt) && meetingStreamingAllowed(snapshot, joined, muted);
   const nativeAllowed = baseAllowed && !streamingAllowed && snapshot?.nativeCaptureAvailable === true;

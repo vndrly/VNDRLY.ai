@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory=$true)][string]$DependencyDirectory,
-    [Parameter(Mandatory=$true)][string]$OutputDirectory
+    [Parameter(Mandatory=$true)][string]$OutputDirectory,
+    [string]$GoExecutable='go'
 )
 $ErrorActionPreference = 'Stop'
 $dependencies = (Resolve-Path -LiteralPath $DependencyDirectory).Path
@@ -23,10 +24,20 @@ foreach ($reference in $references) { $arguments += "/reference:$reference" }
 foreach ($resource in @('AskV_Colorize.png','GlassWindow.xaml','VndrlySphereMask.png','VndrlyLogo.png','WorkspaceControls.js')) {
     $arguments += "/resource:$(Join-Path $source $resource),$resource"
 }
+# Reuse the exact VNDRLY mobile defaults; embed them so installed alerts work offline.
+foreach ($sound in @('vndrly_call_ring.wav','vndrly_bell_ring.wav','vndrly_bell_toll.wav')) {
+    $asset = Join-Path $PSScriptRoot "../vndrly-mobile/assets/sounds/$sound"
+    $arguments += "/resource:$asset,$sound"
+}
 $arguments += @(Get-ChildItem -LiteralPath $source -Filter '*.cs' -File | ForEach-Object FullName)
 & (Join-Path $framework 'csc.exe') @arguments
 if ($LASTEXITCODE -ne 0) { throw 'V/WIN desktop build failed.' }
-foreach ($file in @('V-WIN-Media.exe','V-WIN.ico','Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.Wpf.dll','WebView2Loader.dll')) {
+Push-Location (Join-Path $PSScriptRoot 'NativeMedia')
+try {
+    & $GoExecutable build -trimpath -o (Join-Path $output 'V-WIN-Media.exe') .
+    if ($LASTEXITCODE -ne 0) { throw 'V/WIN native media build failed.' }
+} finally { Pop-Location }
+foreach ($file in @('V-WIN.ico','Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.Wpf.dll','WebView2Loader.dll')) {
     Copy-Item -LiteralPath (Join-Path $dependencies $file) -Destination $output
 }
 if (!(Test-Path -LiteralPath (Join-Path $output 'NativeVideo'))) { Copy-Item -LiteralPath (Join-Path $dependencies 'NativeVideo') -Destination $output -Recurse }

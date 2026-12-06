@@ -1,3 +1,4 @@
+import WorkHubCallPolicy from "@/components/WorkHubCallPolicy";
 import StatusShield from '@/components/StatusShield';
 import ProfileAvatar from '@/components/profile/ProfileAvatar';
 import { agreementShield, notificationShield } from '@workspace/api-zod/profile-status';
@@ -388,6 +389,7 @@ function GateProfileContents() {
         {!!user?.vendorId && <ProfileWorkDevice key={`work-device:${user.id}:${activeMembershipId}`}
           header={profilePanelHeader} agreementVersion={agreements.data?.versions.location_sharing}
           onSaved={async () => { setWorkDeviceRevision(revision => revision + 1); await agreements.refetch({ throwOnError: true }); }} />}
+        <WorkHubCallPolicy />
         <View onLayout={event=>{
           const y=event.nativeEvent.layout.y;
           setPreferencePosition(value=>value.row===y?value:{...value,row:y});

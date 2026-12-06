@@ -443,6 +443,14 @@ afterEach(() => {
 });
 
 describe("native meeting workspace", () => {
+  it("discloses administrator policy and enables internal participation without employee acceptance", () => {
+    env.state = hookState(snapshot({ myConsent: "pending", participationMode: "active", authorizationRequired: false, transcriptionIndicator: "persistent", transcriptionAuthorization: {authorized:true,source:"company_policy",policyVersion:4,verifiedByUserId:3} }));
+    render(<MeetingWorkspace occurrenceId="meeting-a" />);
+    expect(screen.getByText(/Company policy: internal meeting audio is transcribed/)).toBeTruthy();
+    expect(screen.queryByRole("button", {name:"Accept and participate"})).toBeNull();
+    expect(screen.getByTestId("audio-meeting-a")).toBeTruthy();
+  });
+
   it("keeps an unfinished attendee view-only and authorizes them in place", () => {
     env.state = hookState(snapshot({ myConsent: "pending", participationMode: "view_only", authorizationRequired: true }));
     render(<MeetingWorkspace occurrenceId="meeting-a" />);

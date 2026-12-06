@@ -31,6 +31,8 @@ const mocks = vi.hoisted(() => ({
   transactionDepth: 0,
   failCommit: false,
   authorizationAccepted: true,
+  companyPolicy: null as { enabled:boolean; version:number; verifiedByUserId:number; effectiveAt:string } | null,
+  companyMembers: [1,2],
   phoneCall: null as { id: string } | null,
 }));
 vi.mock("../work-hub/meeting-live-recap-worker", () => ({scheduleMeetingRecap:mocks.recap}));
@@ -72,6 +74,8 @@ vi.mock("@workspace/db", async () => {
       };
     }
     query.then = (resolve: (value: unknown) => unknown) => {
+      if (type === "select" && source === schema.vendorsTable) return Promise.resolve([{policy:mocks.companyPolicy}]).then(resolve);
+      if (type === "select" && source === schema.userOrgMembershipsTable && mocks.companyPolicy?.enabled) return Promise.resolve(mocks.companyMembers.map(userId=>({userId,sessionVersion:1,activeMembershipId:null}))).then(resolve);
       if (type === "select" && source === schema.workHubCallsTable) {
         return Promise.resolve(mocks.phoneCall ? [mocks.phoneCall] : []).then(resolve);
       }
@@ -109,7 +113,7 @@ beforeEach(() => {
   mocks.validate.mockReset().mockImplementation(async (session) => session);
   mocks.session = { userId: 1, vendorId: 22, partnerId: null, role: "vendor" };
   mocks.results = []; mocks.predicates = []; mocks.executed = []; mocks.mutations = []; mocks.failCommit = false; mocks.authorizationAccepted = true;
-  mocks.phoneCall = null;
+  mocks.phoneCall = null; mocks.companyPolicy = null; mocks.companyMembers = [1,2];
   mocks.recap.mockReset();
   mocks.audit.mockReset(); mocks.getObject.mockReset();
   mocks.nativeAvailable.mockReset().mockReturnValue(false); mocks.nativeTranscribe.mockReset(); mocks.transactionDepth = 0;
@@ -551,6 +555,8 @@ describe("shipped audio compatibility", () => {
     expect(response.body).toEqual({
       presentUserIds: [1],
       connectionPresent: true,
+      transcription: false,
+      transcriptionAuthorization: {authorized:false,source:"individual_consent"},
       peerConnections: [],
       recordingState: "active",
       audioOwnership: null,
@@ -829,3 +835,44 @@ describe("in-progress participant invitations", () => {
   expect(mocks.recap).toHaveBeenCalledTimes(1);
   expect(mocks.recap.mock.calls[0][2]).toEqual([expect.objectContaining({id:"chat:shared",text:"Confirm delivery"})]);
  });
+
+describe("administrator company policy meeting authorization",()=>{
+ let now=Date.now()+365*24*60*60*1000;
+ beforeEach(()=>{now+=60001;vi.useFakeTimers({toFake:["Date"]});vi.setSystemTime(now);});
+ afterEach(()=>vi.useRealTimers());
+ const policy={enabled:true,version:4,verifiedByUserId:3,effectiveAt:"2026-01-01T00:00:00Z"};
+ const policyActor=()=>{mocks.session = {...mocks.session!,sv:1} as any; mocks.companyPolicy={...policy}; mocks.authorizationAccepted=false;};
+ it("automatically authorizes internal employees and discloses policy without inventing consent or invitation",async()=>{
+  policyActor(); seed({muted:false});
+  const result=await request(app()).get(`/meetings/${meetingId}/catch-up`);
+  expect(result.status).toBe(200);
+  expect(result.body).toMatchObject({myConsent:"pending",participationMode:"active",authorizationRequired:false,transcription:true,transcriptionIndicator:"persistent",transcriptionAuthorization:{authorized:true,source:"company_policy",policyVersion:4,verifiedByUserId:3}});
+  expect(result.body.occurrence.askvInvitedAt).toBeNull(); expect(mocks.mutations).toHaveLength(0);
+ });
+ it("returns effective company authorization to actual mobile audio polling without enabling recording",async()=>{
+  policyActor();seed({muted:false});(mocks.results[0][0] as any).recordingState="off";
+  const result=await request(app()).get(`/meetings/${meetingId}/audio-state`);
+  expect(result.status).toBe(200);expect(result.body).toMatchObject({recordingState:"off",transcription:true,transcriptionAuthorization:{authorized:true,source:"company_policy",policyVersion:4}});
+ });
+ it("joins under company authorization with a separate audit and no invented individual consent",async()=>{
+  policyActor(); seed(); mocks.returnInserted=true;
+  const result=await request(app()).post(`/meetings/${meetingId}/join`).send({});
+  expect(result.status).toBe(200); expect(result.body.participationMode).toBe("active"); expect(result.body.consentAccepted).toBe(false);
+  expect(mocks.mutations.filter(m=>m.type==="insert").map(m=>m.value)).not.toContainEqual(expect.objectContaining({response:"accepted"}));
+  expect(mocks.audit).toHaveBeenCalledWith(expect.objectContaining({action:"meeting.company_policy_participation",metadata:expect.objectContaining({policyVersion:4,verifiedByUserId:3,individualConsentRecorded:false})}),expect.anything());
+ });
+ it.each([false,true])("rechecks company policy after native processing (revoked=%s)",async revoked=>{
+  policyActor(); seed({muted:false}); seed({muted:false}); mocks.nativeAvailable.mockReturnValue(true);
+  mocks.nativeTranscribe.mockImplementation(async()=>{if(revoked) mocks.companyPolicy!.enabled=false; return "Synthetic transcript";});
+  const result=await request(app()).post(`/meetings/${meetingId}/transcribe-audio`).send({audioBase64:Buffer.from("synthetic").toString("base64"),mimeType:"audio/wav",...captureAuthorization});
+  expect(result.status).toBe(revoked?409:200); expect(mocks.nativeTranscribe).toHaveBeenCalledOnce();
+ });
+ it.each(["disabled","cross-company participant","stale identity"])("keeps company capture closed for %s",async reason=>{
+  policyActor(); if(reason==="disabled") mocks.companyPolicy!.enabled=false;
+  if(reason==="cross-company participant") mocks.companyMembers=[1];
+  if(reason==="stale identity") mocks.session={...mocks.session!,sv:9} as any;
+  seed({muted:false});
+  const result=await request(app()).get(`/meetings/${meetingId}/catch-up`);
+  expect(result.status).toBe(200); expect(result.body.transcriptionAuthorization.authorized).toBe(false); expect(result.body.transcription).toBe(false); expect(result.body.myConsent).toBe("pending");
+ });
+});

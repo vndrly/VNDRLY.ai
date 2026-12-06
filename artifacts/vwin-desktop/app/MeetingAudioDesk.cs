@@ -20,6 +20,13 @@ internal sealed partial class WorkHubDesk
         internal bool Joining, Admitted, Leaving, ChangingMute;
         internal DateTime NextHeartbeat, NextRenewal;
         internal Process Worker;
+        internal NativeTranscriptionStream Capture;
+        internal Task CaptureClosing=Task.FromResult(true);
+        internal Func<Task> FlushCapture;
+        internal bool CaptureFailed, CaptureChanging;
+        internal string CaptureMode;
+        internal DateTime LeaseExpires;
+        internal object Session;
         internal readonly TaskCompletionSource<bool> Ready = new TaskCompletionSource<bool>();
         internal readonly Dictionary<string, int> Peers = new Dictionary<string, int>();
         internal readonly HashSet<string> Connected = new HashSet<string>();
@@ -141,7 +148,7 @@ internal sealed partial class WorkHubDesk
             ReportMeetingAudio("V/WIN’s audio component is missing.");
             return;
         }
-        var audio = new MeetingAudio { Occurrence = occurrence, Title = commsTitle.Text, Connection = Guid.NewGuid().ToString(), Joining = true };
+        var audio = new MeetingAudio { Occurrence = occurrence, Title = commsTitle.Text, Connection = Guid.NewGuid().ToString(), Joining = true, Session=desktopSession };
         meetingAudio = audio;
         ReportMeetingAudio("Checking your microphone and speakers…");
         string failure = null;
@@ -212,7 +219,7 @@ internal sealed partial class WorkHubDesk
     private async Task CheckMeetingScope(MeetingAudio audio)
     {
         var current = await api.Session();
-        if (audio.Leaving || closed || desktopSession == null || !SameCompany(desktopSession, current))
+        if (audio.Leaving || closed || desktopSession == null || !ReferenceEquals(audio.Session,desktopSession) || !SameCompany(desktopSession, current))
             throw new InvalidOperationException("The active VNDRLY company or meeting session changed.");
     }
 
@@ -266,6 +273,8 @@ internal sealed partial class WorkHubDesk
                 }
                 finally { audio.ChangingMute = false; }
             }
+            try { await RefreshMeetingTranscription(audio); }
+            catch { StopNativeTranscription(audio);audio.CaptureFailed=true;ReportCapturePaused(audio); }
             var peers = WorkHubApi.Rows(state, "peerConnections").Where(row => IsId(WorkHubApi.Text(row, "connectionId")))
                 .GroupBy(row => WorkHubApi.Text(row, "connectionId")).ToDictionary(group => group.Key, group => WorkHubApi.Number(group.First(), "userId"));
             foreach (var gone in audio.Peers.Keys.Except(peers.Keys).ToArray())
@@ -312,6 +321,7 @@ internal sealed partial class WorkHubDesk
             var data = audio.Json.DeserializeObject(line) as Dictionary<string, object>;
             if (RenderVideoEvent(data,"Meeting")) return;
             var op = WorkHubApi.Text(data, "op");
+            if (op == "transcription-pcm") { ReceiveNativeTranscription(audio,data); return; }
             var id = WorkHubApi.Text(data, "id");
             var kind = WorkHubApi.Text(data, "kind");
             if (op == "ready") { audio.Ready.TrySetResult(true); return; }
@@ -345,6 +355,7 @@ internal sealed partial class WorkHubDesk
         if (generation < 1 || !DateTimeOffset.TryParse(WorkHubApi.Text(lease, "expiresAt"), out expires) || expires <= DateTimeOffset.UtcNow)
             throw new InvalidOperationException("The meeting microphone lease expired.");
         audio.Generation = generation;
+        audio.LeaseExpires=expires.UtcDateTime;
         audio.NextRenewal = DateTime.UtcNow.AddSeconds(7);
         SendMeetingMedia(audio, new { op = "mute", muted = false, until = expires.ToUnixTimeMilliseconds() });
     }
@@ -360,7 +371,11 @@ internal sealed partial class WorkHubDesk
         {
             if (muted)
             {
+                // Stop live transmission synchronously; buffered caption inference
+                // may take seconds and must never delay the user's mute action.
                 SendMeetingMedia(audio, new { op = "mute", muted = true });
+                await FlushNativeTranscription(audio);
+                StopNativeTranscription(audio);
                 var lease = audio.Lease;
                 audio.Token = null;
                 await api.CommunicationsSend(audio.Path + "presence", new { deviceId = audio.Device, connectionId = audio.Connection, muted = true });
@@ -368,6 +383,7 @@ internal sealed partial class WorkHubDesk
             }
             else
             {
+                audio.CaptureFailed=false;
                 await CheckMeetingScope(audio);
                 var lease = await api.CommunicationsSend(audio.Path + "audio-lease", audio.Identity);
                 if (audio.Leaving) return;
@@ -387,11 +403,23 @@ internal sealed partial class WorkHubDesk
 
     private Task LeaveMeetingAudio()
     {
-        return meetingAudio == null ? Task.FromResult(false) : EndMeetingAudio(meetingAudio, "Left meeting audio.");
+        return LeaveMeetingWithFinalCaptions();
+    }
+    private async Task LeaveMeetingWithFinalCaptions()
+    {
+        var audio=meetingAudio;if(audio==null)return;
+        // Fence the polling loop's lease renewal/unmute while the final chunk
+        // is processing under the still-current server authorization.
+        audio.ChangingMute=true;
+        ShowMeetingAudioControls();
+        SendMeetingMedia(audio,new {op="mute",muted=true});
+        await FlushNativeTranscription(audio);
+        await EndMeetingAudio(audio,"Left meeting audio.");
     }
 
     private void StopMeetingWorker(MeetingAudio audio)
     {
+        StopNativeTranscription(audio);
         if (audio == null || audio.Worker == null) return;
         var worker = audio.Worker;
         if (rightVideoPane == "Meeting" && rightVideo != null)

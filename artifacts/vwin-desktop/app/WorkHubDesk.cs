@@ -243,6 +243,7 @@ internal sealed partial class WorkHubDesk
             closed = true;
             desktopUpdates.Dispose();
             incomingMediaPoll.Stop();
+            alertSounds.Stop();
             commsPulse.Stop();
             inboxSearchDebounce.Stop();
             CloseVoicemailComposer();

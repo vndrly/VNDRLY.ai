@@ -6,8 +6,8 @@ export { MeetingStreamingClient, type MeetingStreamingTurn };
 
 export function meetingStreamingAllowed(snapshot: MeetingSnapshot | undefined, joined: boolean, muted: boolean) {
   const person = snapshot?.participants.find((participant) => participant.userId === snapshot.userId);
-  return Boolean(joined && !muted && snapshot?.transcription && snapshot.myConsent === "accepted" && snapshot.streamingCaptureAvailable === true
-    && snapshot.occurrence.askvInvitedAt && snapshot.occurrence.status === "live" && person?.present && !person.removedAt);
+  return Boolean(joined && !muted && snapshot?.transcription && (snapshot.transcriptionAuthorization?.authorized === true && snapshot.transcriptionAuthorization.source === "company_policy" || snapshot.myConsent === "accepted") && snapshot.streamingCaptureAvailable === true
+    && (snapshot.transcriptionAuthorization?.authorized === true && snapshot.transcriptionAuthorization.source === "company_policy" || snapshot.occurrence.askvInvitedAt) && snapshot.occurrence.status === "live" && person?.present && !person.removedAt);
 }
 
 type StreamingCaptureOptions = {

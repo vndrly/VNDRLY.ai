@@ -137,7 +137,7 @@ export default function MeetingWorkspace({ occurrenceId }: { occurrenceId: strin
   }
 
   const ended = ["ended", "cancelled"].includes(snapshot.occurrence.status);
-  const viewOnly = snapshot.participationMode === "view_only" || snapshot.myConsent !== "accepted";
+  const viewOnly = snapshot.participationMode === "view_only" || (snapshot.myConsent !== "accepted" && !(snapshot.transcriptionAuthorization?.authorized && snapshot.transcriptionAuthorization.source === "company_policy"));
   const host = snapshot.participants.find((person) => person.role === "host");
   const selfParticipant = snapshot.participants.find((person) => person.userId === snapshot.userId);
   const speaker = ended ? undefined : currentSpeaker(snapshot);
@@ -179,6 +179,7 @@ export default function MeetingWorkspace({ occurrenceId }: { occurrenceId: strin
           <Text selectable accessibilityRole="header" style={{ color: "#ffffff", fontSize: 24, fontWeight: "800" }}>
             {snapshot.meeting.title}
           </Text>
+          {snapshot.transcriptionAuthorization?.authorized && snapshot.transcriptionAuthorization.source === "company_policy" && <Text selectable style={{ color: "#ffffff" }}>Company policy: internal meeting audio is transcribed. Policy v{snapshot.transcriptionAuthorization.policyVersion}, authorized by administrator #{snapshot.transcriptionAuthorization.verifiedByUserId}.</Text>}
           {snapshot.transcriptionIndicator === "persistent" && <Text selectable accessibilityRole="text" style={{ color: WARNING, fontWeight: "800" }}>● {t("meetingWorkspace.transcriptionActiveIndicator", { defaultValue: "Transcription active" })}</Text>}
           <Text selectable style={{ color: "#e1e3e6" }}>
             {t("meetingWorkspace.presentCount", { defaultValue: "{{count}} present", count: present.length })}

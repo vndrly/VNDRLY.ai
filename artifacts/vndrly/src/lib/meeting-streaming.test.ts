@@ -177,3 +177,11 @@ describe("meeting streaming HTTP client", () => {
     }
   });
 });
+
+it("allows disclosed company-authorized capture without individual acceptance or V invitation", () => {
+ const data = structuredClone(snapshot); data.myConsent = "pending"; data.occurrence.askvInvitedAt = null;
+ data.transcriptionAuthorization = { authorized:true, source:"company_policy", policyVersion:2, verifiedByUserId:3 };
+ expect(meetingStreamingAllowed(data,true,false)).toBe(true);
+ data.transcriptionAuthorization.authorized = false;
+ expect(meetingStreamingAllowed(data,true,false)).toBe(false);
+});

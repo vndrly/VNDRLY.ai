@@ -8,6 +8,7 @@
     "./work-hub-destinations": "./src/work-hub-destinations.ts",
     "./askv-visual-results": "./src/askv-visual-results.ts",
     "./meeting-streaming": "./src/meeting-streaming.ts",
+    "./company-transcription-policy": "./src/company-transcription-policy.ts",
     "./meeting-workspace": "./src/meeting-workspace.ts"
   },
   "dependencies": {

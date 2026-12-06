@@ -1,3 +1,4 @@
+import CompanyTranscriptionPolicy from "@/components/company-transcription-policy";
 import PageBackButton from "@/components/page-back-button";
 import PageHistoryLink from "@/components/page-history-link";
 import {PartnerAugmentationSummary} from "@/components/work-hub/repository-certifications";
@@ -706,6 +707,8 @@ export default function VendorDetail({ id }: { id: number }) {
       {canEditVendor && <CommunicationConnections enabledProviders={["teams", "slack"]} />}
       {authUser?.role==="partner"&&<PartnerAugmentationSummary vendorId={id}/>}
       <VendorRatingsCard vendorId={id} />
+
+      <CompanyTranscriptionPolicy vendorId={id} />
 
       {canEditVendor && <VendorPartnerRelationshipsCard vendorId={id} />}
 

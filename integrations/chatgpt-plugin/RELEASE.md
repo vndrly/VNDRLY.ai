@@ -1,3 +1,7 @@
+# VNDRLY plugin 1.23.6
+
+Matches the reviewed Ask V employee argument and confirmation repairs and internal company transcription-policy controls. Existing plugin identity, grants and canonical action authorization remain unchanged. Windows alert and capture updates are companion app capabilities; VPS native transcription remains unavailable until its existing capacity benchmark passes. No claim of exhaustive device or form acceptance.
+
 # VNDRLY plugin 1.23.5
 
 Adds separately consented current-company staff profile reads and reviewed profile/access saves. The staff_profiles:read and staff_profiles:write scopes are explicit new permissions; workforce and invitation grants retain their existing meaning. The canonical atomic save stores an exact operation receipt and profile ID, rechecks company office authority and the reviewed baseline, and reads back profile and access. Reuse the original action after a lost response. No login, credentials, invitations or messages are created by a staff profile save.

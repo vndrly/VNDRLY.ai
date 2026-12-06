@@ -11,6 +11,8 @@ using System.Windows.Media;
 internal sealed partial class WorkHubDesk
 {
     private Process nativeCallWorker;
+    private MeetingAudio nativeCallAudio;
+    private readonly DesktopAlertSounds alertSounds = new DesktopAlertSounds();
     private bool nativeCallStarting;
     private string nativeCallId;
     private string nativeCallName;
@@ -24,6 +26,7 @@ internal sealed partial class WorkHubDesk
     private CommsItem incomingCall, startingMeeting;
     private bool pollingIncomingMedia;
     private DateTime nextMeetingPoll;
+    private System.Collections.Generic.Dictionary<string,object> incomingAlertPreferences;
 
     private void InitializeIncomingMedia()
     {
@@ -35,6 +38,9 @@ internal sealed partial class WorkHubDesk
 
     private void ClearIncomingMedia()
     {
+        alertSounds.Stop();
+        alertSessionStarted=DateTime.UtcNow;
+        incomingAlertPreferences=null;
         incomingMediaPoll.Stop();
         incomingCall = startingMeeting = null;
         nextMeetingPoll = DateTime.MinValue;
@@ -49,6 +55,7 @@ internal sealed partial class WorkHubDesk
         try
         {
             var calls = ReadUnreadFeed("calls?filter=live");
+            var preferences = ReadIncomingAlertPreferences();
             Task<System.Collections.Generic.Dictionary<string,object>> meetings = null;
             var now = DateTime.UtcNow;
             if (now >= nextMeetingPoll)
@@ -57,7 +64,9 @@ internal sealed partial class WorkHubDesk
                 meetings = ReadUnreadFeed("live-meetings");
             }
             var callResult = await calls;
+            var soundPreferences = await preferences;
             if (closed || !ReferenceEquals(session,desktopSession)) return;
+            incomingAlertPreferences = soundPreferences;
             incomingCall = SelectRingingCall(callResult);
             RenderIncomingMedia();
             if (meetings == null) return;
@@ -69,6 +78,14 @@ internal sealed partial class WorkHubDesk
         catch (InvalidOperationException) { }
         catch (ArgumentException) { }
         finally { pollingIncomingMedia = false; }
+    }
+
+        private async Task<System.Collections.Generic.Dictionary<string,object>> ReadIncomingAlertPreferences(){
+        try{return await api.StaffingRead("notifications/preferences");}
+        catch(System.Net.Http.HttpRequestException){return null;}
+        catch(WorkHubRequestException){return null;}
+        catch(TaskCanceledException){return null;}
+        catch(InvalidOperationException){return null;}
     }
 
     private static CommsItem SelectRingingCall(System.Collections.Generic.Dictionary<string,object> data)
@@ -92,6 +109,8 @@ internal sealed partial class WorkHubDesk
     {
         var call = nativeCallId == null ? incomingCall : null;
         var meeting = nativeCallId == null && meetingAudio == null ? startingMeeting : null;
+        alertSounds.UpdateIncoming(call == null || !IncomingSoundAllowed(incomingAlertPreferences,false) ? null : call.Id,
+            meeting == null || !IncomingSoundAllowed(incomingAlertPreferences,true) ? null : WorkHubApi.Text(meeting.Fields,"occurrenceId"));
         var label = call != null ? "Incoming call from " + call.Title
             : meeting != null ? "Meeting starting now · " + meeting.Title : "";
         if (incomingMediaLabel.Text != label)
@@ -106,6 +125,7 @@ internal sealed partial class WorkHubDesk
 
     private async Task AnswerIncomingMedia()
     {
+        alertSounds.Stop();
         if (nativeCallId != null) return;
         var call = incomingCall;
         if (call != null)
@@ -140,7 +160,7 @@ internal sealed partial class WorkHubDesk
             {
                 if (nativeCallWorker == null || nativeCallWorker.HasExited) return;
                 nativeCallMuted = !nativeCallMuted;
-                await nativeCallWorker.StandardInput.WriteLineAsync(nativeCallMuted ? "{\"Op\":\"mute\",\"Muted\":true}" : "{\"Op\":\"mute\",\"Muted\":false}");
+                await SetNativeCallMicrophone(!nativeCallMuted);
                 await LoadCommunicationsItem(item);
             });
             mute.IsEnabled = nativeCallWorker != null;
@@ -192,6 +212,7 @@ internal sealed partial class WorkHubDesk
 
     private async Task AcceptNativeCall(CommsItem item)
     {
+        alertSounds.Stop();
         if(VoicemailMicrophoneBusy){ShowStatus("Finish voicemail recording before answering a call.");return;}
         if (!File.Exists(NativeCallProgram) || nativeCallId != null) return;
         if(nativeCallStarting)return;
@@ -270,6 +291,7 @@ internal sealed partial class WorkHubDesk
                 return;
             }
             if (nativeCallWorker == null) await ConnectNativeAudio(id);
+            else await RefreshNativeCallAuthority();
         }
         catch (Exception) { failed = true; }
         finally { pollingCall = false; }
@@ -281,6 +303,7 @@ internal sealed partial class WorkHubDesk
 
     private async Task ConnectNativeAudio(string id)
     {
+        await BeginNativeCallAuthority(id);
         var access = await api.CommunicationsSend("calls/" + id + "/livekit", new { });
         if (id != nativeCallId) return;
         var worker = new Process
@@ -301,6 +324,7 @@ internal sealed partial class WorkHubDesk
                 var message = new JavaScriptSerializer().Deserialize<System.Collections.Generic.Dictionary<string, object>>(args.Data);
                 if (RenderVideoEvent(message,"Call")) return;
                 var op = WorkHubApi.Text(message, "op");
+                if (op == "transcription-pcm") { ReceiveNativeTranscription(nativeCallAudio,message); return; }
                 if (op == "peer-audio") commsStatus.Text = "Voice call connected with " + nativeCallName + ".";
                 if (op == "error" || op == "disconnected") await NativeAudioLost(worker);
             }));
@@ -308,13 +332,17 @@ internal sealed partial class WorkHubDesk
         worker.Exited += (source, args) => window.Dispatcher.BeginInvoke(new Action(async () => await NativeAudioLost(worker)));
         if (!worker.Start()) throw new InvalidOperationException("Could not start call audio.");
         nativeCallWorker = worker;
+        nativeCallAudio.Worker=worker;
         if (rightVideoPane == "Call" && rightVideo != null) rightVideo.Camera.IsEnabled = true;
         worker.StandardInput.AutoFlush = true;
         worker.BeginOutputReadLine();
         await worker.StandardInput.WriteLineAsync(new JavaScriptSerializer().Serialize(new
         {
-            url = WorkHubApi.Text(access, "url"), token = WorkHubApi.Text(access, "token")
+            url = WorkHubApi.Text(access, "url"), token = WorkHubApi.Text(access, "token"),
+            until = new DateTimeOffset(nativeCallAudio.LeaseExpires).ToUnixTimeMilliseconds()
         }));
+        SendMeetingMedia(nativeCallAudio,new {op="mute",muted=false,until=new DateTimeOffset(nativeCallAudio.LeaseExpires).ToUnixTimeMilliseconds()});
+        await RefreshNativeCallAuthority();
         var item = commsList.SelectedItem as CommsItem;
         if (item != null && communicationsPanel.IsVisible && commsMode == "calls") await LoadCommunicationsItem(item);
         commsStatus.Text = "Connecting audio…";
@@ -339,6 +367,9 @@ internal sealed partial class WorkHubDesk
 
     private void StopNativeCallWorker()
     {
+        var authority=nativeCallAudio;
+        nativeCallAudio=null;
+        if(authority!=null) { authority.Leaving=true; StopNativeTranscription(authority); ReleaseNativeCallAuthority(authority); }
         if (callWatch != null) callWatch.Stop();
         callWatch = null;
         var worker = nativeCallWorker;

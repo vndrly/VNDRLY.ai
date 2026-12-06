@@ -82,7 +82,8 @@ internal sealed partial class WorkHubDesk
         {
             var channels = ReadUnreadFeed("channels");
             var voicemail = ReadUnreadFeed("voicemail");
-            await Task.WhenAll(channels, voicemail);
+            var messageAlerts = CheckMessageAlerts();
+            await Task.WhenAll(channels, voicemail, messageAlerts);
             if (closed || !ReferenceEquals(desktopSession, session) || revision != unreadRevision) return;
             if (channels.Result != null)
             {

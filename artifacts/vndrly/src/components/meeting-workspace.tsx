@@ -163,7 +163,7 @@ export default function MeetingWorkspace({ occurrenceId, onReturn }: { occurrenc
   const ended = ["ended", "cancelled"].includes(data.occurrence.status);
   const timing = meetingTimer(data.occurrence.startedAt, data.occurrence.startsAt, data.occurrence.endsAt, data.occurrence.endedAt ? Date.parse(data.occurrence.endedAt) : now);
   const invited = Boolean(data.occurrence.askvInvitedAt);
-  const viewOnly = data.participationMode === "view_only" || data.myConsent !== "accepted";
+  const viewOnly = data.participationMode === "view_only" || (data.myConsent !== "accepted" && !(data.transcriptionAuthorization?.authorized && data.transcriptionAuthorization.source === "company_policy"));
   const captureAvailable = data.streamingCaptureAvailable === true || data.nativeCaptureAvailable === true;
   // Spotlight authorized answers in this thread even while the saved timeline is filtered.
   const latestAnswer = !ended && invited ? threadEntries.filter((entry) => entry.type === "askv" && now >= entry.time && now - entry.time < 10_000).at(-1) : undefined;
@@ -171,7 +171,7 @@ export default function MeetingWorkspace({ occurrenceId, onReturn }: { occurrenc
   const toolLabel = (name: string) => t(`meetingWorkspace.tools.${({ "Summary": "summary", "Action Items": "actionItems", "Decisions": "decisions", "Search": "search", "Attendance": "attendance", "Agenda": "agenda", "Manage Attendees": "manageAttendees" } as Record<string, string>)[name]}`, { defaultValue: name });
   const captureLabel = ended ? t("meetingWorkspace.meetingEnded", { defaultValue: "Meeting ended" }) : !invited ? t("meetingWorkspace.restartV", { defaultValue: "Click to restart V" })
     : !captureAvailable || audio.transcriptionError ? t("meetingWorkspace.transcriptionUnavailable", { defaultValue: "Transcription unavailable" })
-      : !data.transcription || data.myConsent !== "accepted" ? t("meetingWorkspace.waitingConsent", { defaultValue: "Waiting for consent" })
+      : !data.transcription || (data.myConsent !== "accepted" && !(data.transcriptionAuthorization?.authorized && data.transcriptionAuthorization.source === "company_policy")) ? t("meetingWorkspace.waitingConsent", { defaultValue: "Waiting for consent" })
         : !audio.joined ? t("meetingWorkspace.joinAudioTranscribe", { defaultValue: "Join audio to transcribe" }) : audio.muted ? t("meetingWorkspace.micMuted", { defaultValue: "Your mic is muted" })
           : audio.transcriptionActive ? t("meetingWorkspace.vListening", { defaultValue: "V is listening" }) : t("meetingWorkspace.transcriptionPausedHere", { defaultValue: "Transcription paused here" });
   const person = data.participants.find((p) => p.userId === recipient);
@@ -196,6 +196,7 @@ export default function MeetingWorkspace({ occurrenceId, onReturn }: { occurrenc
     <header className="meeting-header">
       <div className="meeting-heading">
         <CardHeading as="h2">{data.meeting.title}</CardHeading>
+        {data.transcriptionAuthorization?.authorized && data.transcriptionAuthorization.source === "company_policy" && <span role="status">Company policy: internal meeting audio is transcribed. Policy v{data.transcriptionAuthorization.policyVersion}, authorized by administrator #{data.transcriptionAuthorization.verifiedByUserId}.</span>}
         {data.transcriptionIndicator === "persistent" && <span className="meeting-recording-indicator" role="status">● {t("meetingWorkspace.transcriptionActiveIndicator", { defaultValue: "Transcription active" })}</span>}
         <div className="meeting-presence-row"><span className="meeting-host">{host?.displayName ?? t("meetingWorkspace.host", { defaultValue: "Host" })} · {t("meetingWorkspace.host", { defaultValue: "Host" })}</span><span>{t("meetingWorkspace.presentCount", { defaultValue: "{{count}} present", count: present.length })} · {ended ? t("meetingWorkspace.meetingEnded", { defaultValue: "Meeting ended" }) : audio.joined ? t("meetingWorkspace.live", { defaultValue: "Live" }) : t("meetingWorkspace.workspaceLabel", { defaultValue: "Meeting workspace" })} · {audio.transcriptionActive ? t("meetingWorkspace.transcribingMic", { defaultValue: "Transcribing your microphone" }) : invited ? captureLabel : t("meetingWorkspace.transcriptionPaused", { defaultValue: "Transcription paused" })}</span><span className="meeting-current-speaker" role="status" aria-live="polite" aria-label={currentSpeaker ? t("meetingWorkspace.speaking", { defaultValue: "{{name}} speaking", name: currentSpeaker.displayName }) : t("meetingWorkspace.noOneSpeaking", { defaultValue: "No one speaking" })}><SpeakingBars active={Boolean(currentSpeaker)} /><strong>{currentSpeaker ? t("meetingWorkspace.speaking", { defaultValue: "{{name}} speaking", name: currentSpeaker.displayName }) : t("meetingWorkspace.noOneSpeaking", { defaultValue: "No one speaking" })}</strong></span></div>
         <div className="meeting-actions">

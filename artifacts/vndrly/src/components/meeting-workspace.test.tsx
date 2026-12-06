@@ -59,6 +59,14 @@ beforeEach(() => {
   };
 });
 describe("approved Work Hub meeting workspace", () => {
+  it("discloses company administrator authorization without an employee acceptance prompt", () => {
+    mocks.snapshot.myConsent="pending"; mocks.snapshot.participationMode="active";
+    mocks.snapshot.transcriptionAuthorization={authorized:true,source:"company_policy",policyVersion:4,verifiedByUserId:3};
+    render(<MeetingWorkspace occurrenceId="meeting" />);
+    expect(screen.getByText(/Company policy: internal meeting audio is transcribed/)).toBeTruthy();
+    expect(screen.queryByRole("button",{name:"Accept and participate"})).toBeNull();
+  });
+
   it("lists absent invitees without offering to mark them present", async () => {
     HTMLElement.prototype.scrollIntoView = vi.fn();
     mocks.snapshot.participants[1] = { ...mocks.snapshot.participants[1], present: false };

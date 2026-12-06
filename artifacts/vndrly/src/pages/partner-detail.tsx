@@ -1,3 +1,4 @@
+import CompanyTranscriptionPolicy from "@/components/company-transcription-policy";
 import PageHistoryLink from "@/components/page-history-link";
 import {FleetAgreementEditor} from "@/components/fleet-agreement-editor";
 import type {FleetRateCardRevision} from "@workspace/api-zod";
@@ -1750,6 +1751,8 @@ export default function PartnerDetail({ id }: { id: number }) {
 
   return (
     <div className="space-y-6" data-testid="partner-detail-page">
+      <CompanyTranscriptionPolicy partner />
+
       <SquareLogoCropDialog
         file={pendingSquareLogoFile}
         onConfirm={async (cropped) => {

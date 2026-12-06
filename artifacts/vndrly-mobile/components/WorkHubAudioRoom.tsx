@@ -1,3 +1,4 @@
+import type { MeetingSnapshot } from "@workspace/api-client-react/meeting-workspace";
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
 import ProfileMiniCardButton from "@/components/ProfileMiniCardButton";
 import WorkHubMiniCardButton from "@/components/work-hub/WorkHubMiniCardButton";
@@ -27,7 +28,8 @@ type Session = {
 };
 type MeetingPeer = { userId: number; deviceId: string; connectionId: string };
 type MeetingIdentity = { deviceId: string; connectionId: string };
-type JoinInfo = MeetingIdentity & { userId: number; iceServers: any[]; recordingAllowed: boolean; policyVersion: number; consentAccepted?: boolean; participationMode?: string; authorizationRequired?: boolean; startedAt?: string | null; peerConnections?: MeetingPeer[] };
+type CompanyTranscriptionAuthorization = MeetingSnapshot["transcriptionAuthorization"];
+type JoinInfo = MeetingIdentity & { transcription?: boolean; transcriptionAuthorization?: CompanyTranscriptionAuthorization; userId: number; iceServers: any[]; recordingAllowed: boolean; policyVersion: number; consentAccepted?: boolean; participationMode?: string; authorizationRequired?: boolean; startedAt?: string | null; peerConnections?: MeetingPeer[] };
 type Signal = { sequence: number; fromUserId: number; fromDeviceId?: string; kind: string; payload: any };
 type ServerAudioLease = { token: string; generation: number; expiresAt: string };
 type ServerAudioState = { deviceId: string; generation: number; active: boolean; expiresAt: string; pendingDeviceId: string | null };
@@ -159,7 +161,7 @@ export default function WorkHubAudioRoom({ occurrenceId, callId, autoStartCall =
     let joinedServer = false, localMuted = true, presencePending = false, consentPending = false;
     let unregisterCallAudio = () => {};
     let speechFailed = false;
-    let accepted = false, recordingPolicy: number | null = null, recordingActive = false;
+    let companyAuthorized = false, accepted = false, recordingPolicy: number | null = null, recordingActive = false;
     let identity: MeetingIdentity | null = null, lastDeviceHeartbeat = 0, lastAudioLeaseRenewal = 0;
     let serverAudioLease: ServerAudioLease | null = null;
     let failoverDeadline: { generation: number; at: number } | null = null;
@@ -360,7 +362,7 @@ export default function WorkHubAudioRoom({ occurrenceId, callId, autoStartCall =
         if (nativeTranscribing) { nativeTranscribing = false; void native.setTranscription(false, 0).catch(() => undefined); }
         return;
       }
-      const shouldTranscribe = !localMuted && accepted && recordingActive && !speechFailed;
+      const shouldTranscribe = !localMuted && (accepted || companyAuthorized) && recordingActive && !speechFailed;
       if (nativeTranscribing === shouldTranscribe) return;
       nativeTranscriptionPending = true;
       void native.setTranscription(shouldTranscribe, recordingPolicy).then(() => {
@@ -490,9 +492,11 @@ export default function WorkHubAudioRoom({ occurrenceId, callId, autoStartCall =
       joinedServer = true;
       for (const peer of info.peerConnections ?? []) if (!peerConnectionByUser.has(peer.userId)) peerConnectionByUser.set(peer.userId, peer);
       if (native) await native.start({ sourceId: `meeting-${info.userId}-${version}`, iceServers: info.iceServers ?? [] });
-      recordingPolicy = info.recordingAllowed ? info.policyVersion : null; accepted = info.consentAccepted ?? false;
+      companyAuthorized = info.transcriptionAuthorization?.authorized === true && info.transcriptionAuthorization.source === "company_policy";
+      recordingPolicy = companyAuthorized ? info.transcriptionAuthorization!.policyVersion ?? null : info.recordingAllowed ? info.policyVersion : null; accepted = info.consentAccepted ?? false;
+      recordingActive = info.transcription === true;
       if (sourceDeviceId) await takeOver(sourceDeviceId);
-      setPolicy(recordingPolicy); setConsented(accepted); setJoined(true); setBusy(false);
+      setPolicy(companyAuthorized ? null : recordingPolicy); setConsented(accepted); setJoined(true); setBusy(false);
       if (callId && unmuteOnJoin && !sourceDeviceId) {
         localMuted = false; setMuted(false);
         (local as MediaStream | null)?.getAudioTracks().forEach(track => { track.enabled = true; });
@@ -534,7 +538,7 @@ export default function WorkHubAudioRoom({ occurrenceId, callId, autoStartCall =
             } catch (cause) { session.forceMute(); throw cause; }
             lastAudioLeaseRenewal = Date.now();
           }
-          const state = await request<{ presentUserIds: number[]; connectionPresent?: boolean; peerConnections?: MeetingPeer[]; recordingState: string; audioOwnership?: ServerAudioState | null; automaticBackupDeviceId?: string | null }>("audio-state"); check();
+          const state = await request<{ transcription?: boolean; transcriptionAuthorization?: CompanyTranscriptionAuthorization; presentUserIds: number[]; connectionPresent?: boolean; peerConnections?: MeetingPeer[]; recordingState: string; audioOwnership?: ServerAudioState | null; automaticBackupDeviceId?: string | null }>("audio-state"); check();
           if (state.connectionPresent === false) { session.stop(); return; }
           setRemoteDeviceId(state.audioOwnership?.active && state.audioOwnership.deviceId !== identity?.deviceId ? state.audioOwnership.deviceId : null);
           if (!callId && serverAudioLease && state.audioOwnership && (state.audioOwnership.deviceId !== identity?.deviceId || state.audioOwnership.generation !== serverAudioLease.generation)) {
@@ -587,7 +591,12 @@ export default function WorkHubAudioRoom({ occurrenceId, callId, autoStartCall =
           if (callId) {
             const callPolicy = await apiFetch<{enabled:boolean;policyVersion:number}>(`/api/work-hub/calls/${callId}/transcription-state`, {signal:controller.signal}); check();
             recordingPolicy = callPolicy.enabled ? callPolicy.policyVersion : null; accepted = callPolicy.enabled; recordingActive = callPolicy.enabled; setPolicy(null);
-          } else recordingActive = state.recordingState === "active";
+          } else {
+            companyAuthorized = state.transcriptionAuthorization?.authorized === true && state.transcriptionAuthorization.source === "company_policy";
+            recordingPolicy = companyAuthorized ? state.transcriptionAuthorization!.policyVersion ?? null : info.recordingAllowed ? info.policyVersion : null;
+            recordingActive = state.transcription ?? state.recordingState === "active";
+            setPolicy(companyAuthorized ? null : recordingPolicy);
+          }
           setRecording(recordingActive && !speechFailed); if (!speechFailed) setError(""); reconcileNativeTranscription();
           if (native) {
             for (const [id] of nativePeers) if (!state.presentUserIds.includes(id)) { nativePeers.delete(id); await native.removePeer(id); check(); }

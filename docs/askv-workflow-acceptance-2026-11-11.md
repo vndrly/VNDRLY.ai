@@ -79,3 +79,33 @@ This proves one representative task path. It does not certify all action
 variants, every UI form, the installed plugin's natural-language approval, actual
 microphone recognition or physical iPhone/iPad behavior. The 29-group matrix and
 23 representative isolated write groups retain their separate coverage limits.
+
+## December 6 employee and company-policy continuation
+
+An actual model employee workflow first failed because the model altered an
+opaque concurrency fingerprint. Typed and native voice preparation now bind that
+token to the actual authorized read under the same actor, company, membership,
+session version, conversation and screen. Confirmation retains the reviewed
+snapshot; canonical stale-record and permission checks remain in force. Voice
+staff tools also retain their required nullable fields. The bounded baseline
+cache expires after five minutes and holds at most 256 entries.
+
+The repaired real-model employee chain passed isolated cloud run `47624039880`:
+directory baseline, exact reviewed profile and access, one Confirm, canonical
+save, SQL/readback, original durable receipt, fresh-process replay and model
+acknowledgment. No user login account or shared customer record was created.
+The final typed/voice focused suite passed 51 checks; final API/library types
+passed run `47624713758`. This is additional employee evidence, not certification
+of every form, physical microphone or installed plugin approval path.
+
+Company-admin authorization for strictly internal vendor meetings is separate
+from individual consent records. Web vendor profiles and iOS Profile expose
+matching reviewed settings with exact saved-policy readback. Guests and outside
+participants retain the separate authorization path. Partner company policy is
+explicitly unavailable with the current vendor-only calling backend.
+
+Windows capture preserves audio leases, mute, session changes and policy
+revocation. Native server processing remains unavailable: the existing VPS
+failed its resource admission and concurrent public-sample benchmark. John
+deferred the hosting upgrade decision; deployment must not silently enable that
+unready engine or switch call audio to another provider.
