@@ -38,7 +38,7 @@ async function actorFixture(){
  const membership=(await pool.query("INSERT INTO user_org_memberships(user_id,org_type,vendor_id,role,vendor_people_id) VALUES($1,'vendor',$2,'admin',$3) RETURNING id",[userId,vendor,person])).rows[0].id;
  await pool.query('UPDATE users SET active_membership_id=$2 WHERE id=$1',[userId,membership]);
  const [user]=await db.select().from(usersTable).where(eq(usersTable.id,userId));
- const session={...await resolveContext(user!),userId,sv:1} as SessionPayload;
+ const session={...await resolveContext(user!),userId,sv:1} as SessionPayload & {userId:number};
  expect(session.vendorId).toBe(vendor);expect(session.membershipRole).toBe('admin');
  return {vendor,userId,session,cookie:buildTestCookie(session)};
 }
