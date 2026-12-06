@@ -192,8 +192,8 @@ function Profile({ vendorId }: { vendorId: number }) {
     <Page title={value.name} icon="building">
       {!!error && <Notice kind="error">{error}</Notice>}
       {!!notice && <Notice>{notice}</Notice>}
-      <Card title="Vendor Information" icon="users" testID="vendor-information">
-        <Row>
+      <Card title="Vendor Information" icon="users" testID="vendor-information" bodyStyle={{gap:6}}>
+        <View style={{gap:6,paddingBottom:6,alignItems:'flex-start'}}>
           <Logo
             uri={value.logoUrl || value.logoSquareUrl || brand.companyLogoUrl}
             width={176}
@@ -202,7 +202,7 @@ function Profile({ vendorId }: { vendorId: number }) {
           <Text style={styles.muted}>
             Vendor since {formatDate(value.createdAt)}
           </Text>
-        </Row>
+        </View>
         <TextLine
           label="Physical Address"
           value={value.physicalAddress || "—"}
@@ -226,30 +226,19 @@ function Profile({ vendorId }: { vendorId: number }) {
           <Text style={styles.body}>{value.blurb || "—"}</Text>
         </View>
         <Divider />
-        <Row>
-          <TextLine
-            label="Operating Radius"
-            value={
-              area.data?.operatingRadiusMiles == null
-                ? "Not set"
-                : `${area.data.operatingRadiusMiles} miles`
-            }
-          />
-          {canEdit && (
-            <Button
-              onPress={() =>
-                setRadius(String(area.data?.operatingRadiusMiles ?? ""))
-              }
-            >
-              Edit radius
+        <Row style={{alignItems:'flex-end',gap:12}}>
+          <View style={{gap:6}}>
+            <Text style={styles.muted}>Operating Radius</Text>
+            <Button icon="map-pin" disabled={!canEdit} style={{minHeight:44}} onPress={() => setRadius(String(area.data?.operatingRadiusMiles ?? ""))}>
+              {area.data?.operatingRadiusMiles == null ? "Not set" : `${area.data.operatingRadiusMiles} miles`}
             </Button>
-          )}
+          </View>
           {canEdit && (
             <>
-              <Button icon="file-text" onPress={() => setAgreement(true)}>
-                View Platform EULA
+              <Button icon="file-text" style={{minHeight:44}} onPress={() => setAgreement(true)}>
+                View Platform Agreement
               </Button>
-              <Button icon="pencil" onPress={startEdit}>
+              <Button icon="pencil" style={{minHeight:44}} onPress={startEdit}>
                 Edit
               </Button>
             </>

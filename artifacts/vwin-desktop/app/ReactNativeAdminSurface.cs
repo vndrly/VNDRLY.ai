@@ -14,7 +14,7 @@ using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Interop;
 
-// Owns one RNW Fabric process. WPF remains the only credential holder.
+// Owns one RNW Fabric island DLL on its native STA. WPF retains credentials.
 internal sealed class ReactNativeAdminSurface : HwndHost
 {
     private readonly Func<string,string[],Task<object>> dispatch;
@@ -23,10 +23,19 @@ internal sealed class ReactNativeAdminSurface : HwndHost
     private readonly SemaphoreSlim writes=new SemaphoreSlim(1,1);
     private NamedPipeServerStream pipe;
     private StreamWriter output;
-    private Process child;
+    private static readonly SemaphoreSlim nativeOwnership=new SemaphoreSlim(1,1);
+    private static readonly object runtimeLock=new object();
+    private static volatile bool restartRequired;
+    private static IntPtr runtimeModule;private static string runtimeDirectory;
+    private IntPtr nativeModule,nativeSession;private bool ownsNative,nativeStarting,cleanupStarted;
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl,CharSet=CharSet.Unicode)]private delegate IntPtr CreateNative(IntPtr parent,[MarshalAs(UnmanagedType.LPWStr)]string pipe,uint ownerPid);
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]private delegate int StatusNative(IntPtr session);
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]private delegate void CloseNative(IntPtr session);
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]private delegate int WaitNative(IntPtr session,uint milliseconds);
+    private CreateNative createNative;private StatusNative statusNative;private CloseNative closeNative;private WaitNative waitNative;
     private IntPtr container;
     private bool disposed,bridgeFailed;
-    internal bool IsAlive {get {try{return !disposed&&!bridgeFailed&&(child==null||!child.HasExited);}catch{return false;}}}
+    internal bool IsAlive {get {try{return !disposed&&!bridgeFailed&&(nativeSession==IntPtr.Zero||statusNative==null||statusNative(nativeSession)==1);}catch{return false;}}}
     private readonly char[] readBuffer=new char[8192];
     private int readOffset,readCount;
     private readonly TaskCompletionSource<bool> started=new TaskCompletionSource<bool>();
@@ -36,26 +45,57 @@ internal sealed class ReactNativeAdminSurface : HwndHost
     {
         container=CreateWindowEx(0,"static","VNDRLY React Native Admin",0x40000000|0x10000000|0x02000000|0x04000000,0,0,1,1,parent.Handle,IntPtr.Zero,IntPtr.Zero,IntPtr.Zero);
         if(container==IntPtr.Zero)throw new InvalidOperationException("The Admin host window could not start.");
-        var executable=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"VWinAdmin","VWinAdmin.exe");
-        if(!File.Exists(executable))throw new FileNotFoundException("React Native Admin is missing. Install the complete V/Win update.",executable);
+        var directory=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"VWinAdmin");
+        var library=Path.Combine(directory,"VWinAdminNative.dll");
+        if(!File.Exists(library))throw new FileNotFoundException("React Native Admin is missing. Install the complete V/Win update.",library);
         var name="VWinAdmin-"+Process.GetCurrentProcess().Id+"-"+Guid.NewGuid().ToString("N");
         var security=new PipeSecurity();var owner=WindowsIdentity.GetCurrent().User;
         security.SetOwner(owner);security.SetAccessRuleProtection(true,false);
         security.AddAccessRule(new PipeAccessRule(owner,PipeAccessRights.FullControl,AccessControlType.Allow));
         pipe=new NamedPipeServerStream(name,PipeDirection.InOut,1,PipeTransmissionMode.Byte,PipeOptions.Asynchronous,65536,65536,security);
         var serving=Serve();
-        child=Process.Start(new ProcessStartInfo(executable,"--pipe "+name+" --parent "+container.ToInt64()+" --host-pid "+Process.GetCurrentProcess().Id) {UseShellExecute=false,CreateNoWindow=true,WindowStyle=ProcessWindowStyle.Hidden,WorkingDirectory=Path.GetDirectoryName(executable)});
-        if(child==null)throw new InvalidOperationException("React Native Admin did not start.");
-        child.EnableRaisingEvents=true;child.Exited+=(s,e)=>{if(!disposed)Dispatcher.BeginInvoke(new Action(()=>failed("React Native Admin stopped. Reopen Admin to reconnect.")));};
-        started.TrySetResult(true);
+        var loading=StartNative(library,name);
         return new HandleRef(this,container);
+    }
+    private static T NativeExport<T>(IntPtr module,string name) where T:class
+    {var address=GetProcAddress(module,name);if(address==IntPtr.Zero)throw new InvalidOperationException("The native Admin component is incompatible.");return Marshal.GetDelegateForFunctionPointer(address,typeof(T)) as T;}
+    private async Task StartNative(string library,string name)
+    {
+        nativeStarting=true;
+        try
+        {
+            if(restartRequired)throw new InvalidOperationException("Restart V/Win before reopening native Admin.");while(!await nativeOwnership.WaitAsync(250)){if(disposed)return;if(restartRequired)throw new InvalidOperationException("Restart V/Win before reopening native Admin.");}ownsNative=true;if(disposed)return;
+            var directory=Path.GetDirectoryName(library);
+            lock(runtimeLock)
+            {
+                if(runtimeModule==IntPtr.Zero){runtimeModule=LoadLibraryEx(Path.Combine(directory,"Microsoft.WindowsAppRuntime.dll"),IntPtr.Zero,0x00000100|0x00001000);if(runtimeModule==IntPtr.Zero)throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());runtimeDirectory=directory;}
+                else if(!string.Equals(runtimeDirectory,directory,StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException("Restart V/Win before loading a different native Admin runtime.");
+            }
+            nativeModule=LoadLibraryEx(library,IntPtr.Zero,0x00000100|0x00001000);if(nativeModule==IntPtr.Zero)throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
+            createNative=NativeExport<CreateNative>(nativeModule,"VWinAdminCreate");statusNative=NativeExport<StatusNative>(nativeModule,"VWinAdminStatus");closeNative=NativeExport<CloseNative>(nativeModule,"VWinAdminClose");waitNative=NativeExport<WaitNative>(nativeModule,"VWinAdminWaitAndRelease");
+            var owner=(uint)Process.GetCurrentProcess().Id;var parent=container;
+            nativeSession=await Task.Run(()=>createNative(parent,name,owner));
+            if(nativeSession!=IntPtr.Zero&&statusNative(nativeSession)==-2)restartRequired=true;
+            if(nativeSession==IntPtr.Zero||statusNative(nativeSession)!=1)throw new InvalidOperationException("The native Admin island could not start. Reopen Admin to retry.");
+            started.TrySetResult(true);
+        }
+        catch{bridgeFailed=true;started.TrySetResult(false);if(!disposed)failed(restartRequired?"Native Admin could not finish closing safely. Restart V/Win before reopening Admin.":"The native Admin island could not start. Reopen Admin to retry.");}
+        finally{nativeStarting=false;if(disposed||bridgeFailed)CleanupNative();}
+    }
+    private void CleanupNative()
+    {
+        if(cleanupStarted||nativeStarting)return;cleanupStarted=true;
+        var session=nativeSession;var module=nativeModule;var close=closeNative;var wait=waitNative;var releaseOwnership=ownsNative;
+        nativeSession=IntPtr.Zero;nativeModule=IntPtr.Zero;ownsNative=false;
+        if(session!=IntPtr.Zero&&close!=null)close(session);
+        var cleanup=Task.Run(()=>{var stopped=session==IntPtr.Zero;try{if(session!=IntPtr.Zero&&wait!=null)stopped=wait(session,uint.MaxValue)!=0;if(stopped&&module!=IntPtr.Zero)FreeLibrary(module);else if(!stopped)restartRequired=true;}finally{if(stopped&&releaseOwnership)nativeOwnership.Release();}});
     }
     private async Task Serve()
     {
         try
         {
-            await pipe.WaitForConnectionAsync();await started.Task;
-            uint pid;if(!GetNamedPipeClientProcessId(pipe.SafePipeHandle.DangerousGetHandle(),out pid)||child==null||pid!=(uint)child.Id)throw new InvalidOperationException("The Admin child identity did not match.");
+            await pipe.WaitForConnectionAsync();if(!await started.Task)return;
+            uint pid;if(!GetNamedPipeClientProcessId(pipe.SafePipeHandle.DangerousGetHandle(),out pid)||pid!=(uint)Process.GetCurrentProcess().Id)throw new InvalidOperationException("The native Admin loader identity did not match.");
             using(var input=new StreamReader(pipe,new UTF8Encoding(false,true),false,8192,true))
             using(output=new StreamWriter(pipe,new UTF8Encoding(false),8192,true){AutoFlush=true})
             {
@@ -76,6 +116,7 @@ internal sealed class ReactNativeAdminSurface : HwndHost
                     await Send(reply);
                 }
             }
+            if(!disposed){bridgeFailed=true;failed("The native Admin island closed. Reopen Admin to reconnect.");CleanupNative();}
         }
         catch {bridgeFailed=true;if(!disposed){var notification=Dispatcher.BeginInvoke(new Action(()=>failed("The secure Admin bridge disconnected. Reopen Admin to reconnect.")));}}
     }
@@ -100,14 +141,16 @@ internal sealed class ReactNativeAdminSurface : HwndHost
     protected override void DestroyWindowCore(HandleRef handle)
     {
         disposed=true;if(pipe!=null)pipe.Dispose();
-        // WM_CLOSE unloads RN normally. Never close or kill the surrounding WPF app.
-        if(child!=null&&!child.HasExited){EnumChildWindows(container,(hwnd,lparam)=>{uint pid;GetWindowThreadProcessId(hwnd,out pid);if(GetParent(hwnd)==container&&pid==(uint)child.Id)PostMessage(hwnd,0x0010,IntPtr.Zero,IntPtr.Zero);return true;},IntPtr.Zero);}
+        // The native STA unloads React before its thread and DLL are released.
+        // Only the owned island is closed; internal ContentIsland HWNDs stay under RNW lifecycle control.
+        CleanupNative();
         DestroyWindow(handle.Handle);container=IntPtr.Zero;
     }
+    [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)]private static extern IntPtr LoadLibraryEx(string path,IntPtr file,uint flags);
+    [DllImport("kernel32.dll",CharSet=CharSet.Ansi,ExactSpelling=true)]private static extern IntPtr GetProcAddress(IntPtr module,string name);
+    [DllImport("kernel32.dll")]private static extern bool FreeLibrary(IntPtr module);
     [DllImport("kernel32.dll",SetLastError=true)]private static extern bool GetNamedPipeClientProcessId(IntPtr pipe,out uint processId);
     [DllImport("user32.dll",CharSet=CharSet.Unicode,SetLastError=true)]private static extern IntPtr CreateWindowEx(int ex,string cls,string title,int style,int x,int y,int width,int height,IntPtr parent,IntPtr menu,IntPtr instance,IntPtr data);
-    [DllImport("user32.dll")]private static extern IntPtr GetParent(IntPtr hwnd);
-    [DllImport("user32.dll")]private static extern uint GetWindowThreadProcessId(IntPtr hwnd,out uint processId);
     [DllImport("user32.dll")]private static extern bool DestroyWindow(IntPtr hwnd);
     [DllImport("user32.dll")]private static extern bool PostMessage(IntPtr hwnd,uint message,IntPtr wparam,IntPtr lparam);
     private delegate bool EnumWindow(IntPtr hwnd,IntPtr lparam);

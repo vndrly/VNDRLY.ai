@@ -45,7 +45,7 @@ if (!(Test-Path -LiteralPath (Join-Path $output 'NativeVideo'))) { Copy-Item -Li
 New-Item -ItemType Directory -Force -Path (Join-Path $output 'WebView2Sdk') | Out-Null
 Copy-Item -LiteralPath (Join-Path $dependencies 'WebView2Sdk/LICENSE.txt') -Destination (Join-Path $output 'WebView2Sdk/LICENSE.txt')
 $adminRuntime=(Resolve-Path -LiteralPath $AdminRuntimeDirectory).Path
-if(!(Test-Path -LiteralPath (Join-Path $adminRuntime 'VWinAdmin.exe')) -or !(Test-Path -LiteralPath (Join-Path $adminRuntime 'Bundle/index.windows.bundle'))){throw 'The complete React Native Admin runtime is required; build/download the RNW cloud artifact first.'}
+if(!(Test-Path -LiteralPath (Join-Path $adminRuntime 'VWinAdminNative.dll')) -or !(Test-Path -LiteralPath (Join-Path $adminRuntime 'Bundle/index.windows.bundle'))){throw 'The complete React Native Admin runtime is required; build/download the RNW cloud artifact first.'}
 $adminProof=Get-Content -LiteralPath (Join-Path $adminRuntime 'runtime-proof.json') -Raw | ConvertFrom-Json
 foreach($entry in $adminProof.files){
     $candidate=[IO.Path]::GetFullPath((Join-Path $adminRuntime $entry.path))

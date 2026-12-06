@@ -6,6 +6,7 @@ using namespace winrt;
 using namespace Windows::Data::Json;
 AdminPipe &AdminPipe::Instance(){static AdminPipe instance;return instance;}
 void AdminPipe::Connect(std::wstring const &name,DWORD hostPid){
+  Disconnect();
   if(name.rfind(L"VWinAdmin-",0)!=0||name.find_first_not_of(L"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-")!=std::wstring::npos)throw std::runtime_error("Invalid host pipe");
   auto full=L"\\\\.\\pipe\\"+name;
   for(int i=0;i<150;i++){
@@ -32,8 +33,9 @@ void AdminPipe::Request(std::string const &method,std::vector<std::string> const
   }
 }
 void AdminPipe::ReadLoop(){
+  bool apartment=false;
   try{
-    winrt::init_apartment(winrt::apartment_type::multi_threaded);
+    winrt::init_apartment(winrt::apartment_type::multi_threaded);apartment=true;
     std::string line;char chunk[8192];DWORD count;
     while(ReadFile(pipe_,chunk,sizeof(chunk),&count,nullptr)&&count){
       for(DWORD i=0;i<count;i++){
@@ -53,5 +55,16 @@ void AdminPipe::ReadLoop(){
   }catch(...){}
   std::map<std::string,std::function<void(bool,std::string const &)>> callbacks;{std::lock_guard lock(mutex_);callbacks.swap(pending_);}
   for(auto const &entry:callbacks)entry.second(false,"The desktop bridge disconnected. Reopen Admin.");
+  if(apartment)winrt::uninit_apartment();
 }
-AdminPipe::~AdminPipe(){if(reader_.joinable())CancelSynchronousIo(reader_.native_handle());if(pipe_!=INVALID_HANDLE_VALUE)CloseHandle(pipe_);if(reader_.joinable())reader_.join();}
+void AdminPipe::Disconnect() noexcept {
+ try {
+  {std::lock_guard lock(mutex_);context_=winrt::Microsoft::ReactNative::ReactContext{nullptr};}
+  if(reader_.joinable())CancelSynchronousIo(reader_.native_handle());
+  {std::lock_guard lock(writeMutex_);if(pipe_!=INVALID_HANDLE_VALUE){CloseHandle(pipe_);pipe_=INVALID_HANDLE_VALUE;}}
+  if(reader_.joinable())reader_.join();
+  std::map<std::string,std::function<void(bool,std::string const &)>> callbacks;{std::lock_guard lock(mutex_);callbacks.swap(pending_);}
+  for(auto const &entry:callbacks)entry.second(false,"The desktop Admin session closed.");
+ }catch(...){}
+}
+AdminPipe::~AdminPipe(){Disconnect();}

@@ -24,7 +24,7 @@ try {
   & $msbuild windows/VWinAdmin.sln /restore /m:2 "/p:Configuration=$Configuration" /p:Platform=x64 /p:Bundle=true /p:AppxPackage=false /p:WindowsPackageType=None /p:WindowsAppSDKSelfContained=true "/p:WindowsTargetPlatformVersion=$windowsSdkVersion"
   if($LASTEXITCODE -ne 0){throw 'React Native Windows Admin build failed.'}
   if(-not $OutputDirectory){$OutputDirectory=Join-Path $appRoot 'dist'}
-  $built=Get-ChildItem windows -Filter VWinAdmin.exe -Recurse -File | Where-Object {$_.FullName -notmatch '\\obj\\'} | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+  $built=Get-ChildItem windows -Filter VWinAdminNative.dll -Recurse -File | Where-Object {$_.FullName -notmatch '\\obj\\'} | Sort-Object LastWriteTime -Descending | Select-Object -First 1
   if(-not $built){throw 'The native Admin executable was not produced.'}
   $OutputDirectory=[IO.Path]::GetFullPath($OutputDirectory)
   if((Test-Path -LiteralPath $OutputDirectory) -and (Get-ChildItem -LiteralPath $OutputDirectory -Force | Select-Object -First 1)){throw 'Use a fresh Admin runtime output directory to prevent stale packaged files.'}
@@ -46,7 +46,12 @@ try {
   $diagnostics=Join-Path $appRoot 'diagnostics'
   if(Test-Path -LiteralPath $diagnostics){throw 'Use a fresh diagnostics output directory.'}
   New-Item -ItemType Directory -Path $diagnostics | Out-Null
-  Get-ChildItem -LiteralPath $OutputDirectory -File | Where-Object {$_.Extension -notin @('.dll','.winmd')} | Copy-Item -Destination $diagnostics
-  Copy-Item -LiteralPath (Join-Path $OutputDirectory 'Bundle') -Destination $diagnostics -Recurse
-  Copy-Item -LiteralPath (Join-Path $built.DirectoryName 'VWinAdmin.pdb') -Destination $diagnostics
+  Get-ChildItem -LiteralPath $OutputDirectory -File -Recurse | Where-Object {$_.Name -eq 'VWinAdminNative.dll' -or $_.Extension -notin @('.dll','.winmd')} | ForEach-Object {$relative=[IO.Path]::GetRelativePath($OutputDirectory,$_.FullName);$destination=Join-Path $diagnostics $relative;New-Item -ItemType Directory -Force -Path (Split-Path $destination -Parent) | Out-Null;Copy-Item -LiteralPath $_.FullName -Destination $destination}
+  Copy-Item -LiteralPath (Join-Path $built.DirectoryName 'VWinAdminNative.pdb') -Destination $diagnostics
+  $mt=Join-Path $kits ('bin/'+$windowsSdkVersion+'/x64/mt.exe')
+  $embeddedManifest=Join-Path $diagnostics 'native-component.manifest'
+  & $mt ("-inputresource:"+$built.FullName+';#2') ("-out:"+$embeddedManifest) -nologo
+  if($LASTEXITCODE -ne 0){throw 'The native DLL must embed its WinRT activation manifest in resource 2.'}
+  $manifestText=Get-Content -LiteralPath $embeddedManifest -Raw
+  foreach($requiredClass in @('Microsoft.UI.Dispatching.DispatcherQueueController','Microsoft.UI.Composition.Compositor')){if(!$manifestText.Contains($requiredClass)){throw ('Missing native activation registration: '+$requiredClass)}}
 } finally {Pop-Location}

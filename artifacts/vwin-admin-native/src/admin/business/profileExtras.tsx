@@ -305,7 +305,8 @@ export function CommunicationConnections() {
         {["teams", "slack"].map((provider) => (
           <Button
             key={provider}
-            icon="link"
+            icon={provider}
+            style={{minHeight:44}}
             onPress={() => {
               setSelected(provider);
               setAuthorization(null);
@@ -319,7 +320,7 @@ export function CommunicationConnections() {
       <Modal
         visible={!!selected}
         title={`Connect ${selected === "teams" ? "Teams" : "Slack"}`}
-        icon="link"
+        icon={selected || "link"}
         busy={busy && !attempt}
         onClose={() => {
           if (!busy || attempt) {

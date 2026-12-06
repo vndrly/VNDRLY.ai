@@ -14,13 +14,14 @@ class AdminPipe final {
  public:
   static AdminPipe &Instance();
   void Connect(std::wstring const &name, DWORD hostPid);
+  void Disconnect() noexcept;
   void SetContext(winrt::Microsoft::ReactNative::ReactContext const &context);
   void Request(std::string const &method, std::vector<std::string> const &args,
       std::function<void(bool, std::string const &)> complete);
   ~AdminPipe();
  private:
   void ReadLoop();
-  HANDLE pipe_{INVALID_HANDLE_VALUE};
+  std::atomic<HANDLE> pipe_{INVALID_HANDLE_VALUE};
   std::thread reader_;
   std::mutex mutex_, writeMutex_;
   std::map<std::string, std::function<void(bool, std::string const &)>> pending_;

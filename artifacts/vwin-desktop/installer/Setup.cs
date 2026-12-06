@@ -520,7 +520,7 @@ internal static class Setup
                 if (!String.Equals(line.Substring(0, 64), Hash(input), StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Package file did not verify: " + name);
         }
         if (externalPayload != null) {
-            foreach (var required in new[] { "GlassWidget.exe", "V-WIN-Media.exe", "V-WIN-Uninstall.exe", "V-WIN-Update.exe", "V-WIN.ico", "V-WIN-Update.ico", "V-WIN-Uninstall.ico", "Microsoft.Web.WebView2.Core.dll", "Microsoft.Web.WebView2.Wpf.dll", "WebView2Loader.dll", "VWinAdmin/VWinAdmin.exe", "VWinAdmin/Bundle/index.windows.bundle", "VWinAdmin/runtime-proof.json" })
+            foreach (var required in new[] { "GlassWidget.exe", "V-WIN-Media.exe", "V-WIN-Uninstall.exe", "V-WIN-Update.exe", "V-WIN.ico", "V-WIN-Update.ico", "V-WIN-Uninstall.ico", "Microsoft.Web.WebView2.Core.dll", "Microsoft.Web.WebView2.Wpf.dll", "WebView2Loader.dll", "VWinAdmin/VWinAdminNative.dll", "VWinAdmin/Bundle/index.windows.bundle", "VWinAdmin/runtime-proof.json" })
                 if (!manifested.Contains(Path.GetFullPath(Path.Combine(directory, required)))) throw new InvalidDataException("Incomplete app update: " + required);
             foreach (var file in Directory.GetFiles(directory, "*", SearchOption.AllDirectories))
                 if (!String.Equals(Path.GetFullPath(file), Path.GetFullPath(Path.Combine(directory, "SHA256SUMS")), StringComparison.OrdinalIgnoreCase) && !manifested.Contains(Path.GetFullPath(file))) throw new InvalidDataException("Unverified update file.");
