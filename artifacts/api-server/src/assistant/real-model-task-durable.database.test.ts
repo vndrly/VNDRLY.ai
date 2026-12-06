@@ -140,7 +140,7 @@ describe.skipIf(process.env.VNDRLY_ASKV_REAL_MODEL_CHAIN!=='1')('Real model to a
   expect(canonical).toEqual({id,title,owner_org_type:'vendor',owner_org_id:f.vendor,assignee_user_id:null,due_at:null});
   const mappedRead=resolveExecutableWorkHubToolRequest('list_work_hub_tasks',{taskId:id},false,f.session);
   if(!mappedRead||'error'in mappedRead)throw Error('Canonical exact saved-task read unavailable');
-  const readback=await request(app).get(mappedRead.path).set('Cookie',f.cookie);expect(readback.status).toBe(200);expect(readback.body.tasks).toEqual(expect.arrayContaining([expect.objectContaining({id,title})]));
+  const readback=await request(app).get(mappedRead.path).set('Cookie',f.cookie);expect(readback.status).toBe(200);expect(readback.body.rows).toEqual(expect.arrayContaining([expect.objectContaining({id,title})]));
   // Confirmation adds its marker to executor input; replay fingerprint uses the
   // original model argument set as preserved in the actual pending review.
   const modelInput=turns.flatMap(turn=>turn.content).find((block:any)=>block.type==='tool_use'&&block.name==='manage_work_hub_task').input;
@@ -151,7 +151,7 @@ describe.skipIf(process.env.VNDRLY_ASKV_REAL_MODEL_CHAIN!=='1')('Real model to a
   expect((await pool.query("SELECT count(*)::int AS count FROM work_hub_task_events WHERE task_id=$1 AND event_type='created'",[id])).rows[0].count).toBe(1);
   expect((await pool.query("SELECT count(*)::int AS count FROM work_hub_client_operations WHERE user_id=$1 AND operation_id=$2 AND command_kind='task.create'",[f.userId,approvedArguments.operationId])).rows[0].count).toBe(1);
   const report=process.env.VNDRLY_ASKV_MODEL_CHAIN_REPORT;
-  if(report){mkdirSync(dirname(report),{recursive:true});writeFileSync(report,JSON.stringify({status:'passed',source:process.env.GITHUB_SHA??null,scope:'One real production-model task creation through actual typed confirmation, canonical route, isolated PostgreSQL readback and fresh-process durable replay. No UI/device or other workflow certification.',turns,preview,canonical,readback:readback.body,executionCount,acknowledgment,restarted},null,2));}
+  if(report){mkdirSync(dirname(report),{recursive:true});writeFileSync(report,JSON.stringify({status:'passed',source:process.env.GITHUB_SHA??null,database:process.env.VNDRLY_FRESH_TEST_DB_NAME,scope:'One real production-model task creation through actual typed confirmation, canonical route, isolated PostgreSQL readback and fresh-process durable replay. No UI/device or other workflow certification.',turns,preview,canonical,readback:readback.body,executionCount,acknowledgment,restarted},null,2));}
  },1_200_000);
 });
 
