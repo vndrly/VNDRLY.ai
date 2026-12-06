@@ -228,6 +228,7 @@ internal sealed partial class WorkHubDesk
             pane.Browser.Dispose();
         });
         spotifyPane = pane;
+        RefreshHeaderPaneActiveState();
         workspaceWidget.SetRightPaneMiniplayer(toggleMiniplayer);
         var configured = !string.IsNullOrWhiteSpace(SpotifyClientId());
         pane.Connect.IsEnabled = configured;
@@ -304,8 +305,8 @@ internal sealed partial class WorkHubDesk
 
     private static string SpotifyClientId()
     {
-        return Environment.GetEnvironmentVariable("VWIN_SPOTIFY_CLIENT_ID") ??
-            Environment.GetEnvironmentVariable("VWIN_SPOTIFY_CLIENT_ID",EnvironmentVariableTarget.User);
+        return SpotifyClientConfiguration.Resolve(Environment.GetEnvironmentVariable("VWIN_SPOTIFY_CLIENT_ID"),
+            Environment.GetEnvironmentVariable("VWIN_SPOTIFY_CLIENT_ID",EnvironmentVariableTarget.User));
     }
 
     private void UpdateSpotifyConnectionButton(SpotifyPane pane)

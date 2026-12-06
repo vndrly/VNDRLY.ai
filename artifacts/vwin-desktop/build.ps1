@@ -12,6 +12,9 @@ $sdk = Join-Path $dependencies 'WebView2Sdk/lib/net462'
 $references = @('PresentationFramework.dll','PresentationCore.dll','WindowsBase.dll','System.Xaml.dll',
     'System.Windows.Forms.dll','System.Drawing.dll','UIAutomationTypes.dll','System.Net.Http.dll',
     'System.Web.Extensions.dll','System.Speech.dll','System.Security.dll','System.Device.dll',
+    'System.Runtime.dll','System.Runtime.WindowsRuntime.dll','System.Numerics.dll','System.Numerics.Vectors.dll',
+    (Join-Path $env:WINDIR 'System32/WinMetadata/Windows.UI.winmd'),
+    (Join-Path $env:WINDIR 'System32/WinMetadata/Windows.Foundation.winmd'),
     (Join-Path $sdk 'Microsoft.Web.WebView2.Core.dll'), (Join-Path $sdk 'Microsoft.Web.WebView2.Wpf.dll'))
 $arguments = @('/nologo','/target:winexe','/platform:x64',"/out:$(Join-Path $output 'GlassWidget.exe')",
     "/lib:$(Join-Path $framework 'WPF')", "/win32manifest:$(Join-Path $source 'GlassWidget.manifest')",

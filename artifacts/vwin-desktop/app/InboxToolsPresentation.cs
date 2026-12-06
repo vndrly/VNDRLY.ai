@@ -1,0 +1,157 @@
+using System;
+using System.Globalization;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Threading;
+
+internal static class InboxToolsContract
+{
+    internal static string Query(string search,bool oldest)
+    {
+        search=(search??"").Trim();
+        if(search.Length>500)throw new InvalidOperationException("Use a search of 500 characters or fewer.");
+        return (search.Length==0?"":"&q="+Uri.EscapeDataString(search))+"&sort="+(oldest?"oldest":"newest");
+    }
+    internal static string Counts(Dictionary<string,object> summary)
+    {
+        long total,unread;object totalValue,unreadValue;
+        if(summary==null||!summary.TryGetValue("total",out totalValue)||!summary.TryGetValue("unread",out unreadValue)||
+            !long.TryParse(Convert.ToString(totalValue,CultureInfo.InvariantCulture),out total)||!long.TryParse(Convert.ToString(unreadValue,CultureInfo.InvariantCulture),out unread)||total<0||unread<0||unread>total)
+            throw new InvalidOperationException("Mailbox counts are unavailable.");
+        return total.ToString("N0",CultureInfo.CurrentCulture)+" total · "+unread.ToString("N0",CultureInfo.CurrentCulture)+" unread";
+    }
+}
+
+internal sealed partial class WorkHubDesk
+{
+    private TextBox inboxSearch;
+    private Button inboxSearchButton,inboxSort;
+    private TextBlock inboxCounts;
+    private string inboxSearchApplied="",inboxToolsAccount;
+    private bool inboxOldest,inboxFavoriting;
+    private int inboxCountsGeneration;
+    private readonly DispatcherTimer inboxSearchDebounce=new DispatcherTimer { Interval=TimeSpan.FromMilliseconds(400) };
+    private bool resettingInboxSearch;
+    private object inboxSearchSession;
+    private string inboxSearchAccount;
+    private void InitializeInboxTools()
+    {
+        inboxSearch=Find<TextBox>("CommsMailSearch");inboxSearchButton=Find<Button>("CommsMailSearchButton");
+        inboxSort=Find<Button>("CommsMailSort");inboxCounts=Find<TextBlock>("CommsMailCounts");
+        inboxSearch.MaxLength=500;
+        inboxSearch.TextChanged+=(sender,args)=>{
+            if(resettingInboxSearch||loadedMailbox==null)return;
+            inboxSearchSession=desktopSession;inboxSearchAccount=loadedMailbox.Id;
+            inboxSearchDebounce.Stop();inboxSearchDebounce.Start();
+        };
+        inboxSearchDebounce.Tick+=async (sender,args)=>{
+            inboxSearchDebounce.Stop();
+            if(!ReferenceEquals(inboxSearchSession,desktopSession)||loadedMailbox==null||loadedMailbox.Id!=inboxSearchAccount||!MailboxScopeCurrent())return;
+            if(busy||mailboxLoading||mailboxTrashing||inboxFavoriting){inboxSearchDebounce.Start();return;}
+            await Run(ApplyInboxSearch);
+        };
+        Bind("CommsMailSearchButton",ApplyInboxSearch);
+        Bind("CommsMailSort",ToggleInboxSort);
+        inboxSearch.KeyDown+=async (sender,args)=>{if(args.Key==Key.Enter){args.Handled=true;await Run(ApplyInboxSearch);}};
+        commsList.AddHandler(ButtonBase.ClickEvent,new RoutedEventHandler(async (sender,args)=>{
+            var star=args.OriginalSource as ToggleButton;if(star==null||Convert.ToString(star.Tag)!="MailFavorite")return;
+            var item=star.DataContext as CommsItem;if(item==null)return;
+            args.Handled=true;await SetInboxFavorite(item,star);
+        }));
+        ResetInboxTools();
+    }
+    private void ResetInboxTools()
+    {
+        ++inboxCountsGeneration;inboxToolsAccount=null;inboxSearchApplied="";inboxOldest=false;
+        inboxSearchDebounce.Stop();inboxSearchSession=null;inboxSearchAccount=null;
+        if(inboxSearch!=null){resettingInboxSearch=true;inboxSearch.Clear();resettingInboxSearch=false;}
+        if(inboxCounts!=null)inboxCounts.Text="";
+        UpdateInboxTools();
+    }
+    private void PrepareInboxToolsForMailbox(CommsItem account)
+    {
+        if(inboxToolsAccount==account.Id)return;
+        ResetInboxTools();inboxToolsAccount=account.Id;
+    }
+    private void UpdateInboxTools()
+    {
+        if(inboxSearch==null)return;
+        bool shown=loadedMailbox!=null&&(commsMode=="email"||commsMode=="urgent");
+        var header=inboxSearch.Parent as FrameworkElement;
+        if(header!=null)header.Visibility=shown?Visibility.Visible:Visibility.Collapsed;
+        foreach(var control in new FrameworkElement[]{inboxSearch,inboxSearchButton,inboxSort,inboxCounts})control.Visibility=shown?Visibility.Visible:Visibility.Collapsed;
+        bool ready=shown&&!mailboxLoading&&!mailboxTrashing&&!inboxFavoriting;
+        bool outlookSearch=shown&&WorkHubApi.Text(loadedMailbox.Fields,"provider")=="outlook"&&inboxSearchApplied.Length>0;
+        inboxSearchButton.IsEnabled=ready;
+        inboxSort.IsEnabled=ready&&!outlookSearch;
+        inboxSort.Content=inboxOldest?"↑":"↓";
+        inboxSort.ToolTip=outlookSearch?"Outlook search results use newest first. Clear search to change date order.":inboxOldest?"Oldest first · click for newest first":"Newest first · click for oldest first";
+        System.Windows.Automation.AutomationProperties.SetName(inboxSort,inboxOldest?"Oldest email first":"Newest email first");
+        inboxSearch.ToolTip="Search sender name, email or subject as you type. Enter searches immediately.";
+    }
+    private string InboxMailboxSearchPath(CommsItem account,bool urgent)
+    {
+        bool gmail=WorkHubApi.Text(account.Fields,"provider")=="gmail";
+        string folder=gmail?(urgent?"IMPORTANT":"INBOX"):"inbox";
+        string query=inboxSearchApplied;
+        if(!gmail){
+            query=query.Length==0?"":"\""+query.Replace("\\","\\\\").Replace("\"","\\\"")+"\"";
+            if(urgent)query=query.Length==0?"importance:high":"importance:high AND "+query;
+        }
+        return Mailbox(account)+"/messages?folder="+folder+"&limit=50"+InboxToolsContract.Query(query,inboxOldest);
+    }
+    private async Task ApplyInboxSearch()
+    {
+        if(!MailboxScopeCurrent()||mailboxTrashing||inboxFavoriting||MailboxReviewPending())return;
+        inboxSearchDebounce.Stop();
+        string search=inboxSearch.Text.Trim();InboxToolsContract.Query(search,inboxOldest);
+        inboxSearchApplied=search;
+        if(search.Length>0&&WorkHubApi.Text(loadedMailbox.Fields,"provider")=="outlook")inboxOldest=false;
+        await LoadMailboxPage(loadedMailbox,0);
+    }
+    private async Task ToggleInboxSort()
+    {
+        if(!MailboxScopeCurrent()||mailboxTrashing||inboxFavoriting||MailboxReviewPending())return;
+        if(inboxSearchApplied.Length>0&&WorkHubApi.Text(loadedMailbox.Fields,"provider")=="outlook")return;
+        inboxOldest=!inboxOldest;await LoadMailboxPage(loadedMailbox,0);
+    }
+    private async Task RefreshInboxCounts(CommsItem account)
+    {
+        if(inboxCounts==null)return;
+        var session=desktopSession;int generation=++inboxCountsGeneration;
+        inboxCounts.Text="Checking counts…";
+        try{
+            var summary=await api.CommunicationsRead(Mailbox(account)+"/inbox-summary");
+            if(generation!=inboxCountsGeneration||!ReferenceEquals(session,desktopSession)||loadedMailbox==null||loadedMailbox.Id!=account.Id||!MailboxScopeCurrent())return;
+            inboxCounts.Text=InboxToolsContract.Counts(summary);
+        }catch(Exception){
+            if(generation==inboxCountsGeneration&&ReferenceEquals(session,desktopSession)&&loadedMailbox!=null&&loadedMailbox.Id==account.Id)inboxCounts.Text="Counts unavailable";
+        }
+    }
+    private async Task SetInboxFavorite(CommsItem item,ToggleButton star)
+    {
+        bool previous=true.Equals(WorkHubApi.Get(item.Fields,"starred"));bool desired=star.IsChecked==true;
+        if(!MailboxScopeCurrent()||mailboxLoading||mailboxTrashing||inboxFavoriting||item.Account==null||item.Account.Id!=loadedMailbox.Id||!commsList.Items.OfType<CommsItem>().Any(row=>ReferenceEquals(row,item))){item.MailStarred=previous;star.IsChecked=previous;return;}
+        var session=desktopSession;var generation=mailboxGeneration;var account=item.Account;
+        inboxFavoriting=true;star.IsEnabled=false;commsAccount.IsEnabled=false;UpdateInboxTools();
+        try{
+            await api.CommunicationsSend(Mailbox(account)+"/messages/"+Uri.EscapeDataString(item.Id)+"/action",new { action=desired?"star":"unstar" });
+            if(generation!=mailboxGeneration||!ReferenceEquals(session,desktopSession)||!MailboxScopeCurrent())return;
+            var verified=await api.CommunicationsRead(Mailbox(account)+"/messages/"+Uri.EscapeDataString(item.Id));
+            if(generation!=mailboxGeneration||!ReferenceEquals(session,desktopSession)||!MailboxScopeCurrent())return;
+            if(WorkHubApi.Text(verified,"id")!=item.Id||!Equals(WorkHubApi.Get(verified,"starred"),desired))throw new InvalidOperationException("The mailbox did not confirm the favorite.");
+            item.Fields=verified;item.MailStarred=desired;item.MailFlagged=true.Equals(WorkHubApi.Get(verified,"flagged")) ||
+                (WorkHubApi.Text(account.Fields,"provider")=="outlook" && desired);
+            star.IsChecked=desired;commsStatus.Text=desired?"Favorite saved.":"Favorite removed.";
+        }catch(Exception){
+            if(generation==mailboxGeneration&&ReferenceEquals(session,desktopSession)&&MailboxScopeCurrent()){
+                item.MailStarred=previous;star.IsChecked=previous;commsStatus.Text="Favorite change was not confirmed. Refresh the mailbox to check it.";
+            }
+        }finally{inboxFavoriting=false;star.IsEnabled=true;commsAccount.IsEnabled=true;UpdateInboxTools();}
+    }
+}

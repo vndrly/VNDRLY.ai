@@ -232,7 +232,10 @@ internal sealed partial class WorkHubDesk
                         OpenCalendarSchedule(date, displayedEntries.Where(entry => entry.OccursOn(date)).ToArray());
                 });
         };
-        voice.Click += (sender, args) => ToggleVoice();
+        voice.Click += (sender, args) => {
+            if (VoicemailMicrophoneBusy) { ShowStatus("Finish voicemail recording before starting Ask V."); return; }
+            ToggleVoice();
+        };
         window.Loaded += RestoreLastSignIn;
         window.Closed += (sender, args) =>
         {
@@ -240,6 +243,8 @@ internal sealed partial class WorkHubDesk
             desktopUpdates.Dispose();
             incomingMediaPoll.Stop();
             commsPulse.Stop();
+            inboxSearchDebounce.Stop();
+            CloseVoicemailComposer();
             StopVoice();
             StopMeetingWorker(meetingAudio);
             StopVoicemail();
@@ -250,6 +255,7 @@ internal sealed partial class WorkHubDesk
             ResetWebWorkspace();
             api.Dispose();
         };
+        InitializeHeaderPaneActiveState();
     }
 
     private T Find<T>(string name) where T : class { return (T)window.FindName(name); }

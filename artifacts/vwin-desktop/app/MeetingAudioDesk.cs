@@ -127,6 +127,7 @@ internal sealed partial class WorkHubDesk
 
     private async Task StartMeetingAudio()
     {
+        if(VoicemailMicrophoneBusy){ShowStatus("Finish voicemail recording before joining meeting audio.");return;}
         if (meetingAudio != null) return;
         var occurrence = selectedLiveMeeting;
         if (!IsId(occurrence))

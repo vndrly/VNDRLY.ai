@@ -11,6 +11,7 @@ using System.Windows.Media;
 internal sealed partial class WorkHubDesk
 {
     private Process nativeCallWorker;
+    private bool nativeCallStarting;
     private string nativeCallId;
     private string nativeCallName;
     private bool nativeCallMuted;
@@ -159,6 +160,8 @@ internal sealed partial class WorkHubDesk
             }));
             return;
         }
+        if (VoicemailDraftState.Eligible(WorkHubApi.Text(item.Fields,"status"),WorkHubApi.Number(item.Fields,"callerUserId"),WorkHubApi.Number(desktopSession,"userId")) && IsId(item.Id))
+            commsChoices.Children.Add(StaffButton("Leave voicemail", () => OpenCallVoicemail(item)));
         var recipient = WorkHubApi.Number(item.Fields, incoming ? "callerUserId" : "recipientUserId");
         if (recipient > 0)
             commsChoices.Children.Add(StaffButton("Voice call", () => DialNativeCall(item.Title, recipient)));
@@ -189,13 +192,19 @@ internal sealed partial class WorkHubDesk
 
     private async Task AcceptNativeCall(CommsItem item)
     {
+        if(VoicemailMicrophoneBusy){ShowStatus("Finish voicemail recording before answering a call.");return;}
         if (!File.Exists(NativeCallProgram) || nativeCallId != null) return;
-        await api.CommunicationsSend("calls/" + item.Id + "/respond", new { action = "accept" });
-        await BeginNativeCall(item.Id, item.Title, "active");
+        if(nativeCallStarting)return;
+        nativeCallStarting=true;
+        try {
+            await api.CommunicationsSend("calls/" + item.Id + "/respond", new { action = "accept" });
+            await BeginNativeCall(item.Id, item.Title, "active");
+        } finally { nativeCallStarting=false; }
     }
 
     private async Task DialNativeCall(string title, int recipient)
     {
+        if(VoicemailMicrophoneBusy){commsStatus.Text="Finish voicemail recording before starting a call.";return;}
         if (!File.Exists(NativeCallProgram))
         {
             commsStatus.Text = "The native audio worker is unavailable.";
@@ -203,10 +212,14 @@ internal sealed partial class WorkHubDesk
         }
         if (nativeCallId != null) return;
         if (meetingAudio != null) { commsStatus.Text = "Leave meeting audio before starting a call."; return; }
-        var call = await api.CommunicationsSend("calls", new { recipientUserId = recipient, operationId = Guid.NewGuid() });
-        var id = WorkHubApi.Text(call, "id");
-        if (!IsId(id)) throw new InvalidOperationException("VNDRLY did not return a call ID.");
-        await BeginNativeCall(id, title, WorkHubApi.Text(call, "status"));
+        if(nativeCallStarting)return;
+        nativeCallStarting=true;
+        try {
+            var call = await api.CommunicationsSend("calls", new { recipientUserId = recipient, operationId = Guid.NewGuid() });
+            var id = WorkHubApi.Text(call, "id");
+            if (!IsId(id)) throw new InvalidOperationException("VNDRLY did not return a call ID.");
+            await BeginNativeCall(id, title, WorkHubApi.Text(call, "status"));
+        } finally { nativeCallStarting=false; }
     }
 
     private async Task BeginNativeCall(string id, string name, string status)
@@ -361,16 +374,23 @@ internal sealed partial class WorkHubDesk
     {
         if (!IsId(item.Id)) return false;
         StopVoicemail();
+        var generation = voicemailState.Begin(item.Id);
         var audio = await ScopedMapRead(() => api.GetVoicemailAudio(item.Id));
-        if (audio == null) return false;
+        if (audio == null || !voicemailState.Owns(generation)) return false;
         nextUnreadRead = DateTime.MinValue;
         await CheckCommunicationsUnread();
+        if (!voicemailState.Owns(generation)) return false;
         voicemailFile = Path.Combine(Path.GetTempPath(), "VWIN-voicemail-" + Guid.NewGuid().ToString("N") + audio.Item2);
         try
         {
             File.WriteAllBytes(voicemailFile, audio.Item1);
             var player = new MediaPlayer();
             voicemailPlayer = player;
+            voicemailState.Playing = true;
+            voicemailWatch = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+            voicemailWatch.Tick += (sender,args) => UpdateVoicemailPresentation();
+            voicemailWatch.Start();
+            UpdateVoicemailPresentation();
             player.MediaOpened += (sender, args) =>
             {
                 if (voicemailPlayer == player) commsStatus.Text = "Playing voicemail from " + item.Title + ".";
@@ -395,8 +415,12 @@ internal sealed partial class WorkHubDesk
 
     private void StopVoicemail()
     {
+        voicemailState.Reset();
+        if (voicemailWatch != null) voicemailWatch.Stop();
+        voicemailWatch = null;
         var player = voicemailPlayer;
         voicemailPlayer = null;
+        UpdateVoicemailPresentation();
         if (player != null) player.Close();
         var file = voicemailFile;
         voicemailFile = null;

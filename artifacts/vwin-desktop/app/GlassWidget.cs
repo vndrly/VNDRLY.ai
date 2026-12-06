@@ -16,6 +16,7 @@ using Screen = System.Windows.Forms.Screen;
 
 internal sealed class GlassWidget
 {
+    internal Window DayScheduleHost { get { return schedule == null ? null : schedule.window; } }
     private const string ExpandIcon = "M 5,1 H 1 V 5 M 9,1 H 13 V 5 M 13,9 V 13 H 9 M 5,13 H 1 V 9";
     private const string RestoreIcon = "M 1,5 H 5 V 1 M 9,1 V 5 H 13 M 13,9 H 9 V 13 M 5,13 V 9 H 1";
     private const uint KeepZOrderAndActivation = 0x0014;
@@ -34,8 +35,7 @@ internal sealed class GlassWidget
     private bool sideMaximized, sideRestoreAnchored, assistantCloseWired;
     private NativeRect sideRestoreBounds;
     private GlassWidget workspace;
-    private int backdropDiameter;
-    private Rect lastBackdrop = Rect.Empty;
+    private ClippedGlassBackdrop backdrop;
     private NativeRect? restoredAssistantBounds;
     private GlassWidget assistant, schedule;
     private FrameworkElement scheduleContent;
@@ -117,9 +117,14 @@ internal sealed class GlassWidget
         window.SourceInitialized += (sender, args) =>
         {
             HwndSource.FromHwnd(Handle).AddHook(OnNativeWindowMessage);
+            backdrop = new ClippedGlassBackdrop(Handle);
             UpdateBackdropShape();
-            EnableBackdrop(Handle);
         };
+
+        window.IsVisibleChanged += (sender, args) => UpdateBackdropShape();
+        window.StateChanged += (sender, args) => UpdateBackdropShape();
+        window.Activated += (sender, args) => UpdateBackdropShape();
+        window.Closed += (sender, args) => { if (backdrop != null) backdrop.Dispose(); };
 
         fullscreenButton.Click += (sender, args) => ToggleFullscreen();
         ((Button)window.FindName("MinimizeButton")).Click += (sender, args) => window.WindowState = WindowState.Minimized;
@@ -187,6 +192,7 @@ internal sealed class GlassWidget
             };
         }
         AnchoredWindowOwnership.Apply(assistant.window, window, assistantAnchored);
+        assistant.UpdateBackdropShape();
         assistant.window.Show();
         if (assistant.sideMaximized) { assistant.ApplySideMaximizedBounds(); return; }
         if (!assistantAnchored && restoredAssistantBounds.HasValue)
@@ -221,6 +227,7 @@ internal sealed class GlassWidget
             assistantAnchored = true;
         } else assistantAnchored = !assistantAnchored;
         AnchoredWindowOwnership.Apply(assistant.window, window, assistantAnchored);
+        assistant.UpdateBackdropShape();
         UpdateAssistantAnchor();
         if (!assistantAnchored) return;
 
@@ -308,6 +315,9 @@ internal sealed class GlassWidget
         if (message == WindowPositionChanged || message == WindowDpiChanged)
         {
             UpdateBackdropShape();
+            if (message == WindowDpiChanged)
+                window.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded,
+                    (Action)UpdateBackdropShape);
             SyncAnchoredAssistant();
             SyncAnchoredSchedule();
         }
@@ -376,6 +386,7 @@ internal sealed class GlassWidget
             scheduleAnchored = true;
         } else scheduleAnchored = !scheduleAnchored;
         AnchoredWindowOwnership.Apply(schedule.window, window, scheduleAnchored);
+        schedule.UpdateBackdropShape();
         if (scheduleAnchored) {
             RememberDetachedScheduleBounds();
             if (schedule.window.IsVisible) FitAnchoredSchedule();
@@ -518,6 +529,7 @@ internal sealed class GlassWidget
         // Anchored media shares the workspace stack, just like Conversation.
         // Detaching restores independent window ordering and saved positioning.
         AnchoredWindowOwnership.Apply(schedule.window, window, scheduleAnchored);
+        schedule.UpdateBackdropShape();
         if (schedule.window.WindowState == WindowState.Minimized) schedule.window.WindowState = WindowState.Normal;
         schedule.window.Show();
         if (schedule.sideMaximized) { schedule.ApplySideMaximizedBounds(); return; }
@@ -643,6 +655,7 @@ internal sealed class GlassWidget
         if (media) { workspace.scheduleAnchored = false; workspace.UpdateScheduleAnchor(); }
         else { workspace.assistantAnchored = false; workspace.UpdateAssistantAnchor(); }
         AnchoredWindowOwnership.Apply(window, workspace.window, false);
+        UpdateBackdropShape();
         window.WindowState = WindowState.Normal;
         ApplySideMaximizedBounds();
         resizeGrip.Visibility = Visibility.Collapsed;
@@ -667,6 +680,7 @@ internal sealed class GlassWidget
             workspace.UpdateAssistantAnchor();
         }
         AnchoredWindowOwnership.Apply(window, workspace.window, sideRestoreAnchored);
+        UpdateBackdropShape();
         if (sideRestoreAnchored && window.IsVisible) {
             if (media) workspace.FitAnchoredSchedule();
             else workspace.SyncAnchoredAssistant();
@@ -724,40 +738,12 @@ internal sealed class GlassWidget
     private void UpdateBackdropShape()
     {
         var source = PresentationSource.FromVisual(window);
-        if (Handle == IntPtr.Zero || source == null)
-            return;
-        if (fullscreen)
-        {
-            if (!lastBackdrop.IsEmpty)
-            {
-                SetWindowRgn(Handle, IntPtr.Zero, true);
-                lastBackdrop = Rect.Empty;
-            }
-            return;
-        }
-
-        // Keep the blur HWND and the painted glass on the same footprint.
-        // Native move/size messages update the region before WPF layout catches up.
+        if (backdrop == null || source == null || Handle == IntPtr.Zero) return;
         var bounds = GetBounds();
-        if (bounds.Width <= 0 || bounds.Height <= 0)
-            return;
-        var deviceRect = new Rect(0, 0, bounds.Width, bounds.Height);
         var scale = source.CompositionTarget.TransformToDevice;
-        var diameter = (int)Math.Round(64 * scale.M11);
-        if (deviceRect == lastBackdrop && diameter == backdropDiameter)
-            return;
-
-        var region = CreateRoundRectRgn(0, 0, bounds.Width + 1, bounds.Height + 1, diameter,
-                                       (int)Math.Round(64 * scale.M22));
-        if (region == IntPtr.Zero)
-            return;
-        lastBackdrop = deviceRect;
-        backdropDiameter = diameter;
-        if (SetWindowRgn(Handle, region, true) == 0)
-        {
-            DeleteObject(region);
-            lastBackdrop = Rect.Empty;
-        }
+        backdrop.Update(bounds.Left, bounds.Top, bounds.Width, bounds.Height,
+            fullscreen ? 0 : 32 * scale.M11, fullscreen ? 0 : 32 * scale.M22,
+            window.IsVisible && window.WindowState != WindowState.Minimized, window.Topmost);
     }
 
     private void Resize()
@@ -810,46 +796,4 @@ internal sealed class GlassWidget
     private static extern bool SetWindowPos(IntPtr window, IntPtr insertAfter,
                                              int x, int y, int width, int height, uint flags);
 
-    private static void EnableBackdrop(IntPtr handle)
-    {
-        var accent = new AccentPolicy { State = 3 }; // Blur behind the window.
-        var data = new CompositionData { Attribute = 19, Size = Marshal.SizeOf(typeof(AccentPolicy)) };
-        data.Data = Marshal.AllocHGlobal(data.Size);
-        try
-        {
-            Marshal.StructureToPtr(accent, data.Data, false);
-            SetWindowCompositionAttribute(handle, ref data);
-        }
-        finally
-        {
-            Marshal.FreeHGlobal(data.Data);
-        }
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct AccentPolicy
-    {
-        public int State, Flags, Color, Animation;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct CompositionData
-    {
-        public int Attribute;
-        public IntPtr Data;
-        public int Size;
-    }
-
-    [DllImport("user32.dll")]
-    private static extern bool SetWindowCompositionAttribute(IntPtr window, ref CompositionData data);
-
-    [DllImport("user32.dll")]
-    private static extern int SetWindowRgn(IntPtr window, IntPtr region, bool redraw);
-
-    [DllImport("gdi32.dll")]
-    private static extern IntPtr CreateRoundRectRgn(int left, int top, int right, int bottom,
-                                                  int ellipseWidth, int ellipseHeight);
-
-    [DllImport("gdi32.dll")]
-    private static extern bool DeleteObject(IntPtr handle);
 }

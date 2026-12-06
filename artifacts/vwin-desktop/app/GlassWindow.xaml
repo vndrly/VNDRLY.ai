@@ -5,6 +5,7 @@
         AllowsTransparency="True" Background="Transparent" UseLayoutRounding="True">
     <Window.Resources>
         <SolidColorBrush x:Key="SpotifyBrandBrush" Color="#5A94E8"/>
+        <SolidColorBrush x:Key="CommsIncomingBrush" Color="#A66D7883"/>
         <Style x:Key="ScrollTrackPage" TargetType="RepeatButton">
             <Setter Property="Focusable" Value="False"/>
             <Setter Property="Template">
@@ -179,6 +180,64 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <Style x:Key="EmailAccountChoice" TargetType="ComboBox">
+            <Setter Property="Background" Value="{DynamicResource GlassButtonBackground}"/>
+            <Setter Property="Foreground" Value="#FFECECEC"/>
+            <Setter Property="Padding" Value="12,7,32,7"/>
+            <Setter Property="MinHeight" Value="36"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <ToggleButton Focusable="False" IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border CornerRadius="18" BorderThickness="1" Background="{DynamicResource GlassButtonBackground}" BorderBrush="{DynamicResource ControlEdgeBrush}">
+                                            <Path Data="M 0,0 L 4,4 L 8,0" Stroke="{DynamicResource ControlFocusBrush}" StrokeThickness="1.5"
+                                                  HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,15,0"/>
+                                        </Border>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <ContentPresenter Margin="{TemplateBinding Padding}" IsHitTestVisible="False" VerticalAlignment="Center"
+                                              Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                              ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"/>
+                            <Popup x:Name="PART_Popup" AllowsTransparency="True" Placement="Bottom" PopupAnimation="None" PlacementTarget="{Binding RelativeSource={RelativeSource TemplatedParent}}"
+                                   IsOpen="{TemplateBinding IsDropDownOpen}">
+                                <Border MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
+                                        Margin="0,4,0,0" Padding="4" CornerRadius="8"
+                                        Background="#F5223248" BorderBrush="{DynamicResource ControlEdgeBrush}" BorderThickness="1">
+                                    <ScrollViewer MaxHeight="{TemplateBinding MaxDropDownHeight}" MinWidth="140" CanContentScroll="True">
+                                        <ItemsPresenter/>
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="ItemContainerStyle">
+                <Setter.Value>
+                    <Style TargetType="ComboBoxItem">
+                        <Setter Property="Foreground" Value="#FFF1F7FF"/>
+                        <Setter Property="Padding" Value="10,8"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ComboBoxItem">
+                                    <Border x:Name="ChoiceFace" CornerRadius="8" Background="Transparent" Padding="{TemplateBinding Padding}">
+                                        <ContentPresenter/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="ChoiceFace" Property="Background" Value="{DynamicResource SelectionBrush}"/></Trigger>
+                                        <Trigger Property="IsSelected" Value="True"><Setter TargetName="ChoiceFace" Property="Background" Value="{DynamicResource SelectionBrush}"/></Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <Style x:Key="MapMarker" TargetType="Button">
             <Setter Property="Width" Value="32"/><Setter Property="Height" Value="32"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -287,6 +346,24 @@
             <Setter Property="Height" Value="34"/>
             <Setter Property="Padding" Value="2,0"/>
             <Setter Property="FontSize" Value="12"/>
+        </Style>
+        <Style x:Key="BrandedMailCheckBox" TargetType="CheckBox">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template"><Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <Grid Width="18" Height="18">
+                        <Border x:Name="CheckFace" CornerRadius="4" BorderThickness="1.5" BorderBrush="{DynamicResource ControlFocusBrush}" Background="{DynamicResource GlassButtonBackground}"/>
+                        <Path x:Name="CheckTick" Data="M 3,8 L 7,12 15,3" Stroke="White" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Visibility="Collapsed"/>
+                        <Path x:Name="PartialTick" Data="M 4,9 H 14" Stroke="White" StrokeThickness="2" Visibility="Collapsed"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True"><Setter TargetName="CheckFace" Property="Background" Value="{DynamicResource ControlFocusBrush}"/><Setter TargetName="CheckTick" Property="Visibility" Value="Visible"/></Trigger>
+                        <Trigger Property="IsChecked" Value="{x:Null}"><Setter TargetName="CheckFace" Property="Background" Value="{DynamicResource ControlFocusBrush}"/><Setter TargetName="PartialTick" Property="Visibility" Value="Visible"/></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".5"/></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="CheckFace" Property="BorderThickness" Value="2.5"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value></Setter>
         </Style>
         <Style x:Key="GlassInput" TargetType="Control">
             <Setter Property="Background" Value="#FF303236"/>
@@ -841,14 +918,30 @@
                         </WrapPanel>
                         <DockPanel Grid.Row="1" Margin="0,0,0,6">
                             <ComboBox x:Name="CommsAccount" DockPanel.Dock="Left" Width="174" Margin="0,0,8,0"
-                                      Style="{StaticResource MapChoice}" AutomationProperties.Name="Email account" Visibility="Collapsed">
+                                      Style="{StaticResource EmailAccountChoice}" AutomationProperties.Name="Email account" Visibility="Collapsed">
                                 <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"/></DataTemplate></ComboBox.ItemTemplate>
                             </ComboBox>
+                            <TextBlock x:Name="CommsMailCounts" DockPanel.Dock="Left" Visibility="Collapsed" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            <Button x:Name="CommsMailSearchButton" DockPanel.Dock="Left" Style="{StaticResource WindowButton}" Visibility="Collapsed" ToolTip="Search inbox" AutomationProperties.Name="Search inbox" Margin="0,0,5,0">
+                                <Path Data="M 10,6 A 4,4 0 1 1 2,6 A 4,4 0 1 1 10,6 M 9,9 L 14,14" Width="16" Height="16" Stretch="Uniform" Stroke="White" StrokeThickness="1.5"/>
+                            </Button>
+                            <WrapPanel DockPanel.Dock="Left">
+                                <Button x:Name="CommsNewMail" Content="New email" Style="{StaticResource GlassButton}" Margin="0,0,5,3" Visibility="Collapsed"/>
+                                <Button x:Name="CommsMailDeleteSelected" Content="Delete" Style="{StaticResource GlassButton}" Margin="0,0,5,3" Visibility="Collapsed"/>
+                            </WrapPanel>
                             <TextBlock x:Name="CommsStatus" VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
                         </DockPanel>
                         <Grid Grid.Row="2" Margin="0,0,0,8">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="5*"/><ColumnDefinition Width="7*"/></Grid.ColumnDefinitions>
-                            <ListBox x:Name="CommsList" AutomationProperties.Name="Communications items" Margin="0,0,8,0"
+                            <Grid Margin="0,0,8,0">
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <Grid x:Name="CommsMailListHeader" Visibility="Collapsed" Margin="10,0,2,6">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="24"/><ColumnDefinition Width="26"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <CheckBox x:Name="CommsMailSelectAll" Style="{StaticResource BrandedMailCheckBox}" Visibility="Collapsed" VerticalAlignment="Center" HorizontalAlignment="Left" IsThreeState="True" ToolTip="Select all 50 messages on this page" AutomationProperties.Name="Select all emails on this page"/>
+                                <TextBox x:Name="CommsMailSearch" Grid.Column="2" Style="{StaticResource GlassInput}" Background="{DynamicResource GlassButtonBackground}" MinWidth="60" MinHeight="34" Height="34" Padding="12,5" AcceptsReturn="False" TextWrapping="NoWrap" VerticalContentAlignment="Center" HorizontalAlignment="Stretch" Margin="4,0,5,0" AutomationProperties.Name="Filter inbox by name, email or subject" ToolTip="Search name, email address or subject"/>
+                                <Button x:Name="CommsMailSort" Grid.Column="3" Style="{StaticResource WindowButton}" Width="36" Height="34" Content="↓" ToolTip="Newest first" AutomationProperties.Name="Email date order"/>
+                            </Grid>
+                            <ListBox x:Name="CommsList" Grid.Row="1" AutomationProperties.Name="Communications items"
                                      Background="#52212A37" Foreground="#FFECECEC" BorderBrush="{DynamicResource ControlEdgeBrush}"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                                 <ListBox.Template>
@@ -877,16 +970,56 @@
                                     </Style>
                                 </ListBox.ItemContainerStyle>
                                 <ListBox.ItemTemplate><DataTemplate>
-                                    <StackPanel>
+                                    <Grid>
+                                    <Grid Visibility="{Binding MailItemVisibility}">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="24"/><ColumnDefinition Width="26"/><ColumnDefinition/><ColumnDefinition Width="86"/></Grid.ColumnDefinitions>
+                                        <CheckBox IsChecked="{Binding MailSelected, Mode=TwoWay}" VerticalAlignment="Center" HorizontalAlignment="Left" AutomationProperties.Name="Select email">
+                                            <CheckBox.Style><Style TargetType="CheckBox" BasedOn="{StaticResource BrandedMailCheckBox}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding CanSelectMail}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></CheckBox.Style>
+                                        </CheckBox>
+                                        <ToggleButton Grid.Column="1" Tag="MailFavorite" IsChecked="{Binding MailStarred, Mode=TwoWay}" Width="22" Height="24" VerticalAlignment="Center" Cursor="Hand" ToolTip="Toggle favorite" AutomationProperties.Name="Favorite email">
+                                            <ToggleButton.Template><ControlTemplate TargetType="ToggleButton"><Border Background="Transparent"><TextBlock x:Name="StarGlyph" Text="☆" Foreground="{DynamicResource ControlFocusBrush}" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="StarGlyph" Property="Text" Value="★"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".5"/></Trigger></ControlTemplate.Triggers></ControlTemplate></ToggleButton.Template>
+                                        </ToggleButton>
+                                        <StackPanel Grid.Column="2" Margin="3,0,5,0">
+                                            <DockPanel LastChildFill="True">
+                                                <TextBlock DockPanel.Dock="Right" Text="⚑" Foreground="White" Margin="5,0,0,0" ToolTip="Flagged"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding MailFlagged}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+                                                <TextBlock Text="{Binding MailSender}" Foreground="White" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                            </DockPanel>
+                                            <TextBlock Text="{Binding MailSubject}" Foreground="#FFC4D0DE" TextTrimming="CharacterEllipsis" FontSize="12"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="3" Text="{Binding MailDate}" Foreground="#FFC4D0DE" FontSize="11" TextAlignment="Right" HorizontalAlignment="Right" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                    </Grid>
+                                    <StackPanel Visibility="{Binding OtherItemVisibility}">
                                         <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
                                         <TextBlock Text="{Binding Subheading}" Foreground="#FFC4D0DE" TextWrapping="Wrap" FontSize="12"/>
                                     </StackPanel>
+                                    </Grid>
                                 </DataTemplate></ListBox.ItemTemplate>
                             </ListBox>
-                            <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="10,2,6,2">
+                            <DockPanel x:Name="CommsMailPager" Grid.Row="2" Visibility="Collapsed" Margin="0,7,0,0">
+                                <Button x:Name="CommsMailPrevious" DockPanel.Dock="Left" Style="{StaticResource GlassButton}" ToolTip="Previous 50 emails" AutomationProperties.Name="Previous email page" Margin="0,0,5,0">
+                                    <Path Data="M 7,2 L 1,7 7,12 M 1,7 H 13" Stroke="White" StrokeThickness="1.5" Width="15" Height="15" Stretch="Uniform" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                </Button>
+                                <Button x:Name="CommsMailNext" DockPanel.Dock="Right" Style="{StaticResource GlassButton}" ToolTip="Next 50 emails" AutomationProperties.Name="Next email page" Margin="5,0,0,0">
+                                    <Path Data="M 7,2 L 1,7 7,12 M 1,7 H 13" Stroke="White" StrokeThickness="1.5" Width="15" Height="15" Stretch="Uniform" StrokeStartLineCap="Round" StrokeEndLineCap="Round" RenderTransformOrigin=".5,.5"><Path.RenderTransform><ScaleTransform ScaleX="-1"/></Path.RenderTransform></Path>
+                                </Button>
+                                <TextBlock x:Name="CommsMailPage" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
+                            </DockPanel>
+                            </Grid>
+                            <Grid Grid.Column="1" Margin="10,2,6,2">
+                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
                                 <StackPanel>
                                     <TextBlock x:Name="CommsTitle" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,7"/>
+                                    <TextBlock x:Name="CommsMailFrom" TextWrapping="Wrap" Foreground="#FFC4D0DE" Visibility="Collapsed" Margin="0,0,0,5"/>
+                                    <WrapPanel x:Name="CommsMessageHeader" Visibility="Collapsed" Margin="0,0,0,7">
+                                        <Button x:Name="CommsMessageReply" Content="Reply" Style="{StaticResource GlassButton}" Margin="0,0,5,4"/>
+                                        <Button x:Name="CommsMessageForward" Content="Forward" Style="{StaticResource GlassButton}" Margin="0,0,5,4"/>
+                                        <Button x:Name="CommsMessageAttachments" Content="Download attachments" Style="{StaticResource GlassButton}" Margin="0,0,5,4" Visibility="Collapsed"/>
+                                    </WrapPanel>
+                                </StackPanel>
+                            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                                <StackPanel>
                                     <TextBlock x:Name="CommsBody" TextWrapping="Wrap"/>
+                                    <StackPanel x:Name="CommsMessages" Visibility="Collapsed" AutomationProperties.Name="Conversation messages"/>
                                     <StackPanel x:Name="CommsChoices" Margin="0,6,0,0"/>
                                     <TextBlock x:Name="MeetingAudioStatus" TextWrapping="Wrap" Margin="0,4,0,4" AutomationProperties.LiveSetting="Polite"/>
                                     <WrapPanel>
@@ -896,6 +1029,7 @@
                                     </WrapPanel>
                                 </StackPanel>
                             </ScrollViewer>
+                            </Grid>
                         </Grid>
                         <StackPanel x:Name="CommsCompose" Grid.Row="3" Visibility="Collapsed">
                             <StackPanel x:Name="CommsMailFields" Visibility="Collapsed">
@@ -908,8 +1042,6 @@
                                      AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="95" VerticalScrollBarVisibility="Auto"/>
                         </StackPanel>
                         <WrapPanel Grid.Row="4" Margin="0,6,0,0">
-                            <Button x:Name="CommsNewMail" Content="New email" Style="{StaticResource GlassButton}" Margin="0,0,5,3" Visibility="Collapsed"/>
-                            <Button x:Name="CommsReply" Content="Reply" Style="{StaticResource GlassButton}" Margin="0,0,5,3" Visibility="Collapsed"/>
                             <Button x:Name="CommsReviewMessage" Content="Review message" Style="{StaticResource GlassButton}" Margin="0,0,5,3" Visibility="Collapsed"/>
                             <Button x:Name="CommsConfirmMessage" Content="Send confirmed message" Style="{StaticResource GlassButton}" Margin="0,0,5,3" Visibility="Collapsed"/>
                         </WrapPanel>

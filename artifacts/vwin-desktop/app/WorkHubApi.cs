@@ -144,6 +144,24 @@ internal sealed class WorkHubApi : IDisposable
     internal Task<Dictionary<string, object>> TrestleTicketSummary() { return Request("/api/dashboard/summary"); }
     public Task<Dictionary<string, object>> CommunicationsRead(string path) { return Request("/api/work-hub/" + path, null, true); }
     public Task<Dictionary<string, object>> CommunicationsSend(string path, object body, HttpMethod method = null) { return Request("/api/work-hub/" + path, body, false, method); }
+    internal async Task<Dictionary<string,object>> SendCallVoicemail(string callId, byte[] wav, int durationMs, Guid operationId)
+    {
+        if (string.IsNullOrWhiteSpace(callId) || wav==null || wav.Length==0 || wav.Length>4*1024*1024 || durationMs<=0 || durationMs>120000 || operationId==Guid.Empty)
+            throw new ArgumentException("A valid voicemail recording and operation are required.");
+        using(var request=new HttpRequestMessage(HttpMethod.Post,"/api/work-hub/calls/"+Uri.EscapeDataString(callId)+"/voicemail"))
+        {
+            Authorize(request);
+            request.Content=new ByteArrayContent(wav);
+            request.Content.Headers.ContentType=new MediaTypeHeaderValue("audio/wav");
+            request.Headers.Add("x-operation-id",operationId.ToString());
+            request.Headers.Add("x-duration-ms",durationMs.ToString(CultureInfo.InvariantCulture));
+            using(var response=await client.SendAsync(request))
+            {
+                if(!response.IsSuccessStatusCode) throw new WorkHubRequestException(response.StatusCode);
+                return json.DeserializeObject(await response.Content.ReadAsStringAsync()) as Dictionary<string,object>;
+            }
+        }
+    }
     internal async Task<Tuple<byte[], string>> GetVoicemailAudio(string id)
     {
         using (var request = new HttpRequestMessage(HttpMethod.Get, "/api/work-hub/voicemail/" + Uri.EscapeDataString(id) + "/audio"))
@@ -294,7 +312,13 @@ internal sealed class WorkHubApi : IDisposable
                 if (!response.IsSuccessStatusCode)
                 {
                     string code = null;
-                    try { code = Text(json.DeserializeObject(await response.Content.ReadAsStringAsync()) as Dictionary<string, object>, "error"); } catch (ArgumentException) { }
+                    try {
+                        var errorFields=json.DeserializeObject(await response.Content.ReadAsStringAsync()) as Dictionary<string, object>;
+                        code=Text(errorFields,"code");
+                        if(string.IsNullOrEmpty(code))code=Text(errorFields,"error");
+                        var nested=Get(errorFields,"error") as Dictionary<string,object>;
+                        if(nested!=null)code=Text(nested,"code");
+                    } catch (ArgumentException) { }
                     throw new WorkHubRequestException(response.StatusCode, code);
                 }
                 var result = json.DeserializeObject(await response.Content.ReadAsStringAsync());

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
 using System.Net;
 using System.Net.Mail;
@@ -14,12 +15,24 @@ using System.Windows.Threading;
 
 internal sealed partial class WorkHubDesk
 {
-    private sealed class CommsItem
+    private sealed class CommsItem : INotifyPropertyChanged
     {
         public string Title { get; set; }
         public string Subheading { get; set; }
         public Dictionary<string, object> Fields { get; set; }
         public CommsItem Account { get; set; }
+        private bool mailSelected,mailStarred,mailFlagged;
+        public event PropertyChangedEventHandler PropertyChanged;
+        private void MailChanged(string name){var handler=PropertyChanged;if(handler!=null)handler(this,new PropertyChangedEventArgs(name));}
+        public bool MailSelected { get { return mailSelected; } set { if(mailSelected==value)return;mailSelected=value;MailChanged("MailSelected"); } }
+        public bool CanSelectMail { get; set; }
+        public bool MailStarred { get { return mailStarred; } set { if(mailStarred==value)return;mailStarred=value;MailChanged("MailStarred"); } }
+        public bool MailFlagged { get { return mailFlagged; } set { if(mailFlagged==value)return;mailFlagged=value;MailChanged("MailFlagged"); } }
+        public string MailDate { get; set; }
+        public string MailSubject { get; set; }
+        public string MailSender { get; set; }
+        public Visibility MailItemVisibility { get { return Account != null ? Visibility.Visible : Visibility.Collapsed; } }
+        public Visibility OtherItemVisibility { get { return Account == null ? Visibility.Visible : Visibility.Collapsed; } }
         public string Id { get { return WorkHubApi.Text(Fields, "id"); } }
     }
 
@@ -35,9 +48,9 @@ internal sealed partial class WorkHubDesk
     private TextBox commsTo, commsSubject, commsDraft;
     private ComboBox commsAccount;
     private ListBox commsList;
-    private StackPanel commsChoices;
-    private Button openComms, newMail, replyMail, reviewComms, confirmComms;
-    private string commsMode, replyId;
+    private StackPanel commsChoices, commsMessages;
+    private Button openComms, newMail, reviewComms, confirmComms;
+    private string commsMode, replyId, mailComposeMode = "new";
     private Dictionary<string, object> commsPoll;
     private CommsReview commsReview;
     private bool updatingComms;
@@ -94,6 +107,15 @@ internal sealed partial class WorkHubDesk
             : hasChats ? "Unread chats" : unheardVoicemail ? "Unheard voicemail" : "");
         AutomationProperties.SetItemStatus(chats, hasChats ? "Unread chats" : "");
         AutomationProperties.SetItemStatus(voicemail, unheardVoicemail ? "Unheard voicemail" : "");
+    }
+
+    private void RefreshCommunicationsTabState()
+    {
+        if(communicationsPanel==null)return;
+        var mode=commsMode=="urgent"?"email":commsMode=="missed"?"calls":commsMode;
+        foreach(var pair in new[]{new[]{"CommsChannels","channels"},new[]{"CommsChats","chats"},new[]{"CommsEmail","email"},
+            new[]{"CommsVoicemail","voicemail"},new[]{"CommsCalls","calls"},new[]{"CommsMeetings","meetings"},new[]{"CommsLiveMeetings","live meetings"},new[]{"CommsPolls","polls"}})
+            HeaderPaneActiveState.Apply(Find<Button>(pair[0]),communicationsPanel.IsVisible&&mode==pair[1]);
     }
 
     private void PulseCommunicationsUnread()
@@ -185,6 +207,7 @@ internal sealed partial class WorkHubDesk
     {
         InitializeMeetingAudio();
         communicationsPanel = Find<FrameworkElement>("CommunicationsPanel");
+        communicationsPanel.IsVisibleChanged += (sender,args) => RefreshCommunicationsTabState();
         commsCompose = Find<FrameworkElement>("CommsCompose");
         mailFields = Find<FrameworkElement>("CommsMailFields");
         commsTitle = Find<TextBlock>("CommsTitle");
@@ -193,14 +216,17 @@ internal sealed partial class WorkHubDesk
         commsTo = Find<TextBox>("CommsTo");
         commsSubject = Find<TextBox>("CommsSubject");
         commsDraft = Find<TextBox>("CommsDraft");
+        ApplyButtonInputBackground(commsDraft);
+        commsMessages = Find<StackPanel>("CommsMessages");
         commsAccount = Find<ComboBox>("CommsAccount");
         commsList = Find<ListBox>("CommsList");
         commsChoices = Find<StackPanel>("CommsChoices");
         openComms = Find<Button>("OpenCommunications");
         newMail = Find<Button>("CommsNewMail");
-        replyMail = Find<Button>("CommsReply");
         reviewComms = Find<Button>("CommsReviewMessage");
         confirmComms = Find<Button>("CommsConfirmMessage");
+        InitializeMailboxPaging();
+        InitializeInboxTools();
         commsPulse.Tick += async (sender, args) =>
         {
             RefreshPeopleOnMap(desktopSession);
@@ -222,9 +248,12 @@ internal sealed partial class WorkHubDesk
         Bind("CommsConfirmMessage", SaveCommunicationsReview);
         reviewComms.Click += (sender, args) => ReviewCommunications();
         newMail.Click += (sender, args) => StartMail(false);
-        replyMail.Click += (sender, args) => StartMail(true);
+        Find<Button>("CommsMessageReply").Click += (sender,args) => StartMail(true);
+        Find<Button>("CommsMessageForward").Click += (sender,args) => StartForwardMail();
+        Bind("CommsMessageAttachments",ShowEmailAttachments);
         commsList.SelectionChanged += async (sender, args) =>
         {
+            if(!updatingComms)UpdateMailboxPaging();
             if (!updatingComms && !busy && commsList.SelectedItem is CommsItem)
                 await Run(() => LoadCommunicationsItem((CommsItem)commsList.SelectedItem));
         };
@@ -237,6 +266,9 @@ internal sealed partial class WorkHubDesk
 
     private void ClearCommunications()
     {
+        CloseVoicemailComposer();
+        ClearMeetingCreation();
+        ResetMailboxPaging();
         if (desktopSession != null)
             foreach (var path in new[] { "channels","voicemail","calls?filter=all","calls?filter=missed","live-meetings","form-campaigns",ConnectorBase })
             {
@@ -276,13 +308,19 @@ internal sealed partial class WorkHubDesk
         if (meetingAudio == null) meetingAudioStatus.Text = "";
         ShowMeetingAudioControls();
         commsTitle.Text = commsBody.Text = "";
+        commsBody.Visibility = Visibility.Visible;
+        commsMessages.Children.Clear();
+        commsMessages.Visibility = Visibility.Collapsed;
+        Find<FrameworkElement>("CommsMessageHeader").Visibility = Visibility.Collapsed;
+        Find<FrameworkElement>("CommsMailFrom").Visibility = Visibility.Collapsed;
         commsTo.Clear();
         commsSubject.Clear();
         commsDraft.Clear();
         commsChoices.Children.Clear();
         commsPoll = null;
         replyId = null;
-        replyMail.Visibility = commsCompose.Visibility = mailFields.Visibility = reviewComms.Visibility = confirmComms.Visibility = Visibility.Collapsed;
+        mailComposeMode = "new";
+        commsCompose.Visibility = mailFields.Visibility = reviewComms.Visibility = confirmComms.Visibility = Visibility.Collapsed;
         reviewComms.Content = "Review message";
         confirmComms.Content = "Send confirmed message";
     }
@@ -294,7 +332,10 @@ internal sealed partial class WorkHubDesk
         communicationsPanel.Visibility = Visibility.Visible;
         deskTitle.Text = "Communications";
         deskStatus.Text = "";
+        if (PresentPendingMeetingCreation()) return;
         commsMode = mode;
+        RefreshCommunicationsTabState();
+        ResetMailboxPaging();
         ResetCommunicationsDetail();
         commsList.ItemsSource = null;
         commsAccount.Visibility = newMail.Visibility = Visibility.Collapsed;
@@ -362,6 +403,7 @@ internal sealed partial class WorkHubDesk
         }
         var available = items.ToList();
         SetCommsItems(available, mode);
+        AddMeetingCreationControls();
         if (available.Count == 1 && ((mode == "polls" && autoOpenPoll) || mode == "live meetings"))
         {
             updatingComms = true;
@@ -446,10 +488,8 @@ internal sealed partial class WorkHubDesk
             if (path == "channels" && communicationsPanel.IsVisible && (commsMode == "chats" || commsMode == "channels") && commsList.SelectedItem == null)
                 SetCommsItems(WorkHubApi.Rows(result,"items").Where(row => (commsMode == "chats") == IsDirectChat(row))
                     .Select(row => CommsRecord(row,WorkHubApi.Text(row,"name"),WorkHubApi.Number(row,"unreadCount") + " unread")).ToList(),commsMode);
-            var activeAccount = commsAccount.SelectedItem as CommsItem;
-            if (activeAccount != null && commsMode == "email" && communicationsPanel.IsVisible &&
-                path == MailSearchPath(activeAccount,false) && commsList.SelectedItem == null)
-                SetCommsItems(MailRows(activeAccount,result).ToList(),"inbox messages");
+            // Mailbox pages are refreshed explicitly with their own provider cursor.
+            // A background page-one cache refresh must not replace another page.
             return result;
         }
         catch (WorkHubRequestException) { return null; }
@@ -557,6 +597,7 @@ internal sealed partial class WorkHubDesk
             }));
             var merged = inboxes.Where(inbox => inbox.Data != null)
                 .SelectMany(inbox => MailRows(inbox.Account, inbox.Data)).ToList();
+            ResetMailboxPaging();
             SetCommsItems(merged, "important messages");
             if (inboxes.Any(inbox => inbox.Data == null))
                 commsStatus.Text = "Some connected inboxes couldn’t be checked. " + merged.Count + " important messages found.";
@@ -567,17 +608,7 @@ internal sealed partial class WorkHubDesk
 
     private async Task LoadMailbox(CommsItem account)
     {
-        if (commsReview != null && commsReview.Attempted) { PresentPendingReview(); return; }
-        ResetCommunicationsDetail();
-        commsReview = null;
-        commsList.ItemsSource = null;
-        var urgent = commsMode == "urgent";
-        var session = desktopSession;
-        var response = await ReadCommunications(MailSearchPath(account, urgent));
-        var currentAccount = commsAccount.SelectedItem as CommsItem;
-        if (response == null || !ReferenceEquals(session,desktopSession) || currentAccount == null ||
-            currentAccount.Id != account.Id || commsMode != (urgent ? "urgent" : "email")) return;
-        SetCommsItems(MailRows(account, response).ToList(), urgent ? "important messages in this mailbox" : "inbox messages");
+        await LoadMailboxPage(account,0);
     }
 
     private static string MailSearchPath(CommsItem account, bool urgent)
@@ -595,6 +626,15 @@ internal sealed partial class WorkHubDesk
             var item = CommsRecord(row, WorkHubApi.Text(row, "subject"),
                 WorkHubApi.Text(row, "from") + " · " + ReadTime(row, "date"));
             item.Account = account;
+            item.MailStarred = true.Equals(WorkHubApi.Get(row,"starred"));
+            item.MailFlagged = true.Equals(WorkHubApi.Get(row,"flagged")) ||
+                (WorkHubApi.Text(account.Fields,"provider")=="outlook" && item.MailStarred);
+            item.MailDate = ReadTime(row,"date");
+            item.MailSubject = WorkHubApi.Text(row,"subject");
+            var sender = WorkHubApi.Text(row,"from");
+            try { var address = new MailAddress(sender); sender = string.IsNullOrWhiteSpace(address.DisplayName) ? address.Address : address.DisplayName; }
+            catch (FormatException) { }
+            item.MailSender = string.IsNullOrWhiteSpace(sender) ? "Unknown sender" : sender;
             yield return item;
         }
     }
@@ -603,16 +643,17 @@ internal sealed partial class WorkHubDesk
 
     private async Task LoadCommunicationsItem(CommsItem item)
     {
+        if (PresentPendingMeetingCreation()) return;
         if (commsReview != null && commsReview.Attempted) { PresentPendingReview(); return; }
         commsReview = null;
         ResetCommunicationsDetail();
+        AddMeetingCreationControls();
         commsTitle.Text = item.Title;
         switch (commsMode)
         {
             case "voicemail":
                 commsBody.Text = item.Subheading;
-                commsChoices.Children.Add(StaffButton("Play voicemail", () => PlayVoicemail(item)));
-                commsChoices.Children.Add(StaffButton("Stop playback", () => { StopVoicemail(); return Task.FromResult(false); }));
+                BuildVoicemailPresentation(item);
                 return;
             case "calls":
             case "missed":
@@ -645,20 +686,23 @@ internal sealed partial class WorkHubDesk
             case "urgent":
                 var account = item.Account ?? commsAccount.SelectedItem as CommsItem;
                 if (account == null || string.IsNullOrWhiteSpace(item.Id)) return;
+                var mailSession = desktopSession;
                 var message = await ReadCommunications(Mailbox(account) + "/messages/" + Uri.EscapeDataString(item.Id));
-                if (message == null) return;
+                if (message == null || closed || !ReferenceEquals(mailSession,desktopSession) || !ReferenceEquals(commsList.SelectedItem,item)) return;
                 item.Fields = message;
-                commsBody.Text = "From " + WorkHubApi.Text(message, "from") + "\n" + ReadTime(message, "date") +
-                    "\n\n" + WorkHubApi.Text(message, "text");
-                replyMail.Visibility = Visibility.Visible;
+                commsBody.Text = "";
+                BuildEmailPresentation(item, account, message);
+                UpdateMailboxPaging();
                 return;
             default:
                 if (!IsId(item.Id)) return;
                 var result = await ReadCommunications("channels/" + item.Id + "/messages?limit=50");
                 if (result == null) return;
                 var messages = WorkHubApi.Rows(result, "items").Where(row => WorkHubApi.Get(row, "deletedAt") == null).Reverse().ToArray();
-                commsBody.Text = messages.Length == 0 ? "No messages yet." : string.Join("\n\n", messages.Select(row =>
-                    WorkHubApi.Text(row, "authorName") + " · " + ReadTime(row, "createdAt") + "\n" + WorkHubApi.Text(row, "body")));
+                commsBody.Text = messages.Length == 0 ? "No messages yet." : "";
+                commsBody.Visibility = messages.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+                foreach (var row in messages) commsMessages.Children.Add(BuildCommsMessageBubble(row,WorkHubApi.Number(desktopSession,"userId")));
+                commsMessages.Visibility = messages.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
                 commsCompose.Visibility = reviewComms.Visibility = Visibility.Visible;
                 if (commsMode == "chats" && (unreadChatCounts.ContainsKey(item.Id) || WorkHubApi.Number(item.Fields, "unreadCount") > 0))
                 {
@@ -713,6 +757,7 @@ internal sealed partial class WorkHubDesk
 
     private void StartMail(bool reply)
     {
+        if (PresentPendingMeetingCreation()) return;
         if (commsReview != null && commsReview.Attempted) { PresentPendingReview(); return; }
         var item = commsList.SelectedItem as CommsItem;
         if (reply && (item == null || string.IsNullOrWhiteSpace(item.Id))) return;
@@ -720,9 +765,11 @@ internal sealed partial class WorkHubDesk
         confirmComms.Visibility = Visibility.Collapsed;
         commsCompose.Visibility = mailFields.Visibility = reviewComms.Visibility = Visibility.Visible;
         commsTo.Text = reply ? WorkHubApi.Text(item.Fields, "from") : "";
+        if(reply)try { commsTo.Text=new MailAddress(commsTo.Text).Address; } catch(FormatException) { }
         var subject = reply ? WorkHubApi.Text(item.Fields, "subject") : "";
         commsSubject.Text = reply && !subject.StartsWith("Re:", StringComparison.OrdinalIgnoreCase) ? "Re: " + subject : subject;
         replyId = reply ? item.Id : null;
+        mailComposeMode = reply ? "reply" : "new";
         commsDraft.Clear();
         commsDraft.Focus();
     }
@@ -735,6 +782,7 @@ internal sealed partial class WorkHubDesk
 
     private void ReviewCommunications()
     {
+        if (PresentPendingMeetingCreation()) return;
         if (commsReview != null && commsReview.Attempted) { PresentPendingReview(); return; }
         var item = commsList.SelectedItem as CommsItem;
         var account = replyId != null && item != null && item.Account != null ? item.Account : commsAccount.SelectedItem as CommsItem;
@@ -770,9 +818,14 @@ internal sealed partial class WorkHubDesk
             review.Path = Mailbox(account) + "/mail";
             review.Title = "Review email · " + commsSubject.Text;
             review.Detail = "From " + account.Title + "\nTo " + string.Join(", ", recipients) + "\n\n" + commsDraft.Text;
+            if(mailComposeMode=="forward"&&item!=null)
+            {
+                var attachments=WorkHubApi.Rows(item.Fields,"attachments").Select(row=>WorkHubApi.Text(row,"name")).ToArray();
+                review.Detail += "\n\nOriginal attachments: "+(attachments.Length==0?"None":string.Join(", ",attachments));
+            }
             var mail = new Dictionary<string, object>
                 { { "to", recipients }, { "cc", new string[0] }, { "bcc", new string[0] }, { "subject", commsSubject.Text },
-                  { "text", commsDraft.Text }, { "attachments", new object[0] }, { "mode", replyId != null ? "reply" : "new" } };
+                  { "text", commsDraft.Text }, { "attachments", new object[0] }, { "mode", mailComposeMode } };
             if (replyId != null)
                 mail.Add("replyId", replyId);
             review.Payload = new { operationId = review.OperationId, draft = false, mail };
@@ -797,10 +850,13 @@ internal sealed partial class WorkHubDesk
     private void PresentPendingReview()
     {
         if (commsReview == null) return;
+        commsMessages.Visibility = Visibility.Collapsed;
+        Find<FrameworkElement>("CommsMessageHeader").Visibility = Visibility.Collapsed;
+        Find<FrameworkElement>("CommsMailFrom").Visibility = Visibility.Collapsed;
         commsTitle.Text = commsReview.Title;
         commsBody.Text = commsReview.Detail;
         commsStatus.Text = commsReview.Attempted ? "Delivery is unverified. Retry uses the same operation." : "Review the exact content before confirming.";
-        commsCompose.Visibility = reviewComms.Visibility = replyMail.Visibility = newMail.Visibility = Visibility.Collapsed;
+        commsCompose.Visibility = reviewComms.Visibility = newMail.Visibility = Visibility.Collapsed;
         commsChoices.Children.Clear();
         confirmComms.Content = commsReview.Attempted ? "Retry original request" :
             commsReview.Path.EndsWith("/respond", StringComparison.Ordinal) ? "Submit reviewed ballot" : "Send confirmed message";
@@ -813,6 +869,7 @@ internal sealed partial class WorkHubDesk
         if (review == null || !communicationsPanel.IsVisible || review.Scope != GateOperationJournal.Scope(desktopSession))
             return;
         var current = await api.Session();
+        if(closed||!ReferenceEquals(review,commsReview)||review.Scope!=GateOperationJournal.Scope(desktopSession))return;
         if (!SameCompany(current, desktopSession))
         {
             ClearSession();
@@ -825,22 +882,31 @@ internal sealed partial class WorkHubDesk
             var response = await api.CommunicationsSend(review.Path, review.Payload);
             if (!review.Path.EndsWith("/mail", StringComparison.Ordinal) && WorkHubApi.Text(response, "operationId") != review.OperationId)
             { PresentPendingReview(); return; }
+            if(review.Path.EndsWith("/mail",StringComparison.Ordinal)&&string.IsNullOrWhiteSpace(WorkHubApi.Text(response,"id")))
+            { PresentPendingReview();commsStatus.Text="Mail delivery could not be verified. Check Sent before retrying the original request.";return; }
             commsReview = null;
             await OpenCommunications(review.Context, false);
             commsStatus.Text = review.Path.EndsWith("/respond", StringComparison.Ordinal) ? "Ballot response saved." : "Message submitted.";
         }
         catch (System.Net.Http.HttpRequestException) { PresentPendingReview(); }
         catch (System.Threading.Tasks.TaskCanceledException) { PresentPendingReview(); }
+        catch (InvalidOperationException) { PresentPendingReview(); }
+        catch (ArgumentException) { PresentPendingReview(); }
         catch (WorkHubRequestException error)
         {
-            if ((int)error.Status < 500 && error.Status != HttpStatusCode.RequestTimeout)
+            if ((int)error.Status < 500 && error.Status != HttpStatusCode.RequestTimeout &&
+                error.Status != HttpStatusCode.Conflict && (int)error.Status != 429)
             {
                 commsReview = null;
                 confirmComms.Visibility = Visibility.Collapsed;
                 commsStatus.Text = "VNDRLY declined the request. Refresh and review the current record.";
             }
             else
+            {
                 PresentPendingReview();
+                if(error.Code=="delivery_unconfirmed_check_sent_before_retrying")
+                    commsStatus.Text="Mail delivery is unconfirmed. Check Sent in your mail account; the original request is retained to prevent duplicate sends.";
+            }
         }
     }
 }

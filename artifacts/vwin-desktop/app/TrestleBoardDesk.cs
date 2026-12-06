@@ -354,6 +354,7 @@ internal sealed partial class WorkHubDesk
         calendarScheduleDate.Visibility = heading == null ? Visibility.Collapsed : Visibility.Visible;
         workspaceWidget.SetRightPaneTitle(title);
         workspaceWidget.ShowDaySchedule();
+        RefreshHeaderPaneActiveState();
     }
 
     private void CloseWorkspaceRightPane()
@@ -383,6 +384,7 @@ internal sealed partial class WorkHubDesk
         closeRightProjection = null;
         workspaceWidget.HideDaySchedule();
         if (onClose != null) onClose();
+        RefreshHeaderPaneActiveState();
     }
 
     private VideoProjection rightVideo;
@@ -772,6 +774,7 @@ internal sealed partial class WorkHubDesk
         });
         pane.View.Margin = new Thickness(0);
         youtubeMedia = pane;
+        RefreshHeaderPaneActiveState();
         return pane;
     }
 
