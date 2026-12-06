@@ -1,0 +1,21 @@
+{
+  "requestHash": "918c509a815e120f8e87edd474cc386af15b95e749ffd1ff9a1a25ff203605b2",
+  "requestSource": "49c5c7e6a2d906ca6d0a501232b79ea4d42b52e8",
+  "response": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Created one task in **Vendor #1**:\n\n**Synthetic real-model durable chain e6a142ae-4a4f-4741-9612-3595bbe13111**\n\nUnassigned, with no due date. No invitations, notifications, calls, or messages were sent.",
+        "citations": null
+      }
+    ],
+    "stop_reason": "end_turn",
+    "model": "gpt-6.1-sol",
+    "usage": {
+      "input_tokens": 12769,
+      "output_tokens": 63,
+      "cache_creation_input_tokens": null,
+      "cache_read_input_tokens": 12426
+    }
+  }
+}
