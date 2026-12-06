@@ -1,0 +1,371 @@
+name: Ask V end-to-end actual model saves
+on:
+  push:
+    branches: ['codex/askv-e2e-20261206']
+    paths: ['.github/workflows/askv-e2e-acceptance.yml']
+permissions:
+  contents: read
+jobs:
+  model-save:
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [task, staff]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      NODE_OPTIONS: --max-old-space-size=6144
+      VNDRLY_TEST_DB_MODE: fresh-local
+      VNDRLY_TEST_DB_MAINTENANCE_URL: postgresql://postgres@127.0.0.1:55439/postgres
+      VNDRLY_LOAD_ENV_LOCAL: '0'
+      VNDRLY_ASKV_REAL_MODEL_CHAIN: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run typecheck:libs
+      - name: Start fresh runner-local PostgreSQL
+        shell: bash
+        run: |
+          set -euo pipefail
+          pg_bin="$(pg_config --bindir)"
+          test -x "$pg_bin/initdb"
+          pg_data="$RUNNER_TEMP/askv-e2e-postgres"
+          test ! -e "$pg_data"
+          "$pg_bin/initdb" --pgdata="$pg_data" --username=postgres --auth=trust
+          "$pg_bin/pg_ctl" --pgdata="$pg_data" --log="$RUNNER_TEMP/askv-e2e-postgres.log" --options="-h 127.0.0.1 -p 55439 -k '$RUNNER_TEMP'" --wait start
+      - name: Start exact production model-to-save chain without provider credentials
+        shell: bash
+        env:
+          KIND: ${{ matrix.kind }}
+        run: |
+          set -euo pipefail
+          mkdir -p .local/askv-e2e
+          export VNDRLY_ASKV_MODEL_RELAY_DIR="$GITHUB_WORKSPACE/.local/askv-e2e"
+          export VNDRLY_ASKV_MODEL_CHAIN_REPORT="$GITHUB_WORKSPACE/.local/askv-e2e/saved-report.json"
+          echo "VNDRLY_ASKV_MODEL_RELAY_DIR=$VNDRLY_ASKV_MODEL_RELAY_DIR" >> "$GITHUB_ENV"
+          nohup bash -c 'set +e; pnpm --filter @workspace/api-server exec tsx scripts/run-with-test-db.ts -- corepack pnpm exec vitest run src/assistant/real-model-'"$KIND"'-durable.database.test.ts --no-file-parallelism --maxWorkers=1 > .local/askv-e2e/cloud-output.log 2>&1; echo $? > .local/askv-e2e/exit-code' > .local/askv-e2e/launcher.log 2>&1 &
+      - name: Wait for exact synthetic request 0
+        id: request_0
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in {1..180}; do
+            if test -s .local/askv-e2e/request-0.json; then echo 'ready=1' >> "$GITHUB_OUTPUT"; exit 0; fi
+            if test -f .local/askv-e2e/exit-code; then exit 0; fi
+            sleep 1
+          done
+          cat .local/askv-e2e/cloud-output.log
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: steps.request_0.outputs.ready == '1'
+        with:
+          name: ${{ matrix.kind }}-request-0
+          path: .local/askv-e2e/request-0.json
+          retention-days: 1
+      - name: Receive actual model response 0
+        if: steps.request_0.outputs.ready == '1'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KIND: ${{ matrix.kind }}
+        run: |
+          set -euo pipefail
+          for attempt in {1..120}; do
+            if gh api "repos/$GITHUB_REPOSITORY/contents/.github/askv-e2e-$KIND-response-0.json?ref=$GITHUB_REF_NAME" --jq '.content' 2>/dev/null | base64 --decode > .local/askv-e2e/response-0.tmp; then
+              if test -s .local/askv-e2e/response-0.tmp; then mv .local/askv-e2e/response-0.tmp .local/askv-e2e/response-0.json; exit 0; fi
+            fi
+            if test -f .local/askv-e2e/exit-code; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - name: Wait for exact synthetic request 1
+        id: request_1
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in {1..180}; do
+            if test -s .local/askv-e2e/request-1.json; then echo 'ready=1' >> "$GITHUB_OUTPUT"; exit 0; fi
+            if test -f .local/askv-e2e/exit-code; then exit 0; fi
+            sleep 1
+          done
+          cat .local/askv-e2e/cloud-output.log
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: steps.request_1.outputs.ready == '1'
+        with:
+          name: ${{ matrix.kind }}-request-1
+          path: .local/askv-e2e/request-1.json
+          retention-days: 1
+      - name: Receive actual model response 1
+        if: steps.request_1.outputs.ready == '1'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KIND: ${{ matrix.kind }}
+        run: |
+          set -euo pipefail
+          for attempt in {1..120}; do
+            if gh api "repos/$GITHUB_REPOSITORY/contents/.github/askv-e2e-$KIND-response-1.json?ref=$GITHUB_REF_NAME" --jq '.content' 2>/dev/null | base64 --decode > .local/askv-e2e/response-1.tmp; then
+              if test -s .local/askv-e2e/response-1.tmp; then mv .local/askv-e2e/response-1.tmp .local/askv-e2e/response-1.json; exit 0; fi
+            fi
+            if test -f .local/askv-e2e/exit-code; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - name: Wait for exact synthetic request 2
+        id: request_2
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in {1..180}; do
+            if test -s .local/askv-e2e/request-2.json; then echo 'ready=1' >> "$GITHUB_OUTPUT"; exit 0; fi
+            if test -f .local/askv-e2e/exit-code; then exit 0; fi
+            sleep 1
+          done
+          cat .local/askv-e2e/cloud-output.log
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: steps.request_2.outputs.ready == '1'
+        with:
+          name: ${{ matrix.kind }}-request-2
+          path: .local/askv-e2e/request-2.json
+          retention-days: 1
+      - name: Receive actual model response 2
+        if: steps.request_2.outputs.ready == '1'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KIND: ${{ matrix.kind }}
+        run: |
+          set -euo pipefail
+          for attempt in {1..120}; do
+            if gh api "repos/$GITHUB_REPOSITORY/contents/.github/askv-e2e-$KIND-response-2.json?ref=$GITHUB_REF_NAME" --jq '.content' 2>/dev/null | base64 --decode > .local/askv-e2e/response-2.tmp; then
+              if test -s .local/askv-e2e/response-2.tmp; then mv .local/askv-e2e/response-2.tmp .local/askv-e2e/response-2.json; exit 0; fi
+            fi
+            if test -f .local/askv-e2e/exit-code; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - name: Wait for exact synthetic request 3
+        id: request_3
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in {1..180}; do
+            if test -s .local/askv-e2e/request-3.json; then echo 'ready=1' >> "$GITHUB_OUTPUT"; exit 0; fi
+            if test -f .local/askv-e2e/exit-code; then exit 0; fi
+            sleep 1
+          done
+          cat .local/askv-e2e/cloud-output.log
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: steps.request_3.outputs.ready == '1'
+        with:
+          name: ${{ matrix.kind }}-request-3
+          path: .local/askv-e2e/request-3.json
+          retention-days: 1
+      - name: Receive actual model response 3
+        if: steps.request_3.outputs.ready == '1'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KIND: ${{ matrix.kind }}
+        run: |
+          set -euo pipefail
+          for attempt in {1..120}; do
+            if gh api "repos/$GITHUB_REPOSITORY/contents/.github/askv-e2e-$KIND-response-3.json?ref=$GITHUB_REF_NAME" --jq '.content' 2>/dev/null | base64 --decode > .local/askv-e2e/response-3.tmp; then
+              if test -s .local/askv-e2e/response-3.tmp; then mv .local/askv-e2e/response-3.tmp .local/askv-e2e/response-3.json; exit 0; fi
+            fi
+            if test -f .local/askv-e2e/exit-code; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - name: Wait for exact synthetic request 4
+        id: request_4
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in {1..180}; do
+            if test -s .local/askv-e2e/request-4.json; then echo 'ready=1' >> "$GITHUB_OUTPUT"; exit 0; fi
+            if test -f .local/askv-e2e/exit-code; then exit 0; fi
+            sleep 1
+          done
+          cat .local/askv-e2e/cloud-output.log
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: steps.request_4.outputs.ready == '1'
+        with:
+          name: ${{ matrix.kind }}-request-4
+          path: .local/askv-e2e/request-4.json
+          retention-days: 1
+      - name: Receive actual model response 4
+        if: steps.request_4.outputs.ready == '1'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KIND: ${{ matrix.kind }}
+        run: |
+          set -euo pipefail
+          for attempt in {1..120}; do
+            if gh api "repos/$GITHUB_REPOSITORY/contents/.github/askv-e2e-$KIND-response-4.json?ref=$GITHUB_REF_NAME" --jq '.content' 2>/dev/null | base64 --decode > .local/askv-e2e/response-4.tmp; then
+              if test -s .local/askv-e2e/response-4.tmp; then mv .local/askv-e2e/response-4.tmp .local/askv-e2e/response-4.json; exit 0; fi
+            fi
+            if test -f .local/askv-e2e/exit-code; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - name: Wait for exact synthetic request 5
+        id: request_5
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in {1..180}; do
+            if test -s .local/askv-e2e/request-5.json; then echo 'ready=1' >> "$GITHUB_OUTPUT"; exit 0; fi
+            if test -f .local/askv-e2e/exit-code; then exit 0; fi
+            sleep 1
+          done
+          cat .local/askv-e2e/cloud-output.log
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: steps.request_5.outputs.ready == '1'
+        with:
+          name: ${{ matrix.kind }}-request-5
+          path: .local/askv-e2e/request-5.json
+          retention-days: 1
+      - name: Receive actual model response 5
+        if: steps.request_5.outputs.ready == '1'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KIND: ${{ matrix.kind }}
+        run: |
+          set -euo pipefail
+          for attempt in {1..120}; do
+            if gh api "repos/$GITHUB_REPOSITORY/contents/.github/askv-e2e-$KIND-response-5.json?ref=$GITHUB_REF_NAME" --jq '.content' 2>/dev/null | base64 --decode > .local/askv-e2e/response-5.tmp; then
+              if test -s .local/askv-e2e/response-5.tmp; then mv .local/askv-e2e/response-5.tmp .local/askv-e2e/response-5.json; exit 0; fi
+            fi
+            if test -f .local/askv-e2e/exit-code; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - name: Wait for exact synthetic request 6
+        id: request_6
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in {1..180}; do
+            if test -s .local/askv-e2e/request-6.json; then echo 'ready=1' >> "$GITHUB_OUTPUT"; exit 0; fi
+            if test -f .local/askv-e2e/exit-code; then exit 0; fi
+            sleep 1
+          done
+          cat .local/askv-e2e/cloud-output.log
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: steps.request_6.outputs.ready == '1'
+        with:
+          name: ${{ matrix.kind }}-request-6
+          path: .local/askv-e2e/request-6.json
+          retention-days: 1
+      - name: Receive actual model response 6
+        if: steps.request_6.outputs.ready == '1'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KIND: ${{ matrix.kind }}
+        run: |
+          set -euo pipefail
+          for attempt in {1..120}; do
+            if gh api "repos/$GITHUB_REPOSITORY/contents/.github/askv-e2e-$KIND-response-6.json?ref=$GITHUB_REF_NAME" --jq '.content' 2>/dev/null | base64 --decode > .local/askv-e2e/response-6.tmp; then
+              if test -s .local/askv-e2e/response-6.tmp; then mv .local/askv-e2e/response-6.tmp .local/askv-e2e/response-6.json; exit 0; fi
+            fi
+            if test -f .local/askv-e2e/exit-code; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - name: Wait for exact synthetic request 7
+        id: request_7
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in {1..180}; do
+            if test -s .local/askv-e2e/request-7.json; then echo 'ready=1' >> "$GITHUB_OUTPUT"; exit 0; fi
+            if test -f .local/askv-e2e/exit-code; then exit 0; fi
+            sleep 1
+          done
+          cat .local/askv-e2e/cloud-output.log
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: steps.request_7.outputs.ready == '1'
+        with:
+          name: ${{ matrix.kind }}-request-7
+          path: .local/askv-e2e/request-7.json
+          retention-days: 1
+      - name: Receive actual model response 7
+        if: steps.request_7.outputs.ready == '1'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KIND: ${{ matrix.kind }}
+        run: |
+          set -euo pipefail
+          for attempt in {1..120}; do
+            if gh api "repos/$GITHUB_REPOSITORY/contents/.github/askv-e2e-$KIND-response-7.json?ref=$GITHUB_REF_NAME" --jq '.content' 2>/dev/null | base64 --decode > .local/askv-e2e/response-7.tmp; then
+              if test -s .local/askv-e2e/response-7.tmp; then mv .local/askv-e2e/response-7.tmp .local/askv-e2e/response-7.json; exit 0; fi
+            fi
+            if test -f .local/askv-e2e/exit-code; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - name: Wait for exact synthetic request 8
+        id: request_8
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in {1..180}; do
+            if test -s .local/askv-e2e/request-8.json; then echo 'ready=1' >> "$GITHUB_OUTPUT"; exit 0; fi
+            if test -f .local/askv-e2e/exit-code; then exit 0; fi
+            sleep 1
+          done
+          cat .local/askv-e2e/cloud-output.log
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: steps.request_8.outputs.ready == '1'
+        with:
+          name: ${{ matrix.kind }}-request-8
+          path: .local/askv-e2e/request-8.json
+          retention-days: 1
+      - name: Receive actual model response 8
+        if: steps.request_8.outputs.ready == '1'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KIND: ${{ matrix.kind }}
+        run: |
+          set -euo pipefail
+          for attempt in {1..120}; do
+            if gh api "repos/$GITHUB_REPOSITORY/contents/.github/askv-e2e-$KIND-response-8.json?ref=$GITHUB_REF_NAME" --jq '.content' 2>/dev/null | base64 --decode > .local/askv-e2e/response-8.tmp; then
+              if test -s .local/askv-e2e/response-8.tmp; then mv .local/askv-e2e/response-8.tmp .local/askv-e2e/response-8.json; exit 0; fi
+            fi
+            if test -f .local/askv-e2e/exit-code; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - name: Verify chain result
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in {1..90}; do if test -f .local/askv-e2e/exit-code; then cat .local/askv-e2e/cloud-output.log; test "$(cat .local/askv-e2e/exit-code)" = 0; exit; fi; sleep 1; done
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.kind }}-final-evidence
+          path: .local/askv-e2e
+          retention-days: 3
