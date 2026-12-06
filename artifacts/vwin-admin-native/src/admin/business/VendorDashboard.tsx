@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Text, View, StyleSheet } from "react-native";
+import { Text, View, Pressable, StyleSheet } from "react-native";
 import { useAdmin } from "../../shared/context";
 import { useRemote } from "../../shared/data";
 import {
@@ -17,6 +17,7 @@ import {
   Notice,
   Empty,
   Loading,
+  Icon,
   formatDate,
   formatMoney,
 } from "../../shared/ui";
@@ -216,11 +217,12 @@ function Dashboard() {
                       : open.filter((row) => journeyCategory(row) === category);
                 if (category === "other" && !rows.length) return null;
                 return (
-                  <Subcard
-                    key={category}
-                    title={`${categoryNames[category]} (${rows.length})`}
-                  >
-                    <Button
+                  <View key={category} style={styles.statusSection}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`${categoryNames[category]}: ${rows.length} ${rows.length===1?'ticket':'tickets'}`}
+                      accessibilityState={{expanded:!!expanded[category]}}
+                      style={styles.statusRow}
                       onPress={() =>
                         setExpanded({
                           ...expanded,
@@ -228,8 +230,10 @@ function Dashboard() {
                         })
                       }
                     >
-                      {expanded[category] ? "Collapse" : "Expand"}
-                    </Button>
+                      <Icon name={expanded[category] ? "chevron-down" : "chevron-right"} size={16}/>
+                      <Text style={[styles.heading,{flex:1}]}>{categoryNames[category]}</Text>
+                      <Text style={styles.heading}>{rows.length}</Text>
+                    </Pressable>
                     {expanded[category] &&
                       (rows.length ? (
                         rows.map((ticket) => (
@@ -246,7 +250,7 @@ function Dashboard() {
                       ) : (
                         <Empty>No tickets in this category.</Empty>
                       ))}
-                  </Subcard>
+                  </View>
                 );
               })}
             </>
@@ -626,6 +630,8 @@ function Hotlist() {
   );
 }
 const styles = StyleSheet.create({
+  statusSection:{borderBottomWidth:1,borderBottomColor:'#ffffff26'},
+  statusRow:{minHeight:40,flexDirection:'row',alignItems:'center',gap:8,paddingVertical:8},
   body: { fontSize: 14, color: "#ececec", lineHeight: 21, flexShrink: 1 },
   heading: { fontSize: 14, fontWeight: "600", color: "#ececec" },
   muted: { fontSize: 12, color: "#b7b7bb", lineHeight: 18 },

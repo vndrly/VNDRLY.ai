@@ -22,6 +22,7 @@ vi.mock("react-native", () => ({
   NativeEventEmitter: class {},
   Text: ({ children }: any) => <span>{children}</span>,
   View: ({ children }: any) => <div>{children}</div>,
+  Pressable: ({children,onPress,accessibilityState,accessibilityLabel}:any) => <button onClick={onPress} aria-label={accessibilityLabel} aria-expanded={accessibilityState?.expanded}>{children}</button>,
   StyleSheet: { create: (value: any) => value },
 }));
 const state = vi.hoisted(() => ({
@@ -92,6 +93,7 @@ vi.mock("../../shared/ui", () => {
   );
   return {
     Page: container,
+    Icon: () => null,
     Card: container,
     Subcard: container,
     Row: container,
@@ -585,9 +587,11 @@ describe("native Admin business parity", () => {
     render(<VendorDashboard />);
     await screen.findByText("Open Tickets (1)");
     expect(screen.queryByText("Vendor Onboarding")).toBeNull();
-    const active = screen.getByText("Active Work (1)").closest("section")!;
-    fireEvent.click(active.querySelector("button")!);
+    const active = screen.getByRole("button",{name:'Active Work: 1 ticket'});
+    expect(active.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(active);
     await screen.findByText("#33 · Fixture Well");
+    expect(active.getAttribute('aria-expanded')).toBe('true');
     fireEvent.click(screen.getByText("Open ticket"));
     expect(state.navigate).toHaveBeenCalledWith("/tickets/33");
     expect(state.post).not.toHaveBeenCalled();

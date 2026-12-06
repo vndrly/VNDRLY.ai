@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][string]$AssemblyPath,[Parameter(Mandatory=$true)][string]$AdminRuntimeDirectory,[Parameter(Mandatory=$true)][string]$OutputDirectory,[string]$FixturesPath='', [switch]$CoLocateRuntime,[switch]$Layered,[ValidateSet('auto','child','popup')][string]$Presentation='auto')
+param([Parameter(Mandatory=$true)][string]$AssemblyPath,[Parameter(Mandatory=$true)][string]$AdminRuntimeDirectory,[Parameter(Mandatory=$true)][string]$OutputDirectory,[string]$FixturesPath='', [switch]$CoLocateRuntime,[switch]$Layered,[switch]$ShellToolbar,[ValidateSet('auto','child','popup')][string]$Presentation='auto')
 $ErrorActionPreference='Stop'
 $output=[IO.Path]::GetFullPath($OutputDirectory)
 $runtime=(Resolve-Path -LiteralPath $AdminRuntimeDirectory).Path
@@ -20,7 +20,7 @@ $assembly=(Resolve-Path -LiteralPath $AssemblyPath).Path
 $logo=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../app/VndrlyLogo.png')).Path
 $proofFolder=Join-Path $output 'proof'
 $probeArguments=@(('"'+$assembly+'"'),('"'+$proofFolder+'"'),('"'+$logo+'"'));if($FixturesPath){$probeArguments+='"'+(Resolve-Path -LiteralPath $FixturesPath).Path+'"'}
-if(!$FixturesPath){$probeArguments+='"'+(Join-Path $proofFolder 'api-fixtures.json')+'"'};$probeArguments+=$Presentation;if($Layered){$probeArguments+='layered'}
+if(!$FixturesPath){$probeArguments+='"'+(Join-Path $proofFolder 'api-fixtures.json')+'"'};$probeArguments+=$Presentation;if($Layered){$probeArguments+='layered'};if($ShellToolbar){$probeArguments+='toolbar'}
 $process=Start-Process -FilePath $exe -ArgumentList $probeArguments -WindowStyle Hidden -PassThru
 [ordered]@{probePid=$process.Id;runtimeCommit=$proof.sourceCommit;runtimeVersion=$proof.version;fixtureOnly=$true;productionSessionAccessed=$false;proofDirectory=$proofFolder;controlFile=(Join-Path $proofFolder 'probe-control.json')} | ConvertTo-Json | Set-Content (Join-Path $output 'probe-launch.json')
 Get-Content (Join-Path $output 'probe-launch.json')
