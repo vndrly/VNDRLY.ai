@@ -10,3 +10,5 @@ windows/**/Release/
 windows/**/*.user
 windows/**/*.VC.db
 dist/
+
+diagnostics/

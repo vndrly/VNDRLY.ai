@@ -90,6 +90,9 @@ internal static class AdminPagesIntegrationTests
    Call(desk,"AdminReleaseSelection",retryId);Check(((System.Collections.IDictionary)selections).Count==0,"explicit committed-workflow release clears staged upload bytes");
    foreach(var path in new[]{"/work-hub","/work-hub/library","/safety-report","/visits/97"})Check((bool)Call(desk,"NativeAdminNavigationPath",path)&&!(bool)Call(desk,"NativeAdminPath",path),"retained non-Admin destination delegates outside Admin: "+path);
    Check(!(bool)Call(desk,"NativeAdminNavigationPath","/api/auth/login"),"navigation cannot open authentication API paths");
+   Check((string)Call(desk,"NormalizeNativeAdminRoute","/mapping/crew/1?date=2026-12-01#sessions")=="/mapping/crew/1?date=2026-12-01#sessions","native route retains selected historical date and fragment");
+   Check((string)Call(desk,"NormalizeNativeAdminRoute","/admin/subscriptions?employee=1#licenses")=="/field-employees?employee=1#licenses","legacy native alias preserves query and fragment");
+   Check(Call(desk,"NormalizeNativeAdminRoute","//example.test/tickets/1")==null,"native route normalization rejects external origin");
    Console.WriteLine("RNW host boundary checks passed: "+checks);return 0;
   }catch(Exception error){Console.Error.WriteLine(error);return 1;}
  }

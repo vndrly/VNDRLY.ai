@@ -28,8 +28,8 @@ internal sealed partial class WorkHubDesk
     private readonly Dictionary<string,string> rnAdminUploadUrls=new Dictionary<string,string>();
     private async Task<object> OpenNativeAdmin(string path)
     {
-        path=NativeWorkspaceAlias(path);
-        if(!NativeAdminPath(path)||!CanOpenAdminWorkspace())return new{ok=false,message="This Admin route is unavailable in the current company."};
+        path=NormalizeNativeAdminRoute(path);
+        if(path==null||!CanOpenAdminWorkspace())return new{ok=false,message="This Admin route is unavailable in the current company."};
         CloseWebWorkspace();if(StaffingIsOpen)CloseStaffing();
         if(rnAdmin!=null&&(!ReferenceEquals(rnAdminSession,desktopSession)||!rnAdmin.IsAlive))ResetAdmin();
         if(rnAdmin==null)

@@ -61,7 +61,7 @@ internal sealed partial class WorkHubDesk
             return new {ok=log!=null,message=log};
         }
         if (!loadMenuOnly && NativeAdminPath(url.AbsolutePath) && CanOpenAdminWorkspace())
-            return await OpenNativeAdmin(url.AbsolutePath);
+            return await OpenNativeAdmin(url.PathAndQuery+url.Fragment);
         if (!loadMenuOnly) CloseAdmin();
         var nativeMode = NativeCommunicationsMode(url.AbsolutePath);
         if (nativeMode != null)

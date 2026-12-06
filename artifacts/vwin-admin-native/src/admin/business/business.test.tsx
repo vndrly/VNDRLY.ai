@@ -422,7 +422,9 @@ describe("native Admin business parity", () => {
     );
     render(<Employees />);
     await screen.findByText("Old Maps");
-    fireEvent.click(within(screen.getByTestId("employee-subscriptions")).getByText("Edit"));
+    fireEvent.click(
+      within(screen.getByTestId("employee-subscriptions")).getByText("Edit"),
+    );
     version = 2;
     state.request.mockRejectedValueOnce(
       new AdminRequestError(
@@ -1502,4 +1504,3 @@ function ticketFixture(status: string) {
   });
   return ticket;
 }
-

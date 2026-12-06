@@ -43,4 +43,10 @@ try {
   [ordered]@{sourceCommit=(& git -C $repoRoot rev-parse HEAD);manifestHash=$inputHash;files=$inputs;windowsSdk=$windowsSdkVersion;visualStudio=(& $vswhere -latest -products '*' -version '[18.0,19.0)' -property installationVersion);dotnet=(& dotnet --version)} | ConvertTo-Json -Depth 6 | Set-Content (Join-Path $OutputDirectory 'build-input-manifest.json')
   $sourceProof=Get-ChildItem $OutputDirectory -File -Recurse | ForEach-Object {[ordered]@{path=[IO.Path]::GetRelativePath($OutputDirectory,$_.FullName);sha256=(Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()}}
   [ordered]@{version='2026.12.06.7';runtime='react-native-windows@0.85.0';windowsSdk=$windowsSdkVersion;reactNative='0.85.3';sourceCommit=(& git rev-parse HEAD);files=$sourceProof} | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $OutputDirectory 'runtime-proof.json')
+  $diagnostics=Join-Path $appRoot 'diagnostics'
+  if(Test-Path -LiteralPath $diagnostics){throw 'Use a fresh diagnostics output directory.'}
+  New-Item -ItemType Directory -Path $diagnostics | Out-Null
+  Get-ChildItem -LiteralPath $OutputDirectory -File | Where-Object {$_.Extension -notin @('.dll','.winmd')} | Copy-Item -Destination $diagnostics
+  Copy-Item -LiteralPath (Join-Path $OutputDirectory 'Bundle') -Destination $diagnostics -Recurse
+  Copy-Item -LiteralPath (Join-Path $built.DirectoryName 'VWinAdmin.pdb') -Destination $diagnostics
 } finally {Pop-Location}

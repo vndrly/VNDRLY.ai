@@ -28,3 +28,8 @@ jobs:
           name: vwin-admin-native-${{ github.sha }}
           path: artifacts/vwin-admin-native/dist/
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vwin-admin-diagnostics-${{ github.sha }}
+          path: artifacts/vwin-admin-native/diagnostics/
+          if-no-files-found: error
