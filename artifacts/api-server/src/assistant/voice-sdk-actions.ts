@@ -5,7 +5,7 @@ import { toolsForRealtime, isVoiceWorkflow } from "./tool-packs";
 import { classifyConfirmation } from "./action-classifier";
 import { conversationalConfirmation } from "./conversational-confirmation";
 import { classifyGateIntent, isGateMutationTool } from "./gate-intent";
-import { organizationKeyFromSession } from "./askv-pending-confirmation";
+import { organizationKeyFromSession, rememberStaffProfileBaseline, bindStaffProfileBaseline } from "./askv-pending-confirmation";
 import { stableArguments, mutationIdempotencyKey, runPersistentAskVMutation } from "./askv-idempotency";
 import { writeAskVActionAudit } from "./action-audit";
 import { classifyToolResult } from "./tool-result";
@@ -18,10 +18,10 @@ import { savedVTaskMutationBlock } from "./cooperative-v";
 type Pending = { name: string; input: string; key: string; eventId: string | null; path: string; expires: number };
 const pending = new Map<string, Pending>();
 const validId = (value: unknown): value is string => typeof value === "string" && /^[a-zA-Z0-9_.:-]{1,160}$/.test(value);
-function clean(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(clean);
+function clean(value: unknown, preserveNulls = false): unknown {
+  if (Array.isArray(value)) return value.map(item => clean(item, preserveNulls));
   if (!value || typeof value !== "object") return value;
-  return Object.fromEntries(Object.entries(value).filter(([, value]) => value != null).map(([key, value]) => [key, clean(value)]));
+  return Object.fromEntries(Object.entries(value).filter(([, value]) => value !== undefined && (preserveNulls || value !== null)).map(([key, value]) => [key, clean(value, preserveNulls)]));
 }
 type Executor = (name: string, input: unknown, session: SessionPayload, cookie: string, tokenMode?: boolean, authorized?: boolean, conversationId?: number) => Promise<string>;
 
@@ -80,7 +80,7 @@ export async function executeVoiceSdkAction(options: {
   const {
     confirmed: _confirmed, confirmationPhrase: _phrase, confirmationEventId: _event,
     idempotencyKey: _key, voiceSessionId: _session, ...domain
-  } = clean(parsed) as Record<string, unknown>;
+  } = clean(parsed, name === "query_staff_profiles" || name === "save_staff_profile") as Record<string, unknown>;
   const input = domain;
   if (["resolve_gate_check_in", "prepare_visitor_check_in", "confirm_visitor_check_in", "prepare_visitor_check_out", "confirm_visitor_check_out"].includes(name) &&
       body.gateDraft && typeof body.gateDraft === "object") {
@@ -101,6 +101,13 @@ export async function executeVoiceSdkAction(options: {
   const path = typeof body.path === "string" ? body.path.slice(0, 500) : "";
   const userEvent = validId(body.utterance?.eventId) ? body.utterance.eventId : null;
   const phrase = userEvent && typeof body.utterance?.text === "string" ? body.utterance.text.slice(0, 8000) : "";
+  const staffScope={session,conversationId:'voice:'+body.sessionId,contextKey:path};
+  if(name==='save_staff_profile') {
+    const previous=pending.get(identity);
+    let reviewed:Record<string,unknown>|undefined;
+    if(previous?.name===name && previous.path===path && previous.expires>Date.now())try {reviewed=JSON.parse(previous.input);}catch{}
+    bindStaffProfileBaseline(staffScope,input,reviewed);
+  }
   const argsKey = stableArguments(input);
   const now = Date.now();
   for (const [key, value] of pending) if (value.expires <= now) pending.delete(key);
@@ -151,6 +158,7 @@ export async function executeVoiceSdkAction(options: {
     userId: session.userId!, organizationKey, sessionId: body.sessionId, key,
     fingerprint: mutationIdempotencyKey(session.userId!, name, input),
   }, operation) : { hit: false, value: await operation() };
+  if(name==='query_staff_profiles')rememberStaffProfileBaseline(staffScope,input,result.value);
   const status = classifyToolResult(result.value, definition.mutating);
   // Lookups are recorded too, so a wrong spoken answer can be traced to the tool and filters behind it.
   if (definition.mutating || !privatePersonal) void writeAskVActionAudit({
@@ -162,3 +170,4 @@ export async function executeVoiceSdkAction(options: {
   return reply(200, { ok: status === "success", output: result.value, replayed: result.hit, ...(recovery ? { recovery } : {}),
     mutation: voiceMutationHint(name, input, result.value, status === "success", result.hit) });
 }
+
