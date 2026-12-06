@@ -198,8 +198,7 @@ internal sealed class GlassWidget
         }
         var display = Screen.FromHandle(Handle).WorkingArea;
         var device = PresentationSource.FromVisual(window).CompositionTarget.TransformToDevice;
-        var width = (int)Math.Max(360 * device.M11, Math.Min(430 * device.M11, display.Width * .30));
-        width = Math.Min(width, display.Width / 2);
+        var width = StandardSidePaneWidth();
         var bounds = GetBounds();
         var sideHeight = Math.Min(display.Height, Math.Max(bounds.Height, (int)(480 * device.M22)));
         var top = Math.Max(display.Top, Math.Min(bounds.Top, display.Bottom - sideHeight));
@@ -426,8 +425,16 @@ internal sealed class GlassWidget
     private void UpdateScheduleWidth()
     {
         var scale = PresentationSource.FromVisual(window).CompositionTarget.TransformToDevice.M11;
-        var width = !scheduleVideoPortrait.HasValue ? 350 : scheduleVideoPortrait.Value ? 320 : 460;
-        scheduleWidth = (int)Math.Ceiling(width * scale);
+        scheduleWidth = !scheduleVideoPortrait.HasValue ? StandardSidePaneWidth()
+            : (int)Math.Ceiling((scheduleVideoPortrait.Value ? 320 : 460) * scale);
+    }
+
+    private int StandardSidePaneWidth()
+    {
+        var scale = PresentationSource.FromVisual(window).CompositionTarget.TransformToDevice.M11;
+        var display = Screen.FromHandle(Handle).WorkingArea;
+        // Midpoint of the previous 430-DIP conversation and 350-DIP media defaults.
+        return Math.Min((int)Math.Ceiling(390 * scale), display.Width / 2);
     }
 
     private int GetScheduleHeight(int workspaceHeight, int availableHeight)

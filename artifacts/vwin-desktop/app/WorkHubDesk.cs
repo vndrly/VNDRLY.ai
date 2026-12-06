@@ -256,7 +256,9 @@ internal sealed partial class WorkHubDesk
 
     private static void ConfigureWorkspaceHeaderButtons(Window host)
     {
-        foreach (var item in new[] { new[] { "ShowAssistant", "Ask V" }, new[] { "WorkspaceYouTube", "YouTube" }, new[] { "WorkspaceSpotify", "Spotify" } }) {
+        var items = new[] { new[] { "ShowAssistant", "Ask V" }, new[] { "WorkspaceYouTube", "YouTube" }, new[] { "WorkspaceSpotify", "Spotify" } };
+        double widest = 0;
+        foreach (var item in items) {
             var button = (Button)host.FindName(item[0]);
             if (!button.Resources.Contains("VwinHeaderWidth")) {
                 var original = new Button { Content = item[1], Style = (Style)host.FindResource("GlassButton"), FontFamily = button.FontFamily, FontSize = button.FontSize };
@@ -264,7 +266,11 @@ internal sealed partial class WorkHubDesk
                 button.Resources["VwinHeaderWidth"] = original.DesiredSize.Width;
                 button.Resources["VwinHeaderHeight"] = original.DesiredSize.Height;
             }
-            button.Width = (double)button.Resources["VwinHeaderWidth"];
+            widest = Math.Max(widest, (double)button.Resources["VwinHeaderWidth"]);
+        }
+        foreach (var item in items) {
+            var button = (Button)host.FindName(item[0]);
+            button.Width = widest + 6;
             button.Height = (double)button.Resources["VwinHeaderHeight"];
             button.Padding = new Thickness(3, 0, 3, 0);
             var content = button.Content as StackPanel;
@@ -274,6 +280,9 @@ internal sealed partial class WorkHubDesk
                 if (compact) button.Width = 32;
             }
         }
+        var actualWidth = host.ActualWidth > 0 ? host.ActualWidth : host.Width;
+        var pillWidth = actualWidth < 510 ? 32 : widest + 6;
+        ((TextBlock)host.FindName("CompanyName")).MaxWidth = Math.Max(0, actualWidth - 164 - 33 - 14 - 10 - 3 * pillWidth);
     }
 
     private static void ApplyButtonInputBackground(Control input)

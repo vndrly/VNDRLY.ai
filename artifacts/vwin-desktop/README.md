@@ -40,8 +40,10 @@ Minimize is beside Fullscreen. AskV and YouTube text fields share the regular
 button background. The larger white waveform and listening ring are appearance changes;
 existing capture, automatic end-of-speech and optional manual finish are preserved.
 The sign-in screen and top-left V/WIN header include the canonical VNDRLY logo.
-The header groups Ask V, YouTube and Spotify with equally sized icons inside the
-existing pill dimensions. Anchored Media shares the workspace owner stack;
+The header places Ask V, YouTube and Spotify beside the company label, with
+equal pill widths six pixels wider than the widest previous button and equally
+sized icons. Conversation and normal Media panes share a 390-DIP default width.
+Anchored Media shares the workspace owner stack;
 detached Media stays independent without enabling global Topmost.
 
 The package includes WebView2 SDK license text and the FFmpeg LGPL license beside

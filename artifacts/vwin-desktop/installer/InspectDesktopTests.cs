@@ -31,12 +31,16 @@ internal static class InspectDesktopTests
         using(var stream=assembly.GetManifestResourceStream("GlassWindow.xaml")) window=(Window)XamlReader.Load(stream);
         assembly.GetType("WorkHubDesk").GetMethod("ConfigureWorkspaceHeaderButtons",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,new object[]{window});
         var header=(StackPanel)((Button)window.FindName("ShowAssistant")).Parent;
+        var headerDock=(DockPanel)header.Parent;
+        Assert(DockPanel.GetDock(header)==Dock.Left && headerDock.Children.IndexOf((TextBlock)window.FindName("CompanyName"))<headerDock.Children.IndexOf(header),"Header buttons sit immediately after the company label on the left");
         Assert(header.Children.IndexOf((Button)window.FindName("ShowAssistant"))==0 && header.Children.IndexOf((Button)window.FindName("WorkspaceYouTube"))==1 && header.Children.IndexOf((Button)window.FindName("WorkspaceSpotify"))==2,"Header order is Ask V, YouTube, Spotify");
+        double widest=0;
+        foreach(var label in new[]{"Ask V","YouTube","Spotify"}){var measure=new Button{Content=label,Style=(Style)window.FindResource("GlassButton")};measure.Measure(new Size(Double.PositiveInfinity,Double.PositiveInfinity));widest=Math.Max(widest,measure.DesiredSize.Width);}
         foreach(var item in new[]{new[]{"ShowAssistant","Ask V"},new[]{"WorkspaceYouTube","YouTube"},new[]{"WorkspaceSpotify","Spotify"}}) {
             var button=(Button)window.FindName(item[0]);
             var original=new Button{Content=item[1],Style=(Style)window.FindResource("GlassButton"),FontFamily=button.FontFamily,FontSize=button.FontSize};
             original.Measure(new Size(Double.PositiveInfinity,Double.PositiveInfinity));
-            Assert(Math.Abs(button.Width-original.DesiredSize.Width)<.01 && Math.Abs(button.Height-original.DesiredSize.Height)<.01,"Icons preserve the existing "+item[1]+" pill size");
+            Assert(Math.Abs(button.Width-(widest+6))<.01 && Math.Abs(button.Height-original.DesiredSize.Height)<.01,"All header pills use the widest original button plus six pixels");
             Assert(((FrameworkElement)((StackPanel)button.Content).Children[0]).Width==16,"Header icons use the same readable size");
             ((StackPanel)button.Content).Measure(new Size(Double.PositiveInfinity,Double.PositiveInfinity));
             Assert(((StackPanel)button.Content).DesiredSize.Width<=button.Width-button.Padding.Left-button.Padding.Right-2+.1,"Icon and label fit inside the unchanged "+item[1]+" button (content="+((StackPanel)button.Content).DesiredSize.Width+", available="+(button.Width-button.Padding.Left-button.Padding.Right-2)+")");

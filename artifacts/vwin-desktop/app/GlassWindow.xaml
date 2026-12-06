@@ -558,8 +558,14 @@
                     HorizontalAlignment="Center" VerticalAlignment="Center"
                     Background="#91DBEDFF"/>
         </Border>
-        <DockPanel VerticalAlignment="Top" HorizontalAlignment="Stretch" Margin="19,17,145,0" LastChildFill="True">
-            <StackPanel x:Name="WorkspaceMediaButtons" DockPanel.Dock="Right" Orientation="Horizontal" Margin="14,0,0,0" Visibility="Collapsed">
+        <DockPanel VerticalAlignment="Top" HorizontalAlignment="Stretch" Margin="19,17,145,0" LastChildFill="False">
+            <Image DockPanel.Dock="Left" IsHitTestVisible="False" x:Name="CompanyLogo" Width="25" Height="25" Margin="0,0,8,0"
+                   Stretch="UniformToFill" Visibility="Collapsed">
+                <Image.Clip><RectangleGeometry Rect="0,0,25,25" RadiusX="5" RadiusY="5"/></Image.Clip>
+            </Image>
+            <TextBlock x:Name="CompanyName" DockPanel.Dock="Left" Text="V/WIN" FontSize="15" FontWeight="SemiBold"
+                       VerticalAlignment="Center" Foreground="#FFF1F7FF" IsHitTestVisible="False" TextTrimming="CharacterEllipsis"/>
+            <StackPanel x:Name="WorkspaceMediaButtons" DockPanel.Dock="Left" Orientation="Horizontal" Margin="14,0,0,0" Visibility="Collapsed">
                 <Button x:Name="ShowAssistant" Style="{StaticResource GlassButton}" Margin="0,0,5,0" Visibility="Collapsed"
                         AutomationProperties.Name="Toggle AskV conversation" ToolTip="Toggle AskV conversation">
                     <StackPanel Orientation="Horizontal"><Path Width="16" Height="16" Margin="0,0,2,0" Stretch="Uniform" StrokeThickness="1.4" StrokeLineJoin="Round"
@@ -578,12 +584,6 @@
                         <TextBlock Text="Spotify" VerticalAlignment="Center"/></StackPanel>
                 </Button>
             </StackPanel>
-            <Image DockPanel.Dock="Left" IsHitTestVisible="False" x:Name="CompanyLogo" Width="25" Height="25" Margin="0,0,8,0"
-                   Stretch="UniformToFill" Visibility="Collapsed">
-                <Image.Clip><RectangleGeometry Rect="0,0,25,25" RadiusX="5" RadiusY="5"/></Image.Clip>
-            </Image>
-            <TextBlock x:Name="CompanyName" Text="V/WIN" FontSize="15" FontWeight="SemiBold"
-                       VerticalAlignment="Center" Foreground="#FFF1F7FF" IsHitTestVisible="False" TextTrimming="CharacterEllipsis"/>
         </DockPanel>
         <Grid x:Name="WorkspaceContent" Margin="18,57,18,22" TextElement.Foreground="#FFF1F7FF" TextElement.FontSize="14">
             <Grid.ColumnDefinitions>
