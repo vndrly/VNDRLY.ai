@@ -1,3 +1,4 @@
+import { useFileSelections } from "./fileSelections";
 import React, { useState } from "react";
 import { Text, StyleSheet } from "react-native";
 import { useAdmin, pickFile } from "../../shared/context";
@@ -65,6 +66,7 @@ export function EmployeeLicenses({
   const type = PROFILE_LICENSE_TYPES.find((type) => type.id === draft?.type),
     employer = type?.kind === "employer",
     equipment = type && "equipment" in type;
+  const files = useFileSelections(!!draft);
   async function run(work: () => Promise<unknown>) {
     if (busy || disabled) return false;
     setBusy(true);
@@ -85,20 +87,27 @@ export function EmployeeLicenses({
   ) {
     if (!draft) return;
     await run(async () => {
-      const file = await pickFile(target === "documentUrl" ? "file" : "image", {
-        accept:
-          target === "documentUrl" ? "image/*,application/pdf" : "image/*",
-      });
+      const file = await files.pick(
+        target,
+        target === "documentUrl" ? "file" : "image",
+        {
+          accept:
+            target === "documentUrl" ? "image/*,application/pdf" : "image/*",
+        },
+      );
       if (!file) return;
       const ticket = await api.post<RecordData>(
         "/api/storage/uploads/request-url",
         { name: file.name, size: file.size, contentType: file.mimeType },
       );
+      files.assertCurrent(file.selectionId);
       await uploadFile(ticket.uploadURL, {}, file.selectionId);
+      files.assertCurrent(file.selectionId);
       await api.post("/api/storage/uploads/finalize", {
         objectURL: ticket.uploadURL,
         visibility: "private",
       });
+      files.assertCurrent(file.selectionId);
       setDraft({ ...draft, [target]: `/api/storage${ticket.objectPath}` });
     });
   }

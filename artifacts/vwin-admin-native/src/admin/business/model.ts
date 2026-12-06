@@ -73,6 +73,7 @@ export function subscriptionFields(draft: RecordData) {
   };
 }
 export function monthlyCost(row: RecordData): number {
+  if (row.status !== "active") return 0;
   return (
     row.amountCents *
     ({ week: 52 / 12, month: 1, quarter: 1 / 3, year: 1 / 12, one_time: 0 }[

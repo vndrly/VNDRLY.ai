@@ -1,3 +1,4 @@
+import { useFileSelections } from "./fileSelections";
 import React, { useEffect, useRef, useState } from "react";
 import { Text, StyleSheet } from "react-native";
 import {
@@ -98,6 +99,7 @@ function Detail({ id }: { id: number }) {
     pending = useRef<RecordData | null>(null),
     alive = useRef(true);
   const pendingKey = `${recoveryKey}:ticket-action:${id}`;
+  const files = useFileSelections(action === "disperse-funds");
   const polling = useTicketPolling(
     [query, lines, notes, site, eligible, proof],
     busy ||
@@ -994,7 +996,9 @@ function Detail({ id }: { id: number }) {
                 disabled={busy || !!pending.current}
                 onPress={() =>
                   void run(async () => {
-                    const file = await pickFile("image", { accept: "image/*" });
+                    const file = await files.pick("payment-receipt", "image", {
+                      accept: "image/*",
+                    });
                     if (!file) return;
                     const upload = await api.post<RecordData>(
                       "/api/storage/uploads/request-url",
@@ -1004,11 +1008,14 @@ function Detail({ id }: { id: number }) {
                         contentType: file.mimeType,
                       },
                     );
+                    files.assertCurrent(file.selectionId);
                     await uploadFile(upload.uploadURL, {}, file.selectionId);
+                    files.assertCurrent(file.selectionId);
                     await api.post("/api/storage/uploads/finalize", {
                       objectURL: upload.uploadURL,
                       visibility: "public",
                     });
+                    files.assertCurrent(file.selectionId);
                     change("paymentReceiptUrl", upload.objectPath);
                   }, "Payment receipt attached.")
                 }
@@ -1018,7 +1025,10 @@ function Detail({ id }: { id: number }) {
               {!!form.paymentReceiptUrl && (
                 <Button
                   disabled={busy || !!pending.current}
-                  onPress={() => change("paymentReceiptUrl", null)}
+                  onPress={() => {
+                    change("paymentReceiptUrl", null);
+                    void files.clear();
+                  }}
                 >
                   Remove Receipt Attachment
                 </Button>

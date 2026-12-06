@@ -1,3 +1,4 @@
+import { useFileSelections } from "./fileSelections";
 import React, { useEffect, useRef, useState } from "react";
 import { Text, View, Image, PanResponder, StyleSheet } from "react-native";
 import {
@@ -62,7 +63,11 @@ export function LogoEditor({
   vendorId,
   value,
   onSaved,
+  active = true,
+  onBusyChange,
 }: {
+  active?: boolean;
+  onBusyChange?: (busy: boolean) => void;
   vendorId: number;
   value: RecordData;
   onSaved: () => Promise<unknown>;
@@ -72,6 +77,13 @@ export function LogoEditor({
     [error, setError] = useState(""),
     [crop, setCrop] = useState<RecordData | null>(null),
     [remove, setRemove] = useState("");
+  const files = useFileSelections(active);
+  useEffect(() => {
+    onBusyChange?.(busy);
+    return () => {
+      onBusyChange?.(false);
+    };
+  }, [busy, onBusyChange]);
   async function upload(square: boolean, selection?: RecordData) {
     if (busy) return;
     setBusy(true);
@@ -79,7 +91,10 @@ export function LogoEditor({
     try {
       let file =
         selection ??
-        (await pickFile("image", { accept: "image/*", maxLongestEdge: 1024 }));
+        (await files.pick(square ? "square-source" : "company-logo", "image", {
+          accept: "image/*",
+          maxLongestEdge: 1024,
+        }));
       if (!file) return;
       if (!file.mimeType.startsWith("image/"))
         throw Error("Please select an image file.");
@@ -91,15 +106,20 @@ export function LogoEditor({
         "/api/storage/uploads/request-url",
         { name: file.name, size: file.size, contentType: file.mimeType },
       );
+      files.assertCurrent(file.selectionId);
       await uploadFile(ticket.uploadURL, {}, file.selectionId);
+      files.assertCurrent(file.selectionId);
       await api.post("/api/storage/uploads/finalize", {
         objectURL: ticket.uploadURL,
         visibility: "public",
       });
+      files.assertCurrent(file.selectionId);
       await api.patch(`/api/vendors/${vendorId}`, {
         [square ? "logoSquareUrl" : "logoUrl"]:
           `/api/storage${ticket.objectPath}`,
       });
+      await files.complete(file.selectionId);
+      if (square) await files.release("square-source");
       setCrop(null);
       await onSaved();
     } catch (e) {
@@ -147,10 +167,18 @@ export function LogoEditor({
         <SquareCrop
           file={crop}
           busy={busy}
-          onClose={() => setCrop(null)}
+          onClose={() => {
+            setCrop(null);
+            void files.release("square-source");
+            void files.release("square-cropped");
+          }}
           onConfirm={async (bounds) => {
             try {
-              const file = await cropImage(crop.selectionId, bounds);
+              const file = await files.crop(
+                "square-cropped",
+                crop.selectionId,
+                bounds,
+              );
               await upload(true, file);
             } catch (e) {
               setError(friendlyError(e));

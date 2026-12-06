@@ -62,6 +62,7 @@ function Profile({ vendorId }: { vendorId: number }) {
   );
   const [edit, setEdit] = useState<Record<string, string> | null>(null),
     [discard, setDiscard] = useState(false),
+    [logoBusy, setLogoBusy] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
@@ -134,12 +135,13 @@ function Profile({ vendorId }: { vendorId: number }) {
     setError("");
   }
   function closeEdit() {
-    if (busy) return;
+    if (busy || logoBusy) return;
     if (JSON.stringify(edit) !== baseline.current) setDiscard(true);
     else setEdit(null);
   }
   async function save() {
-    if (!edit || !edit.name.trim() || !edit.contactEmail.trim()) return;
+    if (logoBusy || !edit || !edit.name.trim() || !edit.contactEmail.trim())
+      return;
     if (
       identity.role === "admin" &&
       (checkedName !== edit.name.trim() || (matches.length > 0 && !confirmed))
@@ -423,21 +425,27 @@ function Profile({ vendorId }: { vendorId: number }) {
         visible={!!edit}
         title="Edit Vendor"
         icon="pencil"
-        busy={busy}
+        busy={busy || logoBusy}
         onClose={closeEdit}
         actions={
           <>
-            <Button disabled={busy} onPress={closeEdit}>
+            <Button disabled={busy || logoBusy} onPress={closeEdit}>
               Cancel
             </Button>
-            <Button busy={busy} onPress={() => void save()}>
+            <Button busy={busy || logoBusy} onPress={() => void save()}>
               Save Changes
             </Button>
           </>
         }
       >
         {!!error && <Notice kind="error">{error}</Notice>}
-        <LogoEditor vendorId={vendorId} value={value} onSaved={vendor.reload} />
+        <LogoEditor
+          active={!!edit}
+          onBusyChange={setLogoBusy}
+          vendorId={vendorId}
+          value={value}
+          onSaved={vendor.reload}
+        />
         {edit &&
           profileFields.map(([key, label]) => (
             <Field

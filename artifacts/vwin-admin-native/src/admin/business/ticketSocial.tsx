@@ -1,3 +1,4 @@
+import { useFileSelections } from "./fileSelections";
 import { useTicketReadSync } from "./ticketPolling";
 import React, { useEffect, useRef, useState } from "react";
 import { Text, StyleSheet } from "react-native";
@@ -42,6 +43,7 @@ export function TicketComments({ ticketId }: { ticketId: number }) {
     [revealed, setRevealed] = useState<number[]>([]),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const files = useFileSelections();
   const lock = useRef(false);
   useTicketReadSync(
     [query, participants],
@@ -114,7 +116,9 @@ export function TicketComments({ ticketId }: { ticketId: number }) {
           icon="image"
           onPress={() =>
             void run(async () => {
-              const file = await pickFile("image", { accept: "image/*" });
+              const file = await files.pick("comment-upload", "image", {
+                accept: "image/*",
+              });
               if (!file) return;
               const upload = await api.post<RecordData>(
                 "/api/storage/uploads/request-url",
@@ -124,11 +128,14 @@ export function TicketComments({ ticketId }: { ticketId: number }) {
                   contentType: file.mimeType,
                 },
               );
+              files.assertCurrent(file.selectionId);
               await uploadFile(upload.uploadURL, {}, file.selectionId);
+              files.assertCurrent(file.selectionId);
               await api.post("/api/storage/uploads/finalize", {
                 objectURL: upload.uploadURL,
                 visibility: "public",
               });
+              files.assertCurrent(file.selectionId);
               setAttachments((current) => [
                 ...current,
                 `/api/storage${upload.objectPath}`,
@@ -150,6 +157,7 @@ export function TicketComments({ ticketId }: { ticketId: number }) {
               ) {
                 setContent("");
                 setAttachments([]);
+                await files.clear();
               }
             })()
           }

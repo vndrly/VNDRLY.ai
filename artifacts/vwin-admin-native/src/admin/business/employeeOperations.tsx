@@ -1,3 +1,4 @@
+import { useFileSelections } from "./fileSelections";
 import React, { useState } from "react";
 import { Text, StyleSheet } from "react-native";
 import { useAdmin, pickFile, readFile, saveFile } from "../../shared/context";
@@ -30,9 +31,10 @@ export function BulkLogins({
     [errors, setErrors] = useState<string[]>([]),
     [result, setResult] = useState<RecordData | null>(null),
     [busy, setBusy] = useState(false);
+  const files = useFileSelections(open);
   async function choose() {
     try {
-      const file = await pickFile("file", { accept: ".csv,text/csv" });
+      const file = await files.pick("csv", "file", { accept: ".csv,text/csv" });
       if (!file) return;
       const text = await readFile(file.selectionId);
       const matrix = readCsv(text.replace(/^\uFEFF/, ""));
@@ -137,6 +139,7 @@ export function BulkLogins({
                     );
                     setResult(response);
                     setRows([]);
+                    await files.clear();
                     onSaved();
                   } catch (e) {
                     setErrors([friendlyError(e)]);

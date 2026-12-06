@@ -96,3 +96,21 @@ in-memory map is empty, proving recovery comes from durable storage.
 Focused recovery run: 14 tests passed, including process-nonce changes and
 company isolation (`.local/dec6-rnw-operations-recovery-tests.log`). No external
 business writes were used.
+
+
+## Operations file-selection lifecycle
+
+The only operations picker consumer is the local CSV reader in
+`ImportExport.tsx`. It copies/parses selected UTF-8 bytes into the preview rows,
+then releases the native selection in `finally`, including cancellation after a
+selection, read errors, parse errors, and context changes. A cancelled picker
+without a selection has no handle to release. Replacement/discard/application
+use only the copied rows, so no native bytes remain pinned between CSV stages.
+No operations upload/finalization retry depends on the released local CSV handle.
+The picker is synchronously locked during a read to prevent overlapping picks.
+
+The existing preview/apply test asserts release after successful CSV copying.
+A small failure-path regression performs 17 replacement selections against a
+mock of the host's 16-concurrent-handle limit and verifies every handle is
+released, no capacity accumulates, and no API write is sent. The focused suite
+passed all 15 tests (`.local/dec6-rnw-operations-file-lifecycle-tests.log`).

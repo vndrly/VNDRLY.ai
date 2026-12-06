@@ -1,4 +1,5 @@
-import React, { useRef, useState } from "react";
+import { useFileSelections } from "./fileSelections";
+import React, { useEffect, useRef, useState } from "react";
 import { Text, StyleSheet } from "react-native";
 import { useAdmin, createOperationId, pickFile } from "../../shared/context";
 import { useRemote } from "../../shared/data";
@@ -133,7 +134,9 @@ export function EmployeePhoto({
   value,
   onChange,
   disabled,
+  onBusyChange,
 }: {
+  onBusyChange?: (busy: boolean) => void;
   value: string | null;
   onChange: (url: string | null) => void;
   disabled: boolean;
@@ -141,6 +144,11 @@ export function EmployeePhoto({
   const { api, uploadFile } = useAdmin();
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const files = useFileSelections();
+  useEffect(() => {
+    onBusyChange?.(busy);
+    return () => onBusyChange?.(false);
+  }, [busy, onBusyChange]);
   return (
     <Subcard title="Photo">
       <Row>
@@ -153,7 +161,9 @@ export function EmployeePhoto({
               if (busy || disabled) return;
               setBusy(true);
               try {
-                const file = await pickFile("image", { accept: "image/*" });
+                const file = await files.pick("photo", "image", {
+                  accept: "image/*",
+                });
                 if (!file) return;
                 const ticket = await api.post<RecordData>(
                   "/api/storage/uploads/request-url",
@@ -163,11 +173,14 @@ export function EmployeePhoto({
                     contentType: file.mimeType,
                   },
                 );
+                files.assertCurrent(file.selectionId);
                 await uploadFile(ticket.uploadURL, {}, file.selectionId);
+                files.assertCurrent(file.selectionId);
                 await api.post("/api/storage/uploads/finalize", {
                   objectURL: ticket.uploadURL,
                   visibility: "public",
                 });
+                files.assertCurrent(file.selectionId);
                 onChange(`/api/storage${ticket.objectPath}`);
               } catch (e) {
                 setError(friendlyError(e));
@@ -183,7 +196,10 @@ export function EmployeePhoto({
           <Button
             tone="danger"
             disabled={disabled || busy}
-            onPress={() => onChange(null)}
+            onPress={() => {
+              onChange(null);
+              void files.clear();
+            }}
           >
             Remove Photo
           </Button>

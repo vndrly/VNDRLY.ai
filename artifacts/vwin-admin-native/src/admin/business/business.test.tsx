@@ -7,6 +7,7 @@ import {
   waitFor,
   cleanup,
   act,
+  renderHook,
 } from "@testing-library/react";
 import {
   catalogPayload,
@@ -34,6 +35,10 @@ const state = vi.hoisted(() => ({
   contextKey: "fixture",
   recoveryKey: "fixture-origin|1|vendor:7|membership:9",
   uuid: vi.fn(),
+  pickFile: vi.fn(),
+  releaseSelection: vi.fn(),
+  cropImage: vi.fn(),
+  uploadFile: vi.fn(),
   identity: {
     userId: 1,
     role: "vendor",
@@ -54,7 +59,7 @@ vi.mock("../../shared/context", () => ({
     brand: { primary: "#3273aa" },
     features: { semanticServiceMarketplaceEnabled: false },
     navigate: state.navigate,
-    uploadFile: vi.fn(),
+    uploadFile: state.uploadFile,
   }),
   createOperationId: () => state.uuid(),
   secureStore: {
@@ -66,8 +71,9 @@ vi.mock("../../shared/context", () => ({
       state.store.delete(key);
     },
   },
-  pickFile: vi.fn(),
-  cropImage: vi.fn(),
+  pickFile: state.pickFile,
+  releaseSelection: state.releaseSelection,
+  cropImage: state.cropImage,
   getCurrentLocation: vi.fn(),
   openExternal: vi.fn(),
   saveFile: vi.fn(),
@@ -171,6 +177,8 @@ import {
 } from "./employeeQualifications";
 import { Enrollment } from "./employeeExtras";
 import { AdministrativeTeam } from "./employeeMemberships";
+import { LogoEditor } from "./profileExtras";
+import { useFileSelections } from "./fileSelections";
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
@@ -182,6 +190,10 @@ beforeEach(() => {
   state.contextKey = "fixture";
   state.recoveryKey = "fixture-origin|1|vendor:7|membership:9";
   state.uuid.mockResolvedValue("10000000-0000-4000-8000-000000000001");
+  state.pickFile.mockReset();
+  state.cropImage.mockReset();
+  state.releaseSelection.mockReset().mockResolvedValue(undefined);
+  state.uploadFile.mockReset().mockResolvedValue({});
   state.store.clear();
   state.get.mockImplementation(async (path: string) => {
     if (path === "/api/vendors/7")
@@ -1111,6 +1123,112 @@ describe("native Admin business parity", () => {
     expect(state.uuid).toHaveBeenCalledTimes(1);
     expect(state.store.size).toBe(0);
   });
+  it("does not consume logo bytes on upload HTTP success when finalization is uncertain; explicit close releases the lease", async () => {
+    state.pickFile.mockResolvedValue({
+      selectionId: "fixture-file-1",
+      name: "fixture.png",
+      mimeType: "image/png",
+      size: 4,
+    });
+    state.post.mockImplementation(async (path: string) => {
+      if (path.endsWith("/request-url"))
+        return {
+          uploadURL: "https://fixture.invalid/upload",
+          objectPath: "/objects/fixture",
+        };
+      throw Error("Network request failed");
+    });
+    render(<LogoEditor vendorId={7} value={{}} onSaved={async () => {}} />);
+    fireEvent.click(screen.getByText("Upload company logo"));
+    await screen.findByText("Unable to upload the logo. Please try again.");
+    expect(state.uploadFile).toHaveBeenCalledTimes(1);
+    expect(state.patch).not.toHaveBeenCalled();
+    expect(state.releaseSelection).not.toHaveBeenCalled();
+    cleanup();
+    await waitFor(() =>
+      expect(state.releaseSelection).toHaveBeenCalledWith("fixture-file-1"),
+    );
+  });
+  it("releases the logo selection only after upload, finalization, and the vendor update all complete", async () => {
+    const events: string[] = [];
+    state.pickFile.mockResolvedValue({
+      selectionId: "fixture-file-2",
+      name: "fixture.png",
+      mimeType: "image/png",
+      size: 4,
+    });
+    state.uploadFile.mockImplementation(async () => {
+      events.push("upload");
+      return {};
+    });
+    state.post.mockImplementation(async (path: string) => {
+      if (path.endsWith("/request-url"))
+        return {
+          uploadURL: "https://fixture.invalid/upload",
+          objectPath: "/objects/fixture",
+        };
+      events.push("finalize");
+      return {};
+    });
+    state.patch.mockImplementation(async () => {
+      events.push("update");
+      return {};
+    });
+    state.releaseSelection.mockImplementation(async () => {
+      events.push("release");
+    });
+    const saved = vi.fn(async () => {});
+    render(<LogoEditor vendorId={7} value={{}} onSaved={saved} />);
+    fireEvent.click(screen.getByText("Upload company logo"));
+    await waitFor(() => expect(saved).toHaveBeenCalled());
+    expect(events).toEqual(["upload", "finalize", "update", "release"]);
+    expect(state.releaseSelection).toHaveBeenCalledWith("fixture-file-2");
+  });
+  it("releases replaced and discarded file selections and rejects a picker that finishes after its form closes", async () => {
+    state.pickFile
+      .mockResolvedValueOnce({
+        selectionId: "one",
+        name: "one.png",
+        mimeType: "image/png",
+        size: 4,
+      })
+      .mockResolvedValueOnce({
+        selectionId: "two",
+        name: "two.png",
+        mimeType: "image/png",
+        size: 4,
+      });
+    const hook = renderHook(() => useFileSelections());
+    await act(async () => {
+      await hook.result.current.pick("photo", "image");
+    });
+    expect(state.releaseSelection).not.toHaveBeenCalled();
+    await act(async () => {
+      await hook.result.current.pick("photo", "image");
+    });
+    expect(state.releaseSelection).toHaveBeenCalledWith("one");
+    await act(async () => {
+      await hook.result.current.clear();
+    });
+    expect(state.releaseSelection).toHaveBeenCalledWith("two");
+    let finish!: (value: any) => void;
+    state.pickFile.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const late = hook.result.current.pick("late", "image");
+    hook.unmount();
+    finish({
+      selectionId: "late",
+      name: "late.png",
+      mimeType: "image/png",
+      size: 4,
+    });
+    await expect(late).rejects.toThrow("file form closed");
+    expect(state.releaseSelection).toHaveBeenCalledWith("late");
+  });
   it("preserves partner-scoped catalog updates and exact cents/monthly equivalents", () => {
     expect(
       catalogPayload(
@@ -1160,9 +1278,27 @@ describe("native Admin business parity", () => {
         status: "active",
       }).amountCents,
     ).toBe(29);
-    expect(monthlyCost({ amountCents: 12000, billingInterval: "year" })).toBe(
-      1000,
-    );
+    expect(
+      monthlyCost({
+        amountCents: 12000,
+        billingInterval: "year",
+        status: "active",
+      }),
+    ).toBe(1000);
+    expect(
+      monthlyCost({
+        amountCents: 12000,
+        billingInterval: "year",
+        status: "paused",
+      }),
+    ).toBe(0);
+    expect(
+      monthlyCost({
+        amountCents: 12000,
+        billingInterval: "month",
+        status: "cancelled",
+      }),
+    ).toBe(0);
     expect(() =>
       subscriptionFields({
         name: "x",

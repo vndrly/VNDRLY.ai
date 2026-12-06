@@ -588,6 +588,7 @@ function StaffForm({
   const [form, setForm] = useState<RecordData | null>(null),
     [access, setAccess] = useState<RecordData | null>(null),
     [canonical, setCanonical] = useState<RecordData | null>(null),
+    [photoBusy, setPhotoBusy] = useState(false),
     [sites, setSites] = useState<RecordData[]>([]),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -680,7 +681,7 @@ function StaffForm({
       live = false;
     };
   }, []);
-  const disabled = busy || !!pending.current;
+  const disabled = busy || photoBusy || !!pending.current;
   function close() {
     if (disabled) return;
     if (JSON.stringify({ form, access }) !== baseline.current) setDiscard(true);
@@ -701,7 +702,7 @@ function StaffForm({
     setForm({ ...form, jobTitle, staffType: next?.type ?? form.staffType });
   }
   async function save() {
-    if (lock.current || !form || !access || !canonical) return;
+    if (photoBusy || lock.current || !form || !access || !canonical) return;
     if (
       !form.firstName.trim() ||
       !form.lastName.trim() ||
@@ -887,7 +888,7 @@ function StaffForm({
             </Button>
             <Button
               busy={busy}
-              disabled={!form || !access}
+              disabled={!form || !access || photoBusy}
               onPress={() => void save()}
             >
               {pending.current
@@ -910,6 +911,7 @@ function StaffForm({
           <>
             <EmployeePhoto
               value={form.photoUrl}
+              onBusyChange={setPhotoBusy}
               disabled={disabled}
               onChange={(photoUrl) => setForm({ ...form, photoUrl })}
             />

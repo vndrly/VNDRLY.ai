@@ -1,3 +1,4 @@
+import { useFileSelections } from "./fileSelections";
 import React, { useEffect, useState } from "react";
 import { Text, StyleSheet } from "react-native";
 import { useAdmin, pickFile, openExternal } from "../../shared/context";
@@ -226,6 +227,7 @@ export function EmployeeCredentials({
       setBusy(false);
     }
   }
+  const files = useFileSelections(!!draft);
   async function uploadCredentialDocument(
     target: "document" | "Award document" | "Completion document",
   ) {
@@ -233,7 +235,7 @@ export function EmployeeCredentials({
     setBusy(true);
     setError("");
     try {
-      const file = await pickFile("file", {
+      const file = await files.pick(target, "file", {
         accept: "image/*,application/pdf",
       });
       if (!file) return;
@@ -241,11 +243,14 @@ export function EmployeeCredentials({
         "/api/storage/uploads/request-url",
         { name: file.name, size: file.size, contentType: file.mimeType },
       );
+      files.assertCurrent(file.selectionId);
       await uploadFile(ticket.uploadURL, {}, file.selectionId);
+      files.assertCurrent(file.selectionId);
       await api.post("/api/storage/uploads/finalize", {
         objectURL: ticket.uploadURL,
         visibility: "private",
       });
+      files.assertCurrent(file.selectionId);
       const url = `/api/storage${ticket.objectPath}`;
       setDraft(
         target === "document"
