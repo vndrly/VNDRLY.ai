@@ -1,0 +1,37 @@
+name: Ask V four gap focused acceptance
+on:
+  push:
+    branches: ['codex/askv-four-gaps-red-20261206','codex/askv-four-gaps-check-20261206']
+    paths: ['.github/workflows/askv-four-gap-tests.yml']
+permissions:
+  contents: read
+jobs:
+  api:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      NODE_OPTIONS: --max-old-space-size=6144
+      VNDRLY_TEST_DB_MODE: fresh-local
+      VNDRLY_TEST_DB_MAINTENANCE_URL: postgresql://postgres@127.0.0.1:55439/postgres
+      VNDRLY_LOAD_ENV_LOCAL: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: {version: 9.15.9}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24, cache: pnpm}
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run typecheck:libs
+      - run: pnpm --filter @workspace/api-server run typecheck
+      - name: Start fresh isolated PostgreSQL
+        shell: bash
+        run: |
+          set -euo pipefail
+          pg_bin="$(pg_config --bindir)"
+          test -x "$pg_bin/initdb"
+          pg_data="$RUNNER_TEMP/four-gaps-db"
+          test ! -e "$pg_data"
+          "$pg_bin/initdb" --pgdata="$pg_data" --username=postgres --auth=trust
+          "$pg_bin/pg_ctl" --pgdata="$pg_data" --log="$RUNNER_TEMP/four-gaps-db.log" --options="-h 127.0.0.1 -p 55439 -k '$RUNNER_TEMP'" --wait start
+      - name: Focused actual-handler acceptance
+        run: pnpm --filter @workspace/api-server exec tsx scripts/run-with-test-db.ts -- corepack pnpm exec vitest run src/routes/implementationAAssets.test.ts src/assistant/plan-execution-business-reads.test.ts src/assistant/workforce-coverage-window.test.ts src/services/workforce-coverage-window.database.test.ts src/routes/site-create-askv.database.test.ts --no-file-parallelism --maxWorkers=1

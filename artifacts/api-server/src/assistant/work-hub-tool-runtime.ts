@@ -481,7 +481,7 @@ function resolveImplementationACapabilityRequest(name: string, input: Input): Wo
     query_asset_identifier_claims: resourceId ? `/implementation-a/assets/${resourceId}/identifier-claims` : "",
     query_ticket_assignment_candidates: queryPath("/implementation-a/workforce/ticket-assignment-candidates", { vendorId: input.vendorId, name: input.name, limit: input.limit }),
     query_account_invitations: "/implementation-a/account-invitations",
-    query_workforce_coverage: "/implementation-a/workforce/coverage",
+    query_workforce_coverage: queryPath("/implementation-a/workforce/coverage", { startsAt: input.startsAt, endsAt: input.endsAt, limit: input.limit, cursor: input.cursor }),
     query_asset_custody: "/implementation-a/assets",
     query_field_trips: resourceId ? `/implementation-a/trips/${resourceId}` : "/implementation-a/trips",
     query_incident_response: resourceId ? `/implementation-a/safety/incidents/${resourceId}` : "/implementation-a/safety/incidents",

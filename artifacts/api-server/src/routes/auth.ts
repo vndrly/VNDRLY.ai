@@ -447,6 +447,8 @@ router.post("/auth/login", async (req, res) => {
       // open the force-change-password modal before doing anything else.
       mustChangePassword: !!user.mustChangePassword,
       // Bearer token for native mobile clients that cannot use cookies.
+      iat: decodeSession(signed)?.iat,
+      sv: user.sessionVersion ?? 1,
       token: signed,
     });
   } catch (error) {
@@ -750,6 +752,8 @@ router.post("/auth/switch-context", async (req, res) => {
       requiresContextChoice: false,
       preferredLanguage,
       needsLanguageChoice,
+      iat: decodeSession(signed)?.iat,
+      sv: user.sessionVersion ?? 1,
       token: signed,
     });
   } catch (error) {

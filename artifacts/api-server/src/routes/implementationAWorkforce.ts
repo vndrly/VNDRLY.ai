@@ -1,5 +1,6 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { Router, type Request, type Response } from "express";
-import { and, desc, eq, gte, ilike, inArray, isNull, lt, ne, sql } from "drizzle-orm";
+import { and, eq, gt, gte, ilike, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 import { z } from "zod/v4";
 import {
   AcknowledgeWorkforceAssignmentSchema,
@@ -18,7 +19,7 @@ import {
   workHubShiftAssignmentsTable,
   workHubShiftsTable,
 } from "@workspace/db";
-import { getSessionFromRequest } from "../lib/session";
+import { SESSION_SECRET, getSessionFromRequest } from "../lib/session";
 import { expectedWorkforceContext } from "../lib/workforce-context";
 import { authorizeCapability, type AuthorityRole } from "../lib/authority-matrix";
 import {
@@ -116,19 +117,49 @@ router.get("/implementation-a/workforce/coverage", expectedWorkforceContext, asy
     const owner = session.role === "partner" && session.partnerId ? { type: "partner", id: session.partnerId }
       : session.vendorId ? { type: "vendor", id: session.vendorId } : null;
     if (session.role !== "admin" && !owner) throw new WorkforceCoverageError("workforce.not_found", 404);
+    const query = z.object({
+      startsAt: z.iso.datetime({ offset: true }).optional(), endsAt: z.iso.datetime({ offset: true }).optional(),
+      limit: z.coerce.number().int().min(1).max(100).default(100), cursor: z.string().max(4096).optional(),
+    }).refine(q => Boolean(q.startsAt) === Boolean(q.endsAt) && (!q.startsAt || new Date(q.startsAt) < new Date(q.endsAt!))).parse(req.query);
+    // Bind continuation to the exact actor, active account, role and normalized window.
+    const scope = JSON.stringify([session.userId, session.role, session.membershipRole, session.activeMembershipId, owner,
+      query.startsAt ? new Date(query.startsAt).toISOString() : null, query.endsAt ? new Date(query.endsAt).toISOString() : null]);
+    const sign = (value: string) => createHmac("sha256", SESSION_SECRET).update(value).digest("base64url");
+    let after: string | undefined;
+    if (query.cursor) {
+      try {
+        const [body, signature, extra] = query.cursor.split(".");
+        const expected = sign(body);
+        if (extra || !signature || signature.length !== expected.length || !timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) throw new Error();
+        const parsed = z.object({ scope: z.string(), id: z.string().uuid() }).parse(JSON.parse(Buffer.from(body, "base64url").toString()));
+        if (parsed.scope !== scope) throw new Error();
+        after = parsed.id;
+      } catch { return res.status(400).json({ code: "workforce.invalid_cursor" }); }
+    }
     const filters = session.role === "admin" ? [] : [eq(workHubShiftsTable.ownerOrgType, owner!.type), eq(workHubShiftsTable.ownerOrgId, owner!.id)];
     // Ordinary members see only coverage for their own assigned shifts.
     if (session.role !== "admin" && session.membershipRole !== "admin") {
       filters.push(inArray(workHubShiftsTable.id, db.select({ id: workHubShiftAssignmentsTable.shiftId }).from(workHubShiftAssignmentsTable).where(eq(workHubShiftAssignmentsTable.userId, session.userId))));
     }
-    const coverage = await db.select({ id: workforceCoverageRecordsTable.id, shiftId: workforceCoverageRecordsTable.shiftId,
+    // Half-open overlap includes carry-in shifts and excludes shifts touching only a boundary.
+    if (query.startsAt) filters.push(gt(workHubShiftsTable.endsAt, new Date(query.startsAt)));
+    if (query.endsAt) filters.push(lt(workHubShiftsTable.startsAt, new Date(query.endsAt)));
+    // Immutable UUID order avoids timestamp precision loss and ties between shifts.
+    if (after) filters.push(gt(workforceCoverageRecordsTable.id, after));
+    const rows = await db.select({ id: workforceCoverageRecordsTable.id, shiftId: workforceCoverageRecordsTable.shiftId,
       shiftTitle: workHubShiftsTable.title, startsAt: workHubShiftsTable.startsAt, endsAt: workHubShiftsTable.endsAt,
       requiredCount: workforceCoverageRecordsTable.requiredCount, assignedCount: workforceCoverageRecordsTable.assignedCount,
       actualCount: workforceCoverageRecordsTable.actualCount, state: workforceCoverageRecordsTable.state,
       escalationDueAt: workforceCoverageRecordsTable.escalationDueAt, version: workforceCoverageRecordsTable.version,
     }).from(workforceCoverageRecordsTable).innerJoin(workHubShiftsTable, eq(workHubShiftsTable.id, workforceCoverageRecordsTable.shiftId))
-      .where(and(...filters)).orderBy(desc(workHubShiftsTable.startsAt)).limit(100);
-    return res.json({ coverage });
+      .where(and(...filters)).orderBy(workforceCoverageRecordsTable.id).limit(query.limit + 1);
+    const hasMore = rows.length > query.limit;
+    const coverage = rows.slice(0, query.limit);
+    const body = hasMore ? Buffer.from(JSON.stringify({ scope, id: coverage[coverage.length - 1].id })).toString("base64url") : null;
+    return res.json({ coverage, page: { limit: query.limit, returnedCount: coverage.length, hasMore,
+      nextCursor: body ? `${body}.${sign(body)}` : null, complete: !hasMore,
+      window: { startsAt: query.startsAt ? new Date(query.startsAt).toISOString() : null, endsAt: query.endsAt ? new Date(query.endsAt).toISOString() : null, overlap: "[startsAt,endsAt)" },
+      population: "authorized_saved_coverage_records", note: "Exhausting pages establishes saved records only; missing records do not establish covered shifts. Concurrent changes require a fresh traversal." } });
   } catch (error) { return sendError(res, error); }
 });
 

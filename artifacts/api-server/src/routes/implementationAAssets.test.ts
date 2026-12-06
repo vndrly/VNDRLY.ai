@@ -134,6 +134,22 @@ describe("asset inventory and custody routes", () => {
     expect(response.body.assets[0]).toMatchObject({ name: "Radio", currentLocation: null });
   });
 
+  it("labels the entire authorized inventory complete, including inventories over a page-sized count", async () => {
+    for (let i=0;i<105;i++) await state.repository!.create({ name:`Synthetic asset ${i}`,category:"equipment",legalOwner:"Vendor",responsibleOwner:owner,aliases:[],provisional:false });
+    await state.repository!.create({ name:"Foreign asset",category:"equipment",legalOwner:"Other",responsibleOwner:{type:"vendor",id:8},aliases:[],provisional:false });
+    const response=await request(app).get("/implementation-a/assets").set("Cookie",admin);
+    expect(response.status).toBe(200);
+    expect(response.body.assets).toHaveLength(105);
+    expect(response.body.page).toMatchObject({returnedCount:105,total:105,complete:true,paginated:false,hasMore:false,nextCursor:null,scope:"all_authorized_company_assets"});
+    expect(response.body.assets.some((asset:any)=>asset.name==="Foreign asset")).toBe(false);
+  });
+
+  it("states an empty authorized inventory is complete rather than unavailable", async () => {
+    const response=await request(app).get("/implementation-a/assets").set("Cookie",admin);
+    expect(response.status).toBe(200);
+    expect(response.body.page).toMatchObject({returnedCount:0,total:0,complete:true,hasMore:false,nextCursor:null});
+  });
+
   it("denies catalog mutation to a gatekeeper", async () => {
     const response = await request(app).post("/implementation-a/assets").set("Cookie", gatekeeper).send({ name: "Radio", category: "equipment", legalOwner: "Vendor", responsibleOwner: owner, aliases: [] });
     expect(response.status).toBe(403);

@@ -328,11 +328,16 @@ router.get("/implementation-a/assets", async (req, res) => {
         canCheckOutAsset: context.canCheckOutAsset,
         canVerifyIssuedAsset: context.canVerifyIssuedAsset,
     };
+    const page = (returnedCount: number, scope: "all_authorized_company_assets" | "authorized_company_assets_with_known_custody_age") => ({
+      returnedCount, total: returnedCount, complete: true, paginated: false,
+      hasMore: false, nextCursor: null, scope, evaluatedAt: evaluatedAt.toISOString(),
+    });
     if (days !== undefined) {
       const cutoff = evaluatedAt.getTime() - days * 86_400_000;
-      return res.json({ assets: assets.filter(asset => asset.holderUserId !== null && asset.checkedOutAt != null && asset.checkedOutAt.getTime() < cutoff), unknownCustodyDates: assets.filter(asset => asset.holderUserId !== null && asset.checkedOutAt == null), capabilities, checkedOutLongerThanDays: days, evaluatedAt });
+      const matches = assets.filter(asset => asset.holderUserId !== null && asset.checkedOutAt != null && asset.checkedOutAt.getTime() < cutoff);
+      return res.json({ assets: matches, unknownCustodyDates: assets.filter(asset => asset.holderUserId !== null && asset.checkedOutAt == null), capabilities, checkedOutLongerThanDays: days, evaluatedAt, page: page(matches.length, "authorized_company_assets_with_known_custody_age") });
     }
-    return res.json({ assets, capabilities });
+    return res.json({ assets, capabilities, page: page(assets.length, "all_authorized_company_assets") });
   } catch (error) {
     return sendError(res, error);
   }

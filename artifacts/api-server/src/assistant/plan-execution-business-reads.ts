@@ -67,8 +67,29 @@ export function createPlanExecutionBusinessReads(overrides: Partial<Dependencies
       }
       limitations.push("Authorized calendar records only; external commitments and real attendance are unknown.");
     }
+    // A plan result must never discard coverage rows while forwarding a later cursor.
+    if (name === "query_workforce_coverage" && projected.length > 20) throw Error("Coverage page exceeded approved projection limit");
+    const coveragePage = name === "query_workforce_coverage" ? raw.page === undefined
+      ? { complete: false, hasMore: null, nextCursor: null, note: "Legacy response has no completeness contract; do not claim a complete window." }
+      : z.object({ limit: z.number().int().min(1).max(100), returnedCount: z.number().int().nonnegative(), hasMore: z.boolean(), nextCursor: z.string().nullable(), complete: z.boolean(), window: z.object({ startsAt: z.string().nullable(), endsAt: z.string().nullable(), overlap: z.literal("[startsAt,endsAt)") }), population: z.literal("authorized_saved_coverage_records"), note: z.string() }).parse(raw.page)
+      : undefined;
+    if (name === "query_workforce_coverage" && raw.page !== undefined) {
+      const page = object(raw.page);
+      if (page.returnedCount !== projected.length || page.complete !== !page.hasMore || Boolean(page.nextCursor) !== page.hasMore) throw Error("Coverage pagination contract is inconsistent");
+      const window = object(page.window);
+      for (const key of ["startsAt", "endsAt"]) {
+        const expected = args[key] === undefined ? null : new Date(String(args[key])).toISOString();
+        if (window[key] !== expected) throw Error("Coverage window differs from approved read");
+      }
+    }
+    const inventorySourcePage = name === "query_asset_custody" && raw.page !== undefined ? z.object({ returnedCount: z.number().int().nonnegative(), total: z.number().int().nonnegative(), complete: z.literal(true), paginated: z.literal(false), hasMore: z.literal(false), nextCursor: z.null(), scope: z.enum(["all_authorized_company_assets", "authorized_company_assets_with_known_custody_age"]) }).parse(raw.page) : undefined;
+    if (inventorySourcePage && (inventorySourcePage.returnedCount !== sourceRows.length || inventorySourcePage.total !== sourceRows.length)) throw Error("Inventory completeness metadata disagrees with canonical records");
+    const inventoryPage = name === "query_asset_custody" ? inventorySourcePage
+      ? { ...inventorySourcePage, returnedCount: Math.min(projected.length, 20), sourceComplete: true, projectionTruncated: projected.length > 20, complete: projected.length <= 20 }
+      : { complete: false, sourceComplete: false, projectionTruncated: projected.length > 20, note: "Legacy inventory response has no explicit completeness contract." }
+      : undefined;
     const bound = projected.slice(0, 20);
-    const summary = JSON.stringify({ tool: name, observedAt: new Date(deps.now()).toISOString(), generatedAt, stale, partial: sourceRows.length >= 20 || raw.nextCursor != null || raw.nextBefore != null, records: bound, missingRecords: sourceRows.length === 0, ...(name === "query_asset_custody" ? { unknownCustodyDatesCount: rows(raw.unknownCustodyDates).length, evaluatedAt: z.iso.datetime().parse(raw.evaluatedAt) } : {}), limitations: [...limitations, "At most 20 records; read observations alone do not complete the business workflow."] });
+    const summary = JSON.stringify({ tool: name, observedAt: new Date(deps.now()).toISOString(), generatedAt, stale, partial: (inventoryPage ? !inventoryPage.complete : sourceRows.length >= 20) || raw.nextCursor != null || raw.nextBefore != null || coveragePage?.complete === false, ...(coveragePage ? { page: coveragePage } : {}), ...(inventoryPage ? { page: inventoryPage } : {}), records: bound, missingRecords: sourceRows.length === 0, ...(name === "query_asset_custody" ? { unknownCustodyDatesCount: rows(raw.unknownCustodyDates).length, evaluatedAt: z.iso.datetime().parse(raw.evaluatedAt) } : {}), limitations: [...limitations, "At most 20 records; read observations alone do not complete the business workflow."] });
     return planExecutionResultSchema.parse({ operationId: step.operationId, sourceReferences: [`query:${name}`, ...bound.flatMap(row => row.id !== undefined ? [`record:${name}:${row.id}`] : row.partnerId !== undefined ? [`partner:${positive.parse(row.partnerId)}`] : row.vendorId !== undefined ? [`vendor:${positive.parse(row.vendorId)}`] : row.crewEmployeeId !== undefined ? [`vendor-person:${positive.parse(row.crewEmployeeId)}`] : [])], summary });
   };
 }
