@@ -15,6 +15,19 @@ internal static class HeaderPaneLayoutTests {
   button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));if(!s.IsVisible)throw new Exception("Header did not show conversation");
   button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));if(s.IsVisible)throw new Exception("Header did not hide conversation");
   button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));if(!s.IsVisible)throw new Exception("Header did not reopen conversation");
-  t.GetMethod("ShowDaySchedule",f).Invoke(root,null);var media=t.GetField("schedule",f).GetValue(root);var get=t.GetMethod("GetBounds",f);var left=get.Invoke(side,null);var right=get.Invoke(media,null);if(!left.GetType().GetProperty("Width").GetValue(left,null).Equals(right.GetType().GetProperty("Width").GetValue(right,null)))throw new Exception("Conversation and media widths differ");if(!left.GetType().GetProperty("Height").GetValue(left,null).Equals(right.GetType().GetProperty("Height").GetValue(right,null)))throw new Exception("Conversation and media heights differ");t.GetField("closingWorkspace",f).SetValue(root,true);s.Close();w.Close();app.Shutdown();Console.WriteLine("Header conversation toggle and equal default side-pane dimensions passed with real handlers");return 0;
+  t.GetMethod("ShowDaySchedule",f).Invoke(root,null);var media=t.GetField("schedule",f).GetValue(root);var get=t.GetMethod("GetBounds",f);var left=get.Invoke(side,null);var right=get.Invoke(media,null);if(!left.GetType().GetProperty("Width").GetValue(left,null).Equals(right.GetType().GetProperty("Width").GetValue(right,null)))throw new Exception("Conversation and media widths differ");if(!left.GetType().GetProperty("Height").GetValue(left,null).Equals(right.GetType().GetProperty("Height").GetValue(right,null)))throw new Exception("Conversation and media heights differ");((FrameworkElement)w.FindName("CalendarPanel")).Visibility=Visibility.Visible;
+  s.Width=390;((FrameworkElement)s.FindName("AskVTranscript")).Visibility=Visibility.Visible;s.UpdateLayout();
+  var newChat=(FrameworkElement)s.FindName("AskVNewConversation");var archiveList=(FrameworkElement)s.FindName("AskVArchiveList");var archive=(FrameworkElement)s.FindName("AskVArchive");var save=(FrameworkElement)s.FindName("AskVSavePdf");
+  var header=(FrameworkElement)newChat.Parent;var title=(FrameworkElement)((System.Windows.Controls.DockPanel)header.Parent).Children[1];
+  if(newChat.TranslatePoint(new Point(0,0),s).Y!=save.TranslatePoint(new Point(0,0),s).Y||title.ActualWidth<title.DesiredSize.Width-1||save.TranslatePoint(new Point(save.ActualWidth,0),s).X>s.ActualWidth)throw new Exception("Conversation heading and four right-aligned controls do not fit standard pane");
+  t.GetMethod("ToggleFullscreen",f).Invoke(root,null);
+  var youtube=dt.GetMethod("CreateYouTubeMediaPane",f).Invoke(desk,null);
+  var view=(FrameworkElement)youtube.GetType().GetField("View",f|BindingFlags.Public).GetValue(youtube);
+  w.UpdateLayout();var dock=(FrameworkElement)w.FindName("CalendarScheduleDock");
+  var point=view.TranslatePoint(new Point(0,0),dock);
+  if(view.Margin.Left!=8||view.Margin.Right!=8||point.X<8||point.X+view.ActualWidth>dock.ActualWidth-7)throw new Exception("Maximize then YouTube must retain inset inside media dock");
+  dt.GetMethod("ToggleMediaPane",f).Invoke(desk,new object[]{view});dt.GetMethod("ToggleMediaPane",f).Invoke(desk,new object[]{view});w.UpdateLayout();
+  if(view.Margin.Left!=8||view.Margin.Right!=8)throw new Exception("Reopened YouTube lost media inset");
+  t.GetField("closingWorkspace",f).SetValue(root,true);s.Close();w.Close();app.Shutdown();Console.WriteLine("Header conversation toggle and equal default side-pane dimensions passed with real handlers");return 0;
  }
 }

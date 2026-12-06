@@ -557,6 +557,7 @@ internal sealed partial class WorkHubDesk
             liveAskV = new AskVLiveWorkspace.Conversation();
         }
         desktopSession = session;
+        RestoreCurrentConversation();
         Find<FrameworkElement>("WorkspaceMediaButtons").Visibility = Visibility.Visible;
         companyName.Text = active != null ? active.Company : "VNDRLY";
         authScroll.Visibility = Visibility.Collapsed;

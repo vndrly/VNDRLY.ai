@@ -24,6 +24,7 @@ internal sealed partial class WorkHubDesk
     private sealed class SpotifyPane
     {
         internal DockPanel View;
+        internal Grid ContentHost;
         internal TextBlock Status;
         internal TextBlock Track;
         internal TextBlock Artist;
@@ -193,6 +194,7 @@ internal sealed partial class WorkHubDesk
             await PlaySpotifySelection(pane,playlist,track);
         };
         var trackArea = new Grid();
+        pane.ContentHost = trackArea;
         trackArea.Children.Add(pane.Items);
         trackArea.Children.Add(new Border
         {
@@ -395,7 +397,7 @@ internal sealed partial class WorkHubDesk
         var view = new WebView2CompositionControl { AllowExternalDrop = false, DefaultBackgroundColor = System.Drawing.Color.White };
         pane.SignInBrowser = view;
         pane.Items.Visibility = Visibility.Collapsed;
-        pane.View.Children.Add(view);
+        pane.ContentHost.Children.Add(view);
         var environment = await SpotifyEnvironment();
         if (spotifyPane != pane || pane.SignInBrowser != view) return false;
         await view.EnsureCoreWebView2Async(environment);
@@ -438,7 +440,7 @@ internal sealed partial class WorkHubDesk
         var view = pane.SignInBrowser;
         if (view == null) return;
         pane.SignInBrowser = null;
-        pane.View.Children.Remove(view);
+        pane.ContentHost.Children.Remove(view);
         pane.Items.Visibility = Visibility.Visible;
         view.Dispose();
     }

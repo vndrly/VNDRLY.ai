@@ -1,11 +1,11 @@
 # V/WIN Windows installer
 
 The Gate Change Over navigation button downloads the complete Windows desktop
-package from this repository's `vwin-2026.12.06.2` release, with its accompanying
+package from this repository's `vwin-2026.12.06.3` release, with its accompanying
 voice, calling and video dependencies.
 It does not replace the desktop app with the browser-only V/WIN route.
 
-Run `VWIN-Setup-2026.12.06.2.exe`, then choose **Install**. Setup places a verified
+Run `VWIN-Setup-2026.12.06.3.exe`, then choose **Install**. Setup places a verified
 copy under `%LOCALAPPDATA%\Programs\VNDRLY\VWIN` and creates Desktop and Start menu
 shortcuts for the current Windows user. Existing VNDRLY sign-in and settings are
 kept in their existing locations and are not included in the download.
@@ -67,7 +67,7 @@ pwsh -File artifacts/vwin-desktop/build.ps1 `
   -OutputDirectory .local\vwin-app
 pwsh -File artifacts/vwin-desktop/installer/build.ps1 `
   -ApplicationDirectory .local\vwin-app `
-  -OutputDirectory .local\vwin-installer -Version 2026.12.06.2
+  -OutputDirectory .local\vwin-installer -Version 2026.12.06.3
 ```
 
 The output includes an installer, SHA-256 sidecar and package manifest. Verify its
@@ -75,8 +75,8 @@ embedded payload into a new temporary directory without installing prerequisites
 writing shortcuts or launching the application:
 
 ```powershell
-VWIN-Setup-2026.12.06.2.exe --verify-payload C:\temporary\new-folder
-VWIN-Setup-2026.12.06.2.exe --verify-install-layout C:\temporary\new-install-root
+VWIN-Setup-2026.12.06.3.exe --verify-payload C:\temporary\new-folder
+VWIN-Setup-2026.12.06.3.exe --verify-install-layout C:\temporary\new-install-root
 ```
 
 The second command exercises the same verified staging and atomic directory
@@ -117,3 +117,5 @@ unsaved review and distinct draft-save/publish confirmations. Pending operations
 are encrypted for the Windows user and bound to the authenticated company/actor;
 uncertain replies retain the same create/publication operations and require
 canonical readback. Previewing a poll sends no invitations.
+
+Current chat text is retained in encrypted per-user/company local storage until New. Archive stores a separate read-only copy behind the Archive dropdown; PDF export is separate. Stored text never replays an action confirmation. Mailbox navigation includes standard/custom/nested folders and provider-verified folder creation.

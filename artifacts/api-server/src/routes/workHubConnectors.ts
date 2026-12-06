@@ -135,7 +135,7 @@ const account = (
   run: Parameters<typeof accounts.withAccount>[2],
 ) => accounts.withAccount(s, id.parse(r.params.id), run);
 route("get", "/accounts/:id/inbox-summary", async (r, s) =>
-  account(r, s, (p, t) => mail.inboxSummary(p, t)),
+  account(r, s, (p, t) => mail.inboxSummary(p, t, resource.optional().parse(r.query.folder))),
 );
 route("get", "/accounts/:id/folder-counts", async (r, s) =>
   account(r, s, (p, t) => mail.folderCounts(p, t, resource.optional().parse(r.query.parent), cursor.parse(r.query.cursor))),
@@ -150,6 +150,11 @@ route("get", "/accounts/:id/folders", async (r, s) =>
     ),
   ),
 );
+route("post", "/accounts/:id/folders", async (r, s) => {
+  const value = z.object({ operationId: z.uuid(), name: mail.folderNameSchema, parent: resource.optional() }).strict().parse(r.body);
+  return accounts.once(s, id.parse(r.params.id), value.operationId, value, () =>
+    account(r, s, (provider, token) => mail.createFolder(provider, token, value.name, value.parent)));
+});
 route("get", "/accounts/:id/messages", async (r, s) =>
   account(r, s, (p, t) =>
     mail.messages(

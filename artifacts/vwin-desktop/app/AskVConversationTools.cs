@@ -15,7 +15,8 @@ internal sealed partial class WorkHubDesk
     private void InitializeTranscriptTools()
     {
         ((Button)assistantWindow.FindName("AskVNewConversation")).Click+=(s,e)=>StartNewAskVConversation();
-        ((Button)assistantWindow.FindName("AskVDownloadText")).Click+=(s,e)=>DownloadAskVText();
+        ((Button)assistantWindow.FindName("AskVArchive")).Click+=(s,e)=>ArchiveCurrentConversation();
+        InitializeConversationArchives();
         ((Button)assistantWindow.FindName("AskVSavePdf")).Click+=(s,e)=>SaveAskVPdf();
     }
     private void ClearTranscriptArchive(){transcriptArchive.Clear();transcriptMessages.Children.Clear();}
@@ -25,8 +26,9 @@ internal sealed partial class WorkHubDesk
         if(desktopSession==null)return;
         if(busy||listening||awaitingRecognition){transcriptStatus.Text="Finish the current request or recording before starting a new chat.";return;}
         if(gateReview!=null||staffingReview!=null||webReview!=null||commsReview!=null||liveAskV.Pending!=null||meetingCreationAttempt!=null||callCreationReview!=null||pollCreationAttempt!=null){transcriptStatus.Text="Finish or cancel the pending action review before starting a new chat. Unconfirmed saves must be resolved first.";return;}
+        if(!SaveNewConversation())return;
         StopSpeech();ClearRecoverableRecording();ClearTranscriptArchive();recentAskVTurns.Clear();liveAskV=new AskVLiveWorkspace.Conversation();currentAskVQuestion=null;askText.Clear();
-        transcriptStatus.Text="New conversation started. Download a conversation before starting over to keep a copy.";
+        transcriptStatus.Text="New conversation started. Save a conversation before starting over to keep a copy.";
     }
     private void DownloadAskVText()
     {
@@ -46,13 +48,13 @@ internal sealed partial class WorkHubDesk
             using(var server=new LocalPrintServer()){
                 PrintQueue pdf=null;
                 foreach(var queue in server.GetPrintQueues())if(queue.Name=="Microsoft Print to PDF"){pdf=queue;break;}
-                if(pdf==null){transcriptStatus.Text="Microsoft Print to PDF is unavailable. Download the text copy instead.";return;}
+                if(pdf==null){transcriptStatus.Text="Microsoft Print to PDF is unavailable. Enable Microsoft Print to PDF to save a PDF copy.";return;}
                 dialog.PrintQueue=pdf;
                 if(dialog.ShowDialog()!=true||!ReferenceEquals(session,desktopSession))return;
                 var document=new FlowDocument(new Paragraph(new Run(contents))) {FontFamily=new FontFamily("Segoe UI"),FontSize=12,PagePadding=new Thickness(48),PageWidth=dialog.PrintableAreaWidth,PageHeight=dialog.PrintableAreaHeight,ColumnWidth=dialog.PrintableAreaWidth};
                 dialog.PrintDocument(((IDocumentPaginatorSource)document).DocumentPaginator,"Ask V conversation — VNDRLY.ai");
                 transcriptStatus.Text="Conversation sent to the selected PDF printer. Finish saving in its dialog.";
             }
-        }catch(Exception){transcriptStatus.Text="The PDF printer could not be opened. Download the text copy instead.";}
+        }catch(Exception){transcriptStatus.Text="The PDF printer could not be opened. Enable Microsoft Print to PDF to save a PDF copy.";}
     }
 }

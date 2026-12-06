@@ -939,12 +939,23 @@
                             <Grid.ColumnDefinitions><ColumnDefinition Width="5*" MinWidth="100"/><ColumnDefinition Width="8"/><ColumnDefinition Width="7*" MinWidth="100"/></Grid.ColumnDefinitions>
                             <Grid Margin="0,0,8,0">
                             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <StackPanel Grid.Row="0">
+                            <DockPanel x:Name="CommsFolderBar" Visibility="Collapsed" Margin="0,0,0,6">
+                                <Button x:Name="CommsNewFolder" DockPanel.Dock="Right" Content="Create folder" Style="{StaticResource GlassButton}" Margin="6,0,0,0"/>
+                                <ComboBox x:Name="CommsFolder" Style="{StaticResource EmailAccountChoice}" AutomationProperties.Name="Email folder" DisplayMemberPath="Name"/>
+                            </DockPanel>
+                            <DockPanel x:Name="CommsFolderDraft" Visibility="Collapsed" Margin="0,0,0,6">
+                                <Button x:Name="CommsFolderCreate" DockPanel.Dock="Right" Content="Create" Style="{StaticResource GlassButton}"/>
+                                <Button x:Name="CommsFolderCancel" DockPanel.Dock="Right" Content="Cancel" Style="{StaticResource GlassButton}" Margin="4,0"/>
+                                <TextBox x:Name="CommsFolderName" Style="{StaticResource GlassInput}" MaxLength="200" AcceptsReturn="False" AutomationProperties.Name="New folder name"/>
+                            </DockPanel>
                             <Grid x:Name="CommsMailListHeader" Visibility="Collapsed" Margin="10,0,2,6">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="24"/><ColumnDefinition Width="26"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                 <CheckBox x:Name="CommsMailSelectAll" Style="{StaticResource BrandedMailCheckBox}" Visibility="Collapsed" VerticalAlignment="Center" HorizontalAlignment="Left" IsThreeState="True" ToolTip="Select all 50 messages on this page" AutomationProperties.Name="Select all emails on this page"/>
                                 <TextBox x:Name="CommsMailSearch" Grid.Column="2" Style="{StaticResource GlassInput}" MinWidth="60" MinHeight="34" Height="34" MinLines="1" MaxLines="1" Padding="12,5" AcceptsReturn="False" TextWrapping="NoWrap" VerticalContentAlignment="Center" HorizontalAlignment="Stretch" Margin="4,0,5,0" AutomationProperties.Name="Filter inbox by name, email or subject" ToolTip="Search name, email address or subject"/>
                                 <Button x:Name="CommsMailSort" Grid.Column="3" Style="{StaticResource WindowButton}" Width="36" Height="34" Content="↓" ToolTip="Newest first" AutomationProperties.Name="Email date order"/>
                             </Grid>
+                            </StackPanel>
                             <Grid x:Name="CommsLoadedListHeader" Visibility="Collapsed" Margin="0,0,0,6">
                                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                                 <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="38"/></Grid.ColumnDefinitions>
@@ -1074,14 +1085,21 @@
                     </Grid.RowDefinitions>
                     <Grid x:Name="AskVTranscript" Visibility="Collapsed">
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                        <StackPanel Margin="0,0,0,9">
-                            <TextBlock Text="Conversation" FontSize="21" FontWeight="SemiBold"/>
-                            <WrapPanel Margin="0,6,0,0">
-                                <Button x:Name="AskVNewConversation" Content="New chat" Style="{StaticResource GlassButton}" Margin="0,0,5,3"/>
-                                <Button x:Name="AskVDownloadText" Content="Download text" Style="{StaticResource GlassButton}" Margin="0,0,5,3"/>
-                                <Button x:Name="AskVSavePdf" Content="Save PDF" Style="{StaticResource GlassButton}" Margin="0,0,0,3"/>
-                            </WrapPanel>
-                        </StackPanel>
+                        <DockPanel Margin="0,0,0,9" LastChildFill="True">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button x:Name="AskVNewConversation" Style="{StaticResource GlassButton}" Width="32" Height="32" Margin="0,0,5,0" ToolTip="New chat" AutomationProperties.Name="New chat">
+                                    <Path Data="M 8,1 L 8,15 M 1,8 L 15,8" Stroke="White" StrokeThickness="1.8" Width="16" Height="16" Stretch="Uniform"/>
+                                </Button>
+                                <ComboBox x:Name="AskVArchiveList" Style="{StaticResource EmailAccountChoice}" Width="100" Height="32" Margin="0,0,5,0" ToolTip="Archived chats" AutomationProperties.Name="Archived chats"/>
+                                <Button x:Name="AskVArchive" Style="{StaticResource GlassButton}" Width="32" Height="32" Margin="0,0,5,0" ToolTip="Archive current chat" AutomationProperties.Name="Archive current chat">
+                                    <Path Data="M 1,1 L 15,1 L 15,5 L 1,5 Z M 2,5 L 2,15 L 14,15 L 14,5 M 6,8 L 10,8" Stroke="White" StrokeThickness="1.4" Width="16" Height="16" Stretch="Uniform"/>
+                                </Button>
+                                <Button x:Name="AskVSavePdf" Style="{StaticResource GlassButton}" Width="32" Height="32" ToolTip="Download PDF" AutomationProperties.Name="Download conversation as PDF">
+                                    <Path Data="M 8,1 L 8,11 M 4,7 L 8,11 L 12,7 M 1,11 L 1,15 L 15,15 L 15,11" Stroke="White" StrokeThickness="1.5" Width="16" Height="16" Stretch="Uniform"/>
+                                </Button>
+                            </StackPanel>
+                            <TextBlock Text="Conversation" FontSize="21" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        </DockPanel>
                         <ScrollViewer x:Name="TranscriptScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                                       Padding="0,0,4,0" AutomationProperties.Name="AskV transcript">
                             <StackPanel x:Name="TranscriptMessages"/>

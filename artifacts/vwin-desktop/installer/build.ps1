@@ -1,7 +1,7 @@
 param(
     [Parameter(Mandatory=$true)][string]$ApplicationDirectory,
     [Parameter(Mandatory=$true)][string]$OutputDirectory,
-    [string]$Version = '2026.12.06.2',
+    [string]$Version = '2026.12.06.3',
     [string]$WebViewBootstrapper
 )
 $ErrorActionPreference = 'Stop'

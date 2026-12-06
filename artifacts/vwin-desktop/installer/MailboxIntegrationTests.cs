@@ -31,6 +31,8 @@ internal sealed class SyntheticMailbox : HttpMessageHandler
     internal readonly HashSet<string> Starred=new HashSet<string>();
     internal readonly List<string> MailOperations=new List<string>();
     internal int MailAttempts;
+    internal bool FolderCreated,FailFolderCreate;
+    internal int FolderCreateAttempts;
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken cancel)
     {
         var path=request.RequestUri.AbsolutePath;var query=System.Web.HttpUtility.ParseQueryString(request.RequestUri.Query);
@@ -51,6 +53,11 @@ internal sealed class SyntheticMailbox : HttpMessageHandler
             MailOperations.Add(await request.Content.ReadAsStringAsync());MailAttempts++;
             if(MailAttempts==1)throw new HttpRequestException("Synthetic uncertain provider send");
             status=HttpStatusCode.Conflict;result=new{code="delivery_unconfirmed_check_sent_before_retrying",message="Check Sent before retrying"};
+        }
+        else if(path.EndsWith("/folders")){
+            if(request.Method==HttpMethod.Post){FolderCreateAttempts++;if(FailFolderCreate)throw new HttpRequestException("Synthetic uncertain folder creation");FolderCreated=true;result=new{id="custom-new",name="New contracts"};}
+            else if(query["parent"]=="custom-contracts")result=new{items=new[]{new{id="nested-contracts",name="Archive",children=0}}};
+            else result=new{items=(FolderCreated?new[]{new{id="INBOX",name="Inbox",children=0},new{id="custom-contracts",name="Contracts",children=1},new{id="custom-new",name="New contracts",children=0}}:new[]{new{id="INBOX",name="Inbox",children=0},new{id="custom-contracts",name="Contracts",children=1}})};
         }
         else if(path=="/api/auth/me"){result=Session;}
         else if(path.EndsWith("/connectors/accounts")){result=new{accounts=new[]{new{id="synthetic-a",provider="gmail",status="connected",label="Synthetic Gmail"},new{id="synthetic-b",provider="gmail",status="connected",label="Synthetic second mailbox"}}};}
@@ -117,6 +124,13 @@ internal static class MailboxIntegrationTests
         Check(List.Items.Count==50&&Id(List.Items[0])=="p1-1","First page contains 50 messages");
         Check(((TextBlock)window.FindName("CommsMailCounts")).Text.Contains("2,500")&&((TextBlock)window.FindName("CommsMailCounts")).Text.Contains("18"),"Top counts use the entire selected inbox, not the displayed 50");
         Check(ReferenceEquals(((FrameworkElement)window.FindName("CommsMailCounts")).Parent,accounts.Parent),"Full counts sit beside the mailbox selector in the same fixed toolbar");
+        var folders=(ComboBox)window.FindName("CommsFolder");
+        Check(folders.Items.Count==3&&folders.Text=="Inbox","Folder selector displays Inbox, custom folder and numeric-count nested child");
+        folders.SelectedIndex=1;while((bool)Get("mailboxLoading"))Pump();
+        Check(handler.Reads.Last().Contains("folder=custom-contracts"),"Custom folder uses its provider ID for message reads");
+        ((TextBox)window.FindName("CommsFolderName")).Text="New contracts";Call("CreateMailFolder");
+        Check(handler.FolderCreated&&folders.Text=="New contracts","Create folder verifies provider readback and opens saved folder");
+        folders.SelectedIndex=0;while((bool)Get("mailboxLoading"))Pump();
         Check(((FrameworkElement)window.FindName("CommsMailListHeader")).IsVisible,"Anchored inbox header is visible");
         var search=(TextBox)window.FindName("CommsMailSearch");
         var ask=(TextBox)assistant.FindName("AskText");
@@ -132,7 +146,7 @@ internal static class MailboxIntegrationTests
         Check(window.FindName("CommsMailMarkAllRead") is Button,"Mailbox provides mark all as read");
         Check(window.FindName("CommsDivider") is GridSplitter,"Communications divider is draggable");
         Check(window.FindName("CommsNewCall") is Button,"Calls exposes standalone New call control");
-        Check(assistant.FindName("AskVNewConversation") is Button&&assistant.FindName("AskVDownloadText") is Button,"Ask V has New conversation and Download controls");
+        Check(assistant.FindName("AskVNewConversation") is Button&&assistant.FindName("AskVSavePdf") is Button && assistant.FindName("AskVDownloadText")==null,"Ask V has New chat and PDF Save without a separate Download control");
         Set("inboxReadRequestDelay",0);Set("inboxReadRetryDelay",0);
         Call("MarkInboxRead");Check(handler.ReadIds.Count==100,"Mark all as read traverses both pages of the selected inbox");
         Check(((TextBlock)Get("commsStatus")).Text.Contains("100 messages confirmed read. 0 unconfirmed"),"Read status requires saved readback for every message");
@@ -143,8 +157,13 @@ internal static class MailboxIntegrationTests
         handler.ReadIds.Remove("p1-1");handler.RateLimitReadOnce=true;var retryCount=handler.ReadRetries;Call("MarkInboxRead");
         Check(handler.ReadIds.Contains("p1-1")&&handler.ReadRetries==retryCount+2,"Rate-limited read retries the same message after backoff");
         handler.PageCount=201;Call("MarkInboxRead");Check(handler.ReadIds.Contains("large-201-50"),"Mark all reaches unread mail beyond the former 10000-message cap");handler.PageCount=2;
+        Invoke("RestoreCurrentConversation");
         Invoke("AddTranscript","You · typed","Synthetic conversation Ω");Invoke("AddTranscript","AskV","Synthetic response");
         Check(((string)Invoke("AskVTranscriptText")).Contains("Synthetic conversation Ω")&&((string)Invoke("AskVTranscriptText")).Contains("Synthetic response"),"Text export retains speaker content and Unicode");
+        Invoke("ClearTranscriptArchive");Set("restoredConversationScope",null);Invoke("RestoreCurrentConversation");
+        Check(((string)Invoke("AskVTranscriptText")).Contains("Synthetic conversation Ω"),"Actual desktop restore reconstructs retained transcript from encrypted disk");
+        Invoke("ArchiveCurrentConversation");var archiveList=(ComboBox)assistant.FindName("AskVArchiveList");Check(archiveList.Items.Count==2,"Actual Archive dropdown exposes saved conversation behind the button");
+        var owner=handler.Session["userId"];handler.Session["userId"]=2000000099;Invoke("RestoreCurrentConversation");Check(!((string)Invoke("AskVTranscriptText")).Contains("Synthetic conversation Ω"),"Switching actor cannot retain previous conversation display");handler.Session["userId"]=owner;Invoke("RestoreCurrentConversation");
         Set("recoverableRecording",new byte[]{1,2,3});((Button)Get("retryVoice")).Visibility=Visibility.Visible;
         var previousConversation=Get("liveAskV");Invoke("StartNewAskVConversation");
         Check(Get("recoverableRecording")==null&&((Button)Get("retryVoice")).Visibility==Visibility.Collapsed,"New chat discards old failed voice audio and retry control");
@@ -195,6 +214,10 @@ internal static class MailboxIntegrationTests
         ClickRow(0);ClickRow(1);handler.FailId="p2-2";Trash();
         Check(handler.Trashed.SequenceEqual(new[]{"p2-1","p2-2"}),"Trash subset contains only checked IDs on current page");Check(List.Items.Count==49&&!List.Items.Cast<object>().Any(x=>Id(x)=="p2-1"),"Confirmed trash removes only successful row");Check(Selected.SetEquals(new[]{"p2-2"}),"Partial failure retains only failed selection");Check(((TextBlock)Get("commsStatus")).Text.Contains("1 of 2 confirmed"),"Partial result status reports actual confirmed count");Check(((TextBlock)Get("commsBody")).Text.Contains("Not confirmed moved"),"Failed item shown in results");
         handler.FailId=null;Trash();Check(handler.Trashed.SequenceEqual(new[]{"p2-1","p2-2","p2-2"}),"Retry targets failed subset only");Check(Selected.Count==0&&List.Items.Count==48,"Successful retry clears selection and removes failed row");Check(((TextBlock)Get("commsStatus")).Text.Contains("1 of 1 confirmed"),"Successful retry status accurate");
+        Load(a);handler.FailFolderCreate=true;((TextBox)window.FindName("CommsFolderName")).Text="Uncertain folder";Call("CreateMailFolder");
+        var folderWrites=handler.FolderCreateAttempts;((TextBox)window.FindName("CommsFolderName")).Text="Different folder";Call("CreateMailFolder");
+        Check(handler.FolderCreateAttempts==folderWrites&&((TextBox)window.FindName("CommsFolderName")).IsReadOnly,"Uncertain folder creation blocks changed request and repeated provider writes");
+        Check(((TextBlock)Get("commsStatus")).Text.Contains("unconfirmed"),"Uncertain folder never reports saved or recoverable by blind retry");
         wt.GetField("closingWorkspace",F).SetValue(root,true);assistant.Close();window.Close();client.Dispose();app.Shutdown();Console.WriteLine("Native mailbox: "+checks+" checks passed through actual paging/checkbox/cache/review/trash handlers with synthetic HTTP only; no inbox changes or network sockets.");return 0;
     }
 }

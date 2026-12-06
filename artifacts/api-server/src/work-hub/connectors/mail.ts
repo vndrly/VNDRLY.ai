@@ -112,11 +112,11 @@ function pageGraph(
     throw new ConnectorError("invalid_cursor", 400);
   return prefix + query;
 }
-export async function inboxSummary(p: Provider, t: string) {
+export async function inboxSummary(p: Provider, t: string, folder?: string) {
   assertMail(p);
   const value = p === "gmail"
-    ? await gmail(t, "/labels/INBOX")
-    : await graph(t, "/me/mailFolders/inbox?$select=id,totalItemCount,unreadItemCount");
+    ? await gmail(t, "/labels/" + segment(folder || "INBOX"))
+    : await graph(t, "/me/mailFolders/" + segment(folder || "inbox") + "?$select=id,totalItemCount,unreadItemCount");
   return { total: p === "gmail" ? value.messagesTotal : value.totalItemCount, unread: (p === "gmail" ? value.messagesUnread : value.unreadItemCount) ?? 0 };
 }
 // Resolve Outlook system-folder identities rather than guessing from display names.
@@ -202,6 +202,18 @@ export async function folders(
     })),
     next: nextGraph(r, path),
   };
+}
+export const folderNameSchema = z.string().trim().min(1).max(200).refine(value => !/[\r\n\x00-\x1f]/.test(value));
+export async function createFolder(p: Provider, t: string, name: string, parent?: string) {
+  assertMail(p);
+  name = folderNameSchema.parse(name);
+  if (p === "gmail") {
+    const result = await gmail(t, "/labels", "POST", { name, labelListVisibility: "labelShow", messageListVisibility: "show" });
+    return { id: result.id, name: result.name, children: 0, kind: "user" };
+  }
+  const path = parent ? `/me/mailFolders/${segment(parent)}/childFolders` : "/me/mailFolders";
+  const result = await graph(t, path, "POST", { displayName: name });
+  return { id: result.id, name: result.displayName, children: result.childFolderCount || 0, kind: "user" };
 }
 export async function folderCounts(p: Provider, t: string, parent?: string, cursor?: string) {
   const result = await folders(p, t, parent, cursor);

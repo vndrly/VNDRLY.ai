@@ -82,3 +82,13 @@ Never report all workflows complete from representative cases alone.
 The reproducible development inventory and source references are stored in the
 local `askv-full-ui` evidence directory. Its broad lexical occurrence totals are
 an investigation index, not a certification score.
+
+## December 6 third-pass reconciliation
+
+The earlier inventory and coverage matrix are historical snapshots, not current completion certificates. The old focus-only web-control and missing employee-control findings were repaired in the current candidate. Actual model-to-durable-save chains are evidenced by the isolated task run 47621274577 and employee run 47624039880; neither implies complete runtime coverage of every form or physical device.
+
+The current V/WIN follow-up adds a single-row Conversation heading with New, Archive dropdown, archive-current, and PDF icons. Current text is retained locally with Windows-user encryption and actor/membership/company/role scoping until explicit New; archived text opens read-only. Pending tool actions are not replayed from stored text. The synthetic desktop harness covers restore, archive listing, account isolation and New, separately from the fresh-process encrypted-store test.
+
+Email folder selection defaults to Inbox and uses provider folder identities for standard/custom/nested folders, search, paging, counts and Mark all as read. Folder creation requires exact provider-ID readback; uncertain creation is explicitly unconfirmed and does not repeat a provider write. YouTube retains the same media inset when main is maximized before opening it.
+
+Release publication, installed-package verification, physical microphone/device behavior and exhaustive per-form coverage remain separate evidence gates. The release ledger records the exact final candidate and publication outcomes. Native VPS transcription remains unavailable until the deferred capacity benchmark passes; no company policy was enabled by these checks.

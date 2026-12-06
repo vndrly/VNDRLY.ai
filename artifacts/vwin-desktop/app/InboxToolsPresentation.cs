@@ -45,6 +45,7 @@ internal sealed partial class WorkHubDesk
         inboxMarkAllRead=Find<Button>("CommsMailMarkAllRead");
         Bind("CommsMailMarkAllRead",MarkInboxRead);
         inboxSort=Find<Button>("CommsMailSort");inboxCounts=Find<TextBlock>("CommsMailCounts");
+        InitializeMailFolders();
         inboxSearch.MaxLength=500;
         inboxSearch.TextChanged+=(sender,args)=>{
             if(resettingInboxSearch||loadedMailbox==null)return;
@@ -69,6 +70,7 @@ internal sealed partial class WorkHubDesk
     }
     private void ResetInboxTools()
     {
+        ResetMailFolders();
         ++inboxCountsGeneration;inboxToolsAccount=null;inboxSearchApplied="";inboxOldest=false;
         inboxSearchDebounce.Stop();inboxSearchSession=null;inboxSearchAccount=null;
         if(inboxSearch!=null){resettingInboxSearch=true;inboxSearch.Clear();resettingInboxSearch=false;}
@@ -87,6 +89,7 @@ internal sealed partial class WorkHubDesk
         var header=inboxSearch.Parent as FrameworkElement;
         if(header!=null)header.Visibility=shown?Visibility.Visible:Visibility.Collapsed;
         foreach(var control in new FrameworkElement[]{inboxSearch,inboxSearchButton,inboxSort,inboxCounts,inboxMarkAllRead})control.Visibility=shown?Visibility.Visible:Visibility.Collapsed;
+        UpdateMailFolders(shown);
         bool ready=shown&&!mailboxLoading&&!mailboxTrashing&&!inboxFavoriting;
         bool outlookSearch=shown&&WorkHubApi.Text(loadedMailbox.Fields,"provider")=="outlook"&&inboxSearchApplied.Length>0;
         inboxSearchButton.IsEnabled=ready;inboxMarkAllRead.IsEnabled=ready;
@@ -99,13 +102,13 @@ internal sealed partial class WorkHubDesk
     private string InboxMailboxSearchPath(CommsItem account,bool urgent)
     {
         bool gmail=WorkHubApi.Text(account.Fields,"provider")=="gmail";
-        string folder=gmail?(urgent?"IMPORTANT":"INBOX"):"inbox";
+        string folder=SelectedMailFolder(account,urgent);
         string query=inboxSearchApplied;
         if(!gmail){
             query=query.Length==0?"":"\""+query.Replace("\\","\\\\").Replace("\"","\\\"")+"\"";
             if(urgent)query=query.Length==0?"importance:high":"importance:high AND "+query;
         }
-        return Mailbox(account)+"/messages?folder="+folder+"&limit=50"+InboxToolsContract.Query(query,inboxOldest);
+        return Mailbox(account)+"/messages?folder="+Uri.EscapeDataString(folder)+"&limit=50"+InboxToolsContract.Query(query,inboxOldest);
     }
     private async Task ApplyInboxSearch()
     {
@@ -128,7 +131,7 @@ internal sealed partial class WorkHubDesk
         var session=desktopSession;int generation=++inboxCountsGeneration;
         inboxCounts.Text="Checking counts…";
         try{
-            var summary=await api.CommunicationsRead(Mailbox(account)+"/inbox-summary");
+            var summary=await api.CommunicationsRead(Mailbox(account)+"/inbox-summary"+(IsDefaultMailFolder(account)?"":"?folder="+Uri.EscapeDataString(SelectedMailFolder(account,false))));
             if(generation!=inboxCountsGeneration||!ReferenceEquals(session,desktopSession)||loadedMailbox==null||loadedMailbox.Id!=account.Id||!MailboxScopeCurrent())return;
             inboxCounts.Text=InboxToolsContract.Counts(summary);
         }catch(Exception){
@@ -166,8 +169,8 @@ internal sealed partial class WorkHubDesk
         try{
             while(true){
                 if(!ReferenceEquals(session,desktopSession)||generation!=mailboxGeneration||!MailboxScopeCurrent())return;
-                string folder=WorkHubApi.Text(account.Fields,"provider")=="gmail"?"INBOX":"inbox";
-                var response=await InboxReadRequest(Mailbox(account)+"/messages?folder="+folder+"&limit=50&sort=newest"+(cursor==null?"":"&cursor="+Uri.EscapeDataString(cursor)),false,session,generation);
+                string folder=SelectedMailFolder(account,false);
+                var response=await InboxReadRequest(Mailbox(account)+"/messages?folder="+Uri.EscapeDataString(folder)+"&limit=50&sort=newest"+(cursor==null?"":"&cursor="+Uri.EscapeDataString(cursor)),false,session,generation);
                 foreach(var message in WorkHubApi.Rows(response,"items")){
                     if(!ReferenceEquals(session,desktopSession)||generation!=mailboxGeneration||!MailboxScopeCurrent())return;
                     string id=WorkHubApi.Text(message,"id");

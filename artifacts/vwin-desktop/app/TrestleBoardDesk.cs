@@ -322,7 +322,7 @@ internal sealed partial class WorkHubDesk
         if (!parkedMedia.TryGetValue(view,out cleanup)) return;
         parkedMedia.Remove(view);
         ShowRightProjection("Media",null,view,cleanup);
-        if (youtubeMedia != null && youtubeMedia.View == view) view.Margin = new Thickness(0);
+
     }
 
     private void DisposeParkedMedia()
@@ -772,7 +772,7 @@ internal sealed partial class WorkHubDesk
             if (youtubeMedia == pane) youtubeMedia = null;
             if (pane.Player != null) pane.Player.Dispose();
         });
-        pane.View.Margin = new Thickness(0);
+        pane.View.Margin = new Thickness(8,0,8,8);
         youtubeMedia = pane;
         RefreshHeaderPaneActiveState();
         return pane;

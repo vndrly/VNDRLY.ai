@@ -99,7 +99,12 @@ internal sealed partial class WorkHubDesk
     private async Task LoadMailboxPage(CommsItem account,int direction)
     {
         if(mailboxTrashing||inboxFavoriting||MailboxReviewPending())return;
+        var requestedSession=desktopSession;var requestedMode=commsMode;
         PrepareInboxToolsForMailbox(account);
+        int requestedGeneration=mailboxGeneration;
+        await EnsureMailFolders(account);
+        var requestedAccount=commsAccount.SelectedItem as CommsItem;
+        if(!ReferenceEquals(requestedSession,desktopSession)||requestedMode!=commsMode||requestedGeneration!=mailboxGeneration||requestedAccount==null||requestedAccount.Id!=account.Id)return;
         var urgent=commsMode=="urgent";var mode=commsMode;var session=desktopSession;
         if(direction!=0&&!mailboxPage.Matches(session,account.Id,urgent))return;
         if(direction==0){mailboxPage.Reset(session,account.Id,urgent);loadedMailbox=account;}
@@ -119,7 +124,7 @@ internal sealed partial class WorkHubDesk
             var rows=MailRows(account,response).Take(50).ToList();
             foreach(var row in rows)row.CanSelectMail=true;
             mailboxPage.Accept(direction,cursor,WorkHubApi.Text(response,"next"),rows.Select(row=>row.Id));
-            loadedMailbox=account;SetCommsItems(rows,urgent?"important messages in this mailbox":"inbox messages");
+            loadedMailbox=account;SetCommsItems(rows,urgent?"important messages in this mailbox":CurrentMailFolderName()+" messages");
             await RefreshInboxCounts(account);
         }catch(WorkHubRequestException error){
             if(generation==mailboxGeneration&&ReferenceEquals(session,desktopSession)){

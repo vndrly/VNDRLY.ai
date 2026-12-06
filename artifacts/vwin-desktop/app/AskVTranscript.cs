@@ -81,6 +81,7 @@ internal sealed partial class WorkHubDesk
             transcriptMessages.Children.RemoveAt(0);
         if (follow)
             transcriptScroll.ScrollToEnd();
+        PersistCurrentConversation();
     }
 
     private void OpenTranscriptLink(Uri uri)
