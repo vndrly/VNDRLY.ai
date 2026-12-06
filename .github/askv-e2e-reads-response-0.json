@@ -1,0 +1,25 @@
+{
+  "requestHash": "743afd3ba32251265edf0b9780e552e1f702f0ef3cc13da4021cb27c2bccd220",
+  "requestSource": "0fd714b79b830b8cd6bd7a57b5471f804a939ca1",
+  "response": {
+    "content": [
+      {
+        "type": "tool_use",
+        "id": "call_a4f59209c9134c61b9053029a30597a9",
+        "name": "query_asset_custody",
+        "input": {},
+        "caller": {
+          "type": "direct"
+        }
+      }
+    ],
+    "stop_reason": "tool_use",
+    "model": "gpt-6.1-sol",
+    "usage": {
+      "input_tokens": 10547,
+      "output_tokens": 17,
+      "cache_creation_input_tokens": null,
+      "cache_read_input_tokens": 0
+    }
+  }
+}
