@@ -1522,7 +1522,8 @@
       "no_operating_area": "Vendor hasn't published an operating area yet.",
       "out_of_radius": "This vendor's operating area doesn't reach the site.",
       "no_access": "You don't have access to this vendor.",
-      "staff_profile_link_failed": "Unable to link the staff profile. Check the company membership and existing account email."
+      "staff_profile_link_failed": "Unable to link the staff profile. Check the company membership and existing account email.",
+      "staff_profile_action_failed": "The staff profile action could not be completed. Check your access and review the latest saved details before retrying."
     },
     "accounting": {
       "invalid_id_or_vendor_id": "That accounting connection or vendor ID isn't valid.",
