@@ -144,3 +144,9 @@ it("keeps a 503 bootstrap unresolved until the server confirms an expired sessio
   expect(screen.getByText('Sign in required')).toBeTruthy();
  }finally{vi.useRealTimers();}
 });
+it('preserves signed issuance and session version for reviewed operation recovery',async()=>{
+ vi.stubGlobal('fetch',vi.fn(async()=>Response.json({...account,iat:111,sv:7})));
+ function Claims(){const {user}=useAuth();return <p>{user?`${user.iat}:${user.sv}`:'loading'}</p>;}
+ render(<AuthProvider><Claims/></AuthProvider>);
+ await screen.findByText('111:7');
+});

@@ -15,7 +15,6 @@ import {
   loadSiteAssignmentAfe,
   syncSiteAfeToAssignments,
 } from "../lib/resolve-site-assignment-afe";
-import { backfillSiteAssignmentAfes } from "../lib/backfill-site-assignment-afes";
 import {
   CreateSiteLocationBody,
   GetSiteLocationParams,
@@ -39,7 +38,7 @@ import {
   DeleteSiteLocationParams,
 } from "@workspace/api-zod";
 import { sendResponse, sendResponseStatus } from "../lib/typed-response";
-import { randomBytes, randomUUID } from "crypto";
+import { randomBytes, randomUUID, createHash } from "crypto";
 import QRCode from "qrcode";
 import { getStateFromCoordinates } from "../utils/latlong-to-state";
 import { sendApiError } from "../lib/apiError";
@@ -255,6 +254,12 @@ router.post("/site-locations", async (req, res): Promise<void> => {
     const [target] = await db.select({partnerId:siteLocationsTable.partnerId}).from(siteLocationsTable).where(eq(siteLocationsTable.id,gateLink.targetSiteId));
     if (!target || target.partnerId !== parsed.data.partnerId) {sendApiError(res,400,"gate_links.partner_mismatch","Linked sites must belong to the same partner");return;}
   }
+  const operationParsed=z.object({operationId:z.uuid().optional(),expectedActor:z.string().optional()}).refine(value=>!value.operationId||!!value.expectedActor).safeParse(req.body);
+  if(!operationParsed.success){sendValidationFailed(res,operationParsed.error);return;}
+  const operationId=operationParsed.data.operationId;
+  if(operationParsed.data.expectedActor && operationParsed.data.expectedActor!==JSON.stringify([session.userId,session.role,session.partnerId,session.activeMembershipId,session.iat])){sendApiError(res,409,'site_location.actor_changed','Site review actor or company session changed');return;}
+  const operationBinding=createHash('sha256').update(JSON.stringify([session.userId,session.role,session.activeMembershipId,session.partnerId,session.membershipRole,session.sv])).digest('hex');
+  const commandHash=createHash('sha256').update(JSON.stringify({data:parsed.data,gateLink})).digest('hex');
   const siteCode = generateSiteCode();
   const autoState = parsed.data.state || getStateFromCoordinates(parsed.data.latitude, parsed.data.longitude);
   // Strip the auto-assign flag before insert — it's a request-only hint
@@ -267,7 +272,21 @@ router.post("/site-locations", async (req, res): Promise<void> => {
   // default a human partner would.
   const radiusToWrite =
     siteValues.siteRadiusMeters == null ? 1609 : siteValues.siteRadiusMeters;
-  const site = await db.transaction(async tx => {
+  let replayed=false;
+  let site: typeof siteLocationsTable.$inferSelect;
+  try {site = await db.transaction(async tx => {
+    if(operationId){
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`site_create:${session.userId}:${operationId}`},0))`);
+      const receipts=await tx.execute(sql`SELECT owner_org_id,result_json FROM work_hub_client_operations WHERE user_id=${session.userId} AND command_kind='site_location.create' AND operation_id=${operationId} FOR UPDATE`);
+      const receipt=receipts.rows[0] as {owner_org_id:number;result_json:{binding:string;commandHash:string;siteId:number}}|undefined;
+      if(receipt){
+        if(Number(receipt.owner_org_id)!==parsed.data.partnerId||receipt.result_json.binding!==operationBinding||receipt.result_json.commandHash!==commandHash)throw Object.assign(Error('Site operation binding changed'),{status:409});
+        const [existing]=await tx.select().from(siteLocationsTable).where(and(eq(siteLocationsTable.id,receipt.result_json.siteId),eq(siteLocationsTable.partnerId,parsed.data.partnerId)));
+        if(!existing)throw Object.assign(Error('Saved site is no longer available'),{status:409});
+        replayed=true;return existing;
+      }
+    }
+
     let gateLinkId: string | null = gateLink ? randomUUID() : null;
     let gateLinkName: string | null = gateLink?.name ?? null;
     if (gateLink?.targetSiteId) {
@@ -278,27 +297,22 @@ router.post("/site-locations", async (req, res): Promise<void> => {
       await tx.update(siteLocationsTable).set({gateLinkId,gateLinkName}).where(eq(siteLocationsTable.id,target.id));
     }
     const [created] = await tx.insert(siteLocationsTable).values({...siteValues,siteRadiusMeters:radiusToWrite,siteCode,state:autoState,gateLinkId,gateLinkName}).returning();
-    return created;
-  });
-
-  // Hybrid auto-assign (caller opt-in): clone every (vendor, work_type)
-  // pair already approved on this partner into site_work_assignments so
-  // every approved vendor's field crews see the new site on mobile
-  // without the partner having to re-assign each one. The unique index
-  // on (vendor_id, work_type_id, site_location_id) is a hard guard, so we
-  // ON CONFLICT DO NOTHING to stay idempotent under retry.
-  if (autoAssignAllVendors === true) {
-    await db.execute(sql`
-      INSERT INTO site_work_assignments (site_location_id, work_type_id, vendor_id)
-      SELECT ${site.id}, work_type_id, vendor_id
-      FROM partner_vendor_work_type_approvals
-      WHERE partner_id = ${parsed.data.partnerId}
-      ON CONFLICT (vendor_id, work_type_id, site_location_id) DO NOTHING
+    // Commit the reviewed create and its vendor coverage together with the receipt.
+    // A replay returns the committed ID and never repeats a later coverage grant.
+    if(autoAssignAllVendors===true)await tx.execute(sql`
+      INSERT INTO site_work_assignments (site_location_id,work_type_id,vendor_id,afe)
+      SELECT ${created.id},work_type_id,vendor_id,NULLIF(btrim(${created.afe}), '')
+      FROM partner_vendor_work_type_approvals WHERE partner_id=${parsed.data.partnerId}
+      ON CONFLICT (vendor_id,work_type_id,site_location_id) DO NOTHING
     `);
-    await backfillSiteAssignmentAfes({ siteLocationId: site.id });
+    if(operationId)await tx.execute(sql`INSERT INTO work_hub_client_operations(user_id,command_kind,operation_id,owner_org_type,owner_org_id,result_json,applied_at) VALUES(${session.userId},'site_location.create',${operationId},'partner',${parsed.data.partnerId},${JSON.stringify({binding:operationBinding,commandHash,siteId:created.id})}::jsonb,now())`);
+    return created;
+  });}catch(error){
+    if((error as {status?:number}).status===409){sendApiError(res,409,'site_location.operation_changed',error instanceof Error?error.message:'Site operation changed');return;}
+    throw error;
   }
 
-  try {
+  if(!replayed)try {
     await persistSiteTaxJurisdiction(
       site.id,
       site.latitude,

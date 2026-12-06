@@ -44,6 +44,7 @@ export interface MembershipSummary {
 
 interface AuthUser {
   iat?: number;
+  sv?: number;
   offlineOnly?: boolean;
   managedSubcontractor?: import("@/lib/managed-subcontractor-access").ManagedSubcontractor;
   userId: number;
@@ -100,6 +101,7 @@ type RawMembership = {
 
 type RawAuthResponse = {
   iat?: unknown;
+  sv?: unknown;
   managedSubcontractor?: unknown;
   userId?: unknown;
   id?: unknown;
@@ -161,6 +163,7 @@ function fromResponse(input: unknown): AuthUser {
       : null;
   return {
     userId: Number(data.userId ?? data.id ?? 0),
+    sv: typeof data.sv === "number" && Number.isFinite(data.sv) ? data.sv : undefined,
     iat: typeof data.iat === "number" && Number.isFinite(data.iat) ? data.iat : undefined,
     role,
     displayName: typeof data.displayName === "string" ? data.displayName : "",

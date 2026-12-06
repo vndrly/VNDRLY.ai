@@ -25,7 +25,11 @@ describe('shared Library options across views',()=>{
   await audience.result.current.query.refetch();
   await waitFor(()=>expect(files.result.current.data?.files).toEqual(options.files));
   expect(audience.result.current.data?.groups).toEqual(options.groups);
-  expect(client.getQueryData(['form-campaign','/library/options','1:3:vendor:7'])).toEqual(options);
+  const scopedEntries=client.getQueriesData({queryKey:['form-campaign','/library/options']});
+  expect(scopedEntries).toHaveLength(1);
+  expect(scopedEntries[0][0]).toEqual(['form-campaign','/library/options',files.result.current.identity]);
+  expect(audience.result.current.identity).toBe(files.result.current.identity);
+  expect(scopedEntries[0][1]).toEqual(options);
   client.clear();
  });
 });

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { queryOptions, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod/v4";
 import { workHubCommandResultSchema } from "@workspace/api-zod";
@@ -24,13 +24,15 @@ export function campaignReadIdentity(user?: { userId?: number; activeMembershipI
 
 export function useCampaign<T>(path: string, parse: (value: unknown) => T, enabled = true, backgroundReads = false) {
   const queryClient = useQueryClient();
+  const [,setCheckpointVersion] = useState(0);
   const { user } = useAuth(),
     owner: WorkHubOwner | null = user?.partnerId
       ? { type: "partner", id: user.partnerId }
       : user?.vendorId
         ? { type: "vendor", id: user.vendorId }
         : null,
-    identity = campaignReadIdentity(user),
+    recoveryIdentity = JSON.stringify([campaignReadIdentity(user),user?.role,user?.sv]),
+    identity = JSON.stringify([recoveryIdentity,user?.iat]),
     current = useRef(identity);
   current.current = identity;
   const view = `${identity}:${path}`,
@@ -42,9 +44,19 @@ export function useCampaign<T>(path: string, parse: (value: unknown) => T, enabl
     body: string;
     identity: string;
     view: string;
+    durable?: boolean;
+    recoveryView?: string;
   } | null>(null);
+  const recoveryView = `${recoveryIdentity}:${path}`;
+  const checkpointKey = `askv:campaign-operation:v1:${recoveryView}`;
+  const restoreAttempt = () => {
+    try {const raw=localStorage.getItem(checkpointKey);if(!raw)return null;const saved=JSON.parse(raw);
+      if(saved.recoveryView!==recoveryView || !saved.durable || typeof saved.body!=="string" || !JSON.parse(saved.body).operationId)throw Error("Invalid campaign checkpoint");
+      return {...saved,identity,view} as NonNullable<typeof attempt.current>;
+    } catch { throw Error("Campaign recovery checkpoint cannot be read. Resolve it before creating another poll."); }
+  };
   useEffect(() => {
-    attempt.current = null;
+    attempt.current = restoreAttempt();
     completion.current = undefined;
     return () => {
       completion.current = undefined;
@@ -66,8 +78,10 @@ export function useCampaign<T>(path: string, parse: (value: unknown) => T, enabl
       payload: unknown;
       version?: number;
       method?: string;
+      durable?: boolean;
     }) => {
       if (!owner) throw Error("Current company required");
+      if(q.durable && !attempt.current)attempt.current=restoreAttempt();
       if (
         attempt.current &&
         (attempt.current.path !== q.path ||
@@ -85,9 +99,13 @@ export function useCampaign<T>(path: string, parse: (value: unknown) => T, enabl
           ),
           identity,
           view,
+          durable:q.durable,
+          recoveryView,
         };
       const request = attempt.current;
+      if(request.identity!==identity || request.view!==view)throw Error("Account or form changed");
       try {
+        if(request.durable)localStorage.setItem(checkpointKey,JSON.stringify(request));
         const result = workHubCommandResultSchema(
           z.record(z.string(), z.unknown()),
         ).parse(
@@ -103,7 +121,7 @@ export function useCampaign<T>(path: string, parse: (value: unknown) => T, enabl
           throw Error("Account changed");
         if (result.operationId !== JSON.parse(request.body).operationId)
           throw Error("Saved operation could not be verified");
-        attempt.current = null;
+        if(!request.durable)attempt.current = null;
         const refresh = query.refetch();
         if (!backgroundReads) await refresh;
         if (request.path.startsWith("/library/"))
@@ -113,7 +131,7 @@ export function useCampaign<T>(path: string, parse: (value: unknown) => T, enabl
       } catch (e) {
         if (request.identity === current.current) {
           const status = (e as { status?: number }).status;
-          if (status && status >= 400 && status < 500) attempt.current = null;
+          if (!request.durable && status && status >= 400 && status < 500) attempt.current = null;
         }
         throw e;
       }
@@ -135,6 +153,8 @@ export function useCampaign<T>(path: string, parse: (value: unknown) => T, enabl
   const readStatus = (query.error as { status?: number } | null)?.status;
   const discardReadData = query.isError && (!backgroundReads || readStatus === 401 || readStatus === 403 || readStatus === 404);
   return {
+    pendingRequest: attempt.current ? {...attempt.current,payload:JSON.parse(attempt.current.body).payload} : null,
+    acknowledge: () => {if(attempt.current?.durable)localStorage.removeItem(checkpointKey);attempt.current=null;setCheckpointVersion(value=>value+1);},
     send,
     sendAsync: (request: Parameters<typeof mutation.mutate>[0]) =>
       mutation.mutateAsync(request),

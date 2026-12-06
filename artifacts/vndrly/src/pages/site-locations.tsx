@@ -2,7 +2,7 @@ import "./site-locations.css";
 import PageHistoryLink from "@/components/page-history-link";
 import { ContentCardHeader } from "@/components/ui/card";
 import GateLinkFields, { emptyGateLink, gateLinkPayload } from "@/components/gate-link-fields";
-import { useState, useMemo, useRef } from "react";
+import { useState, useMemo, useRef, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useListSiteLocations, useListSiteOfferPreviews, useCreateSiteLocation, useUpdateSiteLocation, useListPartners, getListSiteLocationsQueryKey, getListSiteOfferPreviewsQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -28,6 +28,8 @@ import { SiteLocationMap } from "@/components/site-location-map";
 import { forwardGeocode, reverseGeocode } from "@/lib/geocoding";
 import { useAuth } from "@/hooks/use-auth";
 import { reactivateSiteLocation, useSafetyCapabilities } from "@/lib/safety-api";
+import { registerAskVFormControl } from "@/lib/askv-form-controls";
+import { createSiteSaveControl } from "@/lib/askv-site-save";
 import GreenV2Button from "@/components/green-v2-button";
 
 // Field-ops default geofence: 1 mile (1,609 m). Picked because well
@@ -354,8 +356,56 @@ export default function SiteLocations({ embedded = false }: { embedded?: boolean
   const allFilteredSelected =
     filteredSites.length > 0 && filteredSites.every((s) => selectedIds.has(s.id));
 
+  const siteFormElement = useRef<HTMLFormElement>(null);
+  const [siteFormNode,setSiteFormNode]=useState<HTMLFormElement|null>(null);
+  const bindSiteForm=useCallback((element:HTMLFormElement|null)=>{siteFormElement.current=element;setSiteFormNode(element);},[]);
+  const pendingScope=JSON.stringify([user?.userId,user?.role,user?.partnerId,user?.activeMembershipId,user?.sv]);
+  const actor = JSON.stringify([user?.userId,user?.role,user?.partnerId,user?.activeMembershipId,user?.iat]);
+  useEffect(()=>{setOpen(false);setForm(emptyForm(initialPartnerId));setGateLink(emptyGateLink);forwardReqIdRef.current++;reverseReqIdRef.current++;},[actor]);
+  const canCreate = user?.role === "admin" || (isPartner && user?.availableMemberships?.some(m => m.id === user.activeMembershipId && m.role === "admin"));
+  const draftContext = JSON.stringify({actor,pendingScope,open,form,gateLink});
+  const latest = useRef({actor,pendingScope,open,form,gateLink,draftContext,canCreate});
+  latest.current={actor,pendingScope,open,form,gateLink,draftContext,canCreate};
+  useEffect(()=>{
+    if(!open)return;
+    try {const command=JSON.parse(localStorage.getItem(`askv:site-create:${pendingScope}`)||'null');
+      if(command?.payload && command.snapshot){const reviewed=JSON.parse(command.snapshot);if(reviewed.pendingScope===pendingScope && reviewed.form && reviewed.gateLink){setForm(reviewed.form);setGateLink(reviewed.gateLink);}}
+
+    }catch{/* An unreadable checkpoint must not authorize a save. */}
+  },[open,actor]);
+  useEffect(() => {
+    if (!open) return;
+    const element=siteFormElement.current?.querySelector<HTMLElement>('[data-testid="button-submit-site"]');
+    if (!element) return;
+    const control=createSiteSaveControl({element,actor,pendingScope,
+      recoverySnapshot:()=>JSON.stringify({pendingScope:latest.current.pendingScope,form:latest.current.form,gateLink:latest.current.gateLink}),
+      available:()=>latest.current.open && latest.current.actor===actor && !!latest.current.canCreate && !!siteFormElement.current?.checkValidity(),
+      snapshot:()=>latest.current.draftContext,
+      payload:()=>{const {form:f,gateLink:g}=latest.current;return {partnerId:Number(f.partnerId),name:f.name,address:f.address,latitude:Number(f.latitude),longitude:Number(f.longitude),siteRadiusMeters:f.siteRadiusMeters.trim()?Number(f.siteRadiusMeters):null,photoUrl:f.photoUrl,afe:f.afe.trim()||null,autoAssignAllVendors:f.autoAssignAllVendors,gateLink:gateLinkPayload(g)};},
+      onSaved:()=>{void queryClient.invalidateQueries({queryKey:getListSiteLocationsQueryKey()});setOpen(false);setForm(emptyForm(initialPartnerId));setGateLink(emptyGateLink);}
+    });
+    return registerAskVFormControl(element,control);
+  },[open,actor,siteFormNode]);
+  useEffect(()=>{
+    if(!open)return;
+    const cleanups:Array<()=>void>=[];
+    const bind=(id:string,control:Parameters<typeof registerAskVFormControl>[1])=>{const el=siteFormElement.current?.querySelector<HTMLElement>(`[data-testid="${id}"]`);if(el)cleanups.push(registerAskVFormControl(el,control));};
+    const available=()=>latest.current.open && latest.current.actor===actor && !!latest.current.canCreate;
+    const textFields={"input-site-name":"name","input-address":"address","input-latitude":"latitude","input-longitude":"longitude","input-create-afe":"afe","input-create-radius-meters":"siteRadiusMeters"} as const;
+    for(const [id,key] of Object.entries(textFields))bind(id,{kind:'text',run:value=>{if(!available())return {ok:false,message:'Site draft unavailable'};setForm(prev=>({...prev,[key]:value}));return {ok:true,message:'Site draft updated. Nothing saved.'};}});
+    if(!isPartner)bind('select-partner',{kind:'choice',options:()=>partners?.map(p=>p.name)??[],run:value=>{const matches=partners?.filter(p=>p.name===value||String(p.id)===value)??[];if(!available()||matches.length!==1)return {ok:false,message:'Choose one available partner'};setForm(prev=>({...prev,partnerId:String(matches[0].id)}));return {ok:true,message:'Partner draft updated. Nothing saved.'};}});
+    bind('checkbox-auto-assign-vendors',{kind:'toggle',options:()=>['true','false'],run:value=>{if(!available()||!['true','false'].includes(value))return {ok:false,message:'Choose true or false'};setForm(prev=>({...prev,autoAssignAllVendors:value==='true'}));return {ok:true,message:'Vendor assignment draft updated. Nothing saved.'};}});
+    bind('button-site-new-gate-link',{kind:'button',saves:false,options:()=>['activate'],run:value=>{if(!available()||value!=='activate')return {ok:false,message:'Site draft unavailable'};setGateLink(prev=>({...prev,mode:prev.mode==='new'?'none':'new'}));return {ok:true,message:'Linked gate draft updated. Nothing saved.'};}});
+    const candidates=(sites??[]).filter(site=>site.partnerId===Number(form.partnerId));
+    bind('button-site-existing-gate-link',{kind:'button',saves:false,options:()=>['activate'],run:value=>{if(!available()||!candidates.length||value!=='activate')return {ok:false,message:'No eligible linked site'};setGateLink(prev=>({...prev,mode:prev.mode==='existing'?'none':'existing'}));return {ok:true,message:'Linked gate draft updated. Nothing saved.'};}});
+    bind('input-site-gate-link-name',{kind:'text',run:value=>{if(!available())return {ok:false,message:'Site draft unavailable'};setGateLink(prev=>({...prev,name:value}));return {ok:true,message:'Linked gate name drafted. Nothing saved.'};}});
+    bind('select-site-gate-link-target',{kind:'choice',options:()=>candidates.map(site=>site.name),run:value=>{const matches=candidates.filter(site=>site.name===value||String(site.id)===value);if(!available()||matches.length!==1)return {ok:false,message:'Choose one eligible linked site'};setGateLink(prev=>({...prev,targetSiteId:String(matches[0].id)}));return {ok:true,message:'Linked gate target drafted. Nothing saved.'};}});
+    return ()=>cleanups.forEach(clean=>clean());
+  },[open,actor,siteFormNode,partners,isPartner,gateLink.mode,sites,form.partnerId]);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if(localStorage.getItem(`askv:site-create:${pendingScope}`)){toast({title:'A site save is unresolved. Recover the exact Ask V operation before submitting another site.',variant:'destructive'});return;}
     const radiusTrim = form.siteRadiusMeters.trim();
     const radiusNum = radiusTrim === "" ? null : parseInt(radiusTrim, 10);
     if (radiusNum !== null && (Number.isNaN(radiusNum) || radiusNum < 1 || radiusNum > 10000)) {
@@ -444,11 +494,11 @@ export default function SiteLocations({ embedded = false }: { embedded?: boolean
           )}
         {!isVendor && <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
-            <PngPillButton color="brand" className="px-2" data-testid="button-add-site"><Plus className="w-4 h-4" />{t("siteLocations.addSite")}</PngPillButton>
+            <PngPillButton color="brand" className="px-2" data-testid="button-add-site" data-askv-action="activate" data-askv-saves="false"><Plus className="w-4 h-4" />{t("siteLocations.addSite")}</PngPillButton>
           </DialogTrigger>
           <DialogContent className="site-locations-dialog max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader><DialogTitle>{t("siteLocations.addSiteLocation")}</DialogTitle></DialogHeader>
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form ref={bindSiteForm} onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <Label>{t("siteLocations.partner")}</Label>
                 {isPartner ? (
@@ -470,10 +520,10 @@ export default function SiteLocations({ embedded = false }: { embedded?: boolean
               </div>
               <div>
                 <Label>{t("siteLocations.siteName")}</Label>
-                <Input data-testid="input-site-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+                <Input data-testid="input-site-name" data-askv-draft="true" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
               </div>
 
-              <GateLinkFields value={gateLink} onChange={setGateLink} partnerId={Number(form.partnerId) || undefined}
+              <GateLinkFields askVIds value={gateLink} onChange={setGateLink} partnerId={Number(form.partnerId) || undefined}
                 sites={(sites ?? []).map(site => ({id:site.id,name:site.name,partnerId:site.partnerId}))} disabled={createSite.isPending}/>
               <div className="flex justify-end">
                 <BrandPillButton
@@ -490,7 +540,7 @@ export default function SiteLocations({ embedded = false }: { embedded?: boolean
               <div>
                 <Label>{t("siteLocations.address")}</Label>
                 <Input
-                  data-testid="input-address"
+                  data-testid="input-address" data-askv-draft="true"
                   value={form.address}
                   onChange={(e) => setForm({ ...form, address: e.target.value })}
                   onBlur={handleAddressBlur}
@@ -506,7 +556,7 @@ export default function SiteLocations({ embedded = false }: { embedded?: boolean
                 <div>
                   <Label>{t("siteLocations.latitude")}</Label>
                   <Input
-                    data-testid="input-latitude"
+                    data-testid="input-latitude" data-askv-draft="true"
                     type="number"
                     step="any"
                     value={form.latitude}
@@ -518,7 +568,7 @@ export default function SiteLocations({ embedded = false }: { embedded?: boolean
                 <div>
                   <Label>{t("siteLocations.longitude")}</Label>
                   <Input
-                    data-testid="input-longitude"
+                    data-testid="input-longitude" data-askv-draft="true"
                     type="number"
                     step="any"
                     value={form.longitude}
@@ -532,7 +582,7 @@ export default function SiteLocations({ embedded = false }: { embedded?: boolean
               <div>
                 <Label>{t("siteLocations.afeOptional")}</Label>
                 <Input
-                  data-testid="input-create-afe"
+                  data-testid="input-create-afe" data-askv-draft="true"
                   type="text"
                   placeholder={t("siteLocations.afePlaceholder")}
                   value={form.afe}
@@ -546,7 +596,7 @@ export default function SiteLocations({ embedded = false }: { embedded?: boolean
               <div>
                 <Label>{t("siteLocations.radiusOptionalLabel")}</Label>
                 <Input
-                  data-testid="input-create-radius-meters"
+                  data-testid="input-create-radius-meters" data-askv-draft="true"
                   type="number"
                   inputMode="numeric"
                   min={1}

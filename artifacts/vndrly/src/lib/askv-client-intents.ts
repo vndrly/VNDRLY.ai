@@ -3,6 +3,7 @@ export type AskVClientIntent = {
   arguments?: Record<string, unknown>;
 };
 import { executeStaffProfileSave, staffProfileSaveOptions, staffProfileDraft, executeStaffProfileDraft } from "./askv-staff-profile-save";
+import {readAskVFormControl, executeAskVFormControl} from "./askv-form-controls";
 import { gateLogViewPath, waitForGateLogView, waitForGateMapView } from "@workspace/gate-booth";
 import { readAskVPageContext, readAskVWebControls, subscribeAskVPageContext } from "./askv-page-context";
 
@@ -34,6 +35,11 @@ export function clearAskVClientDrafts() { safetyDraft = null; }
 
 /** Gate Map acknowledgement requires its rendered page, not just pushState. */
 export async function applyAskVClientIntentVerified(intent: AskVClientIntent) {
+  if (intent.name === "focus_control") {
+    const matches = readAskVWebControls().filter(item => item.control.id === intent.arguments?.controlId);
+    if (matches.length === 1 && !matches[0].control.disabled && readAskVFormControl(matches[0].element) && intent.arguments?.value !== undefined)
+      return executeAskVFormControl(matches[0].element, intent.arguments.value);
+  }
   if (intent.name === "focus_control" && intent.arguments?.controlId === "staff-profile-save") {
     const matches = readAskVWebControls().filter(item => item.control.id === "staff-profile-save");
     if (matches.length !== 1 || matches[0].control.disabled || !staffProfileSaveOptions(matches[0].element)) return {ok:false,message:"The current employee save control is unavailable."};
@@ -162,6 +168,6 @@ declare global {
 }
 if (typeof window !== "undefined") window.__vndrlyAskVStaffControl = async (controlId, value) => {
   const matches = readAskVWebControls().filter(item=>item.control.id === controlId);
-  if (matches.length !== 1 || matches[0].control.disabled || !(staffProfileDraft(matches[0].element) || staffProfileSaveOptions(matches[0].element))) return {ok:false,message:"That registered employee control is unavailable in the current dialog."};
+  if (matches.length !== 1 || matches[0].control.disabled || !(staffProfileDraft(matches[0].element) || staffProfileSaveOptions(matches[0].element) || readAskVFormControl(matches[0].element))) return {ok:false,message:"That registered form control is unavailable in the current dialog."};
   return applyAskVClientIntentVerified({name:"focus_control",arguments:{controlId,value}});
 };

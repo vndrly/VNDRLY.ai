@@ -306,6 +306,8 @@ interface PngPillButtonProps {
   "aria-pressed"?: boolean;
   "aria-selected"?: boolean;
   "data-testid"?: string;
+  "data-askv-action"?: "activate";
+  "data-askv-saves"?: "false" | "true";
   "data-guidance-id"?: string;
 }
 
@@ -364,6 +366,8 @@ export function PngPillButton({
       )}
       style={exactPillHeight(height)}
       data-testid={props["data-testid"]}
+      data-askv-action={props["data-askv-action"]}
+      data-askv-saves={props["data-askv-saves"]}
       data-guidance-id={props["data-guidance-id"]}
       role={props.role}
       data-modal-pill-action={hasVisiblePillLabel(children) || undefined}

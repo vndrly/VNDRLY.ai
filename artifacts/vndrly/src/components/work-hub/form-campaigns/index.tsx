@@ -1,3 +1,5 @@
+import { registerAskVFormControl, executeAskVFormControl } from "@/lib/askv-form-controls";
+import { workHubRequest } from "@/lib/work-hub-client";
 import { CardHeading } from "@/components/ui/card-heading";
 import { FileText, Vote } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -117,9 +119,15 @@ export function CampaignEditor({
     [savedId, setSavedId] = useState<string | undefined>(id),
     [savedVersion, setSavedVersion] = useState<number | undefined>(version),
     [error, setError] = useState("");
+  const voiceReview = useRef<{token:string; identity:string; snapshot:string; expires:number} | null>(null);
+  const voiceBusy = useRef(false);
+  const voiceUnverified = useRef(false);
+  const voiceMounted = useRef(true);
+  useEffect(()=>{voiceMounted.current=true;return ()=>{voiceMounted.current=false;voiceReview.current=null;};},[]);
   const pendingConfig = useRef<FormCampaignConfig | null>(null);
   const pendingAction = useRef<"review" | "publish" | null>(null);
   const edit = (change: Partial<FormCampaignConfig>) => {
+    voiceReview.current = null;
     setReview(null);
     setConfig((c) => ({ ...c, ...change }));
   };
@@ -166,6 +174,8 @@ export function CampaignEditor({
   ) => (
     <label className={backgroundReads ? "hub-poll-choice" : "flex items-center gap-2"}>
       <input
+        id={`poll-toggle-${label.replace(/[^a-zA-Z0-9]+/g, "-").toLowerCase()}`}
+        data-askv-draft="true"
         type="checkbox"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
@@ -193,13 +203,99 @@ export function CampaignEditor({
       policyAttachmentId: null,
     });
   };
+  const timezoneOptions = Array.from(new Set([config.timezone, "UTC", ...((Intl as typeof Intl & { supportedValuesOf?: (key: string) => string[] }).supportedValuesOf?.("timeZone") ?? ["America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles", "America/Anchorage", "Pacific/Honolulu"])])).sort().map(zone => ({ value: zone, label: zone.replaceAll("_", " ") }));
   const kindSelector = (
-    <GateDropdown aria-label={t("formCampaignLabels.c006")} className="hub-poll-kind-trigger" value={config.kind} onValueChange={selectKind} options={kindOptions} />
+    <GateDropdown data-testid="poll-kind" aria-label={t("formCampaignLabels.c006")} className="hub-poll-kind-trigger" value={config.kind} onValueChange={selectKind} options={kindOptions} />
   );
+  useEffect(() => {
+    const cleanups: Array<() => void> = [];
+    const attach = () => {
+    cleanups.splice(0).forEach(cleanup=>cleanup());
+    const bind = (id: string, control: Parameters<typeof registerAskVFormControl>[1]) => {
+      const element = document.getElementById(id) ?? document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+      if (element) cleanups.push(registerAskVFormControl(element, control));
+    };
+    const text = (id: string, change: (value:string)=>void) => bind(id, {kind:"text", run(value) {
+      if (voiceBusy.current || api.uncertain) return {ok:false,message:"Resolve the pending save first."};
+      voiceReview.current = null; change(value); return {ok:true,message:"Poll draft updated; nothing saved."};
+    }});
+    text("poll-title", value=>edit({title:value}));
+    text("poll-description", value=>edit({description:value}));
+    text("poll-question", value=>edit({question:value}));
+    text("poll-choices", value=>{setChoiceText(value);setReview(null);});
+    text("poll-max-selections", value=>edit({maxSelections:Number(value)}));
+    text("poll-duration", value=>edit({durationHours:Number(value)}));
+    text("poll-reminder-hours", value=>edit({reminderHours:Number(value)}));
+    bind("poll-kind", {kind:"choice",options:()=>kindOptions.map(o=>o.value),run(value){
+      if (!kindOptions.some(o=>o.value===value)) return {ok:false,message:"Choose a listed campaign kind."};
+      selectKind(value);return {ok:true,message:"Draft kind updated."};
+    }});
+    bind("poll-timezone", {kind:"choice",options:()=>timezoneOptions.map(option=>option.value),run(value){
+      try {new Intl.DateTimeFormat("en",{timeZone:value});} catch {return {ok:false,message:"Invalid timezone."};}
+      edit({timezone:value});return {ok:true,message:"Draft timezone updated."};
+    }});
+    // Native draft inputs use React's existing controlled handlers, including audience toggles.
+    document.querySelectorAll<HTMLInputElement>('[id^="poll-toggle-"]').forEach(element=>{
+      cleanups.push(registerAskVFormControl(element,{kind:"toggle",options:()=>["true","false"],run(value){
+        if (!["true","false"].includes(value) || voiceBusy.current || api.uncertain) return {ok:false,message:"Toggle unavailable."};
+        voiceReview.current=null;if(element.checked!==(value==="true")) element.click();
+        return {ok:true,message:"Poll draft option updated."};
+      }}));
+    });
+    (api.data?.people ?? []).forEach(person=>bind(`poll-audience-${person.userId}`,{kind:"toggle",options:()=>["true","false"],run(value){
+      if(!["true","false"].includes(value) || voiceBusy.current || api.uncertain) return {ok:false,message:"Audience unavailable."};
+      const userIds=config.audience.userIds.filter(id=>id!==person.userId);if(value==="true")userIds.push(person.userId);
+      edit({audience:{...config.audience,userIds}});return {ok:true,message:"Draft audience updated."};
+    }}));
+    const command = {kind:"button" as const,saves:true,options:()=>["review","cancel",...(api.pendingRequest?.durable?["recover"]:[]),...(voiceReview.current ? [`confirm:${voiceReview.current.token}`] : [])],async run(value:string){
+      if(value==="recover" && api.pendingRequest?.durable && !voiceBusy.current){
+        const pending=api.pendingRequest;const actor=api.identity;
+        if(!["/form-campaigns",...(savedId?[`/form-campaigns/${savedId}`]:[])].includes(pending.path) || pending.payload.kind!=="poll")return {ok:false,message:"This checkpoint belongs to another campaign action."};
+        voiceBusy.current=true;
+        try{
+          const result=await api.retryAsync();const campaignId=String(result.resource.campaignId);
+          const read=z.object({config:FormCampaignConfigSchema,state:FormCampaignStateSchema}).parse(await workHubRequest(`/form-campaigns/${campaignId}`));
+          if(!voiceMounted.current || !api.isCurrent(actor) || JSON.stringify(read.config)!==JSON.stringify(FormCampaignConfigSchema.parse(pending.payload)) || read.state.version!==FormCampaignStateSchema.parse(result.resource.state).version)throw Error("Recovered draft readback unverified; keep its original operation.");
+          api.acknowledge();voiceUnverified.current=false;onSaved(campaignId);onClose();return {ok:true,verified:true,message:`Poll draft recovered and read back: ${campaignId}. It is not published.`};
+        }catch(e){return {ok:false,message:e instanceof Error?e.message:"Recovery unverified"};}finally{voiceBusy.current=false;}
+      }
+      if (voiceBusy.current || voiceUnverified.current || api.uncertain) return {ok:false,message:"A save is pending or uncertain; do not create another poll."};
+      if(value==="cancel"){voiceReview.current=null;setReview(null);return {ok:true,message:"Poll review cancelled."};}
+      if(value==="review") {
+        try {
+          const choices=choiceText.split("\n").map(x=>x.trim()).filter(Boolean).map((label,i)=>({id:String.fromCharCode(97+i),label}));
+          const next=FormCampaignConfigSchema.parse({...config,choices});
+          const token=crypto.randomUUID();voiceReview.current={token,identity:api.identity,snapshot:JSON.stringify(next),expires:Date.now()+300000};
+          setReview(next);return {ok:true,message:`Review poll draft ${next.title}: ${next.question}; choices ${choices.map(c=>c.label).join(", ")}; audience ${JSON.stringify(next.audience)}. Confirm:${token} saves this draft only; publication needs its own review.`};
+        }catch(e){return {ok:false,message:e instanceof Error?e.message:"Invalid poll"};}
+      }
+      const bound=voiceReview.current;
+      if(!bound || value!==`confirm:${bound.token}` || bound.expires<Date.now() || !api.isCurrent(bound.identity) || !review || JSON.stringify(review)!==bound.snapshot) return {ok:false,message:"Review this current poll and explicitly confirm its token first."};
+      voiceReview.current=null;voiceBusy.current=true;voiceUnverified.current=true;
+      try {
+        const result=await api.sendAsync({path:savedId?`/form-campaigns/${savedId}`:"/form-campaigns",method:savedId?"PATCH":"POST",version:savedVersion,payload:JSON.parse(bound.snapshot),durable:true});
+        const campaignId=String(result.resource.campaignId);
+        const receiptState=FormCampaignStateSchema.parse(result.resource.state);
+        const read=z.object({config:FormCampaignConfigSchema,state:FormCampaignStateSchema}).parse(await workHubRequest(`/form-campaigns/${campaignId}`));
+        if(!voiceMounted.current || !api.isCurrent(bound.identity) || read.state.status!=="draft" || read.state.version!==receiptState.version || JSON.stringify(read.config)!==bound.snapshot) throw Error("Saved draft readback could not be verified. Do not repeat creation.");
+        api.acknowledge();voiceUnverified.current=false;
+        setSavedId(campaignId);setSavedVersion(read.state.version);onSaved(campaignId);onClose();
+        return {ok:true,verified:true,message:`Poll draft saved and read back: ${campaignId}. It is not published.`};
+      }catch(e){return {ok:false,message:e instanceof Error?e.message:"Save unverified; do not repeat creation."};}
+      finally{voiceBusy.current=false;}
+    }};
+    bind("poll-review",command);bind("poll-save",command);
+    };
+    attach();
+    const observer=new MutationObserver(()=>{attach();if(document.getElementById("poll-review") || document.getElementById("poll-save"))observer.disconnect();});
+    if(!document.getElementById("poll-review") && !document.getElementById("poll-save")) observer.observe(document.body,{childList:true,subtree:true});
+    return ()=>{observer.disconnect();cleanups.forEach(cleanup=>cleanup());};
+  });
   const reviewButton = (
     <ActionButton
+      id="poll-review"
       color="brand"
-      disabled={(!(backgroundReads && config.kind === "poll") && (api.query.isError || api.query.isLoading)) || api.mutation.isPending || api.uncertain}
+      disabled={(!(backgroundReads && config.kind === "poll") && (api.query.isError || api.query.isLoading)) || api.mutation.isPending || (api.uncertain && !api.pendingRequest?.durable)}
       onClick={() => void inspect()}
     >
       Review
@@ -214,8 +310,9 @@ export function CampaignEditor({
         {t("formCampaignLabels.c004")}
       </ActionButton>
       <ActionButton
-        disabled={!savedId || (backgroundReads && Boolean(error)) || api.mutation.isPending || api.uncertain}
-        onClick={() => { if (savedId) { onSaved(savedId); onClose(); } }}
+        id="poll-save"
+        disabled={(!savedId && !voiceReview.current) || (backgroundReads && Boolean(error)) || api.mutation.isPending || api.uncertain}
+        onClick={event => { const bound=voiceReview.current; if(bound) {void executeAskVFormControl(event.currentTarget,`confirm:${bound.token}`);return;} if (savedId) { onSaved(savedId); onClose(); } }}
       >
         Save
       </ActionButton>
@@ -314,19 +411,19 @@ export function CampaignEditor({
               </select>
             )}
             <EditorInput
-              aria-label={t("formCampaignLabels.c012")}
+              id="poll-title" data-askv-draft="true" aria-label={t("formCampaignLabels.c012")}
               value={config.title}
               onChange={(e) => edit({ title: e.target.value })}
             />
             <EditorTextarea
-              aria-label={t("formCampaignLabels.c013")}
+              id="poll-description" data-askv-draft="true" aria-label={t("formCampaignLabels.c013")}
               placeholder={t("formCampaignLabels.c014")}
               value={config.description}
               onChange={(e) => edit({ description: e.target.value })}
             />
             {config.kind === "poll" && (
               <EditorTextarea
-                aria-label="Poll question"
+                id="poll-question" data-askv-draft="true" aria-label="Poll question"
                 placeholder="Question"
                 value={config.question}
                 onChange={(e) => edit({ question: e.target.value })}
@@ -356,7 +453,7 @@ export function CampaignEditor({
             ) : config.kind === "poll" ? (
               <>
                 <EditorTextarea
-                  aria-label={t("formCampaignLabels.c021")}
+                  id="poll-choices" data-askv-draft="true" aria-label={t("formCampaignLabels.c021")}
                   rows={Math.min(12, Math.max(7, choiceText.split("\n").length + 2))}
                   value={choiceText}
                   onChange={(e) => {
@@ -367,7 +464,7 @@ export function CampaignEditor({
                 <label className="hub-poll-editor-field">
                   {t("formCampaignLabels.c022")}
                   <EditorInput
-                    type="number"
+                    id="poll-max-selections" data-askv-draft="true" type="number"
                     min={1}
                     max={20}
                     value={config.maxSelections}
@@ -391,7 +488,7 @@ export function CampaignEditor({
             <label className="hub-poll-editor-field">
               {t("formCampaignLabels.c023")}
               <EditorInput
-                aria-label={t("formCampaignLabels.c024")}
+                id="poll-duration" data-askv-draft="true" aria-label={t("formCampaignLabels.c024")}
                 type="number"
                 value={
                   config.durationHours ?? (config.kind === "poll" ? 24 : 720)
@@ -402,10 +499,10 @@ export function CampaignEditor({
               />
             </label>
             <GateDropdown
-              aria-label={t("formCampaignLabels.c025")}
+              data-testid="poll-timezone" aria-label={t("formCampaignLabels.c025")}
               value={config.timezone}
               onValueChange={value => edit({ timezone: value })}
-              options={Array.from(new Set([config.timezone, "UTC", ...((Intl as typeof Intl & { supportedValuesOf?: (key: string) => string[] }).supportedValuesOf?.("timeZone") ?? ["America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles", "America/Anchorage", "Pacific/Honolulu"])])).sort().map(zone => ({ value: zone, label: zone.replaceAll("_", " ") }))}
+              options={timezoneOptions}
             />
             {checkbox(
               t("formCampaignLabels.e007"),
@@ -430,6 +527,8 @@ export function CampaignEditor({
                 {api.data?.people.map((p) => (
                   <ActionButton
                     key={p.userId}
+                    id={`poll-audience-${p.userId}`}
+                    data-askv-draft="true"
                     aria-pressed={config.audience.userIds.includes(p.userId)}
                     onClick={() =>
                       edit({
@@ -456,7 +555,7 @@ export function CampaignEditor({
             )}
             {config.reminderHours !== null && (
               <EditorInput
-                aria-label={t("formCampaignLabels.c026")}
+                id="poll-reminder-hours" data-askv-draft="true" aria-label={t("formCampaignLabels.c026")}
                 type="number"
                 value={config.reminderHours}
                 onChange={(e) =>
@@ -829,6 +928,48 @@ export function OwnerProgress({
       FormCampaignProgressSchema.parse(v), true, pollDetail,
     ),
     [review, setReview] = useState(false);
+  const publicationBinding = useRef<{token:string;identity:string;snapshot:string;expires:number}|null>(null);
+  const publicationView = `${api.identity}:${id}`;
+  const activePublicationView = useRef<string|null>(publicationView);
+  activePublicationView.current=publicationView;
+  useEffect(()=>{activePublicationView.current=publicationView;return ()=>{activePublicationView.current=null;publicationBinding.current=null;};},[publicationView]);
+  const publicationBusy = useRef(false);
+  const publicationUnverified = useRef(false);
+  useEffect(()=>{
+    const buttons = [document.getElementById(`poll-publication-review-${id}`),document.getElementById(`poll-publication-confirm-${id}`),document.getElementById(`poll-publication-recovery-${id}`)].filter((e):e is HTMLElement=>!!e);
+    const cleanup=buttons.map(element=>registerAskVFormControl(element,{kind:"button",saves:true,options:()=>["review","cancel",...(api.pendingRequest?.durable?["recover"]:[]),...(publicationBinding.current?[`confirm:${publicationBinding.current.token}`]:[])],async run(value){
+      if(value==="recover" && api.pendingRequest?.durable && !publicationBusy.current){
+        const expected=publicationView;const actor=api.identity;
+        if(api.pendingRequest.path!==`/form-campaigns/${id}/publish`)return {ok:false,message:"This checkpoint belongs to another campaign action."};
+        publicationBusy.current=true;
+        try{const result=await api.retryAsync();const read=FormCampaignProgressSchema.parse(await workHubRequest(`/form-campaigns/${id}`));
+          if(activePublicationView.current!==expected || !api.isCurrent(actor) || read.state.status!=="published" || read.state.version!==FormCampaignStateSchema.parse(result.resource.state).version)throw Error("Publication recovery readback unverified.");
+          api.acknowledge();publicationUnverified.current=false;setReview(false);return {ok:true,verified:true,message:`Poll publication recovered and read back: ${id}.`};
+        }catch(e){return {ok:false,message:e instanceof Error?e.message:"Recovery unverified"};}finally{publicationBusy.current=false;}
+      }
+      if(publicationBusy.current || publicationUnverified.current || api.uncertain)return {ok:false,message:"Publication pending or uncertain; resolve its original operation first."};
+      if(value==="cancel"){publicationBinding.current=null;setReview(false);return {ok:true,message:"Publication cancelled."};}
+      const data=api.data;
+      if(!data || data.state.status!=="draft")return {ok:false,message:"A current saved draft is required."};
+      const snapshot=JSON.stringify({id,config:data.config,state:data.state});
+      if(value==="review"){
+        const token=crypto.randomUUID();publicationBinding.current={token,identity:api.identity,snapshot,expires:Date.now()+300000};setReview(true);
+        return {ok:true,message:`Review publication of ${data.config.title} to ${JSON.stringify(data.config.audience)}. Confirm:${token} publishes this saved draft.`};
+      }
+      const expectedView=publicationView;
+      const bound=publicationBinding.current;
+      if(!bound || value!==`confirm:${bound.token}` || !review || bound.expires<Date.now() || !api.isCurrent(bound.identity) || snapshot!==bound.snapshot)return {ok:false,message:"Review the current draft and explicitly confirm its publication token."};
+      publicationBinding.current=null;publicationBusy.current=true;publicationUnverified.current=true;
+      try{
+        const receipt=await api.sendAsync({path:`/form-campaigns/${id}/publish`,payload:{},version:data.state.version,durable:true});
+        const read=FormCampaignProgressSchema.parse(await workHubRequest(`/form-campaigns/${id}`));
+        if(activePublicationView.current!==expectedView || !api.isCurrent(bound.identity) || read.campaignId!==id || read.state.status!=="published" || read.state.version!==FormCampaignStateSchema.parse(receipt.resource.state).version)throw Error("Publication readback unverified. Do not repeat publication.");
+        api.acknowledge();publicationUnverified.current=false;
+        setReview(false);return {ok:true,verified:true,message:`Poll published and read back: ${id}.`};
+      }catch(e){return {ok:false,message:e instanceof Error?e.message:"Publication unverified."};}
+      finally{publicationBusy.current=false;}
+    }}));return ()=>cleanup.forEach(fn=>fn());
+  });
   const publicationReviewId = useId();
   const publicationReviewRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -895,6 +1036,7 @@ export function OwnerProgress({
             onClick={() => state && api.send({ path: `/form-campaigns/${id}/publish`, payload: {}, version: state.version })}
           >Save and publish</ActionButton> : <ActionButton
             color="brand"
+            id={`poll-publication-review-${id}`}
             aria-expanded={review}
             aria-controls={review ? publicationReviewId : undefined}
             onClick={() => setReview(open => !open)}
@@ -924,6 +1066,7 @@ export function OwnerProgress({
           <div className="hub-poll-detail-actions hub-poll-publication-actions">
             <ActionButton
               color="brand"
+              id={`poll-publication-confirm-${id}`}
               disabled={!state || !config || api.mutation.isPending || api.uncertain}
               onClick={() =>
                 state && api.send(
@@ -958,6 +1101,7 @@ export function OwnerProgress({
           {t("formCampaignLabels.c053")}
         </ActionButton>
       )}
+      {api.pendingRequest?.durable && api.pendingRequest.path===`/form-campaigns/${id}/publish` && <ActionButton id={`poll-publication-recovery-${id}`} disabled={api.mutation.isPending} onClick={event=>void executeAskVFormControl(event.currentTarget,"recover")}>Recover original publication</ActionButton>}
       <ErrorNotice api={api} hideReadError={hideLoadingText} />
       {(config?.kind === "poll" || (!config && fallbackPoll)) && (d?.totals || pollDetail || fallbackTitle) && (
         <div>
