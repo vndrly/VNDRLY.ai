@@ -1,0 +1,27 @@
+{
+  "requestHash": "ebc06e0d4f379a22f473ab6cb0ac927e0c01a3d689251c50976dbfcbd4534bd2",
+  "requestSource": "4d4a447fd4aeb25406c5af2c0a330445c757d27f",
+  "response": {
+    "content": [
+      {
+        "type": "tool_use",
+        "id": "call_594740e8d01841deac6c6ca0c0eb64c2",
+        "name": "query_staff_profiles",
+        "input": {
+          "profileId": null
+        },
+        "caller": {
+          "type": "direct"
+        }
+      }
+    ],
+    "stop_reason": "tool_use",
+    "model": "gpt-6.1-sol",
+    "usage": {
+      "input_tokens": 8849,
+      "output_tokens": 20,
+      "cache_creation_input_tokens": null,
+      "cache_read_input_tokens": 0
+    }
+  }
+}
