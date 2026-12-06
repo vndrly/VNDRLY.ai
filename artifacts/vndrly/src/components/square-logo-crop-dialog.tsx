@@ -1,3 +1,4 @@
+import "@/components/modal-consumer-layouts.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Cropper, { type Area } from "react-easy-crop";
 import { PngPillButton as PillButton } from "@/components/png-pill-rollover";
@@ -156,7 +157,7 @@ export function SquareLogoCropDialog({ file, onConfirm, onClose }: Props) {
             to position and use the slider to zoom.
           </DialogDescription>
         </DialogHeader>
-        <div className="relative h-72 w-full overflow-hidden rounded-md border bg-muted">
+        <div className="square-logo-crop-stage relative h-72 w-full overflow-hidden rounded-md border bg-muted">
           {imageUrl ? (
             <Cropper
               image={imageUrl}

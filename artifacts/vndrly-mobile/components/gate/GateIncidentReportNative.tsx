@@ -1,3 +1,4 @@
+import GateFormNotice from "./GateFormNotice";
 import React, { useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import DismissibleModal from "@/components/DismissibleModal";
@@ -50,7 +51,7 @@ export default function GateIncidentReportNative({ data, onField, onEventType, o
   const field = { minHeight: 44, borderWidth: 1, borderColor: primary, borderRadius: 8, backgroundColor: "#303034", color: "#ececec", paddingHorizontal: 10 } as const;
   const action = { minHeight: 40, borderWidth: 1, borderColor: primary, borderRadius: 8, paddingHorizontal: 10, justifyContent: "center" } as const;
   const submit = () => { if (!title.trim() || !siteId) { setLocalError(data.requiredMessage); return; } setLocalError(""); onSubmit(); };
-  return <DismissibleModal visible transparent animationType="fade" onRequestClose={onClose}>
+  return <DismissibleModal contentHasCloseControl dismissDisabled={data.submitting} visible transparent animationType="fade" onRequestClose={onClose}>
     <View style={{ flex: 1, alignItems: "flex-end", backgroundColor: "#000b" }}>
       <View style={{ width: "100%", maxWidth: 560, height: "100%", backgroundColor: "#242426", borderLeftColor: primary, borderLeftWidth: 1 }}>
         <View style={{ borderBottomColor: "#444", borderBottomWidth: 1, padding: 18, flexDirection: "row", alignItems: "flex-start", gap: 12 }}><View style={{ flex: 1 }}><Text accessibilityRole="header" style={{ color: "#ececec", fontSize: 18, fontWeight: "700" }}>{data.title}</Text><Text style={{ color: "#b3b3b3", fontSize: 13, paddingTop: 4 }}>{data.description}</Text></View><Pressable accessibilityRole="button" accessibilityLabel="Close incident report" disabled={data.submitting} onPress={onClose} style={action}><Text style={{ color: "#ececec" }}>×</Text></Pressable></View>
@@ -71,7 +72,7 @@ export default function GateIncidentReportNative({ data, onField, onEventType, o
           <TextInput accessibilityLabel={data.descriptionLabel} value={description} onChangeText={value => { setDescription(value); onField("description", value); }} editable={!data.submitting} multiline style={[field, { minHeight: 92, paddingVertical: 8, textAlignVertical: "top" }]} />
           <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: data.anonymous }} onPress={() => onField("anonymous")} style={action}><Text style={{ color: "#ececec" }}>{data.anonymous ? "☑" : "□"} {data.anonymousLabel}</Text></Pressable>
           <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: data.stopWork }} onPress={() => onField("stopWork")} style={action}><Text style={{ color: "#ececec" }}>{data.stopWork ? "☑" : "□"} {data.stopWorkLabel}</Text></Pressable>
-          {!!(data.error || localError) && <Text accessibilityRole="alert" style={{ color: "#fca5a5" }}>{data.error || localError}</Text>}
+          {(data.error || localError) && <GateFormNotice message={data.error || localError} />}
           <Pressable accessibilityRole="button" accessibilityLabel={data.submitLabel} accessibilityState={{ disabled: data.submitting }} disabled={data.submitting} onPress={submit} style={[action, { backgroundColor: primary }]}><Text style={{ color: "#111", fontWeight: "700" }}>{data.submitLabel}</Text></Pressable>
         </ScrollView>
       </View>

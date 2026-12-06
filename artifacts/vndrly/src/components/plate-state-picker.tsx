@@ -1,3 +1,4 @@
+import "./plate-state-picker.css";
 import { ModalDismissButton } from "./modal-dismiss-button";
 import * as React from "react";
 import {
@@ -136,7 +137,7 @@ export function PlateStatePicker({
             width: "min(calc(var(--radix-popover-trigger-width) * 1.25), calc(100vw - 24px))",
             height: "min(24rem, max(10rem, var(--radix-popover-content-available-height)), calc(100dvh - 24px))",
           } : { maxHeight: "min(calc(100dvh - 24px), var(--radix-popover-content-available-height))" }}
-          className={cn("flex flex-col overflow-hidden w-[var(--radix-popover-trigger-width)] border-2 border-[color:var(--brand-primary)] bg-white p-2 text-gray-700", gateLayout && "data-[state=open]:animate-none")}
+          className={cn("plate-state-picker-menu flex flex-col overflow-hidden w-[var(--radix-popover-trigger-width)] border-2 border-[color:var(--brand-primary)] bg-white p-2 text-gray-700", gateLayout && "data-[state=open]:animate-none")}
           role="dialog"
           onOpenAutoFocus={gateLayout ? event => {
             event.preventDefault();

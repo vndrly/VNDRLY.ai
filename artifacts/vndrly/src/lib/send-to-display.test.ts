@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   recipientDetail,
   recipientHeadline,
+  recipientRole,
   selectedRecipientUserIds,
   sendToRowKey,
 } from "@/lib/send-to-display";
@@ -19,17 +20,22 @@ describe("send-to-display (web)", () => {
     expect(selected.size).toBe(2);
   });
 
-  it("prefers headline and detail from API payload", () => {
+  it("shows the person's name instead of the API role headline", () => {
     const recipient: SendToRecipient = {
       userId: 1,
-      displayName: "void-audit-123-abc-Vendor Admin",
+      displayName: "Jane Smith",
       email: null,
       group: "vendor_poc_office",
       roleLabel: "legacy",
       headline: "Vendor admin",
       detail: "Baker Hughes · vendor office / billing POC",
     };
-    expect(recipientHeadline(recipient)).toBe("Vendor admin");
-    expect(recipientDetail(recipient)).toBe("Baker Hughes · vendor office / billing POC");
+    expect(recipientHeadline(recipient)).toBe("Jane Smith");
+    expect(recipientDetail(recipient)).toBe("Baker Hughes");
+    expect(recipientRole(recipient)).toBe("Vendor admin");
+  });
+
+  it("uses email when a person's name is missing", () => {
+    expect(recipientHeadline({ userId: 2, displayName: " ", email: "jane@example.com", group: "vendor_office", roleLabel: "Vendor office", headline: "Vendor admin" })).toBe("jane@example.com");
   });
 });

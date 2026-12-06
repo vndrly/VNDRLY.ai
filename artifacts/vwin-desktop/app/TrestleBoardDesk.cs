@@ -25,6 +25,7 @@ internal sealed partial class WorkHubDesk
 
     private Task OpenTrestleBoard()
     {
+        CloseAdmin();
         ShowMap(false);
         calendarBody.Visibility = Visibility.Collapsed;
         var board = Find<FrameworkElement>("TrestleBoard");

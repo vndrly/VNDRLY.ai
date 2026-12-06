@@ -1,3 +1,4 @@
+import GateFormNotice from "./GateFormNotice";
 import React, { useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
@@ -127,7 +128,7 @@ export default function GateLogExportNative({ filters, disabled, reportKind = "h
   const option = (label: string, onPress: () => void) => <Pressable key={label} accessibilityRole="button" onPress={onPress} disabled={busy} style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "#3a3a3a" }}><Text style={{ color: "#ececec", fontSize: 15 }}>{label}</Text></Pressable>;
   return <View style={{ gap: 5 }}>
     <Pressable accessibilityRole="button" accessibilityLabel={`Export ${title}`} disabled={disabled || busy || !filters} onPress={() => setOpen(true)} style={{ borderWidth: 2, borderColor: primary, borderRadius: 18, backgroundColor: "#303236", width: 144, minHeight: 36, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between", opacity: disabled || busy || !filters ? 0.5 : 1 }}><Text style={{ color: "#ececec", fontSize: 14 }}>{busy ? "Exporting…" : "Export"}</Text><Feather name="chevron-down" size={16} color={primary} /></Pressable>
-    {!!message && <></>}
+    {!!message && <GateFormNotice message={message} status={message === "Secure report links sent."} />}
     <DismissibleModal visible={open} onRequestClose={() => setOpen(false)}><View style={{ flex: 1, backgroundColor: "#242426", padding: 20 }}>
       <Text accessibilityRole="header" style={{ color: "#ececec", fontSize: 18, fontWeight: "700", marginBottom: 10 }}>Export {title}</Text>
       {formats.map(item => option(item.label, () => void download(item.value)))}
@@ -141,7 +142,7 @@ export default function GateLogExportNative({ filters, disabled, reportKind = "h
         {recipients.isPending ? <></> : recipients.isError ? <Pressable onPress={() => void recipients.refetch()}><Text style={{ color: primary }}>Unable to load recipients. Retry</Text></Pressable> : recipients.data?.recipients.map(row => <Pressable key={row.userId} accessibilityRole="checkbox" accessibilityState={{ checked: selected.includes(row.userId) }} onPress={() => setSelected(current => current.includes(row.userId) ? current.filter(id => id !== row.userId) : [...current, row.userId])} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ color: "#ececec" }}>{selected.includes(row.userId) ? "☑" : "☐"} {row.name}{row.userId === user?.id ? " (Me)" : ""} · {row.role}</Text></Pressable>)}
       </ScrollView>
       <Pressable accessibilityRole="button" disabled={busy || !selected.length} onPress={() => void deliver()} style={{ borderWidth: 1, borderColor: primary, borderRadius: 8, padding: 10, alignSelf: "flex-start", opacity: busy || !selected.length ? 0.5 : 1 }}><Text style={{ color: "#ececec" }}>{busy ? "Sending…" : "Send secure link"}</Text></Pressable>
-      {!!message && <></>}
+      {!!message && <GateFormNotice message={message} status={message === "Secure report links sent."} />}
     </View></DismissibleModal>
   </View>;
 }

@@ -1,4 +1,5 @@
 import {effectiveFinancialAmountSql} from "../lib/effective-financial-line";
+import { queryVendorOperatingAnalytics } from "../lib/query-vendor-operating-analytics";
 import { Router, type IRouter } from "express";
 import { sql, eq, and, inArray, type SQL } from "drizzle-orm";
 import { getSessionFromRequest } from "../lib/session";
@@ -86,6 +87,16 @@ router.get("/analytics/vendor/:vendorId", async (req, res): Promise<void> => {
     }
   } else if (session.role !== "admin") {
     res.status(403).json({ error: "Access denied" });
+    return;
+  }
+
+  if (req.query.view === "operating") {
+    const rawDays = String(req.query.days ?? "90");
+    if (!["30", "90", "365", "all"].includes(rawDays)) {
+      res.status(400).json({ error: "Choose 30, 90, 365 days or all history" });
+      return;
+    }
+    res.json(await queryVendorOperatingAnalytics(vendorId, rawDays === "all" ? null : Number(rawDays)));
     return;
   }
 

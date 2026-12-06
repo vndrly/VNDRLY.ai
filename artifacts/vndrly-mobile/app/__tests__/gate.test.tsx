@@ -1294,6 +1294,27 @@ describe("the iPhone Gate form with no connection", () => {
     tap(firstByTestId("check-in-btn"));
   }
 
+  it("keeps a typed check-in failure visible in the form without discarding its draft", async () => {
+    submitGatekeeperVisitMock.mockRejectedValue(Object.assign(new Error("HTTP 500"), { status: 500 }));
+    await typeCheckIn({ "gate-first-name": "Pat", "gate-last-name": "Retained", "gate-vehicle-plate": "ERR1" });
+    const error = await findFirstByTestId("gate-entry-error");
+    expect(error.textContent).toBeTruthy();expect(error.textContent).not.toMatch(/HTTP 500|Internal Server Error|Failed to fetch/i);
+    expect((firstByTestId("gate-first-name") as HTMLInputElement).value).toBe("Pat");
+    expect(enqueueNativeOperationMock).not.toHaveBeenCalled();
+    expect(Alert.alert).toHaveBeenCalledWith("visitor.error", error.textContent);
+  });
+
+  it("shows a checkout failure alongside the still-active Gate log record", async () => {
+    fetchGatekeeperVisitsMock.mockResolvedValue([ON_SITE]);
+    gatekeeperCheckOutMock.mockRejectedValue(Object.assign(new Error("HTTP 500"), { status: 500 }));
+    fetchSiteContextMock.mockResolvedValue(SITE_CTX);renderScreen();
+    tap(await findFirstByTestId("gate-checkout-88"));tap(await findFirstByTestId("gate-confirm-checkout-88"));
+    const error=await findFirstByTestId("gate-checkout-error");expect(error.textContent).toBeTruthy();
+    expect(error.textContent).not.toMatch(/HTTP 500|Internal Server Error|Failed to fetch/i);
+    expect(enqueueNativeOperationMock).not.toHaveBeenCalled();expect(Alert.alert).toHaveBeenCalledWith("visitor.error", error.textContent);
+    expect(firstByTestId("gate-checkout-88")).toBeTruthy();
+  });
+
   it("saves the check-in on the device, flagged, instead of refusing it", async () => {
     submitGatekeeperVisitMock.mockRejectedValue(noConnection());
     await typeCheckIn({ "gate-first-name": "Pat", "gate-last-name": "Offline", "gate-vehicle-plate": "NG1" });

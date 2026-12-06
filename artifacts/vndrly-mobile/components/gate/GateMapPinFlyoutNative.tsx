@@ -1,3 +1,4 @@
+import GateFormNotice from "./GateFormNotice";
 import React, { useRef, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import * as Crypto from "expo-crypto";
@@ -81,7 +82,7 @@ export default function GateMapPinFlyoutNative({ form, onClose, onSaved }: { for
           <Text style={{ color: "#ddd" }}>{c("Details", "Detalles")}</Text>
           <TextInput accessibilityLabel={c("Details", "Detalles")} value={notes} onChangeText={setNotes} maxLength={2000} multiline numberOfLines={3} editable={!busy} style={[field, { minHeight: 84, textAlignVertical: "top", paddingVertical: 8 }]} />
           <Text style={{ color: "#aaa", fontSize: 12 }}>{c("Shared with your company", "Compartido con su empresa")}</Text>
-          {!!error && <></>}
+          {!!error && <GateFormNotice message={error} />}
           <View style={{ flexDirection: "row", gap: 10 }}><TogglePillButton disabled={!valid || busy} onPress={() => void save()}>{busy ? c("Saving…", "Guardando…") : c("Save Pin", "Guardar pin")}</TogglePillButton><TogglePillButton disabled={busy} onPress={onClose}>{c("Cancel", "Cancelar")}</TogglePillButton></View>
         </ScrollView>
       </View>

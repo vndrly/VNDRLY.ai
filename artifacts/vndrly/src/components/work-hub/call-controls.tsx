@@ -29,7 +29,7 @@ export function AddPersonButton({ callId, exclude }: { callId: string; exclude: 
       <PopoverTrigger asChild>
         <WorkHubMiniCardButton disabled={invite.isPending}>Add</WorkHubMiniCardButton>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-64 space-y-2 p-2">
+      <PopoverContent align="end" className="hub-form-popover w-64 space-y-2 p-2">
         <p className="text-sm font-medium">Add to this call</p>
         {people.isLoading && <p className="text-sm text-muted-foreground">Loading contacts…</p>}
         <ul className="max-h-52 space-y-1 overflow-y-auto">

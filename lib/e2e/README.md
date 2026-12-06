@@ -39,6 +39,11 @@ legacy stale-schema sweep. A narrow recorded patch to the existing
 `drizzle-kit@0.31.9` dependency preserves SQL bind values during composite
 primary-key introspection. `src/test/drizzle-parameter-binding.test.ts` in the
 API package verifies the fix against an actual fresh local PostgreSQL database.
+The same patch reads composite-key columns in their recorded ordinal positions.
+PostgreSQL's unordered constraint-column view can otherwise return `(org_id,
+org_type)` for the actual `(org_type, org_id)` key and produce false replacement
+SQL. The regression also checks that a real key-order change is still reported;
+no schema comparison or database safety check is bypassed.
 
 Run the provisioning safety tests without any database connection:
 

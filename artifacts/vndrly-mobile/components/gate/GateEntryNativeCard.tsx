@@ -1,3 +1,4 @@
+import GateFormNotice from "./GateFormNotice";
 import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Image, Text, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
@@ -65,11 +66,11 @@ export default function GateEntryNativeCard({ card, onAction, onChange, onFocus,
   return <View accessibilityLabel={card.title} pointerEvents="box-none" style={{ backgroundColor: "#242426", borderColor: primary, borderWidth: 2, borderRadius: 12, padding: 14, gap: 12 }}>
     <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 7 }}><Pressable accessibilityRole="button" accessibilityLabel={card.switchLabel} onPress={() => onAction("switch")}><Feather name="copy" color={primary} size={20} /></Pressable><Text accessibilityRole="header" style={{ color: "#eee", fontSize: 17, fontWeight: "700", flexGrow: 1 }}>{card.title}</Text>{control(card.checkInLabel,"checkin",card.checkInDisabled)}{control(card.resetLabel,"reset",card.resetDisabled)}</View>
     {card.arrival && <View style={{ borderColor: "#555", borderWidth: 1, borderRadius: 6, padding: 9, gap: 6 }}>{card.arrival.text.map((line,index) => <Text key={index} style={{ color: "#ddd", fontSize: 12 }}>{line}</Text>)}<View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>{card.arrival.actions.map((label,index) => <View key={index}>{control(label,index === 0 ? "arrival-use" : "arrival-remove")}</View>)}</View></View>}
-    {!!card.error && <></>}
+    {!!card.error && <GateFormNotice message={card.error} />}
     {card.voice && <View style={{ borderColor: primary, borderWidth: 1, borderRadius: 7, padding: 9, gap: 7 }}><Text style={{ color: "#eee", fontWeight: "600" }}>{card.voice.prompt}</Text><View style={{ flexDirection: "row", gap: 8 }}>{control(card.voice.cancel,"voice-cancel")}{control(card.voice.confirm,"voice-confirm",card.voice.confirmDisabled)}</View></View>}
     <Text style={{ color: "#eee", fontSize: 15, fontWeight: "700" }}>{field("gate-vehicle-plate")?.label} *</Text>
     <View style={{ flexDirection: "row", gap: 8 }}><Pressable accessibilityRole="button" accessibilityLabel={card.platePhotoLabel} disabled={card.platePhotoDisabled} onPress={() => void capture("plate")} style={{ flex: 1, minHeight: 39, borderColor: primary, borderWidth: 1, borderRadius: 7, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 5 }}><Feather name="camera" size={15} color={primary} /><Text style={{ color: "#eee", fontSize: 12 }}>{card.platePhotoLabel}</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel={card.vehiclePhotoLabel} disabled={card.vehiclePhotoDisabled} onPress={() => void capture("vehicle")} style={{ flex: 1, minHeight: 39, borderColor: primary, borderWidth: 1, borderRadius: 7, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 5 }}><Feather name="camera" size={15} color={primary} /><Text style={{ color: "#eee", fontSize: 12 }}>{card.vehiclePhotoLabel}</Text></Pressable></View>
-    {!!captureError && <></>}
+    {!!captureError && <GateFormNotice message={captureError} />}
     <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>{renderField("gate-vehicle-plate")}<View style={{ flex: 1, minWidth: 120 }}><PlateStatePicker value={(card.plateState || null) as PlateStateCode | null} preferredStates={card.preferredStates} error={card.plateStateError || undefined} onChange={state => onPlateState(state)} /></View></View>
     <View style={{ flexDirection: "row", gap: 8 }}>{renderField("gate-first-name")}{renderField("gate-last-name")}</View>
     <View style={{ flexDirection: "row", gap: 8 }}>{renderField("gate-company")}{renderSelect("gate-expected-duration")}</View>

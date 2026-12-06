@@ -1,7 +1,7 @@
 import React, { useState, type ReactNode } from "react";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { Feather } from "@expo/vector-icons";
-import { Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import DismissibleModal from "@/components/DismissibleModal";
 import GateSelectField from "@/components/GateSelectField";
 import ProfileMiniCardButton from "@/components/ProfileMiniCardButton";
@@ -68,7 +68,7 @@ export function StaffingDateField({ label, caption, value, onChange, mode, disab
       <Feather name={mode === "date" ? "calendar" : "clock"} size={18} color={primary} />
     </Pressable>
     {draft && <DismissibleModal visible transparent onRequestClose={() => setDraft(undefined)}>
-      <View style={styles.picker}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.picker}>
         <Text accessibilityRole="header" style={styles.headingText}>{caption}</Text>
         <DateTimePicker mode={mode} display="spinner" themeVariant="dark" value={draft}
           onChange={(_, date) => { if (date) setDraft(date); }} />
@@ -76,7 +76,7 @@ export function StaffingDateField({ label, caption, value, onChange, mode, disab
           onChange(mode === "date" ? localCalendarDay(draft) : [draft.getHours(), draft.getMinutes()].map(n => String(n).padStart(2, "0")).join(":"));
           setDraft(undefined);
         }}>Done</ProfileMiniCardButton>
-      </View>
+      </ScrollView>
     </DismissibleModal>}
   </View>;
 }
@@ -99,9 +99,9 @@ const styles = StyleSheet.create({
   note: { color: "#b3b3b3", fontSize: 12, lineHeight: 18 },
   error: { color: "#ff8989" },
   field: { gap: 6, minWidth: 0 },
-  input: { minHeight: 40, borderRadius: 20, borderWidth: 2, backgroundColor: "#242426", color: "#ececec", paddingHorizontal: 12 },
+  input: { minHeight: 44, borderRadius: 20, borderWidth: 2, backgroundColor: "#242426", color: "#ececec", paddingHorizontal: 12, paddingVertical: 10, fontSize: 16 },
   inputText: { color: "#ececec", fontSize: 14 },
   trigger: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  picker: { padding: 16, flex: 1, justifyContent: "center" },
+  picker: { padding: 16, flexGrow: 1, justifyContent: "center" },
   check: { minWidth: 30, minHeight: 32, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
 });

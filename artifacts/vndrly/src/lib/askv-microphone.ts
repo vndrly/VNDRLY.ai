@@ -1,6 +1,3 @@
-const DEVICE_KEY = 'askv:microphone-device';
-let inMemoryChoice: string | undefined;
-
 export interface AskVMicrophoneState {
   selectedDeviceId: string;
   devices: Array<{ deviceId: string; label: string }>;
@@ -12,8 +9,7 @@ export interface AskVMicrophoneState {
 }
 
 export function readAskVMicrophoneDevice(): string {
-  if (inMemoryChoice !== undefined) return inMemoryChoice;
-  try { return window.localStorage.getItem(DEVICE_KEY) ?? ''; } catch { return snapshot.selectedDeviceId; }
+  return ''; // Follow the operating system's current default, including after device changes.
 }
 
 let snapshot: AskVMicrophoneState = {
@@ -30,9 +26,8 @@ export function subscribeAskVMicrophone(listener: () => void): () => void {
 }
 
 /** Hardware preferences stay on this browser. No microphone permission is requested here. */
-export function selectAskVMicrophone(deviceId: string): void {
-  try { window.localStorage.setItem(DEVICE_KEY, deviceId); inMemoryChoice = undefined; } catch { inMemoryChoice = deviceId; }
-  publish({ selectedDeviceId: deviceId });
+export function selectAskVMicrophone(_deviceId: string): void {
+  publish({ selectedDeviceId: '' });
 }
 
 /** A UI observer owns its devicechange listener and ignores late enumeration after unmount. */
@@ -66,26 +61,21 @@ export function observeAskVMicrophones(): () => void {
 
 export interface AskVMicrophoneCapture { stream: MediaStream; selectedDeviceId: string; fallback: boolean }
 
-/** Only explicit missing-device errors allow a default retry; permission denials do not. */
+/** Always request the system default; microphone consent and cancellation still apply. */
 export async function captureAskVMicrophone(signal: AbortSignal): Promise<AskVMicrophoneCapture> {
   const selectedDeviceId = readAskVMicrophoneDevice();
   const ensureActive = () => { if (signal.aborted) throw new DOMException('Cancelled', 'AbortError'); };
   const audio: MediaTrackConstraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
-  let stream: MediaStream, fallback = false;
+  let stream: MediaStream;
   ensureActive();
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: {
-      ...audio, ...(selectedDeviceId ? { deviceId: { exact: selectedDeviceId } } : {}),
-    }, video: false });
+    stream = await navigator.mediaDevices.getUserMedia({ audio, video: false });
   } catch (error) {
     ensureActive();
-    const name = error && typeof error === 'object' && 'name' in error && typeof error.name === 'string' ? error.name : '';
-    if (!selectedDeviceId || !['NotFoundError', 'OverconstrainedError'].includes(name)) throw error;
-    fallback = true;
-    stream = await navigator.mediaDevices.getUserMedia({ audio, video: false });
+    throw error;
   }
   if (signal.aborted) { stream.getTracks().forEach(track => track.stop()); ensureActive(); }
-  return { stream, selectedDeviceId, fallback };
+  return { stream, selectedDeviceId, fallback: false };
 }
 
 let currentMeter: symbol | undefined;

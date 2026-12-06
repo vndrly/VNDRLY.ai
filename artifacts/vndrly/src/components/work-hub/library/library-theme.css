@@ -109,3 +109,13 @@
 .company-file-library .hub-branded-select { background:#242426 !important; color:#ececec !important; border-radius:999px !important; color-scheme:dark; }
 .company-file-library .hub-branded-select option:is(:hover,:focus-visible) { background:#3b3d40; color:#ececec; }
 .training-policy-typography { --hub-option-background:#303236; --hub-option-text:#ececec; }
+
+/* Keep native form controls legible without relying on utility generation. */
+.library-page :is(input,textarea,select):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]) {
+  box-sizing:border-box; min-height:40px; padding:9px 12px; line-height:1.4;
+}
+.library-page textarea { min-height:88px; resize:vertical; }
+.library-page :is(input,textarea,select):focus-visible { outline:2px solid var(--brand-primary); outline-offset:2px; }
+.library-page label:has(> input:is([type=checkbox],[type=radio])) { display:flex; align-items:flex-start; gap:8px; line-height:1.45; }
+.library-page input:is([type=checkbox],[type=radio]) { flex:none; margin-top:3px; accent-color:var(--brand-primary); }
+.library-page .library-action { min-height:40px !important; }

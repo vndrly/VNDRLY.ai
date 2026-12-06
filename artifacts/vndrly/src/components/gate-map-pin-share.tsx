@@ -26,7 +26,7 @@ export function GateMapPinShare({pinId, es, showLoading = true}:{pinId:string;es
         {[["all",t("All","Todos")],["group",t("Group","Grupo")],["individuals",t("Individuals","Personas")]].map(([value,label])=><div key={value}>
           <button type="button" disabled={sending} aria-expanded={audience===value} onClick={()=>{setAudience(audience===value?"":value);changed();}}>{label}</button>
           {audience===value&&<div className="gate-map-pin-share-body">
-      {options.isPending?(showLoading && <></>):options.isError?<><></></>:<>
+      {options.isPending?(showLoading && <></>):options.isError?<p role="alert">{t("Share recipients could not be loaded. Close and reopen to retry.","No se pudieron cargar los destinatarios. Cierra y vuelve a abrir para reintentar.")}</p>:<>
         {audience==="all"&&<><p>{options.data.people.length} {t("company members","miembros de la empresa")}</p><ul className="gate-map-pin-recipients">{[...options.data.people].sort((a,b)=>a.name.localeCompare(b.name)).map(person=><li key={person.userId}>{person.name}</li>)}</ul></>}
         {audience==="group"&&<div className="gate-map-pin-recipients">{options.data.groups.map(group=><label key={group.id}><input type="radio" name={`pin-share-group-${pinId}`} checked={groupId===group.id} disabled={sending} onChange={()=>{setGroupId(group.id);changed();}} />{group.name}</label>)}</div>}
         {audience==="group"&&!options.data.groups.length&&<></>}
@@ -36,7 +36,7 @@ export function GateMapPinShare({pinId, es, showLoading = true}:{pinId:string;es
           </div>}
         </div>)}
       </div>
-      {error&&<></>}{sent!==null&&<></>}
+      {error&&<p role="alert">{t("The pin could not be shared. Retry the saved request.","No se pudo compartir el pin. Reintenta la solicitud guardada.")}</p>}{sent!==null&&<p role="status">{t("Pin shared.","Pin compartido.")}</p>}
     </div>}
   </details>;
 }

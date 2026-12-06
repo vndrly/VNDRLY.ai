@@ -1,3 +1,4 @@
+import "@/components/modal-consumer-layouts.css";
 import CompanyTranscriptionPolicy from "@/components/company-transcription-policy";
 import PageBackButton from "@/components/page-back-button";
 import PageHistoryLink from "@/components/page-history-link";
@@ -39,7 +40,7 @@ import { useQueryClient, useMutation } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle, CARD_INNER_TILE_CLASS } from "@/components/ui/card";
 import { CommunicationConnections } from "@/components/work-hub/communication-connections";
-import { PngPillButton as PillButton } from "@/components/png-pill-rollover";
+
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -53,11 +54,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { BrandedCheckbox as Checkbox } from "@/components/branded-checkbox";
 import { useToast } from "@/hooks/use-toast";
 import BlueButton from "@/components/blue-button";
-import { PngPillButton } from "@/components/png-pill-rollover";
+import { WorkHubMiniCardButton } from "@/components/work-hub/chrome";
 
 import { useBrand } from "@/hooks/use-brand";
 import GreyButton from "@/components/grey-button";
-import BrandPillButton from "@/components/brand-pill-button";
+
 import RedButton from "@/components/red-button";
 import SphereBackButton from "@/components/sphere-back-button";
 import PecStatusBadge from "@/components/pec-status-badge";
@@ -421,7 +422,7 @@ export default function VendorDetail({ id }: { id: number }) {
   if (!vendor) return <p className="text-muted-foreground">Vendor not found</p>;
 
   return (
-    <div className="vendor-profile-page space-y-6" data-testid="vendor-detail-page">
+    <div className="vendor-profile-page" data-testid="vendor-detail-page">
       <SquareLogoCropDialog
         file={pendingSquareLogoFile}
         onConfirm={async (cropped) => {
@@ -430,26 +431,20 @@ export default function VendorDetail({ id }: { id: number }) {
         }}
         onClose={() => setPendingSquareLogoFile(null)}
       />
-      <div className="flex items-center gap-4">
+      <div className="vendor-profile-heading">
         {!isOwnVendor ? (
           <PageHistoryLink href="/vendors" className="group inline-flex items-center gap-2" aria-label="Back" data-testid="button-back"><SphereBackButton size={40} /></PageHistoryLink>
         ) : (
           <PageBackButton fallbackHref="/vendors" />
         )}
-        {(vendor.logoUrl || vendor.logoSquareUrl) && (
-          <div className="flex h-14 max-w-44 shrink-0 items-center justify-start" data-testid="vendor-header-logo">
-            <img src={vendor.logoUrl || vendor.logoSquareUrl || ""} alt={`${vendor.name} logo`} className="h-full w-auto max-w-44 object-contain object-left" />
-          </div>
-        )}
         <div>
           <h1 className="text-2xl font-bold" data-testid="text-vendor-name">{vendor.name}</h1>
-          <p className="text-muted-foreground text-sm">Vendor since {new Date(vendor.createdAt).toLocaleDateString()}</p>
         </div>
         <div className="ml-auto">
           {canEditVendor && (
           <Dialog open={editOpen} onOpenChange={tryCloseEdit}>
 
-            <VendorEditFlyout title={t("vendors.editVendor")} logoSrc={vendor.logoSquareUrl || vendor.logoUrl || undefined} logoAlt={`${vendor.name} logo`} onClose={() => tryCloseEdit(false)}>
+            <VendorEditFlyout className="vendor-profile-edit" title={t("vendors.editVendor")} logoSrc={vendor.logoSquareUrl || vendor.logoUrl || undefined} logoAlt={`${vendor.name} logo`} onClose={() => tryCloseEdit(false)}>
               <form onSubmit={handleEdit} className="space-y-4">
                 <CompanyOperationsChoice vendorId={id} />
 <div>
@@ -681,7 +676,11 @@ export default function VendorDetail({ id }: { id: number }) {
           <CardTitle className="flex items-center gap-2"><Users className="w-5 h-5" style={{ color: "var(--brand-primary)" }} />Vendor Information</CardTitle>
 
         </CardHeader>
-        <CardContent className="space-y-2">
+        <CardContent className="vendor-profile-information">
+          <div className="vendor-profile-company-identity">
+            {(vendor.logoUrl || vendor.logoSquareUrl) && <div data-testid="vendor-header-logo"><img src={vendor.logoUrl || vendor.logoSquareUrl || ""} alt={`${vendor.name} logo`} /></div>}
+            <p className="text-muted-foreground">Vendor since {new Date(vendor.createdAt).toLocaleDateString()}</p>
+          </div>
           <div><span className="text-sm text-muted-foreground">Physical Address:</span> <span className="font-medium">{vendor.physicalAddress || "-"}</span></div>
           <div><span className="text-sm text-muted-foreground">Billing Address:</span> <span className="font-medium">{vendor.billingAddress || "-"}</span></div>
           <div><span className="text-sm text-muted-foreground">Business Phone:</span> <span className="font-medium">{vendor.businessPhone ? formatPhone(vendor.businessPhone) : "-"}</span></div>
@@ -701,14 +700,14 @@ export default function VendorDetail({ id }: { id: number }) {
             {canEditVendor && <button type="button" className="vendor-mini-card-button" data-testid="button-edit-vendor" onClick={openEditDialog}><Pencil className="w-4 h-4" />{t("common.edit")}</button>}
           </div>
           </div>
+          {canEditVendor && <div className="vendor-profile-connections-row"><CommunicationConnections enabledProviders={["teams", "slack"]} /></div>}
         </CardContent>
       </Card>
 
-      {canEditVendor && <CommunicationConnections enabledProviders={["teams", "slack"]} />}
       {authUser?.role==="partner"&&<PartnerAugmentationSummary vendorId={id}/>}
       <VendorRatingsCard vendorId={id} />
 
-      <CompanyTranscriptionPolicy vendorId={id} />
+      <CompanyTranscriptionPolicy vendorId={id} miniCard />
 
       {canEditVendor && <VendorPartnerRelationshipsCard vendorId={id} />}
 
@@ -717,9 +716,9 @@ export default function VendorDetail({ id }: { id: number }) {
 
       {authUser?.role === "admin" && (
         <div className="flex justify-end">
-          <PngPillButton color="red" onClick={handleRemoveVendor} disabled={removeVendor.isPending} data-testid="button-remove-vendor">
+          <WorkHubMiniCardButton data-tone="red" onClick={handleRemoveVendor} disabled={removeVendor.isPending} data-testid="button-remove-vendor">
             <Trash2 className="w-4 h-4" />{removeVendor.isPending ? "Removing..." : "Remove Vendor"}
-          </PngPillButton>
+          </WorkHubMiniCardButton>
         </div>
       )}
 
@@ -817,14 +816,14 @@ function VendorRatingsCard({ vendorId }: { vendorId: number }) {
                     <StarRating value={myRating.rating} readOnly size={20} />
                     {myRating.review && <span className="text-sm text-muted-foreground line-clamp-1">"{myRating.review}"</span>}
                     <div className="ml-auto mr-2 flex items-center gap-4">
-                      <PngPillButton color="brand" onClick={startEdit} className="px-2" data-testid="button-edit-my-rating"><Pencil className="w-4 h-4" />Edit</PngPillButton>
-                      <BrandPillButton tone="red" onClick={removeMine} data-testid="button-remove-my-rating"><Trash2 className="w-4 h-4" />Remove</BrandPillButton>
+                      <WorkHubMiniCardButton onClick={startEdit} className="px-2" data-testid="button-edit-my-rating"><Pencil className="w-4 h-4" />Edit</WorkHubMiniCardButton>
+                      <WorkHubMiniCardButton data-tone="red" onClick={removeMine} data-testid="button-remove-my-rating"><Trash2 className="w-4 h-4" />Remove</WorkHubMiniCardButton>
                     </div>
                   </>
                 ) : (
                   <>
                     <span className="text-sm text-muted-foreground">You haven't rated this vendor.</span>
-                    <div className="ml-auto"><PngPillButton color="brand" className="px-2" onClick={startEdit} data-testid="button-add-my-rating"><Plus className="w-4 h-4" />Add Rating</PngPillButton></div>
+                    <div className="ml-auto"><WorkHubMiniCardButton className="px-2" onClick={startEdit} data-testid="button-add-my-rating"><Plus className="w-4 h-4" />Add Rating</WorkHubMiniCardButton></div>
                   </>
                 )}
               </div>
@@ -842,15 +841,15 @@ function VendorRatingsCard({ vendorId }: { vendorId: number }) {
                   data-testid="input-rating-review"
                 />
                 <div className="flex gap-2">
-                  <PngPillButton color="brand" onClick={submit} disabled={upsert.isPending} data-testid="button-save-rating">
+                  <WorkHubMiniCardButton onClick={submit} disabled={upsert.isPending} data-testid="button-save-rating">
                     <Check className="w-4 h-4" />
                     {upsert.isPending ? "Saving..." : "Save"}
-                  </PngPillButton>
+                  </WorkHubMiniCardButton>
                   <div className="w-3" />
-                  <PngPillButton onClick={() => setEditing(false)} data-testid="button-cancel-rating">
+                  <WorkHubMiniCardButton onClick={() => setEditing(false)} data-testid="button-cancel-rating">
                     <X className="w-4 h-4" />
                     Cancel
-                  </PngPillButton>
+                  </WorkHubMiniCardButton>
                 </div>
               </div>
             )}
@@ -1008,7 +1007,7 @@ function ServicePriceEditModal({
           <DialogTitle>Change Pricing — {item.name}</DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
-          <div className="grid grid-cols-[140px_140px_100px] gap-2">
+          <div className="vendor-pricing-fields grid grid-cols-[140px_140px_100px] gap-2">
             <label className="text-xs space-y-1">
               <span className="text-muted-foreground">Price</span>
               <Input
@@ -1085,28 +1084,15 @@ function ServicePriceEditModal({
           </p>
         </div>
         <div className="flex items-stretch gap-2 pt-2">
-          {/* Cancel → canonical PngPillButton with color="red".
-              PngPillButton's default behavior is grey-idle → swap
-              to its `color` on hover, so this renders neutral grey
-              at rest and pulses red on hover (red = destructive,
-              matching the brand-aware chrome doctrine). height={36}
-              matches the sibling Save button so the two pills line
-              up in the `flex items-stretch gap-2` footer. */}
-          <PngPillButton color="red" size="sm" onClick={() => onOpenChange(false)} data-testid={`button-cancel-edit-price-${item.id}`}>Cancel</PngPillButton>
-          {/* Wide blue TogglePill — idles in the shared light-grey
-              pill chrome and pulses to the canonical TogglePill blue
-              on hover. `flex-1` makes it span the remainder of the
-              footer next to the Cancel button. */}
-          <PngPillButton
-            color="brand"
-            size="sm"
+          <WorkHubMiniCardButton data-tone="red" onClick={() => onOpenChange(false)} data-testid={`button-cancel-edit-price-${item.id}`}>Cancel</WorkHubMiniCardButton>
+          <WorkHubMiniCardButton
             className="flex-1"
             onClick={() => save.mutate()}
             disabled={!canSubmit}
             data-testid={`button-save-price-${item.id}`}
           >
             {save.isPending ? "Saving…" : "Save price"}
-          </PngPillButton>
+          </WorkHubMiniCardButton>
         </div>
       </DialogContent>
     </Dialog>

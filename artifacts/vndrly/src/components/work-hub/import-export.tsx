@@ -1,4 +1,5 @@
 import { CardHeading } from "@/components/ui/card-heading";
+import "@/pages/office-report-pages.css";
 import { CsvImport } from "./csv-import";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";

@@ -1,3 +1,4 @@
+import GateFormNotice from "./GateFormNotice";
 import { deviceStaffPointId } from "@workspace/gate-booth";
 import { gateDashboardCardTitle, gateDashboardRowTitle, gateDashboardTitleIcon } from "./gate-dashboard-density";
 import React, { useState } from "react";
@@ -97,7 +98,7 @@ export default function GateMapStaffLocationsCard({ groups, loading = false, loc
         <Text style={muted}>{group.people.length}</Text><Feather name={open[group.id] ? "chevron-down" : "chevron-right"} size={16} color="#aaa" />
       </View>
       {open[group.id] && <View style={{ paddingLeft: 26, paddingBottom: 8 }}>
-        {group.id === "call" && !!locationError && <></>}
+        {group.id === "call" && !!locationError && <GateFormNotice message={locationError} />}
         {group.people.map(person => <View key={deviceStaffPointId(person)} style={{ paddingVertical: 8, borderTopColor: "#383838", borderTopWidth: 1, gap: 3 }}>
           <Pressable accessibilityRole="button" accessibilityLabel={`${c("Show location for", "Mostrar ubicación de")} ${person.name}`} disabled={!showable(person)} onPress={() => onFocus(person.userId,person.deviceId)} style={{ opacity: showable(person) ? 1 : 0.7 }}><Text style={gateDashboardRowTitle}>{person.name}</Text><Text style={muted}>{person.assignment} · {person.locationReason.replaceAll("_", " ")}{group.id === "call" && person.location ? ` · ${new Date(person.location.capturedAt).toLocaleString()}` : ""}</Text></Pressable>
           {group.id === "call" && <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}><Pressable accessibilityRole="link" disabled={!person.phone} onPress={() => void Linking.openURL(`tel:${person.phone?.replace(/[^+0-9]/g, "")}`)}><Text style={person.phone ? { color: primary, fontSize: 12 } : muted}>{person.phone ?? c("No phone", "Sin teléfono")}</Text></Pressable><Pressable accessibilityRole="link" disabled={!person.email} onPress={() => void Linking.openURL(`mailto:${person.email}`)}><Text style={person.email ? { color: primary, fontSize: 12 } : muted}>{person.email ?? c("No email", "Sin correo")}</Text></Pressable></View>}

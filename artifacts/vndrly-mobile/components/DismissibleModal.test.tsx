@@ -2,6 +2,7 @@ import React, {useState} from "react";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import DismissibleModal from "./DismissibleModal";
+import GateIncidentReportNative, { type GateIncidentReportData } from "./gate/GateIncidentReportNative";
 import { Alert } from "react-native";
 import { ModalTextInput, ModalPressable } from "./ModalDraft";
 import { overlayOwner, setWebOverlayOwner } from "@/lib/overlay-owner";
@@ -55,4 +56,15 @@ it("uses a caller's single close control without adding duplicate chrome, and ke
  fireEvent.change(view.getByLabelText("Custom draft"),{target:{value:"Preserve this"}});
  fireEvent.click(view.getByRole("button",{name:"Close picker"}));expect(alert).toHaveBeenCalledOnce();expect(close).not.toHaveBeenCalled();
  expect((view.getByLabelText("Custom draft") as HTMLInputElement).value).toBe("Preserve this");alert.mockRestore();
+});
+
+it("keeps the incident form's one inline close and blocks it while submitting",()=>{
+ const close=vi.fn(),submit=vi.fn();
+ const data:GateIncidentReportData={title:"Report incident",description:"Review incident details",formTitle:"Incident",siteLabel:"Site",siteId:"1",sites:[{id:"1",name:"Fixture site"}],eventTypes:[],incidentTitleLabel:"Title",incidentTitle:"",descriptionLabel:"Description",incidentDescription:"",anonymousLabel:"Anonymous",anonymous:false,stopWorkLabel:"Stop work",stopWork:false,submitLabel:"Submit report",submitting:false,error:"",requiredMessage:"Enter a title"};
+ const form=(submitting:boolean)=><GateIncidentReportNative data={{...data,submitting}} onClose={close} onSubmit={submit} onField={()=>{}} onEventType={()=>{}}/>;
+ const view=render(form(false));
+ expect(view.queryByTestId("modal-safe-close")).toBeNull();expect(view.queryByTestId("modal-safe-cancel")).toBeNull();
+ expect(view.getAllByRole("button",{name:/close/i})).toHaveLength(1);
+ fireEvent.click(view.getByRole("button",{name:"Close incident report"}));expect(close).toHaveBeenCalledOnce();expect(submit).not.toHaveBeenCalled();
+ view.rerender(form(true));fireEvent.click(view.getByRole("button",{name:"Close incident report"}));expect(close).toHaveBeenCalledOnce();
 });

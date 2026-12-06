@@ -5,6 +5,9 @@ import AuthedImage from "@/components/AuthedImage";
 import { getApiBase } from "@/lib/api";
 import { askVPhotoPaths } from "@/lib/askv-photo-paths";
 import * as ImagePicker from "expo-image-picker";
+import * as Location from "expo-location";
+import { pickAndUploadAskVDocument } from "@/lib/askv-document-upload";
+import { buildAskVLocationContext } from "@/lib/assistant-location-context";
 import { uploadAsset } from "@/lib/photos";
 import { captureAuthScope, isAuthScopeCurrent } from "@/lib/auth";
 import DismissibleModal from "@/components/DismissibleModal";
@@ -131,18 +134,43 @@ export default function AskVScreen({ embedded = false, onClose }: { embedded?: b
   const [addMenu, setAddMenu] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [attachments, setAttachments] = useState<string[]>([]);
-  useEffect(() => { setDraft(""); setAttachments([]); }, [user?.id, user?.activeMembershipId]);
+  const [gpsPin, setGpsPin] = useState<string | null>(null);
+  useEffect(() => { setDraft(""); setAttachments([]); setGpsPin(null); setUploading(false); }, [user?.id, user?.activeMembershipId]);
+  const attachDocument = async () => {
+    const scope = captureAuthScope(); setAddMenu(false); setUploading(true);
+    try {
+      if (attachments.length >= 4) throw new Error(t("askv.attachmentLimit"));
+      const result = await pickAndUploadAskVDocument();
+      if (isAuthScopeCurrent(result.scope)) setAttachments(previous => [...previous, result.path]);
+    } catch (error) { if (isAuthScopeCurrent(scope)) Alert.alert(t("askv.documentUpload"), error instanceof Error ? error.message : t("askv.errorGeneric")); }
+    finally { if (isAuthScopeCurrent(scope)) setUploading(false); }
+  };
+  const attachLocation = async () => {
+    setAddMenu(false); const scope = captureAuthScope(); setUploading(true);
+    try {
+      const permission = await Location.requestForegroundPermissionsAsync();
+      if (!isAuthScopeCurrent(scope)) return;
+      if (permission.status !== "granted") throw new Error(t("askv.locationPermission"));
+      const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+      if (!isAuthScopeCurrent(scope)) return;
+      const pin = buildAskVLocationContext(position);
+      if (!pin) throw new Error(t("askv.locationUnavailable"));
+      setGpsPin(`GPS pin: latitude ${pin.latitude}, longitude ${pin.longitude}; accuracy ${pin.accuracyMeters ?? "unknown"} meters; captured ${pin.capturedAt}. This measures one point only. Ask which drawn gate or destination it identifies; do not assign it to every point in a layout.`);
+    } catch (error) { if (isAuthScopeCurrent(scope)) Alert.alert(t("askv.addlocation"), error instanceof Error ? error.message : t("askv.errorGeneric")); }
+    finally { setUploading(false); }
+  };
   const attachPhoto = async (camera: boolean) => {
     setAddMenu(false);
     const scope = captureAuthScope();
     setUploading(true);
     try {
+      if (attachments.length >= 4) throw new Error(t("askv.attachmentLimit"));
       const permission = camera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!isAuthScopeCurrent(scope)) return;
       if (permission.status !== "granted") throw new Error(t("askv.photoPermission"));
       const picked = camera ? await ImagePicker.launchCameraAsync({ quality: 0.8 }) : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.8 });
       if (picked.canceled || !picked.assets?.[0] || !isAuthScopeCurrent(scope)) return;
-      const uploaded = await uploadAsset(picked.assets[0], 10 * 1024 * 1024, undefined, scope);
+      const uploaded = await uploadAsset(picked.assets[0], 5 * 1024 * 1024, undefined, scope);
       if (isAuthScopeCurrent(scope)) setAttachments(previous => [...previous, uploaded.objectPath]);
     } catch (error) {
       if (isAuthScopeCurrent(scope)) Alert.alert(t("askv.photoUpload"), error instanceof Error ? error.message : t("askv.errorGeneric"));
@@ -263,10 +291,11 @@ export default function AskVScreen({ embedded = false, onClose }: { embedded?: b
   const userName = user?.displayName?.split(" ")[0] ?? t("askv.greetingFallback");
 
   const onSend = () => {
-    const text = [draft.trim(), ...attachments.map((path, index) => `[${t("askv.photoUpload")} ${index + 1}](${path})`)].filter(Boolean).join("\n");
+    const text = [draft.trim(), gpsPin, ...attachments.map((path, index) => `[${t(path.startsWith("/api/storage") ? "askv.documentUpload" : "askv.photoUpload")} ${index + 1}](${path})`)].filter(Boolean).join("\n");
     if (!text || uploading) return;
     setDraft("");
     setAttachments([]);
+    setGpsPin(null);
     void send(text);
   };
 
@@ -622,7 +651,8 @@ export default function AskVScreen({ embedded = false, onClose }: { embedded?: b
             },
           ]}
         >
-          {attachments.map((path, index) => <Pressable key={path} accessibilityRole="button" accessibilityLabel={t("askv.removePhoto")} onPress={() => setAttachments(items => items.filter(item => item !== path))}><Text style={{ color: brand.primary }}>{t("askv.photoUpload")} {index + 1} ×</Text></Pressable>)}
+          {attachments.map((path, index) => <Pressable key={path} accessibilityRole="button" accessibilityLabel={t("askv.removeAttachment")} onPress={() => setAttachments(items => items.filter(item => item !== path))}><Text style={{ color: brand.primary }}>{t(path.startsWith("/api/storage") ? "askv.documentUpload" : "askv.photoUpload")} {index + 1} ×</Text></Pressable>)}
+          {gpsPin && <Pressable accessibilityRole="button" accessibilityLabel={t("askv.removeLocation")} onPress={() => setGpsPin(null)}><Text style={{color:brand.primary}}>{t("askv.locationAttached")} ×</Text></Pressable>}
           <View style={[styles.composerRow, { borderWidth: 2, borderColor: brand.primary, borderRadius: 20, backgroundColor: "#303236", paddingHorizontal: 4 }]}>
             <Pressable accessibilityRole="button" accessibilityLabel={t("askv.addAttachment")} testID="askv-add" disabled={uploading || streaming} onPress={() => setAddMenu(value => !value)} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><Feather name="plus" size={24} color={brand.primary} /></Pressable>
             <TextInput
@@ -649,7 +679,7 @@ export default function AskVScreen({ embedded = false, onClose }: { embedded?: b
               editable={!streaming}
               testID="askv-input"
             />
-            <Pressable accessibilityRole="button" accessibilityLabel={t("askv.sendMessage")} onPress={onSend} disabled={streaming || uploading || (!draft.trim() && !attachments.length)} testID="askv-send" style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", opacity: streaming || uploading || (!draft.trim() && !attachments.length) ? 0.5 : 1 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t("askv.sendMessage")} onPress={onSend} disabled={streaming || uploading || (!draft.trim() && !attachments.length && !gpsPin)} testID="askv-send" style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", opacity: streaming || uploading || (!draft.trim() && !attachments.length && !gpsPin) ? 0.5 : 1 }}>
               {streaming || uploading ? <ActivityIndicator size="small" color={brand.primary} /> : <Feather name="arrow-up" size={24} color={brand.primary} />}
             </Pressable>
           </View>
@@ -665,6 +695,8 @@ export default function AskVScreen({ embedded = false, onClose }: { embedded?: b
       </DismissibleModal>
       <DismissibleModal visible={addMenu} onRequestClose={() => setAddMenu(false)} dismissLabel="cancel" animationType="slide" presentationStyle="pageSheet">
         <View style={{ padding: 16, gap: 8 }}>
+          {Platform.OS === "ios" && <Pressable accessibilityRole="button" onPress={() => void attachDocument()} style={{minHeight:48,justifyContent:"center"}}><Text style={{color:brand.primary,fontSize:16}}>{t("askv.adddocument")}</Text></Pressable>}
+          <Pressable accessibilityRole="button" onPress={() => void attachLocation()} style={{minHeight:48,justifyContent:"center"}}><Text style={{color:brand.primary,fontSize:16}}>{t("askv.addlocation")}</Text></Pressable>
           {(["camera", "photos", "shiftNote", "reviewNotes", "calendar"] as const).map(action => <Pressable key={action} accessibilityRole="button" style={{ minHeight: 48, justifyContent: "center" }} onPress={() => {
             if (action === "calendar" || action === "shiftNote" || action === "reviewNotes") { setAddMenu(false); setDraft(t(action === "calendar" ? "askv.calendarPrompt" : action === "shiftNote" ? "askv.shiftNotePrompt" : "askv.reviewNotesPrompt")); inputRef.current?.focus(); }
             else void attachPhoto(action === "camera");

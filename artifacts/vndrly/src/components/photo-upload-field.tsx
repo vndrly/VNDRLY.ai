@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Upload, Trash2, User } from "lucide-react";
 import BlueButton from "@/components/blue-button";
@@ -7,16 +7,22 @@ import BrandPillButton from "@/components/brand-pill-button";
 import { useToast } from "@/hooks/use-toast";
 import { translateApiError } from "@/lib/api-error";
 
+function PhotoAction({miniCard, tone, ...props}: {onClick?: () => void; miniCard: boolean; tone: "blue" | "red"; children: ReactNode; type?: "button" | "submit"; disabled?: boolean; "data-testid"?: string}) {
+  return miniCard ? <button {...props} className="vendor-mini-card-button" data-tone={tone} /> : <BrandPillButton {...props} tone={tone} />;
+}
+
 const API_BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 export function PhotoUploadField({
   value,
   onChange,
   testIdPrefix = "employee-photo",
+  miniCard = false,
 }: {
   value: string | null | undefined;
   onChange: (url: string | null) => void;
   testIdPrefix?: string;
+  miniCard?: boolean;
 }) {
   const { t } = useTranslation();
   const { toast } = useToast();
@@ -65,8 +71,8 @@ export function PhotoUploadField({
   };
 
   return (
-    <div className="flex items-start gap-4">
-      <div className="w-20 h-20 rounded-full border-2 border-gray-200 bg-white flex items-center justify-center overflow-hidden shrink-0">
+    <div className="photo-upload-field flex items-start gap-4">
+      <div className="photo-upload-preview w-20 h-20 rounded-full border-2 border-gray-200 bg-white flex items-center justify-center overflow-hidden shrink-0">
         {value ? (
           <img src={value} alt="Employee photo" className="w-full h-full object-cover" data-testid={`${testIdPrefix}-preview`} />
         ) : (
@@ -77,13 +83,13 @@ export function PhotoUploadField({
         <p className="text-xs text-muted-foreground mb-2">PNG or JPG. Used for on-site identification.</p>
         <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={handleUpload} data-testid={`${testIdPrefix}-input`} />
         <div className="flex gap-2">
-          <BrandPillButton tone="blue" type="button" onClick={() => inputRef.current?.click()} disabled={uploading} data-testid={`${testIdPrefix}-upload`}>
+          <PhotoAction miniCard={miniCard} tone="blue" type="button" onClick={() => inputRef.current?.click()} disabled={uploading} data-testid={`${testIdPrefix}-upload`}>
             <Upload className="w-4 h-4" />{uploading ? "Uploading..." : value ? "Replace Photo" : "Upload Photo"}
-          </BrandPillButton>
+          </PhotoAction>
           {value && (
-            <BrandPillButton tone="red" type="button" onClick={() => onChange(null)} data-testid={`${testIdPrefix}-remove`}>
+            <PhotoAction miniCard={miniCard} tone="red" type="button" onClick={() => onChange(null)} data-testid={`${testIdPrefix}-remove`}>
               <Trash2 className="w-4 h-4" />Remove
-            </BrandPillButton>
+            </PhotoAction>
           )}
         </div>
       </div>

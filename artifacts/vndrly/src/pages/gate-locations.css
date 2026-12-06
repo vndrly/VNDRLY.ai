@@ -1,0 +1,23 @@
+[data-testid="gate-locations-page"] { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.mapping-page-heading { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.mapping-page-heading > a { flex-shrink: 0; }
+.mapping-page-heading > svg { width: 20px; height: 20px; flex-shrink: 0; color: var(--brand-primary); }
+.mapping-page-heading h1 { margin: 0; font-size: 24px; font-weight: 700; line-height: 1.2; }
+.mapping-page-heading p { margin: 4px 0 0; font-size: 13px; color: #b3b3b3; line-height: 1.4; }
+[data-testid="gate-locations-page"] [data-testid="site-locations-list-panel"] { display: grid; gap: 12px; min-width: 0; }
+[data-testid="gate-locations-page"] [data-testid="site-locations-filters"] { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding-block: 12px; }
+[data-testid="gate-locations-page"] [data-testid="site-locations-filters"] > div:first-child { position: relative; flex: 1 1 260px; min-width: 0; }
+[data-testid="gate-locations-page"] [data-testid="site-locations-filters"] > div:first-child > svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: #b3b3b3; pointer-events: none; }
+[data-testid="gate-locations-page"] [data-testid="input-search-sites"] { box-sizing: border-box; width: 100%; min-width: 0; min-height: 40px; padding: 9px 12px 9px 36px; border: 1px solid var(--brand-primary); border-radius: 8px; background: #303034; color: #ececec; font: inherit; font-size: 14px; }
+[data-testid="gate-locations-page"] [data-testid="site-locations-filters"] > button[role="combobox"] { display: inline-flex; align-items: center; justify-content: space-between; gap: 12px; width: 180px; min-height: 40px; padding: 9px 12px; border: 1px solid var(--brand-primary); border-radius: 8px; background: #303034; color: #ececec; font-size: 14px; }
+[data-testid="gate-locations-page"] [data-testid="site-locations-filters"] > button[role="combobox"] svg { width: 16px; height: 16px; color: var(--brand-primary); }
+[data-testid="gate-locations-page"] [data-testid="text-filtered-count"] { margin-left: auto; font-size: 12px; color: #b3b3b3; }
+[data-testid="gate-locations-page"] #site-presence .hub-home-card { padding: 14px; }
+[data-testid="gate-locations-page"] #site-presence .hub-card-heading { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 10px; }
+[data-testid="gate-locations-page"] #site-presence .hub-card-icon svg { width: 20px; height: 20px; color: var(--brand-primary); }
+[data-testid="gate-locations-page"] #site-presence h2 { margin: 0; font-size: 16px; font-weight: 600; }
+[data-testid="gate-locations-page"] #site-presence .site-presence-title { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+[data-testid="gate-locations-page"] #site-presence time { color: #b3b3b3; font-size: 12px; font-weight: 400; }
+[data-testid="gate-locations-page"] #site-presence p { margin: 4px 0 0; line-height: 1.5; font-size: 13px; }
+[data-testid="gate-locations-page"] #site-presence ul { padding: 0; margin: 0; list-style: none; }
+[data-testid="gate-locations-page"] #site-presence ul:empty { display: none; }

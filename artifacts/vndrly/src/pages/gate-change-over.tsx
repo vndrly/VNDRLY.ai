@@ -1,7 +1,7 @@
 import { useGateSelectorOptions } from "@/hooks/use-gate-selector-options";
 import { aggregateGateSnapshots } from "@/lib/aggregate-gate-snapshots";
 import { embeddedIosGatePage, iosPreviewParentOrigin } from "@/lib/gate-dashboard-session";
-import { scopedGateActivityStations, suggestGateFromGps, type GateLocationObservation } from "@workspace/gate-booth";
+import { scopedGateActivityStations, suggestGateFromGps, plainGateError, type GateLocationObservation } from "@workspace/gate-booth";
 import { useGateOperatingContext } from "@/hooks/use-gate-operating-context";
 import { readGateSelection, useGateSelection, saveGateSelection } from "@/lib/gate-selection";
 import GateDailyBillingPanel from "@/components/gate-daily-billing-panel";
@@ -529,6 +529,14 @@ function GateChangeOverContent({ history, selectionKey }: { history: boolean; se
       </div>
       {!history && stationId && <GateAssumeWatchFlyout stationId={stationId} open={assumeOpen} onOpenChange={setAssumeOpen} onSaved={watchSaved} onPendingChange={setPendingWatch} />}
       {!history && <div id="gate-workday-native-slot" data-site-id={siteId} data-station-id={stationId} data-gate-name={gpsGate?.name ?? ""}><WorkdayControls showSelectors={embeddedIosGatePage} watchControl={locationSelectors} onShiftChange={setOnDuty} /></div>}
+      {history && !online && <p role="status">{t("changeOver.offline")}</p>}
+      {(error || loadError) && <p role="alert"
+        data-gate-dashboard-status-native-slot={!history ? "error" : undefined}
+        data-gate-linked-status-native-slot={history && linkedNote ? "error" : undefined}>
+        {error ? plainGateError(error, t("changeOver.failed")) : i18n.language.startsWith("es")
+          ? "No se pudo cargar la información del acceso. Vuelve a intentarlo."
+          : "Gate information could not be loaded. Please try again."}
+      </p>}
       {history && <div
         className={history
           ? linkedNote ? "space-y-5" : `min-h-[24rem] space-y-5 p-5 ${CARD_SURFACE_CLASS}`
@@ -536,11 +544,7 @@ function GateChangeOverContent({ history, selectionKey }: { history: boolean; se
         data-testid={history && !linkedNote ? "shift-notes-main-card" : undefined}
       >
       {history && !linkedNote && locationSelectors}
-      {!online && <></>}
       {loading && <></>}
-      {(error || loadError) && (
-        <></>
-      )}
       {!loading && sites.data?.sites.length === 0 && (
         <p data-gate-dashboard-status-native-slot={!history ? "no-sites" : undefined} data-gate-linked-status-native-slot={history && linkedNote ? "no-sites" : undefined}>{t("changeOver.noSites")}</p>
       )}
@@ -673,9 +677,9 @@ function GateChangeOverContent({ history, selectionKey }: { history: boolean; se
                             .map(operator => ({ value: String(operator.membershipId), label: operator.name + " · " + operator.companyName }))]}
                         />
                       </label>
-                      {replacements.isError && <></>}
+                      {replacements.isError && <p role="alert">{t("changeOver.recoveryRosterUnavailable")}</p>}
                       <p>{t("changeOver.recoveryEffect")}</p>
-                      {pendingRecovery && <></>}
+                      {pendingRecovery && <p role="status">{t("changeOver.recoveryUnconfirmed")}</p>}
                       <BrandPillButton
                         disabled={busy || !online || Boolean(pendingWatch) || (!pendingRecovery && (!recoveryReason.trim() || state.isError))}
                         onClick={() => void act(recoverAbandonedWatch)}>

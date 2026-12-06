@@ -1,3 +1,4 @@
+import GateFormNotice from "./GateFormNotice";
 import React, { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
@@ -71,5 +72,5 @@ export default function GateDashboardHandoffNative({ stationId, current, gatekee
     onAssumeReviewed={() => onWebAction("assume")}
     pendingWatch={pendingWatch}
     onRecoverWatch={() => onWebAction("recover")}
-  />{!!error && <></>}</View>;
+  />{!!error && <GateFormNotice message={error} />}</View>;
 }

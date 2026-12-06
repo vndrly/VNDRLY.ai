@@ -5,6 +5,7 @@ import { workHubIcons } from "@/lib/work-hub-nav";
 import { CARD_TITLE_ICON_CLASS } from "@/components/ui/card";
 import PageBackButton from "@/components/page-back-button";
 import "./branded-select.css";
+import "./form-surfaces.css";
 
 export type WorkHubModuleKey = keyof typeof workHubIcons;
 type HubIcon = ComponentType<SVGProps<SVGSVGElement>>;

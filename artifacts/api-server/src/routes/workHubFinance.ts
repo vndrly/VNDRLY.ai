@@ -364,7 +364,7 @@ router.post("/work-hub/finance/:action", async (req, res) => {
       deny();
     if (
       ["payroll-approve", "payroll-submit", "refund"].includes(action) &&
-      (req.header("x-vndrly-client") !== "web" ||
+      (!["web", "vwin"].includes(req.header("x-vndrly-client") ?? "") ||
         req.header("x-vndrly-source") === "askv")
     )
       deny();

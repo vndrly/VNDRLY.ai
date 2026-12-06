@@ -26,7 +26,7 @@ export function EquipmentForm({item,action,items,identity,onClose,onSaved,fileLi
  const compactAdd = fileLibrary && action === "add";
  const photoPicker = useRef<HTMLInputElement>(null);
  const RecordSelect = compactAdd ? BrandedSelect : "select";
- const footerButtonClass = compactAdd ? "vendor-mini-card-button" : "equipment-mini";
+ const footerButtonClass = "vendor-mini-card-button";
  const close=()=>{if(!busy)onClose();};
  async function upload(file?:File){if(!file)return;setError("");if(!["image/jpeg","image/png","image/webp"].includes(file.type)){setError(t("Choose a JPG, PNG or WebP image.","Elija una imagen JPG, PNG o WebP."));return;}setBusy(true);try {const url=await uploadFleetEvidence({file},()=>current.current);if(current.current)setPhotos(p=>[...p,equipmentPhoto(url)]);}catch(e){if(current.current)setError((e as Error).message);}finally{if(current.current)setBusy(false);}}
  function locate(){setError("");if(!navigator.geolocation){setError(t("Location is unavailable.","Ubicación no disponible."));return;}setBusy(true);navigator.geolocation.getCurrentPosition(p=>{if(!current.current)return;setLatitude(String(p.coords.latitude));setLongitude(String(p.coords.longitude));setCapture(new Date(p.timestamp).toISOString());setLocationLabel(t("Phone position","Posición del teléfono"));setBusy(false);},()=>{if(current.current){setBusy(false);setError(t("Location permission or a GPS fix is unavailable. Enter coordinates instead.","No hay permiso o señal GPS. Introduzca coordenadas."));}},{enableHighAccuracy:true,timeout:10000,maximumAge:0});}
@@ -45,7 +45,7 @@ export function EquipmentForm({item,action,items,identity,onClose,onSaved,fileLi
   }
   setBusy(true);request.current=new AbortController();const saved=EquipmentItemSchema.parse(await equipmentRequest(attempt.current.path,{method:attempt.current.method,body:attempt.current.body,signal:request.current.signal}));if(!current.current)return;await onSaved(saved);if(current.current)onClose();
  }catch(e){if(current.current)setError((e as Error).message);}finally{if(current.current)setBusy(false);}}
- return <Dialog open onOpenChange={open=>{if(!open)close();}}><VendorEditFlyout className={compactAdd ? "file-library-equipment-flyout" : undefined} title={titles[action]} logoSrc={brand.logoSquareUrl||brand.logoUrl||undefined} logoAlt={`${brand.name} logo`} onClose={close}>
+ return <Dialog open onOpenChange={open=>{if(!open)close();}}><VendorEditFlyout className={`equipment-editor${compactAdd ? " file-library-equipment-flyout" : ""}`} dismissDisabled={busy} title={titles[action]} logoSrc={brand.logoSquareUrl||brand.logoUrl||undefined} logoAlt={`${brand.name} logo`} onClose={close}>
  <form className="equipment-form" aria-label={titles[action]} onSubmit={e=>{e.preventDefault();void save();}}>
  {item&&<strong>{item.name}</strong>}
  <fieldset disabled={busy||!!attempt.current}>

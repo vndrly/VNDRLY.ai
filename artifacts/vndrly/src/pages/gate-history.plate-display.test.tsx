@@ -89,6 +89,9 @@ describe("GateHistoryPage plate display", () => {
     const selectorCard = screen.getByRole("region", { name: "Site | Gate" });
     expect(selectorCard.contains(select)).toBe(true);
     expect(selectorCard.previousElementSibling?.id).toBe("gate-log-header-native-slot");
+    const activityCard = screen.getByTestId("gate-log-activity");
+    expect(selectorCard.nextElementSibling).toBe(activityCard);
+    expect(activityCard.nextElementSibling?.hasAttribute("data-gate-log-card")).toBe(true);
     expect(selectorCard.nextElementSibling?.querySelector('[role="combobox"][aria-label="changeOver.site | changeOver.gate"]')).toBeNull();
     await screen.findByRole("option", { name: /Second site \| Main Gate/i });
     fireEvent.change(select, { target: { value: "gate-43" } });

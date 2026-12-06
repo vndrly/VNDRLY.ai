@@ -74,12 +74,20 @@ it('offers an ungated named destination on inner checkout using the destination 
 });
 it('shows a stale-state failure and refreshes the queue',async()=>{
  mocks.request.mockRejectedValueOnce(new Error('Presence changed. Refresh and try again.'));
- mocks.data={gates,visits:[visit(11,'main','one')]};show('one','arrivals');fireEvent.click(await screen.findByRole('button',{name:'Confirm arrival'}));await waitFor(()=>expect((screen.getByRole('button',{name:'Confirm arrival'}) as HTMLButtonElement).disabled).toBe(false));expect(mocks.request).toHaveBeenCalledTimes(1);expect(screen.queryByText('Presence changed. Refresh and try again.')).toBeNull();expect(screen.getByRole('button',{name:'Confirm arrival'}).hasAttribute('disabled')).toBe(false);
+ mocks.data={gates,visits:[visit(11,'main','one')]};show('one','arrivals');fireEvent.click(await screen.findByRole('button',{name:'Confirm arrival'}));await waitFor(()=>expect((screen.getByRole('button',{name:'Confirm arrival'}) as HTMLButtonElement).disabled).toBe(false));expect(mocks.request).toHaveBeenCalledTimes(1);expect(screen.getByRole('alert').textContent).toBe('Presence changed. Refresh and try again.');expect(screen.getByRole('button',{name:'Confirm arrival'}).hasAttribute('disabled')).toBe(false);
 });
 it('words a failed site checkout plainly instead of showing the HTTP status',async()=>{
  mocks.checkout.mockRejectedValueOnce(new Error('HTTP 500'));mocks.data={gates,visits:[visit(14,'main',null,true)]};show('main','departures');
  fireEvent.click(await screen.findByRole('button',{name:'Check out'}));fireEvent.click(screen.getByRole('button',{name:'Confirm'}));
- await waitFor(()=>expect((screen.getByRole('button',{name:'Check out'}) as HTMLButtonElement).disabled).toBe(false));expect(mocks.checkout).toHaveBeenCalledTimes(1);expect(screen.queryByText('We hit a snag on our end. Please try again in a moment.')).toBeNull();expect(screen.queryByText('HTTP 500')).toBeNull();
+ await waitFor(()=>expect((screen.getByRole('button',{name:'Check out'}) as HTMLButtonElement).disabled).toBe(false));expect(mocks.checkout).toHaveBeenCalledTimes(1);expect(screen.getByRole('alert').textContent).toBe('We hit a snag on our end. Please try again in a moment.');expect(screen.queryByText('HTTP 500')).toBeNull();
+ expect(screen.getByRole('alert').hasAttribute('data-native-entry-error')).toBe(true);
+ expect(screen.getByText('Visitor14 Test')).toBeTruthy();
+ mocks.checkout.mockResolvedValueOnce({id:14});
+ fireEvent.click(screen.getByRole('button',{name:'Check out'}));fireEvent.click(screen.getByRole('button',{name:'Confirm'}));
+ await waitFor(()=>expect(mocks.checkout).toHaveBeenCalledTimes(2));
+ expect(await screen.findByRole('status')).toBeTruthy();
+ expect(screen.getByRole('status').textContent).toBe('Movement recorded.');
+ expect(screen.queryByRole('alert')).toBeNull();
 });
 
 it('shows last confirmed location separately from intended destination and disclaims live GPS',async()=>{
@@ -163,7 +171,7 @@ it('targets only the selected saved inner arrival and records completion only af
 });
 it('keeps failed and offline movements from advancing the helper',async()=>{
  guide('gate-inner-arrival',73);mocks.data={gates,canManage:true,visits:[visit(73,'main','one')]};mocks.request.mockRejectedValueOnce(new Error('Save failed'));guidedShow('one','arrivals');
- fireEvent.click(await screen.findByRole('button',{name:'Confirm arrival'}));await waitFor(()=>expect((screen.getByRole('button',{name:'Confirm arrival'}) as HTMLButtonElement).disabled).toBe(false));expect(mocks.request).toHaveBeenCalledTimes(1);expect(screen.queryByText('Save failed')).toBeNull();expect(mocks.helper.recordCompletion).not.toHaveBeenCalled();
+ fireEvent.click(await screen.findByRole('button',{name:'Confirm arrival'}));await waitFor(()=>expect((screen.getByRole('button',{name:'Confirm arrival'}) as HTMLButtonElement).disabled).toBe(false));expect(mocks.request).toHaveBeenCalledTimes(1);expect(screen.getByRole('alert').textContent).toBe('Save failed');expect(mocks.helper.recordCompletion).not.toHaveBeenCalled();
  Object.defineProperty(navigator,'onLine',{value:false,configurable:true});fireEvent.click(screen.getByRole('button',{name:'Confirm arrival'}));expect(mocks.request).toHaveBeenCalledTimes(1);expect(mocks.helper.recordCompletion).not.toHaveBeenCalled();
 });
 it.each([['gate-early-turnaround',true],['gate-vehicle-check-out',false]] as const)('uses the actual saved outer checkout finishline for %s',async(key,early)=>{
@@ -191,11 +199,34 @@ it('does not guide a revoked reader or a different selected gate',async()=>{
 it('disables movement writes for view-only readers',async()=>{
  mocks.data={canManage:false,movementGateIds:[],gates,visits:[visit(1,'main',null,true)]};show('main','departures');
  const button=await screen.findByRole('button',{name:'Check out'});expect((button as HTMLButtonElement).disabled).toBe(true);fireEvent.click(button);
- expect(mocks.checkout).not.toHaveBeenCalled();expect(screen.queryByText(/View only/)).toBeNull();
+ expect(mocks.checkout).not.toHaveBeenCalled();expect(screen.getByRole('status').textContent).toMatch(/View only.*permission/);
 });
 
 it('allows an assigned gatekeeper to record movement without topology administration',async()=>{
  mocks.checkout.mockResolvedValue({});mocks.data={canManage:false,movementGateIds:['main'],gates,visits:[visit(3,'main',null,true)]};
  show('main','departures');fireEvent.click(await screen.findByRole('button',{name:'Check out'}));fireEvent.click(screen.getByRole('button',{name:'Confirm'}));
  await waitFor(()=>expect(mocks.checkout).toHaveBeenCalledWith(3,undefined,undefined,undefined,'main'));
+});
+
+it.each([true,false])('honors showStatusMessages=%s for offline and read-only guards',async(showStatusMessages)=>{
+ Object.defineProperty(navigator,'onLine',{value:false,configurable:true});
+ mocks.data={gates,movementGateIds:[],visits:[visit(91,'main',null,true)]};
+ render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><GateAreaTraffic siteId={1} gateId="main" view="departures" showStatusMessages={showStatusMessages}/></QueryClientProvider>);
+ const button=await screen.findByRole('button',{name:'Check out'});
+ expect((button as HTMLButtonElement).disabled).toBe(true);
+ if(showStatusMessages)expect(screen.getByRole('status').textContent).toMatch(/No connection.*cannot be saved/);
+ else expect(screen.queryByRole('status')).toBeNull();
+ Object.defineProperty(navigator,'onLine',{value:true,configurable:true});
+ fireEvent(window,new Event('online'));
+ if(showStatusMessages)expect(screen.getByRole('status').textContent).toMatch(/View only.*permission/);
+ else expect(screen.queryByRole('status')).toBeNull();
+ fireEvent.click(button);expect(mocks.checkout).not.toHaveBeenCalled();
+});
+it('honors showStatusMessages=false for failed action feedback without dropping the visit',async()=>{
+ mocks.checkout.mockRejectedValueOnce(new Error('HTTP 500'));mocks.data={gates,visits:[visit(92,'main',null,true)]};
+ render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><GateAreaTraffic siteId={1} gateId="main" view="departures" showStatusMessages={false}/></QueryClientProvider>);
+ fireEvent.click(await screen.findByRole('button',{name:'Check out'}));fireEvent.click(screen.getByRole('button',{name:'Confirm'}));
+ await waitFor(()=>expect((screen.getByRole('button',{name:'Check out'}) as HTMLButtonElement).disabled).toBe(false));
+ expect(mocks.checkout).toHaveBeenCalledTimes(1);expect(screen.getByText('Visitor92 Test')).toBeTruthy();
+ expect(screen.queryByRole('alert')).toBeNull();expect(screen.queryByText('HTTP 500')).toBeNull();
 });

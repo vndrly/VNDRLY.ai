@@ -55,18 +55,21 @@ test.describe("Work Hub workspace persisted flow", () => {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await loginAsVendor(page, { username, password });
-    await page.goto("/groups");
-    await expect(page.getByRole("heading", { name: "Groups", exact: true })).toBeVisible();
-    await page.getByLabel("New group name").fill(`Review Group ${stamp}`);
-    await page
+    await page.goto("/field-employees#manage-groups");
+    const groups = page.getByRole("region", { name: "Manage groups", exact: true });
+    await expect(groups.getByRole("heading", { name: "Manage Groups", exact: true })).toBeVisible();
+    await groups.getByLabel("New group name").fill(`Review Group ${stamp}`);
+    await groups
       .getByRole("button", { name: "Create Group", exact: true })
       .click();
     await expect(
-      page
+      groups
         .getByRole("button", { name: `Edit Review Group ${stamp}`, exact: true }),
     ).toBeVisible();
+    await page.reload();
+    await expect(groups.getByRole("button", { name: `Edit Review Group ${stamp}`, exact: true })).toBeVisible();
 
-    await page.goto("/work-hub/chat");
+    await page.goto("/work-hub/chat?view=channels");
     await page.getByRole("button", { name: "Create new", exact: true }).click();
     await page.getByRole("tab", { name: "Channel", exact: true }).click();
     await page.getByLabel("New channel name", { exact: true }).fill(`Review Group ${stamp}`);
@@ -78,7 +81,6 @@ test.describe("Work Hub workspace persisted flow", () => {
       .click();
     await expect(page.getByRole("article").getByText(message, { exact: true })).toBeVisible();
     await page.reload();
-    await page.getByRole("button", {name:"Channels", exact:true}).click();
     await page.getByRole("navigation", {name:"Channel list"}).getByRole("button", {name:`Review Group ${stamp}`,exact:true}).click();
     await expect(page.getByRole("article").getByText(message, { exact: true })).toBeVisible();
     await page.screenshot({
@@ -127,7 +129,7 @@ test.describe("Work Hub workspace persisted flow", () => {
       timeout: 120000,
     });
 
-    await page.goto("/work-hub/settings");
+    await page.goto("/admin/import-export");
     await page
       .getByPlaceholder("Example: Microsoft Operations export")
       .fill(`Fixture source ${stamp}`);
@@ -181,7 +183,10 @@ test.describe("Work Hub workspace persisted flow", () => {
     await expect(
       page.getByRole("tab", { name: "File library", exact: true }),
     ).toBeVisible();
-    await page.getByRole("tab", { name: "Native notes", exact: true }).click();
+    await page.getByRole("tab", { name: "Channel notes", exact: true }).click();
+    // The wrapping label also contains the select's channel option text.
+    const notesChannel = page.getByLabel(/^Notes shared with/);
+    await notesChannel.selectOption({ label: `Review Group ${stamp}` });
     await page
       .getByLabel("Note title", { exact: true })
       .fill(`Working note ${stamp}`);
@@ -192,6 +197,14 @@ test.describe("Work Hub workspace persisted flow", () => {
     await expect(
       page.getByRole("heading", { name: `Working note ${stamp}`, exact: true }),
     ).toBeVisible();
+    await page.reload();
+    await page.getByRole("tab", { name: "Channel notes", exact: true }).click();
+    await notesChannel.selectOption({ label: `Review Group ${stamp}` });
+    const savedNote = page.getByRole("article").filter({
+      has: page.getByRole("heading", { name: `Working note ${stamp}`, exact: true }),
+    });
+    await expect(savedNote).toBeVisible();
+    await expect(savedNote.getByText("Synthetic native note survives the new file library.", { exact: true })).toBeVisible();
     await page
       .getByRole("tab", { name: "Existing uploads", exact: true })
       .click();
@@ -203,7 +216,8 @@ test.describe("Work Hub workspace persisted flow", () => {
     await page.getByRole("link", { name: "Calendar", exact: true }).first().click();
     await expect(page.getByTestId("work-hub-calendar-layout")).toBeVisible();
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/groups");
+    await page.goto("/field-employees#manage-groups");
+    await expect(groups.getByRole("heading", { name: "Manage Groups", exact: true })).toBeVisible();
     await page.screenshot({
       path: testInfo.outputPath("work-hub-phone.png"),
       animations: "disabled",

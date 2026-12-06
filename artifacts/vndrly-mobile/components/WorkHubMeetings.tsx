@@ -301,7 +301,7 @@ export default function WorkHubMeetings({
             >
               Close scheduler
             </ProfileMiniCardButton>
-            <ScrollView>
+            <ScrollView keyboardShouldPersistTaps="handled">
               <MeetingScheduling onSaved={onSaved} />
             </ScrollView>
           </View>

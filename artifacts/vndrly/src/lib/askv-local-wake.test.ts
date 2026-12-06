@@ -35,11 +35,11 @@ describe('local wake capture ownership', () => {
     Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: vi.fn(async () => ({ getTracks: () => [track] })) } });
   });
   afterEach(async () => { controller.abort(); await source?.stop(); await listener?.stop(); vi.unstubAllGlobals(); });
-  it('uses the selected headset for local wake capture', async () => {
+  it('uses the system default for local wake capture despite a retired headset preference', async () => {
     localStorage.setItem('askv:microphone-device', 'wired-headset');
     listener = await startLocalWake({ signal: controller.signal, onWake: vi.fn(), onError: vi.fn() });
     expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledWith({ audio: {
-      deviceId: { exact: 'wired-headset' }, echoCancellation: true, noiseSuppression: true, autoGainControl: true,
+      echoCancellation: true, noiseSuppression: true, autoGainControl: true,
     }, video: false });
   });
   it('does not request a microphone on unsupported browsers', () => {

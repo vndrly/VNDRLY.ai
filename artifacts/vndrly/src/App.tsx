@@ -42,7 +42,6 @@ import { canUseOfficeNavigation } from "@/lib/office-navigation";
 import { isForemanPersona } from "@/lib/portal-base";
 
 const Dashboard = lazy(() => import("@/pages/dashboard"));
-const Groups = lazy(() => import("@/components/work-hub/collaboration").then(module => ({ default: module.CollaborationWorkspace })));
 const Login = lazy(() => import("@/pages/login"));
 const Partners = lazy(() => import("@/pages/partners"));
 const PartnerDetail = lazy(() => import("@/pages/partner-detail"));
@@ -72,7 +71,6 @@ const InvoiceDetailPage = lazy(() => import("@/pages/invoice-detail"));
 const BillingSettingsPage = lazy(() => import("@/pages/billing-settings"));
 const BillsToPayPage = lazy(() => import("@/pages/bills-to-pay"));
 const StatementPage = lazy(() => import("@/pages/statement"));
-const FlaggedTicketsPage = lazy(() => import("@/pages/flagged-tickets"));
 const SafetyRubricPage = lazy(() => import("@/pages/safety-rubric"));
 const SafetyInboxPage = lazy(() => import("@/pages/safety-inbox"));
 const SafetyEventDetailPage = lazy(() => import("@/pages/safety-event-detail"));
@@ -89,8 +87,6 @@ const GateChangeOverPage = lazy(() => import("@/pages/gate-change-over"));
 const VWinPage = lazy(() => import("@/pages/v-win"));
 const GateMapPage = lazy(() => import("@/pages/gate-map"));
 const GateShiftNotesPage = lazy(() => import("@/pages/gate-change-over").then(m => ({ default: m.GateShiftNotesPage })));
-const VisitorsPage = lazy(() => import("@/pages/visitors"));
-const GateLogPage = lazy(() => import("@/pages/gate-log"));
 const FieldHome = lazy(() => import("@/pages/field-home"));
 const ForemanHome = lazy(() => import("@/pages/foreman-home"));
 const ForemanCrews = lazy(() => import("@/pages/foreman-crews"));
@@ -140,7 +136,6 @@ const ForemanAnalytics = lazy(() => import("@/pages/foreman-analytics"));
 const Admin1099Transmitter = lazy(() => import("@/pages/admin-1099-transmitter"));
 const BillingPayrollPage = lazy(() => import("@/pages/billing-payroll"));
 const AdminImportExportPage = lazy(() => import("@/pages/work-hub").then(module => ({ default: module.AdminImportExportPage })));
-const SubscriptionsPage = lazy(() => import("@/components/implementation-a/subscriptions").then(module => ({ default: module.Subscriptions })));
 const loadWorkHubPage = () => import("@/pages/work-hub");
 const WorkHubPage = lazy(loadWorkHubPage);
 // Local benchmark: load precisely the existing home UI without unrelated module imports.
@@ -230,8 +225,8 @@ function AdminRoutes() {
         <Route path="/mapping/sites/:id/cameras">{(params) => <CameraCenterPage siteId={parseInt(params.id)} />}</Route>
         <Route path="/mapping/sites/:id">{(params) => <SiteLocationDetail id={parseInt(params.id)} />}</Route>
         <Route path="/tickets" component={Tickets} />
-        <Route path="/groups"><div className="current-theme-page current-theme-legacy"><Groups /></div></Route>
-        <Route path="/flagged"><div className="current-theme-page current-theme-legacy"><FlaggedTicketsPage /></div></Route>
+        <Route path="/groups"><Redirect to="/field-employees#manage-groups" replace /></Route>
+        <Route path="/flagged"><Redirect to="/tickets#flagged-tickets" /></Route>
         <Route path="/safety-rubric" component={SafetyRubricPage} />
         <Route path="/safety-score">{() => <Redirect to="/work-hub/library?tab=certifications" replace />}</Route>
         <Route path="/safety"><div className="current-theme-page current-theme-legacy"><SafetyInboxPage /></div></Route>
@@ -241,7 +236,7 @@ function AdminRoutes() {
         <Route path="/tickets/:id">{(params) => <TicketDetailRoute id={params.id} />}</Route>
         <Route path="/mapping/crew/:id">{(params) => <div className="current-theme-page current-theme-legacy"><CrewReplayPage employeeId={parseInt(params.id)} /></div>}</Route>
         <Route path="/site-map"><div className="current-theme-page current-theme-legacy"><SiteMapPage /></div></Route>
-        <Route path="/gate-log"><div className="current-theme-page current-theme-legacy"><GateLogPage /></div></Route>
+        <Route path="/gate-log"><Redirect to="/gate/history" /></Route>
         <Route path="/payroll"><div className="current-theme-page current-theme-legacy"><PayrollPage /></div></Route>
         <Route path="/catalog"><div className="current-theme-page current-theme-legacy"><Catalog /></div></Route>
         <Route path="/catalog-health"><div className="current-theme-page current-theme-legacy"><CatalogHealth /></div></Route>
@@ -257,7 +252,7 @@ function AdminRoutes() {
         <Route path="/bills-to-pay">{() => ACCOUNTING_ENABLED ? <div className="current-theme-page current-theme-legacy"><BillsToPayPage /></div> : <NotFound />}</Route>
         <Route path="/statement">{() => ACCOUNTING_ENABLED ? <div className="current-theme-page current-theme-legacy"><StatementPage /></div> : <NotFound />}</Route>
         <Route path="/reports"><div className="current-theme-page current-theme-legacy"><ReportsPage /></div></Route>
-        <Route path="/visitors"><div className="current-theme-page current-theme-legacy"><VisitorsPage /></div></Route>
+        <Route path="/visitors"><Redirect to="/gate/history" /></Route>
         <Route path="/visits/:id">{({ id }) => id === demoVisitRecord.slug
           ? localDemoRoute() ? <DemoVisitRecordPage /> : <Redirect to="/work-hub/chat" replace />
           : <div className="current-theme-page current-theme-legacy"><VisitDetailPage id={id} /></div>}</Route>
@@ -278,7 +273,7 @@ function AdminRoutes() {
 function PersistentWorkHub({ renderProgressMethod }: { renderProgressMethod: boolean }) {
   return <Layout><Suspense fallback={<RouteFallback />}><Switch>
         <Route path="/work-hub/settings"><Redirect to="/admin/import-export" /></Route>
-        <Route path="/work-hub/subscriptions"><Redirect to="/admin/subscriptions" /></Route>
+        <Route path="/work-hub/subscriptions"><Redirect to="/field-employees#employee-subscriptions" /></Route>
         <Route path="/work-hub/administration/displays"><OperationsDisplayDirectory embedded /></Route>
         <Route path="/work-hub/form/:instanceId" component={FormCampaignLinkRedirect}/>
         <Route path="/work-hub/campaign/:campaignId" component={FormCampaignLinkRedirect}/>
@@ -296,7 +291,7 @@ function PersistentWorkHub({ renderProgressMethod }: { renderProgressMethod: boo
         <Route path="/work-hub/operations-health"><Redirect to="/work-hub" replace /></Route>
         <Route path="/work-hub/channels">{() => {
           const channel = new URLSearchParams(window.location.search).get("channel");
-          return <Redirect to={channel ? `/work-hub/chat?channel=${encodeURIComponent(channel)}` : embeddedGatePage ? "/work-hub/chat?view=channels" : "/groups"} replace />;
+          return <Redirect to={channel ? `/work-hub/chat?channel=${encodeURIComponent(channel)}` : embeddedGatePage ? "/work-hub/chat?view=channels" : "/field-employees#manage-groups"} replace />;
         }}</Route>
         <Route path="/work-hub/chat"><WorkHubCommunicationsPage /></Route>
         <Route path="/work-hub/:module"><WorkHubPage /></Route>
@@ -389,7 +384,7 @@ function AuthenticatedRouter() {
         <Route path="/organization-subscription" component={OrganizationSubscription} />
         {user && <Route path="/admin/billing-payroll">{embeddedGatePage ? <BillingPayrollPage /> : <Layout><BillingPayrollPage /></Layout>}</Route>}
         {user && <Route path="/admin/import-export">{embeddedGatePage ? <AdminImportExportPage /> : <Layout><AdminImportExportPage /></Layout>}</Route>}
-        {user && <Route path="/admin/subscriptions"><Layout><SubscriptionsPage key={`${user.userId}:${user.activeMembershipId}`} /></Layout></Route>}
+        {user && <Route path="/admin/subscriptions"><Redirect to="/field-employees#employee-subscriptions" /></Route>}
         <Route path="/forgot-password" component={ForgotPassword} />
         <Route path="/reset-password" component={ResetPassword} />
         <Route path="/activate-account" component={ActivateAccount} />

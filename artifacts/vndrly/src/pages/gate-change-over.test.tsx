@@ -354,14 +354,15 @@ it("renders selected-gate dashboard cards while its state request is pending, th
   expect(document.getElementById("gate-watch-native-slot")?.dataset.phase).toBe("ready");
   expect(document.getElementById("gate-handoff-native-slot")?.dataset.phase).toBe("ready");
 });
-it("keeps selected-gate cards visible without a dashboard status when state loading fails", async () => {
+it("keeps selected-gate cards visible and shows a friendly failure when state loading fails", async () => {
   const base = api.getMockImplementation()!;
   api.mockImplementation((path: string) => path === "/gate/state" ? Promise.reject(new Error("State unavailable")) : base(path));
   mount();
   expect(await screen.findByRole("region", { name: "handoffDesk.title" })).not.toBeNull();
   await waitFor(() => expect(document.getElementById("gate-handoff-native-slot")?.dataset.readError).toBe("1"));
   expect(document.getElementById("gate-watch-native-slot")).not.toBeNull();
-  expect(document.querySelector('[data-gate-dashboard-status-native-slot]')).toBeNull();
+  expect(document.querySelector('[data-gate-dashboard-status-native-slot="error"]')?.textContent).toContain("Gate information could not be loaded.");
+  expect(screen.getByText("Gate information could not be loaded. Please try again.").getAttribute("role")).toBe("alert");
   expect(screen.queryByText("State unavailable")).toBeNull();
 });
 it("shows the standard back control and branded Dashboard icon", () => {
@@ -508,7 +509,7 @@ it('disables explicit reviewed watch assumption when offline', async () => {
   await readyDashboardButton('handoffDesk.assume');
   Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
   fireEvent(window, new Event('offline'));
-  expect(screen.queryByText('changeOver.offline')).toBeNull();
+    expect(screen.getByText('changeOver.offline')).toBeTruthy();
   expect((screen.getByRole('button', { name: 'handoffDesk.assume', hidden:true }) as HTMLButtonElement).disabled).toBe(true);
   expect(api.mock.calls.some(([path]) => path.endsWith('/watch/assume'))).toBe(false);
 });

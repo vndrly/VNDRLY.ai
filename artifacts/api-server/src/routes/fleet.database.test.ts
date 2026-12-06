@@ -384,6 +384,10 @@ describe.runIf(process.env.VNDRLY_TEST_DB_MODE === "fresh-local")(
         vendorPeopleId: person.id,
         sv: users[1].sessionVersion,
       });
+      // These are already recorded crossings inside the run's observation window.
+      // PostgreSQL now() retains microseconds; the API upper bound uses the JS
+      // millisecond clock, so a default-now fixture can fall just after that bound.
+      const gateObservationTime = new Date(Date.now() - 1000);
       const visits = await db
         .insert(siteVisitsTable)
         .values(
@@ -391,6 +395,7 @@ describe.runIf(process.env.VNDRLY_TEST_DB_MODE === "fresh-local")(
             siteLocationId: site.id,
             firstName: "Synthetic",
             lastName: "Gate fixture " + index,
+            checkInTime: gateObservationTime,
             hostType: "partner",
             hostPartnerId: partner.id,
             provisionalVehicleAssetId: vehicle.id,
@@ -403,6 +408,8 @@ describe.runIf(process.env.VNDRLY_TEST_DB_MODE === "fresh-local")(
       expect(observations.status).toBe(200);
       expect(observations.body.ambiguous).toBe(true);
       expect(observations.body.observations).toHaveLength(2);
+      expect(observations.body.observations.map((observation: { checkInAt: string }) => observation.checkInAt))
+        .toEqual([gateObservationTime.toISOString(), gateObservationTime.toISOString()]);
       expect(JSON.stringify(observations.body)).not.toContain("Gate fixture");
       const gateInput = {
         operationId: randomUUID(),

@@ -24,14 +24,6 @@ export function writeAskVTextOnly(userId: number, enabled: boolean): void {
   }
 }
 
-function readFlag(prefix: string, userId: number): boolean {
-  try {
-    return window.localStorage.getItem(`${prefix}:${userId}`) === "1";
-  } catch {
-    return false;
-  }
-}
-
 function writeFlag(prefix: string, eventName: string, userId: number, enabled: boolean): void {
   try {
     const key = `${prefix}:${userId}`;
@@ -53,10 +45,11 @@ export function writeAskVMuted(userId: number, enabled: boolean): void {
   writeFlag(MUTE_PREFIX, "askv:muted-changed", userId, enabled);
 }
 
-export function readAskVAcrossVndrly(userId: number): boolean {
-  return readFlag(ACROSS_PREFIX, userId);
+export function readAskVAcrossVndrly(_userId: number): boolean {
+  // Conversation continuity is always on; old browser opt-out values are ignored.
+  return true;
 }
 
-export function writeAskVAcrossVndrly(userId: number, enabled: boolean): void {
-  writeFlag(ACROSS_PREFIX, "askv:across-changed", userId, enabled);
+export function writeAskVAcrossVndrly(userId: number, _enabled: boolean): void {
+  writeFlag(ACROSS_PREFIX, "askv:across-changed", userId, true);
 }

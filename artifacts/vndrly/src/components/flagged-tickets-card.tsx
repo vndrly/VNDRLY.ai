@@ -27,7 +27,7 @@ type FlaggedTicket = {
   flaggedByName: string | null;
 };
 
-export default function FlaggedTicketsPage() {
+export default function FlaggedTicketsCard() {
   const { t } = useTranslation();
   const brand = useBrand();
   const iconStyle = { color: brand.isOrgBranded ? brand.primary : "#f59e0b" };
@@ -45,20 +45,11 @@ export default function FlaggedTicketsPage() {
   const tickets = data?.tickets ?? [];
 
   return (
-    <div className="space-y-4 p-4 md:p-6 max-w-4xl mx-auto">
-      <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2">
-          <Flag className="h-6 w-6" style={iconStyle} />
-          {t("flagged.title")}
-        </h1>
-        <p className="text-muted-foreground text-sm mt-1">{t("flagged.subtitle")}</p>
-      </div>
-
-      <Card>
+      <Card id="flagged-tickets" className="flagged-tickets-card" data-testid="card-flagged-tickets">
         <CardHeader className="pb-2">
-          <CardTitle className="text-base flex items-center gap-2">
+          <CardTitle role="heading" aria-level={2} className="text-base flex items-center gap-2">
             <Flag className={CARD_TITLE_ICON_CLASS} style={iconStyle} />
-            {t("flagged.activeCount", { count: tickets.length })}
+            {t("flagged.cardTitle", { count: tickets.length, defaultValue: "Flagged Tickets ({{count}})" })}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
@@ -71,7 +62,7 @@ export default function FlaggedTicketsPage() {
               <Link
                 key={ticket.ticketId}
                 href={`/tickets/${ticket.ticketId}`}
-                className={cn(CARD_INNER_TILE_CLICKABLE_CLASS, "block text-sm")}
+                className={cn(CARD_INNER_TILE_CLICKABLE_CLASS, "flagged-ticket-row block text-sm")}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium">{ticket.trackingNumber}</span>
@@ -95,6 +86,5 @@ export default function FlaggedTicketsPage() {
           )}
         </CardContent>
       </Card>
-    </div>
   );
 }

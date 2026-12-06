@@ -7,8 +7,9 @@ import { useAuth } from "@/hooks/use-auth";
 import { useAssistant, type AssistantMessage } from "@/hooks/use-assistant";
 import { useAskVGateGuidance } from "@/hooks/use-askv-gate-guidance";
 import { useAskVRealtime, type VoiceTranscript } from "@/hooks/use-askv-realtime";
-import { readAskVAcrossVndrly, readAskVMuted, writeAskVMuted } from "@/lib/askv-voice-preferences";
+import { readAskVMuted, writeAskVMuted } from "@/lib/askv-voice-preferences";
 import { clearAskVClientDrafts } from "@/lib/askv-client-intents";
+import { hasAskVAttachments } from "@/lib/askv-attachments";
 import { currentBrowserVoiceAvailability, type AskVVoiceAvailabilityStatus } from "@/lib/askv-voice-availability";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -34,7 +35,7 @@ export function AskVVoiceProvider({ children }: { children: ReactNode }) {
   const gateGuidance = useAskVGateGuidance();
   const userId = user?.userId ?? null;
   const [muted, setMutedState] = useState(() => userId != null && readAskVMuted(userId));
-  const [acrossVndrly, setAcross] = useState(() => userId != null && readAskVAcrossVndrly(userId));
+  const acrossVndrly = true;
   const [panelOpen, setPanelOpen] = useState(false);
   const availability = useMemo(currentBrowserVoiceAvailability, []);
   const base = useAssistant({ pageContext: { path: location }, liveUpdates: panelOpen });
@@ -107,6 +108,11 @@ export function AskVVoiceProvider({ children }: { children: ReactNode }) {
     if (next) stop(); else void startConversation();
   }, [stop, startConversation]);
   const sendText = useCallback(async (text: string) => {
+    if (hasAskVAttachments(text) || baseRef.current.messages.some(message => hasAskVAttachments(message.content))) {
+      voiceRef.current.stop();
+      await baseRef.current.send(text);
+      return;
+    }
     if (voiceRef.current.sendText(text)) return;
     await baseRef.current.send(text);
   }, []);
@@ -126,14 +132,16 @@ export function AskVVoiceProvider({ children }: { children: ReactNode }) {
   }, [queryClient]);
   useEffect(() => {
     const visibility = () => { if (document.visibilityState === "hidden") stop(); };
-    const refresh = () => { if (userId == null) return; const mute = readAskVMuted(userId); current.current.muted = mute; setMutedState(mute); setAcross(readAskVAcrossVndrly(userId)); if (mute) stop(); };
+    const refresh = () => { if (userId == null) return; const mute = readAskVMuted(userId); current.current.muted = mute; setMutedState(mute); if (mute) stop(); };
     document.addEventListener("visibilitychange", visibility); window.addEventListener("pagehide", stop);
     window.addEventListener("storage", refresh); window.addEventListener("askv:muted-changed", refresh); window.addEventListener("askv:across-changed", refresh);
     return () => { document.removeEventListener("visibilitychange", visibility); window.removeEventListener("pagehide", stop); window.removeEventListener("storage", refresh); window.removeEventListener("askv:muted-changed", refresh); window.removeEventListener("askv:across-changed", refresh); };
   }, [userId, stop]);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; clearAskVClientDrafts(); }; }, []);
   const assistant = { ...base, send: async (text: string, mode?: "web_text" | "web_voice", confirmationReference?: string) => {
-    if (!confirmationReference && voiceRef.current.sendText(text)) return;
+    const attachmentDiscussion = hasAskVAttachments(text) || base.messages.some(message => hasAskVAttachments(message.content));
+    if (attachmentDiscussion) voiceRef.current.stop();
+    if (!attachmentDiscussion && !confirmationReference && voiceRef.current.sendText(text)) return;
     return base.send(text, mode, confirmationReference);
   }, activeTool: voice.activeTool ?? base.activeTool,
     startNew: () => { stop(); messages.current.clear(); base.startNew(); }, clear: async () => { stop(); messages.current.clear(); await base.clear(); } };

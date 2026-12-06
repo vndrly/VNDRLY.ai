@@ -233,7 +233,7 @@ function FloatingCall({ userId, scope }: { userId: number; scope: string }) {
   const error = response.error;
   return (
     <aside aria-label={callId ? "Active call" : "Incoming call"}
-      className={`work-hub-floating-call ${callId ? "work-hub-floating-call-active" : ""} fixed inset-x-3 top-14 z-[70] space-y-3 rounded-xl border border-[var(--brand-primary)] bg-[#242426] p-4 text-gray-100 shadow-xl sm:left-auto ${callId ? "sm:w-[min(42rem,calc(100vw-1.5rem))]" : "sm:w-[26rem]"}`}
+      className={`work-hub-floating-call ${callId ? "work-hub-floating-call-active" : ""} fixed inset-x-3 top-14 max-h-[calc(100dvh-4.5rem)] overflow-y-auto overscroll-contain z-[70] space-y-3 rounded-xl border border-[var(--brand-primary)] bg-[#242426] p-4 text-gray-100 shadow-xl sm:left-auto ${callId ? "sm:w-[min(42rem,calc(100vw-1.5rem))]" : "sm:w-[26rem]"}`}
       style={brandStyleVars(brand)}>
       {!callId && ringing ? (
         <>

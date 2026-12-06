@@ -1,3 +1,4 @@
+import GateFormNotice from "./GateFormNotice";
 import React, { useState } from "react";
 import { gateDashboardCardTitle, gateDashboardTitleIcon } from "./gate-dashboard-density";
 import { Text, View } from "react-native";
@@ -52,7 +53,7 @@ export default function GateDashboardSupervisorCard({ stationId, current, onChan
     {replacements.isError && <Text style={{ color: "#b3b3b3" }}>{t("changeOver.recoveryRosterUnavailable")}</Text>}
     <Text style={{ color: "#b3b3b3", fontSize: 12 }}>{t("changeOver.recoveryEffect")}</Text>
     {pending && <Text style={{ color: "#b3b3b3", fontSize: 12 }}>{t("changeOver.recoveryUnconfirmed")}</Text>}
-    {!!error && <></>}
+    {!!error && <GateFormNotice message={error} />}
     {option(t(pending ? "changeOver.recoveryRetry" : "changeOver.recover"), () => void submit(), busy || !pending && !reason.trim())}
   </View>;
 }

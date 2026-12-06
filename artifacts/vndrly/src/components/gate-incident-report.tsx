@@ -1,8 +1,9 @@
 import { useState } from "react";
-import incidentShield from "../../public/images/status-shield-red.png?inline";
 import { ProfileActionButton } from "@/components/gate-profile-chrome";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import SafetyReportPage from "@/pages/safety-report";
+
+const incidentShield = `${import.meta.env.BASE_URL}images/status-shield-red.png`;
 
 export function GateIncidentReport({ siteId, stationId, sites, gates, onSubmitted }: { siteId: string; stationId?: string; sites: {id:number;name:string}[]; gates?: {id:string;siteId:number;name:string}[]; onSubmitted?: () => void }) {
   const [open, setOpen] = useState(false);

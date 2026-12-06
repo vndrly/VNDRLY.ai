@@ -1,3 +1,4 @@
+vi.mock("@/components/flagged-tickets-card", () => ({ default: () => null }));
 vi.mock("@/components/dashboard-ticket-panels", () => ({ useDashboardTicketPanels: () => ({ data: undefined }), DashboardTicketPanels: () => null, DashboardTicketLocationCount: () => null }));
 vi.mock("@/hooks/use-eligible-vendor-field-employees", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/hooks/use-eligible-vendor-field-employees")>();

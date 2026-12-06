@@ -975,7 +975,7 @@ function ExternalChat({ selection }: { selection: Selection }) {
             .catch((e) => setError(e.message))
             .finally(() => setBusy(false));
         }}
-        className="space-y-2"
+        className="hub-form-inline space-y-2"
       >
         <textarea
           aria-label="Message"

@@ -30,10 +30,12 @@ import {
 import {
   recipientDetail,
   recipientHeadline,
+  recipientRole,
   selectedRecipientUserIds,
   sendToRowKey,
 } from "@/lib/send-to-display";
 import type { NotificationRow } from "@/lib/notifications-api";
+import "./notification-send-to-dialog.css";
 
 export type AssistantShareContext = {
   messageId: number;
@@ -226,8 +228,8 @@ export default function NotificationSendToDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent bare hideClose accentHeaderStyle={{ display: "none" }} className={modalTheme.shellClassName} data-testid="dialog-send-to">
-        <div className="relative z-10 flex min-h-0 flex-1 flex-col">
+      <DialogContent bare hideClose accentHeaderStyle={{ display: "none" }} className={cn(modalTheme.shellClassName, "send-to-dialog")} data-testid="dialog-send-to">
+        <div className="send-to-layout">
           <AppModalHeader
             closeControl={
               <DialogClose asChild>
@@ -244,7 +246,7 @@ export default function NotificationSendToDialog({
             title={<DialogTitle className={modalTheme.titleClassName}>{t("notifications.sendToTitle")}</DialogTitle>}
           />
 
-          <div className={cn("min-h-0 flex-1 overflow-y-auto", modalTheme.bodySurfaceClassName)}>
+          <div className={cn("send-to-body", modalTheme.bodySurfaceClassName)}>
             {!hasSendContext ? (
               <p className="px-4 py-3 text-sm text-muted-foreground">{t("notifications.sendToNoTicket")}</p>
             ) : recipientsQuery.isLoading || recipientsQuery.isFetching ? (
@@ -271,10 +273,10 @@ export default function NotificationSendToDialog({
             ) : allRecipients.length === 0 ? (
               <p className="px-4 py-3 text-sm text-muted-foreground">{t("notifications.sendToEmpty")}</p>
             ) : (
-              <div className="space-y-4 pb-3">
+              <div className="send-to-sections">
                 <p className="px-4 pt-3 text-xs text-muted-foreground">{t("notifications.sendToCoopNote")}</p>
                 {assistantShare ? (
-                  <div className="mx-4 rounded-md border border-gray-400/50 bg-black/5 px-3 py-2 text-xs dark:border-gray-500/60 dark:bg-black/10">
+                  <div className="send-to-preview">
                     <p className="mb-1 font-medium uppercase tracking-wide text-muted-foreground">
                       {t("notifications.sendToAskVPreviewLabel")}
                     </p>
@@ -282,7 +284,7 @@ export default function NotificationSendToDialog({
                     <p className="mt-1 text-muted-foreground">{assistantShare.previewBody}</p>
                   </div>
                 ) : notification?.title ? (
-                  <div className="mx-4 rounded-md border border-gray-400/50 bg-black/5 px-3 py-2 text-xs dark:border-gray-500/60 dark:bg-black/10">
+                  <div className="send-to-preview">
                     {typeLabel ? (
                       <p className="mb-1 font-medium uppercase tracking-wide text-muted-foreground">
                         {typeLabel}
@@ -296,7 +298,7 @@ export default function NotificationSendToDialog({
                 ) : null}
 
                 {groups.map((group) => (
-                  <div key={group.id}>
+                  <div key={group.id} className="send-to-group">
                     <p className="mb-2 px-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                       {t(GROUP_LABEL_KEYS[group.id])}
                     </p>
@@ -308,7 +310,7 @@ export default function NotificationSendToDialog({
                           <li key={rowKey}>
                             <label
                               className={cn(
-                                "flex items-start gap-2",
+                                "send-to-recipient",
                                 modalTheme.rowHoverClassName,
                                 checked && modalTheme.rowSelectedClassName,
                               )}
@@ -326,6 +328,9 @@ export default function NotificationSendToDialog({
                                 <span className="block text-xs text-muted-foreground">
                                   {recipientDetail(r)}
                                 </span>
+                                <span className="block text-xs text-muted-foreground">
+                                  {recipientRole(r)}
+                                </span>
                               </span>
                             </label>
                           </li>
@@ -335,7 +340,7 @@ export default function NotificationSendToDialog({
                   </div>
                 ))}
 
-                <div className="px-4">
+                <div className="send-to-message-field">
                   <Label htmlFor="send-to-message">{t("notifications.sendToMessageLabel")}</Label>
                   <Textarea
                     id="send-to-message"
@@ -352,7 +357,7 @@ export default function NotificationSendToDialog({
 
           <div
             className={cn(
-              "flex shrink-0 flex-wrap items-center justify-end gap-2 border-t px-4 py-3",
+              "send-to-footer",
               modalTheme.sectionBorderClassName,
               modalTheme.bodySurfaceClassName,
             )}

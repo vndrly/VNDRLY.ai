@@ -1,3 +1,4 @@
+import "@/components/reports-modal.css";
 import {
   useEffect,
   useMemo,
@@ -431,7 +432,7 @@ export function CsvImportPreviewDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="max-w-3xl"
+        className="reports-modal max-w-3xl"
         data-testid="dialog-csv-import-preview"
       >
         <DialogHeader>

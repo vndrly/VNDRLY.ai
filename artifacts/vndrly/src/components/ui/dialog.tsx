@@ -21,6 +21,7 @@ const DialogLogoContext = React.createContext<DialogLogoContextValue | null>(nul
 
 const ModalThemeContext = React.createContext<AppModalTheme | null>(null)
 export const ModalHeaderHostContext = React.createContext<HTMLElement | null>(null)
+const DialogHeaderManagedContext = React.createContext(false)
 
 export function useModalTheme(): AppModalTheme {
   const ctx = React.useContext(ModalThemeContext)
@@ -191,6 +192,7 @@ const DialogContent = React.forwardRef<
   const content = (
       <ModalThemeContext.Provider value={modalTheme}>
         <DialogPrimitive.Content
+          data-app-modal-frame="dialog"
           forceMount={draft.task?.mounted || undefined}
           data-overlay-task={draft.task?.id}
           hidden={draft.task ? !draft.task.active : undefined}
@@ -286,7 +288,8 @@ const DialogHeader = ({
       {...props}
     />
   )
-  return headerHost ? createPortal(header, headerHost) : header
+  const managedHeader = <DialogHeaderManagedContext.Provider value>{header}</DialogHeaderManagedContext.Provider>
+  return headerHost ? createPortal(managedHeader, headerHost) : managedHeader
 }
 DialogHeader.displayName = "DialogHeader"
 
@@ -296,7 +299,7 @@ const DialogFooter = ({
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      "flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2",
+      "app-modal-actions flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2",
       className
     )}
     {...props}
@@ -309,7 +312,9 @@ const DialogTitle = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>
 >(({ className, ...props }, ref) => {
   const modalTheme = useModalTheme()
-  return (
+  const host = React.useContext(ModalHeaderHostContext)
+  const managed = React.useContext(DialogHeaderManagedContext)
+  const title = (
     <DialogPrimitive.Title
       data-slot="dialog-title"
       ref={ref}
@@ -321,6 +326,7 @@ const DialogTitle = React.forwardRef<
       {...props}
     />
   )
+  return host && !managed ? createPortal(title, host) : title
 })
 DialogTitle.displayName = DialogPrimitive.Title.displayName
 
@@ -329,7 +335,9 @@ const DialogDescription = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Description>
 >(({ className, ...props }, ref) => {
   const modalTheme = useModalTheme()
-  return (
+  const host = React.useContext(ModalHeaderHostContext)
+  const managed = React.useContext(DialogHeaderManagedContext)
+  const description = (
     <DialogPrimitive.Description
       data-slot="dialog-description"
       ref={ref}
@@ -337,6 +345,7 @@ const DialogDescription = React.forwardRef<
       {...props}
     />
   )
+  return host && !managed ? createPortal(description, host) : description
 })
 DialogDescription.displayName = DialogPrimitive.Description.displayName
 

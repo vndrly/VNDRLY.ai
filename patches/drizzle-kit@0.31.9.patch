@@ -1,8 +1,28 @@
 diff --git a/api.js b/api.js
-index 3aafc5b45a9e264353ae3e8cc86b6b2b9097cc2c..7b9318361fe498c8aef2da8100cf374de0453908 100644
+index 3aafc5b45a9e264353ae3e8cc86b6b2b9097cc2c..c5338dfad7c873203189c246306c57f713e19315 100644
 --- a/api.js
 +++ b/api.js
-@@ -75217,7 +75217,16 @@ var pushSchema = async (imports, drizzleInstance, schemaFilters, tablesFilter, e
+@@ -23143,12 +23143,15 @@ WHERE
+             const checkConstraints = {};
+             const tableResponse = await getColumnsInfoQuery({ schema: tableSchema, table: tableName, db });
+             const tableConstraints = await db.query(
+-              `SELECT c.column_name, c.data_type, constraint_type, constraint_name, constraint_schema
++              `SELECT c.column_name, c.data_type, tc.constraint_type, tc.constraint_name, tc.constraint_schema
+       FROM information_schema.table_constraints tc
+-      JOIN information_schema.constraint_column_usage AS ccu USING (constraint_schema, constraint_name)
+-      JOIN information_schema.columns AS c ON c.table_schema = tc.constraint_schema
++      JOIN information_schema.key_column_usage AS ccu
++        ON tc.constraint_catalog = ccu.constraint_catalog AND tc.constraint_schema = ccu.constraint_schema
++        AND tc.constraint_name = ccu.constraint_name AND tc.table_schema = ccu.table_schema AND tc.table_name = ccu.table_name
++      JOIN information_schema.columns AS c ON c.table_schema = tc.table_schema
+         AND tc.table_name = c.table_name AND ccu.column_name = c.column_name
+-      WHERE tc.table_name = '${tableName}' and constraint_schema = '${tableSchema}';`
++      WHERE tc.table_name = '${tableName}' and tc.constraint_schema = '${tableSchema}'
++      ORDER BY tc.constraint_name, ccu.ordinal_position;`
+             );
+             const tableChecks = await db.query(`SELECT 
+ 						tc.constraint_name,
+@@ -75217,7 +75220,16 @@ var pushSchema = async (imports, drizzleInstance, schemaFilters, tablesFilter, e
    );
    const db = {
      query: async (query, params) => {
@@ -21,10 +41,30 @@ index 3aafc5b45a9e264353ae3e8cc86b6b2b9097cc2c..7b9318361fe498c8aef2da8100cf374d
      }
    };
 diff --git a/api.mjs b/api.mjs
-index ff8e047a384c62ad2b24b07131fadf4ecce8f420..52cccd652b8dfda8d896feea12b81a3df8159f1c 100644
+index ff8e047a384c62ad2b24b07131fadf4ecce8f420..e47369c2179e07c358f623d586cea6cb547889ab 100644
 --- a/api.mjs
 +++ b/api.mjs
-@@ -75250,7 +75250,16 @@ var pushSchema = async (imports, drizzleInstance, schemaFilters, tablesFilter, e
+@@ -23160,12 +23160,15 @@ WHERE
+             const checkConstraints = {};
+             const tableResponse = await getColumnsInfoQuery({ schema: tableSchema, table: tableName, db });
+             const tableConstraints = await db.query(
+-              `SELECT c.column_name, c.data_type, constraint_type, constraint_name, constraint_schema
++              `SELECT c.column_name, c.data_type, tc.constraint_type, tc.constraint_name, tc.constraint_schema
+       FROM information_schema.table_constraints tc
+-      JOIN information_schema.constraint_column_usage AS ccu USING (constraint_schema, constraint_name)
+-      JOIN information_schema.columns AS c ON c.table_schema = tc.constraint_schema
++      JOIN information_schema.key_column_usage AS ccu
++        ON tc.constraint_catalog = ccu.constraint_catalog AND tc.constraint_schema = ccu.constraint_schema
++        AND tc.constraint_name = ccu.constraint_name AND tc.table_schema = ccu.table_schema AND tc.table_name = ccu.table_name
++      JOIN information_schema.columns AS c ON c.table_schema = tc.table_schema
+         AND tc.table_name = c.table_name AND ccu.column_name = c.column_name
+-      WHERE tc.table_name = '${tableName}' and constraint_schema = '${tableSchema}';`
++      WHERE tc.table_name = '${tableName}' and tc.constraint_schema = '${tableSchema}'
++      ORDER BY tc.constraint_name, ccu.ordinal_position;`
+             );
+             const tableChecks = await db.query(`SELECT 
+ 						tc.constraint_name,
+@@ -75250,7 +75253,16 @@ var pushSchema = async (imports, drizzleInstance, schemaFilters, tablesFilter, e
    );
    const db = {
      query: async (query, params) => {

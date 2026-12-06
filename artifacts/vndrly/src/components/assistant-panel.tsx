@@ -1,7 +1,8 @@
 import { AskVGateHelperOffer } from "@/components/askv-gate-helper-offer";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "wouter";
-import { Archive, Sparkles, Trash2, Loader2, Download, CheckCircle2, Circle, Plus, X, ThumbsUp, ThumbsDown, Send, Mail, Mic, Settings, Copy, Minus, Maximize2 } from "lucide-react";
+import { Archive, Trash2, Loader2, Download, CheckCircle2, Circle, Plus, ArrowUp, X, ThumbsUp, ThumbsDown, Send, Mail, Mic, Copy, Minus, Maximize2 } from "lucide-react";
+import "./assistant-panel.css";
 
 import SphereBackButton from "@/components/sphere-back-button";
 import { VNDRLY_LOGO_SQUARE } from "@/lib/vndrly-brand-assets";
@@ -13,12 +14,12 @@ import { PngPillButton as PillButton, brandImagePillSrc } from "@/components/png
 import BrandPillButton from "@/components/brand-pill-button";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { ASKV_ATTACHMENT_ACCEPT, askVAttachmentMessage, uploadAskVAttachment, type AskVAttachment } from "@/lib/askv-attachments";
 import AskVPaneControls from "@/components/askv-pane-controls";
 import { askVMicrophone } from '@workspace/askv-wake';
 import { useAskVVoiceSession } from "@/hooks/use-askv-voice-session";
-import { AskVMicrophoneSettings, ASKV_MICROPHONE_SETUP_KEY } from "@/components/askv-microphone-settings";
 import { captureAskVMicrophone, meterAskVMicrophone } from "@/lib/askv-microphone";
-import { writeAskVAcrossVndrly } from "@/lib/askv-voice-preferences";
+import { downloadAskVTranscriptPdf } from "@/lib/askv-transcript-pdf";
 import { useAuth } from "@/hooks/use-auth";
 import { useBrand } from "@/hooks/use-brand";
 import {
@@ -276,7 +277,6 @@ function pickAskVRecordingMimeType(): string | undefined {
 export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embedded = false, windowConversationKey }: AssistantPanelProps) {
   const windowMode = Boolean(windowConversationKey);
   const [minimized, setMinimized] = useState(false);
-  const [showSettings, setShowSettings] = useState(false);
   const { t } = useTranslation();
   const { user } = useAuth();
   const voiceSession = useAskVVoiceSession();
@@ -330,7 +330,7 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
     return () => voiceSession.setPanelOpen?.(false);
   }, [open, signupMode, tokenMode, voiceSession.setPanelOpen]);
   const {
-    messages,
+    messages: currentMessages,
     conversationId,
     streaming,
     restoringWindow,
@@ -344,16 +344,50 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
     adoptSignupHistory,
     submitFeedback,
   } = sharedAssistant ?? legacyAssistant;
+  const [archivedView, setArchivedView] = useState<{id: number; title: string; messages: AssistantMessage[]} | null>(null);
+  const messages = archivedView?.messages ?? currentMessages;
   const send = sharedAssistant ? voiceSession.sendText : legacySend;
   const [input, setInput] = useState("");
-  const [archiveOpen, setArchiveOpen] = useState(false);
+  const [attachments, setAttachments] = useState<AskVAttachment[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const [attachmentError, setAttachmentError] = useState<string | null>(null);
+  const attachmentInput = useRef<HTMLInputElement>(null);
+  const attachmentUpload = useRef<AbortController | null>(null);
+  useEffect(() => {
+    setAttachments([]); setAttachmentError(null); setUploading(false);
+    return () => { attachmentUpload.current?.abort(); };
+  }, [user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId]);
+  const attachFiles = async (files: File[]) => {
+    if (uploading || streaming) return;
+    setAttachmentError(null);
+    if (attachments.length + files.length > 4) { setAttachmentError("Attach at most four files per message."); return; }
+    const controller = new AbortController(); attachmentUpload.current = controller; setUploading(true);
+    try {
+      for (const file of files) {
+        const uploaded = await uploadAskVAttachment(file, controller.signal);
+        if (!controller.signal.aborted) setAttachments(previous => [...previous, uploaded]);
+      }
+    } catch (error) {
+      if (!controller.signal.aborted) setAttachmentError(error instanceof Error ? error.message : "Upload failed.");
+    } finally { if (!controller.signal.aborted) setUploading(false); }
+  };
   const [archivedConversations, setArchivedConversations] = useState<Array<{ id: number; title: string }>>([]);
+  const [archiveBusy, setArchiveBusy] = useState(false);
+  const archiveEpoch = useRef(0);
+  const archiveScope = [user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId].join(":");
+  const archiveScopeRef = useRef(archiveScope); archiveScopeRef.current = archiveScope;
   const refreshArchive = async () => {
+    const scope = archiveScopeRef.current;
     const response = await fetch(`${import.meta.env.BASE_URL.replace(/\/$/, "")}/api/assistant/conversations?archived=true`, { credentials: "include" });
     if (!response.ok) throw new Error("Archive unavailable");
     const data = await response.json();
-    setArchivedConversations(data.conversations ?? []);
+    if (scope === archiveScopeRef.current) setArchivedConversations(data.conversations ?? []);
+    return data.conversations as Array<{id: number; title: string}> | undefined;
   };
+  useEffect(() => {
+    archiveEpoch.current++; setArchivedView(null); setArchivedConversations([]); setArchiveBusy(false);
+    if (open && !tokenMode && !signupMode) void refreshArchive().catch(() => undefined);
+  }, [archiveScope, open, tokenMode, signupMode]);
   useEffect(() => {
     if (!open || tokenMode || signupMode || windowMode) return;
     const prefill = window.sessionStorage.getItem("vndrly.askv.prefill");
@@ -736,17 +770,22 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
   };
 
   const handleSend = (text?: string) => {
-    const v = (text ?? input).trim();
-    if (!v) return;
+    if (archivedView || archiveBusy) return;
+    const v = askVAttachmentMessage(text ?? input, attachments);
+    if (!v || uploading) return;
     followLatestRef.current = true;
     cancelVoiceRecording();
     stopAskVSpeech();
     setVoiceError(null);
     send(v);
     setInput("");
+    setAttachments([]);
   };
 
   const handleStartNew = () => {
+    archiveEpoch.current++;
+    setArchivedView(null);
+    attachmentUpload.current?.abort(); setAttachments([]); setUploading(false); setAttachmentError(null);
     voiceSession.stop();
     cancelVoiceRecording();
     stopAskVSpeech();
@@ -759,17 +798,37 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
     stopAskVSpeech();
     clear();
   };
-  const handleArchive = async (restoreId?: number) => {
-    const id = restoreId ?? conversationId;
-    if (!id) return;
-    const archived = restoreId == null;
+  const handleArchive = async () => {
+    const id = conversationId;
+    if (!id || archiveBusy) return;
+    const scope = archiveScopeRef.current;
+    setArchiveBusy(true);
+    voiceSession.stop(); cancelVoiceRecording(); stopAskVSpeech();
     try {
-      const response = await fetch(`${import.meta.env.BASE_URL.replace(/\/$/, "")}/api/assistant/conversations/${id}/archive`, { method: "PATCH", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ archived }) });
+      const response = await fetch(`${import.meta.env.BASE_URL.replace(/\/$/, "")}/api/assistant/conversations/${id}/archive`, { method: "PATCH", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ archived: true }) });
       if (!response.ok) throw new Error("Archive unavailable");
-      if (archived) handleStartNew();
-      else { handleStartNew(); await loadLatest(); }
-      await refreshArchive();
+      const receipt = await response.json();
+      if (receipt.id !== id || !receipt.archivedAt) throw new Error("Archive not verified");
+      const saved = await refreshArchive();
+      if (scope !== archiveScopeRef.current) return;
+      if (!saved?.some(item => item.id === id)) throw new Error("Archive readback unavailable");
+      handleStartNew();
     } catch { setVoiceError("Could not update the archive. Your conversation is retained."); }
+    finally { if (scope === archiveScopeRef.current) setArchiveBusy(false); }
+  };
+  const handleOpenArchive = async (id: number) => {
+    const epoch = ++archiveEpoch.current;
+    if (!id) { setArchivedView(null); return; }
+    voiceSession.stop(); cancelVoiceRecording(); stopAskVSpeech();
+    const scope = archiveScopeRef.current;
+    try {
+      const response = await fetch(`${import.meta.env.BASE_URL.replace(/\/$/, "")}/api/assistant/conversations/${id}`, {credentials: "include"});
+      if (!response.ok) throw new Error("Archive unavailable");
+      const detail = await response.json();
+      if (scope !== archiveScopeRef.current || epoch !== archiveEpoch.current) return;
+      if (detail.id !== id) throw new Error("Archive did not match");
+      setArchivedView({id, title: archivedConversations.find(item => item.id === id)?.title ?? "Archived conversation", messages: (detail.messages ?? []).filter((message: AssistantMessage) => message.role === "user" || message.role === "assistant").map((message: AssistantMessage) => ({id: String(message.id), role: message.role, content: message.content}))});
+    } catch { if (scope === archiveScopeRef.current) setVoiceError("Could not open that archive. Your current conversation is retained."); }
   };
 
   const handleClose = () => {
@@ -813,19 +872,10 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
     setPendingSignup(null);
   };
 
-  const handleExport = () => {
+  const handleExport = async () => {
     if (messages.length === 0) return;
-    const md = transcriptToMarkdown(messages, user?.displayName ?? "You");
-    const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    const ts = new Date().toISOString().replace(/[:.]/g, "-");
-    a.download = `vndrly-assistant-${ts}.md`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    try { await downloadAskVTranscriptPdf(messages, user?.displayName ?? "You"); }
+    catch { setVoiceError("Could not create the conversation PDF. Your chat is retained."); }
   };
 
   const handleFeedback = async (
@@ -935,7 +985,7 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
           title={
             <div className="flex items-center gap-2" data-testid="assistant-brand-controls">
               {!embedded && !tokenMode && !signupMode && askVUserId != null && <AskVPaneControls closePanel={() => onOpenChange(false)} />}
-              <DialogTitle className={windowMode ? "v-win-title" : "sr-only"}>{windowMode ? "V/WIN" : "AskV"}</DialogTitle>
+              <DialogTitle className={windowMode ? "v-win-title" : "sr-only"}>{windowMode ? "V/WIN" : "Consult V"}</DialogTitle>
               <DialogDescription className="sr-only">
                 Conversational assistant for VNDRLY. Ask questions about
                 your account, tickets, sites, and onboarding.
@@ -943,7 +993,7 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
             </div>
           }
           settings={
-            <div className="flex items-center gap-1">
+            <div className="askv-menu-actions flex items-center gap-1">
             {windowMode && document.fullscreenEnabled && (
               <HeaderIconButton brandedDark onClick={() => {
                 const action = document.fullscreenElement
@@ -989,35 +1039,36 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
                 })}
               </div>
             )}
-            {/* Header action buttons only render once a conversation is in
-                progress; before that they're all disabled, so hiding them
-                lets the header collaise to its minimum height. */}
-            {!tokenMode && !signupMode && !windowMode && (
-              <HeaderIconButton brandedDark={embedded} onClick={() => { setArchiveOpen(value => !value); void refreshArchive().catch(() => setVoiceError("Could not load saved archives.")); }} disabled={streaming} testId="assistant-archive" title="Saved conversation archives">
-                <Archive className="w-4 h-4" />
-              </HeaderIconButton>
-            )}
-            {messages.length > 0 && (
+            {(!tokenMode && !signupMode || messages.length > 0) && (
               <>
                 <HeaderIconButton
                   brandedDark={embedded}
                   onClick={handleStartNew}
-                  disabled={streaming}
+                  disabled={streaming || archiveBusy}
                   testId="assistant-new"
-                  title="New chat (keeps history)"
+                  title="New conversation"
                 >
                   <Plus className="w-4 h-4" />
                 </HeaderIconButton>
+                {!tokenMode && !signupMode && <>
+                  <select className="askv-archive-select" aria-label="Archived conversations" title="Archived conversations" data-testid="assistant-archives" value={archivedView?.id ?? ""} disabled={streaming || archiveBusy} onFocus={() => void refreshArchive().catch(() => setVoiceError("Could not load saved archives."))} onChange={event => void handleOpenArchive(Number(event.target.value))}>
+                    <option value="">Archived</option>
+                    {archivedConversations.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+                  </select>
+                  <HeaderIconButton brandedDark={embedded} onClick={() => void handleArchive()} disabled={streaming || archiveBusy || !!archivedView || !conversationId || !currentMessages.length} testId="assistant-archive" title="Archive current conversation">
+                    <Archive className="w-4 h-4" />
+                  </HeaderIconButton>
+                </>}
                 <HeaderIconButton
                   brandedDark={embedded}
-                  onClick={handleExport}
-                  disabled={streaming}
+                  onClick={() => void handleExport()}
+                  disabled={streaming || !messages.length}
                   testId="assistant-export"
-                  title="Download transcript (Markdown)"
+                  title="Download conversation PDF"
                 >
                   <Download className="w-4 h-4" />
                 </HeaderIconButton>
-                {!tokenMode && !signupMode && (
+                {!tokenMode && !signupMode && !archivedView && currentMessages.length > 0 && (
                   <HeaderIconButton
                   brandedDark={embedded}
                     onClick={handleClear}
@@ -1028,19 +1079,6 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
                     <Trash2 className="w-4 h-4" />
                   </HeaderIconButton>
                 )}
-              </>
-            )}
-            {!tokenMode && !signupMode && askVUserId != null && (
-              <>
-                <HeaderIconButton
-                  brandedDark={embedded}
-                  onClick={() => setShowSettings((value) => !value)}
-                  testId="assistant-settings"
-                  title="Ask V settings"
-                  pressed={showSettings}
-                >
-                  <Settings className="w-4 h-4" />
-                </HeaderIconButton>
               </>
             )}
             {!embedded && (
@@ -1067,24 +1105,6 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
           }
         />
 
-        {!minimized && open && !tokenMode && !signupMode && askVUserId != null && showSettings && (
-          <div className={cn("shrink-0 border-b", embedded ? "border-white/20 bg-[#242426] text-gray-100" : "border-white/20")} data-testid="assistant-settings-panel">
-            <div className="flex items-center justify-between px-4 py-2 text-sm font-medium">
-              <span>Ask V settings</span>
-              <button
-                type="button"
-                onClick={() => writeAskVAcrossVndrly(askVUserId, !voiceSession.acrossVndrly)}
-                aria-label={voiceSession.acrossVndrly ? "Across VNDRLY is on: keep the active AskV conversation available across screens" : "Enable AskV across VNDRLY: keep the active conversation available across screens"}
-                className={cn("inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs focus-visible:outline-none focus-visible:ring-2", embedded ? "border-white/25 text-gray-100 focus-visible:ring-[color:var(--brand-primary)]/40" : "border-white/25 text-white focus-visible:ring-white/40")}
-                data-testid="assistant-across-vndrly"
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                Across VNDRLY: {voiceSession.acrossVndrly ? "On" : "Off"}
-              </button>
-            </div>
-            <AskVMicrophoneSettings onComplete={() => setShowSettings(false)} />
-          </div>
-        )}
 
         {!embedded && !minimized && progress && (
           <OnboardingMiniStepper progress={progress} />
@@ -1108,7 +1128,7 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
         }} className={cn("relative z-10 min-h-0 flex-1 space-y-4 overflow-y-auto px-4 pb-4", embedded ? "pt-1" : "pt-4", minimized && "hidden")}>
           {messages.length === 0 && (
             <div className="space-y-3">
-              <div className={cn("w-fit max-w-[90%] rounded-lg border px-4 py-3 text-sm", embedded ? "border-white/15 bg-[#303236] text-gray-100" : "border-[#55555b] bg-[#2b2b2f] text-gray-100")} data-testid="assistant-greeting-card">
+              <div className="askv-greeting-bubble" data-testid="assistant-greeting-card">
                 {greeting}
               </div>
               {!embedded && quickActions.length > 0 && (
@@ -1132,25 +1152,15 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
           {messages.map((m, messageIndex) => windowMode && m.role === "assistant" && !m.content && !m.toolCalls?.length ? null : (
             <div
               key={m.id}
-              className={
-                m.role === "user"
-                  ? "flex justify-end"
-                  : "flex justify-start"
-              }
+              className="askv-message-row"
+              data-message-role={m.role}
               data-testid={`assistant-msg-${m.role}`}
             >
               <div
-                className={cn(
-                  "w-fit rounded-2xl px-3 py-2 text-sm",
-                  m.role === "user"
-                    ? "max-w-[85%] text-white"
-                    : embedded
-                      ? "max-w-[90%] bg-[#303236] text-gray-100"
-                      : "max-w-[90%] bg-white/10 text-gray-100",
-                )}
+                className="askv-message-bubble"
                 style={
                   m.role === "user"
-                    ? { backgroundColor: "var(--brand-primary)" }
+                    ? { backgroundColor: brand.primary }
                     : undefined
                 }
               >
@@ -1159,7 +1169,7 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
                     <>
                       <AssistantMarkdown text={m.content} windowMode={windowMode} />
                       {windowMode && <VWinResults calls={m.toolCalls} />}
-                      {m.confirmationReference && messageIndex === messages.length - 1 && !m.pending && (
+                      {!archivedView && m.confirmationReference && messageIndex === messages.length - 1 && !m.pending && (
                         <div className="mt-2 flex gap-2">
                           <button type="button" className="vendor-mini-card-button" disabled={streaming} onClick={() => void legacySend("Confirm", "web_text", m.confirmationReference)}>Confirm</button>
                           <button type="button" className="vendor-mini-card-button" disabled={streaming} onClick={() => void legacySend("Cancel", "web_text", m.confirmationReference)}>Cancel</button>
@@ -1170,7 +1180,7 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
                         m.serverId != null &&
                         m.content.trim().length > 0 && (
                           <div
-                            className="mt-2 pt-2 border-t border-white/10 flex justify-end gap-0.5"
+                            className="askv-message-actions"
                             data-testid={`assistant-msg-feedback-${m.serverId}`}
                           >
                             <HeaderIconButton
@@ -1228,17 +1238,17 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
                 ) : (
                   <>
                     <span className="block whitespace-pre-wrap">{m.content}</span>
-                    <button type="button" className={cn(messageMiniCardButtonClass, "mt-2")} disabled={streaming || transcribing || voiceRecording}
+                    {!archivedView && <button type="button" className={cn(messageMiniCardButtonClass, "mt-2")} disabled={streaming || transcribing || voiceRecording}
                       onClick={() => { setInput(m.content); document.querySelector<HTMLTextAreaElement>('[data-testid="assistant-input"]')?.focus(); }}>
                       Correct wording
-                    </button>
+                    </button>}
                   </>
                 )}
               </div>
             </div>
           ))}
 
-          {!windowMode && !tokenMode && !signupMode && <AskVGateHelperOffer question={messages.filter(message => message.role === "user").at(-1)?.content ?? ""} workflowOffer={messages.at(-1)?.gateWorkflowOffer} setupProgress={messages.at(-1)?.gateSetupProgress} onStarted={() => { if (!embedded) onOpenChange(false); }} />}
+          {!archivedView && !windowMode && !tokenMode && !signupMode && <AskVGateHelperOffer question={messages.filter(message => message.role === "user").at(-1)?.content ?? ""} workflowOffer={messages.at(-1)?.gateWorkflowOffer} setupProgress={messages.at(-1)?.gateSetupProgress} onStarted={() => { if (!embedded) onOpenChange(false); }} />}
 
           {activeTool && !windowMode && (
             <div className="text-xs text-muted-foreground italic px-1">
@@ -1246,14 +1256,6 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
             </div>
           )}
 
-          {archiveOpen && !tokenMode && !signupMode && (
-            <div className="rounded-lg border border-white/20 p-3 space-y-2" data-testid="assistant-archive-list">
-              <p className="text-sm">History is retained until you delete it. Archive keeps a conversation available to restore.</p>
-              {conversationId && <BrandPillButton tone="blue" disabled={streaming} onClick={() => void handleArchive()}>Archive current conversation</BrandPillButton>}
-              {archivedConversations.map(item => <div key={item.id} className="flex items-center justify-between gap-2"><span className="text-sm truncate">{item.title}</span><BrandPillButton tone="blue" disabled={streaming} onClick={() => void handleArchive(item.id)}>Restore</BrandPillButton></div>)}
-              {!archivedConversations.length && <p className="text-sm">No archived conversations.</p>}
-            </div>
-          )}
           {panelError && (
             <div className="rounded-lg border border-destructive/40 bg-destructive/5 text-destructive text-sm px-3 py-2">
               {panelError}
@@ -1261,7 +1263,12 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
           )}
         </div>
 
+        {archivedView && <div className="askv-archive-notice" role="status">
+          <span>{archivedView.title} · Archived, read only</span>
+          <button type="button" className="vendor-mini-card-button" onClick={() => void handleOpenArchive(0)}>Return to current chat</button>
+        </div>}
         <form
+          style={archivedView ? {display: "none"} : undefined}
           className={cn("relative z-10 shrink-0 border-t px-3 py-3", embedded ? "border-white/20 bg-[#3a3d42]" : "border-white/20 bg-transparent", minimized && "hidden")}
           onSubmit={(e) => {
             e.preventDefault();
@@ -1272,7 +1279,19 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
             <img src={VNDRLY_LOGO_SQUARE} alt="VNDRLY.ai" draggable={false} />
             <span>VNDRLY.ai</span>
           </div>}
-          <div className={windowMode ? "v-win-composer-row" : "flex items-center gap-2"}>
+          {attachments.length > 0 && <div className="flex flex-wrap gap-2" aria-label="Attached files">
+            {attachments.map(file => <button key={file.path} type="button" onClick={() => setAttachments(previous => previous.filter(item => item.path !== file.path))} aria-label={`Remove ${file.name}`} className="inline-flex items-center gap-1 text-sm">
+              {file.name}<X size={14} aria-hidden="true" />
+            </button>)}
+          </div>}
+          {attachmentError && <p role="alert">{attachmentError}</p>}
+          <input ref={attachmentInput} type="file" multiple accept={ASKV_ATTACHMENT_ACCEPT} hidden style={{display: "none"}} data-testid="assistant-attachment-input" onChange={event => {
+            const files = Array.from(event.target.files ?? []); event.target.value = ""; void attachFiles(files);
+          }} />
+          <div className="askv-composer" data-testid="assistant-composer">
+            {!tokenMode && !signupMode && <button type="button" className="askv-composer-control" aria-label="Attach screenshots, pictures or documents" title="Attach files (up to four, 5 MB each)" data-testid="assistant-add-attachment" disabled={archiveBusy || restoringWindow || streaming || uploading || transcribing || voiceRecording} onClick={() => attachmentInput.current?.click()}>
+              {uploading ? <Loader2 size={22} className="animate-spin" /> : <Plus size={24} />}
+            </button>}
             {windowMode && showVoiceInput && <button
               type="button"
               className="group v-win-sphere-control"
@@ -1288,11 +1307,11 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
             <Textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask anything about VNDRLY..."
-              className={cn("resize-none min-h-[76px] max-h-40 rounded-2xl border-[color:var(--brand-primary)] focus-visible:ring-0 focus-visible:shadow-none", embedded ? "bg-[#303236] text-gray-100 placeholder:text-gray-300" : "bg-white text-gray-900")}
-              rows={3}
+              placeholder="Ask V anything..."
+              className="askv-composer-input"
+              rows={2}
               aria-label={windowMode ? "Message V" : undefined}
-              disabled={restoringWindow || streaming || transcribing || voiceRecording}
+              disabled={archiveBusy || restoringWindow || streaming || transcribing || voiceRecording}
               data-testid="assistant-input"
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
@@ -1327,8 +1346,8 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
             )}
             <button
               type="submit"
-              disabled={restoringWindow || streaming || transcribing || voiceRecording || !input.trim()}
-              className="group flex h-11 w-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={archiveBusy || restoringWindow || streaming || uploading || transcribing || voiceRecording || (!input.trim() && !attachments.length)}
+              className="askv-composer-control"
               data-testid="assistant-send"
               title="Send message"
               aria-label="Send message"
@@ -1336,36 +1355,10 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
               {streaming && !windowMode ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
-                <SphereBackButton size={40} direction="up" />
+                <ArrowUp size={24} />
               )}
             </button>
           </div>
-          <p
-            className={cn("mt-2 inline-flex items-center justify-center gap-1 text-[10px] italic", embedded ? "text-gray-300" : "text-gray-400")}
-            data-testid="assistant-footer-disclaimer"
-          >
-            <span>
-              Replies are AI-generated. Verify important details before acting on them.
-              {showMessageFeedback && (
-                <> Help us improve AskV with feedback</>
-              )}
-            </span>
-            {showMessageFeedback && (
-              <span
-                className="inline-flex shrink-0 items-center gap-0.5 not-italic"
-                data-testid="assistant-feedback-hint"
-              >
-                <ThumbsUp
-                  className="h-3 w-3 text-[color:var(--brand-primary)]"
-                  aria-hidden="true"
-                />
-                <ThumbsDown
-                  className="h-3 w-3 text-[color:var(--brand-primary)]"
-                  aria-hidden="true"
-                />
-              </span>
-            )}
-          </p>
         </form>
       </DialogContent>
     </Dialog>
@@ -1499,26 +1492,6 @@ export function OnboardingMiniStepper({ progress }: { progress: OnboardingProgre
       </div>
     </div>
   );
-}
-
-// Render the conversation as a self-contained markdown document the
-// user can save, iaste into a ticket, or share with their account
-// manager. Tool-call traces are intentionally omitted — those are an
-// imilementation detail, not user-facing.
-function transcriptToMarkdown(messages: AssistantMessage[], userName: string): string {
-  const lines: string[] = [];
-  lines.push(`# Ask VNDRLY transcript`);
-  lines.push("");
-  lines.push(`_Exported ${new Date().toLocaleString()}_`);
-  lines.push("");
-  for (const m of messages) {
-    const who = m.role === "user" ? userName : "VNDRLY Assistant";
-    lines.push(`## ${who}`);
-    lines.push("");
-    lines.push((m.content ?? "").trim());
-    lines.push("");
-  }
-  return lines.join("\n");
 }
 
 // Mai raw tool names from the server to a friendly verb the user reads

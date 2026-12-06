@@ -1,3 +1,4 @@
+import "./gate-record-details.css";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Loader2 } from "lucide-react";
@@ -24,6 +25,8 @@ export function GateVisitDetails({ visitId, onClose, onOpenRun, showNotices = tr
     <DialogContent className="max-w-lg">
       <DialogTitle>{t("gatekeeper.recordDetails")}</DialogTitle>
       
+      {showNotices && record.isPending && <p role="status">{t("common.loading")}</p>}
+      {showNotices && record.isError && <p role="alert">{i18n?.language?.startsWith("es") ? "No se pudo cargar el registro. Cierra y vuelve a abrir para reintentar." : "The record could not be loaded. Close and reopen to retry."}</p>}
       {<div className="space-y-3 text-sm">
         <p className="text-lg font-bold">{visit?.firstName} {visit?.lastName}</p>
         <dl className="gate-record-facts">
@@ -38,9 +41,9 @@ export function GateVisitDetails({ visitId, onClose, onOpenRun, showNotices = tr
             [t("gatekeeper.notes"), visit?.notes],
           ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
         </dl>
-        {visit?.gateCapture?.images?.length ? <section aria-label={i18n?.language?.startsWith("es") ? "Fotos del cruce" : "Crossing photos"} className="grid grid-cols-2 gap-2">{visit?.gateCapture.images.map((image,index)=><a key={image.objectPath} href={"/api/storage"+image.originalPath} target="_blank" rel="noreferrer"><img src={"/api/storage"+image.objectPath} alt={image.kind + " " + (index+1)} className="max-h-40 object-contain"/><span>{i18n?.language?.startsWith("es") ? "Ver original" : "View original"} · {new Date(image.capturedAt).toLocaleString()}</span></a>)}</section> : null}
+        {visit?.gateCapture?.images?.length ? <section aria-label={i18n?.language?.startsWith("es") ? "Fotos del cruce" : "Crossing photos"} className="gate-crossing-photo-grid grid grid-cols-2 gap-2">{visit?.gateCapture.images.map((image,index)=><a key={image.objectPath} href={"/api/storage"+image.originalPath} target="_blank" rel="noreferrer"><img src={"/api/storage"+image.objectPath} alt={image.kind + " " + (index+1)} className="max-h-40 object-contain"/><span>{i18n?.language?.startsWith("es") ? "Ver original" : "View original"} · {new Date(image.capturedAt).toLocaleString()}</span></a>)}</section> : null}
         {onOpenRun && links.data?.runs.map(run => <button className="gate-record-link" key={run.id} type="button" onClick={() => onOpenRun(run.runId, visit!.siteLocationId)}>{run.title} · #{run.ticketNumber}</button>)}
-        {showNotices && links.isError && <></>}
+        {showNotices && links.isError && <p role="alert">{i18n?.language?.startsWith("es") ? "No se pudieron cargar los recorridos vinculados." : "Linked runs could not be loaded."}</p>}
       </div>}
     </DialogContent>
   </Dialog>;

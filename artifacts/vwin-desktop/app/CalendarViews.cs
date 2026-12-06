@@ -276,7 +276,7 @@ internal sealed partial class WorkHubDesk
 
     private void UpdateWorkspaceShortcuts()
     {
-        var overlay = StaffingIsOpen || WebWorkspaceOpen;
+        var overlay = StaffingIsOpen || WebWorkspaceOpen || AdminIsOpen;
         var trestle = Find<FrameworkElement>("TrestleBoard").Visibility == Visibility.Visible;
         Find<Button>("CloseEmbeddedWorkspace").Visibility = overlay || !trestle ? Visibility.Visible : Visibility.Collapsed;
         var calendarActive = !overlay && calendarBody.Visibility == Visibility.Visible;

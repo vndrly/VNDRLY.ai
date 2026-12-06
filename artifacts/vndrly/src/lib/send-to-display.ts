@@ -14,11 +14,16 @@ export function parseSendToRowKey(rowKey: string): { group: SendToGroupId; userI
 }
 
 export function recipientHeadline(recipient: SendToRecipient): string {
-  return recipient.headline?.trim() || recipient.roleLabel?.trim() || recipient.displayName;
+  return recipient.displayName.trim() || recipient.email?.trim() || recipient.headline?.trim() || recipient.roleLabel?.trim() || "";
 }
 
 export function recipientDetail(recipient: SendToRecipient): string {
-  return recipient.detail?.trim() || recipient.roleLabel?.trim() || "";
+  const detail = recipient.detail?.trim() || recipient.roleLabel?.trim() || "";
+  return recipient.group === "vndrly_office" ? "VNDRLY" : detail.split(" · ")[0];
+}
+
+export function recipientRole(recipient: SendToRecipient): string {
+  return recipient.headline?.trim() || recipient.roleLabel?.trim() || "";
 }
 
 export function selectedRecipientUserIds(selectedRowKeys: Iterable<string>): number[] {

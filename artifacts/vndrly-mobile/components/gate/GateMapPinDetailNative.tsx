@@ -1,3 +1,4 @@
+import GateFormNotice from "./GateFormNotice";
 import React, { useRef, useState } from "react";
 import { Linking, ScrollView, Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
@@ -43,16 +44,16 @@ export default function GateMapPinDetailNative({ pin, x, y, mapWidth, mapHeight,
       {button(t("Get Directions","Cómo llegar"),()=>setDirections(value=>!value),false,"navigation")}
       {directions&&<View style={{flexDirection:"row",gap:6}}>{button("Apple Maps",()=>openDirections("apple"))}{button("Google Maps",()=>openDirections("google"))}</View>}
       {!pin.historical&&button(t("Share Pin","Compartir pin"),()=>{setSharing(value=>!value);if(!sharing&&!options)void refreshOptions();},false,"share-2")}
-      {sharing&&<View style={{gap:6}}>{optionsError?<View>{!!optionsError&&<></>}{button(t("Retry","Reintentar"),()=>void refreshOptions())}</View>:!options?<></>:<>
+      {sharing&&<View style={{gap:6}}>{optionsError?<View>{!!optionsError && <GateFormNotice message={optionsError} />}{button(t("Retry","Reintentar"),()=>void refreshOptions())}</View>:!options?<></>:<>
         <View style={{flexDirection:"row",flexWrap:"wrap",gap:5}}>{(["all","group","individuals"] as const).map(value=>button(value==="all"?t("All","Todos"):value==="group"?t("Group","Grupo"):t("Individuals","Personas"),()=>changeAudience(value)))}</View>
         {audience==="all"&&<View><Text style={{color:"#ddd"}}>{options.people.length} {t("company members","miembros de la empresa")}</Text>{[...options.people].sort((a,b)=>a.name.localeCompare(b.name)).map(person=><Text key={person.userId} style={{color:"#ddd",padding:4}}>{person.name}</Text>)}</View>}
         {audience==="group"&&options.groups.map(group=><Pressable key={group.id} accessibilityRole="radio" accessibilityState={{checked:groupId===group.id}} onPress={()=>{setGroupId(group.id);setOperationId(Crypto.randomUUID());setSent(null);}} style={{padding:6}}><Text style={{color:groupId===group.id?primary:"#ddd"}}>{group.name}</Text></Pressable>)}
         {audience==="group"&&!options.groups.length&&<></>}
         {audience==="individuals"&&options.people.map(person=><Pressable key={person.userId} accessibilityRole="checkbox" accessibilityState={{checked:userIds.includes(person.userId)}} onPress={()=>{setUserIds(ids=>ids.includes(person.userId)?ids.filter(id=>id!==person.userId):[...ids,person.userId]);setOperationId(Crypto.randomUUID());setSent(null);}} style={{padding:6}}><Text style={{color:userIds.includes(person.userId)?primary:"#ddd"}}>{person.name}</Text></Pressable>)}
         {audience&&button(busy?t("Sharing…","Compartiendo…"):t("Share","Compartir"),()=>void share(),busy||sent!==null||!options.people.length||audience==="group"&&!groupId||audience==="individuals"&&!userIds.length)}
-      </>}{!!shareError&&<></>}{sent!==null&&<Text style={{color:"#ddd"}}>{pin.es?`Se notificó a ${sent} personas.`:`Notified ${sent} people.`}</Text>}</View>}
+      </>}{!!shareError && <GateFormNotice message={shareError} />}{sent!==null&&<Text style={{color:"#ddd"}}>{pin.es?`Se notificó a ${sent} personas.`:`Notified ${sent} people.`}</Text>}</View>}
       {!pin.historical&&(confirmRemove?<View style={{gap:6}}><></><View style={{flexDirection:"row",gap:6}}>{button(pin.pending?t("Removing…","Eliminando…"):t("Yes, remove","Sí, eliminar"),()=>onAction("remove"),pin.pending)}{button(t("Cancel","Cancelar"),()=>setConfirmRemove(false),pin.pending)}</View></View>:button(t("Remove Pin","Eliminar pin"),()=>setConfirmRemove(true),pin.pending,"trash-2"))}
-      {!!pin.error&&<></>}
+      {!!pin.error && <GateFormNotice message={pin.error} />}
     </ScrollView>
   </View>;
 }

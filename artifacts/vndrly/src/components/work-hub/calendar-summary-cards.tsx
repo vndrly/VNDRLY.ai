@@ -128,7 +128,7 @@ export default function CalendarSummaryCards({ shifts = [], meetings = [], tasks
         definition="Live records from your Work Hub access."
         iconColor="var(--brand-primary)"
         settings={settings}
-        className="max-h-[86vh] sm:max-w-lg"
+        className="hub-form-dialog max-h-[86vh] sm:max-w-lg"
       >
         {(open?.key === "messages" ? channelsUnavailable : scheduleUnavailable) ? <p role="status" className="text-sm text-muted-foreground">This source could not load. Open the workspace to check current records.</p> : visibleItems.length ? <ul className="space-y-2">{visibleItems.map((item) => <li key={item.id} data-testid="calendar-summary-item"><a href={item.href} className="block rounded-xl border-2 border-[color:var(--brand-primary)] bg-white p-3"><span className="block font-semibold text-black">{item.title}</span><span className="text-sm text-muted-foreground">{item.detail}</span></a></li>)}</ul> : <p className="text-sm text-muted-foreground">No matching records right now.</p>}
         {open && <a href={open.href} className="text-sm font-semibold text-[var(--brand-primary)] underline">View all</a>}

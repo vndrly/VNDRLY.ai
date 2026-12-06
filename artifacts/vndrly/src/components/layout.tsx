@@ -21,16 +21,13 @@ import {
   LogOut,
   ShoppingCart,
   BarChart3,
-  UserPlus,
   User,
   Receipt,
-  CreditCard,
   Wallet,
   ScrollText,
   BookOpen,
   Gauge,
   MessageSquareOff,
-  Flag,
   Bot,
   MailCheck,
   ClipboardList,
@@ -69,7 +66,7 @@ import {
   portalDisplayLogo,
   shouldUseLayeredPortalLogo,
 } from "@/lib/portal-branding";
-import { withGateLogNav, canViewGateLog } from "@/lib/gate-ops-nav";
+import { canViewGateLog } from "@/lib/gate-ops-nav";
 import { visitsApi } from "@/lib/visits-api";
 import { ACCOUNTING_ENABLED, TAX_REPORTING_ENABLED } from "@/lib/release-features";
 import { canUseOfficeNavigation } from "@/lib/office-navigation";
@@ -112,30 +109,21 @@ function useNavItems(user: {
     { href: "/partners", label: t("nav.partners"), icon: Handshake, key: "partners" },
     { href: "/vendors", label: t("nav.vendors"), icon: Users, key: "vendors" },
     { href: "/field-employees", label: t("nav.employees"), icon: UserCheck, key: "employees" },
-    { href: "/groups", label: t("workHubLibrary.groups"), icon: Users, key: "groups" },
     { href: "/mapping", label: t("nav.mapping"), icon: MapIcon, key: "gate-locations" },
     { href: "/tickets", label: t("nav.tracking"), icon: FileText, key: "tracking" },
-    { href: "/flagged", label: t("nav.flagged"), icon: Flag, key: "flagged" },
     ...(canUseOfficeNavigation(user) ? [{ href: "/admin/billing-payroll", label: "Billing & Payroll", icon: Receipt, key: "finance" }] : []),
-    ...(canUseOfficeNavigation(user) ? [{ href: "/admin/subscriptions", label: "Subscriptions", icon: CreditCard, key: "subscriptions" }] : []),
     ...(canUseOfficeNavigation(user) ? [{ href: "/admin/import-export", label: "Import & Export", icon: FileText, key: "import-export" }] : []),
     { href: "/work-hub", label: "Work Hub", icon: BriefcaseBusiness, key: "work-hub" },
   ];
-  const visitorsItem = { href: "/visitors", label: t("nav.visitors"), icon: UserPlus, key: "visitors" };
   const invoicesItem = { href: "/invoices", label: t("nav.invoices"), icon: Receipt, key: "invoices" };
   const statementsItem = { href: "/statement", label: t("nav.statements"), icon: ScrollText, key: "statements" };
   const billsItem = { href: "/bills-to-pay", label: t("nav.billsToPay"), icon: Wallet, key: "bills-to-pay" };
   const reportsItem = { href: "/reports", label: t("nav.reports"), icon: BookOpen, key: "reports" };
   const wrap = (items: Array<{ href: string; label: string; key: string; icon?: React.ComponentType<{ className?: string }> }>) => {
-    const wrapped = withGateLogNav(items.filter((item) => {
+    const wrapped = items.filter((item) => {
       if (item.key === "admin-1099-transmitter") return TAX_REPORTING_ENABLED;
       if (["invoices", "statements", "bills-to-pay"].includes(item.key)) return ACCOUNTING_ENABLED;
       return true;
-    }), {
-      user: gateViewer,
-      gatekeepingEnabled: gateEnabled.data?.enabled === true,
-      label: t("nav.gateLog"),
-      icon: ClipboardList,
     });
     if (gateEnabled.data?.enabled !== true || !canViewGateLog(gateViewer)) return wrapped;
     const gateMode = { href: "/gate/change-over", label: t("gateNav.gateMode", { defaultValue: "Gate Ops" }), icon: ClipboardList, key: "gate-mode" };
@@ -155,7 +143,6 @@ function useNavItems(user: {
       ...baseNavItems.filter(item => item.key !== "partners").map((item) =>
         item.href === "/vendors" ? { ...item, href: `/vendors/${user.vendorId}`, label: t("nav.vendor") } : item
       ),
-      visitorsItem,
       invoicesItem,
       statementsItem,
       reportsItem,
@@ -171,7 +158,6 @@ function useNavItems(user: {
       // Site Map mirrors Crew Map but is partner-scoped: shows employees
       // currently within a quarter mile of one of the partner's own sites.
       { href: "/site-map", label: t("nav.siteMap"), icon: MapIcon, key: "site-map" },
-      visitorsItem,
       billsItem,
       statementsItem,
       reportsItem,
@@ -183,7 +169,6 @@ function useNavItems(user: {
     return wrap([
       ...baseNavItems,
       { href: "/site-map", label: t("nav.siteMap"), icon: MapIcon, key: "site-map" },
-      visitorsItem,
       invoicesItem,
       statementsItem,
       reportsItem,

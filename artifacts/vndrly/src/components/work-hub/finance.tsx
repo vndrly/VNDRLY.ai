@@ -16,6 +16,7 @@ import { WorkHubMiniCardButton } from "@/components/work-hub/chrome";
 import { BrandedSelect, WorkHubCardTitle, WorkHubPageHeading } from "./chrome";
 import "./finance-administration.css";
 import "./compact-forms.css";
+import "./finance.css";
 type Row = { id: string; data: Record<string, any> };
 type Finance = {
   permissions: Record<string, boolean>;
@@ -171,9 +172,9 @@ export function WorkHubFinance() {
   const data = query.data;
   if (!data) return null;
   return (
-    <div className="hub-compact-forms space-y-4">
+    <div className="billing-payroll-page hub-compact-forms space-y-4">
       <WorkHubPageHeading module="finance" title="Billing & Payroll" backFallbackHref="/" />
-      <p className="rounded-lg border p-3">
+      <p className="finance-provider-notice rounded-lg border p-3">
         {data.providers.message} Evaluation platform fee:{" "}
         {data.fee.basisPoints / 100}%
         {data.fee.capCents !== null
@@ -276,6 +277,9 @@ export function WorkHubFinance() {
               </form>
             </CardContent>
           </Card>
+          <Card>
+            <CardHeader><CardTitle><WorkHubCardTitle icon={Receipt}>Invoice delivery & outside payments</WorkHubCardTitle></CardTitle></CardHeader>
+            <CardContent>
           <div className="hub-finance-fields">
             <label>
               Invoice email recipient
@@ -316,6 +320,8 @@ export function WorkHubFinance() {
             </label>
           </div>
           {data.invoices.length === 0 && <p>No manual invoices yet.</p>}
+            </CardContent>
+          </Card>
           {data.invoices.map((row) => (
             <Card key={row.id}>
               <CardHeader>

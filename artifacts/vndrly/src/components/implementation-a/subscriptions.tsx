@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { CreditCard } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { EmployeeSubscriptionFieldsSchema, subscriptionMonthlyEquivalent, type EmployeeSubscription, type EmployeeSubscriptionFields, type EmployeeSubscriptionsResponse } from "@workspace/api-zod";
@@ -6,7 +7,6 @@ import { useAuth } from "@/hooks/use-auth";
 import { ProfileActionButton } from "@/components/gate-profile-chrome";
 import ImagePill from "@/components/image-pill";
 import { implementationARequest } from "./client";
-import { ImplementationSurface } from "./surface";
 import "./subscriptions.css";
 
 type Draft = EmployeeSubscriptionFields & { amount: string; id?: string; version?: number };
@@ -58,14 +58,14 @@ export function Subscriptions() {
   }
   const field = (label: string, control: React.ReactNode) => <label className="grid min-w-0 gap-1 text-sm">{label}{control}</label>;
   function change<K extends keyof Draft>(property: K, value: Draft[K]) { setDraft(previous => previous ? { ...previous, [property]: value } : previous); }
-  return <ImplementationSurface module="subscriptions" title={c("Subscriptions", "Suscripciones")} description={c("Track subscriptions, employee assignments, and costs.", "Controle suscripciones, empleados asignados y costos.")}>
+  return <section id="employee-subscriptions" className="current-theme-page subscriptions-page subscriptions-embedded" aria-label={c("Subscriptions", "Suscripciones")}><div data-work-hub-card>
     {query.isPending ? <p role="status">{c("Loading subscriptions…", "Cargando suscripciones…")}</p>
       : query.isError ? <p role="alert">{query.error.message === "subscription.company_required" ? c("Select a company to view subscriptions.", "Seleccione una empresa para ver las suscripciones.") : query.error.message} <button type="button" className="underline" onClick={() => void query.refetch()}>{c("Retry", "Reintentar")}</button></p>
-      : <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm">{query.data?.companyName}</p>{query.data?.canManage && <ProfileActionButton onClick={() => edit()} disabled={busy}>{c("Add subscription", "Añadir suscripción")}</ProfileActionButton>}</div>
+      : <div className="subscription-content space-y-4">
+        <div className="subscription-toolbar flex flex-wrap items-center justify-between gap-3"><h2 className="subscription-card-title"><CreditCard aria-hidden="true" />{c("Subscriptions", "Suscripciones")}</h2>{query.data?.canManage && <ProfileActionButton onClick={() => edit()} disabled={busy}>{c("Add subscription", "Añadir suscripción")}</ProfileActionButton>}</div>
         {notice && <p role="status" className="text-sm">{notice}</p>}
         {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
-        {activeDraft && <form className="grid gap-3 border-y border-white/15 py-4 sm:grid-cols-2" onSubmit={event => { event.preventDefault(); void save(); }}>
+        {activeDraft && <form className="subscription-editor grid gap-3 border-y border-white/15 py-4 sm:grid-cols-2" onSubmit={event => { event.preventDefault(); void save(); }}>
           {field(c("Subscription name", "Nombre de la suscripción"), <input className={inputClass} required maxLength={160} value={activeDraft.name} onChange={event => change("name", event.target.value)} />)}
           {field(c("Assigned employee", "Empleado asignado"), <select className={inputClass} required value={activeDraft.employeeKey} onChange={event => change("employeeKey", event.target.value)}><option value="">{c("Choose employee", "Elija empleado")}</option>{query.data?.employees.map(person => <option key={person.key} value={person.key}>{person.name}{person.email ? ` · ${person.email}` : ""}</option>)}</select>)}
           {field(c("Cost per billing period", "Costo por período"), <input className={inputClass} inputMode="decimal" required value={activeDraft.amount} onChange={event => change("amount", event.target.value)} />)}
@@ -79,19 +79,19 @@ export function Subscriptions() {
           {!query.data?.employees.length && <p className="text-sm sm:col-span-2">{c("Add employees to your company before assigning a subscription.", "Añada empleados a su empresa antes de asignar una suscripción.")}</p>}
         </form>}
         <datalist id="subscription-categories">{categories.map(value => <option key={value} value={value} />)}</datalist>
-        <div className="space-y-2">
+        <div className="subscription-filters space-y-2">
           <input className={inputClass} aria-label={c("Search subscriptions", "Buscar suscripciones")} placeholder={c("Search subscriptions", "Buscar suscripciones")} value={search} onChange={event => setSearch(event.target.value)} />
-          <div className="grid gap-2 sm:grid-cols-3">
+          <div className="subscription-selectors grid gap-2 sm:grid-cols-3">
           <select className={inputClass} aria-label={c("Filter by employee", "Filtrar por empleado")} value={employee} onChange={event => setEmployee(event.target.value)}><option value="">{c("All employees", "Todos los empleados")}</option>{[...new Map(all.map(row => [row.employeeKey, row.employeeName])).entries()].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
           <select className={inputClass} aria-label={c("Filter by category", "Filtrar por categoría")} value={category} onChange={event => setCategory(event.target.value)}><option value="">{c("All categories", "Todas las categorías")}</option>{categories.map(value => <option key={value} value={value}>{value}</option>)}</select>
           <select className={inputClass} aria-label={c("Filter by status", "Filtrar por estado")} value={status} onChange={event => setStatus(event.target.value)}><option value="">{c("All statuses", "Todos los estados")}</option>{Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
           </div>
         </div>
-        <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm" aria-label={c("Filtered cost totals", "Totales de costos filtrados")}><span>{filtered.length} {c("subscriptions", "suscripciones")}</span>{Object.entries(totals).map(([currency, cents]) => <span key={currency}>{c("Monthly equivalent", "Equivalente mensual")}: <strong>{money(cents, currency)}</strong> {currency}</span>)}</div>
-        {filtered.length ? <ul className="divide-y divide-white/15">{filtered.map(row => <li key={row.id} className="flex flex-wrap items-start justify-between gap-3 py-3 text-sm">
+        <div className="subscription-totals flex flex-wrap gap-x-6 gap-y-2 text-sm" aria-label={c("Filtered cost totals", "Totales de costos filtrados")}><span>{filtered.length} {c("subscriptions", "suscripciones")}</span>{Object.entries(totals).map(([currency, cents]) => <span key={currency}>{c("Monthly equivalent", "Equivalente mensual")}: <strong>{money(cents, currency)}</strong> {currency}</span>)}</div>
+        {filtered.length ? <ul className="subscription-list divide-y divide-white/15">{filtered.map(row => <li key={row.id} className="flex flex-wrap items-start justify-between gap-3 py-3 text-sm">
           <div className="min-w-0 flex-1 basis-48"><p className="font-semibold break-words">{row.name}</p><p>{row.employeeName}</p>{row.category && <p className="text-muted-foreground">{row.category}</p>}{row.purpose && <p className="whitespace-pre-wrap break-words text-muted-foreground">{row.purpose}</p>}{row.renewalDate && <p className="text-muted-foreground">{c("Next renewal", "Próxima renovación")}: {row.renewalDate}</p>}</div>
           <div className="flex flex-wrap items-center gap-3"><span>{money(row.amountCents, row.currency)} {row.currency} / {intervalLabels[row.billingInterval]}</span><ImagePill color={row.status === "active" ? "green" : row.status === "paused" ? "amber" : "grey"}>{statusLabels[row.status]}</ImagePill>{query.data?.canManage && <ProfileActionButton onClick={() => edit(row)} disabled={busy} aria-label={`${c("Edit", "Editar")} ${row.name}`}>{c("Edit", "Editar")}</ProfileActionButton>}</div>
         </li>)}</ul> : <p className="py-4 text-sm text-muted-foreground">{all.length ? c("No subscriptions match these filters.", "No hay suscripciones con estos filtros.") : c("No subscriptions yet.", "Todavía no hay suscripciones.")}</p>}
       </div>}
-  </ImplementationSurface>;
+  </div></section>;
 }

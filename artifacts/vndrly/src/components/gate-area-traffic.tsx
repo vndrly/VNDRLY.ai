@@ -25,12 +25,13 @@ export function GateAreaTraffic({siteId,gateId,view='all',history=false,showDest
   const data = query.data ?? (query.isPending ? preview : undefined);
   const [destinations,setDestinations]=useState<Record<number,string>>({}),[busy,setBusy]=useState<number|null>(null),[message,setMessage]=useState('');
   const [showAll,setShowAll]=useState(false);
+  const [messageError,setMessageError]=useState(false);
   const [checkoutPending,setCheckoutPending]=useState<{id:number;kind:'leave'|'site_exit'}|null>(null);
   useEffect(()=>setCheckoutPending(null),[siteId,gateId]);
   const [online,setOnline]=useState(navigator.onLine);
   useEffect(()=>{const update=()=>setOnline(navigator.onLine);window.addEventListener('online',update);window.addEventListener('offline',update);return()=>{window.removeEventListener('online',update);window.removeEventListener('offline',update);};},[]);
   const canAct=online&&!query.isError&&Boolean(gateId&&query.data?.movementGateIds?.includes(gateId))&&busy===null;
-  useEffect(()=>{setShowAll(false);setDestinations({});setMessage('');},[siteId,gateId]);
+  useEffect(()=>{setShowAll(false);setDestinations({});setMessage('');setMessageError(false);},[siteId,gateId]);
   const lock=useRef(false),operation=useRef<{fingerprint:string;id:string}|null>(null);
   const gates=data?.gates??[],gate=gates.find(g=>g.id===gateId),hasAreas=gates.some(g=>g.topology?.area||g.topology?.destinations?.length);
   const enteredSecureArea = (visit: AreaVisit) => visit.movements.some(movement => movement.kind === 'enter' && Boolean(movement.area || gates.find(g => g.id === movement.gateId)?.topology?.area));
@@ -44,7 +45,7 @@ export function GateAreaTraffic({siteId,gateId,view='all',history=false,showDest
   useGuidedTarget(target && { ...target, scopeId: target.targetId === 'find-vehicle' ? finderScope : gateGuideScope('movement', selectedContext) }, Boolean(target), 45);
   if(query.isLoading && !data)return showStatusMessages && showLoadingMessage ? <></> : null;
   if(query.isError && !showStatusMessages)return null;
-  if(query.isError)return <></>;
+  if(query.isError)return <p role="alert">{t("Gate traffic could not be loaded.","No se pudo cargar el tráfico del acceso.")}</p>;
   if(!hasAreas||!gate)return null;
   const area=gate.topology?.area,root=!area;
   const entryGate=gates.find(g=>g.id===gate.topology?.parentGateId)??gate;
@@ -59,7 +60,7 @@ export function GateAreaTraffic({siteId,gateId,view='all',history=false,showDest
     const body={siteId,gateId,visitId,kind,...(kind==='leave'||kind==='route'?destination==='site_exit'||destination==='remain'?{destination}:namedDestinations.some(d=>d.id===destination)?{destinationId:destination}:{destinationGateId:destination}:{})};
     const fingerprint=JSON.stringify(body);
     if(operation.current?.fingerprint!==fingerprint)operation.current={fingerprint,id:crypto.randomUUID()};
-    lock.current=true;setBusy(visitId);setMessage('');
+    lock.current=true;setBusy(visitId);setMessage('');setMessageError(false);
     try {
       const result=kind==='site_exit'?(await visitsApi.gateCheckOut(visitId,undefined,undefined,undefined,gateId),{}):await changeOverRequest<{warning?:string}>('/movements',{...body,operationId:operation.current.id});
       operation.current=null;setMessage(result.warning??t('Movement recorded.','Movimiento registrado.'));
@@ -72,15 +73,17 @@ export function GateAreaTraffic({siteId,gateId,view='all',history=false,showDest
           helper.updateHelperStep('gate-vehicle-check-out', { action: null, message: 'Your inner departure is saved. The outer-gate colleague must confirm final site checkout; the visit is still on site. Keep your current watch. You can stop this guide without changing saved work.' });
         }
       }
-    } catch(e){setMessage(plainGateError(e,t('Could not save movement.','No se pudo guardar el movimiento.')));await query.refetch();}
+    } catch(e){setMessageError(true);setMessage(plainGateError(e,t('Could not save movement.','No se pudo guardar el movimiento.')));await query.refetch();}
     finally{lock.current=false;setBusy(null);}
   }
   const heading = showHeading ? t('Site and secure-area movements','Movimientos del sitio y áreas seguras') : undefined;
   return <section data-guidance-scope={finderScope} aria-label={heading} className="space-y-3 min-w-0">
     {heading && <h3 className="text-sm font-semibold">{heading}</h3>}
     {area&&view!=="checked_out"&&showFinder&&<button data-guidance-id="find-vehicle" className="text-sm text-[var(--brand-primary)]" aria-pressed={showAll} onClick={()=>setShowAll(!showAll)}>{showAll?t('Show this gate’s queue','Mostrar lista de este acceso'):t('Find someone already on site / unexpected arrival','Buscar persona en el sitio / llegada no prevista')}</button>}
-    {showStatusMessages&&message&&<></>}
-    {showStatusMessages&&query.data&&(!online||!gateId||!query.data.movementGateIds?.includes(gateId))&&<></>}
+    {showStatusMessages&&message&&<p role={messageError?'alert':'status'} data-native-entry-error={messageError||undefined}>{message}</p>}
+    {showStatusMessages&&query.data&&(!online||!gateId||!query.data.movementGateIds?.includes(gateId))&&<p role="status">{!online
+      ? t('No connection. Secure-area movements cannot be saved until the connection returns.','Sin conexión. Los movimientos de áreas seguras no se pueden guardar hasta que vuelva la conexión.')
+      : t('View only. You do not have permission to record movements at this gate.','Solo lectura. No tiene permiso para registrar movimientos en este acceso.')}</p>}
     {!visits.length&&<p className="text-sm text-muted-foreground">{search ? t('No matching visits.','No hay visitas que coincidan.') : t('No internal movements in this queue.','No hay movimientos internos en esta lista.')}</p>}
     {visits.map(v=>{
     const awaitingArrival = Boolean(area && gateId && isPendingInnerArrival(v, gateId));

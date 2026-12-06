@@ -1,3 +1,4 @@
+import GateFormNotice from "./GateFormNotice";
 import React from "react";
 import { Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
@@ -18,7 +19,7 @@ export default function GateEntryHeaderNative({ title, subtitle, backLabel, stat
     <View style={{ flex: 1 }}>
       <Text accessibilityRole="header" style={{ color: "#ececec", fontSize: 24, fontWeight: "700" }}>{title}</Text>
       {!!subtitle && <Text style={{ color: "#b3b3b3", fontSize: 14, marginTop: 4 }}>{subtitle}</Text>}
-      {statuses.map((status, index) => <></>)}
+      {statuses.map((status, index) => <GateFormNotice key={index} message={status} status />)}
     </View>
   </View>;
 }

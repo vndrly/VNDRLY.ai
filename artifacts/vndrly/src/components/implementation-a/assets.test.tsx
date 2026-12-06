@@ -1,3 +1,20 @@
-import { render, screen } from "@testing-library/react"; import { QueryClient, QueryClientProvider } from "@tanstack/react-query"; import { it, expect, vi } from "vitest"; import { Assets } from "./assets";
-vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ assets: [{ id: "a1", name: "Radio kit", category: "communications", status: "checked_out", holderUserId: 7, currentLocation: "user:7", condition: "good", hold: null }], capabilities: { canCheckOutAsset: true } }), { status: 200 })));
-it("renders canonical custody inventory and location", async () => { render(<QueryClientProvider client={new QueryClient()}><Assets /></QueryClientProvider>); expect(await screen.findByText("Radio kit")).toBeTruthy(); expect(screen.getByText(/user:7/)).toBeTruthy(); });
+import { render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { it, expect, vi } from "vitest";
+import { Assets } from "./assets";
+import { equipmentFixture } from "../equipment/fixture.test-data";
+
+vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ user: { userId: 7, vendorId: 1, role: "vendor" } }) }));
+vi.mock("../equipment/client", () => ({
+  equipmentPhoto: (path: string) => path,
+  equipmentRequest: async () => ({ equipment: [{ ...equipmentFixture, name: "Radio kit", currentHolderDisplayName: "User Seven", location: { latitude: 31, longitude: -102, observedAt: "2026-12-01T00:00:00Z", source: "manual", freshness: "fresh", label: "Booth rack" } }], capabilities: { canManage: true } }),
+}));
+
+it("shows custody and location in Equipment without a duplicate administration card", async () => {
+  render(<QueryClientProvider client={new QueryClient()}><Assets /></QueryClientProvider>);
+  expect(await screen.findByText("Radio kit")).toBeTruthy();
+  expect(screen.getByText(/User Seven/)).toBeTruthy();
+  expect(screen.getByText(/Booth rack/)).toBeTruthy();
+  expect(screen.getAllByRole("heading", { name: "Equipment" })).toHaveLength(1);
+  expect(screen.queryByText("Custody administration", { exact: true })).toBeNull();
+});

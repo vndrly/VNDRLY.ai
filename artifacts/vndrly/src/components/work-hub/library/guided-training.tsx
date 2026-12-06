@@ -46,7 +46,7 @@ export default function GuidedTraining({data,busy,uncertain,send,retry}:{data:Da
   {!!notice&&<p role="alert">{notice}</p>}
   {uncertain&&<TrainingActionButton className="w-fit" disabled={busy} onClick={()=>void retry().catch(e=>setNotice(String(e)))}>{t('workHubLibrary.retry')}</TrainingActionButton>}
   {data.guidedFeedback && feedbackDismissed && <TrainingActionButton className="w-fit" onClick={()=>setFeedbackDismissed(false)}>{t("h03Course.reviewCorrection")}</TrainingActionButton>}
-  <Dialog open={!!data.guidedFeedback && !feedbackDismissed} onOpenChange={open=>setFeedbackDismissed(!open)}><DialogContent onEscapeKeyDown={e=>e.preventDefault()} onPointerDownOutside={e=>e.preventDefault()}>
+  <Dialog open={!!data.guidedFeedback && !feedbackDismissed} onOpenChange={open=>setFeedbackDismissed(!open)}><DialogContent className="hub-form-dialog" onEscapeKeyDown={e=>e.preventDefault()} onPointerDownOutside={e=>e.preventDefault()}>
    <DialogHeader><DialogTitle>{t('h03Course.reviewCorrection')}</DialogTitle><DialogDescription>{t('h03Course.originalPreserved')}</DialogDescription></DialogHeader>
    {data.guidedFeedback&&<><p className="font-semibold">{t('h03Course.correctAnswer')}: {training.questions.find(q=>q.id===data.guidedFeedback!.questionId)?.options.filter(o=>data.guidedFeedback!.correctOptionIds.includes(o.id)).map(o=>o.label).join(', ')}</p><LibraryBody text={data.guidedFeedback.explanation} color="currentColor"/><TrainingActionButton className="w-fit" disabled={busy||uncertain} onClick={()=>void action({action:'remediate',questionId:data.guidedFeedback!.questionId,acknowledged:true})}>{t('h03Course.acknowledge')}</TrainingActionButton></>}
    {!!notice&&<p role="alert">{notice}</p>}

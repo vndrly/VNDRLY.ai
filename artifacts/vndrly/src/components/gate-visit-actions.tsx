@@ -68,7 +68,7 @@ export function GateVisitActions({ siteId, gateId, visit, disabled, allowUndo = 
                 onChange={event => setDetails(current => ({ ...current, [key]: event.target.value }))}
                 required={key === "firstName" || key === "lastName"} disabled={saving} />
             </label>)}
-          {error && <></>}
+          {error && <p role="alert">{error}</p>}
           <button type="submit" className="gate-history-filter justify-self-end" disabled={saving || disabled}>
             {mode === "edit" ? c("Save", "Guardar") : c("Restore to On Site", "Restaurar a En sitio")}
           </button>

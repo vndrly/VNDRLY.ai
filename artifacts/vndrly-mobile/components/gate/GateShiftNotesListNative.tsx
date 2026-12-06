@@ -1,3 +1,4 @@
+import GateFormNotice from "./GateFormNotice";
 import React, { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
@@ -73,7 +74,7 @@ function Group({ gate, initialOpen, search, identity, es }: { gate: GateShiftNot
     </Pressable>
     {open && <View style={{ paddingLeft: 16, gap: 8 }}>
       {notes.isPending && <></>}
-      {notes.isError && <Pressable accessibilityRole="button" onPress={() => void notes.refetch()}><></></Pressable>}
+      {notes.isError && <View style={{ gap: 6 }}><GateFormNotice message={es ? "No se pudieron cargar las notas de turno." : "Shift notes could not be loaded."} /><Pressable accessibilityRole="button" onPress={() => void notes.refetch()} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ color: "#08b5d5" }}>{es ? "Reintentar" : "Try again"}</Text></Pressable></View>}
       {notes.isSuccess && !rows.length && <></>}
       {rows.map(note => <Note key={note.id} note={note} gate={gate} es={es} />)}
       {notes.hasNextPage && <TogglePillButton disabled={notes.isFetchingNextPage} onPress={() => void notes.fetchNextPage()}>{es ? "Cargar más de los últimos 30 días" : "Load more from the last 30 days"}</TogglePillButton>}
@@ -107,7 +108,7 @@ export default function GateShiftNotesListNative({ gates, sites, siteId, gateId,
     </GateSiteGateCard>
     <View accessibilityLabel={es ? "Notas de turno" : "Shift Notes"} style={{ borderWidth: 2, borderColor: primary, borderRadius: 14, backgroundColor: "#242426", padding: 16, gap: 10 }}>
     <GateShiftNotesHeaderNative filters={filters} search={search} onSearch={onSearch} />
-    {error && <></>}
+    {!!error && <GateFormNotice message={es ? "No se pudieron cargar los accesos. Inténtalo de nuevo." : "Gates could not be loaded. Try again."} />}
     {!loading && !error && !gates.length && <Text style={{ color: "#b3b3b3" }}>{es ? "No hay accesos autorizados." : "No authorized gates."}</Text>}
     <View>
       {shown.map(gate => <Group key={`${identity}:${gate.id}`} gate={gate} initialOpen={gate.id === gateId} search={search} identity={identity} es={es} />)}

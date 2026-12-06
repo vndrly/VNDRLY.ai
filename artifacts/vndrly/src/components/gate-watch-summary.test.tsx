@@ -98,7 +98,7 @@ it("places Assume | Assign on each admin watch row and assigns from that row's f
   expect(await screen.findByRole("dialog",{name:"Assign watch at Coyote Ridge"})).toBeTruthy();
   fireEvent.click(await screen.findByRole("button",{name:"Assign to Connie Marsh"}));
   await waitFor(()=>expect(m.request).toHaveBeenCalledWith("/gate-2/watch/admin",expect.objectContaining({expectedShiftId:"watch-2",action:"assign",targetMembershipId:20,operationId:expect.any(String)})));
-  await waitFor(()=>expect(screen.queryByRole("dialog",{name:"Assign watch at Coyote Ridge"})).toBeNull());expect(screen.queryByText("Assigned to Connie Marsh. Notification queued.")).toBeNull();
+  await waitFor(()=>expect(screen.queryByRole("dialog",{name:"Assign watch at Coyote Ridge"})).toBeNull());expect(await screen.findByText("Assigned to Connie Marsh. Notification queued.")).toBeTruthy();
 });
 it("hides administrative actions when the server does not grant them",async()=>{
   m.request.mockImplementation(async(path:string)=>path==="/watches"?{watches:activeWatches.map(w=>({...w,canManage:false}))}:adminSource(path));

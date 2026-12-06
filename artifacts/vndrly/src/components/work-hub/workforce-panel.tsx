@@ -653,6 +653,7 @@ function Workforce({
       >
         {profile && (
           <MiniCardDialogContent
+            className="hub-form-dialog"
             icon={Users}
             label={profile.name}
             definition={c(

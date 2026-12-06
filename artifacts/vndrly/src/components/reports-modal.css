@@ -1,0 +1,20 @@
+/* Accounting dialogs are portaled out of the reports page. Their data-heavy
+   previews need their own width and table scroll bounds on every portal. */
+[data-app-modal-frame].reports-modal { width:min(1000px,calc(100vw - 24px)); }
+.reports-modal > [data-testid=modal-body] { min-width:0; }
+.reports-modal :is(.overflow-x-auto,.overflow-y-auto) { overscroll-behavior:contain; }
+.reports-modal .overflow-x-auto { max-width:100%; overflow:auto; }
+.reports-modal table { width:100%; border-collapse:collapse; font-size:13px; }
+.reports-modal :is(th,td) { padding:10px 12px; vertical-align:top; text-align:start; border-bottom:1px solid #ffffff26; }
+.reports-modal th { color:#ececec; background:#303034; font-weight:600; }
+.reports-modal pre { max-width:100%; max-height:320px; overflow:auto; padding:12px; border:1px solid #ffffff26; border-radius:8px; background:#303034; color:#ececec; white-space:pre-wrap; overflow-wrap:anywhere; }
+.reports-modal [data-testid=text-confirm-overlap] { display:flex; align-items:flex-start; gap:8px; padding:12px; border:1px solid #fbbf2480; border-radius:8px; background:#78350f40; color:#fde68a; }
+.reports-modal [data-testid=text-confirm-overlap] svg { width:18px; height:18px; flex:none; }
+.reports-modal :is(.text-amber-900,.text-amber-600) { color:#fde68a; }
+.reports-modal [data-testid^=text-][data-testid$=error] { color:#fecaca; }
+.reports-modal [data-testid=section-preview-errors] { padding:12px; border:1px solid #f8717180; border-radius:8px; }
+.reports-modal [data-testid=section-preview-errors] h4 { color:#fecaca; }
+@media(max-width:600px) {
+ .reports-modal :is(th,td) { padding:8px; }
+ .reports-modal [data-testid=section-preview-errors] { padding:8px; }
+}

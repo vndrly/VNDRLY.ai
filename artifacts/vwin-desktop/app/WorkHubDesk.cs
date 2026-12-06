@@ -756,6 +756,7 @@ internal sealed partial class WorkHubDesk
 
     private void ClearSession()
     {
+        CloseAdmin();
         DisposeParkedMedia();
         StopVoice();
         StopSpeech();
@@ -800,7 +801,7 @@ internal sealed partial class WorkHubDesk
     private async Task<string> LoadCalendar(CalendarRange range)
     {
         var session = desktopSession;
-        if (!calendarBody.IsVisible || WebWorkspaceOpen)
+        if (!calendarBody.IsVisible || WebWorkspaceOpen || AdminIsOpen)
         {
             ShowMap(false);
             calendarHeading.Text = range.Heading;
@@ -1226,6 +1227,7 @@ internal sealed partial class WorkHubDesk
 
     private void ShowMap(bool active)
     {
+        CloseAdmin();
         CloseWebWorkspace();
         if (StaffingIsOpen) CloseStaffing();
         Find<FrameworkElement>("TrestleBoard").Visibility = Visibility.Collapsed;

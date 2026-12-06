@@ -20,7 +20,7 @@ export default function GateStaffingContacts({ alertId, es }: { alertId: string;
     <summary className="cursor-pointer font-semibold">{es ? "Contactos para cubrir el turno" : "Coverage contacts"}</summary>
     {open && <div className="mt-2 space-y-2">
       {contacts.isPending && <></>}
-      {contacts.isError && <></>}
+      {contacts.isError && <p role="alert">{es ? "No se pudieron cargar los contactos. Cierra y vuelve a abrir para reintentar." : "Coverage contacts could not be loaded. Close and reopen to retry."}</p>}
       {contacts.data && <>
         <p className="text-xs">{es ? "En verde: quiere turnos extra." : "Green: wants extra shifts."}</p>
         <ul className="space-y-2">{contacts.data.people.map(person => <li key={person.userId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-current/20 bg-[#242426] p-3 text-[#f8fafc]">

@@ -48,7 +48,7 @@ export default function DismissibleModal({ children, onRequestClose, dismissLabe
   const draft = useMemo(() => ({mark: (key:string, dirty:boolean) => { if (dirty) dirtyFields.current.add(key); else dirtyFields.current.delete(key); }, touch: () => { initial.current ??= snapshot.current; }, dismiss: (action:()=>void) => attemptRef.current(action)}), []);
   const dismiss = () => attempt(onRequestClose);
   const frame = <ModalDraftContext.Provider value={draft}><ModalSteps.Provider value={parent ?? coordinator}>
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.viewport}>
+    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={[styles.viewport, contentHasCloseControl && { paddingTop: insets?.top ?? 0, paddingBottom: insets?.bottom ?? 0 }]}>
       {!contentHasCloseControl && <View style={[styles.header, { paddingTop: insets?.top ?? 0 }]}>
         <Pressable accessibilityRole="button" accessibilityLabel={dismissLabel === "signOut" ? label : t("common.close", { defaultValue: "Close" })}
           disabled={dismissDisabled} onPress={dismiss} testID="modal-safe-close"

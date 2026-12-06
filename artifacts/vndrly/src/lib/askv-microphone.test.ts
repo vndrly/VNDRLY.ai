@@ -16,16 +16,16 @@ describe('microphone selection and local level lifecycle', () => {
   });
   afterEach(() => { meter?.stop(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
-  it.each(['NotFoundError', 'OverconstrainedError'])('uses the default once when the selected device fails with %s', async name => {
-    selectAskVMicrophone('unplugged');
-    vi.mocked(navigator.mediaDevices.getUserMedia).mockRejectedValueOnce(new DOMException('Device missing', name));
+  it.each(['headset', 'unplugged'])('uses the system default despite an old %s selection', async device => {
+    localStorage.setItem('askv:microphone-device', device);
+    selectAskVMicrophone(device);
     const capture = await captureAskVMicrophone(controller.signal);
-    expect(capture.fallback).toBe(true);
-    expect(navigator.mediaDevices.getUserMedia).toHaveBeenNthCalledWith(2, { audio: {
+    expect(capture.fallback).toBe(false);
+    expect(navigator.mediaDevices.getUserMedia).toHaveBeenNthCalledWith(1, { audio: {
       echoCancellation: true, noiseSuppression: true, autoGainControl: true,
     }, video: false });
     meter = meterAskVMicrophone(capture);
-    expect(getAskVMicrophoneState()).toMatchObject({ active: true, activeLabel: 'Wired headset', fallback: true });
+    expect(getAskVMicrophoneState()).toMatchObject({ active: true, activeLabel: 'Wired headset', selectedDeviceId: '', fallback: false });
   });
 
   it('does not retry microphone access after permission denial', async () => {
@@ -45,10 +45,9 @@ describe('microphone selection and local level lifecycle', () => {
     expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledOnce();
   });
 
-  it('stops a fallback stream granted after the permission request was cancelled', async () => {
+  it('stops a default stream granted after the permission request was cancelled', async () => {
     selectAskVMicrophone('headset');
     vi.mocked(navigator.mediaDevices.getUserMedia)
-      .mockRejectedValueOnce(new DOMException('Device missing', 'NotFoundError'))
       .mockImplementationOnce(async () => { controller.abort(); return stream; });
     await expect(captureAskVMicrophone(controller.signal)).rejects.toMatchObject({ name: 'AbortError' });
     expect(track.stop).toHaveBeenCalledOnce();

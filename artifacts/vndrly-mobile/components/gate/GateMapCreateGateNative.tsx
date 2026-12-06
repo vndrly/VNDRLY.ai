@@ -1,3 +1,4 @@
+import GateFormNotice from "./GateFormNotice";
 import React, { useRef, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
@@ -81,10 +82,10 @@ export default function GateMapCreateGateNative({ form, es, primary, onClose, on
       ],
     };
   });
-  return <DismissibleModal visible transparent animationType="fade" onRequestClose={() => { if (!busy) onClose(); }}>
+  return <DismissibleModal visible transparent animationType="fade" dismissDisabled={busy} onRequestClose={() => { if (!busy) onClose(); }}>
     <View style={{ flex: 1, backgroundColor: "#0009", justifyContent: "center", padding: 16 }}>
       <View style={{ maxHeight: "85%", borderWidth: 2, borderColor: primary, borderRadius: 14, backgroundColor: "#242426", padding: 16 }}>
-        <ScrollView keyboardShouldPersistTaps="handled" indicatorStyle="black" style={thinDarkScrollbar} contentContainerStyle={{ gap: 8 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" indicatorStyle="white" style={thinDarkScrollbar} contentContainerStyle={{ gap: 8 }}>
           <Text accessibilityRole="header" style={{ color: "#f4f4f4", fontSize: 18, fontWeight: "700" }}>{c("Create Gate Here", "Crear acceso aquí")}</Text>
           <Text style={{ color: "#ddd" }}>{c("Site", "Sitio")}</Text>
           {form.sites.map(site => choice(`site:${site.id}`, site.name, siteId === site.id, () => { setSiteId(site.id); setRelatedId(null); }))}
@@ -105,8 +106,8 @@ export default function GateMapCreateGateNative({ form, es, primary, onClose, on
           <TextInput accessibilityLabel={c("Latitude", "Latitud")} value={latitude} onChangeText={setLatitude} keyboardType="numbers-and-punctuation" editable={!busy} style={field} />
           <Text style={{ color: "#ddd" }}>{c("Longitude", "Longitud")}</Text>
           <TextInput accessibilityLabel={c("Longitude", "Longitud")} value={longitude} onChangeText={setLongitude} keyboardType="numbers-and-punctuation" editable={!busy} style={field} />
-          {!!error && <></>}
-          <View style={{ flexDirection: "row", gap: 10 }}>
+          {!!error && <GateFormNotice message={error} />}
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
             <TogglePillButton disabled={!valid || busy} onPress={() => void save()}>{busy ? c("Saving…", "Guardando…") : c("Create Gate", "Crear acceso")}</TogglePillButton>
             <TogglePillButton disabled={busy} onPress={onClose}>{c("Cancel", "Cancelar")}</TogglePillButton>
           </View>

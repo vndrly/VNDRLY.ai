@@ -3,8 +3,10 @@ import {COMPANY_TRANSCRIPTION_COPY as copy,canAdministerCompanyPolicy,useCompany
 import {useAuth} from '@/hooks/use-auth';
 import {workHubRequest,createWorkHubOperationId} from '@/lib/work-hub-client';
 import {PngPillButton} from '@/components/png-pill-rollover';
+import {WorkHubMiniCardButton} from '@/components/work-hub/chrome';
 import {Card,CardHeader,CardTitle,CardContent} from '@/components/ui/card';
-export default function CompanyTranscriptionPolicy({vendorId,partner=false}:{vendorId?:number;partner?:boolean}){
+export default function CompanyTranscriptionPolicy({vendorId,partner=false,miniCard=false}:{vendorId?:number;partner?:boolean;miniCard?:boolean}){
+ const ActionButton=miniCard?WorkHubMiniCardButton:PngPillButton;
  const {user}=useAuth();const allowed=!partner&&canAdministerCompanyPolicy(user,vendorId);
  const request=useCallback((body?:{enabled:boolean;expectedVersion:number;operationId:string})=>workHubRequest<CompanyPolicyState>('/calls/transcription-policy',body?{method:'PUT',body:JSON.stringify(body)}:undefined),[]);
  const policy=useCompanyTranscriptionPolicy(`${user?.userId}:${user?.activeMembershipId}:${vendorId}:${partner}`,allowed,request,createWorkHubOperationId);
@@ -16,8 +18,8 @@ export default function CompanyTranscriptionPolicy({vendorId,partner=false}:{ven
  {policy.state?.policy&&<p>Policy v{policy.state.policy.version} · Administrator #{policy.state.policy.verifiedByUserId} · {policy.state.policy.effectiveAt}</p>}
  {policy.state&&!policy.state.available&&<p>{copy.unavailable}</p>}
  {policy.notice&&policy.state&&<p role="status">{policy.notice}</p>}
- {policy.review===null?<PngPillButton color="brand" disabled={!policy.state||policy.busy} onClick={()=>policy.setReview(!policy.state?.policy?.enabled)}>{policy.state?.policy?.enabled?copy.disable:copy.enable}</PngPillButton>:<div role="group" aria-label="Review company policy"><p>{policy.review?copy.enable:copy.disable} — {copy.scope}</p><PngPillButton color="blue" disabled={policy.busy} onClick={()=>void policy.confirm()}>{copy.confirm}</PngPillButton><PngPillButton color="image" disabled={policy.busy} onClick={()=>policy.setReview(null)}>{copy.cancel}</PngPillButton></div>}
- <PngPillButton color="image" disabled={policy.busy} onClick={()=>void policy.refresh()}>{copy.refresh}</PngPillButton>
+ {policy.review===null?<ActionButton color="brand" disabled={!policy.state||policy.busy} onClick={()=>policy.setReview(!policy.state?.policy?.enabled)}>{policy.state?.policy?.enabled?copy.disable:copy.enable}</ActionButton>:<div role="group" aria-label="Review company policy"><p>{policy.review?copy.enable:copy.disable} — {copy.scope}</p><ActionButton color="blue" disabled={policy.busy} onClick={()=>void policy.confirm()}>{copy.confirm}</ActionButton><ActionButton color="image" disabled={policy.busy} onClick={()=>policy.setReview(null)}>{copy.cancel}</ActionButton></div>}
+ <ActionButton color="image" disabled={policy.busy} onClick={()=>void policy.refresh()}>{copy.refresh}</ActionButton>
  </>}
  </CardContent></Card>;
 }

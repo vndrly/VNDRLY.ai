@@ -161,7 +161,7 @@ it("does not substitute pane expansion when true fullscreen is denied", async ()
  mocks.read.mockResolvedValue({at:new Date().toISOString(),gates:[],staff:[],duties:[]});
  render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><GateCoverageMap /></QueryClientProvider>);
  fireEvent.click(await screen.findByRole('button',{name:'Expand map'}));
- await waitFor(()=>expect(document.documentElement.requestFullscreen).toHaveBeenCalledOnce());expect(screen.queryByText(/This browser does not allow true fullscreen/)).toBeNull();
+  await waitFor(()=>expect(document.documentElement.requestFullscreen).toHaveBeenCalledOnce());expect(await screen.findByText(/This browser does not allow true fullscreen/)).toBeTruthy();
  expect(screen.queryByRole('button',{name:'Collapse map'})).toBeNull();
 });
 afterEach(() => { clearGateSelections(); localStorage.clear(); mocks.equipment=[];mocks.constrained=false; cleanup(); vi.clearAllMocks(); vi.useRealTimers(); window.history.replaceState(null,"","/"); vi.unstubAllGlobals(); });
@@ -243,7 +243,7 @@ it("keeps the camera at the selected gate when GPS access fails",async()=>{
  mocks.read.mockResolvedValue({at:new Date().toISOString(),gates:[{id:"a",siteId:1,name:"East",siteName:"Antelope",latitude:32,longitude:-102}],staff:[],duties:[]});
  render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><GateCoverageMap showGateSelector/></QueryClientProvider>);
  const select=await screen.findByTestId("select-gate-map-location");await screen.findByRole("option",{name:"Antelope"});fireEvent.change(select,{target:{value:"a"}});
- fireEvent.click(screen.getByRole("button",{name:"Center on Me"}));expect(screen.queryByText("Your location could not be obtained.")).toBeNull();
+  fireEvent.click(screen.getByRole("button",{name:"Center on Me"}));expect(await screen.findByText("Your location could not be obtained.")).toBeTruthy();
  expect(mocks.mapProps.center).toEqual([-102,32]);expect(mocks.points.some(point=>point.id==="my-location")).toBe(false);vi.unstubAllGlobals();
 });
 it("keeps stale staff off the map and exposes missing observations without an action", async () => {

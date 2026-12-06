@@ -2,6 +2,12 @@ import { describe, expect, it } from "vitest";
 import { orderPortalNavigation } from "./portal-nav-order";
 
 describe("portal navigation priority", () => {
+  it("places Analytics after Billing & Payroll and Services & Rates after Vendor Profile", () => {
+    const items = ["dashboard", "vendors", "employees", "finance", "reports", "vendor-catalog", "analytics", "work-hub"].map(key => ({ key }));
+    expect(orderPortalNavigation(items, "vendor").map(item => item.key)).toEqual([
+      "work-hub", "dashboard", "vendors", "vendor-catalog", "employees", "finance", "analytics", "reports",
+    ]);
+  });
   it.each(["vendor", "partner"])("puts Work Hub, Dashboard, Analytics first without changing %s routes", (role) => {
     const items = [
       { key: "dashboard", href: "/" }, { key: "partners", href: "/partners" },

@@ -217,16 +217,16 @@ export default function GateHandoffDesk(props: GateHandoffDeskProps) {
           : <button data-guidance-id="sign-handoff" type="button" className="handoff-edit-mini-card" disabled={blocked||signing} onClick={()=>void signHandoff()}>{t("handoffDesk.signHandoff")}</button>
       ):current?.shift&&current?.supervisor&&props.onEditSave&&<button type="button" className="handoff-edit-mini-card" disabled={blocked} onClick={()=>{setEditNotes(preparation?.notes??notes);setEditError("");setEditing(true);}}>{t("handoffDesk.editShift")}</button>}
     </header>
-    {signError&&<></>}
+    {signError&&<p role="alert">{t("changeOver.failed")}</p>}
     <Dialog open={editing} onOpenChange={setEditing}><MiniCardDialogContent icon={NotebookPen} label={t("handoffDesk.editShift")} definition={t("handoffDesk.saveExplanation")} iconColor="var(--brand-primary)" className="handoff-edit-dialog max-h-[86vh] sm:max-w-lg">
       <div className="handoff-edit-card" role="group" aria-label={t("handoffDesk.editShift")}>
         <label>{t("handoffDesk.savedNotes")}<textarea aria-label={t("handoffDesk.savedNotes")} rows={6} maxLength={8000} value={editNotes} disabled={editBusy||blocked} onChange={event=>setEditNotes(event.target.value)}/></label>
-        {editError&&<></>}
+        {editError&&<p role="alert">{t("changeOver.failed")}</p>}
         <button type="button" className="handoff-edit-mini-card handoff-edit-save" disabled={editBusy||blocked||(editNotes===(preparation?.notes??notes)&&freshSaved)} onClick={()=>void (async()=>{setEditBusy(true);setEditError("");try{await props.onEditSave?.(editNotes);setEditing(false);}catch(error){setEditError(error instanceof Error?error.message:t("changeOver.failed"));}finally{setEditBusy(false);}})()}>{t("handoffDesk.save")}</button>
       </div>
     </MiniCardDialogContent></Dialog>
 
-    {(!online || readError || (preparation && !freshSaved)) && <></>}
+    {(!online || readError || (preparation && !freshSaved)) && <p role="alert">{t(!online ? "changeOver.offline" : readError ? "changeOver.failed" : "changeOver.stale")}</p>}
 
     {ownWatch&&(!signature||editingSigned) ? <>
       <div className="handoff-compose-panels">
@@ -247,7 +247,7 @@ export default function GateHandoffDesk(props: GateHandoffDeskProps) {
             <input ref={photoInput} className="handoff-photo-input" type="file" accept="image/*" aria-label="Shift note photo" onChange={event=>void(async()=>{const file=event.target.files?.[0];event.target.value="";if(!file)return;setPhotoBusy(true);setNoteError("");try{const path=await uploadShiftNotePhoto(file);setNotePhotos(previous=>[...previous,path]);}catch(error){setNoteError(error instanceof Error?error.message:"Could not attach photo.");}finally{setPhotoBusy(false);}})()}/>
           </div>
           {notePhotos.length>0&&<p className="handoff-muted">{notePhotos.length} photo{notePhotos.length===1?"":"s"} attached to this note</p>}
-          {noteError&&<></>}
+          {noteError&&<p role="alert">{es ? "No se pudo guardar la nota o foto del turno. Intente de nuevo." : "The shift note or photo could not be saved. Try again."}</p>}
           {!props.onSignHandoff&&<div className="handoff-save-row">
             <PngPillButton data-guidance-id="sign-handoff" type="button" color="brand" activeSrc={pillSrc}
               disabled={blocked || !current?.shift || !revision || ready} onClick={onSave}>
@@ -276,7 +276,7 @@ export default function GateHandoffDesk(props: GateHandoffDeskProps) {
       <p className="handoff-muted handoff-panel-description">{t("changeOver.outgoingNotes")}</p>
       <textarea aria-label="New shift note" placeholder="Add a note for this watch" rows={4} maxLength={2000} value={newNote} disabled={blocked||noteBusy||Boolean(noteCommand)} onChange={event=>setNewNote(event.target.value)}/>
       <div className="handoff-note-actions"><button type="button" className="handoff-edit-mini-card" disabled={blocked||noteBusy||photoBusy||!newNote.trim()} onClick={()=>void addNote()}>Add shift note</button><button type="button" className="handoff-edit-mini-card" disabled={blocked||noteBusy||photoBusy||notePhotos.length>=4} onClick={()=>photoInput.current?.click()}>Add photo</button><input ref={photoInput} className="handoff-photo-input" type="file" accept="image/*" aria-label="Shift note photo" onChange={event=>void(async()=>{const file=event.target.files?.[0];event.target.value="";if(!file)return;setPhotoBusy(true);setNoteError("");try{const path=await uploadShiftNotePhoto(file);setNotePhotos(previous=>[...previous,path]);}catch(error){setNoteError(error instanceof Error?error.message:"Could not attach photo.");}finally{setPhotoBusy(false);}})()}/></div>
-      {notePhotos.length>0&&<p className="handoff-muted">{notePhotos.length} photo{notePhotos.length===1?"":"s"} attached to this note</p>}{noteError&&<></>}
+      {notePhotos.length>0&&<p className="handoff-muted">{notePhotos.length} photo{notePhotos.length===1?"":"s"} attached to this note</p>}{noteError&&<p role="alert">{es ? "No se pudo guardar la nota o foto del turno. Intente de nuevo." : "The shift note or photo could not be saved. Try again."}</p>}
     </section>}
 
     <details className="handoff-disclosure">
@@ -289,7 +289,7 @@ export default function GateHandoffDesk(props: GateHandoffDeskProps) {
     {<details className="handoff-disclosure" open={notesExpanded} onToggle={event=>setNotesExpanded(event.currentTarget.open)}>
       <summary>Shift notes<span className="handoff-disclosure-count">{watchId ? watchNotes.length : ""}</span></summary>
       {watchNotesBusy&&<></>}
-      {watchNotesError&&<></>}
+      {watchNotesError&&<p role="alert">{es ? "No se pudieron cargar las notas del turno." : "Shift notes could not be loaded."}</p>}
       {!watchNotesBusy&&!watchNotesError&&watchNotes.length===0&&<></>}
       <ul className="handoff-watch-notes">{watchNotes.map(note=><li key={note.id}><p className="handoff-preserve">{note.text}</p><small>{note.authorName} · {new Date(note.createdAt).toLocaleString()}</small>{note.photoPaths?.length>0&&<div className="handoff-note-photos">{note.photoPaths.map(path=><a key={path} href={`${apiBase}/api/storage${path}`} target="_blank" rel="noreferrer"><img src={`${apiBase}/api/storage${path}`} alt="Shift note attachment"/></a>)}</div>}</li>)}</ul>
     </details>}

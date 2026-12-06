@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import express from "express";
 import cookieParser from "cookie-parser";
@@ -21,6 +21,7 @@ import {
 import scheduling from "./workHubScheduling";
 import operations from "./workHubOperations";
 import { buildTestCookie } from "../test-utils/session";
+import { isDemoUserId } from "../lib/demo-boundary";
 vi.mock("../work-hub/feature-access", () => ({
   isWorkHubEnabled: async () => true,
 }));
@@ -46,10 +47,14 @@ describe("authenticated scheduling reservations", () => {
           })),
         )
         .returning();
+      // Ordinary scheduling members must not collide with reserved demo identities
+      // when a fresh isolated database's user sequence passes through that range.
+      const personIdBase = randomInt(1_000_000_000, 1_999_999_997);
       const people = await db
         .insert(usersTable)
         .values(
-          ["Host", "Member", "Foreign"].map((name) => ({
+          ["Host", "Member", "Foreign"].map((name, index) => ({
+            id: personIdBase + index,
             username: `${name}.${suffix}@example.invalid`,
             email: `${name}.${suffix}@example.invalid`,
             displayName: name,
@@ -58,6 +63,7 @@ describe("authenticated scheduling reservations", () => {
           })),
         )
         .returning();
+      expect(people.every(person => !isDemoUserId(person.id))).toBe(true);
       const memberships = await db
         .insert(userOrgMembershipsTable)
         .values(

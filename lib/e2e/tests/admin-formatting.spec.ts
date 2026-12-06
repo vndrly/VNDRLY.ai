@@ -7,29 +7,37 @@ test.use({ actionTimeout: 15_000 });
 
 const routes = [
   ["/", /Dashboard/], ["/partners", /^Partners$/], ["/vendors", /^Vendors$/],
-  ["/field-employees", /^Employees$/], ["/groups", /^Groups$/],
-  ["/mapping", /^Mapping$/], ["/tickets", /Ticket Tracking/], ["/flagged", /Flagged/],
-  ["/site-map", /Site Map/], ["/gate-log", /Gate Log/], ["/visitors", /^Visitors$/],
+  ["/field-employees", /^Employees$/], ["/groups", /^Employees$/],
+  ["/mapping", /^Mapping$/], ["/tickets", /Ticket Tracking/], ["/flagged", /Ticket Tracking/],
+  ["/site-map", /Site Map/], ["/gate-log", /Gate Log/], ["/visitors", /Gate Log/],
   ["/reports", /Financial Reports/], ["/payroll", /^Payroll$/],
   ["/catalog", /Platform catalog/], ["/catalog-health", /Catalog health/],
   ["/admin/vndrly", /VNDRLY Settings/], ["/admin/rate-limits", /Rate-limit budgets/],
   ["/admin/removed-comments", /Removed comments/], ["/admin/askv-audit", /AskV Action Audit/],
   ["/admin/communications-health", /Communications Health/],
   ["/admin/service-mappings", /Service mapping review/],
-  ["/admin/import-export", /Import & Export/], ["/admin/subscriptions", /^Subscriptions$/],
+  ["/admin/import-export", /Import & Export/], ["/admin/subscriptions", /^Employees$/],
   ["/safety", /Safety inbox/], ["/safety-rubric", /Safety Rubric/],
   ["/safety-report", /Report safety issue/], ["/safety-training", /Safety training/],
 ] as const;
 
-async function boundedDialog(page: Page, width: number, height: number) {
+const movedPages: Record<string, { target: string; section?: string }> = {
+  "/groups": { target: "/field-employees#manage-groups", section: "manage-groups" },
+  "/flagged": { target: "/tickets#flagged-tickets", section: "flagged-tickets" },
+  "/admin/subscriptions": { target: "/field-employees#employee-subscriptions", section: "employee-subscriptions" },
+  "/gate-log": { target: "/gate/history" },
+  "/visitors": { target: "/gate/history" },
+};
+
+async function boundedDialog(page: Page, width: number, height: number, inset = 8) {
   const dialog = page.getByRole("dialog").last();
   await expect(dialog).toBeVisible();
   const box = await dialog.boundingBox();
   expect(box).not.toBeNull();
-  expect(box!.x).toBeGreaterThanOrEqual(8);
-  expect(box!.y).toBeGreaterThanOrEqual(8);
-  expect(box!.x + box!.width).toBeLessThanOrEqual(width - 8);
-  expect(box!.y + box!.height).toBeLessThanOrEqual(height - 8);
+  expect(box!.x).toBeGreaterThanOrEqual(inset);
+  expect(box!.y).toBeGreaterThanOrEqual(inset);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(width - inset);
+  expect(box!.y + box!.height).toBeLessThanOrEqual(height - inset);
   const logo = dialog.getByTestId("app-modal-header-logo").locator("img");
   if (await logo.count()) {
     const image = await logo.boundingBox();
@@ -59,11 +67,16 @@ for (const [pass, viewport] of [[1, { width: 1280, height: 800 }], [2, { width: 
     for (const [path, heading] of routes) {
       await test.step(path, async () => {
         await page.goto(path);
+        const moved = movedPages[path];
+        if (moved) {
+          await expect.poll(() => { const url = new URL(page.url()); return url.pathname + url.hash; }).toBe(moved.target);
+          if (moved.section) await expect(page.locator(`#${moved.section}`)).toBeAttached();
+        }
         // The phone navigation can render a fallback heading before the lazy
         // page has mounted. Wait for its actual heading and loading states too.
         await expect(page.locator('main h1:not([data-condensed-navigation] h1)').filter({ hasText: heading }).first()).toBeAttached({ timeout: 20_000 });
         await expect(page.locator("main").getByRole("heading", { name: heading }).first()).toBeVisible({ timeout: 20_000 });
-        const main = page.locator('[data-admin-portal="true"]');
+        const main = path === "/gate-log" || path === "/visitors" ? page.locator("main") : page.locator('[data-admin-portal="true"]');
         await expect(main).toBeVisible();
         await expect(main.getByText(/^Loading(?:[ .…]|$)/)).toHaveCount(0, { timeout: 20_000 });
         if (path === "/catalog") await expect(page.getByTestId("button-add-catalog-item")).toBeVisible();
@@ -131,6 +144,35 @@ test("Admin dialogs retain reachable exits in short landscape", async ({ page },
   const body = page.getByTestId("modal-body");
   expect(await body.evaluate(el => el.scrollHeight)).toBeGreaterThan(await body.evaluate(el => el.clientHeight));
   await page.screenshot({ path: info.outputPath("admin-short-landscape-dialog.png") });
+});
+
+test("Gate incident forms retain their icon, dark surface and reachable exit on desktop and phone", async ({ page }, info) => {
+  await loginAsAdmin(page);
+  await page.route("**/api/**", route => ["GET", "HEAD"].includes(route.request().method())
+    ? route.continue()
+    : route.fulfill({ status: 409, json: { error: "Formatting review: saves disabled" } }));
+  for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 560 }]) {
+    await page.setViewportSize(viewport);
+    await page.goto("/gate/change-over", { waitUntil: "domcontentloaded" });
+    const launch = page.locator("[data-gate-report-incident]");
+    await expect(launch).toBeVisible();
+    await expect.poll(() => launch.locator("img").evaluate(image => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0)).toBe(true);
+    await launch.click();
+    // A side sheet is intentionally edge-anchored; centered Admin dialogs retain their inset checks.
+    await boundedDialog(page, viewport.width, viewport.height, 0);
+    const dialog = page.getByRole("dialog").last();
+    await expect(dialog).toHaveCSS("background-color", "rgb(36, 36, 38)");
+    const description = dialog.locator("textarea").first();
+    await expect(description).toBeVisible();
+    expect((await description.boundingBox())!.height).toBeGreaterThanOrEqual(80);
+    await page.screenshot({ path: info.outputPath(`gate-incident-${viewport.width}.png`) });
+    const exit = dialog.getByRole("button", { name: /^(Cancel|Close)$/ }).first();
+    const exitBox = await exit.boundingBox();
+    expect(exitBox!.y).toBeGreaterThanOrEqual(0);
+    expect(exitBox!.y + exitBox!.height).toBeLessThanOrEqual(viewport.height);
+    await exit.click();
+    await expect(dialog).toBeHidden();
+  }
 });
 
 test("Admin detail editors, catalog import and confirmation layouts", async ({ page }, info) => {

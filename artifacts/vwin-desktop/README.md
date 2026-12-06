@@ -84,6 +84,28 @@ publication used by installation. Running it again checks the existing version.
 
 Native routing regression harness: compile app/AskVNavigationIntent.cs together with installer/InspectAskVRoutingTests.cs using the command in that test file. It uses synthetic requests, requires no provider credentials or database, and does not run voice capture or the installed app.
 
+Native Admin regression harness:
+
+```powershell
+pwsh -File artifacts/vwin-desktop/installer/test-admin-pages-integration.ps1 `
+  -AssemblyPath C:\path\to\built\GlassWidget.exe -OutputDirectory .local\vwin-admin-check
+```
+
+This loads the actual WPF application with an in-memory HTTP transport. It never
+opens a network socket or writes to the shared database. Native page screenshots
+are saved with the verification output.
+
+## Native vendor Admin
+
+The Admin dropdown matches the retained vendor web navigation. Dashboard,
+Profile, Services & Rates Catalog, Employees, Mapping, Ticket Tracking,
+Billing & Payroll, Analytics, Import & Export, and Reports use native WPF
+cards and forms with authenticated API requests. Subscriptions and Manage
+Groups are under Employees; Flagged Tickets is at the bottom of Tracking.
+Platform accounts must select an authorized vendor membership before opening
+company pages. See `docs/vwin-admin-modal-audit.md` for the page/form inventory
+and the limits of the synthetic verification.
+
 ## Communications and Ask V controls
 
 Email has a draggable list/reading divider, an anchored search/selection header,

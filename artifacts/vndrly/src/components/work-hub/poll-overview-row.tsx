@@ -26,7 +26,7 @@ export default function PollOverviewRow({ poll }: { poll: PollSummary }) {
       {poll.canManage && poll.state.status === "published" && <button type="button" onClick={() => setMode("end")}>End poll</button>}
     </div>
     {mode === "edit" && poll.canManage ? <PollEdit poll={poll} onClose={() => setMode(null)} /> : <Dialog open={mode !== null} onOpenChange={open => { if (!open) setMode(null); }}>
-      <DialogContent hideClose className="hub-inline-poll-dialog"><DialogHeader><DialogTitle>{mode === "end" ? "End poll" : mode === "results" ? "See poll results" : "Take poll"}</DialogTitle><DialogDescription>{poll.title}</DialogDescription></DialogHeader>
+      <DialogContent hideClose className="hub-inline-poll-dialog hub-form-dialog"><DialogHeader><DialogTitle>{mode === "end" ? "End poll" : mode === "results" ? "See poll results" : "Take poll"}</DialogTitle><DialogDescription>{poll.title}</DialogDescription></DialogHeader>
         {mode === "take" && (poll.instanceId ? <EmployeeForm id={poll.instanceId} pollSummary={poll.kind === "poll" ? poll : undefined} fallbackTitle={poll.title} hideResults plainClosedChoices onSubmitted={() => setMode(null)} /> : <p>This poll has not been assigned to your account. Only assigned participants can submit a response.</p>)}
         {mode === "results" && <PollResults poll={poll} />}
         {mode === "end" && poll.canManage && <EndPoll poll={poll} onEnded={() => setMode("results")} />}
@@ -63,6 +63,6 @@ function EndPoll({ poll, onEnded }: { poll: PollSummary; onEnded: () => void }) 
 function PollEdit({ poll, onClose }: { poll: PollSummary; onClose: () => void }) {
   const cache = useQueryClient();
   const api = useCampaign(`/form-campaigns/${poll.campaignId}`, value => FormCampaignProgressSchema.parse(value));
-  if (!api.data) return <Dialog open onOpenChange={open => { if (!open) onClose(); }}><DialogContent hideClose className="hub-inline-poll-dialog"><DialogHeader><DialogTitle>Edit poll</DialogTitle><DialogDescription>{poll.title}</DialogDescription></DialogHeader><p role={api.query.error ? "alert" : "status"}>{api.query.error ? "Could not load this poll for editing." : "Loading poll…"}</p></DialogContent></Dialog>;
+  if (!api.data) return <Dialog open onOpenChange={open => { if (!open) onClose(); }}><DialogContent hideClose className="hub-inline-poll-dialog hub-form-dialog"><DialogHeader><DialogTitle>Edit poll</DialogTitle><DialogDescription>{poll.title}</DialogDescription></DialogHeader><p role={api.query.error ? "alert" : "status"}>{api.query.error ? "Could not load this poll for editing." : "Loading poll…"}</p></DialogContent></Dialog>;
   return <CampaignEditor id={api.data.state.status === "draft" ? poll.campaignId : undefined} initial={api.data.config} version={api.data.state.status === "draft" ? api.data.state.version : undefined} revision={api.data.state.status !== "draft"} backgroundReads onClose={onClose} onSaved={() => { void cache.invalidateQueries({ queryKey: ["form-campaign"] }); onClose(); }} />;
 }

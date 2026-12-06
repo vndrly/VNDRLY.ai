@@ -43,6 +43,8 @@ it("explicitly permits a watch without a handover and uses the same flow for an 
 it("retains an uncertain command through close and rechecks its receipt before retrying",async()=>{
   let writes=0;m.request.mockImplementation(async(path:string)=>{if(path.split("?")[0].endsWith("/state"))return current();if(path.includes("/operations/"))return {receipt:null};if(path.endsWith("/assume")&&++writes===1)throw Error("Lost response");return {};});
   const close=mount();await confirm();await waitFor(()=>expect((screen.getByRole("button",{name:"Check assumption"}) as HTMLButtonElement).disabled).toBe(false));expect(screen.queryByText("Lost response")).toBeNull();
+  expect(screen.getByRole("alert").textContent).toContain("The watch change could not be confirmed. Check assumption before trying again.");
+  expect(screen.getByRole("status").textContent).toContain("Checking is required before another attempt.");
   const original=m.request.mock.calls.find(([path])=>path.endsWith("/assume"));fireEvent.click(screen.getByRole("button",{name:"Close watch summary"}));expect(close).toHaveBeenCalledWith(false);
   fireEvent.click(screen.getByRole("button",{name:"Check assumption"}));
   await waitFor(()=>expect(writes).toBe(2));expect(m.request.mock.calls.filter(([path])=>path.endsWith("/assume"))[1]).toEqual(original);
@@ -56,7 +58,7 @@ it("records a discrepancy against the reviewed watch without assuming it", async
   });
   expect((screen.getByRole("button", { name: "ASSUME" }) as HTMLButtonElement).disabled).toBe(true);
   fireEvent.click(screen.getByRole("button", { name: "Save discrepancy" }));
-  await waitFor(()=>expect((screen.getByRole("textbox",{name:"What needs to be checked?"}) as HTMLTextAreaElement).value).toBe(""));expect(screen.queryByText("Discrepancy added to the gate’s open items.")).toBeNull();
+  await waitFor(()=>expect((screen.getByRole("textbox",{name:"What needs to be checked?"}) as HTMLTextAreaElement).value).toBe(""));expect(screen.getByRole("status").textContent).toContain("Discrepancy added to the gate’s open items.");
   expect(m.request).toHaveBeenCalledWith("/gate/handoff/discrepancy", {
     operationId: expect.any(String), expectedWatchId: "old-watch", text: "Confirm the vehicle count at South Gate",
   });
@@ -66,7 +68,7 @@ it("requires the reviewed calendar site to match the loaded gate before assuming
   mount({calendarContext:{siteId:99,shiftId:"scheduled",date:"2026-11-09",startsAt:new Date(Date.now()-60000).toISOString(),endsAt:new Date(Date.now()+60000).toISOString()}});
   await screen.findByText("Radio battery replaced");
   expect((screen.getByRole("button",{name:"ASSUME"}) as HTMLButtonElement).disabled).toBe(true);
-  expect(screen.queryByText(/calendar gate could not be verified/i)).toBeNull();
+  expect(screen.getByRole("alert").textContent).toContain("The calendar gate could not be verified. Return to the saved staffing calendar.");
   expect(m.request.mock.calls.some(([,body])=>body)).toBe(false);
 });
 it("records helper completion only from the confirmed saved own watch, never the reviewed outgoing watch", async () => {
@@ -85,5 +87,28 @@ it("records helper completion only from the confirmed saved own watch, never the
 it("does not complete a watch guide on a failed save or uncertain response",async()=>{
   m.helper={selected:{id:"gate-watch-handoff",context:{siteId:1,stationId:"gate"}},recordCompletion:vi.fn()};
   m.request.mockImplementation(async(path:string)=>{if(path.includes("/state"))return current();if(path.endsWith("/assume"))throw Error("No saved confirmation");return {};});
-  mount();await confirm();await waitFor(()=>expect((screen.getByRole("button",{name:"Check assumption"}) as HTMLButtonElement).disabled).toBe(false));expect(screen.queryByText("No saved confirmation")).toBeNull();expect(m.helper.recordCompletion).not.toHaveBeenCalled();
+  mount();await confirm();await waitFor(()=>expect((screen.getByRole("button",{name:"Check assumption"}) as HTMLButtonElement).disabled).toBe(false));expect(screen.queryByText("No saved confirmation")).toBeNull();
+  expect(screen.getByRole("alert").textContent).toContain("The watch change could not be confirmed. Check assumption before trying again.");
+  expect(m.helper.recordCompletion).not.toHaveBeenCalled();
+});
+
+it("shows a friendly discrepancy save error and retains the reviewed report for retry", async () => {
+  m.request.mockImplementation(async (path:string) => {
+    if (path.split("?")[0].endsWith("/state")) return current();
+    if (path.endsWith("/handoff/discrepancy")) throw Error("Internal transport failure");
+    return {};
+  });
+  mount();
+  await screen.findByText("Radio battery replaced");
+  fireEvent.click(screen.getByText("Report a turnover discrepancy"));
+  const report = screen.getByRole("textbox", { name:"What needs to be checked?" }) as HTMLTextAreaElement;
+  fireEvent.change(report, { target:{ value:"Verify the barrier lamp" } });
+  fireEvent.click(screen.getByRole("button", { name:"Save discrepancy" }));
+  expect((await screen.findByRole("alert")).textContent).toContain("The report could not be confirmed. Retry the saved report to check its result.");
+  expect(screen.queryByText("Internal transport failure")).toBeNull();
+  expect(report.value).toBe("Verify the barrier lamp");
+  expect(report.disabled).toBe(true);
+  await waitFor(() => expect((screen.getByRole("button", { name:"Retry report" }) as HTMLButtonElement).disabled).toBe(false));
+  expect((screen.getByRole("button", { name:"ASSUME" }) as HTMLButtonElement).disabled).toBe(true);
+  expect(m.request.mock.calls.some(([path]) => path.endsWith("/watch/assume"))).toBe(false);
 });

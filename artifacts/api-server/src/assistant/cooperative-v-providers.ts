@@ -54,10 +54,11 @@ export function openAIConversationInput(messages: Anthropic.MessageParam[]): Rec
     if (original) return original;
     return message.content.flatMap((block): Record<string, unknown>[] => {
       if (block.type === "text") return [{ role: message.role, content: block.text }];
+      if (message.role === "user" && block.type === "image" && block.source.type === "base64") return [{ role: "user", content: [{ type: "input_image", image_url: `data:${block.source.media_type};base64,${block.source.data}`, detail: "auto" }] }];
+      if (message.role === "user" && block.type === "document" && block.source.type === "base64" && block.source.media_type === "application/pdf") return [{ role: "user", content: [{ type: "input_file", filename: /\.pdf$/i.test(block.title ?? "") ? block.title : `${block.title || "attachment"}.pdf`, file_data: `data:application/pdf;base64,${block.source.data}` }] }];
       if (block.type === "tool_use") return [{ type: "function_call", call_id: block.id, name: block.name, arguments: JSON.stringify(block.input) }];
       if (block.type === "tool_result") return [{ type: "function_call_output", call_id: block.tool_use_id, output: typeof block.content === "string" ? block.content : JSON.stringify(block.content ?? []) }];
-      // This chat route currently supplies text and tools only. Unsupported media
-      // must be handled explicitly, never silently sent to another cloud provider.
+      // Unsupported media must fail explicitly, never silently lose its contents.
       throw new VProviderError("Unsupported V conversation content", false);
     });
   });

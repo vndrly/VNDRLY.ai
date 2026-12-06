@@ -40,7 +40,7 @@ describe("EmployeeDialogContent", () => {
     expect(screen.getByText("Employee form")).not.toBeNull();
   });
 
-  it("gives every form control a readable branded light surface in dark mode", () => {
+  it("uses the shared dark form surface independent of the page theme", () => {
     render(
       <Dialog open>
         <EmployeeDialogContent title="Edit Employee">
@@ -50,13 +50,9 @@ describe("EmployeeDialogContent", () => {
     );
 
     const body = screen.getByTestId("employee-dialog-body");
-    expect(body.className).toContain("[&_input]:!bg-white");
-    expect(body.className).toContain("[&_input]:!text-gray-700");
-    expect(body.className).toContain("[&_textarea]:!bg-white");
-    expect(body.className).toContain("[&_textarea]:!text-gray-700");
-    expect(body.className).toContain("[&_[role=combobox]]:!bg-white");
-    expect(body.className).toContain("[&_[role=combobox]]:!text-gray-700");
-    expect(body.className).toContain("[&_input]:!border-[color:var(--brand-primary)]");
-    expect(body.className).toContain("[&_[role=combobox]]:!rounded-xl");
+    expect(body.style.colorScheme).toBe("dark");
+    expect(body.className).toContain("bg-[#242426]");
+    expect(body.className).not.toContain("bg-white");
+    expect(body.className).toContain("overflow-y-auto");
   });
 });

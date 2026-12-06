@@ -3,12 +3,11 @@ import { useTranslation } from "react-i18next";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import EmployeeDialogContent from "@/components/employee-dialog-content";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
-import { PngPillButton as PillButton } from "@/components/png-pill-rollover";
+import { WorkHubMiniCardButton } from "@/components/work-hub/chrome";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Upload, Download, CheckCircle2, AlertCircle, RotateCw } from "lucide-react";
-import { PngPillButton } from "@/components/png-pill-rollover";
+import "./bulk-login-upload-dialog.css";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { getListFieldEmployeesQueryKey } from "@workspace/api-client-react";
@@ -260,7 +259,7 @@ export default function BulkLoginUploadDialog({ visible }: Props) {
         </button>
       </DialogTrigger>
       <EmployeeDialogContent
-        className="w-[760px] max-w-[calc(100vw-2rem)]"
+        className="bulk-login-upload-dialog"
         testId="dialog-bulk-login-upload"
         title={t("bulkLoginUpload.title", { defaultValue: "Bulk Upload Field Employee Logins" })}
       >
@@ -274,15 +273,14 @@ export default function BulkLoginUploadDialog({ visible }: Props) {
           </p>
 
           <div className="flex flex-wrap items-center gap-3">
-            <PillButton
+            <WorkHubMiniCardButton
               type="button"
-              color="green"
               onClick={handleDownloadTemplate}
               data-testid="button-download-bulk-login-template"
             >
               <Download className="w-4 h-4 mr-1" />
               {t("bulkLoginUpload.downloadTemplate", { defaultValue: "Download CSV template" })}
-            </PillButton>
+            </WorkHubMiniCardButton>
             <div className="flex items-center gap-2">
               <Label htmlFor="bulk-login-file" className="sr-only">
                 {t("bulkLoginUpload.chooseFile", { defaultValue: "Choose CSV file" })}
@@ -297,15 +295,14 @@ export default function BulkLoginUploadDialog({ visible }: Props) {
                 data-testid="input-bulk-login-csv"
               />
               {fileName && (
-                <PillButton
+                <WorkHubMiniCardButton
                   type="button"
-                  color="image"
                   onClick={reset}
                   data-testid="button-reset-bulk-login"
                 >
                   <RotateCw className="w-3 h-3 mr-1" />
                   {t("bulkLoginUpload.reset", { defaultValue: "Reset" })}
-                </PillButton>
+                </WorkHubMiniCardButton>
               )}
             </div>
           </div>
@@ -329,8 +326,7 @@ export default function BulkLoginUploadDialog({ visible }: Props) {
                     invalid: invalidCount,
                   })}
                 </p>
-                <PngPillButton
-                  color="brand"
+                <WorkHubMiniCardButton
                   type="button"
                   onClick={handleSubmit}
                   disabled={uploading || validRows.length === 0}
@@ -343,7 +339,7 @@ export default function BulkLoginUploadDialog({ visible }: Props) {
                         defaultValue: "Upload {{count}} rows",
                         count: validRows.length,
                       })}
-                </PngPillButton>
+                </WorkHubMiniCardButton>
               </div>
               <div className="max-h-[320px] overflow-auto border rounded-md">
                 <Table>
@@ -497,10 +493,10 @@ export default function BulkLoginUploadDialog({ visible }: Props) {
               </div>
 
               <div className="flex justify-end">
-                <PillButton type="button" color="image" onClick={reset} data-testid="button-bulk-login-upload-another">
+                <WorkHubMiniCardButton type="button" onClick={reset} data-testid="button-bulk-login-upload-another">
                   <RotateCw className="w-4 h-4 mr-1" />
                   {t("bulkLoginUpload.uploadAnother", { defaultValue: "Upload another file" })}
-                </PillButton>
+                </WorkHubMiniCardButton>
               </div>
             </div>
           )}

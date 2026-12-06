@@ -215,7 +215,7 @@ describe.skipIf(process.env.VNDRLY_TEST_DB_MODE !== "fresh-local")(
         ).status,
       ).toBe(409);
     });
-    it("delegates billing while reserving refunds to admin and web", async () => {
+    it("delegates billing while reserving refunds to authorized interactive clients", async () => {
       expect(
         (
           await post("grant", admin, {
@@ -248,6 +248,21 @@ describe.skipIf(process.env.VNDRLY_TEST_DB_MODE !== "fresh-local")(
         amountCents: 1000,
       });
       expect(refund.body.resource.data.paidCents).toBe(2000);
+    });
+    it("accepts explicit V/Win record corrections while retaining membership and Ask V restrictions", async () => {
+      const created = await post("invoice-save", admin, { customer: "Native finance fixture", description: "Record only", amountCents: 5000, dueDate: "2026-12-01" });
+      const id = created.body.resource.id;
+      expect((await post("issue", admin, { id })).status).toBe(200);
+      const paymentOperation = randomUUID();
+      expect((await request(app).post("/work-hub/finance/payment").set("Cookie", admin).send(envelope({ id, amountCents: 1000, method: "check", reference: randomUUID() }, paymentOperation))).status).toBe(200);
+      const correction = { id, paymentId: paymentOperation, amountCents: 200 };
+      for (const cookie of [member, foreign]) {
+        expect((await request(app).post("/work-hub/finance/refund").set("Cookie", cookie).set("x-vndrly-client", "vwin").send(envelope(correction))).status).toBe(403);
+      }
+      expect((await request(app).post("/work-hub/finance/refund").set("Cookie", admin).set("x-vndrly-client", "vwin").set("x-vndrly-source", "askv").send(envelope(correction))).status).toBe(403);
+      const corrected = await request(app).post("/work-hub/finance/refund").set("Cookie", admin).set("x-vndrly-client", "vwin").send(envelope(correction));
+      expect(corrected.status).toBe(200);
+      expect(corrected.body.resource.data.paidCents).toBe(800);
     });
     it("executes approved record-only adapters with current billing authorization and exact replay", async () => {
       const created = await post("invoice-save", admin, { customer: "Synthetic adapter customer", description: "Recorded service only", amountCents: 5000, dueDate: "2026-10-01" });

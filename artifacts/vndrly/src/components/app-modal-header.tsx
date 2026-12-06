@@ -64,6 +64,7 @@ export function AppModalHeader({
         className,
       )}
       data-testid={testId}
+      data-app-modal-header=""
     >
       <div
         aria-hidden

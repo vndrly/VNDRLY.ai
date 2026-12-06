@@ -109,7 +109,7 @@ export function GateTicketEstimate({ ticket, request, money, close, saved }: {
               {ticket.invoiceCents > 0 && <><dt>Estimated after-tax margin</dt><dd>{(100 * figures.afterTax / ticket.invoiceCents).toFixed(1)}%</dd></>}
             </dl>
           ) : <p>{ticket.payrollCents == null ? "Payroll is unavailable for this ticket." : "Complete the equipment costs to see the estimate."}</p>}
-          {error && <></>}
+          {error && <p role="alert">{error}</p>}
           <div className="flex justify-end gap-2">
             <button type="button" className={action} disabled={busy} onClick={close}>Cancel</button>
             <button type="submit" className={action} disabled={busy || !valid}>{busy ? "Saving…" : "Save estimate"}</button>

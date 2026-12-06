@@ -1,3 +1,4 @@
+import GateFormNotice from "./GateFormNotice";
 import React, { useState } from "react";
 import { Animated, ScrollView, Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
@@ -128,7 +129,7 @@ export default function GateDashboardActivityCard({ snapshot, historyBaseHref, a
             </Pressable>;
           })}
         </ScrollView>}
-        {!matching.length && (snapshot || !!unavailable) && <></>}
+        {!matching.length && !snapshot && !!unavailable && <GateFormNotice message={unavailable} />}
         {showAllLogLink && <Pressable accessibilityRole="link" onPress={() => openLog(recordType)} style={{ borderTopWidth: 1, borderTopColor: "#3a3a3a", paddingVertical: 10 }}><Text style={{ color: "#b3b3b3", fontSize: 13, fontWeight: "600" }}>{c("Open Gate Log", "Abrir registro de acceso")}</Text></Pressable>}
       </View>}
     </View>;

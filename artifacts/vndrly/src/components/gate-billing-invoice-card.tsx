@@ -73,7 +73,7 @@ export default function GateBillingInvoiceCard({
           </select>
           <Input aria-label="Find invoice number" placeholder="Invoice number" className="rounded-full border-2 bg-white" style={{ borderColor: "var(--brand-primary)" }} value={invoiceNumber} onChange={(event) => setInvoiceNumber(event.target.value)} />
         </div>
-        {loading ? <></> : loadError ? <></> : rows.length ? (
+        {loading ? <></> : loadError ? <p role="alert">{i18n.language.startsWith("es") ? "No se pudieron cargar las facturas. Actualiza para reintentar." : "Invoices could not be loaded. Refresh to retry."}</p> : rows.length ? (
           <div className="space-y-2">
             {rows.map((invoice) => (
               <Link key={invoice.id} href={`/invoices/${invoice.id}`} className="flex items-center justify-between gap-3 rounded-xl border-2 border-[color:var(--brand-primary)] bg-white p-3">

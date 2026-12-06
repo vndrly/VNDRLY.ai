@@ -39,7 +39,7 @@ export function CatalogAssign({id,title}:{id:string;title:string}) {
   const [assign,setAssign]=React.useState(false);
   return <>
       <button type="button" onClick={()=>setAssign(true)} className="ml-auto p-0 text-[var(--brand-primary)] underline">Assign</button>
-    {assign&&<Dialog open onOpenChange={setAssign}><DialogContent className="library-page" dismissLabel="Cancel">
+    {assign&&<Dialog open onOpenChange={setAssign}><DialogContent className="library-page hub-form-dialog" dismissLabel="Cancel">
       <DialogTitle>Assign {id.includes('-')?'course':'certification'}</DialogTitle>
       <DialogDescription>{catalogTitle(title)}</DialogDescription>
       <CourseAssignment id={id} onSaved={async()=>setAssign(false)}/>

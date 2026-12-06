@@ -119,7 +119,7 @@ export default function CreateProjectModal({ owner, gateSupervisor, onClose, onC
         onPress={() => void save()}>Create project milestone</ProfileMiniCardButton>
     </ScrollView>
     {editingDate && <DismissibleModal visible transparent onRequestClose={() => setEditingDate(undefined)}>
-      <View style={styles.dateModal}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.dateModal}>
         <Text accessibilityRole="header" style={gateDashboardCardTitle}>{editingDate === "startsAt" ? "Starts" : "Ends"}</Text>
         <DateTimePicker mode="datetime" display="spinner" themeVariant="dark" value={dateDraft}
           onChange={(_, selected) => { if (selected) setDateDraft(selected); }} />
@@ -127,7 +127,7 @@ export default function CreateProjectModal({ owner, gateSupervisor, onClose, onC
           update(editingDate, localDateTime(dateDraft));
           setEditingDate(undefined);
         }}>Done</ProfileMiniCardButton>
-      </View>
+      </ScrollView>
     </DismissibleModal>}
   </DismissibleModal>;
 }
@@ -135,9 +135,9 @@ export default function CreateProjectModal({ owner, gateSupervisor, onClose, onC
 const styles = StyleSheet.create({
   body: { padding: 16, gap: 12 },
   field: { gap: 4 },
-  input: { minHeight: 40, borderWidth: 2, borderRadius: 20, paddingHorizontal: 12, color: "#ececec", backgroundColor: "#242426" },
+  input: { minHeight: 44, borderWidth: 2, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, color: "#ececec", backgroundColor: "#242426" },
   picker: { minHeight: 40, justifyContent: "center", paddingHorizontal: 12 },
   text: { color: "#ececec", fontSize: 14 },
   error: { color: "#ff8989", fontSize: 14 },
-  dateModal: { flex: 1, justifyContent: "center", padding: 16 },
+  dateModal: { flexGrow: 1, justifyContent: "center", padding: 16 },
 });

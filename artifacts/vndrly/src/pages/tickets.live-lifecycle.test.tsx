@@ -1,3 +1,4 @@
+vi.mock("@/components/flagged-tickets-card", () => ({ default: () => null }));
 import { useListTickets } from "@workspace/api-client-react";
 vi.mock("@/components/dashboard-ticket-panels", () => ({ useDashboardTicketPanels: () => ({ data: undefined }), DashboardTicketPanels: () => null, DashboardTicketLocationCount: () => null }));
 vi.mock("@/hooks/use-eligible-vendor-field-employees", async (importOriginal) => {

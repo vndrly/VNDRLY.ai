@@ -315,6 +315,7 @@ function GatekeeperWorkspace() {
   // Why the last check-in was not saved. AskV speaks it; the operator may not be looking at the screen.
   const gateSubmitFailureRef = useRef("");
   const [entryError, setEntryError] = useState<string | null>(null);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
   // AskV waits for a photo that is still uploading instead of saving the check-in without it.
   const captureState = useRef({ pending: false, error: "", id: 0 });
   const [areaDestination, setAreaDestination] = useState<{ id?: string; spoken?: string; stationId?: string } | null>(null);
@@ -880,6 +881,7 @@ function GatekeeperWorkspace() {
     setCheckInDestination(null);
     captureState.current = { pending: false, error: "", id: recognitionSequence.current + 1 };
     setEntryError(null);
+    setCheckoutError(null);
     draftRef.current = {
       firstName: "",
       lastName: "",
@@ -1453,8 +1455,8 @@ function GatekeeperWorkspace() {
   const onCheckIn = async (voice = false): Promise<boolean> => {
     const fail = (message: string) => {
       gateSubmitFailureRef.current = message;
-      if (voice) setEntryError(message);
-      else Alert.alert(t("visitor.error"), message);
+      setEntryError(message);
+      if (!voice) Alert.alert(t("visitor.error"), message);
       return false;
     };
     gateSubmitFailureRef.current = "";
@@ -1646,10 +1648,12 @@ function GatekeeperWorkspace() {
   };
   const onCheckOut = async (visitId: number) => {
     if (!operatingContext.canOperate(selectedSiteId, selectedGate?.id)) {
+      setCheckoutError(t("gateOperating.readOnly"));
       Alert.alert(t("visitor.error"), t("gateOperating.readOnly"));
       return;
     }
     if (gateSaveInFlightRef.current) return;
+    setCheckoutError(null);
     gateSaveInFlightRef.current = true;
     setBusy(true);
     let innerGate = false;
@@ -1712,10 +1716,9 @@ function GatekeeperWorkspace() {
           return;
         }
       }
-      Alert.alert(
-        t("visitor.error"),
-        gateFailure(e, t("tickets.errorCheckOut")),
-      );
+      const message = gateFailure(e, t("tickets.errorCheckOut"));
+      setCheckoutError(message);
+      Alert.alert(t("visitor.error"), message);
     } finally {
       gateSaveInFlightRef.current = false;
       setBusy(false);
@@ -2280,6 +2283,7 @@ function GatekeeperWorkspace() {
               </TouchableOpacity>
               </View>
             </View>
+            {checkoutError ? <Text testID="gate-checkout-error" accessibilityRole="alert" style={[styles.error, { color: colors.destructive }]}>{checkoutError}</Text> : null}
             <View style={styles.logTabs} accessibilityRole="tablist">
                 {(["active", "departures"] as const).map((view) => {
                   const selected = presenceView === view;

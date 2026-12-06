@@ -15,7 +15,7 @@ export default function GateWatchRadar() {
     <summary><Radar aria-hidden="true" /><span>{c("Watch Radar", "Radar de vigilancia")}</span><small>{count}</small></summary>
     <div className="gate-panel-detail space-y-3">
       {staffing.isPending && <></>}
-      {staffing.isError && <></>}
+      {staffing.isError && <p role="alert">{c("Staffing alerts could not be loaded.","No se pudieron cargar las alertas de personal.")}</p>}
       {alerts.map(alert => <GateStaffingAlertCard key={`${staffing.scope}:${alert.id}`} alert={alert} paused={staffing.data?.notificationsPaused} queryKey={staffing.queryKey} showContacts />)}
       {!staffing.isPending && !staffing.isError && !alerts.length && <></>}
     </div>

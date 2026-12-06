@@ -39,13 +39,13 @@ export default function GateWatchSummary({ stationId, current, onAssume, onHando
   const administer=async(command:AdminCommand)=>{
     if(adminBusy)return;setAdminBusy(true);setPendingAdmin(command);setAdminMessage("");
     try{await saved(await changeOverRequest<{action:string;workerName:string}>(`/${command.stationId}/watch/admin`,command.body));}
-    catch(error){if((error as {status?:number}).status&&Number((error as {status?:number}).status)<500){setPendingAdmin(null);void watches.refetch();if(assignGate)void standers.refetch();}setAdminMessage(error instanceof Error?error.message:c("Assignment could not be confirmed.","No se pudo confirmar la asignación."));}
+    catch(error){if((error as {status?:number}).status&&Number((error as {status?:number}).status)<500){setPendingAdmin(null);void watches.refetch();if(assignGate)void standers.refetch();}setAdminMessage(c("Assignment could not be confirmed. Check the saved assignment before retrying.","No se pudo confirmar la asignación. Comprueba la asignación guardada antes de reintentar."));}
     finally{setAdminBusy(false);}
   };
   const checkAssignment=async()=>{
     if(!pendingAdmin||adminBusy)return;setAdminBusy(true);
     try{const result=await changeOverRequest<{receipt:{action:string;workerName:string}|null}>(`/${pendingAdmin.stationId}/watch/admin-operations/${pendingAdmin.body.operationId}`);if(result.receipt)await saved(result.receipt);else{setAdminBusy(false);await administer(pendingAdmin);}}
-    catch(error){setAdminMessage(error instanceof Error?error.message:c("Assignment is still unconfirmed.","La asignación sigue sin confirmarse."));}finally{setAdminBusy(false);}
+    catch(error){setAdminMessage(c("Assignment is still unconfirmed. Check again before making another change.","La asignación sigue sin confirmarse. Comprueba de nuevo antes de otro cambio."));}finally{setAdminBusy(false);}
   };
   const commandFor=(w:Watch,action:"assume"|"assign",targetMembershipId?:number):AdminCommand=>({stationId:w.stationId,body:{operationId:crypto.randomUUID(),expectedShiftId:w.watchId!,action,...(targetMembershipId?{targetMembershipId}:{})}});
   const blocked=adminBusy||Boolean(pendingAdmin)||assumePending||assumeDisabled||!navigator.onLine;
@@ -66,7 +66,7 @@ export default function GateWatchSummary({ stationId, current, onAssume, onHando
             <Popover open={assignGate===w.stationId&&assignWatchId===w.watchId} onOpenChange={open=>{setAssignGate(open?w.stationId:null);setAssignWatchId(open?w.watchId!:null);}}><PopoverTrigger asChild><button type="button" className="gate-watch-text-action" disabled={blocked}>{c("Assign","Asignar")}</button></PopoverTrigger>
               <PopoverContent className="gate-watch-assign-flyout" align="end" aria-label={c(`Assign watch at ${w.siteName}`,`Asignar vigilancia en ${w.siteName}`)}>
                 <CardHeading as="h3">{c("Available watch standers","Personal disponible")}</CardHeading><p>{w.siteName} · {w.gateName}</p>
-                <div className="gate-watch-stander-list">{standers.isPending?<></>:standers.isError?<></>:standers.data?.operators.length?standers.data.operators.map(person=><button key={person.membershipId} type="button" aria-label={c(`Assign to ${person.name}`,`Asignar a ${person.name}`)} disabled={blocked} onClick={()=>void administer(commandFor(w,"assign",person.membershipId))}><strong>{person.name}</strong><small>{person.companyName}</small></button>):<></>}</div>
+                <div className="gate-watch-stander-list">{standers.isPending?<></>:standers.isError?<p role="alert">{c("Available operators could not be loaded. Close and reopen to retry.","No se pudo cargar el personal disponible. Cierra y vuelve a abrir para reintentar.")}</p>:standers.data?.operators.length?standers.data.operators.map(person=><button key={person.membershipId} type="button" aria-label={c(`Assign to ${person.name}`,`Asignar a ${person.name}`)} disabled={blocked} onClick={()=>void administer(commandFor(w,"assign",person.membershipId))}><strong>{person.name}</strong><small>{person.companyName}</small></button>):<></>}</div>
               </PopoverContent>
             </Popover>
           </span>}</div><p>{w.siteName} · {w.gateName}</p>
@@ -74,7 +74,7 @@ export default function GateWatchSummary({ stationId, current, onAssume, onHando
       </details>
     </div>
     {current?.releasedWatch && !current.shift && <></>}
-    {adminMessage&&<></>}
+    {adminMessage&&<p role="status">{adminMessage}</p>}
     {pendingAdmin&&!adminBusy&&<button type="button" className="gate-watch-text-action" onClick={()=>void checkAssignment()}>{c("Check assignment","Comprobar asignación")}</button>}
     <GateWatchTimeline />
     <GateRecentShiftNotes key={`${user?.userId}:${user?.activeMembershipId}:${user?.vendorId}:${user?.partnerId}:${stationId}`} stationId={stationId} siteId={current?.site?.id} />

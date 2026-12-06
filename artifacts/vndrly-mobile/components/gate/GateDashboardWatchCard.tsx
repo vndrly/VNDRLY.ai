@@ -1,3 +1,4 @@
+import GateFormNotice from "./GateFormNotice";
 import React, { useEffect, useRef, useState } from "react";
 import { Animated, Linking, ScrollView, Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
@@ -63,7 +64,7 @@ function StaffingContacts({ alertId, es }: { alertId: string; es: boolean }) {
   return <View style={{ marginTop: 12, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.2)", paddingTop: 12 }}>
     <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(value => !value)}><Text style={{ color: "#fff", fontWeight: "600" }}>{es ? "Contactos para cubrir el turno" : "Coverage contacts"}</Text></Pressable>
     {open && <View style={{ marginTop: 8, gap: 8 }}>
-      {contacts.isPending && <></>}
+      {contacts.isPending && <></>}{!!contacts.isError && <GateFormNotice message={es ? "No se pudieron cargar los contactos para cubrir el turno." : "Coverage contacts could not be loaded."} />}
       {contacts.data && <>
         <Text style={{ color: "#fff", fontSize: 12 }}>{es ? "En verde: quiere turnos extra." : "Green: wants extra shifts."}</Text>
         {contacts.data.people.map(person => <View key={person.userId} style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8, borderRadius: 8, borderWidth: 1, borderColor: "rgba(255,255,255,0.2)", backgroundColor: "#242426", padding: 12 }}>
@@ -248,7 +249,7 @@ export default function GateDashboardWatchCard({ stationId, current, onAssume, o
   const sites = timeline.data?.sites ?? [];
   const time = (value: string, timezone?: string) => new Date(value).toLocaleString(es ? "es" : "en-US", { dateStyle: "medium", timeStyle: "short", ...(timezone ? { timeZone: timezone } : {}) });
   const timelineNames = (kind: "previous" | "next") => timeline.isPending ? c("Loading…", "Cargando…") : [...new Set(sites.flatMap(site => kind === "previous" ? site.previous ? [site.previous.name] : [] : site.next?.people.map(person => person.name) ?? []))].join(", ");
-  const timelineUnavailable = timeline.isPending ? <></> : !sites.length ? <></> : null;
+  const timelineUnavailable = timeline.isError ? <GateFormNotice message={c("Watch timeline could not be loaded. Try again.", "No se pudo cargar la cronología de guardias. Inténtalo de nuevo.")} /> : timeline.isPending ? <></> : !sites.length ? <></> : null;
   const entry = (key: string | number, index: number, children: React.ReactNode, gap = 8) => <View key={key} style={index ? { borderTopWidth: 1, borderTopColor: "#3a3a3a", paddingTop: gap } : undefined}>{children}</View>;
   const notesHref = (params: Record<string, string>) => `/shift-notes?${new URLSearchParams(params)}`;
 
@@ -292,7 +293,7 @@ export default function GateDashboardWatchCard({ stationId, current, onAssume, o
           <Text style={{ color: "#ececec", fontSize: 14, fontWeight: "700" }}>{c("Available watch standers", "Personal disponible")}</Text>
           <Text style={{ color: "#b3b3b3", fontSize: 12, marginVertical: 6 }}>{w.siteName} · {w.gateName}</Text>
           <ScrollView nestedScrollEnabled style={{ maxHeight: 256, marginTop: 8 }}>
-            {standers.isPending ? <></>
+            {standers.isPending ? <></> : standers.isError ? <GateFormNotice message={c("Available watch standers could not be loaded.", "No se pudo cargar el personal disponible.")} />
               : standers.data?.operators.length ? standers.data.operators.map(person => <Pressable key={person.membershipId} accessibilityRole="button" accessibilityLabel={c(`Assign to ${person.name}`, `Asignar a ${person.name}`)} disabled={blocked} onPress={() => void administer(commandFor(w, "assign", person.membershipId))} style={{ paddingVertical: 9, paddingHorizontal: 6, borderTopWidth: 1, borderTopColor: "#3a3a3a", opacity: blocked ? 0.5 : 1 }}>
                 <Text style={strong}>{person.name}</Text><Text style={{ color: "#b3b3b3", fontSize: 11 }}>{person.companyName}</Text>
               </Pressable>)
@@ -332,7 +333,7 @@ export default function GateDashboardWatchCard({ stationId, current, onAssume, o
     </Disclosure>
     <Disclosure icon="clipboard" title={c("Read shift notes", "Leer notas del turno")} open={!!open.notes} onToggle={() => toggle("notes")} detailGap={0}>
       <View accessibilityLabel={c("Recent shift notes", "Notas recientes del turno")}>
-        {notes.isPending ? <></>
+        {notes.isPending ? <></> : notes.isError ? <GateFormNotice message={c("Shift notes could not be loaded. Try again.", "No se pudieron cargar las notas de turno. Inténtalo de nuevo.")} />
           : !notes.data?.rows.length ? <></>
           : notes.data.rows.slice(0, 10).map(note => {
             const color = note.outgoing_user_id === user?.id ? "#4ade80" : note.viewed_at ? "#a3a3a3" : "#ececec";

@@ -57,6 +57,7 @@ const AlertDialogContent = React.forwardRef<
     <AlertDialogPortal forceMount={task?.mounted || undefined}>
       {task?.active !== false && <AlertDialogOverlay />}
       <AlertDialogPrimitive.Content
+        data-app-modal-frame="dialog"
         forceMount={task?.mounted || undefined}
         data-overlay-task={task?.id}
         hidden={task ? !task.active : undefined}

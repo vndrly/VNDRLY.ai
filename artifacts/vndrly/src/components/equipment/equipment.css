@@ -27,3 +27,29 @@
 
 .equipment-map-inventory-link { display:flex;align-items:center;gap:5px;padding-top:8px;color:var(--brand-primary);text-decoration:none;font-size:12px; }
 .gate-map-reveal-heading h3 { overflow:hidden;text-overflow:ellipsis; }
+
+/* Every inventory action shares the compact editor, including Gate entry points. */
+.equipment-editor { color-scheme:dark; }
+.equipment-editor .equipment-form { min-width:0; gap:12px; }
+.equipment-editor .equipment-form :is(input:not([type=checkbox]):not([type=file]):not([type=hidden]),select,textarea) {
+  box-sizing:border-box; min-height:40px; padding:9px 12px; border-radius:8px;
+  font:inherit; line-height:1.4; color-scheme:dark;
+}
+.equipment-editor .equipment-form textarea { min-height:88px; resize:vertical; }
+.equipment-editor .equipment-form :is(input,select,textarea)::placeholder { color:#b3b3b3; opacity:1; }
+.equipment-editor .equipment-form :is(input,select,textarea):focus-visible {
+  outline:2px solid var(--brand-primary); outline-offset:2px;
+}
+.equipment-editor .equipment-form label { gap:6px; line-height:1.45; }
+.equipment-editor .equipment-form .equipment-check { min-height:32px; }
+.equipment-editor .equipment-form input[type=checkbox] { width:18px; height:18px; accent-color:var(--brand-primary); flex-shrink:0; }
+.equipment-editor .equipment-form input[type=file] { max-width:100%; color:#ececec; }
+.equipment-editor .equipment-form input[type=file]::file-selector-button {
+  min-height:40px; margin-inline-end:8px; padding:8px 12px;
+  border:1px solid var(--brand-primary); border-radius:8px; background:#303034; color:#ececec; cursor:pointer;
+}
+.equipment-editor .equipment-form footer { flex-wrap:wrap; gap:8px; padding-top:12px; border-top:1px solid #ffffff26; }
+.equipment-editor [role=alert] { color:#fca5a5; overflow-wrap:anywhere; }
+.equipment-editor .equipment-photos > div { display:grid; justify-items:start; gap:4px; }
+.equipment-heading { flex-wrap:wrap; }
+.equipment-actions .equipment-mini { min-height:40px; }

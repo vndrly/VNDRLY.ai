@@ -50,6 +50,19 @@ internal sealed partial class WorkHubDesk
         Uri url;
         if (!path.StartsWith("/", StringComparison.Ordinal) || !Uri.TryCreate(WebOrigin, path, out url) ||
             !IsVndrlyWebUri(url)) return new { ok = false, message = "VNDRLY did not supply an internal page." };
+        var resolvedPath = NativeWorkspaceAlias(url.AbsolutePath);
+        if (resolvedPath != url.AbsolutePath) url = new Uri(WebOrigin, resolvedPath + url.Query + url.Fragment);
+        if (!loadMenuOnly && url.AbsolutePath == "/gate/history" && url.Query.Length == 0)
+        {
+            if (await LoadGateMap() == null) return new {ok=false,message="VNDRLY did not open the Gate Map."};
+            var station = mapStation.SelectedItem as GateStation ?? mapGates.FirstOrDefault();
+            if (station == null) return new {ok=false,message="No authorized gate station is available for Gate Log."};
+            var log = await ShowGateRecords(station, true);
+            return new {ok=log!=null,message=log};
+        }
+        if (!loadMenuOnly && NativeAdminPath(url.AbsolutePath) && CanOpenAdminWorkspace())
+            return await OpenNativeAdmin(url.AbsolutePath);
+        if (!loadMenuOnly) CloseAdmin();
         var nativeMode = NativeCommunicationsMode(url.AbsolutePath);
         if (nativeMode != null)
         {
@@ -162,6 +175,7 @@ internal sealed partial class WorkHubDesk
 
     private string CurrentPagesArea()
     {
+        if (AdminIsOpen) return "Admin";
         if (WebWorkspaceOpen) return webArea;
         if (StaffingIsOpen) return "Admin";
         if (gateMapBody.Visibility == Visibility.Visible) return "Gate";
@@ -172,6 +186,7 @@ internal sealed partial class WorkHubDesk
     {
         if (busy || loadingWorkHubPages || desktopSession == null) return;
         var area = CurrentPagesArea();
+        if (area == "Admin") { ShowAdminMenu(workHubPages); return; }
         if (area == "Work Hub")
         {
             ShowImmediateWorkHubPages(workHubPages);

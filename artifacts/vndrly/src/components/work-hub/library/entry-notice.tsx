@@ -104,7 +104,7 @@ export default function LibraryEntryNotice({ enabled }: { enabled: boolean }) {
         if (!open) setDismissed(items.map((i) => i.instanceId));
       }}
     >
-      <DialogContent className="border-2 border-[color:var(--brand-primary)]">
+      <DialogContent className="hub-form-dialog border-2 border-[color:var(--brand-primary)]">
         <DialogHeader>
           <DialogTitle>{t("workHubLibrary.newAssignments")}</DialogTitle>
         </DialogHeader>

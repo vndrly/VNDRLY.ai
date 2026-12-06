@@ -20,7 +20,7 @@ export default function GateRecentShiftNotes({ stationId, siteId }: { stationId:
     <summary><ClipboardList aria-hidden="true" /><span>{c("Read shift notes", "Leer notas del turno")}</span></summary>
     <div className="gate-panel-detail gate-recent-notes" aria-label={c("Recent shift notes", "Notas recientes del turno")}>
       {notes.isPending ? <></>
-        : notes.isError ? <></>
+        : notes.isError ? <p role="alert">{c("Shift notes could not be loaded. Close and reopen to retry.","No se pudieron cargar las notas. Cierra y vuelve a abrir para reintentar.")}</p>
         : !notes.data?.rows.length ? <></>
         : notes.data.rows.slice(0, 10).map(note => {
           const params = new URLSearchParams({ stationId, handoffId: note.id, ...(note.site_id ? { siteId: String(note.site_id) } : {}) });

@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import { X, FileText, Layers } from "lucide-react";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import { Layers } from "lucide-react";
 import { useRepository } from "./repository-client";
 import { FolderPicker } from "./repository-folders";
 import OptionSwitch from "./library/option-switch";
@@ -39,23 +39,14 @@ export function RepositoryFileDetails({
       }}
     >
       <SheetContent
-        className="vendor-repository repo-flyout space-y-3 w-full sm:max-w-[560px]"
+        modalChrome
+        className="vendor-repository hub-form-sheet space-y-3 w-full sm:max-w-[560px]"
         aria-describedby={undefined}
       >
-        <SheetTitle className="sr-only">File details</SheetTitle>
-        <div className="flex justify-between items-center">
-          <h2 className="flex items-center gap-2">
-            <FileText size={18} />
-            {document.data.name}
-          </h2>
-          <button
-            className="repo-action"
-            aria-label="Close file details"
-            onClick={onClose}
-          >
-            <X size={16} />
-          </button>
-        </div>
+        <SheetHeader>
+          <SheetTitle>File details</SheetTitle>
+          <SheetDescription>{document.data.name}</SheetDescription>
+        </SheetHeader>
         <dl className="space-y-2">
           <div>
             <dt className="font-semibold">Created by</dt>

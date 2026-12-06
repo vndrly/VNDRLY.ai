@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Platform, Pressable, Text, TextInput, View } from "react-native";
+import { Platform, ScrollView, Pressable, Text, TextInput, View } from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { Feather } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
@@ -107,12 +107,12 @@ function AwayDate({ label, value, disabled, onChange }: { label: string; value: 
         <Feather name="calendar" size={18} color={primary} />
       </Pressable>}
     {open && draft && <DismissibleModal visible transparent dismissLabel="cancel" onRequestClose={() => setOpen(false)}>
-      <View style={{ flex: 1, justifyContent: "center", padding: 16 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: 16 }}>
         <Text accessibilityRole="header" style={gateDashboardCardTitle}>{label}</Text>
         <DateTimePicker mode="datetime" display="spinner" themeVariant="dark" value={draft}
           onChange={(_, selected) => { if (selected) setDraft(selected); }} />
         <ProfileMiniCardButton borderColor={primary} onPress={() => { onChange(draft); setOpen(false); }}>Done</ProfileMiniCardButton>
-      </View>
+      </ScrollView>
     </DismissibleModal>}
   </View>;
 }

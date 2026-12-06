@@ -1,3 +1,4 @@
+import GateFormNotice from "./GateFormNotice";
 import { gateDashboardCardTitle, gateDashboardRowTitle, gateDashboardTitleIcon } from "./gate-dashboard-density";
 import React, { useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
@@ -412,7 +413,7 @@ export default function GateMapAdministrationCard({ es,initialSiteId,initialGate
       {mode !== "create" && select("gate", c("Choose a gate", "Elegir acceso"), editingGate?.id ?? "", [{ value: "", label: c("Choose a gate", "Elegir acceso") }, ...stations.map(gate => ({ value: gate.id, label: gate.name }))], loadGate, busy || editableGates.isFetching)}
       {field(mode !== "create" ? c("Gate name", "Nombre del acceso") : c("New gate name", "Nombre del nuevo acceso"), name, value => { setName(value); setSaved(""); }, { disabled: busy || !editable, maxLength: 80 })}
       {mode === "edit" && button(c("Save", "Guardar"), () => void saveGateName(), busy || !editingGate || !name.trim() || name.trim() === editingGate?.name, false, { alignSelf: "flex-end" })}
-      {mode !== "create" && editableGates.isError && <></>}
+      {mode !== "create" && !!editableGates.isError && <GateFormNotice message={c("Gates could not be loaded. Try again.", "No se pudieron cargar los accesos. Inténtalo de nuevo.")} />}
 
       {select("relationship", c("Gate relationship", "Relación del acceso"), topology.kind, relationshipOptions, value => setTopology({ ...independent, kind: value as Topology["kind"] }), busy)}
       {topology.kind === "series" && <>
@@ -485,7 +486,7 @@ export default function GateMapAdministrationCard({ es,initialSiteId,initialGate
           <TogglePillButton color="blue" disabled={busy} onPress={() => setRemoveRequested(false)}>{c("Cancel", "Cancelar")}</TogglePillButton>
         </View>
       </View>}
-      {!!error && <></>}
+      {!!error && <GateFormNotice message={error} />}
       {!!saved && <Text accessibilityRole="text" style={{ color: "#4ade80", fontSize: 14 }}>{saved}</Text>}
     </View>}
   </View>;

@@ -1,3 +1,4 @@
+import GateFormNotice from "./GateFormNotice";
 import React, { useState } from "react";
 import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
@@ -75,16 +76,16 @@ export default function GateLogRecordDetailsNative({ recordId, filters, onClose 
       { id: "record-close", label: c("Close the record", "Cerrar el registro"), kind: "button", run: () => { close(); return true; } },
     ],
   } : null);
-  return <DismissibleModal visible={!!recordId} transparent animationType="fade" onRequestClose={close} dismissLabel="close">
+  return <DismissibleModal contentHasCloseControl visible={!!recordId} transparent animationType="fade" onRequestClose={close} dismissLabel="close">
     <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.72)", justifyContent: "center", padding: 16 }}>
       <ScrollView style={{ maxHeight: "88%", borderWidth: 2, borderColor: "#08b5d5", borderRadius: 12, backgroundColor: "#242426" }} contentContainerStyle={{ padding: 18, gap: 12 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><Text style={{ color: "white", fontSize: 19, fontWeight: "700", flex: 1 }}>{photosOpen ? c("Crossing photos", "Fotos del cruce") : record?.name || c("Gate record", "Registro de acceso")}</Text><Pressable accessibilityRole="button" accessibilityLabel={c("Close", "Cerrar")} onPress={photosOpen ? () => { setPhotosOpen(false); setSelectedImage(null); } : close}><Feather name="x" size={24} color="white" /></Pressable></View>
         {!photosOpen ? <>
           <></>
-          {detail.isLoading ? <></> : detail.isError ? <></> : !record ? <></> : fields.filter(([, value]) => value != null && value !== "").map(([label, value]) => <View key={label} style={{ gap: 2 }}><Text style={{ color: "#aaa", fontSize: 12 }}>{label}</Text><Text style={{ color: "white", fontSize: 14 }}>{value}</Text></View>)}
+          {detail.isLoading ? <></> : detail.isError ? <GateFormNotice message={c("Gate record could not be loaded. Try again.", "No se pudo cargar el registro de acceso. Inténtalo de nuevo.")} /> : !record ? <GateFormNotice message={c("This Gate record is no longer available.", "Este registro de acceso ya no está disponible.")} /> : fields.filter(([, value]) => value != null && value !== "").map(([label, value]) => <View key={label} style={{ gap: 2 }}><Text style={{ color: "#aaa", fontSize: 12 }}>{label}</Text><Text style={{ color: "white", fontSize: 14 }}>{value}</Text></View>)}
           {record && visitId !== null && <Pressable accessibilityRole="button" onPress={() => setPhotosOpen(true)} style={{ borderWidth: 1, borderColor: "#08b5d5", borderRadius: 7, padding: 10 }}><Text style={{ color: "white" }}>{c("View crossing photos", "Ver fotos del cruce")}</Text></Pressable>}
         </> : <>
-          {visit.isLoading ? <></> : visit.isError ? <></> : <>
+          {visit.isLoading ? <></> : visit.isError ? <GateFormNotice message={c("Crossing photos could not be loaded. Try again.", "No se pudieron cargar las fotos del cruce. Inténtalo de nuevo.")} /> : <>
             <Text style={{ color: "white", fontWeight: "700" }}>{[visit.data?.firstName, visit.data?.lastName].filter(Boolean).join(" ")}</Text>
             {(visit.data?.gateCapture?.images ?? []).map((image, index) => <Pressable key={image.objectPath} accessibilityRole="button" accessibilityLabel={`${image.kind} ${index + 1}`} onPress={() => setSelectedImage(image)} style={{ gap: 4 }}><AuthedImage uri={`${getApiBase()}/api/storage${image.objectPath}`} style={{ height: 160, width: "100%" }} resizeMode="contain" fallback={<></>} /><Text style={{ color: "#aaa" }}>{c("View original", "Ver original")} · {time(image.capturedAt)}</Text></Pressable>)}
             {!visit.data?.gateCapture?.images?.length && <></>}

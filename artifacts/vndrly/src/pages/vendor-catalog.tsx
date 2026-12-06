@@ -1,4 +1,6 @@
+import "@/components/modal-consumer-layouts.css";
 import PageBackButton from "@/components/page-back-button";
+import "./vendor-catalog.css";
 import { CardHeading } from "@/components/ui/card-heading";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -31,7 +33,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { AlertCircle, Info, ShoppingCart } from "lucide-react";
-import { PngPillButton } from "@/components/png-pill-rollover";
+import { WorkHubMiniCardButton } from "@/components/work-hub/chrome";
 import GreyButton from "@/components/grey-button";
 import AfePill from "@/components/afe-pill";
 import { useAuth } from "@/hooks/use-auth";
@@ -420,11 +422,11 @@ export default function VendorCatalog() {
 
   return (
     <div className="container max-w-3xl py-8 space-y-4" data-testid="page-vendor-catalog">
-      <div className="flex items-center gap-4">
+      <div className="vendor-catalog-heading flex items-center gap-4">
         <PageBackButton fallbackHref="/" />
         <h1 className="text-2xl font-semibold flex items-center gap-2" data-testid="text-page-title">
           <ShoppingCart className="w-6 h-6" style={{ color: "var(--brand-primary)" }} />
-          {vendorRecord?.name ? `${vendorRecord.name} Catalog` : t("vendorCatalog.title")}
+          {t("vendorCatalog.pageTitle", { defaultValue: "Services & Rates Catalog" })}
         </h1>
       </div>
       {import.meta.env.VITE_SEMANTIC_SERVICE_MARKETPLACE_ENABLED === "true" &&
@@ -537,8 +539,8 @@ export default function VendorCatalog() {
                       {t("vendorCatalog.recommendedSubtitle")}
                     </p>
                   </div>
-                  <PngPillButton
-                    color="blue"
+                  <WorkHubMiniCardButton
+                    data-tone="blue"
                     onClick={() => {
                       setDrafts((prev) => {
                         const next = { ...prev };
@@ -555,7 +557,7 @@ export default function VendorCatalog() {
                     data-testid="button-add-all-recommended"
                   >
                     {t("vendorCatalog.recommendedAddAll")}
-                  </PngPillButton>
+                  </WorkHubMiniCardButton>
                 </div>
                 <div className="space-y-1">
                   {recommendedItems.map((wt) => (
@@ -580,8 +582,8 @@ export default function VendorCatalog() {
                           {t("vendorCatalog.notInYourCatalog")}
                         </span>
                       </div>
-                      <PngPillButton
-                        color="blue"
+                      <WorkHubMiniCardButton
+                        data-tone="blue"
                         onClick={() =>
                           setDrafts((prev) => ({
                             ...prev,
@@ -595,14 +597,14 @@ export default function VendorCatalog() {
                         data-testid={`button-add-recommended-${wt.id}`}
                       >
                         {t("vendorCatalog.recommendedAdd")}
-                      </PngPillButton>
+                      </WorkHubMiniCardButton>
                     </div>
                   ))}
                 </div>
               </div>
             ) : null}
             {grouped.map(([category, items]) => (
-              <div key={category} className="space-y-2">
+              <div key={category} className="catalog-category space-y-2">
                 <CardHeading as="h3" className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
                   {category}
                 </CardHeading>
@@ -627,7 +629,7 @@ export default function VendorCatalog() {
                     return (
                       <div
                         key={wt.id}
-                        className={`p-3 rounded border transition-colors ${
+                        className={`catalog-service-card p-3 rounded border transition-colors ${
                           draft.selected
                             ? "border-[var(--brand-primary)]"
                             : "bg-card"
@@ -641,8 +643,9 @@ export default function VendorCatalog() {
                             : undefined
                         }
                         data-testid={`work-type-row-${wt.id}`}
+                        data-selected={draft.selected}
                       >
-                        <div className="flex items-start gap-3">
+                        <div className="catalog-service-heading flex items-start gap-3">
                           <Checkbox
                             id={id}
                             checked={draft.selected}
@@ -739,7 +742,7 @@ export default function VendorCatalog() {
                           ) : null}
                         </div>
                         {draft.selected ? (
-                          <div className="mt-3 grid grid-cols-1 sm:grid-cols-[140px_140px_100px] gap-2">
+                          <div className="catalog-pricing-fields mt-3 grid grid-cols-1 sm:grid-cols-[140px_140px_100px] gap-2">
                             <label className="text-xs space-y-1">
                               <span className="text-muted-foreground">
                                 {t("vendorCatalog.priceLabel")}
@@ -853,8 +856,8 @@ export default function VendorCatalog() {
               ) : null}
             </span>
             {dirty ? (
-              <PngPillButton
-                color="blue"
+              <WorkHubMiniCardButton
+                data-tone="blue"
                 onClick={() => save.mutate()}
                 disabled={save.isPending}
                 className="px-3"
@@ -863,11 +866,11 @@ export default function VendorCatalog() {
                 {save.isPending
                   ? t("vendorCatalog.saving")
                   : t("vendorCatalog.save")}
-              </PngPillButton>
+              </WorkHubMiniCardButton>
             ) : (
-              <PngPillButton disabled data-testid="button-save-work-types">
+              <WorkHubMiniCardButton disabled data-testid="button-save-work-types">
                 {t("vendorCatalog.save")}
-              </PngPillButton>
+              </WorkHubMiniCardButton>
             )}
           </div>
         </CardContent>
@@ -952,14 +955,14 @@ function VendorWorkTypeAfeModal({
             </p>
           ) : (
             <div className="rounded border divide-y">
-              <div className="grid grid-cols-[1fr_auto] items-center gap-3 px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+              <div className="vendor-afe-row grid grid-cols-[1fr_auto] items-center gap-3 px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                 <span>{t("vendorCatalog.afeModal.siteHeader")}</span>
                 <span>{t("vendorCatalog.afeModal.afeHeader")}</span>
               </div>
               {items.map((it) => (
                 <div
                   key={it.assignmentId}
-                  className="grid grid-cols-[1fr_auto] items-center gap-3 px-3 py-2"
+                  className="vendor-afe-row grid grid-cols-[1fr_auto] items-center gap-3 px-3 py-2"
                   data-testid={`row-vendor-afe-${it.assignmentId}`}
                 >
                   <div className="min-w-0" data-testid={`text-site-${it.assignmentId}`}>

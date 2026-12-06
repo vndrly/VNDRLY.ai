@@ -34,6 +34,14 @@ afterEach(() => {
 
 describe("always-dark modal theme contract", () => {
   for (const pageTheme of ["light", "dark"] as const) {
+    it(`places legacy unwrapped titles and descriptions in the header on ${pageTheme} pages`, () => {
+      resolvedTheme = pageTheme;
+      render(<Dialog open><DialogContent><DialogTitle>Edit visit</DialogTitle><DialogDescription>Correct driver details</DialogDescription><form><label>Driver<input /></label></form></DialogContent></Dialog>);
+      const header = screen.getByTestId("app-modal-header");
+      expect(header.contains(screen.getByText("Edit visit"))).toBe(true);
+      expect(header.contains(screen.getByText("Correct driver details"))).toBe(true);
+      expect(screen.getByTestId("modal-body").contains(screen.getByRole("textbox"))).toBe(true);
+    });
     it(`keeps standard dialogs dark on ${pageTheme} pages with a dark body`, () => {
       resolvedTheme = pageTheme;
       render(

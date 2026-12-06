@@ -166,7 +166,7 @@ export function GateReportToolbar({
           <BrandPillButton disabled={busy || !selected.length} onClick={() => void send()}>Send secure link</BrandPillButton>
         </div>
       )}
-      {showNotices && message && <></>}
+      {showNotices && message && <p role="status">{message === "Secure report links sent." ? message : "The report action could not be completed. Try again."}</p>}
     </div>
   );
 }

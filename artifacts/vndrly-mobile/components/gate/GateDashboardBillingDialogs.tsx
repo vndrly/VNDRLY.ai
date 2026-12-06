@@ -1,3 +1,4 @@
+import GateFormNotice from "./GateFormNotice";
 import React, { useEffect, useState, useSyncExternalStore } from "react";
 import { ScrollView, Text, View } from "react-native";
 import * as Crypto from "expo-crypto";
@@ -47,9 +48,9 @@ const reserves = [
 
 function DialogShell({ title, description, onClose, busy = false, children }: { title: string; description?: React.ReactNode; onClose: () => void; busy?: boolean; children: React.ReactNode }) {
   const colors = useColors();
-  return <DismissibleModal visible transparent animationType="fade" onRequestClose={() => { if (!busy) onClose(); }}>
+  return <DismissibleModal contentHasCloseControl visible transparent animationType="fade" dismissDisabled={busy} onRequestClose={() => { if (!busy) onClose(); }}>
     <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 20 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => { if (!busy) onClose(); }} style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "#000a" }} />
+      <Pressable accessible={false} onPress={() => { if (!busy) onClose(); }} style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "#000a" }} />
       <View accessibilityViewIsModal style={{ width: "100%", maxWidth: 520, maxHeight: "85%", padding: 18, gap: 12, borderWidth: 1, borderColor: colors.primary, borderRadius: 10, backgroundColor: "#242424" }}>
         <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
           <View style={{ flex: 1, gap: 4 }}><Text accessibilityRole="header" style={{ color: "#ececec", fontWeight: "700", fontSize: 18 }}>{title}</Text>{description}</View>
@@ -137,7 +138,7 @@ function EstimateDialog({ ticket, onClose, onSaved }: { ticket: BillingTicket; o
       {line("Estimated after-tax profit", money(figures.afterTax))}
       {ticket.invoiceCents > 0 && line("Estimated after-tax margin", `${(100 * figures.afterTax / ticket.invoiceCents).toFixed(1)}%`)}
     </View> : <></>}
-    {!!error && <></>}
+    {!!error && <GateFormNotice message={error} />}
     <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 8 }}>{action("Cancel", onClose, busy)}{action(busy ? "Saving…" : "Save estimate", () => void save(), busy || !valid)}</View>
   </DialogShell>;
 }
@@ -199,10 +200,10 @@ function WorkflowDialog({ action, ticket, onClose, onChanged }: { action: "start
       <Text style={text}>{copy("Staff shifts and Gate coverage continue independently of billing.")}</Text>
       <Text style={text}>{copy("Billing includes only completed days in Central time.")}</Text>
       {(state.busy || opening) && <Text style={text} accessibilityLiveRegion="polite">{copy("Working…")}</Text>}
-      {!!(scopeError || state.errorCode) && <></>}
+      {(scopeError || state.errorCode) && <GateFormNotice message={gateDailyBillingError(scopeError || state.errorCode || "gate_billing.response_unconfirmed", i18n.language)} />}
       {state.pending && miniCard(copy("Retry request"), () => void workflow?.retry(), state.busy)}
     </View>
-    {state.setup?.automationNotice && <></>}
+    {state.setup?.automationNotice && <GateFormNotice message={gateDailyBillingError(state.setup.automationNotice.code, i18n.language)} status />}
     {state.setup && !frozen && !scopeError && <View style={card}>
       <FleetChoiceField label={copy("Approved daily service")} placeholder={copy("Choose an approved service")} value={selectedService} disabled options={services.map(item => ({ id: `${item.id}:${item.jobOfferId ?? "legacy"}`, label: `${item.name}${item.jobOfferId ? ` · ${copy("Job")} #${item.jobOfferId}` : ""} · ${money(item.dailyRateCents)} ${copy("Per day")}` }))} onChange={() => undefined} />
       {!state.setup.services.length && <Text style={text}>{copy("Select an accepted job with a partner-assigned AFE and Gate authorization.")}</Text>}

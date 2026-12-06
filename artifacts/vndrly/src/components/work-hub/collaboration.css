@@ -278,7 +278,38 @@ main:has(.hub-chat-page), .dark main:has(.hub-chat-page) {
 .hub-chat-page :is(button,a,summary):focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
 .hub-chat-page .hub-conversation-category > summary:focus-visible,
 .hub-chat-page .hub-notification-category > summary:focus-visible { outline: none; box-shadow: none; color: var(--brand-primary); }
-.hub-groups-page { background: transparent; }
+.hub-groups-page { display: flex; flex-direction: column; gap: 12px; background: transparent; min-width: 0; }
+.hub-groups-page [aria-label="Manage groups"] { display: flex; flex-direction: column; gap: 16px; padding: 16px; }
+.hub-groups-page .hub-group-create-row { display: flex; align-items: center; gap: 10px; }
+.hub-groups-page .hub-group-create-row input { flex: 1; min-width: 0; width: 100%; padding: 10px 12px; box-sizing: border-box; }
+.hub-groups-page .hub-group-create-row button { flex-shrink: 0; }
+.hub-groups-page .hub-group-list { display: grid; grid-template-columns: repeat(auto-fit,minmax(160px,1fr)); gap: 10px; }
+.hub-groups-page .hub-group-card { padding: 14px; background: #303034; border-radius: 10px; }
+.hub-manage-groups-heading { display: flex; align-items: center; gap: 8px; }
+.hub-manage-groups-heading > svg { width: 20px; height: 20px; color: var(--brand-primary); flex-shrink: 0; }
+.hub-manage-groups-heading > h2 { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.4; }
+.employees-page > .hub-groups-page { padding: 0; width: 100%; min-width: 0; }
+.employees-page #manage-groups { scroll-margin-top: 70px; }
+.hub-groups-dialog { position: fixed; z-index: 100; top: 50%; left: 50%; transform: translate(-50%,-50%); display: flex; flex-direction: column; width: min(640px,calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: hidden; }
+.hub-groups-dialog, .hub-groups-dialog * { box-sizing: border-box; }
+body:has(.hub-groups-dialog) [data-overlay-backdrop] { position: fixed; inset: 0; z-index: 90; background: #0009; }
+.hub-groups-dialog [data-testid="mini-card-dialog-header"] { flex-shrink: 0; border-bottom: 1px solid #ffffff26; }
+.hub-groups-dialog [data-testid="mini-card-dialog-header"] > div:last-child { display: flex; align-items: center; gap: 10px; padding: 12px 16px; }
+.hub-groups-dialog [data-testid="mini-card-dialog-logo"], .hub-groups-dialog [data-testid="mini-card-dialog-logo"] img { width: 44px; height: 44px; flex: 0 0 44px; object-fit: contain; }
+.hub-groups-dialog [data-slot="dialog-title"] { margin: 0; font-size: 18px; font-weight: 600; }
+.hub-groups-dialog [data-slot="dialog-description"] { font-size: 12px; margin: 4px 0 0; line-height: 1.4; }
+.hub-groups-dialog [data-testid="mini-card-dialog-controls"] { margin-left: auto; }
+.hub-groups-dialog [data-testid="mini-card-dialog-close"] { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; background: transparent; color: white; border: 0; cursor: pointer; }
+.hub-groups-dialog svg { width: 18px; height: 18px; flex-shrink: 0; }
+.hub-groups-dialog > .relative.z-10.grid { display: grid; gap: 14px; min-height: 0; overflow-y: auto; padding: 16px; }
+.hub-groups-dialog section { display: grid; gap: 12px; padding: 14px; border-radius: 10px; }
+.hub-groups-dialog section > div { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.hub-groups-dialog :is(input,select) { box-sizing: border-box; width: 100%; min-width: 0; padding: 10px 12px; border-radius: 8px; }
+.hub-groups-dialog select { padding-right: 36px; }
+.hub-groups-dialog h3 { margin: 0; font-size: 14px; }
+.hub-groups-dialog .hub-branded-select-wrap { min-width: 140px; flex: 1; }
+.hub-groups-dialog > .modal-safe-footer { display: flex; justify-content: flex-end; padding: 12px 16px; border-top: 1px solid #ffffff26; }
+@media (max-width: 480px) { .hub-groups-page .hub-group-create-row { flex-wrap: wrap; } .hub-groups-page .hub-group-create-row input { flex-basis: 100%; } }
 .hub-groups-page .hub-group-card { min-height: 56px; justify-content: flex-start; font-size: 14px; }
 .hub-groups-dialog { color: #ececec; color-scheme: dark; }
 .hub-groups-dialog > .relative.z-10.grid { background: #3a3d42 !important; color: #ececec !important; color-scheme: dark !important; }
@@ -1053,8 +1084,8 @@ html.dark .hub-chat-page .hub-selected-workspace { padding-top: 48px; overflow: 
 }
 .hub-meeting-titlebar [data-testid="app-modal-header-logo"] {
   display: grid;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   flex: none;
   place-items: center;
 }
@@ -1098,7 +1129,7 @@ html.dark .hub-chat-page .hub-selected-workspace { padding-top: 48px; overflow: 
 .hub-meeting-form > label, .hub-meeting-form legend { font-size: 14px; font-weight: 500; }
 .hub-meeting-form input:not([type="checkbox"]),
 .hub-meeting-form textarea { box-sizing: border-box; min-width: 0; width: 100%; font-size: 14px; }
-.hub-meeting-form input:not([type="checkbox"]) { min-height: 36px; padding-inline: 12px; }
+.hub-meeting-form input:not([type="checkbox"]) { min-height: 40px; padding-inline: 12px; }
 .hub-meeting-form textarea { display: block; padding: 8px 12px; resize: vertical; }
 .hub-meeting-form fieldset { min-width: 0; margin: 0; }
 .hub-meeting-form fieldset, .hub-meeting-people {
@@ -1530,7 +1561,7 @@ summary.hub-meeting-overview-row:is(:hover, :focus-visible) {
 .hub-chat-page .meeting-composer { flex:none; }
 
 .hub-chat-page .hub-meeting-overview-empty { display:none; }
-body:has(.hub-chat-page) [role="dialog"] :is(p[role="status"],p[role="alert"],[data-communications-notice],.animate-spin,[data-slot="skeleton"]) { display:none; }
+/* Save errors and progress inside dialogs must remain visible. */
 
 /* Only notification child groups receive a left disclosure arrow. */
 .hub-chat-page .hub-notification-tree > .hub-notification-category > summary {

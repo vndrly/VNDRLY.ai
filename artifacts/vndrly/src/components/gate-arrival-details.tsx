@@ -1,3 +1,4 @@
+import "./gate-record-details.css";
 import { CardHeading } from "@/components/ui/card-heading";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -10,7 +11,7 @@ import { useState } from "react";
 import { isGateArrivalPreview, sampleGateArrivalDetail } from "@/lib/gate-arrival-preview";
 
 export function GateArrivalDetails({ siteId, runId, onClose, showNotices = true }: { showNotices?: boolean; siteId?: number; runId: string | null; onClose: () => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const [visitId, setVisitId] = useState<number | null>(null);
   const record = useQuery({
@@ -25,6 +26,8 @@ export function GateArrivalDetails({ siteId, runId, onClose, showNotices = true 
       <DialogContent className="max-w-2xl">
         <DialogTitle>{run?.title ?? t("gatekeeper.runDetails")}</DialogTitle>
         
+        {showNotices && record.isPending && <p role="status">{t("common.loading")}</p>}
+        {showNotices && record.isError && <p role="alert">{i18n?.language?.startsWith("es") ? "No se pudo cargar el recorrido. Cierra y vuelve a abrir para reintentar." : "The run could not be loaded. Close and reopen to retry."}</p>}
         {<div className="space-y-4 text-sm">
           <dl className="gate-record-facts">
             {[

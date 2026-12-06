@@ -52,7 +52,7 @@ function GateNotesGroup({ gate, initialOpen, search, es, identity, linkedNote, r
     <summary><MapPin aria-hidden="true" /><span className="min-w-0 flex-1">{gate.siteName} | {gate.name}</span><small>{notes.isSuccess ? `${rows.length}${notes.hasNextPage ? "+" : ""}` : ""}</small></summary>
     {open && <div className="gate-notes-gate-content">
       {notes.isPending && <></>}
-      {notes.isError && <></>}
+      {notes.isError && <p role="alert">{es ? "No se pudieron cargar las notas. Cierra y vuelve a abrir para reintentar." : "Shift notes could not be loaded. Close and reopen to retry."}</p>}
       {notes.isSuccess && !rows.length && <></>}
       {rows.map(note => <NoteRow key={note.id} note={note} gate={gate} es={es} renderSnapshot={linkedNote ? renderSnapshot : undefined} />)}
       {notes.hasNextPage && <button type="button" className="gate-history-filter mt-2" disabled={notes.isFetchingNextPage} onClick={() => void notes.fetchNextPage()}>{es ? "Cargar más de los últimos 30 días" : "Load more from the last 30 days"}</button>}
@@ -131,7 +131,7 @@ export default function GateShiftNotesList({ renderSnapshot }: { renderSnapshot?
         <BrandedInput aria-label={es ? "Buscar notas" : "Search notes"} placeholder={es ? "Buscar notas" : "Search notes"} className="gate-shift-notes-search min-w-0 flex-1" value={search} onChange={event => setSearch(event.target.value)} />
 
       </div>
-      {discovery.isError && <></>}
+      {discovery.isError && <p role="alert">{es ? "No se pudieron cargar los accesos para buscar notas." : "Gates could not be loaded for the shift-note search."}</p>}
       
       <div className="gate-shift-notes-list">{shownGates.map(gate => <GateNotesGroup key={`${identity}:${gate.id}`} gate={gate} initialOpen={gate.id === initialGate} search={search} es={es} identity={identity} linkedNote={gate.id === selectedGateId ? linkedNote : null} renderSnapshot={renderSnapshot} />)}</div>
     </section>

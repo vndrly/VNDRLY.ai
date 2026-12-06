@@ -32,10 +32,13 @@ describe("AskV web voice preferences", () => {
 
   it("remembers mute and across-VNDRLY separately from text-only", () => {
     expect(readAskVMuted(11)).toBe(false);
-    expect(readAskVAcrossVndrly(11)).toBe(false);
+    expect(readAskVAcrossVndrly(11)).toBe(true);
     writeAskVMuted(11, true);
     writeAskVAcrossVndrly(11, true);
     expect(readAskVMuted(11)).toBe(true);
+    expect(readAskVAcrossVndrly(11)).toBe(true);
+    writeAskVAcrossVndrly(11, false);
+    window.localStorage.setItem('askv:across:11', '0');
     expect(readAskVAcrossVndrly(11)).toBe(true);
     expect(readAskVTextOnly(11)).toBe(false);
   });

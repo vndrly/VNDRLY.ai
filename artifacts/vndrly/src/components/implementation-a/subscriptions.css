@@ -6,3 +6,38 @@
   --tw-ring-shadow: 0 0 #0000;
   --tw-ring-offset-shadow: 0 0 #0000;
 }
+.subscriptions-page { display:flex; flex-direction:column; gap:16px; min-height:100%; min-width:0; box-sizing:border-box; padding:0; background:#3a3d42; color:#ececec; color-scheme:dark; }
+.subscriptions-page > * { margin:0; }
+.subscriptions-embedded { min-height:0; background:transparent; scroll-margin-top:70px; }
+.subscriptions-page > [data-work-hub-card] { padding:16px; background:#242424; color:#ececec; border:1px solid var(--brand-primary); border-radius:14px; }
+.subscriptions-page h1 { margin:0; color:#ececec; font-size:24px; font-weight:600; }
+.subscriptions-page .subscription-content { display:flex; flex-direction:column; gap:16px; }
+.subscriptions-page .subscription-content > * { margin:0; }
+.subscriptions-page p { margin:0; line-height:1.4; }
+.subscriptions-page .subscription-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; font-size:16px; font-weight:600; }
+.subscriptions-page .subscription-card-title { display:flex; align-items:center; gap:8px; margin:0; font-size:16px; line-height:1.4; font-weight:600; }
+.subscriptions-page .subscription-card-title > svg { width:20px; height:20px; flex-shrink:0; color:var(--brand-primary); }
+.subscriptions-page .worker-subscription-input { box-sizing:border-box; display:block; width:100%; min-width:0; min-height:40px; padding:9px 12px; border:1px solid var(--brand-primary); border-radius:8px; background:#303034; color:#ececec; font-size:14px; line-height:20px; }
+.subscriptions-page .worker-subscription-input::placeholder { color:#b8bec6; }
+.subscriptions-page select.worker-subscription-input { padding-right:32px; }
+.subscriptions-page .worker-subscription-input:is(:focus,:focus-visible) { border-color:var(--brand-primary); background:#353539; }
+.subscriptions-page .subscription-filters { display:grid; gap:10px; }
+.subscriptions-page .subscription-selectors { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.subscriptions-page .subscription-totals { display:flex; flex-wrap:wrap; align-items:center; gap:8px 24px; padding:12px; background:#303034; border-radius:8px; font-size:13px; }
+.subscriptions-page .subscription-list { display:flex; flex-direction:column; gap:10px; list-style:none; padding:0; }
+.subscriptions-page .subscription-list > li { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:16px; padding:14px; background:#303034; border:1px solid var(--brand-primary); border-radius:10px; font-size:14px; }
+.subscriptions-page .subscription-list > li > div:first-child { flex:1; min-width:180px; display:grid; gap:4px; }
+.subscriptions-page .subscription-list > li > div:first-child > p:first-child { font-weight:600; font-size:16px; }
+.subscriptions-page .subscription-list > li > div:last-child { display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
+.subscriptions-page .text-muted-foreground { color:#b8bec6; }
+.subscriptions-page .vendor-mini-card-button { display:inline-flex; align-items:center; justify-content:center; min-height:44px; gap:8px; padding:10px 12px; border:1px solid var(--brand-primary); border-radius:8px; background:#2b2b2f; color:#ececec; font-size:12px; font-weight:600; cursor:pointer; }
+.subscriptions-page .vendor-mini-card-button:disabled { opacity:.5; cursor:default; }
+.subscriptions-page .vendor-mini-card-button:hover:not(:disabled) { background:#353539; }
+.subscriptions-page .subscription-editor { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; border-block:1px solid #ffffff26; padding:16px 0; }
+.subscriptions-page .subscription-editor > label { display:grid; align-content:start; gap:6px; font-size:13px; min-width:0; }
+.subscriptions-page .subscription-editor > div { grid-column:1 / -1; }
+.subscriptions-page .subscription-editor > div > label { display:grid; gap:6px; font-size:13px; }
+.subscriptions-page .subscription-editor > div:has(> button) { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
+@media(max-width:640px) {
+  .subscriptions-page :is(.subscription-selectors,.subscription-editor) { grid-template-columns:1fr; }
+}

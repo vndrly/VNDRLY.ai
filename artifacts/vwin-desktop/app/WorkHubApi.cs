@@ -208,6 +208,56 @@ internal sealed class WorkHubApi : IDisposable
         return Request("/api/" + path, body, false, method);
     }
 
+    public async Task<Dictionary<string,object>> AdminAcceptOffer(string offerId,object version,string operationId)
+    {
+        int id;Guid operation;
+        if(!int.TryParse(offerId,out id)||id<=0||!Guid.TryParse(operationId,out operation))throw new ArgumentException("A valid offer and operation are required.");
+        using(var request=new HttpRequestMessage(HttpMethod.Post,"/api/service-marketplace/job-offers/"+id+"/accept"))
+        {
+            Authorize(request);request.Headers.Add("Idempotency-Key",operationId);
+            request.Content=new StringContent(json.Serialize(new{version}),Encoding.UTF8,"application/json");
+            using(var response=await client.SendAsync(request))
+            {
+                if(!response.IsSuccessStatusCode)throw new WorkHubRequestException(response.StatusCode);
+                return json.DeserializeObject(await response.Content.ReadAsStringAsync()) as Dictionary<string,object> ?? new Dictionary<string,object>();
+            }
+        }
+    }
+
+    public async Task<byte[]> AdminDownload(string path, object body = null)
+    {
+        if (string.IsNullOrWhiteSpace(path) || path.StartsWith("/", StringComparison.Ordinal) || path.Contains(":") || path.Contains(".."))
+            throw new ArgumentException("An internal API download is required.");
+        using (var request = new HttpRequestMessage(body == null ? HttpMethod.Get : HttpMethod.Post, "/api/" + path))
+        {
+            Authorize(request);
+            if(body != null) request.Content = new StringContent(json.Serialize(body), Encoding.UTF8, "application/json");
+            using(var response = await client.SendAsync(request))
+            {
+                if(!response.IsSuccessStatusCode) throw new WorkHubRequestException(response.StatusCode);
+                return await response.Content.ReadAsByteArrayAsync();
+            }
+        }
+    }
+
+    public async Task<string> AdminUploadImage(string name, byte[] bytes)
+    {
+        var originalToken = token;
+        if(bytes==null || bytes.Length==0 || bytes.Length>10*1024*1024)throw new ArgumentException("Choose an image under 10 MB.");
+        var upload=await Request("/api/storage/uploads/request-url",new{name,size=bytes.Length,contentType="image/png"});
+        Uri signed;
+        if(!Uri.TryCreate(Text(upload,"uploadURL"),UriKind.Absolute,out signed)||signed.Scheme!="https")throw new InvalidOperationException("A secure upload URL is required.");
+        using(var anonymous=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false}){Timeout=TimeSpan.FromSeconds(60)})
+        using(var body=new ByteArrayContent(bytes))
+        {
+            body.Headers.ContentType=new MediaTypeHeaderValue("image/png");
+            using(var result=await anonymous.PutAsync(signed,body))if(!result.IsSuccessStatusCode)throw new WorkHubRequestException(result.StatusCode);
+        }
+        if(token != originalToken)throw new InvalidOperationException("Company changed during upload.");
+        await Request("/api/storage/uploads/finalize",new{objectURL=signed.AbsoluteUri,visibility="public"});
+        return "/api/storage"+Text(upload,"objectPath");
+    }
+
     public Task<Dictionary<string, object>> PeopleAccess(int vendorId)
     {
         return Request("/api/vendors/" + vendorId.ToString(CultureInfo.InvariantCulture) + "/people-access");
@@ -283,6 +333,7 @@ internal sealed class WorkHubApi : IDisposable
 
     private void Authorize(HttpRequestMessage request)
     {
+        request.Headers.TryAddWithoutValidation("x-vndrly-client", "vwin");
         if (token != null)
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
     }
@@ -321,6 +372,8 @@ internal sealed class WorkHubApi : IDisposable
                     } catch (ArgumentException) { }
                     throw new WorkHubRequestException(response.StatusCode, code);
                 }
+                if (response.StatusCode == HttpStatusCode.NoContent)
+                    return new Dictionary<string, object>();
                 var result = json.DeserializeObject(await response.Content.ReadAsStringAsync());
                 var fields = result as Dictionary<string, object>;
                 if (fields != null)

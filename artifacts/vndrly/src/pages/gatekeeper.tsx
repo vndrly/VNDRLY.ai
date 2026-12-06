@@ -1725,6 +1725,12 @@ function GatekeeperWorkspace() {
     return () => window.removeEventListener("gate-native-entry-action", receive);
   }, [iosGate, displayMemorySuggestions, capture, onMemoryPick, recognitionPreview, t]);
 
+  // Render feedback in the active card so swapping to checkout (or full screen)
+  // cannot leave a failed save inside the hidden/inert entry panel.
+  const saveErrorFeedback = error ? <p role="alert" data-native-entry-error
+    style={{ color: "var(--foreground)", border: "1px solid var(--brand-primary)", borderRadius: 10, padding: "10px 12px", margin: 0 }}>
+    {plainGateError(error, t(visibleCard === "entry" ? "gatekeeper.checkInFailed" : "gatekeeper.checkOutFailed"))}
+  </p> : null;
   const cardSwitch = (card: "entry" | "activity") => <button type="button"
     data-testid={visibleCard === card ? "gate-card-switch" : undefined}
     className={`group gate-card-swap-icon${visibleCard === card && card === "entry" && (expectedAreaDepartures > 0 || expectedAreaArrivals > 0) ? " gate-arrivals-alert" : ""}`}
@@ -1871,9 +1877,7 @@ function GatekeeperWorkspace() {
           </CardHeader>
           <CardContent className="space-y-4">
 
-            {error && (
-              <></>
-            )}
+            {visibleCard === "entry" && saveErrorFeedback}
             {voiceCheckInPending && (
               <div
                 className={`${CARD_INNER_TILE_CLASS} space-y-3 border-[color:var(--brand-primary)]`}
@@ -1979,7 +1983,7 @@ function GatekeeperWorkspace() {
                       <option key={code} value={code}>{name} ({code})</option>
                     ))}
                   </BrandedSelect>
-                  {plateStateError && <></>}
+                  {plateStateError && <p role="alert">{plateStateError}</p>}
                 </div>
               )}
               </div>
@@ -2247,6 +2251,7 @@ function GatekeeperWorkspace() {
             </div>}
           </CardHeader>
           <CardContent className="flex min-h-0 flex-1 flex-col gap-3">
+            {visibleCard === "activity" && saveErrorFeedback}
             <div
               className="gate-presence-list min-h-0 flex-1 space-y-3 overflow-y-auto pr-1"
               data-testid={presenceView === "departures" ? "gate-recent-departures" : "gate-on-site-entries"}
@@ -2256,7 +2261,7 @@ function GatekeeperWorkspace() {
             {!(areaOffline && presenceView === 'active') && <GateAreaTraffic siteId={activitySiteId} gateId={activityStationId} view={presenceView === 'active' ? 'on_site' : 'checked_out'} showDestinationControls={iosGate} showHeading={iosGate} showFinder={iosGate} showLoadingMessage={iosGate || presenceView !== "active"} search={visitSearch} preview={presenceView === "active" ? preview?.traffic : undefined} checkoutConfirmation={{visitIds:voiceCheckoutMatches.map(visit=>visit.id),confirm:id=>{setVoiceCheckoutMatches([]);void checkOut(id);},cancel:()=>setVoiceCheckoutMatches([])}} />}
             {presenceView === "departures" ? (
               hasSecureAreas || departures.isLoading || site.isLoading ? <></>
-              : departures.isError ? <></>
+              : departures.isError ? <p role="alert">{i18n.language.startsWith("es") ? "No se pudieron cargar las salidas." : "Departures could not be loaded."}</p>
               : matchingDepartures.length === 0 ? <p className="text-sm text-muted-foreground">{t("gatekeeper.noRecentDepartures")}</p>
               : matchingDepartures.map(visit => <GateTrafficRecord key={visit.id} testId="gate-recent-departure"
                   name={`${visit.firstName} ${visit.lastName}`} description={[visit.company, displayPlate(visit.plateState, visit.vehiclePlate)].filter(Boolean).join(" · ")}
@@ -2269,7 +2274,7 @@ function GatekeeperWorkspace() {
                   {visit.checkOutNotes && <span className="whitespace-pre-wrap text-xs text-muted-foreground">{visit.checkOutNotes}</span>}
                 </GateTrafficRecord>)
             ) : <>
-            {showingVisitPreview ? null : visits.isError ? <></> : visits.isLoading ? (iosGate ? <></> : null) : matchingOnSiteVisits.length === 0 ? (!hasSecureAreas || areaOffline || !visitSearch) && (
+            {showingVisitPreview ? null : visits.isError ? <p role="alert">{i18n.language.startsWith("es") ? "No se pudieron cargar las visitas." : "Visits could not be loaded."}</p> : visits.isLoading ? (iosGate ? <></> : null) : matchingOnSiteVisits.length === 0 ? (!hasSecureAreas || areaOffline || !visitSearch) && (
               <p className="text-sm text-muted-foreground">{visitSearch
                 ? i18n?.language?.startsWith("es") ? "No hay visitas que coincidan." : "No matching visits."
                 : t("gatekeeper.noActive")}</p>

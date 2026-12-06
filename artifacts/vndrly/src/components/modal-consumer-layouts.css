@@ -1,0 +1,12 @@
+/* Consumer-specific layouts need explicit rules: arbitrary utility class strings
+   are not compiled into CSS in this application. */
+.vendor-pricing-fields { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.75fr); gap:10px; }
+.vendor-pricing-fields label { display:grid; gap:6px; min-width:0; }
+.vendor-afe-row { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:12px; padding:10px 12px; }
+.vendor-afe-row > div { min-width:0; overflow-wrap:anywhere; }
+.approval-afe-row { display:grid; grid-template-columns:minmax(0,1fr) 180px; align-items:center; gap:10px; }
+.approval-afe-row > div { min-width:0; overflow-wrap:anywhere; }
+.square-logo-crop-stage { position:relative; box-sizing:border-box; width:100%; height:min(288px,42dvh); min-height:140px; overflow:hidden; border:1px solid #ffffff26; border-radius:8px; background:#303034; }
+.notification-email-preview { display:block; box-sizing:border-box; width:100%; height:min(480px,60dvh); border:1px solid #ffffff26; border-radius:8px; background:#fff; }
+@media(max-width:560px) { .approval-afe-row { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:480px) { .vendor-pricing-fields { grid-template-columns:minmax(0,1fr); } }

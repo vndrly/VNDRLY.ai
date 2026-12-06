@@ -1,3 +1,4 @@
+import "@/components/modal-consumer-layouts.css";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { translateApiError } from "@/lib/api-error";
@@ -326,7 +327,7 @@ function ApproveModal({
                 {afeData.items.map((r) => (
                   <div
                     key={r.siteLocationId}
-                    className="grid grid-cols-1 sm:grid-cols-[1fr_180px] items-center gap-2"
+                    className="approval-afe-row grid grid-cols-1 sm:grid-cols-[1fr_180px] items-center gap-2"
                     data-testid={`row-afe-site-${r.siteLocationId}`}
                   >
                     <div className="text-sm">

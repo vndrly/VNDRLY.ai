@@ -8,6 +8,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import SphereBackButton from "@/components/sphere-back-button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { PngPillButton } from "@/components/png-pill-rollover";
@@ -168,8 +169,9 @@ export default function SafetyReportPage({ embedded = false, nativeGateIncident 
           </div>
           <div className="space-y-2">
             <Label htmlFor="safety-description">{t("safety.descriptionPlaceholder")}</Label>
-            <Input
+            <Textarea
               id="safety-description"
+              rows={4}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               data-testid="input-safety-description"

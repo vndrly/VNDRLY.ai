@@ -1,4 +1,5 @@
 export * from "./generated/api";
+export * from "./vendor-operating-analytics";
 export * from "./generated/types";
 export * from "./custom";
 export * from "./push-warnings";

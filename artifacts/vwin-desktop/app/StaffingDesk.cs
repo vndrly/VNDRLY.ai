@@ -84,10 +84,19 @@ internal sealed partial class WorkHubDesk
             BorderThickness = new Thickness(1), Background = new SolidColorBrush(Color.FromRgb(24, 37, 55)), Child = body };
         AutomationProperties.SetAutomationId(staffingSurface, "StaffingCard");
         staffingSurface.SetResourceReference(Border.BorderBrushProperty, "ControlEdgeBrush");
+        ApplyAdminFormTheme(staffingSurface);
         Grid.SetRow(staffingSurface, 2);
         Grid.SetRowSpan(staffingSurface, 2);
         Panel.SetZIndex(staffingSurface, 20);
         ((Grid)calendarPanel).Children.Add(staffingSurface);
+    }
+
+    private static void ApplyAdminFormTheme(FrameworkElement surface)
+    {
+        var check = new Style(typeof(CheckBox));
+        check.Setters.Add(new Setter(Control.ForegroundProperty, new SolidColorBrush(Color.FromRgb(236, 236, 236))));
+        check.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(4, 2, 0, 2)));
+        surface.Resources[typeof(CheckBox)] = check;
     }
 
     private Button StaffButton(string label, Func<Task> action)

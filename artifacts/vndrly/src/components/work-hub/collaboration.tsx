@@ -167,7 +167,7 @@ export function PeoplePicker({
 
 const WorkHubFiles = lazy(() => import("./files").then(module => ({ default: module.WorkHubFiles })));
 
-export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel }: { chat?: boolean; callsList?: ReactNode; meetingsPanel?: ReactNode }) {
+export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, callsList, meetingsPanel }: { chat?: boolean; groupsEmbedded?: boolean; callsList?: ReactNode; meetingsPanel?: ReactNode }) {
   const [,navigateAttention]=useLocation();
   const [attentionNotification,setAttentionNotification]=useState<number | undefined>();
   function openAttention(item:AttentionItem){
@@ -471,20 +471,22 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
   if (!chat) {
     return (
       <section className="hub-chat-page hub-groups-page w-full space-y-4 p-4" data-testid="work-hub-channels">
-        <WorkHubPageHeading
+        {!groupsEmbedded && <WorkHubPageHeading
           module="channels"
           title="Groups"
           backFallbackHref="/"
           description="Create groups, assign members and owners, and manage each group lifecycle."
           compact
-        />
+        />}
         <section
+          id="manage-groups"
           role="region"
           aria-label="Manage groups"
           data-work-hub-card
           className={`grid w-full gap-4 p-4 md:p-6 ${WORK_HUB_CARD_CLASS}`}
         >
-          <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto]">
+          <div className="hub-manage-groups-heading"><Users aria-hidden="true" /><h2>Manage Groups</h2></div>
+          <div className="hub-group-create-row">
             <BrandedInput
               aria-label="New group name"
               placeholder="New group name"
@@ -505,7 +507,7 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
               </ProfileActionButton>
             )}
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="hub-group-list">
             {crews.data?.map((item) => (
               <ProfileActionButton
                 key={item.id}
@@ -539,7 +541,7 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
               label={`Edit ${crewEditor.name}`}
               definition="Rename this group, manage member roles, archive it, or delete it."
               iconColor="var(--brand-primary)"
-              className="hub-groups-dialog max-h-[86vh] sm:max-w-2xl"
+              className="hub-groups-dialog hub-form-dialog max-h-[86vh] sm:max-w-2xl"
             >
               <section className="grid gap-3 rounded-xl border-2 border-[color:var(--brand-primary)] bg-white p-4">
                 <label className="text-sm font-semibold" htmlFor="group-name">Group name</label>
@@ -903,7 +905,7 @@ export function CollaborationWorkspace({ chat = false, callsList, meetingsPanel 
                   label={`Edit ${crewEditor.name}`}
                   definition="Rename this crew, manage its channels and member roles, or archive or delete it."
                   iconColor="var(--brand-primary)"
-                  className="max-h-[86vh] sm:max-w-2xl"
+                  className="hub-groups-dialog hub-form-dialog max-h-[86vh] sm:max-w-2xl"
                 >
                   <section className="grid gap-3 rounded-xl border-2 border-[color:var(--brand-primary)] bg-white p-4">
                     <label className="text-sm font-semibold" htmlFor="crew-name">Crew name</label>

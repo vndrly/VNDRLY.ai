@@ -1,10 +1,4 @@
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactElement,
-} from "react";
+import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Card,
@@ -23,8 +17,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { PngPillButton } from "@/components/png-pill-rollover";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { WorkHubMiniCardButton } from "@/components/work-hub/chrome";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Archive,
@@ -36,7 +37,6 @@ import {
   Wrench,
 } from "lucide-react";
 import { useBrand } from "@/hooks/use-brand";
-import { pillBlue } from "@/lib/pill-palette-assets";
 
 const API_BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -226,10 +226,7 @@ export function AccountingExportHub({
     <Card ref={cardRef} data-testid="card-accounting-export-hub">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Archive
-            className={CARD_TITLE_ICON_CLASS}
-            style={iconStyle}
-          />
+          <Archive className={CARD_TITLE_ICON_CLASS} style={iconStyle} />
           {t("reports.accountingExport.title")}
         </CardTitle>
         <CardDescription>
@@ -288,39 +285,84 @@ export function AccountingExportHub({
         </div>
 
         {summaryLoading && (
-          <Skeleton className="h-16 w-full" data-testid="skeleton-accounting-summary" />
+          <Skeleton
+            className="h-16 w-full"
+            data-testid="skeleton-accounting-summary"
+          />
         )}
         {summaryError && (
-          <p className="text-sm text-destructive" data-testid="text-accounting-summary-error">
+          <p
+            className="text-sm text-destructive"
+            data-testid="text-accounting-summary-error"
+          >
             {t("reports.accountingExport.summaryError")}
           </p>
         )}
         {summary && !summaryLoading && (
-          <div className="grid grid-cols-2 gap-3 text-sm md:grid-cols-3 xl:grid-cols-6" data-testid="accounting-export-summary-chips">
-            <SummaryChip icon={Receipt} label={t("reports.accountingExport.chip.invoices")} value={String(summary.invoiceCount)} detail={`${summary.lineCount} line items in the selected period.`} iconStyle={iconStyle} />
-            <SummaryChip icon={Wrench} label="Labor" value={formatMoney(summary.laborAmount)} detail={`${formatHours(summary.laborHours)} approved labor hours.`} iconStyle={iconStyle} />
-            <SummaryChip icon={Clock} label={t("reports.accountingExport.chip.hours")} value={formatHours(summary.laborHours)} detail={`${formatMoney(summary.laborAmount)} labor value in the selected period.`} iconStyle={iconStyle} />
-            <SummaryChip icon={Package} label={t("reports.accountingExport.chip.parts")} value={formatMoney(summary.partsAmount)} detail="Parts and equipment charges in the selected period." iconStyle={iconStyle} />
-            <SummaryChip icon={FileSpreadsheet} label={t("reports.accountingExport.chip.tax")} value={formatMoney(summary.taxTotal)} detail="Tax across the selected invoice records." iconStyle={iconStyle} />
-            <SummaryChip icon={Receipt} label={t("reports.accountingExport.chip.total")} value={formatMoney(summary.totalAmount)} detail={`${summary.invoiceCount} invoices included.`} iconStyle={iconStyle} />
+          <div
+            className="grid grid-cols-2 gap-3 text-sm md:grid-cols-3 xl:grid-cols-6"
+            data-testid="accounting-export-summary-chips"
+          >
+            <SummaryChip
+              icon={Receipt}
+              label={t("reports.accountingExport.chip.invoices")}
+              value={String(summary.invoiceCount)}
+              detail={`${summary.lineCount} line items in the selected period.`}
+              iconStyle={iconStyle}
+            />
+            <SummaryChip
+              icon={Wrench}
+              label="Labor"
+              value={formatMoney(summary.laborAmount)}
+              detail={`${formatHours(summary.laborHours)} approved labor hours.`}
+              iconStyle={iconStyle}
+            />
+            <SummaryChip
+              icon={Clock}
+              label={t("reports.accountingExport.chip.hours")}
+              value={formatHours(summary.laborHours)}
+              detail={`${formatMoney(summary.laborAmount)} labor value in the selected period.`}
+              iconStyle={iconStyle}
+            />
+            <SummaryChip
+              icon={Package}
+              label={t("reports.accountingExport.chip.parts")}
+              value={formatMoney(summary.partsAmount)}
+              detail="Parts and equipment charges in the selected period."
+              iconStyle={iconStyle}
+            />
+            <SummaryChip
+              icon={FileSpreadsheet}
+              label={t("reports.accountingExport.chip.tax")}
+              value={formatMoney(summary.taxTotal)}
+              detail="Tax across the selected invoice records."
+              iconStyle={iconStyle}
+            />
+            <SummaryChip
+              icon={Receipt}
+              label={t("reports.accountingExport.chip.total")}
+              value={formatMoney(summary.totalAmount)}
+              detail={`${summary.invoiceCount} invoices included.`}
+              iconStyle={iconStyle}
+            />
           </div>
         )}
 
         <div className="flex flex-wrap gap-2">
-          <PngPillButton
-            color="green"
+          <WorkHubMiniCardButton
+            data-tone="green"
             disabled={!canDownload}
             onClick={() => download(`${base}/line-detail-export?format=csv`)}
             data-testid="button-download-line-detail"
           >
             <Download className="h-4 w-4 mr-1.5" />
             {t("reports.accountingExport.downloadLineDetail")}
-          </PngPillButton>
+          </WorkHubMiniCardButton>
 
           {role === "vendor" && (
             <>
-              <PngPillButton
-                color="green"
+              <WorkHubMiniCardButton
+                data-tone="green"
                 disabled={!canDownload}
                 onClick={() => {
                   if (!canDownload) return;
@@ -330,9 +372,9 @@ export function AccountingExportHub({
               >
                 <Download className="h-4 w-4 mr-1.5" />
                 {t("reports.accountingExport.downloadQboZip")}
-              </PngPillButton>
-              <PngPillButton
-                color="green"
+              </WorkHubMiniCardButton>
+              <WorkHubMiniCardButton
+                data-tone="green"
                 disabled={!canDownload}
                 onClick={() => {
                   if (!canDownload) return;
@@ -342,30 +384,29 @@ export function AccountingExportHub({
               >
                 <Download className="h-4 w-4 mr-1.5" />
                 {t("reports.accountingExport.downloadQboIif")}
-              </PngPillButton>
-              <PngPillButton
-                color="amber"
+              </WorkHubMiniCardButton>
+              <WorkHubMiniCardButton
+                data-tone="amber"
                 disabled={!canDownload}
                 onClick={() => download(`${base}/openaccountant-export`)}
                 data-testid="button-download-oa-zip"
               >
                 <Download className="h-4 w-4 mr-1.5" />
                 {t("reports.accountingExport.downloadOaZip")}
-              </PngPillButton>
+              </WorkHubMiniCardButton>
             </>
           )}
 
           {role === "partner" && (
-            <PngPillButton
-              color="blue"
-              activeSrc={pillBlue}
+            <WorkHubMiniCardButton
+              data-tone="blue"
               disabled={!canDownload}
               onClick={() => download(`${base}/accounting-bundle`)}
               data-testid="button-download-accounting-bundle"
             >
               <Package className="h-4 w-4 mr-1.5" />
               {t("reports.accountingExport.downloadBundle")}
-            </PngPillButton>
+            </WorkHubMiniCardButton>
           )}
         </div>
       </CardContent>
@@ -384,12 +425,18 @@ function SummaryChip(props: {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <button type="button" className="rounded-xl border-2 bg-white px-3 py-2 text-left transition-shadow hover:shadow-md" style={{ borderColor: "var(--brand-primary)" }}>
+        <button
+          type="button"
+          className="rounded-xl border-2 bg-white px-3 py-2 text-left transition-shadow hover:shadow-md"
+          style={{ borderColor: "var(--brand-primary)" }}
+        >
           <div className="flex items-center gap-1.5 text-muted-foreground">
             <Icon className={CARD_ICON_CLASS} style={props.iconStyle} />
             <span>{props.label}</span>
           </div>
-          <div className="mt-0.5 font-semibold tabular-nums text-foreground">{props.value}</div>
+          <div className="mt-0.5 font-semibold tabular-nums text-foreground">
+            {props.value}
+          </div>
         </button>
       </DialogTrigger>
       <DialogContent>
@@ -397,7 +444,10 @@ function SummaryChip(props: {
           <DialogTitle>{props.label}</DialogTitle>
           <DialogDescription>{props.detail}</DialogDescription>
         </DialogHeader>
-        <div className="rounded-xl border-2 bg-white p-4 text-2xl font-bold tabular-nums" style={{ borderColor: "var(--brand-primary)" }}>
+        <div
+          className="rounded-xl border-2 bg-white p-4 text-2xl font-bold tabular-nums"
+          style={{ borderColor: "var(--brand-primary)" }}
+        >
           {props.value}
         </div>
       </DialogContent>

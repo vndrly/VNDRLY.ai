@@ -1,6 +1,4 @@
-import { ModalDismissButton } from "./modal-dismiss-button";
-import { X } from "lucide-react";
-import { CardHeading } from "@/components/ui/card-heading";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "./ui/dialog";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -44,19 +42,17 @@ export default function ContextPickerModal() {
   };
 
   return (
-    <div
-      className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
-      data-testid="context-picker-modal"
-    >
-      <div data-card-layout className="bg-card text-card-foreground relative rounded-xl shadow-2xl w-full max-w-md p-6 border border-border max-h-[calc(100dvh-2rem)] flex flex-col overflow-hidden">
-        <button type="button" disabled={busy !== null} aria-label="Sign out" onClick={() => void logout()} className="absolute top-2 right-2 inline-flex h-11 w-11 items-center justify-center"><X size={20} /></button>
-        <CardHeading as="h2" className="text-xl font-bold mb-1" data-testid="text-context-picker-title">
+    <Dialog open onOpenChange={open => { if (!open && busy === null) void logout(); }}>
+      <DialogContent data-testid="context-picker-modal" dismissDisabled={busy !== null} dismissLabel={t("common.signOut", {defaultValue:"Sign out"})}>
+        <DialogHeader>
+        <DialogTitle data-testid="text-context-picker-title">
           Choose your view
-        </CardHeading>
-        <p className="text-sm text-muted-foreground mb-5">
+        </DialogTitle>
+        <DialogDescription>
           You belong to multiple organizations. Pick one to start with — you can
           switch any time from the sidebar.
-        </p>
+        </DialogDescription>
+        </DialogHeader>
         <div className="space-y-2 min-h-0 overflow-y-auto">
           {user.availableMemberships.map((m) => {
             const Icon = m.orgType === "partner" ? Building2 : Users;
@@ -98,8 +94,7 @@ export default function ContextPickerModal() {
             );
           })}
         </div>
-        <div className="modal-safe-footer"><ModalDismissButton disabled={busy !== null} label={t("common.signOut", {defaultValue:"Sign out"})} onClick={() => void logout()} /></div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

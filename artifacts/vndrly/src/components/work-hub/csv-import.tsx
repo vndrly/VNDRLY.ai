@@ -81,7 +81,7 @@ export function CsvImport() {
     <section data-card-layout className="rounded-xl border bg-card p-5">
       <CardHeading as="h2" className="text-xl font-semibold">One-time CSV import</CardHeading>
       <p className="my-3 text-sm text-muted-foreground">
-        Import company channels, unassigned tasks, or native notes. Map only
+        Import company channels, unassigned tasks, or channel notes. Map only
         work content; employee, bank, payroll and credential fields are
         unsupported. Existing records are preserved. Review the server preview
         before confirming.

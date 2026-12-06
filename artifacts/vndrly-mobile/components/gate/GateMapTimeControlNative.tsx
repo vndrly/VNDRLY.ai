@@ -1,3 +1,4 @@
+import GateFormNotice from "./GateFormNotice";
 import { gateDashboardCardTitle, gateDashboardTitleIcon } from "./gate-dashboard-density";
 import { Feather } from "@expo/vector-icons";
 import React, { useEffect, useState } from "react";
@@ -123,7 +124,7 @@ export default function GateMapTimeControlNative({ instant, onChange, liveConnec
               ))}
             </View>
           )}
-          {!!error && <></>}
+          {!!error && <GateFormNotice message={error} />}
           <Pressable accessibilityRole="button" onPress={reset} style={{ alignSelf: "flex-start", minHeight: 28, justifyContent: "center" }}>
             <Text style={{ color: "#ececec", fontSize: 12, textDecorationLine: "underline" }}>{c("Reset", "Restablecer")}</Text>
           </Pressable>

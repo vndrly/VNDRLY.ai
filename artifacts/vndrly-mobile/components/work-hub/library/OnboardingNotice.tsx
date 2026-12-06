@@ -1,7 +1,7 @@
 import DismissibleModal from "@/components/DismissibleModal";
 import {LibraryEntryNoticeSchema} from "@workspace/api-zod";
 import React, { useEffect, useState } from "react";
-import { AppState, Text, View } from "react-native";
+import { AppState, ScrollView, Text, View } from "react-native";
 import { router, usePathname } from "expo-router";
 import { z } from "zod/v4";
 import * as Crypto from "expo-crypto";
@@ -114,14 +114,15 @@ export default function OnboardingNotice({ enabled }: { enabled: boolean }) {
           padding: 20,
         }}
       >
-        <View
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ padding: 16, gap: 12 }}
           style={{
+            maxHeight: "100%",
             backgroundColor: colors.card,
             borderWidth: 2,
             borderColor: colors.primary,
             borderRadius: 14,
-            padding: 16,
-            gap: 12,
             maxWidth: 600,
             width: "100%",
             alignSelf: "center",
@@ -150,7 +151,7 @@ export default function OnboardingNotice({ enabled }: { enabled: boolean }) {
           >
             {t("workHubLibrary.close")}
           </TogglePillButton>
-        </View>
+        </ScrollView>
       </View>
     </DismissibleModal>
   );

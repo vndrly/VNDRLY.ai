@@ -1,0 +1,88 @@
+/* Work Hub forms opt in explicitly so embedded navigation, switches and media
+   retain their own layout. Portal content cannot inherit the page palette. */
+:is(.hub-form-dialog,.hub-form-sheet,.hub-form-popover,.hub-form-inline) {
+  color-scheme: dark;
+  color: #ececec;
+  --hub-option-background: #303034;
+  --hub-option-text: #ececec;
+}
+.hub-form-popover {
+  max-width: calc(100vw - 24px);
+  max-height: min(70dvh, var(--radix-popover-content-available-height, 70dvh));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--brand-primary);
+  background: #242426;
+}
+:is(.hub-form-dialog,.hub-form-sheet,.hub-form-popover,.hub-form-inline) :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=hidden]),textarea,select),
+.implementation-form-surface :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=hidden]),textarea,select) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 40px;
+  padding: 9px 12px;
+  border: 1px solid var(--brand-primary);
+  border-radius: 8px;
+  background: #303034;
+  color: #ececec;
+  color-scheme: dark;
+  font: inherit;
+  line-height: 1.4;
+}
+:is(.hub-form-dialog,.hub-form-sheet,.hub-form-popover,.hub-form-inline,.implementation-form-surface) textarea {
+  min-height: 88px;
+  resize: vertical;
+}
+:is(.hub-form-dialog,.hub-form-sheet,.hub-form-popover,.hub-form-inline,.implementation-form-surface) select {
+  padding-inline-end: 32px;
+}
+:is(.hub-form-dialog,.hub-form-sheet,.hub-form-popover,.hub-form-inline,.implementation-form-surface) :is(input,textarea)::placeholder {
+  color: #b3b3b3;
+  opacity: 1;
+}
+:is(.hub-form-dialog,.hub-form-sheet,.hub-form-popover,.hub-form-inline,.implementation-form-surface) :is(input,textarea,select):focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+}
+:is(.hub-form-dialog,.hub-form-sheet,.hub-form-popover,.hub-form-inline,.implementation-form-surface) :is(input[type=checkbox],input[type=radio]) {
+  flex-shrink: 0;
+  accent-color: var(--brand-primary);
+}
+:is(.hub-form-dialog,.hub-form-sheet,.hub-form-inline,.implementation-form-surface) label:has(> :is(input:not([type=checkbox]):not([type=radio]),textarea,select,.hub-branded-select-wrap)) {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+:is(.hub-form-dialog,.hub-form-sheet,.hub-form-popover,.hub-form-inline) :is(p,dd,legend,label) {
+  overflow-wrap: anywhere;
+}
+:is(.hub-form-dialog,.hub-form-sheet,.hub-form-popover,.hub-form-inline) .text-muted-foreground {
+  color: #b3b3b3;
+}
+:is(.hub-form-dialog,.hub-form-sheet,.hub-form-popover,.hub-form-inline) [role=alert] {
+  color: #fca5a5;
+}
+.hub-form-sheet [data-testid=sheet-modal-body] > * + * { margin-block-start: 12px; }
+.hub-form-sheet :is(h2,h3) { font-size: 16px; font-weight: 600; }
+.hub-form-dialog dl > div { min-width: 0; }
+.hub-form-dialog dd { margin: 4px 0 0; }
+.hub-form-popover li > button { min-height: 40px; }
+
+.work-hub-floating-call {
+  box-sizing:border-box; position:fixed; inset:56px 12px auto; z-index:70;
+  max-height:calc(100dvh - 72px); overflow-y:auto; overscroll-behavior:contain;
+}
+@media(min-width:640px) {
+  .work-hub-floating-call { inset-inline-start:auto; width:min(26rem,calc(100vw - 24px)); }
+  .work-hub-floating-call-active { width:min(42rem,calc(100vw - 24px)); }
+}
+
+.hub-form-inline { display:grid; gap:12px; min-width:0; }
+.hub-form-inline > .flex { display:flex; flex-wrap:wrap; gap:8px; }
+.hub-form-dialog > [data-testid=modal-body] > section { min-width:0; }
+.hub-form-dialog > [data-testid=modal-body] > dl { display:grid; gap:12px; }
+.hub-form-dialog .bg-white { background:#242426; color:#ececec; }
+.hub-form-dialog .text-black { color:#ececec; }

@@ -1,4 +1,7 @@
+import "@/components/reports-modal.css";
 import PageHistoryLink from "@/components/page-history-link";
+import "./office-report-pages.css";
+import { WorkHubMiniCardButton } from "@/components/work-hub/chrome";
 import { CardHeading } from "@/components/ui/card-heading";
 import {
   Fragment,
@@ -606,8 +609,8 @@ function EnabledReportCard(props: ReportCardProps): ReactElement {
               </Select>
             )}
             {(props.showCsv ?? true) && (
-              <PngPillButton
-                color="green"
+              <WorkHubMiniCardButton
+                data-tone="green"
 
                 disabled={!canFetch}
                 onClick={() =>
@@ -619,11 +622,11 @@ function EnabledReportCard(props: ReportCardProps): ReactElement {
               >
                 <FileSpreadsheet className="h-3.5 w-3.5" />
                 {t("reports.download.csv")}
-              </PngPillButton>
+              </WorkHubMiniCardButton>
             )}
             {(props.showPdf ?? true) && (
-              <PngPillButton
-                color="red"
+              <WorkHubMiniCardButton
+                data-tone="red"
 
                 disabled={!canFetch}
                 onClick={() =>
@@ -635,7 +638,7 @@ function EnabledReportCard(props: ReportCardProps): ReactElement {
               >
                 <FileText className="h-3.5 w-3.5" />
                 {t("reports.download.pdf")}
-              </PngPillButton>
+              </WorkHubMiniCardButton>
             )}
           </div>
         </div>
@@ -1258,7 +1261,7 @@ function AuditDetailDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="max-w-2xl"
+        className="reports-modal max-w-2xl"
         data-testid="dialog-audit-details"
       >
         <DialogHeader>
@@ -3372,7 +3375,7 @@ function OaConnectDialog({
   };
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent data-testid="dialog-oa-connect">
+      <DialogContent className="reports-modal" data-testid="dialog-oa-connect">
         <DialogHeader>
           <DialogTitle>
             {t("reports.openaccountant.apiKeyTitle")}
@@ -4479,7 +4482,7 @@ function QbExportPreviewDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="max-w-3xl"
+        className="reports-modal max-w-3xl"
         data-testid="dialog-qb-export-preview"
       >
         <DialogHeader>
@@ -8216,7 +8219,7 @@ function Dashboard1099Card({ scope }: DashboardScopeProps): ReactElement {
                   if (!backfillRunning) setBackfillOpen(open);
                 }}
               >
-                <AlertDialogContent data-testid="dialog-backfill-1099">
+                <AlertDialogContent className="reports-modal" data-testid="dialog-backfill-1099">
                   <AlertDialogHeader>
                     <AlertDialogTitle>
                       {t("reports.dashboard1099.backfill.dialog.title")}
@@ -9070,7 +9073,7 @@ export function BulkActionsCleanupDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="max-w-md"
+        className="reports-modal max-w-md"
         data-testid="dialog-bulk-actions-cleanup"
       >
         <DialogHeader>
@@ -9386,7 +9389,7 @@ function BulkActionsRetentionDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="max-w-md"
+        className="reports-modal max-w-md"
         data-testid="dialog-bulk-actions-retention"
       >
         <DialogHeader>
@@ -9656,7 +9659,7 @@ function BulkApplyDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="max-w-2xl"
+        className="reports-modal max-w-2xl"
         data-testid="dialog-bulk-apply"
       >
         <DialogHeader>
@@ -9870,11 +9873,12 @@ export default function ReportsPage(): ReactElement {
   const deepLink = useMemo(() => parseReportDeepLinkFromUrl(), []);
 
   return (
-    <div className="p-6 space-y-8">
-      <div className="flex items-center gap-3">
+    <div className="office-report-page financial-reports-page p-6 space-y-8">
+      <div className="office-page-heading flex items-center gap-3">
         <PageHistoryLink href="/" className="group inline-flex items-center" aria-label="Back" data-testid="button-back"><SphereBackButton size={40} /></PageHistoryLink>
         <div>
           <h1 className="text-2xl font-bold tracking-tight">
+            <FileText aria-hidden="true" />
             {t("reports.pageTitle")}
           </h1>
           <p className="text-sm text-muted-foreground mt-1">

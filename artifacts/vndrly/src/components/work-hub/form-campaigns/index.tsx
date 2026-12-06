@@ -345,7 +345,7 @@ export function CampaignEditor({
       <DialogContent
         hideClose={allowPolls}
         footerAction={allowPolls ? (review ? previewActions : reviewButton) : undefined}
-        className={allowPolls ? "hub-poll-editor-dialog" : "max-w-2xl max-h-[90vh] overflow-y-auto"}
+        className={allowPolls ? "hub-poll-editor-dialog hub-form-dialog" : "hub-form-dialog max-w-2xl max-h-[90vh] overflow-y-auto"}
       >
         <DialogHeader className={allowPolls && !review ? "hub-poll-editor-header" : undefined}>
           <DialogTitle className={config.kind === "poll" ? "hub-poll-modal-title" : undefined}>

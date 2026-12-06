@@ -1,3 +1,4 @@
+import GateFormNotice from "./GateFormNotice";
 import React, { useState } from "react";
 import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
@@ -74,18 +75,18 @@ export default function GateLogArrivalDetailsNative({ siteId, runId, previewDeta
     ],
   } : null);
   const row = ([label, value]: [string, string | null | undefined]) => value ? <View key={label} style={{ gap: 2, borderTopWidth: 1, borderTopColor: "#3a3a3a", paddingTop: 8 }}><Text style={{ color: "#aaa", fontSize: 12 }}>{label}</Text><Text style={{ color: "white", fontSize: 14 }}>{value}</Text></View> : null;
-  return <DismissibleModal visible={!!runId} transparent animationType="fade" onRequestClose={close} dismissLabel="close"><View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.72)", justifyContent: "center", padding: 16 }}><ScrollView style={{ maxHeight: "88%", borderWidth: 2, borderColor: "#08b5d5", borderRadius: 12, backgroundColor: "#242426" }} contentContainerStyle={{ padding: 18, gap: 12 }}>
+  return <DismissibleModal contentHasCloseControl visible={!!runId} transparent animationType="fade" onRequestClose={close} dismissLabel="close"><View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.72)", justifyContent: "center", padding: 16 }}><ScrollView style={{ maxHeight: "88%", borderWidth: 2, borderColor: "#08b5d5", borderRadius: 12, backgroundColor: "#242426" }} contentContainerStyle={{ padding: 18, gap: 12 }}>
     <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><Text style={{ color: "white", fontSize: 19, fontWeight: "700", flex: 1 }}>{visitId === null ? run.data?.title ?? t("gatekeeper.runDetails") : `${visit.data?.firstName ?? ""} ${visit.data?.lastName ?? ""}`.trim() || t("gatekeeper.recordDetails")}</Text><Pressable accessibilityRole="button" accessibilityLabel={c("Close", "Cerrar")} onPress={visitId !== null ? () => { setVisitId(null); setSelectedPhoto(null); } : close}><Feather name="x" size={24} color="white" /></Pressable></View>
     <Text style={{ color: "#aaa" }}>{visitId === null ? t("gatekeeper.runDetailsHint") : t("gatekeeper.recordDetailsHint")}</Text>
     {visitId === null ? <>
-      {run.isLoading ? <></> : run.isError ? <></> : run.data ? <>
+      {run.isLoading ? <></> : run.isError ? <GateFormNotice message={c("Arrival details could not be loaded. Try again.", "No se pudieron cargar los detalles de llegada. Inténtalo de nuevo.")} /> : run.data ? <>
         {fields.map(row)}
         {!!run.data.loads.length && <View style={{ gap: 6 }}><Text style={{ color: "white", fontWeight: "700" }}>{t("gatekeeper.runLoads")}</Text>{run.data.loads.map(load => <View key={load.id} style={{ borderTopWidth: 1, borderTopColor: "#3a3a3a", paddingTop: 6 }}><Text style={{ color: "white" }}>{[load.commodity, load.quantity, load.unit].filter(value => value != null && value !== "").join(" · ")}</Text>{load.deliveredAt && <Text style={{ color: "#aaa", fontSize: 12 }}>{time(load.deliveredAt)}</Text>}</View>)}</View>}
         {!!run.data.events.length && <View style={{ gap: 6 }}><Text style={{ color: "white", fontWeight: "700" }}>{t("gatekeeper.runTimeline")}</Text>{run.data.events.map((event, index) => <View key={`${event.type}:${event.recordedAt}:${index}`} style={{ flexDirection: "row", justifyContent: "space-between", borderTopWidth: 1, borderTopColor: "#3a3a3a", paddingTop: 6, gap: 8 }}><Text style={{ color: "white", flex: 1 }}>{t(`gatekeeper.runEvents.${event.type}`, { defaultValue: event.type.replace(/_/g, " ") })}</Text><Text style={{ color: "#aaa", fontSize: 12 }}>{time(event.recordedAt)}</Text></View>)}</View>}
         {!!run.data.linkedVisitIds.length && <View style={{ gap: 6 }}><Text style={{ color: "white", fontWeight: "700" }}>{t("gatekeeper.linkedGateRecords")}</Text>{run.data.linkedVisitIds.map(id => <Pressable key={id} accessibilityRole="button" onPress={() => setVisitId(id)} style={{ borderWidth: 1, borderColor: "#08b5d5", borderRadius: 6, padding: 8 }}><Text style={{ color: "white" }}>{t("gatekeeper.gateRecordNumber", { id })}</Text></Pressable>)}</View>}
       </> : null}
     </> : <>
-      {visit.isLoading ? <></> : visit.isError ? <></> : <>
+      {visit.isLoading ? <></> : visit.isError ? <GateFormNotice message={c("Crossing details could not be loaded. Try again.", "No se pudieron cargar los detalles del cruce. Inténtalo de nuevo.")} /> : <>
         {visitFields.map(row)}
         {visit.data?.gateCapture?.images?.map((image, index) => <Pressable key={image.objectPath} accessibilityRole="button" accessibilityLabel={`${image.kind} ${index + 1}`} onPress={() => setSelectedPhoto(image.originalPath)} style={{ gap: 4 }}><AuthedImage uri={`${getApiBase()}/api/storage${image.objectPath}`} style={{ width: "100%", height: 160 }} resizeMode="contain" fallback={<></>} /><Text style={{ color: "#aaa" }}>{time(image.capturedAt)}</Text></Pressable>)}
         {selectedPhoto && <AuthedImage uri={`${getApiBase()}/api/storage${selectedPhoto}`} style={{ width: "100%", height: 340 }} resizeMode="contain" />}

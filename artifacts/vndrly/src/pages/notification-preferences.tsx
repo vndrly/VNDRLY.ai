@@ -1,3 +1,4 @@
+import "@/components/modal-consumer-layouts.css";
 import { useEffect, useState } from "react";
 
 // Mirrors the API_BASE pattern used elsewhere (e.g. partner-detail.tsx) so
@@ -490,7 +491,7 @@ function QbBulkExpiryPreviewButton() {
                 title="QB bulk-action expiry email preview"
                 sandbox=""
                 srcDoc={preview.data.html}
-                className="w-full h-[480px] rounded border bg-white"
+                className="notification-email-preview w-full h-[480px] rounded border bg-white"
                 data-testid="iframe-qbBulkExpiry-preview"
               />
             </div>

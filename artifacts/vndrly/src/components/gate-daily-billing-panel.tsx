@@ -245,7 +245,7 @@ function ScopedPanel({ request, dashboardPostId, showGateGoDemo }: { request: Ga
         ) : null}
         {state.busy ? <></> : null}
         {state.errorCode ? (
-          <></>
+          <p role="alert">{gateDailyBillingError(scopeError || state.errorCode || "gate_billing.response_unconfirmed", i18n.language)}</p>
         ) : null}
         {state.pending ? (
           <PngPillButton
@@ -507,9 +507,9 @@ function ScopedPanel({ request, dashboardPostId, showGateGoDemo }: { request: Ga
   if (!dashboardPostId) return content;
   return (
     <div className="gate-panel-body gate-billing-ticket-lists space-y-3">
-      {(scopeError || state.errorCode) && <></>}
+      {(scopeError || state.errorCode) && <p role="alert">{gateDailyBillingError(scopeError || state.errorCode || "gate_billing.response_unconfirmed", i18n.language)}</p>}
       {(!tickets && !inventoryError || opening) && <></>}
-      {inventoryError && <></>}
+      {inventoryError && <p role="alert">{i18n.language.startsWith("es") ? "No se pudieron cargar los tickets. Actualiza para reintentar." : "Tickets could not be loaded. Refresh to retry."}</p>}
       {tickets && (
         <section aria-label={copy("Ticketed Money Inflow/Outflow")} className="space-y-2 pb-1">
           <h3 className="text-sm font-semibold">{copy("Ticketed Money Inflow/Outflow")}</h3>

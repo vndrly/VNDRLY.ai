@@ -55,7 +55,7 @@ export function GateArrivalsPanel({ query, onOpen, onPrepare, limit, search = ""
   const [page,setPage]=useState(0);
   useEffect(()=>setPage(0),[search,limit,query.data?.arrivals[0]?.siteLocationId]);
   if (query.isLoading) return <></>;
-  if (query.isError) return <></>;
+  if (query.isError) return <p role="alert">{c("Arrivals could not be loaded.","No se pudieron cargar las llegadas.")}</p>;
   const arrivals = query.data?.arrivals.filter(run => !search.trim() || [run.driverName, run.title, run.companyName, run.vehicleLabel, run.ticketNumber, run.destinationName].some(value => value?.toLowerCase().includes(search.trim().toLowerCase()))) ?? [];
   if (!arrivals.length) return hideEmpty && !query.data?.truncated ? null : <p className="text-sm text-muted-foreground">{t(query.data?.truncated ? "gatekeeper.arrivalsTruncated" : "gatekeeper.noArrivals")}</p>;
   const pageSize=Math.max(1,Math.min(100,limit??100));

@@ -68,7 +68,7 @@ export default function ChangePasswordModal() {
           testId="change-password-header"
           title={<DialogTitle>{t("changePassword.title")}</DialogTitle>}
         />
-        <form onSubmit={submit} className="min-h-0 overflow-y-auto relative z-10 space-y-3 bg-[#d1d5db] p-6 text-gray-900" style={{ colorScheme: "light" }} data-testid="change-password-body">
+        <form onSubmit={submit} className="min-h-0 overflow-y-auto relative z-10 space-y-3 bg-transparent p-4 text-[#ececec]" style={{ colorScheme: "dark" }} data-testid="change-password-body">
           <div>
             <Label htmlFor="cp-new">{t("changePassword.newPassword")}</Label>
             <Input id="cp-new" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoFocus required minLength={8} className="rounded-xl border-2 bg-white text-gray-700 placeholder:text-gray-500" style={{ borderColor: brand.primary }} data-testid="input-change-password-new" />

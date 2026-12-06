@@ -114,6 +114,7 @@ export function CommunicationConnections({ enabledProviders }: { enabledProvider
       >
         {provider && (
           <MiniCardDialogContent
+            className="hub-form-dialog"
             icon={provider.Icon}
             label={`Connect ${provider.name}`}
             definition="Manage your connected accounts."

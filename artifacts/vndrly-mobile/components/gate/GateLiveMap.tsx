@@ -1,3 +1,4 @@
+import GateFormNotice from "./GateFormNotice";
 import { getDeviceId } from "@/lib/deviceId";
 import { expandDeviceStaff, deviceStaffPointId } from "@workspace/gate-booth";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -555,7 +556,7 @@ export default function GateLiveMap() {
             )}
             {query.isError && !coverage && (
               <View style={[gateStyle.card, { position: "absolute", left: 8, right: 8, bottom: 8, borderColor: colors.primary }]}>
-                <></>
+                <GateFormNotice message={c("Live map records could not be loaded. Try again.", "No se pudieron cargar los registros del mapa. Inténtalo de nuevo.")} />
                 <View style={{ flexDirection: "row", gap: 8 }}>{action(c("Try again", "Reintentar"), () => void query.refetch())}</View>
               </View>
             )}
@@ -566,7 +567,7 @@ export default function GateLiveMap() {
                 <GateMapDirectionsNative point={popupPoint} origin={me} primary={colors.primary} es={es}
                   onSave={!selectedPin && !at && pinSites.length && directionsPoint ? () => openPinForm(directionsPoint.latitude, directionsPoint.longitude) : undefined}
                   onRemove={selectedPin && !at ? () => void changePinRemoval(selectedPin.id, true) : undefined} removing={pinChanging} />
-                {!!pinError && <></>}
+                {!!pinError && <GateFormNotice message={pinError} />}
               </View>
             )}
             {removedPinId && <Pressable accessibilityRole="button" disabled={pinChanging} onPress={() => void changePinRemoval(removedPinId, false)} style={{ position: "absolute", bottom: 8, left: 8, backgroundColor: "#242426", padding: 8 }}><Text style={{ color: colors.primary }}>{c("Undo pin removal", "Deshacer eliminación del pin")}</Text></Pressable>}

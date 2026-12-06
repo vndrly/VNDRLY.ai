@@ -1,7 +1,7 @@
 /* Older Admin pages still use these layout tokens. Keep their compatibility
    rules below semantic component styles, and out of vendor/partner/Work Hub UI. */
 @layer admin-layout {
-  :where([data-admin-portal="true"], body:has([data-admin-portal="true"]) :is([role="dialog"], [role="alertdialog"], [data-overlay-menu], [data-radix-popper-content-wrapper])) {
+  :where([data-admin-portal="true"], [role="dialog"]:not([data-sidebar]), [role="alertdialog"], .app-branded-flyout, body:has([data-admin-portal="true"]) :is([data-overlay-menu], [data-radix-popper-content-wrapper])) {
     & .hidden { display:none; }
     & .block { display:block; }
     & .inline-block { display:inline-block; }

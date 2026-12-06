@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Text, TextInput, View } from "react-native";
+import { ScrollView, Text, TextInput, View } from "react-native";
 import { randomUUID } from "expo-crypto";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import DismissibleModal from "@/components/DismissibleModal";
@@ -70,7 +70,7 @@ export default function HomeTaskActions({ task, company, webCard = false }: { ta
       {webCard ? <Pressable accessibilityRole="switch" accessibilityState={{ checked: task.status === "completed" }} accessibilityLabel={`Completed ${task.title}`} onPress={() => setMode("complete")} style={{ minHeight: 28, flexDirection: "row", alignItems: "center", gap: 7, marginLeft: "auto" }}><Text style={{ color: "#a3a3a3", fontSize: 11 }}>Completed</Text><View style={{ width: 26, height: 11, borderWidth: 1, borderColor: primary, borderRadius: 7, justifyContent: "center", alignItems: task.status === "completed" ? "flex-end" : "flex-start", paddingHorizontal: 1 }}><View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: primary }} /></View></Pressable> : button(task.status === "completed" ? "Completed ✓" : "Completed", () => setMode("complete"))}
     </View>
     <DismissibleModal dismissLabel="close" visible={mode !== null} transparent onRequestClose={close}>
-      <View style={{ flex: 1, justifyContent: "center", backgroundColor: "#0009", padding: 20 }}><View style={{ backgroundColor: "#242426", borderColor: primary, borderWidth: 2, borderRadius: 16, padding: 18, gap: 10 }}>
+      <View style={{ flex: 1, justifyContent: "center", backgroundColor: "#0009", padding: 20 }}><ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: "100%", backgroundColor: "#242426", borderColor: primary, borderWidth: 2, borderRadius: 16 }} contentContainerStyle={{ padding: 18, gap: 10 }}>
         <Text accessibilityRole="header" style={{ color: "#ececec", fontSize: 18, fontWeight: "700" }}>{mode === "assign" ? "Assign to" : "Resolution"}</Text>
         {mode === "assign" ? <>
           {options.isPending ? <Text style={{ color: "#a3a3a3" }}>Loading people…</Text> : null}
@@ -85,7 +85,7 @@ export default function HomeTaskActions({ task, company, webCard = false }: { ta
         {error ? <Text accessibilityRole="alert" style={{ color: "#fca5a5" }}>{error}</Text> : null}
         {saved && mode === "assign" ? button("Retry saved request", () => void send(saved)) : null}
         {button("Close", close)}
-      </View></View>
+      </ScrollView></View>
     </DismissibleModal>
   </>;
 }

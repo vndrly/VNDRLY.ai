@@ -11,7 +11,7 @@ export const ModalTextInput = forwardRef<TextInput, TextInputProps>(function Mod
   if (!edited.current) baseline.current = props.value ?? props.defaultValue ?? "";
   useEffect(() => () => context?.mark(id, false), [context, id]);
   const { primary } = useColors();
-  return <TextInput {...props} style={[brandFocusRing(primary), props.style]} ref={ref} onChangeText={text => {
+  return <TextInput {...props} placeholderTextColor={props.placeholderTextColor ?? "#a3a3a3"} selectionColor={props.selectionColor ?? primary} style={[context && { minHeight: 44, paddingHorizontal: 12, paddingVertical: 10, color: "#ececec", backgroundColor: "#303034", fontSize: 16 }, brandFocusRing(primary), props.style]} ref={ref} onChangeText={text => {
     context?.touch();
     edited.current = text !== baseline.current;
     context?.mark(id, edited.current); props.onChangeText?.(text);

@@ -1451,7 +1451,7 @@ describe("Work Hub conversations", () => {
     expect(displayMentionText("Review @[7] and @[99]", [{ userId: 7, displayName: "Casey Example" }])).toBe("Review @Casey Example and @teammate");
   });
 
-  it("creates and opens a Group without a conversation surface", async () => {
+  it("creates and opens a Group in the embedded employee card without a page heading", async () => {
     let groupCreated = false;
     mocks.request.mockImplementation(async (path: string, init?: RequestInit) => {
       if (path === "/crews" && init?.method === "POST") {
@@ -1466,7 +1466,9 @@ describe("Work Hub conversations", () => {
       return [];
     });
 
-    mount(false);
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><CollaborationWorkspace groupsEmbedded /></QueryClientProvider>);
+    expect(screen.getByRole("heading", { name: "Manage Groups" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Groups" })).toBeNull();
     const name = await screen.findByLabelText("New group name");
     fireEvent.change(name, { target: { value: "Review Group" } });
     fireEvent.click(screen.getByRole("button", { name: "Create Group" }));

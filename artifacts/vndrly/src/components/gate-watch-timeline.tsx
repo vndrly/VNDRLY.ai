@@ -16,7 +16,7 @@ export default function GateWatchTimeline() {
   const sites = timeline.data?.sites ?? [];
   const time = (value: string, timezone?: string) => new Date(value).toLocaleString(es ? "es" : "en-US", { dateStyle: "medium", timeStyle: "short", ...(timezone ? { timeZone: timezone } : {}) });
   const names = (kind: "previous" | "next") => timeline.isPending ? "" : timeline.isError ? "" : [...new Set(sites.flatMap(site => kind === "previous" ? site.previous ? [site.previous.name] : [] : site.next?.people.map(person => person.name) ?? []))].join(", ");
-  const unavailable = timeline.isPending ? <></> : timeline.isError ? <></> : !sites.length ? <></> : null;
+  const unavailable = timeline.isPending ? <></> : timeline.isError ? <p role="alert">{c("Watch history could not be loaded.","No se pudo cargar el historial de guardia.")}</p> : !sites.length ? <></> : null;
   return <>
     <details className="gate-panel-disclosure">
       <summary><NotebookPen aria-hidden="true" /><span>{c("Previous watch", "Vigilancia anterior")}</span><small>{names("previous")}</small></summary>

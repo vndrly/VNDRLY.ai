@@ -91,7 +91,7 @@ export default function MiniCardDialogContent({
           {settings}
         </div>
       ) : null}
-      <div className="relative z-10 grid min-h-0 flex-1 gap-4 overflow-y-auto bg-[#d1d5db] p-6 text-gray-900" style={{ colorScheme: "light" }}>
+      <div data-testid="modal-body" className="relative z-10 grid min-h-0 flex-1 gap-4 overflow-y-auto bg-transparent p-4 text-[#ececec]" style={{ colorScheme: "dark" }}>
         {children}
       </div>
     </DialogContent>

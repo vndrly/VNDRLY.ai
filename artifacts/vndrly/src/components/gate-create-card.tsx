@@ -1,3 +1,4 @@
+import { plainGateError } from "@workspace/gate-booth";
 import { gateLocationLabel, partnerSiteLabel } from "@/lib/warwick-gate-label";
 import GateLinkFields, { emptyGateLink, gateLinkPayload, type LinkSite } from "./gate-link-fields";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -285,6 +286,7 @@ export default function GateCreateCard({initialLocation,initialGateId,initialSit
         setMethod("gps");
         clearLocation();
       }} />}>
+    {sites.isError && <p role="alert">{c("Authorized sites could not be loaded. Please try again.", "No se pudieron cargar los sitios autorizados. Vuelve a intentarlo.")}</p>}
     <form data-guidance-scope={guide.scopeId} data-native-mode={mode} data-native-es={i18n.language?.startsWith("es") ? "1" : "0"} data-native-busy={busy ? "1" : "0"} onSubmit={addGate} aria-label={mode === "edit" ? c("Edit a Gate", "Editar un acceso") : t("changeOver.addGate")} className="gate-administration pb-4">
       <section className="gate-panel-disclosure">
         <h3 className="gate-administration-section-title"><ClipboardList aria-hidden="true" /><span>{c("Gate Details", "Detalles del acceso")}</span></h3>
@@ -293,7 +295,7 @@ export default function GateCreateCard({initialLocation,initialGateId,initialSit
           {mode !== "create" && <label className="grid min-w-0 gap-1 text-sm font-medium">{c("Choose a gate", "Elegir acceso")}<BrandedSelect data-guidance-id="choose-gate" value={editingGate?.id ?? ""} disabled={busy || editableGates.isFetching} onChange={event => loadGate(event.target.value)}><option value="">{c("Choose a gate", "Elegir acceso")}</option>{stations.map(gate => <option key={gate.id} value={gate.id}>{gate.name}</option>)}</BrandedSelect></label>}
           <label className="grid min-w-0 gap-1 text-sm font-medium">{mode !== "create" ? c("Gate name", "Nombre del acceso") : t("changeOver.newGate")}<BrandedInput data-guidance-id="gate-name" required value={name} maxLength={80} disabled={busy || !editable} onChange={event => { setName(event.target.value); setSaved(""); }} /></label>
           {mode === "edit" && <button type="button" className="gate-history-filter gate-name-save" disabled={busy || !editingGate || !name.trim() || name.trim() === editingGate.name || !navigator.onLine} onClick={() => void saveGateName()}>{c("Save", "Guardar")}</button>}
-          {mode !== "create" && editableGates.isError && <></>}
+          {mode !== "create" && editableGates.isError && <p role="alert">{c("Gates could not be loaded. Please try again.", "No se pudieron cargar los accesos. Vuelve a intentarlo.")}</p>}
         </div>
       </section>
       <div className="pb-3">
@@ -375,7 +377,7 @@ export default function GateCreateCard({initialLocation,initialGateId,initialSit
         <TogglePillButton type="button" color="red" data-guidance-id="confirm-remove" disabled={busy || !navigator.onLine} onClick={() => void removeGate()}>{c("Confirm Remove Gate", "Confirmar retiro")}</TogglePillButton>
         <TogglePillButton type="button" color="blue" disabled={busy} onClick={() => setRemoveRequested(false)}>{c("Cancel", "Cancelar")}</TogglePillButton>
       </section>}
-      {error && <></>}
+      {error && <p role="alert">{plainGateError(error, t("changeOver.failed"))}</p>}
       {saved && <></>}
     </form>
   </WorkspacePanel>;

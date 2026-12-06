@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import express from "express";
 import cookieParser from "cookie-parser";
 import request from "supertest";
@@ -17,8 +17,11 @@ const app = express().use(express.json()).use(cookieParser()).use(operations);
 async function fixture() {
   const vendor = (await pool.query("INSERT INTO vendors(name,contact_name,contact_email) VALUES($1,'Fixture','fixture@example.invalid') RETURNING id", [randomUUID()])).rows[0].id;
   const people: { id: number; cookie: string }[] = [];
+  // Shared test sequences can reach reserved demo IDs, which correctly cannot
+  // obtain ordinary Work Hub authority. Keep these real-company fixtures apart.
+  const firstUserId = randomInt(1_000_000_000, 2_000_000_000);
   for (const role of ["admin", "office", "field", "admin", "inactive"]) {
-    const id = (await pool.query("INSERT INTO users(username,password_hash,role,display_name) VALUES($1,'fixture','vendor',$2) RETURNING id", [randomUUID(), `${role} fixture`])).rows[0].id;
+    const id = (await pool.query("INSERT INTO users(id,username,password_hash,role,display_name) VALUES($1,$2,'fixture','vendor',$3) RETURNING id", [firstUserId + people.length, randomUUID(), `${role} fixture`])).rows[0].id;
     const person = role === "admin" ? null : (await pool.query("INSERT INTO vendor_people(vendor_id,user_id,vendor_role,first_name,email,is_active) VALUES($1,$2,$3,'Fixture','fixture@example.invalid',$4) RETURNING id", [vendor, id, role === "office" ? "office" : "field", role !== "inactive"])).rows[0].id;
     await pool.query("INSERT INTO user_org_memberships(user_id,org_type,vendor_id,role,vendor_people_id) VALUES($1,'vendor',$2,$3,$4)", [id, vendor, role === "admin" ? "admin" : "member", person]);
     const [user] = await db.select().from(usersTable).where(eq(usersTable.id, id));

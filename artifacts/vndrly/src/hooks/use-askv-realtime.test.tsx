@@ -266,11 +266,12 @@ it("waits for V to finish answering before the fresh session, but not past 57 mi
     expect(env.sessions).toHaveLength(3);
   } finally { vi.useRealTimers(); }
 });
-it("uses the selected microphone and meters the same stream sent to Realtime, cleaning up on stop", async () => {
+it("uses the system default microphone despite an old selection and meters the stream sent to Realtime", async () => {
   selectAskVMicrophone("windows-tested-headset");
   const { result } = renderHook(useAskVRealtime);
   await act(async () => result.current.startConversation());
-  expect(env.mic).toHaveBeenCalledExactlyOnceWith({ audio: expect.objectContaining({ deviceId: { exact: "windows-tested-headset" } }), video: false });
+  expect(env.mic).toHaveBeenCalledExactlyOnceWith({ audio: expect.objectContaining({ echoCancellation: true, noiseSuppression: true, autoGainControl: true }), video: false });
+  expect(env.mic).toHaveBeenCalledWith({ audio: expect.not.objectContaining({ deviceId: expect.anything() }), video: false });
   const stream = env.sessions[0].options.transport.options.mediaStream;
   expect(observeAskVAudio).toHaveBeenCalledExactlyOnceWith(stream);
   expect(getAskVMicrophoneState().active).toBe(true);

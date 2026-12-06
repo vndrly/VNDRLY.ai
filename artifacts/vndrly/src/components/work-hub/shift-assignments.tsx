@@ -85,7 +85,7 @@ export function ShiftAssignments({ siteId, owner, mode }: { siteId: number; owne
   }
   return <>
     <AlertDialog open={transferCell !== null} onOpenChange={open => { if (!open) setTransferCell(null); }}>
-      <AlertDialogContent data-guidance-scope={`${reviewScope}:transfer`}>
+      <AlertDialogContent className="hub-form-dialog" data-guidance-scope={`${reviewScope}:transfer`}>
         <AlertDialogHeader><AlertDialogTitle>Reassign shift?</AlertDialogTitle></AlertDialogHeader>
         <AlertDialogDescription>This shift is already assigned to {Array.from(new Set(transferRows.flatMap(s => s.assignees.map(id => employeeName(String(id)))))).join(", ")}. Are you sure you want to transfer responsibility of this shift to {employeeName(employee)}?</AlertDialogDescription>
         <div className="max-h-60 overflow-y-auto space-y-3">{transferRows.map(s => <div key={s.id}><p>{s.date} · {s.pattern} · {s.starts}–{s.ends}</p>{s.assignees.length > 1 && <label>Gatekeeper to replace<BrandedSelect aria-label={`Gatekeeper to replace ${s.date}`} value={transferChoices[s.id] ?? ""} onChange={e => setTransferChoices(current => ({...current,[s.id]:Number(e.target.value)}))}><option value="">Choose a gatekeeper</option>{s.assignees.map(id => <option key={id} value={id}>{employeeName(String(id))}</option>)}</BrandedSelect></label>}</div>)}</div>

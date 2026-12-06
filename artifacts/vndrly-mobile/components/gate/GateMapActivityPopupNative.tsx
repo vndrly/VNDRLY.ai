@@ -1,3 +1,4 @@
+import GateFormNotice from "./GateFormNotice";
 import React, { useState } from "react";
 import { Linking, Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
@@ -69,9 +70,9 @@ export default function GateMapActivityPopupNative({ data, onAction, onOpenGate,
         <Pressable accessibilityRole="button" accessibilityLabel={data.confirmationAction} accessibilityState={{ disabled: data.statusBusy }} disabled={data.statusBusy} onPress={() => onAction("confirm")} style={button}><Text style={text}>{data.confirmationAction}</Text></Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={c("Cancel", "Cancelar")} accessibilityState={{ disabled: data.statusBusy }} disabled={data.statusBusy} onPress={() => onAction("cancel")} style={button}><Text style={text}>{c("Cancel", "Cancelar")}</Text></Pressable>
       </View>
-      {!!data.confirmationError && <></>}
+      {!!data.confirmationError && <GateFormNotice message={data.confirmationError} />}
     </> : <>
-      <></>
+      {!!data.error && <GateFormNotice message={c("Gate activity could not be loaded. Try again.", "No se pudo cargar la actividad del acceso. Inténtalo de nuevo.")} />}
       {data.historical && <></>}
       {<>
         <Text style={secondary}>{c("Snapshot", "Captura")}: {data.activity?time(data.activity.generatedAt):""}</Text>

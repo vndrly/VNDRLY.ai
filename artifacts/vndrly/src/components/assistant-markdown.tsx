@@ -57,6 +57,8 @@ function renderInline(s: string, windowBase?: string): React.ReactNode {
     {
       re: /\[([^\]]+)\]\(([^)]+)\)/,
       render: (m) => {
+        const attachment = /^(?:\/api\/storage)?(\/objects\/uploads\/[a-f0-9-]{36})$/i.exec(m[2]);
+        if (attachment) return <a key={key++} href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/api/storage${attachment[1]}`} target="_blank" rel="noopener noreferrer" className="underline">{m[1]}</a>;
         const href = normalizeAssistantLinkHref(m[2]) ?? m[2].trim();
         // Hard-allowlist the protocol so a model-emitted
         // `[Click](javascript:alert(1))` can't execute on click. We

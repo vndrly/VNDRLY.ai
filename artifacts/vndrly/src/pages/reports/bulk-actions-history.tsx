@@ -1,3 +1,4 @@
+import "@/components/reports-modal.css";
 import {
   Fragment,
   useCallback,
@@ -431,7 +432,7 @@ export function BulkActionsHistoryDialog({
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent
-          className="max-w-4xl"
+          className="reports-modal max-w-4xl"
           data-testid="dialog-bulk-actions-history"
         >
           <DialogHeader>
@@ -1056,7 +1057,7 @@ export function BulkActionsHistoryDialog({
         }}
       >
         <DialogContent
-          className="max-w-md"
+          className="reports-modal max-w-md"
           data-testid="dialog-history-confirm-undo"
         >
           <DialogHeader>
@@ -1454,7 +1455,7 @@ export function BulkActionDetailsDialog({
       }}
     >
       <DialogContent
-        className="max-w-5xl"
+        className="reports-modal max-w-5xl"
         data-testid="dialog-bulk-action-details"
       >
         <DialogHeader>

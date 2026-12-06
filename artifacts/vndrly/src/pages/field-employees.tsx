@@ -1,3 +1,5 @@
+import { CollaborationWorkspace } from "@/components/work-hub/collaboration";
+import { Subscriptions } from "@/components/implementation-a/subscriptions";
 import DefineStaffRoles from "@/components/define-staff-roles";
 import { WORKFORCE_GROUPS, workforceCategories, workforceDisplayRoles } from "@/lib/vendor-workforce-groups";
 import StaffProfileDialog, { type StaffProfilePerson } from "@/components/staff-profile-dialog";
@@ -876,6 +878,9 @@ export default function FieldEmployees() {
           )}
         </>
       )}
+
+      <Subscriptions />
+      <CollaborationWorkspace groupsEmbedded />
 
       {isPartner && (
         <Dialog open={editPartnerContactOpen} onOpenChange={setEditPartnerContactOpen}>

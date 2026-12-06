@@ -562,6 +562,8 @@ main:has(.gate-dashboard), main:has([data-testid="gatekeeper-page"]) {
 [data-testid="gate-history-page"] > #gate-log-header-native-slot + .shift-card--selector-only { margin-block-start:12px; }
 [data-testid="gate-history-page"] > .shift-card--selector-only:has(+ [data-gate-log-card]) { margin-block-end:0; }
 [data-testid="gate-history-page"] > .shift-card--selector-only + [data-gate-log-card] { margin-block-start:12px; }
+[data-testid="gate-history-page"] > .shift-card--selector-only + #gate-activity-native-slot,
+[data-testid="gate-history-page"] > #gate-activity-native-slot + [data-gate-log-card] { margin-block-start:12px; }
 #gate-shift-notes-page-header-native-slot:has(+ .shift-card--selector-only),
 .shift-card--selector-only:has(+ #gate-shift-notes-header-native-slot) { margin-block-end:0; }
 #gate-shift-notes-page-header-native-slot + .shift-card--selector-only,

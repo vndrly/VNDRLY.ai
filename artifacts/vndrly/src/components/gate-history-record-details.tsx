@@ -1,3 +1,4 @@
+import "./gate-record-details.css";
 import { useState, useEffect } from "react";
 import { GateVisitDetails } from "./gate-visit-details";
 import { useTranslation } from "react-i18next";
@@ -34,6 +35,8 @@ export default function GateHistoryRecordDetails({ open, record, loading, failed
   return <><Dialog open={open} onOpenChange={value => { if (!value) onClose(); }}><DialogContent className="max-w-xl">
     <DialogHeader><DialogTitle>{record?.name || c("Gate record", "Registro de acceso")}</DialogTitle>
     {showNotices && <DialogDescription>{c("Recorded details for this gate crossing.", "Detalles registrados de este cruce de acceso.")}</DialogDescription>}</DialogHeader>
+    {showNotices && loading && <p role="status">{c("Loading gate record…", "Cargando registro de acceso…")}</p>}
+    {showNotices && failed && <p role="alert">{c("The gate record could not be loaded. Close and reopen to retry.", "No se pudo cargar el registro. Cierra y vuelve a abrir para reintentar.")}</p>}
     {<dl className="gate-record-facts text-sm">
       {[
         [c("Record", "Registro"), record?.id],
@@ -53,7 +56,7 @@ export default function GateHistoryRecordDetails({ open, record, loading, failed
         [c("Expected minutes", "Minutos previstos"), record?.expectedMinutes == null ? null : String(record?.expectedMinutes)],
         [c("Purpose", "Propósito"), record?.purpose],
         [c("Notes", "Notas"), record?.notes],
-      ].map(([label, value]) => <div key={label}><dt className="!text-gray-600">{label}</dt><dd className="whitespace-pre-wrap text-gray-900">{value}</dd></div>)}
+      ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd className="whitespace-pre-wrap">{value}</dd></div>)}
     </dl>}
     {record && /^visit:[1-9]\d*$/.test(record?.id) && <button type="button" className="gate-history-filter" onClick={()=>setEvidenceVisitId(Number(record?.id.slice(6)))}>{c("View crossing photos", "Ver fotos del cruce")}</button>}
   </DialogContent></Dialog>{evidenceVisitId !== null && <GateVisitDetails showNotices={showNotices} visitId={evidenceVisitId} onClose={()=>setEvidenceVisitId(null)}/>}</>;

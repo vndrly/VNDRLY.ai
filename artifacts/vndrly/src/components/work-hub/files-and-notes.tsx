@@ -85,7 +85,7 @@ export function NativeNotes() {
           </BrandedSelect>
         </label>
         <p className="mt-3 text-xs text-muted-foreground">
-          Native notes stay with the channel and retain version history when
+          Channel notes stay with the channel and retain version history when
           edited.
         </p>
       </aside>
@@ -115,7 +115,7 @@ export function NativeNotes() {
         ))}
         {!notes.isLoading && !notes.data?.length && (
           <p className="text-sm text-muted-foreground">
-            No native notes in this channel yet.
+            No channel notes in this channel yet.
           </p>
         )}
         {channel && (
@@ -127,7 +127,7 @@ export function NativeNotes() {
             }}
           >
             <h2 className="font-semibold">
-              {edit ? "Edit note" : "New native note"}
+              {edit ? "Edit note" : "New channel note"}
             </h2>
             <label className="file-library-field">Note title
             <BrandedInput
@@ -255,7 +255,7 @@ export function FilesAndNotes() {
             {key === "files"
               ? "File library"
               : key === "travel" ? "Travel" : key === "notes"
-                ? "Native notes"
+                ? "Channel notes"
                 : key === "equipment" ? "Equipment" : "Existing uploads"}
           </button>
         ))}

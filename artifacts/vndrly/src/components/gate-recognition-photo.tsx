@@ -56,6 +56,6 @@ export function GateRecognitionPhoto({ src, disabled, onCrop }: {
       </label>)}
     </details>
     <BlueButton disabled={disabled || cropping || box.w < .05 || box.h < .05} onClick={() => void crop()}>{t("gatekeeper.recognitionReadCrop")}</BlueButton>
-    {failed && <></>}
+    {failed && <p role="alert">{t("gatekeeper.recognitionCaptureFailed")}</p>}
   </div>;
 }

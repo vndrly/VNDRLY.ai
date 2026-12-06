@@ -167,7 +167,10 @@ it("does not save failed address lookups as zero coordinates", async () => {
   fireEvent.change(screen.getByLabelText("Set location by"), { target: { value: "address" } });
   fireEvent.change(screen.getByLabelText("Address"), { target: { value: "Unresolved address" } });
   fireEvent.click(screen.getByRole("button", { name: "Find Location" }));
-  await waitFor(() => expect((screen.getByRole("button", { name: "Find Location" }) as HTMLButtonElement).disabled).toBe(false));expect(mocks.geocode).toHaveBeenCalledOnce();expect(screen.queryByRole("alert")).toBeNull();
+  await waitFor(() => expect((screen.getByRole("button", { name: "Find Location" }) as HTMLButtonElement).disabled).toBe(false));expect(mocks.geocode).toHaveBeenCalledOnce();
+  expect(screen.getByRole("alert").textContent).toContain("Address not found. Refine the address or enter coordinates.");
+  expect((screen.getByLabelText("Address") as HTMLInputElement).value).toBe("Unresolved address");
+  expect(mocks.request).not.toHaveBeenCalledWith("/stations", expect.anything());
   expect((screen.getByRole("button", { name: "Add gate" }) as HTMLButtonElement).disabled).toBe(true);
 });
 it("discards a delayed address lookup after the site changes", async () => {
@@ -282,4 +285,22 @@ it("keeps every server-authorized site available for MidCon administration", asy
   await mount();
   const options=within(screen.getByLabelText("Site")).getAllByRole("option");
   expect(options.map(option=>(option as HTMLOptionElement).value)).toEqual(["10","20","30"]);
+});
+
+it("shows authorized-site loading failure without exposing the technical error", async () => {
+  mocks.request.mockRejectedValue(new Error("HTTP 500"));
+  render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><GateCreateCard /></QueryClientProvider>);
+  expect((await screen.findByRole("alert")).textContent).toBe("Authorized sites could not be loaded. Please try again.");
+  expect(screen.queryByText("HTTP 500")).toBeNull();
+  expect((screen.getByRole("button",{name:"Add gate"}) as HTMLButtonElement).disabled).toBe(true);
+});
+it("shows existing-gate lookup failure while preserving the chosen edit mode", async () => {
+  const base=mocks.request.getMockImplementation()!;
+  mocks.request.mockImplementation((path,...args)=>String(path).startsWith("/station-management/stations") ? Promise.reject(new Error("HTTP 500")) : base(path,...args));
+  await mount();
+  act(()=>window.dispatchEvent(new CustomEvent("gate-native-admin-mode",{detail:{mode:"edit"}})));
+  expect((await screen.findByRole("alert")).textContent).toBe("Gates could not be loaded. Please try again.");
+  expect(screen.queryByText("HTTP 500")).toBeNull();
+  expect(screen.getByRole("form",{name:"Edit a Gate"})).toBeTruthy();
+  expect((screen.getByRole("button",{name:"Save Gate Changes"}) as HTMLButtonElement).disabled).toBe(true);
 });

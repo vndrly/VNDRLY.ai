@@ -155,7 +155,7 @@ export function NewPoll({ onCreated, onCancel }: { onCreated: (id: string) => vo
   }
   return (
     <div className="hub-poll-form" aria-label="New poll or policy controls">
-      {review ? <Dialog open onOpenChange={open => { if (!open && !api.mutation.isPending && !api.uncertain) setReview(null); }}><MiniCardDialogContent icon={Vote} label="Review poll or policy" definition="Save for reuse or publish to Communications." iconColor="var(--brand-primary)"><section className="hub-poll-form hub-poll-create-review" aria-label="Poll or policy review">
+      {review ? <Dialog open onOpenChange={open => { if (!open && !api.mutation.isPending && !api.uncertain) setReview(null); }}><MiniCardDialogContent className="hub-form-dialog" icon={Vote} label="Review poll or policy" definition="Save for reuse or publish to Communications." iconColor="var(--brand-primary)"><section className="hub-poll-form hub-poll-create-review" aria-label="Poll or policy review">
         <h3 className="hub-poll-detail-title">{review.title}</h3>
         {review.description && <p>{review.description}</p>}
         {review.kind === "poll" ? <><p className="hub-poll-question">{review.question}</p>{review.choices.map((choice) => <p key={choice.id}>○ {choice.label}</p>)}</> : <><p>Version {review.policyVersion}</p><p className="hub-poll-policy-text">{review.policyText}</p></>}

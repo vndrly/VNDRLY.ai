@@ -565,7 +565,7 @@ function Channels() {
           </Card>
         )}
         <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-          <AlertDialogContent>
+          <AlertDialogContent className="hub-form-dialog">
             <AlertDialogHeader>
               <AlertDialogTitle>Delete this channel?</AlertDialogTitle>
               <AlertDialogDescription>
@@ -1877,21 +1877,21 @@ function SearchModule() {
               onChange={(e) => setQ(e.target.value)}
               placeholder="Messages, files, tasks, forms, meetings"
             />
-            <Input
-              aria-label="Search start date"
-              type="date"
-              value={start}
-              onChange={(e) => setStart(e.target.value)}
-            />
-            <Input
-              aria-label="Search end date"
-              type="date"
-              value={end}
-              onChange={(e) => setEnd(e.target.value)}
-            />
-            <select
+            {([
+              ["Search start date", start, setStart],
+              ["Search end date", end, setEnd],
+            ] as const).map(([label, value, setValue]) => (
+              <div className="hub-search-date" key={label}>
+                <Input aria-label={label} type="date" value={value} data-empty={!value} onChange={event => setValue(event.target.value)} />
+                <button type="button" aria-label={`Open ${label.toLowerCase()} calendar`} onClick={event => {
+                  const input = event.currentTarget.previousElementSibling as HTMLInputElement;
+                  input.focus();
+                  input.showPicker?.();
+                }}><CalendarDays aria-hidden="true" /></button>
+              </div>
+            ))}
+            <BrandedSelect
               aria-label="Search record type"
-              className="h-10 rounded-md border bg-background px-3"
               value={type}
               onChange={(e) => setType(e.target.value)}
             >
@@ -1905,7 +1905,7 @@ function SearchModule() {
               <option value="note">Notes</option>
               <option value="transcript">Transcripts</option>
               <option value="asset">Inventory</option>
-            </select>
+            </BrandedSelect>
             <WorkHubMiniCardButton type="submit" data-tone="brand">
               Search
             </WorkHubMiniCardButton>
@@ -1935,7 +1935,7 @@ function SearchModule() {
 export function AdminImportExportPage() {
   const { user } = useAuth();
   if (!canUseOfficeNavigation(user)) return <p className="p-6">Import & Export requires administrative access.</p>;
-  return <WorkHubSurface legacyTheme><Shell module="settings"><ImportExportTools /></Shell></WorkHubSurface>;
+  return <WorkHubSurface legacyTheme><div className="import-export-page"><Shell module="settings"><ImportExportTools /></Shell></div></WorkHubSurface>;
 }
 
 function Home() {
@@ -1998,10 +1998,10 @@ export function AskVWorkspace() {
     <section className="current-theme-page mx-auto max-w-7xl space-y-5 p-4 md:p-8">
       <WorkHubPageHeading
         module="askv"
-        title="AskV"
+          title="Consult V"
         description="Ask about your work by text or voice. AskV uses your current company permissions."
       />
-      <div data-work-hub-card className="overflow-hidden rounded-xl border-2 border-[color:var(--brand-primary)] bg-[#242426]">
+      <div data-work-hub-card className="askv-conversation-frame overflow-hidden rounded-xl border-2 border-[color:var(--brand-primary)] bg-[#242426]">
         <AssistantPanel open onOpenChange={() => undefined} embedded />
       </div>
     </section>
@@ -2037,7 +2037,7 @@ function WorkHubContent() {
   if (["coverage", "workforce-coverage", "site-presence", "safety-response"].includes(moduleName)) return <Redirect to="/work-hub" replace />;
   if (module === ("askv" as ModuleKey)) return <AskVWorkspace />;
   const pages: Record<ModuleKey, ReactNode> = {
-    channels: <Redirect to="/groups" replace />,
+    channels: <Redirect to="/field-employees#manage-groups" replace />,
     calendar: <CalendarModule />,
     files: <FilesAndNotes />,
     meetings: <Redirect to={`/work-hub/chat?view=meetings&${new URLSearchParams(window.location.search)}`} replace />,

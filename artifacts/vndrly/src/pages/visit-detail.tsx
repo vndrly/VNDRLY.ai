@@ -142,7 +142,7 @@ export default function VisitDetailPage({ id }: { id: string }) {
       <div className="flex items-start justify-between mb-4 flex-wrap gap-3">
         <div className="flex items-center gap-4">
           <PageHistoryLink
-            href="/visitors"
+            href="/gate/history"
             className="group inline-flex items-center"
             aria-label={t("visitor.detail.back")}
             data-testid="button-back"
