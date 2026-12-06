@@ -1,0 +1,30 @@
+{
+  "requestHash": "4ac289f8069b0ff377b806173afba105cd20ccea924e13f82c8dc50528f35cb8",
+  "requestSource": "0fd714b79b830b8cd6bd7a57b5471f804a939ca1",
+  "response": {
+    "content": [
+      {
+        "type": "tool_use",
+        "id": "call_f648d7b4ef384126aa838463dd850c7f",
+        "name": "query_workforce_coverage",
+        "input": {
+          "startsAt": "2026-11-01T00:00:00-05:00",
+          "endsAt": "2026-11-08T00:00:00-06:00",
+          "limit": 100,
+          "cursor": "eyJzY29wZSI6IlsyLFwidmVuZG9yXCIsXCJhZG1pblwiLDIse1widHlwZVwiOlwidmVuZG9yXCIsXCJpZFwiOjN9LFwiMjAyNi0xMS0wMVQwNTowMDowMC4wMDBaXCIsXCIyMDI2LTExLTA4VDA2OjAwOjAwLjAwMFpcIl0iLCJpZCI6ImY0MDBjYzM3LWM0NGMtNDViOC04ZGNiLTMyNGUwZjRlYzMzYiJ9.IYB3x9CnJHuQaDC9EClUjy6SzTFVK8_v3T73kbmzPvo"
+        },
+        "caller": {
+          "type": "direct"
+        }
+      }
+    ],
+    "stop_reason": "tool_use",
+    "model": "gpt-6.1-sol",
+    "usage": {
+      "input_tokens": 24505,
+      "output_tokens": 234,
+      "cache_creation_input_tokens": null,
+      "cache_read_input_tokens": 10975
+    }
+  }
+}
