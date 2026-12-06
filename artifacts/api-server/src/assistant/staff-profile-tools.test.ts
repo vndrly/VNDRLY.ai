@@ -44,3 +44,26 @@ describe("reviewed staff profile contract",()=>{
   expect(execute).toHaveBeenCalledOnce();
  });
 });
+
+describe('server-owned staff baseline in typed model review',()=>{
+ it('binds a model-miscopied fingerprint to the actual read in the same actor/company/screen/conversation',async()=>{
+  const scope={session,conversationId:983172,turnId:1,contextKey:'/staff',phrase:'Create profile'};
+  await runBoundTypedAskVTool({...scope,name:'query_staff_profiles',input:{profileId:null},execute:async()=>JSON.stringify({ok:true,profileId:null,vendorId:4,fingerprint:input.expectedFingerprint})});
+  const wrong={...input,expectedFingerprint:input.expectedFingerprint+'5e'};
+  const execute=vi.fn(async(raw:unknown)=>JSON.stringify(raw));
+  const preview=JSON.parse(await runBoundTypedAskVTool({...scope,name:'save_staff_profile',input:wrong,execute}));
+  expect(preview.arguments.expectedFingerprint).toBe(input.expectedFingerprint);expect(execute).not.toHaveBeenCalled();
+  const saved=JSON.parse(await runBoundTypedAskVTool({...scope,name:'save_staff_profile',input:wrong,execute,turnId:2,phrase:'Confirm'}));
+  expect(saved.expectedFingerprint).toBe(input.expectedFingerprint);expect(execute).toHaveBeenCalledOnce();
+ });
+ it('never refreshes the reviewed baseline on Confirm and still requires a new review for changed profile details',async()=>{
+  const scope={session,conversationId:983173,turnId:1,contextKey:'/staff',phrase:'Create profile'};
+  const read=async(fingerprint:string)=>runBoundTypedAskVTool({...scope,name:'query_staff_profiles',input:{profileId:null},execute:async()=>JSON.stringify({ok:true,profileId:null,vendorId:4,fingerprint})});
+  await read('b'.repeat(64));const execute=vi.fn(async(raw:unknown)=>JSON.stringify(raw));
+  const preview=JSON.parse(await runBoundTypedAskVTool({...scope,name:'save_staff_profile',input,execute}));expect(preview.arguments.expectedFingerprint).toBe('b'.repeat(64));
+  await read('c'.repeat(64));
+  const saved=JSON.parse(await runBoundTypedAskVTool({...scope,name:'save_staff_profile',input,execute,turnId:2,phrase:'Confirm'}));expect(saved.expectedFingerprint).toBe('b'.repeat(64));
+  const changed=JSON.parse(await runBoundTypedAskVTool({...scope,name:'save_staff_profile',input:{...input,profile:{...input.profile,lastName:'Changed'}},execute,turnId:3,phrase:'Confirm'}));expect(changed.requiresConfirmation).toBe(true);expect(execute).toHaveBeenCalledOnce();
+ });
+});
+
