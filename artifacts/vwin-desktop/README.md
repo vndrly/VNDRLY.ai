@@ -1,16 +1,18 @@
 # V/WIN Windows installer
 
 The Gate Change Over navigation button downloads the complete Windows desktop
-package from this repository's `vwin-2026.12.06.6` release, with its accompanying
+package from this repository's `vwin-2026.12.06.7` release, with its accompanying
 voice, calling and video dependencies.
 It does not replace the desktop app with the browser-only V/WIN route.
 
-Run `VWIN-Setup-2026.12.06.6.exe`, then choose **Install**. Setup places a verified
+Run `VWIN-Setup-2026.12.06.7.exe`, then choose **Install**. Setup places a verified
 copy under `%LOCALAPPDATA%\Programs\VNDRLY\VWIN` and creates Desktop and Start menu
 shortcuts for the current Windows user. Existing VNDRLY sign-in and settings are
 kept in their existing locations and are not included in the download.
 
-Requirements: Windows 10 version 1809 or newer / Windows 11 x64 with .NET Framework 4.7.2 or newer. Internet access
+The RNW Admin build config targets Windows build 18362 (Windows 10 version 1903)
+or newer, x64; the retained WPF shell requires .NET Framework 4.7.2 or newer.
+This configured minimum is not a claim of runtime testing on the oldest Windows release. Internet access
 is required for VNDRLY and, if missing, installation of Microsoft WebView2 Runtime.
 Setup bundles Microsoft's signed WebView2 bootstrapper and checks for an existing
 runtime before running it. The V/WIN setup executable itself is currently unsigned;
@@ -53,8 +55,16 @@ upstream source references.
 ## Build and check
 
 Build on Windows using the existing desktop distribution folder. Only explicitly
-listed application files and the `NativeVideo` directory are packaged; credentials,
+listed application files, `NativeVideo`, and the verified private `VWinAdmin` runtime are packaged; credentials,
 session data, caches and previous executables are excluded.
+
+First build the Admin DLL/bundle through `.github/workflows/build-vwin-admin.yml`
+on its VS2026/.NET 10 Windows runner, or run
+`artifacts/vwin-admin-native/scripts/build-windows.ps1` with that supported toolchain.
+VS2022 cannot compile RNW 0.85. Download the matching runtime artifact and verify
+its `runtime-proof.json`; preserve the compiler source commit and complete PRI tree.
+Pass that fresh runtime directory to the WPF build below. The WPF shell still uses
+its existing .NET Framework compiler; this does not require converting other sections.
 
 The media worker is rebuilt from `NativeMedia` with Go 1.26.11 (existing worker
 dependencies and provenance are recorded there). Pass `-GoExecutable` when Go
@@ -64,10 +74,11 @@ runtime, icons and licenses.
 ```powershell
 pwsh -File artifacts/vwin-desktop/build.ps1 `
   -DependencyDirectory C:\path\to\GlassWidget `
-  -OutputDirectory .local\vwin-app
+  -OutputDirectory .local\vwin-app `
+  -AdminRuntimeDirectory C:\path\to\verified-rnw-runtime
 pwsh -File artifacts/vwin-desktop/installer/build.ps1 `
   -ApplicationDirectory .local\vwin-app `
-  -OutputDirectory .local\vwin-installer -Version 2026.12.06.6
+  -OutputDirectory .local\vwin-installer -Version 2026.12.06.7
 ```
 
 The output includes an installer, SHA-256 sidecar and package manifest. Verify its
@@ -75,8 +86,8 @@ embedded payload into a new temporary directory without installing prerequisites
 writing shortcuts or launching the application:
 
 ```powershell
-VWIN-Setup-2026.12.06.6.exe --verify-payload C:\temporary\new-folder
-VWIN-Setup-2026.12.06.6.exe --verify-install-layout C:\temporary\new-install-root
+VWIN-Setup-2026.12.06.7.exe --verify-payload C:\temporary\new-folder
+VWIN-Setup-2026.12.06.7.exe --verify-install-layout C:\temporary\new-install-root
 ```
 
 The second command exercises the same verified staging and atomic directory
@@ -87,24 +98,35 @@ Native routing regression harness: compile app/AskVNavigationIntent.cs together 
 Native Admin regression harness:
 
 ```powershell
-pwsh -File artifacts/vwin-desktop/installer/test-admin-pages-integration.ps1 `
-  -AssemblyPath C:\path\to\built\GlassWidget.exe -OutputDirectory .local\vwin-admin-check
+pwsh -File artifacts/vwin-desktop/installer/test-react-native-surface.ps1 `
+  -AssemblyPath C:\path\to\built\GlassWidget.exe `
+  -AdminRuntimeDirectory C:\path\to\verified-rnw-runtime `
+  -OutputDirectory .local\vwin-rnw-check `
+  -FixturesPath C:\path\to\synthetic-api-fixtures.json `
+  -Layered -Presentation auto -ShellToolbar
 ```
 
-This loads the actual WPF application with an in-memory HTTP transport. It never
-opens a network socket or writes to the shared database. Native page screenshots
-are saved with the verification output.
+This loads the production native host and actual RNW DLL/bundle with a synthetic
+RPC dispatcher. It never restores a real session, sends HTTP or permits business
+mutations. The optional toolbar tests WPF menu/dialog ordering above the native
+Admin body. Control/proof files support route, resize, move, minimize, visibility
+and in-process dispose/reopen checks. Actual visual inspection is required; a
+passing compile or fixture response alone does not prove rendered formatting.
+The old .6 WPF page integration harness does not certify the RNW conversion.
 
 ## Native vendor Admin
 
 The Admin dropdown matches the retained vendor web navigation. Dashboard,
 Profile, Services & Rates Catalog, Employees, Mapping, Ticket Tracking,
-Billing & Payroll, Analytics, Import & Export, and Reports use native WPF
-cards and forms with authenticated API requests. Subscriptions and Manage
+Billing & Payroll, Analytics, Import & Export, and Reports use actual React Native
+for Windows 0.85 Fabric cards and forms in the existing WPF shell. Authenticated
+API requests remain in the WPF host; tokens are not exposed to JavaScript.
+Subscriptions and Manage
 Groups are under Employees; Flagged Tickets is at the bottom of Tracking.
 Platform accounts must select an authorized vendor membership before opening
-company pages. See `docs/vwin-admin-modal-audit.md` for the page/form inventory
-and the limits of the synthetic verification.
+company pages. Work Hub, Gate, Ask V, voice and media retain their existing
+implementations. See `docs/vwin-admin-modal-audit.md` and
+`docs/vwin-react-native-admin-host.md` for coverage and observed verification.
 
 ## Communications and Ask V controls
 

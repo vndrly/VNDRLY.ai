@@ -126,3 +126,7 @@ lookup for older saved visits. Full visitors log uses the supported retained
 an older saved visit and asserts its exact ID, the site's full-log destination,
 and no mutation. Latest focused run: 15/15 passed
 (`.local/dec6-rnw-operations-nav-tests.log`).
+
+## Release verification follow-up
+
+The coordinator inspected all ten native pages and linked detail views in the isolated Windows host; see `.local/rnw-native-visual-census.json`. Source12 corrected report metric clipping/duplicate labels, compacted ticket status rows and restored inline filter controls. Actual native inspection confirmed full report amounts, status-row expansion, and paired Billing fields that stack at560px. The operations behavior suite passed15/15 after the final shared layout edits (`.local/rnw-viewport-operations-tests.log`). Physical provider transactions and cross-monitor scaling were not tested; final host/package observations are maintained in the native host audit.
