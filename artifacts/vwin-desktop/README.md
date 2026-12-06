@@ -1,11 +1,11 @@
 # V/WIN Windows installer
 
 The Gate Change Over navigation button downloads the complete Windows desktop
-package from this repository's `vwin-2026.12.05.8` release, with its accompanying
+package from this repository's `vwin-2026.12.06.1` release, with its accompanying
 voice, calling and video dependencies.
 It does not replace the desktop app with the browser-only V/WIN route.
 
-Run `VWIN-Setup-2026.12.05.8.exe`, then choose **Install**. Setup places a verified
+Run `VWIN-Setup-2026.12.06.1.exe`, then choose **Install**. Setup places a verified
 copy under `%LOCALAPPDATA%\Programs\VNDRLY\VWIN` and creates Desktop and Start menu
 shortcuts for the current Windows user. Existing VNDRLY sign-in and settings are
 kept in their existing locations and are not included in the download.
@@ -62,7 +62,7 @@ pwsh -File artifacts/vwin-desktop/build.ps1 `
   -OutputDirectory .local\vwin-app
 pwsh -File artifacts/vwin-desktop/installer/build.ps1 `
   -ApplicationDirectory .local\vwin-app `
-  -OutputDirectory .local\vwin-installer -Version 2026.12.05.8
+  -OutputDirectory .local\vwin-installer -Version 2026.12.06.1
 ```
 
 The output includes an installer, SHA-256 sidecar and package manifest. Verify its
@@ -70,11 +70,45 @@ embedded payload into a new temporary directory without installing prerequisites
 writing shortcuts or launching the application:
 
 ```powershell
-VWIN-Setup-2026.12.05.8.exe --verify-payload C:\temporary\new-folder
-VWIN-Setup-2026.12.05.8.exe --verify-install-layout C:\temporary\new-install-root
+VWIN-Setup-2026.12.06.1.exe --verify-payload C:\temporary\new-folder
+VWIN-Setup-2026.12.06.1.exe --verify-install-layout C:\temporary\new-install-root
 ```
 
 The second command exercises the same verified staging and atomic directory
 publication used by installation. Running it again checks the existing version.
 
 Native routing regression harness: compile app/AskVNavigationIntent.cs together with installer/InspectAskVRoutingTests.cs using the command in that test file. It uses synthetic requests, requires no provider credentials or database, and does not run voice capture or the installed app.
+
+## Communications and Ask V controls
+
+Email has a draggable list/reading divider, an anchored search/selection header,
+company-colored selection/favorite markers, and provider pagination. Mark all as
+read traverses the selected inbox independently of its current search, paces
+provider requests and retries rate limits; each changed message requires readback.
+Partial or stopped operations do not claim the whole inbox was updated.
+
+Calls, missed calls, voicemail and meetings have loaded-history filtering and
+newest/oldest ordering. The scope label explicitly distinguishes loaded history
+from provider-wide search. Outgoing call cards align right; incoming cards left.
+New call searches the authorized VNDRLY directory, reviews the exact recipient
+and keeps the same operation on an unconfirmed retry. Phone calling is a separate
+validated telephone-link handoff to Windows' configured phone application. iPhone
+calling through Phone Link requires Windows 11, Bluetooth and completed pairing.
+No Phone Link incoming-call events or audio are embedded in V/WIN.
+
+Available transcript viewing does not start capture or change policy. It shows
+saved voicemail and permission-checked available call/meeting segments, with the
+current user on the right. Call refresh is limited to an explicitly opened view
+of the selected active native call. This does not implement native microphone
+transcription, prove complete speaker coverage, or access Phone Link audio.
+
+Ask V supports a fresh conversation, UTF-8 text export and the installed Microsoft
+Print to PDF printer. New chat clears old recoverable voice audio and model history;
+resolve a pending action review before starting over. Text export includes the
+current in-memory conversation even when old bubbles have scrolled out of view.
+
+The native administrator poll creator reuses canonical campaign APIs, with an
+unsaved review and distinct draft-save/publish confirmations. Pending operations
+are encrypted for the Windows user and bound to the authenticated company/actor;
+uncertain replies retain the same create/publication operations and require
+canonical readback. Previewing a poll sends no invitations.

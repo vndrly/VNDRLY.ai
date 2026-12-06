@@ -915,6 +915,8 @@
                             <Button x:Name="CommsLiveMeetings" Content="Live now" Style="{StaticResource GlassButton}" Margin="0,0,5,4"
                                     AutomationProperties.Name="Live meetings"/>
                             <Button x:Name="CommsPolls" Content="Polls" Style="{StaticResource GlassButton}" Margin="0,0,5,4"/>
+                            <Button x:Name="CommsNewPoll" Content="New poll" Style="{StaticResource GlassButton}" Margin="0,0,5,4" Visibility="Collapsed"/>
+                            <Button x:Name="CommsNewCall" Content="New call" Style="{StaticResource GlassButton}" Margin="0,0,5,4" Visibility="Collapsed"/>
                             <Button x:Name="CommsRefresh" Content="Refresh" Style="{StaticResource GlassButton}" Margin="0,0,5,4"/>
                         </WrapPanel>
                         <DockPanel Grid.Row="1" Margin="0,0,0,6">
@@ -928,12 +930,13 @@
                             </Button>
                             <WrapPanel DockPanel.Dock="Left">
                                 <Button x:Name="CommsNewMail" Content="New email" Style="{StaticResource GlassButton}" Margin="0,0,5,3" Visibility="Collapsed"/>
+                                <Button x:Name="CommsMailMarkAllRead" Content="Mark all as read" Style="{StaticResource GlassButton}" Margin="0,0,5,3" Visibility="Collapsed" ToolTip="Mark every message in the selected inbox as read"/>
                                 <Button x:Name="CommsMailDeleteSelected" Content="Delete" Style="{StaticResource GlassButton}" Margin="0,0,5,3" Visibility="Collapsed"/>
                             </WrapPanel>
                             <TextBlock x:Name="CommsStatus" VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
                         </DockPanel>
                         <Grid Grid.Row="2" Margin="0,0,0,8">
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="5*"/><ColumnDefinition Width="7*"/></Grid.ColumnDefinitions>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="5*" MinWidth="100"/><ColumnDefinition Width="8"/><ColumnDefinition Width="7*" MinWidth="100"/></Grid.ColumnDefinitions>
                             <Grid Margin="0,0,8,0">
                             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                             <Grid x:Name="CommsMailListHeader" Visibility="Collapsed" Margin="10,0,2,6">
@@ -941,6 +944,13 @@
                                 <CheckBox x:Name="CommsMailSelectAll" Style="{StaticResource BrandedMailCheckBox}" Visibility="Collapsed" VerticalAlignment="Center" HorizontalAlignment="Left" IsThreeState="True" ToolTip="Select all 50 messages on this page" AutomationProperties.Name="Select all emails on this page"/>
                                 <TextBox x:Name="CommsMailSearch" Grid.Column="2" Style="{StaticResource GlassInput}" MinWidth="60" MinHeight="34" Height="34" MinLines="1" MaxLines="1" Padding="12,5" AcceptsReturn="False" TextWrapping="NoWrap" VerticalContentAlignment="Center" HorizontalAlignment="Stretch" Margin="4,0,5,0" AutomationProperties.Name="Filter inbox by name, email or subject" ToolTip="Search name, email address or subject"/>
                                 <Button x:Name="CommsMailSort" Grid.Column="3" Style="{StaticResource WindowButton}" Width="36" Height="34" Content="↓" ToolTip="Newest first" AutomationProperties.Name="Email date order"/>
+                            </Grid>
+                            <Grid x:Name="CommsLoadedListHeader" Visibility="Collapsed" Margin="0,0,0,6">
+                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="38"/></Grid.ColumnDefinitions>
+                                <TextBox x:Name="CommsLoadedListSearch" Style="{StaticResource GlassInput}" Height="34" MinLines="1" MaxLines="1" AcceptsReturn="False" TextWrapping="NoWrap" Padding="12,5" Margin="0,0,5,0" AutomationProperties.Name="Filter loaded history by name or content"/>
+                                <Button x:Name="CommsLoadedListSort" Grid.Column="1" Style="{StaticResource WindowButton}" Width="34" Height="34" Content="↓" AutomationProperties.Name="History date order"/>
+                                <TextBlock x:Name="CommsLoadedListScope" Grid.Row="1" Grid.ColumnSpan="2" FontSize="11" Foreground="#FFC4D0DE" Margin="0,3,0,0" TextWrapping="Wrap"/>
                             </Grid>
                             <ListBox x:Name="CommsList" Grid.Row="1" AutomationProperties.Name="Communications items"
                                      Background="#52212A37" Foreground="#FFECECEC" BorderBrush="{DynamicResource ControlEdgeBrush}"
@@ -988,6 +998,10 @@
                                         <TextBlock Grid.Row="1" Grid.ColumnSpan="4" Text="{Binding MailSubject}" Foreground="#FFC4D0DE" TextTrimming="CharacterEllipsis" FontSize="12" Margin="0,2,0,0"/>
                                         <TextBlock Grid.Column="3" Text="{Binding MailDate}" Foreground="#FFC4D0DE" FontSize="11" TextAlignment="Right" HorizontalAlignment="Right" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
                                     </Grid>
+                                    <Border Visibility="{Binding CallItemVisibility}" CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource ControlEdgeBrush}" Padding="10,7">
+                                        <Border.Style><Style TargetType="Border"><Setter Property="Background" Value="{DynamicResource CommsIncomingBrush}"/><Setter Property="HorizontalAlignment" Value="Left"/><Setter Property="Margin" Value="0,0,20,0"/><Style.Triggers><DataTrigger Binding="{Binding IsOutgoingCall}" Value="True"><Setter Property="Background" Value="{DynamicResource TranscriptUserBrush}"/><Setter Property="HorizontalAlignment" Value="Right"/><Setter Property="Margin" Value="20,0,0,0"/></DataTrigger></Style.Triggers></Style></Border.Style>
+                                        <StackPanel><TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/><TextBlock Text="{Binding Subheading}" Foreground="#FFC4D0DE" FontSize="12" TextWrapping="Wrap"/></StackPanel>
+                                    </Border>
                                     <StackPanel Visibility="{Binding OtherItemVisibility}">
                                         <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
                                         <TextBlock Text="{Binding Subheading}" Foreground="#FFC4D0DE" TextWrapping="Wrap" FontSize="12"/>
@@ -1005,7 +1019,8 @@
                                 <TextBlock x:Name="CommsMailPage" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
                             </DockPanel>
                             </Grid>
-                            <Grid Grid.Column="1" Margin="10,2,6,2">
+                            <GridSplitter x:Name="CommsDivider" Grid.Column="1" Width="8" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" Background="Transparent" ShowsPreview="True" AutomationProperties.Name="Resize message list and reading pane"/>
+                            <Grid Grid.Column="2" Margin="10,2,6,2">
                                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
                                 <StackPanel>
                                     <TextBlock x:Name="CommsTitle" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,7"/>
@@ -1059,7 +1074,14 @@
                     </Grid.RowDefinitions>
                     <Grid x:Name="AskVTranscript" Visibility="Collapsed">
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                        <TextBlock Text="Conversation" FontSize="21" FontWeight="SemiBold" Margin="0,0,0,9"/>
+                        <StackPanel Margin="0,0,0,9">
+                            <TextBlock Text="Conversation" FontSize="21" FontWeight="SemiBold"/>
+                            <WrapPanel Margin="0,6,0,0">
+                                <Button x:Name="AskVNewConversation" Content="New chat" Style="{StaticResource GlassButton}" Margin="0,0,5,3"/>
+                                <Button x:Name="AskVDownloadText" Content="Download text" Style="{StaticResource GlassButton}" Margin="0,0,5,3"/>
+                                <Button x:Name="AskVSavePdf" Content="Save PDF" Style="{StaticResource GlassButton}" Margin="0,0,0,3"/>
+                            </WrapPanel>
+                        </StackPanel>
                         <ScrollViewer x:Name="TranscriptScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                                       Padding="0,0,4,0" AutomationProperties.Name="AskV transcript">
                             <StackPanel x:Name="TranscriptMessages"/>

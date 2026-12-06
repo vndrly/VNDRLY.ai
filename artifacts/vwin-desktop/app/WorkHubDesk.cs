@@ -59,6 +59,7 @@ internal sealed partial class WorkHubDesk
         transcriptMessages = (StackPanel)assistantWindow.FindName("TranscriptMessages");
         transcriptScroll = (ScrollViewer)assistantWindow.FindName("TranscriptScroll");
         transcriptStatus = (TextBlock)assistantWindow.FindName("TranscriptStatus");
+        InitializeTranscriptTools();
         retryVoice = (Button)assistantWindow.FindName("RetryVoice");
         retryVoice.Click += async (sender, args) => await Run(RetryVoiceRecording);
         assistantLogo = (Image)assistantWindow.FindName("CompanyLogo");
@@ -550,7 +551,7 @@ internal sealed partial class WorkHubDesk
         if (desktopSession != null && !SameCompany(desktopSession, session))
         {
             ResetWebWorkspace();
-            transcriptMessages.Children.Clear();
+            ClearTranscriptArchive();
             recentAskVTurns.Clear();
             liveAskV = new AskVLiveWorkspace.Conversation();
         }
@@ -758,7 +759,7 @@ internal sealed partial class WorkHubDesk
         StopSpeech();
         hideAssistant();
         ClearRecoverableRecording();
-        transcriptMessages.Children.Clear();
+        ClearTranscriptArchive();
         recentAskVTurns.Clear();
         liveAskV = new AskVLiveWorkspace.Conversation();
         transcriptStatus.Text = "";

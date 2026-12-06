@@ -202,23 +202,32 @@ internal sealed partial class WorkHubDesk
         } finally { nativeCallStarting=false; }
     }
 
-    private async Task DialNativeCall(string title, int recipient)
+    private async Task<string> DialNativeCall(string title, int recipient, Guid? operationId = null)
     {
-        if(VoicemailMicrophoneBusy){commsStatus.Text="Finish voicemail recording before starting a call.";return;}
+        if(voiceCapture!=null||listening){commsStatus.Text="Finish the current voice session before starting a call.";return null;}
+        if(VoicemailMicrophoneBusy){commsStatus.Text="Finish voicemail recording before starting a call.";return null;}
         if (!File.Exists(NativeCallProgram))
         {
             commsStatus.Text = "The native audio worker is unavailable.";
-            return;
+            return null;
         }
-        if (nativeCallId != null) return;
-        if (meetingAudio != null) { commsStatus.Text = "Leave meeting audio before starting a call."; return; }
-        if(nativeCallStarting)return;
+        if (nativeCallId != null) return null;
+        if (meetingAudio != null) { commsStatus.Text = "Leave meeting audio before starting a call."; return null; }
+        if(nativeCallStarting)return null;
+        var callSession=desktopSession;var callScope=GateOperationJournal.Scope(desktopSession);
         nativeCallStarting=true;
         try {
-            var call = await api.CommunicationsSend("calls", new { recipientUserId = recipient, operationId = Guid.NewGuid() });
+            var authority=await api.Session();
+            if(!ReferenceEquals(callSession,desktopSession)||callScope!=GateOperationJournal.Scope(desktopSession)||!SameCompany(callSession,authority)){
+                commsStatus.Text="The authoritative user or company changed. Sign in again before starting a call.";return null;
+            }
+            if(nativeCallId!=null||meetingAudio!=null||VoicemailMicrophoneBusy||voiceCapture!=null||listening){commsStatus.Text="Finish the current voice session before starting a call.";return null;}
+            var call = await api.CommunicationsSend("calls", new { recipientUserId = recipient, operationId = operationId ?? Guid.NewGuid() });
             var id = WorkHubApi.Text(call, "id");
             if (!IsId(id)) throw new InvalidOperationException("VNDRLY did not return a call ID.");
+            if(!ReferenceEquals(callSession,desktopSession)||callScope!=GateOperationJournal.Scope(desktopSession))return id;
             await BeginNativeCall(id, title, WorkHubApi.Text(call, "status"));
+            return id;
         } finally { nativeCallStarting=false; }
     }
 

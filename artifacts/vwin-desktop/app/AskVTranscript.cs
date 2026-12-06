@@ -30,6 +30,7 @@ internal sealed partial class WorkHubDesk
         if (string.IsNullOrWhiteSpace(message) || closed || desktopSession == null)
             return;
 
+        transcriptArchive.Add(author+Environment.NewLine+message);
         var follow = transcriptScroll.ScrollableHeight - transcriptScroll.VerticalOffset < 12;
         var heading = new TextBlock { Text = author, FontWeight = FontWeights.SemiBold,
             FontSize = 12, Margin = new Thickness(0, 0, 0, 4) };

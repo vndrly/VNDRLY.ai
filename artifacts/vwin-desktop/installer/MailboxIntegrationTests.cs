@@ -22,7 +22,12 @@ internal sealed class SyntheticMailbox : HttpMessageHandler
     internal readonly string Cursor="opaque+cursor/with?symbols=& next";
     internal readonly Dictionary<string,object> Session=new Dictionary<string,object>{{"userId",2000000001},{"activeMembershipId",2000000002},{"vendorId",2000000003},{"partnerId",0},{"role","synthetic-"+Guid.NewGuid().ToString("N")}};
     internal string FailId;
+    internal int PageCount=2;
+    internal bool RateLimitReadOnce;
+    internal int ReadRetries;
+    internal string RefuseReadId;
     internal int DetailReads;
+    internal readonly HashSet<string> ReadIds=new HashSet<string>();
     internal readonly HashSet<string> Starred=new HashSet<string>();
     internal readonly List<string> MailOperations=new List<string>();
     internal int MailAttempts;
@@ -37,6 +42,7 @@ internal sealed class SyntheticMailbox : HttpMessageHandler
                 if(body.Contains("unstar"))Starred.Remove(id);else Starred.Add(id);
                 return new HttpResponseMessage(HttpStatusCode.OK){Content=new StringContent(new JavaScriptSerializer().Serialize(new{id}))};
             }
+            if(body=="{\"action\":\"read\"}"){ReadRetries++;if(RateLimitReadOnce){RateLimitReadOnce=false;return new HttpResponseMessage((HttpStatusCode)429){Content=new StringContent("{}")};}if(id!=RefuseReadId)ReadIds.Add(id);return new HttpResponseMessage(HttpStatusCode.OK){Content=new StringContent(new JavaScriptSerializer().Serialize(new{id}))};}
             if(body!="{\"action\":\"trash\"}")throw new Exception("Unexpected mutation payload");
             Trashed.Add(id);
             if(id==FailId){status=HttpStatusCode.ServiceUnavailable;result=new{error="synthetic_failure"};}else result=new{id};
@@ -49,14 +55,15 @@ internal sealed class SyntheticMailbox : HttpMessageHandler
         else if(path=="/api/auth/me"){result=Session;}
         else if(path.EndsWith("/connectors/accounts")){result=new{accounts=new[]{new{id="synthetic-a",provider="gmail",status="connected",label="Synthetic Gmail"},new{id="synthetic-b",provider="gmail",status="connected",label="Synthetic second mailbox"}}};}
         else if(path.EndsWith("/inbox-summary")){result=new{total=2500,unread=18};}
-        else if(path.Contains("/messages/")&&request.Method==HttpMethod.Get){DetailReads++;var id=Uri.UnescapeDataString(path.Split('/').Last());result=new{id,subject="Synthetic delivery schedule",from="Morgan Example <fixture@example.invalid>",date="2026-12-05T20:00:00Z",text="Synthetic body https://example.invalid/contract",starred=Starred.Contains(id),attachments=new object[]{new{id="part-1",name="contract.pdf",type="application/pdf",size=100}}};}
+        else if(path.Contains("/messages/")&&request.Method==HttpMethod.Get){DetailReads++;var id=Uri.UnescapeDataString(path.Split('/').Last());result=new{id,unread=!ReadIds.Contains(id),subject="Synthetic delivery schedule",from="Morgan Example <fixture@example.invalid>",date="2026-12-05T20:00:00Z",text="Synthetic body https://example.invalid/contract",starred=Starred.Contains(id),attachments=new object[]{new{id="part-1",name="contract.pdf",type="application/pdf",size=100}}};}
         else if(path.EndsWith("/messages")&&request.Method==HttpMethod.Get){
             Reads.Add(request.RequestUri.PathAndQuery);
             if(query["limit"]!="50")throw new Exception("Paging did not request 50");
+            if(PageCount>2){int page=query["cursor"]==null?1:int.Parse(query["cursor"]);result=new{items=Enumerable.Range(1,50).Select(i=>new{id="large-"+page+"-"+i,unread=!ReadIds.Contains("large-"+page+"-"+i)}).ToArray(),next=page<PageCount?(page+1).ToString():null};return new HttpResponseMessage(HttpStatusCode.OK){Content=new StringContent(new JavaScriptSerializer().Serialize(result))};}
             bool second=query["cursor"]==Cursor;
             if(query["cursor"]!=null&&!second)throw new Exception("Opaque cursor changed");
             string prefix=path.Contains("synthetic-b")?"b":second?"p2":"p1";
-            result=new{items=Enumerable.Range(1,50).Select(i=>new{id=prefix+"-"+i,subject="Synthetic "+prefix+" "+i,from="Morgan Example <fixture@example.invalid>",date="2026-12-05T20:00:00Z",starred=Starred.Contains(prefix+"-"+i)}).ToArray(),next=second?null:Cursor};
+            result=new{items=Enumerable.Range(1,50).Select(i=>new{id=prefix+"-"+i,unread=!ReadIds.Contains(prefix+"-"+i),subject="Synthetic "+prefix+" "+i,from="Morgan Example <fixture@example.invalid>",date="2026-12-05T20:00:00Z",starred=Starred.Contains(prefix+"-"+i)}).ToArray(),next=second?null:Cursor};
         }
         else throw new Exception("Fail-closed synthetic transport: unexpected "+request.Method+" "+path);
         return new HttpResponseMessage(status){Content=new StringContent(new JavaScriptSerializer().Serialize(result),Encoding.UTF8,"application/json")};
@@ -121,6 +128,27 @@ internal static class MailboxIntegrationTests
         var all=(CheckBox)window.FindName("CommsMailSelectAll");all.ApplyTemplate();var checkFace=(Border)all.Template.FindName("CheckFace",all);
         Check(ReferenceEquals(checkFace.BorderBrush,window.FindResource("CompanyBrandBrush")),"Checkbox outline follows exact company branding");
         all.IsChecked=true;Check(ReferenceEquals(checkFace.Background,window.FindResource("CompanyBrandBrush")),"Checked checkbox fill follows exact company branding");all.IsChecked=false;
+        Check(((TextBlock)Get("commsStatus")).Text=="","Mailbox header omits redundant page message count");
+        Check(window.FindName("CommsMailMarkAllRead") is Button,"Mailbox provides mark all as read");
+        Check(window.FindName("CommsDivider") is GridSplitter,"Communications divider is draggable");
+        Check(window.FindName("CommsNewCall") is Button,"Calls exposes standalone New call control");
+        Check(assistant.FindName("AskVNewConversation") is Button&&assistant.FindName("AskVDownloadText") is Button,"Ask V has New conversation and Download controls");
+        Set("inboxReadRequestDelay",0);Set("inboxReadRetryDelay",0);
+        Call("MarkInboxRead");Check(handler.ReadIds.Count==100,"Mark all as read traverses both pages of the selected inbox");
+        Check(((TextBlock)Get("commsStatus")).Text.Contains("100 messages confirmed read. 0 unconfirmed"),"Read status requires saved readback for every message");
+        Call("MarkInboxRead");Check(((TextBlock)Get("commsStatus")).Text.Contains("0 messages confirmed read"),"Retry skips messages already read");
+        handler.ReadIds.Remove("p1-1");handler.RefuseReadId="p1-1";Call("MarkInboxRead");
+        Check(((TextBlock)Get("commsStatus")).Text.Contains("0 messages confirmed read. 1 unconfirmed"),"Refused readback cannot claim message read");
+        handler.RefuseReadId=null;Call("MarkInboxRead");Check(handler.ReadIds.Contains("p1-1"),"Retry completes only remaining unread message");
+        handler.ReadIds.Remove("p1-1");handler.RateLimitReadOnce=true;var retryCount=handler.ReadRetries;Call("MarkInboxRead");
+        Check(handler.ReadIds.Contains("p1-1")&&handler.ReadRetries==retryCount+2,"Rate-limited read retries the same message after backoff");
+        handler.PageCount=201;Call("MarkInboxRead");Check(handler.ReadIds.Contains("large-201-50"),"Mark all reaches unread mail beyond the former 10000-message cap");handler.PageCount=2;
+        Invoke("AddTranscript","You · typed","Synthetic conversation Ω");Invoke("AddTranscript","AskV","Synthetic response");
+        Check(((string)Invoke("AskVTranscriptText")).Contains("Synthetic conversation Ω")&&((string)Invoke("AskVTranscriptText")).Contains("Synthetic response"),"Text export retains speaker content and Unicode");
+        Set("recoverableRecording",new byte[]{1,2,3});((Button)Get("retryVoice")).Visibility=Visibility.Visible;
+        var previousConversation=Get("liveAskV");Invoke("StartNewAskVConversation");
+        Check(Get("recoverableRecording")==null&&((Button)Get("retryVoice")).Visibility==Visibility.Collapsed,"New chat discards old failed voice audio and retry control");
+        Check(!ReferenceEquals(previousConversation,Get("liveAskV"))&&!((string)Invoke("AskVTranscriptText")).Contains("Synthetic response"),"New chat resets model conversation and export history");
         search.Text="Morgan";Call("ApplyInboxSearch");
         Check(handler.Reads.Last().Contains("q=Morgan"),"Quick search reaches the provider-wide query");
         Call("ToggleInboxSort");Check(handler.Reads.Last().Contains("sort=oldest"),"Date arrow requests inbox-wide oldest ordering");

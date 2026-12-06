@@ -15,17 +15,26 @@ internal sealed class DesktopUpdates : IDisposable
     readonly HttpClient client = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
     readonly DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromHours(4) };
     DesktopRelease available;
-    bool checking, downloading, disposed;
+    bool checking, downloading, disposed, lastCheckSucceeded;
+    Func<Task> installReady;
 
     internal DesktopUpdates(Window window, Button button)
     {
         this.button = button;
         client.DefaultRequestHeaders.UserAgent.ParseAdd("VWIN/" + DesktopUpdatePolicy.CurrentVersion);
         Current("Checking for published updates…");
-        button.Click += async (sender, args) => { if (available == null) await Check(); else await DownloadAndInstall(); };
+        installReady=DownloadAndInstall;
+        button.Click += async (sender, args) => await ManualCheckAndInstall();
         window.Loaded += async (sender, args) => await Check();
         timer.Tick += async (sender, args) => await Check();
         timer.Start();
+    }
+
+    async Task ManualCheckAndInstall()
+    {
+        if(checking||downloading||disposed)return;
+        await Check();
+        if(lastCheckSucceeded&&available!=null&&!disposed)await installReady();
     }
 
     void Current(string description)
@@ -40,7 +49,7 @@ internal sealed class DesktopUpdates : IDisposable
     internal async Task Check()
     {
         if (checking || downloading || disposed) return;
-        checking = true;
+        checking = true;lastCheckSucceeded=false;
         try {
             using (var request = new HttpRequestMessage(HttpMethod.Get, DesktopUpdatePolicy.ManifestUrl))
             {
@@ -53,7 +62,7 @@ internal sealed class DesktopUpdates : IDisposable
                     available = DesktopUpdatePolicy.SelectRelease(json, DesktopUpdatePolicy.CurrentVersion, File.Exists(worker));
                 }
             }
-            RenderRelease(available);
+            lastCheckSucceeded=true;RenderRelease(available);
         } catch (Exception) {
             if (!disposed && available == null) Current("Could not check for updates. Will retry automatically.");
         } finally { checking = false; }

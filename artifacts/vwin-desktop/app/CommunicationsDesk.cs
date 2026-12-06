@@ -32,7 +32,10 @@ internal sealed partial class WorkHubDesk
         public string MailSubject { get; set; }
         public string MailSender { get; set; }
         public Visibility MailItemVisibility { get { return Account != null ? Visibility.Visible : Visibility.Collapsed; } }
-        public Visibility OtherItemVisibility { get { return Account == null ? Visibility.Visible : Visibility.Collapsed; } }
+        public bool IsCallItem { get { return CommunicationsListRules.IsCall(Fields); } }
+        public bool IsOutgoingCall { get { return CommunicationsListRules.Outgoing(Fields); } }
+        public Visibility CallItemVisibility { get { return IsCallItem ? Visibility.Visible : Visibility.Collapsed; } }
+        public Visibility OtherItemVisibility { get { return Account == null && !IsCallItem ? Visibility.Visible : Visibility.Collapsed; } }
         public string Id { get { return WorkHubApi.Text(Fields, "id"); } }
     }
 
@@ -227,6 +230,9 @@ internal sealed partial class WorkHubDesk
         confirmComms = Find<Button>("CommsConfirmMessage");
         InitializeMailboxPaging();
         InitializeInboxTools();
+        InitializeCallCreation();
+        InitializePollCreation();
+        InitializeCommunicationsListTools();
         ApplyButtonInputBackground(Find<TextBox>("CommsMailSearch"));
         commsPulse.Tick += async (sender, args) =>
         {
@@ -267,6 +273,10 @@ internal sealed partial class WorkHubDesk
 
     private void ClearCommunications()
     {
+        ClearAvailableTranscript();
+        ClearCallCreation();
+        ClearPollCreation();
+        ResetCommunicationsListTools();
         CloseVoicemailComposer();
         ClearMeetingCreation();
         ResetMailboxPaging();
@@ -304,6 +314,7 @@ internal sealed partial class WorkHubDesk
 
     private void ResetCommunicationsDetail()
     {
+        ClearAvailableTranscript();
         StopVoicemail();
         selectedLiveMeeting = null;
         if (meetingAudio == null) meetingAudioStatus.Text = "";
@@ -333,8 +344,11 @@ internal sealed partial class WorkHubDesk
         communicationsPanel.Visibility = Visibility.Visible;
         deskTitle.Text = "Communications";
         deskStatus.Text = "";
-        if (PresentPendingMeetingCreation()) return;
+        if (PresentPendingMeetingCreation()||PresentPendingPollCreation()) return;
         commsMode = mode;
+        UpdatePollCreationButton();
+        if(communicationsLoadedMode!=commsMode)ResetCommunicationsListTools();
+        Find<Button>("CommsNewCall").Visibility=(mode=="calls"||mode=="missed")?Visibility.Visible:Visibility.Collapsed;
         RefreshCommunicationsTabState();
         ResetMailboxPaging();
         ResetCommunicationsDetail();
@@ -561,10 +575,11 @@ internal sealed partial class WorkHubDesk
 
     private void SetCommsItems(List<CommsItem> items, string section)
     {
+        if(CaptureCommunicationsListItems(items,section))return;
         updatingComms = true;
         commsList.ItemsSource = items;
         updatingComms = false;
-        commsStatus.Text = items.Count == 0 ? "No " + section + " found in this view." : items.Count + " · " + section;
+        commsStatus.Text = (commsMode=="email"||commsMode=="urgent")&&loadedMailbox!=null ? "" : items.Count == 0 ? "No " + section + " found in this view." : items.Count + " · " + section;
     }
 
     private async Task OpenMailAccounts(string mode)
@@ -644,7 +659,7 @@ internal sealed partial class WorkHubDesk
 
     private async Task LoadCommunicationsItem(CommsItem item)
     {
-        if (PresentPendingMeetingCreation()) return;
+        if (PresentPendingMeetingCreation()||PresentPendingPollCreation()) return;
         if (commsReview != null && commsReview.Attempted) { PresentPendingReview(); return; }
         commsReview = null;
         ResetCommunicationsDetail();
@@ -655,11 +670,13 @@ internal sealed partial class WorkHubDesk
             case "voicemail":
                 commsBody.Text = item.Subheading;
                 BuildVoicemailPresentation(item);
+                AddAvailableTranscriptControls(item);
                 return;
             case "calls":
             case "missed":
                 commsBody.Text = item.Subheading + "\n" + (true.Equals(WorkHubApi.Get(item.Fields, "incoming")) ? "Incoming call" : "Outgoing call");
                 AddCallLogActions(item);
+                AddAvailableTranscriptControls(item);
                 return;
             case "live meetings":
                 var occurrence = WorkHubApi.Text(item.Fields, "occurrenceId");
@@ -673,12 +690,14 @@ internal sealed partial class WorkHubDesk
                     "\n" + WorkHubApi.Text(live, "agenda");
                 if (true.Equals(WorkHubApi.Get(live, "canEnter")))
                     selectedLiveMeeting = occurrence;
+                AddAvailableTranscriptControls(item);
                 ShowMeetingAudioControls();
                 return;
             case "meetings":
                 var meeting = ObjectField(item.Fields, "meeting");
                 commsBody.Text = item.Subheading + "\n" + WorkHubApi.Text(meeting, "agenda") +
                     "\n\nOpen live meetings to join an active room.";
+                AddAvailableTranscriptControls(item);
                 return;
             case "polls":
                 await LoadPoll(item);
@@ -758,7 +777,7 @@ internal sealed partial class WorkHubDesk
 
     private void StartMail(bool reply)
     {
-        if (PresentPendingMeetingCreation()) return;
+        if (PresentPendingMeetingCreation()||PresentPendingPollCreation()) return;
         if (commsReview != null && commsReview.Attempted) { PresentPendingReview(); return; }
         var item = commsList.SelectedItem as CommsItem;
         if (reply && (item == null || string.IsNullOrWhiteSpace(item.Id))) return;
@@ -783,7 +802,7 @@ internal sealed partial class WorkHubDesk
 
     private void ReviewCommunications()
     {
-        if (PresentPendingMeetingCreation()) return;
+        if (PresentPendingMeetingCreation()||PresentPendingPollCreation()) return;
         if (commsReview != null && commsReview.Attempted) { PresentPendingReview(); return; }
         var item = commsList.SelectedItem as CommsItem;
         var account = replyId != null && item != null && item.Account != null ? item.Account : commsAccount.SelectedItem as CommsItem;
