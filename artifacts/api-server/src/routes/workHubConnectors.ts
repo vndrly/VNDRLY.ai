@@ -159,6 +159,7 @@ route("get", "/accounts/:id/messages", async (r, s) =>
       cursor.parse(r.query.cursor),
       z.string().max(500).optional().parse(r.query.q),
       z.coerce.number().int().min(1).max(50).optional().parse(r.query.limit),
+      z.enum(["newest", "oldest"]).default("newest").parse(r.query.sort),
     ),
   ),
 );

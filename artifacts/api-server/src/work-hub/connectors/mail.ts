@@ -105,7 +105,7 @@ function pageGraph(
   if (!query.startsWith("?")) throw new ConnectorError("invalid_cursor", 400);
   const params = new URLSearchParams(query);
   if (
-    ![...params.keys()].every(key => ["$top", "$select", "$orderby", "$search", "$skip", "$skiptoken"].includes(key)) ||
+    ![...params.keys()].every(key => ["$top", "$select", "$orderby", "$search", "$filter", "$skip", "$skiptoken"].includes(key)) ||
     !["$skip", "$skiptoken"].some(key => params.has(key)) ||
     (params.has("$top") && (!/^\d+$/.test(params.get("$top")!) || Number(params.get("$top")) > 50))
   )
@@ -245,10 +245,11 @@ function gmailMessage(m: any) {
   let plain = "",
     html = "";
   function walk(part: any) {
-    if (part.filename)
+    const disposition = (part.headers ?? []).find((h: any) => h.name?.toLowerCase() === "content-disposition")?.value ?? "";
+    if (part.filename || part.body?.attachmentId || (/^attachment\b/i.test(disposition) && part.body?.data))
       attachments.push({
         id: part.body?.attachmentId || `part:${part.partId}`,
-        name: part.filename,
+        name: part.filename || `attachment-${part.partId ?? attachments.length}`,
         type: part.mimeType,
         size: part.body?.size || 0,
       });
@@ -278,6 +279,50 @@ function gmailMessage(m: any) {
     attachments,
   };
 }
+type OldestMailSnapshot = { scope: string; ids: string[]; expires: number };
+const oldestMailSnapshots = new Map<string, OldestMailSnapshot>();
+const oldestSnapshotLifetime = 5 * 60_000;
+async function oldestGmailPage(t: string, folder: string, cursor: string | undefined, q: string | undefined, limit: number) {
+  if (folder === "DRAFT") throw new ConnectorError("gmail_drafts_oldest_sort_unavailable", 422);
+  const scope = createHash("sha256").update(JSON.stringify([t, folder, q ?? ""])).digest("hex");
+  const now = Date.now();
+  for (const [id, entry] of oldestMailSnapshots) if (entry.expires <= now) oldestMailSnapshots.delete(id);
+  let snapshot: OldestMailSnapshot | undefined, id: string, offset = 0;
+  if (cursor) {
+    const match = /^gmail-oldest:([0-9a-f-]{36}):(\d+)$/.exec(cursor);
+    if (!match) throw new ConnectorError("invalid_cursor", 400);
+    id = match[1]; offset = Number(match[2]); snapshot = oldestMailSnapshots.get(id);
+    if (!snapshot || snapshot.scope !== scope || !Number.isSafeInteger(offset) || offset > snapshot.ids.length)
+      throw new ConnectorError("mail_snapshot_expired_or_invalid", 409);
+  } else {
+    // Gmail guarantees newest-first message IDs. Read the entire bounded ID
+    // index before reversing it; reversing individual display pages is wrong.
+    // No message bodies/metadata are indexed, persisted, or logged.
+    const ids: string[] = [], seen = new Set<string>(), tokens = new Set<string>();
+    let pageToken: string | undefined;
+    for (let page = 0; page < 20; page++) {
+      const params = new URLSearchParams({maxResults:"500", labelIds:folder, includeSpamTrash:"true"});
+      if (q) params.set("q", q);
+      if (pageToken) params.set("pageToken", pageToken);
+      const value = await gmail(t, `/messages?${params}`);
+      for (const row of value.messages ?? []) {
+        if (typeof row.id !== "string" || row.id.length > 256) throw new ConnectorError("invalid_provider_message");
+        if (!seen.has(row.id)) { seen.add(row.id); ids.push(row.id); }
+      }
+      if (ids.length > 10_000) throw new ConnectorError("gmail_oldest_mailbox_limit", 422);
+      pageToken = value.nextPageToken;
+      if (!pageToken) break;
+      if (page === 19 || tokens.has(pageToken)) throw new ConnectorError("gmail_oldest_mailbox_limit", 422);
+      tokens.add(pageToken);
+    }
+    snapshot = {scope, ids:ids.reverse(), expires:Date.now() + oldestSnapshotLifetime};
+    id = randomUUID();
+    while (oldestMailSnapshots.size >= 16) oldestMailSnapshots.delete(oldestMailSnapshots.keys().next().value!);
+    oldestMailSnapshots.set(id, snapshot);
+  }
+  const end = Math.min(offset + limit, snapshot.ids.length);
+  return { rows:snapshot.ids.slice(offset, end).map(id => ({id})), next:end < snapshot.ids.length ? `gmail-oldest:${id}:${end}` : undefined };
+}
 export async function messages(
   p: Provider,
   t: string,
@@ -285,17 +330,24 @@ export async function messages(
   cursor?: string,
   q?: string,
   limit?: number,
+  sort: "newest" | "oldest" = "newest",
 ) {
   assertMail(p);
   if (p === "outlook") {
+    const urgentOnly = q === "importance:high";
+    if (q && !urgentOnly && sort === "oldest") throw new ConnectorError("outlook_search_oldest_sort_unavailable", 422);
     const path = `/me/mailFolders/${segment(folder)}/messages`,
       params = new URLSearchParams({
         $top: String(limit ?? (cursor ? 25 : 5)),
         $select:
           "id,subject,from,toRecipients,ccRecipients,bodyPreview,receivedDateTime,isRead,isDraft,hasAttachments,flag",
       });
-    if (q) params.set("$search", JSON.stringify(q));
-    else params.set("$orderby", "receivedDateTime desc");
+    if (q && !urgentOnly) params.set("$search", JSON.stringify(q));
+    else {
+      params.set("$orderby", `receivedDateTime ${sort === "oldest" ? "asc" : "desc"}`);
+      // Graph requires ordered properties first in a combined filter/orderby.
+      if (urgentOnly) params.set("$filter", "receivedDateTime ge 1900-01-01T00:00:00Z and importance eq 'high'");
+    }
     const r = await graph(t, pageGraph(cursor, path, `${path}?${params}`));
     return {
       items: (r.value || []).map(outlookMessage),
@@ -308,8 +360,9 @@ export async function messages(
   if (cursor) params.set("pageToken", cursor);
   if (q) params.set("q", q);
   if (!drafts) params.set("includeSpamTrash", "true");
-  const r = await gmail(t, `${drafts ? "/drafts" : "/messages"}?${params}`);
-  const rows = r[drafts ? "drafts" : "messages"] || [];
+  const oldest = sort === "oldest" ? await oldestGmailPage(t, folder, cursor, q, limit ?? 25) : undefined;
+  const r = oldest ? {nextPageToken:oldest.next} : await gmail(t, `${drafts ? "/drafts" : "/messages"}?${params}`);
+  const rows = oldest?.rows ?? r[drafts ? "drafts" : "messages"] ?? [];
   const items = new Array(rows.length);
   let nextIndex = 0;
   // Keep ten requests in flight without making each batch wait for its slowest item.
@@ -419,6 +472,11 @@ export function mime(
       `\r\n--${boundary}--\r\n`,
   ).toString("base64url");
 }
+function assertForwardAttachmentLimit(originals: {size?: number}[], input: MailInput, more = false) {
+  const added = input.attachments.reduce((n, a) => n + Buffer.from(a.data, "base64").length, 0);
+  if (more || originals.length + input.attachments.length > 10 || originals.reduce((n, a) => n + (a.size ?? 0), 0) + added > 2_000_000)
+    throw new ConnectorError("forward_attachments_exceed_limit", 413);
+}
 export async function writeMail(
   p: Provider,
   t: string,
@@ -429,7 +487,21 @@ export async function writeMail(
   assertMail(p);
   if (!draft && !input.to.length)
     throw new ConnectorError("recipient_required", 400);
+  if (input.mode === "forward" && !input.replyId) throw new ConnectorError("forward_source_required", 400);
   if (p === "gmail") {
+    if (input.mode === "forward") {
+      const original = await message(p, t, input.replyId!);
+      assertForwardAttachmentLimit(original.attachments, {...input, attachments:[]});
+      const inherited: MailInput["attachments"] = [];
+      for (const file of original.attachments) {
+        const value = await attachment(p, t, input.replyId!, file.id);
+        inherited.push({name:file.name, type:file.type, data:value.data});
+      }
+      const added = input.attachments.filter(a => !inherited.some(original => original.name === a.name && original.type === a.type && original.data === a.data));
+      const validated = mailSchema.safeParse({...input, attachments:[...inherited, ...added]});
+      if (!validated.success) throw new ConnectorError("forward_attachments_exceed_limit", 413);
+      input = validated.data;
+    }
     const reply =
       input.mode === "reply" && input.replyId
         ? await message(p, t, input.replyId)
@@ -463,17 +535,26 @@ export async function writeMail(
     bccRecipients: recipients(input.bcc),
   };
   let id = input.draftId;
-  let previousAttachments: { id: string }[] = [];
+  let previousAttachments: { id: string; name?: string; contentType?: string; contentBytes?: string; size?: number }[] = [];
   if (id) {
     const existing = await graph(
       t,
       `/me/messages/${segment(id)}?$select=isDraft`,
     );
     if (!existing.isDraft) throw new ConnectorError("draft_required", 400);
-    previousAttachments =
-      (await graph(t, `/me/messages/${segment(id)}/attachments?$select=id`))
-        .value || [];
+    const existingFiles = await graph(t, `/me/messages/${segment(id)}/attachments?$select=${input.mode === "forward" ? "id,name,contentType,contentBytes,size" : "id"}`);
+    previousAttachments = existingFiles.value || [];
+    if (input.mode === "forward") {
+      input = {...input, attachments:input.attachments.filter(a => !previousAttachments.some(existing => existing.name === a.name && existing.contentType === a.type && existing.contentBytes === a.data))};
+      assertForwardAttachmentLimit(previousAttachments, input, !!existingFiles["@odata.nextLink"]);
+    }
     await graph(t, `/me/messages/${segment(id)}`, "PATCH", body);
+  } else if (input.mode === "forward") {
+    const originals = await graph(t, `/me/messages/${segment(input.replyId!)}/attachments?$select=id,size`);
+    assertForwardAttachmentLimit(originals.value ?? [], input, !!originals["@odata.nextLink"]);
+    const r = await graph(t, `/me/messages/${segment(input.replyId!)}/createForward`, "POST", {});
+    id = r.id;
+    await graph(t, `/me/messages/${segment(id!)}`, "PATCH", body);
   } else if (input.mode === "reply" && input.replyId) {
     const r = await graph(
       t,
@@ -487,14 +568,16 @@ export async function writeMail(
     const r = await graph(t, "/me/messages", "POST", body);
     id = r.id;
   }
-  for (const a of input.attachments)
+  for (const a of input.attachments) {
+    if (input.mode === "forward" && previousAttachments.some(existing => existing.name === a.name && existing.contentType === a.type && existing.contentBytes === a.data)) continue;
     await graph(t, `/me/messages/${segment(id!)}/attachments`, "POST", {
       "@odata.type": "#microsoft.graph.fileAttachment",
       name: a.name,
       contentType: a.type,
       contentBytes: a.data,
     });
-  for (const a of previousAttachments)
+  }
+  for (const a of input.mode === "forward" ? [] : previousAttachments)
     await graph(
       t,
       `/me/messages/${segment(id!)}/attachments/${segment(a.id)}`,
