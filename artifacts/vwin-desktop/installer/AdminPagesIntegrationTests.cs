@@ -51,7 +51,14 @@ internal static class AdminPagesIntegrationTests
    foreach(var path in new[]{"https://example.test/api/tickets","//example.test/api/tickets","/outside","/api/../outside","https://user@vndrly.ai/api/tickets"})Rejected(()=>Wait(api,"NativeAdminRequest","GET",path,"",null),"API scope rejects "+path);
    foreach(var path in new[]{"/api/auth/login","/api/auth/switch-context"})Rejected(()=>Wait(api,"NativeAdminRequest","POST",path,"{}",null),"JS cannot invoke authentication "+path);
    Rejected(()=>Wait(api,"NativeAdminUpload","/api/auth/login",new Dictionary<string,object>(),new byte[]{1},"fixture.txt","text/plain"),"multipart cannot invoke authentication");
+   foreach(var path in new[]{"/api/Auth/login","/api/AUTH/switch-context","/api/%61uth/login","/api/auth%2Flogout","/api/%41UTH%2flogout","/api/auth"}){
+    Rejected(()=>Wait(api,"NativeAdminRequest","POST",path,"{}",null),"alternate auth spelling rejected for JSON: "+path);
+    Rejected(()=>Wait(api,"NativeAdminUpload",path,new Dictionary<string,object>(),new byte[]{1},"fixture.txt","text/plain"),"alternate auth spelling rejected for multipart: "+path);
+    Rejected(()=>Wait(api,"NativeAdminDownloadRequest","POST",path,"{}",null,1024),"alternate auth spelling rejected for download: "+path);
+   }
    Check(fixture.Sends==before,"rejected paths and headers send no request");
+   Wait(api,"NativeAdminRequest","GET","/api/auth/me","",null);Check(fixture.Path=="/api/auth/me","native Admin retains read-only current-session access");
+   Rejected(()=>Wait(api,"NativeAdminRequest","POST","/api/AUTH/ME","{}",null),"current-session spelling never permits a write");
    fixture.Status=HttpStatusCode.NoContent;fixture.Content="";result=(Dictionary<string,object>)Wait(api,"NativeAdminRequest","DELETE","/api/tickets/1/flag","",null);Check((int)result["status"]==204&&result["body"]==null,"204 succeeds without JSON parse");
    fixture.Status=HttpStatusCode.Forbidden;fixture.Content="{\"message\":\"Denied\"}";result=(Dictionary<string,object>)Wait(api,"NativeAdminRequest","POST","/api/tickets","{}",null);Check((int)result["status"]==403&&result["body"] is Dictionary<string,object>,"server permission rejection stays inspectable envelope");
    fixture.Status=HttpStatusCode.OK;fixture.Content="id,amount\n1,100\n";fixture.Mime="text/csv";

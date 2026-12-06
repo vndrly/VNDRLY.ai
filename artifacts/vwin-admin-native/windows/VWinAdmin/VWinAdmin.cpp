@@ -38,6 +38,7 @@ void ExceptionDiagnostic() noexcept {
  catch(...){StartupDiagnostic("unknown native exception");}
 }
 }
+void AdminBridgeDiagnostic(char const *stage) noexcept {StartupDiagnostic(stage);}
 struct AdminPackageProvider : winrt::implements<AdminPackageProvider,winrt::Microsoft::ReactNative::IReactPackageProvider>{
  void CreatePackage(winrt::Microsoft::ReactNative::IReactPackageBuilder const &builder) noexcept {AddAttributedModules(builder,true);}
 };

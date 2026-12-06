@@ -371,7 +371,10 @@ internal sealed class WorkHubApi : IDisposable
     private static void NativeAdminValidateMethod(string method,Uri uri)
     {
         if(!new[]{"GET","POST","PUT","PATCH","DELETE"}.Contains(method))throw new ArgumentException("Unsupported API method.");
-        if(uri.AbsolutePath.StartsWith("/api/auth/",StringComparison.Ordinal)&&!(method=="GET"&&uri.AbsolutePath=="/api/auth/me"))throw new ArgumentException("Authentication stays in the desktop host.");
+        // Match the server's case-insensitive route boundary after decoding URI
+        // escapes, so alternate spellings cannot move authentication into JS.
+        var path=Uri.UnescapeDataString(uri.AbsolutePath);
+        if((path.Equals("/api/auth",StringComparison.OrdinalIgnoreCase)||path.StartsWith("/api/auth/",StringComparison.OrdinalIgnoreCase))&&!(method=="GET"&&path.Equals("/api/auth/me",StringComparison.OrdinalIgnoreCase)))throw new ArgumentException("Authentication stays in the desktop host.");
     }
     private static void NativeAdminHeaders(HttpRequestMessage request,Dictionary<string,object> headers)
     {

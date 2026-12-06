@@ -9,6 +9,9 @@
 #include <vector>
 #include <optional>
 
+// Fixed stage names only: no RPC arguments, response bodies or session data.
+void AdminBridgeDiagnostic(char const *stage) noexcept;
+
 // The pipe contains RPC arguments/results only. Authentication remains in WPF.
 class AdminPipe final {
  public:
@@ -22,6 +25,7 @@ class AdminPipe final {
  private:
   void ReadLoop();
   std::atomic<HANDLE> pipe_{INVALID_HANDLE_VALUE};
+  winrt::handle stopping_{CreateEventW(nullptr,TRUE,TRUE,nullptr)};
   std::thread reader_;
   std::mutex mutex_, writeMutex_;
   std::map<std::string, std::function<void(bool, std::string const &)>> pending_;
@@ -32,9 +36,9 @@ class AdminPipe final {
 REACT_MODULE(VWinAdminHost)
 struct VWinAdminHost {
   REACT_INIT(Initialize)
-  void Initialize(winrt::Microsoft::ReactNative::ReactContext const &context) noexcept { AdminPipe::Instance().SetContext(context); }
+  void Initialize(winrt::Microsoft::ReactNative::ReactContext const &context) noexcept { AdminBridgeDiagnostic("bridge-module-initialize");AdminPipe::Instance().SetContext(context); }
   REACT_METHOD(getBootstrap)
-  void getBootstrap(winrt::Microsoft::ReactNative::ReactPromise<std::string> promise) noexcept { StringRequest("getBootstrap", {}, promise); }
+  void getBootstrap(winrt::Microsoft::ReactNative::ReactPromise<std::string> promise) noexcept { AdminBridgeDiagnostic("bridge-bootstrap-called");StringRequest("getBootstrap", {}, promise); }
   REACT_METHOD(request)
   void request(std::string method, std::string path, std::string body, std::string context, std::string headers,
       winrt::Microsoft::ReactNative::ReactPromise<std::string> promise) noexcept { StringRequest("request", {method,path,body,context,headers}, promise); }
