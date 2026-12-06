@@ -1,0 +1,21 @@
+{
+  "requestHash": "6a5ce4eb5c3d9f30da694a656c6ee6fc5f3acd979176d57a6c6d9bdd159e3461",
+  "requestSource": "4d4a447fd4aeb25406c5af2c0a330445c757d27f",
+  "response": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Prepared for review—not saved:\n\n- **Company:** Vendor 1\n- **Title:** Synthetic real-model durable chain bf4550c1-33c1-44ef-bab2-e2629074c21d\n- **Assignee:** Unassigned\n- **Due date:** None\n\nNo invitations, calls, messages, or assignment notifications will be sent.\n\nReply **Confirm** to create this one task, or **Cancel**.",
+        "citations": null
+      }
+    ],
+    "stop_reason": "end_turn",
+    "model": "gpt-6.1-sol",
+    "usage": {
+      "input_tokens": 12322,
+      "output_tokens": 94,
+      "cache_creation_input_tokens": null,
+      "cache_read_input_tokens": 11991
+    }
+  }
+}
