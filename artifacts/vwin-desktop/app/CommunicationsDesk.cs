@@ -564,7 +564,7 @@ internal sealed partial class WorkHubDesk
         updatingComms = true;
         commsList.ItemsSource = items;
         updatingComms = false;
-        commsStatus.Text = items.Count == 0 ? "No " + section + " found in this view." : items.Count + " · " + section;
+        commsStatus.Text = (commsMode=="email"||commsMode=="urgent")&&loadedMailbox!=null ? "" : items.Count == 0 ? "No " + section + " found in this view." : items.Count + " · " + section;
     }
 
     private async Task OpenMailAccounts(string mode)

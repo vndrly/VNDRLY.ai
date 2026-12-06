@@ -30,7 +30,7 @@ internal static class InboxToolsContract
 internal sealed partial class WorkHubDesk
 {
     private TextBox inboxSearch;
-    private Button inboxSearchButton,inboxSort;
+    private Button inboxSearchButton,inboxSort,inboxMarkAllRead;
     private TextBlock inboxCounts;
     private string inboxSearchApplied="",inboxToolsAccount;
     private bool inboxOldest,inboxFavoriting;
@@ -42,6 +42,8 @@ internal sealed partial class WorkHubDesk
     private void InitializeInboxTools()
     {
         inboxSearch=Find<TextBox>("CommsMailSearch");inboxSearchButton=Find<Button>("CommsMailSearchButton");
+        inboxMarkAllRead=Find<Button>("CommsMailMarkAllRead");
+        Bind("CommsMailMarkAllRead",MarkInboxRead);
         inboxSort=Find<Button>("CommsMailSort");inboxCounts=Find<TextBlock>("CommsMailCounts");
         inboxSearch.MaxLength=500;
         inboxSearch.TextChanged+=(sender,args)=>{
@@ -84,10 +86,10 @@ internal sealed partial class WorkHubDesk
         bool shown=loadedMailbox!=null&&(commsMode=="email"||commsMode=="urgent");
         var header=inboxSearch.Parent as FrameworkElement;
         if(header!=null)header.Visibility=shown?Visibility.Visible:Visibility.Collapsed;
-        foreach(var control in new FrameworkElement[]{inboxSearch,inboxSearchButton,inboxSort,inboxCounts})control.Visibility=shown?Visibility.Visible:Visibility.Collapsed;
+        foreach(var control in new FrameworkElement[]{inboxSearch,inboxSearchButton,inboxSort,inboxCounts,inboxMarkAllRead})control.Visibility=shown?Visibility.Visible:Visibility.Collapsed;
         bool ready=shown&&!mailboxLoading&&!mailboxTrashing&&!inboxFavoriting;
         bool outlookSearch=shown&&WorkHubApi.Text(loadedMailbox.Fields,"provider")=="outlook"&&inboxSearchApplied.Length>0;
-        inboxSearchButton.IsEnabled=ready;
+        inboxSearchButton.IsEnabled=ready;inboxMarkAllRead.IsEnabled=ready;
         inboxSort.IsEnabled=ready&&!outlookSearch;
         inboxSort.Content=inboxOldest?"↑":"↓";
         inboxSort.ToolTip=outlookSearch?"Outlook search results use newest first. Clear search to change date order.":inboxOldest?"Oldest first · click for newest first":"Newest first · click for oldest first";
@@ -132,6 +134,46 @@ internal sealed partial class WorkHubDesk
         }catch(Exception){
             if(generation==inboxCountsGeneration&&ReferenceEquals(session,desktopSession)&&loadedMailbox!=null&&loadedMailbox.Id==account.Id)inboxCounts.Text="Counts unavailable";
         }
+    }
+    private async Task MarkInboxRead()
+    {
+        if(!MailboxScopeCurrent()||mailboxLoading||mailboxTrashing||inboxFavoriting||MailboxReviewPending())return;
+        var account=loadedMailbox;var session=desktopSession;int generation=mailboxGeneration;
+        mailboxTrashing=true;commsAccount.IsEnabled=false;UpdateMailboxPaging();
+        int confirmed=0,unconfirmed=0;bool complete=false;string cursor=null;
+        var seen=new HashSet<string>(StringComparer.Ordinal);var cursors=new HashSet<string>(StringComparer.Ordinal);
+        try{
+            for(int page=0;page<200;page++){
+                if(!ReferenceEquals(session,desktopSession)||generation!=mailboxGeneration||!MailboxScopeCurrent())return;
+                string folder=WorkHubApi.Text(account.Fields,"provider")=="gmail"?"INBOX":"inbox";
+                var response=await api.CommunicationsRead(Mailbox(account)+"/messages?folder="+folder+"&limit=50&sort=newest"+(cursor==null?"":"&cursor="+Uri.EscapeDataString(cursor)));
+                foreach(var message in WorkHubApi.Rows(response,"items")){
+                    if(!ReferenceEquals(session,desktopSession)||generation!=mailboxGeneration||!MailboxScopeCurrent())return;
+                    string id=WorkHubApi.Text(message,"id");
+                    if(string.IsNullOrWhiteSpace(id))throw new InvalidOperationException("Missing message identity.");
+                    if(!seen.Add(id)||!true.Equals(WorkHubApi.Get(message,"unread")))continue;
+                    try{
+                        await api.CommunicationsSend(Mailbox(account)+"/messages/"+Uri.EscapeDataString(id)+"/action",new {action="read"});
+                        if(!ReferenceEquals(session,desktopSession)||generation!=mailboxGeneration||!MailboxScopeCurrent())return;
+                        var saved=await api.CommunicationsRead(Mailbox(account)+"/messages/"+Uri.EscapeDataString(id));
+                        if(WorkHubApi.Text(saved,"id")!=id||!false.Equals(WorkHubApi.Get(saved,"unread")))throw new InvalidOperationException("Read status not verified.");
+                        confirmed++;
+                    }catch(WorkHubRequestException error){
+                        if(error.Status==System.Net.HttpStatusCode.Unauthorized||error.Status==System.Net.HttpStatusCode.Forbidden)throw;
+                        unconfirmed++;
+                    }catch(Exception){unconfirmed++;}
+                }
+                cursor=WorkHubApi.Text(response,"next");
+                if(string.IsNullOrWhiteSpace(cursor)){complete=true;break;}
+                if(!cursors.Add(cursor))throw new InvalidOperationException("Repeated mailbox cursor.");
+            }
+            if(ReferenceEquals(session,desktopSession)&&generation==mailboxGeneration&&MailboxScopeCurrent()){
+                await RefreshInboxCounts(account);
+                commsStatus.Text=confirmed+" messages confirmed read. "+unconfirmed+" unconfirmed."+(complete?"":" Inbox scan stopped at 10,000 messages; remaining messages were not changed.");
+            }
+        }catch(Exception){
+            if(ReferenceEquals(session,desktopSession)&&generation==mailboxGeneration&&MailboxScopeCurrent())commsStatus.Text="Mark all as read stopped. "+confirmed+" confirmed; "+unconfirmed+" unconfirmed. Retry to check remaining messages.";
+        }finally{mailboxTrashing=false;commsAccount.IsEnabled=true;UpdateMailboxPaging();}
     }
     private async Task SetInboxFavorite(CommsItem item,ToggleButton star)
     {
