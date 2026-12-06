@@ -81,3 +81,12 @@ describe('staff baseline scope isolation',()=>{
  });
 });
 
+describe('bounded staff baseline cache',()=>{
+ it('evicts the oldest context after 256 authorized baseline reads',async()=>{
+  const scope={session,conversationId:985000,turnId:1,contextKey:'/bounded-staff',phrase:'Create profile'};
+  for(let index=0;index<257;index++)await runBoundTypedAskVTool({...scope,conversationId:scope.conversationId+index,name:'query_staff_profiles',input:{profileId:null},execute:async()=>JSON.stringify({ok:true,profileId:null,vendorId:4,fingerprint:'e'.repeat(64)})});
+  const first=JSON.parse(await runBoundTypedAskVTool({...scope,name:'save_staff_profile',input,execute:vi.fn()}));expect(first.arguments.expectedFingerprint).toBe(input.expectedFingerprint);
+  const newest=JSON.parse(await runBoundTypedAskVTool({...scope,conversationId:scope.conversationId+256,name:'save_staff_profile',input,execute:vi.fn()}));expect(newest.arguments.expectedFingerprint).toBe('e'.repeat(64));
+ });
+});
+
