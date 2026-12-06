@@ -196,7 +196,10 @@ export async function runBoundTypedAskVTool(args: {
       const input=args.input as Record<string,unknown>;
       try {const result=JSON.parse(output);if(result.ok===true && result.profileId===input.profileId && /^[a-f0-9]{64}$/.test(result.fingerprint) && result.vendorId===(args.session.role==='admin'?input.vendorId:args.session.vendorId)) {
         for(const [key,value] of typedStaffBaselines)if(value.expiresAt<=Date.now())typedStaffBaselines.delete(key);
-        typedStaffBaselines.set(staffBaselineKey(args,input),{fingerprint:result.fingerprint,expiresAt:Date.now()+300_000});
+        const key=staffBaselineKey(args,input);
+        typedStaffBaselines.delete(key);
+        typedStaffBaselines.set(key,{fingerprint:result.fingerprint,expiresAt:Date.now()+300_000});
+        while(typedStaffBaselines.size>256)typedStaffBaselines.delete(typedStaffBaselines.keys().next().value!);
       }} catch { /* A failed/unstructured read is never a baseline. */ }
     }
     return output;
