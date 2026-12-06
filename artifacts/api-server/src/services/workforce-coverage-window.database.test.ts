@@ -12,8 +12,13 @@ describe.skipIf(!isolated)("coverage window canonical isolated database E2E", ()
   const tag=randomUUID();
   const vendors=await s.db.insert(s.vendorsTable).values([0,1].map(i=>({name:`Coverage ${tag}-${i}`,contactName:"Synthetic",contactEmail:`${i}.${tag}@example.invalid`}))).returning();
   const users=await s.db.insert(s.usersTable).values([0,1,2].map(i=>({username:`coverage-${tag}-${i}`,passwordHash:"synthetic-not-a-login",displayName:"Synthetic",role:i===2?"field_employee":"vendor"}))).returning();
-  await s.db.insert(s.userOrgMembershipsTable).values(users.map((u,i)=>({userId:u.id,orgType:"vendor",vendorId:vendors[i===1?1:0].id,role:i===2?"field_employee":"admin"})));
+  // A field membership without an owned vendor_people link is intentionally
+  // unactivated by resolveContext. Seed a real employee, not that denied state.
+  const [employee] = await s.db.insert(s.vendorPeopleTable).values({userId:users[2].id,vendorId:vendors[0].id,firstName:"Synthetic",lastName:"Coverage employee",vendorRole:"field",isActive:true,email:`worker.${tag}@example.invalid`}).returning();
+  await s.db.insert(s.userOrgMembershipsTable).values(users.map((u,i)=>({userId:u.id,orgType:"vendor",vendorId:vendors[i===1?1:0].id,role:i===2?"field_employee":"admin",vendorPeopleId:i===2?employee.id:null})));
   const actors=await Promise.all(users.map(async u=>({userId:u.id,...await resolveContext(u),sv:u.sessionVersion})));
+  expect(actors[2]).toMatchObject({role:"field_employee",membershipRole:"field_employee",vendorId:vendors[0].id,vendorPeopleId:employee.id});
+  expect(actors[2].activeMembershipId).toEqual(expect.any(Number));
   const start="2026-11-01T00:00:00-05:00", end="2026-11-08T00:00:00-06:00";
   const starts=new Date(start), ends=new Date(end);
   const shifts=await s.db.insert(s.workHubShiftsTable).values(Array.from({length:108},(_,i)=>({ownerOrgType:"vendor",ownerOrgId:vendors[i===107?1:0].id,title:`Synthetic ${i}`,createdById:users[0].id,timezone:"America/Chicago",

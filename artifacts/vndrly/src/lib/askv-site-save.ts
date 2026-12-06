@@ -44,6 +44,3 @@ export function createSiteSaveControl(c:Config):AskVFormControl {
   finally{busy=false;notify();}
  }};
 }
-
-
-

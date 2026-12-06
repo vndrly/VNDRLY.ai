@@ -35,4 +35,3 @@ describe.runIf(process.env.VNDRLY_TEST_DB_MODE==='fresh-local')('Ask V site oper
   expect((await send({...body,operationId:randomUUID()},{...actor,role:'vendor',vendorId:1})).status).toBe(403);
  });
 });
-
