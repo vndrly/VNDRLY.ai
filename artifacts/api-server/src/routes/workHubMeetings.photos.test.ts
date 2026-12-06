@@ -27,14 +27,18 @@ vi.mock("@workspace/db", async () => {
   const schema = await vi.importActual("@workspace/db/schema");
   function chain() {
     const query: Record<string, unknown> = {};
+    let source: unknown;
     for (const method of ["from", "where", "for", "orderBy", "limit"]) {
       query[method] = (value: unknown) => {
+        if (method === "from") source = value;
         if (method === "where") mocks.predicates.push(value as SQL);
         return query;
       };
     }
     query.then = (resolve: (value: unknown) => unknown) =>
-      Promise.resolve(mocks.results.shift() ?? []).then(resolve);
+      // This suite exercises individual-consent meetings. Policy reads must not
+      // consume the positional attendance/consent/profile fixtures.
+      Promise.resolve(source === schema.vendorsTable ? [{ policy: null }] : mocks.results.shift() ?? []).then(resolve);
     return query;
   }
   const tx = { select: () => chain() };

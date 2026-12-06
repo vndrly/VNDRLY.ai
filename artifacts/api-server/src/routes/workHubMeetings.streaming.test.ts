@@ -33,8 +33,10 @@ vi.mock("@workspace/db", async () => {
     const mutation = type === "select" ? undefined : { type, value: undefined as unknown };
     if (mutation) mocks.mutations.push(mutation);
     const query: any = {};
-    for (const method of ["from", "where", "for", "set", "values", "returning", "onConflictDoNothing", "onConflictDoUpdate", "orderBy", "limit"]) query[method] = (value: unknown) => { if (mutation && ["set", "values"].includes(method)) mutation.value = value; return query; };
-    query.then = (resolve: (value: unknown) => unknown) => Promise.resolve(mocks.results.shift() ?? []).then(resolve);
+    let source: unknown;
+    for (const method of ["from", "where", "for", "set", "values", "returning", "onConflictDoNothing", "onConflictDoUpdate", "orderBy", "limit"]) query[method] = (value: unknown) => { if (method === "from") source = value; if (mutation && ["set", "values"].includes(method)) mutation.value = value; return query; };
+    // Keep these individual-consent scenarios independent of company-policy reads.
+    query.then = (resolve: (value: unknown) => unknown) => Promise.resolve(type === "select" && source === schema.vendorsTable ? [{ policy: null }] : mocks.results.shift() ?? []).then(resolve);
     return query;
   }
   const tx = { select: () => chain("select"), insert: () => chain("insert"), update: () => chain("update") };
