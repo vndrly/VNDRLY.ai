@@ -4874,6 +4874,7 @@
     },
     "vendor": {
       "staff_profile_link_failed": "Unable to link the staff profile. Check the company membership and existing account email.",
+      "staff_profile_action_failed": "The staff profile action could not be completed. Check your access and review the latest saved details before retrying.",
       "cannot_merge_self": "A vendor can't be merged into itself.",
       "consent_email_required": "An email address is required to send consent.",
       "duplicate_name": "A vendor named \"{{name}}\" already exists.",

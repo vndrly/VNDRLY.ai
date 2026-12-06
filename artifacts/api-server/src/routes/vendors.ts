@@ -89,14 +89,14 @@ import { sendValidationFailed } from "../lib/validation-error";
 const router: IRouter = Router();
 for (const method of ["get", "post"] as const) router[method]("/vendors/:vendorId/staff-profile-actions", async (req,res):Promise<void>=>{
  const session=getSession(req) as SessionPayload|null;
- if(!session){res.status(401).json({ok:false,error:"Not authenticated"});return;}
- if(session.role!=="admin"&&Number(req.params.vendorId)!==session.vendorId){res.status(403).json({ok:false,error:"Current vendor company required"});return;}
+ if(!session){res.status(401).json({ok:false,error:"Not authenticated",code:"auth.not_authenticated"});return;}
+ if(session.role!=="admin"&&Number(req.params.vendorId)!==session.vendorId){res.status(403).json({ok:false,error:"Current vendor company required",code:"auth.forbidden"});return;}
  try{
   const input=method==="post"?req.body:{...(req.query.profileId!==undefined?{profileId:req.query.profileId==='null'?null:Number(req.query.profileId)}:{}),...(req.query.operationId!==undefined?{operationId:req.query.operationId}:{}),...(req.query.after!==undefined?{after:Number(req.query.after)}:{})};
   res.json(method==="get"?await readStaffProfiles(session,input,Number(req.params.vendorId)):await saveStaffProfile(session,input,Number(req.params.vendorId)));
  }catch(error){
-  if(error instanceof StaffProfileActionError){res.status(error.status).json({ok:false,error:error.code});return;}
-  if(error instanceof z.ZodError){res.status(400).json({ok:false,error:"Invalid staff profile action"});return;}
+  if(error instanceof StaffProfileActionError){res.status(error.status).json({ok:false,error:error.code,code:"vendor.staff_profile_action_failed"});return;}
+  if(error instanceof z.ZodError){res.status(400).json({ok:false,error:"Invalid staff profile action",code:"validation.invalid_request"});return;}
   throw error;
  }
 });
