@@ -82,6 +82,7 @@ internal static class MailboxIntegrationTests
     private static void SelectAll(){var box=(CheckBox)Get("mailboxSelectAll");box.IsChecked=true;box.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent,box));}
     private static CheckBox FindBox(DependencyObject root){if(root is CheckBox)return (CheckBox)root;for(int i=0;i<VisualTreeHelper.GetChildrenCount(root);i++){var found=FindBox(VisualTreeHelper.GetChild(root,i));if(found!=null)return found;}return null;}
     private static ToggleButton FindStar(DependencyObject root){var star=root as ToggleButton;if(star!=null&&Convert.ToString(star.Tag)=="MailFavorite")return star;for(int i=0;i<VisualTreeHelper.GetChildrenCount(root);i++){var found=FindStar(VisualTreeHelper.GetChild(root,i));if(found!=null)return found;}return null;}
+    private static TextBlock FindText(DependencyObject root,string text){var block=root as TextBlock;if(block!=null&&block.Text==text)return block;for(int i=0;i<VisualTreeHelper.GetChildrenCount(root);i++){var found=FindText(VisualTreeHelper.GetChild(root,i),text);if(found!=null)return found;}return null;}
     private static void ClickRow(int index){List.ScrollIntoView(List.Items[index]);window.UpdateLayout();var container=(DependencyObject)List.ItemContainerGenerator.ContainerFromIndex(index);var box=FindBox(container);Check(box!=null&&box.IsVisible,"Real row checkbox rendered");box.IsChecked=true;box.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent,box));}
     private static void ClickRowNative(int index,SyntheticMailbox transport)
     {
@@ -128,6 +129,14 @@ internal static class MailboxIntegrationTests
         Check(handler.Starred.Contains("p1-1")&&(bool)firstRow.GetType().GetProperty("MailStarred").GetValue(firstRow,null),"Favorite is confirmed by provider readback");
         window.UpdateLayout();Pump();var visibleStar=FindStar((DependencyObject)List.ItemContainerGenerator.ContainerFromIndex(0));Check(visibleStar!=null&&visibleStar.IsChecked==true,"Confirmed favorite updates the actual bound star control");
         visibleStar.ApplyTemplate();var glyph=(TextBlock)visibleStar.Template.FindName("StarGlyph",visibleStar);Check(ReferenceEquals(glyph.Foreground,window.FindResource("CompanyBrandBrush")),"Star foreground follows exact company branding");
+        var rowBox=FindBox((DependencyObject)List.ItemContainerGenerator.ContainerFromIndex(0));var mailGrid=(Grid)rowBox.Parent;
+        var senderText=FindText(mailGrid,(string)firstRow.GetType().GetProperty("MailSender").GetValue(firstRow,null));
+        var dateText=FindText(mailGrid,(string)firstRow.GetType().GetProperty("MailDate").GetValue(firstRow,null));
+        var subjectText=FindText(mailGrid,(string)firstRow.GetType().GetProperty("MailSubject").GetValue(firstRow,null));
+        double center=rowBox.TransformToAncestor(mailGrid).Transform(new Point(0,rowBox.ActualHeight/2)).Y;
+        foreach(var control in new FrameworkElement[]{visibleStar,senderText,dateText})Check(Math.Abs(control.TransformToAncestor(mailGrid).Transform(new Point(0,control.ActualHeight/2)).Y-center)<1,"Checkbox, star, sender and date share one rendered row");
+        Check(Grid.GetRow(subjectText)==1&&Grid.GetColumnSpan(subjectText)==4&&Math.Abs(subjectText.ActualWidth-mailGrid.ActualWidth)<1,"Subject uses the full rendered row width below all header columns");
+        Check(Math.Abs(rowBox.TransformToAncestor(window).Transform(new Point()).X-all.TransformToAncestor(window).Transform(new Point()).X)<2,"Page and per-message checkbox columns align");
         Set("updatingComms",true);List.SelectedItem=firstRow;Set("updatingComms",false);Call("LoadCommunicationsItem",firstRow);
         Check(((FrameworkElement)window.FindName("CommsMessageHeader")).IsVisible&&((Button)window.FindName("CommsMessageAttachments")).IsVisible,"Selected email exposes anchored reply, forward and attachment controls");
         if(args.Length>1){

@@ -973,6 +973,7 @@
                                 <ListBox.ItemTemplate><DataTemplate>
                                     <Grid>
                                     <Grid Visibility="{Binding MailItemVisibility}">
+                                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="24"/><ColumnDefinition Width="26"/><ColumnDefinition/><ColumnDefinition Width="86"/></Grid.ColumnDefinitions>
                                         <CheckBox IsChecked="{Binding MailSelected, Mode=TwoWay}" VerticalAlignment="Center" HorizontalAlignment="Left" AutomationProperties.Name="Select email">
                                             <CheckBox.Style><Style TargetType="CheckBox" BasedOn="{StaticResource BrandedMailCheckBox}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding CanSelectMail}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></CheckBox.Style>
@@ -980,14 +981,12 @@
                                         <ToggleButton Grid.Column="1" Tag="MailFavorite" IsChecked="{Binding MailStarred, Mode=TwoWay}" Width="22" Height="24" VerticalAlignment="Center" Cursor="Hand" ToolTip="Toggle favorite" AutomationProperties.Name="Favorite email">
                                             <ToggleButton.Template><ControlTemplate TargetType="ToggleButton"><Border Background="Transparent"><TextBlock x:Name="StarGlyph" Text="☆" Foreground="{DynamicResource CompanyBrandBrush}" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="StarGlyph" Property="Text" Value="★"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".5"/></Trigger></ControlTemplate.Triggers></ControlTemplate></ToggleButton.Template>
                                         </ToggleButton>
-                                        <StackPanel Grid.Column="2" Margin="3,0,5,0">
-                                            <DockPanel LastChildFill="True">
+                                            <DockPanel Grid.Column="2" LastChildFill="True" VerticalAlignment="Center" Margin="3,0,5,0">
                                                 <TextBlock DockPanel.Dock="Right" Text="⚑" Foreground="White" Margin="5,0,0,0" ToolTip="Flagged"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding MailFlagged}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
                                                 <TextBlock Text="{Binding MailSender}" Foreground="White" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                                             </DockPanel>
-                                            <TextBlock Text="{Binding MailSubject}" Foreground="#FFC4D0DE" TextTrimming="CharacterEllipsis" FontSize="12"/>
-                                        </StackPanel>
-                                        <TextBlock Grid.Column="3" Text="{Binding MailDate}" Foreground="#FFC4D0DE" FontSize="11" TextAlignment="Right" HorizontalAlignment="Right" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                        <TextBlock Grid.Row="1" Grid.ColumnSpan="4" Text="{Binding MailSubject}" Foreground="#FFC4D0DE" TextTrimming="CharacterEllipsis" FontSize="12" Margin="0,2,0,0"/>
+                                        <TextBlock Grid.Column="3" Text="{Binding MailDate}" Foreground="#FFC4D0DE" FontSize="11" TextAlignment="Right" HorizontalAlignment="Right" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
                                     </Grid>
                                     <StackPanel Visibility="{Binding OtherItemVisibility}">
                                         <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
