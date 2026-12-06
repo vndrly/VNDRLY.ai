@@ -1,0 +1,45 @@
+{
+  "requestHash": "0abb6a4a6875dca0427c0b8374c1c1349b8dd8cf069dc9b8d7f1e4e228c81b4f",
+  "requestSource": "dc1f2d9d0586a75f9d81d69daa10a3dadcdfcf3e",
+  "response": {
+    "content": [
+      {
+        "type": "tool_use",
+        "id": "call_eb6138eb8739447bb17f1b9ed30928fb",
+        "name": "save_staff_profile",
+        "input": {
+          "profileId": null,
+          "expectedFingerprint": "979c779798a277164be89a8a95c4826ab540d8b37a45767820683565d5eeb70c",
+          "profile": {
+            "firstName": "Synthetic",
+            "lastName": "Chainkeeper",
+            "email": "1f5a416c-23cd-4ea1-8279-31c94201d064@example.invalid",
+            "phone": null,
+            "jobTitle": "Gatekeeper",
+            "photoUrl": null,
+            "roles": [
+              "Gatekeeper"
+            ]
+          },
+          "access": {
+            "operationalRoles": [
+              "gatekeeper"
+            ],
+            "siteLocationIds": []
+          }
+        },
+        "caller": {
+          "type": "direct"
+        }
+      }
+    ],
+    "stop_reason": "tool_use",
+    "model": "gpt-6.1-sol",
+    "usage": {
+      "input_tokens": 9518,
+      "output_tokens": 135,
+      "cache_creation_input_tokens": null,
+      "cache_read_input_tokens": 9356
+    }
+  }
+}
