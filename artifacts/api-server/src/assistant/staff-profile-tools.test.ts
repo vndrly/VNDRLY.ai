@@ -67,3 +67,17 @@ describe('server-owned staff baseline in typed model review',()=>{
  });
 });
 
+describe('staff baseline scope isolation',()=>{
+ it.each(['conversation','screen','user','membership','version','role','company'])('does not borrow a read across %s',async kind=>{
+  const scope={session,conversationId:984000+['conversation','screen','user','membership','version','role','company'].indexOf(kind),turnId:1,contextKey:'/staff',phrase:'Create profile'};
+  await runBoundTypedAskVTool({...scope,name:'query_staff_profiles',input:{profileId:null},execute:async()=>JSON.stringify({ok:true,profileId:null,vendorId:4,fingerprint:'d'.repeat(64)})});
+  const changed={...scope,...(kind==='conversation'?{conversationId:scope.conversationId+100}:kind==='screen'?{contextKey:'/other'}:{session:{...session,...(kind==='user'?{userId:99}:kind==='membership'?{activeMembershipId:99}:kind==='version'?{sv:2}:kind==='role'?{membershipRole:'office'}:{vendorId:99})}})};
+  const preview=JSON.parse(await runBoundTypedAskVTool({...changed,name:'save_staff_profile',input,execute:vi.fn()}));expect(preview.arguments.expectedFingerprint).toBe(input.expectedFingerprint);
+ });
+ it('never stores unsuccessful or malformed baseline output',async()=>{
+  const scope={session,conversationId:984200,turnId:1,contextKey:'/staff',phrase:'Create profile'};
+  for(const output of [{ok:false,profileId:null,vendorId:4,fingerprint:'d'.repeat(64)},{ok:true,profileId:99,vendorId:4,fingerprint:'d'.repeat(64)},{ok:true,profileId:null,vendorId:99,fingerprint:'d'.repeat(64)},{ok:true,profileId:null,vendorId:4,fingerprint:'broken'}])await runBoundTypedAskVTool({...scope,name:'query_staff_profiles',input:{profileId:null},execute:async()=>JSON.stringify(output)});
+  const preview=JSON.parse(await runBoundTypedAskVTool({...scope,name:'save_staff_profile',input,execute:vi.fn()}));expect(preview.arguments.expectedFingerprint).toBe(input.expectedFingerprint);
+ });
+});
+
