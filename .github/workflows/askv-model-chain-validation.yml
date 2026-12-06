@@ -1,0 +1,443 @@
+name: Ask V transported model durable validation
+on:
+  push:
+    branches: ['codex/askv-model-chain-*']
+    paths:
+      - '.github/workflows/askv-model-chain-validation.yml'
+      - 'artifacts/api-server/src/assistant/real-model-task-durable.database.test.ts'
+permissions:
+  contents: read
+concurrency:
+  group: askv-model-chain-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  chain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NODE_OPTIONS: --max-old-space-size=6144
+      VNDRLY_TEST_DB_MODE: fresh-local
+      VNDRLY_TEST_DB_MAINTENANCE_URL: postgresql://postgres@127.0.0.1:55439/postgres
+      VNDRLY_LOAD_ENV_LOCAL: '0'
+      VNDRLY_ASKV_REAL_MODEL_CHAIN: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run typecheck:libs
+      - name: Start a new runner-local database
+        shell: bash
+        run: |
+          set -euo pipefail
+          pg_bin="$(pg_config --bindir)"
+          if ! test -x "$pg_bin/initdb"; then
+            sudo apt-get update -qq
+            sudo apt-get install -y postgresql
+            pg_bin="$(pg_config --bindir)"
+          fi
+          pg_data="$RUNNER_TEMP/askv-model-chain-postgres"
+          test ! -e "$pg_data"
+          "$pg_bin/initdb" --pgdata="$pg_data" --username=postgres --auth=trust
+          "$pg_bin/pg_ctl" --pgdata="$pg_data" --log="$RUNNER_TEMP/askv-chain-postgres.log" --options="-h 127.0.0.1 -p 55439 -k '$RUNNER_TEMP'" --wait start
+      - name: Start actual isolated task chain without provider keys
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .local/askv-model-chain
+          echo "VNDRLY_ASKV_MODEL_RELAY_DIR=$GITHUB_WORKSPACE/.local/askv-model-chain" >> "$GITHUB_ENV"
+          export VNDRLY_ASKV_MODEL_RELAY_DIR="$GITHUB_WORKSPACE/.local/askv-model-chain"
+          export VNDRLY_ASKV_MODEL_CHAIN_REPORT="$GITHUB_WORKSPACE/.local/askv-model-chain/saved-report.json"
+          nohup bash -c 'set +e; pnpm --filter @workspace/api-server exec tsx scripts/run-with-test-db.ts -- corepack pnpm exec vitest run src/assistant/real-model-task-durable.database.test.ts --no-file-parallelism --maxWorkers=1 > .local/askv-model-chain/cloud-output.log 2>&1; echo $? > .local/askv-model-chain/exit-code' > .local/askv-model-chain/launcher.log 2>&1 &
+      - name: Wait for synthetic model request 0
+        id: request_0
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in {1..180}; do
+            if test -s .local/askv-model-chain/request-0.json; then
+              echo 'ready=1' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if test -f .local/askv-model-chain/exit-code; then exit 0; fi
+            sleep 1
+          done
+          echo 'Model request transport deadline exceeded' >&2
+          cat .local/askv-model-chain/cloud-output.log
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: steps.request_0.outputs.ready == '1'
+        with:
+          name: askv-synthetic-model-request-0
+          path: .local/askv-model-chain/request-0.json
+          retention-days: 1
+      - name: Receive actual synthetic model response 0
+        if: steps.request_0.outputs.ready == '1'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in {1..120}; do
+            if gh api "repos/$GITHUB_REPOSITORY/contents/.github/askv-model-chain-response-0.json?ref=$GITHUB_REF_NAME" --jq '.content' 2>/dev/null | base64 --decode > .local/askv-model-chain/response-0.tmp; then
+              if test -s .local/askv-model-chain/response-0.tmp; then
+                mv .local/askv-model-chain/response-0.tmp .local/askv-model-chain/response-0.json
+                exit 0
+              fi
+            fi
+            if test -f .local/askv-model-chain/exit-code; then exit 0; fi
+            sleep 2
+          done
+          echo 'Actual model response transport deadline exceeded' >&2
+          exit 1
+      - name: Wait for synthetic model request 1
+        id: request_1
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in {1..180}; do
+            if test -s .local/askv-model-chain/request-1.json; then
+              echo 'ready=1' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if test -f .local/askv-model-chain/exit-code; then exit 0; fi
+            sleep 1
+          done
+          echo 'Model request transport deadline exceeded' >&2
+          cat .local/askv-model-chain/cloud-output.log
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: steps.request_1.outputs.ready == '1'
+        with:
+          name: askv-synthetic-model-request-1
+          path: .local/askv-model-chain/request-1.json
+          retention-days: 1
+      - name: Receive actual synthetic model response 1
+        if: steps.request_1.outputs.ready == '1'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in {1..120}; do
+            if gh api "repos/$GITHUB_REPOSITORY/contents/.github/askv-model-chain-response-1.json?ref=$GITHUB_REF_NAME" --jq '.content' 2>/dev/null | base64 --decode > .local/askv-model-chain/response-1.tmp; then
+              if test -s .local/askv-model-chain/response-1.tmp; then
+                mv .local/askv-model-chain/response-1.tmp .local/askv-model-chain/response-1.json
+                exit 0
+              fi
+            fi
+            if test -f .local/askv-model-chain/exit-code; then exit 0; fi
+            sleep 2
+          done
+          echo 'Actual model response transport deadline exceeded' >&2
+          exit 1
+      - name: Wait for synthetic model request 2
+        id: request_2
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in {1..180}; do
+            if test -s .local/askv-model-chain/request-2.json; then
+              echo 'ready=1' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if test -f .local/askv-model-chain/exit-code; then exit 0; fi
+            sleep 1
+          done
+          echo 'Model request transport deadline exceeded' >&2
+          cat .local/askv-model-chain/cloud-output.log
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: steps.request_2.outputs.ready == '1'
+        with:
+          name: askv-synthetic-model-request-2
+          path: .local/askv-model-chain/request-2.json
+          retention-days: 1
+      - name: Receive actual synthetic model response 2
+        if: steps.request_2.outputs.ready == '1'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in {1..120}; do
+            if gh api "repos/$GITHUB_REPOSITORY/contents/.github/askv-model-chain-response-2.json?ref=$GITHUB_REF_NAME" --jq '.content' 2>/dev/null | base64 --decode > .local/askv-model-chain/response-2.tmp; then
+              if test -s .local/askv-model-chain/response-2.tmp; then
+                mv .local/askv-model-chain/response-2.tmp .local/askv-model-chain/response-2.json
+                exit 0
+              fi
+            fi
+            if test -f .local/askv-model-chain/exit-code; then exit 0; fi
+            sleep 2
+          done
+          echo 'Actual model response transport deadline exceeded' >&2
+          exit 1
+      - name: Wait for synthetic model request 3
+        id: request_3
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in {1..180}; do
+            if test -s .local/askv-model-chain/request-3.json; then
+              echo 'ready=1' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if test -f .local/askv-model-chain/exit-code; then exit 0; fi
+            sleep 1
+          done
+          echo 'Model request transport deadline exceeded' >&2
+          cat .local/askv-model-chain/cloud-output.log
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: steps.request_3.outputs.ready == '1'
+        with:
+          name: askv-synthetic-model-request-3
+          path: .local/askv-model-chain/request-3.json
+          retention-days: 1
+      - name: Receive actual synthetic model response 3
+        if: steps.request_3.outputs.ready == '1'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in {1..120}; do
+            if gh api "repos/$GITHUB_REPOSITORY/contents/.github/askv-model-chain-response-3.json?ref=$GITHUB_REF_NAME" --jq '.content' 2>/dev/null | base64 --decode > .local/askv-model-chain/response-3.tmp; then
+              if test -s .local/askv-model-chain/response-3.tmp; then
+                mv .local/askv-model-chain/response-3.tmp .local/askv-model-chain/response-3.json
+                exit 0
+              fi
+            fi
+            if test -f .local/askv-model-chain/exit-code; then exit 0; fi
+            sleep 2
+          done
+          echo 'Actual model response transport deadline exceeded' >&2
+          exit 1
+      - name: Wait for synthetic model request 4
+        id: request_4
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in {1..180}; do
+            if test -s .local/askv-model-chain/request-4.json; then
+              echo 'ready=1' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if test -f .local/askv-model-chain/exit-code; then exit 0; fi
+            sleep 1
+          done
+          echo 'Model request transport deadline exceeded' >&2
+          cat .local/askv-model-chain/cloud-output.log
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: steps.request_4.outputs.ready == '1'
+        with:
+          name: askv-synthetic-model-request-4
+          path: .local/askv-model-chain/request-4.json
+          retention-days: 1
+      - name: Receive actual synthetic model response 4
+        if: steps.request_4.outputs.ready == '1'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in {1..120}; do
+            if gh api "repos/$GITHUB_REPOSITORY/contents/.github/askv-model-chain-response-4.json?ref=$GITHUB_REF_NAME" --jq '.content' 2>/dev/null | base64 --decode > .local/askv-model-chain/response-4.tmp; then
+              if test -s .local/askv-model-chain/response-4.tmp; then
+                mv .local/askv-model-chain/response-4.tmp .local/askv-model-chain/response-4.json
+                exit 0
+              fi
+            fi
+            if test -f .local/askv-model-chain/exit-code; then exit 0; fi
+            sleep 2
+          done
+          echo 'Actual model response transport deadline exceeded' >&2
+          exit 1
+      - name: Wait for synthetic model request 5
+        id: request_5
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in {1..180}; do
+            if test -s .local/askv-model-chain/request-5.json; then
+              echo 'ready=1' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if test -f .local/askv-model-chain/exit-code; then exit 0; fi
+            sleep 1
+          done
+          echo 'Model request transport deadline exceeded' >&2
+          cat .local/askv-model-chain/cloud-output.log
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: steps.request_5.outputs.ready == '1'
+        with:
+          name: askv-synthetic-model-request-5
+          path: .local/askv-model-chain/request-5.json
+          retention-days: 1
+      - name: Receive actual synthetic model response 5
+        if: steps.request_5.outputs.ready == '1'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in {1..120}; do
+            if gh api "repos/$GITHUB_REPOSITORY/contents/.github/askv-model-chain-response-5.json?ref=$GITHUB_REF_NAME" --jq '.content' 2>/dev/null | base64 --decode > .local/askv-model-chain/response-5.tmp; then
+              if test -s .local/askv-model-chain/response-5.tmp; then
+                mv .local/askv-model-chain/response-5.tmp .local/askv-model-chain/response-5.json
+                exit 0
+              fi
+            fi
+            if test -f .local/askv-model-chain/exit-code; then exit 0; fi
+            sleep 2
+          done
+          echo 'Actual model response transport deadline exceeded' >&2
+          exit 1
+      - name: Wait for synthetic model request 6
+        id: request_6
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in {1..180}; do
+            if test -s .local/askv-model-chain/request-6.json; then
+              echo 'ready=1' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if test -f .local/askv-model-chain/exit-code; then exit 0; fi
+            sleep 1
+          done
+          echo 'Model request transport deadline exceeded' >&2
+          cat .local/askv-model-chain/cloud-output.log
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: steps.request_6.outputs.ready == '1'
+        with:
+          name: askv-synthetic-model-request-6
+          path: .local/askv-model-chain/request-6.json
+          retention-days: 1
+      - name: Receive actual synthetic model response 6
+        if: steps.request_6.outputs.ready == '1'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in {1..120}; do
+            if gh api "repos/$GITHUB_REPOSITORY/contents/.github/askv-model-chain-response-6.json?ref=$GITHUB_REF_NAME" --jq '.content' 2>/dev/null | base64 --decode > .local/askv-model-chain/response-6.tmp; then
+              if test -s .local/askv-model-chain/response-6.tmp; then
+                mv .local/askv-model-chain/response-6.tmp .local/askv-model-chain/response-6.json
+                exit 0
+              fi
+            fi
+            if test -f .local/askv-model-chain/exit-code; then exit 0; fi
+            sleep 2
+          done
+          echo 'Actual model response transport deadline exceeded' >&2
+          exit 1
+      - name: Wait for synthetic model request 7
+        id: request_7
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in {1..180}; do
+            if test -s .local/askv-model-chain/request-7.json; then
+              echo 'ready=1' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if test -f .local/askv-model-chain/exit-code; then exit 0; fi
+            sleep 1
+          done
+          echo 'Model request transport deadline exceeded' >&2
+          cat .local/askv-model-chain/cloud-output.log
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: steps.request_7.outputs.ready == '1'
+        with:
+          name: askv-synthetic-model-request-7
+          path: .local/askv-model-chain/request-7.json
+          retention-days: 1
+      - name: Receive actual synthetic model response 7
+        if: steps.request_7.outputs.ready == '1'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in {1..120}; do
+            if gh api "repos/$GITHUB_REPOSITORY/contents/.github/askv-model-chain-response-7.json?ref=$GITHUB_REF_NAME" --jq '.content' 2>/dev/null | base64 --decode > .local/askv-model-chain/response-7.tmp; then
+              if test -s .local/askv-model-chain/response-7.tmp; then
+                mv .local/askv-model-chain/response-7.tmp .local/askv-model-chain/response-7.json
+                exit 0
+              fi
+            fi
+            if test -f .local/askv-model-chain/exit-code; then exit 0; fi
+            sleep 2
+          done
+          echo 'Actual model response transport deadline exceeded' >&2
+          exit 1
+      - name: Wait for synthetic model request 8
+        id: request_8
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in {1..180}; do
+            if test -s .local/askv-model-chain/request-8.json; then
+              echo 'ready=1' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if test -f .local/askv-model-chain/exit-code; then exit 0; fi
+            sleep 1
+          done
+          echo 'Model request transport deadline exceeded' >&2
+          cat .local/askv-model-chain/cloud-output.log
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: steps.request_8.outputs.ready == '1'
+        with:
+          name: askv-synthetic-model-request-8
+          path: .local/askv-model-chain/request-8.json
+          retention-days: 1
+      - name: Receive actual synthetic model response 8
+        if: steps.request_8.outputs.ready == '1'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in {1..120}; do
+            if gh api "repos/$GITHUB_REPOSITORY/contents/.github/askv-model-chain-response-8.json?ref=$GITHUB_REF_NAME" --jq '.content' 2>/dev/null | base64 --decode > .local/askv-model-chain/response-8.tmp; then
+              if test -s .local/askv-model-chain/response-8.tmp; then
+                mv .local/askv-model-chain/response-8.tmp .local/askv-model-chain/response-8.json
+                exit 0
+              fi
+            fi
+            if test -f .local/askv-model-chain/exit-code; then exit 0; fi
+            sleep 2
+          done
+          echo 'Actual model response transport deadline exceeded' >&2
+          exit 1
+      - name: Assert actual confirmation, save, readback and replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in {1..60}; do
+            if test -f .local/askv-model-chain/exit-code; then break; fi
+            sleep 1
+          done
+          cat .local/askv-model-chain/cloud-output.log
+          test "$(cat .local/askv-model-chain/exit-code)" = '0'
+          test -s .local/askv-model-chain/saved-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: askv-actual-model-durable-chain-evidence
+          path: .local/askv-model-chain/
+          retention-days: 7
+
