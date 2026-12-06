@@ -170,6 +170,14 @@ export function synchronizeTypedAskVContext(
     askvPendingConfirmations.clear(session.userId!, organizationKey, sessionId);
   }
 }
+// Fingerprints are concurrency tokens, not model-authored profile fields. Keep the
+// actual authorized read scoped to this actor, company, session and screen. Domain
+// save still checks that exact snapshot against current database state.
+const typedStaffBaselines = new Map<string, {fingerprint:string;expiresAt:number}>();
+function staffBaselineKey(args:{session:SessionPayload;conversationId:number;contextKey:string}, input:Record<string,unknown>):string {
+ return stableArguments([args.session.userId,organizationKeyFromSession(args.session),args.session.activeMembershipId??null,args.session.sv,args.session.role,args.session.membershipRole??null,args.conversationId,args.contextKey,args.session.role==='admin'?input.vendorId:args.session.vendorId,input.profileId]);
+}
+function withoutStaffFingerprint(input:Record<string,unknown>){const {expectedFingerprint:_fingerprint,...fields}=input;return fields;}
 /** Typed requests use the same server-owned confirmation and replay rules as voice. */
 export async function runBoundTypedAskVTool(args: {
   name: string;
@@ -182,7 +190,17 @@ export async function runBoundTypedAskVTool(args: {
   execute: (input: unknown) => Promise<string>;
 }): Promise<string> {
   const tool = findAskVTool(args.name);
-  if (!tool?.mutating) return args.execute(args.input);
+  if (!tool?.mutating) {
+    const output=await args.execute(args.input);
+    if(args.name==='query_staff_profiles' && args.session.userId && args.input && typeof args.input==='object' && !Array.isArray(args.input)) {
+      const input=args.input as Record<string,unknown>;
+      try {const result=JSON.parse(output);if(result.ok===true && result.profileId===input.profileId && /^[a-f0-9]{64}$/.test(result.fingerprint) && result.vendorId===(args.session.role==='admin'?input.vendorId:args.session.vendorId)) {
+        for(const [key,value] of typedStaffBaselines)if(value.expiresAt<=Date.now())typedStaffBaselines.delete(key);
+        typedStaffBaselines.set(staffBaselineKey(args,input),{fingerprint:result.fingerprint,expiresAt:Date.now()+300_000});
+      }} catch { /* A failed/unstructured read is never a baseline. */ }
+    }
+    return output;
+  }
   if (!args.session.userId)
     return JSON.stringify({ ok: false, error: "Sign in first." });
   const {
@@ -196,6 +214,13 @@ export async function runBoundTypedAskVTool(args: {
   const userId = args.session.userId;
   const organizationKey = organizationKeyFromSession(args.session);
   const sessionId = askVConfirmationScopeId(args.conversationId, `typed:${args.conversationId}`);
+  if(args.name==='save_staff_profile') {
+    const pending=askvPendingConfirmations.peek(userId,organizationKey,sessionId);
+    const reviewed=pending?.toolName===args.name && pending.contextKey===args.contextKey && stableArguments(withoutStaffFingerprint(pending.arguments as Record<string,unknown>))===stableArguments(withoutStaffFingerprint(input));
+    const baseline=typedStaffBaselines.get(staffBaselineKey(args,input));
+    if(reviewed)input.expectedFingerprint=(pending!.arguments as Record<string,unknown>).expectedFingerprint;
+    else if(baseline && baseline.expiresAt>Date.now())input.expectedFingerprint=baseline.fingerprint;
+  }
   const fingerprint = mutationIdempotencyKey(userId, args.name, input);
   const turnKey = stableArguments([
     userId,
@@ -291,3 +316,4 @@ export async function runBoundTypedAskVTool(args: {
   void publishAskVDeviceEvent(args.session, "work_hub.askv.action_changed", args.conversationId, { state: classifyToolResult(result.value, true) === "success" ? "completed" : "needs_review", toolName: args.name, actionFingerprint: fingerprint }).catch(() => undefined);
   return result.value;
 }
+
