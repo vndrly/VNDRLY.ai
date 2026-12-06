@@ -1,3 +1,7 @@
+# VNDRLY plugin 1.23.8
+
+Matches the four Ask V repairs: date-window workforce coverage with scoped continuation cursors; explicit inventory source completeness and projection limits; and reviewed site and poll controls in the companion web/V/WIN clients. A poll draft and publication require separate confirmations. Lost responses recover the original approved operation and verify canonical saved records. Client form controls do not imply arbitrary form execution inside ChatGPT. Existing plugin identity and grants are unchanged. Physical iPhone/iPad and Phone Link acceptance remain deferred; source validation, submission and public availability have separate evidence.
+
 # VNDRLY plugin 1.23.6
 
 Matches the reviewed Ask V employee argument and confirmation repairs and internal company transcription-policy controls. Existing plugin identity, grants and canonical action authorization remain unchanged. Windows alert and capture updates are companion app capabilities; VPS native transcription remains unavailable until its existing capacity benchmark passes. No claim of exhaustive device or form acceptance.
