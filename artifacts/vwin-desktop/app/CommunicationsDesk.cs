@@ -227,6 +227,7 @@ internal sealed partial class WorkHubDesk
         confirmComms = Find<Button>("CommsConfirmMessage");
         InitializeMailboxPaging();
         InitializeInboxTools();
+        ApplyButtonInputBackground(Find<TextBox>("CommsMailSearch"));
         commsPulse.Tick += async (sender, args) =>
         {
             RefreshPeopleOnMap(desktopSession);

@@ -710,6 +710,7 @@ internal sealed partial class WorkHubDesk
         SetAccentBrush("MapEdgeBrush", primary.HasValue ? Shade(color, 125) : Color.FromArgb(120, 157, 192, 221));
         SetAccentBrush("ControlEdgeBrush", primary.HasValue ? Shade(color, 112) : Color.FromArgb(105, 148, 185, 234));
         SetAccentBrush("SpotifyBrandBrush",color);
+        SetAccentBrush("CompanyBrandBrush",color);
         SetAccentBrush("ControlFocusBrush", primary.HasValue ? Shade(color, 205) : Color.FromArgb(180, 187, 221, 247));
         SetAccentBrush("FieldFocusBrush", MixFieldColor(color, 8));
         SetAccentBrush("SelectionBrush", MixFieldColor(color, 29));

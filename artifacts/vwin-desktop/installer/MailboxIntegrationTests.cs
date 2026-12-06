@@ -110,13 +110,24 @@ internal static class MailboxIntegrationTests
         Check(((TextBlock)window.FindName("CommsMailCounts")).Text.Contains("2,500")&&((TextBlock)window.FindName("CommsMailCounts")).Text.Contains("18"),"Top counts use the entire selected inbox, not the displayed 50");
         Check(ReferenceEquals(((FrameworkElement)window.FindName("CommsMailCounts")).Parent,accounts.Parent),"Full counts sit beside the mailbox selector in the same fixed toolbar");
         Check(((FrameworkElement)window.FindName("CommsMailListHeader")).IsVisible,"Anchored inbox header is visible");
-        var search=(TextBox)window.FindName("CommsMailSearch");search.Text="Morgan";Call("ApplyInboxSearch");
+        var search=(TextBox)window.FindName("CommsMailSearch");
+        var ask=(TextBox)assistant.FindName("AskText");
+        Check(search.Background.ToString()==ask.Background.ToString()&&search.Resources["FieldFocusBrush"].ToString()==ask.Resources["FieldFocusBrush"].ToString(),"Inbox search shares exact Ask V normal and focused input backgrounds");
+        Check(search.Height==34&&search.MaxLines==1&&!search.AcceptsReturn&&search.TextWrapping==TextWrapping.NoWrap,"Search remains exactly one visible line");
+        Call("SetCompanyAccent",(Color?)Color.FromRgb(0,174,184));
+        search.Focus();Pump();var face=(Border)search.Template.FindName("FieldFace",search);
+        Check(face.Background.ToString()==ask.Background.ToString(),"Focused search keeps the same Ask V background");
+        var all=(CheckBox)window.FindName("CommsMailSelectAll");all.ApplyTemplate();var checkFace=(Border)all.Template.FindName("CheckFace",all);
+        Check(ReferenceEquals(checkFace.BorderBrush,window.FindResource("CompanyBrandBrush")),"Checkbox outline follows exact company branding");
+        all.IsChecked=true;Check(ReferenceEquals(checkFace.Background,window.FindResource("CompanyBrandBrush")),"Checked checkbox fill follows exact company branding");all.IsChecked=false;
+        search.Text="Morgan";Call("ApplyInboxSearch");
         Check(handler.Reads.Last().Contains("q=Morgan"),"Quick search reaches the provider-wide query");
         Call("ToggleInboxSort");Check(handler.Reads.Last().Contains("sort=oldest"),"Date arrow requests inbox-wide oldest ordering");
         search.Text="";Call("ApplyInboxSearch");Call("ToggleInboxSort");
         var firstRow=List.Items[0];var star=new ToggleButton{Tag="MailFavorite",DataContext=firstRow,IsChecked=true};Call("SetInboxFavorite",firstRow,star);
         Check(handler.Starred.Contains("p1-1")&&(bool)firstRow.GetType().GetProperty("MailStarred").GetValue(firstRow,null),"Favorite is confirmed by provider readback");
         window.UpdateLayout();Pump();var visibleStar=FindStar((DependencyObject)List.ItemContainerGenerator.ContainerFromIndex(0));Check(visibleStar!=null&&visibleStar.IsChecked==true,"Confirmed favorite updates the actual bound star control");
+        visibleStar.ApplyTemplate();var glyph=(TextBlock)visibleStar.Template.FindName("StarGlyph",visibleStar);Check(ReferenceEquals(glyph.Foreground,window.FindResource("CompanyBrandBrush")),"Star foreground follows exact company branding");
         Set("updatingComms",true);List.SelectedItem=firstRow;Set("updatingComms",false);Call("LoadCommunicationsItem",firstRow);
         Check(((FrameworkElement)window.FindName("CommsMessageHeader")).IsVisible&&((Button)window.FindName("CommsMessageAttachments")).IsVisible,"Selected email exposes anchored reply, forward and attachment controls");
         if(args.Length>1){

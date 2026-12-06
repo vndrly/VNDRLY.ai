@@ -5,6 +5,7 @@
         AllowsTransparency="True" Background="Transparent" UseLayoutRounding="True">
     <Window.Resources>
         <SolidColorBrush x:Key="SpotifyBrandBrush" Color="#5A94E8"/>
+        <SolidColorBrush x:Key="CompanyBrandBrush" Color="#5A94E8"/>
         <SolidColorBrush x:Key="CommsIncomingBrush" Color="#A66D7883"/>
         <Style x:Key="ScrollTrackPage" TargetType="RepeatButton">
             <Setter Property="Focusable" Value="False"/>
@@ -352,13 +353,13 @@
             <Setter Property="Template"><Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
                     <Grid Width="18" Height="18">
-                        <Border x:Name="CheckFace" CornerRadius="4" BorderThickness="1.5" BorderBrush="{DynamicResource ControlFocusBrush}" Background="{DynamicResource GlassButtonBackground}"/>
+                        <Border x:Name="CheckFace" CornerRadius="4" BorderThickness="1.5" BorderBrush="{DynamicResource CompanyBrandBrush}" Background="{DynamicResource GlassButtonBackground}"/>
                         <Path x:Name="CheckTick" Data="M 3,8 L 7,12 15,3" Stroke="White" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Visibility="Collapsed"/>
                         <Path x:Name="PartialTick" Data="M 4,9 H 14" Stroke="White" StrokeThickness="2" Visibility="Collapsed"/>
                     </Grid>
                     <ControlTemplate.Triggers>
-                        <Trigger Property="IsChecked" Value="True"><Setter TargetName="CheckFace" Property="Background" Value="{DynamicResource ControlFocusBrush}"/><Setter TargetName="CheckTick" Property="Visibility" Value="Visible"/></Trigger>
-                        <Trigger Property="IsChecked" Value="{x:Null}"><Setter TargetName="CheckFace" Property="Background" Value="{DynamicResource ControlFocusBrush}"/><Setter TargetName="PartialTick" Property="Visibility" Value="Visible"/></Trigger>
+                        <Trigger Property="IsChecked" Value="True"><Setter TargetName="CheckFace" Property="Background" Value="{DynamicResource CompanyBrandBrush}"/><Setter TargetName="CheckTick" Property="Visibility" Value="Visible"/></Trigger>
+                        <Trigger Property="IsChecked" Value="{x:Null}"><Setter TargetName="CheckFace" Property="Background" Value="{DynamicResource CompanyBrandBrush}"/><Setter TargetName="PartialTick" Property="Visibility" Value="Visible"/></Trigger>
                         <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".5"/></Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="CheckFace" Property="BorderThickness" Value="2.5"/></Trigger>
                     </ControlTemplate.Triggers>
@@ -938,7 +939,7 @@
                             <Grid x:Name="CommsMailListHeader" Visibility="Collapsed" Margin="10,0,2,6">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="24"/><ColumnDefinition Width="26"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                 <CheckBox x:Name="CommsMailSelectAll" Style="{StaticResource BrandedMailCheckBox}" Visibility="Collapsed" VerticalAlignment="Center" HorizontalAlignment="Left" IsThreeState="True" ToolTip="Select all 50 messages on this page" AutomationProperties.Name="Select all emails on this page"/>
-                                <TextBox x:Name="CommsMailSearch" Grid.Column="2" Style="{StaticResource GlassInput}" Background="{DynamicResource GlassButtonBackground}" MinWidth="60" MinHeight="34" Height="34" Padding="12,5" AcceptsReturn="False" TextWrapping="NoWrap" VerticalContentAlignment="Center" HorizontalAlignment="Stretch" Margin="4,0,5,0" AutomationProperties.Name="Filter inbox by name, email or subject" ToolTip="Search name, email address or subject"/>
+                                <TextBox x:Name="CommsMailSearch" Grid.Column="2" Style="{StaticResource GlassInput}" MinWidth="60" MinHeight="34" Height="34" MinLines="1" MaxLines="1" Padding="12,5" AcceptsReturn="False" TextWrapping="NoWrap" VerticalContentAlignment="Center" HorizontalAlignment="Stretch" Margin="4,0,5,0" AutomationProperties.Name="Filter inbox by name, email or subject" ToolTip="Search name, email address or subject"/>
                                 <Button x:Name="CommsMailSort" Grid.Column="3" Style="{StaticResource WindowButton}" Width="36" Height="34" Content="↓" ToolTip="Newest first" AutomationProperties.Name="Email date order"/>
                             </Grid>
                             <ListBox x:Name="CommsList" Grid.Row="1" AutomationProperties.Name="Communications items"
@@ -977,7 +978,7 @@
                                             <CheckBox.Style><Style TargetType="CheckBox" BasedOn="{StaticResource BrandedMailCheckBox}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding CanSelectMail}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></CheckBox.Style>
                                         </CheckBox>
                                         <ToggleButton Grid.Column="1" Tag="MailFavorite" IsChecked="{Binding MailStarred, Mode=TwoWay}" Width="22" Height="24" VerticalAlignment="Center" Cursor="Hand" ToolTip="Toggle favorite" AutomationProperties.Name="Favorite email">
-                                            <ToggleButton.Template><ControlTemplate TargetType="ToggleButton"><Border Background="Transparent"><TextBlock x:Name="StarGlyph" Text="☆" Foreground="{DynamicResource ControlFocusBrush}" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="StarGlyph" Property="Text" Value="★"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".5"/></Trigger></ControlTemplate.Triggers></ControlTemplate></ToggleButton.Template>
+                                            <ToggleButton.Template><ControlTemplate TargetType="ToggleButton"><Border Background="Transparent"><TextBlock x:Name="StarGlyph" Text="☆" Foreground="{DynamicResource CompanyBrandBrush}" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="StarGlyph" Property="Text" Value="★"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".5"/></Trigger></ControlTemplate.Triggers></ControlTemplate></ToggleButton.Template>
                                         </ToggleButton>
                                         <StackPanel Grid.Column="2" Margin="3,0,5,0">
                                             <DockPanel LastChildFill="True">
