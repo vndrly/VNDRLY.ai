@@ -154,3 +154,32 @@ it("records a spoken lookup with its filters and result, but never a private per
  expect(runTool).toHaveBeenCalledTimes(2);
  expect(audit).not.toHaveBeenCalled();
 });
+
+describe('staff profile voice nullable contract',()=>{
+ it('keeps the required new-profile null and nullable staff fields through review and one actual later approval',async()=>{
+  const args={profileId:null,expectedFingerprint:'a'.repeat(64),profile:{firstName:'Synthetic',lastName:'Voice',email:'voice@example.invalid',phone:null,jobTitle:null,photoUrl:null,roles:[]},access:{operationalRoles:['gatekeeper'],siteLocationIds:[]}};
+  const body={name:'save_staff_profile',sessionId:'staff-null-contract',callId:'staff-c1',arguments:args,path:'/vendor/field-employees',utterance:{eventId:'staff-u1',text:'Create this staff profile'}};
+  expect((await invoke(body)).data.requiresConfirmation).toBe(true);expect(runTool).not.toHaveBeenCalled();
+  expect((await invoke({...body,callId:'staff-c2',utterance:{eventId:'staff-u2',text:'Confirm'}})).data.ok).toBe(true);
+  expect(runTool).toHaveBeenCalledOnce();expect(runTool.mock.calls[0][1]).toMatchObject(args);
+ });
+ it('keeps profileId null on the actual authorized new-profile baseline query',async()=>{
+  await invoke({name:'query_staff_profiles',sessionId:'staff-null-query',callId:'staff-q1',arguments:{profileId:null},path:'/vendor/field-employees'});
+  expect(runTool.mock.calls[0][1]).toMatchObject({profileId:null});
+ });
+});
+
+describe('server-owned voice employee baseline',()=>{
+ it('uses the real same-voice-context read token even when the model miscopies it',async()=>{
+  const voiceSession={...session,activeMembershipId:8,sv:1};
+  const root={sessionId:'staff-real-baseline',path:'/vendor/field-employees'};
+  runTool.mockResolvedValueOnce(JSON.stringify({ok:true,profileId:null,vendorId:22,fingerprint:'b'.repeat(64)}));
+  await invoke({...root,name:'query_staff_profiles',callId:'staff-read',arguments:{profileId:null}},voiceSession);runTool.mockClear();
+  const arguments_={profileId:null,expectedFingerprint:'b'.repeat(64)+'5e',profile:{firstName:'Synthetic',lastName:'Voice',email:'voice@example.invalid',phone:null,jobTitle:null,photoUrl:null,roles:[]},access:{operationalRoles:['gatekeeper'],siteLocationIds:[]}};
+  const body={...root,name:'save_staff_profile',callId:'staff-prepare',arguments:arguments_,utterance:{eventId:'staff-read-u1',text:'Create staff profile'}};
+  expect((await invoke(body,voiceSession)).data.requiresConfirmation).toBe(true);expect(runTool).not.toHaveBeenCalled();
+  await invoke({...body,callId:'staff-save',utterance:{eventId:'staff-read-u2',text:'Confirm'}},voiceSession);
+  expect(runTool).toHaveBeenCalledOnce();expect(runTool.mock.calls[0][1]).toMatchObject({profileId:null,expectedFingerprint:'b'.repeat(64),profile:arguments_.profile});
+ });
+});
+
