@@ -1,0 +1,41 @@
+{
+  "requestHash": "528677afb63fe1172356a2f5efea34c62c8f979ce1894ee93c945b49fd1cd6ec",
+  "requestSource": "49c5c7e6a2d906ca6d0a501232b79ea4d42b52e8",
+  "response": {
+    "content": [
+      {
+        "type": "tool_use",
+        "id": "call_9b5bfd95ed7a4a289226c6a7df0091b1",
+        "name": "manage_work_hub_task",
+        "input": {
+          "operationId": "ba437d86-07b0-4b2d-9cb3-c21de54f9827",
+          "owner": {
+            "type": "vendor",
+            "id": 1
+          },
+          "context": {
+            "kind": "organization",
+            "id": 1
+          },
+          "action": "create",
+          "payload": {
+            "title": "Synthetic real-model durable chain e6a142ae-4a4f-4741-9612-3595bbe13111",
+            "assigneeUserId": null,
+            "dueAt": null
+          }
+        },
+        "caller": {
+          "type": "direct"
+        }
+      }
+    ],
+    "stop_reason": "tool_use",
+    "model": "gpt-6.1-sol",
+    "usage": {
+      "input_tokens": 11994,
+      "output_tokens": 113,
+      "cache_creation_input_tokens": null,
+      "cache_read_input_tokens": 0
+    }
+  }
+}
