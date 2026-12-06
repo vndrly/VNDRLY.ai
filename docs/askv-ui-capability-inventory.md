@@ -47,6 +47,30 @@ multi-step handoffs. Mark unexecuted cases unverified.
 - Simulated transcripts do not measure speech recognition. Physical iOS device
   behavior and voice accuracy remain distinct verification layers.
 
+## Staff profile form coverage
+
+The repeatable operational staff-profile flow is separate from first-employee
+onboarding, account enrollment, portal login, certification and invitations.
+
+| Surface | Implemented staff-profile contract | Required release evidence |
+| --- | --- | --- |
+| Web | Exact registered draft controls, role/site/notification choices, modal-bound review and one-use confirmation; stable user/company pending-operation recovery across tabs | Controlled dialog tests, actual API normalization, actor changes, lost responses, canonical receipt/readback |
+| iOS | Repeatable Staff profile route plus existing Gate staff editor; field/role/site controls and consumed expiring review; secure pending-operation recovery | Native screen tests, serialized roster projection, screen remount/storage failure; physical-device rendering remains separate |
+| V/WIN | Existing native staffing review/save path plus narrow registered web-control bridge; encrypted pending operation, awaited handler completion and exact saved readback | Native staffing assertions, asynchronous bridge tests and installed package verification |
+| Plugin | Explicit staff-profile read/write scopes and authenticated action approval; current vendor-office authority or explicit platform-admin company target | Advertised scope checks and isolated-database atomic save, replay, stale request and rollback cases |
+
+The canonical coordinator saves profile details, operational roles, site access
+and a durable operation receipt together. Retries retain the original approved
+operation. An empty receipt read does not authorize a new creation. Full profile
+readback uses its permission-checked exact projection; bounded field/office
+rosters are not substituted for it. Existing grants are not expanded implicitly.
+
+Managed-contractor and existing-account linking retain their separate canonical
+paths. Unknown contractor creation without its returned ID or an authoritative
+receipt stays unresolved; matching names do not establish saved identity.
+These specific form repairs do not certify every nested picker, page, role or
+workflow. Exact validation and publication evidence belongs in the release ledger.
+
 ## Evidence discipline
 
 Keep source inventories, mocked unit tests, model argument tests, isolated

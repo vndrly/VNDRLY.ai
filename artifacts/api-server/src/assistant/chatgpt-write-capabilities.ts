@@ -1,3 +1,4 @@
+import { STAFF_PROFILE_ARGUMENTS } from "./staff-profile-tools";
 import { MARKETPLACE_WRITE_TOOL_NAMES, isMarketplaceTool, sanitizeMarketplaceInput } from "./marketplace-tool-catalog";
 import {GATE_DAILY_BILLING_ARGUMENTS} from "./gate-daily-billing-tools";
 import {FLEET_AUXILIARY_DEFINITIONS,FLEET_COMMERCIAL_DEFINITIONS} from "./fleet-commercial-tools";
@@ -24,6 +25,7 @@ import { FleetDestinationInputSchema, FleetCargoTransferInputSchema, FleetCargoT
 
 /** Separate write consent never follows from a read grant. */
 export const CHATGPT_WRITE_CAPABILITIES = {
+  "staff_profiles:write": {label:"Prepare current-company staff profile and operational role/site-access edits for explicit approval; no accounts or invitations",tools:["save_staff_profile"]},
   "fleet:inventory": { label: "Prepare Fleet Inventory pool creation, enrollment and metadata edits with current Fleet Manager and Inventory authority; no custody or Detail assignment", tools: ["create_fleet_inventory_asset", "enroll_fleet_inventory_asset", "edit_fleet_inventory_asset"] },
   "company:settings": {label:"Prepare company administrator Field/Fleet/Gate category changes for explicit approval",tools:["set_company_operations"]},
   "fleet:maintenance": {label:"Prepare Fleet Manager maintenance and explicitly permitted hold release; no physical certification",tools:["manage_fleet_maintenance","report_fleet_defect"]},
@@ -51,6 +53,7 @@ export type ChatGptWriteCapabilityScope = keyof typeof CHATGPT_WRITE_CAPABILITIE
 
 /** Device telemetry and domain replay keys are supplied by the approval server. */
 export function sanitizeChatGptActionInput(name: string, input: Record<string, unknown>): Record<string, unknown> {
+ if(name === "save_staff_profile") {const {operationId:_op,confirmed:_confirmed,...fields}=input;return fields;}
  if(["manage_fleet_yard_order","record_fleet_custody"].includes(name)){const {operationId:_operationId,confirmed:_confirmed,scope:_scope,companyId:_companyId,observedByUserId:_observedByUserId,...fields}=input;return fields;}
  if(name==="configure_gate_daily_billing"||name==="invoice_gate_post"){const {operationId:_operationId,confirmed:_confirmed,...fields}=input;return fields;}
  if([...FLEET_COMMERCIAL_DEFINITIONS,...FLEET_AUXILIARY_DEFINITIONS].some(row=>row.name===name)){const {operationId:_operationId,confirmed:_confirmed,...fields}=input;return fields;}
@@ -86,6 +89,7 @@ export function sanitizeChatGptActionInput(name: string, input: Record<string, u
  * Model-supplied acceptance flags never stand in for the person's action.
  */
 export function validateChatGptActionInput(name: string, input: Record<string, unknown>): void {
+ if(name === "save_staff_profile"){const {operationId:_op,confirmed:_confirmed,...fields}=input;STAFF_PROFILE_ARGUMENTS.parse(fields);return;}
  if(name==="manage_fleet_yard_order"){
   const {operationId="00000000-0000-4000-8000-000000000001",...fields}=input;
   const scope={owner:{type:"vendor" as const,id:1},userId:1,membershipId:1,sessionVersion:0};

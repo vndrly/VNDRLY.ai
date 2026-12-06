@@ -12,6 +12,6 @@ it("downloads the complete Windows installer without opening the web player", ()
   render(<VWinLauncher />);
   fireEvent.click(screen.getByRole("button", { name: "V/WIN" }));
   expect(popup).not.toHaveBeenCalled();
-  expect(download?.href).toBe("https://github.com/vndrly/VNDRLY.ai/releases/download/vwin-2026.12.05.6/VWIN-Setup-2026.12.05.6.exe");
-  expect(download?.download).toBe("VWIN-Setup-2026.12.05.6.exe");
+  expect(download?.href).toBe("https://github.com/vndrly/VNDRLY.ai/releases/download/vwin-2026.12.05.7/VWIN-Setup-2026.12.05.7.exe");
+  expect(download?.download).toBe("VWIN-Setup-2026.12.05.7.exe");
 });

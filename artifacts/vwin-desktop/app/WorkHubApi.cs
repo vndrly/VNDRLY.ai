@@ -292,7 +292,11 @@ internal sealed class WorkHubApi : IDisposable
             using (var response = await client.SendAsync(request, cancel))
             {
                 if (!response.IsSuccessStatusCode)
-                    throw new WorkHubRequestException(response.StatusCode);
+                {
+                    string code = null;
+                    try { code = Text(json.DeserializeObject(await response.Content.ReadAsStringAsync()) as Dictionary<string, object>, "error"); } catch (ArgumentException) { }
+                    throw new WorkHubRequestException(response.StatusCode, code);
+                }
                 var result = json.DeserializeObject(await response.Content.ReadAsStringAsync());
                 var fields = result as Dictionary<string, object>;
                 if (fields != null)
@@ -340,6 +344,7 @@ internal sealed class WorkHubApi : IDisposable
 internal sealed class WorkHubRequestException : Exception
 {
     public readonly HttpStatusCode Status;
-    public WorkHubRequestException(HttpStatusCode status) { Status = status; }
+    public readonly string Code;
+    public WorkHubRequestException(HttpStatusCode status, string code = null) { Status = status; Code = code; }
 }
 

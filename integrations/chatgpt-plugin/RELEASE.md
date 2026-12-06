@@ -1,4 +1,12 @@
-# VNDRLY plugin 1.23.4
+# VNDRLY plugin 1.23.5
+
+Adds separately consented current-company staff profile reads and reviewed profile/access saves. The staff_profiles:read and staff_profiles:write scopes are explicit new permissions; workforce and invitation grants retain their existing meaning. The canonical atomic save stores an exact operation receipt and profile ID, rechecks company office authority and the reviewed baseline, and reads back profile and access. Reuse the original action after a lost response. No login, credentials, invitations or messages are created by a staff profile save.
+
+The advertised web staff-profile-save control uses an exact review and one-use confirmation token expiring after 120 seconds. Native controls retain their bound review and confirmed-value contract. Generic unregistered web save controls remain refused.
+
+Existing plugin identity and grants are retained. Source package only: submission, approval and public availability require their own evidence.
+
+# Previous release 1.23.4
 
 Matches the four-surface Ask V interaction review and the existing company-scoped executor. Guidance, exposed client controls, prepared actions, and confirmed saved results remain distinct. The companion web and iOS clients gain bounded control and navigation repairs; those client capabilities do not imply arbitrary form execution inside ChatGPT. Existing plugin identity, five service skills, embedded views, permission grants and canonical action confirmation are preserved. Authenticated tool exposure, publication, submission and public review are verified separately.
 

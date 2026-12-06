@@ -1,3 +1,4 @@
+import { STAFF_PROFILE_TOOL_NAMES, staffProfileRequest } from "./staff-profile-tools";
 import {GATE_DAILY_BILLING_NAMES,gateDailyBillingToolRequest} from "./gate-daily-billing-tools";
 import { GATE_MOVEMENT_TOOL_NAMES, gateMovementRequest, projectGateMovements } from "./gate-movement-tools";
 import {fleetAuxiliaryToolRequest,fleetCommercialToolRequest,FLEET_COMMERCIAL_TOOLS,FLEET_COMMERCIAL_READ_TOOLS} from "./fleet-commercial-tools";
@@ -1232,6 +1233,13 @@ export function resolveExecutableWorkHubToolRequest(
   if (session && metadata.companyAdminOnly && session.membershipRole !== "admin") return { error: "Organization administrator access is required." };
   if (session && name.includes("gate_location") && (session.role !== "vendor" || !session.vendorId || session.membershipRole !== "admin" || session.managedSubcontractor)) return { error: "Only a current vendor organization administrator may manage gate locations." };
   const input = record(rawInput);
+  if ((STAFF_PROFILE_TOOL_NAMES as readonly string[]).includes(name)) {
+    if (!session?.userId || session.sv === undefined || !["vendor","admin"].includes(session.role??"")) return {error:"A current signed company office or platform admin session is required."};
+    const vendorId=session.role==="admin"?input.vendorId:session.vendorId;
+    if (!Number.isSafeInteger(vendorId)||Number(vendorId)<=0||(session.role!=="admin"&&(!session.activeMembershipId||input.vendorId!==undefined&&input.vendorId!==vendorId)))return {error:"Choose the exact authorized vendor company; platform admins must supply vendorId."};
+    if (metadata.mutating && !mutationAuthorizedByServer) return {error:"Review and confirm the exact staff profile and access first.",requiresConfirmation:true};
+    try { return staffProfileRequest(name,input,Number(vendorId)); } catch { return {error:"Read the exact current profile baseline and supply its complete reviewed profile and access."}; }
+  }
   if (name === "list_work_hub_tasks" && (input.ownerOrgType !== undefined || input.ownerOrgId !== undefined)) {
     if (!["vendor", "partner"].includes(String(input.ownerOrgType)) || typeof input.ownerOrgId !== "number" || !Number.isInteger(input.ownerOrgId) || input.ownerOrgId <= 0)
       return { error: "Supply both a vendor or partner company type and a positive integer company ID. This filter cannot expand your authorized access." };
@@ -1299,7 +1307,7 @@ export const isTypedWorkHubTool = (name: string): boolean =>
   Boolean(resolveWorkHubToolMetadata(name));
 
 export const resolveWorkHubToolMetadata = (name: string) =>
-  [...GATE_READ_TOOL_NAMES,...GATE_MOVEMENT_TOOL_NAMES,...GATE_DAILY_BILLING_NAMES,"query_gate_setup_progress","manage_ticket_record", "acknowledge_ticket_assignment", "record_ticket_payment", "reverse_ticket_payment_record", "manage_gate_shift"].includes(name) || WORK_HUB_TOOL_METADATA[name] || [...IMPLEMENTATION_A_CAPABILITY_TOOLS, ...FLEET_TOOLS].some((tool) => tool.name === name) ? findAskVTool(name) : null;
+  [...STAFF_PROFILE_TOOL_NAMES,...GATE_READ_TOOL_NAMES,...GATE_MOVEMENT_TOOL_NAMES,...GATE_DAILY_BILLING_NAMES,"query_gate_setup_progress","manage_ticket_record", "acknowledge_ticket_assignment", "record_ticket_payment", "reverse_ticket_payment_record", "manage_gate_shift"].includes(name) || WORK_HUB_TOOL_METADATA[name] || [...IMPLEMENTATION_A_CAPABILITY_TOOLS, ...FLEET_TOOLS].some((tool) => tool.name === name) ? findAskVTool(name) : null;
 
 export function bindWorkHubToolScope(
   rawInput: unknown,
@@ -1307,6 +1315,7 @@ export function bindWorkHubToolScope(
   toolName?: string,
 ): Input {
   const input = record(rawInput);
+  if ((STAFF_PROFILE_TOOL_NAMES as readonly string[]).includes(toolName ?? "")) return input;
   if (toolName === "query_gate_setup_progress") return input;
   if ((GATE_MOVEMENT_TOOL_NAMES as readonly string[]).includes(toolName ?? "")) return input;
   if((GATE_DAILY_BILLING_NAMES as readonly string[]).includes(toolName??""))return input;

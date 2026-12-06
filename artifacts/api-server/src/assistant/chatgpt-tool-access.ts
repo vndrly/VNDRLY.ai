@@ -85,6 +85,7 @@ export function chatGptActionTools(session: SessionPayload, scopes: readonly str
   const hub = scopes.includes("work_hub:write") ? workHubCatalogue(session).filter((tool) => tool.mutating && (tool.name !== "request_native_location" || scopes.includes("crew:read"))) : [];
   const names = new Set<string>(Object.entries(CHATGPT_WRITE_CAPABILITIES).filter(([scope]) => scopes.includes(scope)).flatMap(([, capability]) => [...capability.tools]));
   const additional = ASK_V_TOOL_REGISTRY.filter(tool => names.has(tool.name)
+    && (tool.name !== "save_staff_profile" || scopes.includes("staff_profiles:read"))
     && (tool.name !== "confirm_operations_displays_action" || ((session.role === "admin" || session.membershipRole === "admin") && Boolean(session.vendorId || session.partnerId)))
     && (!tool.name.includes("account_invitations") || (session.role === "vendor" && Boolean(session.vendorId) && session.membershipRole === "admin"))
     && (!tool.name.includes("worker_subscriptions") || (session.role === "vendor" && Boolean(session.vendorId) && (session.membershipRole === "admin" || ["office", "both"].includes(session.vendorRole ?? ""))) || (session.role === "partner" && Boolean(session.partnerId) && session.membershipRole === "admin"))

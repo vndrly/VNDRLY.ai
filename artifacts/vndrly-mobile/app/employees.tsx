@@ -94,7 +94,7 @@ export default function EmployeesScreen() {
         right={<ActiveOrgIndicator />}
       />
 
-      {!controls[0].disabled ? <TogglePillButton color="blue" accessibilityLabel="First employee onboarding" onPress={() => { controls[0].run(); }}>First employee onboarding</TogglePillButton> : null}
+      {!controls[0].disabled ? <TogglePillButton color="blue" accessibilityLabel="Add staff profile" onPress={() => { controls[0].run(); }}>Add staff profile</TogglePillButton> : null}
       {loading ? (
         <ActivityIndicator color={colors.primary} style={{ marginTop: 24 }} />
       ) : (

@@ -1,3 +1,4 @@
+import { STAFF_PROFILE_TOOLS } from "./staff-profile-tools";
 import {GATE_DAILY_BILLING_TOOLS} from "./gate-daily-billing-tools";
 import { FLEET_TOOLS } from "./fleet-tools";
 import type { Anthropic } from "@workspace/integrations-anthropic-ai/sdk";
@@ -249,6 +250,7 @@ export const IMPLEMENTATION_A_CAPABILITY_TOOLS = [
 ];
 
 export const ASK_V_TOOL_REGISTRY: AskVToolDefinition[] = [
+  ...STAFF_PROFILE_TOOLS,
   ...GATE_DAILY_BILLING_TOOLS,
   ...FLEET_TOOLS,
   ...TICKET_WORKFLOW_TOOLS,

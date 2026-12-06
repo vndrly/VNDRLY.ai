@@ -1,3 +1,4 @@
+import { STAFF_PROFILE_TOOL_NAMES } from "./staff-profile-tools";
 import {FLEET_AUXILIARY_TOOLS,FLEET_COMMERCIAL_TOOLS,FLEET_COMMERCIAL_READ_TOOLS} from "./fleet-commercial-tools";
 import { INVITATION_CAPABILITY_TOOLS } from "./capabilities/invitations";
 import { WORKFORCE_CAPABILITY_TOOLS } from "./capabilities/workforce";
@@ -146,7 +147,7 @@ export function isVoiceWorkflow(value: unknown): value is VoiceWorkflow {
 }
 const WORKFLOW_TOOLS: Record<Exclude<VoiceWorkflow, "auto">, Set<string>> = {
   assets: new Set(ASSET_CAPABILITY_TOOLS.map(tool => tool.name)),
-  workforce: new Set([...WORKFORCE_CAPABILITY_TOOLS, ...INVITATION_CAPABILITY_TOOLS].map(tool => tool.name).concat("find_work_hub_people")),
+  workforce: new Set([...WORKFORCE_CAPABILITY_TOOLS, ...INVITATION_CAPABILITY_TOOLS].map(tool => tool.name).concat("find_work_hub_people",...STAFF_PROFILE_TOOL_NAMES)),
   trips: new Set(TRIP_CAPABILITY_TOOLS.map(tool => tool.name)),
   accounts: new Set(ACCOUNT_CAPABILITY_TOOLS.map(tool => tool.name)),
   notifications: new Set(["query_notifications", "mark_notifications_read"]),
@@ -161,7 +162,7 @@ const WORKFLOW_TOOLS: Record<Exclude<VoiceWorkflow, "auto">, Set<string>> = {
   calls: new Set(WORK_HUB_TOOL_NAMES_BY_FAMILY.calls),
   meetings: new Set(WORK_HUB_TOOL_NAMES_BY_FAMILY.meetings),
   files: new Set(WORK_HUB_TOOL_NAMES_BY_FAMILY.files),
-  administration: new Set(WORK_HUB_TOOL_NAMES_BY_FAMILY.administration),
+  administration: new Set([...WORK_HUB_TOOL_NAMES_BY_FAMILY.administration,...STAFF_PROFILE_TOOL_NAMES]),
   gate: GATE_SCREEN_TOOLS,
   gate_notes: new Set(["query_operating_gate", "query_gate_stations", "query_gate_change_over", "query_shift_notes", "query_gate_log", "manage_gate_shift", "query_all_gates_activity", "query_gate_staffing_alerts", "query_gate_recovery_operators"]),
   locations: new Set(["query_gate_coverage_map", "query_map_equipment", "lookup_crew_member_status", "lookup_map_origin", "estimate_driving_route", "launch_maps"]),
@@ -282,6 +283,7 @@ export function toolsForRealtime(args: {
       : voiceWorkflowForPath(path);
   if (workflow !== "auto")
     for (const name of WORKFLOW_TOOLS[workflow]) allowed.add(name);
+  if (["vendor","admin"].includes(role) && /employees|people|staff|gate-map|work-hub\/(?:administration|admin)/i.test(path)) for (const name of STAFF_PROFILE_TOOL_NAMES) allowed.add(name);
   if (args.gateGuidance || /^\/(?:(?:mobile|native)\/)?(?:dashboard|work-hub(?:\/askv)?)\/?(?:[?#].*)?$/.test(path)) allowed.add("query_gate_setup_progress");
   if (args.gateGuidance || /\/work-hub\/askv(?:[/?#]|$)/.test(path)) allowed.add("offer_gate_workflow");
   if (/\/(fleet(?:-map|-log)?|gate-map|company-operations)(?:\/|$)/i.test(path)) {

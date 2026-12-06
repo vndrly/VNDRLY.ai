@@ -6,8 +6,8 @@ export function employeeAskVControls(input: {
 }): AskVSurfaceControl[] {
  const navigate = (path: string) => { try { input.push(path); return true; } catch { return "The requested employee screen could not open. Nothing was saved."; } };
  return [
-  {id: "add-employee", label: "First employee onboarding", kind: "button", disabled: input.loading || !input.allowed,
-   run: () => input.loading ? "The employee list is loading." : !input.allowed ? "Current company administrator access is required." : navigate("/onboarding?section=first-employee")},
+  {id: "add-employee", label: "Add staff profile", kind: "button", disabled: input.loading || !input.allowed,
+   run: () => input.loading ? "The employee list is loading." : !input.allowed ? "Current company administrator access is required." : navigate("/staff-person?id=new")},
   {id: "refresh-employees", label: "Refresh employees", kind: "button", disabled: input.loading,
    run: () => { if(input.loading) return "The employee list is loading."; input.refresh(); return true; }},
   ...input.rows.map(person => ({id: `employee-row-${person.id}`, label: `${person.firstName} ${person.lastName}`, kind: "button" as const,

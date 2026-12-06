@@ -25,16 +25,17 @@ export function matchOption(options: readonly string[], value: string): string |
   return partial.length === 1 ? partial[0] : undefined;
 }
 
-function runSurfaceControl(control: AskVSurfaceControl, value?: string, reviews?: Map<string, string>): AskVControlOutcome {
+function runSurfaceControl(control: AskVSurfaceControl, value?: string, reviews?: Map<string, { key: string; expiresAt: number }>): AskVControlOutcome {
+  if (control.saves && value?.trim().toLowerCase() === "cancel") { reviews?.delete(control.id); return "Save review cancelled. Nothing was saved."; }
   if (control.disabled) return `${control.label} is not available right now.`;
   if (control.saves && control.review) {
     if (value?.trim().toLowerCase() !== "confirmed") {
-      reviews?.set(control.id, control.review.key);
+      reviews?.set(control.id, { key: control.review.key, expiresAt: Date.now() + 120000 });
       return `${control.review.summary} ${SAVE_REFUSAL}`;
     }
     const reviewed = reviews?.get(control.id);
     reviews?.delete(control.id);
-    if (reviewed !== control.review.key) return "The form changed or no exact review was presented. Request a fresh review before confirming.";
+    if (reviewed?.key !== control.review.key || reviewed.expiresAt < Date.now()) return "The form changed or no exact review was presented. Request a fresh review before confirming.";
   } else if (control.saves && value?.trim().toLowerCase() !== "confirmed") return SAVE_REFUSAL;
   if (control.kind === "choice") {
     if (value === undefined) return control.run();
@@ -63,7 +64,7 @@ export function AskVSurfaceProvider({ path, controlPaths, title, base, scroll, b
   beforeScroll?: () => boolean;
   children: React.ReactNode;
 }) {
-  const reviews = useRef(new Map<string, string>());
+  const reviews = useRef(new Map<string, { key: string; expiresAt: number }>());
   const baseRef = useRef(base);
   baseRef.current = base;
   const beforeScrollRef = useRef(beforeScroll);

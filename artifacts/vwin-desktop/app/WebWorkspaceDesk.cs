@@ -98,6 +98,7 @@ internal sealed partial class WorkHubDesk
                 browser.Settings.AreHostObjectsAllowed = false;
                 browser.NavigationStarting += (sender, args) =>
                 {
+                    webStaffControlRequest = null;
                     Uri destination;
                     if (!Uri.TryCreate(args.Uri, UriKind.Absolute, out destination) || !IsVndrlyWebUri(destination)) { args.Cancel = true; return; }
                     var mode = NativeCommunicationsMode(destination.AbsolutePath);
@@ -287,6 +288,7 @@ internal sealed partial class WorkHubDesk
 
     private void CloseWebWorkspace()
     {
+        webStaffControlRequest = null;
         webReview = null;
         if (webSurface == null || webSurface.Visibility != Visibility.Visible) return;
         webSurface.Visibility = Visibility.Collapsed;
@@ -310,6 +312,8 @@ internal sealed partial class WorkHubDesk
         internal bool Presented;
     }
     private WebReview webReview;
+    private string webStaffControlRequest;
+    private bool webStaffControlBusy;
     private static readonly string webControls = ReadWebControls();
     private static string ReadWebControls()
     {
@@ -376,10 +380,12 @@ internal sealed partial class WorkHubDesk
         return new { ok = false, needsConfirmation = true, message = summary + "\nReview the page and confirm if this is correct." };
     }
 
-    private async Task<object> FocusWebControl(string controlId)
+    private async Task<object> FocusWebControl(string controlId, string value)
     {
         if (!WebWorkspaceOpen || !IsVndrlyWebUri(webView.Source))
             return new { ok = false, message = "Open the relevant VNDRLY workspace page first." };
+        if (value.Length > 0 || controlId.StartsWith("staff-", StringComparison.Ordinal) || controlId.StartsWith("employee-site-", StringComparison.Ordinal))
+            return await InvokeRegisteredStaffControl(controlId, value);
         var json = new JavaScriptSerializer();
         string script = @"(id=>{const e=document.getElementById(id)||Array.from(document.querySelectorAll('[data-testid]')).find(x=>x.getAttribute('data-testid')===id);
             if(!(e instanceof HTMLElement)||!e.getClientRects().length||e.matches(':disabled'))return false;
@@ -387,5 +393,66 @@ internal sealed partial class WorkHubDesk
         string result = await webView.ExecuteScriptAsync(script.Replace("JSONVALUE",json.Serialize(controlId)));
         return new { ok = result == "true", message = result == "true" ? "Focused the requested control." : "That control was not available." };
     }
+    // ExecuteScriptAsync returns immediately for a JS Promise. Store and poll one exact
+    // same-page receipt so native Ask V awaits the registered handler's canonical readback.
+    private async Task<object> InvokeRegisteredStaffControl(string controlId, string value)
+    {
+        if (webStaffControlBusy) return new { ok = false, message = "A reviewed staff control is still in progress." };
+        if (controlId.Length > 300 || value.Length > 4000) return new { ok = false, message = "The staff control instruction is too long." };
+        var session = desktopSession;
+        var scope = StaffScope(session);
+        var page = webView.Source.AbsoluteUri;
+        var request = "__vndrlyNativeStaffResult_" + Guid.NewGuid().ToString("N");
+        var json = new JavaScriptSerializer();
+        webStaffControlBusy = true;
+        webStaffControlRequest = request;
+        try
+        {
+            if (scope != StaffScope(await api.Session()) || !ReferenceEquals(session, desktopSession))
+                return new { ok = false, message = "The active account or company changed. Review again." };
+            var input = json.Serialize(new { key = request, controlId, value, page });
+            var start = @"(i=>{
+                if(location.href!==i.page||typeof window.__vndrlyAskVStaffControl!=='function')return false;
+                window[i.key]={pending:true};
+                Promise.resolve().then(()=>window.__vndrlyAskVStaffControl(i.controlId,i.value)).then(result=>{
+                    if(location.href===i.page&&window[i.key])window[i.key]={pending:false,result};
+                },()=>{if(location.href===i.page&&window[i.key])window[i.key]={pending:false,result:{ok:false,message:'The registered staff control failed. The save result was not verified.'}};});
+                return true;
+            })(JSONVALUE)";
+            if (await webView.ExecuteScriptAsync(start.Replace("JSONVALUE", input)) != "true")
+                return new { ok = false, message = "No current registered staff control is available. Nothing was invoked." };
+            for (int attempt = 0; attempt < 300; attempt++)
+            {
+                if (closed || webStaffControlRequest != request || !WebWorkspaceOpen || !IsVndrlyWebUri(webView.Source) ||
+                    webView.Source.AbsoluteUri != page || !ReferenceEquals(session, desktopSession) || scope != StaffScope(desktopSession))
+                    return new { ok = false, message = "The workspace or company changed. The staff save result was not verified." };
+                var receipt = await webView.ExecuteScriptAsync("window[" + json.Serialize(request) + "]||null");
+                var parsed = json.DeserializeObject(receipt) as Dictionary<string, object>;
+                if (parsed != null && false.Equals(WorkHubApi.Get(parsed, "pending")))
+                {
+                    if (scope != StaffScope(await api.Session()) || webStaffControlRequest != request || !WebWorkspaceOpen || webView.Source.AbsoluteUri != page)
+                        return new { ok = false, message = "The account or workspace changed before completion was verified." };
+                    return WorkHubApi.Get(parsed, "result") ?? new { ok = false, message = "The staff control returned no verified result." };
+                }
+                await Task.Delay(100);
+            }
+            return new { ok = false, pending = true, message = "The staff control is still pending or its receipt was lost. The save result is unknown; inspect the staff profile before retrying." };
+        }
+        finally
+        {
+            if (webStaffControlRequest == request) webStaffControlRequest = null;
+            if (WebWorkspaceOpen && webView.Source.AbsoluteUri == page)
+                ForgetWebStaffReceipt(request);
+            webStaffControlBusy = false;
+        }
+    }
+
+    private void ForgetWebStaffReceipt(string request)
+    {
+        try { webView.ExecuteScriptAsync("delete window[" + new JavaScriptSerializer().Serialize(request) + "]").ContinueWith(task => { var ignored = task.Exception; }, TaskContinuationOptions.OnlyOnFaulted); }
+        catch (InvalidOperationException) { }
+        catch (System.Runtime.InteropServices.COMException) { }
+    }
+
 }
 

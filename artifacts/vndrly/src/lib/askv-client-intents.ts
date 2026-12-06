@@ -2,6 +2,7 @@ export type AskVClientIntent = {
   name: string;
   arguments?: Record<string, unknown>;
 };
+import { executeStaffProfileSave, staffProfileSaveOptions, staffProfileDraft, executeStaffProfileDraft } from "./askv-staff-profile-save";
 import { gateLogViewPath, waitForGateLogView, waitForGateMapView } from "@workspace/gate-booth";
 import { readAskVPageContext, readAskVWebControls, subscribeAskVPageContext } from "./askv-page-context";
 
@@ -33,6 +34,11 @@ export function clearAskVClientDrafts() { safetyDraft = null; }
 
 /** Gate Map acknowledgement requires its rendered page, not just pushState. */
 export async function applyAskVClientIntentVerified(intent: AskVClientIntent) {
+  if (intent.name === "focus_control" && intent.arguments?.controlId === "staff-profile-save") {
+    const matches = readAskVWebControls().filter(item => item.control.id === "staff-profile-save");
+    if (matches.length !== 1 || matches[0].control.disabled || !staffProfileSaveOptions(matches[0].element)) return {ok:false,message:"The current employee save control is unavailable."};
+    return executeStaffProfileSave(matches[0].element, intent.arguments.value);
+  }
   if (intent.name === "open_screen" && intent.arguments?.screen === "gate-log" && typeof intent.arguments.path === "string") {
     intent = { ...intent, arguments: { ...intent.arguments, path: gateLogViewPath(intent.arguments.path, readAskVPageContext(window.location.pathname)) } };
   }
@@ -96,6 +102,7 @@ export function applyAskVClientIntent(intent: AskVClientIntent): { ok: boolean; 
     const matches = readAskVWebControls().filter(item => item.control.id === args.controlId);
     if (matches.length !== 1 || matches[0].control.disabled) return { ok: false, message: 'That control is not available on the current screen.' };
     const { element, control } = matches[0];
+    if (args.value !== undefined && staffProfileDraft(element)) return executeStaffProfileDraft(element, args.value);
     if (args.value === undefined) {
       element.focus(); element.scrollIntoView?.({ block: 'center' });
       return { ok: true, message: 'Control highlighted. Nothing has been submitted.' };
@@ -146,3 +153,15 @@ export function applyAskVClientIntent(intent: AskVClientIntent): { ok: boolean; 
   }
   return { ok: false, message: 'This client capability is unavailable here.' };
 }
+
+/** V/WIN can await this narrow bridge; unregistered web controls are never executed. */
+declare global {
+  interface Window {
+    __vndrlyAskVStaffControl?: (controlId: string, value: string) => Promise<{ok:boolean;message:string}>;
+  }
+}
+if (typeof window !== "undefined") window.__vndrlyAskVStaffControl = async (controlId, value) => {
+  const matches = readAskVWebControls().filter(item=>item.control.id === controlId);
+  if (matches.length !== 1 || matches[0].control.disabled || !(staffProfileDraft(matches[0].element) || staffProfileSaveOptions(matches[0].element))) return {ok:false,message:"That registered employee control is unavailable in the current dialog."};
+  return applyAskVClientIntentVerified({name:"focus_control",arguments:{controlId,value}});
+};

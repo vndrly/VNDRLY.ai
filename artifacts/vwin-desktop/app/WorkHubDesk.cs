@@ -1134,7 +1134,7 @@ internal sealed partial class WorkHubDesk
         if (name == "open_trestle_board") { await OpenTrestleBoard(); return new { ok = true }; }
         if (name == "operate_vndrly_workspace") return await OperateWebWorkspace(arguments);
         if (name == "focus_control" && WebWorkspaceOpen)
-            return await FocusWebControl(WorkHubApi.Text(arguments, "controlId"));
+            return await FocusWebControl(WorkHubApi.Text(arguments, "controlId"), WorkHubApi.Text(arguments, "value"));
         if (name == "start_ticket_entry" || name == "launch_scanner")
             return await OpenWebWorkspace(WorkHubApi.Text(arguments, "path"));
         if (name == "open_screen")

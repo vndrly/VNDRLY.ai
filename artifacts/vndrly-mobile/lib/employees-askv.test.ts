@@ -5,7 +5,7 @@ describe("employee Ask V screen controls", () => {
   const push = vi.fn();
   const controls = employeeAskVControls({ allowed: true, loading: false, rows: [], push, refresh: vi.fn() });
   expect(controls.find(c => c.id === "add-employee")!.run()).toBe(true);
-  expect(push).toHaveBeenCalledWith("/onboarding?section=first-employee");
+  expect(push).toHaveBeenCalledWith("/staff-person?id=new");
   expect(employeeAskVControls({ allowed: false, loading: false, rows: [], push, refresh: vi.fn() }).find(c => c.id === "add-employee")!.run()).toMatch(/administrator/);
  });
  it("refuses unavailable rows and catches failed navigation", () => {

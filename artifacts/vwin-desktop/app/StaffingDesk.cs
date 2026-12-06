@@ -9,15 +9,18 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Web.Script.Serialization;
 
 internal sealed partial class WorkHubDesk
 {
     private static readonly string[] StaffRoles = { "office", "field_employee", "foreman", "gatekeeper", "gate_supervisor" };
     private sealed class StaffingPerson
     {
-        internal int Id, UserId;
-        internal string First, Last, Email, Phone, Job, Legacy, Employer, CompanyId, WorkerId, Enrollment;
-        internal bool Admin, Administrative;
+        internal int Id, UserId, AtomicId;
+        internal string First, Last, Email, Phone, Job, Photo, Legacy, Employer, CompanyId, WorkerId, Enrollment;
+        internal Dictionary<string, object> PendingBody;
+        internal string PendingDraft, PendingScope;
+        internal bool Admin, Administrative, CreationUnknown, PendingAccess;
         internal string[] Tags = new string[0], Roles = new string[0];
         internal int[] Sites = new int[0];
         internal string Name { get { return (First + " " + Last).Trim(); } }
@@ -30,7 +33,10 @@ internal sealed partial class WorkHubDesk
         internal string[] Roles;
         internal int[] Sites;
         internal bool AccessChanged, ProfileSaved;
-        internal int OriginalId, SavedId;
+        internal int OriginalId, SavedId, Vendor;
+        internal string Scope, Draft;
+        internal Dictionary<string, object> Baseline;
+        internal DateTime Expires;
     }
     private Border staffingSurface;
     private StackPanel staffingContents;
@@ -50,6 +56,7 @@ internal sealed partial class WorkHubDesk
     private readonly Dictionary<int, CheckBox> staffingSiteBoxes = new Dictionary<int, CheckBox>();
     private StaffingPerson staffingEdit;
     private StaffingReview staffingReview;
+    private bool staffingSaving;
     private bool StaffingIsOpen { get { return staffingSurface != null && staffingSurface.Visibility == Visibility.Visible; } }
 
     private void InitializeStaffing()
@@ -121,6 +128,7 @@ internal sealed partial class WorkHubDesk
 
     private async Task<string> OpenStaffing()
     {
+        if (staffingSaving) return "A staffing save is still in progress.";
         var session = desktopSession;
         var vendor = WorkHubApi.Number(session, "vendorId");
         if (vendor <= 0) return "This login has no active vendor company for the Staffing card.";
@@ -249,6 +257,7 @@ internal sealed partial class WorkHubDesk
 
     private void ShowStaffingRoster()
     {
+        if (staffingSaving) return;
         ClearStaffEditor();
         staffingContents.Children.Clear();
         var direct = staffingPeople.Where(person => !person.Managed).ToArray();
@@ -307,7 +316,7 @@ internal sealed partial class WorkHubDesk
             var label = person.Name + (string.IsNullOrEmpty(person.Job) ? "" : "  ·  " + person.Job);
             if (person.Managed) label += "  ·  " + (person.Roles.Length == 0 ? "No assigned role" : StaffRoleName(person.Roles[0])) +
                 (person.Enrollment == "claimed" ? "  ·  Accepted" : "");
-            var item = StaffButton(label, () => Task.FromResult(ShowStaffProfile(person)));
+            var item = StaffButton(label, () => LoadStaffProfile(person));
             item.HorizontalContentAlignment = HorizontalAlignment.Left;
             list.Children.Add(item);
         }
@@ -322,7 +331,10 @@ internal sealed partial class WorkHubDesk
     }
     private string StartEmployee(string requested)
     {
+        if (staffingSaving) return "A staffing save is still in progress.";
         if (!staffingCanEdit) return "This login can’t add employee profiles.";
+        var recovered = RestorePendingStaffing();
+        if (recovered != null) return recovered;
         var category = StaffRoles.FirstOrDefault(role => GateWords(StaffRoleName(role)) == GateWords(requested ?? ""));
         var team = GateWords(requested ?? "") == "team member";
         var fieldDuty = GateWords(requested ?? "");
@@ -337,6 +349,9 @@ internal sealed partial class WorkHubDesk
 
     private string StartContractor(string employer)
     {
+        if (staffingSaving) return "A staffing save is still in progress.";
+        var recovered = RestorePendingStaffing();
+        if (recovered != null) return recovered;
         string name;
         if (!staffingCanManageContractors || !staffingEmployers.TryGetValue(employer, out name))
             return "Choose an available managed subcontractor company first.";
@@ -344,8 +359,29 @@ internal sealed partial class WorkHubDesk
         return "Opened the new contract employee form for " + name + ".";
     }
 
+    private async Task<string> LoadStaffProfile(StaffingPerson person)
+    {
+        if (!person.Managed) { var recovered = RestorePendingStaffing(); if (recovered != null) return recovered; }
+        if (staffingSaving) return "A staffing save is still in progress.";
+        if (!person.Managed && person.Id > 0 && staffingCanEdit)
+        {
+            var scope = StaffScope(desktopSession);
+            var data = await api.StaffingRead("vendors/" + staffingVendor + "/staff-profile-actions?profileId=" + person.Id);
+            if (scope != StaffScope(desktopSession) || !StaffingIsOpen) return "The active company changed.";
+            var profile = WorkHubApi.Get(data, "profile") as Dictionary<string, object>;
+            var access = WorkHubApi.Get(data, "access") as Dictionary<string, object>;
+            if (WorkHubApi.Number(data, "vendorId") != staffingVendor || WorkHubApi.Number(profile, "id") != person.Id || access == null)
+                return "The exact canonical staff profile is not available.";
+            person.First = WorkHubApi.Text(profile, "firstName"); person.Last = WorkHubApi.Text(profile, "lastName");
+            person.Email = WorkHubApi.Text(profile, "email"); person.Phone = WorkHubApi.Text(profile, "phone"); person.Job = WorkHubApi.Text(profile, "jobTitle"); person.Photo = WorkHubApi.Text(profile, "photoUrl");
+            person.Tags = StaffValues<string>(profile, "roles").ToArray(); person.Roles = StaffValues<string>(access, "operationalRoles").ToArray(); person.Sites = StaffValues<int>(access, "siteLocationIds").ToArray(); person.Admin = true.Equals(WorkHubApi.Get(access, "isAdmin"));
+        }
+        return ShowStaffProfile(person);
+    }
+
     private string ShowStaffProfile(StaffingPerson person)
     {
+        if (staffingSaving) return "A staffing save is still in progress.";
         ClearStaffEditor();
         staffingEdit = person;
         staffingContents.Children.Clear();
@@ -402,7 +438,7 @@ internal sealed partial class WorkHubDesk
         if (writable)
         {
             var actions = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
-            actions.Children.Add(StaffButton("Review changes", () => Task.FromResult(PrepareStaffingReview())));
+            actions.Children.Add(StaffButton("Review changes", PrepareStaffingReview));
             staffingConfirm = StaffButton("Confirm save", SaveStaffingReview);
             staffingConfirm.Visibility = Visibility.Collapsed;
             actions.Children.Add(staffingConfirm);
@@ -439,10 +475,12 @@ internal sealed partial class WorkHubDesk
         if (staffingReviewText != null) staffingReviewText.Text = "";
     }
 
-    private string PrepareStaffingReview()
+    private async Task<string> PrepareStaffingReview()
     {
+        if (staffingSaving) return "A staffing save is still in progress.";
         var person = staffingEdit;
         if (person == null || staffingConfirm == null) return "Open an editable staffing profile first.";
+        if (person.CreationUnknown) return "The previous creation result is unknown. Refresh the roster before creating again.";
         string first = StaffField(person.Managed ? "name" : "first name");
         string last = person.Managed ? "" : StaffField("last name");
         string email = StaffField("email");
@@ -490,8 +528,20 @@ internal sealed partial class WorkHubDesk
                     roles.Contains("field_employee") || roles.Contains("foreman") ? "field" : "office");
         }
         bool accessChanged = !new HashSet<string>(person.Roles).SetEquals(roles) ||
-            !new HashSet<int>(person.Sites).SetEquals(sites) || person.Id == 0;
-        staffingReview = new StaffingReview { Record = person, Profile = payload, Roles = roles, Sites = sites, OriginalId = person.Id, AccessChanged = accessChanged };
+            !new HashSet<int>(person.Sites).SetEquals(sites) || person.Id == 0 || person.PendingAccess;
+        var reviewScope = StaffScope(desktopSession);
+        var draftStamp = StaffDraft();
+        Dictionary<string, object> baseline = null;
+        if (!person.Managed)
+        {
+            baseline = await api.StaffingRead("vendors/" + staffingVendor + "/staff-profile-actions?profileId=" + (person.Id > 0 ? person.Id.ToString() : "null"));
+            if (reviewScope != StaffScope(desktopSession) || staffingEdit != person || draftStamp != StaffDraft() || !StaffingIsOpen)
+                return "The staff draft or company changed. Review again.";
+            if (WorkHubApi.Number(baseline, "vendorId") != staffingVendor || WorkHubApi.Text(baseline, "fingerprint").Length == 0)
+                return "The canonical staff baseline is not available.";
+            payload["photoUrl"] = person.Photo;
+        }
+        staffingReview = new StaffingReview { Baseline = baseline, Record = person, Profile = payload, Roles = roles, Sites = sites, OriginalId = person.Id, AccessChanged = accessChanged, Vendor = staffingVendor, Scope = StaffScope(desktopSession), Draft = StaffDraft(), Expires = DateTime.UtcNow.AddMinutes(2) };
         var authorizedSites = person.Managed ? contractorSites : staffingSites;
         staffingReviewText.Text = "Review " + (person.Managed ? person.Employer + " contract employee " : "employee ") +
             (first + " " + last).Trim() + (email.Length == 0 ? "" : " · " + email) +
@@ -504,80 +554,243 @@ internal sealed partial class WorkHubDesk
         return staffingReviewText.Text + "\nConfirm to save.";
     }
 
+    private string StaffPendingKey()
+    {
+        return WorkHubApi.Number(desktopSession, "userId") + ":" + WorkHubApi.Number(desktopSession, "id") + ":" + staffingVendor + ":" + WorkHubApi.Number(desktopSession, "activeMembershipId");
+    }
+
+    private string RestorePendingStaffing()
+    {
+        var raw = StaffingPendingStore.Load(StaffPendingKey());
+        if (raw == null) return null;
+        var saved = new JavaScriptSerializer().DeserializeObject(raw) as Dictionary<string, object>;
+        if (WorkHubApi.Text(saved, "scope") != StaffScope(desktopSession))
+            return "An unresolved staff operation belongs to a changed account or role. Its identity is retained. Inspect the original profile before another create.";
+        if (WorkHubApi.Text(saved, "kind").Length > 0)
+        {
+            var legacyProfile = WorkHubApi.Get(saved, "profile") as Dictionary<string, object>;
+            var managed = WorkHubApi.Text(saved, "kind") == "managed";
+            var legacyPerson = new StaffingPerson { Id = WorkHubApi.Number(saved, "profileId"), UserId = WorkHubApi.Number(saved, "userId"),
+                CompanyId = WorkHubApi.Text(saved, "companyId"), Employer = WorkHubApi.Text(saved, "employer"), WorkerId = WorkHubApi.Text(saved, "workerId"),
+                Admin = true.Equals(WorkHubApi.Get(saved, "admin")), First = WorkHubApi.Text(legacyProfile, managed ? "name" : "firstName"), Last = managed ? "" : WorkHubApi.Text(legacyProfile, "lastName"),
+                Email = WorkHubApi.Text(legacyProfile, "email"), Phone = WorkHubApi.Text(legacyProfile, "phone"), Job = WorkHubApi.Text(legacyProfile, "jobTitle"),
+                Photo = WorkHubApi.Text(legacyProfile, "photoUrl"), Tags = StaffValues<string>(legacyProfile, "roles").ToArray(),
+                Roles = StaffValues<string>(saved, "roles").ToArray(), Sites = StaffValues<int>(saved, "sites").ToArray() };
+            if (true.Equals(WorkHubApi.Get(saved, "unknown")) && (managed ? string.IsNullOrEmpty(legacyPerson.WorkerId) : legacyPerson.Id <= 0))
+            {
+                if (managed) legacyPerson.CreationUnknown = true;
+                else
+                {
+                    // Only an existing account's exact canonical user linkage can
+                    // identify this separate path. Contractor names are not provenance.
+                    var matches = staffingPeople.Where(row => !row.Managed && legacyPerson.UserId > 0 &&
+                        row.UserId == legacyPerson.UserId && row.Email == legacyPerson.Email).ToArray();
+                    if (matches.Length == 1) legacyPerson.Id = matches[0].Id;
+                    else legacyPerson.CreationUnknown = true;
+                }
+            }
+            ShowStaffProfile(legacyPerson);
+            return legacyPerson.CreationUnknown ? "The prior contractor or account-link result is unknown. Refresh the roster; no new creation is allowed until the exact saved record is identified." :
+                "Restored the original contractor or existing-account profile. Review the exact saved identity before continuing.";
+        }
+        var body = WorkHubApi.Get(saved, "body") as Dictionary<string, object>;
+        var profile = WorkHubApi.Get(body, "profile") as Dictionary<string, object>;
+        var access = WorkHubApi.Get(body, "access") as Dictionary<string, object>;
+        var draft = WorkHubApi.Text(saved, "draft");
+        var original = new JavaScriptSerializer().DeserializeObject(draft) as Dictionary<string, object>;
+        var identity = WorkHubApi.Get(original, "person") as Dictionary<string, object>;
+        if (profile == null || access == null || WorkHubApi.Text(body, "operationId").Length == 0)
+            throw new InvalidOperationException("The pending staff operation checkpoint is invalid. No new create can be sent.");
+        var person = new StaffingPerson { Id = WorkHubApi.Number(body, "profileId"), UserId = WorkHubApi.Number(identity, "UserId"), Admin = true.Equals(WorkHubApi.Get(identity, "Admin")),
+            First = WorkHubApi.Text(profile, "firstName"), Last = WorkHubApi.Text(profile, "lastName"), Email = WorkHubApi.Text(profile, "email"),
+            Phone = WorkHubApi.Text(profile, "phone"), Job = WorkHubApi.Text(profile, "jobTitle"), Photo = WorkHubApi.Text(profile, "photoUrl"),
+            Tags = StaffValues<string>(profile, "roles").ToArray(), Roles = StaffValues<string>(access, "operationalRoles").ToArray(), Sites = StaffValues<int>(access, "siteLocationIds").ToArray(),
+            PendingBody = body, PendingDraft = draft, PendingScope = WorkHubApi.Text(saved, "scope") };
+        ShowStaffProfile(person);
+        foreach (var field in WorkHubApi.Rows(original, "fields"))
+        {
+            TextBox input;
+            if (staffingFields.TryGetValue(WorkHubApi.Text(field, "key"), out input)) input.Text = WorkHubApi.Text(field, "value");
+        }
+        return "Restored the exact unresolved staff draft. Review it to inspect the original operation before any retry.";
+    }
+
+    private void SaveLegacyStaffCheckpoint(StaffingReview review, bool unknown)
+    {
+        var person = review.Record;
+        var checkpointProfile = new Dictionary<string, object>(review.Profile);
+        if (person.Managed) { checkpointProfile["name"] = StaffField("name"); checkpointProfile["email"] = StaffField("email"); }
+        StaffingPendingStore.Save(StaffPendingKey(), new JavaScriptSerializer().Serialize(new {
+            scope = review.Scope, kind = person.Managed ? "managed" : "account", profile = checkpointProfile,
+            profileId = person.Id, userId = person.UserId, companyId = person.CompanyId, employer = person.Employer,
+            workerId = person.WorkerId, admin = person.Admin, roles = review.Roles, sites = review.Sites, unknown
+        }));
+    }
+
+    private static string StaffScope(Dictionary<string, object> session)
+    {
+        var scope = new Dictionary<string, object>();
+        foreach (var key in new[] { "userId", "id", "activeMembershipId", "vendorId", "partnerId", "role", "vendorRole", "sv", "sessionVersion", "membershipRole", "iat", "requiresContextChoice", "mustChangePassword", "availableMemberships" })
+            scope[key] = WorkHubApi.Get(session, key);
+        return new JavaScriptSerializer().Serialize(scope);
+    }
+
+    private string StaffDraft()
+    {
+        return new JavaScriptSerializer().Serialize(new {
+            fields = staffingFields.OrderBy(pair => pair.Key).Select(pair => new { key = pair.Key, value = pair.Value.Text }).ToArray(),
+            roles = staffingRoleBoxes.Where(pair => pair.Value.IsChecked == true).Select(pair => pair.Key).OrderBy(value => value).ToArray(),
+            sites = staffingSiteBoxes.Where(pair => pair.Value.IsChecked == true).Select(pair => pair.Key).OrderBy(value => value).ToArray(),
+            person = staffingEdit == null ? null : new { staffingEdit.Id, staffingEdit.UserId, staffingEdit.CompanyId, staffingEdit.WorkerId, staffingEdit.Admin, staffingEdit.Tags }
+        });
+    }
+
+    private bool StaffReviewCurrent(StaffingReview review)
+    {
+        return !closed && StaffingIsOpen && ReferenceEquals(review.Record, staffingEdit) &&
+            review.Vendor == staffingVendor && review.Scope == StaffScope(desktopSession);
+    }
+
+    private async Task<bool> StaffReadback(StaffingReview review)
+    {
+        var person = review.Record;
+        if (person.Managed)
+        {
+            var managed = await api.StaffingRead("vendors/" + review.Vendor + "/managed-subcontractors");
+            var employer = WorkHubApi.Rows(managed, "items").FirstOrDefault(row => WorkHubApi.Text(row, "id") == person.CompanyId);
+            var worker = WorkHubApi.Rows(employer, "workers").FirstOrDefault(row => WorkHubApi.Text(row, "id") == person.WorkerId);
+            return worker != null && WorkHubApi.Text(worker, "role") == review.Roles[0] &&
+                new HashSet<int>(review.Sites).SetEquals(StaffValues<int>(worker, "siteIds")) &&
+                (!review.Profile.ContainsKey("name") || WorkHubApi.Text(worker, "name") == Convert.ToString(review.Profile["name"])) &&
+                (!review.Profile.ContainsKey("email") || WorkHubApi.Text(worker, "email") == Convert.ToString(review.Profile["email"]));
+        }
+        var canonical = await api.StaffingRead("vendors/" + review.Vendor + "/staff-profile-actions?profileId=" + (person.AtomicId > 0 ? person.AtomicId : person.Id));
+        var expectedId = person.AtomicId > 0 ? person.AtomicId : person.Id;
+        if (WorkHubApi.Number(canonical, "vendorId") != review.Vendor || WorkHubApi.Number(canonical, "profileId") != expectedId) return false;
+        var saved = WorkHubApi.Get(canonical, "profile") as Dictionary<string, object>;
+        var savedAccess = WorkHubApi.Get(canonical, "access") as Dictionary<string, object>;
+        return saved != null && savedAccess != null &&
+            new[] { "firstName", "lastName", "email", "phone", "jobTitle", "photoUrl" }.All(key => WorkHubApi.Text(saved, key) == Convert.ToString(review.Profile[key])) &&
+            new HashSet<string>(person.Tags).SetEquals(StaffValues<string>(saved, "roles")) &&
+            true.Equals(WorkHubApi.Get(savedAccess, "isAdmin")) == person.Admin &&
+            new HashSet<string>(review.Roles).SetEquals(StaffValues<string>(savedAccess, "operationalRoles")) &&
+            new HashSet<int>(review.Sites).SetEquals(StaffValues<int>(savedAccess, "siteLocationIds"));
+    }
+
     private async Task<string> SaveStaffingReview()
     {
+        if (staffingSaving) return "A staffing save is still in progress.";
         var review = staffingReview;
-        var session = desktopSession;
-        if (review == null || !StaffingIsOpen || review.Record != staffingEdit)
-            return "There’s no staffing review to save.";
-        if (WorkHubApi.Number(session, "vendorId") != staffingVendor || !SameCompany(session, await api.Session()))
-            return staffingStatus.Text = "The active company changed. Reopen Staffing.";
-        var prefix = "vendors/" + staffingVendor + "/";
+        staffingReview = null; // Consume before any asynchronous operation.
+        if (review == null || review.Expires <= DateTime.UtcNow || !StaffReviewCurrent(review) || review.Draft != StaffDraft())
+            return "There is no unchanged current staffing review. Review the draft again.";
+        staffingSaving = true;
+        staffingContents.IsEnabled = false;
         var person = review.Record;
-        var patch = new HttpMethod("PATCH");
         var create = person.Managed ? string.IsNullOrEmpty(person.WorkerId) : person.Id == 0;
+        var creationStarted = false;
+        var accessWritten = false;
         staffingConfirm.Visibility = Visibility.Collapsed;
         try
         {
-            if (!person.Managed && review.OriginalId > 0 && review.AccessChanged)
+            if (review.Scope != StaffScope(await api.Session()) || !StaffReviewCurrent(review))
+                return staffingStatus.Text = "The account, role or active company changed. Reopen Staffing.";
+            var prefix = "vendors/" + review.Vendor + "/";
+            if (!person.Managed && person.Id == 0 && person.UserId > 0)
             {
-                var access = await api.PeopleAccess(staffingVendor);
-                var current = WorkHubApi.Rows(access, "people")
-                    .FirstOrDefault(row => WorkHubApi.Number(row, "vendorPeopleId") == review.OriginalId);
-                if (current == null || !new HashSet<string>(person.Roles).SetEquals(StaffValues<string>(current, "operationalRoles")) ||
-                    !new HashSet<int>(person.Sites).SetEquals(StaffValues<int>(current, "siteLocationIds")))
+                var access = await api.PeopleAccess(review.Vendor); // Recheck permission even for a new profile.
+                if (!StaffReviewCurrent(review)) return "The staffing screen changed. Nothing further was saved.";
+                if (review.OriginalId > 0)
                 {
-                    staffingReview = null;
-                    return staffingStatus.Text = "The employee’s role or site access changed. Refresh before saving.";
+                    var baseline = WorkHubApi.Rows(access, "people").FirstOrDefault(row => WorkHubApi.Number(row, "vendorPeopleId") == review.OriginalId);
+                    if ((baseline == null && !person.PendingAccess) || (baseline != null && (!new HashSet<string>(person.Roles).SetEquals(StaffValues<string>(baseline, "operationalRoles")) ||
+                        !new HashSet<int>(person.Sites).SetEquals(StaffValues<int>(baseline, "siteLocationIds")) || true.Equals(WorkHubApi.Get(baseline, "isAdmin")) != person.Admin)))
+                        return staffingStatus.Text = "The employee's role or site access changed. Refresh before saving.";
                 }
             }
             if (person.Managed)
             {
-                await api.StaffingSave(prefix + "managed-subcontractors/" + Uri.EscapeDataString(person.CompanyId) + "/workers" +
-                    (create ? "" : "/" + Uri.EscapeDataString(person.WorkerId)), review.Profile, create ? HttpMethod.Post : patch);
+                creationStarted = create;
+                SaveLegacyStaffCheckpoint(review, create);
+                var saved = await api.StaffingSave(prefix + "managed-subcontractors/" + Uri.EscapeDataString(person.CompanyId) + "/workers" +
+                    (create ? "" : "/" + Uri.EscapeDataString(person.WorkerId)), review.Profile, create ? HttpMethod.Post : new HttpMethod("PATCH"));
+                if (create)
+                {
+                    person.WorkerId = WorkHubApi.Text(saved, "id");
+                    if (person.WorkerId.Length == 0) { person.CreationUnknown = true; return staffingStatus.Text = "No saved contractor ID was returned. Refresh the roster before trying again."; }
+                    review.ProfileSaved = true;
+                    SaveLegacyStaffCheckpoint(review, false);
+                }
             }
             else
             {
-                if (!review.ProfileSaved)
+                if (person.Id == 0 && person.UserId > 0)
                 {
-                    var path = person.Id > 0 ? prefix + "contacts/" + person.Id :
-                        person.UserId > 0 ? prefix + "staff-profile-from-account/" + person.UserId : prefix + "contacts";
-                    var saved = await api.StaffingSave(path, review.Profile, create ? HttpMethod.Post : patch);
-                    review.SavedId = WorkHubApi.Number(saved, "id");
-                    if (review.SavedId <= 0)
-                    {
-                        staffingReview = null;
-                        return staffingStatus.Text = "VNDRLY did not return a saved profile ID. Refresh the roster before retrying.";
-                    }
+                    creationStarted = true;
+                    SaveLegacyStaffCheckpoint(review, true);
+                    var linked = await api.StaffingSave(prefix + "staff-profile-from-account/" + person.UserId, review.Profile, HttpMethod.Post);
+                    person.Id = WorkHubApi.Number(linked, "id");
+                    if (person.Id <= 0) { person.CreationUnknown = true; return "Existing-account profile linking was not confirmed. Refresh the roster."; }
                     review.ProfileSaved = true;
-                    person.Id = review.SavedId;
+                    person.PendingAccess = true;
+                    SaveLegacyStaffCheckpoint(review, false);
+                    await api.StaffingSave(prefix + "people/" + person.Id + "/access", new { operationalRoles = review.Roles, siteLocationIds = review.Sites }, HttpMethod.Put);
+                    accessWritten = true;
                 }
-                if (review.AccessChanged)
-                    await api.StaffingSave(prefix + "people/" + review.SavedId + "/access",
-                        new { operationalRoles = review.Roles, siteLocationIds = review.Sites }, HttpMethod.Put);
+                else
+                {
+                    if (person.PendingBody != null && (person.PendingDraft != review.Draft || person.PendingScope != review.Scope))
+                        return "An earlier staff save is unresolved. Restore its exact reviewed draft before retrying.";
+                    if (person.PendingBody == null)
+                    {
+                        var profile = new Dictionary<string, object>(review.Profile);
+                        profile.Remove("vendorRole");
+                        person.PendingBody = new Dictionary<string, object> { { "operationId", Guid.NewGuid().ToString() }, { "profileId", person.Id > 0 ? (object)person.Id : null },
+                            { "expectedFingerprint", WorkHubApi.Text(review.Baseline, "fingerprint") }, { "profile", profile }, { "access", new { operationalRoles = review.Roles, siteLocationIds = review.Sites } } };
+                        person.PendingDraft = review.Draft; person.PendingScope = review.Scope;
+                    }
+                    StaffingPendingStore.Save(StaffPendingKey(), new JavaScriptSerializer().Serialize(new { scope = person.PendingScope, draft = person.PendingDraft, body = person.PendingBody }));
+                    var receipt = await api.StaffingRead(prefix + "staff-profile-actions?operationId=" + WorkHubApi.Text(person.PendingBody, "operationId"));
+                    Dictionary<string, object> result;
+                    if (WorkHubApi.Text(receipt, "status") == "committed") result = WorkHubApi.Get(receipt, "result") as Dictionary<string, object>;
+                    else result = await api.StaffingSave(prefix + "staff-profile-actions", person.PendingBody, HttpMethod.Post);
+                    var savedId = WorkHubApi.Number(result, "profileId");
+                    if (WorkHubApi.Text(result, "status") != "committed" || savedId <= 0 || (person.Id > 0 && person.Id != savedId))
+                        return "The atomic staff save is not confirmed. Retry checks the same original operation.";
+                    person.AtomicId = savedId; review.SavedId = savedId; review.ProfileSaved = true;
+                    accessWritten = true;
+                }
             }
+            if (!StaffReviewCurrent(review) || !await StaffReadback(review) || review.Scope != StaffScope(await api.Session()) || !StaffReviewCurrent(review))
+                return staffingStatus.Text = "The saved profile and access could not be verified against the reviewed changes. Review and retry; the saved ID is retained.";
+            StaffingPendingStore.Clear(StaffPendingKey());
+            if (person.AtomicId > 0) person.Id = person.AtomicId;
+            person.Roles = review.Roles; person.Sites = review.Sites; person.PendingBody = null;
+            staffingSaving = false;
+            await OpenStaffing();
+            return staffingStatus.Text = person.Managed ? "Contract employee saved and verified." : "Employee profile and access saved and verified. No invitation was sent.";
         }
         catch (WorkHubRequestException error)
         {
+            if (creationStarted && !review.ProfileSaved) person.CreationUnknown = true;
+            if (error.Code == "staff_profile.stale_review_read_again") { StaffingPendingStore.Clear(StaffPendingKey()); person.PendingBody = null; return staffingStatus.Text = "The canonical staff record changed. No changes were saved. Review again."; }
             if (error.Status == HttpStatusCode.Unauthorized) throw;
-            staffingConfirm.Visibility = Visibility.Visible;
-            return staffingStatus.Text = review.ProfileSaved ? "The profile saved, but VNDRLY did not save the role or site access. Review before retrying." :
-                "VNDRLY did not accept the staffing changes. Review the profile and permissions before retrying.";
+            return staffingStatus.Text = review.ProfileSaved ? "Profile saved; access or readback was not confirmed. Review again; retry uses the same profile." :
+                person.PendingBody != null ? "Atomic staff save not confirmed. Review and retry the same original operation." : person.CreationUnknown ? "Creation result is unknown. Refresh the roster before creating again." : "VNDRLY did not accept the staffing changes. Review again before retrying.";
         }
-        catch (TaskCanceledException)
+        catch (Exception error)
         {
-            staffingReview = null;
-            return staffingStatus.Text = "The save result could not be verified. Refresh the roster before trying again.";
+            if (!(error is TaskCanceledException) && !(error is HttpRequestException)) throw;
+            if (creationStarted && !review.ProfileSaved) person.CreationUnknown = true;
+            return staffingStatus.Text = review.ProfileSaved ? "Profile saved; the remaining result is unknown. Review again; retry uses the same profile." :
+                "The save result is unknown. Refresh the roster before creating again.";
         }
-        catch (HttpRequestException)
+        finally
         {
-            staffingReview = null;
-            return staffingStatus.Text = "The save result could not be verified. Refresh the roster before trying again.";
+            if (accessWritten) { person.PendingAccess = false; person.Roles = review.Roles; person.Sites = review.Sites; }
+            staffingSaving = false;
+            staffingContents.IsEnabled = true;
         }
-        staffingReview = null;
-        var summary = person.Managed ? "Contract employee saved." : "Employee profile saved.";
-        await OpenStaffing();
-        return staffingStatus.Text = summary;
     }
 
     private object StaffingVoiceContext()
@@ -590,6 +803,7 @@ internal sealed partial class WorkHubDesk
 
     private async Task<string> ExecuteStaffingIntent(AskVNavigationIntent intent)
     {
+        if (staffingSaving) return "A staffing save is still in progress.";
         switch (intent.Action)
         {
             case "staffing close":
@@ -600,7 +814,7 @@ internal sealed partial class WorkHubDesk
                 if (!StaffingIsOpen) return "There’s no staffing edit open.";
                 ShowStaffingRoster();
                 return "Returned to the Staffing roster.";
-            case "staffing review": return PrepareStaffingReview();
+            case "staffing review": return await PrepareStaffingReview();
             case "staffing confirm": return await SaveStaffingReview();
             case "staffing edit fields": return UpdateStaffingField(intent.Target, intent.Choice);
         }
@@ -641,11 +855,12 @@ internal sealed partial class WorkHubDesk
         var profiles = staffingPeople.Where(person => GateWords(person.Name) == target ||
             (person.Email != null && GateWords(person.Email) == target)).ToArray();
         if (profiles.Length == 0) profiles = staffingPeople.Where(person => GateWords(person.Name).Contains(target)).ToArray();
-        return profiles.Length == 1 ? ShowStaffProfile(profiles[0]) : "Choose one employee from the Staffing roster.";
+        return profiles.Length == 1 ? await LoadStaffProfile(profiles[0]) : "Choose one employee from the Staffing roster.";
     }
 
     private string UpdateStaffingField(string target, string choice)
     {
+        if (staffingSaving) return "A staffing save is still in progress.";
         if (staffingEdit == null || staffingConfirm == null) return "Open an editable staffing profile first.";
         var field = GateWords(target ?? "");
         if (string.IsNullOrWhiteSpace(choice)) return "What value should I enter?";

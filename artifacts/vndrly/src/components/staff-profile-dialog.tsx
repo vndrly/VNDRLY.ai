@@ -1,3 +1,5 @@
+import { useAuth } from "@/hooks/use-auth";
+import { registerStaffProfileSave, registerStaffProfileDraft } from "@/lib/askv-staff-profile-save";
 import { staffAuthorizationSites } from "@/lib/warwick-gate-label";
 import { companyRoleOptions, currentRoleLabel, loadStaffRoleCatalog, type CompanyStaffRoleCatalog } from "@/lib/staff-role-catalog";
 import { useEffect, useRef, useState } from "react";
@@ -35,7 +37,7 @@ type Form = { firstName: string; lastName: string; email: string; phone: string;
 const jsonRequest = async (url: string, method = "GET", body?: unknown) => {
   const response = await fetch(url, { method, credentials: "include", headers: { "Content-Type": "application/json" }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
   const data = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(data?.error ?? "Unable to save employee profile");
+  if (!response.ok) throw Object.assign(new Error(data?.error ?? "Unable to save employee profile"), { status: response.status });
   return data;
 };
 
@@ -45,6 +47,12 @@ export default function StaffProfileDialog({ open, onOpenChange, vendorId, perso
   nextSteps?: { siteName: string; onReturn: () => void };
 }) {
   const cache = useQueryClient(), { toast } = useToast();
+  const {user, isLoading: authLoading} = useAuth();
+  const actorKey = !authLoading && user && !user.offlineOnly && !user.requiresContextChoice ? JSON.stringify({userId:user.userId,role:user.role,vendorId:user.vendorId,partnerId:user.partnerId,vendorPeopleId:user.vendorPeopleId,vendorRole:user.vendorRole,activeMembershipId:user.activeMembershipId,iat:user.iat,membership:user.availableMemberships?.find(membership=>membership.id===user.activeMembershipId)}) : null;
+  const actionPath = `/api/vendors/${vendorId}/staff-profile-actions`;
+  const operationScope = user ? `vndrly:staff-profile-pending:${user.userId}:${vendorId}` : null;
+  const [canonical, setCanonical] = useState<any>(null);
+  const readCanonical = async (id: number | null) => { const value = await jsonRequest(`${actionPath}?profileId=${id}`); if (!value?.ok || !value.fingerprint || !value.actor) throw new Error("Unable to verify the current employee save context"); if (!user || value.actor.userId !== user.userId || value.actor.activeMembershipId !== user.activeMembershipId || value.actor.vendorId !== vendorId || value.actor.role !== user.role || user.role === "vendor" && user.vendorId !== vendorId) throw new Error("The authenticated employee save actor or membership changed. Reload the company context"); return value; };
   const { data: vendor } = useGetVendor(vendorId, { query: { enabled: open && !!vendorId, queryKey: getGetVendorQueryKey(vendorId) } });
   const isGateGo = vendor?.name?.trim().toLowerCase() === "gatego";
   const jobTitleFor = (title: string) => isGateGo && /^gate\s+attendant$/i.test(title.trim()) ? "Gatekeeper" : title;
@@ -58,6 +66,11 @@ export default function StaffProfileDialog({ open, onOpenChange, vendorId, perso
   const [employeeId, setEmployeeId] = useState<number | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState("");
   const [profileSavedForGuide, setProfileSavedForGuide] = useState(false);
   const [savedLinkedUserId, setSavedLinkedUserId] = useState<number | null>(null);
+  const saveButton = useRef<HTMLButtonElement>(null), formElement = useRef<HTMLFormElement>(null), saveLock = useRef(false);
+  const saveContext = JSON.stringify({open,actorKey,vendorId,personId:person?.id,account:person?.accountUserId,form,access,catalog});
+  const currentSaveContext = useRef(saveContext);
+  currentSaveContext.current = saveContext;
+  useEffect(() => () => { currentSaveContext.current = "closed"; }, []);
   const baseline = useRef(""), originalAccess = useRef<Access | null>(null);
   const dirty = !!form && baseline.current !== JSON.stringify({ form, access });
   useUnsavedChanges(open && dirty);
@@ -67,26 +80,20 @@ export default function StaffProfileDialog({ open, onOpenChange, vendorId, perso
   useEffect(() => {
     if (!open) return;
     let live = true;
-    setForm(null); setAccess(null); setError(""); setEmployeeId(person?.id || null); setProfileSavedForGuide(false); setSavedLinkedUserId(person?.userId ?? person?.accountUserId ?? null);
+    setForm(null); setAccess(null); setCanonical(null); setError(""); setEmployeeId(person?.id || null); setProfileSavedForGuide(false); setSavedLinkedUserId(person?.userId ?? person?.accountUserId ?? null);
     void (async () => {
       try {
-        const [accessData, loadedCatalog] = await Promise.all([jsonRequest(`/api/vendors/${vendorId}/people-access`), loadStaffRoleCatalog(vendorId)]);
+        if (!actorKey) throw new Error("A current online company session is required");
+        const [accessData, loadedCatalog, snapshot] = await Promise.all([jsonRequest(`/api/vendors/${vendorId}/people-access`), loadStaffRoleCatalog(vendorId), readCanonical(person?.id || null)]);
         const loadedRoles = companyRoleOptions(operations, loadedCatalog);
         const loadedDefinition = (label: string) => loadedRoles.find(role => role.label === label);
-        let saved = person;
-        if (person?.id) {
-          const [office, field] = await Promise.all([
-            jsonRequest(`/api/vendor-contacts?vendorId=${vendorId}`),
-            jsonRequest(`/api/field-employees?vendorId=${vendorId}&includeInactive=true`),
-          ]);
-          saved = [...office, ...field].find((row: StaffProfilePerson) => row.id === person.id && row.vendorId === vendorId);
-          if (!saved) throw new Error("This employee is no longer available in this company.");
-        }
+        const saved = person?.id ? snapshot.profile : person;
+        if (person?.id && (!saved || saved.id !== person.id || saved.vendorId !== vendorId)) throw new Error("This employee is no longer available in this company.");
         const requestedRole = currentRoleLabel(defaultRole ?? (defaultType === "Field Employee" ? "Field Worker" : defaultType), loadedCatalog);
         const initialRole = loadedRoles.some(role => role.label === requestedRole) ? requestedRole : defaultType === "Office Staff" ? "Office Staff" : loadedRoles.find(role => role.area !== "office")?.label ?? "Office Staff";
         const type = saved ? staffTypeFor(saved) : loadedDefinition(initialRole)?.type ?? defaultType;
-        const stored = accessData.people.find((row: { vendorPeopleId: number }) => row.vendorPeopleId === saved?.id);
-        const nextAccess: Access = stored ? structuredClone(stored) : { isAdmin: !!saved?.isCompanyAdmin || saved?.vendorRole === "admin", operationalRoles: saved ? legacyStaffAccess(saved.vendorRole) : loadedDefinition(initialRole)?.access ?? defaultStaffAccess(type), siteLocationIds: [] };
+        const stored = saved?.id ? snapshot.access : null;
+        let nextAccess: Access = stored ? structuredClone(stored) : { isAdmin: !!saved?.isCompanyAdmin || saved?.vendorRole === "admin", operationalRoles: saved ? legacyStaffAccess(saved.vendorRole) : loadedDefinition(initialRole)?.access ?? defaultStaffAccess(type), siteLocationIds: [] };
         const eligibleSites: Array<{ id: number; name: string; partnerName?: string | null }> = accessData.eligibleSites;
         const profileSites = staffAuthorizationSites(vendorId, eligibleSites);
         const initialAccess = structuredClone(nextAccess);
@@ -97,43 +104,104 @@ export default function StaffProfileDialog({ open, onOpenChange, vendorId, perso
         for (const [permission, label] of [["office", "Office Staff"], ["foreman", "Foreman"], ["gate_supervisor", "Gate Supervisor"], ["gatekeeper", "Gatekeeper"], ["field_employee", "Field Worker"]] as const) {
           if (nextAccess.operationalRoles.includes(permission) && !primaryAccess.includes(permission) && !duties.includes(label)) duties.push(label);
         }
-        const nextForm: Form = { firstName: saved?.firstName ?? "", lastName: saved?.lastName ?? "", email: saved?.email ?? "", phone: saved?.phone ?? "", jobTitle: primaryRole, photoUrl: saved?.photoUrl ?? null, roles: saved?.roles ?? (defaultRole === "Team Member" ? ["Administrative Team"] : []), vendorRole: saved?.vendorRole ?? (type === "Office Staff" ? "office" : type === "Gatekeeper" ? "gatekeeper" : "field"), staffType: type, duties };
+        let nextForm: Form = { firstName: saved?.firstName ?? "", lastName: saved?.lastName ?? "", email: saved?.email ?? "", phone: saved?.phone ?? "", jobTitle: primaryRole, photoUrl: saved?.photoUrl ?? null, roles: saved?.roles ?? (defaultRole === "Team Member" ? ["Administrative Team"] : []), vendorRole: saved?.vendorRole ?? (type === "Office Staff" ? "office" : type === "Gatekeeper" ? "gatekeeper" : "field"), staffType: type, duties };
+        const unresolved = operationScope ? JSON.parse(localStorage.getItem(operationScope) || "null") : null;
+        if (unresolved?.userId === user?.userId && unresolved.vendorId === vendorId && unresolved.targetPersonId === (person?.id || null) && unresolved.accountUserId === (person?.accountUserId ?? null) && unresolved.form && unresolved.body?.access) {
+          nextForm = unresolved.form;
+          nextAccess = {...unresolved.body.access,isAdmin:unresolved.isAdmin};
+        }
         if (!live) return;
-        setCatalog(loadedCatalog); setSites(profileSites); setAccess(nextAccess); originalAccess.current = initialAccess;
+        setCanonical(snapshot); setCatalog(loadedCatalog); setSites(profileSites); setAccess(nextAccess); originalAccess.current = initialAccess;
         setForm(nextForm); baseline.current = JSON.stringify({ form: nextForm, access: initialAccess });
       } catch (cause) { if (live) setError(cause instanceof Error ? cause.message : "Unable to load employee profile"); }
     })();
     return () => { live = false; };
-  }, [open, vendorId, person?.id, defaultSiteId, defaultType, defaultRole, isGateGo, operationCategories?.join(",")]);
+  }, [open, actorKey, vendorId, person?.id, defaultSiteId, defaultType, defaultRole, isGateGo, operationCategories?.join(",")]);
 
-  const save = async (event: React.FormEvent) => {
-    event.preventDefault(); if (!form || !access) return;
-    setBusy(true); setError("");
-    let savedId = employeeId;
-    let profileSaved = false;
-    try {
-      const duties = [...new Set([...form.duties, ...companyRoles.filter(role => role.label === form.jobTitle).map(role => role.label)])];
-      const payload = { jobTitle: jobTitleFor(form.jobTitle), firstName: form.firstName, lastName: form.lastName, email: form.email, phone: stripPhone(form.phone) || null, photoUrl: form.photoUrl, roles: staffRolesFor(form.staffType, duties, form.roles, catalogLabels) };
-      // Do not submit the stale legacy role on edits: access replacement
-      // maintains its projection and existing membership privileges.
-      const path = !savedId && person?.accountUserId ? `/api/vendors/${vendorId}/staff-profile-from-account/${person.accountUserId}` : `/api/vendors/${vendorId}/contacts${savedId ? `/${savedId}` : ""}`;
-      const result = await jsonRequest(path, savedId ? "PATCH" : "POST", savedId ? payload : { ...payload, vendorRole: form.staffType === "Office Staff" ? "office" : form.staffType === "Gatekeeper" ? "gatekeeper" : "field" });
-      if (!Number.isSafeInteger(result?.id) || result.id <= 0) throw new Error("The server did not return the saved profile ID. Refresh before retrying.");
-      savedId = result.id; profileSaved = true; setEmployeeId(savedId);
-      if (!person?.id || JSON.stringify(access) !== JSON.stringify(originalAccess.current)) {
-        await jsonRequest(`/api/vendors/${vendorId}/people/${savedId}/access`, "PUT", { operationalRoles: access.operationalRoles, siteLocationIds: access.siteLocationIds });
-      }
-      originalAccess.current = access; baseline.current = JSON.stringify({ form, access }); invalidate();
-      setProfileSavedForGuide(true); setSavedLinkedUserId(result.userId ?? person?.userId ?? person?.accountUserId ?? null);
-      onSaved?.({ id: result.id, vendorId, firstName: form.firstName, lastName: form.lastName, userId: result.userId ?? person?.userId ?? null, access: structuredClone(access) });
-      toast({ title: person ? "Employee profile saved" : "Staff profile created" });
-      // Stay open after creation so login and certifications use the same ID.
-      if (person && !nextSteps) onOpenChange(false);
-    } catch (cause) {
-      invalidate();
-      setError(`${cause instanceof Error ? cause.message : "Unable to save"}${profileSaved ? ". Profile details were saved, but permissions were not saved. Review and retry; the same profile will be used." : ""}`);
-    } finally { setBusy(false); }
+  const profileForSave = () => {
+    if (!form) return null;
+    const duties = [...new Set([...form.duties,...companyRoles.filter(role=>role.label===form.jobTitle).map(role=>role.label)])];
+    return {firstName:form.firstName.trim(),lastName:form.lastName.trim(),email:form.email.trim(),phone:stripPhone(form.phone)||null,jobTitle:jobTitleFor(form.jobTitle).trim(),photoUrl:form.photoUrl?.trim()??null,roles:staffRolesFor(form.staffType,duties,form.roles,catalogLabels).map(role=>role.trim())};
   };
+  const validProfile = () => {
+    const value=profileForSave();
+    return !!value && value.firstName.length>0 && value.firstName.length<=200 && value.lastName.length>0 && value.lastName.length<=200 && value.email.length<=320 && (value.phone?.length??0)<=50 && value.jobTitle.length<=200 && (value.photoUrl?.length??0)<=2000 && value.roles.length<=50 && value.roles.every(role=>role.length>0&&role.length<=200);
+  };
+  const saveProfile = async (_verify = false) => {
+    if (!open || !actorKey || !operationScope || !canonical || !form || !access || busy || saveLock.current || !formElement.current?.checkValidity() || !validProfile()) return {ok:false,message:"Employee profile is unavailable, busy or invalid."};
+    const expectedContext = currentSaveContext.current;
+    const assertCurrent = () => { if (currentSaveContext.current !== expectedContext) throw new Error("Employee dialog, actor or membership changed during save. Completion is unverified"); };
+    saveLock.current = true; setBusy(true); setError("");
+    try {
+      const profile = profileForSave()!;
+      const desired = {profile,access:{operationalRoles:access.operationalRoles,siteLocationIds:access.siteLocationIds}};
+      let pending = JSON.parse(localStorage.getItem(operationScope) || "null");
+      const clearPending = () => { const current=JSON.parse(localStorage.getItem(operationScope)||"null"); if(current?.body?.operationId===pending.body.operationId)localStorage.removeItem(operationScope); };
+      // Resolve the original operation before considering any new approval or changed authentication context.
+      let receipt = pending ? await jsonRequest(`${actionPath}?operationId=${pending.body.operationId}`) : null;
+      assertCurrent();
+      if (pending && (pending.userId !== user?.userId || pending.vendorId !== vendorId || pending.targetPersonId !== (person?.id || null) || pending.accountUserId !== (person?.accountUserId ?? null) || pending.draft !== JSON.stringify(desired))) throw new Error("An earlier approved employee save is unresolved. Its original operation is retained; resolve that exact profile before starting another save");
+      if (!pending) {
+        let snapshot = canonical;
+        let id = employeeId;
+        if (!id && person?.accountUserId) {
+          // This existing endpoint locks and reuses the account membership on retries.
+          const linked = await jsonRequest(`/api/vendors/${vendorId}/staff-profile-from-account/${person.accountUserId}`, "POST", {...profile,vendorRole:form.staffType === "Office Staff" ? "office" : form.staffType === "Gatekeeper" ? "gatekeeper" : "field"});
+          assertCurrent();
+          if (!Number.isSafeInteger(linked?.id) || linked.id <= 0) throw new Error("Account linking is unverified. Retry the same account link; do not create another profile");
+          id = linked.id; setEmployeeId(id);
+          snapshot = await readCanonical(id); assertCurrent();
+          if (JSON.stringify(snapshot.actor) !== JSON.stringify(canonical.actor) || !!snapshot.access?.isAdmin !== access.isAdmin) throw new Error("Linked account context changed. Review its current profile again");
+        }
+        if (localStorage.getItem(operationScope)) throw new Error("Another employee save is unresolved. Recover its original operation before starting another save");
+        pending = {userId:user!.userId,vendorId,targetPersonId:person?.id||null,accountUserId:person?.accountUserId??null,actorKey,form:structuredClone(form),draft:JSON.stringify(desired),actor:canonical.actor,isAdmin:access.isAdmin,body:{operationId:crypto.randomUUID(),profileId:id,expectedFingerprint:snapshot.fingerprint,...desired}};
+        // Preserve the original operation across tabs and login refreshes; storage never authorizes a replay.
+        localStorage.setItem(operationScope,JSON.stringify(pending));
+      }
+      if (receipt?.status !== "committed") {
+        const live = await readCanonical(pending.body.profileId); assertCurrent();
+        if (pending.actorKey !== actorKey || JSON.stringify(live.actor) !== JSON.stringify(pending.actor)) throw new Error("The earlier employee save belongs to a changed authorization context. Its original operation is retained; no new save was submitted");
+        const durable=JSON.parse(localStorage.getItem(operationScope)||"null");
+        if(durable?.body?.operationId!==pending.body.operationId)throw new Error("The durable employee operation changed. Review its current outcome before retrying");
+        try { await jsonRequest(actionPath,"POST",pending.body); }
+        catch (cause) {
+          receipt = await jsonRequest(`${actionPath}?operationId=${pending.body.operationId}`);
+          assertCurrent();
+          if (receipt?.status !== "committed") {
+            if ((cause as {status?:number}).status === 409 && (cause as Error).message === "staff_profile.stale_review_read_again") {
+              const refreshed = await readCanonical(pending.body.profileId); assertCurrent();
+              // The API rejected this exact fingerprint before committing. Refresh requires a new explicit review.
+              setCanonical(refreshed); clearPending();
+            }
+            throw cause;
+          }
+        }
+        assertCurrent();
+        receipt = await jsonRequest(`${actionPath}?operationId=${pending.body.operationId}`);
+      }
+      assertCurrent();
+      const savedId = receipt?.result?.profileId;
+      if (receipt?.status !== "committed" || receipt.operationId !== pending.body.operationId || receipt.result?.operationId !== pending.body.operationId || receipt.result?.status !== "committed" || !Number.isSafeInteger(savedId) || savedId <= 0) throw new Error("Employee save receipt is unverified. Retry this same approved operation");
+      setEmployeeId(savedId);
+      const current = await readCanonical(savedId); assertCurrent();
+      const sameSet = (left: unknown[], right: unknown[]) => JSON.stringify([...left].sort()) === JSON.stringify([...right].sort());
+      const contact = current.profile, permissions = current.access;
+      if (JSON.stringify(current.actor) !== JSON.stringify(pending.actor) || current.vendorId !== vendorId || current.profileId !== savedId || !contact || contact.id !== savedId || contact.vendorId !== vendorId
+        || Object.entries(pending.body.profile).some(([key,value]) => key === "roles" ? !sameSet(contact.roles ?? [],value as string[]) : (contact[key] ?? null) !== value)
+        || !permissions || !!permissions.isAdmin !== pending.isAdmin || !sameSet(permissions.operationalRoles,pending.body.access.operationalRoles) || !sameSet(permissions.siteLocationIds,pending.body.access.siteLocationIds)) throw new Error("Saved employee readback did not match the reviewed actor, company, profile and permissions. Completion is unverified");
+      clearPending(); setCanonical(current);
+      originalAccess.current = access; baseline.current = JSON.stringify({ form, access }); invalidate();
+      setProfileSavedForGuide(true); setSavedLinkedUserId(contact.userId ?? person?.userId ?? person?.accountUserId ?? null);
+      onSaved?.({id:savedId,vendorId,firstName:contact.firstName,lastName:contact.lastName,userId:contact.userId ?? null,access:structuredClone(access)});
+      toast({title:person ? "Employee profile saved" : "Staff profile created"});
+      if (person && !nextSteps) onOpenChange(false);
+      return {ok:true,message:`Employee ${savedId} saved and verified in company ${vendorId}.`};
+    } catch (cause) {
+      invalidate(); const message = cause instanceof Error ? cause.message : "Employee save is unverified. Retry the same approved operation"; setError(message); return {ok:false,message};
+    } finally { saveLock.current = false; setBusy(false); }
+  };
+
+  const save = (event: React.FormEvent) => { event.preventDefault(); void saveProfile(); };
 
   const changeRole = (role: string) => {
     if (!form || !access) return;
@@ -147,6 +215,31 @@ export default function StaffProfileDialog({ open, onOpenChange, vendorId, perso
     const operationalRoles = accessForStaffRoles([form.jobTitle, ...duties], [form.jobTitle, ...form.duties], access.operationalRoles, companyRoles);
     setForm({ ...form, duties }); setAccess({ ...access, operationalRoles });
   };
+  useEffect(() => {
+    if (!open || !actorKey || !canonical || !form || !access || busy || !saveButton.current) return;
+    return registerStaffProfileSave(saveButton.current, {
+      snapshot: () => !saveLock.current && formElement.current?.checkValidity() && validProfile() ? JSON.stringify({actorKey,canonicalActor:canonical.actor,fingerprint:canonical.fingerprint,vendorId,person:person?.id,account:person?.accountUserId,employeeId,form,access,catalog,path:window.location.href}) : null,
+      review: () => JSON.stringify({actor:canonical.actor,companyId:vendorId,accountUserId:person?.accountUserId,operation:employeeId?"update":"create",vendorRole:employeeId?"preserve existing":form.staffType === "Office Staff" ? "office" : form.staffType === "Gatekeeper" ? "gatekeeper" : "field",employeeId:employeeId ?? "new",...profileForSave(),assignedRole:profileForSave()?.jobTitle,access}),
+      save: () => saveProfile(true),
+    });
+  }, [open,actorKey,canonical,vendorId,person?.id,person?.accountUserId,employeeId,form,access,catalog,busy]);
+
+  useEffect(() => {
+    if (!open || !actorKey || !form || !access || busy || !formElement.current) return;
+    const cleanup: Array<() => void> = [];
+    const bind = (id: string, kind: "choice" | "toggle" | "button", options: string[], apply: (value: string) => void) => {
+      const element = formElement.current?.querySelector<HTMLElement>(`[id="${id}"]`);
+      if (element) cleanup.push(registerStaffProfileDraft(element,{kind,options,apply,available:()=>!saveLock.current}));
+    };
+    const choices = (id: string) => [...(formElement.current?.querySelector<HTMLSelectElement>(`[id="${id}"]`)?.options ?? [])].filter(option=>!option.disabled && option.value).map(option=>option.value);
+    bind("staff-assigned-role","choice",choices("staff-assigned-role"),changeRole);
+    bind("staff-add-role","choice",choices("staff-add-role"),toggleDuty);
+    for (const site of sites) bind(`employee-site-${site.id}`,"toggle",["on","off"],value=>setAccess({...access,siteLocationIds:value === "on" ? [...new Set([...access.siteLocationIds,site.id])].sort((a,b)=>a-b) : access.siteLocationIds.filter(id=>id!==site.id)}));
+    bind("staff-visitor-notifications","toggle",["on","off"],value=>setForm({...form,roles:value === "on" ? [...new Set([...form.roles,"Visitor Notifications"])] : form.roles.filter(role=>role!=="Visitor Notifications")}));
+    for (const [index,role] of additionalRoles.entries()) bind(`staff-remove-role-${index}`,"button",["activate"],()=>form.duties.includes(role)?toggleDuty(role):setForm({...form,roles:form.roles.filter(value=>value!==role)}));
+    bind("staff-profile-cancel","button",["activate"],()=>{close(false);});
+    return () => cleanup.forEach(dispose=>dispose());
+  }, [open,actorKey,vendorId,employeeId,form,access,catalog,sites,busy]);
   const guidanceScope = `next-steps-direct-profile:${vendorId}:${employeeId ?? "new"}`;
   const guidanceId = profileSavedForGuide && !savedLinkedUserId ? "testid:staff-login-portal-enabled" : !form?.firstName.trim() ? "first-name" : !form.lastName.trim() ? "last-name" : !form.email.trim() ? "email" : !access?.operationalRoles.some(role => role === "gatekeeper" || role === "gate_supervisor") ? employeeId ? "additional-role" : "assigned-role" : defaultSiteId && !access.siteLocationIds.includes(defaultSiteId) ? "site-access" : "save";
   const guidancePrompts: Record<string, string> = { "testid:staff-login-portal-enabled": "The employee and site access were saved. Use these existing portal login controls to configure their Gate access, or the existing enrollment control if needed. No invitation is sent automatically.", "first-name": "Enter this employee’s first name.", "last-name": "Enter this employee’s last name.", email: "Enter this employee’s actual email address.", "assigned-role": "Choose Gatekeeper as the assigned role.", "additional-role": "Add Gatekeeper capability while keeping this employee’s existing assigned roles.", "site-access": `Review site access and select ${nextSteps?.siteName ?? "the authorized gate site"}.`, save: "Review the employee and site access, then save using this button. Nothing is saved automatically." };
@@ -156,7 +249,7 @@ export default function StaffProfileDialog({ open, onOpenChange, vendorId, perso
     <VendorEditFlyout protectDraft={false} dismissDisabled={busy} title={person || employeeId ? "Employee Profile" : `Add ${form?.jobTitle ?? defaultRole ?? defaultType}`} logoSrc={vendor?.logoSquareUrl || vendor?.logoUrl || undefined} logoAlt={`${vendor?.name ?? "Company"} logo`} onClose={() => close(false)}>
 
       {error && <p role="alert" className="text-red-300 mb-3">{error}</p>}
-      {!form || !access ? <p data-loading-copy="">Loading employee profile…</p> : <form data-guidance-scope={guidanceScope} onSubmit={save} className="space-y-3" data-testid="shared-staff-profile">
+      {!form || !access ? <p data-loading-copy="">Loading employee profile…</p> : <form ref={formElement} data-guidance-scope={guidanceScope} onSubmit={save} className="space-y-3" data-testid="shared-staff-profile">
         {(person || employeeId) && <div><Label>Employee photo</Label><PhotoUploadField value={form.photoUrl} onChange={photoUrl => setForm({ ...form, photoUrl })} testIdPrefix="staff-photo" /></div>}
         <div><Label htmlFor="staff-assigned-role">Assigned role</Label><select data-guidance-id="assigned-role" id="staff-assigned-role" value={form.jobTitle} onChange={e => changeRole(e.target.value)} className="staff-type-select">
           {![...companyRoles].some(role => role.label === form.jobTitle) && <option value={form.jobTitle}>{form.jobTitle}</option>}
@@ -164,16 +257,16 @@ export default function StaffProfileDialog({ open, onOpenChange, vendorId, perso
         </select></div>
         {access.isAdmin && <p className="text-sm text-muted-foreground">Company administrator. Existing administrative access is retained.</p>}
         {(person || employeeId) && <section className="staff-additional-roles" aria-label="Additional assigned roles"><div className="staff-additional-roles-header"><Label htmlFor="staff-add-role">Additional assigned roles</Label><select data-guidance-id="additional-role" id="staff-add-role" aria-label="Add assigned role" className="staff-type-select" value="" onChange={event => { if (event.target.value) toggleDuty(event.target.value); }}><option value="">+ Add role…</option><RoleOptions roles={companyRoles.filter(role => role.label !== form.jobTitle && role.label !== "Team Member" && !additionalRoles.includes(role.label))} /></select></div>
-          {additionalRoles.length > 0 && <div className="staff-assigned-role-list">{additionalRoles.map(role => <span key={role} className="staff-assigned-role">{role}<button type="button" aria-label={`Remove role ${role}`} onClick={() => form.duties.includes(role) ? toggleDuty(role) : setForm({ ...form, roles: form.roles.filter(value => value !== role) })}><span aria-hidden="true">×</span></button></span>)}</div>}
+          {additionalRoles.length > 0 && <div className="staff-assigned-role-list">{additionalRoles.map(role => <span key={role} className="staff-assigned-role">{role}<button id={`staff-remove-role-${additionalRoles.indexOf(role)}`} type="button" aria-label={`Remove role ${role}`} onClick={() => form.duties.includes(role) ? toggleDuty(role) : setForm({ ...form, roles: form.roles.filter(value => value !== role) })}><span aria-hidden="true">×</span></button></span>)}</div>}
         </section>}
         {(person || employeeId || defaultSiteId) && <div data-guidance-id="site-access"><EmployeeAccessEditor showOperationalRoles={false} isAdmin={access.isAdmin} operationalRoles={access.operationalRoles} siteLocationIds={access.siteLocationIds} eligibleSites={sites} onChange={value => setAccess({ ...access, ...value })} /></div>}
         <div className="grid grid-cols-2 gap-3"><div><Label htmlFor="staff-first">First name</Label><Input data-guidance-id="first-name" id="staff-first" data-askv-draft="true" required value={form.firstName} onChange={e => setForm({ ...form, firstName: e.target.value })} /></div><div><Label htmlFor="staff-last">Last name</Label><Input data-guidance-id="last-name" id="staff-last" data-askv-draft="true" required value={form.lastName} onChange={e => setForm({ ...form, lastName: e.target.value })} /></div></div>
         <div><Label htmlFor="staff-email">Email</Label><Input data-guidance-id="email" id="staff-email" data-askv-draft="true" type="email" required value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} /></div>
         <div><Label htmlFor="staff-phone">Phone</Label><Input id="staff-phone" data-askv-draft="true" value={form.phone} onChange={e => setForm({ ...form, phone: handlePhoneInput(e.target.value) })} /></div>
-        {(person || employeeId) && <><label className="flex gap-2 items-center"><BrandedCheckbox checked={form.roles.includes("Visitor Notifications")} onCheckedChange={checked => setForm({ ...form, roles: checked ? [...form.roles, "Visitor Notifications"] : form.roles.filter(role => role !== "Visitor Notifications") })} />Receive site visitor notifications</label>
+        {(person || employeeId) && <><label className="flex gap-2 items-center"><BrandedCheckbox id="staff-visitor-notifications" checked={form.roles.includes("Visitor Notifications")} onCheckedChange={checked => setForm({ ...form, roles: checked ? [...form.roles, "Visitor Notifications"] : form.roles.filter(role => role !== "Visitor Notifications") })} />Receive site visitor notifications</label>
         </>}
         {employeeId && <CertificationsSection employeeId={employeeId} variant="inline" showVendorVerify={canVerify} testIdPrefix="staff-certifications" />}
-        <div className="flex gap-2"><button data-guidance-id="save" className="vendor-mini-card-button" type="submit" disabled={busy}>{busy ? "Saving…" : employeeId ? "Save Changes" : "Create Staff Profile"}</button><button className="vendor-mini-card-button" type="button" disabled={busy} onClick={() => close(false)}>Cancel</button></div>
+        <div className="flex gap-2"><button ref={saveButton} id="staff-profile-save" data-askv-saves="true" data-guidance-id="save" className="vendor-mini-card-button" type="submit" disabled={busy}>{busy ? "Saving…" : employeeId ? "Save Changes" : "Create Staff Profile"}</button><button id="staff-profile-cancel" className="vendor-mini-card-button" type="button" disabled={busy} onClick={() => close(false)}>Cancel</button></div>
       </form>}
       {form && employeeId && <div data-guidance-scope={guidanceScope} className="mt-4"><div className="flex items-center justify-between mb-3"><strong>Enrollment</strong><StaffEnrollmentControl vendorId={vendorId} personKey={`person:${employeeId}`} name={`${form.firstName} ${form.lastName}`} email={form.email} /></div><EmployeePortalLoginFields employeeId={employeeId} defaultEmail={form.email} vendorRole={form.vendorRole} variant="inline" showDisableLogin testIdPrefix="staff-login" onSaved={invalidate} /></div>}
       {form && !employeeId && <p className="mt-3 text-xs text-muted-foreground">Add the employee now. Complete their photo, qualifications, enrollment, and additional roles in the employee profile.</p>}

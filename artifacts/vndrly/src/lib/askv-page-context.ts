@@ -1,3 +1,4 @@
+import { staffProfileSaveOptions, staffProfileDraft } from "./askv-staff-profile-save";
 import { parseVoicePageContext, type VoicePageControl, type VoicePageContext } from "@workspace/gate-booth";
 const assistant = "[data-testid='askv-pane'], [data-testid='assistant-panel']";
 let lastForm: { path: string; form: HTMLFormElement } | undefined;
@@ -19,11 +20,14 @@ export function readAskVWebControls(): { element: HTMLElement; control: VoicePag
     if (element instanceof HTMLInputElement && !["text", "email", "tel", "search", "url", "number", "date", "time", "datetime-local", "checkbox", "radio", "button", "submit"].includes(element.type)) return [];
     if (element.matches("[autocomplete*='password'],[autocomplete*='cc-'],[name*='password' i],[name*='token' i],[name*='otp' i]")) return [];
     const disabled = element.matches(":disabled,[aria-disabled='true']") || !!element.closest("[aria-disabled='true']");
-    const kind: VoicePageControl["kind"] = element instanceof HTMLSelectElement ? "choice" : element instanceof HTMLInputElement && ["checkbox", "radio"].includes(element.type) ? "toggle" : element instanceof HTMLInputElement && !["button", "submit"].includes(element.type) || element instanceof HTMLTextAreaElement ? "text" : element instanceof HTMLAnchorElement ? "link" : "button";
+    const draft = staffProfileDraft(element);
+    const kind: VoicePageControl["kind"] = draft?.kind ?? ( element instanceof HTMLSelectElement ? "choice" : element instanceof HTMLInputElement && ["checkbox", "radio"].includes(element.type) ? "toggle" : element instanceof HTMLInputElement && !["button", "submit"].includes(element.type) || element instanceof HTMLTextAreaElement ? "text" : element instanceof HTMLAnchorElement ? "link" : "button");
     return [{ element, control: { id, label: name(element) || element.textContent?.trim().slice(0,120) || id, kind, disabled,
+      ...(staffProfileSaveOptions(element) ? { options: staffProfileSaveOptions(element) } : {}),
       ...(element instanceof HTMLSelectElement ? { options: [...element.options].filter(option => !option.disabled).map(option => option.label) } : {}),
       ...((kind === "button" || kind === "link") && element.dataset.askvAction === "activate" && element.dataset.askvSaves === "false" ? { options: ["activate"] } : {}),
-      ...((element.dataset.askvSaves === "true" || ((kind === "text" || kind === "choice" || kind === "toggle") ? element.dataset.askvDraft !== "true" : element.dataset.askvSaves !== "false")) ? { saves: true } : {}) } }];
+      ...(draft ? { options: draft.options } : {}),
+      ...((!draft && (element.dataset.askvSaves === "true" || ((kind === "text" || kind === "choice" || kind === "toggle") ? element.dataset.askvDraft !== "true" : element.dataset.askvSaves !== "false"))) ? { saves: true } : {}) } }];
   });
 }
 const name = (element: Element | null): string => {
@@ -66,6 +70,7 @@ export function subscribeAskVPageContext(listener: () => void): () => void {
   });
   observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-loading", "data-error", "data-page", "data-record-count", "data-from", "data-to", "data-site-id", "data-station-id", "data-focus-state", "data-map-target", "data-map-ready", "data-map-error", "data-check-ins", "data-check-outs", "data-pending-admission", "data-items-to-review"] });
   window.addEventListener("popstate", changed);
+  window.addEventListener("askv:staff-controls-changed", changed);
   for (const event of ["input", "change", "focusin", "click"]) document.addEventListener(event, input);
-  return () => { disposed = true; observer.disconnect(); window.removeEventListener("popstate", changed); for (const event of ["input", "change", "focusin", "click"]) document.removeEventListener(event, input); };
+  return () => { disposed = true; observer.disconnect(); window.removeEventListener("popstate", changed); window.removeEventListener("askv:staff-controls-changed", changed); for (const event of ["input", "change", "focusin", "click"]) document.removeEventListener(event, input); };
 }
