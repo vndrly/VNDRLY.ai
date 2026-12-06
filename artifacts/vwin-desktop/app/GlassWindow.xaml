@@ -1087,14 +1087,14 @@
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <DockPanel Margin="0,0,0,9" LastChildFill="True">
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button x:Name="AskVNewConversation" Style="{StaticResource GlassButton}" Width="32" Height="32" Margin="0,0,5,0" ToolTip="New chat" AutomationProperties.Name="New chat">
+                                <Button x:Name="AskVNewConversation" Style="{StaticResource GlassButton}" Width="32" Height="32" Padding="0" Margin="0,0,5,0" ToolTip="New chat" AutomationProperties.Name="New chat">
                                     <Path Data="M 8,1 L 8,15 M 1,8 L 15,8" Stroke="White" StrokeThickness="1.8" Width="16" Height="16" Stretch="Uniform"/>
                                 </Button>
                                 <ComboBox x:Name="AskVArchiveList" Style="{StaticResource EmailAccountChoice}" Width="100" Height="32" Margin="0,0,5,0" ToolTip="Archived chats" AutomationProperties.Name="Archived chats"/>
-                                <Button x:Name="AskVArchive" Style="{StaticResource GlassButton}" Width="32" Height="32" Margin="0,0,5,0" ToolTip="Archive current chat" AutomationProperties.Name="Archive current chat">
+                                <Button x:Name="AskVArchive" Style="{StaticResource GlassButton}" Width="32" Height="32" Padding="0" Margin="0,0,5,0" ToolTip="Archive current chat" AutomationProperties.Name="Archive current chat">
                                     <Path Data="M 1,1 L 15,1 L 15,5 L 1,5 Z M 2,5 L 2,15 L 14,15 L 14,5 M 6,8 L 10,8" Stroke="White" StrokeThickness="1.4" Width="16" Height="16" Stretch="Uniform"/>
                                 </Button>
-                                <Button x:Name="AskVSavePdf" Style="{StaticResource GlassButton}" Width="32" Height="32" ToolTip="Download PDF" AutomationProperties.Name="Download conversation as PDF">
+                                <Button x:Name="AskVSavePdf" Style="{StaticResource GlassButton}" Width="32" Height="32" Padding="0" ToolTip="Download PDF" AutomationProperties.Name="Download conversation as PDF">
                                     <Path Data="M 8,1 L 8,11 M 4,7 L 8,11 L 12,7 M 1,11 L 1,15 L 15,15 L 15,11" Stroke="White" StrokeThickness="1.5" Width="16" Height="16" Stretch="Uniform"/>
                                 </Button>
                             </StackPanel>
