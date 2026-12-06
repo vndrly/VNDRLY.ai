@@ -1,0 +1,21 @@
+{
+  "requestHash": "c03e050f64c7579f7db9eab4e1b5e554e2e8232bbf4496d81eac86f0f8015b67",
+  "requestSource": "c1cdf09ae7a673d8ca8c8611395c230016b42315",
+  "response": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Prepared for review—**not saved**:\n\n- **Name:** Synthetic Chainkeeper\n- **Email:** c9821f8b-d0df-4e51-b655-7f7143b51f10@example.invalid\n- **Phone:** null\n- **Job title:** Gatekeeper\n- **Photo:** null\n- **Profile roles:** `[Gatekeeper]`\n- **Operational access:** `[gatekeeper]`\n- **Sites:** none\n\nThis is a staff profile only—no login, invitation, notification, or message.\n\nReply **Confirm** to save or **Cancel**.",
+        "citations": null
+      }
+    ],
+    "stop_reason": "end_turn",
+    "model": "gpt-6.1-sol",
+    "usage": {
+      "input_tokens": 9372,
+      "output_tokens": 179,
+      "cache_creation_input_tokens": null,
+      "cache_read_input_tokens": 8976
+    }
+  }
+}
