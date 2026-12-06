@@ -22,7 +22,7 @@ internal sealed class DesktopUpdates : IDisposable
         this.button = button;
         client.DefaultRequestHeaders.UserAgent.ParseAdd("VWIN/" + DesktopUpdatePolicy.CurrentVersion);
         Current("Checking for published updates…");
-        button.Click += async (sender, args) => await DownloadAndInstall();
+        button.Click += async (sender, args) => { if (available == null) await Check(); else await DownloadAndInstall(); };
         window.Loaded += async (sender, args) => await Check();
         timer.Tick += async (sender, args) => await Check();
         timer.Start();
@@ -30,13 +30,14 @@ internal sealed class DesktopUpdates : IDisposable
 
     void Current(string description)
     {
-        button.IsEnabled = false;
-        button.Background = new SolidColorBrush(Color.FromArgb(34, 0, 0, 0));
+        button.IsEnabled = !downloading;
+        button.Opacity = .8;
+        button.SetResourceReference(Control.BackgroundProperty, "WindowControlsBackground");
         button.ToolTip = description;
         AutomationProperties.SetName(button, description);
     }
 
-    async Task Check()
+    internal async Task Check()
     {
         if (checking || downloading || disposed) return;
         checking = true;
@@ -48,7 +49,8 @@ internal sealed class DesktopUpdates : IDisposable
                     response.EnsureSuccessStatusCode();
                     var json = await response.Content.ReadAsStringAsync();
                     if (disposed) return;
-                    available = DesktopUpdatePolicy.NewerRelease(json, DesktopUpdatePolicy.CurrentVersion);
+                    var worker = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "V-WIN-Update.exe");
+                    available = DesktopUpdatePolicy.SelectRelease(json, DesktopUpdatePolicy.CurrentVersion, File.Exists(worker));
                 }
             }
             RenderRelease(available);
@@ -60,8 +62,9 @@ internal sealed class DesktopUpdates : IDisposable
     void RenderRelease(DesktopRelease release)
     {
         available = release;
-        if (release == null) { Current("V/WIN " + DesktopUpdatePolicy.CurrentVersion + " — up to date"); return; }
+        if (release == null) { Current("V/WIN " + DesktopUpdatePolicy.CurrentVersion + " — up to date. Click to check again"); return; }
         button.IsEnabled = true;
+        button.Opacity = 1;
         button.SetResourceReference(Control.BackgroundProperty, "ControlFocusBrush");
         button.ToolTip = "Install V/WIN " + release.version + " and restart";
         AutomationProperties.SetName(button, "Update V/WIN and restart");
@@ -72,11 +75,12 @@ internal sealed class DesktopUpdates : IDisposable
         if (downloading || available == null || disposed) return;
         downloading = true;
         var release = available;
+        string packageAttempt = null;
         Current("Downloading V/WIN update…");
         try {
             var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VWIN", "updates");
             Directory.CreateDirectory(directory);
-            var installer = Path.Combine(directory, "VWIN-Setup-" + release.version + "-" + release.sha256.Substring(0, 12) + ".exe");
+            var installer = Path.Combine(directory, (release.isPackage ? "VWIN-Update-" : "VWIN-Setup-") + release.version + "-" + release.sha256.Substring(0, 12) + (release.isPackage ? ".zip" : ".exe"));
             if (!DesktopUpdatePolicy.Verify(installer, release))
             {
                 var partial = installer + "." + Guid.NewGuid().ToString("N") + ".partial";
@@ -105,19 +109,54 @@ internal sealed class DesktopUpdates : IDisposable
             if (disposed) return;
             using (var current = Process.GetCurrentProcess())
             {
-                var arguments = "--update " + current.Id + " " + current.StartTime.ToUniversalTime().Ticks + " \"" + current.MainModule.FileName + "\"";
-                Process.Start(new ProcessStartInfo(installer, arguments) { UseShellExecute = true, WorkingDirectory = directory });
+                if (release.isPackage) {
+                    var worker = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "V-WIN-Update.exe");
+                    if (!File.Exists(worker)) throw new FileNotFoundException("The installed update worker is missing. V/WIN has stayed open.");
+                    var attemptDirectory = Path.Combine(directory, "attempt-" + Guid.NewGuid().ToString("N"));
+                    Directory.CreateDirectory(attemptDirectory);
+                    packageAttempt = Path.Combine(attemptDirectory, "package.zip");
+                    File.Copy(installer, packageAttempt);
+                    var ticks = current.StartTime.ToUniversalTime().Ticks;
+                    var ready = packageAttempt + ".ready-" + current.Id + "-" + ticks;
+                    var arguments = "--apply-package \"" + packageAttempt + "\" " + release.version + " " + release.sha256 + " " + release.bytes + " " + current.Id + " " + ticks + " \"" + current.MainModule.FileName + "\"";
+                    using (var handoff = Process.Start(new ProcessStartInfo(worker, arguments) { UseShellExecute = true, WorkingDirectory = directory })) {
+                        Current("Preparing the V/WIN app update…");
+                        await WaitForPackageReady(handoff, ready, release.sha256, 120000);
+                    }
+                } else {
+                    var arguments = "--update " + current.Id + " " + current.StartTime.ToUniversalTime().Ticks + " \"" + current.MainModule.FileName + "\"";
+                    Process.Start(new ProcessStartInfo(installer, arguments) { UseShellExecute = true, WorkingDirectory = directory });
+                }
             }
             // Shutdown raises the existing cleanup handlers for media, calls and voice.
             Application.Current.Shutdown();
         } catch (Exception error) {
+            if (packageAttempt != null) {
+                try { File.WriteAllText(packageAttempt + ".cancelled", release.sha256); }
+                catch (IOException) { /* The exact worker still refuses to force-close this app. */ }
+                catch (UnauthorizedAccessException) { /* Preserve the original update failure and keep the app open. */ }
+            }
             if (!disposed) {
                 button.IsEnabled = true;
+                button.Opacity = 1;
                 button.SetResourceReference(Control.BackgroundProperty, "ControlFocusBrush");
                 button.ToolTip = "Update failed; V/WIN is still open. Click to retry. " + error.Message;
                 AutomationProperties.SetName(button, "Retry V/WIN update");
             }
         } finally { downloading = false; }
+    }
+
+    private static async Task WaitForPackageReady(Process worker, string ready, string expectedHash, int timeoutMilliseconds)
+    {
+        if (worker == null) throw new InvalidOperationException("The update worker could not start. V/WIN has stayed open.");
+        var watch = Stopwatch.StartNew();
+        while (watch.ElapsedMilliseconds < timeoutMilliseconds) {
+            try { if (File.Exists(ready) && String.Equals(File.ReadAllText(ready).Trim(), expectedHash, StringComparison.OrdinalIgnoreCase)) return; }
+            catch (IOException) { /* The worker may still be finishing its atomic acknowledgement. */ }
+            if (worker.HasExited) throw new InvalidOperationException("The app update could not be prepared. V/WIN has stayed open.");
+            await Task.Delay(100);
+        }
+        throw new TimeoutException("The app update was not ready in time. V/WIN has stayed open.");
     }
 
     public void Dispose() { disposed = true; timer.Stop(); client.Dispose(); }

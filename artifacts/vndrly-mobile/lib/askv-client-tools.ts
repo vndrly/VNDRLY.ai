@@ -32,7 +32,7 @@ export const ASKV_NATIVE_CLIENT_INTENT_NAMES = Object.freeze([
   "start_ticket_entry",
 ]);
 /** true: done; false: not available yet; a string: refused, with the reason to tell the user. */
-export type AskVControlOutcome = boolean | string;
+export type AskVControlOutcome = boolean | string | Promise<boolean | string>;
 const controls = new Map<string, (value?: string) => AskVControlOutcome>();
 const controlResolvers = new Map<symbol, { path: string; resolve: (id: string, value?: string) => AskVControlOutcome | undefined }>();
 /** Lets a screen answer for control IDs it builds from its own rows (people, gates, records). */
@@ -165,6 +165,7 @@ export function registerAskVControlAliases(
   return () => remove.forEach((unregister) => unregister());
 }
 const screens: Record<string, string> = {
+  "field-employees": "/employees",
   "gate-map": "/(tabs)/gate-map",
   "gate-dashboard": "/(tabs)/change-over",
   "gate-log": "/(tabs)/gate-history",
@@ -321,14 +322,14 @@ export async function executeAskVClientIntent(
       const controlId = String(args.controlId);
       const value = args.value == null ? undefined : String(args.value).slice(0, 500);
       const done = value === undefined ? "Focused the requested control." : "Applied the requested setting on screen. Nothing was saved unless that control saves.";
-      const current = runControl(controlPath(path), controlId, value);
+      const current = await runControl(controlPath(path), controlId, value);
       if (typeof current === "string") return fail(current);
       if (current) return opened(done);
       const destination = recentControlDestination;
       if (destination && destination.expires >= Date.now() && isAuthScopeCurrent(destination.scope)) {
         const deadline = Math.min(destination.expires, Date.now() + 3_500);
         while (Date.now() < deadline && isAuthScopeCurrent(destination.scope)) {
-          const outcome = runControl(destination.path, controlId, value);
+          const outcome = await runControl(destination.path, controlId, value);
           if (typeof outcome === "string") {
             if (recentControlDestination === destination) recentControlDestination = null;
             return fail(outcome);

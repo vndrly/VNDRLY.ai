@@ -371,3 +371,21 @@ describe("AskV native client capabilities", () => {
     remove();
   });
 });
+it("routes employee lists natively and reports failed navigation", async () => {
+ expect(await executeAskVClientIntent({name:"open_screen",arguments:{screen:"field-employees"}},"/askv")).toMatchObject({ok:true,saved:false});
+ expect(ui.push).toHaveBeenLastCalledWith("/employees");
+ ui.push.mockImplementationOnce(()=>{throw new Error("Employee navigation unavailable");});
+ expect(await executeAskVClientIntent({name:"open_screen",arguments:{screen:"field-employees"}},"/askv")).toMatchObject({ok:false});
+});
+it("awaits asynchronous control refusal instead of reporting early success", async () => {
+ let finish!: (value:string)=>void;
+ const remove=registerAskVControl("/onboarding","save-async",()=>new Promise<string>(resolve=>{finish=resolve;}));
+ try {
+  let settled=false;
+  const pending=executeAskVClientIntent({name:"focus_control",arguments:{controlId:"save-async",value:"confirmed"}},"/onboarding").then(result=>{settled=true;return result;});
+  await Promise.resolve();
+  expect(settled).toBe(false);
+  finish("The canonical save was rejected.");
+  expect(await pending).toMatchObject({ok:false,message:"The canonical save was rejected."});
+ }finally{remove();}
+});

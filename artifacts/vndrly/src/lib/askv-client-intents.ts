@@ -3,7 +3,7 @@ export type AskVClientIntent = {
   arguments?: Record<string, unknown>;
 };
 import { gateLogViewPath, waitForGateLogView, waitForGateMapView } from "@workspace/gate-booth";
-import { readAskVPageContext, subscribeAskVPageContext } from "./askv-page-context";
+import { readAskVPageContext, readAskVWebControls, subscribeAskVPageContext } from "./askv-page-context";
 
 /** Must stay equal to the server-emitted intent catalog. */
 export const ASKV_WEB_CLIENT_INTENT_NAMES = Object.freeze([
@@ -44,9 +44,10 @@ export async function applyAskVClientIntentVerified(intent: AskVClientIntent) {
   const rendered = () => window.location.pathname.endsWith(expected.pathname)
     && window.location.search === expected.search
     && document.querySelector('.gate-map-page h1') !== null;
-  if (rendered()) return result;
+  const confirmed = { ...result, message: 'Requested screen opened.' };
+  if (rendered()) return confirmed;
   return new Promise<typeof result>(resolve => {
-    const observer = new MutationObserver(() => { if (rendered()) finish(result); });
+    const observer = new MutationObserver(() => { if (rendered()) finish(confirmed); });
     const finish = (value: typeof result) => { observer.disconnect(); clearTimeout(timer); resolve(value); };
     const timer = setTimeout(() => finish({ ok: false, message: 'Gate Map navigation was requested, but the page did not finish rendering. I cannot confirm it opened.' }), 5000);
     observer.observe(document.body, { childList: true, subtree: true });
@@ -88,15 +89,44 @@ export function applyAskVClientIntent(intent: AskVClientIntent): { ok: boolean; 
   }
   if (intent.name === 'open_screen' || intent.name === 'start_ticket_entry') {
     const ok = navigate(args.path);
-    return { ok, message: ok ? 'Requested screen opened.' : 'The navigation response did not contain a valid web destination.' };
+    return { ok, message: ok ? 'Screen navigation requested; rendering is not confirmed.' : 'The navigation response did not contain a valid web destination.' };
   }
   if (intent.name === 'launch_scanner') return { ok: navigate('/work-hub/my-work'), message: 'Assigned work opened. QR job starts have been retired.' };
   if (intent.name === 'focus_control') {
-    const controlId = String(args.controlId ?? '');
-    const control = document.getElementById(controlId) ?? document.querySelector(`[data-testid="${CSS.escape(controlId)}"]`);
-    if (!(control instanceof HTMLElement)) return { ok: false, message: 'That control is not on this screen.' };
-    control.focus(); control.scrollIntoView?.({ block: 'center' });
-    return { ok: true, message: 'Control highlighted. Nothing has been submitted.' };
+    const matches = readAskVWebControls().filter(item => item.control.id === args.controlId);
+    if (matches.length !== 1 || matches[0].control.disabled) return { ok: false, message: 'That control is not available on the current screen.' };
+    const { element, control } = matches[0];
+    if (args.value === undefined) {
+      element.focus(); element.scrollIntoView?.({ block: 'center' });
+      return { ok: true, message: 'Control highlighted. Nothing has been submitted.' };
+    }
+    if (typeof args.value !== 'string' || args.value.length > 500) return { ok: false, message: 'Use a text value of at most 500 characters.' };
+    if (control.saves) return { ok: false, message: 'This action needs a bound review and explicit confirmation through its existing save flow. Nothing was submitted.' };
+    if ((control.kind === 'button' || control.kind === 'link') && element.dataset.askvAction !== 'activate') return { ok: false, message: 'This control does not expose an Ask V action. Use the displayed control directly.' };
+    if ((control.kind === 'button' || control.kind === 'link') && args.value !== 'activate') return { ok: false, message: 'Send activate to open this declared control.' };
+    if (control.kind === 'text' && (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement)) {
+      if (element.readOnly) return { ok: false, message: 'That field is read-only.' };
+      const prototype = element instanceof HTMLInputElement ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype;
+      Object.getOwnPropertyDescriptor(prototype, 'value')!.set!.call(element, args.value);
+      element.dispatchEvent(new Event('input', { bubbles: true }));
+      element.dispatchEvent(new Event('change', { bubbles: true }));
+    } else if (control.kind === 'choice' && element instanceof HTMLSelectElement) {
+      const options = [...element.options].filter(option => !option.disabled && (option.label === args.value || option.value === args.value));
+      if (options.length !== 1) return { ok: false, message: 'Choose one exact available option.' };
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(element, options[0].value);
+      element.dispatchEvent(new Event('change', { bubbles: true }));
+    } else if (control.kind === 'toggle' && element instanceof HTMLInputElement) {
+      const value = args.value.trim().toLowerCase();
+      if (!['on','off','true','false'].includes(value)) return { ok: false, message: 'Say on or off.' };
+      const checked = ['on','true'].includes(value);
+      if (element.type === 'radio' && !checked) return { ok: false, message: 'A radio option cannot be turned off directly. Choose another option.' };
+      if (element.checked !== checked) element.click();
+      if (element.checked !== checked) return { ok: false, message: 'The requested setting was not applied.' };
+    } else {
+      if (element instanceof HTMLAnchorElement && (!element.href.startsWith(window.location.origin + '/') || element.hasAttribute('download'))) return { ok: false, message: 'Use the displayed link directly.' };
+      element.click();
+    }
+    return { ok: true, message: 'Requested control interaction applied. Persistence is not confirmed; inspect the page result.' };
   }
   if (intent.name === 'launch_camera') {
     const requestedTarget = args.target === 'vehicle' ? 'vehicle' : args.target === 'plate' ? 'plate' : null;

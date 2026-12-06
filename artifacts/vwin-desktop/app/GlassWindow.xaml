@@ -251,6 +251,8 @@
         <SolidColorBrush x:Key="GlassButtonBackground" Color="#D5293F5D"/>
         <SolidColorBrush x:Key="TranscriptUserBrush" Color="#B55A94E8"/>
         <SolidColorBrush x:Key="TranscriptAssistantBrush" Color="#885A94E8"/>
+        <SolidColorBrush x:Key="WindowControlsBackground" Color="#AF19273B"/>
+        <SolidColorBrush x:Key="WindowControlsEdge" Color="#62D1E8FF"/>
         <Style x:Key="GlassButton" TargetType="Button">
             <Setter Property="Background" Value="{StaticResource GlassButtonBackground}"/>
             <Setter Property="Foreground" Value="#FFF1F7FF"/>
@@ -342,8 +344,8 @@
             </Setter>
         </Style>
         <Style x:Key="AskVVoiceButton" TargetType="Button">
-            <Setter Property="Width" Value="32"/>
-            <Setter Property="Height" Value="32"/>
+            <Setter Property="Width" Value="48"/>
+            <Setter Property="Height" Value="48"/>
             <Setter Property="MinHeight" Value="0"/>
             <Setter Property="Background" Value="{DynamicResource ControlFocusBrush}"/>
             <Setter Property="Foreground" Value="White"/>
@@ -356,8 +358,9 @@
                             <Border Background="{TemplateBinding Background}"/>
                             <Border Background="{StaticResource VndrlySphereGloss}"/>
                         </Grid>
-                        <Path Width="13" Height="17" Stretch="Uniform" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.5"
-                              Data="M 5,1 Q 2,1 2,4 V 9 Q 2,12 5,12 Q 8,12 8,9 V 4 Q 8,1 5,1 Z M 0,8 V 9 Q 0,15 5,15 Q 10,15 10,9 V 8 M 5,15 V 19 M 2,19 H 8"/>
+                        <Path x:Name="VoiceWaveform" Width="22" Height="18" Stretch="Uniform" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.8"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                              Data="M 1,7 V 11 M 5,3 V 15 M 9,6 V 12 M 13,1 V 17 M 17,4 V 14 M 21,7 V 11"/>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="Tag" Value="listening"><Setter TargetName="ListeningRing" Property="Visibility" Value="Visible"/></Trigger>
@@ -555,19 +558,33 @@
                     HorizontalAlignment="Center" VerticalAlignment="Center"
                     Background="#91DBEDFF"/>
         </Border>
-        <StackPanel Orientation="Horizontal" VerticalAlignment="Top" HorizontalAlignment="Left"
-                    Margin="19,17,0,0">
-            <Image IsHitTestVisible="False" x:Name="CompanyLogo" Width="25" Height="25" Margin="0,0,8,0"
+        <DockPanel VerticalAlignment="Top" HorizontalAlignment="Stretch" Margin="19,17,145,0" LastChildFill="True">
+            <StackPanel x:Name="WorkspaceMediaButtons" DockPanel.Dock="Right" Orientation="Horizontal" Margin="14,0,0,0" Visibility="Collapsed">
+                <Button x:Name="ShowAssistant" Style="{StaticResource GlassButton}" Margin="0,0,5,0" Visibility="Collapsed"
+                        AutomationProperties.Name="Toggle AskV conversation" ToolTip="Toggle AskV conversation">
+                    <StackPanel Orientation="Horizontal"><Path Width="16" Height="16" Margin="0,0,2,0" Stretch="Uniform" StrokeThickness="1.4" StrokeLineJoin="Round"
+                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                          Data="M 3,2 H 13 Q 15,2 15,4 V 10 Q 15,12 13,12 H 7 L 3,15 V 12 Q 1,12 1,10 V 4 Q 1,2 3,2 Z M 5,6 L 8,9 11,6"/>
+                        <TextBlock Text="Ask V" VerticalAlignment="Center"/></StackPanel>
+                </Button>
+                <Button x:Name="WorkspaceYouTube" Style="{StaticResource GlassButton}" Margin="0,0,5,0" ToolTip="YouTube" AutomationProperties.Name="YouTube">
+                    <StackPanel Orientation="Horizontal"><Border Width="16" Height="12" CornerRadius="3" Background="#FF0033" Margin="0,0,2,0" VerticalAlignment="Center">
+                        <Path Width="6" Height="7" Stretch="Uniform" Fill="White" Data="M0,0 L6,3.5 L0,7 Z"/></Border>
+                        <TextBlock Text="YouTube" VerticalAlignment="Center"/></StackPanel>
+                </Button>
+                <Button x:Name="WorkspaceSpotify" Style="{StaticResource GlassButton}" ToolTip="Spotify" AutomationProperties.Name="Spotify">
+                    <StackPanel Orientation="Horizontal"><Path Width="16" Height="16" Margin="0,0,2,0" Stretch="Uniform" Fill="MediumSpringGreen"
+                        Data="F0 M12,0 A12,12 0 1 1 12,24 A12,12 0 1 1 12,0 Z M4.9,8.6 C9.4,7.3 14.8,7.7 19.4,10.1 A1,1 0 0 0 20.3,8.3 C15.2,5.7 9.4,5.3 4.4,6.7 A1,1 0 0 0 4.9,8.6 Z M6.2,12.4 C10.3,11.3 14.2,11.7 17.8,13.7 A0.85,0.85 0 0 0 18.6,12.2 C14.7,10 10.3,9.6 5.8,10.8 A0.85,0.85 0 0 0 6.2,12.4 Z M7.1,15.8 C10.4,14.9 13.6,15.2 16.5,16.9 A0.7,0.7 0 0 0 17.2,15.7 C14,13.9 10.4,13.5 6.8,14.4 A0.7,0.7 0 0 0 7.1,15.8 Z"/>
+                        <TextBlock Text="Spotify" VerticalAlignment="Center"/></StackPanel>
+                </Button>
+            </StackPanel>
+            <Image DockPanel.Dock="Left" IsHitTestVisible="False" x:Name="CompanyLogo" Width="25" Height="25" Margin="0,0,8,0"
                    Stretch="UniformToFill" Visibility="Collapsed">
                 <Image.Clip><RectangleGeometry Rect="0,0,25,25" RadiusX="5" RadiusY="5"/></Image.Clip>
             </Image>
             <TextBlock x:Name="CompanyName" Text="V/WIN" FontSize="15" FontWeight="SemiBold"
-                       VerticalAlignment="Center" Foreground="#FFF1F7FF" IsHitTestVisible="False"/>
-            <StackPanel x:Name="WorkspaceMediaButtons" Orientation="Horizontal" Margin="14,0,0,0" Visibility="Collapsed">
-                <Button x:Name="WorkspaceYouTube" Content="YouTube" Style="{StaticResource GlassButton}" Margin="0,0,5,0"/>
-                <Button x:Name="WorkspaceSpotify" Content="Spotify" Style="{StaticResource GlassButton}"/>
-            </StackPanel>
-        </StackPanel>
+                       VerticalAlignment="Center" Foreground="#FFF1F7FF" IsHitTestVisible="False" TextTrimming="CharacterEllipsis"/>
+        </DockPanel>
         <Grid x:Name="WorkspaceContent" Margin="18,57,18,22" TextElement.Foreground="#FFF1F7FF" TextElement.FontSize="14">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition x:Name="AssistantDockColumn" Width="0"/>
@@ -922,17 +939,22 @@
                         </StackPanel>
                     </Grid>
                     <Grid x:Name="VwinUpdateBar" Grid.Row="1" Visibility="Collapsed" Margin="0,5,0,2">
-                        <Button x:Name="VwinUpdateButton" Width="30" Height="30" HorizontalAlignment="Left"
-                                IsEnabled="False" Background="#22000000" Foreground="White" BorderThickness="0"
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="48"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                        <Button x:Name="VwinUpdateButton" Width="30" Height="30" HorizontalAlignment="Center"
+                                Opacity="0.8"
+                                IsEnabled="False" Background="{DynamicResource WindowControlsBackground}" Foreground="White" BorderThickness="1" BorderBrush="{DynamicResource WindowControlsEdge}" Cursor="Hand"
                                 ToolTipService.ShowOnDisabled="True" ToolTip="Checking for published updates…"
                                 AutomationProperties.Name="Checking for published updates">
                             <Button.Template><ControlTemplate TargetType="Button">
-                                <Border CornerRadius="15" Background="{TemplateBinding Background}">
+                                <Border CornerRadius="15" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
                                     <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
                             </ControlTemplate></Button.Template>
-                            <Path Stroke="White" StrokeThickness="1.6" Width="13" Height="13" Stretch="Uniform"
-                                  Data="M 2,6 L 7,1 12,6 M 7,1 V 11 M 2,12 H 12"/>
+                            <Path x:Name="UpdateDownloadIcon" Stroke="White" StrokeThickness="1.4" Width="15" Height="15" Stretch="Uniform"
+                                  StrokeLineJoin="Round" RenderTransformOrigin="0.5,0.5"
+                                  Data="M 8,2 H 2 V 14 H 8 M 15,8 H 6 M 10,4 L 6,8 10,12">
+                                <Path.RenderTransform><RotateTransform Angle="-90"/></Path.RenderTransform>
+                            </Path>
                         </Button>
                     </Grid>
                     <Grid x:Name="Composer" Grid.Row="2" Visibility="Collapsed" Margin="0,4,27,0">
@@ -958,30 +980,14 @@
                 <TextBlock x:Name="IncomingMediaLabel" TextTrimming="CharacterEllipsis"/>
             </Button>
             <Border
-                    CornerRadius="14" BorderThickness="1" BorderBrush="#62D1E8FF" Background="#AF19273B"
+                    CornerRadius="14" BorderThickness="1" BorderBrush="{DynamicResource WindowControlsEdge}" Background="{DynamicResource WindowControlsBackground}"
                     Padding="3">
                 <StackPanel Orientation="Horizontal">
-                    <Button x:Name="ShowAssistant" Style="{StaticResource TitleBarButton}" Visibility="Collapsed"
-                            AutomationProperties.Name="Toggle AskV conversation" ToolTip="Toggle AskV conversation">
-                        <Path Width="16" Height="16" Stretch="Uniform" StrokeThickness="1.4" StrokeLineJoin="Round"
-                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                              Data="M 3,2 H 13 Q 15,2 15,4 V 10 Q 15,12 13,12 H 7 L 3,15 V 12 Q 1,12 1,10 V 4 Q 1,2 3,2 Z M 5,6 L 8,9 11,6"/>
-                    </Button>
                     <Button x:Name="SignOut" Style="{StaticResource TitleBarButton}" Visibility="Collapsed"
                             AutomationProperties.Name="Sign out" ToolTip="Sign out">
                         <Path Width="15" Height="15" Stretch="Uniform" StrokeThickness="1.4" StrokeLineJoin="Round"
                               Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                               Data="M 8,2 H 2 V 14 H 8 M 6,8 H 15 M 11,4 L 15,8 11,12"/>
-                    </Button>
-                    <Button x:Name="MinimizeButton" Style="{StaticResource TitleBarButton}"
-                            AutomationProperties.Name="Minimize" ToolTip="Minimize">
-                        <Path Width="14" Height="2" StrokeThickness="1.4" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Data="M 0,1 H 14"/>
-                    </Button>
-                    <Button x:Name="FullscreenButton" Style="{StaticResource TitleBarButton}"
-                            AutomationProperties.Name="Enter fullscreen" ToolTip="Enter fullscreen (F11)">
-                        <Path x:Name="FullscreenIcon" Width="14" Height="14" Stretch="Uniform"
-                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                              StrokeThickness="1.4" Data="M 5,1 H 1 V 5 M 9,1 H 13 V 5 M 13,9 V 13 H 9 M 5,13 H 1 V 9"/>
                     </Button>
                     <Button x:Name="MediaMiniplayer" Style="{StaticResource TitleBarButton}" Visibility="Collapsed"
                             AutomationProperties.Name="Miniplayer" ToolTip="Miniplayer">
@@ -994,6 +1000,16 @@
                         <Path Width="15" Height="15" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                               StrokeThickness="1.35" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                               Data="M 8,3 A 2,2 0 1 1 8,7 A 2,2 0 1 1 8,3 M 8,7 V 15 M 5,9 H 11 M 2,11 C 2,14 5,16 8,16 C 11,16 14,14 14,11 M 2,11 H 4 M 14,11 H 12"/>
+                    </Button>
+                    <Button x:Name="MinimizeButton" Style="{StaticResource TitleBarButton}"
+                            AutomationProperties.Name="Minimize" ToolTip="Minimize">
+                        <Path Width="14" Height="2" StrokeThickness="1.4" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Data="M 0,1 H 14"/>
+                    </Button>
+                    <Button x:Name="FullscreenButton" Style="{StaticResource TitleBarButton}"
+                            AutomationProperties.Name="Enter fullscreen" ToolTip="Enter fullscreen (F11)">
+                        <Path x:Name="FullscreenIcon" Width="14" Height="14" Stretch="Uniform"
+                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                              StrokeThickness="1.4" Data="M 5,1 H 1 V 5 M 9,1 H 13 V 5 M 13,9 V 13 H 9 M 5,13 H 1 V 9"/>
                     </Button>
                     <Button x:Name="CloseButton" Style="{StaticResource TitleBarButton}"
                             AutomationProperties.Name="Close" ToolTip="Close (Alt+F4)">

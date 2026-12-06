@@ -31,6 +31,8 @@ internal sealed class GlassWidget
     private readonly Thumb resizeGrip;
     private readonly System.Windows.Media.Effects.DropShadowEffect blueShadow;
     private bool fullscreen, closingWorkspace, assistantRequested, assistantAnchored;
+    private bool sideMaximized, sideRestoreAnchored, assistantCloseWired;
+    private NativeRect sideRestoreBounds;
     private GlassWidget workspace;
     private int backdropDiameter;
     private Rect lastBackdrop = Rect.Empty;
@@ -52,14 +54,16 @@ internal sealed class GlassWidget
     private Point resizeAnchor;
 
     [STAThread]
-    public static void Main()
+    public static void Main(string[] commandLine)
     {
         bool firstInstance;
         var user = System.Security.Principal.WindowsIdentity.GetCurrent().User.Value;
+        using (var updateRequest = new System.Threading.EventWaitHandle(false, System.Threading.EventResetMode.AutoReset, "Local\\VNDRLY.VWIN.Update." + user))
         using (var instance = new System.Threading.Mutex(true, "Local\\VNDRLY.VWIN.Desktop." + user, out firstInstance))
         {
         if (!firstInstance)
         {
+            if (Array.IndexOf(commandLine, "--check-update") >= 0) updateRequest.Set();
             foreach (var process in System.Diagnostics.Process.GetProcessesByName(System.Diagnostics.Process.GetCurrentProcess().ProcessName))
             {
                 if (process.Id == System.Diagnostics.Process.GetCurrentProcess().Id || process.MainWindowHandle == IntPtr.Zero ||
@@ -83,9 +87,13 @@ internal sealed class GlassWidget
         widget.RestoreWindowSize();
         widget.window.Closing += (sender, args) => widget.SaveWindowSize();
         widget.assistant.anchorButton.Click += (sender, args) => widget.ToggleAssistantAnchor();
-        widget.assistant.window.PreviewKeyDown += widget.HandleKey;
-        new WorkHubDesk(widget.window, widget.assistant.window, widget.ShowAssistant, widget.HideAssistant, widget);
+        var desk = new WorkHubDesk(widget.window, widget.assistant.window, widget.ShowAssistant, widget.HideAssistant, widget);
+        var updateTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        updateTimer.Tick += async (sender, e) => { if (updateRequest.WaitOne(0)) { widget.ShowAssistant(); await desk.CheckForDesktopUpdate(); } };
+        updateTimer.Start();
+        if (Array.IndexOf(commandLine, "--check-update") >= 0) updateRequest.Set();
         app.Run(widget.window);
+        updateTimer.Stop();
         instance.ReleaseMutex();
         }
     }
@@ -121,17 +129,19 @@ internal sealed class GlassWidget
             window.Title = "V/WIN AskV";
             window.ShowInTaskbar = false;
             window.ShowActivated = false;
-            fullscreenButton.Visibility = Visibility.Collapsed;
+            fullscreenButton.Visibility = Visibility.Visible;
+            fullscreenButton.ToolTip = "Maximize window (F11)";
+            AutomationProperties.SetName(fullscreenButton, "Maximize window");
             anchorButton.Visibility = Visibility.Visible;
         }
         if (!isAssistant)
         {
             floatingAssistantHost.Visibility = Visibility.Collapsed;
-            window.PreviewKeyDown += HandleKey;
         }
+        window.PreviewKeyDown += HandleKey;
         dragArea.MouseLeftButtonDown += (sender, args) =>
         {
-            if (!fullscreen)
+            if (!fullscreen && !sideMaximized)
             {
                 var anchored = workspace != null && (workspace.schedule == this ? workspace.scheduleAnchored : workspace.assistantAnchored);
                 var dragHost = anchored ? workspace.window : window;
@@ -156,11 +166,17 @@ internal sealed class GlassWidget
             DockAssistant();
             return;
         }
-        if (assistant.window.IsVisible)
-            return;
-        if (assistant.window.Owner == null)
+        if (assistant.window.WindowState == WindowState.Minimized) {
+            assistant.window.WindowState = WindowState.Normal;
+            if (assistant.window.IsVisible) {
+                if (assistant.sideMaximized) assistant.ApplySideMaximizedBounds();
+                return;
+            }
+        }
+        if (assistant.window.IsVisible) return;
+        if (!assistantCloseWired)
         {
-            assistant.window.Owner = window;
+            assistantCloseWired = true;
             window.Closing += (sender, args) => closingWorkspace = true;
             assistant.window.Closing += (sender, args) =>
             {
@@ -170,7 +186,9 @@ internal sealed class GlassWidget
                 assistant.window.Hide();
             };
         }
+        AnchoredWindowOwnership.Apply(assistant.window, window, assistantAnchored);
         assistant.window.Show();
+        if (assistant.sideMaximized) { assistant.ApplySideMaximizedBounds(); return; }
         if (!assistantAnchored && restoredAssistantBounds.HasValue)
         {
             var saved = restoredAssistantBounds.Value;
@@ -199,7 +217,11 @@ internal sealed class GlassWidget
 
     private void ToggleAssistantAnchor()
     {
-        assistantAnchored = !assistantAnchored;
+        if (assistant.sideMaximized) {
+            assistant.RestoreSideMaximize();
+            assistantAnchored = true;
+        } else assistantAnchored = !assistantAnchored;
+        AnchoredWindowOwnership.Apply(assistant.window, window, assistantAnchored);
         UpdateAssistantAnchor();
         if (!assistantAnchored) return;
 
@@ -336,7 +358,6 @@ internal sealed class GlassWidget
         ((TextBlock)schedule.window.FindName("CompanyName")).Text = "Day schedule";
         ((FrameworkElement)schedule.window.FindName("AuthScroll")).Visibility = Visibility.Collapsed;
         schedule.floatingAssistantHost.Child = null;
-        schedule.window.PreviewKeyDown += HandleKey;
         window.Closing += (sender, args) => closingWorkspace = true;
         schedule.window.Closing += (sender, args) =>
         {
@@ -345,16 +366,21 @@ internal sealed class GlassWidget
             close();
         };
         ((Button)schedule.window.FindName("MediaMiniplayer")).Click += (sender,args) => { if (scheduleMiniplayerAction != null) scheduleMiniplayerAction(); };
-        schedule.anchorButton.Click += (sender, args) =>
-        {
-            scheduleAnchored = !scheduleAnchored;
-            if (scheduleAnchored)
-            {
-                RememberDetachedScheduleBounds();
-                FitAnchoredSchedule();
-            }
-            UpdateScheduleAnchor();
-        };
+        schedule.anchorButton.Click += (sender, args) => ToggleScheduleAnchor();
+        UpdateScheduleAnchor();
+    }
+
+    private void ToggleScheduleAnchor()
+    {
+        if (schedule.sideMaximized) {
+            schedule.RestoreSideMaximize();
+            scheduleAnchored = true;
+        } else scheduleAnchored = !scheduleAnchored;
+        AnchoredWindowOwnership.Apply(schedule.window, window, scheduleAnchored);
+        if (scheduleAnchored) {
+            RememberDetachedScheduleBounds();
+            if (schedule.window.IsVisible) FitAnchoredSchedule();
+        }
         UpdateScheduleAnchor();
     }
 
@@ -380,7 +406,7 @@ internal sealed class GlassWidget
     {
         if (scheduleVideoPortrait == portrait) return;
         scheduleVideoPortrait = portrait;
-        if (!scheduleRequested) return;
+        if (!scheduleRequested || schedule.sideMaximized) return;
         if (fullscreen)
         {
             SetScheduleColumnWidth();
@@ -425,9 +451,18 @@ internal sealed class GlassWidget
     internal void SetScheduleResource(string key, Brush brush) { schedule.window.Resources[key] = brush; }
     internal void SetScheduleShadow(Color color) { schedule.blueShadow.Color = color; }
 
+    internal bool RestoreMinimizedDaySchedule()
+    {
+        if (schedule == null || !scheduleRequested || schedule.window.WindowState != WindowState.Minimized) return false;
+        schedule.window.WindowState = WindowState.Normal;
+        if (schedule.sideMaximized) schedule.ApplySideMaximizedBounds();
+        else if (scheduleAnchored) FitAnchoredSchedule();
+        return true;
+    }
+
     internal void ShowDaySchedule()
     {
-        if (scheduleRequested) return;
+        if (scheduleRequested) { RestoreMinimizedDaySchedule(); return; }
         scheduleRequested = true;
         PlaceDaySchedule();
     }
@@ -446,7 +481,7 @@ internal sealed class GlassWidget
 
     private void SaveDetachedScheduleBounds()
     {
-        if (!scheduleAnchored && schedule.window.IsVisible) RememberDetachedScheduleBounds();
+        if (!scheduleAnchored && !schedule.sideMaximized && schedule.window.IsVisible) RememberDetachedScheduleBounds();
     }
 
     private void RememberDetachedScheduleBounds()
@@ -473,9 +508,12 @@ internal sealed class GlassWidget
         scheduleDock.Visibility = dockedScheduleClose.Visibility = Visibility.Collapsed;
         scheduleColumn.Width = new GridLength(0);
         schedule.floatingAssistantHost.Child = scheduleContent;
-        // Independent top-level windows let the clicked pane lead the group.
-        if (schedule.window.Owner != null) schedule.window.Owner = null;
+        // Anchored media shares the workspace stack, just like Conversation.
+        // Detaching restores independent window ordering and saved positioning.
+        AnchoredWindowOwnership.Apply(schedule.window, window, scheduleAnchored);
+        if (schedule.window.WindowState == WindowState.Minimized) schedule.window.WindowState = WindowState.Normal;
         schedule.window.Show();
+        if (schedule.sideMaximized) { schedule.ApplySideMaximizedBounds(); return; }
         UpdateScheduleWidth();
         if (scheduleAnchored) FitAnchoredSchedule();
         else if (scheduleVideoPortrait.HasValue) PlaceDetachedVideo(detachedVideoBounds ?? GetBounds());
@@ -573,7 +611,7 @@ internal sealed class GlassWidget
 
     private void HandleKey(object sender, KeyEventArgs args)
     {
-        if (args.Key == Key.F11 || (args.Key == Key.Escape && fullscreen))
+        if (args.Key == Key.F11 || (args.Key == Key.Escape && (fullscreen || sideMaximized)))
         {
             if (!args.IsRepeat)
                 ToggleFullscreen();
@@ -581,8 +619,61 @@ internal sealed class GlassWidget
         }
     }
 
+    private void ApplySideMaximizedBounds()
+    {
+        var area = Screen.FromHandle(Handle).WorkingArea;
+        MoveWindow(area.Left, area.Top, area.Width, area.Height);
+    }
+
+    private void ToggleSideMaximize()
+    {
+        if (workspace == null) return;
+        if (sideMaximized) { RestoreSideMaximize(); return; }
+        sideRestoreBounds = GetBounds();
+        var media = workspace.schedule == this;
+        sideRestoreAnchored = media ? workspace.scheduleAnchored : workspace.assistantAnchored;
+        sideMaximized = true;
+        if (media) { workspace.scheduleAnchored = false; workspace.UpdateScheduleAnchor(); }
+        else { workspace.assistantAnchored = false; workspace.UpdateAssistantAnchor(); }
+        AnchoredWindowOwnership.Apply(window, workspace.window, false);
+        window.WindowState = WindowState.Normal;
+        ApplySideMaximizedBounds();
+        resizeGrip.Visibility = Visibility.Collapsed;
+        fullscreenIcon.Data = Geometry.Parse(RestoreIcon);
+        fullscreenButton.ToolTip = "Restore window (F11)";
+        AutomationProperties.SetName(fullscreenButton, "Restore window");
+    }
+
+    private void RestoreSideMaximize()
+    {
+        if (!sideMaximized || workspace == null) return;
+        sideMaximized = false;
+        window.WindowState = WindowState.Normal;
+        MoveWindow(sideRestoreBounds.Left, sideRestoreBounds.Top, sideRestoreBounds.Width, sideRestoreBounds.Height);
+        var media = workspace.schedule == this;
+        if (media) {
+            workspace.scheduleAnchored = sideRestoreAnchored;
+            if (window.IsVisible) workspace.UpdateScheduleWidth();
+            workspace.UpdateScheduleAnchor();
+        } else {
+            workspace.assistantAnchored = sideRestoreAnchored;
+            workspace.UpdateAssistantAnchor();
+        }
+        AnchoredWindowOwnership.Apply(window, workspace.window, sideRestoreAnchored);
+        if (sideRestoreAnchored && window.IsVisible) {
+            if (media) workspace.FitAnchoredSchedule();
+            else workspace.SyncAnchoredAssistant();
+        }
+        fullscreenIcon.Data = Geometry.Parse(ExpandIcon);
+        fullscreenButton.ToolTip = "Maximize window (F11)";
+        AutomationProperties.SetName(fullscreenButton, "Maximize window");
+    }
+
     private void ToggleFullscreen()
     {
+        if (workspace != null) { ToggleSideMaximize(); return; }
+        if (assistant != null && assistant.sideMaximized) assistant.RestoreSideMaximize();
+        if (schedule != null && schedule.sideMaximized) schedule.RestoreSideMaximize();
         var focus = Keyboard.FocusedElement as FrameworkElement;
         var composer = (FrameworkElement)assistant.window.FindName("Composer");
         var restoreComposerFocus = focus != null && composer.IsAncestorOf(focus);
@@ -664,6 +755,7 @@ internal sealed class GlassWidget
 
     private void Resize()
     {
+        if (sideMaximized) return;
         var cursor = resizeGrip.PointToScreen(Mouse.GetPosition(resizeGrip));
         var scale = PresentationSource.FromVisual(window).CompositionTarget.TransformToDevice;
         var width = Math.Max(window.MinWidth * scale.M11, resizeStart.Width + cursor.X - resizeAnchor.X);

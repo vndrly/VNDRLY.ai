@@ -312,6 +312,7 @@ internal sealed partial class WorkHubDesk
     {
         if (rightProjection == view)
         {
+            if (workspaceWidget.RestoreMinimizedDaySchedule()) return;
             mediaRetracted = !mediaRetracted;
             if (mediaRetracted) workspaceWidget.HideDaySchedule();
             else workspaceWidget.ShowDaySchedule();

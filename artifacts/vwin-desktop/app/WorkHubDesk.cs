@@ -15,6 +15,7 @@ using System.Windows.Media.Imaging;
 
 internal sealed partial class WorkHubDesk
 {
+    internal Task CheckForDesktopUpdate() { return desktopUpdates.Check(); }
     private readonly WorkHubApi api = new WorkHubApi();
     private readonly Window window;
     private readonly DesktopUpdates desktopUpdates;
@@ -88,6 +89,8 @@ internal sealed partial class WorkHubDesk
         Find<Image>("SignInLogo").Source = vndrlyLogo;
         companyLogo.Source = vndrlyLogo;
         companyLogo.Visibility = Visibility.Visible;
+        ConfigureWorkspaceHeaderButtons(window);
+        window.SizeChanged += (sender, args) => ConfigureWorkspaceHeaderButtons(window);
         Find<Button>("WorkspaceYouTube").Click += (sender,args) => OpenWorkspaceYouTubePane();
         Find<Button>("WorkspaceSpotify").Click += async (sender,args) =>
         {
@@ -172,6 +175,10 @@ internal sealed partial class WorkHubDesk
         };
         assistantToggle.Click += (sender, args) =>
         {
+            if (assistantWindow.IsVisible && assistantWindow.WindowState == WindowState.Minimized) {
+                assistantWindow.WindowState = WindowState.Normal;
+                return;
+            }
             if (assistantWindow.IsVisible || dock.IsVisible)
             {
                 StopVoice();
@@ -247,10 +254,39 @@ internal sealed partial class WorkHubDesk
 
     private T Find<T>(string name) where T : class { return (T)window.FindName(name); }
 
+    private static void ConfigureWorkspaceHeaderButtons(Window host)
+    {
+        foreach (var item in new[] { new[] { "ShowAssistant", "Ask V" }, new[] { "WorkspaceYouTube", "YouTube" }, new[] { "WorkspaceSpotify", "Spotify" } }) {
+            var button = (Button)host.FindName(item[0]);
+            if (!button.Resources.Contains("VwinHeaderWidth")) {
+                var original = new Button { Content = item[1], Style = (Style)host.FindResource("GlassButton"), FontFamily = button.FontFamily, FontSize = button.FontSize };
+                original.Measure(new Size(Double.PositiveInfinity, Double.PositiveInfinity));
+                button.Resources["VwinHeaderWidth"] = original.DesiredSize.Width;
+                button.Resources["VwinHeaderHeight"] = original.DesiredSize.Height;
+            }
+            button.Width = (double)button.Resources["VwinHeaderWidth"];
+            button.Height = (double)button.Resources["VwinHeaderHeight"];
+            button.Padding = new Thickness(3, 0, 3, 0);
+            var content = button.Content as StackPanel;
+            if (content != null && content.Children.Count > 1) {
+                var compact = host.ActualWidth > 0 && host.ActualWidth < 510;
+                content.Children[1].Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+                if (compact) button.Width = 32;
+            }
+        }
+    }
+
     private static void ApplyButtonInputBackground(Control input)
     {
         input.SetResourceReference(Control.BackgroundProperty, "GlassButtonBackground");
-        input.Resources["FieldFocusBrush"] = input.FindResource("GlassButtonBackground");
+        // Media search is created before it joins the themed window. Resolve
+        // its focus brush only when that resource is available in the tree.
+        Action resolve = () => {
+            var brush = input.TryFindResource("GlassButtonBackground") as Brush;
+            if (brush != null) input.Resources["FieldFocusBrush"] = brush;
+        };
+        resolve();
+        input.Loaded += (sender, args) => resolve();
     }
 
     private static BitmapImage LoadDesktopBitmap(string resource, int width)

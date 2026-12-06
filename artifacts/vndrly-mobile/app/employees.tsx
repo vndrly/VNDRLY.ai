@@ -12,12 +12,15 @@ import {
   View,
 } from "react-native";
 
+import TogglePillButton from "@/components/TogglePillButton";
 import FinanceRoleAssignments from "@/components/FinanceRoleAssignments";
 import ActiveOrgIndicator from "@/components/ActiveOrgIndicator";
 import InPageHeader from "@/components/InPageHeader";
 import { useAuth } from "@/hooks/use-auth";
 import { useColors } from "@/hooks/useColors";
 import { apiFetch } from "@/lib/api";
+import { AskVSurfaceProvider, AskVSection } from "@/lib/askv-page-surface";
+import { employeeAskVControls } from "@/lib/employees-askv";
 
 type Person = {
   id: number;
@@ -33,7 +36,7 @@ type Person = {
 export default function EmployeesScreen() {
   const colors = useColors();
   const { t } = useTranslation();
-  const { user } = useAuth();
+  const { user, activeMembershipId, availableMemberships } = useAuth();
   const [rows, setRows] = useState<Person[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -46,6 +49,8 @@ export default function EmployeesScreen() {
   const load = useCallback(async () => {
     if (!vendorId) {
       setRows([]);
+      setLoading(false);
+      setRefreshing(false);
       return;
     }
     try {
@@ -73,7 +78,15 @@ export default function EmployeesScreen() {
 
   const canEdit = (p: Person) => !isForemanOnly || p.vendorRole !== "admin";
 
+  const controls = employeeAskVControls({
+    allowed: user?.role === "vendor" && !!vendorId && availableMemberships.some(m => m.id === activeMembershipId && m.role === "admin"),
+    loading, rows: rows.map(person => ({ ...person, editable: canEdit(person) })),
+    push: path => router.push(path as never), refresh: () => { setRefreshing(true); void load(); },
+  });
+
   return (
+    <AskVSurfaceProvider path="/field-employees" controlPaths={["/employees", "/field-employees"]} title={t("employees.title")}>
+    <AskVSection read={() => ({ id: "employees", title: t("employees.title"), lines: loading ? ["Loading employees"] : rows.map(p => `${p.firstName} ${p.lastName} · ${p.email}`), controls })} />
     <View style={styles.flex}>
       <Stack.Screen options={{ headerShown: false }} />
       <InPageHeader
@@ -81,6 +94,7 @@ export default function EmployeesScreen() {
         right={<ActiveOrgIndicator />}
       />
 
+      {!controls[0].disabled ? <TogglePillButton color="blue" accessibilityLabel="First employee onboarding" onPress={() => { controls[0].run(); }}>First employee onboarding</TogglePillButton> : null}
       {loading ? (
         <ActivityIndicator color={colors.primary} style={{ marginTop: 24 }} />
       ) : (
@@ -112,6 +126,7 @@ export default function EmployeesScreen() {
         />
       )}
     </View>
+    </AskVSurfaceProvider>
   );
 }
 

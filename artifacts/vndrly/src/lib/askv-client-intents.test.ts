@@ -1,3 +1,6 @@
+import React, { useState } from "react";
+import { act, render, cleanup } from "@testing-library/react";
+import { readAskVPageContext } from "./askv-page-context";
 import { describe, expect, it, vi } from "vitest";
 import { ASKV_WEB_CLIENT_INTENT_NAMES, applyAskVClientIntent, applyAskVClientIntentVerified, clearAskVClientDrafts, parseAskVClientIntent, readAskVSafetyDraft } from "./askv-client-intents";
 import { runClientTool } from "../../../api-server/src/assistant/client-tools";
@@ -23,7 +26,7 @@ describe("AskV client intents", () => {
     page.className = 'gate-map-page';
     page.innerHTML = '<h1>Gate Map</h1>';
     document.body.appendChild(page);
-    expect(await result).toMatchObject({ ok: true });
+    expect(await result).toMatchObject({ ok: true, message: "Requested screen opened." });
     page.remove();
   });
   it("does not call a URL change a rendered page", async () => {
@@ -134,4 +137,62 @@ describe("AskV client intents", () => {
     imageInput.remove();
     vehicleInput.remove();
   });
+});
+
+
+describe("web exposed control execution", () => {
+  it("changes an exact exposed field and emits input/change without claiming a save", () => {
+    document.body.innerHTML = '<main><input id="worker-name" data-askv-draft="true" aria-label="First name"></main>';
+    const input = document.getElementById("worker-name") as HTMLInputElement;
+    const changed = vi.fn(); input.addEventListener("input", changed);
+    expect(applyAskVClientIntent({ name: "focus_control", arguments: { controlId: "worker-name", value: "Synthetic" } })).toMatchObject({ ok: true });
+    expect(input.value).toBe("Synthetic"); expect(changed).toHaveBeenCalledOnce(); document.body.innerHTML = "";
+  });
+  it("rejects hidden, private, disabled and background controls", () => {
+    document.body.innerHTML = '<main><input id="background" aria-label="Background"><input id="private" aria-label="Password" type="password"><input id="hidden" aria-label="Hidden" hidden><input id="disabled" aria-label="Disabled" disabled></main><section role="dialog"><input id="active" aria-label="Active"></section>';
+    for (const id of ["background", "private", "hidden", "disabled"]) expect(applyAskVClientIntent({ name: "focus_control", arguments: { controlId: id, value: "unsafe" } }).ok).toBe(false);
+    document.body.innerHTML = "";
+  });
+  it("requires explicit confirmation for action buttons and never reports persistence from click", () => {
+    document.body.innerHTML = '<main><button id="save">Save employee</button></main>';
+    const click = vi.spyOn(document.getElementById("save")!, "click");
+    expect(applyAskVClientIntent({ name: "focus_control", arguments: { controlId: "save", value: "activate" } }).ok).toBe(false); expect(click).not.toHaveBeenCalled();
+    expect(applyAskVClientIntent({ name: "focus_control", arguments: { controlId: "save", value: "confirmed" } }).ok).toBe(false); expect(click).not.toHaveBeenCalled(); document.body.innerHTML = "";
+  });
+  it("does not claim ordinary URL navigation rendered a screen", () => {
+    expect(applyAskVClientIntent({ name: "open_screen", arguments: { path: "/employees" } }).message).toContain("requested");
+  });
+});
+
+it("opens only explicitly declared non-saving actions", () => {
+ document.body.innerHTML = '<main><button data-testid="add-employee" data-askv-action="activate" data-askv-saves="false">Add Employee</button><button id="unknown" data-askv-saves="false">Unknown</button></main>';
+ const click = vi.spyOn(document.querySelector("[data-testid=add-employee]")!, "click");
+ expect(applyAskVClientIntent({name:"focus_control",arguments:{controlId:"unknown",value:"activate"}}).ok).toBe(false);
+ expect(applyAskVClientIntent({name:"focus_control",arguments:{controlId:"add-employee",value:"activate"}}).ok).toBe(true);
+ expect(click).toHaveBeenCalledOnce(); document.body.innerHTML="";
+});
+
+it("fails closed for unannotated autosaving fields and impossible radio-off", () => {
+ document.body.innerHTML='<main><input id="cadence" type="radio" aria-label="Cadence" checked><input id="draft-radio" type="radio" data-askv-draft="true" aria-label="Draft radio" checked><input id="autosave" aria-label="Autosave"></main>';
+ for (const id of ["cadence","autosave"]) expect(applyAskVClientIntent({name:"focus_control", arguments:{controlId:id,value:"on"}}).ok).toBe(false);
+ expect(applyAskVClientIntent({name:"focus_control", arguments:{controlId:"draft-radio",value:"off"}}).ok).toBe(false);
+ expect((document.getElementById("draft-radio") as HTMLInputElement).checked).toBe(true); document.body.innerHTML="";
+});
+it("drives emitted control metadata through server intent into a React controlled modal without saving", () => {
+ const save=vi.fn();
+ function Editor() {
+  const [open,setOpen]=useState(false), [name,setName]=useState("");
+  return React.createElement("main",null, React.createElement("button",{id:"add-person","data-askv-action":"activate","data-askv-saves":"false",onClick:()=>setOpen(true)},"Add employee"),open && React.createElement("section",{role:"dialog"},React.createElement("h2",null,"Add employee"),React.createElement("form",{onSubmit:(e:React.FormEvent)=>{e.preventDefault();save(name);}},React.createElement("input",{id:"person-name","aria-label":"Name","data-askv-draft":"true",value:name,onChange:(e:React.ChangeEvent<HTMLInputElement>)=>setName(e.target.value)}),React.createElement("output",{"data-testid":"state-name"},name),React.createElement("button",{id:"persist",type:"submit"},"Save"))));
+ }
+ const view=render(React.createElement(Editor));
+ const opener=readAskVPageContext(window.location.pathname).pageControls!.find(control=>control.id==="add-person")!;
+ expect(opener.options).toEqual(["activate"]);
+ const apply=(controlId:string,value:string)=>applyAskVClientIntent(parseAskVClientIntent(runClientTool("focus_control",{controlId,value},{userId:10,role:"vendor"}))!);
+ act(()=>{expect(apply(opener.id,opener.options![0]).ok).toBe(true);});
+ expect(view.getByRole("dialog")).toBeTruthy();
+ const field=readAskVPageContext(window.location.pathname).pageControls!.find(control=>control.id==="person-name")!;
+ expect(field.saves).toBeUndefined();
+ act(()=>{expect(apply(field.id,"Synthetic Worker").ok).toBe(true);});
+ expect(view.getByTestId("state-name").textContent).toBe("Synthetic Worker");
+ act(()=>{expect(apply("persist","confirmed").ok).toBe(false);});expect(save).not.toHaveBeenCalled();cleanup();
 });

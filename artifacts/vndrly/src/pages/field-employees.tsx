@@ -629,7 +629,7 @@ export default function FieldEmployees() {
             </CardTitle>
             <Dialog open={addPartnerContactOpen} onOpenChange={(open) => { setAddPartnerContactOpen(open); if (!open) setAddPartnerContactForm(emptyPartnerContactForm); }}>
               <DialogTrigger asChild>
-                <PngPillButton color="brand" data-testid="button-add-partner-employee"><Plus className="w-4 h-4" />{t("fieldEmployees.addEmployee")}</PngPillButton>
+                <PngPillButton color="brand" data-testid="button-add-partner-employee" data-askv-action="activate" data-askv-saves="false"><Plus className="w-4 h-4" />{t("fieldEmployees.addEmployee")}</PngPillButton>
               </DialogTrigger>
               <EmployeeDialogContent title={t("fieldEmployees.addEmployee")}>
                 <form onSubmit={handleAddPartnerContact} className="space-y-4">
@@ -749,7 +749,7 @@ export default function FieldEmployees() {
       {isVendor && <section className="vendor-staffing-category">
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle><UserCheck style={{ color: "var(--brand-primary)" }} />Staff Positions</CardTitle>
-          <button type="button" className="vendor-staffing-add-link" data-testid="button-add-contact" onClick={() => addStaff("Office Staff")}><Plus className="w-4 h-4" />Add Office Staff</button>
+          <button type="button" className="vendor-staffing-add-link" data-testid="button-add-contact" data-askv-action="activate" data-askv-saves="false" onClick={() => addStaff("Office Staff")}><Plus className="w-4 h-4" />Add Office Staff</button>
           <WorkforceGroupToggle label={`Staff Positions (${staffingOfficePeople.length})`} open={!!expandedWorkforceGroups.staff} onToggle={() => toggleWorkforceGroup("staff")}>
             ({staffingOfficePeople.length})
           </WorkforceGroupToggle>
@@ -768,7 +768,7 @@ export default function FieldEmployees() {
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle><UserCheck style={{ color: "var(--brand-primary)" }} />{group.title}</CardTitle>
           {isVendor && (
-            <button type="button" className="vendor-staffing-add-link" data-testid={`button-add-${group.key}-employee`} onClick={() => addStaff(group.category === "gate" ? "Gatekeeper" : group.category === "fleet" ? "Driver" : "Field Employee", group.entryRole)}><Plus className="w-4 h-4" />Add {group.entryRole}</button>
+            <button type="button" className="vendor-staffing-add-link" data-testid={`button-add-${group.key}-employee`} data-askv-action="activate" data-askv-saves="false" onClick={() => addStaff(group.category === "gate" ? "Gatekeeper" : group.category === "fleet" ? "Driver" : "Field Employee", group.entryRole)}><Plus className="w-4 h-4" />Add {group.entryRole}</button>
           )}
           <WorkforceGroupToggle label={`${group.title} (${group.people.length})`} open={!!expandedWorkforceGroups[group.key]} onToggle={() => toggleWorkforceGroup(group.key)}>
             ({group.people.length})
