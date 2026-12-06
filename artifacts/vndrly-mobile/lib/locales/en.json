@@ -1833,6 +1833,8 @@
       "token_required": "A reset token is required."
     },
     "site_location": {
+      "actor_changed": "The account or company session changed after this site was reviewed. Review the current site again.",
+      "operation_changed": "This site save no longer matches its original review. Verify the saved site and account before trying again.",
       "admin_only_toggle_hidden": "Only admins can hide or unhide a site location.",
       "assignment_in_use": "Open tickets still depend on this assignment. Resolve them first.",
       "ids_array_required": "An array of IDs is required.",
@@ -1974,6 +1976,7 @@
       "internal_error": "The trip request could not be completed."
     },
     "workforce": {
+      "invalid_cursor": "The coverage page reference is invalid or belongs to another company or date window. Reload the coverage results.",
       "context_changed": "Your account changed. Refresh the page and try again.",
       "login_required": "Sign in to view the workforce.",
       "vendor_scope_required": "Select a vendor to view its workforce.",

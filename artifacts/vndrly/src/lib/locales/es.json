@@ -5073,6 +5073,8 @@
       "token_required": "Se requiere un token de restablecimiento."
     },
     "site_location": {
+      "actor_changed": "La cuenta o la sesión de la empresa cambió después de revisar este sitio. Vuelve a revisar el sitio actual.",
+      "operation_changed": "Este guardado del sitio ya no coincide con su revisión original. Verifica el sitio guardado y la cuenta antes de volver a intentarlo.",
       "admin_only_toggle_hidden": "Solo los administradores pueden ocultar o mostrar una ubicación.",
       "assignment_in_use": "Hay tickets abiertos que dependen de esta asignación. Resuélvelos primero.",
       "ids_array_required": "Se requiere una lista de IDs.",
@@ -5218,6 +5220,7 @@
       "internal_error": "No se pudo completar la solicitud del viaje."
     },
     "workforce": {
+      "invalid_cursor": "La referencia de la página de cobertura no es válida o pertenece a otra empresa o intervalo de fechas. Vuelve a cargar los resultados de cobertura.",
       "context_changed": "Tu cuenta cambió. Actualiza la página e inténtalo de nuevo.",
       "login_required": "Inicia sesión para ver el personal.",
       "vendor_scope_required": "Selecciona un proveedor para ver su personal.",
