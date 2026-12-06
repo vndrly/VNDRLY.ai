@@ -100,7 +100,7 @@ export default function StaffProfileDialog({ open, onOpenChange, vendorId, perso
         if (defaultSiteId && profileSites.some(site => site.id === defaultSiteId) && !nextAccess.siteLocationIds.includes(defaultSiteId)) nextAccess.siteLocationIds = [...nextAccess.siteLocationIds,defaultSiteId];
         const primaryRole = saved ? currentRoleLabel(jobTitleFor(staffPrimaryRole(saved, nextAccess.operationalRoles)), loadedCatalog) : initialRole;
         const primaryAccess = loadedDefinition(primaryRole)?.access ?? defaultStaffAccess(type);
-        const duties = saved ? (saved.roles ?? []).map(role => currentRoleLabel(role, loadedCatalog)).filter(role => loadedRoles.some(value => value.label === role) && role !== primaryRole) : [];
+        const duties = saved ? (saved.roles ?? []).map((role: string) => currentRoleLabel(role, loadedCatalog)).filter((role: string) => loadedRoles.some(value => value.label === role) && role !== primaryRole) : [];
         for (const [permission, label] of [["office", "Office Staff"], ["foreman", "Foreman"], ["gate_supervisor", "Gate Supervisor"], ["gatekeeper", "Gatekeeper"], ["field_employee", "Field Worker"]] as const) {
           if (nextAccess.operationalRoles.includes(permission) && !primaryAccess.includes(permission) && !duties.includes(label)) duties.push(label);
         }
