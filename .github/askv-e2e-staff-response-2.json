@@ -1,0 +1,21 @@
+{
+  "requestHash": "b4d19201a93a42889e1f33ea88af2d30fe0d27a74c384e1f63ebe3d2b520274e",
+  "requestSource": "4d4a447fd4aeb25406c5af2c0a330445c757d27f",
+  "response": {
+    "content": [
+      {
+        "type": "text",
+        "text": "The new-profile baseline was read. This staff profile is **prepared for review, not saved**:\n\n- **First name:** Synthetic\n- **Last name:** Chainkeeper\n- **Email:** d4499c88-86d1-4f7b-b195-5a9b5703a774@example.invalid\n- **Phone:** null\n- **Job title:** Gatekeeper\n- **Photo:** null\n- **Profile roles:** [Gatekeeper]\n- **Operational access:** [gatekeeper]\n- **Sites:** None\n\nThis creates only a staff profile—no login, invitation, notification, or message.\n\nReply **Confirm** to save or **Cancel**.",
+        "citations": null
+      }
+    ],
+    "stop_reason": "end_turn",
+    "model": "gpt-6.1-sol",
+    "usage": {
+      "input_tokens": 9372,
+      "output_tokens": 143,
+      "cache_creation_input_tokens": null,
+      "cache_read_input_tokens": 8977
+    }
+  }
+}
