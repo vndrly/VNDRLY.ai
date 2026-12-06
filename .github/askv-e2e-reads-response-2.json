@@ -1,0 +1,29 @@
+{
+  "requestHash": "77a0b62757d5abc5ae1afbce69c86899f2d91b63248ef847a99a8fc155bf1cc0",
+  "requestSource": "0fd714b79b830b8cd6bd7a57b5471f804a939ca1",
+  "response": {
+    "content": [
+      {
+        "type": "tool_use",
+        "id": "call_6656b73e719c47f28d3f7e67c152006c",
+        "name": "query_workforce_coverage",
+        "input": {
+          "startsAt": "2026-11-01T00:00:00-05:00",
+          "endsAt": "2026-11-08T00:00:00-06:00",
+          "limit": 100
+        },
+        "caller": {
+          "type": "direct"
+        }
+      }
+    ],
+    "stop_reason": "tool_use",
+    "model": "gpt-6.1-sol",
+    "usage": {
+      "input_tokens": 10978,
+      "output_tokens": 61,
+      "cache_creation_input_tokens": null,
+      "cache_read_input_tokens": 0
+    }
+  }
+}
