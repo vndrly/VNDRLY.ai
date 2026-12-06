@@ -43,19 +43,39 @@ export const mailSchema = z
     "Attachments must total 2 MB or less",
   );
 export type MailInput = z.infer<typeof mailSchema>;
-export function textOnly(html: string) {
-  return html
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
-    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "")
-    .replace(/<\/(p|div|li)>|<br\s*\/?>/gi, "\n")
-    .replace(/<[^>]*>/g, "")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'");
+function decodeMailEntities(value: string): string {
+  const named: Record<string, string> = { nbsp: " ", lt: "<", gt: ">", amp: "&", quot: '"', apos: "'", colon: ":" };
+  return value.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (entity, name: string) => {
+    if (name[0] !== "#") return named[name.toLowerCase()] ?? entity;
+    const point = name[1]?.toLowerCase() === "x" ? parseInt(name.slice(2), 16) : Number(name.slice(1));
+    return point > 0 && point <= 0x10ffff && !(point >= 0xd800 && point <= 0xdfff) ? String.fromCodePoint(point) : entity;
+  });
 }
+export function textOnly(html: string) {
+  // Emit inert text only, retaining destinations that would otherwise be lost.
+  const links: string[] = [];
+  const text = html
+    .replace(/<(script|style|head|iframe|object)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "")
+    .replace(/<a\b[^>]*\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))[^>]*>([\s\S]*?)<\/a\s*>/gi,
+      (_all, quoted: string, single: string, bare: string, label: string) => {
+        const target = decodeMailEntities(quoted ?? single ?? bare).trim();
+        try {
+          const url = new URL(target);
+          if (!/[\r\n\u0000-\u001f<>]/.test(target) &&
+              ((["https:", "http:"].includes(url.protocol) && !url.username && !url.password) || url.protocol === "mailto:")) {
+            // Insert destinations after stripping tags, so URL text cannot become markup.
+            const marker = `\u0000MAIL_LINK_${links.length}\u0000`;
+            links.push(target);
+            return `${label} (${marker})`;
+          }
+        } catch { /* Retain the visible label of an invalid destination. */ }
+        return label;
+      })
+    .replace(/<\/(p|div|li|tr|h[1-6])>|<br\s*\/?>/gi, "\n")
+    .replace(/<[^>]*>/g, "");
+  return decodeMailEntities(text).replace(/\u0000MAIL_LINK_(\d+)\u0000/g, (_all, index: string) => links[Number(index)] ?? "");
+}
+
 function assertMail(p: Provider) {
   if (p !== "gmail" && p !== "outlook")
     throw new ConnectorError("mail_account_required", 400);
