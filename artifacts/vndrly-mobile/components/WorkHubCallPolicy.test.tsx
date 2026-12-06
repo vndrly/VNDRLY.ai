@@ -1,7 +1,8 @@
+import type {StoredUser} from '@/lib/auth';
 import React from 'react';
 import {cleanup,fireEvent,render,screen} from '@testing-library/react';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
-const mocks=vi.hoisted(()=>({api:vi.fn(),user:{id:1,vendorId:7,partnerId:null,activeMembershipId:2,availableMemberships:[{id:2,role:'admin'}]}}));
+const mocks=vi.hoisted(()=>({api:vi.fn(),user:{id:1,username:'synthetic',role:'vendor',displayName:'Synthetic admin',vendorId:7,partnerId:null,activeMembershipId:2,availableMemberships:[{id:2,role:'admin',orgType:'vendor',orgId:7,orgName:'Synthetic company',orgLogoUrl:null,vendorPeopleId:null}]} satisfies StoredUser}));
 vi.mock('@/lib/api',()=>({apiFetch:mocks.api}));
 vi.mock('@/hooks/use-auth',()=>({useAuth:()=>({user:mocks.user})}));
 vi.mock('@/hooks/useColors',()=>({useColors:()=>({primary:'#123456',text:'#fff',card:'#222',mutedForeground:'#bbb'})}));
@@ -11,7 +12,7 @@ vi.mock('./ProfileMiniCardButton',()=>({default:({children,onPress,disabled}:any
 vi.mock('react-native',()=>({View:({children,accessibilityLabel}:any)=><div aria-label={accessibilityLabel}>{children}</div>,Text:({children}:any)=><p>{children}</p>}));
 import WorkHubCallPolicy from './WorkHubCallPolicy';
 afterEach(cleanup);
-beforeEach(()=>{mocks.api.mockReset();mocks.user={id:1,vendorId:7,partnerId:null,activeMembershipId:2,availableMemberships:[{id:2,role:'admin'}]};});
+beforeEach(()=>{mocks.api.mockReset();mocks.user={id:1,username:'synthetic',role:'vendor',displayName:'Synthetic admin',vendorId:7,partnerId:null,activeMembershipId:2,availableMemberships:[{id:2,role:'admin',orgType:'vendor',orgId:7,orgName:'Synthetic company',orgLogoUrl:null,vendorPeopleId:null}]};});
 it('uses the same company review confirm and readback states as web',async()=>{
  mocks.api.mockResolvedValueOnce({policy:null,available:false}).mockResolvedValueOnce({policy:{enabled:true,version:1},available:false}).mockResolvedValueOnce({policy:{enabled:true,version:1,verifiedByUserId:1},available:false});
  render(<WorkHubCallPolicy/>);fireEvent.click(await screen.findByRole('button',{name:'Enable company transcription'}));
@@ -20,5 +21,5 @@ it('uses the same company review confirm and readback states as web',async()=>{
  expect(mocks.api).toHaveBeenNthCalledWith(2,'/api/work-hub/calls/transcription-policy',expect.objectContaining({method:'PUT',body:JSON.stringify({enabled:true,expectedVersion:0,operationId:'17795fa1-bb5f-4abc-a5f8-7e9b33a0ea02'})}),expect.anything());
  expect(mocks.api).toHaveBeenCalledTimes(3);
 });
-it('hides controls from a nonadministrator',()=>{mocks.user.availableMemberships=[{id:2,role:'employee'}];render(<WorkHubCallPolicy/>);expect(mocks.api).not.toHaveBeenCalled();expect(screen.queryByRole('button')).toBeNull();});
+it('hides controls from a nonadministrator',()=>{mocks.user.availableMemberships=[{...mocks.user.availableMemberships[0],role:'employee'}];render(<WorkHubCallPolicy/>);expect(mocks.api).not.toHaveBeenCalled();expect(screen.queryByRole('button')).toBeNull();});
 it('shows partner unavailability without querying vendor policy',()=>{mocks.user={...mocks.user,vendorId:null,partnerId:9} as any;render(<WorkHubCallPolicy/>);expect(screen.getByText(/unavailable for partner companies/)).toBeTruthy();expect(mocks.api).not.toHaveBeenCalled();});

@@ -7,7 +7,7 @@ import {Card,CardHeader,CardTitle,CardContent} from '@/components/ui/card';
 export default function CompanyTranscriptionPolicy({vendorId,partner=false}:{vendorId?:number;partner?:boolean}){
  const {user}=useAuth();const allowed=!partner&&canAdministerCompanyPolicy(user,vendorId);
  const request=useCallback((body?:{enabled:boolean;expectedVersion:number;operationId:string})=>workHubRequest<CompanyPolicyState>('/calls/transcription-policy',body?{method:'PUT',body:JSON.stringify(body)}:undefined),[]);
- const policy=useCompanyTranscriptionPolicy(`${user?.id}:${user?.activeMembershipId}:${vendorId}:${partner}`,allowed,request,createWorkHubOperationId);
+ const policy=useCompanyTranscriptionPolicy(`${user?.userId}:${user?.activeMembershipId}:${vendorId}:${partner}`,allowed,request,createWorkHubOperationId);
  if(!partner&&!allowed)return null;
  return <Card><CardHeader><CardTitle>{copy.title}</CardTitle></CardHeader><CardContent className="space-y-3">
  {partner?<p>{copy.partnerUnavailable}</p>:<>
