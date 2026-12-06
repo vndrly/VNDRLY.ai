@@ -11,6 +11,8 @@
 #include <filesystem>
 #include <sddl.h>
 #include <vector>
+#include <DesktopWindowBridge.h>
+#include <winrt/Microsoft.ReactNative.Composition.Experimental.h>
 namespace {
 std::atomic<char const *> startupStage{"entry"};
 void StartupDiagnostic(char const *detail) noexcept {
@@ -131,6 +133,13 @@ LRESULT CALLBACK AdminIslandWindowProc(HWND hwnd,UINT message,WPARAM wparam,LPAR
  try {
   if(message==WM_NCCREATE){auto create=reinterpret_cast<CREATESTRUCTW *>(lparam);SetWindowLongPtrW(hwnd,GWLP_USERDATA,reinterpret_cast<LONG_PTR>(create->lpCreateParams));return TRUE;}
   if(message==WM_NCDESTROY){RemovePropW(hwnd,L"VNDRLY.AdminSession");if(state)state->ownedWindow=nullptr;SetWindowLongPtrW(hwnd,GWLP_USERDATA,0);return DefWindowProcW(hwnd,message,wparam,lparam);}
+  if(message==WM_WINDOWPOSCHANGED&&state&&!state->closing&&state->instanceStarted&&state->ownedWindow==hwnd&&state->host){
+   auto position=reinterpret_cast<WINDOWPOS const *>(lparam);
+   if(position&&!(position->flags&SWP_NOSIZE)&&position->cx>0&&position->cy>0&&!IsIconic(GetAncestor(hwnd,GA_ROOTOWNER))){
+    // DeviceInfo subscribes to this SDK notification, separately from island Arrange.
+    winrt::Microsoft::ReactNative::ForwardWindowMessage(winrt::Microsoft::ReactNative::ReactNotificationService(state->host.InstanceSettings().Notifications()),hwnd,message,wparam,lparam);
+   }
+  }
   if(message==WM_SIZE||message==WM_DPICHANGED||message==WM_DPICHANGED_AFTERPARENT){ResizeIsland(hwnd,state);return 0;}
   if(message==WM_GETDLGCODE)return DLGC_WANTALLKEYS;
   if(message==WM_SETFOCUS&&state&&!state->closing&&state->island){state->island.NavigateFocus(winrt::Microsoft::ReactNative::FocusNavigationRequest(winrt::Microsoft::ReactNative::FocusNavigationReason::Restore));return 0;}
@@ -153,7 +162,11 @@ void InitializeSession(AdminDllSession *session){
  RECT bounds{};GetClientRect(session->parent,&bounds);POINT origin{};if(state.popup)ClientToScreen(session->parent,&origin);
  auto windowStyle=(state.popup?WS_POPUP:WS_CHILD)|WS_VISIBLE|WS_CLIPCHILDREN|WS_CLIPSIBLINGS;auto extended=WS_EX_CONTROLPARENT|(state.popup?WS_EX_TOOLWINDOW:0);
  auto hwnd=CreateWindowExW(extended,cls.lpszClassName,L"VNDRLY React Native Admin",windowStyle,origin.x,origin.y,bounds.right,bounds.bottom,state.popup?owner:session->parent,nullptr,runtime.module,&state);if(!hwnd)throw winrt::hresult_error(HRESULT_FROM_WIN32(GetLastError()));state.ownedWindow=hwnd;if(!SetPropW(hwnd,L"VNDRLY.AdminSession",session))throw winrt::hresult_error(HRESULT_FROM_WIN32(GetLastError()));
- Stage("create-content-island");state.island=winrt::Microsoft::ReactNative::ReactNativeIsland(runtime.compositor);Stage("create-owning-thread-child-site");state.bridge=winrt::Microsoft::UI::Content::DesktopChildSiteBridge::Create(runtime.compositor,winrt::Microsoft::UI::GetWindowIdFromWindow(hwnd));state.bridge.ResizePolicy(winrt::Microsoft::UI::Content::ContentSizePolicy::ResizeContentToParentWindow);
+ Stage("create-content-island");state.island=winrt::Microsoft::ReactNative::ReactNativeIsland(runtime.compositor);
+ // Give root parenting a stable HWND. Otherwise RNW falls back to the mutable
+ // top-level modal ID, which can reference a dismissed nested dialog.
+ Stage("bind-native-parenting-window");state.island.as<winrt::Microsoft::ReactNative::Composition::Experimental::IInternalCompositionRootView>().SetWindow(reinterpret_cast<uint64_t>(hwnd));
+ Stage("create-owning-thread-child-site");state.bridge=winrt::Microsoft::UI::Content::DesktopChildSiteBridge::Create(runtime.compositor,winrt::Microsoft::UI::GetWindowIdFromWindow(hwnd));state.bridge.ResizePolicy(winrt::Microsoft::UI::Content::ContentSizePolicy::ResizeContentToParentWindow);
  Stage("connect-content-island");state.bridge.Connect(state.island.Island());ResizeIsland(hwnd,&state);winrt::Microsoft::ReactNative::ReactCoreInjection::SetTopLevelWindowId(settings.Properties(),reinterpret_cast<uint64_t>(hwnd));
  Stage("reload-rnw-instance");state.instanceStarted=true;auto loading=state.host.ReloadInstance();Stage("attach-react-view-host");auto options=winrt::Microsoft::ReactNative::ReactViewOptions();options.ComponentName(L"VWinAdmin");state.island.ReactViewHost(winrt::Microsoft::ReactNative::ReactCoreInjection::MakeViewHost(state.host,options));Stage("show-native-island");state.bridge.Show();ShowWindow(hwnd,SW_SHOWNOACTIVATE);
  SetTimer(hwnd,71,200,[](HWND child,UINT,UINT_PTR,DWORD){auto session=static_cast<AdminDllSession *>(GetPropW(child,L"VNDRLY.AdminSession"));if(session&&activeSession==session&&session->state.ownedWindow==child&&session->status==1)try{RefreshSession(session);}catch(...){ExceptionDiagnostic();RetainUnsafeSession(session);}});session->status=1;Stage("using-wpf-user32-message-loop");
