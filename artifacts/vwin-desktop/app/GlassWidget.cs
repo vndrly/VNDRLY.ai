@@ -52,14 +52,16 @@ internal sealed class GlassWidget
     private Point resizeAnchor;
 
     [STAThread]
-    public static void Main()
+    public static void Main(string[] commandLine)
     {
         bool firstInstance;
         var user = System.Security.Principal.WindowsIdentity.GetCurrent().User.Value;
+        using (var updateRequest = new System.Threading.EventWaitHandle(false, System.Threading.EventResetMode.AutoReset, "Local\\VNDRLY.VWIN.Update." + user))
         using (var instance = new System.Threading.Mutex(true, "Local\\VNDRLY.VWIN.Desktop." + user, out firstInstance))
         {
         if (!firstInstance)
         {
+            if (Array.IndexOf(commandLine, "--check-update") >= 0) updateRequest.Set();
             foreach (var process in System.Diagnostics.Process.GetProcessesByName(System.Diagnostics.Process.GetCurrentProcess().ProcessName))
             {
                 if (process.Id == System.Diagnostics.Process.GetCurrentProcess().Id || process.MainWindowHandle == IntPtr.Zero ||
@@ -84,8 +86,13 @@ internal sealed class GlassWidget
         widget.window.Closing += (sender, args) => widget.SaveWindowSize();
         widget.assistant.anchorButton.Click += (sender, args) => widget.ToggleAssistantAnchor();
         widget.assistant.window.PreviewKeyDown += widget.HandleKey;
-        new WorkHubDesk(widget.window, widget.assistant.window, widget.ShowAssistant, widget.HideAssistant, widget);
+        var desk = new WorkHubDesk(widget.window, widget.assistant.window, widget.ShowAssistant, widget.HideAssistant, widget);
+        var updateTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        updateTimer.Tick += async (sender, e) => { if (updateRequest.WaitOne(0)) { widget.ShowAssistant(); await desk.CheckForDesktopUpdate(); } };
+        updateTimer.Start();
+        if (Array.IndexOf(commandLine, "--check-update") >= 0) updateRequest.Set();
         app.Run(widget.window);
+        updateTimer.Stop();
         instance.ReleaseMutex();
         }
     }

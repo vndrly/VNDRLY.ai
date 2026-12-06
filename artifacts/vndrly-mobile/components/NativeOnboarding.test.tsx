@@ -178,3 +178,81 @@ it("does not treat historical completion with stale policy acceptance as current
   await screen.findByRole("button", { name: "onboardingNative.finish" });
   expect(screen.queryByText("onboardingNative.completed")).toBeNull();
 });
+it("opens only the requested existing first-employee section", async () => {
+ env.api.mockResolvedValue({...progress,currentStep:"company-basics"});
+ render(<NativeOnboarding organization={{type:"vendor",id:7}} initialSection="first-employee" />);
+ await screen.findByLabelText("onboardingNative.fields.firstName");
+ expect(env.api.mock.calls.every(([,init])=>!init?.method)).toBe(true);
+});
+it("lets Ask V edit existing fields, requires confirmation, and verifies saved progress readback", async () => {
+ let stored = {...progress};
+ env.api.mockImplementation(async (_path,init) => { if(init?.method === "PUT") stored={...stored,...JSON.parse(init.body)}; return stored; });
+ const { executeAskVClientIntent } = await import("@/lib/askv-client-tools");
+ const { act } = await import("@testing-library/react");
+ render(<NativeOnboarding organization={{type:"vendor",id:7}} initialSection="first-employee" />);
+ await screen.findByLabelText("onboardingNative.fields.firstName");
+ const control = (controlId: string, value?: string) => executeAskVClientIntent({name:"focus_control",arguments:{controlId,value}},"/onboarding");
+ for(const [field,value] of [["firstName","Synthetic"],["lastName","Worker"],["email","synthetic@example.invalid"]]) {
+  await act(async()=>{ expect(await control(`firstEmployee.${field}`,value)).toMatchObject({ok:true,saved:false}); });
+ }
+ expect((screen.getByLabelText("onboardingNative.fields.firstName") as HTMLInputElement).value).toBe("Synthetic");
+ expect(await control("save-employee-draft")).toMatchObject({ok:false});
+ expect(env.api.mock.calls.every(([,init])=>!init?.method)).toBe(true);
+ await act(async()=>{ expect(await control("save-employee-draft","confirmed")).toMatchObject({ok:true}); });
+ const saved = env.api.mock.calls.find(([,init])=>init?.method==="PUT");
+ expect(saved?.[0]).toBe("/api/onboarding/vendor/7/progress");
+ expect(JSON.parse(saved![1].body).payload.firstEmployee).toMatchObject({firstName:"Synthetic",lastName:"Worker",email:"synthetic@example.invalid"});
+ expect(env.api.mock.calls.some(([path])=>path.endsWith("/complete"))).toBe(false);
+});
+it("does not expose first-employee edits for completed onboarding", async () => {
+ env.api.mockResolvedValue({...progress,currentStep:"done",completedAt:"2026-12-05T00:00:00Z"});
+ const { executeAskVClientIntent } = await import("@/lib/askv-client-tools");
+ render(<NativeOnboarding organization={{type:"vendor",id:7}} initialSection="first-employee" />);
+ await screen.findByText("onboardingNative.completed");
+ expect(screen.queryByText("onboardingNative.companyCreated")).toBeNull();
+ expect(await executeAskVClientIntent({name:"focus_control",arguments:{controlId:"firstEmployee.firstName",value:"Synthetic"}},"/onboarding")).toMatchObject({ok:false});
+ expect(env.api.mock.calls.every(([,init])=>!init?.method)).toBe(true);
+});
+it("binds save confirmation to the exact reviewed draft", async () => {
+ const {executeAskVClientIntent}=await import("@/lib/askv-client-tools");
+ const {act}=await import("@testing-library/react");
+ render(<NativeOnboarding organization={{type:"vendor",id:7}} initialSection="first-employee"/>);
+ await screen.findByLabelText("onboardingNative.fields.firstName");
+ const control=(controlId:string,value?:string)=>executeAskVClientIntent({name:"focus_control",arguments:{controlId,value}},"/onboarding");
+ expect(await control("save-employee-draft","confirmed")).toMatchObject({ok:false,message:expect.stringContaining("no exact review")});
+ expect(await control("save-employee-draft")).toMatchObject({ok:false,message:expect.stringContaining("firstEmployee.firstName")});
+ await act(async()=>{await control("firstEmployee.firstName","Changed");});
+ expect(await control("save-employee-draft","confirmed")).toMatchObject({ok:false,message:expect.stringContaining("form changed")});
+ expect(env.api.mock.calls.every(([,init])=>!init?.method)).toBe(true);
+});
+it("waits for the actual save and reports canonical refusal without a success receipt", async () => {
+ const {executeAskVClientIntent}=await import("@/lib/askv-client-tools");
+ const {act}=await import("@testing-library/react");
+ let rejectSave!: (error:Error)=>void;
+ const loaded={...progress,payload:{firstEmployee:{firstName:"Synthetic",lastName:"Worker",email:"synthetic@example.invalid"}}};
+ env.api.mockImplementation(async (_path,init)=>init?.method==="PUT" ? new Promise((_resolve,reject)=>{rejectSave=reject;}) : loaded);
+ render(<NativeOnboarding organization={{type:"vendor",id:7}} initialSection="first-employee"/>);
+ await screen.findByLabelText("onboardingNative.fields.firstName");
+ const control=(value?:string)=>executeAskVClientIntent({name:"focus_control",arguments:{controlId:"save-employee-draft",value}},"/onboarding");
+ await control();
+ let settled=false;
+ let result: ReturnType<typeof control>;
+ act(()=>{result=control("confirmed").then(value=>{settled=true;return value;});});
+ await waitFor(()=>expect(rejectSave).toBeTypeOf("function"));
+ expect(settled).toBe(false);
+ await act(async()=>{rejectSave(new Error("Canonical save refused"));expect(await result!).toMatchObject({ok:false,message:"Canonical save refused"});});
+ expect(screen.queryByText("onboardingNative.completed")).toBeNull();
+});
+it("rejects stale or mismatched saved draft readback", async () => {
+ const {executeAskVClientIntent}=await import("@/lib/askv-client-tools");
+ const {act}=await import("@testing-library/react");
+ const loaded={...progress,payload:{firstEmployee:{firstName:"Synthetic",lastName:"Worker",email:"synthetic@example.invalid"}}};
+ let writes=0;
+ env.api.mockImplementation(async (_path,init)=> { if(init?.method==="PUT"){writes++;return {...loaded,...JSON.parse(init.body)};}return writes ? {...loaded,vendorId:99} : loaded;});
+ render(<NativeOnboarding organization={{type:"vendor",id:7}} initialSection="first-employee"/>);
+ await screen.findByLabelText("onboardingNative.fields.firstName");
+ const control=(value?:string)=>executeAskVClientIntent({name:"focus_control",arguments:{controlId:"save-employee-draft",value}},"/onboarding");
+ await control();
+ await act(async()=>{expect(await control("confirmed")).toMatchObject({ok:false,message:expect.stringContaining("could not be verified")});});
+ expect(writes).toBe(1);
+});

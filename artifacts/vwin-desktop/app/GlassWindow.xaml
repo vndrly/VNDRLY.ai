@@ -342,8 +342,8 @@
             </Setter>
         </Style>
         <Style x:Key="AskVVoiceButton" TargetType="Button">
-            <Setter Property="Width" Value="32"/>
-            <Setter Property="Height" Value="32"/>
+            <Setter Property="Width" Value="48"/>
+            <Setter Property="Height" Value="48"/>
             <Setter Property="MinHeight" Value="0"/>
             <Setter Property="Background" Value="{DynamicResource ControlFocusBrush}"/>
             <Setter Property="Foreground" Value="White"/>
@@ -356,8 +356,9 @@
                             <Border Background="{TemplateBinding Background}"/>
                             <Border Background="{StaticResource VndrlySphereGloss}"/>
                         </Grid>
-                        <Path Width="13" Height="17" Stretch="Uniform" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.5"
-                              Data="M 5,1 Q 2,1 2,4 V 9 Q 2,12 5,12 Q 8,12 8,9 V 4 Q 8,1 5,1 Z M 0,8 V 9 Q 0,15 5,15 Q 10,15 10,9 V 8 M 5,15 V 19 M 2,19 H 8"/>
+                        <Path x:Name="VoiceWaveform" Width="22" Height="18" Stretch="Uniform" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.8"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                              Data="M 1,7 V 11 M 5,3 V 15 M 9,6 V 12 M 13,1 V 17 M 17,4 V 14 M 21,7 V 11"/>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="Tag" Value="listening"><Setter TargetName="ListeningRing" Property="Visibility" Value="Visible"/></Trigger>
@@ -922,7 +923,8 @@
                         </StackPanel>
                     </Grid>
                     <Grid x:Name="VwinUpdateBar" Grid.Row="1" Visibility="Collapsed" Margin="0,5,0,2">
-                        <Button x:Name="VwinUpdateButton" Width="30" Height="30" HorizontalAlignment="Left"
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="48"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                        <Button x:Name="VwinUpdateButton" Width="30" Height="30" HorizontalAlignment="Center"
                                 IsEnabled="False" Background="#22000000" Foreground="White" BorderThickness="0"
                                 ToolTipService.ShowOnDisabled="True" ToolTip="Checking for published updates…"
                                 AutomationProperties.Name="Checking for published updates">

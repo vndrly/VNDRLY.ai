@@ -1,3 +1,4 @@
+import { AskVSurfaceProvider, AskVSection } from "@/lib/askv-page-surface";
 import CompanyOperationsChoice from "./CompanyOperationsChoice";
 import React, { useEffect, useRef, useState } from "react";
 import { Linking, ScrollView, Switch, View } from "react-native";
@@ -35,8 +36,10 @@ import {
 
 export default function NativeOnboarding({
   organization,
+  initialSection,
 }: {
   organization: { type: "vendor" | "partner"; id: number };
+  initialSection?: "first-employee";
 }) {
   const { t } = useTranslation(),
     colors = useColors();
@@ -99,9 +102,11 @@ export default function NativeOnboarding({
         );
         setPayload(row.payload ?? {});
         setSection(
-          row.currentStep === "done"
-            ? ONBOARDING_STEPS[organization.type][0]
-            : row.currentStep,
+          initialSection === "first-employee" && organization.type === "vendor" && !row.completedAt
+            ? "first-employee"
+            : row.currentStep === "done"
+              ? ONBOARDING_STEPS[organization.type][0]
+              : row.currentStep,
         );
       })
       .catch((cause) => {
@@ -128,8 +133,8 @@ export default function NativeOnboarding({
   }, [path, revision]);
   const set = (field: string, value: unknown) =>
     setPayload((current) => setOnboardingValue(current, field, value));
-  const mutate = async (finish: boolean, defer = false) => {
-    if (pending.current || !progress || !valid.current) return;
+  const mutate = async (finish: boolean, defer = false, verifyDraft = false): Promise<boolean | string> => {
+    if (pending.current || !progress || !valid.current) return "Onboarding is not ready to save.";
     const scope = captureAuthScope(),
       controller = new AbortController();
     pending.current = controller;
@@ -183,14 +188,19 @@ export default function NativeOnboarding({
         },
         scope,
       );
-      if (!current()) return;
+      if (!current()) return "The active account changed. The save could not be verified.";
+      if (verifyDraft) {
+        const readback = await apiFetch<NativeOnboardingProgress>(`${path}/progress`, { signal: controller.signal }, scope);
+        if (!current() || readback.orgType !== organization.type || readback.vendorId !== organization.id || saved.orgType !== organization.type || saved.vendorId !== organization.id || readback.currentStep !== next || !completedSteps.every(step => readback.completedSteps.includes(step)) || !ONBOARDING_FIELDS["first-employee"].every(field => String(onboardingValue(readback.payload, field) ?? "") === String(onboardingValue(payload, field) ?? "")))
+          throw new Error("The onboarding draft save could not be verified. Refresh before retrying.");
+      }
       if (finish) {
         const completed = await apiFetch<NativeOnboardingProgress>(
           `${path}/complete`,
           { method: "POST", signal: controller.signal },
           scope,
         );
-        if (!current()) return;
+        if (!current()) return "The active account changed. The save could not be verified.";
         if (
           !completed.completedAt ||
           completed.orgType !== organization.type ||
@@ -206,6 +216,7 @@ export default function NativeOnboarding({
         setProgress(saved);
         setSection(next);
       }
+      return true;
     } catch (cause: any) {
       if (current()) {
         const missing = Array.isArray(cause.data?.missing)
@@ -217,6 +228,7 @@ export default function NativeOnboarding({
           `${cause.message ?? t("onboardingNative.failed")}${missing.length ? `: ${missing.join(", ")}` : ""}`,
         );
       }
+      return cause.message ?? t("onboardingNative.failed");
     } finally {
       if (pending.current === controller) {
         pending.current = null;
@@ -255,7 +267,19 @@ export default function NativeOnboarding({
       {t(`onboardingNative.${label}`)}
     </TogglePillButton>
   );
+  if (initialSection === "first-employee" && progress?.completedAt) {
+    return <View><Text>{t("onboardingNative.completed")}</Text></View>;
+  }
   return (
+    <AskVSurfaceProvider path="/onboarding" controlPaths={["/onboarding"]} title={t("onboardingNative.title")}>
+    <AskVSection read={() => ({
+      id: "employee-onboarding", title: "First employee onboarding",
+      lines: [completionVerified ? "Company onboarding is already complete. This is not a repeatable Add employee form." : section === "first-employee" ? "Edit the first employee draft. Save and continue saves onboarding progress; it does not complete employee enrollment." : "First employee form is not currently displayed.", error].filter(Boolean),
+      controls: progress && !progress.completedAt && !completionVerified && organization.type === "vendor" && section === "first-employee" ? [
+        ...(ONBOARDING_FIELDS[section] ?? []).map(field => ({ id: field, label: t(`onboardingNative.fields.${field.split(".").at(-1)}`), kind: "text" as const, value: String(onboardingValue(payload, field) ?? ""), disabled: busy || !valid.current, run: (value?: string) => { if(value !== undefined) set(field, value); return true; } })),
+        { id: "save-employee-draft", label: t("onboardingNative.saveContinue"), kind: "button", saves: true, disabled: busy || !valid.current, review: { key: JSON.stringify(payload), summary: "Save first employee onboarding draft: " + (ONBOARDING_FIELDS["first-employee"] ?? []).map(field => `${field}: ${String(onboardingValue(payload, field) ?? "")}`).join("; ") }, run: () => mutate(false, false, true) },
+      ] : [],
+    })} />
     <ScrollView
       contentContainerStyle={{ padding: 18, gap: 16 }}
       keyboardShouldPersistTaps="handled"
@@ -450,5 +474,6 @@ export default function NativeOnboarding({
         </>
       ) : null}
     </ScrollView>
+    </AskVSurfaceProvider>
   );
 }

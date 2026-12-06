@@ -5,10 +5,21 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Markup;
+using System.Net;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
 
 internal static class InspectDesktopTests
 {
     static int count;
+    sealed class ManifestHandler : HttpMessageHandler {
+        internal int Requests;
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) {
+            Requests++;
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{}") });
+        }
+    }
     static void Assert(bool pass,string text) { count++; if(!pass)throw new Exception(text); }
     [STAThread]
     static int Main(string[] args)
@@ -28,7 +39,13 @@ internal static class InspectDesktopTests
         var controller=Activator.CreateInstance(updaterType,BindingFlags.Instance|BindingFlags.NonPublic,null,new object[]{window,updater},null);
         var render=updaterType.GetMethod("RenderRelease",BindingFlags.Instance|BindingFlags.NonPublic);
         render.Invoke(controller,new object[]{null});
-        Assert(!updater.IsEnabled && ((SolidColorBrush)updater.Background).Color==Color.FromArgb(34,0,0,0),"Current version is inset and uncolored");
+        Assert(updater.IsEnabled && ((SolidColorBrush)updater.Background).Color==Color.FromArgb(34,0,0,0),"Current version is inset, uncolored and available for manual checks");
+        var clientField = updaterType.GetField("client", BindingFlags.Instance|BindingFlags.NonPublic);
+        ((HttpClient)clientField.GetValue(controller)).Dispose();
+        var handler = new ManifestHandler();
+        clientField.SetValue(controller, new HttpClient(handler));
+        updater.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert(handler.Requests == 1 && updater.IsEnabled,"Clicking current-version button actually requests the manifest and stays usable");
         var release=assembly.CreateInstance("DesktopRelease",true);
         release.GetType().GetProperty("version").SetValue(release,"2026.12.06.1",null);
         render.Invoke(controller,new[]{release});
@@ -40,14 +57,22 @@ internal static class InspectDesktopTests
         Assert(Object.ReferenceEquals(input.Background,window.FindResource("GlassButtonBackground")),"Input shares the actual button brush");
         Assert(Object.ReferenceEquals(input.FindResource("FieldFocusBrush"),input.Background),"Focused input keeps button background");
         Assert(input.Padding==padding && input.FontSize==font,"Background-only change preserves padding and font");
+        var detachedQuery = new TextBox();
+        assembly.GetType("WorkHubDesk").GetMethod("ApplyButtonInputBackground",BindingFlags.NonPublic|BindingFlags.Static).Invoke(null,new object[]{detachedQuery});
+        Assert(detachedQuery != null,"YouTube search can be themed before joining the window");
+        detachedQuery.Resources["GlassButtonBackground"] = window.FindResource("GlassButtonBackground");
+        detachedQuery.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
+        Assert(Object.ReferenceEquals(detachedQuery.FindResource("FieldFocusBrush"),window.FindResource("GlassButtonBackground")),"YouTube search picks up the actual theme after attachment");
         var bar=(Grid)window.FindName("VwinUpdateBar"); var composer=(Grid)window.FindName("Composer");
         Assert(Grid.GetRow(bar)<Grid.GetRow(composer),"Update control is above AskV input");
         var voice=(Button)window.FindName("Voice");
         var send=(Button)window.FindName("Send");
-        Assert(voice.Width==32 && voice.Height==32,"Mic matches the regular web Back button size");
+        Assert(voice.Width>=48 && voice.Height>=48,"Mic surface is at least fifty percent larger than 32 pixels");
+        Assert(bar.ColumnDefinitions[0].Width.Value==voice.Width && updater.HorizontalAlignment==HorizontalAlignment.Center,"Updater is centered over the talk button");
         Assert(voice.VerticalAlignment==VerticalAlignment.Center && input.VerticalAlignment==VerticalAlignment.Center && send.VerticalAlignment==VerticalAlignment.Center,"Composer controls share a center line");
         Assert(((SolidColorBrush)voice.Foreground).Color==Colors.White,"Mic icon is white");
         voice.ApplyTemplate();
+        Assert(voice.Template.FindName("VoiceWaveform",voice) is System.Windows.Shapes.Path,"Talk button uses the selected waveform icon");
         var ring=(System.Windows.Shapes.Ellipse)voice.Template.FindName("ListeningRing",voice);
         Assert(ring!=null && ring.Visibility==Visibility.Collapsed,"Voice outline starts hidden");
         voice.Tag="listening";

@@ -1,7 +1,8 @@
 param(
     [Parameter(Mandatory=$true)][string]$ApplicationDirectory,
     [Parameter(Mandatory=$true)][string]$OutputDirectory,
-    [string]$Version = '2026.12.05.3'
+    [string]$Version = '2026.12.05.4',
+    [string]$WebViewBootstrapper
 )
 $ErrorActionPreference = 'Stop'
 if ($Version -notmatch '^\d{4}\.\d{1,2}\.\d{1,2}\.\d+$') { throw 'A four-part release version is required.' }
@@ -14,10 +15,29 @@ New-Item -ItemType Directory -Path $stage | Out-Null
 $files = @('GlassWidget.exe','V-WIN-Media.exe','Microsoft.Web.WebView2.Core.dll',
     'Microsoft.Web.WebView2.Wpf.dll','WebView2Loader.dll','V-WIN.ico')
 foreach ($name in $files) { Copy-Item -LiteralPath (Join-Path $application $name) -Destination $stage }
+$compiler = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+& $compiler /nologo /target:winexe /platform:x64 /define:UNINSTALLER_ONLY "/out:$(Join-Path $stage 'V-WIN-Uninstall.exe')" "/win32icon:$(Join-Path $application 'V-WIN.ico')" /reference:System.Windows.Forms.dll,System.Drawing.dll,System.IO.Compression.dll,System.IO.Compression.FileSystem.dll,Microsoft.CSharp.dll (Join-Path $PSScriptRoot 'Setup.cs')
+if ($LASTEXITCODE -ne 0) { throw 'Uninstaller compilation failed.' }
+# Distinct action icons share the V mark, with blue for update and red for uninstall.
+Add-Type -AssemblyName System.Drawing
+foreach ($action in @(@('Update',50,96,205),@('Uninstall',190,61,64))) {
+    $bitmap = [Drawing.Bitmap]::new(64,64)
+    $graphics = [Drawing.Graphics]::FromImage($bitmap)
+    $graphics.SmoothingMode = [Drawing.Drawing2D.SmoothingMode]::AntiAlias
+    $brush = [Drawing.Drawing2D.LinearGradientBrush]::new([Drawing.Point]::new(0,0),[Drawing.Point]::new(0,64),[Drawing.Color]::FromArgb(255,[int]$action[1],[int]$action[2],[int]$action[3]),[Drawing.Color]::FromArgb(255,[int]($action[1]*.55),[int]($action[2]*.55),[int]($action[3]*.55)))
+    $graphics.FillEllipse($brush,2,2,60,60)
+    $font = [Drawing.Font]::new('Segoe UI',35,[Drawing.FontStyle]::Bold,[Drawing.GraphicsUnit]::Pixel)
+    $graphics.DrawString('V',$font,[Drawing.Brushes]::White,15,8)
+    $stream = [IO.File]::Create((Join-Path $stage ("V-WIN-"+$action[0]+'.ico')))
+    $icon = [Drawing.Icon]::FromHandle($bitmap.GetHicon())
+    $icon.Save($stream)
+    $stream.Dispose(); $icon.Dispose(); $font.Dispose(); $brush.Dispose(); $graphics.Dispose(); $bitmap.Dispose()
+}
 Copy-Item -LiteralPath (Join-Path $application 'NativeVideo') -Destination $stage -Recurse
 Copy-Item -LiteralPath (Join-Path $application 'WebView2Sdk/LICENSE.txt') -Destination (Join-Path $stage 'WebView2-LICENSE.txt')
 $bootstrapper = Join-Path $stage 'MicrosoftEdgeWebview2Setup.exe'
-Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $bootstrapper
+if ($WebViewBootstrapper) { Copy-Item -LiteralPath (Resolve-Path -LiteralPath $WebViewBootstrapper).Path -Destination $bootstrapper }
+else { Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $bootstrapper }
 $signature = Get-AuthenticodeSignature -LiteralPath $bootstrapper
 if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') {
     throw 'Microsoft WebView2 bootstrapper signature did not verify.'
@@ -45,7 +65,7 @@ $installer = Join-Path $output "VWIN-Setup-$Version.exe"
 $versionFile = Join-Path $output 'version.txt'
 [IO.File]::WriteAllText($versionFile, $Version)
 $compiler = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
-& $compiler /nologo /target:winexe /platform:x64 "/out:$installer" "/win32icon:$(Join-Path $application 'V-WIN.ico')" "/resource:$zip,payload.zip" "/resource:$versionFile,version.txt" /reference:System.Windows.Forms.dll,System.Drawing.dll,System.IO.Compression.dll,System.IO.Compression.FileSystem.dll,Microsoft.CSharp.dll (Join-Path $PSScriptRoot 'Setup.cs')
+& $compiler /nologo /target:winexe /platform:x64 "/out:$installer" "/win32icon:$(Join-Path $application 'V-WIN.ico')" "/resource:$zip,payload.zip" "/resource:$versionFile,version.txt" "/resource:$(Join-Path $PSScriptRoot '../app/VndrlyLogo.png'),VndrlyLogo.png" /reference:System.Windows.Forms.dll,System.Drawing.dll,System.IO.Compression.dll,System.IO.Compression.FileSystem.dll,Microsoft.CSharp.dll (Join-Path $PSScriptRoot 'Setup.cs')
 if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed.' }
 $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
 [IO.File]::WriteAllText("$installer.sha256", "$hash  $([IO.Path]::GetFileName($installer))`n")

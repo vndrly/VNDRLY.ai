@@ -14,7 +14,7 @@ import { useAuth } from "@/hooks/use-auth";
 export default function OnboardingScreen() {
   const { user, activeMembershipId, availableMemberships } = useAuth(),
     { t } = useTranslation();
-  const params = useLocalSearchParams<{ token?: string }>();
+  const params = useLocalSearchParams<{ token?: string; section?: string }>();
   const [entered, setEntered] = useState(""),
     [invite, setInvite] = useState(
       typeof params.token === "string" ? params.token : "",
@@ -36,6 +36,7 @@ export default function OnboardingScreen() {
         <NativeOnboarding
           key={`${user?.id}:${activeMembershipId}:${organization.type}:${organization.id}`}
           organization={organization}
+          initialSection={params.section === "first-employee" ? "first-employee" : undefined}
         />
       ) : (
         <View style={{ padding: 18, gap: 16 }}>

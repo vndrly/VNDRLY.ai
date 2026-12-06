@@ -22,7 +22,7 @@ internal sealed class DesktopUpdates : IDisposable
         this.button = button;
         client.DefaultRequestHeaders.UserAgent.ParseAdd("VWIN/" + DesktopUpdatePolicy.CurrentVersion);
         Current("Checking for published updates…");
-        button.Click += async (sender, args) => await DownloadAndInstall();
+        button.Click += async (sender, args) => { if (available == null) await Check(); else await DownloadAndInstall(); };
         window.Loaded += async (sender, args) => await Check();
         timer.Tick += async (sender, args) => await Check();
         timer.Start();
@@ -30,13 +30,13 @@ internal sealed class DesktopUpdates : IDisposable
 
     void Current(string description)
     {
-        button.IsEnabled = false;
+        button.IsEnabled = !downloading;
         button.Background = new SolidColorBrush(Color.FromArgb(34, 0, 0, 0));
         button.ToolTip = description;
         AutomationProperties.SetName(button, description);
     }
 
-    async Task Check()
+    internal async Task Check()
     {
         if (checking || downloading || disposed) return;
         checking = true;
@@ -60,7 +60,7 @@ internal sealed class DesktopUpdates : IDisposable
     void RenderRelease(DesktopRelease release)
     {
         available = release;
-        if (release == null) { Current("V/WIN " + DesktopUpdatePolicy.CurrentVersion + " — up to date"); return; }
+        if (release == null) { Current("V/WIN " + DesktopUpdatePolicy.CurrentVersion + " — up to date. Click to check again"); return; }
         button.IsEnabled = true;
         button.SetResourceReference(Control.BackgroundProperty, "ControlFocusBrush");
         button.ToolTip = "Install V/WIN " + release.version + " and restart";

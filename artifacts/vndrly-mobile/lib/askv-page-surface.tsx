@@ -3,7 +3,7 @@ import { View, type ScrollView, type ViewStyle } from "react-native";
 import { notifyVoicePageContextChanged, registerVoicePageContext, type VoicePageContext, type VoicePageControl } from "@workspace/gate-booth";
 import { registerAskVControlResolver, type AskVControlOutcome } from "./askv-client-tools";
 
-export type AskVSurfaceControl = Omit<VoicePageControl, "section"> & { run: (value?: string) => AskVControlOutcome };
+export type AskVSurfaceControl = Omit<VoicePageControl, "section"> & { run: (value?: string) => AskVControlOutcome; review?: { key: string; summary: string } };
 export type AskVSurfaceSection = { id: string; title: string; lines: string[]; controls?: AskVSurfaceControl[] };
 type Registry = {
   sections: Map<symbol, () => AskVSurfaceSection | null>;
@@ -25,9 +25,17 @@ export function matchOption(options: readonly string[], value: string): string |
   return partial.length === 1 ? partial[0] : undefined;
 }
 
-function runSurfaceControl(control: AskVSurfaceControl, value?: string): AskVControlOutcome {
+function runSurfaceControl(control: AskVSurfaceControl, value?: string, reviews?: Map<string, string>): AskVControlOutcome {
   if (control.disabled) return `${control.label} is not available right now.`;
-  if (control.saves && value?.trim().toLowerCase() !== "confirmed") return SAVE_REFUSAL;
+  if (control.saves && control.review) {
+    if (value?.trim().toLowerCase() !== "confirmed") {
+      reviews?.set(control.id, control.review.key);
+      return `${control.review.summary} ${SAVE_REFUSAL}`;
+    }
+    const reviewed = reviews?.get(control.id);
+    reviews?.delete(control.id);
+    if (reviewed !== control.review.key) return "The form changed or no exact review was presented. Request a fresh review before confirming.";
+  } else if (control.saves && value?.trim().toLowerCase() !== "confirmed") return SAVE_REFUSAL;
   if (control.kind === "choice") {
     if (value === undefined) return control.run();
     const option = matchOption(control.options ?? [], value);
@@ -55,6 +63,7 @@ export function AskVSurfaceProvider({ path, controlPaths, title, base, scroll, b
   beforeScroll?: () => boolean;
   children: React.ReactNode;
 }) {
+  const reviews = useRef(new Map<string, string>());
   const baseRef = useRef(base);
   baseRef.current = base;
   const beforeScrollRef = useRef(beforeScroll);
@@ -90,12 +99,12 @@ export function AskVSurfaceProvider({ path, controlPaths, title, base, scroll, b
     const { sections, controls } = read();
     return { path, title, ...baseRef.current?.(),
       sections: sections.map(({ id, title: heading, lines }) => ({ id, title: heading, lines })),
-      pageControls: controls.map(({ run: _run, ...control }) => control) };
+      pageControls: controls.map(({ run: _run, review: _review, ...control }) => control) };
   };
   useEffect(() => registerVoicePageContext(snapshot), []);
   useEffect(() => registerAskVControlResolver(controlPaths, (id, value) => {
     const control = read().controls.find(item => item.id === id);
-    return control ? runSurfaceControl(control, value) : undefined;
+    return control ? runSurfaceControl(control, value, reviews.current) : undefined;
   }), [controlPaths.join("|")]);
   useEffect(() => { registry.changed(); });
   return <SurfaceContext.Provider value={registry}>{children}</SurfaceContext.Provider>;

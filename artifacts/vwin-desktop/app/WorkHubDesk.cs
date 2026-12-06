@@ -15,6 +15,7 @@ using System.Windows.Media.Imaging;
 
 internal sealed partial class WorkHubDesk
 {
+    internal Task CheckForDesktopUpdate() { return desktopUpdates.Check(); }
     private readonly WorkHubApi api = new WorkHubApi();
     private readonly Window window;
     private readonly DesktopUpdates desktopUpdates;
@@ -250,7 +251,14 @@ internal sealed partial class WorkHubDesk
     private static void ApplyButtonInputBackground(Control input)
     {
         input.SetResourceReference(Control.BackgroundProperty, "GlassButtonBackground");
-        input.Resources["FieldFocusBrush"] = input.FindResource("GlassButtonBackground");
+        // Media search is created before it joins the themed window. Resolve
+        // its focus brush only when that resource is available in the tree.
+        Action resolve = () => {
+            var brush = input.TryFindResource("GlassButtonBackground") as Brush;
+            if (brush != null) input.Resources["FieldFocusBrush"] = brush;
+        };
+        resolve();
+        input.Loaded += (sender, args) => resolve();
     }
 
     private static BitmapImage LoadDesktopBitmap(string resource, int width)
