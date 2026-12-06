@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][string]$AssemblyPath,[Parameter(Mandatory=$true)][string]$AdminRuntimeDirectory,[Parameter(Mandatory=$true)][string]$OutputDirectory,[string]$FixturesPath='')
+param([Parameter(Mandatory=$true)][string]$AssemblyPath,[Parameter(Mandatory=$true)][string]$AdminRuntimeDirectory,[Parameter(Mandatory=$true)][string]$OutputDirectory,[string]$FixturesPath='', [switch]$CoLocateRuntime,[switch]$Layered,[ValidateSet('auto','child','popup')][string]$Presentation='auto')
 $ErrorActionPreference='Stop'
 $output=[IO.Path]::GetFullPath($OutputDirectory)
 $runtime=(Resolve-Path -LiteralPath $AdminRuntimeDirectory).Path
@@ -15,10 +15,12 @@ $manifest=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../app/GlassWidge
 $source=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot 'ReactNativeSurfaceProbe.cs')).Path
 & (Join-Path $framework 'csc.exe') /nologo /target:winexe /platform:x64 "/out:$exe" "/win32manifest:$manifest" /reference:System.dll,System.Core.dll,System.Xaml.dll,System.Web.Extensions.dll "/reference:$wpf/PresentationFramework.dll" "/reference:$wpf/PresentationCore.dll" "/reference:$wpf/WindowsBase.dll" $source
 if($LASTEXITCODE -ne 0){throw 'RNW isolated fixture probe compilation failed.'}
+if($CoLocateRuntime){Get-ChildItem -LiteralPath $runtime | Copy-Item -Destination $output -Recurse -Force}
 $assembly=(Resolve-Path -LiteralPath $AssemblyPath).Path
 $logo=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../app/VndrlyLogo.png')).Path
 $proofFolder=Join-Path $output 'proof'
 $probeArguments=@(('"'+$assembly+'"'),('"'+$proofFolder+'"'),('"'+$logo+'"'));if($FixturesPath){$probeArguments+='"'+(Resolve-Path -LiteralPath $FixturesPath).Path+'"'}
+if(!$FixturesPath){$probeArguments+='"'+(Join-Path $proofFolder 'api-fixtures.json')+'"'};$probeArguments+=$Presentation;if($Layered){$probeArguments+='layered'}
 $process=Start-Process -FilePath $exe -ArgumentList $probeArguments -WindowStyle Hidden -PassThru
 [ordered]@{probePid=$process.Id;runtimeCommit=$proof.sourceCommit;runtimeVersion=$proof.version;fixtureOnly=$true;productionSessionAccessed=$false;proofDirectory=$proofFolder;controlFile=(Join-Path $proofFolder 'probe-control.json')} | ConvertTo-Json | Set-Content (Join-Path $output 'probe-launch.json')
 Get-Content (Join-Path $output 'probe-launch.json')

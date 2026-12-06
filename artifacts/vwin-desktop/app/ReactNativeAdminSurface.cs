@@ -14,7 +14,7 @@ using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Interop;
 
-// Owns one RNW Fabric island DLL on its native STA. WPF retains credentials.
+// Hosts RNW Fabric on the owning WPF UI/USER32 loop. WPF retains credentials.
 internal sealed class ReactNativeAdminSurface : HwndHost
 {
     private readonly Func<string,string[],Task<object>> dispatch;
@@ -26,13 +26,17 @@ internal sealed class ReactNativeAdminSurface : HwndHost
     private static readonly SemaphoreSlim nativeOwnership=new SemaphoreSlim(1,1);
     private static readonly object runtimeLock=new object();
     private static volatile bool restartRequired;
-    private static IntPtr runtimeModule;private static string runtimeDirectory;
+    private static readonly Dictionary<string,IntPtr> runtimeModules=new Dictionary<string,IntPtr>();private static IntPtr nativePinnedModule;private static string runtimeDirectory;
     private IntPtr nativeModule,nativeSession;private bool ownsNative,nativeStarting,cleanupStarted;
-    [UnmanagedFunctionPointer(CallingConvention.Cdecl,CharSet=CharSet.Unicode)]private delegate IntPtr CreateNative(IntPtr parent,[MarshalAs(UnmanagedType.LPWStr)]string pipe,uint ownerPid);
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl,CharSet=CharSet.Unicode)]private delegate IntPtr CreateNative(IntPtr parent,[MarshalAs(UnmanagedType.LPWStr)]string pipe,uint ownerPid,int presentation);
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]private delegate int StatusNative(IntPtr session);
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]private delegate void CloseNative(IntPtr session);
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]private delegate int WaitNative(IntPtr session,uint milliseconds);
     private CreateNative createNative;private StatusNative statusNative;private CloseNative closeNative;private WaitNative waitNative;
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]private delegate int ReleaseNative(IntPtr session);
+    private ReleaseNative releaseNative;
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]private delegate void RefreshNative(IntPtr session);
+    private RefreshNative refreshNative;internal int PresentationMode=-1;private System.Windows.Window nativeOwner;private HwndSource ownerSource;
     private IntPtr container;
     private bool disposed,bridgeFailed;
     internal bool IsAlive {get {try{return !disposed&&!bridgeFailed&&(nativeSession==IntPtr.Zero||statusNative==null||statusNative(nativeSession)==1);}catch{return false;}}}
@@ -40,7 +44,7 @@ internal sealed class ReactNativeAdminSurface : HwndHost
     private int readOffset,readCount;
     private readonly TaskCompletionSource<bool> started=new TaskCompletionSource<bool>();
     internal ReactNativeAdminSurface(Func<string,string[],Task<object>> dispatch,Action<string> failed)
-    {this.dispatch=dispatch;this.failed=failed;}
+    {this.dispatch=dispatch;this.failed=failed;Loaded+=(s,e)=>HookOwner();IsVisibleChanged+=(s,e)=>RefreshBounds();}
     protected override HandleRef BuildWindowCore(HandleRef parent)
     {
         container=CreateWindowEx(0,"static","VNDRLY React Native Admin",0x40000000|0x10000000|0x02000000|0x04000000,0,0,1,1,parent.Handle,IntPtr.Zero,IntPtr.Zero,IntPtr.Zero);
@@ -68,16 +72,17 @@ internal sealed class ReactNativeAdminSurface : HwndHost
             var directory=Path.GetDirectoryName(library);
             lock(runtimeLock)
             {
-                if(runtimeModule==IntPtr.Zero){runtimeModule=LoadLibraryEx(Path.Combine(directory,"Microsoft.WindowsAppRuntime.dll"),IntPtr.Zero,0x00000100|0x00001000);if(runtimeModule==IntPtr.Zero)throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());runtimeDirectory=directory;}
-                else if(!string.Equals(runtimeDirectory,directory,StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException("Restart V/Win before loading a different native Admin runtime.");
+                if(runtimeDirectory==null)runtimeDirectory=directory;else if(!string.Equals(runtimeDirectory,directory,StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException("Restart V/Win before loading a different native Admin runtime.");
+                foreach(var componentName in new[]{"Microsoft.WindowsAppRuntime.dll","dcompi.dll","Microsoft.UI.Input.dll","Microsoft.ReactNative.dll"})if(!runtimeModules.ContainsKey(componentName)){var module=LoadLibraryEx(Path.Combine(directory,componentName),IntPtr.Zero,0x00000100|0x00001000);if(module==IntPtr.Zero)throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());runtimeModules[componentName]=module;}
+                if(nativePinnedModule==IntPtr.Zero){nativePinnedModule=LoadLibraryEx(library,IntPtr.Zero,0x00000100|0x00001000);if(nativePinnedModule==IntPtr.Zero)throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());}
+                nativeModule=nativePinnedModule;
             }
-            nativeModule=LoadLibraryEx(library,IntPtr.Zero,0x00000100|0x00001000);if(nativeModule==IntPtr.Zero)throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
-            createNative=NativeExport<CreateNative>(nativeModule,"VWinAdminCreate");statusNative=NativeExport<StatusNative>(nativeModule,"VWinAdminStatus");closeNative=NativeExport<CloseNative>(nativeModule,"VWinAdminClose");waitNative=NativeExport<WaitNative>(nativeModule,"VWinAdminWaitAndRelease");
+            createNative=NativeExport<CreateNative>(nativeModule,"VWinAdminCreate");statusNative=NativeExport<StatusNative>(nativeModule,"VWinAdminStatus");closeNative=NativeExport<CloseNative>(nativeModule,"VWinAdminClose");waitNative=NativeExport<WaitNative>(nativeModule,"VWinAdminWaitAndRelease");releaseNative=NativeExport<ReleaseNative>(nativeModule,"VWinAdminRelease");refreshNative=NativeExport<RefreshNative>(nativeModule,"VWinAdminRefresh");
             var owner=(uint)Process.GetCurrentProcess().Id;var parent=container;
-            nativeSession=await Task.Run(()=>createNative(parent,name,owner));
+            nativeSession=createNative(parent,name,owner,PresentationMode);
             if(nativeSession!=IntPtr.Zero&&statusNative(nativeSession)==-2)restartRequired=true;
             if(nativeSession==IntPtr.Zero||statusNative(nativeSession)!=1)throw new InvalidOperationException("The native Admin island could not start. Reopen Admin to retry.");
-            started.TrySetResult(true);
+            HookOwner();RefreshBounds();started.TrySetResult(true);
         }
         catch{bridgeFailed=true;started.TrySetResult(false);if(!disposed)failed(restartRequired?"Native Admin could not finish closing safely. Restart V/Win before reopening Admin.":"The native Admin island could not start. Reopen Admin to retry.");}
         finally{nativeStarting=false;if(disposed||bridgeFailed)CleanupNative();}
@@ -85,11 +90,21 @@ internal sealed class ReactNativeAdminSurface : HwndHost
     private void CleanupNative()
     {
         if(cleanupStarted||nativeStarting)return;cleanupStarted=true;
-        var session=nativeSession;var module=nativeModule;var close=closeNative;var wait=waitNative;var releaseOwnership=ownsNative;
+        var session=nativeSession;var module=nativeModule;var close=closeNative;var wait=waitNative;var release=releaseNative;var releaseOwnership=ownsNative;
         nativeSession=IntPtr.Zero;nativeModule=IntPtr.Zero;ownsNative=false;
         if(session!=IntPtr.Zero&&close!=null)close(session);
-        var cleanup=Task.Run(()=>{var stopped=session==IntPtr.Zero;try{if(session!=IntPtr.Zero&&wait!=null)stopped=wait(session,uint.MaxValue)!=0;if(stopped&&module!=IntPtr.Zero)FreeLibrary(module);else if(!stopped)restartRequired=true;}finally{if(stopped&&releaseOwnership)nativeOwnership.Release();}});
+        var cleanup=Task.Run(async ()=>{var stopped=session==IntPtr.Zero;if(session!=IntPtr.Zero&&wait!=null)stopped=wait(session,uint.MaxValue)!=0;if(!stopped){restartRequired=true;return;}await Dispatcher.InvokeAsync(()=>{if(session!=IntPtr.Zero&&(release==null||release(session)==0)){restartRequired=true;return;}if(releaseOwnership)nativeOwnership.Release();});});
     }
+    private void RefreshBounds(){if(!disposed&&nativeSession!=IntPtr.Zero&&refreshNative!=null)refreshNative(nativeSession);}
+    private void OwnerGeometryChanged(object sender,EventArgs args){RefreshBounds();}
+    private void OwnerVisibilityChanged(object sender,System.Windows.DependencyPropertyChangedEventArgs args){RefreshBounds();}
+    private IntPtr OwnerMessage(IntPtr hwnd,int message,IntPtr wparam,IntPtr lparam,ref bool handled){if(message==0x02E0&&!disposed){var update=Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded,new Action(RefreshBounds));}return IntPtr.Zero;}
+    private void HookOwner()
+    {
+        var owner=System.Windows.Window.GetWindow(this);if(owner==null||owner==nativeOwner)return;UnhookOwner();nativeOwner=owner;owner.LocationChanged+=OwnerGeometryChanged;owner.SizeChanged+=OwnerGeometryChanged;owner.StateChanged+=OwnerGeometryChanged;owner.IsVisibleChanged+=OwnerVisibilityChanged;ownerSource=HwndSource.FromHwnd(new WindowInteropHelper(owner).Handle);if(ownerSource!=null)ownerSource.AddHook(OwnerMessage);
+    }
+    private void UnhookOwner(){if(ownerSource!=null){ownerSource.RemoveHook(OwnerMessage);ownerSource=null;}if(nativeOwner!=null){nativeOwner.LocationChanged-=OwnerGeometryChanged;nativeOwner.SizeChanged-=OwnerGeometryChanged;nativeOwner.StateChanged-=OwnerGeometryChanged;nativeOwner.IsVisibleChanged-=OwnerVisibilityChanged;nativeOwner=null;}}
+    protected override void OnWindowPositionChanged(System.Windows.Rect bounds){base.OnWindowPositionChanged(bounds);RefreshBounds();}
     private async Task Serve()
     {
         try
@@ -140,8 +155,9 @@ internal sealed class ReactNativeAdminSurface : HwndHost
     {return Send(new {type="event",name,payload});}
     protected override void DestroyWindowCore(HandleRef handle)
     {
-        disposed=true;if(pipe!=null)pipe.Dispose();
-        // The native STA unloads React before its thread and DLL are released.
+        disposed=true;UnhookOwner();if(pipe!=null)pipe.Dispose();
+        // React unloads asynchronously on the owning WPF UI loop before session release.
+        // The SDK dispatcher, compositor and native code stay pinned for this app lifetime.
         // Only the owned island is closed; internal ContentIsland HWNDs stay under RNW lifecycle control.
         CleanupNative();
         DestroyWindow(handle.Handle);container=IntPtr.Zero;
