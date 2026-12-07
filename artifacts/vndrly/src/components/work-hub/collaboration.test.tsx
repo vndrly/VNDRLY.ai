@@ -44,6 +44,7 @@ describe("Work Hub conversations", () => {
     try {
       await screen.findByText("Original message");
       expect(postMessage).toHaveBeenCalledWith({ type: "conversation-ready", channel: "c1" });
+      expect(postMessage).toHaveBeenCalledWith({ type: "conversation-title-changed", channel: "c1", name: "Operations" });
       const { act } = await import("@testing-library/react");
       act(() => receive?.(new MessageEvent("message", { data: { type: "conversation-draft", channel: "other", body: "Wrong scope" } })));
       expect((screen.getByRole("textbox", { name: "Message" }) as HTMLTextAreaElement).value).not.toBe("Wrong scope");

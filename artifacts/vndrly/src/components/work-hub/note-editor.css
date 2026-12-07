@@ -1,0 +1,9 @@
+.hub-note-editor { display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 24rem; width: 100%; padding: 12px; box-sizing: border-box; }
+.hub-note-editor > div:first-child { display: flex; align-items: center; gap: 10px; }
+.hub-note-editor > div:first-child select { flex: 1; width: 100%; min-width: 0; }
+.hub-chat-page .hub-note-editor :is(input[aria-label="Note title"],textarea[aria-label="Note body"]) { display: block; width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; padding: 10px 14px; margin: 0; font-size: 14px; line-height: 20px; }
+.hub-chat-page .hub-note-editor input[aria-label="Note title"] { height: 42px; }
+.hub-chat-page .hub-note-editor textarea[aria-label="Note body"] { flex: 1; min-height: 18rem; border-radius: 12px; resize: vertical; }
+.hub-note-editor [role=toolbar] { display: flex; align-items: center; gap: 4px; }
+.hub-note-editor [role=toolbar] > button:last-child { margin-left: auto; }
+.hub-note-editor > div:has(> span) { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; font-size: 12px; }

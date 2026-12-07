@@ -355,6 +355,9 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
     desktopConversation.postMessage({ type: "conversation-ready", channel: active });
     return () => desktopConversation.removeEventListener("message", receive);
   }, [desktopConversation, active]);
+  useEffect(() => {
+    if (channel?.name) desktopConversation?.postMessage({ type: "conversation-title-changed", channel: active, name: channel.name });
+  }, [desktopConversation, active, channel?.name]);
   const canManageCrew = ["admin", "owner"].includes(
     crews.data?.find((c) => c.id === crew)?.role,
   );
@@ -1097,12 +1100,13 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
                 key={c.id}
                 type="button"
                 className="hub-chat-list-item hub-channel-list-item"
+                aria-label={String(c.name)}
                 data-selected={active === c.id}
                 aria-current={active === c.id ? "true" : undefined}
                 onClick={() => selectConversation(c.id)}
               >
                 <Hash aria-hidden="true" />
-                <span>{c.name}</span>
+                <span className="hub-conversation-list-copy"><span className="hub-conversation-list-title"><span>{c.name}</span><small>{Number(c.unreadCount ?? 0)} unread</small></span><small className="hub-conversation-last-poster">{c.lastMessageAuthorName || "No messages yet"}</small></span>
               </button>
             ) : (
               <div key={c.id} className="hub-chat-sidebar-row">
@@ -1110,11 +1114,12 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
                 <button
                   type="button"
                   className="hub-chat-list-item hub-chat-sidebar-name"
+                  aria-label={String(c.name)}
                   data-selected={active === c.id}
                   aria-current={active === c.id ? "true" : undefined}
                   onClick={() => selectConversation(c.id)}
                 >
-                  {c.name}
+                  <span className="hub-conversation-list-copy"><span className="hub-conversation-list-title"><span>{c.name}</span><small>{Number(c.unreadCount ?? 0)} unread</small></span><small className="hub-conversation-last-poster">{c.lastMessageAuthorName || "No messages yet"}</small></span>
                 </button>
               </div>
             )
@@ -1238,6 +1243,7 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
             >
               {nativePhone && <button type="button" className="group hub-phone-pane-back" aria-label={workspaceCategory === "Chats" ? "Back to chats" : "Back to channels"} onClick={() => setPhoneConversationOpen(false)}><SphereBackButton size={28} /><span>Back</span></button>}
               {channel ? <ConversationTitle key={active} channel={{ id: channel.id, name: channel.name, version: channel.version }} canRename={channel.contextKind === "chat" ? (channel.createdById === user?.userId || canAdministerChannels) : canAdministerChannels} /> : <h2>Conversation</h2>}
+              {!!members.data?.length && <p className="hub-conversation-recipients">{members.data.map(member => String(member.displayName || member.email || "")).filter(Boolean).join(", ")}</p>}
             </section>
             <div className="hub-conversation-content">
               <HubError error={messages.error ?? notes.error} />
