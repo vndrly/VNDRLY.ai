@@ -42,7 +42,6 @@ import { PngPillButton } from "@/components/png-pill-rollover";
 import LightGreyRedButton from "@/components/light-grey-red-button";
 import { useRateLimitGate } from "@/hooks/use-rate-limit-gate";
 import HotlistSection from "@/components/hotlist-section";
-import WorkdayControls from "@/components/workday-controls";
 import { SafetyDashboardCard } from "@/components/safety-dashboard-card";
 import { SafetyTrainingBanner } from "@/components/safety-training-banner";
 import { PillColorLayer } from "@/components/png-pill-chrome";
@@ -672,7 +671,6 @@ export default function Dashboard() {
         <DashboardSetup key={`partner:${user.partnerId}`} orgType="partner" orgId={user.partnerId} section="stepper" />
       ) : null}
 
-      {isVendor && user?.vendorId && !user.managedSubcontractor && !["gatekeeper", "gate_supervisor"].includes(user.vendorRole ?? "") && <WorkdayControls />}
 
       {rateLimited && (
         <div
