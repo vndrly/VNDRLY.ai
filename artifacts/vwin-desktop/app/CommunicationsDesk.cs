@@ -232,6 +232,7 @@ internal sealed partial class WorkHubDesk
         InitializeMailboxPaging();
         InitializeInboxTools();
         InitializeCallCreation();
+        InitializeConversationManagement();
         InitializePollCreation();
         InitializeCommunicationsListTools();
         ApplyButtonInputBackground(Find<TextBox>("CommsMailSearch"));
@@ -254,7 +255,7 @@ internal sealed partial class WorkHubDesk
         Bind("CommsPolls", () => OpenCommunications("polls", false));
         Bind("CommsRefresh", () => OpenCommunications(commsMode ?? "chats"));
         Bind("CommsConfirmMessage", SaveCommunicationsReview);
-        reviewComms.Click += (sender, args) => ReviewCommunications();
+        reviewComms.Click += async (sender, args) => { if(ConversationMode)await Run(SubmitConversationMessage);else ReviewCommunications(); };
         newMail.Click += (sender, args) => StartMail(false);
         Find<Button>("CommsMessageReply").Click += (sender,args) => StartMail(true);
         Find<Button>("CommsMessageForward").Click += (sender,args) => StartForwardMail();
@@ -274,6 +275,7 @@ internal sealed partial class WorkHubDesk
 
     private void ClearCommunications()
     {
+        ++conversationFormGeneration;conversationSubmissions.Clear();
         ClearAvailableTranscript();
         ClearCallCreation();
         ClearPollCreation();
@@ -315,6 +317,9 @@ internal sealed partial class WorkHubDesk
 
     private void ResetCommunicationsDetail()
     {
+        ++conversationFormGeneration;
+        UpdateConversationControls();
+        commsDraft.IsReadOnly=false;
         ClearAvailableTranscript();
         StopVoicemail();
         selectedLiveMeeting = null;
@@ -334,7 +339,7 @@ internal sealed partial class WorkHubDesk
         replyId = null;
         mailComposeMode = "new";
         commsCompose.Visibility = mailFields.Visibility = reviewComms.Visibility = confirmComms.Visibility = Visibility.Collapsed;
-        reviewComms.Content = "Review message";
+        reviewComms.Content = ConversationMode ? "Submit" : "Review message";
         confirmComms.Content = "Send confirmed message";
     }
 
@@ -347,6 +352,7 @@ internal sealed partial class WorkHubDesk
         deskStatus.Text = "";
         if (PresentPendingMeetingCreation()||PresentPendingPollCreation()) return;
         commsMode = mode;
+        UpdateConversationControls();
         UpdatePollCreationButton();
         if(communicationsLoadedMode!=commsMode)ResetCommunicationsListTools();
         Find<Button>("CommsNewCall").Visibility=(mode=="calls"||mode=="missed")?Visibility.Visible:Visibility.Collapsed;
@@ -420,6 +426,7 @@ internal sealed partial class WorkHubDesk
         var available = items.ToList();
         SetCommsItems(available, mode);
         AddMeetingCreationControls();
+        if(ConversationMode){await RestoreLastConversation(available);return;}
         if (available.Count == 1 && ((mode == "polls" && autoOpenPoll) || mode == "live meetings"))
         {
             updatingComms = true;
@@ -504,6 +511,8 @@ internal sealed partial class WorkHubDesk
             if (path == "channels" && communicationsPanel.IsVisible && (commsMode == "chats" || commsMode == "channels") && commsList.SelectedItem == null)
                 SetCommsItems(WorkHubApi.Rows(result,"items").Where(row => (commsMode == "chats") == IsDirectChat(row))
                     .Select(row => CommsRecord(row,WorkHubApi.Text(row,"name"),WorkHubApi.Number(row,"unreadCount") + " unread")).ToList(),commsMode);
+            var selectedConversation=commsList.SelectedItem as CommsItem;
+            if(ConversationMode&&selectedConversation!=null&&path=="channels/"+selectedConversation.Id+"/messages?limit=50")RenderConversationMessages(result);
             // Mailbox pages are refreshed explicitly with their own provider cursor.
             // A background page-one cache refresh must not replace another page.
             return result;
@@ -518,7 +527,7 @@ internal sealed partial class WorkHubDesk
     {
         ScopeCommunicationsCache();
         if (desktopSession == null) return null;
-        var cacheable = path.StartsWith(ConnectorBase + "/",StringComparison.Ordinal) && path.Contains("/messages?folder=") || new[] { "channels","voicemail","calls?filter=all","calls?filter=missed","live-meetings","form-campaigns",ConnectorBase }.Contains(path);
+        var cacheable = path.StartsWith("channels/",StringComparison.Ordinal) && path.Contains("/messages?") || path.StartsWith(ConnectorBase + "/",StringComparison.Ordinal) && path.Contains("/messages?folder=") || new[] { "channels","voicemail","calls?filter=all","calls?filter=missed","live-meetings","form-campaigns",ConnectorBase }.Contains(path);
         if (cacheable)
         {
             Dictionary<string,object> cached;
@@ -580,6 +589,8 @@ internal sealed partial class WorkHubDesk
         updatingComms = true;
         commsList.ItemsSource = items;
         updatingComms = false;
+        UpdateConversationControls();
+        if(ConversationMode){commsStatus.Text="";return;}
         commsStatus.Text = (commsMode=="email"||commsMode=="urgent")&&loadedMailbox!=null ? "" : items.Count == 0 ? "No " + section + " found in this view." : items.Count + " · " + section;
     }
 
@@ -666,6 +677,7 @@ internal sealed partial class WorkHubDesk
         ResetCommunicationsDetail();
         AddMeetingCreationControls();
         commsTitle.Text = item.Title;
+        RememberConversation(item);
         switch (commsMode)
         {
             case "voicemail":
@@ -718,13 +730,12 @@ internal sealed partial class WorkHubDesk
             default:
                 if (!IsId(item.Id)) return;
                 var result = await ReadCommunications("channels/" + item.Id + "/messages?limit=50");
-                if (result == null) return;
-                var messages = WorkHubApi.Rows(result, "items").Where(row => WorkHubApi.Get(row, "deletedAt") == null).Reverse().ToArray();
-                commsBody.Text = messages.Length == 0 ? "No messages yet." : "";
-                commsBody.Visibility = messages.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
-                foreach (var row in messages) commsMessages.Children.Add(BuildCommsMessageBubble(row,WorkHubApi.Number(desktopSession,"userId")));
-                commsMessages.Visibility = messages.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+                if (result == null || commsList.SelectedItem!=item) return;
+                var messages = RenderConversationMessages(result);
                 commsCompose.Visibility = reviewComms.Visibility = Visibility.Visible;
+                reviewComms.Content="Submit";
+                CommsReview pending;
+                if(conversationSubmissions.TryGetValue(GateOperationJournal.Scope(desktopSession)+":"+item.Id,out pending)){commsDraft.Text=pending.Detail;commsDraft.IsReadOnly=true;}
                 if (commsMode == "chats" && (unreadChatCounts.ContainsKey(item.Id) || WorkHubApi.Number(item.Fields, "unreadCount") > 0))
                 {
                     var lastMessage = messages.LastOrDefault();

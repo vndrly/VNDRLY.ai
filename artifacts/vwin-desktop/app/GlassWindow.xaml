@@ -928,6 +928,11 @@
                             <Button x:Name="CommsRefresh" Content="Refresh" Style="{StaticResource GlassButton}" Margin="0,0,5,4"/>
                         </WrapPanel>
                         <DockPanel Grid.Row="1" Margin="0,0,0,6">
+                            <StackPanel x:Name="CommsConversationActions" DockPanel.Dock="Left" Orientation="Horizontal" Visibility="Collapsed">
+                                <TextBlock x:Name="CommsConversationCount" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                <Button x:Name="CommsNewChat" Content="Start new chat" Style="{StaticResource GlassButton}" Margin="0,0,6,0"/>
+                                <Button x:Name="CommsDeleteChat" Content="Delete" Style="{StaticResource GlassButton}" Margin="0,0,12,0" IsEnabled="False"/>
+                            </StackPanel>
                             <ComboBox x:Name="CommsAccount" DockPanel.Dock="Left" Width="174" Margin="0,0,8,0"
                                       Style="{StaticResource EmailAccountChoice}" AutomationProperties.Name="Email account" Visibility="Collapsed">
                                 <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"/></DataTemplate></ComboBox.ItemTemplate>
@@ -1050,7 +1055,7 @@
                                         <Button x:Name="CommsMessageAttachments" Content="Download attachments" Style="{StaticResource GlassButton}" Margin="0,0,5,4" Visibility="Collapsed"/>
                                     </WrapPanel>
                                 </StackPanel>
-                            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                 <StackPanel>
                                     <TextBlock x:Name="CommsBody" TextWrapping="Wrap"/>
                                     <StackPanel x:Name="CommsMessages" Visibility="Collapsed" AutomationProperties.Name="Conversation messages"/>
@@ -1076,7 +1081,7 @@
                                      AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="95" VerticalScrollBarVisibility="Auto"/>
                         </StackPanel>
                         <WrapPanel Grid.Row="4" Margin="0,6,0,0">
-                            <Button x:Name="CommsReviewMessage" Content="Review message" Style="{StaticResource GlassButton}" Margin="0,0,5,3" Visibility="Collapsed"/>
+                            <Button x:Name="CommsReviewMessage" Content="Submit" Style="{StaticResource GlassButton}" Margin="0,0,5,3" Visibility="Collapsed"/>
                             <Button x:Name="CommsConfirmMessage" Content="Send confirmed message" Style="{StaticResource GlassButton}" Margin="0,0,5,3" Visibility="Collapsed"/>
                         </WrapPanel>
                     </Grid>

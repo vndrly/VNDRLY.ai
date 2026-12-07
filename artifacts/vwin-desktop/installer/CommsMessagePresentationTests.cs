@@ -30,8 +30,8 @@ internal static class CommsMessagePresentationTests
                 var grid=(Grid)method.Invoke(null,new object[]{row,7});messages.Children.Add(grid);
                 var card=(Border)grid.Children[0];
                 Require(Grid.GetColumn(card)==(sample.Mine?1:0),"Cards reserve the opposite-side inset.");
-                Require(card.HorizontalAlignment==(sample.Mine?HorizontalAlignment.Right:HorizontalAlignment.Left),"Sender identity determines right/left alignment, not display name.");
-                Require(grid.ColumnDefinitions[sample.Mine?0:1].Width.Value==20,"Opposite-side inset matches Ask V.");
+                Require(card.HorizontalAlignment==HorizontalAlignment.Stretch,"Bubbles fill their allotted width.");
+                Require(grid.ColumnDefinitions[sample.Mine?0:1].Width.IsStar&&grid.ColumnDefinitions[sample.Mine?0:1].Width.Value==1&&grid.ColumnDefinitions[sample.Mine?1:0].Width.Value==4,"Both sides use an 80 percent bubble and 20 percent opposite-side indent.");
                 Require(sample.Mine?ReferenceEquals(card.Background,brand):!ReferenceEquals(card.Background,brand),"Own cards use current branding and incoming cards use the neutral surface.");
                 Require(((TextBlock)((StackPanel)card.Child).Children[1]).Text=="Synthetic message","Body text is retained.");
             }

@@ -76,7 +76,7 @@ internal sealed partial class WorkHubDesk
         card.SetResourceReference(Border.BackgroundProperty,
             fromUser ? "TranscriptUserBrush" : "TranscriptAssistantBrush");
         card.SetResourceReference(Border.BorderBrushProperty, "ControlEdgeBrush");
-        transcriptMessages.Children.Add(card);
+        transcriptMessages.Children.Add(ConversationBubbleLayout.Wrap(card, fromUser));
         if (transcriptMessages.Children.Count > TurnHistoryLimit)
             transcriptMessages.Children.RemoveAt(0);
         if (follow)
