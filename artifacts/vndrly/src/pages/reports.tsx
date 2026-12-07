@@ -1,4 +1,6 @@
+import { useReadSnapshotState } from "@/hooks/use-read-snapshot-state";
 import "@/components/reports-modal.css";
+import { useCachedJson } from "@/hooks/use-cached-json";
 import PageHistoryLink from "@/components/page-history-link";
 import "./office-report-pages.css";
 import { WorkHubMiniCardButton } from "@/components/work-hub/chrome";
@@ -499,10 +501,6 @@ function EnabledReportCard(props: ReportCardProps): ReactElement {
   const [groupValue, setGroupValue] = useState<string>(
     props.groups?.[0]?.value ?? "",
   );
-  const [data, setData] = useState<unknown>(null);
-  const [loading, setLoading] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-
   const activeGroup = props.groups?.find((g) => g.value === groupValue);
   const apiPath = activeGroup?.apiPath ?? props.apiPath;
   const renderPreview = activeGroup?.renderPreview ?? props.renderPreview;
@@ -520,34 +518,10 @@ function EnabledReportCard(props: ReportCardProps): ReactElement {
     period.preset !== "custom" ||
     Boolean(period.customStart && period.customEnd);
 
-  useEffect(() => {
-    if (!canFetch) {
-      setData(null);
-      return;
-    }
-    let active = true;
-    setLoading(true);
-    setErr(null);
-    fetch(buildUrl(apiPath, { ...params, format: "json" }), {
-      credentials: "include",
-    })
-      .then(async (r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.json();
-      })
-      .then((j) => {
-        if (active) setData(j);
-      })
-      .catch((e: Error) => {
-        if (active) setErr(e.message);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [apiPath, params, canFetch]);
+  const projection = useCachedJson<unknown>(buildUrl(apiPath, { ...params, format: "json" }), canFetch);
+  const data = canFetch ? projection.data ?? null : null;
+  const loading = canFetch && projection.isLoading;
+  const err = projection.error?.message ?? null;
 
   return (
     <Card
@@ -1758,19 +1732,14 @@ export function AuditCard(): ReactElement {
    *  so refreshing the Reports page (or pasting a teammate's link) lands
    *  on the same filtered view with the chips already rendered. */
   const initialUrlStateRef = useRef<AuditUrlState>(parseAuditFiltersFromUrl());
-  const [rows, setRows] = useState<AuditRow[] | null>(null);
   /** Chain-member rows the server pulled in alongside the current page so
    *  the chain dialog can show every hop's metadata and root rows can
    *  surface "Retried by #N" badges. Includes ancestors, descendants, any
    *  in-window chain members the warnings filter hid, and chain members
    *  that landed on a different page. */
-  const [chainRows, setChainRows] = useState<AuditRow[]>([]);
-  const [totalWithWarnings, setTotalWithWarnings] = useState<number>(0);
   const [err, setErr] = useState<string | null>(null);
   const [detailRow, setDetailRow] = useState<AuditRow | null>(null);
   const [highlightedId, setHighlightedId] = useState<number | null>(null);
-  const [page, setPage] = useState(1);
-  const [totalRows, setTotalRows] = useState(0);
   /** Filters bound to the input controls. Applied filters live in
    *  `appliedFilters` so typing into the date inputs doesn't refetch on every
    *  keystroke; the user clicks "Go" or presses Enter to apply. */
@@ -1791,7 +1760,7 @@ export function AuditCard(): ReactElement {
   /** Banner shown when an anchor request couldn't be resolved (the target id
    *  doesn't exist or doesn't match the current filters). */
   const [anchorWarning, setAnchorWarning] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loadingNetwork, setLoading] = useState(true);
   // When on, only rows with `detailJson.warnings` non-empty are rendered.
   // Filtering happens server-side (the endpoint accepts `hasWarnings=true`)
   // so the toggle reflects the current page consistently. The badge count
@@ -1801,6 +1770,13 @@ export function AuditCard(): ReactElement {
   const [onlyWarnings, setOnlyWarnings] = useState(
     initialUrlStateRef.current.onlyWarnings,
   );
+  const auditSnapshotKey = JSON.stringify([appliedFilters, onlyWarnings]);
+  const [page, setPage] = useReadSnapshotState<number>(`report-audit-page:${auditSnapshotKey}`, 1);
+  const [rows, setRows, hasSnapshot] = useReadSnapshotState<AuditRow[] | null>(`report-audit:${auditSnapshotKey}`, null);
+  const [chainRows, setChainRows] = useReadSnapshotState<AuditRow[]>(`report-audit-chain:${auditSnapshotKey}`, []);
+  const [totalWithWarnings, setTotalWithWarnings] = useReadSnapshotState<number>(`report-audit-warnings:${auditSnapshotKey}`, 0);
+  const [totalRows, setTotalRows] = useReadSnapshotState<number>(`report-audit-total:${auditSnapshotKey}`, 0);
+  const loading = loadingNetwork && !hasSnapshot;
   /** The audit row id the current page is anchored to — set after a
    *  successful "Go to ID" jump (or auditId deep-link) so the active-filter
    *  chip row can render an "Anchored to #N ×" chip. Cleared when the user
@@ -3280,26 +3256,9 @@ function useAccountingConnections(vendorId: number): {
   reload: () => void;
   remove: (id: number) => Promise<void>;
 } {
-  const [connections, setConnections] = useState<ConnectionView[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [tick, setTick] = useState(0);
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    fetch(`${API_BASE}/api/accounting/connections?vendorId=${vendorId}`, {
-      credentials: "include",
-    })
-      .then((r) => (r.ok ? r.json() : { connections: [] }))
-      .then((j) => {
-        if (active) setConnections(j.connections ?? []);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [vendorId, tick]);
+  const projection = useCachedJson<{ connections: ConnectionView[] }>(`${API_BASE}/api/accounting/connections?vendorId=${vendorId}`);
+  const connections = projection.data?.connections ?? [];
+  const loading = projection.isLoading;
   // Listen for the popup-postMessage from the OAuth callback page.
   useEffect(() => {
     const onMsg = (e: MessageEvent): void => {
@@ -3308,20 +3267,20 @@ function useAccountingConnections(vendorId: number): {
         typeof e.data === "object" &&
         (e.data as { type?: string }).type === "vndrly.accounting.connected"
       ) {
-        setTick((n) => n + 1);
+        void projection.refetch();
       }
     };
     window.addEventListener("message", onMsg);
     return () => window.removeEventListener("message", onMsg);
-  }, []);
+  }, [projection.refetch]);
   const remove = async (id: number) => {
     await fetch(
       `${API_BASE}/api/accounting/connections/${id}?vendorId=${vendorId}`,
       { method: "DELETE", credentials: "include" },
     );
-    setTick((n) => n + 1);
+    void projection.refetch();
   };
-  return { connections, loading, reload: () => setTick((n) => n + 1), remove };
+  return { connections, loading, reload: () => { void projection.refetch(); }, remove };
 }
 
 interface OaConnectDialogProps {
@@ -3465,7 +3424,7 @@ interface QbItemMapRow {
 function QbItemMapTable({ vendorId }: { vendorId: number }): ReactElement {
   const { t } = useTranslation();
   const { toast } = useToast();
-  const [rows, setRows] = useState<QbItemMapRow[] | null>(null);
+  const [rows, setRows] = useReadSnapshotState<QbItemMapRow[] | null>(`qb-item-map:${vendorId}`, null);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -3661,69 +3620,12 @@ function QbExportCard({ vendorId }: QbExportCardProps): ReactElement {
   // Memoized so consumers (notably the preview dialog's useEffect) get a
   // stable reference between renders and don't re-fetch on every keystroke.
   const params = useMemo(() => periodParams(period), [period]);
-  // Inline running totals for the currently selected period. Debounced so
-  // typing into the custom-date inputs doesn't fire a request per
-  // keystroke. Reads the lightweight `/quickbooks-export-summary`
-  // endpoint (single SQL aggregate) — the heavyweight preview endpoint
-  // is reserved for the dialog. `paramsKey` is a serialized snapshot of
-  // the current period so changing presets / dates re-triggers the
-  // effect even when `params` retains the same identity.
-  const paramsKey = useMemo(() => JSON.stringify(params), [params]);
-  const [summary, setSummary] = useState<{
-    invoiceCount: number;
-    totalAmount: string;
-  } | null>(null);
-  const [summaryLoading, setSummaryLoading] = useState(false);
-  const [summaryError, setSummaryError] = useState<string | null>(null);
-  useEffect(() => {
-    if (!canDownload) {
-      setSummary(null);
-      setSummaryError(null);
-      setSummaryLoading(false);
-      return;
-    }
-    let cancelled = false;
-    const controller = new AbortController();
-    setSummaryLoading(true);
-    const handle = window.setTimeout(() => {
-      const url = buildUrl(`${base}/quickbooks-export-summary`, params);
-      fetch(url, { credentials: "include", signal: controller.signal })
-        .then(async (r) => {
-          if (!r.ok) {
-            const j = (await r.json().catch(() => ({}))) as {
-              error?: string;
-            };
-            throw new Error(j.error ?? `HTTP ${r.status}`);
-          }
-          return (await r.json()) as {
-            invoiceCount: number;
-            totalAmount: string;
-          };
-        })
-        .then((j) => {
-          if (cancelled) return;
-          setSummary({
-            invoiceCount: j.invoiceCount,
-            totalAmount: j.totalAmount,
-          });
-          setSummaryError(null);
-        })
-        .catch((e: Error) => {
-          if (cancelled || e.name === "AbortError") return;
-          setSummaryError(e.message);
-          setSummary(null);
-        })
-        .finally(() => {
-          if (!cancelled) setSummaryLoading(false);
-        });
-    }, 350);
-    return () => {
-      cancelled = true;
-      controller.abort();
-      window.clearTimeout(handle);
-    };
-    // paramsKey captures the selection; base and canDownload guard the fetch.
-  }, [base, canDownload, params, paramsKey]);
+  // Restore the selected period independently, then refresh its totals.
+  const summaryQuery = useCachedJson<{ invoiceCount: number; totalAmount: string }>(
+    buildUrl(`${base}/quickbooks-export-summary`, params), canDownload);
+  const summary = canDownload ? summaryQuery.data ?? null : null;
+  const summaryLoading = canDownload && summaryQuery.isLoading;
+  const summaryError = summaryQuery.error?.message ?? null;
   const guard = (e: React.MouseEvent) => {
     if (!canDownload) e.preventDefault();
   };
@@ -5548,8 +5450,9 @@ function CategoryChangeLogCard(): ReactElement {
     vendorId?: string;
     year?: string;
   }>({});
-  const [rows, setRows] = useState<AuditRow[] | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [rows, setRows, hasSnapshot] = useReadSnapshotState<AuditRow[] | null>(`category-audit:${JSON.stringify(appliedFilter)}`, null);
+  const [loadingNetwork, setLoading] = useState(false);
+  const loading = loadingNetwork && !hasSnapshot;
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
@@ -5796,8 +5699,9 @@ interface PartnerOption { id: number; name: string }
 export function QbAccountMappingCard(): ReactElement {
   const { t } = useTranslation();
   const [scope, setScope] = useState<QbMappingScope>({ vendorId: null, partnerId: null });
-  const [items, setItems] = useState<QbMappingItem[] | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [items, setItems, hasSnapshot] = useReadSnapshotState<QbMappingItem[] | null>(`qb-account-map:${JSON.stringify(scope)}`, null);
+  const [loadingNetwork, setLoading] = useState(false);
+  const loading = loadingNetwork && !hasSnapshot;
   const [err, setErr] = useState<string | null>(null);
   const [savingKey, setSavingKey] = useState<string | null>(null);
   const [vendors, setVendors] = useState<VendorOption[]>([]);
@@ -6932,11 +6836,11 @@ function EDeliveryConsentCard({
   vendorId,
 }: EDeliveryConsentCardProps): ReactElement {
   const { t } = useTranslation();
-  const [state, setState] = useState<{
+  const [state, setState] = useReadSnapshotState<{
     consent: boolean;
     consentAt: string | null;
     consentEmail: string | null;
-  } | null>(null);
+  } | null>(`e-delivery:${vendorId}`, null);
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -7341,8 +7245,8 @@ function Dashboard1099EmailScheduleRow({
   scope,
 }: DashboardScopeProps): ReactElement {
   const { t } = useTranslation();
-  const [state, setState] = useState<Dashboard1099EmailSettingsState | null>(
-    null,
+  const [state, setState] = useReadSnapshotState<Dashboard1099EmailSettingsState | null>(
+    `1099-email:${scope}`, null,
   );
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -7590,7 +7494,7 @@ function Dashboard1099EmailScheduleRow({
 function Dashboard1099Card({ scope }: DashboardScopeProps): ReactElement {
   const { t } = useTranslation();
   const [year, setYear] = useState<number>(new Date().getUTCFullYear());
-  const [data, setData] = useState<{
+  const [data, setData] = useReadSnapshotState<{
     summary: {
       totalRecipients: number;
       byForm: Record<string, number>;
@@ -7604,7 +7508,7 @@ function Dashboard1099Card({ scope }: DashboardScopeProps): ReactElement {
       kThreshold: number;
     };
     rows: DashboardRow[];
-  } | null>(null);
+  } | null>(`1099-dashboard:${scope}:${year}`, null);
   const [err, setErr] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [recategorizingVendorId, setRecategorizingVendorId] = useState<
@@ -7666,7 +7570,6 @@ function Dashboard1099Card({ scope }: DashboardScopeProps): ReactElement {
   const isAdminScope = scope === "admin";
 
   const load = (): void => {
-    setData(null);
     setErr(null);
     fetch(`${API_BASE}/api/reports/${scope}/1099-dashboard?year=${year}`, {
       credentials: "include",

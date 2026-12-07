@@ -1,3 +1,9 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+function renderPage(ui: ReactNode) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(ui, { wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider> });
+}
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // The page is mounted inside the field/foreman portal shells. Rendering the
@@ -29,7 +35,7 @@ describe("AccountLocationPage", () => {
       "fetch",
       vi.fn(async () => new Response(JSON.stringify({ consents: [] }), { status: 200 })),
     );
-    render(<AccountLocationPage />);
+    renderPage(<AccountLocationPage />);
     expect(screen.getByTestId("account-location")).toBeTruthy();
     await waitFor(() => expect(screen.queryByText("accountLocation.loading")).toBeNull());
   });

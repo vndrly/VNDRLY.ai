@@ -1,3 +1,4 @@
+import { useCachedJson } from "@/hooks/use-cached-json";
 import { useCallback, useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
@@ -39,11 +40,6 @@ interface OpenTicket {
   scheduledStartAt?: string | null;
 }
 
-async function fetchOpenTickets(): Promise<OpenTicket[]> {
-  const r = await fetch(`${BASE}/api/field/open-tickets?vendorWide=1`, { credentials: "include" });
-  return r.ok ? await r.json() : [];
-}
-
 function elapsed(start: string | null, notCheckedInLabel: string) {
   if (!start) return notCheckedInLabel;
   const ms = Date.now() - new Date(start).getTime();
@@ -73,40 +69,15 @@ export default function ForemanHome() {
   const portalBase = usePortalBase();
   const { t, i18n } = useTranslation();
   const [, navigate] = useLocation();
-  const [me, setMe] = useState<FieldMe | null>(null);
-  const [tickets, setTickets] = useState<OpenTicket[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [unreadAlerts, setUnreadAlerts] = useState(0);
-  const [pendingSchedule, setPendingSchedule] = useState(0);
+  const { data: me } = useCachedJson<FieldMe>(`${BASE}/api/field/me`);
+  const ticketQuery = useCachedJson<OpenTicket[]>(`${BASE}/api/field/open-tickets?vendorWide=1`);
+  const tickets = ticketQuery.data ?? [];
+  const { data: unread } = useCachedJson<{ count: number }>(`${BASE}/api/notifications/unread-count`);
+  const unreadAlerts = unread?.count ?? 0;
+  const { data: schedule } = useCachedJson<{ tickets: { myAckStatus?: string }[] }>(`${BASE}/api/me/upcoming-schedule?days=14`);
+  const pendingSchedule = (schedule?.tickets ?? []).filter(ticket => ticket.myAckStatus === "pending").length;
   const [schedulePickOpen, setSchedulePickOpen] = useState(false);
-
-  const loadTickets = useCallback(async () => {
-    setTickets(await fetchOpenTickets());
-  }, []);
-
-  useEffect(() => {
-    Promise.all([
-      fetch(`${BASE}/api/field/me`, { credentials: "include" }).then((r) => (r.ok ? r.json() : null)),
-      fetchOpenTickets(),
-      fetch(`${BASE}/api/notifications/unread-count`, { credentials: "include" }).then((r) => (r.ok ? r.json() : { count: 0 })),
-      fetch(`${BASE}/api/me/upcoming-schedule?days=14`, { credentials: "include" }).then((r) => (r.ok ? r.json() : { tickets: [] })),
-    ]).then(([m, tkts, unread, schedule]) => {
-      setMe(m);
-      setTickets(tkts || []);
-      setUnreadAlerts(typeof unread?.count === "number" ? unread.count : 0);
-      const pending = (schedule?.tickets ?? []).filter((tk: { myAckStatus?: string }) => tk.myAckStatus === "pending").length;
-      setPendingSchedule(pending);
-      setLoading(false);
-    });
-  }, []);
-
-  if (loading) {
-    return (
-      <div className="p-6 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-amber-500" />
-      </div>
-    );
-  }
+  const loadTickets = () => ticketQuery.refetch();
 
   const vendorLabel = me?.vendorName || t("foremanHome.vendorFallback");
 

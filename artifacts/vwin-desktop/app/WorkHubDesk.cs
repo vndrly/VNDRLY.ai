@@ -155,6 +155,7 @@ internal sealed partial class WorkHubDesk
         ((Button)assistantWindow.FindName("Send")).Click += async (sender, args) => await Run(SubmitTyped);
         workspaceBack = Find<Button>("WorkspaceBack");
         Bind("CloseEmbeddedWorkspace", OpenTrestleBoard);
+        Bind("ClearWorkspace", ClearDisplayedWorkspace);
         officeWorkspaceShortcut = Find<Button>("OfficeWorkspaceShortcut");
         headerCalendarShortcut = Find<Button>("HeaderCalendarShortcut");
         gateWorkspaceShortcut = Find<Button>("GateWorkspaceShortcut");
@@ -1023,7 +1024,7 @@ internal sealed partial class WorkHubDesk
         }
         if (intent.Action == "workspace confirm") return await ConfirmWebReview();
         if (intent.Action == "workspace cancel") { webReview = null; return "Canceled the workspace review."; }
-        if (intent.Action == "workspace close") { await OpenTrestleBoard(); return "Returned to the Workspace."; }
+        if (intent.Action == "workspace close") { await ClearDisplayedWorkspace(); return "Cleared the Workspace."; }
         if (intent.Action == "staffing open")
         {
             await OpenWebWorkspace("/field-employees", "Admin");

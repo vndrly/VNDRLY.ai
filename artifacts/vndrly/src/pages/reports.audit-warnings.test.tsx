@@ -1,3 +1,9 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+function renderPage(ui: ReactNode) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(ui, { wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider> });
+}
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // AuditCard pulls in the shared Dialog primitive (via AuditDetailDialog),
@@ -90,7 +96,7 @@ describe("AuditCard warning rendering", () => {
       }),
     );
 
-    render(<AuditCard />);
+    renderPage(<AuditCard />);
 
     // The row id from the seeded response. If `isReconciliationWarning`
     // throws, AuditCard's render bails before any table row is mounted and

@@ -1,3 +1,4 @@
+import { useReadSnapshotState } from "@/hooks/use-read-snapshot-state";
 import { CardHeading } from "@/components/ui/card-heading";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -33,9 +34,10 @@ function memberLabel(c: CoWorker): string {
 export default function ForemanCrews() {
   const { t } = useTranslation();
   const { toast } = useToast();
-  const [coWorkers, setCoWorkers] = useState<CoWorker[]>([]);
-  const [presets, setPresets] = useState<CrewPreset[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [coWorkers, setCoWorkers, hasSnapshot] = useReadSnapshotState<CoWorker[]>("foreman-co-workers", []);
+  const [presets, setPresets] = useReadSnapshotState<CrewPreset[]>("foreman-crew-presets", []);
+  const [loadingNetwork, setLoading] = useState(true);
+  const loading = loadingNetwork && !hasSnapshot;
   const [draftName, setDraftName] = useState("");
   const [draftMemberIds, setDraftMemberIds] = useState<number[]>([]);
   const [editingId, setEditingId] = useState<number | null>(null);

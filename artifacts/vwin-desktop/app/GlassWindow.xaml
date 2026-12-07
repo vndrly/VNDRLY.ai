@@ -710,7 +710,15 @@
                             Margin="8,0,0,0" CornerRadius="12" BorderThickness="1"
                             BorderBrush="{DynamicResource ControlEdgeBrush}" Background="#40202C3A" Visibility="Collapsed"/>
                 <DockPanel x:Name="TrestleBoard" Grid.Row="2" Visibility="Collapsed">
-                    <WrapPanel x:Name="TrestleSummary" DockPanel.Dock="Top" Margin="0,0,0,10"/>
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10" LastChildFill="True">
+                        <Button x:Name="ClearWorkspace" DockPanel.Dock="Right" Style="{StaticResource WindowButton}"
+                                VerticalAlignment="Top" Margin="8,0,0,8" ToolTip="Clear workspace content" AutomationProperties.Name="Clear workspace">
+                                <Path Width="12" Height="12" Stretch="Uniform" StrokeThickness="1.4"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                      Data="{StaticResource WindowCloseIcon}"/>
+                        </Button>
+                        <WrapPanel x:Name="TrestleSummary"/>
+                    </DockPanel>
                     <Grid>
                         <ScrollViewer x:Name="WorkspaceProjectionScroll" VerticalScrollBarVisibility="Auto">
                             <StackPanel x:Name="TrestleProjection"/>
@@ -1101,7 +1109,7 @@
                             <TextBlock Text="Consult V" FontSize="21" FontWeight="SemiBold" VerticalAlignment="Center"/>
                         </DockPanel>
                         <ScrollViewer x:Name="TranscriptScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                                      Padding="0,0,4,0" AutomationProperties.Name="AskV transcript">
+                                      Margin="0,0,-8,0" Padding="0,0,12,0" AutomationProperties.Name="AskV transcript">
                             <StackPanel x:Name="TranscriptMessages"/>
                         </ScrollViewer>
                         <StackPanel Grid.Row="2" Margin="0,5,0,3">
@@ -1129,7 +1137,7 @@
                             </Path>
                         </Button>
                     </Grid>
-                    <Grid x:Name="Composer" Grid.Row="2" Visibility="Collapsed" Margin="0,4,27,0">
+                    <Grid x:Name="Composer" Grid.Row="2" Visibility="Collapsed" Margin="0,4,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition/>
@@ -1139,7 +1147,26 @@
                                 ToolTip="Speak to AskV" AutomationProperties.Name="Speak to AskV" Margin="0,0,8,0" VerticalAlignment="Center"/>
                         <TextBox x:Name="AskText" Grid.Column="1" Style="{StaticResource GlassInput}"
                                  AutomationProperties.Name="AskV request" ToolTip="Enter to send. Shift+Enter for a new line."
-                                 MinHeight="34" MaxHeight="116" VerticalAlignment="Center" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"/>
+                                 Padding="10,7" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                 MinHeight="34" MaxHeight="116" VerticalAlignment="Center" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto">
+                            <TextBox.Template>
+                                <ControlTemplate TargetType="TextBox">
+                                    <Border x:Name="AskFieldFace" CornerRadius="18" BorderThickness="1"
+                                            Background="{TemplateBinding Background}" BorderBrush="{DynamicResource ControlEdgeBrush}">
+                                        <ScrollViewer x:Name="PART_ContentHost" Focusable="False"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                            <Setter TargetName="AskFieldFace" Property="Background" Value="{DynamicResource FieldFocusBrush}"/>
+                                            <Setter TargetName="AskFieldFace" Property="BorderBrush" Value="{DynamicResource ControlFocusBrush}"/>
+                                        </Trigger>
+                                        <Trigger Property="IsEnabled" Value="False">
+                                            <Setter TargetName="AskFieldFace" Property="Opacity" Value=".6"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </TextBox.Template>
+                        </TextBox>
                         <Button x:Name="Send" Grid.Column="2" Content="Send" Style="{StaticResource CompactAction}"
                                 Margin="8,0,0,0" VerticalAlignment="Center"/>
                     </Grid>

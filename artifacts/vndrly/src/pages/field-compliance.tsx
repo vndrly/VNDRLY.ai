@@ -1,3 +1,4 @@
+import { useCachedJson } from "@/hooks/use-cached-json";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Shield, User as UserIcon } from "lucide-react";
@@ -80,36 +81,11 @@ function statusOf(
 export default function FieldCompliance() {
   const { t } = useTranslation();
   const portalBase = usePortalBase();
-  const [me, setMe] = useState<FieldMe | null>(null);
-  const [token, setToken] = useState<ComplianceToken | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const meRes = await fetch(`${BASE}/api/field/me`, { credentials: "include" }).then((r) => (r.ok ? r.json() : null));
-        if (cancelled || !meRes) {
-          if (!meRes) setError(t("compliance.loadFailed"));
-          return;
-        }
-        setMe(meRes as FieldMe);
-        // Accounts without a field-employee record (e.g. platform admins)
-        // have no compliance card to mint a token for.
-        if (meRes.employeeId == null) return;
-        const tokenRes = await fetch(`${BASE}/api/field-employees/${meRes.employeeId}/compliance-token`, { credentials: "include" }).then((r) =>
-          r.ok ? r.json() : null,
-        );
-        if (cancelled) return;
-        setToken((tokenRes as ComplianceToken | null) ?? null);
-      } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : String(e));
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [t]);
+  const meQuery = useCachedJson<FieldMe>(`${BASE}/api/field/me`);
+  const me = meQuery.data ?? null;
+  const tokenQuery = useCachedJson<ComplianceToken>(`${BASE}/api/field-employees/${me?.employeeId}/compliance-token`, me?.employeeId != null, false);
+  const token = tokenQuery.data ?? null;
+  const error = meQuery.error?.message ?? tokenQuery.error?.message ?? null;
 
   const photoUrl = resolveUrl(me?.photoUrl ?? me?.profilePhotoPath ?? null);
 

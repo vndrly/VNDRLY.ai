@@ -331,11 +331,11 @@ internal sealed partial class WorkHubDesk
         deskTitle.Text = webPreviousTitle;
         deskStatus.Text = webPreviousStatus;
     }
-    private void ResetWebWorkspace()
+    private void ResetWebWorkspace(bool clearSession = true)
     {
         CloseWebWorkspace();
         if (webView == null) return;
-        if (webView.CoreWebView2 != null) webView.CoreWebView2.CookieManager.DeleteAllCookies();
+        if (clearSession && webView.CoreWebView2 != null) webView.CoreWebView2.CookieManager.DeleteAllCookies();
         webView.Dispose();
         ((Grid)calendarPanel).Children.Remove(webSurface);
         webSurface = null; webView = null;

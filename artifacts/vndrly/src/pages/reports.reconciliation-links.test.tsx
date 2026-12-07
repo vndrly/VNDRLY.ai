@@ -1,3 +1,9 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+function renderPage(ui: ReactNode) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(ui, { wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider> });
+}
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // AuditCard pulls in the shared Dialog primitive (via AuditDetailDialog),
@@ -102,7 +108,7 @@ describe("AuditDetailDialog reconciliation links", () => {
       }),
     );
 
-    render(<AuditCard />);
+    renderPage(<AuditCard />);
 
     fireEvent.click(await screen.findByTestId("link-audit-details-7"));
 

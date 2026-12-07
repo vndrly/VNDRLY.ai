@@ -1,3 +1,9 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+function renderPage(ui: ReactNode) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(ui, { wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider> });
+}
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // BulkActionDetailsDialog renders inside the shared Dialog primitive,
@@ -195,7 +201,7 @@ describe("BulkActionDetailsDialog", () => {
       jsonResponse(detail),
     );
 
-    render(<BulkActionDetailsDialog row={row} onClose={vi.fn()} />);
+    renderPage(<BulkActionDetailsDialog row={row} onClose={vi.fn()} />);
 
     // First cell: real vendor + partner names, full previous → applied.
     await waitFor(() => screen.getByTestId("row-detail-0"));
@@ -277,7 +283,7 @@ describe("BulkActionDetailsDialog", () => {
         );
       });
 
-    render(<BulkActionDetailsDialog row={row} onClose={vi.fn()} />);
+    renderPage(<BulkActionDetailsDialog row={row} onClose={vi.fn()} />);
 
     // Initial fetch is page 1 → offset=0, limit=200. Row index uses
     // the GLOBAL offset, so the first row on page 1 is row-detail-0
@@ -397,7 +403,7 @@ describe("BulkActionDetailsDialog", () => {
       },
     );
 
-    render(<BulkActionDetailsDialog row={row} onClose={vi.fn()} />);
+    renderPage(<BulkActionDetailsDialog row={row} onClose={vi.fn()} />);
 
     await waitFor(() => screen.getByTestId("row-detail-0"));
 
@@ -590,7 +596,7 @@ describe("BulkActionDetailsDialog", () => {
       return Promise.resolve(jsonResponse(detail));
     });
 
-    render(<BulkActionDetailsDialog row={row} onClose={vi.fn()} />);
+    renderPage(<BulkActionDetailsDialog row={row} onClose={vi.fn()} />);
 
     await waitFor(() => screen.getByTestId("row-detail-0"));
 

@@ -1,3 +1,4 @@
+import { useCachedJson } from "@/hooks/use-cached-json";
 import { PngPillButton } from "@/components/png-pill-rollover";
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
@@ -60,26 +61,8 @@ export default function FieldHome() {
   const [, navigate] = useLocation();
   const portalBase = usePortalBase();
   const brand = useBrand();
-  const [me, setMe] = useState<FieldMe | null>(null);
-  const [tickets, setTickets] = useState<OpenTicket[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    Promise.all([
-      fetch(`${BASE}/api/field/me`, { credentials: "include" }).then(r => r.ok ? r.json() : null),
-      fetch(`${BASE}/api/field/open-tickets`, { credentials: "include" }).then(r => r.ok ? r.json() : []),
-    ]).then(([m, t]) => {
-      setMe(m); setTickets(t || []); setLoading(false);
-    });
-  }, []);
-
-  if (loading) {
-    return (
-      <div className="p-6 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-amber-500" />
-      </div>
-    );
-  }
+  const { data: me } = useCachedJson<FieldMe>(`${BASE}/api/field/me`);
+  const { data: tickets = [] } = useCachedJson<OpenTicket[]>(`${BASE}/api/field/open-tickets`);
 
   const vendorLabel = me?.vendorName || t("fieldHome.vendorFallback");
 

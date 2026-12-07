@@ -1,3 +1,4 @@
+import { useCachedJson } from "@/hooks/use-cached-json";
 import PageHistoryLink from "@/components/page-history-link";
 import { ContentCardHeader } from "@/components/ui/card";
 import { useEffect, useMemo, useState } from "react";
@@ -43,28 +44,15 @@ export default function CrewReplayPage({ employeeId }: { employeeId: number }) {
   const { t } = useTranslation();
   const search = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : new URLSearchParams();
   const [date, setDate] = useState<string>(search.get("date") ?? new Date().toISOString().slice(0, 10));
-  const [data, setData] = useState<DayTrack | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const projection = useCachedJson<DayTrack>(`${API_BASE}/api/field-employees/${employeeId}/day-track?date=${date}`);
+  const data = projection.data ?? null;
+  const error = projection.error?.message ?? null;
   const [scrubIndex, setScrubIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
-    let cancelled = false;
-    fetch(`${API_BASE}/api/field-employees/${employeeId}/day-track?date=${date}`, { credentials: "include" })
-      .then((r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.json();
-      })
-      .then((j) => {
-        if (!cancelled) {
-          setData(j);
-          setError(null);
-          setScrubIndex(Math.max(0, (j.pings?.length ?? 1) - 1));
-        }
-      })
-      .catch((e) => { if (!cancelled) setError(e instanceof Error ? e.message : t("crewReplay.failed")); });
-    return () => { cancelled = true; };
-  }, [employeeId, date, t]);
+    if (data) setScrubIndex(Math.max(0, (data.pings?.length ?? 1) - 1));
+  }, [data]);
 
   const points: RoutePoint[] = useMemo(
     () =>

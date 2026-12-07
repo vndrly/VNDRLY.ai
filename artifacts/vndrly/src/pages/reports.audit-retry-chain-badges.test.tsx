@@ -1,3 +1,9 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+function renderPage(ui: ReactNode) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(ui, { wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider> });
+}
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // AuditCard mounts the shared Dialog primitive (via AuditDetailDialog), which
@@ -155,7 +161,7 @@ describe("AuditCard retry-chain badges — rendering", () => {
       jsonResponse(buildPage1Response()),
     );
 
-    render(<AuditCard />);
+    renderPage(<AuditCard />);
 
     await waitFor(() => {
       expect(screen.getByTestId("row-audit-100")).toBeTruthy();
@@ -226,7 +232,7 @@ describe("AuditCard retry-chain badges — click behaviour", () => {
       .spyOn(global, "fetch")
       .mockResolvedValue(jsonResponse(buildPage1Response()));
 
-    render(<AuditCard />);
+    renderPage(<AuditCard />);
 
     await waitFor(() => {
       expect(screen.getByTestId("button-retry-of-100")).toBeTruthy();
@@ -260,7 +266,7 @@ describe("AuditCard retry-chain badges — click behaviour", () => {
       }),
     );
 
-    render(<AuditCard />);
+    renderPage(<AuditCard />);
 
     await waitFor(() => {
       expect(screen.getByTestId("button-retry-of-50")).toBeTruthy();
@@ -305,7 +311,7 @@ describe("AuditCard retry-chain badges — click behaviour", () => {
       }),
     );
 
-    render(<AuditCard />);
+    renderPage(<AuditCard />);
 
     await waitFor(() => {
       expect(screen.getByTestId("button-retried-by-60-200")).toBeTruthy();
@@ -354,7 +360,7 @@ describe("AuditCard retry-chain badges — click behaviour", () => {
       }),
     );
 
-    render(<AuditCard />);
+    renderPage(<AuditCard />);
 
     await waitFor(() => {
       expect(screen.getByTestId("row-audit-70")).toBeTruthy();
@@ -403,7 +409,7 @@ describe("AuditCard retry-chain badges — click behaviour", () => {
       }),
     );
 
-    render(<AuditCard />);
+    renderPage(<AuditCard />);
 
     await waitFor(() => {
       expect(screen.getByTestId("button-retried-by-70-210")).toBeTruthy();

@@ -642,7 +642,7 @@ internal sealed class GlassWidget
         }
         assistantDock.Visibility = Visibility.Collapsed;
         assistantDockColumn.Width = new GridLength(0);
-        ((FrameworkElement)assistant.window.FindName("Composer")).Margin = new Thickness(0, 4, 27, 0);
+        ((FrameworkElement)assistant.window.FindName("Composer")).Margin = new Thickness(0, 4, 0, 0);
         if (assistantRequested) ShowAssistant();
     }
 

@@ -39,6 +39,13 @@ internal sealed partial class WorkHubDesk
 
     private int workspaceSummaryVersion;
 
+    private Task ClearDisplayedWorkspace()
+    {
+        ResetWebWorkspace(false);
+        ClearTrestleBoard();
+        return OpenTrestleBoard();
+    }
+
     private async void RefreshWorkspaceSummary(Dictionary<string,object> session)
     {
         var version = ++workspaceSummaryVersion;

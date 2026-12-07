@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { onboardingApi, type OnboardingProgressRow } from "@/lib/onboarding-api";
+import { useQuery } from "@tanstack/react-query";
 
 /** Refresh local wizard state only for committed onboarding changes. */
 export function useOnboardingRefresh() {
@@ -25,32 +26,13 @@ export function useOnboardingProgress(): {
   loading: boolean;
   refresh: () => void;
 } {
-  const [progress, setProgress] = useState<OnboardingProgressRow | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [tick, setTick] = useState(0);
   const { revision } = useOnboardingRefresh();
-
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    (async () => {
-      try {
-        const me = await onboardingApi.getMine();
-        if (!cancelled) setProgress(me.progress);
-      } catch {
-        if (!cancelled) setProgress(null);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [tick, revision]);
+  const query = useQuery({ queryKey: ["onboarding-progress"], queryFn: () => onboardingApi.getMine(), staleTime: 0 });
+  useEffect(() => { if (revision) void query.refetch(); }, [revision, query.refetch]);
 
   return {
-    progress,
-    loading,
-    refresh: () => setTick((n) => n + 1),
+    progress: query.data?.progress ?? null,
+    loading: query.isPending && query.isFetching,
+    refresh: () => { void query.refetch(); },
   };
 }

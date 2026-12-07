@@ -1,3 +1,9 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+function renderPage(ui: ReactNode) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(ui, { wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider> });
+}
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Same provider stubs as reports.audit-warnings.test.tsx — AuditCard pulls
@@ -96,7 +102,7 @@ describe("AuditCard reconciliation provider copy", () => {
       jsonResponse(seedAuditRow("vendor.openaccountantPush")),
     );
 
-    render(<AuditCard />);
+    renderPage(<AuditCard />);
 
     // Badge on the row signals reconciliation drift count (2 here:
     // one per-invoice + one per-state).
@@ -123,7 +129,7 @@ describe("AuditCard reconciliation provider copy", () => {
       jsonResponse(seedAuditRow("vendor.quickbooksPush")),
     );
 
-    render(<AuditCard />);
+    renderPage(<AuditCard />);
 
     fireEvent.click(await screen.findByTestId("link-audit-details-7"));
     await waitFor(() => {
