@@ -146,6 +146,13 @@ internal sealed partial class WorkHubDesk
                       '[data-testid=askv-pane],.portal-phone-sidebar,.portal-sidebar-scrim,.portal-mobile-footer,.portal-condensed-navigation{display:none!important}' +
                       '.portal-layout .portal-layout-content{margin-inline-start:0!important;border-inline-start:0!important}' +
                       '.portal-layout .portal-phone-main{padding-block-end:24px!important}';document.head.append(s);});");
+                var preview = LocalBrandPreview();
+                if (preview != null)
+                    await browser.AddScriptToExecuteOnDocumentCreatedAsync(
+                        "addEventListener('DOMContentLoaded',()=>{if(location.origin!=='https://vndrly.ai')return;const color=" + new JavaScriptSerializer().Serialize(preview) + @";
+                          const s=document.createElement('style');s.textContent=
+                          'html[data-vwin-admin=true] body *{--brand-primary:'+color+'!important;--primary:357 85% 51%!important}' +
+                          'html[data-vwin-admin=true] body [style*=""color: rgb(15, 176, 199)""],html[data-vwin-admin=true] body [style*=""color: #0fb0c7""]{color:'+color+'!important}';document.head.append(s);});");
             }
             if (!ReferenceEquals(session,desktopSession)) { CloseWebWorkspace(); return new { ok = false, message = "Company changed." }; }
             var web = webView.CoreWebView2;

@@ -706,8 +706,18 @@ internal sealed partial class WorkHubDesk
         return (byte)(value + (255 - value) * (shade - 128) / 127);
     }
 
+    private static string LocalBrandPreview()
+    {
+        try {
+            var file = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VNDRLY", "VWIN-brand-preview.txt");
+            var value = File.Exists(file) ? File.ReadAllText(file).Trim() : "";
+            return System.Text.RegularExpressions.Regex.IsMatch(value, "^#[0-9a-fA-F]{6}$") ? value : null;
+        } catch (IOException) { return null; } catch (UnauthorizedAccessException) { return null; }
+    }
     private void SetCompanyAccent(Color? primary)
     {
+        var preview = LocalBrandPreview();
+        if (preview != null) { primary = (Color)ColorConverter.ConvertFromString(preview); voice.Background = new SolidColorBrush(primary.Value); }
         var color = primary ?? Color.FromRgb(90, 148, 232);
         assistantLogo.Source = LoadAskVLogo(primary);
         SetAccentBrush("WindowEdgeBrush", primary.HasValue ? Shade(color, 135) : Color.FromArgb(170, 150, 189, 243));
