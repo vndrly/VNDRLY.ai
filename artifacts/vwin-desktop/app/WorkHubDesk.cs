@@ -1012,6 +1012,11 @@ internal sealed partial class WorkHubDesk
         if (intent.Action == "workspace confirm") return await ConfirmWebReview();
         if (intent.Action == "workspace cancel") { webReview = null; return "Canceled the workspace review."; }
         if (intent.Action == "workspace close") { await OpenTrestleBoard(); return "Returned to the Workspace."; }
+        if (intent.Action == "staffing open")
+        {
+            await OpenWebWorkspace("/field-employees", "Admin");
+            return "Opened Employees in Admin.";
+        }
         if (intent.Action.StartsWith("staffing ", StringComparison.Ordinal))
         {
             CloseWebWorkspace();
@@ -1153,8 +1158,7 @@ internal sealed partial class WorkHubDesk
         {
             if (screen == "field-employees")
             {
-                var staffing = await OpenStaffing();
-                return new { ok = StaffingIsOpen, message = staffing };
+                return await OpenWebWorkspace("/field-employees", "Admin");
             }
             if (screen == "work-hub-calendar")
             {
