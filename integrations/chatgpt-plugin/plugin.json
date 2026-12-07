@@ -1,7 +1,6 @@
 {
   "extensions": {
     "com.openai": {
-      "apps": "./.app.json",
       "interface": {
         "defaultPrompt": [
           "V, open my work desk.",
@@ -16,7 +15,10 @@
         "developerName": "VNDRLY.ai",
         "shortDescription": "Connected field operations, fleet operations and gatekeeping",
         "category": "Productivity",
-        "websiteURL": "https://vndrly.ai"
+        "websiteURL": "https://vndrly.ai",
+        "supportURL": "https://vndrly.ai",
+        "privacyPolicyURL": "https://vndrly.ai/legal/privacy",
+        "termsOfServiceURL": "https://vndrly.ai/legal/terms"
       }
     }
   },

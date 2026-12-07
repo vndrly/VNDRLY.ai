@@ -28,3 +28,6 @@ for (const [id,label] of expected) {
   assert(fs.statSync(path.join(dir,'references/operations.md')).size > 0);
 }
 console.log(JSON.stringify({version:manifests[0].version,identity,skills:[...expected.values()],result:'passed'}));
+
+assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root,'mcp.json'),'utf8')).mcpServers, {'vndrly-assistant':{url:'https://vndrly.ai/api/assistant-connection/mcp',type:'streamable-http'}});
+assert.equal(manifests[0].extensions['com.openai'].apps, undefined, 'Publisher root keeps its existing URL-based MCP contract');
