@@ -31,7 +31,7 @@ internal sealed partial class WorkHubDesk
         Find<Button>("CommsAddAttachment").Visibility = ConversationMode ? Visibility.Visible : Visibility.Collapsed;
         Find<FrameworkElement>("CommsConversationActions").Visibility = ConversationMode ? Visibility.Visible : Visibility.Collapsed;
         Find<Button>("CommsNewChat").Visibility = commsMode == "chats" ? Visibility.Visible : Visibility.Collapsed;
-        Find<Button>("CommsDeleteChat").Visibility = commsMode == "chats" ? Visibility.Visible : Visibility.Collapsed;
+        Find<Button>("CommsDeleteChat").Visibility = ConversationMode ? Visibility.Visible : Visibility.Collapsed;
         Find<Button>("CommsDeleteChat").IsEnabled = commsList.SelectedItem is CommsItem;
         Find<TextBlock>("CommsConversationCount").Text = (commsMode == "chats" ? "Chats" : "Channels") + " (" + commsList.Items.Count + ")";
         commsTitle.Cursor = ConversationMode ? Cursors.Hand : null;
@@ -166,18 +166,17 @@ internal sealed partial class WorkHubDesk
         parent.Children.Insert(parent.Children.IndexOf(commsTitle)+1,editor);conversationNameEditor=editor;commsTitle.Visibility=Visibility.Collapsed;field.Focus();field.SelectAll();
     }
 
-    private Task DeleteSelectedChat()
+    private async Task DeleteSelectedChat()
     {
-        var item=commsList.SelectedItem as CommsItem;if(commsMode!="chats"||item==null)return Task.CompletedTask;
-        var session=desktopSession;var operation=Guid.NewGuid().ToString();
-        commsChoices.Children.Clear();commsChoices.Children.Add(new TextBlock { Text="Delete “"+item.Title+"”? It will be removed from participant views. Audit history is retained.",TextWrapping=TextWrapping.Wrap });
-        commsChoices.Children.Add(StaffButton("Delete",async()=>{
-            if(!ReferenceEquals(session,desktopSession)||commsList.SelectedItem!=item)return;
-            await api.CommunicationsSend("channels/"+item.Id,CommsEnvelope(operation,WorkHubApi.Text(item.Fields,"ownerOrgType"),WorkHubApi.Number(item.Fields,"ownerOrgId"),new {}),HttpMethod.Delete);
-            if(!ReferenceEquals(session,desktopSession))return;
-            await RefreshCommunicationsCache("channels");await OpenCommunications("chats");
-        }));
-        commsChoices.Children.Add(StaffButton("Cancel",()=>LoadCommunicationsItem(item)));return Task.CompletedTask;
+        if(!ConversationMode)return;var session=desktopSession;var mode=commsMode;
+        var selected=commsList.Items.OfType<CommsItem>().Where(x=>x.MailSelected).ToArray();
+        if(selected.Length==0){commsStatus.Text="Check the conversations to delete.";return;}
+        foreach(var item in selected){
+            if(!ReferenceEquals(session,desktopSession)||commsMode!=mode)return;
+            await api.CommunicationsSend("channels/"+item.Id,CommsEnvelope(Guid.NewGuid().ToString(),WorkHubApi.Text(item.Fields,"ownerOrgType"),WorkHubApi.Number(item.Fields,"ownerOrgId"),new {}),HttpMethod.Delete);
+            item.MailSelected=false;
+        }
+        await RefreshCommunicationsCache("channels");await OpenCommunications(mode);commsStatus.Text=selected.Length+" conversations deleted.";
     }
 
     private async Task SubmitConversationMessage()

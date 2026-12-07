@@ -146,6 +146,16 @@ internal sealed class WorkHubApi : IDisposable
     internal Task<Dictionary<string, object>> TrestleTicketSummary() { return Request("/api/dashboard/summary"); }
     public Task<Dictionary<string, object>> CommunicationsRead(string path) { return Request("/api/work-hub/" + path, null, true); }
     public Task<Dictionary<string, object>> CommunicationsSend(string path, object body, HttpMethod method = null) { return Request("/api/work-hub/" + path, body, false, method); }
+    internal async Task UploadLibraryBytes(string url,byte[] bytes,string contentType)
+    {
+        Uri target;if(!Uri.TryCreate(Origin,url,out target)||target.UserInfo.Length>0||!(target.Scheme=="https"||target.IsLoopback))throw new InvalidOperationException("Invalid library upload destination.");
+        // Signed storage URLs never receive the application session token.
+        using(var transfer=new HttpClient(new HttpClientHandler {AllowAutoRedirect=false,UseCookies=false}) {Timeout=TimeSpan.FromSeconds(120)})
+        using(var body=new ByteArrayContent(bytes)){
+            body.Headers.ContentType=new MediaTypeHeaderValue(contentType);
+            using(var response=await transfer.PutAsync(target,body))if(!response.IsSuccessStatusCode)throw new InvalidOperationException("File transfer was not confirmed. Retry Add file to Library to resume the same upload.");
+        }
+    }
     internal async Task<Dictionary<string,object>> SendCallVoicemail(string callId, byte[] wav, int durationMs, Guid operationId)
     {
         if (string.IsNullOrWhiteSpace(callId) || wav==null || wav.Length==0 || wav.Length>4*1024*1024 || durationMs<=0 || durationMs>120000 || operationId==Guid.Empty)

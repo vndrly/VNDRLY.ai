@@ -13,9 +13,16 @@ it("references the existing object without exposing the chat or previous version
   expect(source).toEqual(before);
   expect(channelFileReference(source, target, 8).recordKey).toBe(result.recordKey);
 });
-it.each([{ ...target, contextKind: "chat" }, { ...target, ownerOrgId: 2 }, { ...target, id: "private-chat" }])("rejects an inappropriate target %j", channel => {
+it.each([{ ...target, ownerOrgId: 2 }, { ...target, id: "private-chat" }])("rejects an inappropriate target %j", channel => {
   expect(() => channelFileReference(source, channel, 7)).toThrow();
 });
 it.each(["recycled", "pending"])("rejects %s documents", state => {
   expect(() => channelFileReference({ ...source, data: { ...source.data, state } }, target, 7)).toThrow();
+});
+
+it("allows an explicitly selected finalized file in a direct chat without source history", () => {
+ const result = channelFileReference(source, {...target, contextKind: "chat", id: "target-chat"}, 7);
+ expect(result.data.channelId).toBe("target-chat");
+ expect(result.data.versions).toEqual(["file-2"]);
+ expect(JSON.stringify(result)).not.toContain("private-chat");
 });

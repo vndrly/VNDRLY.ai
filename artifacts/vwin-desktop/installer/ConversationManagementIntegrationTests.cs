@@ -18,7 +18,7 @@ internal sealed class ConversationTransport:HttpMessageHandler
  internal readonly Dictionary<string,object> Session=new Dictionary<string,object>{{"userId",1900000001},{"activeMembershipId",1900000002},{"vendorId",1900000003},{"partnerId",0},{"role","synthetic-conversation-"+Guid.NewGuid().ToString("N")}};
  internal const string First="10000000-0000-4000-8000-000000000001",Second="10000000-0000-4000-8000-000000000002",Created="10000000-0000-4000-8000-000000000003",Channel="10000000-0000-4000-8000-000000000004";
  internal readonly List<Dictionary<string,object>> Channels=new List<Dictionary<string,object>>();
- internal readonly List<string> Submissions=new List<string>();internal string Creation;internal int Deletes;internal bool LoseReply;
+ internal readonly List<string> Submissions=new List<string>();internal string Creation;internal int Deletes,Invites,Shares;internal bool LoseReply;
  internal ConversationTransport(){Channels.Add(Row(First,"Ada","chat"));Channels.Add(Row(Second,"Bo","chat"));Channels.Add(Row(Channel,"Operations","organization"));}
  static Dictionary<string,object> Row(string id,string name,string kind){return new Dictionary<string,object>{{"id",id},{"name",name},{"contextKind",kind},{"contextId",id},{"ownerOrgType","vendor"},{"ownerOrgId",1900000003},{"createdById",1900000001},{"unreadCount",0}};}
  protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken cancel){
@@ -26,6 +26,11 @@ internal sealed class ConversationTransport:HttpMessageHandler
   if(request.Method==HttpMethod.Get&&path=="/api/auth/me")result=Session;
   else if(request.Method==HttpMethod.Get&&path=="/api/work-hub/channels")result=new{items=Channels};
   else if(request.Method==HttpMethod.Get&&path=="/api/work-hub/people")result=new{items=new[]{new{id=1900000011,displayName="Ada",email="ada@example.invalid"},new{id=1900000012,displayName="Bo",email="bo@example.invalid"}}};
+  else if(request.Method==HttpMethod.Get&&path=="/api/work-hub/library/options")result=new{people=new[]{new{userId=1900000013,name="Casey",email="casey@example.invalid"}},positions=new[]{new{id="account:admin",label="Admin",userIds=new[]{1900000013}}},groups=new[]{new{id="audience:all-hands",name="All Hands"}}};
+  else if(request.Method==HttpMethod.Get&&path=="/api/work-hub/repository")result=new{folders=new object[0],creators=new[]{new{id=1900000011,name="Ada"}}};
+  else if(request.Method==HttpMethod.Get&&path=="/api/work-hub/file-library")result=new[]{new{id="20000000-0000-4000-8000-000000000001",createdBy=1900000011,createdAt="2026-12-06T12:00:00Z",data=new{name="Synthetic document.pdf",scope="company",state="active",folderId="",currentFileId="file"}}};
+  else if(request.Method==HttpMethod.Post&&path=="/api/work-hub/file-library/share-to-channel"){Shares++;result=new{resource=new{id="synthetic-reference"}};}
+  else if(request.Method.Method=="PATCH"&&path.EndsWith("/chat-participants")){Invites++;result=new{saved=true};}
   else if(request.Method==HttpMethod.Get&&path.EndsWith("/member-access"))result=new{canManage=true};
   else if(request.Method==HttpMethod.Get&&path.EndsWith("/members"))result=new{items=new[]{new{userId=1900000011,displayName="Ada"},new{userId=1900000012,displayName="Bo"}}};
   else if(request.Method==HttpMethod.Get&&path.EndsWith("/messages"))result=new{items=new[]{new{authorUserId=1900000011,authorName="Ada",kind="text",body="Synthetic incoming message",createdAt="2026-12-06T12:00:00Z"}}};
@@ -80,7 +85,15 @@ internal static class ConversationManagementIntegrationTests
    Click(ButtonIn(form,"Start new chat"));var created=new JavaScriptSerializer().Deserialize<Dictionary<string,object>>(transport.Creation);
    Check(((System.Collections.ArrayList)created["participantUserIds"]).Count==2&&Convert.ToString(created["name"])=="","People picker submits selected group members and leaves an optional name blank.");
    Check(Id(((ListBox)Get("commsList")).SelectedItem)==ConversationTransport.Created&&((TextBlock)Get("commsTitle")).Text=="Ada, Bo","New chat opens with the server's recipient-derived title.");
-   Click((Button)window.FindName("CommsDeleteChat"));Check(transport.Deletes==0,"Delete is not executed just by opening the delete choice.");Click(ButtonIn((Panel)Get("commsChoices"),"Delete"));Check(transport.Deletes==1,"Explicit Delete removes the selected synthetic chat.");
+   Call("OpenNativeConversationPeople");var participantPanel=(StackPanel)Get("commsChoices");var pickerPanel=participantPanel.Children.OfType<StackPanel>().Single();var sections=pickerPanel.Children.OfType<StackPanel>().ToArray();
+   Check(sections.Length==3&&sections.SelectMany(section=>section.Children.OfType<CheckBox>()).Count()==3,"Participants picker shows Individuals, Roles, Groups below current members");
+   sections[1].Children.OfType<CheckBox>().Single().IsChecked=true;Click(ButtonIn(participantPanel,"Invite participants"));Check(transport.Invites==1,"Role selection submits participant IDs through existing chat API");
+   Call("OpenNativeConversationLibrary");var library=(StackPanel)((Border)((StackPanel)Get("commsChoices")).Children[0]).Child;Check(library.Children.OfType<DockPanel>().Single().Children.OfType<Button>().Single().Content.ToString().Contains("Add file to Library"),"Library has right-aligned upload action");
+   var table=library.Children.OfType<StackPanel>().Single();var fileCard=table.Children.OfType<Border>().Single();var fileCheck=((StackPanel)fileCard.Child).Children.OfType<CheckBox>().Single();Check(fileCheck.Content.ToString()=="Synthetic document.pdf","Company library exposes branded filename selection");fileCheck.IsChecked=true;Click(ButtonIn(library,"Add to chat"));Check(transport.Shares==1&&!fileCheck.IsChecked.Value,"Selected library files attach to the chat and clear after success");
+   Call("LoadCommunicationsItem",((ListBox)Get("commsList")).SelectedItem);
+   Click((Button)window.FindName("CommsDeleteChat"));Check(transport.Deletes==0,"Delete requires checked conversations.");
+   var selectedDelete=((ListBox)Get("commsList")).SelectedItem;selectedDelete.GetType().GetProperty("MailSelected").SetValue(selectedDelete,true,null);
+   Click((Button)window.FindName("CommsDeleteChat"));Check(transport.Deletes==1,"Delete removes the checked synthetic chat directly.");
    Call("OpenCommunications","channels",false);Call("RenameSelectedConversation");editor=(Panel)Get("conversationNameEditor");editor.Children.OfType<TextBox>().Single().Text="Site operations";Click(ButtonIn(editor.Children.OfType<WrapPanel>().Single(),"Save"));Check(((TextBlock)Get("commsTitle")).Text=="Site operations","Channel heading supports the same rename mechanic.");
    draft.Text="Synthetic channel message";var before=transport.Submissions.Count;Click((Button)Get("reviewComms"));Check(transport.Submissions.Count==before+1&&Get("commsReview")==null,"Channels also submit without review.");
    var bubble=type.GetMethod("BuildCommsMessageBubble",BindingFlags.Static|BindingFlags.NonPublic);

@@ -105,7 +105,7 @@ describe.runIf(
     ]);
     const listing = await request(app).get("/work-hub/channels").set("Cookie", owner.cookie);
     expect(listing.status).toBe(200);
-    expect(listing.body.find((row: { id: string }) => row.id === channel.id)).toMatchObject({ lastMessageAuthorName: "V", lastMessageAt: "2026-12-01T13:00:00.000Z" });
+    expect(listing.body.find((row: { id: string }) => row.id === channel.id)).toMatchObject({ lastMessageAuthorName: "V", lastMessagePreview: "Latest visible post", lastMessageAt: "2026-12-01T11:00:00.000Z" });
     const add = (email: string) =>
       request(app)
         .post(path + "/members")

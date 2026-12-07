@@ -19,9 +19,9 @@ internal sealed partial class WorkHubDesk
     private void InitializeConversationWebTools()
     {
         var toolbar=Find<WrapPanel>("CommsConversationTools");
-        var names=new[]{"People", "Download transcript (.txt)", "History", "Files", "Notes", "Receipts"};
-        var tools=new[]{"people", "transcript", "conversation", "shared", "notes", "receipts"};
-        var paths=new[]{"M8,3 A3,3 0 1 1 8,9 A3,3 0 1 1 8,3 M2,17 V15 Q2,11 8,11 Q14,11 14,15 V17 M14,4 Q20,7 15,10 M17,12 Q21,13 21,17", "M10,2 V14 M5,9 L10,14 15,9 M2,15 V20 H18 V15", "M2,2 H20 V15 H8 L3,20 V15 H2 Z", "M1,5 H8 L10,8 H21 V20 H1 Z", "M3,2 H18 V21 H3 Z M6,7 H15 M6,11 H15 M6,15 H13", "M4,2 L6,4 8,2 10,4 12,2 14,4 16,2 18,4 V22 L16,20 14,22 12,20 10,22 8,20 6,22 4,20 Z M7,8 H15 M7,12 H15 M7,16 H12"};
+        var names=new[]{"Back to chat", "People", "Download transcript (.txt)", "Files", "Notes", "Receipts"};
+        var tools=new[]{"back", "people", "transcript", "shared", "notes", "receipts"};
+        var paths=new[]{"M10,2 L2,10 10,18 M2,10 H22","M8,3 A3,3 0 1 1 8,9 A3,3 0 1 1 8,3 M2,17 V15 Q2,11 8,11 Q14,11 14,15 V17 M14,4 Q20,7 15,10 M17,12 Q21,13 21,17", "M10,2 V14 M5,9 L10,14 15,9 M2,15 V20 H18 V15", "M1,5 H8 L10,8 H21 V20 H1 Z", "M3,2 H18 V21 H3 Z M6,7 H15 M6,11 H15 M6,15 H13", "M4,2 L6,4 8,2 10,4 12,2 14,4 16,2 18,4 V22 L16,20 14,22 12,20 10,22 8,20 6,22 4,20 Z M7,8 H15 M7,12 H15 M7,16 H12"};
         for(var i=0;i<names.Length;i++)
         {
             var tool=tools[i];
@@ -29,7 +29,7 @@ internal sealed partial class WorkHubDesk
             icon.Stroke=Brushes.LightGray;
             var button=new Button {Content=icon,ToolTip=names[i],Style=(Style)window.FindResource("GlassButton"),Margin=new Thickness(0,0,4,4)};
             AutomationProperties.SetName(button,names[i]);
-            button.Click+=async(sender,args)=>await Run(()=>OpenConversationWebTools(tool));
+            button.Click+=async(sender,args)=>await Run(async()=>{if(tool=="back"){CloseConversationWebTools();var selected=commsList.SelectedItem as CommsItem;if(selected!=null)await LoadCommunicationsItem(selected);}else if(tool=="people")await OpenNativeConversationPeople();else if(tool=="shared")await OpenNativeConversationLibrary();else await OpenConversationWebTools(tool);});
             toolbar.Children.Add(button);
         }
         Bind("CommsAddAttachment",()=>OpenConversationWebTools("attachment"));
@@ -82,7 +82,10 @@ internal sealed partial class WorkHubDesk
                 }
                 else if(destination.AbsolutePath!="/work-hub/conversation-bridge" && !destination.AbsolutePath.StartsWith("/api/work-hub/",StringComparison.Ordinal))args.Cancel=true;
             };
-            await browser.AddScriptToExecuteOnDocumentCreatedAsync(ConversationDesktopPresentation.Script);
+            var controlBrush=window.TryFindResource("GlassButtonBackground") as SolidColorBrush;
+            var controlColor=controlBrush==null?System.Windows.Media.Color.FromArgb(128,39,70,95):controlBrush.Color;
+            var cssColor=string.Format(System.Globalization.CultureInfo.InvariantCulture,"rgba({0},{1},{2},{3})",controlColor.R,controlColor.G,controlColor.B,controlColor.A/255.0);
+            await browser.AddScriptToExecuteOnDocumentCreatedAsync(ConversationDesktopPresentation.Script.Replace("rgba(39,70,95,.5)",cssColor));
             var cookie=browser.CookieManager.CreateCookie("vndrly_session",api.EmbeddedSessionToken,WebOrigin.Host,"/");
             cookie.IsHttpOnly=true;cookie.IsSecure=WebOrigin.Scheme=="https";browser.CookieManager.AddOrUpdateCookie(cookie);
             var ready=new TaskCompletionSource<bool>();
@@ -94,7 +97,11 @@ internal sealed partial class WorkHubDesk
                 {
                     var message=new JavaScriptSerializer().DeserializeObject(args.WebMessageAsJson) as System.Collections.Generic.Dictionary<string,object>;
                     if(WorkHubApi.Text(message,"channel")!=item.Id)return;
-                    if(WorkHubApi.Text(message,"type")=="conversation-ready")
+                    if(WorkHubApi.Text(message,"type")=="conversation-close")
+                    { window.Dispatcher.InvokeAsync((Action)(async()=>{CloseConversationWebTools();await LoadCommunicationsItem(item);})); }
+                    else if(WorkHubApi.Text(message,"type")=="conversation-native-tool")
+                    {var target=WorkHubApi.Text(message,"tool");window.Dispatcher.InvokeAsync((Action)(async()=>{if(target=="people")await Run(OpenNativeConversationPeople);else if(target=="shared")await Run(OpenNativeConversationLibrary);}));}
+                    else if(WorkHubApi.Text(message,"type")=="conversation-ready")
                     {
                         browser.PostWebMessageAsJson(new JavaScriptSerializer().Serialize(new {type="conversation-draft",channel=item.Id,body=commsDraft.Text}));
                         ready.TrySetResult(true);

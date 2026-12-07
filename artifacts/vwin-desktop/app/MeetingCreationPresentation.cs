@@ -45,7 +45,7 @@ internal static class MeetingCreationRules
     internal static string CreatedId(Dictionary<string, object> response, string operation, bool now)
     {
         if (WorkHubApi.Text(response, "operationId") != operation || !(WorkHubApi.Get(response, "replayed") is bool))
-            throw new InvalidOperationException("Meeting response did not match the reviewed operation.");
+            throw new InvalidOperationException("Meeting response did not match the submitted operation.");
         DateTimeOffset applied;
         if (!DateTimeOffset.TryParse(WorkHubApi.Text(response, "appliedAt"), out applied))
             throw new InvalidOperationException("Missing meeting save receipt.");
@@ -90,6 +90,8 @@ internal sealed partial class WorkHubDesk
         internal Dictionary<string, object> Payload;
         internal object Body;
     }
+    private Button meetingLiveAction;
+    private bool enterLiveMeeting;
     private StackPanel meetingCreationForm;
     private TextBox meetingCreationTitle, meetingCreationAgenda, meetingCreationDate, meetingCreationTime, meetingCreationDuration;
     private ComboBox meetingCreationAdmission, meetingCreationZone;
@@ -111,8 +113,12 @@ internal sealed partial class WorkHubDesk
     private void AddMeetingCreationControls()
     {
         if (commsMode != "meetings" && commsMode != "live meetings") return;
-        if (CanCreateMeeting(true)) commsChoices.Children.Add(StaffButton("Start meeting now", () => StartMeetingCreation(true)));
-        if (CanCreateMeeting(false)) commsChoices.Children.Add(StaffButton("Schedule a meeting", () => StartMeetingCreation(false)));
+        var actions=new WrapPanel();
+        if (CanCreateMeeting(true)) actions.Children.Add(StaffButton("Start a meeting now", () => StartMeetingCreation(true)));
+        if (CanCreateMeeting(false)) actions.Children.Add(StaffButton("Schedule a meeting", () => StartMeetingCreation(false)));
+        var live=StaffButton("Live now",async()=>{enterLiveMeeting=true;await OpenCommunications("live meetings");});meetingLiveAction=live;actions.Children.Add(live);
+        if(commsMode=="live meetings" && commsList.Items.Count>0) PulseUnreadControl(live);
+        commsChoices.Children.Add(actions);
     }
 
     private bool PresentPendingMeetingCreation()
@@ -129,7 +135,7 @@ internal sealed partial class WorkHubDesk
     {
         meetingCreationForm.Children.Add(new TextBlock { Text = label, Margin = new Thickness(0,5,0,2) });
         var box = new TextBox { Text = value, MaxLength = max, Margin = new Thickness(0,0,0,5) };
-        ApplyButtonInputBackground(box);
+        box.Style=(Style)window.FindResource("GlassInput"); ApplyButtonInputBackground(box);
         meetingCreationForm.Children.Add(box);
         return box;
     }
@@ -143,7 +149,7 @@ internal sealed partial class WorkHubDesk
         ResetCommunicationsDetail();
         meetingCreationAttempt = null;
         commsTitle.Text = now ? "Start meeting now" : "Schedule a meeting";
-        commsBody.Text = "Choose company members to invite. Review before confirming; invitations are sent when saved.";
+        commsBody.Text = "Choose company members to invite. Submit sends the invitations.";
         meetingCreationForm = new StackPanel();
         commsChoices.Children.Add(meetingCreationForm);
         meetingCreationTitle = MeetingField("Meeting title", "", 200);
@@ -168,17 +174,18 @@ internal sealed partial class WorkHubDesk
         foreach (var person in WorkHubApi.Rows(people,"items").Where(p=>true.Equals(WorkHubApi.Get(p,"sameCompany")) && WorkHubApi.Number(p,"id")>0 && WorkHubApi.Number(p,"id") != WorkHubApi.Number(session,"userId")))
             meetingCreationPeople.Children.Add(new CheckBox { Content = WorkHubApi.Text(person,"displayName"), Tag = WorkHubApi.Number(person,"id"), Margin = new Thickness(0,2,0,2) });
         meetingCreationForm.Children.Add(new ScrollViewer { Content = meetingCreationPeople, MaxHeight = 150, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
-        meetingCreationForm.Children.Add(StaffButton("Review meeting", () => ReviewMeetingCreation(now)));
+        meetingCreationForm.Children.Add(StaffButton("Submit", () => ReviewMeetingCreation(now)));
         meetingCreationForm.Children.Add(StaffButton("Cancel", () => OpenCommunications(now ? "live meetings" : "meetings",false)));
-        commsStatus.Text = "Complete the meeting details, then review.";
+        commsStatus.Text = "Complete the meeting details, then Submit.";
+        ThemeCommunicationsForm(meetingCreationForm);
         meetingCreationTitle.Focus();
     }
 
-    private Task ReviewMeetingCreation(bool now)
+    private async Task ReviewMeetingCreation(bool now)
     {
         try
         {
-            if (!CanCreateMeeting(now)) return Task.FromResult(false);
+            if (!CanCreateMeeting(now)) return;
             int minutes = 60; DateTimeOffset start = DateTimeOffset.UtcNow;
             var zone = "";
             if (!now)
@@ -201,16 +208,15 @@ internal sealed partial class WorkHubDesk
             if (attempt.Owner <= 0 || attempt.Actor <= 0) throw new ArgumentException("A current company session is required.");
             attempt.Body = CommsEnvelope(attempt.Operation,attempt.OwnerType,attempt.Owner,payload);
             meetingCreationAttempt = attempt;
-            PresentMeetingCreationReview();
+            await SaveMeetingCreation();
         }
         catch (ArgumentException error) { commsStatus.Text = error.Message; }
-        return Task.FromResult(false);
     }
 
     private void PresentMeetingCreationReview()
     {
         var a = meetingCreationAttempt;
-        commsTitle.Text = "Review meeting · " + WorkHubApi.Text(a.Payload,"title");
+        commsTitle.Text = "Meeting · " + WorkHubApi.Text(a.Payload,"title");
         var invites = meetingCreationPeople == null ? new string[0] : meetingCreationPeople.Children.OfType<CheckBox>()
             .Where(p=>((int[])a.Payload["participantUserIds"]).Contains((int)p.Tag)).Select(p=>Convert.ToString(p.Content)).ToArray();
         commsBody.Text = (a.Now ? "Start now" : WorkHubApi.Text(a.Payload,"startsAt") + " through " + WorkHubApi.Text(a.Payload,"endsAt") + "\n" + WorkHubApi.Text(a.Payload,"timezone")) +
@@ -220,10 +226,10 @@ internal sealed partial class WorkHubDesk
             "\n\n" + WorkHubApi.Text(a.Payload,"agenda");
         commsChoices.Children.Clear();
         commsCompose.Visibility = reviewComms.Visibility = confirmComms.Visibility = Visibility.Collapsed;
-        commsChoices.Children.Add(StaffButton(a.Attempted ? "Retry original meeting request" : a.Now ? "Confirm start meeting" : "Confirm schedule meeting", SaveMeetingCreation));
+        commsChoices.Children.Add(StaffButton(a.Attempted ? "Retry original meeting request" : a.Now ? "Submit" : "Submit", SaveMeetingCreation));
         if (!a.Attempted)
-            commsChoices.Children.Add(StaffButton("Edit details", () => { meetingCreationAttempt = null; commsChoices.Children.Clear(); commsChoices.Children.Add(meetingCreationForm); commsStatus.Text = "Edit details and review again."; return Task.FromResult(false); }));
-        commsStatus.Text = a.Attempted ? "Save is unverified. Retry keeps the same reviewed request and operation ID." : "Confirm these details to create the meeting and send invitations.";
+            commsChoices.Children.Add(StaffButton("Edit details", () => { meetingCreationAttempt = null; commsChoices.Children.Clear(); commsChoices.Children.Add(meetingCreationForm); commsStatus.Text = "Edit details and submit again."; return Task.FromResult(false); }));
+        commsStatus.Text = a.Attempted ? "Save is unverified. Retry keeps the same submitted request and operation ID." : "Confirm these details to create the meeting and send invitations.";
     }
 
     private async Task SaveMeetingCreation()
@@ -250,7 +256,7 @@ internal sealed partial class WorkHubDesk
             if (!matches) throw new InvalidOperationException("The saved meeting could not be matched to the review.");
             ClearMeetingCreation();
             await OpenCommunications(a.Now ? "live meetings" : "meetings",false);
-            commsStatus.Text = a.Now ? "Meeting started. Select the room to join audio." : "Meeting saved for the reviewed schedule.";
+            commsStatus.Text = a.Now ? "Meeting started. Select the room to join audio." : "Meeting saved for the submitted schedule.";
         }
         catch (WorkHubRequestException error)
         {
@@ -261,8 +267,8 @@ internal sealed partial class WorkHubDesk
             {
                 meetingCreationAttempt = null;
                 commsChoices.Children.Clear(); commsChoices.Children.Add(meetingCreationForm);
-                commsStatus.Text = error.Code == "work_hub.scheduling_conflict" ? "This time conflicts with an existing meeting. Choose another time and review again." :
-                    "VNDRLY declined the request. Check the details and company permissions, then review again.";
+                commsStatus.Text = error.Code == "work_hub.scheduling_conflict" ? "This time conflicts with an existing meeting. Choose another time and submit again." :
+                    "VNDRLY declined the request. Check the details and company permissions, then submit again.";
                 return;
             }
             PresentMeetingCreationReview();

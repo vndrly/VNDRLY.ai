@@ -225,8 +225,9 @@ router.get("/work-hub/channels", async (req, res) => {
       : [],
     db.select({
       channelId: workHubMessagesTable.channelId,
-      lastMessageAt: sql<Date>`max(greatest(${workHubMessagesTable.createdAt}, ${workHubMessagesTable.editedAt}))`
+      lastMessageAt: sql<Date>`max(${workHubMessagesTable.createdAt})`
         .mapWith(workHubMessagesTable.createdAt),
+      lastMessagePreview: sql<string>`(array_agg(left(${workHubMessagesTable.body}, 300) order by ${workHubMessagesTable.createdAt} desc, ${workHubMessagesTable.id} desc))[1]`,
       lastMessageAuthorName: sql<string>`(array_agg(case when ${workHubMessagesTable.kind} = ${CHANNEL_ASSISTANT_MESSAGE_KIND} then 'V' else coalesce(${usersTable.displayName}, 'Unknown sender') end order by ${workHubMessagesTable.createdAt} desc, ${workHubMessagesTable.id} desc))[1]`,
     }).from(workHubMessagesTable)
       .leftJoin(usersTable, eq(usersTable.id, workHubMessagesTable.authorUserId))
@@ -245,6 +246,7 @@ router.get("/work-hub/channels", async (req, res) => {
     unreadCount: unreadCounts[index],
     directContactUserId: directContactByChannel.get(channel.id) ?? null,
     lastMessageAt: activityByChannel.get(channel.id)?.lastMessageAt ?? null,
+    lastMessagePreview: activityByChannel.get(channel.id)?.lastMessagePreview ?? null,
     lastMessageAuthorName: activityByChannel.get(channel.id)?.lastMessageAuthorName ?? null,
   }));
   return res.json(enriched);
@@ -474,7 +476,7 @@ router.get("/work-hub/channels/:channelId/messages", async (req, res) => {
     const rootId = sql<string>`coalesce(${workHubMessagesTable.rootMessageId}, ${workHubMessagesTable.id})`;
     const threadActivity = threadRoots.length ? await db.select({
       rootId,
-      updatedAt: sql<Date>`max(greatest(${workHubMessagesTable.createdAt}, ${workHubMessagesTable.editedAt}))`
+      updatedAt: sql<Date>`max(${workHubMessagesTable.createdAt})`
         .mapWith(workHubMessagesTable.createdAt),
     }).from(workHubMessagesTable)
       .where(and(
