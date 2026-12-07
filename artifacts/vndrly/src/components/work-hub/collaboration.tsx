@@ -355,6 +355,9 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
     desktopConversation.postMessage({ type: "conversation-ready", channel: active });
     return () => desktopConversation.removeEventListener("message", receive);
   }, [desktopConversation, active]);
+  useEffect(() => {
+    if (channel?.name) desktopConversation?.postMessage({ type: "conversation-title-changed", channel: active, name: channel.name });
+  }, [desktopConversation, active, channel?.name]);
   const canManageCrew = ["admin", "owner"].includes(
     crews.data?.find((c) => c.id === crew)?.role,
   );

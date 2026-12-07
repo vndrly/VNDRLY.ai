@@ -1,3 +1,4 @@
+import "./receipt-editor.css";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, ScanLine } from "lucide-react";
@@ -108,8 +109,8 @@ export function ReceiptEditor({ channelId, owner, initialReceiptId, onCancel }: 
   }
   const imageUrl = receipt ? `/api/work-hub/file-library/${receipt.data.photoDocumentId}/download?preview=1&version=${receipt.data.photoFileId}` : preview;
   const exportBase = `/api/work-hub${base}/export`;
-  return <section aria-label="Receipt editor" className="space-y-3">
-    <div className="flex min-w-0 items-center gap-2">
+  return <section aria-label="Receipt editor" className="hub-receipt-editor">
+    <div className="hub-receipt-toolbar">
       <BrandedSelect aria-label="Open saved receipt" className="min-w-0 flex-1" value={selected} disabled={locked} onChange={e => void load(e.target.value)}>
         <option value="">New receipt</option>
         {list.data?.rows.map(r => <option key={r.id} value={r.id}>{r.data.fields.date} · {r.data.fields.merchant} · {r.data.fields.total} {r.data.fields.currency}</option>)}
@@ -117,22 +118,22 @@ export function ReceiptEditor({ channelId, owner, initialReceiptId, onCancel }: 
       </BrandedSelect>
       <button type="button" className="hub-conversation-tool" title="New receipt" aria-label="New receipt" disabled={locked} onClick={() => void load("")}><Plus size={18} /></button>
     </div>
-    <div className="flex flex-wrap items-center gap-3 text-xs">
+    <div className="hub-receipt-exports">
       <span className="text-muted-foreground">Export {receipt ? "receipt" : "conversation receipts"}</span>
       {["csv", "xlsx"].map(format => <a key={format} className="font-semibold hover:text-[color:var(--brand-primary)]" href={`${exportBase}?format=${format}${receipt ? `&id=${receipt.id}` : ""}`}>{format === "csv" ? "CSV" : "EXCEL"}</a>)}
       {receipt && <a className="text-muted-foreground" href={`${exportBase}?format=xlsx`}>Export all</a>}
     </div>
     {list.data?.hasMore && <p className="text-xs text-muted-foreground">Showing the latest 200 receipts. Export includes all conversation receipts.</p>}
-    {!receipt && !locked && <div className="flex items-center gap-2"><ConversationAttachments photosOnly onSelect={choose} /><span className="text-sm text-muted-foreground">Photo or camera</span>{photo && <button type="button" className="hub-conversation-tool ml-auto" aria-label="Read receipt again" title="Read receipt again" onClick={() => void read(photo)}><ScanLine size={18} /></button>}</div>}
+    {!receipt && !locked && <div className="hub-receipt-photo-control"><ConversationAttachments photosOnly onSelect={choose} /><span className="text-sm text-muted-foreground">Photo or camera</span>{photo && <button type="button" className="hub-conversation-tool ml-auto" aria-label="Read receipt again" title="Read receipt again" onClick={() => void read(photo)}><ScanLine size={18} /></button>}</div>}
     {imageUrl && <a href={imageUrl} target="_blank" rel="noreferrer"><img src={imageUrl} alt="Receipt photo" className="mx-auto max-h-40 rounded-lg object-contain" /></a>}
     {reading && <p role="status" className="text-sm text-muted-foreground">Reading receipt…</p>}
-    <form className="space-y-3" onSubmit={e => { e.preventDefault(); void save(); }}>
-      <fieldset disabled={locked || !editable} className="grid min-w-0 grid-cols-2 gap-3">
-        {([['merchant', 'Merchant'], ['date', 'Date'], ['subtotal', 'Subtotal'], ['tax', 'Tax'], ['tip', 'Tip'], ['total', 'Total'], ['currency', 'Currency'], ['category', 'Category'], ['siteProject', 'Site / Project']] as const).map(([name, label]) => <label key={name} className={`min-w-0 text-xs ${name === "merchant" || name === "siteProject" ? "col-span-2" : ""}`}>{label}<Input aria-label={label} className="mt-1 w-full min-w-0" type={name === "date" ? "date" : "text"} inputMode={["subtotal", "tax", "tip", "total"].includes(name) ? "decimal" : undefined} required={!["category", "siteProject"].includes(name)} maxLength={name === "currency" ? 3 : 200} value={fields[name]} onChange={e => { setFields(f => ({ ...f, [name]: name === "currency" ? e.target.value.toUpperCase() : e.target.value })); setReviewed(false); setDirty(true); setSuccess(false); }} /></label>)}
-        <label className="col-span-2 text-xs">Note<Textarea aria-label="Receipt note" className="mt-1 !min-h-16" maxLength={2000} value={fields.note} onChange={e => { setFields(f => ({ ...f, note: e.target.value })); setReviewed(false); setDirty(true); }} /></label>
+    <form className="hub-receipt-form" onSubmit={e => { e.preventDefault(); void save(); }}>
+      <fieldset disabled={locked || !editable} className="hub-receipt-fields">
+        {([['merchant', 'Merchant'], ['date', 'Date'], ['subtotal', 'Subtotal'], ['tax', 'Tax'], ['tip', 'Tip'], ['total', 'Total'], ['currency', 'Currency'], ['category', 'Category'], ['siteProject', 'Site / Project']] as const).map(([name, label]) => <label key={name} data-field={name} className="hub-receipt-field">{label}<Input aria-label={label} className="mt-1 w-full min-w-0" type={name === "date" ? "date" : "text"} inputMode={["subtotal", "tax", "tip", "total"].includes(name) ? "decimal" : undefined} required={!["category", "siteProject"].includes(name)} maxLength={name === "currency" ? 3 : 200} value={fields[name]} onChange={e => { setFields(f => ({ ...f, [name]: name === "currency" ? e.target.value.toUpperCase() : e.target.value })); setReviewed(false); setDirty(true); setSuccess(false); }} /></label>)}
+        <label className="hub-receipt-field hub-receipt-note">Note<Textarea aria-label="Receipt note" className="mt-1 !min-h-16" maxLength={2000} value={fields.note} onChange={e => { setFields(f => ({ ...f, note: e.target.value })); setReviewed(false); setDirty(true); }} /></label>
       </fieldset>
-      {editable && <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={reviewed} disabled={locked} onChange={e => setReviewed(e.target.checked)} />I checked the photo and receipt fields.</label>}
-      {editable && <div className="flex items-center gap-2">
+      {editable && <label className="hub-receipt-confirmation"><input type="checkbox" checked={reviewed} disabled={locked} onChange={e => setReviewed(e.target.checked)} />I checked the photo and receipt fields.</label>}
+      {editable && <div className="hub-receipt-actions">
         <WorkHubMiniCardButton data-tone="brand" type="submit" disabled={busy || reading || !reviewed || (!photo && !receipt) || (success && !dirty)}>{busy ? "Saving…" : retry ? "Retry save" : "Save receipt"}</WorkHubMiniCardButton>
         {onCancel && <WorkHubMiniCardButton data-tone="image" aria-label="Cancel receipt" disabled={locked} onClick={onCancel}>Cancel</WorkHubMiniCardButton>}
       </div>}

@@ -1,0 +1,40 @@
+.hub-receipt-editor {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 12px;
+  color: #ececec;
+}
+.hub-receipt-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.hub-receipt-toolbar select { width: 100%; min-width: 0; box-sizing: border-box; }
+.hub-receipt-exports { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; }
+.hub-receipt-exports > span { flex: 1 1 180px; color: #b9c6d3; }
+.hub-receipt-exports > a { display: inline-flex; align-items: center; justify-content: center; min-height: 32px; padding: 4px 12px; border: 1px solid var(--brand-primary); border-radius: 9px; color: #ececec; text-decoration: none; }
+.hub-receipt-exports > a:hover { background: color-mix(in srgb, var(--brand-primary) 16%, transparent); }
+.hub-receipt-photo-control { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; border: 1px dashed var(--brand-primary); border-radius: 12px; background: rgb(255 255 255 / 3%); }
+.hub-receipt-photo-control > button:last-child { margin-left: auto; }
+.hub-receipt-editor > a:has(img) { display: block; min-width: 0; }
+.hub-receipt-editor > a > img { display: block; width: 100%; max-height: 180px; object-fit: contain; border-radius: 10px; }
+.hub-receipt-form { display: grid; gap: 16px; min-width: 0; }
+.hub-receipt-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.hub-receipt-field { display: grid; align-content: start; gap: 6px; min-width: 0; font-size: 12px; line-height: 18px; color: #c9d4df; }
+.hub-receipt-field[data-field=merchant], .hub-receipt-field[data-field=siteProject], .hub-receipt-note { grid-column: 1 / -1; }
+.hub-receipt-editor .hub-receipt-field :is(input, textarea) { display: block; width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; margin: 0; padding: 9px 12px; border: 1px solid var(--brand-primary); border-radius: 10px; color: #ececec; background: rgb(0 0 0 / 12%); font: inherit; font-size: 14px; line-height: 20px; }
+.hub-receipt-editor .hub-receipt-field input { height: 40px; }
+.hub-receipt-editor .hub-receipt-field textarea { min-height: 88px; resize: vertical; }
+.hub-receipt-editor .hub-receipt-field :is(input, textarea):focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
+.hub-receipt-confirmation { display: flex; align-items: flex-start; gap: 9px; color: #c9d4df; font-size: 12px; line-height: 20px; }
+.hub-receipt-confirmation input { flex: 0 0 auto; width: 16px; height: 16px; margin: 2px 0 0; }
+.hub-receipt-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; border-top: 1px solid rgb(255 255 255 / 12%); }
+@container (min-width: 700px) {
+  .hub-receipt-fields { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .hub-receipt-field[data-field=merchant], .hub-receipt-field[data-field=date], .hub-receipt-field[data-field=siteProject] { grid-column: span 2; }
+}
+.hub-chat-receipts { container-type: inline-size; }
+@container (max-width: 380px) {
+  .hub-receipt-fields { grid-template-columns: minmax(0, 1fr); }
+  .hub-receipt-field { grid-column: 1 / -1; }
+  .hub-receipt-editor { padding: 8px; }
+}

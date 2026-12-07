@@ -100,6 +100,12 @@ internal sealed partial class WorkHubDesk
                         ready.TrySetResult(true);
                     }
                     else if(WorkHubApi.Text(message,"type")=="conversation-draft-changed")commsDraft.Text=WorkHubApi.Text(message,"body");
+                    else if(WorkHubApi.Text(message,"type")=="conversation-title-changed")
+                    {
+                        var name=WorkHubApi.Text(message,"name");
+                        if(!string.IsNullOrWhiteSpace(name) && name.Length<=120)
+                        {item.Title=name;item.Fields["name"]=name;commsTitle.Text=name;commsList.Items.Refresh();}
+                    }
                 }
                 catch(ArgumentException){}
             };
