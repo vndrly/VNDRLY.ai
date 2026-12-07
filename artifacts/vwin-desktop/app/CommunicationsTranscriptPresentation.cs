@@ -41,7 +41,7 @@ internal sealed partial class WorkHubDesk
     {
         return generation==availableTranscriptGeneration&&availableTranscriptItem!=null&&availableTranscriptPanel!=null&&communicationsPanel.IsVisible&&
             ReferenceEquals(availableTranscriptSession,desktopSession)&&availableTranscriptScope==GateOperationJournal.Scope(desktopSession)&&
-            availableTranscriptMode==commsMode&&ReferenceEquals(commsList.SelectedItem,availableTranscriptItem);
+            (availableTranscriptMode==commsMode||availableTranscriptItem.IsVoicemailItem)&&ReferenceEquals(commsList.SelectedItem,availableTranscriptItem);
     }
     private bool AvailableTranscriptCallActive()
     {
@@ -54,22 +54,22 @@ internal sealed partial class WorkHubDesk
         ClearAvailableTranscript();
         if(!new[]{"voicemail","calls","missed","meetings","live meetings"}.Contains(commsMode))return;
         string path=null;
-        if(commsMode=="calls"||commsMode=="missed"){
+        if(!item.IsVoicemailItem && (commsMode=="calls"||commsMode=="missed")){
             if(!IsId(item.Id))return;path="calls/"+Uri.EscapeDataString(item.Id)+"/transcript";
         }else if(commsMode=="meetings"||commsMode=="live meetings"){
             var occurrence=commsMode=="live meetings"?WorkHubApi.Text(item.Fields,"occurrenceId"):WorkHubApi.Text(ObjectField(item.Fields,"occurrence"),"id");
             if(!IsId(occurrence))return;path="meetings/"+Uri.EscapeDataString(occurrence)+"/catch-up";
         }
-        availableTranscriptItem=item;availableTranscriptSession=desktopSession;availableTranscriptScope=GateOperationJournal.Scope(desktopSession);availableTranscriptMode=commsMode;availableTranscriptPath=path;
+        availableTranscriptItem=item;availableTranscriptSession=desktopSession;availableTranscriptScope=GateOperationJournal.Scope(desktopSession);availableTranscriptMode=item.IsVoicemailItem?"voicemail":commsMode;availableTranscriptPath=path;
         availableTranscriptPanel=new StackPanel { Margin=new Thickness(0,10,0,0) };
-        availableTranscriptStatus=new TextBlock { Text="Displays available transcript; does not start recording. Phone Link audio is not accessible. Native live audio capture is not connected to this viewer.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,7) };
+        availableTranscriptStatus=new TextBlock { Text="Transcript",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,7) };
         availableTranscriptPanel.Children.Add(availableTranscriptStatus);commsMessages.Children.Add(availableTranscriptPanel);commsMessages.Visibility=Visibility.Visible;
-        commsChoices.Children.Add(StaffButton("View transcript",RefreshAvailableTranscript));
+        RefreshAvailableTranscriptTick(null,EventArgs.Empty);
         availableTranscriptWatch.Tick-=RefreshAvailableTranscriptTick;availableTranscriptWatch.Tick+=RefreshAvailableTranscriptTick;
     }
     private async void RefreshAvailableTranscriptTick(object sender,EventArgs args)
     {
-        if(!availableTranscriptOpened||!AvailableTranscriptCallActive()||!AvailableTranscriptCurrent(availableTranscriptGeneration)){availableTranscriptWatch.Stop();return;}
+        if(!AvailableTranscriptCurrent(availableTranscriptGeneration)){availableTranscriptWatch.Stop();return;}
         await RefreshAvailableTranscript();
     }
     private async Task RefreshAvailableTranscript()
@@ -102,7 +102,7 @@ internal sealed partial class WorkHubDesk
                 if(denied!=null&&(denied.Status==System.Net.HttpStatusCode.Forbidden||denied.Status==System.Net.HttpStatusCode.Unauthorized)){
                     panel.Children.Clear();panel.Children.Add(status);panel.Children.Add(StaffButton("Refresh transcript",RefreshAvailableTranscript));
                     status.Text=denied.Status==System.Net.HttpStatusCode.Forbidden?"VNDRLY did not grant access to this transcript.":"Sign in again to access the available transcript.";
-                }else status.Text="The available transcript could not be loaded. Try View transcript again.";
+                }else status.Text="The available transcript could not be loaded. Select this call again to retry.";
                 availableTranscriptWatch.Stop();
             }
         }finally{if(generation==availableTranscriptGeneration)availableTranscriptReading=false;}

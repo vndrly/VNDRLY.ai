@@ -60,8 +60,8 @@ internal sealed partial class WorkHubDesk
             var log = await ShowGateRecords(station, true);
             return new {ok=log!=null,message=log};
         }
-        if (!loadMenuOnly && NativeAdminPath(url.AbsolutePath) && CanOpenAdminWorkspace())
-            return await OpenNativeAdmin(url.PathAndQuery+url.Fragment);
+        // Admin uses the controlled web pages, including their exact cards and workflows.
+        if (!loadMenuOnly && NativeAdminPath(url.AbsolutePath)) area = "Admin";
         if (!loadMenuOnly) CloseAdmin();
         var nativeMode = NativeCommunicationsMode(url.AbsolutePath);
         if (nativeMode != null)
@@ -75,9 +75,9 @@ internal sealed partial class WorkHubDesk
         if (!loadMenuOnly && StaffingIsOpen) CloseStaffing();
         if (webSurface == null)
         {
-            webView = new WebView2CompositionControl { AllowExternalDrop = false, DefaultBackgroundColor = System.Drawing.Color.FromArgb(24,37,55) };
+            webView = new WebView2CompositionControl { AllowExternalDrop = false, DefaultBackgroundColor = System.Drawing.Color.Transparent };
             webSurface = new Border { Child = webView, Padding = new Thickness(8),
-                Background = new SolidColorBrush(Color.FromRgb(24,37,55)),
+                Background = Brushes.Transparent,
                 CornerRadius = new CornerRadius(14), Visibility = Visibility.Collapsed };
             Grid.SetRow(webSurface,2); Grid.SetRowSpan(webSurface,2); Panel.SetZIndex(webSurface,25);
             ((Grid)calendarPanel).Children.Add(webSurface);
@@ -132,12 +132,31 @@ internal sealed partial class WorkHubDesk
                     if (args.PermissionKind == CoreWebView2PermissionKind.Microphone)
                         args.State = CoreWebView2PermissionState.Deny;
                 };
-                await browser.AddScriptToExecuteOnDocumentCreatedAsync(
-                    @"addEventListener('DOMContentLoaded',()=>{if(location.origin!=='https://vndrly.ai')return;
+                var workspaceScript = @"addEventListener('DOMContentLoaded',()=>{if(location.origin!=='https://vndrly.ai')return;
+                      document.documentElement.setAttribute('data-vwin-embedded','true');
+                      const syncAdmin=()=>{const p=location.pathname;const admin=/^\/(?:$|admin(?:\/|$)|vendors\/[0-9]+(?:\/|$)|vendor-catalog(?:\/|$)|field-employees(?:\/|$)|mapping(?:\/|$)|tickets(?:\/|$)|invoices(?:\/|$)|reports(?:\/|$)|analytics(?:\/|$))/.test(p);const value=admin?'true':'false';if(document.documentElement.getAttribute('data-vwin-admin')!==value)document.documentElement.setAttribute('data-vwin-admin',value);};
+                      syncAdmin();addEventListener('popstate',syncAdmin);new MutationObserver(syncAdmin).observe(document.body,{childList:true,subtree:true});
                       const s=document.createElement('style');s.textContent=
+                      'html[data-vwin-admin=true] body #root :is(.app-card-surface,.app-card-inner-tile,[data-slot=card],.bg-card,[data-card-layout],.catalog-service-card,.shift-card,[data-work-hub-card],.subscription-list>li,.subscription-totals,[data-testid^=pipeline-segment-],[data-testid=accounting-export-summary-chips]>button){background:linear-gradient(135deg,rgba(91,119,139,.24),rgba(18,39,63,.62))!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}' +
+                      'html[data-vwin-admin=true] body #root .app-card-inner-tile{background:rgba(39,70,95,.5)!important}' +
+                      'html[data-vwin-admin=true] body :is(#root [data-testid=card-recent-activity] [data-ticket-activity],#root .vendor-mini-card-button,[role=dialog] .vendor-mini-card-button){background:linear-gradient(rgba(0,0,0,.1),rgba(0,0,0,.1)),rgba(39,70,95,.5)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}' +
+                      'html[data-vwin-admin=true] body :is([role=dialog],[role=alertdialog]){background:linear-gradient(135deg,rgba(58,86,110,.94),rgba(18,39,63,.96))!important;backdrop-filter:blur(14px)}' +
+                      'html[data-vwin-embedded],html[data-vwin-embedded] body,html[data-vwin-embedded] body #root,html[data-vwin-embedded] body #root .portal-layout,html[data-vwin-embedded] body #root .portal-layout-content,html[data-vwin-embedded] body #root .portal-layout main.portal-phone-main{background:transparent!important}' +
                       '[data-testid=askv-pane],.portal-phone-sidebar,.portal-sidebar-scrim,.portal-mobile-footer,.portal-condensed-navigation{display:none!important}' +
                       '.portal-layout .portal-layout-content{margin-inline-start:0!important;border-inline-start:0!important}' +
-                      '.portal-layout .portal-phone-main{padding-block-end:24px!important}';document.head.append(s);});");
+                      '.portal-layout .portal-phone-main{padding-block-end:24px!important}';document.head.append(s);});";
+                if (GlassWidget.GlassPreview("red"))
+                    workspaceScript = workspaceScript.Replace("rgba(91,119,139", "rgba(139,91,91").Replace("rgba(18,39,63", "rgba(63,18,18").Replace("rgba(39,70,95", "rgba(95,39,39").Replace("rgba(58,86,110", "rgba(110,58,58");
+                else if (GlassWidget.GlassPreview("smoke"))
+                    workspaceScript = workspaceScript.Replace("rgba(91,119,139", "rgba(113,113,113").Replace("rgba(18,39,63", "rgba(36,36,36").Replace("rgba(39,70,95", "rgba(62,62,62").Replace("rgba(58,86,110", "rgba(80,80,80");
+                await browser.AddScriptToExecuteOnDocumentCreatedAsync(workspaceScript);
+                var preview = LocalBrandPreview();
+                if (preview != null)
+                    await browser.AddScriptToExecuteOnDocumentCreatedAsync(
+                        "addEventListener('DOMContentLoaded',()=>{if(location.origin!=='https://vndrly.ai')return;const color=" + new JavaScriptSerializer().Serialize(preview) + @";
+                          const s=document.createElement('style');s.textContent=
+                          'html[data-vwin-admin=true] body *{--brand-primary:'+color+'!important;--primary:357 85% 51%!important}' +
+                          'html[data-vwin-admin=true] body [style*=""color: rgb(15, 176, 199)""],html[data-vwin-admin=true] body [style*=""color: #0fb0c7""]{color:'+color+'!important}';document.head.append(s);});");
             }
             if (!ReferenceEquals(session,desktopSession)) { CloseWebWorkspace(); return new { ok = false, message = "Company changed." }; }
             var web = webView.CoreWebView2;
@@ -164,8 +183,9 @@ internal sealed partial class WorkHubDesk
         }
         catch (Exception) { CloseWebWorkspace(); return new { ok = false, message = "The WebView2 workspace could not start." }; }
     }
-    private static string AreaForPath(string path)
+    private string AreaForPath(string path)
     {
+        if (NativeAdminPath(path)) return "Admin";
         if (path.StartsWith("/work-hub", StringComparison.Ordinal)) return "Work Hub";
         if (path.StartsWith("/gate", StringComparison.Ordinal)) return "Gate";
         if (path.StartsWith("/admin/", StringComparison.Ordinal) || path == "/payroll" || path == "/field-employees") return "Admin";
@@ -311,11 +331,11 @@ internal sealed partial class WorkHubDesk
         deskTitle.Text = webPreviousTitle;
         deskStatus.Text = webPreviousStatus;
     }
-    private void ResetWebWorkspace()
+    private void ResetWebWorkspace(bool clearSession = true)
     {
         CloseWebWorkspace();
         if (webView == null) return;
-        if (webView.CoreWebView2 != null) webView.CoreWebView2.CookieManager.DeleteAllCookies();
+        if (clearSession && webView.CoreWebView2 != null) webView.CoreWebView2.CookieManager.DeleteAllCookies();
         webView.Dispose();
         ((Grid)calendarPanel).Children.Remove(webSurface);
         webSurface = null; webView = null;

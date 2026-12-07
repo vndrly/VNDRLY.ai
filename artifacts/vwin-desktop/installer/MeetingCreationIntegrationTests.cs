@@ -86,9 +86,7 @@ internal static class MeetingCreationIntegrationTests
         var people=(StackPanel)Get("meetingCreationPeople");
         Check(people.Children.Count==1,"Only current-company invitees shown");
         ((CheckBox)people.Children[0]).IsChecked=true;
-        Call("ReviewMeetingCreation",now);
-        Check(Get("meetingCreationAttempt")!=null,"Actual native form created review");
-        Check(((TextBlock)Get("commsBody")).Text.Contains("Synthetic invitee"),"Exact invitee visible in review");
+        Check(((StackPanel)Get("commsChoices")).Children.Contains((UIElement)Get("meetingCreationForm")),"Editable meeting form is shown before Submit");
     }
     [STAThread] public static int Main(string[] args)
     {
@@ -112,15 +110,15 @@ internal static class MeetingCreationIntegrationTests
         ((FrameworkElement)Get("communicationsPanel")).Visibility=Visibility.Visible;
         Set("commsMode","meetings");window.UpdateLayout();
         Check(((FrameworkElement)Get("communicationsPanel")).IsVisible,"Real native meeting panel visible");
-        transport.Reset("success");Prepare(false);Call("SaveMeetingCreation");
+        transport.Reset("success");Prepare(false);Call("ReviewMeetingCreation",false);
         Check(Get("meetingCreationAttempt")==null,"Scheduled receipt plus actual snapshot clears attempt");
         Check(transport.Commands.Count==1&&transport.SnapshotReads==1,"Schedule uses real save and readback routes once");
         Check(((TextBlock)Get("commsStatus")).Text.Contains("Meeting saved"),"Scheduled saved state presented");
-        transport.Reset("reject");Prepare(false);Call("SaveMeetingCreation");
+        transport.Reset("reject");Prepare(false);Call("ReviewMeetingCreation",false);
         Check(Get("meetingCreationAttempt")==null,"Definitive rejected POST clears attempt");
         Check(((StackPanel)Get("commsChoices")).Children.Contains((UIElement)Get("meetingCreationForm")),"Rejected save returns editable original form");
         Check(((TextBox)Get("meetingCreationTitle")).Text=="Synthetic integration meeting","Rejected save retains entered details");
-        transport.Reset("uncertain");Prepare(false);Call("SaveMeetingCreation");
+        transport.Reset("uncertain");Prepare(false);Call("ReviewMeetingCreation",false);
         var pending=Get("meetingCreationAttempt");Check(pending!=null,"Failed readback retains attempt");
         Check((bool)pending.GetType().GetField("Attempted",flags|BindingFlags.Public).GetValue(pending),"Uncertain save marked attempted");
         Call("OpenCommunications","email",false);
@@ -128,10 +126,10 @@ internal static class MeetingCreationIntegrationTests
         Call("SaveMeetingCreation");
         Check(transport.Commands.Count==2&&transport.Commands[0]==transport.Commands[1],"Readback retry sends identical frozen payload and operation ID");
         Check(Get("meetingCreationAttempt")==null&&transport.SnapshotReads==2,"Replay confirmed by successful readback");
-        transport.Reset("success");Prepare(true);Call("SaveMeetingCreation");
+        transport.Reset("success");Prepare(true);Call("ReviewMeetingCreation",true);
         Check(Get("meetingCreationAttempt")==null&&transport.Commands.Count==1,"Start-now save and live-room readback confirmed");
         Check(((TextBlock)Get("commsStatus")).Text.Contains("Meeting started"),"Started room state presented");
         widgetType.GetField("closingWorkspace",flags).SetValue(root,true);assistant.Close();window.Close();client.Dispose();app.Shutdown();
-        Console.WriteLine("Native meetings: "+checks+" integration checks passed using actual staged form/review/save/readback handlers and fake HTTP only; no sockets or database writes.");return 0;
+        Console.WriteLine("Native meetings: "+checks+" integration checks passed using actual direct Submit/save/readback handlers and fake HTTP only; no sockets or database writes.");return 0;
     }
 }

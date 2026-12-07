@@ -3,7 +3,7 @@ import { WorkHubAccessError } from "./context-access";
 type Source = { id: string; orgType: string; orgId: number; data: Record<string, unknown> };
 type Channel = { id: string; ownerOrgType: string; ownerOrgId: number; contextKind: string };
 export function channelFileReference(source: Source, target: Channel, actorId: number) {
-  if (target.contextKind === "chat" || target.id === source.data.channelId || target.ownerOrgType !== source.orgType || target.ownerOrgId !== source.orgId)
+  if (target.id === source.data.channelId || target.ownerOrgType !== source.orgType || target.ownerOrgId !== source.orgId)
     throw new WorkHubAccessError("forbidden");
   if (source.data.state !== "active" || !source.data.currentFileId || !Array.isArray(source.data.versions) || !source.data.versions.includes(source.data.currentFileId))
     throw new Error("An active, finalized file is required");

@@ -1,9 +1,21 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 
 internal sealed partial class WorkHubDesk
 {
+    private Dictionary<string,object>[] RenderConversationMessages(Dictionary<string,object> result)
+    {
+        var messages=WorkHubApi.Rows(result,"items").Where(row=>WorkHubApi.Get(row,"deletedAt")==null).Reverse().ToArray();
+        commsMessages.Children.Clear();
+        commsBody.Text=messages.Length==0?"No messages yet.":"";
+        commsBody.Visibility=messages.Length==0?Visibility.Visible:Visibility.Collapsed;
+        foreach(var row in messages)commsMessages.Children.Add(BuildCommsMessageBubble(row,WorkHubApi.Number(desktopSession,"userId")));
+        commsMessages.Visibility=messages.Length==0?Visibility.Collapsed:Visibility.Visible;
+        return messages;
+    }
+
     private static Grid BuildCommsMessageBubble(Dictionary<string,object> row, int currentUserId)
     {
         var mine = currentUserId > 0 && WorkHubApi.Number(row,"authorUserId") == currentUserId &&
@@ -20,11 +32,6 @@ internal sealed partial class WorkHubDesk
             HorizontalAlignment = mine ? HorizontalAlignment.Right : HorizontalAlignment.Left };
         card.SetResourceReference(Border.BackgroundProperty,mine ? "TranscriptUserBrush" : "CommsIncomingBrush");
         card.SetResourceReference(Border.BorderBrushProperty,"ControlEdgeBrush");
-        var line = new Grid { Margin = new Thickness(0,0,0,7) };
-        line.ColumnDefinitions.Add(new ColumnDefinition { Width = mine ? new GridLength(20) : new GridLength(1,GridUnitType.Star) });
-        line.ColumnDefinitions.Add(new ColumnDefinition { Width = mine ? new GridLength(1,GridUnitType.Star) : new GridLength(20) });
-        Grid.SetColumn(card,mine ? 1 : 0);
-        line.Children.Add(card);
-        return line;
+        return ConversationBubbleLayout.Wrap(card, mine);
     }
 }

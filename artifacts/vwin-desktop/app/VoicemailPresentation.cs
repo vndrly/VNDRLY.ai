@@ -26,32 +26,29 @@ internal sealed partial class WorkHubDesk
 
     private void BuildVoicemailPresentation(CommsItem item)
     {
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0,4,0,8) };
+        var row = new DockPanel { LastChildFill=true,Margin = new Thickness(0,12,0,12) };
         voicemailToggle = StaffButton("Play", () => ToggleVoicemail(item));
         AutomationProperties.SetAutomationId(voicemailToggle,"VoicemailPlayPause");
-        row.Children.Add(voicemailToggle);
-        voicemailTimeline = new Slider { Minimum=0, Maximum=1, Width=180, IsEnabled=false, VerticalAlignment=VerticalAlignment.Center };
+        DockPanel.SetDock(voicemailToggle,Dock.Left);row.Children.Add(voicemailToggle);
+        voicemailTimeline = new Slider { Minimum=0, Maximum=1, MinWidth=80, Style=(Style)window.FindResource("SpotifySlider"), IsEnabled=false, VerticalAlignment=VerticalAlignment.Center };
         AutomationProperties.SetName(voicemailTimeline,"Voicemail position");
         voicemailTimeline.ValueChanged += (sender,args) => {
             if (!updatingVoicemailTimeline && voicemailPlayer != null && voicemailState.MessageId == item.Id)
                 voicemailPlayer.Position=TimeSpan.FromSeconds(voicemailTimeline.Value);
         };
-        row.Children.Add(voicemailTimeline);
+
         voicemailClock = new TextBlock { Text="0:00 / "+VoicemailPlaybackState.Clock(WorkHubApi.Number(item.Fields,"durationMs")/1000.0), VerticalAlignment=VerticalAlignment.Center, Margin=new Thickness(8,0,0,0) };
-        row.Children.Add(voicemailClock);
+        DockPanel.SetDock(voicemailClock,Dock.Right);row.Children.Add(voicemailClock);row.Children.Add(voicemailTimeline);
         commsMessages.Visibility=Visibility.Visible;
         commsMessages.Children.Add(row);
         var recipient=WorkHubApi.Number(item.Fields,"senderUserId");
-        var callback=StaffButton("Call back",async () => {
-            if (System.Windows.MessageBox.Show(window,"Call "+item.Title+"?","Call back",MessageBoxButton.YesNo,MessageBoxImage.Question)!=MessageBoxResult.Yes) return;
+        var callback=StaffButton("Return Call",async () => {
             StopVoicemail(); await DialNativeCall(item.Title,recipient);
         });
         callback.IsEnabled=recipient>0;
         commsChoices.Children.Add(callback);
-        var leave = new Button { Content="Leave new voicemail", IsEnabled=false,
-            ToolTip="Direct voicemail is unavailable. The existing service only accepts a recording after your outgoing call is missed, declined, busy or unavailable." };
-        leave.SetResourceReference(FrameworkElement.StyleProperty,"GlassButton");
-        ToolTipService.SetShowOnDisabled(leave,true);
+        var leave=StaffButton("Leave Voicemail",async()=>{StopVoicemail();await DialNativeCall(item.Title,recipient);});
+        leave.IsEnabled=recipient>0;leave.ToolTip="Call this person; if unavailable, record a voicemail in the call panel.";
         commsChoices.Children.Add(leave);
         UpdateVoicemailPresentation();
     }
@@ -67,7 +64,7 @@ internal sealed partial class WorkHubDesk
     private void UpdateVoicemailPresentation()
     {
         if(voicemailToggle==null)return;
-        voicemailToggle.Content=voicemailState.Playing?"Pause":"Play";
+        voicemailToggle.Content=voicemailState.Playing?"Ⅱ":"▶";
         AutomationProperties.SetName(voicemailToggle,voicemailState.Playing?"Pause voicemail":"Play voicemail");
         var duration=voicemailPlayer!=null&&voicemailPlayer.NaturalDuration.HasTimeSpan?voicemailPlayer.NaturalDuration.TimeSpan.TotalSeconds:0;
         voicemailTimeline.IsEnabled=duration>0;

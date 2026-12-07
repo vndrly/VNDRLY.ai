@@ -310,7 +310,7 @@
 
         <SolidColorBrush x:Key="GlassButtonBackground" Color="#D5293F5D"/>
         <SolidColorBrush x:Key="TranscriptUserBrush" Color="#B55A94E8"/>
-        <SolidColorBrush x:Key="TranscriptAssistantBrush" Color="#885A94E8"/>
+        <SolidColorBrush x:Key="TranscriptAssistantBrush" Color="#D2464C53"/>
         <SolidColorBrush x:Key="WindowControlsBackground" Color="#AF19273B"/>
         <SolidColorBrush x:Key="WindowControlsEdge" Color="#62D1E8FF"/>
         <Style x:Key="GlassButton" TargetType="Button">
@@ -357,6 +357,24 @@
                         <Path x:Name="CheckTick" Data="M 3,8 L 7,12 15,3" Stroke="White" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Visibility="Collapsed"/>
                         <Path x:Name="PartialTick" Data="M 4,9 H 14" Stroke="White" StrokeThickness="2" Visibility="Collapsed"/>
                     </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True"><Setter TargetName="CheckFace" Property="Background" Value="{DynamicResource CompanyBrandBrush}"/><Setter TargetName="CheckTick" Property="Visibility" Value="Visible"/></Trigger>
+                        <Trigger Property="IsChecked" Value="{x:Null}"><Setter TargetName="CheckFace" Property="Background" Value="{DynamicResource CompanyBrandBrush}"/><Setter TargetName="PartialTick" Property="Visibility" Value="Visible"/></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".5"/></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="CheckFace" Property="BorderThickness" Value="2.5"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value></Setter>
+        </Style>
+        <Style x:Key="BrandedChoiceCheckBox" TargetType="CheckBox">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template"><Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <DockPanel LastChildFill="True"><Grid DockPanel.Dock="Left" Width="18" Height="18" Margin="0,0,9,0">
+                        <Border x:Name="CheckFace" CornerRadius="4" BorderThickness="1.5" BorderBrush="{DynamicResource CompanyBrandBrush}" Background="{DynamicResource GlassButtonBackground}"/>
+                        <Path x:Name="CheckTick" Data="M 3,8 L 7,12 15,3" Stroke="White" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Visibility="Collapsed"/>
+                        <Path x:Name="PartialTick" Data="M 4,9 H 14" Stroke="White" StrokeThickness="2" Visibility="Collapsed"/>
+                    </Grid><ContentPresenter VerticalAlignment="Center" RecognizesAccessKey="True"/></DockPanel>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True"><Setter TargetName="CheckFace" Property="Background" Value="{DynamicResource CompanyBrandBrush}"/><Setter TargetName="CheckTick" Property="Visibility" Value="Visible"/></Trigger>
                         <Trigger Property="IsChecked" Value="{x:Null}"><Setter TargetName="CheckFace" Property="Background" Value="{DynamicResource CompanyBrandBrush}"/><Setter TargetName="PartialTick" Property="Visibility" Value="Visible"/></Trigger>
@@ -710,7 +728,15 @@
                             Margin="8,0,0,0" CornerRadius="12" BorderThickness="1"
                             BorderBrush="{DynamicResource ControlEdgeBrush}" Background="#40202C3A" Visibility="Collapsed"/>
                 <DockPanel x:Name="TrestleBoard" Grid.Row="2" Visibility="Collapsed">
-                    <WrapPanel x:Name="TrestleSummary" DockPanel.Dock="Top" Margin="0,0,0,10"/>
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10" LastChildFill="True">
+                        <Button x:Name="ClearWorkspace" DockPanel.Dock="Right" Style="{StaticResource WindowButton}"
+                                VerticalAlignment="Top" Margin="8,0,0,8" ToolTip="Clear workspace content" AutomationProperties.Name="Clear workspace">
+                                <Path Width="12" Height="12" Stretch="Uniform" StrokeThickness="1.4"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                      Data="{StaticResource WindowCloseIcon}"/>
+                        </Button>
+                        <WrapPanel x:Name="TrestleSummary"/>
+                    </DockPanel>
                     <Grid>
                         <ScrollViewer x:Name="WorkspaceProjectionScroll" VerticalScrollBarVisibility="Auto">
                             <StackPanel x:Name="TrestleProjection"/>
@@ -909,17 +935,20 @@
                             <Button x:Name="CommsChannels" Content="Channels" Style="{StaticResource GlassButton}" Margin="0,0,5,4"/>
                             <Button x:Name="CommsChats" Content="Chats" Style="{StaticResource GlassButton}" Margin="0,0,5,4"/>
                             <Button x:Name="CommsEmail" Content="Email" Style="{StaticResource GlassButton}" Margin="0,0,5,4"/>
-                            <Button x:Name="CommsVoicemail" Content="Voicemail" Style="{StaticResource GlassButton}" Margin="0,0,5,4"/>
                             <Button x:Name="CommsCalls" Content="Calls" Style="{StaticResource GlassButton}" Margin="0,0,5,4"/>
                             <Button x:Name="CommsMeetings" Content="Meetings" Style="{StaticResource GlassButton}" Margin="0,0,5,4"/>
                             <Button x:Name="CommsLiveMeetings" Content="Live now" Style="{StaticResource GlassButton}" Margin="0,0,5,4"
                                     AutomationProperties.Name="Live meetings"/>
                             <Button x:Name="CommsPolls" Content="Polls" Style="{StaticResource GlassButton}" Margin="0,0,5,4"/>
-                            <Button x:Name="CommsNewPoll" Content="New poll" Style="{StaticResource GlassButton}" Margin="0,0,5,4" Visibility="Collapsed"/>
                             <Button x:Name="CommsNewCall" Content="New call" Style="{StaticResource GlassButton}" Margin="0,0,5,4" Visibility="Collapsed"/>
                             <Button x:Name="CommsRefresh" Content="Refresh" Style="{StaticResource GlassButton}" Margin="0,0,5,4"/>
                         </WrapPanel>
                         <DockPanel Grid.Row="1" Margin="0,0,0,6">
+                            <StackPanel x:Name="CommsConversationActions" DockPanel.Dock="Left" Orientation="Horizontal" Visibility="Collapsed">
+                                <TextBlock x:Name="CommsConversationCount" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                <Button x:Name="CommsNewChat" Content="+ Start new chat" Style="{StaticResource GlassButton}" Margin="0,0,6,0"/>
+                                <Button x:Name="CommsDeleteChat" Content="Delete" Style="{StaticResource GlassButton}" Margin="0,0,12,0" IsEnabled="False"/>
+                            </StackPanel>
                             <ComboBox x:Name="CommsAccount" DockPanel.Dock="Left" Width="174" Margin="0,0,8,0"
                                       Style="{StaticResource EmailAccountChoice}" AutomationProperties.Name="Email account" Visibility="Collapsed">
                                 <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"/></DataTemplate></ComboBox.ItemTemplate>
@@ -940,6 +969,11 @@
                             <Grid Margin="0,0,8,0">
                             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                             <StackPanel Grid.Row="0">
+                            <DockPanel x:Name="CommsPollActions" Visibility="Collapsed" Margin="0,0,0,8">
+                                <Button x:Name="CommsReusePoll" DockPanel.Dock="Right" Content="Edit / Reuse" Style="{StaticResource GlassButton}" Margin="6,0,0,0"/>
+                                <Button x:Name="CommsNewPoll" DockPanel.Dock="Right" Content="Create poll or policy" Style="{StaticResource GlassButton}"/>
+                                <TextBlock x:Name="CommsPollCount" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,8,0"/>
+                            </DockPanel>
                             <DockPanel x:Name="CommsFolderBar" Visibility="Collapsed" Margin="0,0,0,6">
                                 <Button x:Name="CommsNewFolder" DockPanel.Dock="Right" Content="Create folder" Style="{StaticResource GlassButton}" Margin="6,0,0,0"/>
                                 <ComboBox x:Name="CommsFolder" Style="{StaticResource EmailAccountChoice}" AutomationProperties.Name="Email folder" DisplayMemberPath="Name"/>
@@ -958,9 +992,10 @@
                             </StackPanel>
                             <Grid x:Name="CommsLoadedListHeader" Visibility="Collapsed" Margin="0,0,0,6">
                                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="38"/></Grid.ColumnDefinitions>
+                                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="38"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                 <TextBox x:Name="CommsLoadedListSearch" Style="{StaticResource GlassInput}" Height="34" MinLines="1" MaxLines="1" AcceptsReturn="False" TextWrapping="NoWrap" Padding="12,5" Margin="0,0,5,0" AutomationProperties.Name="Filter loaded history by name or content"/>
                                 <Button x:Name="CommsLoadedListSort" Grid.Column="1" Style="{StaticResource WindowButton}" Width="34" Height="34" Content="↓" AutomationProperties.Name="History date order"/>
+                                <Button x:Name="CommsVoicemail" Grid.Column="2" Content="Voicemail" Style="{StaticResource GlassButton}" Visibility="Collapsed" Margin="6,0,0,0"/>
                                 <TextBlock x:Name="CommsLoadedListScope" Grid.Row="1" Grid.ColumnSpan="2" FontSize="11" Foreground="#FFC4D0DE" Margin="0,3,0,0" TextWrapping="Wrap"/>
                             </Grid>
                             <ListBox x:Name="CommsList" Grid.Row="1" AutomationProperties.Name="Communications items"
@@ -979,13 +1014,13 @@
                                 </ListBox.Template>
                                 <ListBox.ItemContainerStyle>
                                     <Style TargetType="ListBoxItem">
-                                        <Setter Property="Padding" Value="8,6"/>
+                                        <Setter Property="Padding" Value="8,6"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/>
                                         <Setter Property="Template"><Setter.Value>
                                             <ControlTemplate TargetType="ListBoxItem">
-                                                <Border x:Name="RecordFace" Background="Transparent" CornerRadius="9" Padding="{TemplateBinding Padding}"><ContentPresenter/></Border>
+                                                <Border x:Name="RecordFace" Background="{Binding ConversationBackground}" CornerRadius="9" Padding="{TemplateBinding Padding}"><ContentPresenter/></Border>
                                                 <ControlTemplate.Triggers>
                                                     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="RecordFace" Property="Background" Value="#FF303A48"/></Trigger>
-                                                    <Trigger Property="IsSelected" Value="True"><Setter TargetName="RecordFace" Property="Background" Value="{DynamicResource SelectionBrush}"/></Trigger>
+                                                    <Trigger Property="IsSelected" Value="True"><Setter TargetName="RecordFace" Property="BorderBrush" Value="{DynamicResource ControlFocusBrush}"/><Setter TargetName="RecordFace" Property="BorderThickness" Value="1"/></Trigger>
                                                 </ControlTemplate.Triggers>
                                             </ControlTemplate>
                                         </Setter.Value></Setter>
@@ -1009,14 +1044,28 @@
                                         <TextBlock Grid.Row="1" Grid.ColumnSpan="4" Text="{Binding MailSubject}" Foreground="#FFC4D0DE" TextTrimming="CharacterEllipsis" FontSize="12" Margin="0,2,0,0"/>
                                         <TextBlock Grid.Column="3" Text="{Binding MailDate}" Foreground="#FFC4D0DE" FontSize="11" TextAlignment="Right" HorizontalAlignment="Right" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
                                     </Grid>
-                                    <Border Visibility="{Binding CallItemVisibility}" CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource ControlEdgeBrush}" Padding="10,7">
-                                        <Border.Style><Style TargetType="Border"><Setter Property="Background" Value="{DynamicResource CommsIncomingBrush}"/><Setter Property="HorizontalAlignment" Value="Left"/><Setter Property="Margin" Value="0,0,20,0"/><Style.Triggers><DataTrigger Binding="{Binding IsOutgoingCall}" Value="True"><Setter Property="Background" Value="{DynamicResource TranscriptUserBrush}"/><Setter Property="HorizontalAlignment" Value="Right"/><Setter Property="Margin" Value="20,0,0,0"/></DataTrigger></Style.Triggers></Style></Border.Style>
-                                        <StackPanel><TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/><TextBlock Text="{Binding Subheading}" Foreground="#FFC4D0DE" FontSize="12" TextWrapping="Wrap"/></StackPanel>
-                                    </Border>
+                                    <Grid Visibility="{Binding CallItemVisibility}">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="{Binding CallLeft}"/><ColumnDefinition Width="{Binding CallRight}"/></Grid.ColumnDefinitions>
+                                        <Border Grid.Column="{Binding CallColumn}" CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource ControlEdgeBrush}" Padding="10,7" HorizontalAlignment="Stretch">
+                                            <Border.Style><Style TargetType="Border"><Setter Property="Background" Value="{DynamicResource CommsIncomingBrush}"/><Style.Triggers><DataTrigger Binding="{Binding IsOutgoingCall}" Value="True"><Setter Property="Background" Value="{DynamicResource TranscriptUserBrush}"/></DataTrigger></Style.Triggers></Style></Border.Style>
+                                            <StackPanel><DockPanel><TextBlock Text="{Binding CallIcon}" Margin="0,0,7,0"/><TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/></DockPanel><TextBlock Text="{Binding Subheading}" Foreground="#FFC4D0DE" FontSize="12" TextTrimming="CharacterEllipsis"/></StackPanel>
+                                        </Border>
+                                    </Grid>
                                     <StackPanel Visibility="{Binding OtherItemVisibility}">
                                         <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
                                         <TextBlock Text="{Binding Subheading}" Foreground="#FFC4D0DE" TextWrapping="Wrap" FontSize="12"/>
                                     </StackPanel>
+                                    <Grid Visibility="{Binding ConversationItemVisibility}">
+                                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="24"/><ColumnDefinition Width="24"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <CheckBox IsChecked="{Binding MailSelected,Mode=TwoWay}" Style="{StaticResource BrandedMailCheckBox}" AutomationProperties.Name="Select conversation"/>
+                                        <ToggleButton Grid.Column="1" Content="☆" IsChecked="{Binding MailStarred,Mode=TwoWay}" Background="Transparent" Foreground="{DynamicResource CompanyBrandBrush}" BorderThickness="0" AutomationProperties.Name="Favorite conversation"/>
+                                        <TextBlock Grid.Column="2" Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
+                                        <TextBlock Grid.Column="3" Text="{Binding ConversationUnreadText}" Foreground="#FFC4D0DE" FontSize="11" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Text="{Binding Subheading}" Foreground="#FFC4D0DE" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,3,8,0"/>
+                                        <TextBlock Grid.Row="1" Grid.Column="3" Text="{Binding ConversationDate}" FontSize="11" Foreground="#FFC4D0DE" HorizontalAlignment="Right" Margin="0,3,0,0"/>
+                                        <TextBlock Grid.Row="2" Grid.ColumnSpan="4" Text="{Binding ConversationPreview}" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
+                                    </Grid>
                                     </Grid>
                                 </DataTemplate></ListBox.ItemTemplate>
                             </ListBox>
@@ -1031,10 +1080,12 @@
                             </DockPanel>
                             </Grid>
                             <GridSplitter x:Name="CommsDivider" Grid.Column="1" Width="8" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" Background="Transparent" ShowsPreview="True" AutomationProperties.Name="Resize message list and reading pane"/>
-                            <Grid Grid.Column="2" Margin="10,2,6,2">
+                            <Grid x:Name="CommsDetailHost" Grid.Column="2" Margin="10,2,6,2">
                                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
-                                <StackPanel>
+                                <StackPanel x:Name="CommsNativeDetailHeader">
+                                    <WrapPanel x:Name="CommsConversationTools" Visibility="Collapsed" Margin="0,0,0,5"/>
                                     <TextBlock x:Name="CommsTitle" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,7"/>
+                                    <TextBlock x:Name="CommsRecipients" FontSize="12" Foreground="#FFC4D0DE" TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,8" Visibility="Collapsed"/>
                                     <TextBlock x:Name="CommsMailFrom" TextWrapping="Wrap" Foreground="#FFC4D0DE" Visibility="Collapsed" Margin="0,0,0,5"/>
                                     <WrapPanel x:Name="CommsMessageHeader" Visibility="Collapsed" Margin="0,0,0,7">
                                         <Button x:Name="CommsMessageReply" Content="Reply" Style="{StaticResource GlassButton}" Margin="0,0,5,4"/>
@@ -1042,7 +1093,7 @@
                                         <Button x:Name="CommsMessageAttachments" Content="Download attachments" Style="{StaticResource GlassButton}" Margin="0,0,5,4" Visibility="Collapsed"/>
                                     </WrapPanel>
                                 </StackPanel>
-                            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                            <ScrollViewer x:Name="CommsNativeDetailScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                 <StackPanel>
                                     <TextBlock x:Name="CommsBody" TextWrapping="Wrap"/>
                                     <StackPanel x:Name="CommsMessages" Visibility="Collapsed" AutomationProperties.Name="Conversation messages"/>
@@ -1064,11 +1115,14 @@
                                 <TextBlock Text="Subject" Margin="0,0,0,2"/>
                                 <TextBox x:Name="CommsSubject" AutomationProperties.Name="Email subject" Style="{StaticResource GlassInput}" Margin="0,0,0,4"/>
                             </StackPanel>
+                            <DockPanel>
+                            <Button x:Name="CommsAddAttachment" DockPanel.Dock="Left" Content="+" ToolTip="Add attachment" AutomationProperties.Name="Add attachment" Style="{StaticResource GlassButton}" Visibility="Collapsed" Margin="0,0,6,0"/>
                             <TextBox x:Name="CommsDraft" AutomationProperties.Name="Communications message" Style="{StaticResource GlassInput}"
                                      AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="95" VerticalScrollBarVisibility="Auto"/>
+                            </DockPanel>
                         </StackPanel>
                         <WrapPanel Grid.Row="4" Margin="0,6,0,0">
-                            <Button x:Name="CommsReviewMessage" Content="Review message" Style="{StaticResource GlassButton}" Margin="0,0,5,3" Visibility="Collapsed"/>
+                            <Button x:Name="CommsReviewMessage" Content="Submit" Style="{StaticResource GlassButton}" Margin="0,0,5,3" Visibility="Collapsed"/>
                             <Button x:Name="CommsConfirmMessage" Content="Send confirmed message" Style="{StaticResource GlassButton}" Margin="0,0,5,3" Visibility="Collapsed"/>
                         </WrapPanel>
                     </Grid>
@@ -1101,7 +1155,7 @@
                             <TextBlock Text="Consult V" FontSize="21" FontWeight="SemiBold" VerticalAlignment="Center"/>
                         </DockPanel>
                         <ScrollViewer x:Name="TranscriptScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                                      Padding="0,0,4,0" AutomationProperties.Name="AskV transcript">
+                                      Margin="0,0,-8,0" Padding="0,0,12,0" AutomationProperties.Name="AskV transcript">
                             <StackPanel x:Name="TranscriptMessages"/>
                         </ScrollViewer>
                         <StackPanel Grid.Row="2" Margin="0,5,0,3">
@@ -1129,7 +1183,7 @@
                             </Path>
                         </Button>
                     </Grid>
-                    <Grid x:Name="Composer" Grid.Row="2" Visibility="Collapsed" Margin="0,4,27,0">
+                    <Grid x:Name="Composer" Grid.Row="2" Visibility="Collapsed" Margin="0,4,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition/>
@@ -1139,7 +1193,26 @@
                                 ToolTip="Speak to AskV" AutomationProperties.Name="Speak to AskV" Margin="0,0,8,0" VerticalAlignment="Center"/>
                         <TextBox x:Name="AskText" Grid.Column="1" Style="{StaticResource GlassInput}"
                                  AutomationProperties.Name="AskV request" ToolTip="Enter to send. Shift+Enter for a new line."
-                                 MinHeight="34" MaxHeight="116" VerticalAlignment="Center" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"/>
+                                 Padding="10,7" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                 MinHeight="34" MaxHeight="116" VerticalAlignment="Center" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto">
+                            <TextBox.Template>
+                                <ControlTemplate TargetType="TextBox">
+                                    <Border x:Name="AskFieldFace" CornerRadius="18" BorderThickness="1"
+                                            Background="{TemplateBinding Background}" BorderBrush="{DynamicResource ControlEdgeBrush}">
+                                        <ScrollViewer x:Name="PART_ContentHost" Focusable="False"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                            <Setter TargetName="AskFieldFace" Property="Background" Value="{DynamicResource FieldFocusBrush}"/>
+                                            <Setter TargetName="AskFieldFace" Property="BorderBrush" Value="{DynamicResource ControlFocusBrush}"/>
+                                        </Trigger>
+                                        <Trigger Property="IsEnabled" Value="False">
+                                            <Setter TargetName="AskFieldFace" Property="Opacity" Value=".6"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </TextBox.Template>
+                        </TextBox>
                         <Button x:Name="Send" Grid.Column="2" Content="Send" Style="{StaticResource CompactAction}"
                                 Margin="8,0,0,0" VerticalAlignment="Center"/>
                     </Grid>

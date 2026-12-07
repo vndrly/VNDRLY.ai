@@ -183,8 +183,11 @@ internal sealed partial class WorkHubDesk
         if (VoicemailDraftState.Eligible(WorkHubApi.Text(item.Fields,"status"),WorkHubApi.Number(item.Fields,"callerUserId"),WorkHubApi.Number(desktopSession,"userId")) && IsId(item.Id))
             commsChoices.Children.Add(StaffButton("Leave voicemail", () => OpenCallVoicemail(item)));
         var recipient = WorkHubApi.Number(item.Fields, incoming ? "callerUserId" : "recipientUserId");
-        if (recipient > 0)
-            commsChoices.Children.Add(StaffButton("Voice call", () => DialNativeCall(item.Title, recipient)));
+        if (recipient > 0){
+            commsChoices.Children.Add(StaffButton("Return Call", () => DialNativeCall(item.Title, recipient)));
+            if(!VoicemailDraftState.Eligible(WorkHubApi.Text(item.Fields,"status"),WorkHubApi.Number(item.Fields,"callerUserId"),WorkHubApi.Number(desktopSession,"userId")))
+                commsChoices.Children.Add(StaffButton("Leave Voicemail",()=>DialNativeCall(item.Title,recipient)));
+        }
     }
 
     private string NativeCallProgram { get { return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "V-WIN-Media.exe"); } }
@@ -417,6 +420,7 @@ internal sealed partial class WorkHubDesk
         var generation = voicemailState.Begin(item.Id);
         var audio = await ScopedMapRead(() => api.GetVoicemailAudio(item.Id));
         if (audio == null || !voicemailState.Owns(generation)) return false;
+        item.Fields["readAt"]=DateTime.UtcNow.ToString("o");
         nextUnreadRead = DateTime.MinValue;
         await CheckCommunicationsUnread();
         if (!voicemailState.Owns(generation)) return false;

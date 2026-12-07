@@ -155,6 +155,7 @@ internal sealed partial class WorkHubDesk
         ((Button)assistantWindow.FindName("Send")).Click += async (sender, args) => await Run(SubmitTyped);
         workspaceBack = Find<Button>("WorkspaceBack");
         Bind("CloseEmbeddedWorkspace", OpenTrestleBoard);
+        Bind("ClearWorkspace", ClearDisplayedWorkspace);
         officeWorkspaceShortcut = Find<Button>("OfficeWorkspaceShortcut");
         headerCalendarShortcut = Find<Button>("HeaderCalendarShortcut");
         gateWorkspaceShortcut = Find<Button>("GateWorkspaceShortcut");
@@ -706,11 +707,23 @@ internal sealed partial class WorkHubDesk
         return (byte)(value + (255 - value) * (shade - 128) / 127);
     }
 
+    private static string LocalBrandPreview()
+    {
+        try {
+            var file = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VNDRLY", "VWIN-brand-preview.txt");
+            var value = File.Exists(file) ? File.ReadAllText(file).Trim() : "";
+            return System.Text.RegularExpressions.Regex.IsMatch(value, "^#[0-9a-fA-F]{6}$") ? value : null;
+        } catch (IOException) { return null; } catch (UnauthorizedAccessException) { return null; }
+    }
     private void SetCompanyAccent(Color? primary)
     {
+        var preview = LocalBrandPreview();
+        if (preview != null) { primary = (Color)ColorConverter.ConvertFromString(preview); voice.Background = new SolidColorBrush(primary.Value); }
         var color = primary ?? Color.FromRgb(90, 148, 232);
         assistantLogo.Source = LoadAskVLogo(primary);
-        SetAccentBrush("WindowEdgeBrush", primary.HasValue ? Shade(color, 135) : Color.FromArgb(170, 150, 189, 243));
+        var smokePane = GlassWidget.GlassPreview("smoke");
+        var paneGlow = smokePane ? Color.FromRgb(150, 150, 150) : color;
+        SetAccentBrush("WindowEdgeBrush", smokePane ? Color.FromArgb(135, 165, 165, 165) : primary.HasValue ? Shade(color, 135) : Color.FromArgb(170, 150, 189, 243));
         SetAccentBrush("MapEdgeBrush", primary.HasValue ? Shade(color, 125) : Color.FromArgb(120, 157, 192, 221));
         SetAccentBrush("ControlEdgeBrush", primary.HasValue ? Shade(color, 112) : Color.FromArgb(105, 148, 185, 234));
         SetAccentBrush("SpotifyBrandBrush",color);
@@ -719,11 +732,11 @@ internal sealed partial class WorkHubDesk
         SetAccentBrush("FieldFocusBrush", MixFieldColor(color, 8));
         SetAccentBrush("SelectionBrush", MixFieldColor(color, 29));
         SetAccentBrush("TranscriptUserBrush", Shade(color, 181));
-        SetAccentBrush("TranscriptAssistantBrush", Shade(color, 136));
+        SetAccentBrush("TranscriptAssistantBrush", Color.FromArgb(210, 70, 76, 83));
         var shadow = (System.Windows.Media.Effects.DropShadowEffect)Find<Border>("Pane").Effect;
-        shadow.Color = color;
-        workspaceWidget.SetScheduleShadow(color);
-        ((System.Windows.Media.Effects.DropShadowEffect)((Border)assistantWindow.FindName("Pane")).Effect).Color = color;
+        shadow.Color = paneGlow;
+        workspaceWidget.SetScheduleShadow(paneGlow);
+        ((System.Windows.Media.Effects.DropShadowEffect)((Border)assistantWindow.FindName("Pane")).Effect).Color = paneGlow;
     }
 
     private void SetAccentBrush(string key, Color color)
@@ -1011,7 +1024,12 @@ internal sealed partial class WorkHubDesk
         }
         if (intent.Action == "workspace confirm") return await ConfirmWebReview();
         if (intent.Action == "workspace cancel") { webReview = null; return "Canceled the workspace review."; }
-        if (intent.Action == "workspace close") { await OpenTrestleBoard(); return "Returned to the Workspace."; }
+        if (intent.Action == "workspace close") { await ClearDisplayedWorkspace(); return "Cleared the Workspace."; }
+        if (intent.Action == "staffing open")
+        {
+            await OpenWebWorkspace("/field-employees", "Admin");
+            return "Opened Employees in Admin.";
+        }
         if (intent.Action.StartsWith("staffing ", StringComparison.Ordinal))
         {
             CloseWebWorkspace();
@@ -1153,8 +1171,7 @@ internal sealed partial class WorkHubDesk
         {
             if (screen == "field-employees")
             {
-                var staffing = await OpenStaffing();
-                return new { ok = StaffingIsOpen, message = staffing };
+                return await OpenWebWorkspace("/field-employees", "Admin");
             }
             if (screen == "work-hub-calendar")
             {

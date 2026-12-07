@@ -277,6 +277,9 @@ internal sealed partial class WorkHubDesk
     private void UpdateWorkspaceShortcuts()
     {
         var overlay = StaffingIsOpen || WebWorkspaceOpen || AdminIsOpen;
+        // Transparent embedded pages show the window backdrop, not covered native content.
+        foreach (var covered in new FrameworkElement[] { Find<FrameworkElement>("TrestleBoard"), calendarBody, gateMapBody, gateControls, communicationsPanel })
+            covered.Opacity = WebWorkspaceOpen ? 0 : 1;
         var trestle = Find<FrameworkElement>("TrestleBoard").Visibility == Visibility.Visible;
         Find<Button>("CloseEmbeddedWorkspace").Visibility = overlay || !trestle ? Visibility.Visible : Visibility.Collapsed;
         var calendarActive = !overlay && calendarBody.Visibility == Visibility.Visible;
