@@ -98,21 +98,22 @@ internal sealed class GlassWidget
         }
     }
 
-    internal static bool RedGlassPreview()
+    internal static bool GlassPreview(string palette)
     {
         try {
             var file = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VNDRLY", "VWIN-glass-preview.txt");
-            return System.IO.File.Exists(file) && System.IO.File.ReadAllText(file).Trim().Equals("red", StringComparison.OrdinalIgnoreCase);
+            return System.IO.File.Exists(file) && System.IO.File.ReadAllText(file).Trim().Equals(palette, StringComparison.OrdinalIgnoreCase);
         } catch (System.IO.IOException) { return false; } catch (UnauthorizedAccessException) { return false; }
     }
     private GlassWidget(bool isAssistant)
     {
         using (var markup = typeof(GlassWidget).Assembly.GetManifestResourceStream("GlassWindow.xaml"))
         {
-            if (RedGlassPreview()) {
+            if (GlassPreview("red") || GlassPreview("smoke")) {
                 var xaml = new System.IO.StreamReader(markup).ReadToEnd();
                 var blue = new[] { "#9D2E4561", "#70233147", "#85202B41", "#A433425D", "#64C7E7FF", "#1DADD5FF", "#00ADD5FF", "#287B96B5", "#7793B9DE", "#91DBEDFF", "#D5293F5D", "#AF19273B", "#51213247", "#F5223248", "#456D8CAC", "#6D8BAAC9" };
                 var red = new[] { "#D0612E2E", "#BC472323", "#C0412020", "#D05D3333", "#64FFC7C7", "#1DFFADAD", "#00FFADAD", "#28B57B7B", "#77DE9393", "#91FFDBDB", "#D55D2929", "#AF3B1919", "#51472121", "#F5482222", "#45AC6D6D", "#6DC98B8B" };
+                if (GlassPreview("smoke")) red = new[] { "#D0444444", "#BC2C2C2C", "#C0272727", "#D03D3D3D", "#64EEEEEE", "#1DCCCCCC", "#00CCCCCC", "#28969696", "#77B9B9B9", "#91EDEDED", "#D53B3B3B", "#AF262626", "#51313131", "#F5303030", "#45888888", "#6DAAAAAA" };
                 for (var i = 0; i < blue.Length; i++) xaml = xaml.Replace(blue[i], red[i]);
                 window = (Window)XamlReader.Parse(xaml);
             } else window = (Window)XamlReader.Load(markup);

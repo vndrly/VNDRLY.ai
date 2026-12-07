@@ -145,8 +145,10 @@ internal sealed partial class WorkHubDesk
                       '[data-testid=askv-pane],.portal-phone-sidebar,.portal-sidebar-scrim,.portal-mobile-footer,.portal-condensed-navigation{display:none!important}' +
                       '.portal-layout .portal-layout-content{margin-inline-start:0!important;border-inline-start:0!important}' +
                       '.portal-layout .portal-phone-main{padding-block-end:24px!important}';document.head.append(s);});";
-                if (GlassWidget.RedGlassPreview())
+                if (GlassWidget.GlassPreview("red"))
                     workspaceScript = workspaceScript.Replace("rgba(91,119,139", "rgba(139,91,91").Replace("rgba(18,39,63", "rgba(63,18,18").Replace("rgba(39,70,95", "rgba(95,39,39").Replace("rgba(58,86,110", "rgba(110,58,58");
+                else if (GlassWidget.GlassPreview("smoke"))
+                    workspaceScript = workspaceScript.Replace("rgba(91,119,139", "rgba(113,113,113").Replace("rgba(18,39,63", "rgba(36,36,36").Replace("rgba(39,70,95", "rgba(62,62,62").Replace("rgba(58,86,110", "rgba(80,80,80");
                 await browser.AddScriptToExecuteOnDocumentCreatedAsync(workspaceScript);
                 var preview = LocalBrandPreview();
                 if (preview != null)
