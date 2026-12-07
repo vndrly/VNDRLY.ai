@@ -1,3 +1,4 @@
+import { useReadSnapshotState } from "@/hooks/use-read-snapshot-state";
 import PageHistoryLink from "@/components/page-history-link";
 import { CardHeading } from "@/components/ui/card-heading";
 import { useEffect, useState } from "react";
@@ -20,8 +21,9 @@ export default function AccountLocationPage() {
   const { t } = useTranslation();
   const { user } = useAuth();
   const backHref = isForemanPersona(user) ? "/foreman" : "/field";
-  const [consents, setConsents] = useState<Consent[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [consents, setConsents, hasSnapshot] = useReadSnapshotState<Consent[]>("location-consents", []);
+  const [loadingNetwork, setLoading] = useState(true);
+  const loading = loadingNetwork && !hasSnapshot;
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 

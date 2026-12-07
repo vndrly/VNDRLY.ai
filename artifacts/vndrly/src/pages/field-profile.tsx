@@ -1,3 +1,4 @@
+import { useCachedJson } from "@/hooks/use-cached-json";
 import {CertificationProgress} from "@/components/work-hub/repository-certifications";
 import { CardHeading } from "@/components/ui/card-heading";
 import { useEffect, useState } from "react";
@@ -41,15 +42,8 @@ export default function FieldProfile() {
   const { user, logout, switchContext } = useAuth();
   const availableMemberships = user?.availableMemberships ?? [];
   const activeMembershipId = user?.activeMembershipId ?? null;
-  const [me, setMe] = useState<FieldMe | null>(null);
+  const { data: me } = useCachedJson<FieldMe>(`${BASE}/api/field/me`);
   const [switchingId, setSwitchingId] = useState<number | null>(null);
-
-  useEffect(() => {
-    fetch(`${BASE}/api/field/me`, { credentials: "include" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((m) => setMe(m as FieldMe | null))
-      .catch(() => setMe(null));
-  }, []);
 
   const photoUrl = resolveUrl(me?.photoUrl ?? me?.profilePhotoPath ?? null);
 

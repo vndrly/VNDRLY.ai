@@ -204,13 +204,31 @@ export default function SiteMapPage() {
 
   const [selectedSiteId, setSelectedSiteId] = useState<number | null>(null);
   const [viewMode, setViewMode] = useState<"single" | "all">("single");
-  const [data, setData] = useState<SiteMapResponse | null>(null);
-  const [overview, setOverview] = useState<OverviewResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loadedAt, setLoadedAt] = useState<Date | null>(null);
-  const [loading, setLoading] = useState(false);
   const [liveStatus, setLiveStatus] = useState<LiveConnectionStatus>("connecting");
-  const fetchSeqRef = useRef(0);
+  const overviewQuery = useQuery<OverviewResponse>({
+    queryKey: ["site-map-overview"], enabled: allowed && viewMode === "all",
+    refetchInterval: NEARBY_FALLBACK_POLL_MS,
+    queryFn: async ({ signal }) => {
+      const r = await fetch(`${API_BASE}/api/site-map/overview`, { credentials: "include", signal });
+      if (!r.ok) throw new Error(`Failed to load (${r.status})`);
+      return r.json();
+    },
+  });
+  const nearbyQuery = useQuery<SiteMapResponse>({
+    queryKey: ["site-map-nearby", selectedSiteId], enabled: allowed && viewMode === "single" && selectedSiteId != null,
+    refetchInterval: NEARBY_FALLBACK_POLL_MS,
+    queryFn: async ({ signal }) => {
+      const r = await fetch(`${API_BASE}/api/site-map/${selectedSiteId}/nearby`, { credentials: "include", signal });
+      if (!r.ok) throw new Error(`Failed to load (${r.status})`);
+      return r.json();
+    },
+  });
+  const data = nearbyQuery.data ?? null;
+  const overview = overviewQuery.data ?? null;
+  const activeQuery = viewMode === "all" ? overviewQuery : nearbyQuery;
+  const error = activeQuery.error?.message ?? null;
+  const loading = activeQuery.isLoading;
+  const loadedAt = activeQuery.dataUpdatedAt ? new Date(activeQuery.dataUpdatedAt) : null;
 
   // Auto-select the first site as soon as the list resolves so the user
   // lands on a usable map without an extra click.
@@ -229,72 +247,6 @@ export default function SiteMapPage() {
     [sites, selectedSiteId],
   );
 
-  async function fetchOverview(opts: { silent?: boolean } = {}) {
-    if (!opts.silent) setLoading(true);
-    const seq = ++fetchSeqRef.current;
-    try {
-      const r = await fetch(`${API_BASE}/api/site-map/overview`, { credentials: "include" });
-      if (!r.ok) throw new Error(`Failed to load (${r.status})`);
-      const json = (await r.json()) as OverviewResponse;
-      if (seq !== fetchSeqRef.current) return;
-      setOverview(json);
-      setError(null);
-      setLoadedAt(new Date());
-    } catch (e: any) {
-      if (seq === fetchSeqRef.current) setError(e?.message ?? "Failed to load");
-    } finally {
-      if (seq === fetchSeqRef.current && !opts.silent) setLoading(false);
-    }
-  }
-
-  async function fetchNearby(siteId: number, opts: { silent?: boolean } = {}) {
-    if (!opts.silent) setLoading(true);
-    const seq = ++fetchSeqRef.current;
-    try {
-      const r = await fetch(
-        `${API_BASE}/api/site-map/${siteId}/nearby`,
-        { credentials: "include" },
-      );
-      if (!r.ok) {
-        if (seq === fetchSeqRef.current) {
-          setError(`Failed to load (${r.status})`);
-          setData(null);
-        }
-        return;
-      }
-      const json = (await r.json()) as SiteMapResponse;
-      // Drop the response if a newer fetch has already been kicked off.
-      if (seq !== fetchSeqRef.current) return;
-      setData(json);
-      setError(null);
-      setLoadedAt(new Date());
-    } catch (e: any) {
-      if (seq === fetchSeqRef.current) {
-        setError(e?.message ?? "Failed to load");
-      }
-    } finally {
-      if (seq === fetchSeqRef.current && !opts.silent) setLoading(false);
-    }
-  }
-
-  // Fetch once on site change, then poll on a fixed interval. Polling is
-  // simpler than wiring up a second SSE channel and is plenty responsive
-  // for "who is near my site right now".
-  useEffect(() => {
-    if (!allowed) return;
-    if (viewMode === "all") {
-      fetchOverview();
-      const id = window.setInterval(() => fetchOverview({ silent: true }), NEARBY_FALLBACK_POLL_MS);
-      return () => window.clearInterval(id);
-    }
-    if (selectedSiteId == null) return;
-    fetchNearby(selectedSiteId);
-    const id = window.setInterval(() => {
-      fetchNearby(selectedSiteId, { silent: true });
-    }, NEARBY_FALLBACK_POLL_MS);
-    return () => window.clearInterval(id);
-  }, [selectedSiteId, viewMode, allowed]);
-
   useEffect(() => {
     if (!allowed || viewMode !== "single" || selectedSiteId == null) return;
     let es: EventSource | null = null;
@@ -304,7 +256,7 @@ export default function SiteMapPage() {
       es.onerror = () => setLiveStatus("reconnecting");
       es.addEventListener("location.ping", () => {
         setLiveStatus("live");
-        fetchNearby(selectedSiteId, { silent: true });
+        void nearbyQuery.refetch();
       });
     } catch {
       setLiveStatus("reconnecting");
@@ -550,7 +502,7 @@ export default function SiteMapPage() {
               on-site TogglePill, visitor pins). */}
           <button
             type="button"
-            onClick={() => selectedSiteId != null && fetchNearby(selectedSiteId)}
+            onClick={() => selectedSiteId != null && void nearbyQuery.refetch()}
             className="inline-flex items-center gap-1 text-xs underline text-gray-700 hover:text-[var(--brand-primary)] transition-colors"
             disabled={selectedSiteId == null || loading}
             data-testid="button-site-map-refresh"

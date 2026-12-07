@@ -1,3 +1,4 @@
+import { useReadSnapshotState } from "@/hooks/use-read-snapshot-state";
 import { useEffect, useState, useCallback } from "react";
 import { useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
@@ -77,9 +78,10 @@ export default function FieldSchedule() {
   const portalBase = usePortalBase();
   const isForemanPortal = portalBase === "/foreman";
   const { toast } = useToast();
-  const [tickets, setTickets] = useState<ScheduledTicket[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [vendorId, setVendorId] = useState<number | null>(null);
+  const [tickets, setTickets, hasSnapshot] = useReadSnapshotState<ScheduledTicket[]>("field-schedule:14", []);
+  const [loadingNetwork, setLoading] = useState(true);
+  const loading = loadingNetwork && !hasSnapshot;
+  const [vendorId, setVendorId] = useReadSnapshotState<number | null>("field-schedule-vendor", null);
   const [scheduleTicketId, setScheduleTicketId] = useState<number | null>(null);
   const [schedulePickOpen, setSchedulePickOpen] = useState(false);
   const [resendingTicketId, setResendingTicketId] = useState<number | null>(null);

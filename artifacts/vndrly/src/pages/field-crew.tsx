@@ -1,3 +1,4 @@
+import { useReadSnapshotState } from "@/hooks/use-read-snapshot-state";
 import { useCallback, useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
@@ -36,8 +37,9 @@ export default function FieldCrew() {
   const { t } = useTranslation();
   const [, navigate] = useLocation();
   const portalBase = usePortalBase();
-  const [items, setItems] = useState<NotificationRow[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [items, setItems, hasSnapshot] = useReadSnapshotState<NotificationRow[]>("crew-change-notifications", []);
+  const [loadingNetwork, setLoading] = useState(true);
+  const loading = loadingNetwork && !hasSnapshot;
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
   const [errored, setErrored] = useState(false);

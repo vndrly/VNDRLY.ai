@@ -1,3 +1,9 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+function renderPage(ui: ReactNode) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(ui, { wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider> });
+}
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The bulk-actions history dialog and the QB account-mapping card both
@@ -338,7 +344,7 @@ describe("QbAccountMappingCard undo banner", () => {
         return Promise.resolve(jsonResponse({}));
       });
 
-    render(<QbAccountMappingCard />);
+    renderPage(<QbAccountMappingCard />);
 
     // Banner waits on the bulk-actions fetch; once it resolves the
     // initial summary should be visible so admins know there is
@@ -479,7 +485,7 @@ describe("QbAccountMappingCard history badge", () => {
         return Promise.resolve(jsonResponse({}));
       });
 
-    render(<QbAccountMappingCard />);
+    renderPage(<QbAccountMappingCard />);
 
     // Badge should appear with "2 active" once the limit=100 fetch
     // resolves; undone + expired rows are filtered out by the same
@@ -547,7 +553,7 @@ describe("QbAccountMappingCard history badge", () => {
         return Promise.resolve(jsonResponse({}));
       });
 
-    render(<QbAccountMappingCard />);
+    renderPage(<QbAccountMappingCard />);
 
     // Wait for the History trigger itself to render (proves the card
     // mounted and the limit=100 fetch had a chance to resolve).
