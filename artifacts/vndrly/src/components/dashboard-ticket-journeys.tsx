@@ -46,25 +46,26 @@ export function DashboardTicketJourneys({ scope, enabled, headerAction, showStal
   return <Card className="ticket-journeys" data-testid="card-ticket-stats">
     <CardHeader><CardTitle className="w-full"><Route aria-hidden="true" />{t("dashboard.trackingStatus")}{headerAction}</CardTitle></CardHeader>
     <CardContent>
-      {!enabled ? <p role="status">{t("ticketJourney.paused")}</p> : query.isPending ? <p role="status">{t("ticketJourney.loading")}</p>
+      {enabled && query.isPending && <p role="status">{t("ticketJourney.loading")}</p>}
+      {!enabled ? <p role="status">{t("ticketJourney.paused")}</p>
         : accessDenied(query.error) ? <p role="alert">{t("ticketJourney.accessRequired")}</p>
         : query.isError && !query.data ? <div role="status">{t("ticketJourney.reconnecting")} <button type="button" className="journey-link" onClick={() => void query.refetch()}>{t("ticketJourney.retry")}</button> <Link href="/tickets" className="journey-link">{t("nav.tracking")}</Link></div>
         : <>
           {query.isError && <p role="status" className="journey-muted">{t("ticketJourney.stale")}</p>}
-          <h3>{t("ticketJourney.open")} <span>{open.length}</span></h3>
+          <h3>{t("ticketJourney.open")} <span>{query.data ? open.length : "—"}</span></h3>
           {journeyCategories.map(category => {
             const tickets = open.filter(ticket => journeyCategory(ticket) === category);
             if (category === "other" && !tickets.length) return null;
             return <details key={category} className="journey-category" onToggle={e => { if (e.target === e.currentTarget) toggleCategory(category, e.currentTarget.open); }}>
-              <summary><ChevronRight aria-hidden="true" /><span>{t(`ticketJourney.categories.${category}`)}</span><b>{tickets.length}</b></summary>
-              {expandedCategories.has(category) && (tickets.length ? rows(tickets) : <p className="journey-muted">{t("ticketJourney.empty")}</p>)}
+              <summary><ChevronRight aria-hidden="true" /><span>{t(`ticketJourney.categories.${category}`)}</span><b>{query.data ? tickets.length : "—"}</b></summary>
+              {!query.isPending && expandedCategories.has(category) && (tickets.length ? rows(tickets) : <p className="journey-muted">{t("ticketJourney.empty")}</p>)}
             </details>;
           })}
           {showStale && <details className="journey-category" data-testid="journey-stale-active" onToggle={e => { if (e.target === e.currentTarget) toggleCategory("staleActive", e.currentTarget.open); }}>
-            <summary><ChevronRight aria-hidden="true" /><span>{t("ticketJourney.staleActive")}</span><b>{staleTickets.length}</b></summary>
+            <summary><ChevronRight aria-hidden="true" /><span>{t("ticketJourney.staleActive")}</span><b>{query.data ? staleTickets.length : "—"}</b></summary>
             {expandedCategories.has("staleActive") && (staleTickets.length ? rows(staleTickets) : <p className="journey-muted">{t("ticketJourney.empty")}</p>)}
           </details>}
-          <details className="journey-category journey-history" onToggle={e => { if (e.target === e.currentTarget) toggleCategory("history", e.currentTarget.open); }}><summary><ChevronRight aria-hidden="true" /><span>{t("ticketJourney.history")}</span><Link href="/tickets" className="journey-history-more" onClick={event => event.stopPropagation()}>{t("ticketJourney.more")}</Link><b>{history.length}</b></summary>
+          <details className="journey-category journey-history" onToggle={e => { if (e.target === e.currentTarget) toggleCategory("history", e.currentTarget.open); }}><summary><ChevronRight aria-hidden="true" /><span>{t("ticketJourney.history")}</span><Link href="/tickets" className="journey-history-more" onClick={event => event.stopPropagation()}>{t("ticketJourney.more")}</Link><b>{query.data ? history.length : "—"}</b></summary>
             {expandedCategories.has("history") && (history.length ? rows(history) : <p className="journey-muted">{t("ticketJourney.noHistory")}</p>)}
           </details>
         </>}

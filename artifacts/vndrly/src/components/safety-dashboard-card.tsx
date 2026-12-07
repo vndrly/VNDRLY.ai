@@ -35,10 +35,8 @@ export function SafetyDashboardCard() {
     refetchInterval: 60_000,
   });
 
-  if (isLoading || !data) return null;
-
   return (
-    <Card className="safety-dashboard-card">
+    <Card className="safety-dashboard-card" aria-busy={isLoading}>
       <CardHeader className="flex-row items-center justify-between gap-3 space-y-0 pb-2">
         <CardTitle className="flex items-center gap-2">
           <ShieldAlert className="h-4 w-4 text-red-600" />
@@ -65,15 +63,15 @@ export function SafetyDashboardCard() {
             </button>
             <div>
               <div className="text-xs text-muted-foreground">{t("safety.daysClean")}</div>
-              <div className="text-2xl font-bold">{data.daysWithoutRecordable ?? "—"}</div>
+              <div className="text-2xl font-bold">{data?.daysWithoutRecordable ?? "—"}</div>
             </div>
             <button type="button" className="text-left" onClick={()=>notificationsModal?.openNotificationsWithCategory("safety")}>
               <div className="text-xs text-muted-foreground">{t("safety.openEvents")}</div>
-              <div className="text-lg font-semibold">{data.openEventCount}</div>
+              <div className="text-lg font-semibold">{data?.openEventCount ?? "—"}</div>
             </button>
             <div>
               <div className="text-xs text-muted-foreground">{t("safety.openHipo")}</div>
-              <div className="text-lg font-semibold">{data.openHipoCount}</div>
+              <div className="text-lg font-semibold">{data?.openHipoCount ?? "—"}</div>
             </div>
           </div>
         </div>
