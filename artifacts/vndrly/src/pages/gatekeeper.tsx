@@ -27,6 +27,7 @@ import SphereBackButton from "@/components/sphere-back-button";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { changeOverRequest } from "@/lib/change-over-api";
 import { gateReadWithOfflineFallback, isGateOffline, readGatePreviousRead, saveGateOfflineEntry, saveGatePreviousRead, type GateOfflineEntry } from "@/lib/gate-offline-store";
+import { gateCheckInAttemptKey, readGateCheckInAttempt, startGateCheckInAttempt, saveGateCheckInAttempt, clearGateCheckInAttempt } from "@/lib/gate-check-in-attempt";
 import { provisionGateOfflineShell } from "@/lib/gate-offline-shell";
 import { GateOfflineSaved, useGateOfflineEntries } from "@/components/gate-offline-saved";
 import {
@@ -663,12 +664,12 @@ function GatekeeperWorkspace() {
   const checkoutVoiceRef = useRef<(id: number) => Promise<void>>(async () => {});
   const resetVoiceDraftRef = useRef<() => void>(() => {});
   const gateSaveInFlightRef = useRef(false);
-  const submitGateRef = useRef<(() => Promise<boolean>) | null>(null);
+  const submitGateRef = useRef<((requireReadback?: boolean) => Promise<boolean>) | null>(null);
   // Why the last check-in was not saved, so AskV can say it aloud.
   const gateSubmitFailureRef = useRef("");
   const gateSavedFlagsRef = useRef<string[]>([]);
   const gateSavedVisitRef = useRef<number | null>(null);
-  const unknownCheckIns = useRef(new Set<string>());
+  const gateSavedAttemptRef = useRef<string | null>(null);
   const activeVisitsRef = useRef(activeVisits);
   const translateRef = useRef(t);
   entryDraftRef.current = entryDraft;
@@ -1384,14 +1385,17 @@ function GatekeeperWorkspace() {
       if (gateCheckInReview(readGateVoiceDraft())?.key !== reviewKey || readGateVoiceDraft()?.actorScope!==scope || sessionVersion()!==version) throw new Error("The check-in or account changed. Review it before confirming.");
       const expected={...entryDraftRef.current,siteLocationId:voiceSiteRef.current,gateStationId:readGateVoiceDraft()?.gateStationId};
       gateSavedVisitRef.current=null;
-      if (!await submitGateRef.current?.()) throw new Error(gateSubmitFailureRef.current || "Check-in could not be saved. Review the Gate form.");
+      if (!await submitGateRef.current?.(true)) throw new Error(gateSubmitFailureRef.current || "Check-in could not be saved. Review the Gate form.");
       const id=gateSavedVisitRef.current;
+      const attempt=gateSavedAttemptRef.current;
       const flags=[...gateSavedFlagsRef.current];
       if(!id)throw new Error("Check-in is queued on this device; a live saved record is not verified yet.");
       const record=await visitsApi.get(id,AbortSignal.timeout(15000));
       if(readGateVoiceDraft()?.actorScope!==scope || sessionVersion()!==version || record.id!==id || record.siteLocationId!==expected.siteLocationId || record.checkInGateStationId!==expected.gateStationId
         || ["firstName","lastName","company","vehiclePlate","plateState"].some(key=>String(record[key as keyof typeof record]??"").trim()!==String(expected[key as keyof typeof expected]??"").trim())
         || record.checkOutTime)throw new Error("The saved check-in could not be verified against the reviewed visitor. Check the original record before retrying.");
+      if(attempt)clearGateCheckInAttempt(attempt);
+      resetEntry();
       return flags;
     },
     chooseGate: id => {
@@ -1508,7 +1512,7 @@ function GatekeeperWorkspace() {
   const visitActions = (visit: VisitorRow, allowUndo = false) => site.data && selectedGateLocation && (
     <GateVisitActions siteId={site.data.site.id} gateId={selectedGateLocation.id} visit={visit} disabled={!canRecord || busy} allowUndo={allowUndo} />
   );
-  const checkIn = async (): Promise<boolean> => {
+  const checkIn = async (requireReadback = false): Promise<boolean> => {
     const fail = (message: string) => { gateSubmitFailureRef.current = message; setError(message); return false; };
     gateSubmitFailureRef.current = "";
     if(!canRecord) return fail("Return to your operating gate and assume your watch before recording activity.");
@@ -1524,20 +1528,45 @@ function GatekeeperWorkspace() {
       ? "Destination stated: " + destination.destinationName : "";
     const savedNotes = [notes.trim(), statedDestination].filter(Boolean).join("\n").slice(0, MAX_VISIT_NOTES_LENGTH);
     const actor=readGateVoiceDraft()?.actorScope;
+    const readSessionVersion=()=>{try{return localStorage.getItem("vndrly:v-win:session-change");}catch{return null;}};
+    const sessionVersion=readSessionVersion();
+    const readReviewedScope=()=>{
+      const draft=readGateVoiceDraft();
+      return JSON.stringify([draft?.actorScope,draft?.siteLocationId,draft?.gateStationId,gateCheckInReview(draft)?.key,readCheckInDestination()]);
+    };
+    const reviewedScope=readReviewedScope();
     const draftKey=JSON.stringify(entryDraftRef.current);
-    const fingerprint=JSON.stringify([actor,context.site.id,selectedGateLocation?.id,draftKey,savedNotes]);
-    if(unknownCheckIns.current.has(fingerprint))return fail("The earlier check-in result is unknown. Inspect the original Gate record before retrying; no duplicate request was sent.");
+    const stillReviewed=()=>readSessionVersion()===sessionVersion && readReviewedScope()===reviewedScope && readGateVoiceDraft()?.actorScope===actor && JSON.stringify(entryDraftRef.current)===draftKey;
+    const fingerprint=JSON.stringify([actor,context.site.id,selectedGateLocation?.id,draftKey,savedNotes,destination]);
     setPlateStateError(null);
     gateSaveInFlightRef.current = true;
     setBusy(true);
     setError(null);
     let dispatched=false;
+    let attempt: string | null=null;
+    let recovering=false;
     try {
+      attempt=await gateCheckInAttemptKey(fingerprint);
+      const previous=readGateCheckInAttempt(attempt);
+      if(previous?.state==="pending")return fail("The earlier check-in result is unknown. Inspect the original Gate record before retrying; no duplicate request was sent.");
+      if(previous?.state==="saved"){
+        recovering=true;
+        const record=await visitsApi.get(previous.visitId,AbortSignal.timeout(15000));
+        if(!stillReviewed() || record.id!==previous.visitId || record.siteLocationId!==context.site.id || record.checkInGateStationId!==selectedGateLocation?.id || record.checkOutTime
+          || ["firstName","lastName","company","vehiclePlate","plateState"].some(key=>String(record[key as keyof typeof record]??"").trim()!==String(entryDraftRef.current[key as keyof typeof entryDraftRef.current]??"").trim()))
+          return fail("The earlier saved check-in could not be verified. Inspect the original Gate record before retrying.");
+        gateSavedVisitRef.current=previous.visitId;
+        gateSavedAttemptRef.current=attempt;
+        gateSavedFlagsRef.current=gateReviewReasons(record);
+        if(!requireReadback){clearGateCheckInAttempt(attempt);resetEntry();}
+        return true;
+      }
       // Only a failed read before dispatch can prove this attempt sent no save.
       await visitsApi.list({siteLocationId:context.site.id,gateStationId:selectedGateLocation?.id,activeOnly:true,limit:1},AbortSignal.timeout(15000));
-      if(readGateVoiceDraft()?.actorScope!==actor || JSON.stringify(entryDraftRef.current)!==draftKey)
+      if(!stillReviewed())
         return fail("The account or check-in changed before saving. Review the current form first.");
       const minutes = Number.parseInt(duration, 10);
+      startGateCheckInAttempt(attempt);
       dispatched=true;
       const savedVisit = await visitsApi.gateCheckIn({
         firstName: firstName.trim(),
@@ -1561,8 +1590,11 @@ function GatekeeperWorkspace() {
       }, AbortSignal.timeout(GATE_SAVE_TIMEOUT_MS));
       if(!Number.isSafeInteger(savedVisit?.id) || savedVisit.id<=0)throw new Error("The server did not return a saved check-in record.");
       gateSavedVisitRef.current=savedVisit.id;
+      gateSavedAttemptRef.current=attempt;
+      saveGateCheckInAttempt(attempt,savedVisit.id);
+      if(!requireReadback)clearGateCheckInAttempt(attempt);
       gateSavedFlagsRef.current = gateReviewReasons(savedVisit ?? {});
-      resetEntry();
+      if(!requireReadback)resetEntry();
       setVoiceResponse(null);
       // The crossing is saved. Refresh the lists without holding up the receipt.
       void Promise.allSettled([
@@ -1573,9 +1605,13 @@ function GatekeeperWorkspace() {
       if (savedVisit?.id && helper?.recordCompletion) void helper.recordCompletion("gate-vehicle-check-in", { recordType: "gate-visit", recordId: savedVisit.id, siteId: context.site.id });
       return true;
     } catch (reason) {
+      if(recovering)return fail("The earlier saved check-in readback is not verified. Inspect the original Gate record before retrying.");
+      const status=(reason as {status?:number})?.status;
+      if(dispatched && attempt && typeof status==="number" && [400,401,403,404,409,422].includes(status))clearGateCheckInAttempt(attempt);
       // Never "HTTP 500" or "Failed to fetch" on the form.
       if (!user || !isGateOffline(reason)) return fail(plainGateError(reason, t("gatekeeper.checkInFailed")));
-      if(dispatched){unknownCheckIns.current.add(fingerprint);return fail("The check-in request was interrupted and its saved result is unknown. Inspect the original Gate record before retrying; it was not queued again.");}
+      if(dispatched)return fail("The check-in request was interrupted and its saved result is unknown. Inspect the original Gate record before retrying; it was not queued again.");
+      if(!stillReviewed())return fail("The account or check-in changed before saving. Review the current form first.");
       // No connection never stops a check-in: it is kept on this computer and uploads, flagged, when the connection returns.
       try {
         await saveGateOfflineEntry(user, {

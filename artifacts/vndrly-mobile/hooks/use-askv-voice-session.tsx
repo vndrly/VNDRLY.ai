@@ -36,6 +36,8 @@ interface AskVVoiceSessionValue {
   assistant: Assistant;
   startConversation: (seed?: string, path?: string, options?: { gateFocus?: boolean }) => Promise<void>;
   stop: (reason?: AskVMetricReason) => Promise<void>;
+  finishUtterance: () => void;
+  finishingUtterance: boolean;
   setMuted: (muted: boolean) => void;
   /** Paused, V stays connected and hears the room as background until she is called or resumed. */
   paused: boolean;
@@ -70,6 +72,10 @@ type Live = {
   prompts: ReturnType<typeof createGateVoicePrompter>;
   audioTurns: Map<string, boolean>;
   transcriptWaits?: Map<string, ReturnType<typeof setTimeout>>;
+  finishCapture?: () => void;
+  manualCommit?: { itemId?: string; targetItemId?: string; priorItems: Set<string>; eventId: string; timer: ReturnType<typeof setTimeout> };
+  inputItemId?: string;
+  committedItems?: Set<string>;
   gateTranscript?: { itemId: string; text: string; trigger?: "in" | "out" };
   /** The operator's latest words, sent with a Gate action as its spoken approval. */
   heard?: { eventId: string; text: string };
@@ -135,6 +141,7 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
   const scope = scopeOf(user);
   const [state, setState] = useState<AskVVoiceState>("stopped");
   const [error, setError] = useState<string | null>(null);
+  const [finishingUtterance, setFinishingUtterance] = useState(false);
   const [muted, setMutedState] = useState(false);
   const [acrossVndrly, setAcross] = useState(false);
   const [preferencesReady, setPreferencesReady] = useState(false);
@@ -254,6 +261,7 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
     if (live.token && !live.abort.signal.aborted) recordAskVMetric({ token: live.token, sessionId: live.id }, live.ready ? "session_end" : "fallback", { durationMs: Date.now() - live.startedAt, reason });
     live.prompts.hush(); clearTimeout(live.idle);
     live.transcriptWaits?.forEach(clearTimeout); live.transcriptWaits?.clear();
+    clearTimeout(live.manualCommit?.timer);
     live.abort.abort(); live.ready = false;
     try { live.sdk?.close(); } finally { stopStream(live.stream); live.stream = null; }
     const release = live.release; live.release = null;
@@ -264,6 +272,7 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
     // Stopped while waiting to reconnect: the wait ends and its check-in is not carried.
     if (retryTimer.current !== undefined) { clearTimeout(retryTimer.current); retryTimer.current = undefined; kept.current = null; }
     interrupted.current = false;
+    if (mounted.current) setFinishingUtterance(false);
     metadata.current = {};
     askVNavigation.current = null;
     pendingVoiceReply.current = null;
@@ -325,6 +334,10 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
     }
     return live.conversation;
   }
+  const finishUtterance = useCallback(() => {
+    const live = liveRef.current;
+    if (live?.ready && valid(live) && isGateVoicePage(applicationContext().path) && !mutedRef.current && !pausedRef.current) live.finishCapture?.();
+  }, []);
   function queueReasonedVoiceTurn(live: Live, utterance: string, confirmationReference?: string): Promise<void> {
     const queued = live.delegating.catch(() => undefined).then(async () => {
       if (!valid(live)) return;
@@ -876,12 +889,52 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
         sdk.on("audio_stopped", () => writeState(live, "listening"));
         sdk.on("audio_interrupted", () => writeState(live, "listening"));
         const transcriptCleanup = createTranscriptCleanup(event => transport.sendEvent(event));
+        const settleManual = () => {
+          clearTimeout(live.manualCommit?.timer);
+          live.manualCommit = undefined;
+          if (valid(live)) { setFinishingUtterance(false); transport.mute(false); }
+        };
+        live.finishCapture = () => {
+          if (!valid(live) || live.manualCommit) return;
+          // VAD already committed this turn: wait for those exact final words.
+          if (live.transcriptWaits?.size) { setFinishingUtterance(true); writeState(live, "thinking"); return; }
+          setFinishingUtterance(true); writeState(live, "thinking");
+          const eventId = nativeUuid();
+          const timer = setTimeout(() => {
+            if (!valid(live)) return;
+            // If the server never acknowledges which item was committed, close this
+            // connection so a late approval cannot arrive after the user retries.
+            liveRef.current = null;
+            closeLive(live, "error");
+            setFinishingUtterance(false);
+            setError("I couldn't finish transcribing that. Tap V and say it again.");
+            setState("error");
+          }, VOICE_TURN_LIMIT_MS);
+          live.manualCommit = { eventId, timer, targetItemId: live.inputItemId, priorItems: new Set(live.committedItems) };
+          try { transport.mute(true); transport.sendEvent({ type: "input_audio_buffer.commit", event_id: eventId }); }
+          catch { settleManual(); setError("I couldn't finish that recording. Please say it again."); writeState(live, "listening"); }
+        };
         sdk.on("transport_event", event => {
           if (!valid(live)) return;
           transcriptCleanup.observe(event);
+          if (event.type === "input_audio_buffer.speech_started" && typeof event.item_id === "string") live.inputItemId = event.item_id;
+          if (event.type === "input_audio_buffer.committed" && typeof event.item_id === "string") {
+            const pending = live.manualCommit;
+            if (pending && !pending.itemId && !pending.priorItems.has(event.item_id) && !live.audioTurns.has(event.item_id) && (!pending.targetItemId || pending.targetItemId === event.item_id)) pending.itemId = event.item_id;
+            (live.committedItems ??= new Set()).add(event.item_id);
+          }
+          if (event.type === "error" && "error" in event && event.error?.code === "input_audio_buffer_commit_empty" && live.manualCommit && (!event.error.event_id || event.error.event_id === live.manualCommit.eventId)) {
+            settleManual();
+            setError("No speech was recorded. Please say it again.");
+            writeState(live, "listening");
+            return;
+          }
+
           const itemId = "item_id" in event && typeof event.item_id === "string" ? event.item_id : "pending";
           const transcriptionFailed = () => {
-            if (!valid(live) || pausedRef.current) return;
+            if (!valid(live)) return;
+            if (!live.manualCommit) setFinishingUtterance(false);
+            if (pausedRef.current) return;
             live.gateTranscript = undefined;
             live.prompts.heard();
             setError("I couldn't transcribe that. Please say it again.");
@@ -898,6 +951,9 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
             }, VOICE_TURN_LIMIT_MS));
           }
           if (event.type === "conversation.item.input_audio_transcription.completed" || event.type === "conversation.item.input_audio_transcription.failed") {
+            if (live.manualCommit?.itemId === itemId) settleManual();
+            else if (!live.manualCommit) setFinishingUtterance(false);
+            if (live.inputItemId === itemId) live.inputItemId = undefined;
             clearTimeout(live.transcriptWaits?.get(itemId));
             live.transcriptWaits?.delete(itemId);
             // Some transports omit the item id on speech_stopped.
@@ -1015,9 +1071,9 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
           const watch = setInterval(() => {
             if (!valid(live)) { clearInterval(watch); return; }
             // A call holds the microphone: silence until it ends is expected.
-            if (interrupted.current) { last = null; stalled = 0; silent = 0; return; }
+            if (interrupted.current || live.manualCommit) { last = null; stalled = 0; silent = 0; return; }
             void transport.microphoneProgress().then(now => {
-              if (!now || !valid(live) || interrupted.current) return;
+              if (!now || !valid(live) || interrupted.current || live.manualCommit) return;
               if (last) {
                 stalled = now.packetsSent > last.packetsSent ? 0 : stalled + 1;
                 // Exact silence only counts after this session has heard sound, so a quiet room is left alone.
@@ -1167,10 +1223,10 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<AskVVoiceSessionValue>(() => ({
     // A reply still being worked on is never shown as listening.
     state: base.streaming && state === "listening" ? "thinking" : state, error: error ?? base.error, greeting: null, muted, acrossVndrly, wakeSupported: false, preferencesReady,
-    assistant, startConversation, stop, setMuted, paused, asleep, setPaused, setAcrossVndrly, subscribeReplies,
+    assistant, startConversation, stop, finishUtterance, finishingUtterance, setMuted, paused, asleep, setPaused, setAcrossVndrly, subscribeReplies,
     checkInReview, checkInSaving, checkInError, confirmCheckIn,
     shiftNoteDraft, sendShiftNoteText,
-  }), [state, base.streaming, error, base.error, muted, paused, asleep, setPaused, acrossVndrly, preferencesReady, assistant, startConversation, stop, setMuted, setAcrossVndrly, subscribeReplies, checkInReview, checkInSaving, checkInError, confirmCheckIn, shiftNoteDraft, sendShiftNoteText]);
+  }), [state, base.streaming, error, base.error, muted, paused, asleep, setPaused, acrossVndrly, preferencesReady, assistant, startConversation, stop, finishUtterance, finishingUtterance, setMuted, setAcrossVndrly, subscribeReplies, checkInReview, checkInSaving, checkInError, confirmCheckIn, shiftNoteDraft, sendShiftNoteText]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 export function useAskVVoiceSession(): AskVVoiceSessionValue {

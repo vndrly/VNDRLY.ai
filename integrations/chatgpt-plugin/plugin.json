@@ -5,15 +5,13 @@
         "defaultPrompt": [
           "V, open my work desk.",
           "V, show my Gate board.",
-          "V, show my Work Hub workday.",
-          "V, where did I stop in my assigned training?",
-          "Felix, show my Fleet workday."
+          "V, show my Work Hub workday."
         ],
         "logo": "./assets/icon.png",
         "displayName": "VNDRLY.ai",
         "composerIcon": "./assets/icon.png",
         "developerName": "VNDRLY.ai",
-        "shortDescription": "Connected field operations, fleet operations and gatekeeping",
+        "shortDescription": "Connected field operations",
         "category": "Productivity",
         "websiteURL": "https://vndrly.ai",
         "supportURL": "https://vndrly.ai",

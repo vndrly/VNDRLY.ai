@@ -83,6 +83,7 @@ import {
 } from "@/lib/gatekeeper";
 import { captureAuthScope, isAuthScopeCurrent } from "@/lib/auth";
 import { apiFetch } from "@/lib/api";
+import { readPendingGateCheckIn, writePendingGateCheckIn, clearPendingGateCheckIn, type PendingGateCheckIn } from "@/lib/gate-check-in-pending";
 import { captureAndUploadImage } from "@/lib/photos";
 import { formatPlateForDisplay } from "@/lib/plate-display";
 import { createGateEventPoller } from "@/lib/gate-events";
@@ -313,7 +314,8 @@ function GatekeeperWorkspace() {
     async () => {},
   );
   const gateSaveInFlightRef = useRef(false);
-  const unverifiedCheckInRef = useRef<{ fingerprint: string; visitId?: number; flags: string[] } | null>(null);
+  const unverifiedCheckInRef = useRef<PendingGateCheckIn | null>(null);
+  const pendingCheckInKey = `vndrly.gate-check-in.${user?.id}.${activeMembershipId ?? "none"}.${user?.vendorId ?? "none"}.${user?.partnerId ?? "none"}`;
   // Why the last check-in was not saved. AskV speaks it; the operator may not be looking at the screen.
   const gateSubmitFailureRef = useRef("");
   const [entryError, setEntryError] = useState<string | null>(null);
@@ -1500,18 +1502,22 @@ function GatekeeperWorkspace() {
     const visitNotes = statedDestination
       ? [notes.trim(), statedDestination].filter(Boolean).join("\n").slice(0, MAX_VISIT_NOTES_LENGTH)
       : notes;
-    const fingerprint = JSON.stringify({ scope, firstName, lastName, company, vehiclePlate, plateState, siteId: ctx.site.id, gateStationId, purpose, notes: visitNotes, duration });
-    if (unverifiedCheckInRef.current && unverifiedCheckInRef.current.fingerprint !== fingerprint)
-      return fail("An earlier check-in is not verified. Inspect that original visit before recording another.");
-    if (unverifiedCheckInRef.current && !unverifiedCheckInRef.current.visitId)
-      return fail("The earlier check-in has no verified receipt. Inspect the Gate log before retrying; no duplicate was sent.");
+    const fingerprint = JSON.stringify({ actor: pendingCheckInKey, firstName, lastName, company, vehiclePlate, plateState, siteId: ctx.site.id, gateStationId, purpose, notes: visitNotes, duration });
     setPlateStateError(null);
     gateSaveInFlightRef.current = true;
     setBusy(true);
     let responseReceived = Boolean(unverifiedCheckInRef.current?.visitId);
     let dispatched = false;
+    let recoveryLoaded = false;
     try {
       if (!isAuthScopeCurrent(scope)) return fail("Your active account changed. Review the check-in again.");
+      unverifiedCheckInRef.current = await readPendingGateCheckIn(pendingCheckInKey);
+      recoveryLoaded = true;
+      if (!isAuthScopeCurrent(scope)) return fail("Your active account changed. Review the check-in again.");
+    if (unverifiedCheckInRef.current && unverifiedCheckInRef.current.fingerprint !== fingerprint)
+      return fail("An earlier check-in is not verified. Inspect that original visit before recording another.");
+    if (unverifiedCheckInRef.current && !unverifiedCheckInRef.current.visitId)
+      return fail("The earlier check-in has no verified receipt. Inspect the Gate log before retrying; no duplicate was sent.");
       const retained = unverifiedCheckInRef.current;
       unverifiedCheckInRef.current ??= { fingerprint, flags: [] };
       if (!retained?.visitId) {
@@ -1523,6 +1529,15 @@ function GatekeeperWorkspace() {
         finally { clearTimeout(probeLimit); }
         if (!isAuthScopeCurrent(scope)) throw new Error("Your active account changed. Review the check-in again.");
         if (reviewedKey && gateCheckInReview(readGateVoiceDraft())?.key !== reviewedKey) throw new Error("The check-in changed. Review it before confirming.");
+        await writePendingGateCheckIn(pendingCheckInKey, unverifiedCheckInRef.current!);
+        const accountChanged = !isAuthScopeCurrent(scope);
+        const reviewChanged = reviewedKey && gateCheckInReview(readGateVoiceDraft())?.key !== reviewedKey;
+        if (accountChanged || reviewChanged) {
+          // This exact receipt was persisted but no mutation has been dispatched.
+          await clearPendingGateCheckIn(pendingCheckInKey);
+          unverifiedCheckInRef.current = null;
+          return fail(accountChanged ? "Your active account changed. Review the check-in again." : "The check-in changed. Review it before confirming.");
+        }
         dispatched = true;
       }
       const result = retained?.visitId ? { ok: true as const, visitId: retained.visitId, flags: retained.flags } : await submitGatekeeperVisit({
@@ -1544,10 +1559,11 @@ function GatekeeperWorkspace() {
         gateStationId,
         destinationId: destination.destinationId,
       });
-      if (!result.ok) { unverifiedCheckInRef.current = null; return fail(t("visitor.locationDenied")); }
+      if (!result.ok) { await clearPendingGateCheckIn(pendingCheckInKey); unverifiedCheckInRef.current = null; return fail(t("visitor.locationDenied")); }
       responseReceived = true;
       const flags = [...(result.flags ?? [])];
       unverifiedCheckInRef.current = { fingerprint, visitId: result.visitId, flags };
+      await writePendingGateCheckIn(pendingCheckInKey, unverifiedCheckInRef.current);
       if (!isAuthScopeCurrent(scope)) throw new Error("Your active account changed. The saved check-in was not verified.");
       if (!Number.isSafeInteger(result.visitId) || result.visitId <= 0) throw new Error("The check-in returned no valid visit ID.");
       const readbackAbort = new AbortController();
@@ -1563,6 +1579,7 @@ function GatekeeperWorkspace() {
           text(saved.plateState) !== text(plateState) || text(saved.checkInGateStationId) !== text(gateStationId) ||
           !saved.checkInTime || saved.checkOutTime)
         throw new Error("Saved check-in readback did not match the reviewed visitor, site and gate. The check-in is not verified; no duplicate was sent.");
+      await clearPendingGateCheckIn(pendingCheckInKey);
       unverifiedCheckInRef.current = null;
       gateSavedFlagsRef.current = flags;
       resetForm();
@@ -1578,8 +1595,13 @@ function GatekeeperWorkspace() {
         );
       return true;
     } catch (e) {
+      if (!recoveryLoaded) return fail("The retained check-in could not be read. No check-in was sent.");
       if (responseReceived) return fail("Check-in not verified: " + (e instanceof Error ? e.message : "Readback failed") + ". Inspect the original visit; no duplicate will be sent.");
-      if (dispatched && [400, 401, 403, 404, 409, 422].includes((e as { status?: number })?.status ?? 0)) { unverifiedCheckInRef.current = null; return fail(gateFailure(e, t("tickets.errorCheckIn"))); }
+      if (dispatched && [400, 401, 403, 404, 409, 422].includes((e as { status?: number })?.status ?? 0)) {
+        try { await clearPendingGateCheckIn(pendingCheckInKey); unverifiedCheckInRef.current = null; }
+        catch { return fail("The refused check-in receipt could not be cleared. No retry was sent."); }
+        return fail(gateFailure(e, t("tickets.errorCheckIn")));
+      }
       if (dispatched) return fail("Check-in not verified: the dispatched request returned no verified receipt. Inspect the Gate log before retrying; no duplicate was queued or sent.");
       unverifiedCheckInRef.current = null;
       if (!isAuthScopeCurrent(scope)) return fail("Your active account changed. The check-in was not verified.");

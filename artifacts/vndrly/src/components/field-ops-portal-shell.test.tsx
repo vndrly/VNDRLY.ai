@@ -9,20 +9,24 @@ const mockState = vi.hoisted(() => ({
   vendorRatings: null as { items: Array<{ rating: number }> } | null,
   fetchMock: vi.fn(),
   voiceState: "stopped",
+  finishingUtterance: false,
   setMuted: vi.fn(),
   startConversation: vi.fn(),
   stopVoice: vi.fn(),
+  finishUtterance: vi.fn(async()=>true),
 }));
 
 vi.mock("@/hooks/use-askv-voice-session", () => ({
   useAskVVoiceSession: () => ({
     state: mockState.voiceState,
+    finishingUtterance: mockState.finishingUtterance,
     muted: mockState.voiceState === "muted",
     availabilityStatus: "available",
     error: null,
     setMuted: mockState.setMuted,
     startConversation: mockState.startConversation,
     stop: mockState.stopVoice,
+    finishUtterance: mockState.finishUtterance,
   }),
 }));
 
@@ -139,6 +143,7 @@ beforeEach(() => {
     }),
   });
   mockState.voiceState = "stopped";
+  mockState.finishingUtterance = false;
 });
 
 afterEach(() => {
@@ -161,6 +166,19 @@ describe("FieldOpsPortalShell", () => {
     expect(screen.queryByTestId("nav-field-portal-sign-out")).toBeNull();
   });
 
+  it("ignores a second Gate tap while its current utterance is finishing",()=>{
+    mockState.voiceState="thinking";mockState.finishingUtterance=true;
+    renderShell([{href:"/gate",icon:Mic,labelKey:"gateNav.voice",testId:"button-gate-voice",voiceEntry:true,match:()=>false}]);
+    screen.getByTestId("button-gate-voice").click();
+    expect(mockState.stopVoice).not.toHaveBeenCalled();expect(mockState.finishUtterance).not.toHaveBeenCalled();
+  });
+  it("finishes the current listening Gate utterance instead of aborting the session",()=>{
+    mockState.voiceState="listening";
+    renderShell([{href:"/gate",icon:Mic,labelKey:"gateNav.voice",testId:"button-gate-voice",voiceEntry:true,match:()=>false}]);
+    screen.getByTestId("button-gate-voice").click();
+    expect(mockState.finishUtterance).toHaveBeenCalledOnce();
+    expect(mockState.stopVoice).not.toHaveBeenCalled();
+  });
   it("renders Gate voice entry with branded circle artwork and an accessible button", () => {
     renderShell([
       {

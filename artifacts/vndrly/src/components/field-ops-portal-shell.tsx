@@ -342,6 +342,8 @@ function GateVoiceEntryCircle({ testId }: { testId: string }) {
   const voice = useAskVVoiceSession();
   const listening = ["connecting", "greeting", "listening", "thinking", "speaking", "wake-idle"].includes(voice.state);
   const toggle = () => {
+    if(voice.finishingUtterance)return;
+    if(voice.state==="listening" && voice.finishUtterance){void voice.finishUtterance();return;}
     if (listening) {
       voice.stop();
       return;
@@ -355,7 +357,7 @@ function GateVoiceEntryCircle({ testId }: { testId: string }) {
         active={listening}
         onClick={toggle}
         testId={testId}
-        label={listening ? "Stop Gate Voice" : "Start Gate Voice"}
+        label={voice.state==="listening" ? "Finish Gate Voice" : listening ? "Stop Gate Voice" : "Start Gate Voice"}
       />
       <AskVWaveform active={listening} />
     </div>

@@ -233,6 +233,7 @@ async function selectState(name: string) {
 }
 
 beforeEach(() => {
+  for(const key of Object.keys(localStorage))if(key.startsWith("vndrly:gate-check-in-attempt:"))localStorage.removeItem(key);
   window.history.replaceState({}, "", "/");
   URL.createObjectURL = vi.fn(() => "blob:test-photo");
   URL.revokeObjectURL = vi.fn();
@@ -624,6 +625,31 @@ describe("GatekeeperPage plate state", () => {
     await waitFor(() => expect(api.gateCheckIn).toHaveBeenCalledTimes(2));
     expect(api.gateCheckIn).toHaveBeenNthCalledWith(2, expect.objectContaining({ firstName: "Sam", lastName: "Reed", vehiclePlate: "ZYX456", plateState: "TX", company: "New Company Freight" }), expect.any(AbortSignal));
   });
+  it.each(["session", "destination", "offline session"])("does not dispatch check-in when %s changes during preflight", async change => {
+    window.history.replaceState(null,"","/gate");
+    renderPage({gates:[
+      {id:"gate",name:"Outer Gate",siteId:42,active:true},
+      {id:"secure",name:"Wildcat Booth",siteId:42,active:true,topology:{kind:"series",area:"Wildcat 1",parentGateId:"gate"}},
+    ],visits:[]});
+    const button=await screen.findByTestId("button-gate-check-in") as HTMLButtonElement;
+    await waitFor(()=>expect(button.disabled).toBe(false));
+    const focus=createSilentGateCheckIn({normalizePlateState,parseSpokenPlateState});
+    act(()=>{focus.hear({path:"/gate",gateDraft:readGateVoiceDraft()},"V, check in Ana Reed, Fixture Hauling, Oklahoma tag ABC 123.");});
+    let release!:(value:any)=>void;
+    let rejectPreflight!:(error:Error)=>void;
+    api.list.mockImplementationOnce(()=>new Promise((resolve,reject)=>{release=resolve;rejectPreflight=reject;}));
+    const review=gateCheckInReview(readGateVoiceDraft())!;
+    let result:Promise<unknown>;
+    await act(async()=>{result=confirmGateCheckIn(review.key).then(()=>null,error=>error);});
+    await waitFor(()=>expect(release).toBeTypeOf("function"));
+    if(change!=="destination")localStorage.setItem("vndrly:v-win:session-change","changed-during-preflight");
+    else fireEvent.change(screen.getByLabelText("Expected destination"),{target:{value:"secure"}});
+    await act(async()=>{if(change==="offline session")rejectPreflight(new TypeError("Failed to fetch"));else release([]);});
+    expect(await result!).toBeInstanceOf(Error);
+    expect(api.gateCheckIn).not.toHaveBeenCalled();
+    expect(offlineStore.entries).toHaveLength(0);
+    localStorage.removeItem("vndrly:v-win:session-change");
+  });
   it("awaits canonical readback after a button-started spoken check-in before confirming success", async () => {
     window.history.replaceState(null,"","/gate");
     renderPage();
@@ -641,6 +667,7 @@ describe("GatekeeperPage plate state", () => {
     expect(api.gateCheckIn).toHaveBeenCalledOnce();
     expect(api.get).toHaveBeenCalledWith(88,expect.any(AbortSignal));
     expect(settled).toBe(false);
+    expect((screen.getByTestId("input-gate-first-name") as HTMLInputElement).value).toBe("Ana");
     await act(async()=>{complete({id:88,...api.gateCheckIn.mock.calls[0][0],checkInGateStationId:api.gateCheckIn.mock.calls[0][0].gateStationId,checkOutTime:null});});
     expect(await saved!).toMatchObject({ok:true});
     expect(api.gateCheckIn).toHaveBeenCalledOnce();
@@ -666,6 +693,51 @@ describe("GatekeeperPage plate state", () => {
     expect(offlineStore.entries).toHaveLength(0);
     fireEvent.click(button);await new Promise(resolve=>setTimeout(resolve,0));
     expect(api.gateCheckIn).toHaveBeenCalledOnce();
+  });
+  it.each([undefined,408,429])("does not repost an unknown check-in after the Gate page remounts (%s)", async status => {
+    const first=renderPage();
+    let button=await screen.findByTestId("button-gate-check-in") as HTMLButtonElement;
+    await waitFor(()=>expect(button.disabled).toBe(false));
+    fireEvent.change(screen.getByTestId("input-gate-first-name"),{target:{value:"Durable"}});
+    api.gateCheckIn.mockImplementationOnce(async()=>{
+      const keys=Object.keys(localStorage).filter(key=>key.startsWith("vndrly:gate-check-in-attempt:"));
+      expect(keys).toHaveLength(1);expect(keys[0]).toMatch(/:[a-f0-9]{64}$/);
+      expect(JSON.parse(localStorage.getItem(keys[0])!)).toEqual({state:"pending"});
+      throw status ? Object.assign(new Error("Unknown outcome"),{status}) : new TypeError("Failed to fetch");
+    });
+    fireEvent.click(button);
+    await waitFor(()=>expect(api.gateCheckIn).toHaveBeenCalledOnce());
+    await waitFor(()=>expect(button.disabled).toBe(false));
+    first.unmount();renderPage();
+    button=await screen.findByTestId("button-gate-check-in") as HTMLButtonElement;
+    await waitFor(()=>expect(button.disabled).toBe(false));
+    fireEvent.change(screen.getByTestId("input-gate-first-name"),{target:{value:"Durable"}});
+    fireEvent.click(button);
+    await waitFor(()=>expect(button.disabled).toBe(false));
+    expect(api.gateCheckIn).toHaveBeenCalledOnce();
+    expect(offlineStore.entries).toHaveLength(0);
+  });
+  it("recovers a returned check-in ID after remount using readback without another POST", async () => {
+    window.history.replaceState(null,"","/gate");
+    const first=renderPage();
+    let button=await screen.findByTestId("button-gate-check-in") as HTMLButtonElement;
+    await waitFor(()=>expect(button.disabled).toBe(false));
+    const values={firstName:"Recovered",lastName:"Visitor",company:"Fixture Hauling",vehiclePlate:"ZZZ123",plateState:"OK"};
+    let review:any;
+    await act(async()=>{review=await applyAskVClientIntentVerified({name:"prefill_gate_visit",arguments:{mode:"check-in",values}});});
+    api.get.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    let failed:any;
+    await act(async()=>{failed=await applyAskVClientIntentVerified({name:"focus_control",arguments:{controlId:"save-check-in",value:review.message.match(/confirm:[a-f0-9-]+/)![0]}});});
+    expect(failed.ok).toBe(false);expect(api.gateCheckIn).toHaveBeenCalledOnce();
+    first.unmount();renderPage();
+    button=await screen.findByTestId("button-gate-check-in") as HTMLButtonElement;
+    await waitFor(()=>expect(button.disabled).toBe(false));
+    await act(async()=>{review=await applyAskVClientIntentVerified({name:"prefill_gate_visit",arguments:{mode:"check-in",values}});});
+    let recovered:any;
+    await act(async()=>{recovered=await applyAskVClientIntentVerified({name:"focus_control",arguments:{controlId:"save-check-in",value:review.message.match(/confirm:[a-f0-9-]+/)![0]}});});
+    expect(recovered.ok).toBe(true);
+    expect(api.gateCheckIn).toHaveBeenCalledOnce();
+    expect(api.get).toHaveBeenCalledWith(88,expect.any(AbortSignal));
   });
   it("does not confirm success when the saved record belongs to a different gate", async () => {
     window.history.replaceState(null,"","/gate");renderPage();

@@ -38,6 +38,10 @@ type Live = {
   noteOperationId?: string;
   stopMicrophoneMeter?: () => void;
   stopWaveform?: () => void;
+  commitAudio?: (requestId: string) => void;
+  inputAudioItem?: string;
+  committedAudio?: Set<string>;
+  finishAudio?: { promise: Promise<boolean>; resolve: (heard: boolean) => void; timer: ReturnType<typeof setTimeout>; requestId: string; itemId?: string; excluded: Set<string>; tracks: {track:MediaStreamTrack;enabled:boolean}[] };
   confirming?: boolean;
   checkoutQuiet?: boolean;
   runTool?: Record<string, (raw: any, ctx?: any, details?: any) => Promise<string>>;
@@ -101,6 +105,7 @@ export function useAskVRealtime(options?: Options) {
   const latest = useRef(options); latest.current = options;
   const [state, setState] = useState<AskVVoiceState>("stopped"), [error, setError] = useState<string | null>(null);
   const [activeTool, setActiveTool] = useState<string | null>(null);
+  const [finishingUtterance,setFinishingUtterance]=useState(false);
   const [focusMode, setFocusMode] = useState(false);
   // Paused, V stays connected and hears the room as background until she is called or resumed.
   // Asleep is the pause she takes after a save, with her panel closed.
@@ -123,7 +128,20 @@ export function useAskVRealtime(options?: Options) {
   const capturing = (live: Live, current = snapshot()) => !live.assistantTurn && live.checkIn.active(current);
   /** Hands a turn the Gate form declined to the assistant, whose answer must be heard. */
   const toAssistant = (live: Live) => { live.assistantTurn = true; setError(null); if (live.playback) live.playback.muted = Boolean(live.checkoutQuiet); };
+  const settleFinishedAudio=(live:Live,heard:boolean)=>{
+    const pending=live.finishAudio;if(!pending)return;
+    clearTimeout(pending.timer);live.finishAudio=undefined;
+    if(mounted.current)setFinishingUtterance(false);
+    pending.tracks.forEach(({track,enabled})=>{track.enabled=enabled;});
+    pending.resolve(heard);
+  };
+  const finishAudioError=(live:Live,error:unknown)=>{
+    const pending=live.finishAudio,value=error as {event_id?:string;code?:string}|undefined;
+    if(!pending || (value?.event_id ? value.event_id!==pending.requestId : value?.code!=="input_audio_buffer_commit_empty"))return false;
+    settleFinishedAudio(live,false);if(valid(live)){setError("No current audio was ready to finish. Nothing was submitted.");setState("listening");}return true;
+  };
   const close = (live: Live) => {
+    if(live.finishAudio){clearTimeout(live.finishAudio.timer);live.finishAudio.resolve(false);live.finishAudio=undefined;if(mounted.current)setFinishingUtterance(false);}
     live.prompts.hush(); clearTimeout(live.idle);
     if (live.checkoutQuiet) stopAskVSpeech();
     live.abort.abort(); live.ready = false;
@@ -501,6 +519,7 @@ export function useAskVRealtime(options?: Options) {
           });
         };
         const sendEvent = transport.sendEvent.bind(transport);
+        live.commitAudio=requestId=>transport.sendEvent({type:"input_audio_buffer.commit",event_id:requestId});
         transport.sendEvent = event => {
           if (event.type !== "response.create" || (live.gateTranscript?.trigger !== "in" && !capturing(live))) sendEvent(event);
         };
@@ -514,6 +533,7 @@ export function useAskVRealtime(options?: Options) {
           if (!valid(live)) return;
           for (const item of history) {
             if (item.type !== "message" || (item.role !== "user" && item.role !== "assistant")) continue;
+            if(live.finishAudio && item.role==="user" && item.itemId!==live.finishAudio.itemId)continue;
             if (live.audioTurns.get(item.itemId) || (item.role === "assistant" && capturing(live))) continue;
             const content = item.content.map(part => "text" in part ? part.text : "transcript" in part ? part.transcript ?? "" : "").join("").trim();
             if (!content) continue;
@@ -541,6 +561,12 @@ export function useAskVRealtime(options?: Options) {
         sdk.on("transport_event", event => {
           if (!valid(live)) return;
           transcriptCleanup.observe(event);
+          if(event.type==="input_audio_buffer.speech_started" && typeof event.item_id==="string")live.inputAudioItem=event.item_id;
+          if(event.type==="input_audio_buffer.committed" && typeof event.item_id==="string"){
+            (live.committedAudio??=new Set()).add(event.item_id);
+            if(live.finishAudio && !live.finishAudio.itemId && !live.finishAudio.excluded.has(event.item_id))live.finishAudio.itemId=event.item_id;
+          }
+          if(event.type==="error" && finishAudioError(live,event.error))return;
           if (event.type === "conversation.item.input_audio_transcription.delta" && typeof event.item_id === "string" && typeof event.delta === "string" && isGateVoicePage(snapshot().path)) {
             const previous = live.gateTranscript?.itemId === event.item_id ? live.gateTranscript : undefined;
             const text = ((previous?.text ?? "") + event.delta).slice(0, 128);
@@ -554,7 +580,13 @@ export function useAskVRealtime(options?: Options) {
           }
           // A pending question waits while the operator is still talking.
           if (event.type === "input_audio_buffer.speech_started") { live.prompts.hush(); live.prompts.began(); }
-          if (event.type === "conversation.item.input_audio_transcription.completed" || event.type === "conversation.item.input_audio_transcription.failed") live.prompts.heard();
+          if (event.type === "conversation.item.input_audio_transcription.completed" || event.type === "conversation.item.input_audio_transcription.failed") {
+            if(live.finishAudio && (typeof event.item_id!=="string" || event.item_id!==live.finishAudio.itemId)){
+              if(typeof event.item_id==="string"){live.audioTurns.set(event.item_id,true);transcriptCleanup.queue(event.item_id);}return;
+            }
+            live.prompts.heard();
+            if(live.finishAudio)settleFinishedAudio(live,event.type==="conversation.item.input_audio_transcription.completed");
+          }
           if (event.type === "conversation.item.input_audio_transcription.completed" && typeof event.item_id === "string" && typeof event.transcript === "string" && !live.audioTurns.has(event.item_id)) {
             const partial = live.gateTranscript?.itemId === event.item_id ? live.gateTranscript : undefined;
             if (partial) live.gateTranscript = undefined;
@@ -618,6 +650,7 @@ export function useAskVRealtime(options?: Options) {
         sdk.on("agent_tool_end", () => { if (valid(live)) setActiveTool(null); });
         // A refused request (a cancel that came too late) is reported as an error while the link stays up; it is not a drop.
         sdk.on("error", failure => {
+          if(finishAudioError(live,failure.error))return;
           if (voiceErrorEndsSession(failure, live.ready && transport.status === "connected")) recover(live, "error", failure.error);
           else if (import.meta.env.DEV) console.warn("[AskV request refused]", voiceErrorCode(failure) || failure.error);
         });
@@ -661,6 +694,29 @@ export function useAskVRealtime(options?: Options) {
     toAssistant(live); live.sdk!.sendMessage(text); setState("thinking"); return true;
   }, []);
   const interrupt = useCallback(() => { const live = liveRef.current; if (live?.ready) { live.sdk?.interrupt(); setState("listening"); } }, []);
+  const finishUtterance = useCallback((): Promise<boolean> => {
+    const live=liveRef.current;
+    if(!live?.ready || !valid(live) || !isGateVoicePage(snapshot().path))return Promise.resolve(false);
+    if(live.finishAudio)return live.finishAudio.promise;
+    let resolve!:(heard:boolean)=>void;
+    const promise=new Promise<boolean>(done=>{resolve=done;});
+    const timer=setTimeout(()=>{
+      if(live.finishAudio?.promise!==promise)return;
+      live.finishAudio=undefined;resolve(false);
+      if(mounted.current)setFinishingUtterance(false);
+      if(valid(live)){stop();setError("The current audio did not finish transcribing. Nothing was submitted. Try the microphone again.");}
+    },60000);
+    const requestId=crypto.randomUUID();
+    const tracks=(live.stream?.getAudioTracks()??[]).map(track=>({track,enabled:track.enabled}));
+    tracks.forEach(({track})=>{track.enabled=false;});
+    const excluded=new Set([...(live.committedAudio??[]),...live.audioTurns.keys()]);
+    const itemId=live.inputAudioItem && !live.audioTurns.has(live.inputAudioItem)?live.inputAudioItem:undefined;
+    live.finishAudio={promise,resolve,timer,requestId,itemId,excluded,tracks};
+    setFinishingUtterance(true);
+    setState("thinking");
+    try{if(!itemId || !live.committedAudio?.has(itemId))live.commitAudio?.(requestId);}catch{settleFinishedAudio(live,false);if(valid(live)){setError("The current audio could not be finished. Nothing was submitted.");setState("listening");}}
+    return promise;
+  }, [stop]);
   const setMicEnabled = useCallback((enabled: boolean) => { if (!enabled) { stop(); setState("muted"); } }, [stop]);
-  return { state, error, activeTool, focusMode, paused, asleep, setPaused, greeting: null, startConversation, startOneCommand: startConversation, stop, interrupt, setMicEnabled, updateContext, sendText };
+  return { state, error, activeTool, focusMode, paused, asleep, setPaused, greeting: null, startConversation, startOneCommand: startConversation, stop, interrupt, finishUtterance, finishingUtterance, setMicEnabled, updateContext, sendText };
 }

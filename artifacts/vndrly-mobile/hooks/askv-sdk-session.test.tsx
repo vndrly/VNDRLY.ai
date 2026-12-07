@@ -1,6 +1,6 @@
 import React from "react";
 import { AppState } from "react-native";
-import { act, cleanup, renderHook } from "@testing-library/react";
+import { act, cleanup, renderHook, render, fireEvent } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const fake = vi.hoisted(() => ({
@@ -43,7 +43,7 @@ vi.mock("@/lib/askvVoicePreferences", () => ({
 }));
 vi.mock("@/lib/askv-sdk/transport", () => ({
   openAskVMicrophone: fake.mic,
-  sdkTransport: () => { const sent = vi.fn(); return { on: vi.fn(), sendEvent: sent, sent, setPlaybackMuted: vi.fn(), updateSessionConfig: vi.fn(), ...(fake.micProgress ? { microphoneProgress: fake.micProgress } : {}), ...(fake.linkReceived ? { linkReceived: fake.linkReceived } : {}) }; },
+  sdkTransport: () => { const sent = vi.fn(); return { on: vi.fn(), sendEvent: sent, sent, setPlaybackMuted: vi.fn(), mute: vi.fn(), updateSessionConfig: vi.fn(), ...(fake.micProgress ? { microphoneProgress: fake.micProgress } : {}), ...(fake.linkReceived ? { linkReceived: fake.linkReceived } : {}) }; },
 }));
 vi.mock("@/lib/askv-speech", () => ({ speakAskV: fake.speak, stopAskVSpeech: fake.stopSpeech }));
 vi.mock("@/lib/askv-client-tools", () => ({
@@ -80,6 +80,12 @@ vi.mock("@/hooks/use-assistant", () => ({
     });
   },
 }));
+vi.mock("@/components/ModalDraft", () => ({ ModalPressable: ({ children, onPress, testID, accessibilityLabel }: any) => <button data-testid={testID} aria-label={accessibilityLabel} onClick={onPress}>{children}</button> }));
+vi.mock("@/hooks/use-brand", () => ({ useBrand: () => ({ primary: "blue" }) }));
+vi.mock("@/components/AskVNavLogo", () => ({ default: () => null }));
+vi.mock("@/components/NotificationBell", () => ({ default: () => null }));
+vi.mock("@expo/vector-icons", () => ({ Feather: () => null }));
+import GateHeaderActions from "@/components/gate/GateHeaderActions";
 import { AskVVoiceProvider, useAskVVoiceSession } from "./use-askv-voice-session";
 import { createGateAskVBridge } from "@/lib/gate-askv-bridge";
 import { registerGateVoiceGuidance, notifyGateVoiceGuidanceChanged, subscribeGateVoiceWorkflowResult, registerGateVoiceForm, readGateVoiceDraft } from "@workspace/gate-booth";
@@ -278,6 +284,98 @@ describe("SDK-backed AskV", () => {
       expect(transport.setPlaybackMuted).toHaveBeenLastCalledWith(transcript === "Check in");
       expect(session.interrupt).toHaveBeenCalledOnce();
     } finally { unregister(); }
+  });
+  it("finishes Gate header speech without VAD and fills the final words without saving", async () => {
+    fake.path="/gate";
+    let draft: Record<string,unknown>={voiceMode:"check-in",silentCheckIn:true,siteLocationId:9,gateStationId:"gate",entryRevision:0};
+    const confirm=vi.fn(async()=>{});
+    const off=registerGateVoiceForm({read:()=>draft,saved:vi.fn(),open:vi.fn(),fillCheckIn:values=>{draft={...draft,...values};},confirmCheckIn:confirm});
+    try {
+      const view=render(<AskVVoiceProvider><GateHeaderActions count={0} voiceOnly /></AskVVoiceProvider>);
+      fireEvent.click(view.getByTestId("gate-header-askv")); await flush();
+      const session=fake.sessions[0];
+      fireEvent.click(view.getByTestId("gate-header-askv"));
+      fireEvent.click(view.getByTestId("gate-header-askv"));
+      const commits=session.options.transport.sent.mock.calls.filter((call:any[])=>call[0].type==="input_audio_buffer.commit");
+      expect(commits).toHaveLength(1);
+      expect(session.close).not.toHaveBeenCalled();
+      act(()=>{
+        session.emit("transport_event",{type:"input_audio_buffer.committed",item_id:"manual"});
+        session.emit("transport_event",{type:"conversation.item.input_audio_transcription.completed",item_id:"manual",transcript:"First name Maya, last name Stone, company Red Rock, tag ABC123, state Oklahoma."});
+      });
+      expect(draft).toMatchObject({firstName:"Maya",lastName:"Stone",company:"Red Rock",vehiclePlate:"ABC123",plateState:"OK"});
+      expect(confirm).not.toHaveBeenCalled();
+      expect(session.close).not.toHaveBeenCalled();
+    } finally {off();}
+  });
+  it("keeps manual capture pending through another item's final transcript and stale empty error", async () => {
+    fake.path="/gate";
+    const view=render(<AskVVoiceProvider><GateHeaderActions count={0} voiceOnly /></AskVVoiceProvider>);
+    fireEvent.click(view.getByTestId("gate-header-askv")); await flush();
+    const session=fake.sessions[0];
+    act(()=>session.emit("transport_event",{type:"input_audio_buffer.committed",item_id:"older"}));
+    fireEvent.click(view.getByTestId("gate-header-askv"));
+    act(()=>{
+      session.emit("transport_event",{type:"conversation.item.input_audio_transcription.completed",item_id:"older",transcript:""});
+      session.emit("transport_event",{type:"error",error:{code:"input_audio_buffer_commit_empty",event_id:"stale-request"}});
+    });
+    expect(session.options.transport.mute).toHaveBeenLastCalledWith(true);
+    fireEvent.click(view.getByTestId("gate-header-askv"));
+    expect(session.options.transport.sent.mock.calls.filter((call:any[])=>call[0].type==="input_audio_buffer.commit")).toHaveLength(1);
+    act(()=>{
+      session.emit("transport_event",{type:"input_audio_buffer.committed",item_id:"current"});
+      session.emit("transport_event",{type:"conversation.item.input_audio_transcription.completed",item_id:"current",transcript:""});
+    });
+    expect(session.options.transport.mute).toHaveBeenLastCalledWith(false);
+    expect(session.close).not.toHaveBeenCalled();
+  });
+  it("recovers an empty manual commit without submitting or closing the microphone", async () => {
+    fake.path="/gate";
+    const view=render(<AskVVoiceProvider><GateHeaderActions count={0} voiceOnly /></AskVVoiceProvider>);
+    fireEvent.click(view.getByTestId("gate-header-askv")); await flush();
+    const session=fake.sessions[0];
+    fireEvent.click(view.getByTestId("gate-header-askv"));
+    act(()=>session.emit("transport_event",{type:"error",error:{code:"input_audio_buffer_commit_empty"}}));
+    expect(session.close).not.toHaveBeenCalled();
+    expect(session.options.transport.mute).toHaveBeenLastCalledWith(false);
+    expect(fake.typedSend).not.toHaveBeenCalled();
+    fireEvent.click(view.getByTestId("gate-header-askv"));
+    expect(session.options.transport.sent.mock.calls.filter((call:any[])=>call[0].type==="input_audio_buffer.commit")).toHaveLength(2);
+  });
+  it("does not diagnose the intentionally muted manual capture as a broken microphone", async () => {
+    vi.useFakeTimers(CLOCK);fake.path="/gate";
+    fake.micProgress=vi.fn(async()=>({packetsSent:0,energy:0}));
+    try {
+      const view=render(<AskVVoiceProvider><GateHeaderActions count={0} voiceOnly /></AskVVoiceProvider>);
+      fireEvent.click(view.getByTestId("gate-header-askv"));await flush();
+      const session=fake.sessions[0];
+      fireEvent.click(view.getByTestId("gate-header-askv"));
+      await later(20_000);
+      expect(session.close).not.toHaveBeenCalled();
+      expect(fake.sessions).toHaveLength(1);
+      act(()=>session.emit("transport_event",{type:"error",error:{code:"input_audio_buffer_commit_empty"}}));
+      expect(session.options.transport.mute).toHaveBeenLastCalledWith(false);
+    } finally {vi.useRealTimers();}
+  });
+  it("closes an expired manual commit so a late Confirm cannot save", async () => {
+    vi.useFakeTimers(CLOCK);fake.path="/gate";
+    let draft:Record<string,unknown>={voiceMode:"check-in",silentCheckIn:true,siteLocationId:9,gateStationId:"gate",entryRevision:0};
+    const confirm=vi.fn(async()=>{});
+    const off=registerGateVoiceForm({read:()=>draft,saved:vi.fn(),open:vi.fn(),fillCheckIn:values=>{draft={...draft,...values};},confirmCheckIn:confirm});
+    try {
+      const view=render(<AskVVoiceProvider><GateHeaderActions count={0} voiceOnly /></AskVVoiceProvider>);
+      fireEvent.click(view.getByTestId("gate-header-askv"));await flush();
+      const session=fake.sessions[0];
+      act(()=>session.emit("transport_event",{type:"conversation.item.input_audio_transcription.completed",item_id:"visitor",transcript:"Check in Maya Stone, Red Rock, Oklahoma tag ABC123."}));
+      await later(1300);
+      fireEvent.click(view.getByTestId("gate-header-askv"));
+      act(()=>session.emit("transport_event",{type:"input_audio_buffer.committed",item_id:"late-approval"}));
+      await later(60_000);
+      expect(session.close).toHaveBeenCalledOnce();
+      act(()=>session.emit("transport_event",{type:"conversation.item.input_audio_transcription.completed",item_id:"late-approval",transcript:"Confirm."}));
+      await flush();
+      expect(confirm).not.toHaveBeenCalled();
+    }finally{vi.useRealTimers();off();}
   });
   it("starts from the Gate button, fills a complete spoken visitor and saves only on the review Confirm", async () => {
     fake.path = "/gate";

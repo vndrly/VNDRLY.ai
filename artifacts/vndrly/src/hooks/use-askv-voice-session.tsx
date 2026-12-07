@@ -23,6 +23,8 @@ interface AskVVoiceSessionValue {
   setPanelOpen?: (open: boolean) => void;
   startConversation: (seed?: string, path?: string) => Promise<void>;
   closePanel: () => void; stop: () => void; setMuted: (muted: boolean) => void; sendText: (text: string) => Promise<void>;
+  finishUtterance?: () => Promise<boolean>;
+  finishingUtterance?: boolean;
 }
 const Context = createContext<AskVVoiceSessionValue | null>(null);
 export function AskVVoiceBoundary({ children }: { children: ReactNode }) {
@@ -146,7 +148,8 @@ export function AskVVoiceProvider({ children }: { children: ReactNode }) {
   }, activeTool: voice.activeTool ?? base.activeTool,
     startNew: () => { stop(); messages.current.clear(); base.startNew(); }, clear: async () => { stop(); messages.current.clear(); await base.clear(); } };
   const value: AskVVoiceSessionValue = { state: muted ? "muted" : voice.state, error: voice.error, greeting: null, muted, acrossVndrly, focusMode: voice.focusMode, paused: voice.paused, asleep: voice.asleep, setPaused: voice.setPaused,
-    wakeSupported: false, wakeReady: false, availabilityStatus: availability.status, assistant, setPanelOpen, startConversation, closePanel, stop, setMuted, sendText };
+    wakeSupported: false, wakeReady: false, availabilityStatus: availability.status, assistant, setPanelOpen, startConversation, closePanel, stop, setMuted, sendText,
+    finishUtterance: () => voiceRef.current.finishUtterance(), finishingUtterance: voice.finishingUtterance };
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 const fallback: AskVVoiceSessionValue = { state: "stopped", error: null, greeting: null, muted: false, acrossVndrly: false, wakeSupported: false, wakeReady: false, availabilityStatus: "available", startConversation: async () => {}, stop: () => {}, closePanel: () => {}, setMuted: () => {}, sendText: async () => {} };

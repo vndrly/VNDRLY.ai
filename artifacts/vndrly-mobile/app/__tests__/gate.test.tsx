@@ -327,7 +327,8 @@ import GateTab, { NativeGatekeeperScreen as GatekeeperScreen } from "../(tabs)/g
 import type { SiteContext } from "@/lib/guest";
 import { requestGateVoiceEntry } from "@/lib/gate-voice-launch";
 import { apiFetch } from "@/lib/api";
-import { getToken } from "@/lib/auth";
+import { getToken, isAuthScopeCurrent } from "@/lib/auth";
+import * as pendingCheckInStorage from "@/lib/gate-check-in-pending";
 import { AskVVoiceProvider, useAskVVoiceSession } from "@/hooks/use-askv-voice-session";
 import GateAppShell from "@/components/gate/GateAppShell";
 import GateAskVStatus from "@/components/gate/GateAskVStatus";
@@ -369,6 +370,7 @@ function syntheticSavedVisit(path: string) {
 }
 beforeEach(() => {
   vi.clearAllMocks();
+  localStorage.clear();
   vi.mocked(apiFetch).mockImplementation(async path => syntheticSavedVisit(path));
   voiceFeature.enabled = false;
   captureAndUploadImageMock.mockReset();
@@ -1362,6 +1364,33 @@ describe("the iPhone Gate form with no connection", () => {
     expect(enqueueNativeOperationMock).not.toHaveBeenCalled();
   });
 
+  it("retains an unknown dispatched check-in across workspace remounts", async () => {
+    submitGatekeeperVisitMock.mockRejectedValue(new TypeError("Network request failed after commit"));
+    const fields={ "gate-first-name":"Pat", "gate-last-name":"Uncertain", "gate-vehicle-plate":"REMOUNT1" };
+    await typeCheckIn(fields);
+    await waitFor(()=>expect(firstByTestId("gate-entry-error").textContent).toMatch(/not verified|no verified receipt/i));
+    cleanup();
+    await typeCheckIn(fields);
+    await waitFor(()=>expect(firstByTestId("gate-entry-error").textContent).toMatch(/earlier check-in|original visit|Gate log/i));
+    expect(submitGatekeeperVisitMock).toHaveBeenCalledTimes(1);
+    expect(enqueueNativeOperationMock).not.toHaveBeenCalled();
+  });
+  it("retries only canonical GET for a known check-in receipt after remount", async () => {
+    submitGatekeeperVisitMock.mockResolvedValue({ok:true,visitId:88});
+    const fields={ "gate-first-name":"Pat", "gate-last-name":"Retained", "gate-vehicle-plate":"REMOUNT2" };
+    let available=false;
+    vi.mocked(apiFetch).mockImplementation(async path=>{
+      if(path==="/api/visits/88" && !available)throw new TypeError("Synthetic readback unavailable");
+      return syntheticSavedVisit(path);
+    });
+    await typeCheckIn(fields);
+    await waitFor(()=>expect(firstByTestId("gate-entry-error").textContent).toMatch(/not verified/i));
+    cleanup(); available=true;
+    await typeCheckIn(fields);
+    await waitFor(()=>expect(value("gate-first-name")).toBe(""));
+    expect(submitGatekeeperVisitMock).toHaveBeenCalledTimes(1);
+    expect(enqueueNativeOperationMock).not.toHaveBeenCalled();
+  });
   it("does not enqueue or repost when a dispatched check-in loses its response", async () => {
     submitGatekeeperVisitMock.mockRejectedValue(new TypeError("Network request failed after commit"));
     await typeCheckIn({ "gate-first-name":"Pat", "gate-last-name":"Uncertain", "gate-vehicle-plate":"LOST1" });
@@ -1640,12 +1669,36 @@ describe("V on the native iPhone Gate tab", () => {
   const hear = (id: string, transcript: string) => act(() => {
     voice.sessions[0].emit("transport_event", { type: "conversation.item.input_audio_transcription.completed", item_id: id, transcript });
   });
+  it.each(["account", "draft"])("clears a never-dispatched receipt when %s changes during its durable write", async change => {
+    await openGateWithV();
+    hear("visitor", LABELED);
+    await waitFor(()=>expect(session.checkInReview?.ready).toBe(true));
+    const original=pendingCheckInStorage.writePendingGateCheckIn;
+    let release!:()=>void;
+    const held=new Promise<void>(resolve=>{release=resolve;});
+    const write=vi.spyOn(pendingCheckInStorage,"writePendingGateCheckIn").mockImplementationOnce(async(key,value)=>{await original(key,value);await held;});
+    try {
+      const key=session.checkInReview!.key;
+      let outcome:Promise<unknown>;
+      act(()=>{outcome=confirmGateCheckIn(key).then(()=>null,error=>error);});
+      await waitFor(()=>expect(write).toHaveBeenCalledOnce());
+      if(change==="account")vi.mocked(isAuthScopeCurrent).mockReturnValue(false);
+      else fireEvent.change(firstByTestId("gate-company"),{target:{value:"Synthetic Corrected Company"}});
+      await act(async()=>{release();await outcome!;});
+      expect(submitGatekeeperVisitMock).not.toHaveBeenCalled();
+      expect(Object.keys(localStorage).filter(key=>key.startsWith("vndrly.gate-check-in."))).toEqual([]);
+      vi.mocked(isAuthScopeCurrent).mockReturnValue(true);
+      const corrected=gateCheckInReview(readGateVoiceDraft())!;
+      await act(async()=>{await confirmGateCheckIn(corrected.key);});
+      expect(submitGatekeeperVisitMock).toHaveBeenCalledOnce();
+    }finally{write.mockRestore();vi.mocked(isAuthScopeCurrent).mockReturnValue(true);}
+  });
   it("keeps the native AskV top edge available as Gate Entry and Gate Log go fullscreen", async () => {
     await openGateWithV({ shell: true, pickGate: false });
     const entry = firstByTestId("gate-entry-header");
     tap(entry.querySelector('[aria-label="Full screen"]') as HTMLElement);
     expect(await screen.findByTestId("gate-fullscreen-askv")).toBeTruthy();
-    expect(screen.getByTestId("gate-fullscreen-askv").querySelector('[aria-label="Stop AskV"]')).toBeTruthy();
+    expect(screen.getByTestId("gate-fullscreen-askv").querySelector('[aria-label="Finish speaking to AskV"]')).toBeTruthy();
     tap(firstByTestId("gate-card-switch-entry"));
     tap(firstByTestId("gate-log-search-toggle"));
     const search = await screen.findByTestId("gate-log-search") as HTMLInputElement;

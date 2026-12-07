@@ -1,6 +1,9 @@
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
 import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 import { Text, View } from "react-native";
+import { usePathname } from "expo-router";
+import { isGateVoicePage } from "@workspace/gate-booth";
+import { nativeAskVContextPath } from "@/lib/askv-context-path";
 import { Feather } from "@expo/vector-icons";
 import { useBrand } from "@/hooks/use-brand";
 import NotificationBell from "@/components/NotificationBell";
@@ -39,10 +42,12 @@ export default function GateHeaderActions({ count, onNotifications, voiceOnly = 
   const header = useGateHeaderActions();
   const brand = useBrand();
   const voice = useAskVVoiceSession();
+  const gatePage = isGateVoicePage(nativeAskVContextPath(usePathname()));
+  const canFinish = gatePage && (voice.finishingUtterance || (voice.state === "listening" && !voice.paused));
   const active = !voice.muted && ["connecting", "greeting", "listening", "thinking", "speaking", "wake-idle"].includes(voice.state);
   return <View testID="gate-header-actions" style={{ flexDirection: "row", alignItems: "center", flexShrink: 0, gap: 4 }}>
-    <Pressable accessibilityRole="button" accessibilityLabel={active ? "Stop AskV" : "Start AskV"}
-      accessibilityState={{ selected: active }} onPress={() => { if (voice.asleep) { voice.setPaused(false); return; } voice.setMuted(active); if (!active) void voice.startConversation(); }} testID="gate-header-askv"
+    <Pressable accessibilityRole="button" accessibilityLabel={canFinish ? "Finish speaking to AskV" : active ? "Stop AskV" : "Start AskV"}
+      accessibilityState={{ selected: active }} onPress={() => { if (voice.asleep) { voice.setPaused(false); return; } if (canFinish) { voice.finishUtterance(); return; } voice.setMuted(active); if (!active) void voice.startConversation(); }} testID="gate-header-askv"
       style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
       <AskVNavLogo active={active} size={40} />
       <Text style={{ fontSize: 9, color: brand.primary }}>{voice.state === "error" ? "Retry" : voice.asleep ? "asleep" : active ? voice.state : "Stopped"}</Text>

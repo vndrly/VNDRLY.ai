@@ -709,3 +709,59 @@ it("keeps one note operation identity through its readback and final confirmatio
   const last = JSON.parse(vi.mocked(fetch).mock.calls.at(-1)![1]!.body as string).arguments.operationId;
   expect(first).toMatch(/^[a-f0-9-]{36}$/i); expect(last).toBe(first);
 });
+it("finishes Gate audio without speech_stopped and processes its final transcript without closing", async()=>{
+ let draft:Record<string,unknown>={siteLocationId:9,gateStationId:"gate",entryRevision:0};
+ const saved=vi.fn();
+ const off=registerGateVoiceForm({read:()=>draft,saved,open:()=>{draft={...draft,silentCheckIn:true};},fillCheckIn:values=>{draft={...draft,...values};}});
+ const {result,unmount}=renderHook(useAskVRealtime);
+ try{
+  await act(async()=>result.current.startConversation(undefined,"/gate"));
+  let completion:Promise<boolean>;
+  act(()=>{completion=(result.current as any).finishUtterance();});
+  expect(env.sessions[0].options.transport.sent).toHaveBeenCalledWith(expect.objectContaining({type:"input_audio_buffer.commit"}));
+  expect(env.sessions[0].close).not.toHaveBeenCalled();
+  act(()=>env.handlers.transport_event({type:"input_audio_buffer.committed",item_id:"manual-final"}));
+  await act(async()=>{env.handlers.transport_event({type:"conversation.item.input_audio_transcription.completed",item_id:"manual-final",transcript:"Check in Ana Reed, Fixture Hauling, Oklahoma tag ABC123."});});
+  expect(await completion!).toBe(true);
+  expect(draft).toMatchObject({firstName:"Ana",lastName:"Reed",company:"Fixture Hauling",vehiclePlate:"ABC123",plateState:"OK"});
+  expect(saved).not.toHaveBeenCalled();expect(env.sessions[0].close).not.toHaveBeenCalled();
+ }finally{unmount();off();}
+});
+it("bounds manual Gate finish and closes the old connection against late confirmation",async()=>{
+ vi.useFakeTimers();
+ const {result,unmount}=renderHook(useAskVRealtime);
+ try{
+  await act(async()=>result.current.startConversation(undefined,"/gate"));
+  let pending!:Promise<boolean>;
+  act(()=>{pending=result.current.finishUtterance();});
+  expect(result.current.state).toBe("thinking");
+  await act(async()=>vi.advanceTimersByTimeAsync(59000));
+  expect(result.current.state).toBe("thinking");
+  await act(async()=>vi.advanceTimersByTimeAsync(1001));
+  expect(await pending).toBe(false);
+  expect(result.current.state).toBe("stopped");
+  expect(result.current.error).toContain("Nothing was submitted");
+  expect(env.sessions[0].close).toHaveBeenCalledOnce();
+  act(()=>env.handlers.transport_event({type:"conversation.item.input_audio_transcription.completed",item_id:"too-late",transcript:"Confirm"}));
+  expect(env.sessions[0].sendMessage).not.toHaveBeenCalled();
+ }finally{unmount();vi.useRealTimers();}
+});
+it("correlates manual Gate finish to its current audio item and commit error",async()=>{
+ const {result,unmount}=renderHook(useAskVRealtime);
+ try{
+  await act(async()=>result.current.startConversation(undefined,"/gate"));
+  act(()=>{
+   env.handlers.transport_event({type:"input_audio_buffer.committed",item_id:"older"});
+   env.handlers.transport_event({type:"input_audio_buffer.speech_started",item_id:"current"});
+  });
+  let pending!:Promise<boolean>,settled=false;
+  act(()=>{pending=result.current.finishUtterance().then(value=>{settled=true;return value;});});
+  const request=env.sessions[0].options.transport.sent.mock.calls.find((call:any[])=>call[0].type==="input_audio_buffer.commit")[0];
+  act(()=>env.handlers.transport_event({type:"error",error:{code:"input_audio_buffer_commit_empty",event_id:"stale-request"}}));
+  await act(async()=>env.handlers.transport_event({type:"conversation.item.input_audio_transcription.completed",item_id:"older",transcript:"Confirm"}));
+  expect(settled).toBe(false);expect(env.sessions[0].sendMessage).not.toHaveBeenCalled();
+  act(()=>env.handlers.transport_event({type:"error",error:{code:"input_audio_buffer_commit_empty",event_id:request.event_id}}));
+  expect(await pending).toBe(false);expect(result.current.state).toBe("listening");
+  expect(env.sessions[0].close).not.toHaveBeenCalled();
+ }finally{unmount();}
+});
