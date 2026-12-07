@@ -7,6 +7,7 @@ import { and, eq } from "drizzle-orm";
 import { db, usersTable, vendorsTable, userOrgMembershipsTable, workHubMeetingParticipantsTable, workHubMeetingOccurrencesTable, workHubCallsTable, workHubDevicesTable, workHubDeviceConnectionsTable } from "@workspace/db";
 import calls from "./workHubCalls";
 import { buildTestCookie } from "../test-utils/session";
+import { notifyUsers } from "./notifications";
 vi.mock("../work-hub/feature-access", () => ({ isWorkHubEnabled: async () => true }));
 vi.mock("./notifications", () => ({ notifyUsers: vi.fn(async () => undefined) }));
 const objects = vi.hoisted(() => new Map<string, { body: Buffer; contentType: string }>());
@@ -89,6 +90,20 @@ describe.skipIf(process.env.VNDRLY_TEST_DB_MODE !== "fresh-local")("internal cal
       speedDial: [recipientId],
     });
   });
+  it("prepares a private audio message without ringing and saves its clip once", async () => {
+    vi.mocked(notifyUsers).mockClear();
+    expect((await request(app).get("/work-hub/calls/voicemail-capability").set("Cookie", callerCookie)).body.directVoicemail).toBe(true);
+    const operationId=randomUUID();
+    const send=()=>request(app).post("/work-hub/calls").set("Cookie",callerCookie).send({recipientUserId:recipientId,operationId,delivery:"voicemail"});
+    const first=await send();expect(first.status).toBe(201);expect(first.body.status).toBe("voicemail");expect(first.body.endedAt).toBeTruthy();
+    expect(notifyUsers).not.toHaveBeenCalled();expect((await send()).body.id).toBe(first.body.id);
+    expect((await request(app).post("/work-hub/calls").set("Cookie",callerCookie).send({recipientUserId:foreignId,operationId:randomUUID(),delivery:"voicemail"})).status).toBe(403);
+    const clipId=randomUUID();const bytes=Buffer.alloc(128);Buffer.from([0x1a,0x45,0xdf,0xa3]).copy(bytes);
+    const upload=()=>request(app).post(`/work-hub/calls/${first.body.id}/voicemail`).set("Cookie",callerCookie).set("Content-Type","audio/webm").set("x-operation-id",clipId).set("x-duration-ms","3000").send(bytes);
+    expect((await upload()).status).toBe(201);expect((await upload()).status).toBe(200);
+    expect((await request(app).get(`/work-hub/voicemail/${clipId}/audio`).set("Cookie",foreignCookie)).status).toBe(404);
+    expect((await request(app).get(`/work-hub/voicemail/${clipId}/audio`).set("Cookie",recipientCookie)).status).toBe(200);
+  });
   it("stores voicemail once and denies caller and administrator playback/deletion", async () => {
     await request(app).put("/work-hub/calls/settings").set("Cookie", recipientCookie).send({ available: false, speedDial: [] });
     const call = await request(app).post("/work-hub/calls").set("Cookie", callerCookie).send({ recipientUserId: recipientId, operationId: randomUUID() });
@@ -107,3 +122,4 @@ describe.skipIf(process.env.VNDRLY_TEST_DB_MODE !== "fresh-local")("internal cal
     expect(persisted!.status).toBe("unavailable");
   });
 });
+

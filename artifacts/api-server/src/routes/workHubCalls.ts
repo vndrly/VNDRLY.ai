@@ -316,10 +316,11 @@ router.get("/work-hub/calls", async (req, res) => {
     }),
   );
 });
+router.get("/work-hub/calls/voicemail-capability", (_req,res) => res.json({ directVoicemail: true }));
 router.post("/work-hub/calls", async (req, res) => {
   const a = res.locals.callActor as Actor;
   const p = z
-    .object({ recipientUserId: z.number().int().positive(), operationId: uuid })
+    .object({ recipientUserId: z.number().int().positive(), operationId: uuid, delivery: z.literal("voicemail").optional() })
     .parse(req.body);
   const { owner, recipient } = await authorizedContact(a, p.recipientUserId);
   await expireCalls(a.userId, owner);
@@ -366,7 +367,7 @@ router.post("/work-hub/calls", async (req, res) => {
           ),
         )
         .limit(1);
-      const status =
+      const status = p.delivery === "voicemail" ? "voicemail" :
         settings?.available === false
           ? "unavailable"
           : busy
@@ -377,7 +378,7 @@ router.post("/work-hub/calls", async (req, res) => {
         .values({
           ownerOrgType: owner.type,
           ownerOrgId: owner.id,
-          title: `Internal call with ${recipient.displayName}`,
+          title: `${p.delivery === "voicemail" ? "Private audio message to" : "Internal call with"} ${recipient.displayName}`,
           timezone: "UTC",
           recordingAllowed: false,
           createdById: a.userId,
@@ -787,7 +788,7 @@ router.post(
     const contentType = (req.header("content-type") ?? "").split(";")[0]!;
     if (
       call.callerUserId !== a.userId ||
-      !["missed", "declined", "busy", "unavailable"].includes(call.status)
+      !["missed", "declined", "busy", "unavailable", "voicemail"].includes(call.status)
     )
       throw new WorkHubAccessError("forbidden");
     if (
@@ -1234,3 +1235,4 @@ router.use(
   },
 );
 export default router;
+
