@@ -18,6 +18,7 @@ internal sealed partial class WorkHubDesk
 
     private void InitializeConversationManagement()
     {
+        InitializeConversationWebTools();
         Bind("CommsNewChat", StartChatCreation);
         Bind("CommsDeleteChat", DeleteSelectedChat);
         commsTitle.MouseLeftButtonUp += async (sender,args) => { if (ConversationMode) await Run(RenameSelectedConversation); };
@@ -26,6 +27,8 @@ internal sealed partial class WorkHubDesk
 
     private void UpdateConversationControls()
     {
+        Find<WrapPanel>("CommsConversationTools").Visibility = ConversationMode ? Visibility.Visible : Visibility.Collapsed;
+        Find<Button>("CommsAddAttachment").Visibility = ConversationMode ? Visibility.Visible : Visibility.Collapsed;
         Find<FrameworkElement>("CommsConversationActions").Visibility = ConversationMode ? Visibility.Visible : Visibility.Collapsed;
         Find<Button>("CommsNewChat").Visibility = commsMode == "chats" ? Visibility.Visible : Visibility.Collapsed;
         Find<Button>("CommsDeleteChat").Visibility = commsMode == "chats" ? Visibility.Visible : Visibility.Collapsed;

@@ -34,6 +34,29 @@ function mount(chat = true) { return render(<QueryClientProvider client={new Que
 function mountSelected() { window.history.replaceState(null, "", "/work-hub/chat?channel=c1"); return mount(); }
 
 describe("Work Hub conversations", () => {
+  it("shares desktop tools and keeps the native draft synchronized without a review step", async () => {
+    window.history.replaceState(null, "", "/work-hub/conversation-bridge?channel=c1");
+    let receive: ((event: MessageEvent) => void) | undefined;
+    const postMessage = vi.fn();
+    const desktop = { postMessage, addEventListener: (_type: string, listener: typeof receive) => { receive = listener; }, removeEventListener: vi.fn() };
+    Object.defineProperty(window, "chrome", { configurable: true, value: { webview: desktop } });
+    const view = render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><CollaborationWorkspace chat conversationEmbedded /></QueryClientProvider>);
+    try {
+      await screen.findByText("Original message");
+      expect(postMessage).toHaveBeenCalledWith({ type: "conversation-ready", channel: "c1" });
+      const { act } = await import("@testing-library/react");
+      act(() => receive?.(new MessageEvent("message", { data: { type: "conversation-draft", channel: "other", body: "Wrong scope" } })));
+      expect((screen.getByRole("textbox", { name: "Message" }) as HTMLTextAreaElement).value).not.toBe("Wrong scope");
+      act(() => receive?.(new MessageEvent("message", { data: { type: "conversation-draft", channel: "c1", body: "Native draft" } })));
+      expect((screen.getByRole("textbox", { name: "Message" }) as HTMLTextAreaElement).value).toBe("Native draft");
+      fireEvent.change(screen.getByRole("textbox", { name: "Message" }), { target: { value: "Updated native draft" } });
+      expect(postMessage).toHaveBeenCalledWith({ type: "conversation-draft-changed", channel: "c1", body: "Updated native draft" });
+      for (const name of ["History", "Files", "Notes", "Receipts"]) expect(screen.getByRole("tab", { name })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Add attachment" })).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+      await waitFor(() => expect(postMessage).toHaveBeenCalledWith({ type: "conversation-draft-changed", channel: "c1", body: "" }));
+    } finally { view.unmount(); Reflect.deleteProperty(window, "chrome"); }
+  });
   it.each([
     ["read timeout", Object.assign(new Error("VNDRLY did not respond in time. Refresh to read the latest records."), { name: "RequestTimeoutError" }), null],
     ["other failure", new Error("Could not load channels."), "Could not load channels."],

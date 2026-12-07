@@ -4,11 +4,11 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { WorkHubMiniCardButton } from "@/components/work-hub/chrome";
 
 // Selection stays in memory; the existing Files pane requires an explicit Upload.
-export function ConversationAttachments({ onSelect, photosOnly = false }: { onSelect: (file: File) => void; photosOnly?: boolean }) {
+export function ConversationAttachments({ onSelect, photosOnly = false, initialOpen = false }: { onSelect: (file: File) => void; photosOnly?: boolean; initialOpen?: boolean }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const photoInput = useRef<HTMLInputElement>(null);
   const video = useRef<HTMLVideoElement>(null);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initialOpen);
   const [camera, setCamera] = useState(false);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");

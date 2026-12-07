@@ -12,6 +12,7 @@ import { DemoVisitRecordPage, demoVisitRecord } from "@/components/work-hub/visi
 import { trainingProgressMethod } from "@/lib/training-progress-experiment";
 import { Redirect, Switch, Route, Router as WouterRouter, useLocation, useRoute, useSearch } from "wouter";
 import { lazy, Suspense, useEffect } from "react";
+const ConversationBridge = lazy(() => import("@/pages/conversation-bridge"));
 const WorkHubCommunicationsPage = lazy(() => import("@/pages/work-hub-communications"));
 const WorkHubLibraryPage = lazy(() => import("@/pages/work-hub-library"));
 const PayrollPage = lazy(() => import("@/pages/payroll"));
@@ -626,7 +627,9 @@ function EmbeddedGateHeader() {
 }
 
 function AppWorkspace() {
+  const [conversationBridge] = useRoute("/work-hub/conversation-bridge");
   const [vWin] = useRoute(V_WIN_PATH);
+  if (conversationBridge) return <Suspense fallback={null}><ConversationBridge /></Suspense>;
   if (vWin) return <Suspense fallback={null}><VWinPage /></Suspense>;
   return (
     <>

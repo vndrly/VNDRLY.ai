@@ -317,6 +317,7 @@ internal sealed partial class WorkHubDesk
 
     private void ResetCommunicationsDetail()
     {
+        CloseConversationWebTools();
         ++conversationFormGeneration;
         UpdateConversationControls();
         commsDraft.IsReadOnly=false;

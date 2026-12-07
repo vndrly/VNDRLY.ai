@@ -3,6 +3,14 @@ import { afterEach, expect, it, vi } from "vitest";
 import { ConversationAttachments } from "./conversation-attachments";
 vi.mock("@/components/brand-pill-button", () => ({ default: ({ children, ...props }: any) => <button {...props}>{children}</button> }));
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+it("opens the same attachment choices when launched from the desktop plus", () => {
+  const selected = vi.fn();
+  render(<ConversationAttachments initialOpen onSelect={selected} />);
+  expect(screen.getByRole("button", { name: "Attach file" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Choose photo" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Take photo" })).toBeTruthy();
+  expect(selected).not.toHaveBeenCalled();
+});
 it("captures a synthetic camera frame as a JPEG and releases the camera", async () => {
   const stop = vi.fn(), drawImage = vi.fn(), selected = vi.fn();
   vi.stubGlobal("navigator", { mediaDevices: { getUserMedia: vi.fn().mockResolvedValue({ getTracks: () => [{ stop }] }) } });
