@@ -1,3 +1,5 @@
+import React from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { useAssistant } from "./use-assistant";
@@ -13,7 +15,9 @@ it("refreshes local onboarding progress when a typed assistant stream reports a 
     if (String(url).endsWith("/conversations")) return new Response(JSON.stringify({ id: 8 }), { status: 200 });
     return new Response('event: mutation\ndata: {"mutation":{"name":"complete_onboarding_step","refresh":["onboarding"]}}\n\nevent: done\ndata: {}\n\n', { status: 200 });
   }));
-  const { result } = renderHook(() => ({ assistant: useAssistant(), onboarding: useOnboardingProgress() }));
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+  const wrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  const { result } = renderHook(() => ({ assistant: useAssistant(), onboarding: useOnboardingProgress() }), { wrapper });
   await waitFor(() => expect(result.current.onboarding.progress?.currentStep).toBe("rates"));
   mocks.getMine.mockResolvedValue({ progress: { currentStep: "first-employee" } });
   await act(async () => { await result.current.assistant.send("Yes."); });

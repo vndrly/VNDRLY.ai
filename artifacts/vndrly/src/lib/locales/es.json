@@ -2047,7 +2047,6 @@
     "subtitle": "Todos los pings GPS registrados a través de los tickets de este empleado para el día seleccionado.",
     "date": "Fecha",
     "pings": "{{count}} pings",
-    "failed": "Falló",
     "legendTitle": "Leyenda del mapa",
     "legendHeading": "Rumbo",
     "legendRoute": "Línea sólida = ruta GPS",
@@ -5283,8 +5282,7 @@
     "expiringSoon": "Por vencer",
     "expired": "Vencido",
     "noExpiration": "Sin vencimiento",
-    "qrCaption": "Escanea para verificar con VNDRLY",
-    "loadFailed": "No se pudo cargar el carnet"
+    "qrCaption": "Escanea para verificar con VNDRLY"
   },
   "crewChanges": {
     "title": "Cambios de Cuadrilla",

@@ -2047,7 +2047,6 @@
     "subtitle": "All recorded GPS pings across this employee's tickets for the chosen day.",
     "date": "Date",
     "pings": "{{count}} pings",
-    "failed": "Failed",
     "legendTitle": "Map legend",
     "legendHeading": "Heading",
     "legendRoute": "Solid line = GPS route",
@@ -5283,8 +5282,7 @@
     "expiringSoon": "Expiring",
     "expired": "Expired",
     "noExpiration": "No expiration",
-    "qrCaption": "Scan to verify with VNDRLY",
-    "loadFailed": "Couldn't load compliance card"
+    "qrCaption": "Scan to verify with VNDRLY"
   },
   "crewChanges": {
     "title": "Crew Changes",
