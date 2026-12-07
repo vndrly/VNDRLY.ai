@@ -123,6 +123,10 @@ internal sealed class GlassWidget
         bevel = (Border)window.FindName("Bevel");
         dragArea = (Border)window.FindName("DragArea");
         assistantDock = (Border)window.FindName("AssistantDock");
+        if (GlassPreview("smoke")) {
+            assistantDock.Background = new SolidColorBrush(Color.FromArgb(54, 32, 32, 32));
+            assistantDock.SetResourceReference(Border.BorderBrushProperty, "WindowEdgeBrush");
+        }
         floatingAssistantHost = (Border)window.FindName("FloatingAssistantHost");
         assistantDockColumn = (ColumnDefinition)window.FindName("AssistantDockColumn");
         fullscreenButton = (Button)window.FindName("FullscreenButton");

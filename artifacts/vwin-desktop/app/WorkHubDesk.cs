@@ -720,7 +720,9 @@ internal sealed partial class WorkHubDesk
         if (preview != null) { primary = (Color)ColorConverter.ConvertFromString(preview); voice.Background = new SolidColorBrush(primary.Value); }
         var color = primary ?? Color.FromRgb(90, 148, 232);
         assistantLogo.Source = LoadAskVLogo(primary);
-        SetAccentBrush("WindowEdgeBrush", primary.HasValue ? Shade(color, 135) : Color.FromArgb(170, 150, 189, 243));
+        var smokePane = GlassWidget.GlassPreview("smoke");
+        var paneGlow = smokePane ? Color.FromRgb(150, 150, 150) : color;
+        SetAccentBrush("WindowEdgeBrush", smokePane ? Color.FromArgb(135, 165, 165, 165) : primary.HasValue ? Shade(color, 135) : Color.FromArgb(170, 150, 189, 243));
         SetAccentBrush("MapEdgeBrush", primary.HasValue ? Shade(color, 125) : Color.FromArgb(120, 157, 192, 221));
         SetAccentBrush("ControlEdgeBrush", primary.HasValue ? Shade(color, 112) : Color.FromArgb(105, 148, 185, 234));
         SetAccentBrush("SpotifyBrandBrush",color);
@@ -731,9 +733,9 @@ internal sealed partial class WorkHubDesk
         SetAccentBrush("TranscriptUserBrush", Shade(color, 181));
         SetAccentBrush("TranscriptAssistantBrush", Color.FromArgb(210, 70, 76, 83));
         var shadow = (System.Windows.Media.Effects.DropShadowEffect)Find<Border>("Pane").Effect;
-        shadow.Color = color;
-        workspaceWidget.SetScheduleShadow(color);
-        ((System.Windows.Media.Effects.DropShadowEffect)((Border)assistantWindow.FindName("Pane")).Effect).Color = color;
+        shadow.Color = paneGlow;
+        workspaceWidget.SetScheduleShadow(paneGlow);
+        ((System.Windows.Media.Effects.DropShadowEffect)((Border)assistantWindow.FindName("Pane")).Effect).Color = paneGlow;
     }
 
     private void SetAccentBrush(string key, Color color)
