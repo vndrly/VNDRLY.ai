@@ -1579,7 +1579,7 @@ function GatekeeperWorkspace() {
       return true;
     } catch (e) {
       if (responseReceived) return fail("Check-in not verified: " + (e instanceof Error ? e.message : "Readback failed") + ". Inspect the original visit; no duplicate will be sent.");
-      if (dispatched && (e as { status?: number })?.status === 401) { unverifiedCheckInRef.current = null; return fail(gateFailure(e, t("tickets.errorCheckIn"))); }
+      if (dispatched && [400, 401, 403, 404, 409, 422].includes((e as { status?: number })?.status ?? 0)) { unverifiedCheckInRef.current = null; return fail(gateFailure(e, t("tickets.errorCheckIn"))); }
       if (dispatched) return fail("Check-in not verified: the dispatched request returned no verified receipt. Inspect the Gate log before retrying; no duplicate was queued or sent.");
       unverifiedCheckInRef.current = null;
       if (!isAuthScopeCurrent(scope)) return fail("Your active account changed. The check-in was not verified.");

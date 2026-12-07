@@ -1350,6 +1350,18 @@ describe("the iPhone Gate form with no connection", () => {
     expect(firstByTestId("gate-checkout-88")).toBeTruthy();
   });
 
+  it("allows a corrected native button retry after a definitive 403 refusal", async () => {
+    submitGatekeeperVisitMock.mockRejectedValueOnce(Object.assign(new Error("Synthetic gate authorization refused"), {status:403})).mockResolvedValue({ok:true,visitId:88});
+    await typeCheckIn({ "gate-first-name":"Pat", "gate-last-name":"Refused", "gate-vehicle-plate":"RETRY1" });
+    await waitFor(()=>expect(firstByTestId("gate-entry-error").textContent).toBeTruthy());
+    expect(value("gate-first-name")).toBe("Pat");
+    expect(enqueueNativeOperationMock).not.toHaveBeenCalled();
+    tap(firstByTestId("check-in-btn"));
+    await waitFor(()=>expect(submitGatekeeperVisitMock).toHaveBeenCalledTimes(2));
+    await waitFor(()=>expect(value("gate-first-name")).toBe(""));
+    expect(enqueueNativeOperationMock).not.toHaveBeenCalled();
+  });
+
   it("does not enqueue or repost when a dispatched check-in loses its response", async () => {
     submitGatekeeperVisitMock.mockRejectedValue(new TypeError("Network request failed after commit"));
     await typeCheckIn({ "gate-first-name":"Pat", "gate-last-name":"Uncertain", "gate-vehicle-plate":"LOST1" });
