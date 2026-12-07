@@ -1,4 +1,5 @@
 import "@/components/work-hub/formatting.css";
+import "@/components/vwin-admin.css";
 import "@/pages/vendor-profile.css";
 import { embeddedGatePage } from "@/lib/gate-dashboard-session";
 import EmbeddedWorkspace from "@/components/work-hub/embedded-workspace";

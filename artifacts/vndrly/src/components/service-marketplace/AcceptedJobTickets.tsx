@@ -15,7 +15,7 @@ export default function AcceptedJobTickets({ offer }: { offer: MarketplaceJobOff
   const [error, setError] = useState(false);
   const operation = useRef<{ fingerprint: string; key: string } | null>(null);
   const locked = useRef(false);
-  return <section className="space-y-3 rounded border p-3" aria-label={t("jobOffers.jobTickets")}>
+  return <section className="vwin-job-tickets space-y-3 rounded border p-3" aria-label={t("jobOffers.jobTickets")}>
     <h4 className="font-semibold">{t("jobOffers.jobTickets")}</h4>
     <p>{t("jobOffers.ticketInheritance", { job: offer.id, afe: offer.afeReference ?? "—" })}</p>
     {tickets.isError && <p role="alert">{t("jobOffers.ticketFailed")}</p>}
@@ -23,7 +23,7 @@ export default function AcceptedJobTickets({ offer }: { offer: MarketplaceJobOff
       <a className="underline" href={`/tickets/${ticket.id}`}>#{ticket.id}</a> · {ticket.status.replaceAll("_", " ")}
       {ticket.scheduledStartAt && <> · {new Date(ticket.scheduledStartAt).toLocaleString()}</>}
     </li>)}</ul>
-    <form className="space-y-3" onSubmit={async (event) => {
+    <form className="vwin-form-stack space-y-3" onSubmit={async (event) => {
       event.preventDefault();
       if (locked.current) return;
       const from = Date.parse(start), to = Date.parse(end);
@@ -42,7 +42,7 @@ export default function AcceptedJobTickets({ offer }: { offer: MarketplaceJobOff
       } catch { setError(true); }
       finally { locked.current = false; setBusy(false); }
     }}>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="vwin-form-grid grid gap-3 sm:grid-cols-2">
         <label className="grid gap-1 text-sm">{t("jobOffers.ticketStart")}
           <input className="rounded border bg-background p-2" type="datetime-local" required value={start} disabled={busy} onChange={(event) => setStart(event.target.value)} />
         </label>

@@ -839,7 +839,7 @@ export default function VendorCatalog() {
             </>
           )}
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t">
+          <div className="vwin-catalog-footer flex items-center justify-end gap-2 pt-2 border-t">
             <span
               className="text-xs text-muted-foreground mr-auto"
               data-testid="text-selected-count"

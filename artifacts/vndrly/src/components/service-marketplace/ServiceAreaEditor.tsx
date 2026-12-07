@@ -164,7 +164,7 @@ export default function ServiceAreaEditor({
   };
   return (
     <fieldset
-      className="space-y-3 border rounded p-4"
+      className="vwin-service-area space-y-3 border rounded p-4"
       disabled={disabled || mutation.isPending || clear.isPending}
     >
       <legend className="px-1 font-semibold">
