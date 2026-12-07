@@ -69,6 +69,7 @@ type Live = {
   checkIn: ReturnType<typeof createSilentGateCheckIn>;
   prompts: ReturnType<typeof createGateVoicePrompter>;
   audioTurns: Map<string, boolean>;
+  transcriptWaits?: Map<string, ReturnType<typeof setTimeout>>;
   gateTranscript?: { itemId: string; text: string; trigger?: "in" | "out" };
   /** The operator's latest words, sent with a Gate action as its spoken approval. */
   heard?: { eventId: string; text: string };
@@ -252,6 +253,7 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
     // The drop log: every session that ends, or never connects, names its cause once.
     if (live.token && !live.abort.signal.aborted) recordAskVMetric({ token: live.token, sessionId: live.id }, live.ready ? "session_end" : "fallback", { durationMs: Date.now() - live.startedAt, reason });
     live.prompts.hush(); clearTimeout(live.idle);
+    live.transcriptWaits?.forEach(clearTimeout); live.transcriptWaits?.clear();
     live.abort.abort(); live.ready = false;
     try { live.sdk?.close(); } finally { stopStream(live.stream); live.stream = null; }
     const release = live.release; live.release = null;
@@ -328,7 +330,15 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
       if (!valid(live)) return;
       // The text engine declines overlapping sends. Keep spoken requests and
       // page prompts in order until the previous turn has finished.
+      const waitingSince = Date.now();
       while (valid(live) && assistantRef.current.streaming) {
+        if (Date.now() - waitingSince >= VOICE_TURN_LIMIT_MS) {
+          assistantRef.current.stopGeneration();
+          // Keep the final words visible; never send into an overlapping request or retry a tool automatically.
+          setError(`The previous request did not finish. Please retry: ${utterance}`);
+          writeState(live, "listening");
+          return;
+        }
         await new Promise(resolve => setTimeout(resolve, 75));
       }
       if (!valid(live)) return;
@@ -869,6 +879,33 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
         sdk.on("transport_event", event => {
           if (!valid(live)) return;
           transcriptCleanup.observe(event);
+          const itemId = typeof event.item_id === "string" ? event.item_id : "pending";
+          const transcriptionFailed = () => {
+            if (!valid(live) || pausedRef.current) return;
+            live.gateTranscript = undefined;
+            live.prompts.heard();
+            setError("I couldn't transcribe that. Please say it again.");
+            writeState(live, "listening");
+          };
+          if (event.type === "input_audio_buffer.speech_stopped" && !live.audioTurns.has(itemId)) {
+            const waits = live.transcriptWaits ??= new Map();
+            clearTimeout(waits.get(itemId));
+            waits.set(itemId, setTimeout(() => {
+              waits.delete(itemId);
+              // Once asked to repeat, this turn can no longer approve or mutate anything.
+              live.audioTurns.set(itemId, true);
+              transcriptionFailed();
+            }, VOICE_TURN_LIMIT_MS));
+          }
+          if (event.type === "conversation.item.input_audio_transcription.completed" || event.type === "conversation.item.input_audio_transcription.failed") {
+            clearTimeout(live.transcriptWaits?.get(itemId));
+            live.transcriptWaits?.delete(itemId);
+            // Some transports omit the item id on speech_stopped.
+            clearTimeout(live.transcriptWaits?.get("pending"));
+            live.transcriptWaits?.delete("pending");
+            if (event.type.endsWith(".failed")) { live.audioTurns.set(itemId, true); transcriptionFailed(); }
+            else setError(null);
+          }
           if (event.type === "conversation.item.input_audio_transcription.delta" && typeof event.item_id === "string" && typeof event.delta === "string" && isGateVoicePage(applicationContext().path)) {
             const previous = live.gateTranscript?.itemId === event.item_id ? live.gateTranscript : undefined;
             const text = ((previous?.text ?? "") + event.delta).slice(0, 128);

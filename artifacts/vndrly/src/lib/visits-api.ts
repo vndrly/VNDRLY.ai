@@ -137,6 +137,7 @@ async function jf<T>(
 }
 
 export type VisitorDetail = VisitorRow & {
+  checkInGateStationId?: string | null;
   checkInGateName?: string | null;
   checkOutGateName?: string | null;
   checkInWatchName?: string | null;
@@ -188,7 +189,7 @@ export const visitsApi = {
     overlap?: boolean;
     limit?: number;
     offset?: number;
-  }) => {
+  }, signal?: AbortSignal) => {
     const qs: string[] = [];
     if(params?.gateStationId)qs.push(`gateStationId=${encodeURIComponent(params.gateStationId)}`);
     if (params?.siteLocationId)
@@ -201,9 +202,10 @@ export const visitsApi = {
     if (params?.offset) qs.push(`offset=${params.offset}`);
     return jf<VisitorRow[]>(
       `/api/visits${qs.length ? `?${qs.join("&")}` : ""}`,
+      {signal},
     );
   },
-  get: (id: number) => jf<VisitorDetail>(`/api/visits/${id}`),
+  get: (id: number, signal?: AbortSignal) => jf<VisitorDetail>(`/api/visits/${id}`, {signal}),
   getSiteContext: (siteCode: string) =>
     jf<SiteContext>(`/api/visits/site-context/${encodeURIComponent(siteCode)}`),
   listAssignedGateSites: () =>

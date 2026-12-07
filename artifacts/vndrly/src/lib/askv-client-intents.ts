@@ -4,8 +4,9 @@ export type AskVClientIntent = {
 };
 import { executeStaffProfileSave, staffProfileSaveOptions, staffProfileDraft, executeStaffProfileDraft } from "./askv-staff-profile-save";
 import {readAskVFormControl, executeAskVFormControl} from "./askv-form-controls";
-import { gateLogViewPath, waitForGateLogView, waitForGateMapView } from "@workspace/gate-booth";
+import { gateLogViewPath, waitForGateLogView, waitForGateMapView, readGateVoiceDraft, subscribeGateVoiceDraft, gateCheckInReview, confirmGateCheckIn, openGateCheckIn } from "@workspace/gate-booth";
 import { readAskVPageContext, readAskVWebControls, subscribeAskVPageContext } from "./askv-page-context";
+import { V_WIN_SESSION_CHANGE } from "./v-win";
 
 /** Must stay equal to the server-emitted intent catalog. */
 export const ASKV_WEB_CLIENT_INTENT_NAMES = Object.freeze([
@@ -30,11 +31,86 @@ export function parseAskVClientIntent(output: string): AskVClientIntent | null {
 }
 
 let safetyDraft: Record<string, unknown> | null = null;
+let checkInReview: {key:string;scope:unknown;version:string|null;token:string;expires:number} | null = null;
+let checkInSaving = false;
+const sessionVersion=()=>{try{return localStorage.getItem(V_WIN_SESSION_CHANGE);}catch{return null;}};
+subscribeGateVoiceDraft(()=>{if(checkInReview && gateCheckInReview(readGateVoiceDraft())?.key!==checkInReview.key)checkInReview=null;});
 export function readAskVSafetyDraft() { return safetyDraft; }
 export function clearAskVClientDrafts() { safetyDraft = null; }
 
 /** Gate Map acknowledgement requires its rendered page, not just pushState. */
-export async function applyAskVClientIntentVerified(intent: AskVClientIntent) {
+export async function applyAskVClientIntentVerified(intent: AskVClientIntent): Promise<{ok:boolean;message:string;verified?:boolean}> {
+  if (intent.name === "focus_control" && intent.arguments?.controlId === "save-check-in" && window.location.pathname === "/gate") {
+    const value=intent.arguments.value;
+    const review=gateCheckInReview(readGateVoiceDraft());
+    if(checkInSaving || !review?.savable)return {ok:false,message:"Open the current Gate check-in form and choose its gate before saving."};
+    if(value==="review"){
+      checkInReview={key:review.key,scope:readGateVoiceDraft()?.actorScope,version:sessionVersion(),token:crypto.randomUUID(),expires:Date.now()+120000};
+      return {ok:true,message:`Review check-in: ${review.firstName} ${review.lastName}; company ${review.company}; ${review.plateState} ${review.vehiclePlate}. ${review.details.join(" ")} ${review.destinationName?`Destination: ${review.destinationName}.`:""} Nothing saved. Only after the user confirms, use confirm:${checkInReview.token}`};
+    }
+    if(!checkInReview || value!==`confirm:${checkInReview.token}` || checkInReview.key!==review.key || checkInReview.scope!==readGateVoiceDraft()?.actorScope || checkInReview.version!==sessionVersion() || checkInReview.expires<Date.now())return {ok:false,message:"Read the current check-in review and explicitly confirm its exact details first."};
+    checkInReview=null;checkInSaving=true;
+    try{const flags=await confirmGateCheckIn(review.key);return {ok:true,message:`Check-in saved by the Gate form.${flags?.length?` Flags: ${flags.join(", ")}.`:""}`};}
+    catch(error){return {ok:false,message:error instanceof Error?error.message:"Check-in was not verified. Check the current Gate record before retrying."};}
+    finally{checkInSaving=false;}
+  }
+  if (intent.name === "prefill_gate_visit" && intent.arguments?.mode !== "check-out") {
+    const startingVersion=sessionVersion();
+    const initialScope=readGateVoiceDraft()?.actorScope;
+    const current=()=>sessionVersion()===startingVersion && (initialScope===undefined || readGateVoiceDraft()?.actorScope===initialScope);
+    const mounted=()=>window.location.pathname==="/gate" && !!readGateVoiceDraft();
+    if(!mounted())await new Promise<void>(resolve=>{
+      const unsubscribe=subscribeGateVoiceDraft(()=>{if(mounted())finish();});
+      const finish=()=>{unsubscribe();clearTimeout(timer);resolve();};
+      const timer=setTimeout(finish,5000);
+    });
+    if(!mounted() || !current())return {ok:false,message:"The Gate check-in form or account changed. Nothing was filled or submitted."};
+    const requestId=crypto.randomUUID();
+    return new Promise<{ok:boolean;message:string}>(resolve=>{
+      const receive=(event:Event)=>{
+        if((event as CustomEvent).detail?.requestId!==requestId)return;
+        setTimeout(()=>{
+          if(!mounted() || !current())return finish({ok:false,message:"The check-in form or account changed before its visitor details could be verified."});
+          const draft=readGateVoiceDraft();
+          const values=intent.arguments?.values as Record<string,unknown> | undefined;
+          if(values && ["siteLocationId","gateStationId","firstName","lastName","company","vehiclePlate","plateState"].some(key=>values[key]!==undefined && String(draft?.[key]??"").trim().toUpperCase()!==String(values[key]).trim().toUpperCase()))
+            return finish({ok:false,message:"The current check-in form does not match the requested visitor or gate. Nothing was submitted."});
+          void applyAskVClientIntentVerified({name:"focus_control",arguments:{controlId:"save-check-in",value:"review"}}).then(finish);
+        },0);
+      };
+      const finish=(result:{ok:boolean;message:string})=>{window.removeEventListener("askv:gate-prefill-result",receive);clearTimeout(timer);resolve(result);};
+      const timer=setTimeout(()=>finish({ok:false,message:"The check-in form did not acknowledge the visitor details. Nothing was submitted."}),5000);
+      window.addEventListener("askv:gate-prefill-result",receive);
+      openGateCheckIn();
+      window.dispatchEvent(new CustomEvent("askv:gate-prefill",{detail:{...intent.arguments,requestId}}));
+    });
+  }
+  if (intent.name === "prefill_draft" && intent.arguments?.form === "gate-create") {
+    let values: Record<string, unknown>;
+    try { values = typeof intent.arguments.values === "string" ? JSON.parse(intent.arguments.values) : intent.arguments.values as Record<string, unknown>; }
+    catch { return {ok:false,message:"The gate draft is invalid. Nothing was saved."}; }
+    if (!values || typeof values !== "object" || Array.isArray(values)
+      || Object.keys(values).some(key=>!["siteId","name","latitude","longitude","address"].includes(key))
+      || (values.name !== undefined && (typeof values.name !== "string" || values.name.length>80))
+      || (values.address !== undefined && (typeof values.address !== "string" || values.address.length>500))
+      || (values.siteId !== undefined && (!Number.isSafeInteger(values.siteId) || Number(values.siteId)<=0))
+      || ["latitude","longitude"].some(key=>values[key]!==undefined && (typeof values[key]!=="number" || !Number.isFinite(values[key]) || Math.abs(Number(values[key]))>(key==="latitude"?90:180)))
+      || (values.address !== undefined && (values.latitude !== undefined || values.longitude !== undefined)))
+      return {ok:false,message:"The gate draft has unsupported or invalid fields. Nothing was saved."};
+    const requestId=crypto.randomUUID();
+    return new Promise<{ok:boolean;message:string}>(resolve=>{
+      const finish=(result:{ok:boolean;message:string})=>{clearTimeout(timer);window.removeEventListener("askv:gate-create-draft-result",receive);resolve(result);};
+      const receive=(event:Event)=>{
+        const reply=(event as CustomEvent).detail;
+        if(reply?.requestId!==requestId)return;
+        const missing=Array.isArray(reply.state?.missing)?reply.state.missing:[];
+        finish({ok:reply.ok===true,message:reply.ok===true?missing.length?`Gate draft updated. Still needed: ${missing.join(", ")}. Nothing saved.`:"Gate form filled and ready for review. Nothing saved.":String(reply.reason||"The gate form refused this draft. Nothing saved.")});
+      };
+      const timer=setTimeout(()=>finish({ok:false,message:"The gate form did not acknowledge the draft. Nothing was saved."}),5000);
+      window.addEventListener("askv:gate-create-draft-result",receive);
+      window.dispatchEvent(new CustomEvent("askv:gate-create-draft",{detail:{...values,requestId,target:"administration"}}));
+    });
+  }
   if (intent.name === "focus_control") {
     const matches = readAskVWebControls().filter(item => item.control.id === intent.arguments?.controlId);
     if (matches.length === 1 && !matches[0].control.disabled && readAskVFormControl(matches[0].element) && intent.arguments?.value !== undefined)
@@ -163,9 +239,16 @@ export function applyAskVClientIntent(intent: AskVClientIntent): { ok: boolean; 
 /** V/WIN can await this narrow bridge; unregistered web controls are never executed. */
 declare global {
   interface Window {
+    __vndrlyAskVGateScope?: () => string | null;
+    __vndrlyAskVClientIntent?: typeof applyAskVClientIntentVerified;
     __vndrlyAskVStaffControl?: (controlId: string, value: string) => Promise<{ok:boolean;message:string}>;
   }
 }
+if (typeof window !== "undefined") window.__vndrlyAskVClientIntent = applyAskVClientIntentVerified;
+if (typeof window !== "undefined") window.__vndrlyAskVGateScope = () => {
+  const draft=readGateVoiceDraft();
+  return draft ? JSON.stringify([sessionVersion(),window.location.pathname,draft.actorScope,draft.siteLocationId,draft.gateStationId]) : null;
+};
 if (typeof window !== "undefined") window.__vndrlyAskVStaffControl = async (controlId, value) => {
   const matches = readAskVWebControls().filter(item=>item.control.id === controlId);
   if (matches.length !== 1 || matches[0].control.disabled || !(staffProfileDraft(matches[0].element) || staffProfileSaveOptions(matches[0].element) || readAskVFormControl(matches[0].element))) return {ok:false,message:"That registered form control is unavailable in the current dialog."};

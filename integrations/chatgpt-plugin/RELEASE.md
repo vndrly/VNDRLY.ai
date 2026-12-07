@@ -1,3 +1,7 @@
+# VNDRLY plugin 1.23.9
+
+Matches the companion Ask V check-in repairs: canonical desktop form handoff, bounded transcription recovery, exact reviewed confirmation, and authorized saved-visit readback. Uncertain writes are not automatically replayed. Existing MCP tools, plugin identity, skills and grants are unchanged. Physical iPhone/iPad and Phone Link acceptance remain deferred. Package checks, submission and public availability are verified separately.
+
 # VNDRLY plugin 1.23.8
 
 Matches the four Ask V repairs: date-window workforce coverage with scoped continuation cursors; explicit inventory source completeness and projection limits; and reviewed site and poll controls in the companion web/V/WIN clients. A poll draft and publication require separate confirmations. Lost responses recover the original approved operation and verify canonical saved records. Client form controls do not imply arbitrary form execution inside ChatGPT. Existing plugin identity and grants are unchanged. Physical iPhone/iPad and Phone Link acceptance remain deferred; source validation, submission and public availability have separate evidence.

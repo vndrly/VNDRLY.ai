@@ -279,6 +279,36 @@ describe("SDK-backed AskV", () => {
       expect(session.interrupt).toHaveBeenCalledOnce();
     } finally { unregister(); }
   });
+  it("starts from the Gate button, fills a complete spoken visitor and saves only on the review Confirm", async () => {
+    fake.path = "/gate";
+    let draft: Record<string, unknown> = { voiceMode: "check-in", siteLocationId: 9, gateStationId: "synthetic-gate", entryRevision: 0 };
+    const confirm = vi.fn(async () => { draft = { siteLocationId: 9, gateStationId: "synthetic-gate", entryRevision: 1 }; });
+    const unregister = registerGateVoiceForm({
+      read: () => draft, saved: vi.fn(), open: vi.fn(),
+      fillCheckIn: values => { draft = { ...draft, ...values, silentCheckIn: true }; }, confirmCheckIn: confirm,
+    });
+    vi.useFakeTimers(CLOCK);
+    try {
+      const { result } = renderHook(useAskVVoiceSession, { wrapper });
+      // This is the Gate button's provider entry point; transport and save remain synthetic.
+      await act(async () => result.current.startConversation(undefined, undefined, { gateFocus: true }));
+      const session = fake.sessions[0];
+      act(() => {
+        session.emit("transport_event", { type: "input_audio_buffer.speech_started", item_id: "visitor" });
+        session.emit("transport_event", { type: "input_audio_buffer.speech_stopped", item_id: "visitor" });
+        session.emit("transport_event", { type: "conversation.item.input_audio_transcription.completed", item_id: "visitor", transcript: "First name Maya, last name Stone, company Red Rock, tag ABC123, state Oklahoma." });
+      });
+      await later(1300);
+      expect(draft).toMatchObject({ firstName: "Maya", lastName: "Stone", company: "Red Rock", vehiclePlate: "ABC123", plateState: "OK" });
+      expect(result.current.checkInReview).toMatchObject({ firstName: "Maya", lastName: "Stone", company: "Red Rock", vehiclePlate: "ABC123", plateState: "OK", ready: true });
+      expect(confirm).not.toHaveBeenCalled();
+      await act(async () => result.current.confirmCheckIn(result.current.checkInReview!.key));
+      expect(confirm).toHaveBeenCalledOnce();
+      expect(result.current.checkInReview).toBeNull();
+      expect(fake.typedSend).not.toHaveBeenCalled();
+      expect(fake.track.stop).not.toHaveBeenCalled();
+    } finally { vi.useRealTimers(); unregister(); }
+  });
   it("previews conversational details and accepts a single confirmation from voice or tap", async () => {
     fake.path = "/gate";
     let draft: Record<string, unknown> = { siteLocationId: 9, gateStationId: "selected-gate", entryRevision: 0 };
@@ -1127,6 +1157,83 @@ describe("SDK-backed AskV", () => {
       expect(fake.speak).toHaveBeenCalledWith("I didn't get that. Please say it again.", "en-US", true);
       expect(metrics()).toContainEqual(expect.objectContaining({ event: "turn", reason: "timeout" }));
       expect(fake.typedSend).toHaveBeenNthCalledWith(2, "Which gate is open?", "ios_voice", undefined, true);
+    } finally { vi.useRealTimers(); }
+  });
+  it("recovers a failed final transcript without submitting partial words", async () => {
+    const { result } = renderHook(useAskVVoiceSession, { wrapper });
+    await act(async () => result.current.startConversation());
+    act(() => {
+      fake.sessions[0].emit("transport_event", { type: "input_audio_buffer.speech_stopped", item_id: "failed" });
+      fake.sessions[0].emit("transport_event", { type: "conversation.item.input_audio_transcription.failed", item_id: "failed" });
+    });
+    expect(result.current.state).toBe("listening");
+    expect(result.current.error).toBe("I couldn't transcribe that. Please say it again.");
+    expect(fake.typedSend).not.toHaveBeenCalled();
+  });
+  it("expires a missing final transcript so late words cannot become a second request", async () => {
+    vi.useFakeTimers(CLOCK);
+    try {
+      const { result } = renderHook(useAskVVoiceSession, { wrapper });
+      await act(async () => result.current.startConversation());
+      act(() => fake.sessions[0].emit("transport_event", { type: "input_audio_buffer.speech_stopped", item_id: "late" }));
+      await later(60_000);
+      expect(result.current.state).toBe("listening");
+      expect(result.current.error).toBe("I couldn't transcribe that. Please say it again.");
+      expect(fake.typedSend).not.toHaveBeenCalled();
+      for (let i = 0; i < 2; i++) act(() => fake.sessions[0].emit("transport_event", { type: "conversation.item.input_audio_transcription.completed", item_id: "late", transcript: "Who is on shift?" }));
+      await flush();
+      expect(fake.typedSend).not.toHaveBeenCalled();
+    } finally { vi.useRealTimers(); }
+  });
+  it("does not save a late Confirm after its transcription timeout", async () => {
+    vi.useFakeTimers(CLOCK);
+    fake.path = "/gate";
+    let draft: Record<string, unknown> = { siteLocationId: 9, gateStationId: "gate", entryRevision: 0, silentCheckIn: true };
+    const confirm = vi.fn(async () => {});
+    const unregister = registerGateVoiceForm({ read: () => draft, saved: vi.fn(), open: vi.fn(), fillCheckIn: values => { draft = { ...draft, ...values }; }, confirmCheckIn: confirm });
+    try {
+      const { result } = renderHook(useAskVVoiceSession, { wrapper });
+      await act(async () => result.current.startConversation());
+      const emit = (event: Record<string, unknown>) => act(() => fake.sessions[0].emit("transport_event", event));
+      emit({ type: "conversation.item.input_audio_transcription.completed", item_id: "visitor", transcript: "Check in Maya Stone, Red Rock, Oklahoma tag ABC123." });
+      await later(1300);
+      expect(result.current.checkInReview?.ready).toBe(true);
+      emit({ type: "input_audio_buffer.speech_stopped", item_id: "approval" });
+      await later(60_000);
+      act(() => result.current.setPaused(false));
+      emit({ type: "conversation.item.input_audio_transcription.completed", item_id: "approval", transcript: "Confirm." });
+      await flush();
+      expect(confirm).not.toHaveBeenCalled();
+    } finally { vi.useRealTimers(); unregister(); }
+  });
+  it("does not time out ongoing speech or report a transcription failure after stop", async () => {
+    vi.useFakeTimers(CLOCK);
+    try {
+      const { result } = renderHook(useAskVVoiceSession, { wrapper });
+      await act(async () => result.current.startConversation());
+      act(() => fake.sessions[0].emit("transport_event", { type: "input_audio_buffer.speech_started", item_id: "long" }));
+      await later(60_000);
+      expect(result.current.error).toBeNull();
+      expect(fake.typedSend).not.toHaveBeenCalled();
+      act(() => fake.sessions[0].emit("transport_event", { type: "input_audio_buffer.speech_stopped", item_id: "long" }));
+      await act(async () => result.current.stop());
+      await later(60_000);
+      expect(result.current.state).toBe("stopped");
+      expect(result.current.error).toBeNull();
+    } finally { vi.useRealTimers(); }
+  });
+  it("bounds a spoken turn waiting behind a stuck text stream", async () => {
+    vi.useFakeTimers(CLOCK);
+    try {
+      fake.typedStreaming = true;
+      const { result } = renderHook(useAskVVoiceSession, { wrapper });
+      await act(async () => result.current.startConversation());
+      act(() => fake.sessions[0].emit("transport_event", { type: "conversation.item.input_audio_transcription.completed", item_id: "queued", transcript: "Who is on shift?" }));
+      await flush();
+      await later(60_000);
+      expect(fake.stopGeneration).toHaveBeenCalledOnce();
+      expect(fake.typedSend).not.toHaveBeenCalled();
+      expect(result.current.error).toContain("Who is on shift?");
     } finally { vi.useRealTimers(); }
   });
   it("shows thinking, not listening, while an answer is still being worked on", async () => {

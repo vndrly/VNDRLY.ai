@@ -3029,6 +3029,7 @@ router.get("/visits/:id", async (req, res): Promise<void> => {
     ...detail,
     plateState: normalizePlateState(detail.plateState),
     checkInGateName: entry?.gateName ?? null,
+    checkInGateStationId: inGate,
     checkOutGateName: exit?.gateName ?? null,
     checkInWatchName: entry?.watchName ?? null,
     checkOutWatchName: exit?.watchName ?? null,

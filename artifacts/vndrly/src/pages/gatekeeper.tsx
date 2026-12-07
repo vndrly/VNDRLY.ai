@@ -667,6 +667,8 @@ function GatekeeperWorkspace() {
   // Why the last check-in was not saved, so AskV can say it aloud.
   const gateSubmitFailureRef = useRef("");
   const gateSavedFlagsRef = useRef<string[]>([]);
+  const gateSavedVisitRef = useRef<number | null>(null);
+  const unknownCheckIns = useRef(new Set<string>());
   const activeVisitsRef = useRef(activeVisits);
   const translateRef = useRef(t);
   entryDraftRef.current = entryDraft;
@@ -721,7 +723,7 @@ function GatekeeperWorkspace() {
   applyEntryDraftRef.current = applyEntryDraft;
   useEffect(() => {
     const listener = (event: Event) => {
-      const detail = (event as CustomEvent<{ mode?: string; values?: Record<string, unknown>; matches?: Array<{ id?: unknown }>; missing?: unknown[] }>).detail;
+      const detail = (event as CustomEvent<{ requestId?: string; mode?: string; values?: Record<string, unknown>; matches?: Array<{ id?: unknown }>; missing?: unknown[] }>).detail;
       if (!detail) return;
       const values = detail.values ?? {};
       if (typeof values.siteLocationId === "number" && Number.isSafeInteger(values.siteLocationId)) {
@@ -767,6 +769,10 @@ function GatekeeperWorkspace() {
         setVoiceCheckInPending((detail.missing ?? []).length === 0);
       }
       setError(null);
+      if (typeof detail.requestId === "string") {
+        const requestId=detail.requestId;
+        queueMicrotask(()=>window.dispatchEvent(new CustomEvent("askv:gate-prefill-result",{detail:{requestId}})));
+      }
     };
     window.addEventListener("askv:gate-prefill", listener);
     return () => window.removeEventListener("askv:gate-prefill", listener);
@@ -1296,6 +1302,7 @@ function GatekeeperWorkspace() {
   useEffect(() => registerGateVoiceForm({
     read: () => ({
       ...entryDraftRef.current,
+      actorScope: JSON.stringify([user?.userId,user?.activeMembershipId,user?.vendorId,user?.partnerId]),
       ...readCheckInDestination(),
       entryRevision: entryRevision.current,
       silentCheckIn: silentEntry.current,
@@ -1368,18 +1375,31 @@ function GatekeeperWorkspace() {
       setVoiceCheckInPending(false);
     },
     confirmCheckIn: async reviewKey => {
+      const scope=JSON.stringify([user?.userId,user?.activeMembershipId,user?.vendorId,user?.partnerId]);
+      const sessionVersion=()=>{try{return localStorage.getItem("vndrly:v-win:session-change");}catch{return null;}};
+      const version=sessionVersion();
       if (gateCheckInReview(readGateVoiceDraft())?.key !== reviewKey) throw new Error("The check-in changed. Review it before confirming.");
+      if(readGateVoiceDraft()?.actorScope!==scope)throw new Error("The account changed. Review the current check-in before confirming.");
       await waitForGateCapture();
-      if (gateCheckInReview(readGateVoiceDraft())?.key !== reviewKey) throw new Error("The check-in changed. Review it before confirming.");
+      if (gateCheckInReview(readGateVoiceDraft())?.key !== reviewKey || readGateVoiceDraft()?.actorScope!==scope || sessionVersion()!==version) throw new Error("The check-in or account changed. Review it before confirming.");
+      const expected={...entryDraftRef.current,siteLocationId:voiceSiteRef.current,gateStationId:readGateVoiceDraft()?.gateStationId};
+      gateSavedVisitRef.current=null;
       if (!await submitGateRef.current?.()) throw new Error(gateSubmitFailureRef.current || "Check-in could not be saved. Review the Gate form.");
-      return gateSavedFlagsRef.current;
+      const id=gateSavedVisitRef.current;
+      const flags=[...gateSavedFlagsRef.current];
+      if(!id)throw new Error("Check-in is queued on this device; a live saved record is not verified yet.");
+      const record=await visitsApi.get(id,AbortSignal.timeout(15000));
+      if(readGateVoiceDraft()?.actorScope!==scope || sessionVersion()!==version || record.id!==id || record.siteLocationId!==expected.siteLocationId || record.checkInGateStationId!==expected.gateStationId
+        || ["firstName","lastName","company","vehiclePlate","plateState"].some(key=>String(record[key as keyof typeof record]??"").trim()!==String(expected[key as keyof typeof expected]??"").trim())
+        || record.checkOutTime)throw new Error("The saved check-in could not be verified against the reviewed visitor. Check the original record before retrying.");
+      return flags;
     },
     chooseGate: id => {
       setGateLocationId(id);
       if (site.data) saveGateSelection(user, site.data.site.id, id);
     },
     cancel: () => resetVoiceDraftRef.current(),
-  }), [entryCategory, origin?.latitude, origin?.longitude, platePhotoUrl, selectedGateLocation?.id, selectedGateLocation?.name, site.data?.site.name, selectedHost, vehiclePhotoUrl, captureImages, visibleCard, voiceCheckoutMatches]);
+  }), [user?.userId,user?.activeMembershipId,user?.vendorId,user?.partnerId,entryCategory, origin?.latitude, origin?.longitude, platePhotoUrl, selectedGateLocation?.id, selectedGateLocation?.name, site.data?.site.name, selectedHost, vehiclePhotoUrl, captureImages, visibleCard, voiceCheckoutMatches]);
   useEffect(() => notifyGateVoiceDraftChanged(), [gateLocations.data?.stations, entryCategory, entryDraft, selectedDestination.destinationId, selectedDestination.destinationName, selectedDestination.destinationNeedsReview, origin?.latitude, origin?.longitude, platePhotoUrl, selectedGateLocation?.id, selectedHost, site.data?.site.id, vehiclePhotoUrl, captureImages]);
 
   const usePreviousPlateDetails = () => {
@@ -1503,12 +1523,22 @@ function GatekeeperWorkspace() {
     const statedDestination = destination.destinationNeedsReview && destination.destinationName
       ? "Destination stated: " + destination.destinationName : "";
     const savedNotes = [notes.trim(), statedDestination].filter(Boolean).join("\n").slice(0, MAX_VISIT_NOTES_LENGTH);
+    const actor=readGateVoiceDraft()?.actorScope;
+    const draftKey=JSON.stringify(entryDraftRef.current);
+    const fingerprint=JSON.stringify([actor,context.site.id,selectedGateLocation?.id,draftKey,savedNotes]);
+    if(unknownCheckIns.current.has(fingerprint))return fail("The earlier check-in result is unknown. Inspect the original Gate record before retrying; no duplicate request was sent.");
     setPlateStateError(null);
     gateSaveInFlightRef.current = true;
     setBusy(true);
     setError(null);
+    let dispatched=false;
     try {
+      // Only a failed read before dispatch can prove this attempt sent no save.
+      await visitsApi.list({siteLocationId:context.site.id,gateStationId:selectedGateLocation?.id,activeOnly:true,limit:1},AbortSignal.timeout(15000));
+      if(readGateVoiceDraft()?.actorScope!==actor || JSON.stringify(entryDraftRef.current)!==draftKey)
+        return fail("The account or check-in changed before saving. Review the current form first.");
       const minutes = Number.parseInt(duration, 10);
+      dispatched=true;
       const savedVisit = await visitsApi.gateCheckIn({
         firstName: firstName.trim(),
         lastName: lastName.trim(),
@@ -1529,6 +1559,8 @@ function GatekeeperWorkspace() {
         gateStationId: selectedGateLocation?.id,
         destinationId: destination.destinationId,
       }, AbortSignal.timeout(GATE_SAVE_TIMEOUT_MS));
+      if(!Number.isSafeInteger(savedVisit?.id) || savedVisit.id<=0)throw new Error("The server did not return a saved check-in record.");
+      gateSavedVisitRef.current=savedVisit.id;
       gateSavedFlagsRef.current = gateReviewReasons(savedVisit ?? {});
       resetEntry();
       setVoiceResponse(null);
@@ -1543,6 +1575,7 @@ function GatekeeperWorkspace() {
     } catch (reason) {
       // Never "HTTP 500" or "Failed to fetch" on the form.
       if (!user || !isGateOffline(reason)) return fail(plainGateError(reason, t("gatekeeper.checkInFailed")));
+      if(dispatched){unknownCheckIns.current.add(fingerprint);return fail("The check-in request was interrupted and its saved result is unknown. Inspect the original Gate record before retrying; it was not queued again.");}
       // No connection never stops a check-in: it is kept on this computer and uploads, flagged, when the connection returns.
       try {
         await saveGateOfflineEntry(user, {

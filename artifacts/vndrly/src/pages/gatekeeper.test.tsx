@@ -8,6 +8,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ASKV_NATURAL_VOICE_FLAG } from "@/lib/askv-natural-voice";
+import { applyAskVClientIntentVerified } from "@/lib/askv-client-intents";
 
 const api = vi.hoisted(() => ({
   gateCheckIn: vi.fn(),
@@ -244,7 +245,7 @@ beforeEach(() => {
   liveMonitor.flash = null;
   locale.spanish = false;
   api.list.mockResolvedValue([]);
-  api.get.mockImplementation(async (id: number) => recentVisit({ id, checkOutTime: null }));
+  api.get.mockImplementation(async (id: number) => recentVisit({ id, ...(api.gateCheckIn.mock.calls.at(-1)?.[0] ?? {}), checkInGateStationId:api.gateCheckIn.mock.calls.at(-1)?.[0]?.gateStationId, checkOutTime: null }));
   api.listAllVisits.mockResolvedValue([]);
   api.listAssignedGateSites.mockResolvedValue({
     sites: [ASSIGNED_SITE],
@@ -622,6 +623,62 @@ describe("GatekeeperPage plate state", () => {
     fireEvent.click(button);
     await waitFor(() => expect(api.gateCheckIn).toHaveBeenCalledTimes(2));
     expect(api.gateCheckIn).toHaveBeenNthCalledWith(2, expect.objectContaining({ firstName: "Sam", lastName: "Reed", vehiclePlate: "ZYX456", plateState: "TX", company: "New Company Freight" }), expect.any(AbortSignal));
+  });
+  it("awaits canonical readback after a button-started spoken check-in before confirming success", async () => {
+    window.history.replaceState(null,"","/gate");
+    renderPage();
+    const button=await screen.findByTestId("button-gate-check-in") as HTMLButtonElement;
+    await waitFor(()=>expect(button.disabled).toBe(false));
+    const focus=createSilentGateCheckIn({normalizePlateState,parseSpokenPlateState});
+    act(()=>{focus.hear({path:"/gate",gateDraft:readGateVoiceDraft()},"V, check in Ana Reed, Fixture Hauling, Oklahoma tag ABC 123.");});
+    let complete!:(value:any)=>void;
+    api.get.mockImplementationOnce(()=>new Promise(resolve=>{complete=resolve;}));
+    const presented=await applyAskVClientIntentVerified({name:"focus_control",arguments:{controlId:"save-check-in",value:"review"}});
+    expect(presented.ok).toBe(true);
+    const confirmation=presented.message.match(/confirm:[a-f0-9-]+/)![0];
+    let settled=false;let saved:Promise<any>;
+    await act(async()=>{saved=applyAskVClientIntentVerified({name:"focus_control",arguments:{controlId:"save-check-in",value:confirmation}}).then(result=>{settled=true;return result;});});
+    expect(api.gateCheckIn).toHaveBeenCalledOnce();
+    expect(api.get).toHaveBeenCalledWith(88,expect.any(AbortSignal));
+    expect(settled).toBe(false);
+    await act(async()=>{complete({id:88,...api.gateCheckIn.mock.calls[0][0],checkInGateStationId:api.gateCheckIn.mock.calls[0][0].gateStationId,checkOutTime:null});});
+    expect(await saved!).toMatchObject({ok:true});
+    expect(api.gateCheckIn).toHaveBeenCalledOnce();
+  });
+  it("fills the actual mounted check-in through the desktop intent and returns its review without saving", async () => {
+    window.history.replaceState(null,"","/gate");
+    renderPage();
+    const button=await screen.findByTestId("button-gate-check-in") as HTMLButtonElement;
+    await waitFor(()=>expect(button.disabled).toBe(false));
+    let result:any;
+    await act(async()=>{result=await window.__vndrlyAskVClientIntent!({name:"prefill_gate_visit",arguments:{mode:"check-in",values:{firstName:"Ana",lastName:"Reed",company:"Fixture Hauling",vehiclePlate:"ABC123",plateState:"OK"},missing:[]}});});
+    expect(result).toMatchObject({ok:true,message:expect.stringContaining("Ana Reed")});
+    expect(result.message).toMatch(/confirm:[a-f0-9-]+/);
+    expect(readGateVoiceDraft()).toMatchObject({firstName:"Ana",lastName:"Reed",vehiclePlate:"ABC123",silentCheckIn:true});
+    expect(api.gateCheckIn).not.toHaveBeenCalled();
+  });
+  it("does not queue or repost a check-in when its POST response is lost", async () => {
+    renderPage();const button=await screen.findByTestId("button-gate-check-in") as HTMLButtonElement;
+    await waitFor(()=>expect(button.disabled).toBe(false));
+    api.gateCheckIn.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    fireEvent.click(button);await waitFor(()=>expect(api.gateCheckIn).toHaveBeenCalledOnce());
+    await waitFor(()=>expect(button.disabled).toBe(false));
+    expect(offlineStore.entries).toHaveLength(0);
+    fireEvent.click(button);await new Promise(resolve=>setTimeout(resolve,0));
+    expect(api.gateCheckIn).toHaveBeenCalledOnce();
+  });
+  it("does not confirm success when the saved record belongs to a different gate", async () => {
+    window.history.replaceState(null,"","/gate");renderPage();
+    const button=await screen.findByTestId("button-gate-check-in") as HTMLButtonElement;
+    await waitFor(()=>expect(button.disabled).toBe(false));
+    const focus=createSilentGateCheckIn({normalizePlateState,parseSpokenPlateState});
+    act(()=>{focus.hear({path:"/gate",gateDraft:readGateVoiceDraft()},"V, check in Ana Reed, Fixture Hauling, Oklahoma tag ABC 123.");});
+    api.get.mockImplementationOnce(async()=>({id:88,...api.gateCheckIn.mock.calls[0][0],checkInGateStationId:"different-gate",checkOutTime:null}));
+    const review=await applyAskVClientIntentVerified({name:"focus_control",arguments:{controlId:"save-check-in",value:"review"}});
+    let result:any;
+    await act(async()=>{result=await applyAskVClientIntentVerified({name:"focus_control",arguments:{controlId:"save-check-in",value:review.message.match(/confirm:[a-f0-9-]+/)![0]}});});
+    expect(result).toMatchObject({ok:false,message:expect.stringContaining("could not be verified")});
+    expect(api.gateCheckIn).toHaveBeenCalledOnce();
   });
   it("saves the exact reviewed draft through the normal Gate save and rejects an old review", async () => {
     renderPage();
@@ -1448,7 +1505,7 @@ describe("the Gate with no connection", () => {
     await waitFor(() => expect((screen.getByTestId("button-gate-check-in") as HTMLButtonElement).disabled).toBe(false));
   };
   it("saves a check-in on this computer instead of refusing it, and lets that visitor be checked out", async () => {
-    api.gateCheckIn.mockRejectedValue(new TypeError("Failed to fetch"));
+    api.list.mockRejectedValue(new TypeError("Failed to fetch"));
     renderPage();
     await fill();
     fireEvent.click(screen.getByTestId("button-gate-check-in"));
@@ -1476,7 +1533,7 @@ describe("the Gate with no connection", () => {
     await waitFor(() => expect((screen.getByTestId("button-gate-check-in") as HTMLButtonElement).disabled).toBe(false));
   });
   it("saves a missing-name check-in too: a missing detail is flagged later, never refused", async () => {
-    api.gateCheckIn.mockRejectedValue(new TypeError("Failed to fetch"));
+    api.list.mockRejectedValue(new TypeError("Failed to fetch"));
     renderPage();
     await screen.findByTestId("input-gate-plate");
     await waitFor(() => expect((screen.getByTestId("button-gate-check-in") as HTMLButtonElement).disabled).toBe(false));
@@ -1487,11 +1544,11 @@ describe("the Gate with no connection", () => {
   });
   it("shows the storage failure and keeps the form when this browser cannot save it", async () => {
     offlineStore.fail = true;
-    api.gateCheckIn.mockRejectedValue(new TypeError("Failed to fetch"));
+    api.list.mockRejectedValue(new TypeError("Failed to fetch"));
     renderPage();
     await fill();
     fireEvent.click(screen.getByTestId("button-gate-check-in"));
-    await waitFor(() => expect((screen.getByTestId("button-gate-check-in") as HTMLButtonElement).disabled).toBe(false)); expect(api.gateCheckIn).toHaveBeenCalledTimes(1); expect((await screen.findByRole("alert")).textContent).toBe("gatekeeper.offlineStorageError");
+    await waitFor(() => expect((screen.getByTestId("button-gate-check-in") as HTMLButtonElement).disabled).toBe(false)); expect(api.gateCheckIn).not.toHaveBeenCalled(); expect((await screen.findByRole("alert")).textContent).toBe("gatekeeper.offlineStorageError");
     expect(screen.queryByTestId("gate-offline-saved")).toBeNull();
     expect((screen.getByTestId("input-gate-first-name") as HTMLInputElement).value).toBe("Jordan");
   });

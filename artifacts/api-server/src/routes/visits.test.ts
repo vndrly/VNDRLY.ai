@@ -2754,6 +2754,7 @@ describe("GET /api/visits/:id (staff detail)", () => {
     expectStatus(res, 200);
     expect(res.body).toMatchObject({
       checkInGateName: "North gate", checkInWatchName: "Morgan Ellis",
+      checkInGateStationId: "11111111-1111-4111-8111-111111111111",
       checkOutGateName: "South gate", checkOutWatchName: "Casey Lane",
     });
     expect(res.body).not.toHaveProperty("checkOutGpsEvidence");

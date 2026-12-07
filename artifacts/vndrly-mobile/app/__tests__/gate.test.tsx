@@ -358,8 +358,18 @@ const FLYWHEEL_SITE = {
   assignmentId: 14819,
 };
 
+// Synthetic persisted service used by older form-flow tests; readback-contract tests supply independent literal records.
+function syntheticSavedVisit(path: string) {
+  const match = path.match(/^\/api\/visits\/(\d+)$/);
+  const input = submitGatekeeperVisitMock.mock.calls.at(-1)?.[0];
+  if (!match || !input) return undefined;
+  return { id: Number(match[1]), firstName: input.firstName.trim(), lastName: input.lastName.trim(), company: input.company.trim() || null,
+    vehiclePlate: input.vehiclePlate.trim() || null, plateState: input.plateState ?? null, siteLocationId: input.ctx.site.id,
+    checkInGateStationId: input.gateStationId ?? null, checkInTime: "2026-12-07T12:00:00Z", checkOutTime: null };
+}
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(apiFetch).mockImplementation(async path => syntheticSavedVisit(path));
   voiceFeature.enabled = false;
   captureAndUploadImageMock.mockReset();
   readGatePlateMock.mockReset();
@@ -1283,6 +1293,7 @@ describe("GatekeeperScreen", () => {
 });
 
 describe("the iPhone Gate form with no connection", () => {
+  const value = (id: string) => (firstByTestId(id) as HTMLInputElement).value;
   const noConnection = () => Object.assign(new Error("Network request failed"), { code: "network.unreachable" });
   const ON_SITE = { id: 88, firstName: "Taylor", lastName: "Reed", company: "Acme", siteLocationId: 42, siteName: "Acme HQ", vehiclePlate: null, plateState: null, expectedDurationMinutes: 60, checkInTime: "2026-08-27T12:00:00Z", checkOutTime: null };
   async function typeCheckIn(values: Record<string, string>) {
@@ -1293,6 +1304,30 @@ describe("the iPhone Gate form with no connection", () => {
     await waitFor(() => expect(isDisabled(firstByTestId("check-in-btn"))).toBe(false));
     tap(firstByTestId("check-in-btn"));
   }
+
+  it("waits for canonical check-in readback after the native button before clearing the visitor", async () => {
+    submitGatekeeperVisitMock.mockResolvedValue({ ok: true, visitId: 88, flags: ["Synthetic flag"] });
+    let finish!: (value: unknown) => void;
+    vi.mocked(apiFetch).mockImplementation(async path => path === "/api/visits/88" ? new Promise(resolve => { finish = resolve; }) : undefined);
+    await typeCheckIn({ "gate-first-name": "Pat", "gate-last-name": "Verified", "gate-vehicle-plate": "VERIFY1" });
+    await waitFor(() => expect(apiFetch).toHaveBeenCalledWith("/api/visits/88", expect.objectContaining({ signal: expect.any(AbortSignal) })));
+    expect(value("gate-first-name")).toBe("Pat");
+    expect(Alert.alert).not.toHaveBeenCalledWith("gatekeeper.checkedInTitle", expect.anything());
+    await act(async()=> { finish({ id: 88, firstName: "Pat", lastName: "Verified", company: null, vehiclePlate: "VERIFY1", plateState: null, siteLocationId: 42, checkInGateStationId: null, checkInTime: "2026-12-07T12:00:00Z", checkOutTime: null }); });
+    await waitFor(()=>expect(value("gate-first-name")).toBe(""));
+    expect(submitGatekeeperVisitMock).toHaveBeenCalledTimes(1);
+  });
+  it("retains mismatched canonical check-in and refuses a duplicate native button POST", async () => {
+    submitGatekeeperVisitMock.mockResolvedValue({ ok: true, visitId: 88 });
+    vi.mocked(apiFetch).mockImplementation(async path => path === "/api/visits/88" ? { id:88, firstName:"Different",lastName:"Visitor",siteLocationId:42,checkInTime:"2026-12-07T12:00:00Z" } : undefined);
+    await typeCheckIn({ "gate-first-name": "Pat", "gate-last-name": "Retained", "gate-vehicle-plate": "MISMATCH" });
+    await waitFor(()=>expect(firstByTestId("gate-entry-error").textContent).toMatch(/not verified|did not match/i));
+    tap(firstByTestId("check-in-btn"));
+    await act(async()=>{});
+    expect(submitGatekeeperVisitMock).toHaveBeenCalledTimes(1);
+    expect(enqueueNativeOperationMock).not.toHaveBeenCalled();
+    expect(value("gate-first-name")).toBe("Pat");
+  });
 
   it("keeps a typed check-in failure visible in the form without discarding its draft", async () => {
     submitGatekeeperVisitMock.mockRejectedValue(Object.assign(new Error("HTTP 500"), { status: 500 }));
@@ -1315,10 +1350,22 @@ describe("the iPhone Gate form with no connection", () => {
     expect(firstByTestId("gate-checkout-88")).toBeTruthy();
   });
 
+  it("does not enqueue or repost when a dispatched check-in loses its response", async () => {
+    submitGatekeeperVisitMock.mockRejectedValue(new TypeError("Network request failed after commit"));
+    await typeCheckIn({ "gate-first-name":"Pat", "gate-last-name":"Uncertain", "gate-vehicle-plate":"LOST1" });
+    await waitFor(()=>expect(firstByTestId("gate-entry-error").textContent).toMatch(/not verified|no verified receipt/i));
+    tap(firstByTestId("check-in-btn")); await act(async()=>{});
+    expect(submitGatekeeperVisitMock).toHaveBeenCalledTimes(1);
+    expect(enqueueNativeOperationMock).not.toHaveBeenCalled();
+    expect(value("gate-first-name")).toBe("Pat");
+  });
+
   it("saves the check-in on the device, flagged, instead of refusing it", async () => {
+    vi.mocked(apiFetch).mockImplementation(async path => { if (path.startsWith("/api/visits?activeOnly=true&siteLocationId=")) throw noConnection(); return syntheticSavedVisit(path); });
     submitGatekeeperVisitMock.mockRejectedValue(noConnection());
     await typeCheckIn({ "gate-first-name": "Pat", "gate-last-name": "Offline", "gate-vehicle-plate": "NG1" });
     await waitFor(() => expect(enqueueNativeOperationMock).toHaveBeenCalledTimes(1));
+    expect(submitGatekeeperVisitMock).not.toHaveBeenCalled();
     expect(enqueueNativeOperationMock.mock.calls[0][1]).toMatchObject({
       domain: "gate",
       payload: { siteLocationId: 42, direction: "entry", plate: "NG1", reportedVisitor: { firstName: "Pat", lastName: "Offline" } },
@@ -1328,6 +1375,7 @@ describe("the iPhone Gate form with no connection", () => {
   });
 
   it("saves it on the device with whatever is known, even with no name", async () => {
+    vi.mocked(apiFetch).mockImplementation(async path => { if (path.startsWith("/api/visits?activeOnly=true&siteLocationId=")) throw noConnection(); return syntheticSavedVisit(path); });
     submitGatekeeperVisitMock.mockRejectedValue(noConnection());
     await typeCheckIn({ "gate-vehicle-plate": "NG2" });
     await waitFor(() => expect(enqueueNativeOperationMock).toHaveBeenCalledTimes(1));
@@ -1348,6 +1396,7 @@ describe("the iPhone Gate form with no connection", () => {
   });
 
   it("does not claim a save when the device itself could not keep it", async () => {
+    vi.mocked(apiFetch).mockImplementation(async path => { if (path.startsWith("/api/visits?activeOnly=true&siteLocationId=")) throw noConnection(); return syntheticSavedVisit(path); });
     submitGatekeeperVisitMock.mockRejectedValue(noConnection());
     enqueueNativeOperationMock.mockRejectedValueOnce(new Error("disk full"));
     await typeCheckIn({ "gate-first-name": "Pat", "gate-last-name": "Offline", "gate-vehicle-plate": "NG1" });
@@ -1373,7 +1422,7 @@ describe("AskV on the native Gate form", () => {
     vi.mocked(apiFetch).mockImplementation(async (path: string) => {
       if (path.startsWith("/api/gate-change-over/stations")) return { stations: [{ id: station.id, name: station.name, latitude: null, longitude: null, geofenceRadiusM: 500 }] };
       if (path.startsWith("/api/gate-change-over/movements?")) return { gates: [MAIN_GATE, INNER_GATE], visits: [], canManage: false, movementGateIds: [] };
-      return undefined;
+      return syntheticSavedVisit(path);
     });
   }
   async function dictate(values: Record<string, string> = BOB) {
@@ -1407,6 +1456,20 @@ describe("AskV on the native Gate form", () => {
     expect(Alert.alert).not.toHaveBeenCalled();
     await waitFor(() => expect(value("gate-first-name")).toBe(""));
     expect(gateCheckInReview(readGateVoiceDraft())).toBeNull();
+  });
+
+  it("does not confirm a spoken review until its original saved visitor is read back", async () => {
+    submitGatekeeperVisitMock.mockResolvedValue({ ok:true, visitId:91, flags:["Synthetic saved flag"] });
+    const review = await dictate();
+    vi.mocked(apiFetch).mockImplementation(async path => path === "/api/visits/91" ? { id:91,firstName:"Someone",lastName:"Else",company:"NewCo",vehiclePlate:"ABC123",plateState:"TX",siteLocationId:42,checkInGateStationId:null,checkInTime:"2026-12-07T12:00:00Z" } : undefined);
+    await act(async()=> { await expect(confirmGateCheckIn(review.key)).rejects.toThrow(/not verified/); });
+    expect(value("gate-first-name")).toBe("Bob");
+    vi.mocked(apiFetch).mockImplementation(async path => path === "/api/visits/91" ? { id:91,firstName:"Bob",lastName:"Villa",company:"NewCo",vehiclePlate:"ABC123",plateState:"TX",siteLocationId:42,checkInGateStationId:null,checkInTime:"2026-12-07T12:00:00Z" } : undefined);
+    let flags: unknown;
+    await act(async()=> { flags = await confirmGateCheckIn(review.key); });
+    expect(flags).toEqual(["Synthetic saved flag"]);
+    expect(submitGatekeeperVisitMock).toHaveBeenCalledTimes(1);
+    expect(enqueueNativeOperationMock).not.toHaveBeenCalled();
   });
 
   it("gives AskV the reason when the check-in is refused, and keeps the form", async () => {
@@ -1539,7 +1602,7 @@ describe("V on the native iPhone Gate tab", () => {
       if (path === "/api/gate-change-over/selector-options") return {sites:[{id:42,name:"Acme HQ",supervisor:false}],gates:gates.map(gate=>({...gate,siteId:42}))};
       if (path.startsWith("/api/gate-change-over/sites?mode=history")) return { sites: [{ id: 42 }] };
       if (path.startsWith("/api/gate-change-over/map")) return { gates: gates.map(gate => ({ ...gate, siteId: 42 })) };
-      return undefined;
+      return syntheticSavedVisit(path);
     });
   });
   afterEach(() => { vi.mocked(apiFetch).mockReset(); vi.unstubAllGlobals(); Object.assign(operatingContext, { gate: { siteId: 1, stationId: "gate" }, refreshing: null, strict: false }); });
@@ -1668,7 +1731,7 @@ describe("V on the native iPhone Gate tab", () => {
       if (path === "/api/gate-change-over/selector-options") return {sites:[{id:42,name:"Acme HQ",supervisor:false}],gates:gates.map(gate=>({...gate,siteId:42}))};
       if (path.startsWith("/api/gate-change-over/sites?mode=history")) return { sites: [{ id: 42 }] };
       if (path.startsWith("/api/gate-change-over/map")) return { gates: gates.map(gate => ({ ...gate, siteId: 42 })) };
-      return undefined;
+      return syntheticSavedVisit(path);
     });
     await openGateWithV();
     hear("visitor", LABELED);
@@ -1703,7 +1766,7 @@ describe("John's spoken check-in of Mary Lamb on the iPhone Gate tab", () => {
       if (path === "/api/gate-change-over/selector-options") return {sites:[{id:77,name:"Gutter Circle",supervisor:false}],gates:gates.map(gate=>({...gate,siteId:77}))};
       if (path.startsWith("/api/gate-change-over/sites?mode=history")) return { sites: [{ id: 77 }] };
       if (path.startsWith("/api/gate-change-over/map")) return { gates: gates.map(gate => ({ ...gate, siteId: 77 })) };
-      return undefined;
+      return syntheticSavedVisit(path);
     });
   });
   afterEach(() => { vi.mocked(apiFetch).mockReset(); vi.unstubAllGlobals(); });

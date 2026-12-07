@@ -1,0 +1,45 @@
+import React from "react";
+import { act, cleanup, render } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { AskVSurfaceProvider } from "@/lib/askv-page-surface";
+import Card from "./GateMapAdministrationCard";
+import { executeAskVClientIntent } from "@/lib/askv-client-tools";
+const state = vi.hoisted(() => ({ resolve: null as any, api: vi.fn(), gps: vi.fn(), company: 5 }));
+vi.mock("@/lib/askv-client-tools", async importOriginal => { const actual = await importOriginal<any>(); return { ...actual, registerAskVControlResolver: (paths: any, fn: any) => { state.resolve = fn; return actual.registerAskVControlResolver(paths, fn); } }; });
+vi.mock("expo-router", () => ({ router: { push: vi.fn() } }));
+vi.mock("@/lib/api", () => ({ getApiBase: () => "https://synthetic.example.test", apiFetch: vi.fn() }));
+vi.mock("@workspace/gate-booth", () => ({ registerVoicePageContext: () => () => {}, notifyVoicePageContextChanged: () => {} }));
+vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ user: { id: 7, vendorId: state.company }, activeMembershipId: 1 }) }));
+vi.mock("@/hooks/useColors", () => ({ useColors: () => ({ primary: "blue" }) }));
+vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({ invalidateQueries: async () => {} }), useQuery: ({queryKey}: any) => ({ data: queryKey[0].endsWith("sites") ? { sites: [{ id: 42, name: "Synthetic Site" }] } : { stations: [] } }) }));
+vi.mock("@/lib/auth", () => ({ captureAuthScope: () => ({}), isAuthScopeCurrent: () => true }));
+vi.mock("expo-location", () => ({ Accuracy: { High: 1 }, requestForegroundPermissionsAsync: async () => ({status:"granted"}), getCurrentPositionAsync: () => state.gps() }));
+vi.mock("expo-crypto", () => ({ randomUUID: () => "11111111-1111-4111-8111-111111111111" }));
+vi.mock("expo-secure-store", () => ({ getItemAsync: async () => null, setItemAsync: async () => {}, deleteItemAsync: async () => {} }));
+vi.mock("@expo/vector-icons", () => ({ Feather: () => null }));
+vi.mock("./GateFormNotice", () => ({ default: () => null }));
+vi.mock("@/components/GateSelectField", () => ({ default: () => null }));
+vi.mock("@/components/TogglePillButton", () => ({ default: () => null }));
+vi.mock("@/components/ModalDraft", () => ({ ModalPressable: ({children}:any) => <div>{children}</div>, ModalTextInput: () => null }));
+vi.mock("@/lib/change-over-api", () => ({ changeOverRequest: (...args:any[]) => state.api(...args) }));
+const gate = { id: "synthetic-gate", name: "Synthetic Gate", latitude: 35, longitude: -98 };
+function mount() { return render(<AskVSurfaceProvider path="/gate/map" controlPaths={["/gate/map"]} title="Map"><Card es={false}/></AskVSurfaceProvider>); }
+async function run(id:string,value?:string) { let result:any; await act(async()=> { result=await state.resolve(id,value); }); return result; }
+async function draft() { await run("gate-name","Synthetic Gate"); await run("use-my-location"); }
+beforeEach(()=> { localStorage.clear(); state.company=5; state.api.mockReset(); state.gps.mockReset(); state.gps.mockResolvedValue({coords:{latitude:35,longitude:-98}}); state.api.mockImplementation(async(path:string)=>path==="/stations"?gate:{stations:[gate]}); });
+afterEach(cleanup);
+it("awaits actual GPS completion and reports permission/device failure",async()=> { mount(); let finish:any; state.gps.mockImplementation(()=>new Promise(resolve=> {finish=resolve;})); let operation:any; await act(async()=> { operation=state.resolve("use-my-location"); }); expect(operation).toBeInstanceOf(Promise); await act(async()=> { finish({coords:{latitude:35,longitude:-98}}); }); expect(await operation).toMatchObject({ok:true,saved:false,message:expect.stringContaining("35")}); state.gps.mockRejectedValue(new Error("denied")); expect(await run("use-my-location")).toContain("Could not get GPS"); });
+it("requires exact review then awaits canonical saved record",async()=> { mount(); await draft(); expect(await run("save-gate","confirmed")).toContain("fresh review"); expect(await run("save-gate")).toContain("Synthetic Gate"); expect(state.api).not.toHaveBeenCalled(); expect(await run("save-gate","confirmed")).toMatchObject({ok:true,saved:true,message:expect.stringContaining("saved and verified")}); expect(state.api.mock.calls.map(c=>c[0])).toEqual(["/stations","/station-management/stations?siteId=42"]); });
+it("returns delayed save failure and blocks duplicate create across remount",async()=> { state.api.mockRejectedValue(new Error("Synthetic response lost")); const view=mount(); await draft(); await run("save-gate"); expect(await run("save-gate","confirmed")).toContain("not verified"); await run("save-gate"); await run("save-gate","confirmed"); view.unmount(); mount(); await draft(); await run("save-gate"); await run("save-gate","confirmed"); expect(state.api.mock.calls.filter(c=>c[0]==="/stations")).toHaveLength(1); });
+it("rejects canonical mismatch and stale review",async()=> { mount(); await draft(); await run("save-gate"); await run("gate-name","Changed"); expect(await run("save-gate","confirmed")).toContain("fresh review"); await run("gate-name","Synthetic Gate"); state.api.mockImplementation(async(path:string)=>path==="/stations"?gate:{stations:[{...gate,latitude:0}]}); await run("save-gate"); expect(await run("save-gate","confirmed")).toContain("not verified"); });
+
+it("returns completed save through the actual native client intent", async()=> {
+  mount(); await draft();
+  const intent = (value?:string) => executeAskVClientIntent({name:"focus_control",arguments:{controlId:"save-gate",...(value?{value}:{})}},"/gate/map");
+  expect(await intent()).toMatchObject({ok:false,message:expect.stringContaining("Synthetic Gate")});
+  let result:any; await act(async()=> {result=await intent("confirmed");});
+  expect(result).toMatchObject({ok:true,saved:true,message:expect.stringContaining("saved and verified")});
+});
+
+it("does not dispatch when durable pending request cannot be retained",async()=> { mount(); await draft(); await run("save-gate"); const storage=vi.spyOn(Storage.prototype,"setItem").mockImplementation(()=>{throw new Error("Storage unavailable");}); try { expect(await run("save-gate","confirmed")).toContain("not verified"); expect(state.api).not.toHaveBeenCalled(); } finally {storage.mockRestore();} });
+it("invalidates the exact review when active company changes",async()=> { const view=mount(); await draft(); await run("save-gate"); state.company=6; view.rerender(<AskVSurfaceProvider path="/gate/map" controlPaths={["/gate/map"]} title="Map"><Card es={false}/></AskVSurfaceProvider>); expect(await run("save-gate","confirmed")).toContain("fresh review"); expect(state.api).not.toHaveBeenCalled(); });

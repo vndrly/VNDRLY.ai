@@ -10,7 +10,7 @@ internal static class PackageUpdateTests {
  static string Hash(string path){using(var input=File.OpenRead(path))return (string)Call("Hash",input);}
  static string MakePackage(string root,string name,bool extra,bool corrupt) {
  var dir=Path.Combine(root,name);Directory.CreateDirectory(dir);var sums="";
- foreach(var file in new[]{"GlassWidget.exe","V-WIN-Media.exe","V-WIN-Uninstall.exe","V-WIN-Update.exe","V-WIN.ico","V-WIN-Update.ico","V-WIN-Uninstall.ico","Microsoft.Web.WebView2.Core.dll","Microsoft.Web.WebView2.Wpf.dll","WebView2Loader.dll"}) { var path=Path.Combine(dir,file);File.WriteAllText(path,"synthetic");sums+=(corrupt && file=="GlassWidget.exe" ? new string('0',64) : Hash(path))+"  "+file+"\n"; }
+ foreach(var file in new[]{"GlassWidget.exe","V-WIN-Media.exe","V-WIN-Uninstall.exe","V-WIN-Update.exe","V-WIN.ico","V-WIN-Update.ico","V-WIN-Uninstall.ico","Microsoft.Web.WebView2.Core.dll","Microsoft.Web.WebView2.Wpf.dll","WebView2Loader.dll","VWinAdmin/VWinAdminNative.dll","VWinAdmin/Bundle/index.windows.bundle","VWinAdmin/runtime-proof.json"}) { var path=Path.Combine(dir,file);Directory.CreateDirectory(Path.GetDirectoryName(path));File.WriteAllText(path,"synthetic");sums+=(corrupt && file=="GlassWidget.exe" ? new string('0',64) : Hash(path))+"  "+file+"\n"; }
  File.WriteAllText(Path.Combine(dir,"SHA256SUMS"),sums);
  if(extra){Directory.CreateDirectory(Path.Combine(dir,"extra"));File.WriteAllText(Path.Combine(dir,"extra","SHA256SUMS"),"unverified");}
  var zip=Path.Combine(root,name+".zip");ZipFile.CreateFromDirectory(dir,zip);return zip;

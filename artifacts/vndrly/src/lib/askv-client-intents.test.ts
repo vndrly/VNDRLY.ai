@@ -4,8 +4,53 @@ import { readAskVPageContext } from "./askv-page-context";
 import { describe, expect, it, vi } from "vitest";
 import { ASKV_WEB_CLIENT_INTENT_NAMES, applyAskVClientIntent, applyAskVClientIntentVerified, clearAskVClientDrafts, parseAskVClientIntent, readAskVSafetyDraft } from "./askv-client-intents";
 import { runClientTool } from "../../../api-server/src/assistant/client-tools";
+import { registerGateVoiceForm, gateCheckInReview } from "@workspace/gate-booth";
 
 describe("AskV client intents", () => {
+  it("binds check-in confirmation to a presented review and awaits its actual save", async () => {
+    window.history.replaceState(null,"","/gate");
+    const draft={silentCheckIn:true,siteLocationId:9,gateStationId:"synthetic-gate",entryRevision:1,firstName:"Ana",lastName:"Reed",company:"Fixture",vehiclePlate:"ABC123",plateState:"OK"};
+    let finish!:()=>void;
+    const save=vi.fn(()=>new Promise<void>(resolve=>{finish=resolve;}));
+    const unregister=registerGateVoiceForm({read:()=>draft,saved:vi.fn(),confirmCheckIn:save});
+    try {
+      const reviewKey=gateCheckInReview(draft)!.key;
+      expect((await applyAskVClientIntentVerified({name:"focus_control",arguments:{controlId:"save-check-in",value:`confirm:${reviewKey}`}})).ok).toBe(false);
+      expect(save).not.toHaveBeenCalled();
+      const presented=await applyAskVClientIntentVerified({name:"focus_control",arguments:{controlId:"save-check-in",value:"review"}});
+      expect(presented.ok).toBe(true);
+      const confirmation=presented.message.match(/confirm:[a-f0-9-]+/)![0];
+      localStorage.setItem("vndrly:v-win:session-change","different-session");
+      const stale=applyAskVClientIntentVerified({name:"focus_control",arguments:{controlId:"save-check-in",value:confirmation}});
+      await Promise.resolve();if(save.mock.calls.length)finish();
+      expect((await stale).ok).toBe(false);
+      localStorage.removeItem("vndrly:v-win:session-change");
+      let settled=false;
+      const result=applyAskVClientIntentVerified({name:"focus_control",arguments:{controlId:"save-check-in",value:confirmation}}).then(value=>{settled=true;return value;});
+      await Promise.resolve();expect(settled).toBe(false);expect(save).toHaveBeenCalledOnce();
+      finish();expect(await result).toMatchObject({ok:true});
+      expect((await applyAskVClientIntentVerified({name:"focus_control",arguments:{controlId:"save-check-in",value:`confirm:${reviewKey}`}})).ok).toBe(false);
+    }finally{unregister();localStorage.removeItem("vndrly:v-win:session-change");}
+  });
+  it("awaits the mounted gate-create form receipt through the desktop bridge", async () => {
+    const receive = (event: Event) => {
+      const draft = (event as CustomEvent).detail;
+      queueMicrotask(() => window.dispatchEvent(new CustomEvent("askv:gate-create-draft-result", {detail:{requestId:draft.requestId,ok:true,state:{missing:[],readyToReview:true}}})));
+    };
+    window.addEventListener("askv:gate-create-draft",receive);
+    try {
+      expect(typeof window.__vndrlyAskVClientIntent).toBe("function");
+      expect(await window.__vndrlyAskVClientIntent!({name:"prefill_draft",arguments:{form:"gate-create",values:{name:"Synthetic gate",latitude:35,longitude:-97}}})).toMatchObject({ok:true,message:expect.stringContaining("review")});
+    } finally { window.removeEventListener("askv:gate-create-draft",receive); }
+  });
+  it("does not claim an unmounted gate form was filled", async () => {
+    vi.useFakeTimers();
+    try {
+      const result=applyAskVClientIntentVerified({name:"prefill_draft",arguments:{form:"gate-create",values:{name:"Synthetic gate"}}});
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(await result).toMatchObject({ok:false,message:expect.stringMatching(/not|unavailable|did not/i)});
+    } finally {vi.useRealTimers();}
+  });
   it("waits for the requested staff location rather than treating an open map as a revealed person", async () => {
     const page = document.createElement("div"); page.className = "gate-map-page";
     page.innerHTML = '<h1>Gate Map</h1><section data-askv-map data-map-target="staff:23" data-focus-state="displayed"><div data-map-ready="false"></div></section>';

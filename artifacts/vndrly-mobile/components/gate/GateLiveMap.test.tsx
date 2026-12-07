@@ -228,7 +228,10 @@ it("shows every card before the map data arrives", async () => {
 });
 
 it("never lets Ask V save from the Gate Map without a confirmed value", async () => {
+  localStorage.clear();
   const { changeOverRequest } = await import("@/lib/change-over-api");
+  const savedGate = { id: "synthetic-created-gate", name: "East gate", latitude: 35.5, longitude: -97.5 };
+  vi.mocked(changeOverRequest).mockImplementation(async path => path === "/stations" ? savedGate : { stations: [savedGate] } as any);
   m.data = { ...coverage(), sites: [{ id: 9, name: "Demo site" }] };
   await mounted();
   await waitFor(() => expect(readVoicePageContext("/gate/map")?.pageControls?.some(control => control.id === "gate-name")).toBe(true));
@@ -240,8 +243,8 @@ it("never lets Ask V save from the Gate Map without a confirmed value", async ()
   act(() => { outcome = m.resolve!("save-gate"); });
   expect(outcome).toEqual(expect.stringContaining("confirmed"));
   expect(changeOverRequest).not.toHaveBeenCalled();
-  await act(async () => { outcome = m.resolve!("save-gate", "confirmed"); });
-  expect(outcome).toBe(true);
+  await act(async () => { outcome = await m.resolve!("save-gate", "confirmed"); });
+  expect(outcome).toMatchObject({ ok: true, saved: true, message: expect.stringContaining("saved and verified") });
   await waitFor(() => expect(changeOverRequest).toHaveBeenCalledWith("/stations", expect.objectContaining({ siteId: 9, name: "East gate", location: { latitude: 35.5, longitude: -97.5 } })));
 });
 

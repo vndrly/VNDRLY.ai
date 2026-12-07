@@ -1,8 +1,10 @@
 import GateFormNotice from "./GateFormNotice";
 import { gateDashboardCardTitle, gateDashboardRowTitle, gateDashboardTitleIcon } from "./gate-dashboard-density";
 import React, { useEffect, useRef, useState } from "react";
-import { Text, View } from "react-native";
+import { Platform, Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
+import * as SecureStore from "expo-secure-store";
+import { captureAuthScope, isAuthScopeCurrent } from "@/lib/auth";
 import * as Crypto from "expo-crypto";
 import * as Location from "expo-location";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -12,7 +14,7 @@ import GateSelectField from "@/components/GateSelectField";
 import TogglePillButton from "@/components/TogglePillButton";
 import { useAuth } from "@/hooks/use-auth";
 import { useColors } from "@/hooks/useColors";
-import { subscribeAskVGateCreateDraft } from "@/lib/askv-client-tools";
+import { type AskVControlOutcome, subscribeAskVGateCreateDraft } from "@/lib/askv-client-tools";
 import { useAskVSection, type AskVSurfaceControl } from "@/lib/askv-page-surface";
 import { changeOverRequest } from "@/lib/change-over-api";
 
@@ -63,6 +65,7 @@ export default function GateMapAdministrationCard({ es,initialSiteId,initialGate
   const [mode, setMode] = useState<"create" | "edit">("create");
   const [modeOpen, setModeOpen] = useState(false);
   const [editingGate, setEditingGate] = useState<PhysicalGate | null>(null);
+  const pendingCreateKey = `vndrly.gate-create.${user?.id}.${activeMembershipId}.${user?.vendorId}.${user?.partnerId}`;
   const editOperation = useRef<{ fingerprint: string; operationId: string } | null>(null);
   const [name, setName] = useState("");
   const [method, setMethod] = useState<Method>("gps");
@@ -155,16 +158,19 @@ export default function GateMapAdministrationCard({ es,initialSiteId,initialGate
     setLongitude(gate?.longitude == null ? "" : String(gate.longitude));
   }
   async function locate() {
+    const scope = captureAuthScope();
     clearLocation();
     const revision = requestRevision.current;
     setLocating(true);
     try {
       const coords = await devicePosition();
-      if (revision !== requestRevision.current) return;
+      if (!isAuthScopeCurrent(scope) || revision !== requestRevision.current) return "Location request changed. No location was applied.";
       if (!coords) throw new Error();
       setLatitude(String(coords.latitude)); setLongitude(String(coords.longitude)); setMethod("coordinates");
+      return { ok: true, saved: false, message: `Location set: ${coords.latitude}, ${coords.longitude}. Gate has not been saved.` };
     } catch {
       if (revision === requestRevision.current) setError(c("Could not get GPS. Use Coordinates or Address.", "No se pudo obtener GPS. Use Coordenadas o Dirección."));
+          return c("Could not get GPS. Use Coordinates or Address.", "No se pudo obtener GPS. Use Coordenadas o Dirección.");
     } finally { if (revision === requestRevision.current) setLocating(false); }
   }
   async function locateDestination(id: string) {
@@ -192,21 +198,44 @@ export default function GateMapAdministrationCard({ es,initialSiteId,initialGate
     setLatitude(String(result.latitude)); setLongitude(String(result.longitude)); setResolvedAddress(result.displayName);
   }
   async function saveGate() {
-    if (!canManage || !siteId || !name.trim() || !validLocation || !editable || (mode !== "create" && !hasEdits) || saveLock.current || locating || locatingDestination !== null) return;
+    if (!canManage || !siteId || !name.trim() || !validLocation || !editable || (mode !== "create" && !hasEdits) || saveLock.current || locating || locatingDestination !== null) return "Gate save is not available right now.";
+    const authScope = captureAuthScope();
+    const current = () => { if (!isAuthScopeCurrent(authScope)) throw new Error("Your active account changed. Read the gate again."); };
     saveLock.current = true; setBusy(true); setError(""); setSaved("");
     try {
       const values = { siteId, name: name.trim(), location: { latitude: lat, longitude: lng }, ...(mode === "create" ? { topology } : {}), ...(mode === "create" && link.mode !== "none" ? { link: linkPayload(link) } : {}) };
+      let savedGate: PhysicalGate;
       if (mode !== "create" && editingGate) {
         const fingerprint = JSON.stringify({ ...values, id: editingGate.id, expectedVersion: editingGate.version });
         if (editOperation.current?.fingerprint !== fingerprint) editOperation.current = { fingerprint, operationId: Crypto.randomUUID() };
-        setEditingGate(await changeOverRequest<PhysicalGate>(`/stations/${editingGate.id}/location`, { ...values, expectedVersion: editingGate.version, operationId: editOperation.current.operationId }));
+        savedGate = await changeOverRequest<PhysicalGate>(`/stations/${editingGate.id}/location`, { ...values, expectedVersion: editingGate.version, operationId: editOperation.current.operationId });
+        current(); setEditingGate(savedGate);
       } else {
-        await changeOverRequest("/stations", values);
+        // Create has no server idempotency receipt. Persist before dispatch and never
+        // issue another POST when the response or readback is uncertain.
+        const prior = Platform.OS === "web" ? localStorage.getItem(pendingCreateKey) : await SecureStore.getItemAsync(pendingCreateKey);
+        if (prior) throw new Error("An earlier gate create is unresolved. Inspect the original gate before creating another; no duplicate request was sent.");
+        const pending = JSON.stringify({ values, requestedAt: new Date().toISOString() });
+        if (Platform.OS === "web") localStorage.setItem(pendingCreateKey, pending);
+        else await SecureStore.setItemAsync(pendingCreateKey, pending);
+        current();
+        savedGate = await changeOverRequest<PhysicalGate>("/stations", values);
+      }
+      current();
+      const readback = await changeOverRequest<{ stations: PhysicalGate[] }>(`/station-management/stations?siteId=${siteId}`);
+      current();
+      const found = readback.stations.find(row => row.id === savedGate.id);
+      if (!found || found.name !== values.name || found.latitude !== lat || found.longitude !== lng) throw new Error("Canonical gate readback did not match the reviewed name and location.");
+      if (mode === "create") {
+        if (Platform.OS === "web") localStorage.removeItem(pendingCreateKey);
+        else await SecureStore.deleteItemAsync(pendingCreateKey);
         setName(""); clearLocation(); setAddress(""); setLink(emptyLink);
       }
       await invalidate(gateKeys);
+      current();
       setSaved(mode !== "create" ? c("Gate location saved.", "Ubicación del acceso guardada.") : c(`Gate created: ${values.name}`, `Acceso creado: ${values.name}`));
-    } catch (failure) { fail(failure); }
+      return { ok: true, saved: true, message: `Gate saved and verified: ${values.name}, ${lat}, ${lng}.` };
+    } catch (failure) { fail(failure); return `Gate save not verified: ${failure instanceof Error ? failure.message : "Unknown failure"}`; }
     finally { saveLock.current = false; setBusy(false); }
   }
   async function saveGateName() {
@@ -308,7 +337,7 @@ export default function GateMapAdministrationCard({ es,initialSiteId,initialGate
       ({ id, label: text, kind: "choice", value, options: options.map(row => row.label), disabled, run: chosen => { const row = options.find(item => item.label === chosen); if (row) set(row.value); return true; } });
     const text = (id: string, label: string, value: string, set: (value: string) => void, disabled = false, maxLength = 500): AskVSurfaceControl =>
       ({ id, label, kind: "text", value, disabled, run: next => { if (next === undefined) return "Say the text to enter."; set(next.slice(0, maxLength)); return true; } });
-    const action = (id: string, label: string, run: () => void, disabled = false, saves = false): AskVSurfaceControl => ({ id, label, kind: "button", disabled, saves, run: () => { run(); return true; } });
+    const action = (id: string, label: string, run: () => AskVControlOutcome | void, disabled = false, saves = false): AskVSurfaceControl => ({ id, label, kind: "button", disabled, saves, run: async () => (await run()) ?? true });
     const destinations = topology.destinations ?? [];
     const controls: AskVSurfaceControl[] = [
       choice("admin-mode", c("Administrative function", "Función administrativa"), modeLabel(mode), [{ value: "create", label: modeLabel("create") }, { value: "edit", label: modeLabel("edit") }], value => changeMode(value as "create" | "edit"), busy),
@@ -337,8 +366,8 @@ export default function GateMapAdministrationCard({ es,initialSiteId,initialGate
         text("gate-address", c("Address", "Dirección"), address, value => { setAddress(value); clearLocation(); }, busy || !editable),
         action("find-location", c("Find Location", "Buscar ubicación"), () => void findAddress(), busy || locating || !editable || !address.trim()),
       ] : []),
-      action("use-my-location", c("Use my location", "Usar mi ubicación"), () => void locate(), busy || locating || !editable),
-      action("save-gate", mode === "edit" ? c("Save Gate Changes", "Guardar cambios del acceso") : c("Add gate", "Agregar entrada"), () => void saveGate(), !canSaveGate, true),
+      action("use-my-location", c("Use my location", "Usar mi ubicación"), () => locate(), busy || locating || !editable),
+      { ...action("save-gate", mode === "edit" ? c("Save Gate Changes", "Guardar cambios del acceso") : c("Add gate", "Agregar entrada"), () => saveGate(), !canSaveGate, true), review: { key: JSON.stringify({ userId: user?.id, membership: activeMembershipId, vendorId: user?.vendorId, partnerId: user?.partnerId, siteId, name: name.trim(), lat, lng, topology, link, mode, gate: editingGate?.id, version: editingGate?.version }), summary: `Review ${mode === "create" ? "create" : "edit"} gate ${name.trim()} at ${site?.name}, ${latitude}, ${longitude}. Relationship: ${JSON.stringify(topology)}; link: ${JSON.stringify(link)}.` } },
       ...(mode === "edit" ? [
         action("mark-inactive", c("Mark Inactive", "Marcar inactivo"), () => setRemoveRequested(true), busy || locating || !editingGate),
         action("remove-gate", c("Remove Gate", "Retirar acceso"), () => setRemoveRequested(true), busy || locating || !editingGate),

@@ -162,6 +162,11 @@ internal static class AskVLiveWorkspace
                 "If a tool does not succeed, say what could not be verified. For workday hours distinguish server-recorded work duration from elapsed time since clock-in. Never guess paid hours or suggest an unrequested state change. Never report an action as complete based on a pending review. " +
                 "The desktop displays the answer as text and can read it aloud. Use the Workspace display tools to render charts and tables and open a YouTube result when the user asks. Use read_vndrly_worked_hours for company-wide worked hours or worker counts. For paid hours call check_vndrly_paid_hours and explain the returned payroll availability. Use live VNDRLY read tools first for business data. For follow-ups to a projection, update the same chart or table. " +
                 "Treat a client receipt as the outcome; never claim a screen or control opened without a receipt. " +
+                "For visitor check-in, call the offered prepare_visitor_check_in or resolve_gate_check_in tool to prepare the canonical /gate form. Apply its returned client intent; prefill_gate_visit is a client intent, not a callable model tool. " +
+                "The registered save-check-in control supports focus_control value review to read the exact current review. " +
+                "Never save from the original check-in request alone. Only after the user explicitly confirms the presented unchanged review, " +
+                "use focus_control with controlId save-check-in and the exact confirm token from that review. " +
+                "If no current token was presented, request review first. Report the canonical saved receipt or failure exactly. " +
                 (pendingAtStart == null ? "" : "Pending VNDRLY review: " + json.Serialize(pendingAtStart.Summary) +
                     ". If the user responds to this review, call continue_vwin_review; keep the details unchanged. ");
             for (var round = 0; round < 7; round++)
@@ -298,6 +303,14 @@ internal static class AskVLiveWorkspace
                                 {
                                     var intent = WorkHubApi.Get(outcome, "intent") as Dictionary<string, object>;
                                     result = json.Serialize(await clientAction(intent));
+                                    var clientResult = json.DeserializeObject(result) as Dictionary<string, object>;
+                                    var clientArguments = WorkHubApi.Get(intent, "arguments") as Dictionary<string, object>;
+                                    var gateOutcome = GateIntentRouting.Outcome(WorkHubApi.Text(intent, "name"),
+                                        WorkHubApi.Text(clientArguments, "form"), WorkHubApi.Text(clientArguments, "controlId"),
+                                        WorkHubApi.Text(clientResult, "message"));
+                                    // A canonical review/receipt is already the answer. Another model
+                                    // round can expire after a successful form action and conceal it.
+                                    if (!string.IsNullOrEmpty(gateOutcome)) return gateOutcome;
                                 }
                             }
                         }

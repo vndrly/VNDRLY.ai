@@ -18,6 +18,7 @@ internal sealed partial class WorkHubDesk
     private Border webSurface;
     private string webArea;
     private string webPreviousTitle, webPreviousStatus;
+    private string webGateControlRequest;
     private bool WebWorkspaceOpen { get { return webSurface != null && webSurface.IsVisible && !loadingWorkHubPages; } }
     private string WebWorkspacePath { get { return WebWorkspaceOpen && webView.Source != null ? webView.Source.AbsolutePath : null; } }
 #if VWIN_TEST
@@ -323,6 +324,9 @@ internal sealed partial class WorkHubDesk
 
     private void CloseWebWorkspace()
     {
+        if (webGateControlRequest != null && webView != null && webView.CoreWebView2 != null)
+            ForgetWebStaffReceipt(webGateControlRequest);
+        webGateControlRequest = null;
         webStaffControlRequest = null;
         webReview = null;
         if (webSurface == null || webSurface.Visibility != Visibility.Visible) return;
@@ -479,6 +483,85 @@ internal sealed partial class WorkHubDesk
             if (WebWorkspaceOpen && webView.Source.AbsoluteUri == page)
                 ForgetWebStaffReceipt(request);
             webStaffControlBusy = false;
+        }
+    }
+
+    private async Task<object> ApplyWebGateIntent(Dictionary<string, object> intent)
+    {
+        var session = desktopSession;
+        var scope = StaffScope(session);
+        var json = new JavaScriptSerializer();
+        var name = WorkHubApi.Text(intent, "name");
+        var target = name == "prefill_gate_visit" ? "/gate" : name == "focus_control" ? WebWorkspacePath : "/gate/map";
+        if (name == "open_screen")
+        {
+            var arguments = WorkHubApi.Get(intent, "arguments") as Dictionary<string, object>;
+            var requested = WorkHubApi.Text(arguments, "path");
+            if (requested.StartsWith("/gate/map?", StringComparison.Ordinal)) target = requested;
+        }
+        if (WebWorkspacePath != target)
+        {
+            var opened = json.Deserialize<Dictionary<string, object>>(json.Serialize(await OpenWebWorkspace(target)));
+            if (!true.Equals(WorkHubApi.Get(opened, "ok"))) return opened;
+        }
+        var request = "__vndrlyNativeGateResult_" + Guid.NewGuid().ToString("N");
+        var page = webView.Source.AbsoluteUri;
+        if (webGateControlRequest != null) ForgetWebStaffReceipt(webGateControlRequest);
+        webGateControlRequest = request;
+        try
+        {
+            var input = json.Serialize(new { key = request, intent, page });
+            var script = @"(i=>{
+                const pending={pending:true};
+                window[i.key]=pending;
+                const current=()=>location.href===i.page&&window[i.key]===pending;
+                const readScope=()=>typeof window.__vndrlyAskVGateScope==='function'?window.__vndrlyAskVGateScope():null;
+                let scope=readScope();
+                const sameScope=()=>{
+                    const next=readScope();
+                    if(scope!==null&&next!==scope)throw new Error('The Gate account or destination changed');
+                    if(next!==null)scope=next;
+                };
+                (async()=>{
+                    for(let n=0;n<100;n++){
+                        if(!current())return;
+                        sameScope();
+                        if(typeof window.__vndrlyAskVClientIntent==='function'){
+                            if(!current())return;
+                            sameScope();
+                            const result=await window.__vndrlyAskVClientIntent(i.intent);
+                            if(current())window[i.key]={pending:false,result};
+                            return;
+                        }
+                        await new Promise(resolve=>setTimeout(resolve,100));
+                    }
+                    throw new Error('The canonical Gate form bridge is unavailable');
+                })().catch(()=>{if(current())window[i.key]={pending:false,result:{ok:false,message:'The canonical Gate form did not verify the action. Nothing is confirmed saved.'}};});
+                return true;
+            })(JSONVALUE)";
+            if (scope != StaffScope(await api.Session()) || !ReferenceEquals(session, desktopSession))
+                return new { ok = false, message = "The active account or company changed. Review again." };
+            await webView.ExecuteScriptAsync(script.Replace("JSONVALUE", input));
+            for (int attempt = 0; attempt < 300; attempt++)
+            {
+                if (closed || webGateControlRequest != request || !WebWorkspaceOpen || !IsVndrlyWebUri(webView.Source) || webView.Source.AbsoluteUri != page ||
+                    !ReferenceEquals(session, desktopSession) || scope != StaffScope(desktopSession))
+                    return new { ok = false, message = "The Gate workspace or company changed. The result was not verified." };
+                var receipt = json.DeserializeObject(await webView.ExecuteScriptAsync("window[" + json.Serialize(request) + "]||null")) as Dictionary<string, object>;
+                if (receipt != null && false.Equals(WorkHubApi.Get(receipt, "pending")))
+                {
+                    if (scope != StaffScope(await api.Session())) return new { ok = false, message = "The active company changed before verification." };
+                    return WorkHubApi.Get(receipt, "result") ?? new { ok = false, message = "No canonical Gate receipt was returned." };
+                }
+                await Task.Delay(100);
+            }
+            return new { ok = false, pending = true, message = "The Gate action has no verified receipt yet. Inspect the form before retrying a save." };
+        }
+        finally
+        {
+            if (webGateControlRequest == request) webGateControlRequest = null;
+            if (webView != null && webView.CoreWebView2 != null && webView.Source != null && webView.Source.AbsoluteUri == page)
+                ForgetWebStaffReceipt(request);
         }
     }
 
