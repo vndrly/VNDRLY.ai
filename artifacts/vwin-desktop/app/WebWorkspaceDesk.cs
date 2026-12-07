@@ -60,8 +60,8 @@ internal sealed partial class WorkHubDesk
             var log = await ShowGateRecords(station, true);
             return new {ok=log!=null,message=log};
         }
-        if (!loadMenuOnly && NativeAdminPath(url.AbsolutePath) && CanOpenAdminWorkspace())
-            return await OpenNativeAdmin(url.PathAndQuery+url.Fragment);
+        // Admin uses the controlled web pages, including their exact cards and workflows.
+        if (!loadMenuOnly && NativeAdminPath(url.AbsolutePath)) area = "Admin";
         if (!loadMenuOnly) CloseAdmin();
         var nativeMode = NativeCommunicationsMode(url.AbsolutePath);
         if (nativeMode != null)
@@ -164,8 +164,9 @@ internal sealed partial class WorkHubDesk
         }
         catch (Exception) { CloseWebWorkspace(); return new { ok = false, message = "The WebView2 workspace could not start." }; }
     }
-    private static string AreaForPath(string path)
+    private string AreaForPath(string path)
     {
+        if (NativeAdminPath(path)) return "Admin";
         if (path.StartsWith("/work-hub", StringComparison.Ordinal)) return "Work Hub";
         if (path.StartsWith("/gate", StringComparison.Ordinal)) return "Gate";
         if (path.StartsWith("/admin/", StringComparison.Ordinal) || path == "/payroll" || path == "/field-employees") return "Admin";
