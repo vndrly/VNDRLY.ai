@@ -3,8 +3,9 @@ import { createPortal } from "react-dom";
 import { Copy } from "lucide-react";
 import SidebarButton from "@/components/sidebar-button";
 import "./v-win.css";
+import desktopRelease from "../../../vwin-desktop/release.json";
 
-const installerUrl = "https://github.com/vndrly/VNDRLY.ai/releases/download/vwin-2026.12.07.1/VWIN-Setup-2026.12.07.1.exe";
+const installerUrl = desktopRelease.url;
 
 export function VWinLauncher() {
   const [fullscreen, setFullscreen] = useState(() => document.fullscreenElement);
@@ -17,7 +18,7 @@ export function VWinLauncher() {
   function launch() {
     const download = document.createElement("a");
     download.href = installerUrl;
-    download.download = "VWIN-Setup-2026.12.07.1.exe";
+    download.download = `VWIN-Setup-${desktopRelease.version}.exe`;
     document.body.appendChild(download);
     download.click();
     download.remove();

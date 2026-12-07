@@ -50,6 +50,7 @@ import { readWebFleetWorkspace } from "@/lib/fleet-offline-bootstrap";
 import { useGetVendor, useGetPartner, useGetVendorRatings, getGetVendorRatingsQueryKey, getGetVendorQueryKey, getGetPartnerQueryKey } from "@workspace/api-client-react";
 import StarRating from "@/components/star-rating";
 import SidebarButton from "@/components/sidebar-button";
+import { VWinLauncher } from "@/components/v-win-launcher";
 import ContextSwitcher from "@/components/context-switcher";
 import ReferToVndrlyDialog from "@/components/refer-to-vndrly-dialog";
 import { PoweredByVndrly } from "@/components/powered-by-vndrly";
@@ -458,6 +459,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           )}
 
         </nav>
+        {location === "/work-hub" && user && <VWinLauncher />}
       </aside>
 
       {!FIXED_APP_CHROME && (
