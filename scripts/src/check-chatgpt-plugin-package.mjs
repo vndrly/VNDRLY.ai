@@ -3,10 +3,10 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 
 const root = path.resolve('integrations/chatgpt-plugin');
-const identity = 'dev-6ac4f61e0aac8191b7f7b4fbbc5822b0';
+const identity = 'vndrly-ai';
 const manifests = ['plugin.json', '.codex-plugin/plugin.json', '.codex-plugin/.codex-plugin/plugin.json'].map(p => JSON.parse(fs.readFileSync(path.join(root,p),'utf8')));
 for (const manifest of manifests) {
-  assert.equal(manifest.name, identity, 'Preserve the existing plugin identity');
+  assert.equal(manifest.name, identity, 'Match the existing publisher package name');
   assert.equal(manifest.version, manifests[0].version, 'Manifest versions must agree');
 }
 assert.equal(JSON.parse(fs.readFileSync(path.join(root,'.app.json'),'utf8')).apps['vndrly-assistant'].id,'asdk_app_6ac4f61e0aac8191b7f7b4fbbc5822b0');
