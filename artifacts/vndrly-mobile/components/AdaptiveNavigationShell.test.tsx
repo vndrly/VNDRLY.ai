@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AppNavigationItem } from "@/lib/app-navigation";
 import AdaptiveNavigationShell from "./AdaptiveNavigationShell";
 
+vi.mock("expo-router", () => ({ usePathname: () => "/gate" }));
+
 vi.mock("@/hooks/use-askv-voice-session", () => ({
   useAskVVoiceSession: () => ({ state: "stopped", muted: false, setMuted: vi.fn(), startConversation: vi.fn() }),
 }));
