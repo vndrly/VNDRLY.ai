@@ -135,7 +135,12 @@ internal sealed partial class WorkHubDesk
                 await browser.AddScriptToExecuteOnDocumentCreatedAsync(
                     @"addEventListener('DOMContentLoaded',()=>{if(location.origin!=='https://vndrly.ai')return;
                       document.documentElement.setAttribute('data-vwin-embedded','true');
+                      const syncAdmin=()=>{const p=location.pathname;const admin=/^\/(?:$|admin(?:\/|$)|vendors\/[0-9]+(?:\/|$)|vendor-catalog(?:\/|$)|field-employees(?:\/|$)|mapping(?:\/|$)|tickets(?:\/|$)|invoices(?:\/|$)|reports(?:\/|$)|analytics(?:\/|$))/.test(p);const value=admin?'true':'false';if(document.documentElement.getAttribute('data-vwin-admin')!==value)document.documentElement.setAttribute('data-vwin-admin',value);};
+                      syncAdmin();addEventListener('popstate',syncAdmin);new MutationObserver(syncAdmin).observe(document.body,{childList:true,subtree:true});
                       const s=document.createElement('style');s.textContent=
+                      'html[data-vwin-admin=true] body #root :is(.app-card-surface,.app-card-inner-tile,[data-slot=card],.bg-card,[data-card-layout],.catalog-service-card,.shift-card,[data-work-hub-card],.subscription-list>li,.subscription-totals,[data-testid^=pipeline-segment-],[data-testid=accounting-export-summary-chips]>button){background:linear-gradient(135deg,rgba(91,119,139,.24),rgba(18,39,63,.62))!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}' +
+                      'html[data-vwin-admin=true] body #root .app-card-inner-tile{background:rgba(39,70,95,.5)!important}' +
+                      'html[data-vwin-admin=true] body :is([role=dialog],[role=alertdialog]){background:linear-gradient(135deg,rgba(58,86,110,.94),rgba(18,39,63,.96))!important;backdrop-filter:blur(14px)}' +
                       'html[data-vwin-embedded],html[data-vwin-embedded] body,html[data-vwin-embedded] body #root,html[data-vwin-embedded] body #root .portal-layout,html[data-vwin-embedded] body #root .portal-layout-content,html[data-vwin-embedded] body #root .portal-layout main.portal-phone-main{background:transparent!important}' +
                       '[data-testid=askv-pane],.portal-phone-sidebar,.portal-sidebar-scrim,.portal-mobile-footer,.portal-condensed-navigation{display:none!important}' +
                       '.portal-layout .portal-layout-content{margin-inline-start:0!important;border-inline-start:0!important}' +
