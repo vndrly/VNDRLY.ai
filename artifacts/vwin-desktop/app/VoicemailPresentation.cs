@@ -20,14 +20,17 @@ internal sealed partial class WorkHubDesk
     private readonly VoicemailPlaybackState voicemailState = new VoicemailPlaybackState();
     private Button voicemailToggle;
     private Slider voicemailTimeline;
+    private Slider voicemailVolume;
+    private bool voicemailInline;
     private TextBlock voicemailClock;
     private DispatcherTimer voicemailWatch;
     private bool updatingVoicemailTimeline;
 
-    private void BuildVoicemailPresentation(CommsItem item)
+    private void BuildVoicemailPresentation(CommsItem item,Panel inlineHost=null)
     {
         var row = new DockPanel { LastChildFill=true,Margin = new Thickness(0,12,0,12) };
-        voicemailToggle = StaffButton("Play", () => ToggleVoicemail(item));
+        voicemailInline=inlineHost!=null;
+        voicemailToggle = voicemailInline?CallRowAction("Play voicemail","M5,3 L19,12 5,21 Z",()=>ToggleVoicemail(item)):StaffButton("Play", () => ToggleVoicemail(item));
         AutomationProperties.SetAutomationId(voicemailToggle,"VoicemailPlayPause");
         DockPanel.SetDock(voicemailToggle,Dock.Left);row.Children.Add(voicemailToggle);
         voicemailTimeline = new Slider { Minimum=0, Maximum=1, MinWidth=80, Style=(Style)window.FindResource("SpotifySlider"), IsEnabled=false, VerticalAlignment=VerticalAlignment.Center };
@@ -39,6 +42,9 @@ internal sealed partial class WorkHubDesk
 
         voicemailClock = new TextBlock { Text="0:00 / "+VoicemailPlaybackState.Clock(WorkHubApi.Number(item.Fields,"durationMs")/1000.0), VerticalAlignment=VerticalAlignment.Center, Margin=new Thickness(8,0,0,0) };
         DockPanel.SetDock(voicemailClock,Dock.Right);row.Children.Add(voicemailClock);row.Children.Add(voicemailTimeline);
+        var volume=new Slider{Minimum=0,Maximum=1,Value=1,Width=70,Style=(Style)window.FindResource("SpotifySlider"),VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(12,0,0,0)};voicemailVolume=volume;
+        AutomationProperties.SetName(volume,"Voicemail volume");volume.ValueChanged+=(sender,args)=>{if(voicemailPlayer!=null)voicemailPlayer.Volume=volume.Value;};DockPanel.SetDock(volume,Dock.Right);row.Children.Insert(1,volume);
+        if(inlineHost!=null){inlineHost.Children.Add(row);UpdateVoicemailPresentation();return;}
         commsMessages.Visibility=Visibility.Visible;
         commsMessages.Children.Add(row);
         var recipient=WorkHubApi.Number(item.Fields,"senderUserId");
@@ -64,7 +70,8 @@ internal sealed partial class WorkHubDesk
     private void UpdateVoicemailPresentation()
     {
         if(voicemailToggle==null)return;
-        voicemailToggle.Content=voicemailState.Playing?"Ⅱ":"▶";
+        if(voicemailInline){var icon=new System.Windows.Shapes.Path{Data=System.Windows.Media.Geometry.Parse(voicemailState.Playing?"M6,3 V21 M18,3 V21":"M5,3 L19,12 5,21 Z"),Width=18,Height=18,Stretch=System.Windows.Media.Stretch.Uniform,StrokeThickness=1.7,StrokeStartLineCap=System.Windows.Media.PenLineCap.Round,StrokeEndLineCap=System.Windows.Media.PenLineCap.Round};icon.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty,"CompanyBrandBrush");voicemailToggle.Content=icon;}
+        else voicemailToggle.Content=voicemailState.Playing?"Ⅱ":"▶";
         AutomationProperties.SetName(voicemailToggle,voicemailState.Playing?"Pause voicemail":"Play voicemail");
         var duration=voicemailPlayer!=null&&voicemailPlayer.NaturalDuration.HasTimeSpan?voicemailPlayer.NaturalDuration.TimeSpan.TotalSeconds:0;
         voicemailTimeline.IsEnabled=duration>0;

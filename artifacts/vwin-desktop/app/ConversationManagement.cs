@@ -11,6 +11,19 @@ using System.Windows.Input;
 
 internal sealed partial class WorkHubDesk
 {
+    private bool communicationsComposerSending;
+    private void UpdateCommunicationsComposerState()
+    {
+        Find<Button>("CommsInlineSubmit").IsEnabled=ConversationMode&&!communicationsComposerSending&&!string.IsNullOrWhiteSpace(commsDraft.Text);
+        Find<Button>("CommsAddAttachment").IsEnabled=ConversationMode&&!communicationsComposerSending&&!commsDraft.IsReadOnly;
+    }
+    private async Task SendFromCommunicationsComposer()
+    {
+        if(communicationsComposerSending||!ConversationMode||string.IsNullOrWhiteSpace(commsDraft.Text))return;
+        communicationsComposerSending=true;UpdateCommunicationsComposerState();
+        try{await SubmitConversationMessage();}
+        finally{communicationsComposerSending=false;UpdateCommunicationsComposerState();}
+    }
     private int conversationFormGeneration;
     private FrameworkElement conversationNameEditor;
     private readonly Dictionary<string,CommsReview> conversationSubmissions = new Dictionary<string,CommsReview>();

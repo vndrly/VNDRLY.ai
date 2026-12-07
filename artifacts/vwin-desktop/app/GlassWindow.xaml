@@ -342,6 +342,40 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <Style x:Key="MailboxSpherePageButton" TargetType="Button">
+            <Setter Property="Width" Value="30"/><Setter Property="Height" Value="30"/><Setter Property="MinHeight" Value="0"/><Setter Property="Padding" Value="0"/><Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+                <Grid Background="Transparent"><Grid x:Name="PageSphere" RenderTransformOrigin=".5,.5">
+                    <Grid.RenderTransform><ScaleTransform ScaleX="1" ScaleY="1"/></Grid.RenderTransform>
+                    <Grid OpacityMask="{DynamicResource MailboxSphereMask}"><Border Background="{DynamicResource CompanyBrandBrush}"/><Border><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#80FFFFFF" Offset="0"/><GradientStop Color="#80FFFFFF" Offset=".5"/><GradientStop Color="#00FFFFFF" Offset=".5"/><GradientStop Color="#00FFFFFF" Offset="1"/></LinearGradientBrush></Border.Background></Border></Grid>
+                    <Image Source="{DynamicResource MailboxArrowArtwork}" Stretch="Fill" RenderTransformOrigin=".5,.5"><Image.RenderTransform><RotateTransform Angle="{Binding Tag,RelativeSource={RelativeSource TemplatedParent}}"/></Image.RenderTransform></Image>
+                </Grid></Grid>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="PageSphere" Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="1.1" ScaleY="1.1"/></Setter.Value></Setter></Trigger>
+                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="PageSphere" Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="1.1" ScaleY="1.1"/></Setter.Value></Setter></Trigger>
+                    <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".5"/><Setter Property="Cursor" Value="Arrow"/></Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate></Setter.Value></Setter>
+        </Style>
+        <Style x:Key="NavigationButton" TargetType="Button" BasedOn="{StaticResource GlassButton}">
+            <Setter Property="Padding" Value="13,4.9"/>
+            <Setter Property="MinHeight" Value="0"/>
+        </Style>
+        <Style x:Key="CommunicationsComposerAction" TargetType="Button">
+            <Setter Property="Width" Value="36"/><Setter Property="Height" Value="36"/>
+            <Setter Property="Padding" Value="0"/><Setter Property="Foreground" Value="White"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+                <Border x:Name="ActionFace" Background="Transparent" CornerRadius="8" BorderThickness="2" BorderBrush="Transparent">
+                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource CompanyBrandBrush}"/></Trigger>
+                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="ActionFace" Property="BorderBrush" Value="{DynamicResource CompanyBrandBrush}"/></Trigger>
+                    <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".5"/><Setter Property="Cursor" Value="Arrow"/></Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate></Setter.Value></Setter>
+        </Style>
         <Style x:Key="CompactAction" TargetType="Button" BasedOn="{StaticResource GlassButton}">
             <Setter Property="Width" Value="58"/>
             <Setter Property="Height" Value="34"/>
@@ -739,7 +773,7 @@
                     </DockPanel>
                     <Grid>
                         <ScrollViewer x:Name="WorkspaceProjectionScroll" VerticalScrollBarVisibility="Auto">
-                            <StackPanel x:Name="TrestleProjection"/>
+                            <StackPanel><StackPanel x:Name="WorkspaceMarketBulletin"/><StackPanel x:Name="TrestleProjection"/></StackPanel>
                         </ScrollViewer>
                         <ContentControl x:Name="WorkspaceVideoResults" Visibility="Collapsed"
                                         HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
@@ -752,17 +786,17 @@
                               Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                               Data="{StaticResource WindowCloseIcon}"/>
                     </Button>
-                    <Button x:Name="CalendarWorkHubPages" DockPanel.Dock="Right" Content="Work Hub pages ▾" Style="{StaticResource GlassButton}"
+                    <Button x:Name="CalendarWorkHubPages" DockPanel.Dock="Right" Content="Work Hub pages ▾" Style="{StaticResource NavigationButton}"
                             Margin="6,0,0,0" AutomationProperties.Name="Work Hub pages"/>
                     <Button x:Name="OpenCommunications" DockPanel.Dock="Right" Content="Communications"
-                            Style="{StaticResource GlassButton}" Margin="6,0,0,0"/>
-                    <Button x:Name="HeaderCalendarShortcut" DockPanel.Dock="Right" Content="Calendar" Style="{StaticResource GlassButton}"
+                            Style="{StaticResource NavigationButton}" Margin="6,0,0,0"/>
+                    <Button x:Name="HeaderCalendarShortcut" DockPanel.Dock="Right" Content="Calendar" Style="{StaticResource NavigationButton}"
                             Margin="6,0,0,0" Visibility="Collapsed"/>
-                    <Button x:Name="GateWorkHubShortcut" DockPanel.Dock="Right" Content="Work Hub" Style="{StaticResource GlassButton}"
+                    <Button x:Name="GateWorkHubShortcut" DockPanel.Dock="Right" Content="Work Hub" Style="{StaticResource NavigationButton}"
                             Margin="6,0,0,0" Visibility="Collapsed"/>
-                    <Button x:Name="OfficeWorkspaceShortcut" DockPanel.Dock="Right" Style="{StaticResource GlassButton}"
+                    <Button x:Name="OfficeWorkspaceShortcut" DockPanel.Dock="Right" Style="{StaticResource NavigationButton}"
                             Margin="6,0,0,0" Visibility="Collapsed"/>
-                    <Button x:Name="GateWorkspaceShortcut" DockPanel.Dock="Right" Content="Gate" Style="{StaticResource GlassButton}"
+                    <Button x:Name="GateWorkspaceShortcut" DockPanel.Dock="Right" Content="Gate" Style="{StaticResource NavigationButton}"
                             Margin="6,0,0,0" Visibility="Collapsed"/>
                     <Button x:Name="WorkspaceBack" DockPanel.Dock="Left" Style="{StaticResource WindowButton}"
                             Margin="0,0,6,0" IsEnabled="False" AutomationProperties.Name="Back" ToolTip="Back">
@@ -932,16 +966,16 @@
                             <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
                         <WrapPanel Margin="0,0,0,7">
-                            <Button x:Name="CommsChannels" Content="Channels" Style="{StaticResource GlassButton}" Margin="0,0,5,4"/>
-                            <Button x:Name="CommsChats" Content="Chats" Style="{StaticResource GlassButton}" Margin="0,0,5,4"/>
-                            <Button x:Name="CommsEmail" Content="Email" Style="{StaticResource GlassButton}" Margin="0,0,5,4"/>
-                            <Button x:Name="CommsCalls" Content="Calls" Style="{StaticResource GlassButton}" Margin="0,0,5,4"/>
-                            <Button x:Name="CommsMeetings" Content="Meetings" Style="{StaticResource GlassButton}" Margin="0,0,5,4"/>
-                            <Button x:Name="CommsLiveMeetings" Content="Live now" Style="{StaticResource GlassButton}" Margin="0,0,5,4"
+                            <Button x:Name="CommsChannels" Content="Channels" Style="{StaticResource NavigationButton}" Margin="0,0,5,4"/>
+                            <Button x:Name="CommsChats" Content="Chats" Style="{StaticResource NavigationButton}" Margin="0,0,5,4"/>
+                            <Button x:Name="CommsEmail" Content="Email" Style="{StaticResource NavigationButton}" Margin="0,0,5,4"/>
+                            <Button x:Name="CommsCalls" Content="Calls" Style="{StaticResource NavigationButton}" Margin="0,0,5,4"/>
+                            <Button x:Name="CommsMeetings" Content="Meetings" Style="{StaticResource NavigationButton}" Margin="0,0,5,4"/>
+                            <Button x:Name="CommsLiveMeetings" Content="Live now" Style="{StaticResource NavigationButton}" Margin="0,0,5,4"
                                     AutomationProperties.Name="Live meetings"/>
-                            <Button x:Name="CommsPolls" Content="Polls" Style="{StaticResource GlassButton}" Margin="0,0,5,4"/>
+                            <Button x:Name="CommsPolls" Content="Polls" Style="{StaticResource NavigationButton}" Margin="0,0,5,4"/>
                             <Button x:Name="CommsNewCall" Content="New call" Style="{StaticResource GlassButton}" Margin="0,0,5,4" Visibility="Collapsed"/>
-                            <Button x:Name="CommsRefresh" Content="Refresh" Style="{StaticResource GlassButton}" Margin="0,0,5,4"/>
+                            <Button x:Name="CommsRefresh" Content="Refresh" Style="{StaticResource NavigationButton}" Margin="0,0,5,4"/>
                         </WrapPanel>
                         <DockPanel Grid.Row="1" Margin="0,0,0,6">
                             <StackPanel x:Name="CommsConversationActions" DockPanel.Dock="Left" Orientation="Horizontal" Visibility="Collapsed">
@@ -954,8 +988,9 @@
                                 <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"/></DataTemplate></ComboBox.ItemTemplate>
                             </ComboBox>
                             <TextBlock x:Name="CommsMailCounts" DockPanel.Dock="Left" Visibility="Collapsed" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                            <Button x:Name="CommsMailSearchButton" DockPanel.Dock="Left" Style="{StaticResource WindowButton}" Visibility="Collapsed" ToolTip="Search inbox" AutomationProperties.Name="Search inbox" Margin="0,0,5,0">
-                                <Path Data="M 10,6 A 4,4 0 1 1 2,6 A 4,4 0 1 1 10,6 M 9,9 L 14,14" Width="16" Height="16" Stretch="Uniform" Stroke="White" StrokeThickness="1.5"/>
+                            <Button x:Name="CommsMailSearchButton" DockPanel.Dock="Left" Style="{StaticResource WindowButton}" Width="38" Visibility="Collapsed" ToolTip="Show email filters" AutomationProperties.Name="Show email filters" Margin="0,0,5,0">
+                                <Button.Template><ControlTemplate TargetType="Button"><Border Background="Transparent"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border></ControlTemplate></Button.Template>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center"><Path Data="M1,1 H15 L10,7 V13 L6,15 V7 Z" Width="16" Height="16" Stretch="Uniform" Stroke="White" StrokeThickness="1.5"/><Path x:Name="CommsMailFilterChevron" Data="M1,1 L5,5 9,1" Width="9" Height="5" Margin="3,0,0,0" Stroke="White" StrokeThickness="1.5"/></StackPanel>
                             </Button>
                             <WrapPanel DockPanel.Dock="Left">
                                 <Button x:Name="CommsNewMail" Content="New email" Style="{StaticResource GlassButton}" Margin="0,0,5,3" Visibility="Collapsed"/>
@@ -964,9 +999,9 @@
                             </WrapPanel>
                             <TextBlock x:Name="CommsStatus" VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
                         </DockPanel>
-                        <Grid Grid.Row="2" Margin="0,0,0,8">
+                        <Grid x:Name="CommsSplit" Grid.Row="2" Margin="0,0,0,8">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="5*" MinWidth="100"/><ColumnDefinition Width="8"/><ColumnDefinition Width="7*" MinWidth="100"/></Grid.ColumnDefinitions>
-                            <Grid Margin="0,0,8,0">
+                            <Grid x:Name="CommsListPane" Margin="0,0,8,0">
                             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                             <StackPanel Grid.Row="0">
                             <DockPanel x:Name="CommsPollActions" Visibility="Collapsed" Margin="0,0,0,8">
@@ -1070,12 +1105,8 @@
                                 </DataTemplate></ListBox.ItemTemplate>
                             </ListBox>
                             <DockPanel x:Name="CommsMailPager" Grid.Row="2" Visibility="Collapsed" Margin="0,7,0,0">
-                                <Button x:Name="CommsMailPrevious" DockPanel.Dock="Left" Style="{StaticResource GlassButton}" ToolTip="Previous 50 emails" AutomationProperties.Name="Previous email page" Margin="0,0,5,0">
-                                    <Path Data="M 7,2 L 1,7 7,12 M 1,7 H 13" Stroke="White" StrokeThickness="1.5" Width="15" Height="15" Stretch="Uniform" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                                </Button>
-                                <Button x:Name="CommsMailNext" DockPanel.Dock="Right" Style="{StaticResource GlassButton}" ToolTip="Next 50 emails" AutomationProperties.Name="Next email page" Margin="5,0,0,0">
-                                    <Path Data="M 7,2 L 1,7 7,12 M 1,7 H 13" Stroke="White" StrokeThickness="1.5" Width="15" Height="15" Stretch="Uniform" StrokeStartLineCap="Round" StrokeEndLineCap="Round" RenderTransformOrigin=".5,.5"><Path.RenderTransform><ScaleTransform ScaleX="-1"/></Path.RenderTransform></Path>
-                                </Button>
+                                <Button x:Name="CommsMailPrevious" DockPanel.Dock="Left" Style="{StaticResource MailboxSpherePageButton}" Tag="0" ToolTip="Previous 50 emails" AutomationProperties.Name="Previous email page" Margin="0,0,5,0"/>
+                                <Button x:Name="CommsMailNext" DockPanel.Dock="Right" Style="{StaticResource MailboxSpherePageButton}" Tag="180" ToolTip="Next 50 emails" AutomationProperties.Name="Next email page" Margin="5,0,0,0"/>
                                 <TextBlock x:Name="CommsMailPage" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
                             </DockPanel>
                             </Grid>
@@ -1115,13 +1146,21 @@
                                 <TextBlock Text="Subject" Margin="0,0,0,2"/>
                                 <TextBox x:Name="CommsSubject" AutomationProperties.Name="Email subject" Style="{StaticResource GlassInput}" Margin="0,0,0,4"/>
                             </StackPanel>
-                            <DockPanel>
-                            <Button x:Name="CommsAddAttachment" DockPanel.Dock="Left" Content="+" ToolTip="Add attachment" AutomationProperties.Name="Add attachment" Style="{StaticResource GlassButton}" Visibility="Collapsed" Margin="0,0,6,0"/>
+                            <Grid>
                             <TextBox x:Name="CommsDraft" AutomationProperties.Name="Communications message" Style="{StaticResource GlassInput}"
-                                     AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="95" VerticalScrollBarVisibility="Auto"/>
-                            </DockPanel>
+                                     Padding="44,7,44,7" MinHeight="48" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="95" VerticalScrollBarVisibility="Auto"/>
+                            <Button x:Name="CommsAddAttachment" Style="{StaticResource CommunicationsComposerAction}" ToolTip="Add attachment" AutomationProperties.Name="Add attachment"
+                                    Visibility="Collapsed" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4,0,0,0">
+                                <Path Data="M12,5 V19 M5,12 H19" Width="24" Height="24" Stretch="None" Stroke="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                            </Button>
+                            <Button x:Name="CommsInlineSubmit" Style="{StaticResource CommunicationsComposerAction}" ToolTip="Send" AutomationProperties.Name="Send message"
+                                    HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0" IsEnabled="False" Visibility="Collapsed">
+                                <Path Data="M12,19 V5 M5,12 L12,5 19,12" Width="24" Height="24" Stretch="None" Stroke="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                            </Button>
+                            </Grid>
                         </StackPanel>
                         <WrapPanel Grid.Row="4" Margin="0,6,0,0">
+                            <WrapPanel.Style><Style TargetType="WrapPanel"><Style.Triggers><MultiDataTrigger><MultiDataTrigger.Conditions><Condition Binding="{Binding ElementName=CommsReviewMessage,Path=Visibility}" Value="Collapsed"/><Condition Binding="{Binding ElementName=CommsConfirmMessage,Path=Visibility}" Value="Collapsed"/></MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Collapsed"/></MultiDataTrigger></Style.Triggers></Style></WrapPanel.Style>
                             <Button x:Name="CommsReviewMessage" Content="Submit" Style="{StaticResource GlassButton}" Margin="0,0,5,3" Visibility="Collapsed"/>
                             <Button x:Name="CommsConfirmMessage" Content="Send confirmed message" Style="{StaticResource GlassButton}" Margin="0,0,5,3" Visibility="Collapsed"/>
                         </WrapPanel>
@@ -1141,14 +1180,24 @@
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <DockPanel Margin="0,0,0,9" LastChildFill="True">
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button x:Name="AskVNewConversation" Style="{StaticResource GlassButton}" Width="32" Height="32" Padding="0" Margin="0,0,5,0" ToolTip="New chat" AutomationProperties.Name="New chat">
+                                <StackPanel.Resources>
+                                    <Style x:Key="ConsultHeaderIconLink" TargetType="Button">
+                                        <Setter Property="Background" Value="Transparent"/>
+                                        <Setter Property="BorderThickness" Value="0"/>
+                                        <Setter Property="Cursor" Value="Hand"/>
+                                        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+                                            <Border Background="Transparent"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                        </ControlTemplate></Setter.Value></Setter>
+                                    </Style>
+                                </StackPanel.Resources>
+                                <Button x:Name="AskVNewConversation" Style="{StaticResource ConsultHeaderIconLink}" Width="32" Height="32" Padding="0" Margin="0,0,5,0" ToolTip="New chat" AutomationProperties.Name="New chat">
                                     <Path Data="M 8,1 L 8,15 M 1,8 L 15,8" Stroke="White" StrokeThickness="1.8" Width="16" Height="16" Stretch="Uniform"/>
                                 </Button>
                                 <ComboBox x:Name="AskVArchiveList" Style="{StaticResource EmailAccountChoice}" Width="100" Height="32" Margin="0,0,5,0" ToolTip="Archived chats" AutomationProperties.Name="Archived chats"/>
-                                <Button x:Name="AskVArchive" Style="{StaticResource GlassButton}" Width="32" Height="32" Padding="0" Margin="0,0,5,0" ToolTip="Archive current chat" AutomationProperties.Name="Archive current chat">
+                                <Button x:Name="AskVArchive" Style="{StaticResource ConsultHeaderIconLink}" Width="32" Height="32" Padding="0" Margin="0,0,5,0" ToolTip="Archive current chat" AutomationProperties.Name="Archive current chat">
                                     <Path Data="M 1,1 L 15,1 L 15,5 L 1,5 Z M 2,5 L 2,15 L 14,15 L 14,5 M 6,8 L 10,8" Stroke="White" StrokeThickness="1.4" Width="16" Height="16" Stretch="Uniform"/>
                                 </Button>
-                                <Button x:Name="AskVSavePdf" Style="{StaticResource GlassButton}" Width="32" Height="32" Padding="0" ToolTip="Download PDF" AutomationProperties.Name="Download conversation as PDF">
+                                <Button x:Name="AskVSavePdf" Style="{StaticResource ConsultHeaderIconLink}" Width="32" Height="32" Padding="0" ToolTip="Download PDF" AutomationProperties.Name="Download conversation as PDF">
                                     <Path Data="M 8,1 L 8,11 M 4,7 L 8,11 L 12,7 M 1,11 L 1,15 L 15,15 L 15,11" Stroke="White" StrokeThickness="1.5" Width="16" Height="16" Stretch="Uniform"/>
                                 </Button>
                             </StackPanel>
@@ -1214,7 +1263,8 @@
                             </TextBox.Template>
                         </TextBox>
                         <Button x:Name="Send" Grid.Column="2" Content="Send" Style="{StaticResource CompactAction}"
-                                Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                Height="30.6" MinHeight="0" FontSize="14" Padding="0" Margin="8,0,0,0" VerticalAlignment="Center"
+                                HorizontalContentAlignment="Center" VerticalContentAlignment="Center" AutomationProperties.Name="Send"/>
                     </Grid>
                 </Grid>
             </Border>

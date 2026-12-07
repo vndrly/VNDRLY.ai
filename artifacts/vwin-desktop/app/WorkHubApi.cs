@@ -144,6 +144,7 @@ internal sealed class WorkHubApi : IDisposable
     public Task<Dictionary<string, object>> MapPinAction(string id,string action,object body) { return Request("/api/gate-change-over/map-pins/" + Uri.EscapeDataString(id) + "/" + action,body); }
     internal Task<Dictionary<string, object>> TrestleInvoiceCount(string status) { return Request("/api/invoices?countOnly=true&status=" + Uri.EscapeDataString(status)); }
     internal Task<Dictionary<string, object>> TrestleTicketSummary() { return Request("/api/dashboard/summary"); }
+    internal Task<Dictionary<string, object>> MarketBulletin() { return Request("/api/market/ticker"); }
     public Task<Dictionary<string, object>> CommunicationsRead(string path) { return Request("/api/work-hub/" + path, null, true); }
     public Task<Dictionary<string, object>> CommunicationsSend(string path, object body, HttpMethod method = null) { return Request("/api/work-hub/" + path, body, false, method); }
     internal async Task UploadLibraryBytes(string url,byte[] bytes,string contentType)

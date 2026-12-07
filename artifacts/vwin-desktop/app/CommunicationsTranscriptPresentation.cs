@@ -26,6 +26,7 @@ internal sealed partial class WorkHubDesk
     private readonly DispatcherTimer availableTranscriptWatch=new DispatcherTimer { Interval=TimeSpan.FromSeconds(5) };
     private StackPanel availableTranscriptPanel;
     private TextBlock availableTranscriptStatus;
+    private bool availableTranscriptInline;
     private CommsItem availableTranscriptItem;
     private object availableTranscriptSession;
     private string availableTranscriptScope,availableTranscriptMode,availableTranscriptPath;
@@ -49,9 +50,10 @@ internal sealed partial class WorkHubDesk
         if(availableTranscriptItem==null||nativeCallId!=availableTranscriptItem.Id||nativeCallWorker==null)return false;
         try{return !nativeCallWorker.HasExited;}catch(InvalidOperationException){return false;}
     }
-    private void AddAvailableTranscriptControls(CommsItem item)
+    private void AddAvailableTranscriptControls(CommsItem item,Panel inlineHost=null)
     {
         ClearAvailableTranscript();
+        availableTranscriptInline=inlineHost!=null;
         if(!new[]{"voicemail","calls","missed","meetings","live meetings"}.Contains(commsMode))return;
         string path=null;
         if(!item.IsVoicemailItem && (commsMode=="calls"||commsMode=="missed")){
@@ -63,7 +65,7 @@ internal sealed partial class WorkHubDesk
         availableTranscriptItem=item;availableTranscriptSession=desktopSession;availableTranscriptScope=GateOperationJournal.Scope(desktopSession);availableTranscriptMode=item.IsVoicemailItem?"voicemail":commsMode;availableTranscriptPath=path;
         availableTranscriptPanel=new StackPanel { Margin=new Thickness(0,10,0,0) };
         availableTranscriptStatus=new TextBlock { Text="Transcript",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,7) };
-        availableTranscriptPanel.Children.Add(availableTranscriptStatus);commsMessages.Children.Add(availableTranscriptPanel);commsMessages.Visibility=Visibility.Visible;
+        availableTranscriptPanel.Children.Add(availableTranscriptStatus);(inlineHost??commsMessages).Children.Add(availableTranscriptPanel);if(inlineHost==null)commsMessages.Visibility=Visibility.Visible;
         RefreshAvailableTranscriptTick(null,EventArgs.Empty);
         availableTranscriptWatch.Tick-=RefreshAvailableTranscriptTick;availableTranscriptWatch.Tick+=RefreshAvailableTranscriptTick;
     }
@@ -91,13 +93,14 @@ internal sealed partial class WorkHubDesk
             }
             if(!AvailableTranscriptCurrent(generation))return;
             panel.Children.Clear();panel.Children.Add(status);
-            foreach(var row in rows)panel.Children.Add(BuildCommsMessageBubble(row,WorkHubApi.Number(desktopSession,"userId")));
+            foreach(var row in rows){if(availableTranscriptInline)panel.Children.Add(new TextBlock{Text=WorkHubApi.Text(row,"body"),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,4,0,4)});else panel.Children.Add(BuildCommsMessageBubble(row,WorkHubApi.Number(desktopSession,"userId")));}
+            status.Visibility=availableTranscriptInline&&rows.Count>0?Visibility.Collapsed:Visibility.Visible;
             status.Text=rows.Count==0?"No saved transcript is available. This viewer does not start recording or transcribe audio.":"Available transcript · "+rows.Count+" segments. Displays up to 5,000 saved segments; this does not start recording.";
-            if(!availableTranscriptOpened){panel.Children.Add(StaffButton("Refresh transcript",RefreshAvailableTranscript));availableTranscriptOpened=true;}
-            else panel.Children.Add(StaffButton("Refresh transcript",RefreshAvailableTranscript));
+            if(!availableTranscriptInline)panel.Children.Add(StaffButton("Refresh transcript",RefreshAvailableTranscript));availableTranscriptOpened=true;
             if(AvailableTranscriptCallActive())availableTranscriptWatch.Start();else availableTranscriptWatch.Stop();
         }catch(Exception error){
             if(AvailableTranscriptCurrent(generation)){
+                status.Visibility=Visibility.Visible;
                 var denied=error as WorkHubRequestException;
                 if(denied!=null&&(denied.Status==System.Net.HttpStatusCode.Forbidden||denied.Status==System.Net.HttpStatusCode.Unauthorized)){
                     panel.Children.Clear();panel.Children.Add(status);panel.Children.Add(StaffButton("Refresh transcript",RefreshAvailableTranscript));

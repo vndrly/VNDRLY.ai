@@ -152,8 +152,9 @@ internal sealed partial class WorkHubDesk
         RenderIncomingMedia();
     }
 
-    private void AddCallLogActions(CommsItem item)
+    private void AddCallLogActions(CommsItem item,Panel inlineHost=null)
     {
+        var target=inlineHost??commsChoices;
         if (nativeCallId != null)
         {
             var mute = StaffButton(nativeCallMuted ? "Unmute" : "Mute", async () =>
@@ -164,16 +165,16 @@ internal sealed partial class WorkHubDesk
                 await LoadCommunicationsItem(item);
             });
             mute.IsEnabled = nativeCallWorker != null;
-            commsChoices.Children.Add(mute);
-            commsChoices.Children.Add(StaffButton("End call", EndNativeCall));
+            target.Children.Add(mute);
+            target.Children.Add(StaffButton("End call", EndNativeCall));
             return;
         }
 
         var incoming = true.Equals(WorkHubApi.Get(item.Fields, "incoming"));
         if (incoming && WorkHubApi.Text(item.Fields, "status") == "ringing" && IsId(item.Id))
         {
-            commsChoices.Children.Add(StaffButton("Answer call", () => AcceptNativeCall(item)));
-            commsChoices.Children.Add(StaffButton("Decline", async () =>
+            target.Children.Add(StaffButton("Answer call", () => AcceptNativeCall(item)));
+            target.Children.Add(StaffButton("Decline", async () =>
             {
                 await api.CommunicationsSend("calls/" + item.Id + "/respond", new { action = "decline" });
                 await OpenCommunications("calls");
@@ -181,12 +182,12 @@ internal sealed partial class WorkHubDesk
             return;
         }
         if (VoicemailDraftState.Eligible(WorkHubApi.Text(item.Fields,"status"),WorkHubApi.Number(item.Fields,"callerUserId"),WorkHubApi.Number(desktopSession,"userId")) && IsId(item.Id))
-            commsChoices.Children.Add(StaffButton("Leave voicemail", () => OpenCallVoicemail(item)));
+            target.Children.Add(StaffButton("Leave voicemail", () => OpenCallVoicemail(item)));
         var recipient = WorkHubApi.Number(item.Fields, incoming ? "callerUserId" : "recipientUserId");
         if (recipient > 0){
-            commsChoices.Children.Add(StaffButton("Return Call", () => DialNativeCall(item.Title, recipient)));
+            target.Children.Add(StaffButton("Return Call", () => DialNativeCall(item.Title, recipient)));
             if(!VoicemailDraftState.Eligible(WorkHubApi.Text(item.Fields,"status"),WorkHubApi.Number(item.Fields,"callerUserId"),WorkHubApi.Number(desktopSession,"userId")))
-                commsChoices.Children.Add(StaffButton("Leave Voicemail",()=>DialNativeCall(item.Title,recipient)));
+                target.Children.Add(StaffButton("Leave Voicemail",()=>DialNativeCall(item.Title,recipient)));
         }
     }
 
@@ -429,6 +430,7 @@ internal sealed partial class WorkHubDesk
         {
             File.WriteAllBytes(voicemailFile, audio.Item1);
             var player = new MediaPlayer();
+            player.Volume=voicemailVolume==null?1:voicemailVolume.Value;
             voicemailPlayer = player;
             voicemailState.Playing = true;
             voicemailWatch = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };

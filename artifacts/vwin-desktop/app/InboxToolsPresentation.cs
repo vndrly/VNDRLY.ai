@@ -34,6 +34,7 @@ internal sealed partial class WorkHubDesk
     private TextBlock inboxCounts;
     private string inboxSearchApplied="",inboxToolsAccount;
     private bool inboxOldest,inboxFavoriting;
+    private bool inboxFiltersExpanded;
     private int inboxCountsGeneration;
     private readonly DispatcherTimer inboxSearchDebounce=new DispatcherTimer { Interval=TimeSpan.FromMilliseconds(400) };
     private bool resettingInboxSearch;
@@ -58,7 +59,7 @@ internal sealed partial class WorkHubDesk
             if(busy||mailboxLoading||mailboxTrashing||inboxFavoriting){inboxSearchDebounce.Start();return;}
             await Run(ApplyInboxSearch);
         };
-        Bind("CommsMailSearchButton",ApplyInboxSearch);
+        Bind("CommsMailSearchButton",()=>{inboxFiltersExpanded=!inboxFiltersExpanded;UpdateInboxTools();if(inboxFiltersExpanded)inboxSearch.Focus();return Task.FromResult(false);});
         Bind("CommsMailSort",ToggleInboxSort);
         inboxSearch.KeyDown+=async (sender,args)=>{if(args.Key==Key.Enter){args.Handled=true;await Run(ApplyInboxSearch);}};
         commsList.AddHandler(ButtonBase.ClickEvent,new RoutedEventHandler(async (sender,args)=>{
@@ -71,7 +72,7 @@ internal sealed partial class WorkHubDesk
     private void ResetInboxTools()
     {
         ResetMailFolders();
-        ++inboxCountsGeneration;inboxToolsAccount=null;inboxSearchApplied="";inboxOldest=false;
+        ++inboxCountsGeneration;inboxToolsAccount=null;inboxSearchApplied="";inboxOldest=false;inboxFiltersExpanded=false;
         inboxSearchDebounce.Stop();inboxSearchSession=null;inboxSearchAccount=null;
         if(inboxSearch!=null){resettingInboxSearch=true;inboxSearch.Clear();resettingInboxSearch=false;}
         if(inboxCounts!=null)inboxCounts.Text="";
@@ -87,14 +88,18 @@ internal sealed partial class WorkHubDesk
         if(inboxSearch==null)return;
         bool shown=loadedMailbox!=null&&(commsMode=="email"||commsMode=="urgent");
         var header=inboxSearch.Parent as FrameworkElement;
-        if(header!=null)header.Visibility=shown?Visibility.Visible:Visibility.Collapsed;
+        if(header!=null)header.Visibility=shown&&inboxFiltersExpanded?Visibility.Visible:Visibility.Collapsed;
+        inboxSearchButton.ToolTip=inboxFiltersExpanded?"Hide email filters":"Show email filters";
+        System.Windows.Automation.AutomationProperties.SetName(inboxSearchButton,inboxFiltersExpanded?"Hide email filters":"Show email filters");
+        Find<System.Windows.Shapes.Path>("CommsMailFilterChevron").Data=System.Windows.Media.Geometry.Parse(inboxFiltersExpanded?"M1,5 L5,1 9,5":"M1,1 L5,5 9,1");
+        Find<FrameworkElement>("CommsSplit").Margin=new Thickness(0,0,0,shown?0:8);
         foreach(var control in new FrameworkElement[]{inboxSearch,inboxSearchButton,inboxSort,inboxCounts,inboxMarkAllRead})control.Visibility=shown?Visibility.Visible:Visibility.Collapsed;
         UpdateMailFolders(shown);
         bool ready=shown&&!mailboxLoading&&!mailboxTrashing&&!inboxFavoriting;
         bool outlookSearch=shown&&WorkHubApi.Text(loadedMailbox.Fields,"provider")=="outlook"&&inboxSearchApplied.Length>0;
         inboxSearchButton.IsEnabled=ready;inboxMarkAllRead.IsEnabled=ready;
         inboxSort.IsEnabled=ready&&!outlookSearch;
-        inboxSort.Content=inboxOldest?"↑":"↓";
+        SetDateOrderIcon(inboxSort,inboxOldest);
         inboxSort.ToolTip=outlookSearch?"Outlook search results use newest first. Clear search to change date order.":inboxOldest?"Oldest first · click for newest first":"Newest first · click for oldest first";
         System.Windows.Automation.AutomationProperties.SetName(inboxSort,inboxOldest?"Oldest email first":"Newest email first");
         inboxSearch.ToolTip="Search sender name, email or subject as you type. Enter searches immediately.";

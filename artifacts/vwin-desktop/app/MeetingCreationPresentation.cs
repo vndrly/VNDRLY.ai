@@ -116,7 +116,7 @@ internal sealed partial class WorkHubDesk
         var actions=new WrapPanel();
         if (CanCreateMeeting(true)) actions.Children.Add(StaffButton("Start a meeting now", () => StartMeetingCreation(true)));
         if (CanCreateMeeting(false)) actions.Children.Add(StaffButton("Schedule a meeting", () => StartMeetingCreation(false)));
-        var live=StaffButton("Live now",async()=>{enterLiveMeeting=true;await OpenCommunications("live meetings");});meetingLiveAction=live;actions.Children.Add(live);
+        var live=StaffButton("Live now",JoinLiveMeetingFromList);meetingLiveAction=live;actions.Children.Add(live);
         if(commsMode=="live meetings" && commsList.Items.Count>0) PulseUnreadControl(live);
         commsChoices.Children.Add(actions);
     }

@@ -38,9 +38,48 @@ internal sealed partial class WorkHubDesk
     }
 
     private MeetingAudio meetingAudio;
+    private bool joiningLiveFromList;
     private string selectedLiveMeeting;
     private Button joinMeetingAudio, muteMeetingAudio, leaveMeetingAudio;
     private TextBlock meetingAudioStatus;
+
+    private async Task JoinLiveMeetingFromList()
+    {
+        if(joiningLiveFromList)return;
+        if(meetingAudio!=null){RenderIncomingMedia();return;}
+        joiningLiveFromList=true;
+        var session=desktopSession;
+        try
+        {
+            var feed=await api.CommunicationsRead("live-meetings");
+            var calls=await api.CommunicationsRead("calls?filter=all");
+            if(!ReferenceEquals(session,desktopSession)||closed)return;
+            var callIds=new HashSet<string>(WorkHubApi.Rows(calls,"items").Select(row=>WorkHubApi.Text(row,"occurrenceId")));
+            var meetings=WorkHubApi.Rows(feed,"meetings").Where(IsLiveMeeting).Where(row=>!callIds.Contains(WorkHubApi.Text(row,"occurrenceId"))).ToArray();
+            var selected=commsList.SelectedItem as CommsItem;
+            var selectedId=selected==null?null:WorkHubApi.Text(ObjectField(selected.Fields,"occurrence"),"id");
+            var chosen=meetings.FirstOrDefault(row=>WorkHubApi.Text(row,"occurrenceId")==selectedId);
+            if(chosen!=null||meetings.Length==1){await JoinLiveMeetingRecord(chosen??meetings[0],session);return;}
+            if(meetings.Length==0){commsStatus.Text="No meeting is live right now.";return;}
+            var menu=new ContextMenu();
+            foreach(var row in meetings){var meeting=row;var option=new MenuItem{Header=WorkHubApi.Text(row,"title")};option.Click+=async(sender,args)=>await Run(()=>JoinLiveMeetingRecord(meeting,session));menu.Items.Add(option);}
+            menu.PlacementTarget=meetingLiveAction??Find<Button>("CommsLiveMeetings");menu.IsOpen=true;
+        }
+        finally{joiningLiveFromList=false;}
+    }
+
+    private async Task JoinLiveMeetingRecord(Dictionary<string,object> meeting,object session)
+    {
+        if(!ReferenceEquals(session,desktopSession)||meetingAudio!=null)return;
+        var id=WorkHubApi.Text(meeting,"occurrenceId");if(!IsId(id))return;
+        var lobby=await api.CommunicationsRead("live-meetings/"+id);
+        if(!ReferenceEquals(session,desktopSession)||closed)return;
+        var live=ObjectField(lobby,"meeting");
+        if(!IsLiveMeeting(live)||!true.Equals(WorkHubApi.Get(live,"canEnter"))){commsStatus.Text="This meeting is no longer live or requires host admission.";return;}
+        selectedLiveMeeting=id;commsTitle.Text=WorkHubApi.Text(meeting,"title");
+        await StartMeetingAudio();
+        RenderIncomingMedia();
+    }
 
     private void InitializeMeetingAudio()
     {

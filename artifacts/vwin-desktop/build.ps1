@@ -26,6 +26,7 @@ foreach ($resource in @('AskV_Colorize.png','GlassWindow.xaml','VndrlySphereMask
     $arguments += "/resource:$(Join-Path $source $resource),$resource"
 }
 # Reuse the exact VNDRLY mobile defaults; embed them so installed alerts work offline.
+$arguments += "/resource:$(Join-Path $PSScriptRoot '../../attached_assets/Symbol_Arrow_Left_1777371273492.png'),MailboxArrow.png"
 foreach ($sound in @('vndrly_call_ring.wav','vndrly_bell_ring.wav','vndrly_bell_toll.wav')) {
     $asset = Join-Path $PSScriptRoot "../vndrly-mobile/assets/sounds/$sound"
     $arguments += "/resource:$asset,$sound"

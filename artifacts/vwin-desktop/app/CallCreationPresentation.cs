@@ -20,6 +20,7 @@ internal sealed partial class WorkHubDesk
     }
     private Task StartCallCreation()
     {
+        ConfigureCallRowsLayout(true);
         if(commsReview!=null){PresentPendingReview();return Task.FromResult(false);}
         if(callCreationReview!=null&&!callCreationReview.CanStart(desktopSession,GateOperationJournal.Scope(desktopSession)))callCreationReview=null;
         if(callCreationReview!=null&&callCreationReview.Attempted){ShowCallCreationReview();return Task.FromResult(false);}

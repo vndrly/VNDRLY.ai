@@ -1,0 +1,59 @@
+using System;using System.Collections.Generic;using System.Linq;using System.Net;using System.Net.Http;using System.Reflection;using System.Text;using System.Threading;using System.Threading.Tasks;using System.Web.Script.Serialization;using System.Windows;using System.Windows.Controls;using System.Windows.Controls.Primitives;using System.Windows.Automation;using System.Windows.Media;using System.Windows.Threading;
+class RowsTransport:HttpMessageHandler{
+ internal readonly Dictionary<string,object> Session=new Dictionary<string,object>{{"userId",1900000001},{"vendorId",1900000003},{"activeMembershipId",1900000002},{"role","synthetic-call-rows-"+Guid.NewGuid().ToString("N")}};
+ internal int Writes, LiveCount, LobbyReads;internal bool Favorite=true;
+ protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken cancel){
+  var path=request.RequestUri.AbsolutePath;object value;
+  if(path=="/api/work-hub/calls/settings"){
+   if(request.Method==HttpMethod.Put){Writes++;var body=await request.Content.ReadAsStringAsync();Favorite=body.Contains("\"saved\":true");}
+   value=new{speedDial=Favorite?new[]{1700000011}:new int[0]};
+  }else if(path=="/api/work-hub/calls")value=new{items=new[]{new{id="11111111-1111-4111-8111-111111111111",occurrenceId="44444444-4444-4444-8444-444444444444",callerUserId=1900000001,recipientUserId=1700000011,recipientName="Synthetic Contact",callerName="Synthetic Actor",incoming=false,status="ended",createdAt="2026-12-07T08:00:00Z"},new{id="22222222-2222-4222-8222-222222222222",occurrenceId="55555555-5555-4555-8555-555555555555",callerUserId=1700000011,recipientUserId=1900000001,recipientName="Synthetic Actor",callerName="Synthetic Contact",incoming=true,status="missed",createdAt="2026-12-06T08:00:00Z"}}};
+  else if(path=="/api/work-hub/voicemail")value=new{items=new[]{new{id="33333333-3333-4333-8333-333333333333",callId="22222222-2222-4222-8222-222222222222",senderUserId=1700000011,senderName="Synthetic Contact",recipientUserId=1900000001,durationMs=3000,transcript="Synthetic saved transcript",createdAt="2026-12-06T08:01:00Z",readAt=(string)null,transcriptionState="complete"}}};
+  else if(path=="/api/work-hub/calendar")value=new{meetings=new[]{new{item=new{occurrence=new{id="44444444-4444-4444-8444-444444444444",startsAt="2026-12-07T08:00:00Z",status="ended"},meeting=new{title="Synthetic call"}}},new{item=new{occurrence=new{id="66666666-6666-4666-8666-666666666666",startsAt="2026-12-06T08:00:00Z",status="scheduled"},meeting=new{title="Actual meeting"}}}}};
+  else if(path=="/api/work-hub/live-meetings")value=new{meetings=Enumerable.Range(0,LiveCount).Select(i=>new{occurrenceId=i==0?"66666666-6666-4666-8666-666666666666":"77777777-7777-4777-8777-777777777777",title="Live meeting "+i,status="live"}).ToArray()};
+  else if(path.StartsWith("/api/work-hub/live-meetings/")){LobbyReads++;value=new{meeting=new{status="live",canEnter=false}};}
+  else if(path=="/api/market/ticker")value=new{quotes=new[]{new{symbol="DOW",price=(double?)45000,change=(double?)100,percent=(double?)0.22,note="Synthetic delayed quote",asOf="2026-12-06 20:00 UTC"},new{symbol="WTI",price=(double?)null,change=(double?)null,percent=(double?)null,note="Feed unavailable",asOf=""}}};
+  else if(path=="/api/auth/me")value=Session;
+  else if(request.Method==HttpMethod.Get)value=new{items=new object[0]};
+  else throw new Exception("Unexpected mutation in synthetic call row test: "+path);
+  return new HttpResponseMessage(HttpStatusCode.OK){Content=new StringContent(new JavaScriptSerializer().Serialize(value),Encoding.UTF8,"application/json")};
+ }
+}
+class CallsRowsIntegrationTests{
+ const BindingFlags F=BindingFlags.NonPublic|BindingFlags.Instance;static object desk;static Type type;static int checks;static Window window;
+ static object Get(string name){return type.GetField(name,F).GetValue(desk);}static void Set(string name,object value){type.GetField(name,F).SetValue(desk,value);}
+ static void Pump(){var frame=new DispatcherFrame();Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background,new Action(()=>frame.Continue=false));Dispatcher.PushFrame(frame);}
+ static void Call(string name,params object[] args){var task=type.GetMethod(name,F).Invoke(desk,args) as Task;if(task!=null){while(!task.IsCompleted)Pump();task.GetAwaiter().GetResult();}}
+ static void Check(bool good,string message){if(!good)throw new Exception(message);checks++;}
+ static void SaveVisual(FrameworkElement element,string path){element.UpdateLayout();var bitmap=new System.Windows.Media.Imaging.RenderTargetBitmap((int)element.ActualWidth,(int)element.ActualHeight,96,96,PixelFormats.Pbgra32);bitmap.Render(element);var encoder=new System.Windows.Media.Imaging.PngBitmapEncoder();encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));using(var stream=System.IO.File.Create(path))encoder.Save(stream);}
+ static IEnumerable<T> Visuals<T>(DependencyObject parent)where T:DependencyObject{for(int i=0;i<VisualTreeHelper.GetChildrenCount(parent);i++){var child=VisualTreeHelper.GetChild(parent,i);if(child is T)yield return (T)child;foreach(var item in Visuals<T>(child))yield return item;}}
+ static void Click(Button button){button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));Pump();while((bool)Get("callFavoriteSaving"))Pump();window.UpdateLayout();}
+ [STAThread]static int Main(string[] args){object root=null,side=null;Type widget=null;Application app=null;HttpClient client=null;
+  try{app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());var assembly=Assembly.LoadFrom(args[0]);widget=assembly.GetType("GlassWidget");root=Activator.CreateInstance(widget,F,null,new object[]{false},null);side=Activator.CreateInstance(widget,F,null,new object[]{true},null);window=(Window)widget.GetField("window",F).GetValue(root);var assistant=(Window)widget.GetField("window",F).GetValue(side);type=assembly.GetType("WorkHubDesk");desk=Activator.CreateInstance(type,new object[]{window,assistant,(Action)(()=>{}),(Action)(()=>{}),root});window.Loaded-=(RoutedEventHandler)Delegate.CreateDelegate(typeof(RoutedEventHandler),desk,type.GetMethod("RestoreLastSignIn",F));
+   var transport=new RowsTransport();var api=Get("api");client=new HttpClient(transport){BaseAddress=new Uri("https://synthetic.invalid")};((HttpClient)api.GetType().GetField("client",F).GetValue(api)).Dispose();api.GetType().GetField("client",F).SetValue(api,client);api.GetType().GetField("token",F).SetValue(api,"synthetic-only");Set("desktopSession",transport.Session);Set("communicationsCacheSession",transport.Session);((FrameworkElement)Get("authScroll")).Visibility=Visibility.Collapsed;window.Show();((FrameworkElement)Get("calendarPanel")).Visibility=Visibility.Visible;
+   Call("OpenCommunications","calls",false);window.UpdateLayout();var panel=(StackPanel)Get("callRowsPanel");
+   Check(panel.Children.Count==3,"All incoming/outgoing/voicemail records appear as rows");Check(Grid.GetColumnSpan((Grid)window.FindName("CommsListPane"))==3,"Calls use the full available width");Check(((Grid)window.FindName("CommsDetailHost")).Visibility==Visibility.Collapsed,"Calls no longer leave an empty right pane");
+   SaveVisual(window,System.IO.Path.Combine(args[1],"calls-collapsed.png"));
+   var name=Visuals<Button>(panel).First(x=>AutomationProperties.GetName(x)=="Call history with Synthetic Contact");Click(name);Check(Visuals<TextBlock>(panel).Any(x=>x.Text=="Missed"),"Name opens contact history");Click(name);Check(Get("expandedCallRow")==null,"Name collapses history");
+   var favorite=Visuals<Button>(panel).First(x=>AutomationProperties.GetName(x)=="Favorite Synthetic Contact");Click(favorite);Check(!transport.Favorite&&transport.Writes==1,"Favorite clears through canonical settings");Click(favorite);Check(transport.Favorite&&transport.Writes==2,"Favorite can be restored");
+   var listen=Visuals<Button>(panel).First(x=>AutomationProperties.GetName(x)=="Listen to voicemail from Synthetic Contact");Click(listen);Check(Visuals<Slider>(panel).Count()>=2,"Listen expands playback position and volume");Check(Visuals<TextBlock>(panel).Any(x=>x.Text.Contains("Synthetic saved transcript")),"Transcript appears automatically");
+   SaveVisual(window,System.IO.Path.Combine(args[1],"calls-expanded.png"));
+   var leave=Visuals<Button>(panel).First(x=>AutomationProperties.GetName(x)=="Leave voicemail for Synthetic Contact");var before=transport.Writes;Click(leave);var popup=(Window)Get("voicemailComposer");Check(popup!=null&&popup.IsVisible,"Leave voicemail opens the native recording popup");Check(transport.Writes==before,"Opening the popup does not place a call or send audio");SaveVisual(popup,System.IO.Path.Combine(args[1],"leave-voicemail.png"));popup.Close();
+   Call("OpenCommunications","meetings",false);Check(((Grid)window.FindName("CommsDetailHost")).Visibility==Visibility.Visible&&Grid.GetColumnSpan((Grid)window.FindName("CommsListPane"))==1,"Leaving Calls restores other page layout");
+   var list=(ListBox)window.FindName("CommsList");Check(list.Items.Count==1,"Meeting list excludes the linked internal call while retaining the actual meeting");
+   var sort=(Button)window.FindName("CommsLoadedListSort");Check(sort.Content is System.Windows.Shapes.Path,"Sort uses a stroked vector icon rather than a typed arrow");Click(sort);Check(sort.Content is System.Windows.Shapes.Path,"Changing date order retains the vector icon");
+   var source=list.ItemsSource;Call("JoinLiveMeetingFromList");Check(Object.ReferenceEquals(source,list.ItemsSource)&&Convert.ToString(Get("commsMode"))=="meetings"&&list.Items.Count==1,"Live now with no active meeting preserves the list and mode");
+   transport.LiveCount=1;Call("JoinLiveMeetingFromList");Check(transport.LobbyReads==1&&Object.ReferenceEquals(source,list.ItemsSource)&&Get("meetingAudio")==null,"Live now checks room admission without switching or clearing the list");
+   Check(transport.Writes==before,"Meeting checks never create calls or mutate records");
+   Check(sort.Foreground==Brushes.White&&sort.BorderThickness==new Thickness(0),"Sort arrow stays white with no visible button border");
+   Call("RefreshMarketBulletin",true);Pump();var bulletin=(Panel)window.FindName("WorkspaceMarketBulletin");
+   Check(Visuals<TextBlock>(bulletin).Any(x=>x.Text=="Daily market bulletin")&&Visuals<TextBlock>(bulletin).Any(x=>x.Text=="45,000.00"),"Workspace bulletin renders the existing market feed");
+   Check(Visuals<TextBlock>(bulletin).Any(x=>x.Text=="Heavy Crude (WCS)")&&Visuals<TextBlock>(bulletin).Any(x=>x.Text.Contains("2026-12-06 20:00 UTC")),"Bulletin keeps all five ticker labels and source timestamps");
+   ((FrameworkElement)Get("communicationsPanel")).Visibility=Visibility.Collapsed;((FrameworkElement)window.FindName("TrestleBoard")).Visibility=Visibility.Visible;window.UpdateLayout();SaveVisual(bulletin,System.IO.Path.Combine(args[1],"daily-bulletin.png"));
+   Call("DismissMarketBulletin");Check(bulletin.Children.Count==0&&(bool)type.GetMethod("MarketBulletinDismissed",F).Invoke(desk,null),"Bulletin X dismisses the card for the day");
+   Call("RefreshMarketBulletin",false);Check(bulletin.Children.Count==0,"Opening Workspace does not resurrect a dismissed daily card");
+   var dismissal=(string)type.GetMethod("MarketBulletinDismissalFile",F).Invoke(desk,null);System.IO.File.Delete(dismissal);
+   Console.WriteLine("Call rows: "+checks+" checks passed; fake HTTP only, no calls, recording or audio uploads.");return 0;
+  }catch(Exception error){Console.Error.WriteLine(error);return 1;}finally{if(root!=null)widget.GetField("closingWorkspace",F).SetValue(root,true);if(side!=null)((Window)widget.GetField("window",F).GetValue(side)).Close();if(window!=null)window.Close();if(client!=null)client.Dispose();if(app!=null)app.Shutdown();}
+ }
+}

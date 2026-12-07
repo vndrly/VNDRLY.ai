@@ -140,6 +140,7 @@ internal sealed partial class WorkHubDesk
     private void PulseCommunicationsUnread()
     {
         if (!SystemParameters.ClientAreaAnimation) return;
+        PulseCallRowsUnread();
         var hasChats = unreadChatCounts.Count > 0;
         if (hasChats || unheardVoicemail) PulseUnreadControl(openComms);
         if (hasChats) PulseUnreadControl(Find<Button>("CommsChats"));
@@ -249,6 +250,13 @@ internal sealed partial class WorkHubDesk
         openComms = Find<Button>("OpenCommunications");
         newMail = Find<Button>("CommsNewMail");
         reviewComms = Find<Button>("CommsReviewMessage");
+        Find<Button>("CommsInlineSubmit").Click += async (sender,args) => { if(ConversationMode)await Run(SendFromCommunicationsComposer); };
+        commsDraft.TextChanged += (sender,args) => UpdateCommunicationsComposerState();
+        commsDraft.PreviewKeyDown += async (sender,args) => {
+            if(ConversationMode&&args.Key==System.Windows.Input.Key.Enter&&(System.Windows.Input.Keyboard.Modifiers&System.Windows.Input.ModifierKeys.Shift)==0){
+                args.Handled=true;if(Find<Button>("CommsInlineSubmit").IsEnabled)await Run(SendFromCommunicationsComposer);
+            }
+        };
         confirmComms = Find<Button>("CommsConfirmMessage");
         InitializeMailboxPaging();
         InitializeInboxTools();
@@ -272,7 +280,7 @@ internal sealed partial class WorkHubDesk
         Bind("CommsCalls", () => OpenCommunications("calls"));
         Bind("CommsVoicemail", () => OpenCommunications("voicemail"));
         Bind("CommsMeetings", () => OpenCommunications("meetings"));
-        Bind("CommsLiveMeetings", () => OpenCommunications("live meetings"));
+        Bind("CommsLiveMeetings", JoinLiveMeetingFromList);
         Bind("CommsPolls", () => OpenCommunications("polls", false));
         Bind("CommsRefresh", () => OpenCommunications(commsMode ?? "chats"));
         Bind("CommsConfirmMessage", SaveCommunicationsReview);
@@ -361,6 +369,7 @@ internal sealed partial class WorkHubDesk
         replyId = null;
         mailComposeMode = "new";
         commsCompose.Visibility = mailFields.Visibility = reviewComms.Visibility = confirmComms.Visibility = Visibility.Collapsed;
+        Find<Button>("CommsInlineSubmit").Visibility = Visibility.Collapsed;
         reviewComms.Content = ConversationMode ? "Submit" : "Review message";
         confirmComms.Content = "Send confirmed message";
     }
@@ -374,6 +383,7 @@ internal sealed partial class WorkHubDesk
         deskStatus.Text = "";
         if (PresentPendingMeetingCreation()||PresentPendingPollCreation()) return;
         commsMode = mode;
+        ConfigureCallRowsLayout();
         Find<Button>("CommsVoicemail").Visibility=(mode=="calls"||mode=="missed"||mode=="voicemail")?Visibility.Visible:Visibility.Collapsed;
         UpdateConversationControls();
         UpdatePollCreationButton();
@@ -404,6 +414,7 @@ internal sealed partial class WorkHubDesk
             case "voicemail":
                 response = await ReadCommunications("voicemail");
                 if (response == null) return;
+                await ReadCallRowFavorites();
                 items = WorkHubApi.Rows(response, "items").Select(row => CommsRecord(row, WorkHubApi.Text(row, "senderName"),
                     (WorkHubApi.Text(row, "readAt").Length == 0 ? "New voicemail · " : "Voicemail · ") + ReadTime(row, "createdAt")));
                 break;
@@ -413,15 +424,20 @@ internal sealed partial class WorkHubDesk
                 if (response == null) return;
                 var callRows=WorkHubApi.Rows(response,"items").ToArray();
                 var voiceRows=await ReadCommunications("voicemail");
-                items = callRows.Where(row=>!WorkHubApi.Rows(voiceRows,"items").Any(v=>WorkHubApi.Text(v,"callId")==WorkHubApi.Text(row,"id"))).Select(row => CommsRecord(row,
+                await ReadCallRowFavorites();
+                items = callRows.Select(row => CommsRecord(row,
                     FirstText(row, true.Equals(WorkHubApi.Get(row, "incoming")) ? "callerName" : "recipientName", "title"),
                     WorkHubApi.Text(row, "status").Replace('_', ' ') + " · " + ReadTime(row, "createdAt")))
                     .Concat(WorkHubApi.Rows(voiceRows,"items").Select(row=>CommsRecord(row,WorkHubApi.Text(row,"senderName"),"Voicemail · "+ReadTime(row,"createdAt"))));
                 break;
             case "meetings":
-                response = await ScopedMapRead(() => api.Calendar(DateTime.Today.AddDays(-1), DateTime.Today.AddDays(15)));
+                response = await ReadCommunications("calendar?kind=meetings&start=1970-01-01T00:00:00.000Z&end=2100-01-01T00:00:00.000Z");
                 if (response == null) return;
+                var meetingCalls = await ReadCommunications("calls?filter=all");
+                if (meetingCalls == null) return;
+                var callOccurrences = new HashSet<string>(WorkHubApi.Rows(meetingCalls,"items").Select(row=>WorkHubApi.Text(row,"occurrenceId")));
                 items = WorkHubApi.Rows(response, "meetings").Select(row => ObjectField(row, "item"))
+                    .Where(item=>!callOccurrences.Contains(WorkHubApi.Text(ObjectField(item,"occurrence"),"id")))
                     .Select(item => CommsRecord(item, WorkHubApi.Text(ObjectField(item, "meeting"), "title"),
                         ReadTime(ObjectField(item, "occurrence"), "startsAt") + " · " +
                         WorkHubApi.Text(ObjectField(item, "occurrence"), "status").Replace('_', ' ')));
@@ -715,12 +731,14 @@ internal sealed partial class WorkHubDesk
         switch (commsMode)
         {
             case "voicemail":
+                if(IsCallRowsMode){ExpandCallRow(item,item);return;}
                 commsBody.Text = item.Subheading;
                 BuildVoicemailPresentation(item);
                 AddAvailableTranscriptControls(item);
                 return;
             case "calls":
             case "missed":
+                if(IsCallRowsMode){ExpandCallRow(item,item.IsVoicemailItem?item:null);return;}
                 if(item.IsVoicemailItem){BuildVoicemailPresentation(item);AddAvailableTranscriptControls(item);return;}
                 commsBody.Text = item.Subheading + "\n" + (true.Equals(WorkHubApi.Get(item.Fields, "incoming")) ? "Incoming call" : "Outgoing call");
                 AddCallLogActions(item);
@@ -771,7 +789,10 @@ internal sealed partial class WorkHubDesk
                 var latest=messages.LastOrDefault();
                 if(latest!=null){item.Subheading=WorkHubApi.Text(latest,"authorName");item.Fields["lastMessagePreview"]=WorkHubApi.Text(latest,"body").Replace("\r"," ").Replace("\n"," ");item.Fields["lastMessageAt"]=WorkHubApi.Text(latest,"createdAt");item.NotifyConversationMetadata();}
                 UpdateConversationRecipients(item);
-                commsCompose.Visibility = reviewComms.Visibility = Visibility.Visible;
+                commsCompose.Visibility = Visibility.Visible;
+                reviewComms.Visibility = Visibility.Collapsed;
+                Find<Button>("CommsInlineSubmit").Visibility = Visibility.Visible;
+                UpdateCommunicationsComposerState();
                 reviewComms.Content="Submit";
                 CommsReview pending;
                 if(conversationSubmissions.TryGetValue(GateOperationJournal.Scope(desktopSession)+":"+item.Id,out pending)){commsDraft.Text=pending.Detail;commsDraft.IsReadOnly=true;}

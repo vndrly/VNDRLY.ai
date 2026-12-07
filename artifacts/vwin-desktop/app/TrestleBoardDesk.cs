@@ -34,6 +34,7 @@ internal sealed partial class WorkHubDesk
         deskStatus.Text = "";
         UpdateWorkspaceShortcuts();
         RefreshWorkspaceSummary(desktopSession);
+        RefreshMarketBulletin();
         return Task.CompletedTask;
     }
 
@@ -41,6 +42,7 @@ internal sealed partial class WorkHubDesk
 
     private Task ClearDisplayedWorkspace()
     {
+        DismissMarketBulletin();
         ResetWebWorkspace(false);
         ClearTrestleBoard();
         return OpenTrestleBoard();
@@ -103,6 +105,8 @@ internal sealed partial class WorkHubDesk
 
     private void ClearTrestleBoard()
     {
+        ++marketBulletinVersion;
+        Find<Panel>("WorkspaceMarketBulletin").Children.Clear();
         CloseRightProjection();
         CloseWorkspaceVideoResults();
         Find<Panel>("TrestleSummary").Children.Clear();
