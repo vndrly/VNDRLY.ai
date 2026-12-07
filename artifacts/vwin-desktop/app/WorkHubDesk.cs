@@ -719,7 +719,7 @@ internal sealed partial class WorkHubDesk
         SetAccentBrush("FieldFocusBrush", MixFieldColor(color, 8));
         SetAccentBrush("SelectionBrush", MixFieldColor(color, 29));
         SetAccentBrush("TranscriptUserBrush", Shade(color, 181));
-        SetAccentBrush("TranscriptAssistantBrush", Shade(color, 136));
+        SetAccentBrush("TranscriptAssistantBrush", Color.FromArgb(210, 70, 76, 83));
         var shadow = (System.Windows.Media.Effects.DropShadowEffect)Find<Border>("Pane").Effect;
         shadow.Color = color;
         workspaceWidget.SetScheduleShadow(color);

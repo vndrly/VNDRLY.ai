@@ -310,7 +310,7 @@
 
         <SolidColorBrush x:Key="GlassButtonBackground" Color="#D5293F5D"/>
         <SolidColorBrush x:Key="TranscriptUserBrush" Color="#B55A94E8"/>
-        <SolidColorBrush x:Key="TranscriptAssistantBrush" Color="#885A94E8"/>
+        <SolidColorBrush x:Key="TranscriptAssistantBrush" Color="#D2464C53"/>
         <SolidColorBrush x:Key="WindowControlsBackground" Color="#AF19273B"/>
         <SolidColorBrush x:Key="WindowControlsEdge" Color="#62D1E8FF"/>
         <Style x:Key="GlassButton" TargetType="Button">
