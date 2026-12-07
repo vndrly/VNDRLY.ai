@@ -132,8 +132,7 @@ internal sealed partial class WorkHubDesk
                     if (args.PermissionKind == CoreWebView2PermissionKind.Microphone)
                         args.State = CoreWebView2PermissionState.Deny;
                 };
-                await browser.AddScriptToExecuteOnDocumentCreatedAsync(
-                    @"addEventListener('DOMContentLoaded',()=>{if(location.origin!=='https://vndrly.ai')return;
+                var workspaceScript = @"addEventListener('DOMContentLoaded',()=>{if(location.origin!=='https://vndrly.ai')return;
                       document.documentElement.setAttribute('data-vwin-embedded','true');
                       const syncAdmin=()=>{const p=location.pathname;const admin=/^\/(?:$|admin(?:\/|$)|vendors\/[0-9]+(?:\/|$)|vendor-catalog(?:\/|$)|field-employees(?:\/|$)|mapping(?:\/|$)|tickets(?:\/|$)|invoices(?:\/|$)|reports(?:\/|$)|analytics(?:\/|$))/.test(p);const value=admin?'true':'false';if(document.documentElement.getAttribute('data-vwin-admin')!==value)document.documentElement.setAttribute('data-vwin-admin',value);};
                       syncAdmin();addEventListener('popstate',syncAdmin);new MutationObserver(syncAdmin).observe(document.body,{childList:true,subtree:true});
@@ -145,7 +144,10 @@ internal sealed partial class WorkHubDesk
                       'html[data-vwin-embedded],html[data-vwin-embedded] body,html[data-vwin-embedded] body #root,html[data-vwin-embedded] body #root .portal-layout,html[data-vwin-embedded] body #root .portal-layout-content,html[data-vwin-embedded] body #root .portal-layout main.portal-phone-main{background:transparent!important}' +
                       '[data-testid=askv-pane],.portal-phone-sidebar,.portal-sidebar-scrim,.portal-mobile-footer,.portal-condensed-navigation{display:none!important}' +
                       '.portal-layout .portal-layout-content{margin-inline-start:0!important;border-inline-start:0!important}' +
-                      '.portal-layout .portal-phone-main{padding-block-end:24px!important}';document.head.append(s);});");
+                      '.portal-layout .portal-phone-main{padding-block-end:24px!important}';document.head.append(s);});";
+                if (GlassWidget.RedGlassPreview())
+                    workspaceScript = workspaceScript.Replace("rgba(91,119,139", "rgba(139,91,91").Replace("rgba(18,39,63", "rgba(63,18,18").Replace("rgba(39,70,95", "rgba(95,39,39").Replace("rgba(58,86,110", "rgba(110,58,58");
+                await browser.AddScriptToExecuteOnDocumentCreatedAsync(workspaceScript);
                 var preview = LocalBrandPreview();
                 if (preview != null)
                     await browser.AddScriptToExecuteOnDocumentCreatedAsync(
