@@ -4,6 +4,16 @@ const request = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/work-hub-client", () => ({ workHubRequest: request }));
 import { ConversationTranscript, formatTranscript } from "./conversation-transcript";
 afterEach(() => { vi.restoreAllMocks(); request.mockReset(); });
+it("performs the explicitly requested desktop download once across rerenders", async () => {
+  request.mockResolvedValue({ title: "Mock chat", messages: [] });
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:mock");
+  vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+  const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+  const view = render(<ConversationTranscript channelId="mock-channel" autoDownload />);
+  await waitFor(() => expect(click).toHaveBeenCalledOnce());
+  view.rerender(<ConversationTranscript channelId="mock-channel" autoDownload />);
+  expect(request).toHaveBeenCalledExactlyOnceWith("/channels/mock-channel/transcript");
+});
 it("formats dates, senders, multiline messages and replies", () => {
   const text = formatTranscript({ title: "Night watch", messages: [{ id: "2", createdAt: "2026-10-24T12:00:00Z", authorName: "Isaac", body: "First line\nSecond line", parentMessageId: "1" }] });
   expect(text).toContain("Night watch\r\n1 messages · Times in UTC");

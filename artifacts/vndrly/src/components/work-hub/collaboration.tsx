@@ -167,7 +167,7 @@ export function PeoplePicker({
 
 const WorkHubFiles = lazy(() => import("./files").then(module => ({ default: module.WorkHubFiles })));
 
-export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, callsList, meetingsPanel }: { chat?: boolean; groupsEmbedded?: boolean; callsList?: ReactNode; meetingsPanel?: ReactNode }) {
+export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, callsList, meetingsPanel, conversationEmbedded = false }: { chat?: boolean; groupsEmbedded?: boolean; callsList?: ReactNode; meetingsPanel?: ReactNode; conversationEmbedded?: boolean }) {
   const [,navigateAttention]=useLocation();
   const [attentionNotification,setAttentionNotification]=useState<number | undefined>();
   function openAttention(item:AttentionItem){
@@ -272,7 +272,10 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
   const [person, setPerson] = useState(() => chat ? new URLSearchParams(window.location.search).get("person") ?? "" : "");
   const [memberEmail, setMemberEmail] = useState("");
   const [visibility, setVisibility] = useState("crew");
-  const [tab, setTab] = useState("conversation");
+  const [tab, setTab] = useState(() => {
+    const tool = new URLSearchParams(window.location.search).get("conversationTool");
+    return conversationEmbedded && tool && ["shared", "notes", "receipts", "people"].includes(tool) ? tool : "conversation";
+  });
   const linkedReceiptId = new URLSearchParams(searchParams).get("receipt");
   useEffect(() => { if (linkedReceiptId) setTab("receipts"); }, [linkedReceiptId]);
   const [attachment, setAttachment] = useState<{ channelId: string; file: File } | null>(null);
@@ -337,6 +340,21 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
   const members = useRows(`/channels/${active}/members`, !!active);
   const crewMembers = useRows(`/crews/${crew}/members`, !chat && !!crew);
   const body = drafts[active] ?? preferences.drafts[active] ?? "";
+  const desktopConversation = conversationEmbedded ? (window as Window & { chrome?: { webview?: {
+    postMessage(value: object): void;
+    addEventListener(type: "message", listener: (event: MessageEvent) => void): void;
+    removeEventListener(type: "message", listener: (event: MessageEvent) => void): void;
+  } } }).chrome?.webview : undefined;
+  useEffect(() => {
+    if (!desktopConversation || !active) return;
+    const receive = (event: MessageEvent) => {
+      if (event.data?.type === "conversation-draft" && event.data.channel === active && typeof event.data.body === "string")
+        setDrafts(d => ({ ...d, [active]: event.data.body }));
+    };
+    desktopConversation.addEventListener("message", receive);
+    desktopConversation.postMessage({ type: "conversation-ready", channel: active });
+    return () => desktopConversation.removeEventListener("message", receive);
+  }, [desktopConversation, active]);
   const canManageCrew = ["admin", "owner"].includes(
     crews.data?.find((c) => c.id === crew)?.role,
   );
@@ -409,6 +427,7 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
       ),
     });
     setDrafts((d) => ({ ...d, [active]: "" }));
+    desktopConversation?.postMessage({ type: "conversation-draft-changed", channel: active, body: "" });
     setEditing(null);
     save.mutate({ drafts: { ...preferences.drafts, [active]: "" } });
   }
@@ -658,7 +677,7 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
     );
   }
   return (
-    <section className="hub-chat-page hub-communications-page" data-iphone={nativePhone} data-phone-conversation={nativePhone && !connectedActive && !chooserOpen && !meetingsActive && !pollsActive && !notificationsActive && !selectedPollId && !callsActive && !createOpen ? phoneConversationOpen ? "detail" : "list" : undefined} data-testid={chat ? "work-hub-chat" : "work-hub-channels"}>
+    <section className={`hub-chat-page hub-communications-page${conversationEmbedded ? " hub-native-conversation" : ""}`} data-iphone={nativePhone} data-phone-conversation={nativePhone && !connectedActive && !chooserOpen && !meetingsActive && !pollsActive && !notificationsActive && !selectedPollId && !callsActive && !createOpen ? phoneConversationOpen ? "detail" : "list" : undefined} data-testid={chat ? "work-hub-chat" : "work-hub-channels"}>
       <WorkHubPageHeading module="chat" title="Communications" compact actions={<span className="hub-new-message-total"  aria-live="polite"><MessageSquare aria-hidden="true" /><strong>{unreadCounts.total} New Messages</strong></span>} />
       <div className="hub-conversation-layout" data-controls-collapsed={!controlsExpanded}>
       <aside
@@ -808,7 +827,7 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
                     className="hub-conversation-tool-divider"
                   />
                   <div className="hub-conversation-toolbar-group">
-                    <ConversationTranscript key={active} channelId={active} />
+                    <ConversationTranscript key={active} channelId={active} autoDownload={conversationEmbedded && new URLSearchParams(window.location.search).get("conversationTool") === "transcript"} />
                     <div className="hub-conversation-toolbar-group" role="tablist" aria-label="Conversation tools">
                       {([{ id: "conversation", label: "History", icon: MessageSquare }, { id: "shared", label: "Files", icon: Folder },
                         { id: "notes", label: "Notes", icon: StickyNote }, { id: "receipts", label: "Receipts", icon: ReceiptText }]).map(({ id, label, icon: Icon }) => (
@@ -1344,7 +1363,7 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
                       </p>
                     )}
                     <div className="hub-inline-composer">
-                      <ConversationAttachments key={active} onSelect={file => { setAttachment({ channelId: active, file }); setTab("shared"); }} />
+                      <ConversationAttachments key={active} initialOpen={conversationEmbedded && new URLSearchParams(window.location.search).get("conversationTool") === "attachment"} onSelect={file => { setAttachment({ channelId: active, file }); setTab("shared"); }} />
                     <textarea
                       className="hub-chat-input"
                       aria-label="Message"
@@ -1352,9 +1371,10 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
                         thread ? "Reply in thread…" : "Write a message…"
                       }
                       value={displayMentionText(body, members.data ?? [])}
-                      onChange={(e) =>
-                        setDrafts((d) => ({ ...d, [active]: e.target.value }))
-                      }
+                      onChange={(e) => {
+                        setDrafts((d) => ({ ...d, [active]: e.target.value }));
+                        desktopConversation?.postMessage({ type: "conversation-draft-changed", channel: active, body: e.target.value });
+                      }}
                       onBlur={() => {
                         if (!editing)
                           save.mutate({
@@ -1365,8 +1385,8 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
                       <button
                         className="hub-conversation-tool hub-chat-send"
                         type="submit"
-                        aria-label={editing ? "Save edit" : "Send message"}
-                        title={editing ? "Save edit" : "Send message"}
+                        aria-label={editing ? "Save edit" : conversationEmbedded ? "Submit" : "Send message"}
+                        title={editing ? "Save edit" : conversationEmbedded ? "Submit" : "Send message"}
                         disabled={!body.trim() || mutation.isPending}
                       >
                         {editing ? <Check className="h-5 w-5" aria-hidden="true" /> : <ChevronRight className="h-5 w-5" aria-hidden="true" />}
@@ -1492,10 +1512,10 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
         )}
         </div>
         {meetingsActive && <section aria-label="Meetings panel" className="hub-meetings-pane">{meetingsPanel}</section>}
-        {chat && <div className="hub-calls-active current-theme-page current-theme-legacy" style={{ display: callsActive ? undefined : "none" }}>
+        {chat && !conversationEmbedded && <div className="hub-calls-active current-theme-page current-theme-legacy" style={{ display: callsActive ? undefined : "none" }}>
           <WorkHubCalls embedded deferData={pollsOnly && !callsActive} onUnreadChange={setCallUnread} toolbarTargetId="conversation-calls-toolbar" onActivate={() => { setConnectedActive(false); setMeetingsActive(false); setPollsActive(false); setCallsActive(true); setCreateOpen(false); }} />
         </div>}
-                {!nativePhone && !connectedActive && !chooserOpen && !meetingsActive && !pollsActive && !notificationsActive && !selectedPollId && !callsActive && !createOpen && (
+                {!conversationEmbedded && !nativePhone && !connectedActive && !chooserOpen && !meetingsActive && !pollsActive && !notificationsActive && !selectedPollId && !callsActive && !createOpen && (
                   <button type="button" className="hub-text-link hub-list-visibility"
                     aria-label={`${sidebarVisible[workspaceCategory] ? "Hide" : "Show"} ${workspaceCategory === "Channels" ? "channel" : "chat"} list`}
                     title={`${sidebarVisible[workspaceCategory] ? "Hide" : "Show"} ${workspaceCategory.toLowerCase()} list`}

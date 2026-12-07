@@ -11,8 +11,8 @@ vi.mock("@/hooks/useColors", () => ({ useColors: () => ({}) }));
 vi.mock("@react-native-async-storage/async-storage", () => ({ default: { getItem: async () => null, setItem: async () => undefined } }));
 vi.mock("@/lib/work-hub-queue-runtime", () => ({ isOfflineWorkHubFailure: () => false, queueNativeWorkHubRequest: vi.fn() }));
 vi.mock("react-native", () => ({
-  ScrollView: ({ children }: any) => <div>{children}</div>,
-  View: ({ children }: any) => <div>{children}</div>, Text: ({ children }: any) => <span>{children}</span>,
+  ScrollView: ({ children, style }: any) => <div data-layout={JSON.stringify(style)}>{children}</div>,
+  View: ({ children, style }: any) => <div data-layout={JSON.stringify(style)}>{children}</div>, Text: ({ children }: any) => <span>{children}</span>,
   Pressable: ({ children, onPress, disabled }: any) => <button onClick={onPress} disabled={disabled}>{children}</button>,
   TextInput: ({ value, onChangeText, accessibilityLabel, editable }: any) => <input aria-label={accessibilityLabel} value={value} disabled={editable === false} onChange={e => onChangeText(e.target.value)} />,
   Alert: { alert: (_title: string, _body: string, buttons: any[]) => { env.confirm = buttons[1].onPress; } },
@@ -26,6 +26,17 @@ const receipt = (options: any) => {
 };
 beforeEach(() => { env.generation = 1; env.user = { id: 7, vendorId: 9, activeMembershipId: 10 }; env.api.mockReset(); env.api.mockImplementation(async (_path, options) => options?.method ? {} : [message]); });
 afterEach(cleanup);
+it("uses equal 80 percent bubbles with opposite alignment for chats and channels", async () => {
+  env.api.mockResolvedValue([message, { ...message, id: "other", authorUserId: 8, body: "Incoming" }]);
+  const view = render(<WorkHubConversation channel={channel} onClose={() => {}} />);
+  const incoming = await screen.findByText("Incoming");
+  const outgoing = await screen.findByText("Original");
+  expect(JSON.parse(incoming.parentElement!.getAttribute("data-layout")!)).toMatchObject({ width: "80%", maxWidth: "80%", alignSelf: "flex-start", minWidth: 0 });
+  expect(JSON.parse(outgoing.parentElement!.getAttribute("data-layout")!)).toMatchObject({ width: "80%", maxWidth: "80%", alignSelf: "flex-end", minWidth: 0 });
+  view.rerender(<WorkHubConversation channel={{ ...channel, id: "channel-b", contextKind: "site" }} onClose={() => {}} />);
+  await screen.findByText("Incoming");
+  expect(JSON.parse(screen.getByText("Incoming").parentElement!.getAttribute("data-layout")!)).toMatchObject({ width: "80%", alignSelf: "flex-start" });
+});
 it("retries an uncertain edit with the original target, version, body and UUID", async () => {
   let refused = false;
   env.api.mockImplementation(async (_path, options) => { if (options?.method === "PATCH" && !refused) { refused = true; throw new Error("Dropped response"); } return options?.method === "PATCH" ? receipt(options) : options?.method ? {} : [message]; });
