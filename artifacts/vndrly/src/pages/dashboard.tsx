@@ -61,6 +61,7 @@ import { useToast } from "@/hooks/use-toast";
 import { brandImagePillSrc } from "@/components/png-pill-rollover";
 import ContentPaneBackLink from "@/components/content-pane-back-link";
 import DashboardStatCard from "@/components/dashboard-stat-card";
+import { DashboardSnapshot } from "@/components/dashboard-snapshot";
 
 // Maps a raw ticket status key to the same i18n label that the
 // tracking-page "All Status" jump list (`pages/tickets.tsx` →
@@ -139,6 +140,12 @@ function average(values: number[]): number {
 }
 
 export default function Dashboard() {
+  const { user } = useAuth();
+  const scope = JSON.stringify([user?.userId, user?.activeMembershipId, user?.role, user?.vendorId, user?.partnerId, user?.vendorRole]);
+  return user ? <DashboardSnapshot key={scope} scope={scope}><DashboardContent /></DashboardSnapshot> : null;
+}
+
+function DashboardContent() {
   // Task #710 — three dashboard widgets share the `dashboard.rate_limited`
   // limiter on the server. When any of them returns 429 we park the whole
   // dashboard for the indicated Retry-After window: queries become disabled

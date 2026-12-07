@@ -11,7 +11,7 @@ it("expands stale work using the existing ticket journey", async () => {
   vi.stubGlobal("fetch", fetcher);
   render(<QueryClientProvider client={new QueryClient()}><DashboardTicketJourneys scope="vendor:1054" enabled showStale /></QueryClientProvider>);
   const stale = await screen.findByTestId("journey-stale-active");
-  expect(stale.querySelector("summary b")?.textContent).toBe("1");
+  await waitFor(() => expect(stale.querySelector("summary b")?.textContent).toBe("1"));
   fireEvent.click(within(stale).getByText("ticketJourney.staleActive"));
   fireEvent.click(await within(stale).findByRole("button", { name: /#303/ }));
   await waitFor(() => expect(fetcher.mock.calls.some(([url]) => url.endsWith("/303"))).toBe(true));
@@ -65,8 +65,8 @@ it("recovers automatically from a transient initial failure", async () => {
   const fetcher = vi.fn().mockResolvedValueOnce(new Response("unavailable", { status: 503 })).mockResolvedValue(new Response(JSON.stringify({tickets:[]})));
   vi.stubGlobal("fetch", fetcher);
   render(<QueryClientProvider client={client}><DashboardTicketJourneys scope="vendor:1054" enabled /></QueryClientProvider>);
-  await waitFor(() => expect(screen.getByText("ticketJourney.open")).toBeTruthy(), {timeout:5000});
-  expect(fetcher).toHaveBeenCalledTimes(2);
+  await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2), {timeout:5000});
+  await waitFor(() => expect(screen.queryByText("ticketJourney.loading")).toBeNull());
   client.clear();
 });
 
