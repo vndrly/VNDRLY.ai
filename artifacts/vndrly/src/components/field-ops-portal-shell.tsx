@@ -341,8 +341,10 @@ export function FieldOpsPortalShell({
 function GateVoiceEntryCircle({ testId }: { testId: string }) {
   const voice = useAskVVoiceSession();
   const listening = ["connecting", "greeting", "listening", "thinking", "speaking", "wake-idle"].includes(voice.state);
+  const resume = voice.state === "listening" && (voice.paused || voice.asleep);
   const toggle = () => {
     if(voice.finishingUtterance)return;
+    if(resume){voice.setPaused?.(false);return;}
     if(voice.state==="listening" && voice.finishUtterance){void voice.finishUtterance();return;}
     if (listening) {
       voice.stop();
@@ -357,7 +359,7 @@ function GateVoiceEntryCircle({ testId }: { testId: string }) {
         active={listening}
         onClick={toggle}
         testId={testId}
-        label={voice.state==="listening" ? "Finish Gate Voice" : listening ? "Stop Gate Voice" : "Start Gate Voice"}
+        label={resume ? "Resume Gate Voice" : voice.state==="listening" ? "Finish Gate Voice" : listening ? "Stop Gate Voice" : "Start Gate Voice"}
       />
       <AskVWaveform active={listening} />
     </div>

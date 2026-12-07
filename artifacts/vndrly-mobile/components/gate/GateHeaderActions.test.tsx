@@ -7,10 +7,10 @@ const page = vi.hoisted(() => ({ path: "/gate" }));
 vi.mock("expo-router", () => ({ usePathname: () => page.path }));
 vi.mock("@expo/vector-icons", () => ({ Feather: () => null }));
 vi.mock("@/hooks/use-brand", () => ({ useBrand: () => ({ primary: "#00a8b8" }) }));
-const voice = vi.hoisted(() => ({ state: "stopped", muted: false, setMuted: vi.fn(), startConversation: vi.fn(), finishUtterance: vi.fn(), finishingUtterance: false, paused: false }));
+const voice = vi.hoisted(() => ({ state: "stopped", muted: false, setMuted: vi.fn(), startConversation: vi.fn(), finishUtterance: vi.fn(), finishingUtterance: false, paused: false, asleep: false, setPaused: vi.fn() }));
 vi.mock("@/hooks/use-askv-voice-session", () => ({ useAskVVoiceSession: () => voice }));
 vi.mock("@/components/AskVNavLogo", () => ({ default: () => null }));
-beforeEach(() => { vi.clearAllMocks(); voice.state="stopped";voice.finishingUtterance=false;voice.paused=false;page.path="/gate"; });
+beforeEach(() => { vi.clearAllMocks(); voice.state="stopped";voice.finishingUtterance=false;voice.paused=false;voice.asleep=false;page.path="/gate"; });
 afterEach(cleanup);
 
 it("opens guidance on the registered page and clears it when the page leaves", () => {
@@ -52,4 +52,17 @@ it("finishes listening at Gate while other pages and thinking retain stop semant
   fireEvent.click(view.getByRole("button",{name:"Stop AskV"}));
   expect(voice.finishUtterance).toHaveBeenCalledOnce();
   expect(voice.setMuted).toHaveBeenCalledTimes(2);
+});
+
+it.each([false,true])("resumes the paused Gate header before finishing speech (asleep=%s)", asleep => {
+  voice.state="listening";voice.paused=true;voice.asleep=asleep;
+  const view=render(<GateHeaderActions count={0} voiceOnly />);
+  fireEvent.click(view.getByRole("button",{name:"Resume AskV"}));
+  expect(voice.setPaused).toHaveBeenCalledExactlyOnceWith(false);
+  expect(voice.setMuted).not.toHaveBeenCalled();
+  expect(voice.finishUtterance).not.toHaveBeenCalled();
+  voice.paused=false;voice.asleep=false;view.rerender(<GateHeaderActions count={0} voiceOnly />);
+  fireEvent.click(view.getByRole("button",{name:"Finish speaking to AskV"}));
+  expect(voice.finishUtterance).toHaveBeenCalledOnce();
+  expect(voice.setMuted).not.toHaveBeenCalled();
 });

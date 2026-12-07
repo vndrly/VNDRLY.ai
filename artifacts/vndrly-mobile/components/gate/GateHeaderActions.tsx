@@ -43,14 +43,15 @@ export default function GateHeaderActions({ count, onNotifications, voiceOnly = 
   const brand = useBrand();
   const voice = useAskVVoiceSession();
   const gatePage = isGateVoicePage(nativeAskVContextPath(usePathname()));
+  const canResume = gatePage && (voice.paused || voice.asleep);
   const canFinish = gatePage && (voice.finishingUtterance || (voice.state === "listening" && !voice.paused));
   const active = !voice.muted && ["connecting", "greeting", "listening", "thinking", "speaking", "wake-idle"].includes(voice.state);
   return <View testID="gate-header-actions" style={{ flexDirection: "row", alignItems: "center", flexShrink: 0, gap: 4 }}>
-    <Pressable accessibilityRole="button" accessibilityLabel={canFinish ? "Finish speaking to AskV" : active ? "Stop AskV" : "Start AskV"}
-      accessibilityState={{ selected: active }} onPress={() => { if (voice.asleep) { voice.setPaused(false); return; } if (canFinish) { voice.finishUtterance(); return; } voice.setMuted(active); if (!active) void voice.startConversation(); }} testID="gate-header-askv"
+    <Pressable accessibilityRole="button" accessibilityLabel={canResume ? "Resume AskV" : canFinish ? "Finish speaking to AskV" : active ? "Stop AskV" : "Start AskV"}
+      accessibilityState={{ selected: active }} onPress={() => { if (canResume || voice.asleep) { voice.setPaused(false); return; } if (canFinish) { voice.finishUtterance(); return; } voice.setMuted(active); if (!active) void voice.startConversation(); }} testID="gate-header-askv"
       style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
       <AskVNavLogo active={active} size={40} />
-      <Text style={{ fontSize: 9, color: brand.primary }}>{voice.state === "error" ? "Retry" : voice.asleep ? "asleep" : active ? voice.state : "Stopped"}</Text>
+      <Text style={{ fontSize: 9, color: brand.primary }}>{canResume ? "Resume" : voice.state === "error" ? "Retry" : voice.asleep ? "asleep" : active ? voice.state : "Stopped"}</Text>
     </Pressable>
     {!voiceOnly && header?.state.enabled && <Pressable accessibilityRole="button" accessibilityLabel="Next Steps"
       accessibilityState={{ expanded: header.state.open }} onPress={header.toggle} testID="gate-header-next-steps"

@@ -10,6 +10,7 @@ const mockState = vi.hoisted(() => ({
   fetchMock: vi.fn(),
   voiceState: "stopped",
   finishingUtterance: false,
+  paused: false, asleep: false, setPaused: vi.fn(),
   setMuted: vi.fn(),
   startConversation: vi.fn(),
   stopVoice: vi.fn(),
@@ -20,6 +21,7 @@ vi.mock("@/hooks/use-askv-voice-session", () => ({
   useAskVVoiceSession: () => ({
     state: mockState.voiceState,
     finishingUtterance: mockState.finishingUtterance,
+    paused: mockState.paused, asleep: mockState.asleep, setPaused: mockState.setPaused,
     muted: mockState.voiceState === "muted",
     availabilityStatus: "available",
     error: null,
@@ -144,6 +146,7 @@ beforeEach(() => {
   });
   mockState.voiceState = "stopped";
   mockState.finishingUtterance = false;
+  mockState.paused = false; mockState.asleep = false;
 });
 
 afterEach(() => {
@@ -166,6 +169,21 @@ describe("FieldOpsPortalShell", () => {
     expect(screen.queryByTestId("nav-field-portal-sign-out")).toBeNull();
   });
 
+  it.each(["paused","asleep"] as const)("resumes the %s Gate after a save before finishing its next utterance",state=>{
+    mockState.voiceState="listening";mockState[state]=true;
+    const tabs=[{href:"/gate",icon:Mic,labelKey:"gateNav.voice",testId:"button-gate-voice",voiceEntry:true,match:()=>false}];
+    const first=renderShell(tabs);
+    const resume=screen.getByTestId("button-gate-voice");
+    expect(resume.getAttribute("aria-label")).toBe("Resume Gate Voice");
+    resume.click();
+    expect(mockState.setPaused).toHaveBeenCalledWith(false);
+    expect(mockState.finishUtterance).not.toHaveBeenCalled();expect(mockState.stopVoice).not.toHaveBeenCalled();
+    mockState.paused=false;mockState.asleep=false;
+    first.unmount();renderShell(tabs);
+    const finish=screen.getByTestId("button-gate-voice");
+    expect(finish.getAttribute("aria-label")).toBe("Finish Gate Voice");
+    finish.click();expect(mockState.finishUtterance).toHaveBeenCalledOnce();
+  });
   it("ignores a second Gate tap while its current utterance is finishing",()=>{
     mockState.voiceState="thinking";mockState.finishingUtterance=true;
     renderShell([{href:"/gate",icon:Mic,labelKey:"gateNav.voice",testId:"button-gate-voice",voiceEntry:true,match:()=>false}]);
