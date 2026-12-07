@@ -82,7 +82,7 @@ internal sealed partial class WorkHubDesk
                 }
                 else if(destination.AbsolutePath!="/work-hub/conversation-bridge" && !destination.AbsolutePath.StartsWith("/api/work-hub/",StringComparison.Ordinal))args.Cancel=true;
             };
-            await browser.AddScriptToExecuteOnDocumentCreatedAsync("addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');s.textContent='html,body,#root{background:transparent!important;margin:0}';document.head.append(s)});");
+            await browser.AddScriptToExecuteOnDocumentCreatedAsync(ConversationDesktopPresentation.Script);
             var cookie=browser.CookieManager.CreateCookie("vndrly_session",api.EmbeddedSessionToken,WebOrigin.Host,"/");
             cookie.IsHttpOnly=true;cookie.IsSecure=WebOrigin.Scheme=="https";browser.CookieManager.AddOrUpdateCookie(cookie);
             var ready=new TaskCompletionSource<bool>();
