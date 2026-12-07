@@ -6,6 +6,7 @@ internal static class ConversationDesktopPresentation
       const style=document.createElement('style');
       style.textContent=`
         html,body,#root{background:transparent!important;margin:0}
+        .hub-note-editor>div:first-child{display:none!important}
         .company-file-library{display:grid;gap:16px;width:100%;min-width:0;box-sizing:border-box;container-type:inline-size}
         .company-file-library>.file-library-field{display:grid;gap:6px;font-size:12px;color:#c9d4df}
         .company-file-library>.file-library-field :is(select,.hub-branded-select-wrap),
