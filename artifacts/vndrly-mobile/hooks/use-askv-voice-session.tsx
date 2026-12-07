@@ -879,7 +879,7 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
         sdk.on("transport_event", event => {
           if (!valid(live)) return;
           transcriptCleanup.observe(event);
-          const itemId = typeof event.item_id === "string" ? event.item_id : "pending";
+          const itemId = "item_id" in event && typeof event.item_id === "string" ? event.item_id : "pending";
           const transcriptionFailed = () => {
             if (!valid(live) || pausedRef.current) return;
             live.gateTranscript = undefined;
