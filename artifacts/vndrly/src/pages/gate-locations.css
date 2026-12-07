@@ -21,3 +21,25 @@
 [data-testid="gate-locations-page"] #site-presence p { margin: 4px 0 0; line-height: 1.5; font-size: 13px; }
 [data-testid="gate-locations-page"] #site-presence ul { padding: 0; margin: 0; list-style: none; }
 [data-testid="gate-locations-page"] #site-presence ul:empty { display: none; }
+/* Mapping's embedded workspace cards share the page's steel/glass treatment. */
+html body [data-testid="gate-locations-page"] .hub-home-card {
+  background:linear-gradient(135deg,rgba(91,119,139,.24),rgba(18,39,63,.62)) !important;
+  color:#ececec; border:1px solid var(--brand-primary); border-radius:14px; padding:14px;
+}
+html body [data-testid="gate-locations-page"] .hub-card-heading { margin-bottom:8px; }
+html body [data-testid="gate-locations-page"] .hub-card-heading :is(h2,p) { margin-block:0; }
+html body [data-testid="gate-locations-page"] .gate-map-staff-group > ul { margin-block:0; padding-inline-start:0; list-style:none; }
+html body [data-testid="gate-locations-page"] .gate-map-staff-group > p { margin:4px 0 6px; padding:0; }
+html body [data-testid="gate-locations-page"] #site-presence .hub-home-card > p { margin:4px 0 0; }
+html body [data-testid="gate-locations-page"] .gate-administration { display:grid; gap:12px; padding-bottom:0; }
+html body [data-testid="gate-locations-page"] .gate-administration > .gate-panel-disclosure { display:grid; gap:8px; padding-block:10px; }
+html body [data-testid="gate-locations-page"] .gate-administration :is(h3,p,fieldset) { margin-block:0; }
+html body [data-testid="gate-locations-page"] .gate-administration label { gap:4px; }
+html body [data-testid="gate-locations-page"] .gate-administration fieldset { padding:10px 12px; border-radius:12px; }
+html body [data-testid="gate-locations-page"] > * { margin-block:0 !important; }
+html body [data-testid="gate-locations-page"] .gate-administration-section-title { min-height:28px; }
+html body [data-testid="gate-locations-page"] .gate-administration label.grid { gap:4px !important; align-content:start; font-size:13px; line-height:20px; }
+html body [data-testid="gate-locations-page"] .gate-administration > .gate-panel-disclosure > * { margin-block:0 !important; }
+html body [data-testid="gate-locations-page"] .gate-administration .grid:not(label) { gap:8px 12px; }
+html body [data-testid="gate-locations-page"] .gate-map-staff-group > ul { padding-block:0; }
+html body [data-testid="gate-locations-page"] .gate-map-staff-group > ul > p { margin:4px 0 6px; padding:0; }

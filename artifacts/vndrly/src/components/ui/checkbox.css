@@ -1,0 +1,63 @@
+/* Match V/Win's BrandedChoiceCheckBox and BrandedMailCheckBox. */
+html body :is(input[type="checkbox"], button.app-checkbox):not([hidden]):not([aria-hidden="true"]) {
+  appearance: none;
+  box-sizing: border-box;
+  display: inline-grid !important;
+  position: relative;
+  place-content: center;
+  flex: 0 0 18px !important;
+  width: 18px !important;
+  min-width: 18px !important;
+  height: 18px !important;
+  min-height: 18px !important;
+  padding: 0 !important;
+  border: 1.5px solid var(--brand-primary, #0fb0c7) !important;
+  border-radius: 4px !important;
+  background: rgb(41 63 93 / 83.5%) !important;
+  color: white !important;
+  box-shadow: none !important;
+  vertical-align: middle;
+  cursor: pointer;
+}
+html body :is(input[type="checkbox"]:checked, input[type="checkbox"]:indeterminate, button.app-checkbox[data-state="checked"], button.app-checkbox[data-state="indeterminate"]) {
+  background: var(--brand-primary, #0fb0c7) !important;
+}
+html body :is(input[type="checkbox"], button.app-checkbox):focus-visible {
+  border-width: 2.5px !important;
+  outline: 2px solid white !important;
+  outline-offset: 2px !important;
+}
+html body :is(input[type="checkbox"], button.app-checkbox):disabled {
+  opacity: .5 !important;
+  cursor: default;
+}
+html body button.app-checkbox > span {
+  display: grid;
+  place-content: center;
+  color: inherit;
+}
+html body button.app-checkbox svg { width: 16px; height: 16px; stroke: white; stroke-width: 2; }
+html body button.app-checkbox[data-state="indeterminate"] svg { display: none; }
+html body input[type="checkbox"]:checked::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: white;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M3 8 7 12 15 3' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/18px 18px no-repeat;
+}
+html body :is(input[type="checkbox"]:indeterminate, button.app-checkbox[data-state="indeterminate"])::after {
+  content: "";
+  position: absolute;
+  inset: 7px 3px auto;
+  height: 2px;
+  border-radius: 1px;
+  background: white;
+  mask: none;
+}
+@media (forced-colors: active) {
+  html body input[type="checkbox"] { appearance: auto; }
+  html body input[type="checkbox"]::after { display: none; }
+  html body button.app-checkbox { border-color: ButtonText !important; background: Canvas !important; }
+  html body button.app-checkbox svg { stroke: ButtonText; }
+  html body button.app-checkbox[data-state="indeterminate"]::after { background: ButtonText; }
+}

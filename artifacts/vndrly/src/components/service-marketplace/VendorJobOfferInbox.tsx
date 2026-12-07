@@ -82,7 +82,7 @@ export default function VendorJobOfferInbox({
     });
   return (
     <section data-card-layout
-      className="space-y-3 rounded border p-4"
+      className="marketplace-job-inbox space-y-3 rounded border p-4"
       aria-label={t("jobOffers.inbox")}
     >
       <CardHeading as="h2" className="font-semibold">{t("jobOffers.inbox")}</CardHeading>
