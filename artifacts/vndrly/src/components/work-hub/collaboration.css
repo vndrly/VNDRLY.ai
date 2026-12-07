@@ -83,6 +83,12 @@ main:has(.hub-chat-page), .dark main:has(.hub-chat-page) {
   width: 100%;
   padding: 12px 16px;
 }
+.hub-conversation-recipients { margin: 0; text-align: center; font-size: 12px; line-height: 18px; color: #b9c6d3; overflow-wrap: anywhere; }
+.hub-conversation-list-copy { display: grid; gap: 4px; width: 100%; min-width: 0; }
+.hub-conversation-list-title { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; min-width: 0; }
+.hub-conversation-list-title > span { overflow-wrap: anywhere; }
+.hub-conversation-list-title > small { flex: 0 0 auto; font-size: 11px; font-weight: 400; color: #b9c6d3; white-space: nowrap; }
+.hub-conversation-last-poster { color: #b9c6d3; font-size: 12px; font-weight: 400; text-align: left; }
 .hub-chat-channel-content { width: 100%; padding: 16px; }
 .hub-chat-notes { display: grid; gap: 16px; }
 .hub-chat-files > * + * { margin-block-start: 16px; }

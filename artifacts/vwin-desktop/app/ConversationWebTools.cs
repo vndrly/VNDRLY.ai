@@ -104,7 +104,7 @@ internal sealed partial class WorkHubDesk
                     {
                         var name=WorkHubApi.Text(message,"name");
                         if(!string.IsNullOrWhiteSpace(name) && name.Length<=120)
-                        {item.Title=name;item.Fields["name"]=name;commsTitle.Text=name;commsList.Items.Refresh();}
+                        {item.Title=name;item.Fields["name"]=name;commsTitle.Text=name;}
                     }
                 }
                 catch(ArgumentException){}

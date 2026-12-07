@@ -39,6 +39,23 @@ internal sealed partial class WorkHubDesk
         commsTitle.ToolTip = ConversationMode ? "Click to rename" : null;
         if (conversationNameEditor != null) { ((Panel)conversationNameEditor.Parent).Children.Remove(conversationNameEditor); conversationNameEditor=null; }
         commsTitle.Visibility=Visibility.Visible;
+        commsTitle.TextAlignment=ConversationMode?TextAlignment.Center:TextAlignment.Left;
+        Find<TextBlock>("CommsRecipients").Text="";
+        Find<TextBlock>("CommsRecipients").Visibility=Visibility.Collapsed;
+    }
+
+    private async void UpdateConversationRecipients(CommsItem item)
+    {
+        var session=desktopSession;
+        try
+        {
+            var response=await api.CommunicationsRead("channels/"+item.Id+"/members");
+            if(closed || !ReferenceEquals(session,desktopSession) || commsList.SelectedItem!=item)return;
+            var label=Find<TextBlock>("CommsRecipients");
+            label.Text=string.Join(", ",WorkHubApi.Rows(response,"items").Select(row=>FirstText(row,"displayName","email")).Where(name=>!string.IsNullOrWhiteSpace(name)));
+            label.Visibility=string.IsNullOrWhiteSpace(label.Text)?Visibility.Collapsed:Visibility.Visible;
+        }
+        catch(HttpRequestException){}catch(WorkHubRequestException){}catch(TaskCanceledException){}
     }
 
     private void RememberConversation(CommsItem item)

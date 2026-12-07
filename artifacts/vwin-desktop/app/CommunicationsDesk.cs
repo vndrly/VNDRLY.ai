@@ -17,8 +17,9 @@ internal sealed partial class WorkHubDesk
 {
     private sealed class CommsItem : INotifyPropertyChanged
     {
-        public string Title { get; set; }
-        public string Subheading { get; set; }
+        private string title,subheading;
+        public string Title { get { return title; } set { title=value;MailChanged("Title"); } }
+        public string Subheading { get { return subheading; } set { subheading=value;MailChanged("Subheading"); } }
         public Dictionary<string, object> Fields { get; set; }
         public CommsItem Account { get; set; }
         private bool mailSelected,mailStarred,mailFlagged;
@@ -35,7 +36,11 @@ internal sealed partial class WorkHubDesk
         public bool IsCallItem { get { return CommunicationsListRules.IsCall(Fields); } }
         public bool IsOutgoingCall { get { return CommunicationsListRules.Outgoing(Fields); } }
         public Visibility CallItemVisibility { get { return IsCallItem ? Visibility.Visible : Visibility.Collapsed; } }
-        public Visibility OtherItemVisibility { get { return Account == null && !IsCallItem ? Visibility.Visible : Visibility.Collapsed; } }
+        public bool IsConversationItem { get { return Fields!=null && Fields.ContainsKey("unreadCount") && Fields.ContainsKey("contextKind"); } }
+        public Visibility ConversationItemVisibility { get { return IsConversationItem ? Visibility.Visible : Visibility.Collapsed; } }
+        public string ConversationUnreadText { get { return WorkHubApi.Number(Fields,"unreadCount")+" unread"; } }
+        public void NotifyConversationMetadata() { MailChanged("ConversationUnreadText");MailChanged("Title");MailChanged("Subheading"); }
+        public Visibility OtherItemVisibility { get { return Account == null && !IsCallItem && !IsConversationItem ? Visibility.Visible : Visibility.Collapsed; } }
         public string Id { get { return WorkHubApi.Text(Fields, "id"); } }
     }
 
@@ -421,7 +426,7 @@ internal sealed partial class WorkHubDesk
                 if (response == null) return;
                 items = WorkHubApi.Rows(response, "items").Where(row => (mode == "chats") == IsDirectChat(row))
                     .Select(row => CommsRecord(row, WorkHubApi.Text(row, "name"),
-                        WorkHubApi.Number(row, "unreadCount") + " unread"));
+                        WorkHubApi.Text(row, "lastMessageAuthorName")));
                 break;
         }
         var available = items.ToList();
@@ -511,7 +516,15 @@ internal sealed partial class WorkHubDesk
             catch (System.Security.Cryptography.CryptographicException) { }
             if (path == "channels" && communicationsPanel.IsVisible && (commsMode == "chats" || commsMode == "channels") && commsList.SelectedItem == null)
                 SetCommsItems(WorkHubApi.Rows(result,"items").Where(row => (commsMode == "chats") == IsDirectChat(row))
-                    .Select(row => CommsRecord(row,WorkHubApi.Text(row,"name"),WorkHubApi.Number(row,"unreadCount") + " unread")).ToList(),commsMode);
+                    .Select(row => CommsRecord(row,WorkHubApi.Text(row,"name"),WorkHubApi.Text(row,"lastMessageAuthorName"))).ToList(),commsMode);
+            if(path=="channels" && ConversationMode)
+                foreach(var row in WorkHubApi.Rows(result,"items"))
+                {
+                    var item=commsList.Items.Cast<CommsItem>().FirstOrDefault(value=>value.Id==WorkHubApi.Text(row,"id"));
+                    if(item==null)continue;
+                    item.Title=WorkHubApi.Text(row,"name");item.Subheading=WorkHubApi.Text(row,"lastMessageAuthorName");
+                    item.Fields["name"]=item.Title;item.Fields["unreadCount"]=WorkHubApi.Number(row,"unreadCount");item.NotifyConversationMetadata();
+                }
             var selectedConversation=commsList.SelectedItem as CommsItem;
             if(ConversationMode&&selectedConversation!=null&&path=="channels/"+selectedConversation.Id+"/messages?limit=50")RenderConversationMessages(result);
             // Mailbox pages are refreshed explicitly with their own provider cursor.
@@ -733,6 +746,9 @@ internal sealed partial class WorkHubDesk
                 var result = await ReadCommunications("channels/" + item.Id + "/messages?limit=50");
                 if (result == null || commsList.SelectedItem!=item) return;
                 var messages = RenderConversationMessages(result);
+                var latest=messages.LastOrDefault();
+                if(latest!=null)item.Subheading=WorkHubApi.Text(latest,"authorName");
+                UpdateConversationRecipients(item);
                 commsCompose.Visibility = reviewComms.Visibility = Visibility.Visible;
                 reviewComms.Content="Submit";
                 CommsReview pending;
@@ -748,6 +764,7 @@ internal sealed partial class WorkHubDesk
                         unreadRevision++;
                         unreadChatCounts.Remove(item.Id);
                         item.Fields["unreadCount"] = 0;
+                        item.NotifyConversationMetadata();
                         UpdateUnreadLabels();
                     }
                 }

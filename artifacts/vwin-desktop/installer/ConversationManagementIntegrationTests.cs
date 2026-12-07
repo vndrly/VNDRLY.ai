@@ -27,6 +27,7 @@ internal sealed class ConversationTransport:HttpMessageHandler
   else if(request.Method==HttpMethod.Get&&path=="/api/work-hub/channels")result=new{items=Channels};
   else if(request.Method==HttpMethod.Get&&path=="/api/work-hub/people")result=new{items=new[]{new{id=1900000011,displayName="Ada",email="ada@example.invalid"},new{id=1900000012,displayName="Bo",email="bo@example.invalid"}}};
   else if(request.Method==HttpMethod.Get&&path.EndsWith("/member-access"))result=new{canManage=true};
+  else if(request.Method==HttpMethod.Get&&path.EndsWith("/members"))result=new{items=new[]{new{userId=1900000011,displayName="Ada"},new{userId=1900000012,displayName="Bo"}}};
   else if(request.Method==HttpMethod.Get&&path.EndsWith("/messages"))result=new{items=new[]{new{authorUserId=1900000011,authorName="Ada",kind="text",body="Synthetic incoming message",createdAt="2026-12-06T12:00:00Z"}}};
   else if(request.Method==HttpMethod.Post&&path.EndsWith("/start-chat")){
    Creation=await request.Content.ReadAsStringAsync();var body=json.Deserialize<Dictionary<string,object>>(Creation);
@@ -65,6 +66,9 @@ internal static class ConversationManagementIntegrationTests
    var api=Get("api");var transport=new ConversationTransport();client=new HttpClient(transport){BaseAddress=new Uri("https://synthetic.invalid")};((HttpClient)api.GetType().GetField("client",F).GetValue(api)).Dispose();api.GetType().GetField("client",F).SetValue(api,client);api.GetType().GetField("token",F).SetValue(api,"synthetic-only");
    Set("desktopSession",transport.Session);Set("communicationsCacheSession",transport.Session);((FrameworkElement)Get("authScroll")).Visibility=Visibility.Collapsed;window.Show();((FrameworkElement)Get("calendarPanel")).Visibility=Visibility.Visible;
    Call("OpenCommunications","chats",false);Check(((TextBlock)window.FindName("CommsConversationCount")).Text=="Chats (2)","Chat count label.");
+   Pump();Check(((TextBlock)window.FindName("CommsRecipients")).Text=="Ada, Bo","Recipients render beneath the native title.");
+   var selectedRow=((ListBox)Get("commsList")).SelectedItem;Check(Convert.ToString(selectedRow.GetType().GetProperty("Subheading").GetValue(selectedRow,null))=="Ada","Latest poster appears beneath the chat title.");
+   Check(Convert.ToString(selectedRow.GetType().GetProperty("ConversationUnreadText").GetValue(selectedRow,null))=="0 unread","Unread count has a separate title-row binding.");
    Select(ConversationTransport.Second);Call("OpenCommunications","chats",false);Check(Id(((ListBox)Get("commsList")).SelectedItem)==ConversationTransport.Second,"Last viewed chat restores, rather than the first chat.");
    var draft=(TextBox)Get("commsDraft");draft.Text="Synthetic submit";transport.LoseReply=true;Click((Button)Get("reviewComms"));
    Check(transport.Submissions.Count==1&&Get("commsReview")==null&&((Button)Get("confirmComms")).Visibility==Visibility.Collapsed,"One Submit posts directly with no review screen.");

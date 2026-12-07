@@ -98,6 +98,14 @@ describe.runIf(
       .returning();
     const app = express().use(express.json()).use(cookieParser()).use(router);
     const path = `/work-hub/channels/${channel.id}`;
+    await d.db.insert(d.workHubMessagesTable).values([
+      { channelId: channel.id, clientOperationId: randomUUID(), authorUserId: owner.user.id, body: "Earlier post, edited later", kind: "text", createdAt: new Date("2026-12-01T10:00:00Z"), editedAt: new Date("2026-12-01T13:00:00Z") },
+      { channelId: channel.id, clientOperationId: randomUUID(), authorUserId: owner.user.id, body: "Latest visible post", kind: "askv_answer", createdAt: new Date("2026-12-01T11:00:00Z") },
+      { channelId: channel.id, clientOperationId: randomUUID(), authorUserId: colleague.user.id, body: "Deleted post", kind: "text", createdAt: new Date("2026-12-01T14:00:00Z"), deletedAt: new Date("2026-12-01T15:00:00Z") },
+    ]);
+    const listing = await request(app).get("/work-hub/channels").set("Cookie", owner.cookie);
+    expect(listing.status).toBe(200);
+    expect(listing.body.find((row: { id: string }) => row.id === channel.id)).toMatchObject({ lastMessageAuthorName: "V", lastMessageAt: "2026-12-01T13:00:00.000Z" });
     const add = (email: string) =>
       request(app)
         .post(path + "/members")

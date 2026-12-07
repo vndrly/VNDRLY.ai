@@ -227,7 +227,9 @@ router.get("/work-hub/channels", async (req, res) => {
       channelId: workHubMessagesTable.channelId,
       lastMessageAt: sql<Date>`max(greatest(${workHubMessagesTable.createdAt}, ${workHubMessagesTable.editedAt}))`
         .mapWith(workHubMessagesTable.createdAt),
+      lastMessageAuthorName: sql<string>`(array_agg(case when ${workHubMessagesTable.kind} = ${CHANNEL_ASSISTANT_MESSAGE_KIND} then 'V' else coalesce(${usersTable.displayName}, 'Unknown sender') end order by ${workHubMessagesTable.createdAt} desc, ${workHubMessagesTable.id} desc))[1]`,
     }).from(workHubMessagesTable)
+      .leftJoin(usersTable, eq(usersTable.id, workHubMessagesTable.authorUserId))
       .where(and(inArray(workHubMessagesTable.channelId, channels.map(channel => channel.id)), isNull(workHubMessagesTable.deletedAt)))
       .groupBy(workHubMessagesTable.channelId),
     Promise.all(channels.map(async channel => {
@@ -237,12 +239,13 @@ router.get("/work-hub/channels", async (req, res) => {
     })),
   ]);
   const directContactByChannel = new Map(directContacts.map(row => [row.channelId, row.userId]));
-  const activityByChannel = new Map(activity.map(row => [row.channelId, row.lastMessageAt]));
+  const activityByChannel = new Map(activity.map(row => [row.channelId, row]));
   const enriched = channels.map((channel, index) => ({
     ...channel,
     unreadCount: unreadCounts[index],
     directContactUserId: directContactByChannel.get(channel.id) ?? null,
-    lastMessageAt: activityByChannel.get(channel.id) ?? null,
+    lastMessageAt: activityByChannel.get(channel.id)?.lastMessageAt ?? null,
+    lastMessageAuthorName: activityByChannel.get(channel.id)?.lastMessageAuthorName ?? null,
   }));
   return res.json(enriched);
 });

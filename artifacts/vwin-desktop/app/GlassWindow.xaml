@@ -1030,6 +1030,13 @@
                                         <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
                                         <TextBlock Text="{Binding Subheading}" Foreground="#FFC4D0DE" TextWrapping="Wrap" FontSize="12"/>
                                     </StackPanel>
+                                    <Grid Visibility="{Binding ConversationItemVisibility}">
+                                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,8,0"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding ConversationUnreadText}" Foreground="#FFC4D0DE" FontSize="11" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding Subheading}" Foreground="#FFC4D0DE" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
+                                    </Grid>
                                     </Grid>
                                 </DataTemplate></ListBox.ItemTemplate>
                             </ListBox>
@@ -1049,6 +1056,7 @@
                                 <StackPanel x:Name="CommsNativeDetailHeader">
                                     <WrapPanel x:Name="CommsConversationTools" Visibility="Collapsed" Margin="0,0,0,5"/>
                                     <TextBlock x:Name="CommsTitle" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,7"/>
+                                    <TextBlock x:Name="CommsRecipients" FontSize="12" Foreground="#FFC4D0DE" TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,8" Visibility="Collapsed"/>
                                     <TextBlock x:Name="CommsMailFrom" TextWrapping="Wrap" Foreground="#FFC4D0DE" Visibility="Collapsed" Margin="0,0,0,5"/>
                                     <WrapPanel x:Name="CommsMessageHeader" Visibility="Collapsed" Margin="0,0,0,7">
                                         <Button x:Name="CommsMessageReply" Content="Reply" Style="{StaticResource GlassButton}" Margin="0,0,5,4"/>

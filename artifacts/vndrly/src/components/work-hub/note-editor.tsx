@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import "./note-editor.css";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, List, ListChecks, Plus, Undo2, Redo2 } from "lucide-react";
 import { WorkHubMiniCardButton } from "@/components/work-hub/chrome";
@@ -107,7 +108,7 @@ export function NoteEditor({ channelId, owner, legacyNotes = [] }: { channelId: 
     const a = window.document.createElement("a"); a.href = url; a.download = noteFilename(draft.title); a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  return <section aria-label="Note editor" className="flex min-h-[24rem] flex-col gap-3">
+  return <section aria-label="Note editor" className="hub-note-editor">
     <div className="flex items-center gap-2">
       <BrandedSelect aria-label="Open saved note" className="min-w-0 flex-1" value={selection} disabled={locked} onChange={e => void open(e.target.value)}>
         <option value="">New note</option>
