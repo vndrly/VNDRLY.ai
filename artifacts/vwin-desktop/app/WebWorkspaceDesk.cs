@@ -75,9 +75,9 @@ internal sealed partial class WorkHubDesk
         if (!loadMenuOnly && StaffingIsOpen) CloseStaffing();
         if (webSurface == null)
         {
-            webView = new WebView2CompositionControl { AllowExternalDrop = false, DefaultBackgroundColor = System.Drawing.Color.FromArgb(24,37,55) };
+            webView = new WebView2CompositionControl { AllowExternalDrop = false, DefaultBackgroundColor = System.Drawing.Color.Transparent };
             webSurface = new Border { Child = webView, Padding = new Thickness(8),
-                Background = new SolidColorBrush(Color.FromRgb(24,37,55)),
+                Background = Brushes.Transparent,
                 CornerRadius = new CornerRadius(14), Visibility = Visibility.Collapsed };
             Grid.SetRow(webSurface,2); Grid.SetRowSpan(webSurface,2); Panel.SetZIndex(webSurface,25);
             ((Grid)calendarPanel).Children.Add(webSurface);
@@ -134,7 +134,9 @@ internal sealed partial class WorkHubDesk
                 };
                 await browser.AddScriptToExecuteOnDocumentCreatedAsync(
                     @"addEventListener('DOMContentLoaded',()=>{if(location.origin!=='https://vndrly.ai')return;
+                      document.documentElement.setAttribute('data-vwin-embedded','true');
                       const s=document.createElement('style');s.textContent=
+                      'html[data-vwin-embedded],html[data-vwin-embedded] body,html[data-vwin-embedded] body #root,html[data-vwin-embedded] body #root .portal-layout,html[data-vwin-embedded] body #root .portal-layout-content,html[data-vwin-embedded] body #root .portal-layout main.portal-phone-main{background:transparent!important}' +
                       '[data-testid=askv-pane],.portal-phone-sidebar,.portal-sidebar-scrim,.portal-mobile-footer,.portal-condensed-navigation{display:none!important}' +
                       '.portal-layout .portal-layout-content{margin-inline-start:0!important;border-inline-start:0!important}' +
                       '.portal-layout .portal-phone-main{padding-block-end:24px!important}';document.head.append(s);});");
