@@ -373,7 +373,9 @@ body:has(.hub-groups-dialog) [data-overlay-backdrop] { position: fixed; inset: 0
 .hub-chat-page .hub-chat-bubble .text-muted-foreground { color: #e2e2e2; }
 
 /* Desktop owns the list/navigation; the original conversation owns all tools. */
-.hub-native-conversation { --conversation-panel-height: 100dvh; padding: 0 !important; background: transparent !important; }
+html:has(.hub-native-conversation), body:has(.hub-native-conversation) { height: 100dvh; overflow: hidden; margin: 0; }
+.hub-native-conversation { --conversation-panel-height: 100dvh; height: 100dvh; overflow: hidden; padding: 0 !important; background: transparent !important; }
+.hub-native-conversation > * + * { margin-block-start: 0; }
 .hub-native-conversation > :first-child,
 .hub-native-conversation .hub-chat-sidebar,
 .hub-native-conversation .hub-category-tool,
@@ -386,6 +388,7 @@ body:has(.hub-groups-dialog) [data-overlay-backdrop] { position: fixed; inset: 0
 #root .hub-native-conversation .hub-selected-workspace,
 #root .hub-native-conversation [data-work-hub-card] { background: transparent !important; border: 0 !important; }
 .hub-native-conversation .hub-chat-bubble { background: #505a66; }
+#root .hub-native-conversation .hub-chat-message:not([data-message-tone=self]) .hub-chat-bubble { background: #505a66; border-color: transparent; }
 .hub-native-conversation .hub-chat-message[data-message-tone=self] .hub-chat-bubble { background: color-mix(in srgb, var(--brand-primary) 75%, #193444); }
 @media (max-width: 600px) { .hub-chat-page { padding: 12px; } }
 .hub-chat-page .hub-inline-composer textarea {
