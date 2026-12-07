@@ -1046,7 +1046,7 @@
                             <GridSplitter x:Name="CommsDivider" Grid.Column="1" Width="8" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" Background="Transparent" ShowsPreview="True" AutomationProperties.Name="Resize message list and reading pane"/>
                             <Grid x:Name="CommsDetailHost" Grid.Column="2" Margin="10,2,6,2">
                                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
-                                <StackPanel>
+                                <StackPanel x:Name="CommsNativeDetailHeader">
                                     <WrapPanel x:Name="CommsConversationTools" Visibility="Collapsed" Margin="0,0,0,5"/>
                                     <TextBlock x:Name="CommsTitle" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,7"/>
                                     <TextBlock x:Name="CommsMailFrom" TextWrapping="Wrap" Foreground="#FFC4D0DE" Visibility="Collapsed" Margin="0,0,0,5"/>
@@ -1056,7 +1056,7 @@
                                         <Button x:Name="CommsMessageAttachments" Content="Download attachments" Style="{StaticResource GlassButton}" Margin="0,0,5,4" Visibility="Collapsed"/>
                                     </WrapPanel>
                                 </StackPanel>
-                            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <ScrollViewer x:Name="CommsNativeDetailScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                 <StackPanel>
                                     <TextBlock x:Name="CommsBody" TextWrapping="Wrap"/>
                                     <StackPanel x:Name="CommsMessages" Visibility="Collapsed" AutomationProperties.Name="Conversation messages"/>

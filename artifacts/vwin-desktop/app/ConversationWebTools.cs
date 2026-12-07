@@ -26,7 +26,7 @@ internal sealed partial class WorkHubDesk
         {
             var tool=tools[i];
             var icon=new IconPath {Data=Geometry.Parse(paths[i]),StrokeThickness=1.5,Width=18,Height=18,Stretch=Stretch.Uniform};
-            icon.SetResourceReference(Shape.StrokeProperty,"ControlEdgeBrush");
+            icon.Stroke=Brushes.LightGray;
             var button=new Button {Content=icon,ToolTip=names[i],Style=(Style)window.FindResource("GlassButton"),Margin=new Thickness(0,0,4,4)};
             AutomationProperties.SetName(button,names[i]);
             button.Click+=async(sender,args)=>await Run(()=>OpenConversationWebTools(tool));
@@ -41,6 +41,8 @@ internal sealed partial class WorkHubDesk
         if(conversationWebTools==null)return;
         Find<Grid>("CommsDetailHost").Children.Remove(conversationWebTools);
         conversationWebTools.Dispose();conversationWebTools=null;
+        Find<FrameworkElement>("CommsNativeDetailHeader").Visibility=Visibility.Visible;
+        Find<FrameworkElement>("CommsNativeDetailScroll").Visibility=Visibility.Visible;
         Find<WrapPanel>("CommsConversationTools").Visibility=ConversationMode?Visibility.Visible:Visibility.Collapsed;
     }
 
@@ -105,6 +107,8 @@ internal sealed partial class WorkHubDesk
             if(await Task.WhenAny(ready.Task,Task.Delay(TimeSpan.FromSeconds(20)))!=ready.Task)throw new InvalidOperationException("Conversation tools did not load. Your native history and draft remain available.");
             if(generation!=conversationWebGeneration || !ReferenceEquals(session,desktopSession) || commsList.SelectedItem!=item)return;
             view.Visibility=Visibility.Visible;
+            Find<FrameworkElement>("CommsNativeDetailHeader").Visibility=Visibility.Collapsed;
+            Find<FrameworkElement>("CommsNativeDetailScroll").Visibility=Visibility.Collapsed;
             Find<WrapPanel>("CommsConversationTools").Visibility=Visibility.Collapsed;
             commsCompose.Visibility=reviewComms.Visibility=Visibility.Collapsed;
             commsStatus.Text="";
