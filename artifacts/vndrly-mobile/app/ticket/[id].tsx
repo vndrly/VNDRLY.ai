@@ -1,6 +1,11 @@
 import { ModalPressable as Pressable, ModalTextInput as TextInput } from "@/components/ModalDraft";
 import DismissibleModal from "@/components/DismissibleModal";
 import { PHONE_INTAKE_ENABLED } from "@workspace/ticket-status-meta";
+import TicketAuditFilters, {
+  emptyTicketAuditFilter,
+  filterTicketAudit,
+} from "@/components/TicketAuditFilters";
+import TicketTrackingDetails from "@/components/TicketTrackingDetails";
 import TicketGateProof from "@/components/TicketGateProof";
 import { Feather } from "@expo/vector-icons";
 import * as Location from "expo-location";
@@ -31,6 +36,7 @@ import AmberButton from "@/components/AmberButton";
 import TicketWorkAction from "@/components/TicketWorkAction";
 import TicketWorkSection from "@/components/TicketWorkSection";
 import { useBrand } from "@/hooks/use-brand";
+import TicketMiniCardButton from "@/components/TicketMiniCardButton";
 import LayeredPillButton from "@/components/LayeredPillButton";
 import Pill9Slice from "@/components/Pill9Slice";
 import FreshnessPill from "@/components/FreshnessPill";
@@ -114,7 +120,7 @@ type Ticket = {
   closedAt?: string | null;
   closedById?: number | null;
   closedByName?: string | null;
-  lifecycleState?: "pending_arrival" | "en_route" | "on_location" | "on_site" | "off_site" | null;
+  lifecycleState?: |"pending_arrival" | "en_route" | "on_location" | "on_site" | "off_site" | null;
   enRouteAt?: string | null;
   // Vendor pressed "On Location": arrived at site but not yet on the clock.
   // Distinct from `arrivedAt` (geofence-detected) so the office can tell
@@ -301,8 +307,8 @@ export default function TicketDetailScreen() {
       }
     })();
   }, []);
-  const { t } = useTranslation();
-  const { id, askvEntry, askvEntryId } = useLocalSearchParams<{ id: string; askvEntry?: string; askvEntryId?: string }>();
+  const { t , i18n} = useTranslation();
+  const { id, askvEntry, askvEntryId } = useLocalSearchParams<{ id: string; askvEntry?: string; askvEntryId?: string ;}>();
   const ticketId = Number(id);
   const photoBusy = useRef(false);
   const photoContext = useRef("");
@@ -312,7 +318,7 @@ export default function TicketDetailScreen() {
   useEffect(() => {
     let live = true;
     setPhotoPending(false);
-    if (currentUser && Number.isInteger(ticketId) && ticketId > 0) void readTicketPhotoAttempt(currentUser, ticketId).then(pending => { if (live) setPhotoPending(!!pending); }).catch(() => {});
+    if (currentUser && Number.isInteger(ticketId) && ticketId > 0) void readTicketPhotoAttempt(currentUser, ticketId).then((pending )=> { if (live) setPhotoPending(!!pending); }).catch(() => {});
     return () => { live = false; };
   }, [currentUser, ticketId]);
   const { nudgeFlashingTicketIds, handlePushData } = useTicketNudgeFlash({
@@ -327,6 +333,7 @@ export default function TicketDetailScreen() {
   const [isPartnerHse, setIsPartnerHse] = useState(false);
   const [reactivatingSite, setReactivatingSite] = useState(false);
   const [items, setItems] = useState<LineItem[]>([]);
+  const [auditFilter, setAuditFilter] = useState(emptyTicketAuditFilter);
   const [notes, setNotes] = useState<NoteLog[]>([]);
   const [gpsLogs, setGpsLogs] = useState<GpsLog[]>([]);
   const [unlocks, setUnlocks] = useState<TicketUnlock[]>([]);
@@ -341,6 +348,9 @@ export default function TicketDetailScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [previewPhoto, setPreviewPhoto] = useState<string | null>(null);
   const [scheduleOpen, setScheduleOpen] = useState(false);
+
+  // line item form
+  const [lineLabelWidth, setLineLabelWidth] = useState(100);
 
   // line item form
   const [itemType, setItemType] = useState<(typeof ITEM_TYPES)[number]>("part");
@@ -373,7 +383,7 @@ export default function TicketDetailScreen() {
   // localized message to whichever control just failed, then clear it
   // when the user retries (or as soon as the screen refreshes after a
   // state-conflict response).
-  const [fieldError, setFieldError] = useState<{ field: TicketActionField; message: string } | null>(null);
+  const [fieldError, setFieldError] = useState<{ field: TicketActionField; message: string ;} | null>(null);
   // Task #572: when a state-change POST returns `site_vendor_mismatch`
   // or `work_type_not_allowed`, the office removed this vendor's
   // site/work-type assignment after the field employee already opened
@@ -411,7 +421,7 @@ export default function TicketDetailScreen() {
   const [arrivedVisible, setArrivedVisible] = useState(false);
   const [automaticArrivalSaved, setAutomaticArrivalSaved] = useState(false);
   const [arrivalCorrectionReason, setArrivalCorrectionReason] = useState("");
-  const arrivalCorrection = useRef<{ operationId: string; reason: string } | null>(null);
+  const arrivalCorrection = useRef<{ operationId: string; reason: string ;} | null>(null);
   // Tracks whether the in-flight `load()` was initiated by a manual
   // user gesture (header button or pull-to-refresh). We can't gate the
   // toast on `refreshing` alone because the header button path doesn't
@@ -530,7 +540,7 @@ export default function TicketDetailScreen() {
       const cacheUser = await getUser();
       if (cacheUser) {
         const assigned = await readNativeOperations(loadScope).catch(() => null);
-        if (isAuthScopeCurrent(loadScope) && assigned?.tasks?.some(task => task.kind === "ticket" && task.id === String(ticketId))) {
+        if (isAuthScopeCurrent(loadScope) && assigned?.tasks?.some((task )=> task.kind === "ticket" && task.id === String(ticketId))) {
           await cacheAssignedRead(cacheUser, `ticket.${ticketId}`, { ticket: tk, items: li, notes: nl }).catch(() => undefined);
         }
       }
@@ -540,7 +550,7 @@ export default function TicketDetailScreen() {
       const cacheUser = await getUser();
       if (cacheUser && [401, 403, 404].includes((e as { status?: number }).status ?? 0)) await denyAssignedCache(cacheUser, `ticket.${ticketId}`).catch(() => undefined);
       if (cacheUser && (e as { code?: string }).code === "network.unreachable") {
-        const snapshot = await readAssignedCache<{ ticket: Ticket; items: LineItem[]; notes: NoteLog[] }>(cacheUser, `ticket.${ticketId}`).catch(() => null);
+        const snapshot = await readAssignedCache<{ ticket: Ticket; items: LineItem[]; notes: NoteLog[] ;}>(cacheUser, `ticket.${ticketId}`).catch(() => null);
         if (snapshot) {
           setTicket(snapshot.value.ticket); setItems(snapshot.value.items); setNotes(snapshot.value.notes);
           setGpsLogs([]); setUnlocks([]); setTransitions([]); setSiteLocation(null);
@@ -786,7 +796,7 @@ export default function TicketDetailScreen() {
         const automaticArrival = arrivalMayBeAutomatic(settings) && accuracy !== null && Number.isFinite(accuracy) && accuracy >= 0
           && distanceTo(lat, lng) + accuracy <= radius && Number.isFinite(capturedAt) && Date.now() - capturedAt <= 60_000;
         if (!automaticArrival) {
-          const confirmed = await new Promise<boolean>(resolve => Alert.alert(
+          const confirmed = await new Promise<boolean>((resolve )=> Alert.alert(
             t("nativeArrival.title"), t("nativeArrival.confirm"),
             [{ text: t("nativeOperations.cancel"), style: "cancel", onPress: () => resolve(false) },
               { text: t("nativeArrival.save"), onPress: () => resolve(true) }],
@@ -798,7 +808,7 @@ export default function TicketDetailScreen() {
         await apiFetch(`/api/tickets/${ticketId}/on-location`, {
           method: "POST",
           body: JSON.stringify({ latitude: lat, longitude: lng, ...(automaticArrival ? {
-            automaticArrival: true, deviceId: await import("@/lib/deviceId").then(module => module.getDeviceId()), bindingVersion: settings.bindingVersion,
+            automaticArrival: true, deviceId: await import("@/lib/deviceId").then((module )=> module.getDeviceId()), bindingVersion: settings.bindingVersion,
             accuracy, capturedAt: new Date(capturedAt).toISOString(),
           } : {}) }),
         });
@@ -1604,9 +1614,9 @@ export default function TicketDetailScreen() {
       // Best-effort: dedupe by employee, attempt check-out for each. We don't
       // have GPS here (system-initiated close-out) so the server falls back
       // to a null location, which is acceptable for an admin-style force out.
-      const uniqueEmpIds = Array.from(new Set(openSessions.map(s => s.employeeId)));
+      const uniqueEmpIds = Array.from(new Set(openSessions.map((s )=> s.employeeId)));
       const results = await Promise.allSettled(
-        uniqueEmpIds.map(empId =>
+        uniqueEmpIds.map((empId )=>
           apiFetch(`/api/tickets/${ticketId}/crew/${empId}/check-out`, {
             method: "POST",
             body: JSON.stringify({}),
@@ -1615,9 +1625,9 @@ export default function TicketDetailScreen() {
       );
       const rejectedIndices = results
         .map((r, i) => (r.status === "rejected" ? i : -1))
-        .filter(i => i >= 0);
+        .filter((i )=> i >= 0);
       const rejected = rejectedIndices.map(
-        i => results[i] as PromiseRejectedResult,
+        (i )=> results[i] as PromiseRejectedResult,
       );
       if (rejected.length > 0) {
         // If any rejection is a state-conflict code (e.g. the ticket has
@@ -1627,7 +1637,7 @@ export default function TicketDetailScreen() {
         // checkout failure inline on the close button so the user can
         // retry without dismissing an alert and scrolling back up.
         const stateConflict = rejected.find(
-          r => inlineErrorForTicketAction(r.reason, t, "close", "").isStateConflict,
+          (r )=> inlineErrorForTicketAction(r.reason, t, "close", "").isStateConflict,
         );
         if (stateConflict) {
           await handleActionError(stateConflict.reason, "close", t("tickets.errorClose"));
@@ -1650,7 +1660,7 @@ export default function TicketDetailScreen() {
           }
         }
         const failedNames = rejectedIndices.map(
-          i => nameById.get(uniqueEmpIds[i]) ?? t("tickets.crewStillUnknown", { id: uniqueEmpIds[i] }),
+          (i )=> nameById.get(uniqueEmpIds[i]) ?? t("tickets.crewStillUnknown", { id: uniqueEmpIds[i] }),
         );
         let message: string;
         if (failedNames.length === 1) {
@@ -1700,13 +1710,13 @@ export default function TicketDetailScreen() {
     // First, look for any crew that's still checked in. If found, require an
     // explicit second confirmation before force-checking them out, since this
     // step can be hard to undo (it ends their session and snapshots time).
-    let openSessions: Array<{ employeeId: number; employeeName: string | null; checkOutAt: string | null }> = [];
+    let openSessions: Array<{ employeeId: number; employeeName: string | null; checkOutAt: string | null ;}> = [];
     try {
       setActionInFlight("close");
-      const sessions = await apiFetch<Array<{ employeeId: number; employeeName: string | null; checkOutAt: string | null }>>(
+      const sessions = await apiFetch<Array<{ employeeId: number; employeeName: string | null; checkOutAt: string | null ;}>>(
         `/api/tickets/${ticketId}/crew-sessions`,
       );
-      openSessions = sessions.filter(s => !s.checkOutAt);
+      openSessions = sessions.filter((s )=> !s.checkOutAt);
     } catch {
       // If we can't read sessions for any reason, fall back to original flow.
     } finally {
@@ -1715,7 +1725,7 @@ export default function TicketDetailScreen() {
 
     if (openSessions.length > 0) {
       const names = Array.from(
-        new Set(openSessions.map(s => s.employeeName ?? t("tickets.crewStillUnknown", { id: s.employeeId }))),
+        new Set(openSessions.map((s )=> s.employeeName ?? t("tickets.crewStillUnknown", { id: s.employeeId }))),
       );
       const list = names.length <= 5
         ? names.join("\n• ")
@@ -1880,7 +1890,7 @@ export default function TicketDetailScreen() {
     return (
       <View style={{ flex: 1 }}>
         <Stack.Screen options={{ headerShown: false }} />
-        <InPageHeader title={t("stack.tracking")} />
+        <InPageHeader title={`Ticket# ${formatTicketTrackingNumber(ticket?.id ?? ticketId)}`} />
         <View
           style={[styles.center, { flex: 1, paddingHorizontal: 24 }]}
           testID="ticket-detail-invalid-id"
@@ -1905,7 +1915,7 @@ export default function TicketDetailScreen() {
     return (
       <View style={{ flex: 1 }}>
         <Stack.Screen options={{ headerShown: false }} />
-        <InPageHeader title={t("stack.tracking")} />
+        <InPageHeader title={`Ticket# ${formatTicketTrackingNumber(ticket?.id ?? ticketId)}`} />
         <View
           style={[styles.center, { flex: 1 }]}
           testID="ticket-detail-loading"
@@ -1940,7 +1950,7 @@ export default function TicketDetailScreen() {
     return (
       <View style={{ flex: 1 }}>
         <Stack.Screen options={{ headerShown: false }} />
-        <InPageHeader title={t("stack.tracking")} />
+        <InPageHeader title={`Ticket# ${formatTicketTrackingNumber(ticket?.id ?? ticketId)}`} />
         <View
           style={[styles.center, { flex: 1, gap: 16, paddingHorizontal: 24 }]}
           testID="ticket-detail-load-failed"
@@ -1982,10 +1992,9 @@ export default function TicketDetailScreen() {
         scroll content with the proper top safe-area inset. */}
     <Stack.Screen options={{ headerShown: false }} />
     <InPageHeader
-      title={t("stack.tracking")}
+      testID="text-ticket-tracking-number"title={`Ticket# ${formatTicketTrackingNumber(ticket?.id ?? ticketId)}`}
       right={
         <>
-          <ActiveOrgIndicator />
           <FreshnessPill
             lastLoadedAt={lastLoadedAt}
             inFlight={loading || headerRefreshing || refreshing}
@@ -1993,7 +2002,20 @@ export default function TicketDetailScreen() {
             rateLimited={rateLimited}
             testID="ticket-detail-freshness-pill"
           />
-          <TouchableOpacity
+          {canShowSchedule ? (
+              <TicketMiniCardButton
+                height={32}
+                onPress={() => setScheduleOpen(true)}
+                testID="button-schedule-ticket"
+              >
+                <Feather name="calendar" size={14} color="#ffffff" />
+                <Text style={{ color: "#ffffff" }}>
+                  {ticket.scheduledStartAt
+                    ? t("scheduleTicket.scheduled")
+                    : t("scheduleTicket.button")}
+                </Text>
+              </TicketMiniCardButton>
+            ) : null}<TouchableOpacity
             onPress={onHeaderRefresh}
             disabled={headerRefreshing || refreshing || rateLimited}
             accessibilityRole="button"
@@ -2020,7 +2042,19 @@ export default function TicketDetailScreen() {
         </>
       }
     />
-    <ScrollView
+    <Text
+        style={{
+          color: colors.mutedForeground,
+          paddingLeft: 60,
+          paddingRight: 16,
+          paddingBottom: 8,
+        }}
+        testID="ticket-heading-description"
+      >
+        {ticket.siteName || "—"} · {ticket.workTypeName || "—"}
+        {ticket.partnerName ? ` · ${ticket.partnerName}` : ""}
+      </Text>
+      <ScrollView
       ref={scrollRef}
       style={{ flex: 1 }}
       contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
@@ -2039,18 +2073,35 @@ export default function TicketDetailScreen() {
           { backgroundColor: colors.card, borderColor: brand.primary },
         ]}
       >
-        <Text style={[styles.title, { color: colors.foreground }]} testID="text-ticket-tracking-number">
-          {formatTicketTrackingNumber(ticket.id)} · {ticket.siteName || "—"}
+        <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 12,
+              flexWrap: "wrap",
+            }}
+            testID="ticket-status-header"
+          >
+            <Text style={[styles.title, { color: colors.foreground }]} >
+          {i18n?.language?.startsWith("es")? "Estado del ticket"
+                : "Ticket status"}
         </Text>
-        <Text style={[styles.meta, { color: colors.mutedForeground }]}>
-          {ticket.workTypeName || "—"}
-          {ticket.partnerName ? ` · ${ticket.partnerName}` : ""}
-        </Text>
+        <View style={ { marginLeft: "auto" }}>
+          <TicketLaborFinalization
+                ticketId={ticketId}
+                updatedAt={String(ticket.updatedAt)}
+                canFinalize={ticket.viewerCanFinalizeLabor === true}
+          user={currentUser}
+        onRefresh={load}
+                disabled={actionInFlight !== null}
+              /></View>
+          </View>
         <View style={{flexDirection:"row",flexWrap:"wrap",gap:8,marginTop:12,marginBottom:12,alignItems:"center"}}>
-          {ticket.afe ? <LayeredPillButton height={32} onPress={() => Alert.alert("AFE authorization", ticket.afe ?? "")} testID="button-ticket-afe"><Text style={{color:"white"}}>AFE · {ticket.afe}</Text></LayeredPillButton> : null}
-          <LayeredPillButton height={32} testID="badge-ticket-detail-status" onPress={() => setShowOfficeProgress(value => !value)}><Text style={{color:"white"}}>Status · {ticketStatusLabel(ticket.status,t)}</Text></LayeredPillButton>
+          {ticket.afe ? (<LayeredPillButton height={32} onPress={() => Alert.alert("AFE authorization", ticket.afe ?? "")} testID="button-ticket-afe"><Text style={{color:"white"}}>AFE · {ticket.afe}</Text></LayeredPillButton> ): null}
+          <LayeredPillButton height={32} testID="badge-ticket-detail-status" onPress={() => setShowOfficeProgress((value )=> !value)}><Text style={{color:"white"}}>Status · {ticketStatusLabel(ticket.status,t)}</Text></LayeredPillButton>
       {ticket.siteLocationId ? (
-        <LayeredPillButton
+        <TicketMiniCardButton
           testID="button-safety-report"
           height={40}
           style={{ marginLeft: "auto" }}
@@ -2064,20 +2115,20 @@ export default function TicketDetailScreen() {
           <Text style={[styles.actionBtnText, styles.actionBtnTextShadow, { color: "#ffffff" }]} numberOfLines={1}>
             {t("ticketDetail.safetyReport")}
           </Text>
-        </LayeredPillButton>
+        </TicketMiniCardButton>
       ) : null}
         </View>
-        {showOfficeProgress ? <View style={{marginTop:12}}><Text style={{color:colors.mutedForeground}}>Office review and payment</Text><TicketStatusStepper status={ticket.status}/></View> : null}
+        {showOfficeProgress ? (<View style={{marginTop:12}}><Text style={{color:colors.mutedForeground}}>Office review and payment</Text><TicketStatusStepper status={ticket.status}/></View> ): null}
         <View testID="ticket-field-progress" style={{flexDirection:"row",flexWrap:"wrap",gap:8,marginTop:16}}>
           {["Travel","Arrive","Work","Finish","Review"].map((label,index) => {
             const phase = ["pending_arrival","en_route"].includes(ticket.lifecycleState ?? "") ? 0 : ticket.lifecycleState === "on_location" ? 1 : ticket.lifecycleState === "on_site" ? 2 : ticket.status === "pending_review" || ticket.status === "kicked_back" ? 3 : 4;
-            return <View key={label} style={{borderBottomWidth:2,borderColor:index<=phase?brand.primary:colors.border,paddingVertical:8}}><Text style={{color:index===phase?brand.primary:colors.mutedForeground,fontWeight:index===phase?"700":"400"}}>{index+1} · {label}</Text></View>;
+            return (<View key={label} style={{borderBottomWidth:2,borderColor:index<=phase?brand.primary:colors.border,paddingVertical:8}}><Text style={{color:index===phase?brand.primary:colors.mutedForeground,fontWeight:index===phase?"700":"400"}}>{index+1} · {label}</Text></View>);
           })}
         </View>
         <View style={{marginTop:12,padding:12,borderWidth:2,borderColor:brand.primary,borderRadius:12}}>
           <Text style={{color:colors.foreground,fontWeight:"700"}}>Next step</Text>
           <Text style={{color:colors.mutedForeground,marginVertical:8}}>{ticket.status === "awaiting_acceptance" ? "Waiting for the vendor to accept this assignment." : ticket.status === "kicked_back" ? "Review the requested corrections before sending this ticket back." : ticket.lifecycleState === "on_site" ? "Record your work, labor, materials, and evidence. Check out when work is finished." : ticket.lifecycleState === "off_site" ? "Review the work record and any missing evidence before submission." : "Use the site directions, then record travel and arrival before checking in."}</Text>
-          <LayeredPillButton height={32} onPress={() => scrollRef.current?.scrollTo({y:actionPosition.current,animated:true})}><Text style={{color:"white"}}>View available actions</Text></LayeredPillButton>
+          <TicketMiniCardButton height={32} onPress={() => scrollRef.current?.scrollTo({y:actionPosition.current,animated:true})}><Text style={{color:"white"}}>View available actions</Text></TicketMiniCardButton>
         </View>
         {/* ── Task #56 — Live location status indicator ──
             Visible only while the ticket is en_route or on_site (the
@@ -2136,10 +2187,10 @@ export default function TicketDetailScreen() {
         ) : null}
       </View>
 
-      {automaticArrivalSaved && ticket.lifecycleState === "on_location" ? <View style={{ gap: 8, padding: 12, backgroundColor: colors.card }}>
+      {automaticArrivalSaved && ticket.lifecycleState === "on_location" ? (<View style={{ gap: 8, padding: 12, backgroundColor: colors.card }}>
         <Text style={{ color: colors.text }}>{t("nativeArrival.saved")}</Text>
         <TextInput accessibilityLabel={t("nativeArrival.reason")} placeholder={t("nativeArrival.reason")} value={arrivalCorrectionReason} onChangeText={setArrivalCorrectionReason} editable={!arrivalCorrection.current} style={{ color: colors.text, borderColor: brand.primary, borderWidth: 2, padding: 10 }} />
-        <LayeredPillButton disabled={!arrivalCorrectionReason.trim()} onPress={() => { void (async () => {
+        <TicketMiniCardButton disabled={!arrivalCorrectionReason.trim()} onPress={() => { void (async () => {
           const { nativeUuid } = await import("@/lib/native-uuid");
           const command = arrivalCorrection.current ?? { operationId: nativeUuid(), reason: arrivalCorrectionReason.trim() };
           arrivalCorrection.current = command;
@@ -2147,15 +2198,15 @@ export default function TicketDetailScreen() {
             await apiFetch(`/api/tickets/${ticketId}/correct-automatic-arrival`, { method: "POST", body: JSON.stringify(command) });
             if (await load()) { setAutomaticArrivalSaved(false); arrivalCorrection.current = null; }
           } catch (error) { Alert.alert(t("nativeArrival.correction"), translateApiError(error, t, t("tickets.pleaseTryAgain"))); }
-        })(); }}><Text style={{ color: "white" }}>{t("nativeArrival.correction")}</Text></LayeredPillButton>
-      </View> : null}
+        })(); }}><Text style={{ color: "white" }}>{t("nativeArrival.correction")}</Text></TicketMiniCardButton>
+      </View> ): null}
 
 
       {siteLocation &&
       (siteLocation.status === "inactive" || siteLocation.isActive === false) &&
       isPartnerHse &&
       ticket.siteLocationId ? (
-        <LayeredPillButton
+        <TicketMiniCardButton
           testID="button-reactivate-site"
           height={40}
           style={{ marginBottom: 12 }}
@@ -2190,7 +2241,7 @@ export default function TicketDetailScreen() {
           <Text style={[styles.actionBtnText, styles.actionBtnTextShadow, { color: "#ffffff" }]} numberOfLines={1}>
             {reactivatingSite ? t("siteLocations.reactivating") : t("siteLocations.reactivateSite")}
           </Text>
-        </LayeredPillButton>
+        </TicketMiniCardButton>
       ) : null}
 
       {/* ── Task #572: Assignment-removed banner ── */}
@@ -2226,7 +2277,7 @@ export default function TicketDetailScreen() {
               </Text>
             </View>
           </View>
-          <LayeredPillButton color="#dc2626"
+          <TicketMiniCardButton color="#dc2626"
             onPress={cancelFromAssignmentBanner}
             disabled={cancelInFlight}
             style={[
@@ -2249,7 +2300,7 @@ export default function TicketDetailScreen() {
                 </Text>
               </>
             )}
-          </LayeredPillButton>
+          </TicketMiniCardButton>
         </View>
       ) : null}
 
@@ -2282,7 +2333,7 @@ export default function TicketDetailScreen() {
                 the action group, and `flex: 1` + `numberOfLines={1}` +
                 `adjustsFontSizeToFit` keep the labels on one line in
                 narrow viewports so the row never overflows. */}
-            <LayeredPillButton
+            <TicketMiniCardButton
               onPress={() => setDenyOpen(true)}
               disabled={inviteAction !== null}
               loading={inviteAction === "deny"}
@@ -2300,8 +2351,8 @@ export default function TicketDetailScreen() {
               >
                 {t("tickets.denyInvite")}
               </Text>
-            </LayeredPillButton>
-            <LayeredPillButton
+            </TicketMiniCardButton>
+            <TicketMiniCardButton
               onPress={acceptInvite}
               disabled={inviteAction !== null}
               loading={inviteAction === "accept"}
@@ -2318,7 +2369,7 @@ export default function TicketDetailScreen() {
               >
                 {t("tickets.acceptInvite")}
               </Text>
-            </LayeredPillButton>
+            </TicketMiniCardButton>
           </View>
           {fieldError && (fieldError.field === "accept" || fieldError.field === "deny") ? (
             <Text style={styles.inlineError} testID={`inline-error-${fieldError.field}`}>
@@ -2371,20 +2422,20 @@ export default function TicketDetailScreen() {
               </Text>
             ) : null}
             <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }}>
-              <LayeredPillButton inactive
+              <TicketMiniCardButton inactive
                 onPress={skipMileagePrompt}
                 style={[styles.actionBtn, {  flex: 1 }]}
                 testID="button-mileage-skip"
               >
                 <Text style={[styles.actionBtnText, { color: "#ffffff" }]}>{t("tickets.mileageSkip")}</Text>
-              </LayeredPillButton>
-              <LayeredPillButton
+              </TicketMiniCardButton>
+              <TicketMiniCardButton
                 onPress={submitMileagePrompt}
                 style={[styles.actionBtn, {  flex: 1 }]}
                 testID="button-mileage-submit"
               >
                 <Text style={[styles.actionBtnText, { color: "#ffffff" }]}>{t("tickets.mileageSubmit")}</Text>
-              </LayeredPillButton>
+              </TicketMiniCardButton>
             </View>
           </View>
         </View>
@@ -2417,13 +2468,13 @@ export default function TicketDetailScreen() {
               testID="input-deny-reason"
             />
             <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }}>
-              <LayeredPillButton inactive
+              <TicketMiniCardButton inactive
                 onPress={() => { setDenyOpen(false); setDenyReason(""); }}
                 style={[styles.actionBtn, {  flex: 1 }]}
               >
                 <Text style={[styles.actionBtnText, { color: "#ffffff" }]}>{t("common.cancel")}</Text>
-              </LayeredPillButton>
-              <LayeredPillButton color="#dc2626"
+              </TicketMiniCardButton>
+              <TicketMiniCardButton color="#dc2626"
                 onPress={denyInvite}
                 disabled={inviteAction === "deny" || !denyReason.trim()}
                 style={[
@@ -2439,7 +2490,7 @@ export default function TicketDetailScreen() {
                     {t("tickets.denyInvite")}
                   </Text>
                 )}
-              </LayeredPillButton>
+              </TicketMiniCardButton>
             </View>
             {fieldError && fieldError.field === "deny" ? (
               <Text style={styles.inlineError} testID="inline-error-deny-modal">
@@ -2526,9 +2577,9 @@ export default function TicketDetailScreen() {
           (status === "approved" || status === "awaiting_payment") &&
           ticket.viewerCanDisperseFunds === true;
         return (
-          <View onLayout={event => { actionPosition.current = event.nativeEvent.layout.y; }} style={styles.actionGroup}>
+          <View onLayout={(event )=> { actionPosition.current = event.nativeEvent.layout.y; }} style={styles.actionGroup}>
             <Text style={{color:colors.foreground,fontFamily:"Inter_600SemiBold"}}>Work Actions</Text>
-            {checkedIn ? <Text style={{color:brand.primary}}>Working · work time is being recorded</Text> : null}
+            {checkedIn ? (<Text style={{color:brand.primary}}>Working · work time is being recorded</Text> ): null}
             <View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}>
             {canEnRoute ? (
               <TicketWorkAction label={lifecycle === "en_route" ? t("tickets.updateEnRoute") : t("tickets.enRoute")} icon="navigation" active={lifecycle === "en_route"} onPress={enRoute} disabled={actionInFlight !== null} loading={actionInFlight === "en_route"} testID="button-en-route"/>
@@ -2569,7 +2620,7 @@ export default function TicketDetailScreen() {
                 stray late check-out events overwriting them. Hidden once
                 the ticket is closed (closedAt set) so the button never
                 shows up "already done" on a frozen ticket. */}
-            <TicketLaborFinalization ticketId={ticketId} updatedAt={String(ticket.updatedAt)} canFinalize={(ticket as typeof ticket & { viewerCanFinalizeLabor?: boolean }).viewerCanFinalizeLabor === true} user={currentUser} onRefresh={load} disabled={actionInFlight !== null} />
+
             {/* ── Task #575: Mark Awaiting Payment ──
                 Active state uses the amber "$" pill image; inactive
                 (another action in flight) falls back to the light-grey
@@ -2750,7 +2801,7 @@ export default function TicketDetailScreen() {
                     testID="input-awaiting-payment-note"
                   />
                   <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }}>
-                    <LayeredPillButton inactive
+                    <TicketMiniCardButton inactive
                       onPress={() => {
                         setAwaitingPaymentOpen(false);
                         setAwaitingPaymentNote("");
@@ -2762,8 +2813,8 @@ export default function TicketDetailScreen() {
                       <Text style={[styles.actionBtnText, { color: "#ffffff" }]}>
                         {t("common.cancel")}
                       </Text>
-                    </LayeredPillButton>
-                    <LayeredPillButton
+                    </TicketMiniCardButton>
+                    <TicketMiniCardButton
                       onPress={markAwaitingPayment}
                       disabled={actionInFlight === "awaiting_payment"}
                       style={[
@@ -2783,7 +2834,7 @@ export default function TicketDetailScreen() {
                           {t("tickets.awaitingPaymentSubmit")}
                         </Text>
                       )}
-                    </LayeredPillButton>
+                    </TicketMiniCardButton>
                   </View>
                   {fieldError && fieldError.field === "awaiting_payment" ? (
                     <Text
@@ -2844,7 +2895,7 @@ export default function TicketDetailScreen() {
                             ? t("ticketDetail.disperseFundsMethodCheck", { defaultValue: "Check" })
                             : t("ticketDetail.disperseFundsMethodOther", { defaultValue: "Other" });
                       return (
-                        <LayeredPillButton
+                        <TicketMiniCardButton
                           key={m}
                           onPress={() => {
                             setDisperseMethod(m);
@@ -2878,7 +2929,7 @@ export default function TicketDetailScreen() {
                           >
                             {label}
                           </Text>
-                        </LayeredPillButton>
+                        </TicketMiniCardButton>
                       );
                     })}
                   </View>
@@ -2984,7 +3035,7 @@ export default function TicketDetailScreen() {
                         testID="disperse-receipt-preview"
                       />
                       <View style={{ flexDirection: "row", gap: 8 }}>
-                        <LayeredPillButton inactive
+                        <TicketMiniCardButton inactive
                           onPress={captureDisperseReceipt}
                           disabled={
                             disperseReceiptUploading ||
@@ -3025,8 +3076,8 @@ export default function TicketDetailScreen() {
                               </Text>
                             </>
                           )}
-                        </LayeredPillButton>
-                        <LayeredPillButton inactive
+                        </TicketMiniCardButton>
+                        <TicketMiniCardButton inactive
                           onPress={() => setDisperseReceiptUrl(null)}
                           disabled={
                             disperseReceiptUploading ||
@@ -3057,11 +3108,11 @@ export default function TicketDetailScreen() {
                               defaultValue: "Remove",
                             })}
                           </Text>
-                        </LayeredPillButton>
+                        </TicketMiniCardButton>
                       </View>
                     </View>
                   ) : (
-                    <LayeredPillButton inactive
+                    <TicketMiniCardButton inactive
                       onPress={captureDisperseReceipt}
                       disabled={
                         disperseReceiptUploading ||
@@ -3098,11 +3149,11 @@ export default function TicketDetailScreen() {
                           </Text>
                         </>
                       )}
-                    </LayeredPillButton>
+                    </TicketMiniCardButton>
                   )}
 
                   <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }}>
-                    <LayeredPillButton inactive
+                    <TicketMiniCardButton inactive
                       onPress={() => {
                         setDisperseOpen(false);
                         resetDisperseForm();
@@ -3120,8 +3171,8 @@ export default function TicketDetailScreen() {
                       <Text style={[styles.actionBtnText, { color: "#ffffff" }]}>
                         {t("common.cancel")}
                       </Text>
-                    </LayeredPillButton>
-                    <LayeredPillButton
+                    </TicketMiniCardButton>
+                    <TicketMiniCardButton
                       onPress={disperseFunds}
                       disabled={actionInFlight === "disperse_funds"}
                       style={[
@@ -3143,7 +3194,7 @@ export default function TicketDetailScreen() {
                           })}
                         </Text>
                       )}
-                    </LayeredPillButton>
+                    </TicketMiniCardButton>
                   </View>
                   {fieldError && fieldError.field === "disperse_funds" ? (
                     <Text
@@ -3365,7 +3416,7 @@ export default function TicketDetailScreen() {
               testID="input-reverse-dispersal-reason"
             />
             <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }}>
-              <LayeredPillButton inactive
+              <TicketMiniCardButton inactive
                 onPress={() => {
                   setReverseDispersalOpen(false);
                   resetReverseDispersalForm();
@@ -3383,8 +3434,8 @@ export default function TicketDetailScreen() {
                 <Text style={[styles.actionBtnText, { color: "#ffffff" }]}>
                   {t("common.cancel")}
                 </Text>
-              </LayeredPillButton>
-              <LayeredPillButton color="#dc2626"
+              </TicketMiniCardButton>
+              <TicketMiniCardButton color="#dc2626"
                 onPress={reverseDispersal}
                 disabled={
                   actionInFlight === "reverse_dispersal" ||
@@ -3413,7 +3464,7 @@ export default function TicketDetailScreen() {
                     })}
                   </Text>
                 )}
-              </LayeredPillButton>
+              </TicketMiniCardButton>
             </View>
             {fieldError && fieldError.field === "reverse_dispersal" ? (
               <Text
@@ -3428,8 +3479,14 @@ export default function TicketDetailScreen() {
       </DismissibleModal>
 
       <TicketWorkSection title="Visits & evidence" initiallyOpen={false}>
-      <TicketSiteVisitSummary ticketId={ticketId} refreshKey={lastLoadedAt} />
-      {currentUser&&<TicketGateProof key={`${currentUser.id}:${currentUser.activeMembershipId}:${ticketId}`} ticketId={ticketId} accountKey={`${currentUser.id}:${currentUser.activeMembershipId}`} refreshKey={lastLoadedAt}/>}
+      <TicketTrackingDetails
+            key={`${currentUser?.id}:${currentUser?.role}:${currentUser?.vendorId}:${currentUser?.partnerId}:${currentUser?.activeMembershipId}:${ticketId}`}
+            ticket={ticket}
+            user={currentUser}
+            onRefresh={load}
+          />
+          <TicketSiteVisitSummary ticketId={ticketId} refreshKey={lastLoadedAt} />
+      {currentUser&&(<TicketGateProof key={`${currentUser.id}:${currentUser.activeMembershipId}:${ticketId}`} ticketId={ticketId} accountKey={`${currentUser.id}:${currentUser.activeMembershipId}`} refreshKey={lastLoadedAt}/>)}
       {currentUser && ["vendor", "partner", "admin"].includes(currentUser.role) ? (
         <TicketSubmittedProof key={`${currentUser.id}:${currentUser.activeMembershipId}:${ticketId}`} ticketId={ticketId} status={ticket.status} role={currentUser.role} onChanged={() => { void load(); }} />
       ) : null}
@@ -3437,7 +3494,10 @@ export default function TicketDetailScreen() {
       <View
         style={[
           styles.card,
-          { backgroundColor: colors.card, borderColor: brand.primary },
+          { backgroundColor: "transparent", borderColor: "transparent",
+                borderWidth: 0,
+                width: "100%",
+                padding: 0 },
         ]}
         testID="ticket-proof-packet-card"
       >
@@ -3448,7 +3508,7 @@ export default function TicketDetailScreen() {
           </Text>
         </View>
         <Text style={{ color: colors.mutedForeground, marginBottom: 8 }}>
-          {isFieldPacket ? (ticket.status === "kicked_back" ? "Office corrections requested. Review the feedback and resubmit your field packet." : "Your field evidence and handoff to the office. Approval and payment are managed by the office.") : proofPacket.status === "complete"
+          {isFieldPacket ? ticket.status === "kicked_back" ? "Office corrections requested. Review the feedback and resubmit your field packet." : "Your field evidence and handoff to the office. Approval and payment are managed by the office." : proofPacket.status === "complete"
             ? t("ticketDetail.proofPacketComplete", {
               defaultValue: "Core evidence is captured for ticket review, invoice defense, and payment history.",
             })
@@ -3473,33 +3533,30 @@ export default function TicketDetailScreen() {
               style={[
                 styles.proofPacketRow,
                 {
-                  borderColor: section.complete ? "#bbf7d0" : "#fde68a",
-                  backgroundColor: section.complete ? "#f0fdf4" : "#fffbeb",
+                  borderWidth: 0,
+                      padding : 0,
+                  backgroundColor: "transparent",
                 },
               ]}
               testID={`ticket-proof-packet-section-${section.id}`}
             >
               <Feather
-                name={section.optional ? "info" : section.complete ? "check-circle" : "alert-circle"}
+                name="circle"
                 size={16}
                 color={section.complete ? "#16a34a" : "#d97706"}
               />
               <View style={{ flex: 1 }}>
-                <Text style={styles.proofPacketLabel}>{section.label}</Text>
-                <Text style={styles.proofPacketDetail}>{section.detail}</Text>
+                <Text style={[styles.proofPacketLabel,
+                        { color: colors.foreground },
+                      ]}>{section.label}</Text>
+                <Text style={[styles.proofPacketDetail,
+                        { color: colors.mutedForeground },
+                      ]}>{section.detail}</Text>
               </View>
             </View>
           ))}
         </View>
-        {proofPacket.missingEvidence.length > 0 ? (
-          <Text
-            style={{ color: "#b45309", marginTop: 8 }}
-            testID="ticket-proof-packet-missing"
-          >
-            {t("ticketDetail.proofPacketMissing", { defaultValue: "Missing" })}:{" "}
-            {proofPacket.missingEvidence.join(", ")}
-          </Text>
-        ) : null}
+
       </View>
 
       </TicketWorkSection>
@@ -3531,12 +3588,7 @@ export default function TicketDetailScreen() {
               })}
             </Text>
           ) : null}
-          <LayeredPillButton
-            onPress={() => setScheduleOpen(true)}
-            testID="button-schedule-ticket"
-          >
-            {t("scheduleTicket.button")}
-          </LayeredPillButton>
+
           {ticket.scheduledStartAt ? (
             <TouchableOpacity
               onPress={() => router.push(`/ticket/${ticket.id}/crew-tracker`)}
@@ -3585,7 +3637,11 @@ export default function TicketDetailScreen() {
             ]}
             testID="audit-trail-timeline"
           >
-            {transitions.map((entry, idx) => {
+            <TicketAuditFilters
+                  value={auditFilter}
+                  onChange={setAuditFilter}
+                />
+                {filterTicketAudit(transitions, auditFilter).map((entry, idx) => {
               // Same kind classification as web; keep this small inline so
               // we don't need a shared lib for one screen.
               let kind:
@@ -3945,7 +4001,7 @@ export default function TicketDetailScreen() {
       <Text style={[styles.section, { color: colors.foreground }]}>
         {t("tickets.partsAndLabor")}
       </Text>
-      {askVEntryNotice ? <Text testID="askv-entry-status" style={{ color: colors.destructive }}>{askVEntryNotice}</Text> : null}
+      {askVEntryNotice ? (<Text testID="askv-entry-status" style={{ color: colors.destructive }}>{askVEntryNotice}</Text> ): null}
       {items.length === 0 ? (
         <Text style={{ color: colors.mutedForeground, marginBottom: 8 }}>
           {t("common.noResults")}
@@ -3984,12 +4040,20 @@ export default function TicketDetailScreen() {
 
       {isEditable ? (
       <View
-        onLayout={event => { itemFormY.current = event.nativeEvent.layout.y; }}
+        onLayout={(event )=> { itemFormY.current = event.nativeEvent.layout.y; }}
         style={[
           styles.formCard,
           { borderColor: brand.primary, backgroundColor: colors.card },
         ]}
       >
+              <View
+                style={{ flexDirection: "row", alignItems: "center", gap: 12 }}
+              >
+                <Text
+                  style={{ color: colors.foreground, width: lineLabelWidth }}
+                >
+                  {i18n?.language?.startsWith("es") ? "Tipo" : "Type"}
+                </Text>
         <TouchableOpacity
           onPress={() => setItemTypePickerOpen(true)}
           style={[
@@ -4007,6 +4071,7 @@ export default function TicketDetailScreen() {
           </Text>
           <Feather name="chevron-down" size={18} color={colors.mutedForeground} />
         </TouchableOpacity>
+              </View>
         <DismissibleModal
           visible={itemTypePickerOpen}
           transparent
@@ -4054,43 +4119,77 @@ export default function TicketDetailScreen() {
             </Pressable>
           </Pressable>
         </DismissibleModal>
-        <TextInput
-          value={itemDesc}
-          ref={itemDescriptionRef}
-          testID="ticket-item-description"
-          onChangeText={setItemDesc}
-          placeholder={t("tickets.descriptionPlaceholder")}
-          placeholderTextColor={colors.mutedForeground}
-          style={[
-            styles.input,
-            { borderColor: brand.primary, color: colors.foreground },
-          ]}
-        />
-        <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
-          <TextInput
-            value={qty}
-            onChangeText={setQty}
-            keyboardType="numeric"
-            placeholder={t("tickets.qtyPlaceholder")}
-            placeholderTextColor={colors.mutedForeground}
+        <View
+                pointerEvents="none"
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                style={{ position: "absolute", opacity: 0}
+          }
+              >{[t("tickets.descriptionPlaceholder"),
+                  t("tickets.qtyPlaceholder"),
+                  t("tickets.unitPricePlaceholder"),
+                ].map((label) => (
+                  <Text
+                    key={label}
+                    onLayout={(event) =>
+                      setLineLabelWidth((width) =>
+                        Math.max(
+                          width,
+                          Math.min(180, event.nativeEvent.layout.width),
+                        ),
+                      )}
+          style={{ alignSelf: "flex-start" }}
+                  >
+                    {label}
+                  </Text>
+                ))}
+              </View>
+              {[
+            {
+                  key: "description",
+                  label: t("tickets.descriptionPlaceholder"),
+                  value: itemDesc,
+                  onChange: setItemDesc,
+                },
+            { key: "quantity", label: t("tickets.qtyPlaceholder"),
+                  value: qty,
+                  onChange: setQty,
+                },
+                {
+                  key: "price",
+                  label: t("tickets.unitPricePlaceholder"),
+                  value: unitPrice,
+                  onChange: setUnitPrice },
+          ].map((field) => (
+        <View key={field.key}style={{ flexDirection: "row", alignItems: "center",gap: 12, marginTop: 8 }}>
+          <Text
+                    style={{ width: lineLabelWidth, color: colors.foreground }}
+                  >
+                    {field.label}
+                  </Text>
+                  <TextInput
+            ref={
+                      field.key === "description"
+                        ? itemDescriptionRef
+                        : undefined
+                    }
+                    testID={
+                      field.key === "description"
+                        ? "ticket-item-description"
+                        : undefined
+                    }
+                    accessibilityLabel={field.label}value={field.value}
+            onChangeText={field.onChange}
+            keyboardType={
+                      field.key === "description" ? "default" :"numeric"
+            }
             style={[
               styles.input,
-              { flex: 1, borderColor: brand.primary, color: colors.foreground },
-            ]}
-          />
-          <TextInput
-            value={unitPrice}
-            onChangeText={setUnitPrice}
-            keyboardType="numeric"
-            placeholder={t("tickets.unitPricePlaceholder")}
-            placeholderTextColor={colors.mutedForeground}
-            style={[
-              styles.input,
-              { flex: 1, borderColor: brand.primary, color: colors.foreground },
+              { flex: 1, minWidth: 0, marginTop: 0, borderColor: brand.primary, color: colors.foreground },
             ]}
           />
         </View>
-        <LayeredPillButton
+        ))}<TicketMiniCardButton
           onPress={addItem}
           height={40}
           style={[styles.actionBtnFull, { marginTop: 8 }]}
@@ -4100,17 +4199,17 @@ export default function TicketDetailScreen() {
           <Text style={[styles.actionBtnText, styles.actionBtnTextShadow, { color: "#ffffff" }]}>
             {t("tickets.addLineItem")}
           </Text>
-        </LayeredPillButton>
+        </TicketMiniCardButton>
       </View>
       ) : null}
 
-      {(isEditable || photoPending) && currentUser ? <LayeredPillButton onPress={addPhotoNote} disabled={photoInFlight} height={40} testID="button-ticket-photo-association">
+      {(isEditable || photoPending) && currentUser ? (<TicketMiniCardButton onPress={addPhotoNote} disabled={photoInFlight} height={40} testID="button-ticket-photo-association">
         <Text style={{ color: "#ffffff" }}>{t(photoPending ? "ticketPhoto.retry" : "ticketPhoto.capture")}</Text>
-      </LayeredPillButton> : null}
-      {photoPending ? <Text style={{ color: colors.mutedForeground }}>{t("ticketPhoto.pending")}</Text> : null}
+      </TicketMiniCardButton> ): null}
+      {photoPending ? (<Text style={{ color: colors.mutedForeground }}>{t("ticketPhoto.pending")}</Text> ): null}
       <CommentsPanel source="ticket" parentId={Number(ticketId)} />
-      {offlineSnapshotAt ? <Text accessibilityRole="alert" style={{ color: colors.text }}>{t("nativeTicketPhoto.offline", { time: new Date(offlineSnapshotAt).toLocaleString() })}</Text> : null}
-      {requestedPhotoBackgroundAvailable() ? <NativeTicketPhoto ticketId={Number(ticketId)} /> : null}
+      {offlineSnapshotAt ? (<Text accessibilityRole="alert" style={{ color: colors.text }}>{t("nativeTicketPhoto.offline", { time: new Date(offlineSnapshotAt).toLocaleString() })}</Text> ): null}
+      {requestedPhotoBackgroundAvailable() ? (<NativeTicketPhoto ticketId={Number(ticketId)} /> ): null}
 
       <View
         style={[
@@ -4187,7 +4286,7 @@ export default function TicketDetailScreen() {
 
       </TicketWorkSection>
       {ticket.siteLocationId ? (
-        <LayeredPillButton
+        <TicketMiniCardButton
           onPress={() =>
             // Task #498: from a live ticket the FE is already on, the
             // "another job" CTA initiates an *adjacent* ticket — same
@@ -4224,7 +4323,7 @@ export default function TicketDetailScreen() {
               defaultValue: "Initiate adjacent ticket",
             })}
           </Text>
-        </LayeredPillButton>
+        </TicketMiniCardButton>
       ) : null}
 
       <DismissibleModal

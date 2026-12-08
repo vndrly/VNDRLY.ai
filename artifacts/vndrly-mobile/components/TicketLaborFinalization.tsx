@@ -6,13 +6,13 @@ import { useTranslation } from "react-i18next";
 import { TicketLaborFinalizationInputSchema, finalizeTicketLaborAttempt, type TicketLaborFinalizationInput } from "@workspace/api-zod";
 import { captureAuthScope, isAuthScopeCurrent, type StoredUser } from "@/lib/auth";
 import { apiFetch } from "@/lib/api";
-import TogglePillButton from "@/components/TogglePillButton";
+import TicketMiniCardButton from "./TicketMiniCardButton";
 
-export default function TicketLaborFinalization(props: { ticketId: number; updatedAt: string; canFinalize: boolean; user: StoredUser | null; onRefresh: () => unknown; disabled?: boolean }) {
+export default function TicketLaborFinalization(props: { ticketId: number; updatedAt: string; canFinalize: boolean; user: StoredUser | null; onRefresh: () => unknown; disabled?: boolean ;}) {
   const identity = [props.user?.id, props.user?.role, props.user?.activeMembershipId, props.user?.vendorId, props.user?.partnerId, props.ticketId].join(".");
-  return props.user ? <Panel key={identity} {...props} actorId={props.user.id} identity={identity} /> : null;
+  return props.user ? (<Panel key={identity} {...props} actorId={props.user.id} identity={identity} /> ): null;
 }
-function Panel({ ticketId, updatedAt, canFinalize, actorId, identity, onRefresh, disabled }: { ticketId: number; updatedAt: string; canFinalize: boolean; actorId: number; identity: string; onRefresh: () => unknown; disabled?: boolean }) {
+function Panel({ ticketId, updatedAt, canFinalize, actorId, identity, onRefresh, disabled }: { ticketId: number; updatedAt: string; canFinalize: boolean; actorId: number; identity: string; onRefresh: () => unknown; disabled?: boolean ;}) {
   const { t, i18n } = useTranslation(), es = i18n.language.startsWith("es");
   const key = "vndrly.labor-finalize." + identity;
   const scope = useRef(captureAuthScope()), alive = useRef(true), locked = useRef(false);
@@ -22,7 +22,7 @@ function Panel({ ticketId, updatedAt, canFinalize, actorId, identity, onRefresh,
   const [ready, setReady] = useState(false), [review, setReview] = useState(false), [busy, setBusy] = useState(false), [saved, setSaved] = useState(false), [message, setMessage] = useState("");
   useEffect(() => {
     alive.current = true;
-    void SecureStore.getItemAsync(key).then(raw => {
+    void SecureStore.getItemAsync(key).then((raw )=> {
       if (!current()) return;
       if (raw) setAttempt(TicketLaborFinalizationInputSchema.parse(JSON.parse(raw)));
       setReady(true);
@@ -68,11 +68,8 @@ function Panel({ ticketId, updatedAt, canFinalize, actorId, identity, onRefresh,
     } finally { locked.current = false; if (current()) setBusy(false); }
   }
   if (!canFinalize && !attempt && !message) return null;
-  return <View accessibilityLabel={t("tickets.closeTicket")}>
-    {review ? <Text style={{ color: "#d1d5db", lineHeight: 19 }}>{t("tickets.closeTicketTitle")}</Text> : null}
-    <Text style={{ color: "#d1d5db", lineHeight: 19 }}>{t("tickets.closeTicketBody")}</Text>
-    <Text style={{ color: "#d1d5db", lineHeight: 19 }}>{es ? "Congela totales registrados; no envía el ticket ni verifica el trabajo físico." : "Freeze recorded totals; this does not submit the ticket or verify physical work."}</Text>
-    {message ? <Text style={{ color: "#d1d5db", lineHeight: 19 }} accessibilityRole="text">{message}</Text> : null}
-    {attempt || (canFinalize && !saved && conflictedAt === null) ? <TogglePillButton disabled={!ready || busy || disabled} onPress={() => attempt || review ? void save() : setReview(true)}>{attempt ? es ? "Comprobar solicitud guardada" : "Check saved request" : review ? es ? "Confirmar congelación" : "Confirm freeze" : es ? "Cerrar totales registrados" : "Finalize recorded labor"}</TogglePillButton> : null}
-  </View>;
+  return (<View accessibilityLabel={es ? "Congelar ticket para revisión" : "Freeze ticket for review"}>
+    {message ? (<Text style={{ color: "#d1d5db", lineHeight: 19 }} accessibilityRole="text">{message}</Text> ): null}
+    {attempt || (canFinalize && !saved && conflictedAt === null) ? (<TicketMiniCardButton disabled={!ready || busy || disabled} onPress={() => (attempt || review ? void save() : setReview(true))}>{attempt ? es ? "Comprobar solicitud guardada" : "Check saved request" : review ? es ? "Confirmar congelación" : "Confirm freeze" : es ? "Congelar ticket para revisión" : "Freeze ticket for review"}</TicketMiniCardButton> ): null}
+  </View>);
 }

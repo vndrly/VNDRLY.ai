@@ -6,14 +6,14 @@ vi.mock("@/lib/api", () => ({ apiFetch: (...args: unknown[]) => state.api(...arg
 vi.mock("@/lib/auth", () => ({ captureAuthScope: () => "account-scope", isAuthScopeCurrent: () => state.current }));
 vi.mock("@/lib/fleet-device-storage", () => ({ getItemAsync: async (key: string) => state.stored.get(key) ?? null, setItemAsync: async (key: string, value: string) => { state.stored.set(key, value); }, deleteItemAsync: async (key: string) => { state.stored.delete(key); } }));
 vi.mock("expo-crypto", () => ({ randomUUID: () => ++state.operations === 1 ? "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" : "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" }));
-vi.mock("@/components/TogglePillButton", () => ({ default: ({ children, onPress, disabled }: any) => <button onClick={onPress} disabled={disabled}>{children}</button> }));
+vi.mock("@/components/TicketMiniCardButton", () => ({ default: ({ children, onPress, disabled }: any) => <button onClick={onPress} disabled={disabled}>{children}</button> }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: "en" } }) }));
 import TicketLaborFinalization from "./TicketLaborFinalization";
 const user = { id: 9, role: "field_employee", vendorId: 4, activeMembershipId: 5 } as any;
 const version = "2026-10-07T10:00:00.000Z";
 const saved = { ticketId: 7, operationId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", actorUserId: 9, closedById: 9, expectedUpdatedAt: version, updatedAt: "2026-10-07T10:01:00.000Z", closedAt: "2026-10-07T10:01:00.000Z", autoLaborLineCount: 2, status: "applied", submitted: false, physicalWorkVerified: false };
 beforeEach(() => { cleanup(); state.api.mockReset(); state.current = true; state.operations = 0; state.stored.clear(); });
-async function confirm() { await waitFor(() => expect((screen.getByText("Finalize recorded labor") as HTMLButtonElement).disabled).toBe(false)); fireEvent.click(screen.getByText("Finalize recorded labor")); fireEvent.click(screen.getByText("Confirm freeze")); }
+async function confirm() { await waitFor(() => expect((screen.getByText("Freeze ticket for review") as HTMLButtonElement).disabled).toBe(false)); fireEvent.click(screen.getByText("Freeze ticket for review")); fireEvent.click(screen.getByText("Confirm freeze")); }
 it("uses server current capability for an assigned foreman, not the office role label", async () => {
   state.api.mockResolvedValueOnce({ receipt: null }).mockResolvedValueOnce(saved);
   const onRefresh = vi.fn();
@@ -54,7 +54,7 @@ it("a definitive conflict requests refresh and permits a newly reviewed operatio
   expect(screen.queryByRole("button")).toBeNull(); expect(state.api).toHaveBeenCalledTimes(2);
   const fresh = "2026-10-07T10:02:00.000Z";
   view.rerender(<TicketLaborFinalization user={user} ticketId={7} updatedAt={fresh} canFinalize onRefresh={onRefresh} />);
-  await screen.findByText("Finalize recorded labor");
+  await screen.findByText("Freeze ticket for review");
   expect(state.api).toHaveBeenCalledTimes(2);
   state.api.mockResolvedValueOnce({ receipt: null }).mockResolvedValueOnce({ ...saved, operationId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", expectedUpdatedAt: fresh, updatedAt: "2026-10-07T10:03:00.000Z", closedAt: "2026-10-07T10:03:00.000Z" });
   await confirm(); await waitFor(() => expect(onRefresh).toHaveBeenCalledTimes(2));

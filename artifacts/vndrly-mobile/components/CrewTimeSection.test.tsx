@@ -1071,3 +1071,27 @@ describe("CrewTimeSection — refresh on deactivation (Task #524)", () => {
     expect(screen.queryByText("Bob Brown")).not.toBeNull();
   });
 });
+
+it("uses qualified managed roster identities and shows linked attendance without manufacturing manual time or payroll", async () => {
+  configureApi({crew:[defaultCrew[0],{...defaultCrew[0],managedUserId:100,firstName:"Managed",lastName:"Worker"} as any]});
+  const original=apiFetchMock.getMockImplementation()!;
+  apiFetchMock.mockImplementation((url:string,init?:{method?:string;body?:string})=>{
+    if(url.endsWith("/managed-crew-attendance"))return Promise.resolve([{id:"managed-session",managedUserId:100,employeeName:"Managed attendance",checkInAt:"2026-12-08T12:00:00Z",checkOutAt:"2026-12-08T13:00:00Z"}]);
+    if(url.endsWith("/crew-roster")&&init?.method==="POST") {handlers.roster=[{id:9,ticketId:77,employeeId:null,managedUserId:100,employeeName:"Managed Worker",vendorRole:null,addedAt:"2026-12-08"} as any];return Promise.resolve({});}
+    if(url.endsWith("/crew-roster/managed:100")&&init?.method==="DELETE"){handlers.roster=[];return Promise.resolve(null);}
+    return original(url,init);
+  });
+  renderSection();await waitForCrewLoaded();
+  expect(apiFetchMock.mock.calls.some(([url])=>String(url).includes("&ticketId="))).toBe(true);
+  expect(screen.getAllByTestId("button-crew-toggle-100")).toHaveLength(1);
+  await screen.findByTestId("managed-attendance-100");
+  tap(firstByTestId("button-check-in-all"));
+  await waitFor(()=>expect(apiFetchMock.mock.calls.filter(([url,init])=>String(url).endsWith("/crew/100/check-in")&&init?.method==="POST")).toHaveLength(1));
+  tap(firstByTestId("button-add-crew-roster"));
+  tap(await screen.findByTestId("option-roster-managed:100"));
+  await screen.findByTestId("chip-crew-managed:100");
+  const add=apiFetchMock.mock.calls.find(([url,init])=>String(url).endsWith("/crew-roster")&&init?.method==="POST");
+  expect(JSON.parse((add?.[1] as any).body)).toEqual({managedUserId:100});
+  tap(within(firstByTestId("chip-crew-managed:100")).getByLabelText("Remove from roster"));
+  await waitFor(()=>expect(apiFetchMock.mock.calls.some(([url,init])=>String(url).endsWith("/crew-roster/managed:100")&&init?.method==="DELETE")).toBe(true));
+});
