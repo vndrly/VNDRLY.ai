@@ -1,3 +1,4 @@
+import { TicketDateInput } from "@/components/ticket-date-input";
 import { PngPillButton } from "@/components/png-pill-rollover";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -841,7 +842,7 @@ export default function ScheduleTicketDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-w-lg ticket-schedule-dialog">
         <DialogHeader>
           <DialogTitle data-testid="text-schedule-ticket-id">
             {formatTicketTrackingNumber(ticketId)}
@@ -858,7 +859,7 @@ export default function ScheduleTicketDialog({
           <div className="space-y-4">
             <div>
               <label className="text-xs text-muted-foreground">{t("scheduleTicket.whenLabel")}</label>
-              <Input
+              <TicketDateInput
                 type="datetime-local"
                 value={startInput}
                 onChange={(e) => { setStartInput(e.target.value); if (fieldError?.field === "start") setFieldError(null); }}
@@ -925,7 +926,7 @@ export default function ScheduleTicketDialog({
                   <SelectTrigger className="mb-2 h-9" data-testid="select-crew-preset">
                     <SelectValue placeholder={t("scheduleTicket.applyCrewPresetPlaceholder")} />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="ticket-select-menu">
                     {crewPresets.map((p) => (
                       <SelectItem key={p.id} value={String(p.id)}>
                         {p.name} ({p.memberEmployeeIds.length})
@@ -1022,7 +1023,7 @@ export default function ScheduleTicketDialog({
                 }}
               >
                 <SelectTrigger data-testid="select-foreman" aria-invalid={fieldError?.field === "foreman" || undefined}><SelectValue placeholder={t("scheduleTicket.foremanPlaceholder")} /></SelectTrigger>
-                <SelectContent>
+                <SelectContent className="ticket-select-menu">
                   <SelectItem value="none">{t("scheduleTicket.noForeman")}</SelectItem>
                   {crewWithUsers.map((e) => (
                     <SelectItem key={e.userId!} value={String(e.userId)}>{e.firstName} {e.lastName}</SelectItem>

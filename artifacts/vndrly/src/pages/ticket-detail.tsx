@@ -1,3 +1,4 @@
+import { TicketDateInput } from "@/components/ticket-date-input";
 import { PHONE_INTAKE_ENABLED } from "@workspace/ticket-status-meta";
 import {credentialMatchText} from "@/hooks/use-eligible-vendor-field-employees";
 import TicketGateProof from "@/components/ticket-gate-proof";
@@ -1657,7 +1658,7 @@ export default function TicketDetail({ id }: { id: number }) {
         </Card>
       )}
 
-      <div className="flex min-w-0 flex-col gap-6">
+      <div className="ticket-card-stack">
         <Card>
           <CardHeader><CardTitle className="flex items-center gap-2"><ClipboardList className="w-5 h-5" style={{ color: "var(--brand-primary, #f59e0b)" }} />{t("ticketDetail.trackingDetails")}</CardTitle></CardHeader>
           <CardContent className="space-y-3">
@@ -1737,7 +1738,7 @@ export default function TicketDetail({ id }: { id: number }) {
                     <SelectTrigger className="mt-1" data-testid="select-edit-field-employee">
                       <SelectValue placeholder={t("tickets.selectEmployee", { defaultValue: "Select employee" })} />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="ticket-select-menu">
                       <SelectItem value="none">{t("tickets.unassigned", { defaultValue: "Unassigned" })}</SelectItem>
                       {vendorFieldEmployees.length > 0 ? (
                         vendorFieldEmployees.map((fe) => (
@@ -2207,7 +2208,7 @@ export default function TicketDetail({ id }: { id: number }) {
               <span className="text-xs font-semibold text-muted-foreground ml-2">
                 {t("ticketDetail.auditFilterDateLabel")}
               </span>
-              <input
+              <TicketDateInput
                 type="date"
                 value={auditFromDate}
                 onChange={(e) => setAuditFromDate(e.target.value)}
@@ -2216,7 +2217,7 @@ export default function TicketDetail({ id }: { id: number }) {
                 className="text-xs border border-amber-300 rounded px-2 py-0.5"
               />
               <span className="text-xs text-muted-foreground">{t("ticketDetail.auditFilterTo")}</span>
-              <input
+              <TicketDateInput
                 type="date"
                 value={auditToDate}
                 onChange={(e) => setAuditToDate(e.target.value)}
@@ -2515,12 +2516,12 @@ export default function TicketDetail({ id }: { id: number }) {
         <CardContent className="space-y-4">
           {canEdit && user?.role !== "admin" && user?.role !== "partner" && (
             <div className="space-y-3">
-              <div className="grid grid-cols-12 gap-2 items-end">
+              <div className="ticket-line-item-fields">
                 <div className="col-span-3">
                   <span className="text-xs text-muted-foreground">{t("ticketDetail.type")}</span>
                   <Select value={lineItemType} onValueChange={setLineItemType}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="ticket-select-menu">
                       <SelectItem value="labor">{t("ticketDetail.typeLabor")}</SelectItem>
                       <SelectItem value="part">{t("ticketDetail.typePart")}</SelectItem>
                       <SelectItem value="equipment">{t("ticketDetail.typeEquipment")}</SelectItem>
@@ -2812,7 +2813,7 @@ export default function TicketDetail({ id }: { id: number }) {
                           <SelectTrigger data-testid="select-disperse-method">
                             <SelectValue />
                           </SelectTrigger>
-                          <SelectContent>
+                          <SelectContent className="ticket-select-menu">
                             <SelectItem value="etf" data-testid="select-disperse-method-etf">{t("ticketDetail.disperseFundsMethodEtf")}</SelectItem>
                             <SelectItem value="check" data-testid="select-disperse-method-check">{t("ticketDetail.disperseFundsMethodCheck")}</SelectItem>
                             <SelectItem value="other" data-testid="select-disperse-method-other">{t("ticketDetail.disperseFundsMethodOther")}</SelectItem>

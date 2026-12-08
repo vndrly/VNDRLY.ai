@@ -59,7 +59,7 @@
 .ticket-detail-surfaces [data-slot="card-content"]:first-child { padding-top: 16px; }
 .ticket-detail-surfaces .text-muted-foreground { color: #bac4d0; }
 .ticket-detail-surfaces :is(input, textarea, select, button) { font-family: inherit; }
-.ticket-detail-surfaces :is(input, textarea, [role="combobox"]) {
+.ticket-detail-surfaces :is(input:not([type="radio"]):not([type="checkbox"]):not([type="file"]), textarea, [role="combobox"]) {
   font-size: 14px;
   line-height: 1.5;
   background: #152338;
@@ -85,3 +85,35 @@
 @media (max-width: 640px) {
   .ticket-detail-surfaces .ticket-tracking-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
 }
+
+.ticket-card-stack { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.ticket-detail-surfaces [data-slot="card-content"] > * + * { margin-top: 12px; }
+.ticket-detail-surfaces :is(div, section):has(> .ticket-proof-evidence-card) { display: grid; gap: 10px; }
+.ticket-detail-surfaces .ticket-proof-evidence-card { padding: 12px; }
+.ticket-detail-surfaces :is(div, section):has(> .ticket-mini-card-button) { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ticket-detail-surfaces .ticket-mini-card-button { margin: 0; min-height: 36px; padding: 7px 12px; line-height: 20px; }
+.ticket-detail-surfaces .ticket-mini-card-button svg { width: 16px; height: 16px; }
+.ticket-detail-surfaces :is(input:not([type="radio"]):not([type="checkbox"]):not([type="file"]), [role="combobox"]),
+.ticket-schedule-dialog :is(input:not([type="checkbox"]):not([type="radio"]), [role="combobox"]) {
+  box-sizing: border-box; height: 36px; min-height: 36px; padding: 6px 10px; border-radius: 8px;
+}
+.ticket-detail-surfaces [role="combobox"] { display: inline-flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ticket-select-menu { max-height: min(280px, var(--radix-select-content-available-height)); font: 14px/1.4 "Segoe UI", sans-serif; }
+.ticket-select-menu [role="option"] { min-height: 32px; padding-block: 6px; }
+.ticket-detail-surfaces :is(input[type="radio"], input[type="checkbox"]),
+.ticket-schedule-dialog :is(input[type="radio"], input[type="checkbox"]) {
+  appearance: auto; width: 16px; height: 16px; min-height: 0; padding: 0; margin: 0 8px 0 0;
+  vertical-align: middle; accent-color: var(--brand-primary, #20b8cd);
+}
+.ticket-line-item-fields { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 12px 20px; align-items: center; max-width: 640px; }
+.ticket-line-item-fields > div { display: contents; }
+.ticket-line-item-fields > div > span { grid-column: 1; }
+.ticket-line-item-fields :is(input, [role="combobox"]) { grid-column: 2; width: 100%; min-width: 0; }
+.ticket-date-field { position: relative; display: inline-flex; align-items: center; min-width: 175px; max-width: 100%; }
+.ticket-date-field .ticket-date-input { width: 100%; height: 36px; min-height: 36px; padding: 6px 36px 6px 10px; font: 14px/1.4 "Segoe UI", sans-serif; box-sizing: border-box; }
+.ticket-date-field[data-empty="true"]:not(:focus-within) input::-webkit-datetime-edit { color: transparent; }
+.ticket-date-hint { position: absolute; left: 10px; right: 36px; pointer-events: none; font: 14px/1.4 "Segoe UI", sans-serif; color: #bac4d0; }
+.ticket-date-field:focus-within .ticket-date-hint { display: none; }
+.ticket-date-icon { position: absolute; right: 10px; width: 16px; height: 16px; pointer-events: none; color: var(--brand-primary, #20b8cd); }
+.ticket-date-input::-webkit-calendar-picker-indicator { opacity: 0; cursor: pointer; }
+.ticket-detail-surfaces .lucide-calendar-clock, .ticket-schedule-dialog .lucide-calendar-clock { color: var(--brand-primary, #20b8cd); }

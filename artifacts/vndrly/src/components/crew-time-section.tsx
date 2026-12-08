@@ -1,3 +1,4 @@
+import { TicketDateInput } from "@/components/ticket-date-input";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -24,8 +25,8 @@ import {
 } from "@/hooks/use-eligible-vendor-field-employees";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import ImagePill from "@/components/image-pill";
-import { PngPillButton as PillButton } from "@/components/png-pill-rollover";
-import GreenButton from "@/components/green-button";
+import { TicketMiniCardButton as PillButton, TicketMiniCardButton as GreenButton } from "@/components/ticket-mini-card-button";
+
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -290,7 +291,7 @@ export function CrewTimeSection({ ticketId, vendorId, canEdit, canEditRoster }: 
                   <div className="space-y-3">
                     <Select value={rosterPickedEmpId} onValueChange={setRosterPickedEmpId}>
                       <SelectTrigger data-testid="select-roster-employee"><SelectValue placeholder={t("crewTime.pickEmployee")} /></SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className="ticket-select-menu">
                         {eligibleForRoster.length === 0 && (
                           <div className="p-2 text-sm text-muted-foreground">{t("crewTime.noEligibleEmployees")}</div>
                         )}
@@ -465,7 +466,7 @@ export function CrewTimeSection({ ticketId, vendorId, canEdit, canEditRoster }: 
                 <div className="space-y-3">
                   <Select value={pickedEmpId} onValueChange={setPickedEmpId}>
                     <SelectTrigger><SelectValue placeholder={t("crewTime.pickEmployee")} /></SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="ticket-select-menu">
                       {eligible.length === 0 && (
                         <div
                           className="p-2 text-sm text-muted-foreground"
@@ -513,11 +514,11 @@ export function CrewTimeSection({ ticketId, vendorId, canEdit, canEditRoster }: 
             <div className="space-y-3 text-sm">
               <div>
                 <label className="text-xs text-muted-foreground">{t("crewTime.checkInCol")}</label>
-                <Input type="datetime-local" value={editIn} onChange={(e) => setEditIn(e.target.value)} />
+                <TicketDateInput type="datetime-local" value={editIn} onChange={(e) => setEditIn(e.target.value)} />
               </div>
               <div>
                 <label className="text-xs text-muted-foreground">{t("crewTime.checkOutCol")}</label>
-                <Input type="datetime-local" value={editOut} onChange={(e) => setEditOut(e.target.value)} />
+                <TicketDateInput type="datetime-local" value={editOut} onChange={(e) => setEditOut(e.target.value)} />
               </div>
               <div>
                 <label className="text-xs text-muted-foreground">{t("crewTime.reasonLabel")}</label>
