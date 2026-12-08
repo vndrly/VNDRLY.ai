@@ -232,7 +232,7 @@ it("says why V did not start, with a way to Settings when the microphone is off"
 
 it("keeps the last result after sending and places logo left of PTT at the right edge", () => {
  voice.recording = false; voice.asleep = true; voice.paused = true;
- voice.assistant.messages = [{role: "assistant", content: "Maya Stone is checked in.", pending: false}];
+ voice.assistant.messages = [{role: "assistant", content: "Maya Stone is checked in.", pending: false, confirmationReference: ""}];
  const view = render(<GateAskVStatus />);
  const row = view.getByTestId("askv-ptt-row");
  expect(row.style.justifyContent).toBe("space-between");
