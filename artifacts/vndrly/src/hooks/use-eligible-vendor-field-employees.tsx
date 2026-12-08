@@ -74,7 +74,7 @@ export function useEligibleVendorFieldEmployeesByVendorId(
   ticketId?: number,
 ): {
   eligibleForemen: ServiceEmployee[];
-  fieldEmployees: FieldEmployee[] | undefined;
+  fieldEmployees: ServiceEmployee[] | undefined;
 } {
   const normalizedId = vendorId ?? null;
   const { data: genericEmployees } = useListFieldEmployees(
@@ -118,7 +118,7 @@ export function useClearStaleFieldEmployeeSelection(args: {
   eligibleForemen: ServiceEmployee[];
   fieldEmployees: FieldEmployee[] | undefined;
   onClear: () => void;
-  getId?: (fe: FieldEmployee) => string | null;
+  getId?: (fe: ServiceEmployee) => string | null;
 }): void {
   const { selectedId, eligibleForemen, fieldEmployees, onClear, getId } = args;
   const onClearRef = useRef(onClear);

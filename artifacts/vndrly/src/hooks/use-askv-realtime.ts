@@ -112,7 +112,7 @@ export function useAskVRealtime(options?: Options) {
   const [paused, setPausedState] = useState(false), [asleep, setAsleep] = useState(false);
   const pausedRef = useRef(false), asleepRef = useRef(false);
   /** What a session that reconnects on its own hands to the next one, so an open check-in keeps its place. */
-  const kept = useRef<{ checkIn: Live["checkIn"]; promptedKey?: string; paused: boolean; asleep: boolean } | null>(null);
+  const kept = useRef<{ checkIn: Live["checkIn"]; promptedKey?: string; paused: boolean; asleep: boolean; recording: boolean } | null>(null);
   const ladder = useRef(createVoiceRetryLadder());
   /** Set while V waits to reconnect. */
   const retryTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -132,7 +132,7 @@ export function useAskVRealtime(options?: Options) {
     const pending=live.finishAudio;if(!pending)return;
     clearTimeout(pending.timer);live.finishAudio=undefined;
     if(mounted.current)setFinishingUtterance(false);
-    pending.tracks.forEach(({track,enabled})=>{track.enabled=enabled;});
+    // Remain microphone-idle after sending; only a new tap enables capture.
     pending.resolve(heard);
   };
   const finishAudioError=(live:Live,error:unknown)=>{
@@ -174,7 +174,7 @@ export function useAskVRealtime(options?: Options) {
   };
   /** Ends this session and starts the next after `wait`, with the open check-in, the pause and the sleep carried across. */
   const carry = (live: Live, reason: EndReason, wait: number) => {
-    kept.current = { checkIn: live.checkIn, promptedKey: live.promptedKey, paused: pausedRef.current, asleep: asleepRef.current };
+    kept.current = { checkIn: live.checkIn, promptedKey: live.promptedKey, paused: pausedRef.current, asleep: asleepRef.current, recording: live.stream?.getAudioTracks().some(track => track.enabled) ?? false };
     stop(reason);
     if (!wait) { void startRef.current(); return; }
     setState("connecting");
@@ -207,6 +207,7 @@ export function useAskVRealtime(options?: Options) {
     if (!valid(live) || (pausedRef.current === next && asleepRef.current === (next && sleep))) return false;
     pausedRef.current = next; asleepRef.current = next && sleep;
     setPausedState(next); setAsleep(next && sleep);
+    if (next) live.stream?.getAudioTracks().forEach(track => { track.enabled = false; });
     live.prompts.hush();
     if (next) clearTimeout(live.idle); else armIdle(live);
     setState("listening");
@@ -234,7 +235,8 @@ export function useAskVRealtime(options?: Options) {
     void confirmGateCheckIn(review.key).then(flags => {
       if (!valid(live)) return;
       // Away from the Gate page a saved check-in ends there, so later requests reach the assistant again.
-      if (isWatchGateDraft(readGateVoiceDraft())) { live.checkIn.reset(); if (live.playback) live.playback.muted = Boolean(live.checkoutQuiet); }
+      live.checkIn.reset(); live.promptedKey = undefined; live.lastUser = undefined;
+      if (live.playback) live.playback.muted = Boolean(live.checkoutQuiet);
       live.prompts.say(checkInReceipt(review, flags));
       // Saved: V goes quiet and closes her panel until she is called again.
       pause(live, true, true);
@@ -286,8 +288,8 @@ export function useAskVRealtime(options?: Options) {
           if (result.ok && result.mutation) latest.current?.onMutation?.(result.mutation);
           if (result.ok && definition.name === "manage_gate_shift" && input.action === "add_shift_note") { live.quickNote = false; live.noteOperationId = undefined; updateRef.current(); }
           // Saved: V goes quiet and closes her panel until she is called again.
-          if (value?.ok && value.action === "visitor_checked_in") { live.focus.completed(); notifyGateVoiceSaved(input); pause(live, true, true); }
-          if (value?.ok && value.action === "visitor_checked_out" && value.verification === "canonical_readback") { notifyGateVoiceSaved({ checkoutCompleted: true }); pause(live, true, true); }
+          if (value?.ok && value.action === "visitor_checked_in") { live.focus.completed(); live.checkIn.reset(); live.promptedKey = undefined; live.lastUser = undefined; notifyGateVoiceSaved(input); pause(live, true, true); }
+          if (value?.ok && value.action === "visitor_checked_out" && value.verification === "canonical_readback") { live.checkIn.reset(); live.promptedKey = undefined; live.lastUser = undefined; notifyGateVoiceSaved({ checkoutCompleted: true }); pause(live, true, true); }
           // A check-out that did not go through is shown as well as spoken.
           if (checkoutReply && value?.ok === false && !result.requiresConfirmation) setError(checkoutReply);
           const intent = parseAskVClientIntent(output);
@@ -472,7 +474,7 @@ export function useAskVRealtime(options?: Options) {
     if (existing) {
       if (path) { context.current = { ...context.current, path }; updateRef.current(); }
       // A tap on AskV brings her back from a pause or from the sleep after a save.
-      if (existing.ready) pause(existing, false);
+      if (existing.ready) { pause(existing, false); existing.stream?.getAudioTracks().forEach(track => { track.enabled = true; }); }
       if (isGateVoicePage(snapshot().path)) existing.checkIn.engage(snapshot());
       const message = voiceSeedMessage(seed);
       const ready = existing.starting ?? Promise.resolve();
@@ -507,6 +509,7 @@ export function useAskVRealtime(options?: Options) {
     const starting = (async () => {
       try {
         const [stream, config] = await Promise.all([microphone, configuration]); check(); live.config = config;
+        if (carried && !carried.recording) stream.getAudioTracks().forEach(track => { track.enabled = false; });
         live.playback = document.createElement("audio");
         live.playback.muted = capturing(live);
         const transport = new OpenAIRealtimeWebRTC({ mediaStream: stream, audioElement: live.playback });
@@ -696,7 +699,7 @@ export function useAskVRealtime(options?: Options) {
   const interrupt = useCallback(() => { const live = liveRef.current; if (live?.ready) { live.sdk?.interrupt(); setState("listening"); } }, []);
   const finishUtterance = useCallback((): Promise<boolean> => {
     const live=liveRef.current;
-    if(!live?.ready || !valid(live) || !isGateVoicePage(snapshot().path))return Promise.resolve(false);
+    if(!live?.ready || !valid(live))return Promise.resolve(false);
     if(live.finishAudio)return live.finishAudio.promise;
     let resolve!:(heard:boolean)=>void;
     const promise=new Promise<boolean>(done=>{resolve=done;});

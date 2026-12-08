@@ -36,6 +36,8 @@ interface AskVVoiceSessionValue {
   assistant: Assistant;
   startConversation: (seed?: string, path?: string, options?: { gateFocus?: boolean }) => Promise<void>;
   stop: (reason?: AskVMetricReason) => Promise<void>;
+  recording: boolean;
+  toggleRecording: () => Promise<void>;
   finishUtterance: () => void;
   finishingUtterance: boolean;
   setMuted: (muted: boolean) => void;
@@ -85,6 +87,7 @@ type Live = {
   audioConfigured?: boolean;
   confirming?: boolean;
   mutePlayback?: (muted: boolean) => void;
+  muteCapture?: (muted: boolean) => void;
   quickNote?: boolean;
   noteOperationId?: string;
   pending: { name: string; arguments: string; args?: string; key: string; path: string; coordinates?: AskVCoordinates | null } | null;
@@ -141,6 +144,9 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
   const scope = scopeOf(user);
   const [state, setState] = useState<AskVVoiceState>("stopped");
   const [error, setError] = useState<string | null>(null);
+  const [recording, setRecording] = useState(false);
+  const recordingRef = useRef(false);
+  const toggleQueue = useRef<Promise<void>>(Promise.resolve());
   const [finishingUtterance, setFinishingUtterance] = useState(false);
   const [muted, setMutedState] = useState(false);
   const [acrossVndrly, setAcross] = useState(false);
@@ -173,7 +179,7 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
   const [asleep, setAsleep] = useState(false);
   const asleepRef = useRef(false);
   /** What a session that reconnects on its own hands to the next one, so an open check-in keeps its place. */
-  const kept = useRef<{ checkIn: Live["checkIn"]; promptedKey?: string; paused: boolean; asleep: boolean } | null>(null);
+  const kept = useRef<{ checkIn: Live["checkIn"]; promptedKey?: string; paused: boolean; asleep: boolean; recording: boolean } | null>(null);
   const messagesRef = useRef(new Map<string, AssistantMessage>());
   const mutedRef = useRef(false), acrossRef = useRef(false), preferenceVersion = useRef(0);
   const replies = useRef(new Set<(text: string) => void>());
@@ -272,6 +278,7 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
     // Stopped while waiting to reconnect: the wait ends and its check-in is not carried.
     if (retryTimer.current !== undefined) { clearTimeout(retryTimer.current); retryTimer.current = undefined; kept.current = null; }
     interrupted.current = false;
+    recordingRef.current = false; setRecording(false);
     if (mounted.current) setFinishingUtterance(false);
     metadata.current = {};
     askVNavigation.current = null;
@@ -290,7 +297,7 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
   }, [closeLive]);
   /** Ends this session and starts the next after `wait`, with the open check-in, the pause and the sleep carried across; with no wait left, shows why. */
   const carry = (live: Live, reason: AskVMetricReason, wait: number | null, message = "askv.voiceFailed") => {
-    kept.current = wait === null ? null : { checkIn: live.checkIn, promptedKey: live.promptedKey, paused: pausedRef.current, asleep: asleepRef.current };
+    kept.current = wait === null ? null : { checkIn: live.checkIn, promptedKey: live.promptedKey, paused: pausedRef.current, asleep: asleepRef.current, recording: recordingRef.current };
     void stop(reason).then(() => {
       if (!mounted.current || liveRef.current || scopeRef.current !== live.scope) { kept.current = null; return; }
       if (wait === null) { setError(message); setState("error"); return; }
@@ -336,7 +343,7 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
   }
   const finishUtterance = useCallback(() => {
     const live = liveRef.current;
-    if (live?.ready && valid(live) && isGateVoicePage(applicationContext().path) && !mutedRef.current && !pausedRef.current) live.finishCapture?.();
+    if (live?.ready && valid(live) && !mutedRef.current && !pausedRef.current) { recordingRef.current = false; setRecording(false); live.finishCapture?.(); }
   }, []);
   function queueReasonedVoiceTurn(live: Live, utterance: string, confirmationReference?: string): Promise<void> {
     const queued = live.delegating.catch(() => undefined).then(async () => {
@@ -570,8 +577,8 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
           }
           if (result.ok && result.mutation) emitAskVDataChanged();
           if (result.ok && definition.name === "manage_gate_shift" && coordinates.action === "add_shift_note") { live.quickNote = false; live.noteOperationId = undefined; refreshContextRef.current(); }
-          if (output?.ok && output.action === "visitor_checked_in") { live.focus.completed(); notifyGateVoiceSaved(coordinates); }
-          if (output?.ok && output.action === "visitor_checked_out" && output.verification === "canonical_readback") notifyGateVoiceSaved({ checkoutCompleted: true });
+          if (output?.ok && output.action === "visitor_checked_in") { live.focus.completed(); live.checkIn.reset(); live.promptedKey = undefined; live.heard = undefined; notifyGateVoiceSaved(coordinates); }
+          if (output?.ok && output.action === "visitor_checked_out" && output.verification === "canonical_readback") { live.checkIn.reset(); live.promptedKey = undefined; live.heard = undefined; notifyGateVoiceSaved({ checkoutCompleted: true }); }
           const checkoutReply = checkoutSpeech(definition.name, result.requiresConfirmation ? result : output);
           if (checkoutReply) live.prompts.say(checkoutReply);
           // What V says about a check-out that did not go through is also shown.
@@ -598,6 +605,7 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
     if (!valid(live) || (pausedRef.current === next && asleepRef.current === (next && sleep))) return false;
     pausedRef.current = next; asleepRef.current = next && sleep;
     setPausedState(next); setAsleep(next && sleep);
+    if (next) { recordingRef.current = false; setRecording(false); live.muteCapture?.(true); }
     live.prompts.hush();
     if (next) clearTimeout(live.idle); else armIdle(live);
     writeState(live, "listening");
@@ -658,7 +666,8 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
       const flags = await confirmGateCheckIn(key);
       if (valid(live)) {
         // Away from the Gate page a saved check-in ends there, so later requests reach the assistant again.
-        if (isWatchGateDraft(readGateVoiceDraft())) live.checkIn.reset();
+        live.checkIn.reset();
+        live.askingGate = false; live.heard = undefined;
         live.promptedKey = review.key; live.prompts.say(checkInReceipt(review, flags)); syncGateReview(live);
         // Saved: V goes quiet and closes her panel until she is called again.
         pause(live, true, true);
@@ -795,7 +804,7 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
     const existing = liveRef.current;
     if (existing) {
       // A tap on AskV wakes her when she is paused or asleep.
-      if (existing.ready) pause(existing, false);
+      if (existing.ready) { pause(existing, false); existing.muteCapture?.(false); recordingRef.current = true; setRecording(true); existing.stream?.getTracks().forEach(track => { track.enabled = true; }); }
       if (options?.gateFocus !== false && isGateVoicePage(applicationContext().path)) {
         existing.checkIn.engage(applicationContext());
         existing.mutePlayback?.(true);
@@ -810,7 +819,7 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
     if (!carried) ladder.current.reset();
     if (!userRef.current || AppState.currentState === "background") return Promise.resolve();
     ++preferenceVersion.current; mutedRef.current = false; setMutedState(false);
-    setError(null); setState("connecting");
+    setError(null); setState("connecting"); recordingRef.current = carried?.recording ?? true; setRecording(recordingRef.current);
     const live: Live = {
       id: "sdk-" + userRef.current.id + "-" + Date.now() + "-" + Math.random().toString(36).slice(2),
       scope: scopeRef.current, startedAt: Date.now(), abort: new AbortController(), stream: null, sdk: null, release: null,
@@ -864,6 +873,7 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
         // The browser preview can use a transport without this native playback hook.
         live.mutePlayback = muted => { if (typeof transport.setPlaybackMuted === "function") transport.setPlaybackMuted(muted); };
         if (live.checkIn.active(applicationContext())) live.mutePlayback(true);
+        live.muteCapture = muted => transport.mute(muted);
         const updateSessionConfig = transport.updateSessionConfig.bind(transport);
         transport.updateSessionConfig = update => {
           const audio = "audio" in update ? update.audio : undefined;
@@ -892,7 +902,7 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
         const settleManual = () => {
           clearTimeout(live.manualCommit?.timer);
           live.manualCommit = undefined;
-          if (valid(live)) { setFinishingUtterance(false); transport.mute(false); }
+          if (valid(live)) { setFinishingUtterance(false); /* Stay idle until the next tap. */ }
         };
         live.finishCapture = () => {
           if (!valid(live) || live.manualCommit) return;
@@ -1054,6 +1064,7 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
         transport.on("connection_change", status => { if (status === "disconnected" && live.ready) recover(live, "network", "The voice connection ended. Tap AskV to retry."); });
         await sdk.connect({ apiKey: config.clientSecret }); check();
         live.ready = true; live.readyAt = Date.now(); setState("listening");
+        if (!recordingRef.current) transport.mute(true);
         armIdle(live);
         // A link can die without saying so, and the voice service ends every session at 60 minutes: V checks for both.
         const dead = createVoiceLinkPulse();
@@ -1071,9 +1082,9 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
           const watch = setInterval(() => {
             if (!valid(live)) { clearInterval(watch); return; }
             // A call holds the microphone: silence until it ends is expected.
-            if (interrupted.current || live.manualCommit) { last = null; stalled = 0; silent = 0; return; }
+            if (interrupted.current || live.manualCommit || !recordingRef.current) { last = null; stalled = 0; silent = 0; return; }
             void transport.microphoneProgress().then(now => {
-              if (!now || !valid(live) || interrupted.current || live.manualCommit) return;
+              if (!now || !valid(live) || interrupted.current || live.manualCommit || !recordingRef.current) return;
               if (last) {
                 stalled = now.packetsSent > last.packetsSent ? 0 : stalled + 1;
                 // Exact silence only counts after this session has heard sound, so a quiet room is left alone.
@@ -1128,6 +1139,21 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
     const running = liveRef.current?.scope === scopeRef.current;
     void stop().then(() => { if (running && mounted.current && !mutedRef.current) void startRef.current(); });
   }, [binding, stop]);
+  const toggleRecording = useCallback(() => {
+    const toggle = async () => {
+      if (recordingRef.current) {
+        recordingRef.current = false; setRecording(false);
+        finishUtterance();
+      } else {
+        if (busy.current.state === "thinking" || liveRef.current?.manualCommit) return;
+        await startRef.current();
+        if (liveRef.current?.ready) { recordingRef.current = true; setRecording(true); }
+      }
+    };
+    const next = toggleQueue.current.then(toggle, toggle);
+    toggleQueue.current = next.catch(() => undefined);
+    return next;
+  }, [finishUtterance]);
   const setMuted = useCallback((next: boolean) => {
     ++preferenceVersion.current; mutedRef.current = next; setMutedState(next); setPreferencesReady(true);
     const id = userRef.current?.id;
@@ -1223,10 +1249,10 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<AskVVoiceSessionValue>(() => ({
     // A reply still being worked on is never shown as listening.
     state: base.streaming && state === "listening" ? "thinking" : state, error: error ?? base.error, greeting: null, muted, acrossVndrly, wakeSupported: false, preferencesReady,
-    assistant, startConversation, stop, finishUtterance, finishingUtterance, setMuted, paused, asleep, setPaused, setAcrossVndrly, subscribeReplies,
+    assistant, startConversation, stop, recording, toggleRecording, finishUtterance, finishingUtterance, setMuted, paused, asleep, setPaused, setAcrossVndrly, subscribeReplies,
     checkInReview, checkInSaving, checkInError, confirmCheckIn,
     shiftNoteDraft, sendShiftNoteText,
-  }), [state, base.streaming, error, base.error, muted, paused, asleep, setPaused, acrossVndrly, preferencesReady, assistant, startConversation, stop, finishUtterance, finishingUtterance, setMuted, setAcrossVndrly, subscribeReplies, checkInReview, checkInSaving, checkInError, confirmCheckIn, shiftNoteDraft, sendShiftNoteText]);
+  }), [state, base.streaming, error, base.error, muted, paused, asleep, setPaused, acrossVndrly, preferencesReady, assistant, startConversation, stop, recording, toggleRecording, finishUtterance, finishingUtterance, setMuted, setAcrossVndrly, subscribeReplies, checkInReview, checkInSaving, checkInError, confirmCheckIn, shiftNoteDraft, sendShiftNoteText]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 export function useAskVVoiceSession(): AskVVoiceSessionValue {

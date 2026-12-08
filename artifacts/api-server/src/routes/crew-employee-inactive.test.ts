@@ -30,6 +30,14 @@ const adminCookie = cookieFor({
 });
 
 let selectQueue: any[] = [];
+const managedChange = vi.hoisted(() => vi.fn());
+vi.mock("../services/ticket-managed-crew", () => ({
+  changeManagedCrew: managedChange,
+  directGateCrewIneligible: async () => false,
+  readManagedCrew: async () => [],
+  readManagedTicketAttendance: async () => [],
+  ManagedCrewError: class extends Error {},
+}));
 
 function makeChain(rows: any[]) {
   const chain: any = {
@@ -119,6 +127,7 @@ const ticketRow = {
 };
 
 beforeEach(async () => {
+  managedChange.mockReset();
   selectQueue = [];
   vi.resetModules();
   const router = (await import("./crew")).default;
@@ -134,6 +143,24 @@ afterEach(() => {
 });
 
 describe("Task #524 — server refuses crew actions on a deactivated worker", () => {
+  it("routes an explicit managed user identity without looking up a direct employee", async () => {
+    selectQueue = [ticketRow];
+    managedChange.mockResolvedValue({managedUserId:200,employeeId:-200,rosterKey:"managed:200"});
+    const response = await request(app).post(`/api/tickets/${TICKET_ID}/crew-roster`).set("Cookie",adminCookie).send({managedUserId:200});
+    expect(response.status).toBe(201);
+    expect(managedChange).toHaveBeenCalledWith({ticketId:TICKET_ID,vendorId:VENDOR_ID,actorUserId:1,managedUserId:200,action:"add"});
+    expect(response.body.rosterKey).toBe("managed:200");
+  });
+  it("rejects ambiguous direct and managed identities",async()=>{
+    const response = await request(app).post(`/api/tickets/${TICKET_ID}/crew-roster`).set("Cookie",adminCookie).send({employeeId:200,managedUserId:200});
+    expect(response.status).toBe(400);expect(managedChange).not.toHaveBeenCalled();
+  });
+  it("removes using a managed namespace without treating it as a direct employee",async()=>{
+    selectQueue = [ticketRow];managedChange.mockResolvedValue({});
+    const response = await request(app).delete(`/api/tickets/${TICKET_ID}/crew-roster/managed:200`).set("Cookie",adminCookie);
+    expect(response.status).toBe(204);
+    expect(managedChange).toHaveBeenCalledWith({ticketId:TICKET_ID,vendorId:VENDOR_ID,actorUserId:1,managedUserId:200,action:"remove"});
+  });
   it("POST /tickets/:id/crew/:employeeId/check-in responds 409 crew.employee_inactive when vendor_people.is_active is false", async () => {
     const EMP_ID = 555;
     selectQueue = [

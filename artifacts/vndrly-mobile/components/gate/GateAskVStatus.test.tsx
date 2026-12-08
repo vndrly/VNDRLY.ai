@@ -11,7 +11,7 @@ vi.mock("./GateHeaderActions", () => ({ useGateHeaderActions: () => ({ sharedCom
 
 vi.mock("@/components/AskVConversation", () => ({ default: ({onClose}: any) => <button onClick={onClose}>Conversation back</button> }));
 vi.mock("@/components/DismissibleModal", () => ({ default: ({visible, children}: any) => visible ? <div data-testid="v-dialogue">{children}</div> : null }));
-const voice = vi.hoisted(() => ({ muted: false, state: "listening", error: null as string | null,
+const voice = vi.hoisted(() => ({ recording: true, toggleRecording: vi.fn(), finishingUtterance: false, muted: false, state: "listening", error: null as string | null,
   checkInReview: null as ReturnType<typeof import("@/hooks/use-askv-voice-session").useAskVVoiceSession>["checkInReview"],
   shiftNoteDraft: null as ReturnType<typeof import("@/hooks/use-askv-voice-session").useAskVVoiceSession>["shiftNoteDraft"],
   checkInSaving: false, checkInError: null, confirmCheckIn: vi.fn(), sendShiftNoteText: vi.fn(),
@@ -53,12 +53,12 @@ it("shows checkout details in the pane and routes confirmation to checkout", () 
   expect(voice.confirmCheckIn).not.toHaveBeenCalled();
  }finally{cleanup();unregister();}
 });
-beforeEach(() => { vi.clearAllMocks(); voice.checkInReview = null; voice.shiftNoteDraft = null; voice.muted = false; voice.paused = false; voice.asleep = false; voice.error = null; voice.checkInSaving = false; voice.checkInError = null; voice.state = "listening"; voice.assistant.streaming = false; voice.assistant.messages = [{ role: "assistant", content: "Review this crossing", pending: false, confirmationReference: "server-confirmation" }]; });
+beforeEach(() => { vi.clearAllMocks(); voice.checkInReview = null; voice.shiftNoteDraft = null; voice.muted = false; voice.paused = false; voice.asleep = false; voice.error = null; voice.checkInSaving = false; voice.checkInError = null; voice.state = "listening"; voice.recording = false; voice.assistant.streaming = false; voice.assistant.messages = [{ role: "assistant", content: "Review this crossing", pending: false, confirmationReference: "server-confirmation" }]; });
 it("renders tables and tool-backed comparisons inside the top pane", () => {
  voice.assistant.messages = [{role:"assistant",content:"| Site | Visits |\n| --- | --- |\n| North | 12 |",pending:false,toolCalls:["last_year","ytd"].map((preset,index)=>({name:"query_revenue_summary",input:{preset,breakdown:"site"},output:JSON.stringify({role:"vendor",preset,breakdown:"site",periodLabel:index?"2026 YTD":"2025",rows:[{siteName:"North",amount:index?"20":"10"}]})}))}] as any;
  const view=render(<GateAskVStatus gatePage={false}/>);
- expect(view.getByText("Visits")).toBeTruthy();
- expect(view.getByTestId("askv-revenue-comparison")).toBeTruthy();
+ expect(view.getByText(/\| Site \| Visits \|/)).toBeTruthy();
+ expect(view.getByTestId("askv-compact-dialogue").style.webkitLineClamp).toBe("4");
 });
 it("hides an unfinished check-in when disengaged and preserves the review", () => {
  voice.checkInReview={key:"review",firstName:"Jo",lastName:"Perez",company:"Example",vehiclePlate:"ABC123",plateState:"OK",destinationName:"",destinationNeedsReview:false,details:[],ready:true,savable:true,missing:[]};
@@ -94,7 +94,7 @@ it("keeps a shift-note draft visible during transient voice inactivity", () => {
 it("shows the check-in in review order and confirms the displayed draft on tap", () => {
   voice.checkInReview = { key: "review", firstName: "John", lastName: "Elleryk", company: "John's Trucking", vehiclePlate: "ABC123", plateState: "OK", destinationName: "Wildcat 2", destinationNeedsReview: false, details: ["Red truck"], ready: true, savable: true, missing: [] };
   const screen = render(<GateAskVStatus />);
-  expect(screen.getByTestId("gate-askv-check-in").textContent).toBe("Check in:John EllerykJohn's TruckingOK ABC123Confirm?Pause");
+  expect(screen.getByTestId("gate-askv-check-in").textContent).toBe("PTTCheck in:John EllerykJohn's TruckingOK ABC123Confirm?MoreClose");
   fireEvent.click(screen.getByRole("button", { name: "Confirm?" }));
   expect(voice.confirmCheckIn).toHaveBeenCalledExactlyOnceWith("review");
   expect(voice.assistant.send).not.toHaveBeenCalled();
@@ -125,69 +125,38 @@ it("names the operator's watch gate when the entry is made away from the Gate pa
   } finally { unregister(); }
 });
 
-it("pauses and resumes V from the check-in card, and keeps a paused check-in on screen before anything is filled", () => {
+it("uses the shared PTT while preserving an unfinished review", () => {
   voice.checkInReview = { key: "review", firstName: "John", lastName: "", company: "", vehiclePlate: "", plateState: "", destinationName: "", destinationNeedsReview: false, details: [], ready: false, savable: true, missing: ["lastName", "company", "vehiclePlate", "plateState"] };
   const screen = render(<GateAskVStatus />);
-  fireEvent.click(screen.getByRole("button", { name: "Pause" }));
-  expect(voice.setPaused).toHaveBeenCalledExactlyOnceWith(true);
-  voice.paused = true; voice.checkInReview = { ...voice.checkInReview!, firstName: "" };
-  screen.rerender(<GateAskVStatus />);
-  expect(screen.getByText("V is paused. Say “Hey V” or tap Resume.")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Resume" }));
-  expect(voice.setPaused).toHaveBeenLastCalledWith(false);
-  expect(voice.setMuted).not.toHaveBeenCalled();
-});
-
-it("offers Pause beside Stop V, and Resume once V is paused", () => {
-  voice.assistant.messages = [];
-  const screen = render(<GateAskVStatus gatePage={false} />);
-  expect(screen.getByText("V is listening.")).toBeTruthy();
-  fireEvent.click(screen.getByText("Pause"));
-  expect(voice.setPaused).toHaveBeenCalledExactlyOnceWith(true);
-  voice.paused = true;
-  screen.rerender(<GateAskVStatus gatePage={false} />);
-  expect(screen.getByText("V is paused.")).toBeTruthy();
+  fireEvent.click(screen.getByTestId("askv-ptt"));
+  expect(voice.toggleRecording).toHaveBeenCalledOnce();
+  expect(screen.getByText("John")).toBeTruthy();
   expect(screen.queryByText("Pause")).toBeNull();
-  fireEvent.click(screen.getByText("Resume"));
-  expect(voice.setPaused).toHaveBeenLastCalledWith(false);
+  expect(screen.queryByText("Stop V")).toBeNull();
 });
 
-it("confirms the server-bound readback and always lets the operator stop V", () => {
+it("confirms the server-bound readback", () => {
   const screen = render(<GateAskVStatus />);
   fireEvent.click(screen.getByText("Submit", { exact: true }));
   expect(voice.assistant.send).toHaveBeenCalledWith("Confirmed", "ios_text", "server-confirmation", true);
-  fireEvent.click(screen.getByText("Stop V"));
-  expect(voice.setMuted).toHaveBeenCalledWith(true);
-  voice.assistant.streaming = true;
-  screen.rerender(<GateAskVStatus />);
-  expect(screen.queryByText("Submit", { exact: true })).toBeNull();
-  voice.muted = true;
-  screen.rerender(<GateAskVStatus />);
-  expect(screen.queryByTestId("gate-askv-status")).toBeNull();
 });
 
-it.each(["connecting", "listening", "thinking"])("keeps %s and Stop V in one compact row", state => {
-  voice.muted = false;
-  voice.state = state;
-  voice.assistant.messages = [];
+it.each(["listening", "thinking"])("shows %s with the shared controls", state => {
+  voice.state = state; voice.recording = state === "listening"; voice.assistant.messages = [];
   const screen = render(<GateAskVStatus />);
-  const row = screen.getByTestId("gate-askv-status");
-  expect(row.style.flexDirection).toBe("row");
-  expect(screen.getByText(state === "connecting" ? "Connecting to V…" : state === "thinking" ? "V is thinking…" : "V is listening.")).toBeTruthy();
-  fireEvent.click(screen.getByText("Stop V"));
-  expect(voice.setMuted).toHaveBeenCalledWith(true);
+  expect(screen.getByText(state === "thinking" ? "V is sending your request" : "V is listening")).toBeTruthy();
+  expect(screen.queryByText("Pause")).toBeNull();
+  expect(screen.queryByText("Stop V")).toBeNull();
 });
 
-it("disengages when closed and stays closed across navigation until re-engaged", () => {
+it("collapses Close without muting or clearing the conversation", () => {
  const screen = render(<GateAskVStatus pagePath="/gate" />);
  fireEvent.click(screen.getByText("Close"));
- expect(voice.setMuted).toHaveBeenCalledWith(true);
- voice.muted = true;
+ expect(voice.setMuted).not.toHaveBeenCalled();
  screen.rerender(<GateAskVStatus gatePage={false} pagePath="/work-hub/calendar" />);
  expect(screen.queryByTestId("gate-askv-status")).toBeNull();
- voice.muted = false;
- screen.rerender(<GateAskVStatus gatePage={false} pagePath="/work-hub/calendar" />);
- expect(screen.getByTestId("gate-askv-status")).toBeTruthy();
+ expect(screen.getByTestId("askv-ptt")).toBeTruthy();
+ expect(voice.assistant.messages[0].content).toBe("Review this crossing");
 });
 it("stages optional details for a new readback instead of confirming the old draft", async () => {
  const screen = render(<GateAskVStatus />);

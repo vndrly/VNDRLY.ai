@@ -3,7 +3,7 @@ import type {ReactNode} from "react";
 const queryClient=new QueryClient();
 const queryWrapper=({children}:{children:ReactNode})=><QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { renderHook } from "@testing-library/react";
+import { renderHook, waitFor } from "@testing-library/react";
 import type { FieldEmployee } from "@workspace/api-client-react";
 
 // Shared mutable test state. `vi.hoisted` ensures the object exists before
@@ -76,10 +76,37 @@ function makeFieldEmployee(overrides: Partial<FieldEmployee>): FieldEmployee {
 }
 
 beforeEach(() => {
+  queryClient.clear();
   mockState.user = null;
   mockState.data = undefined;
   mockState.lastListArgs = undefined;
   mockState.listCallCount = 0;
+});
+
+describe("ticket employee eligibility", () => {
+  it("preserves managed selections without confusing the same direct employee id", () => {
+    const onClear = vi.fn();
+    const people = [{ ...makeFieldEmployee({ id: 7, vendorId: 100 }), managedUserId: 7 }];
+    const { rerender } = renderHook(({ managed }: { managed: boolean }) => useClearStaleFieldEmployeeSelection({
+      selectedId: "managed:7", eligibleForemen: managed ? people : [makeFieldEmployee({ id: 7, vendorId: 100 })],
+      fieldEmployees: people, onClear,
+      getId: person => person.managedUserId ? `managed:${person.managedUserId}` : String(person.id),
+    }), { initialProps: { managed: true } });
+    expect(onClear).not.toHaveBeenCalled();
+    rerender({ managed: false });
+    expect(onClear).toHaveBeenCalledOnce();
+  });
+  it("loads site-approved direct and managed gatekeepers using the ticket context", async () => {
+    const people = [makeFieldEmployee({ id: 7, vendorId: 100, vendorRole: "gatekeeper" }),
+      { ...makeFieldEmployee({ id: 7, vendorId: 100, vendorRole: "gatekeeper" }), managedUserId: 7, firstName: "Managed" }];
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify(people)));
+    try {
+      const { result } = renderHook(() => useEligibleVendorFieldEmployeesByVendorId(100, true, 83), { wrapper: queryWrapper });
+      await waitFor(() => expect(result.current.eligibleForemen).toHaveLength(2));
+      expect(fetchMock.mock.calls[0][0]).toContain("vendorId=100&ticketId=83");
+      expect(result.current.eligibleForemen[1].managedUserId).toBe(7);
+    } finally { fetchMock.mockRestore(); }
+  });
 });
 
 describe("useEligibleVendorFieldEmployees", () => {

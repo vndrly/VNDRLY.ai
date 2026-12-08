@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createSilentGateCheckIn, gateCheckOutQuery, gateVoiceTrigger, isGateVoiceConfirm } from "./silent-check-in";
+import { askVAudioInput, gateVoiceAudioInput, createSilentGateCheckIn, gateCheckOutQuery, gateVoiceTrigger, isGateVoiceConfirm } from "./silent-check-in";
 import { registerGateVoiceForm, type GateVoiceDraft } from "./voice-draft";
 
 it("accepts a spoken confirm, including a question mark, and ignores a longer request", () => {
@@ -185,5 +185,30 @@ it("collects the operator's five fields across separate speech turns", () => {
       capture.hear({ path: "/gate", gateDraft: draft }, text);
     }
     expect(draft).toMatchObject({ firstName: "John", lastName: "Smith", company: "John's Trucking", plateState: "OK", vehiclePlate: "BC7O79" });
+  } finally { unregister(); }
+});
+
+
+it("requires an explicit audio commit on Gate and every other AskV page", () => {
+  expect(askVAudioInput.turnDetection).toBeNull();
+  expect(gateVoiceAudioInput("/gate").turnDetection).toBeNull();
+  expect(gateVoiceAudioInput("/work-hub").turnDetection).toBeNull();
+});
+
+it("ends continuous collection and partial plate context when a task resets", () => {
+  const draft: GateVoiceDraft = { siteLocationId: 77, gateStationId: "g-east", entryRevision: 0 };
+  const unregister = registerGateVoiceForm({ read: () => draft, saved: () => {}, open: () => {}, fillCheckIn: values => Object.assign(draft, values) });
+  const capture = createSilentGateCheckIn({ normalizePlateState: () => null, parseSpokenPlateState: () => null });
+  const context = {path: "/gate", gateDraft: draft};
+  try {
+    capture.engage(context);
+    expect(capture.active(context)).toBe(true);
+    capture.reset();
+    expect(capture.active(context)).toBe(false);
+    expect(capture.review(context)).toBeNull();
+    expect(capture.hear(context, "cancel check in")).toBeNull();
+    expect(capture.active(context)).toBe(false);
+    capture.engage(context);
+    expect(capture.active(context)).toBe(true);
   } finally { unregister(); }
 });

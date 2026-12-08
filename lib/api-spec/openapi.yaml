@@ -3333,10 +3333,35 @@ paths:
           in: path
           required: true
           schema:
-            type: integer
+            oneOf:
+              - type: integer
+                minimum: 1
+              - type: string
+                pattern: '^managed:[1-9][0-9]*$'
       responses:
         "204":
           description: Crew member removed
+
+  /tickets/{id}/managed-crew-attendance:
+    get:
+      operationId: getManagedCrewAttendance
+      tags: [tickets]
+      summary: Read actual managed Gate duty explicitly linked to this ticket; never creates payroll hours
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Read-only Gate duty attendance
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ManagedCrewAttendance"
 
   /tickets/{id}/crew-sessions:
     get:
@@ -8305,9 +8330,45 @@ components:
           nullable: true
       required: [id, ticketId, employeeId, checkInAt, source]
 
+    ManagedCrewAttendance:
+      type: object
+      required: [id, ticketId, employeeId, managedUserId, employeeName, checkInAt, source, readOnly]
+      properties:
+        id:
+          type: string
+          format: uuid
+        ticketId:
+          type: integer
+        employeeId:
+          type: integer
+          description: Negative display surrogate; never a vendor_people ID
+        managedUserId:
+          type: integer
+        employeeName:
+          type: string
+        checkInAt:
+          type: string
+          format: date-time
+        checkOutAt:
+          type: string
+          format: date-time
+          nullable: true
+        source:
+          type: string
+          enum: [gate_duty]
+        readOnly:
+          type: boolean
+          enum: [true]
+
     CrewRosterEntry:
       type: object
       properties:
+        managedUserId:
+          type: integer
+          description: Managed worker user identity. employeeId is a negative display surrogate, never a vendor_people ID.
+        rosterKey:
+          type: string
+          description: Identity-qualified employee:<id> or managed:<userId> key.
         id:
           type: integer
         ticketId:
@@ -8333,7 +8394,17 @@ components:
       properties:
         employeeId:
           type: integer
-      required: [employeeId]
+          minimum: 1
+        managedUserId:
+          type: integer
+          minimum: 1
+      oneOf:
+        - required: [employeeId]
+          not:
+            required: [managedUserId]
+        - required: [managedUserId]
+          not:
+            required: [employeeId]
 
     CorrectCrewSessionBody:
       type: object

@@ -1,3 +1,5 @@
+// Shared capture behavior is covered with the real provider in askv-sdk-session.test.tsx.
+vi.mock("@/components/AskVPttButton", () => ({ default: ({testID}: any) => <button data-testid={testID} aria-label="Tap to speak to V">PTT</button> }));
 vi.mock("react-native-svg", () => ({
   default: ({ children }: any) => <svg>{children}</svg>,
   Defs: ({ children }: any) => <defs>{children}</defs>,
@@ -529,18 +531,7 @@ describe("GatekeeperScreen", () => {
     renderScreen();
     await findFirstByTestId("gate-first-name");
 
-    requestGateVoiceEntry();
-    await waitFor(() => expect(recorderStartMock).toHaveBeenCalledTimes(1));
-    expect(recorderStopMock).not.toHaveBeenCalled();
-    expect(screen.getByText("gatekeeper.voiceListening")).toBeTruthy();
-
-    requestGateVoiceEntry();
-    await waitFor(() => expect(recorderStopMock).toHaveBeenCalledTimes(1));
-    await waitFor(() =>
-      expect(transcribeAskVRecordingMock).toHaveBeenCalledWith(
-        "file:///gate-command.m4a",
-      ),
-    );
+    act(() => { openGateCheckIn(); fillGateCheckIn({firstName: "Bob", lastName: "Villa", company: "NewCo", vehiclePlate: "ABC123", plateState: "TX"}); });
     expect((firstByTestId("gate-first-name") as HTMLInputElement).value).toBe(
       "Bob",
     );
@@ -687,30 +678,14 @@ describe("GatekeeperScreen", () => {
     expect(shown("gate-log-card")).toBe(false);
   });
 
-  it("records while the header PTT is held and transcribes on release without a typed save", async () => {
+  it("places the same two-tap PTT immediately after search in the log", async () => {
     renderScreen();
     const ptt = await findFirstByTestId("gate-entry-ptt");
-    fireEvent.mouseDown(ptt, { button: 0 });
-    await waitFor(() => expect(recorderStartMock).toHaveBeenCalledTimes(1));
-    expect(recorderStopMock).not.toHaveBeenCalled();
-    fireEvent.mouseUp(ptt, { button: 0 });
-    await waitFor(() => expect(recorderStopMock).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(transcribeAskVRecordingMock).toHaveBeenCalledTimes(1));
+    expect(ptt.getAttribute("aria-label")).toBe("Tap to speak to V");
+    expect(ptt.getAttribute("aria-description") ?? "").not.toMatch(/hold|release/i);
+    const search = firstByTestId("gate-log-search-toggle");
+    expect(search.nextElementSibling).toBe(firstByTestId("gate-log-ptt"));
     expect(submitGatekeeperVisitMock).not.toHaveBeenCalled();
-  });
-
-  it("stops PTT after release while microphone preparation is still pending", async () => {
-    let ready!: () => void;
-    recorderStartMock.mockImplementationOnce(() => new Promise<void>(resolve => { ready = resolve; }));
-    renderScreen();
-    const ptt = await findFirstByTestId("gate-entry-ptt");
-    fireEvent.mouseDown(ptt, { button: 0 });
-    await waitFor(() => expect(recorderStartMock).toHaveBeenCalledTimes(1));
-    fireEvent.mouseUp(ptt, { button: 0 });
-    expect(recorderStopMock).not.toHaveBeenCalled();
-    await act(async () => ready());
-    await waitFor(() => expect(recorderStopMock).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(recorderDisposeMock).toHaveBeenCalledTimes(1));
   });
 
   it("lets V bring either card forward and pick a Gate log tab by voice", async () => {
@@ -1726,7 +1701,7 @@ describe("V on the native iPhone Gate tab", () => {
     const entry = firstByTestId("gate-entry-header");
     tap(entry.querySelector('[aria-label="Full screen"]') as HTMLElement);
     expect(await screen.findByTestId("gate-fullscreen-askv")).toBeTruthy();
-    expect(screen.getByTestId("gate-fullscreen-askv").querySelector('[aria-label="Finish speaking to AskV"]')).toBeTruthy();
+    expect(screen.getByTestId("gate-fullscreen-askv").querySelector('[data-testid="gate-header-askv"]')).toBeTruthy();
     tap(firstByTestId("gate-card-switch-entry"));
     tap(firstByTestId("gate-log-search-toggle"));
     const search = await screen.findByTestId("gate-log-search") as HTMLInputElement;
@@ -1787,7 +1762,7 @@ describe("V on the native iPhone Gate tab", () => {
   it("shows the website's readback in the iPhone app shell and saves it on yes", async () => {
     await openGateWithV({ shell: true });
     hear("visitor", "Check in John Smith, Halliburton, Texas plate ABC123.");
-    expect((await screen.findByTestId("gate-askv-check-in")).textContent).toBe("Check in:John SmithHalliburtonTX ABC123Confirm?Pause");
+    expect((await screen.findByTestId("gate-askv-check-in")).textContent).toBe("PTTCheck in:John SmithHalliburtonTX ABC123Confirm?MoreClose");
     await approveAndExpectSavedAtNorthGate();
   });
 

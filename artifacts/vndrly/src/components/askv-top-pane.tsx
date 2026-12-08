@@ -1,12 +1,13 @@
 import { readGateVoiceDraft, subscribeGateVoiceDraft, gateCheckInFocusAvailable, gateCheckInReview } from "@workspace/gate-booth";
 import { selectGuidance, useGuidanceMode } from "./guidance-surface";
 import { createPortal } from "react-dom";
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {useLocation} from "wouter";
 import { useTranslation } from "react-i18next";
 import { useAskVVoiceSession } from "@/hooks/use-askv-voice-session";
 import { AskVFloatingLauncherMark, ASKV_LAUNCHER_HEIGHT, ASKV_LAUNCHER_WIDTH } from "./askv-logo";
 import AskVStatusIndicator from "./askv-status-indicator";
+import AskVAudioTrace from "./askv-audio-trace";
 import { AssistantMarkdown } from "./assistant-markdown";
 import { ASKV_PANE_BG } from "./nav-pane-tokens";
 import { AskVGateHelperOffer } from "./askv-gate-helper-offer";
@@ -99,7 +100,7 @@ export function AskVCompanion() {
   const showReview = entryOpen && live;
   // Paused, V stays connected and treats what she hears as background until she is called or resumed.
   const pausedHint = c("V is paused. Say “Hey V” or tap Resume.", "V está en pausa. Di «Hey V» o toca Reanudar.");
-  const pauseToggle = live && voice.state !== "connecting" && voice.setPaused && <button type="button" className="min-h-11 text-[var(--brand-primary)] underline underline-offset-2" aria-pressed={Boolean(voice.paused)} data-testid="askv-pause-toggle" onClick={() => voice.setPaused?.(!voice.paused)}>{voice.paused ? c("Resume", "Reanudar") : c("Pause", "Pausar")}</button>;
+  const pauseToggle = null;
   // After a save V sleeps with her panel closed; calling her or tapping AskV opens it again.
   const wasAsleep = useRef(false);
   useEffect(() => {
@@ -121,33 +122,29 @@ export function AskVCompanion() {
     return () => voice.setPanelOpen?.(false);
   }, [open, more, mapPanel, voice.setPanelOpen]);
   useEffect(() => { if(open && !focused && !nativeState && !assistant?.messages.length) void assistant?.loadLatest(); }, [open, focused]);
-  const message = gateDraft?.silentCheckIn === true
+  const message = voice.recording ? c("V is listening", "V está escuchando") : ["connecting", "thinking"].includes(voice.state) ? c("V is sending…", "V está enviando…") : gateDraft?.silentCheckIn === true
     ? c("Use the form’s check-in button when ready.", "Usa el botón del formulario cuando esté listo.")
-    : sendError || nativeState?.error || (!focused || nativeState?.message !== focusNativeReply.current ? nativeState?.message : undefined) || assistant?.error || voice.error || (voice.paused ? pausedHint : undefined) || reply || voice.greeting ||
+    : sendError || nativeState?.error || (!focused || nativeState?.message !== focusNativeReply.current ? nativeState?.message : undefined) || assistant?.error || voice.error || reply || voice.greeting ||
       (voice.state === "listening" ? c("Listening…", "Escuchando…") : voice.state === "thinking" || assistant?.streaming ? c("Thinking…", "Pensando…") : focused ? c("Say check in to start.", "Di «check in» para empezar.") : c("Ask V about your work.", "Pregunta a V sobre tu trabajo."));
-  const target = mapPanel?.target ?? document.getElementById("askv-conversation-slot");
-  const visible = mapPanel ? mapPanel.open : !voice.asleep && (showReview || (open && mode === "askv") || (live && Boolean(voice.error || voice.paused)));
+  const [conversationSlot, setConversationSlot] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => { setConversationSlot(document.getElementById("askv-conversation-slot")); }, []);
+  const target = mapPanel?.target ?? conversationSlot;
+  const visible = mapPanel ? mapPanel.open : Boolean(open || voice.recording || latestReply || latestUser || voice.error);
   return <>
     {visible && target && createPortal(<section data-guidance-surface className={mapPanel ? "gate-map-askv-content" : "flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 py-1 text-gray-100"} style={{ backgroundColor: ASKV_PANE_BG }} data-testid="askv-top-conversation" aria-label="AskV">
-      {review && entryOpen ? <div data-testid="askv-live-check-in" className="text-sm leading-5" aria-live="polite">
-        <div>{checkout ? c(`Check out${where}:`, `Registrar salida${where}:`) : c(`Check in${where}:`, `Registrar entrada${where}:`)}</div>
-        <div className="min-h-5">{[review.firstName, review.lastName].filter(Boolean).join(" ")}</div>
-        <div className="min-h-5">{review.company}</div>
-        <div className="min-h-5">{[review.plateState, review.vehiclePlate].filter(Boolean).join(" ")}</div>
-        {reviewStatus && <div data-testid="askv-check-in-status">{reviewStatus}</div>}
-        {voice.paused && <div data-testid="askv-paused-hint">{pausedHint}</div>}
-        <div className="flex flex-wrap items-center gap-x-4">
-          <button type="button" className="min-h-11 text-[var(--brand-primary)] underline underline-offset-2 cursor-pointer" onClick={() => void voice.sendText("confirm")}>{c("Confirm?", "¿Confirmar?")}</button>
-          {pauseToggle}
-        </div>
-      </div> : <>{!mapPanel && <><button type="button" className="min-h-11" onClick={() => setMore(value => !value)}>{c("More", "Más")}</button><button type="button" className="next-steps-icon-button self-end" onClick={() => { setOpen(false); voice.closePanel(); }} aria-label={c("Close AskV", "Cerrar AskV")}>×</button></>}{!mapPanel && pauseToggle}
-      {gateDraft && gateCheckInFocusAvailable({ path: window.location.pathname, gateDraft }) && <div data-testid="askv-live-check-in" className="flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label={c("Current check-in", "Registro actual")}>
-        {[ ["firstName", c("First name", "Nombre")], ["lastName", c("Last name", "Apellido")], ["vehiclePlate", c("Tag", "Placa")], ["plateState", c("State", "Estado")], ["company", c("Company", "Empresa")] ].map(([key, label]) => gateDraft[key] ? <span key={key}>{label}: {String(gateDraft[key])}</span> : null)}
-      </div>}
-      {(voice as typeof voice & {focusMode?:boolean}).focusMode && <div data-testid="askv-focus-dialog">{latestUser?.content}</div>}
-      <div data-testid="askv-top-reply" role="log" aria-live="polite" aria-label={c("AskV reply", "Respuesta de AskV")}
-        className="min-w-0 flex-1 overflow-y-auto overscroll-contain break-words text-sm leading-5 [&_p]:mb-2 [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_pre]:overflow-auto"
-        style={{ maxHeight: mapPanel ? "min(15dvh, 104px)" : "min(28vh, 280px)", overflowWrap: "anywhere" }}><AssistantMarkdown text={message} /></div>
+      <div className="askv-four-line-dialogue" role="log" aria-live="polite">
+        {latestUser?.content && <div data-testid="askv-focus-dialog">{latestUser.content}</div>}
+        {!review && focused && gateDraft && <div data-testid="askv-live-check-in">{[gateDraft.firstName, gateDraft.lastName, gateDraft.company, gateDraft.plateState, gateDraft.vehiclePlate].filter(Boolean).map(String).join(" · ")}</div>}
+        {review && entryOpen && <div data-testid="askv-live-check-in">
+          <span>{checkout ? c(`Check out${where}:`, `Registrar salida${where}:`) : c(`Check in${where}:`, `Registrar entrada${where}:`)}</span>{" "}
+          <span>{[review.firstName, review.lastName].filter(Boolean).join(" ")}</span>{" · "}
+          <span>{review.company}</span>{" · "}<span>{[review.plateState, review.vehiclePlate].filter(Boolean).join(" ")}</span>
+          {reviewStatus && <div data-testid="askv-check-in-status">{reviewStatus}</div>}
+        </div>}
+        <div data-testid="askv-top-reply" aria-label={c("AskV reply", "Respuesta de AskV")}><AssistantMarkdown text={message} /></div>
+      </div>
+      {review && entryOpen && <button type="button" onClick={() => void voice.sendText("confirm")}>{c("Confirm?", "¿Confirmar?")}</button>}
+      {!mapPanel && <><button type="button" onClick={() => setMore(true)}>{c("MORE", "MÁS")}</button><button type="button" onClick={() => {setMore(false);setOpen(false);}} aria-label={c("Close AskV", "Cerrar AskV")}>CLOSE</button></>}
       {mapPanel && !nativeState && <form className="gate-map-askv-composer" onSubmit={async event => {
         event.preventDefault();
         const text = mapRequest.trim();
@@ -165,8 +162,7 @@ export function AskVCompanion() {
       </form>}
       {!focused && nativeState?.confirmationReference && <button type="button" className="min-h-11" disabled={nativeSending || nativeState.busy} onClick={() => nativeSend(undefined,nativeState.confirmationReference)}>{c("Confirm current request", "Confirmar solicitud actual")}</button>}
       {!mapPanel && !focused && !nativeState && <AskVGateHelperOffer question={latestUser?.content ?? ""} workflowOffer={latestReply?.gateWorkflowOffer} setupProgress={latestReply?.gateSetupProgress} toolCalls={latestReply?.toolCalls} />}
-      {!mapPanel && more && <Suspense fallback={null}><AssistantPanel embedded open onOpenChange={setMore} /></Suspense>}
-      </>}
+      {!mapPanel && more && <Suspense fallback={null}><AssistantPanel open onOpenChange={setMore} /></Suspense>}
     </section>, target)}
 
   </>;
@@ -179,10 +175,9 @@ export default function AskVTopPane({ children }: { children?: ReactNode }) {
   const active = ["connecting", "greeting", "listening", "thinking", "speaking"].includes(voice.state);
   return <div data-testid="askv-pane" className="relative z-40 flex min-h-12 shrink-0 items-center gap-1 border-b border-[var(--brand-primary)] px-2 text-gray-100" style={{ backgroundColor: ASKV_PANE_BG }}>
     <div className="askv-combined-control" data-testid="askv-combined-control">
-      <button type="button" className="askv-combined-launcher" aria-label={open ? "Close Ask V" : "Open Ask V"} aria-expanded={open} data-testid="assistant-launcher" style={{width: ASKV_LAUNCHER_WIDTH,height: ASKV_LAUNCHER_HEIGHT}} onClick={() => {
-        if(open){window.dispatchEvent(new Event("vndrly-guidance-close"));return;}
-        selectGuidance("askv");window.dispatchEvent(new Event("vndrly-guidance-askv"));if(!voice.muted)void voice.startConversation("open AskV");
-      }}><AskVFloatingLauncherMark engaged={active} panelOpen={open} /></button>
+      <button type="button" className="askv-combined-launcher" aria-label={voice.recording ? "Send recording to V" : "Start recording for V"} aria-pressed={Boolean(voice.recording)} data-testid="assistant-launcher" style={{width: ASKV_LAUNCHER_WIDTH,height: ASKV_LAUNCHER_HEIGHT}} onClick={() => {
+        selectGuidance("askv"); window.dispatchEvent(new Event("vndrly-guidance-askv")); void voice.toggleRecording();
+      }}><AskVFloatingLauncherMark engaged={active} panelOpen={open} /><span className="askv-logo-vocoder" aria-hidden="true"><AskVAudioTrace active={Boolean(voice.recording)} shape="oval" /></span></button>
       <AskVStatusIndicator placement="top-strip" />
     </div>
     <div id="askv-conversation-slot" className="min-w-0 flex-1" />

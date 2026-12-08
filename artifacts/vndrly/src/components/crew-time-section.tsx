@@ -1,6 +1,6 @@
 import { TicketDateInput } from "@/components/ticket-date-input";
 import { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { translateApiError } from "@/lib/api-error";
 import {
@@ -18,9 +18,10 @@ import {
   getGetTicketLineItemsQueryKey,
   getGetCrewRosterQueryKey,
 } from "@workspace/api-client-react";
-import type { CrewSession, FieldEmployee } from "@workspace/api-client-react";
+import type { CrewSession, CrewRosterEntry, FieldEmployee } from "@workspace/api-client-react";
+import type { ServiceEmployee } from "@/hooks/use-eligible-vendor-field-employees";
 import {
-  useEligibleVendorFieldEmployees,
+  useEligibleVendorFieldEmployeesByVendorId,
   useClearStaleFieldEmployeeSelection,
 } from "@/hooks/use-eligible-vendor-field-employees";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -110,15 +111,28 @@ export function CrewTimeSection({ ticketId, vendorId, canEdit, canEditRoster }: 
   const qc = useQueryClient();
   const { toast } = useToast();
   const { t } = useTranslation();
-  const { data: sessions = [] } = useGetCrewSessions(ticketId, { query: { queryKey: getGetCrewSessionsQueryKey(ticketId) } });
+  const { data: sessionRows = [] } = useGetCrewSessions(ticketId, { query: { queryKey: getGetCrewSessionsQueryKey(ticketId) } });
+  const { data: managedAttendance = [] } = useQuery<(Omit<CrewSession,"id"> & {id:string;readOnly:true;managedUserId:number})[]>({
+    queryKey:["managed-crew-attendance",ticketId],
+    queryFn:async({signal})=>{
+      const response=await fetch(`${import.meta.env.BASE_URL.replace(/\/$/, "")}/api/tickets/${ticketId}/managed-crew-attendance`,{credentials:"include",signal});
+      if(!response.ok)throw new Error("Unable to load managed crew attendance");
+      return response.json();
+    },
+  });
+  const sessions: (Omit<CrewSession,"id"> & {id:number|string;readOnly?:boolean;managedUserId?:number})[] = [...sessionRows,...managedAttendance];
   const { data: summary } = useGetLaborSummary(ticketId, { query: { queryKey: getGetLaborSummaryQueryKey(ticketId) } });
   // Task #519: source from the shared helper so a stale page from a
   // previously-active vendor membership can't briefly leak in. We still
   // re-filter by the ticket's vendorId because the helper only narrows its
   // fetch to user.vendorId for vendor sessions — admin / partner sessions
   // get the unscoped list and we only want this ticket's vendor's people.
-  const { fieldEmployees } = useEligibleVendorFieldEmployees();
-  const { data: roster = [] } = useGetCrewRoster(ticketId, { query: { queryKey: getGetCrewRosterQueryKey(ticketId) } });
+  const { fieldEmployees: ticketEmployees } = useEligibleVendorFieldEmployeesByVendorId(vendorId, true, ticketId);
+  // Manual crew time remains vendor_people-only; managed attendance comes
+  // from explicitly ticket-linked Gate duty and is display-only.
+  const fieldEmployees = ticketEmployees?.filter(person => !person.managedUserId);
+  const { data: rosterRows = [] } = useGetCrewRoster(ticketId, { query: { queryKey: getGetCrewRosterQueryKey(ticketId) } });
+  const roster = rosterRows as (CrewRosterEntry & {managedUserId?: number})[];
   const checkIn = useCrewCheckIn();
   const checkOut = useCrewCheckOut();
   const correct = useCorrectCrewSession();
@@ -175,15 +189,16 @@ export function CrewTimeSection({ ticketId, vendorId, canEdit, canEditRoster }: 
 
   const invalidateRoster = () => {
     qc.invalidateQueries({ queryKey: getGetCrewRosterQueryKey(ticketId) });
+    qc.invalidateQueries({ queryKey: ["managed-crew-attendance",ticketId] });
   };
 
   const rosterEmployeeIds = new Set(roster.map(r => r.employeeId));
   // Task #515: same active-only contract for the "Crew on Site" roster
   // picker so it can't list deactivated vendor_people either.
-  const eligibleForRoster: FieldEmployee[] = ((fieldEmployees ?? []) as FieldEmployee[])
+  const eligibleForRoster: ServiceEmployee[] = (ticketEmployees ?? [])
     .filter(e => !vendorId || e.vendorId === vendorId)
     .filter(e => e.isActive !== false)
-    .filter(e => !rosterEmployeeIds.has(e.id));
+    .filter(e => !rosterEmployeeIds.has(e.managedUserId ? -e.managedUserId : e.id));
 
   // Task #519: clear stale single-pick selections so a membership switch /
   // soft-delete / deactivation while the picker is open can't let the user
@@ -201,7 +216,8 @@ export function CrewTimeSection({ ticketId, vendorId, canEdit, canEditRoster }: 
   useClearStaleFieldEmployeeSelection({
     selectedId: rosterPickedEmpId,
     eligibleForemen: eligibleForRoster,
-    fieldEmployees,
+    fieldEmployees: ticketEmployees,
+    getId: person => person.managedUserId ? `managed:${person.managedUserId}` : String(person.id),
     onClear: () => setRosterPickedEmpId(""),
   });
 
@@ -243,7 +259,7 @@ export function CrewTimeSection({ ticketId, vendorId, canEdit, canEditRoster }: 
                       // outlive the failure that produced it.
                       clearRemoveErrorFor(r.employeeId);
                       try {
-                        await removeRoster.mutateAsync({ id: ticketId, employeeId: r.employeeId });
+                        await removeRoster.mutateAsync({ id: ticketId, employeeId: r.managedUserId ? `managed:${r.managedUserId}` : r.employeeId });
                         invalidateRoster();
                       } catch (e) {
                         const code = getApiErrorCodeFrom(e);
@@ -296,7 +312,7 @@ export function CrewTimeSection({ ticketId, vendorId, canEdit, canEditRoster }: 
                           <div className="p-2 text-sm text-muted-foreground">{t("crewTime.noEligibleEmployees")}</div>
                         )}
                         {eligibleForRoster.map(e => (
-                          <SelectItem key={e.id} value={String(e.id)}>
+                          <SelectItem key={e.managedUserId ? `managed:${e.managedUserId}` : e.id} value={e.managedUserId ? `managed:${e.managedUserId}` : String(e.id)}>
                             {e.firstName} {e.lastName}
                           </SelectItem>
                         ))}
@@ -310,7 +326,8 @@ export function CrewTimeSection({ ticketId, vendorId, canEdit, canEditRoster }: 
                         data-testid="button-confirm-add-roster"
                         onClick={async () => {
                           try {
-                            await addRoster.mutateAsync({ id: ticketId, data: { employeeId: Number(rosterPickedEmpId) } });
+                            await addRoster.mutateAsync({ id: ticketId, data: rosterPickedEmpId.startsWith("managed:")
+                              ? {managedUserId:Number(rosterPickedEmpId.slice(8))} : {employeeId:Number(rosterPickedEmpId)} });
                             invalidateRoster();
                             setRosterPickerOpen(false);
                             setRosterPickedEmpId("");
@@ -438,14 +455,14 @@ export function CrewTimeSection({ ticketId, vendorId, canEdit, canEditRoster }: 
                     <td className="p-2 text-xs text-muted-foreground">{s.source}{s.correctedReason ? ` — ${s.correctedReason}` : ""}</td>
                     {canEdit && (
                       <td className="p-2 text-right space-x-1">
-                        {!s.checkOutAt && (
+                        {!s.readOnly && !s.checkOutAt && (
                           <PillButton color="image" onClick={async () => {
                             await checkOut.mutateAsync({ id: ticketId, employeeId: s.employeeId, data: {} });
                             invalidateAll();
                             toast({ title: t("crewTime.checkedOutToast") });
                           }}><LogOut className="w-3 h-3 mr-1" />{t("crewTime.out")}</PillButton>
                         )}
-                        <PillButton color="image" className="min-w-[28px] px-0" onClick={() => openCorrection(s)}><Pencil className="w-3 h-3" /></PillButton>
+                        {!s.readOnly && <PillButton color="image" className="min-w-[28px] px-0" onClick={() => openCorrection({...s,id:Number(s.id)})}><Pencil className="w-3 h-3" /></PillButton>}
                       </td>
                     )}
                   </tr>

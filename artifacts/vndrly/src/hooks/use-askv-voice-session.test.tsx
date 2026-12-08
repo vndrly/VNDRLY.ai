@@ -4,14 +4,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const env = vi.hoisted(() => ({
   user: { userId: 11, vendorId: 22 }, options: null as any, state: "stopped", start: vi.fn(async () => {}), stop: vi.fn(), updateContext: vi.fn(), sendText: vi.fn(() => false),
-  guidance: undefined as any,
+  finish: vi.fn(async () => true), guidance: undefined as any,
 }));
 vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ user: env.user }) }));
 vi.mock("wouter", () => ({ useLocation: () => ["/gate", vi.fn()] }));
 vi.mock("@/hooks/use-askv-gate-guidance", () => ({ useAskVGateGuidance: () => env.guidance }));
 vi.mock("@/hooks/use-askv-realtime", () => ({ useAskVRealtime: (options: any) => {
   env.options = options;
-  return { state: env.state, activeTool: null, error: null, greeting: null, startConversation: env.start, stop: env.stop, updateContext: env.updateContext, sendText: env.sendText };
+  return { state: env.state, activeTool: null, error: null, greeting: null, finishUtterance: env.finish, startConversation: env.start, stop: env.stop, updateContext: env.updateContext, sendText: env.sendText };
 } }));
 import { AskVVoiceProvider, useAskVVoiceSession } from "./use-askv-voice-session";
 const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={new QueryClient()}><AskVVoiceProvider>{children}</AskVVoiceProvider></QueryClientProvider>;
@@ -82,4 +82,22 @@ it("honors explicit mute and releases the session when the panel closes without 
   act(() => result.current.setMuted(true)); await act(async () => result.current.startConversation());
   expect(env.start).not.toHaveBeenCalled(); expect(localStorage.getItem("askv:muted:11")).toBe("1");
   act(() => result.current.closePanel()); expect(env.stop).toHaveBeenCalled();
+});
+
+it("first tap records and second tap commits once without stopping the shared session",async()=>{
+ env.state="listening";
+ const {result}=renderHook(useAskVVoiceSession,{wrapper});
+ await act(async()=>result.current.toggleRecording());
+ expect(result.current.recording).toBe(true);
+ expect(env.start).toHaveBeenCalledOnce();expect(env.finish).not.toHaveBeenCalled();
+ await act(async()=>result.current.toggleRecording());
+ expect(result.current.recording).toBe(false);expect(env.finish).toHaveBeenCalledOnce();
+ expect(env.stop).not.toHaveBeenCalled();
+});
+it("serializes rapid taps into one recording and one send",async()=>{
+ env.state="listening";
+ const {result}=renderHook(useAskVVoiceSession,{wrapper});
+ await act(async()=>{await Promise.all([result.current.toggleRecording(),result.current.toggleRecording()]);});
+ expect(env.start).toHaveBeenCalledOnce();expect(env.finish).toHaveBeenCalledOnce();
+ expect(result.current.recording).toBe(false);
 });

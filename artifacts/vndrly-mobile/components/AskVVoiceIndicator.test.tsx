@@ -1,3 +1,6 @@
+vi.mock("@/components/AskVNavLogo", () => ({default: () => null}));
+vi.mock("@/hooks/use-brand", () => ({useBrand: () => ({primary: "blue"})}));
+vi.mock("@expo/vector-icons", () => ({Feather: () => null}));
 import React from "react";
 import { Text } from "react-native";
 import { cleanup, fireEvent, render } from "@testing-library/react";
@@ -7,9 +10,9 @@ const env = vi.hoisted(() => ({
   appHeader: false,
   navigate: vi.fn(),
   pathname: "/gate",
-  setMuted: vi.fn(),
+  setMuted: vi.fn(), toggleRecording: vi.fn(),
   voice: {
-    preferencesReady: true,
+    recording: false, finishingUtterance: false, preferencesReady: true,
     state: "stopped",
     muted: false,
   },
@@ -28,7 +31,7 @@ vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 vi.mock("@/hooks/use-askv-voice-session", () => ({
-  useAskVVoiceSession: () => ({ ...env.voice, setMuted: env.setMuted }),
+  useAskVVoiceSession: () => ({ ...env.voice, setMuted: env.setMuted, toggleRecording: env.toggleRecording }),
 }));
 vi.mock("@/components/LayeredPillButton", () => ({
   default: ({ children, color, inactive, onPress, source, testID }: { children: React.ReactNode; color?: string; inactive?: boolean; onPress: () => void; source?: unknown; testID?: string }) => (
@@ -42,7 +45,7 @@ afterEach(() => {
   cleanup();
   env.appHeader = false;
   env.pathname = "/gate";
-  env.voice.state = "stopped";
+  env.voice.state = "stopped"; env.voice.recording = false; env.toggleRecording.mockReset();
   env.voice.muted = false;
   env.navigate.mockReset();
   env.setMuted.mockReset();
@@ -58,7 +61,7 @@ describe("AskVVoiceIndicator", () => {
 
     const inlineScreen = render(<AskVVoiceIndicator inline />);
     expect(inlineScreen.getByTestId("askv-inline-status")).toBeTruthy();
-    expect(inlineScreen.getByText("Click to Start V")).toBeTruthy();
+    expect(inlineScreen.getByTestId("askv-global-mute").getAttribute("aria-label")).toBe("Tap to speak to V");
   });
 
   it("moves the AskV voice control into the Gate header without leaving a duplicate overlay", () => {
@@ -68,46 +71,17 @@ describe("AskVVoiceIndicator", () => {
 
     const inlineScreen = render(<AskVVoiceIndicator inline />);
     expect(inlineScreen.getByTestId("askv-inline-status")).toBeTruthy();
-    expect(inlineScreen.getByText("Click to Start V")).toBeTruthy();
+    expect(inlineScreen.getByTestId("askv-global-mute").getAttribute("aria-label")).toBe("Tap to speak to V");
     fireEvent.click(inlineScreen.getByTestId("askv-global-mute"));
-    expect(env.setMuted).toHaveBeenCalledWith(false);
+    expect(env.toggleRecording).toHaveBeenCalled();
   });
 
-  it("uses the active pill only while the voice session is working", () => {
-    env.pathname = "/schedule";
-    env.voice.state = "listening";
+  it("uses the shared stop-and-send action while recording", () => {
+    env.pathname = "/schedule"; env.voice.state = "listening"; env.voice.recording = true;
     const screen = render(<AskVVoiceIndicator />);
-
-    expect(screen.getByTestId("askv-global-mute").getAttribute("data-inactive")).toBe("false");
-    expect(screen.getByTestId("askv-global-mute").getAttribute("data-color")).toBe("#1f9a3d");
-    expect(screen.getByTestId("askv-global-mute").getAttribute("data-source")).toContain("pill_green_approval1.png");
-    expect(screen.getByText("Click to Stop V")).toBeTruthy();
-    expect(screen.getByText("Click to Stop V").getAttribute("style")).toContain("color: rgb(255, 255, 255)");
-    expect(screen.getByTestId("askv-waveform").firstElementChild?.getAttribute("style")).toContain("background-color: rgb(255, 255, 255)");
-  });
-
-  it("uses the gray pill when voice is unavailable", () => {
-    env.pathname = "/schedule";
-    env.voice.state = "error";
-    const screen = render(<AskVVoiceIndicator />);
-
-    expect(screen.getByTestId("askv-global-mute").getAttribute("data-inactive")).toBe("true");
-    expect(screen.getByText("AskV is Unavailable")).toBeTruthy();
-    expect(screen.getByText("AskV is Unavailable").getAttribute("style")).toContain("color: rgb(26, 29, 35)");
-    expect(screen.getByText("AskV is Unavailable").getAttribute("style")).toContain("font-size: 14px");
-    expect(screen.getByTestId("askv-waveform").firstElementChild?.getAttribute("style")).toContain("background-color: rgb(26, 29, 35)");
-  });
-
-  it("uses the gray pill and waveform when voice is muted", () => {
-    env.pathname = "/schedule";
-    env.voice.state = "stopped";
-    env.voice.muted = true;
-    const screen = render(<AskVVoiceIndicator />);
-
-    expect(screen.getByTestId("askv-global-mute").getAttribute("data-inactive")).toBe("true");
-    expect(screen.getByTestId("askv-global-mute").getAttribute("data-color")).toBe("brand");
-    expect(screen.getByText("Click to Start V")).toBeTruthy();
-    expect(screen.getByTestId("askv-waveform")).toBeTruthy();
+    expect(screen.getByTestId("askv-global-mute").getAttribute("aria-label")).toBe("Stop and send to V");
+    fireEvent.click(screen.getByTestId("askv-global-mute"));
+    expect(env.toggleRecording).toHaveBeenCalledOnce();
   });
 
   it("moves the AskV voice control into the dashboard header without leaving a duplicate overlay", () => {
@@ -121,11 +95,8 @@ describe("AskVVoiceIndicator", () => {
     expect(inlineScreen.getByTestId("askv-inline-status")).toBeTruthy();
     expect(inlineScreen.getByTestId("askv-inline-status").getAttribute("style")).toContain("align-items: flex-end");
     expect(inlineScreen.getByTestId("askv-inline-status").getAttribute("style")).not.toContain("width: 50%");
-    const waveform = inlineScreen.getByTestId("askv-waveform");
-    expect(waveform.getAttribute("aria-label")).toBe("Ask V voice idle");
-    expect(waveform.closest('[data-testid="askv-global-mute"]')).not.toBeNull();
     fireEvent.click(inlineScreen.getByTestId("askv-global-mute"));
-    expect(env.setMuted).toHaveBeenCalledWith(false);
+    expect(env.toggleRecording).toHaveBeenCalled();
   });
 
   it("moves the AskV voice control into Work Hub page headers without leaving a duplicate overlay", () => {

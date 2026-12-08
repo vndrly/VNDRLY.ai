@@ -287,8 +287,7 @@ it("fills only five check-in fields and rejects submission of an incomplete regi
   try {
     await act(async () => result.current.startConversation(undefined, "/gate"));
     const { config: sessionConfig, transport } = env.sessions[0].options;
-    expect(sessionConfig.audio.input.turnDetection.createResponse).toBe(false);
-    expect(sessionConfig.audio.input.turnDetection.interruptResponse).toBe(false);
+    expect(sessionConfig.audio.input.turnDetection).toBeNull();
     const hear = (item_id: string, transcript: string) => act(() => env.handlers.transport_event({ type: "conversation.item.input_audio_transcription.completed", item_id, transcript }));
     hear("start", "Check in");
     hear("details", "Bob Vila from NewCo, tag alpha bravo charlie one two three, state Oklahoma, purpose delivery");

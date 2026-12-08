@@ -1,4 +1,6 @@
 import { assertRequiredWorkClear } from "../work-hub/required-work-guard";
+import { changeManagedCrew, directGateCrewIneligible, ManagedCrewError, readManagedCrew, readManagedTicketAttendance } from "../services/ticket-managed-crew";
+import { canReadTicket } from "../lib/field-ticket-access";
 import { Router, type IRouter } from "express";
 import { eq, and, isNull, desc, inArray, sql } from "drizzle-orm";
 import crypto from "crypto";
@@ -95,6 +97,10 @@ async function ensureCrewRead(req: any, res: any, ticketId: number): Promise<boo
   if (session.role === "vendor" && session.vendorId === ticket.vendorId) return true;
   if (session.role === "partner" && session.partnerId === ticket.partnerId) return true;
   if (session.role === "field_employee") {
+    if (getSessionFromRequest(req)?.managedSubcontractor) {
+      if (await canReadTicket(getSessionFromRequest(req), ticketId)) return true;
+      res.status(403).json({code:"ticket.no_access",error:"Not allowed"}); return false;
+    }
     const [me] = await db
       .select({ vendorId: vendorPeopleTable.vendorId })
       .from(vendorPeopleTable)
@@ -203,6 +209,9 @@ router.post("/tickets/:id/crew/:employeeId/check-in", async (req, res): Promise<
   }
 
   // Refuse if there's already an open session for this employee on this ticket.
+  if (await directGateCrewIneligible(ticketId, employeeId)) {
+    res.status(400).json({code:"ticket.employee_not_eligible",error:"Choose a gatekeeper approved for this site"}); return;
+  }
   const [open] = await db
     .select({ id: ticketCheckInsTable.id })
     .from(ticketCheckInsTable)
@@ -481,13 +490,24 @@ router.get("/tickets/:id/crew-roster", async (req, res): Promise<void> => {
       isNull(ticketCrewTable.removedAt),
     ))
     .orderBy(ticketCrewTable.addedAt);
-  res.json(rows);
+  res.json([...rows.map(row => ({...row,rosterKey:`employee:${row.employeeId}`})), ...await readManagedCrew(ticketId)]);
 });
 
 // POST /tickets/:id/crew-roster — body: { employeeId }
 router.post("/tickets/:id/crew-roster", async (req, res): Promise<void> => {
   const ticketId = Number(req.params.id);
   if (!Number.isFinite(ticketId)) { res.status(400).json({ error: "Invalid id", code: "validation.invalid_id" }); return; }
+  if (req.body?.managedUserId !== undefined) {
+    const managedUserId = req.body.managedUserId;
+    if (!Number.isSafeInteger(managedUserId) || managedUserId <= 0 || req.body.employeeId != null) {
+      res.status(400).json({ code: "validation.invalid_employee_id", error: "Choose exactly one crew identity" }); return;
+    }
+    const auth = await ensureCrewMutate(req, res, ticketId);
+    if (!auth?.session) return;
+    try { res.status(201).json(await changeManagedCrew({ ticketId, vendorId: auth.vendorId, actorUserId: auth.session.userId, managedUserId, action: "add" })); }
+    catch (error) { if (error instanceof ManagedCrewError) { res.status(error.status).json({code:error.code,error:error.message}); return; } throw error; }
+    return;
+  }
   const employeeId = Number(req.body?.employeeId);
   if (!Number.isFinite(employeeId)) { res.status(400).json({ error: "Invalid employeeId", code: "validation.invalid_employee_id" }); return; }
 
@@ -514,6 +534,9 @@ router.post("/tickets/:id/crew-roster", async (req, res): Promise<void> => {
   }
 
   // Refuse if already on the active roster.
+  if (await directGateCrewIneligible(ticketId, employeeId)) {
+    res.status(400).json({code:"ticket.employee_not_eligible",error:"Choose a gatekeeper approved for this site"}); return;
+  }
   const [existing] = await db
     .select({ id: ticketCrewTable.id })
     .from(ticketCrewTable)
@@ -599,6 +622,17 @@ router.post("/tickets/:id/crew-roster", async (req, res): Promise<void> => {
 // DELETE /tickets/:id/crew-roster/:employeeId
 router.delete("/tickets/:id/crew-roster/:employeeId", async (req, res): Promise<void> => {
   const ticketId = Number(req.params.id);
+  if (String(req.params.employeeId).startsWith("managed:")) {
+    const managedUserId = Number(String(req.params.employeeId).slice(8));
+    if (!Number.isSafeInteger(ticketId) || ticketId <= 0 || !Number.isSafeInteger(managedUserId) || managedUserId <= 0) {
+      res.status(400).json({code:"validation.invalid_employee_id",error:"Invalid crew identity"}); return;
+    }
+    const auth = await ensureCrewMutate(req, res, ticketId);
+    if (!auth?.session) return;
+    try { await changeManagedCrew({ ticketId, vendorId: auth.vendorId, actorUserId: auth.session.userId, managedUserId, action: "remove" }); res.sendStatus(204); }
+    catch (error) { if (error instanceof ManagedCrewError) { res.status(error.status).json({code:error.code,error:error.message}); return; } throw error; }
+    return;
+  }
   const employeeId = Number(req.params.employeeId);
   if (!Number.isFinite(ticketId) || !Number.isFinite(employeeId)) {
     res.status(400).json({ error: "Invalid id", code: "validation.invalid_id" });
@@ -703,6 +737,13 @@ router.get("/tickets/:id/crew-sessions", async (req, res): Promise<void> => {
     .where(eq(ticketCheckInsTable.ticketId, ticketId))
     .orderBy(ticketCheckInsTable.checkInAt);
   res.json(rows);
+});
+
+router.get("/tickets/:id/managed-crew-attendance", async (req, res): Promise<void> => {
+  const ticketId = Number(req.params.id);
+  if (!Number.isSafeInteger(ticketId) || ticketId <= 0) { res.status(400).json({code:"validation.invalid_id",error:"Invalid id"}); return; }
+  if (!(await ensureCrewRead(req, res, ticketId))) return;
+  res.json(await readManagedTicketAttendance(ticketId));
 });
 
 // GET /tickets/:id/site-visit-summary — map + on-site audit for billing/disputes.

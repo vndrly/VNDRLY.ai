@@ -1,4 +1,4 @@
-import { and, arrayContains, eq, isNull, or } from "drizzle-orm";
+import { and, arrayContains, eq, isNull, or, sql } from "drizzle-orm";
 import { db, ticketNoteLogsTable } from "@workspace/db";
 import type { SessionPayload } from "./session";
 import { canReadTicket } from "./field-ticket-access";
@@ -10,6 +10,7 @@ export function ticketAttachmentReference(objectPath: string) {
     eq(ticketNoteLogsTable.content, `[photo] ${apiPath}`),
     arrayContains(ticketNoteLogsTable.attachments, [objectPath]),
     arrayContains(ticketNoteLogsTable.attachments, [apiPath]),
+    sql`EXISTS (SELECT 1 FROM unnest(COALESCE(${ticketNoteLogsTable.attachments}, ARRAY[]::text[])) attachment WHERE split_part(attachment, '#file=', 1) IN (${objectPath}, ${apiPath}))`,
   );
 }
 

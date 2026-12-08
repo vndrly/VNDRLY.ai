@@ -761,7 +761,7 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
   }, [cleanupVoiceStream]);
 
   const handleVoiceClick = () => {
-    if (sharedAssistant) { void voiceSession.startConversation(undefined, location); return; }
+    if (sharedAssistant) { void voiceSession.toggleRecording(); return; }
     if (voiceRecording) {
       stopVoiceRecording();
     } else {

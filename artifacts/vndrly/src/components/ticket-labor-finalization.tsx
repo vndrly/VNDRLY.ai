@@ -56,9 +56,8 @@ function Panel({ identity, actorId, ticketId, updatedAt, canFinalize, onSaved }:
     } finally { lock.current = false; if (alive.current) setBusy(false); }
   }
   if (!canFinalize && !attempt && !message) return null;
-  return <section className="ticket-labor-finalization" aria-label={es ? "Cerrar totales de mano de obra" : "Finalize recorded labor"}>
-    <p>{es ? "Congela los totales registrados para revisión contable. No envía el ticket ni verifica el trabajo físico." : "Freeze recorded labor totals for accounting review. This does not submit the ticket or verify physical work."}</p>
+  return <section className="ticket-labor-finalization" aria-label={es ? "Congelar ticket para revisión" : "Freeze ticket for review"}>
     {message && <p role="status">{message}</p>}
-    {attempt ? <PngPillButton color="blue" disabled={busy} onClick={() => void save()}>{es ? "Comprobar solicitud guardada" : "Check saved request"}</PngPillButton> : canFinalize && !saved && conflictedAt === null && <PngPillButton color="blue" disabled={busy} onClick={() => review ? void save() : setReview(true)}>{review ? es ? "Confirmar congelación" : "Confirm freeze" : es ? "Cerrar totales registrados" : "Finalize recorded labor"}</PngPillButton>}
+    {attempt ? <PngPillButton color="blue" disabled={busy} onClick={() => void save()}>{es ? "Comprobar solicitud guardada" : "Check saved request"}</PngPillButton> : canFinalize && !saved && conflictedAt === null && <PngPillButton color="blue" disabled={busy} onClick={() => review ? void save() : setReview(true)}>{review ? es ? "Confirmar congelación" : "Confirm freeze" : es ? "Congelar ticket para revisión" : "Freeze ticket for review"}</PngPillButton>}
   </section>;
 }

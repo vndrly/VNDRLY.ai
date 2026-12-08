@@ -116,9 +116,7 @@ export default function AskVScreen({ embedded = false, onClose }: { embedded?: b
     if (embedded) return;
     if (voiceSession.preferencesReady) {
       if (!sessionRef.current.acrossVndrly) voiceSession.setAcrossVndrly(true);
-      if (!sessionRef.current.muted) {
-        void voiceSession.startConversation("open AskV", nativeAskVContextPath("/askv"));
-      }
+      // Opening the conversation preserves it without starting capture.
     }
     return () => {
       stopAskVSpeech();

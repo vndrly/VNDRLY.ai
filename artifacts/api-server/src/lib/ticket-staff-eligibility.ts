@@ -35,7 +35,9 @@ export async function eligibleManagedGateEmployees(vendorId: number, siteId: num
 }
 
 export function managedGateTicketCondition(userId: number, vendorId: number) {
-  return sql`${ticketsTable.gateEmployeeUserId}=${userId} AND ${ticketsTable.vendorId}=${vendorId}
+  return sql`(${ticketsTable.gateEmployeeUserId}=${userId} OR EXISTS (
+    SELECT 1 FROM jsonb_array_elements(${ticketsTable.managedCrew}) c
+    WHERE (c->>'managedUserId')::int=${userId} AND c->>'removedAt' IS NULL)) AND ${ticketsTable.vendorId}=${vendorId}
     AND EXISTS (SELECT 1 FROM managed_subcontractor_worker_sponsorships s
       JOIN managed_subcontractor_role_grants g ON g.sponsorship_id=s.id
       JOIN managed_subcontractor_sponsors sponsor ON sponsor.managed_organization_id=s.managed_organization_id AND sponsor.sponsor_vendor_id=s.sponsor_vendor_id

@@ -9,7 +9,7 @@ import TicketLaborFinalization from "./ticket-labor-finalization";
 const version = "2026-10-07T10:00:00.000Z";
 const response = (body: unknown, status = 200) => ({ ok: status === 200, status, json: async () => body });
 beforeEach(() => { sessionStorage.clear(); account.user.userId = 9; vi.restoreAllMocks(); });
-function confirm() { fireEvent.click(screen.getByText("Finalize recorded labor")); fireEvent.click(screen.getByText("Confirm freeze")); }
+function confirm() { fireEvent.click(screen.getByText("Freeze ticket for review")); fireEvent.click(screen.getByText("Confirm freeze")); }
 it("uses current server capability instead of role labels", () => {
   render(<TicketLaborFinalization ticketId={7} updatedAt={version} canFinalize={false} onSaved={vi.fn()} />);
   expect(screen.queryByRole("button")).toBeNull();
@@ -72,7 +72,7 @@ it("requires a changed authoritative timestamp and another review after definiti
   expect(screen.queryByRole("button")).toBeNull(); expect(fetcher).toHaveBeenCalledTimes(2);
   const fresh = "2026-10-07T10:02:00.000Z";
   view.rerender(<TicketLaborFinalization ticketId={7} updatedAt={fresh} canFinalize onSaved={refresh} />);
-  await screen.findByText("Finalize recorded labor"); expect(fetcher).toHaveBeenCalledTimes(2);
+  await screen.findByText("Freeze ticket for review"); expect(fetcher).toHaveBeenCalledTimes(2);
   fetcher.mockResolvedValueOnce(response({ receipt: null })).mockImplementationOnce(async (_path, init) => {
     const body = JSON.parse(init.body);
     return response({ ticketId: 7, actorUserId: 9, closedById: 9, ...body, updatedAt: "2026-10-07T10:03:00.000Z", closedAt: "2026-10-07T10:03:00.000Z", autoLaborLineCount: 0, status: "applied", physicalWorkVerified: false, submitted: false });

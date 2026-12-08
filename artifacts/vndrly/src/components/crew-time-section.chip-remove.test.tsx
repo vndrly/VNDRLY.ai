@@ -72,12 +72,12 @@ type FieldEmployee = {
 const handlers = {
   roster: [] as RosterEntry[],
   rosterCallCount: 0,
-  removeRoster: async (_employeeId: number): Promise<unknown> => null,
+  removeRoster: async (_employeeId: number|string): Promise<unknown> => null,
 };
 
 function resetHandlers(initial?: {
   roster?: RosterEntry[];
-  removeRoster?: (employeeId: number) => Promise<unknown>;
+  removeRoster?: (employeeId: number|string) => Promise<unknown>;
 }) {
   handlers.roster = initial?.roster ?? [];
   handlers.rosterCallCount = 0;
@@ -109,7 +109,7 @@ vi.mock("@workspace/api-client-react", async () => {
     // try/catch + inline-error path under test.
     useRemoveCrewRosterEntry: () => ({
       isPending: false,
-      mutateAsync: ({ employeeId }: { id: number; employeeId: number }) =>
+      mutateAsync: ({ employeeId }: { id: number; employeeId: number|string }) =>
         handlers.removeRoster(employeeId),
     }),
     useAddCrewRosterEntry: () => ({
@@ -144,15 +144,16 @@ const eligibleEmployees: FieldEmployee[] = [
   { id: 200, vendorId: 7, firstName: "Carol", lastName: "Foreman", isActive: true },
   { id: 201, vendorId: 7, firstName: "Dave", lastName: "Worker", isActive: true },
 ];
+const eligibilitySpy = vi.hoisted(() => vi.fn());
 vi.mock("@/hooks/use-eligible-vendor-field-employees", () => ({
   useEligibleVendorFieldEmployees: () => ({
     fieldEmployees: eligibleEmployees,
     eligibleForemen: eligibleEmployees,
   }),
-  useEligibleVendorFieldEmployeesByVendorId: () => ({
+  useEligibleVendorFieldEmployeesByVendorId: (...args: unknown[]) => { eligibilitySpy(...args); return ({
     fieldEmployees: eligibleEmployees,
     eligibleForemen: eligibleEmployees,
-  }),
+  }); },
   useClearStaleFieldEmployeeSelection: () => {},
 }));
 
@@ -228,6 +229,7 @@ async function findRemoveButtonForChip(
 }
 
 beforeEach(() => {
+  eligibilitySpy.mockClear();
   toastSpy.mockReset();
   resetHandlers();
 });
@@ -239,6 +241,21 @@ afterEach(() => {
 // ── Tests ──────────────────────────────────────────────────────────────
 
 describe("CrewTimeSection — roster-remove inline error (Task #586)", () => {
+  it("removes managed roster members through their user namespace", async () => {
+    const fetchSpy=vi.spyOn(globalThis,"fetch").mockImplementation(async(input,init)=>
+      init?.method==="DELETE" ? new Response(null,{status:204}) : new Response("[]",{status:200}));
+    try {
+      const removeManaged=vi.fn(async(_id:number|string)=>null);
+      resetHandlers({roster:[{id:-200,ticketId:42,employeeId:-200,managedUserId:200,employeeName:"Managed gatekeeper",addedAt:"2026-01-01"} as any],removeRoster:removeManaged});
+      renderSection();
+      fireEvent.click(await findRemoveButtonForChip(-200));
+      await waitFor(()=>expect(removeManaged).toHaveBeenCalledWith("managed:200"));
+    } finally {fetchSpy.mockRestore();}
+  });
+  it("uses the ticket's approved employee set instead of the generic vendor directory", () => {
+    renderSection();
+    expect(eligibilitySpy).toHaveBeenCalledWith(7, true, 42);
+  });
   it("pins a per-chip inline error when the server rejects the DELETE with a non-conflict code", async () => {
     resetHandlers({
       roster: rosterEntries,

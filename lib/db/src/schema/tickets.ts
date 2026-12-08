@@ -10,12 +10,18 @@ import { canonicalServicesTable } from "./canonicalServices";
 import { vendorCapabilitiesTable, vendorPartnerServiceOffersTable } from "./vendorCapabilities";
 import { jobOffersTable } from "./jobOffers";
 
+export type ManagedTicketCrewEntry = {
+  id: string; managedUserId: number; employeeName: string;
+  addedAt: string; addedByUserId: number; removedAt: string | null; removedByUserId: number | null;
+};
+
 export const ticketsTable = pgTable("tickets", {
   fleetPlan: jsonb("fleet_plan"),
   id: serial("id").primaryKey(),
   siteLocationId: integer("site_location_id").notNull().references(() => siteLocationsTable.id),
   vendorId: integer("vendor_id").notNull().references(() => vendorsTable.id),
   gateEmployeeUserId: integer("gate_employee_user_id"),
+  managedCrew: jsonb("managed_crew").$type<ManagedTicketCrewEntry[]>().notNull().default([]),
   fieldEmployeeId: integer("field_employee_id").references(() => fieldEmployeesTable.id),
   workTypeId: integer("work_type_id").notNull().references(() => workTypesTable.id),
   canonicalServiceId: integer("canonical_service_id").references(() => canonicalServicesTable.id),

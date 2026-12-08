@@ -75,13 +75,11 @@ export const isGateSaveNow = (text: string) => isGateVoiceConfirm(text)
 
 export const askVAudioInput = {
   transcription: { model: "gpt-4o-mini-transcribe", prompt: "Transcribe exactly what you hear. Preserve names, company names, license plate characters, issuing states, destinations, and observations as spoken." },
-  turnDetection: { type: "semantic_vad", eagerness: "medium", createResponse: false, interruptResponse: true },
+  // Audio streams immediately, but only the operator's second tap commits it.
+  turnDetection: null,
 } as const;
-export function gateVoiceAudioInput(path?: string) {
-  return isGateVoicePage(path) ? {
-    ...askVAudioInput,
-    turnDetection: { ...askVAudioInput.turnDetection, eagerness: "high", interruptResponse: false },
-  } as const : askVAudioInput;
+export function gateVoiceAudioInput(_path?: string) {
+  return askVAudioInput;
 }
 
 export function gateCheckInBinding(draft: GateVoiceDraft | undefined): string | null {
@@ -251,7 +249,7 @@ export function createSilentGateCheckIn(plateState: PlateStateParsers) {
   }
   return {
     attach,
-    reset() { gate = entry = waiting = null; requested = false; },
+    reset() { gate = entry = waiting = null; requested = false; continuous = false; partial = null; },
     /** Explicit engagement starts collection without inventing a spoken command. */
     engage(context: Context) {
       if (!isGateVoicePage(context.path) || this.active(context)) return;

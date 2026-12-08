@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { formatTicketTrackingNumber } from "@workspace/db/format";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { TicketMiniCardButton } from "@/components/ticket-mini-card-button";
 import { TicketVisitMap, type TicketMapLocation } from "./ticket-visit-map";
 import { buildGpsTimelineCsv } from "@/lib/gps-timeline-csv";
 import { MapPin, Route, Clock, Users, Navigation, AlertTriangle, CheckCircle2, FileText } from "lucide-react";
@@ -191,9 +192,9 @@ export function TicketSiteVisitSummaryCard({ ticketId }: { ticketId: number }) {
         <CardTitle className="flex flex-wrap items-center gap-2 text-base">
           <MapPin className="w-5 h-5" style={{ color: "var(--brand-primary, #f59e0b)" }} />
           {t("ticketDetail.siteVisitSummary.title")}
-          <button
+          <TicketMiniCardButton
             type="button"
-            className="vendor-mini-card-button ml-auto inline-flex items-center gap-1 min-h-9 px-3 text-xs"
+            className="ticket-summary-export"
             onClick={handleGpsExport}
             disabled={!data?.route.length}
             data-testid="button-gps-timeline-export"
@@ -201,9 +202,8 @@ export function TicketSiteVisitSummaryCard({ ticketId }: { ticketId: number }) {
           >
             <FileText className="w-3.5 h-3.5 mr-1" />
             {t("ticketDetail.gpsTimelineExport")}
-          </button>
+          </TicketMiniCardButton>
         </CardTitle>
-        <p className="text-sm text-muted-foreground">{i18n.language.startsWith("es") ? "Ubicación del trabajo, tiempo combinado y posiciones registradas de personas y equipos." : "Work location, combined worker time, and recorded people and equipment positions."}</p>
       </CardHeader>
       <CardContent className="space-y-4">
         {loading ? (

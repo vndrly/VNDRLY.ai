@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { translateApiError } from "@/lib/api-error";
-import { MessageSquare, Image as ImageIcon, Trash2, Pencil, X, Eye, RotateCcw } from "lucide-react";
+import { MessageSquare, Image as ImageIcon, Trash2, Pencil, X, Eye, RotateCcw, Plus, ArrowUp, FileText } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
@@ -20,6 +20,8 @@ function safeHttpsUrl(url: string | null | undefined): string | null {
   if (url.startsWith("/api/storage/") || url.startsWith("/objects/")) return url;
   return null;
 }
+const attachmentName = (url: string) => { try { return decodeURIComponent(url.includes("#file=") ? url.split("#file=")[1] : url.split(/[?#]/)[0].split("/").pop() ?? ""); } catch { return "Attachment"; } };
+const documentAttachment = (url: string) => /\.(pdf|docx?|xlsx?|pptx?|txt|csv|rtf)$/i.test(attachmentName(url));
 
 type Participant = { id: number; displayName: string | null; username: string | null; role: string | null };
 
@@ -69,7 +71,7 @@ export function CommentsPanel({ source, parentId, testIdPrefix = "comments" }: P
   const PillButton = PngPillButton;
   const { user } = useAuth();
   const { toast } = useToast();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const qc = useQueryClient();
   const basePath = source === "ticket"
     ? `${API_BASE}/api/tickets/${parentId}/comments`
@@ -299,13 +301,14 @@ export function CommentsPanel({ source, parentId, testIdPrefix = "comments" }: P
       const { uploadURL, objectPath } = await r.json();
       const up = await fetch(uploadURL, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
       if (!up.ok) throw new Error("Upload failed");
-      await fetch(`${API_BASE}/api/storage/uploads/finalize`, {
+      const finalized = await fetch(`${API_BASE}/api/storage/uploads/finalize`, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ objectURL: uploadURL, visibility: "public" }),
       });
-      setAttachments((a) => [...a, `${API_BASE}/api/storage${objectPath}`]);
+      if (!finalized.ok) throw new Error("Upload finalization failed");
+      setAttachments((a) => [...a, `${API_BASE}/api/storage${objectPath}${source === "ticket" ? `#file=${encodeURIComponent(file.name)}` : ""}`]);
     } catch {
       toast({ title: t("comments.couldntUploadPhoto"), variant: "destructive" });
     } finally {
@@ -448,6 +451,7 @@ export function CommentsPanel({ source, parentId, testIdPrefix = "comments" }: P
 
       {/* Composer */}
       <div className={`rounded-lg border p-3 space-y-2 ${source === "ticket" ? "ticket-log-surface" : "bg-card"}`}>
+        <div className={source === "ticket" ? "ticket-log-input-row" : undefined}>
         <Textarea
           value={content}
           onChange={(e) => setContent(e.target.value)}
@@ -455,11 +459,20 @@ export function CommentsPanel({ source, parentId, testIdPrefix = "comments" }: P
           className="min-h-[70px] resize-none"
           data-testid={`${testIdPrefix}-composer`}
         />
+        {source === "ticket" && <>
+          <button type="button" className="ticket-log-attach" disabled={uploading}
+            aria-label={i18n?.language?.startsWith("es") ? "Adjuntar foto o documento" : "Attach photo or document"}
+            onClick={() => fileRef.current?.click()} data-testid={`${testIdPrefix}-attach`}><Plus aria-hidden="true" /></button>
+          <button type="button" className="ticket-log-send" aria-label={t("comments.post")}
+            disabled={post.isPending || uploading || (!content.trim() && attachments.length === 0)}
+            onClick={() => post.mutate()} data-testid={`${testIdPrefix}-submit`}><ArrowUp aria-hidden="true" /></button>
+        </>}
+        </div>
         {attachments.length > 0 && (
           <div className="flex gap-2 flex-wrap">
             {attachments.map((u) => (
               <div key={u} className="relative">
-                <img src={u} className="h-16 w-16 object-cover rounded border" alt="attachment" />
+                {documentAttachment(u) ? <a href={u} target="_blank" rel="noreferrer"><FileText aria-hidden="true" />{attachmentName(u)}</a> : <img src={u} className="h-16 w-16 object-cover rounded border" alt="attachment" />}
                 <button
                   className="absolute -top-1 -right-1 bg-white border rounded-full p-0.5 shadow"
                   onClick={() => setAttachments((a) => a.filter((x) => x !== u))}
@@ -475,7 +488,7 @@ export function CommentsPanel({ source, parentId, testIdPrefix = "comments" }: P
           <input
             ref={fileRef}
             type="file"
-            accept="image/*"
+            accept={source === "ticket" ? "image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.rtf" : "image/*"}
             hidden
             className="hidden"
             onChange={(e) => {
@@ -483,7 +496,7 @@ export function CommentsPanel({ source, parentId, testIdPrefix = "comments" }: P
               if (f) handleUpload(f);
             }}
           />
-          <PngPillButton
+          {source !== "ticket" && <><PngPillButton
             type="button"
             color="blue"
             onClick={() => fileRef.current?.click()}
@@ -502,6 +515,7 @@ export function CommentsPanel({ source, parentId, testIdPrefix = "comments" }: P
               {t("comments.post")}
             </PngPillButton>
           </div>
+          </>}
         </div>
       </div>
 
@@ -602,11 +616,11 @@ export function CommentsPanel({ source, parentId, testIdPrefix = "comments" }: P
                           if (!safeHref) return null;
                           return (
                             <a key={u} href={safeHref} target="_blank" rel="noreferrer">
-                              <img
+                              {documentAttachment(safeHref) ? <><FileText aria-hidden="true" />{attachmentName(safeHref)}</> : <img
                                 src={safeHref}
                                 className="h-24 w-24 object-cover rounded border"
                                 alt="attachment"
-                              />
+                              />}
                             </a>
                           );
                         })}

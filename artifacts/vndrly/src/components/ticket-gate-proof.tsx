@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { useTranslation } from "react-i18next";
@@ -21,6 +22,20 @@ export default function TicketGateProof({ ticketId }: { ticketId: number }) {
     },
     retry: false,
   });
+  const visitsRef = useRef<HTMLDivElement>(null);
+  const [limitHeight, setLimitHeight] = useState<number>();
+  useLayoutEffect(() => {
+    const list = visitsRef.current;
+    if (!list) return;
+    const measure = () => {
+      const eleventh = list.children[10] as HTMLElement | undefined;
+      setLimitHeight(eleventh ? eleventh.offsetTop - list.offsetTop : undefined);
+    };
+    measure();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    Array.from(list.children).slice(0, 11).forEach(child => observer?.observe(child));
+    return () => observer?.disconnect();
+  }, [q.data]);
   return (
     <section
       className="space-y-3 rounded-xl border p-4"
@@ -34,7 +49,7 @@ export default function TicketGateProof({ ticketId }: { ticketId: number }) {
       ) : !q.data?.visits.length ? (
         <p>{t("gateProof.missing")}</p>
       ) : (
-        q.data.visits.map((v) => (
+        <div ref={visitsRef} className="ticket-gate-crossing-list" style={{ maxHeight: limitHeight }}> {q.data.visits.map((v) => (
           <div key={v.id} className="space-y-2">
             <p>
               {v.siteName} / {v.gateName ?? t("gateProof.notRecorded")}
@@ -76,7 +91,7 @@ export default function TicketGateProof({ ticketId }: { ticketId: number }) {
               ))}
             </div>
           </div>
-        ))
+        ))}</div>
       )}
     </section>
   );

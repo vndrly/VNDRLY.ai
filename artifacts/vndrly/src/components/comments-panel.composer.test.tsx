@@ -1,0 +1,33 @@
+import React from "react";
+import { afterEach, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { CommentsPanel } from "./comments-panel";
+vi.mock("@/hooks/use-auth", () => ({useAuth:()=>({user:{userId:1,role:"vendor"}})}));
+vi.mock("@/hooks/use-toast", () => ({useToast:()=>({toast:vi.fn()})}));
+vi.mock("@/hooks/use-live-connection-status", () => ({useLiveConnectionStatus:()=>"live"}));
+vi.mock("react-i18next",()=>({useTranslation:()=>({t:(key:string)=>key,i18n:{language:"en"}})}));
+afterEach(()=>{cleanup();vi.unstubAllGlobals();});
+it("uploads and posts a document through the internal composer without rendering it as an image",async()=>{
+ const fetcher=vi.fn(async(path: string, init?:RequestInit)=>{
+  if(path.endsWith("request-url"))return Response.json({uploadURL:"https://storage.test/upload",objectPath:"/objects/uploads/document-id"});
+  if(init?.method==="PUT")return new Response(null,{status:200});
+  if(path.endsWith("finalize"))return Response.json({objectPath:"/objects/uploads/document-id"});
+  return Response.json([]);
+ });
+ vi.stubGlobal("fetch",fetcher);
+ const client=new QueryClient({defaultOptions:{queries:{retry:false}}});
+ const view=render(<QueryClientProvider client={client}><CommentsPanel source="ticket" parentId={42}/></QueryClientProvider>);
+ const input=view.container.querySelector('input[type="file"]') as HTMLInputElement;
+ expect(input.hidden).toBe(true);expect(input.accept).toContain(".pdf");
+ const file=new File(["document"],"field report.pdf",{type:"application/pdf"});
+ fireEvent.change(input,{target:{files:[file]}});
+ const link=await screen.findByRole("link",{name:"field report.pdf"});
+ expect(link.getAttribute("href")).toBe("/api/storage/objects/uploads/document-id#file=field%20report.pdf");
+ expect(screen.queryByRole("img",{name:"attachment"})).toBeNull();
+ fireEvent.click(screen.getByTestId("comments-submit"));
+ await waitFor(()=>expect(fetcher.mock.calls.some(([path,init])=>path==="/api/tickets/42/comments"&&init?.method==="POST")).toBe(true));
+ const sent=fetcher.mock.calls.find(([path,init])=>path==="/api/tickets/42/comments"&&init?.method==="POST");
+ expect(JSON.parse(sent![1]!.body as string).attachments).toEqual(["/api/storage/objects/uploads/document-id#file=field%20report.pdf"]);
+ client.clear();
+});

@@ -189,7 +189,7 @@ describe("SDK-backed AskV", () => {
       act(()=>result.current.setPaused(false));
       expect(result.current.asleep).toBe(false);
       await act(async()=>result.current.assistant.send("cancel check in","ios_text",undefined,true));
-      expect(cancel).toHaveBeenCalledOnce();
+      expect(cancel).not.toHaveBeenCalled(); // The successful save already ended this task.
       expect(result.current.checkInReview).toBeNull();
     } finally {unregister();}
   });
@@ -268,7 +268,7 @@ describe("SDK-backed AskV", () => {
       await act(async () => result.current.startConversation(undefined, undefined, { gateFocus: false }));
       const session = fake.sessions[0];
       const { transport, config: audio } = session.options;
-      expect(audio.audio.input.turnDetection.interruptResponse).toBe(false);
+      expect(audio.audio.input.turnDetection).toBeNull();
       const emit = (event: Record<string, unknown>) => act(() => session.emit("transport_event", event));
       emit({ type: "output_audio_buffer.started" });
       expect(result.current.state).toBe("speaking");
@@ -292,10 +292,10 @@ describe("SDK-backed AskV", () => {
     const off=registerGateVoiceForm({read:()=>draft,saved:vi.fn(),open:vi.fn(),fillCheckIn:values=>{draft={...draft,...values};},confirmCheckIn:confirm});
     try {
       const view=render(<AskVVoiceProvider><GateHeaderActions count={0} voiceOnly /></AskVVoiceProvider>);
-      fireEvent.click(view.getByTestId("gate-header-askv")); await flush();
+      fireEvent.click(view.getByTestId("gate-header-askv")); await flush(); await flush();
       const session=fake.sessions[0];
-      fireEvent.click(view.getByTestId("gate-header-askv"));
-      fireEvent.click(view.getByTestId("gate-header-askv"));
+      fireEvent.click(view.getByTestId("gate-header-askv")); await flush();
+      fireEvent.click(view.getByTestId("gate-header-askv")); await flush();
       const commits=session.options.transport.sent.mock.calls.filter((call:any[])=>call[0].type==="input_audio_buffer.commit");
       expect(commits).toHaveLength(1);
       expect(session.close).not.toHaveBeenCalled();
@@ -311,50 +311,51 @@ describe("SDK-backed AskV", () => {
   it("keeps manual capture pending through another item's final transcript and stale empty error", async () => {
     fake.path="/gate";
     const view=render(<AskVVoiceProvider><GateHeaderActions count={0} voiceOnly /></AskVVoiceProvider>);
-    fireEvent.click(view.getByTestId("gate-header-askv")); await flush();
+    fireEvent.click(view.getByTestId("gate-header-askv")); await flush(); await flush();
     const session=fake.sessions[0];
     act(()=>session.emit("transport_event",{type:"input_audio_buffer.committed",item_id:"older"}));
-    fireEvent.click(view.getByTestId("gate-header-askv"));
+    fireEvent.click(view.getByTestId("gate-header-askv")); await flush();
     act(()=>{
       session.emit("transport_event",{type:"conversation.item.input_audio_transcription.completed",item_id:"older",transcript:""});
       session.emit("transport_event",{type:"error",error:{code:"input_audio_buffer_commit_empty",event_id:"stale-request"}});
     });
     expect(session.options.transport.mute).toHaveBeenLastCalledWith(true);
-    fireEvent.click(view.getByTestId("gate-header-askv"));
+    fireEvent.click(view.getByTestId("gate-header-askv")); await flush();
     expect(session.options.transport.sent.mock.calls.filter((call:any[])=>call[0].type==="input_audio_buffer.commit")).toHaveLength(1);
     act(()=>{
       session.emit("transport_event",{type:"input_audio_buffer.committed",item_id:"current"});
       session.emit("transport_event",{type:"conversation.item.input_audio_transcription.completed",item_id:"current",transcript:""});
     });
-    expect(session.options.transport.mute).toHaveBeenLastCalledWith(false);
+    expect(session.options.transport.mute).toHaveBeenLastCalledWith(true);
     expect(session.close).not.toHaveBeenCalled();
   });
   it("recovers an empty manual commit without submitting or closing the microphone", async () => {
     fake.path="/gate";
     const view=render(<AskVVoiceProvider><GateHeaderActions count={0} voiceOnly /></AskVVoiceProvider>);
-    fireEvent.click(view.getByTestId("gate-header-askv")); await flush();
+    fireEvent.click(view.getByTestId("gate-header-askv")); await flush(); await flush();
     const session=fake.sessions[0];
-    fireEvent.click(view.getByTestId("gate-header-askv"));
+    fireEvent.click(view.getByTestId("gate-header-askv")); await flush();
     act(()=>session.emit("transport_event",{type:"error",error:{code:"input_audio_buffer_commit_empty"}}));
     expect(session.close).not.toHaveBeenCalled();
-    expect(session.options.transport.mute).toHaveBeenLastCalledWith(false);
+    expect(session.options.transport.mute).toHaveBeenLastCalledWith(true);
     expect(fake.typedSend).not.toHaveBeenCalled();
-    fireEvent.click(view.getByTestId("gate-header-askv"));
-    expect(session.options.transport.sent.mock.calls.filter((call:any[])=>call[0].type==="input_audio_buffer.commit")).toHaveLength(2);
+    fireEvent.click(view.getByTestId("gate-header-askv")); await flush();
+    expect(session.options.transport.sent.mock.calls.filter((call:any[])=>call[0].type==="input_audio_buffer.commit")).toHaveLength(1);
+    expect(session.options.transport.mute).toHaveBeenLastCalledWith(false);
   });
   it("does not diagnose the intentionally muted manual capture as a broken microphone", async () => {
     vi.useFakeTimers(CLOCK);fake.path="/gate";
     fake.micProgress=vi.fn(async()=>({packetsSent:0,energy:0}));
     try {
       const view=render(<AskVVoiceProvider><GateHeaderActions count={0} voiceOnly /></AskVVoiceProvider>);
-      fireEvent.click(view.getByTestId("gate-header-askv"));await flush();
+      fireEvent.click(view.getByTestId("gate-header-askv")); await flush();await flush();
       const session=fake.sessions[0];
-      fireEvent.click(view.getByTestId("gate-header-askv"));
+      fireEvent.click(view.getByTestId("gate-header-askv")); await flush();
       await later(20_000);
       expect(session.close).not.toHaveBeenCalled();
       expect(fake.sessions).toHaveLength(1);
       act(()=>session.emit("transport_event",{type:"error",error:{code:"input_audio_buffer_commit_empty"}}));
-      expect(session.options.transport.mute).toHaveBeenLastCalledWith(false);
+      expect(session.options.transport.mute).toHaveBeenLastCalledWith(true);
     } finally {vi.useRealTimers();}
   });
   it("closes an expired manual commit so a late Confirm cannot save", async () => {
@@ -457,7 +458,7 @@ describe("SDK-backed AskV", () => {
       await act(async () => result.current.startConversation());
       const session = fake.sessions[0];
       const { config: sessionConfig, transport } = session.options;
-      expect(sessionConfig.audio.input.turnDetection.createResponse).toBe(false);
+      expect(sessionConfig.audio.input.turnDetection).toBeNull();
       const hear = (item_id: string, transcript: string) => act(() => session.emit("transport_event", { type: "conversation.item.input_audio_transcription.completed", item_id, transcript }));
       hear("first", "Check in. First name Jo, last name Perez, company Red Rock, tag WPA321, state Texas");
       hear("ignore", "Submit and tell me who is on site");

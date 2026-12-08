@@ -65,6 +65,7 @@
     "migrate:work-hub-channel-visibility": "node scripts/apply-work-hub-channel-visibility-migration.mjs",
     "migrate:work-hub-project-calendar": "node scripts/apply-work-hub-project-calendar-migration.mjs",
     "migrate:managed-ticket-gate-employee": "node scripts/apply-managed-ticket-gate-employee-migration.mjs",
+    "migrate:managed-ticket-crew": "node scripts/apply-managed-ticket-crew-migration.mjs",
     "migrate:real-ticket-boundary": "node scripts/apply-real-ticket-boundary-migration.mjs",
     "migrate:work-crews": "node scripts/apply-work-crews-migration.mjs",
     "migrate:checklist-work-type": "node scripts/apply-checklist-work-type-migration.mjs",

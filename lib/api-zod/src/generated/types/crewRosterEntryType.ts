@@ -7,6 +7,10 @@
  */
 
 export interface CrewRosterEntryType {
+  /** Managed worker user identity. employeeId is a negative display surrogate, never a vendor_people ID. */
+  managedUserId?: number;
+  /** Identity-qualified employee:<id> or managed:<userId> key. */
+  rosterKey?: string;
   id: number;
   ticketId: number;
   employeeId: number;

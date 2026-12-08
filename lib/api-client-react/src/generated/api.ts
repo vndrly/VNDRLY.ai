@@ -129,6 +129,7 @@ import type {
   ListVendorMarketplaceMatchingDemandParams,
   ListVendorMarketplacePartnerRates200,
   ListVendorMarketplaceServiceAreas200,
+  ManagedCrewAttendance,
   MarketplaceCapability,
   MarketplaceCapabilityInput,
   MarketplaceCapabilityPatch,
@@ -12627,13 +12628,16 @@ export const useAddCrewRosterEntry = <
 /**
  * @summary Remove a crew member from the on-site roster
  */
-export const getRemoveCrewRosterEntryUrl = (id: number, employeeId: number) => {
+export const getRemoveCrewRosterEntryUrl = (
+  id: number,
+  employeeId: number | string,
+) => {
   return `/api/tickets/${id}/crew-roster/${employeeId}`;
 };
 
 export const removeCrewRosterEntry = async (
   id: number,
-  employeeId: number,
+  employeeId: number | string,
   options?: RequestInit,
 ): Promise<void> => {
   return customFetch<void>(getRemoveCrewRosterEntryUrl(id, employeeId), {
@@ -12649,14 +12653,14 @@ export const getRemoveCrewRosterEntryMutationOptions = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof removeCrewRosterEntry>>,
     TError,
-    { id: number; employeeId: number },
+    { id: number; employeeId: number | string },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationOptions<
   Awaited<ReturnType<typeof removeCrewRosterEntry>>,
   TError,
-  { id: number; employeeId: number },
+  { id: number; employeeId: number | string },
   TContext
 > => {
   const mutationKey = ["removeCrewRosterEntry"];
@@ -12670,7 +12674,7 @@ export const getRemoveCrewRosterEntryMutationOptions = <
 
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof removeCrewRosterEntry>>,
-    { id: number; employeeId: number }
+    { id: number; employeeId: number | string }
   > = (props) => {
     const { id, employeeId } = props ?? {};
 
@@ -12696,18 +12700,110 @@ export const useRemoveCrewRosterEntry = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof removeCrewRosterEntry>>,
     TError,
-    { id: number; employeeId: number },
+    { id: number; employeeId: number | string },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationResult<
   Awaited<ReturnType<typeof removeCrewRosterEntry>>,
   TError,
-  { id: number; employeeId: number },
+  { id: number; employeeId: number | string },
   TContext
 > => {
   return useMutation(getRemoveCrewRosterEntryMutationOptions(options));
 };
+
+/**
+ * @summary Read actual managed Gate duty explicitly linked to this ticket; never creates payroll hours
+ */
+export const getGetManagedCrewAttendanceUrl = (id: number) => {
+  return `/api/tickets/${id}/managed-crew-attendance`;
+};
+
+export const getManagedCrewAttendance = async (
+  id: number,
+  options?: RequestInit,
+): Promise<ManagedCrewAttendance[]> => {
+  return customFetch<ManagedCrewAttendance[]>(
+    getGetManagedCrewAttendanceUrl(id),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getGetManagedCrewAttendanceQueryKey = (id: number) => {
+  return [`/api/tickets/${id}/managed-crew-attendance`] as const;
+};
+
+export const getGetManagedCrewAttendanceQueryOptions = <
+  TData = Awaited<ReturnType<typeof getManagedCrewAttendance>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getManagedCrewAttendance>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetManagedCrewAttendanceQueryKey(id);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getManagedCrewAttendance>>
+  > = ({ signal }) =>
+    getManagedCrewAttendance(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getManagedCrewAttendance>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetManagedCrewAttendanceQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getManagedCrewAttendance>>
+>;
+export type GetManagedCrewAttendanceQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Read actual managed Gate duty explicitly linked to this ticket; never creates payroll hours
+ */
+
+export function useGetManagedCrewAttendance<
+  TData = Awaited<ReturnType<typeof getManagedCrewAttendance>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getManagedCrewAttendance>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetManagedCrewAttendanceQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary List all crew check-in sessions for a ticket

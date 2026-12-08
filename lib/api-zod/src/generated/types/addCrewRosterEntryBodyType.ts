@@ -6,6 +6,9 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export interface AddCrewRosterEntryBodyType {
-  employeeId: number;
-}
+export type AddCrewRosterEntryBodyType = unknown & {
+  /** @minimum 1 */
+  employeeId?: number;
+  /** @minimum 1 */
+  managedUserId?: number;
+};

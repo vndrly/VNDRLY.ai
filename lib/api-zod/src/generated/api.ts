@@ -9204,6 +9204,16 @@ export const GetCrewRosterParams = zod.object({
 });
 
 export const GetCrewRosterResponseItem = zod.object({
+  managedUserId: zod
+    .number()
+    .optional()
+    .describe(
+      "Managed worker user identity. employeeId is a negative display surrogate, never a vendor_people ID.",
+    ),
+  rosterKey: zod
+    .string()
+    .optional()
+    .describe("Identity-qualified employee:<id> or managed:<userId> key."),
   id: zod.number(),
   ticketId: zod.number(),
   employeeId: zod.number(),
@@ -9221,17 +9231,54 @@ export const AddCrewRosterEntryParams = zod.object({
   id: zod.coerce.number(),
 });
 
-export const AddCrewRosterEntryBody = zod.object({
-  employeeId: zod.number(),
-});
+export const AddCrewRosterEntryBody = zod
+  .union([zod.unknown(), zod.unknown()])
+  .and(
+    zod.object({
+      employeeId: zod.number().min(1).optional(),
+      managedUserId: zod.number().min(1).optional(),
+    }),
+  );
 
 /**
  * @summary Remove a crew member from the on-site roster
  */
+
+export const removeCrewRosterEntryPathEmployeeIdTwoRegExp = new RegExp(
+  "^managed:[1-9][0-9]\*$",
+);
+
 export const RemoveCrewRosterEntryParams = zod.object({
   id: zod.coerce.number(),
-  employeeId: zod.coerce.number(),
+  employeeId: zod.union([
+    zod.coerce.number().min(1),
+    zod.coerce.string().regex(removeCrewRosterEntryPathEmployeeIdTwoRegExp),
+  ]),
 });
+
+/**
+ * @summary Read actual managed Gate duty explicitly linked to this ticket; never creates payroll hours
+ */
+export const GetManagedCrewAttendanceParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetManagedCrewAttendanceResponseItem = zod.object({
+  id: zod.string().uuid(),
+  ticketId: zod.number(),
+  employeeId: zod
+    .number()
+    .describe("Negative display surrogate; never a vendor_people ID"),
+  managedUserId: zod.number(),
+  employeeName: zod.string(),
+  checkInAt: zod.coerce.date(),
+  checkOutAt: zod.coerce.date().nullish(),
+  source: zod.enum(["gate_duty"]),
+  readOnly: zod.literal(true),
+});
+export const GetManagedCrewAttendanceResponse = zod.array(
+  GetManagedCrewAttendanceResponseItem,
+);
 
 /**
  * @summary List all crew check-in sessions for a ticket

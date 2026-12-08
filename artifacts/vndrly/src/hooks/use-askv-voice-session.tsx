@@ -23,6 +23,8 @@ interface AskVVoiceSessionValue {
   setPanelOpen?: (open: boolean) => void;
   startConversation: (seed?: string, path?: string) => Promise<void>;
   closePanel: () => void; stop: () => void; setMuted: (muted: boolean) => void; sendText: (text: string) => Promise<void>;
+  recording: boolean;
+  toggleRecording: () => Promise<void>;
   finishUtterance?: () => Promise<boolean>;
   finishingUtterance?: boolean;
 }
@@ -38,6 +40,9 @@ export function AskVVoiceProvider({ children }: { children: ReactNode }) {
   const userId = user?.userId ?? null;
   const [muted, setMutedState] = useState(() => userId != null && readAskVMuted(userId));
   const acrossVndrly = true;
+  const [recording, setRecording] = useState(false);
+  const recordingRef = useRef(false);
+  const toggleQueue = useRef<Promise<void>>(Promise.resolve());
   const [panelOpen, setPanelOpen] = useState(false);
   const availability = useMemo(currentBrowserVoiceAvailability, []);
   const base = useAssistant({ pageContext: { path: location }, liveUpdates: panelOpen });
@@ -102,7 +107,7 @@ export function AskVVoiceProvider({ children }: { children: ReactNode }) {
     if (now.userId == null || now.muted || document.visibilityState === "hidden") return;
     await voiceRef.current.startConversation(seed, path ?? now.location);
   }, []);
-  const stop = useCallback(() => { metadata.current = {}; voiceRef.current.stop(); }, []);
+  const stop = useCallback(() => { recordingRef.current = false; setRecording(false); metadata.current = {}; voiceRef.current.stop(); }, []);
   const closePanel = useCallback(() => { if (!current.current.acrossVndrly) stop(); }, [stop]);
   const setMuted = useCallback((next: boolean) => {
     current.current.muted = next; setMutedState(next);
@@ -118,6 +123,23 @@ export function AskVVoiceProvider({ children }: { children: ReactNode }) {
     if (voiceRef.current.sendText(text)) return;
     await baseRef.current.send(text);
   }, []);
+  const toggleRecording = useCallback(() => {
+    const toggle = async () => {
+      if (recordingRef.current) {
+        recordingRef.current = false; setRecording(false);
+        await voiceRef.current.finishUtterance();
+      } else {
+        current.current.muted = false; setMutedState(false);
+        if (current.current.userId != null) writeAskVMuted(current.current.userId, false);
+        await startConversation();
+        if (!["error", "stopped"].includes(voiceRef.current.state)) { recordingRef.current = true; setRecording(true); }
+      }
+    };
+    const next = toggleQueue.current.then(toggle, toggle);
+    toggleQueue.current = next.catch(() => undefined);
+    return next;
+  }, [startConversation]);
+  useEffect(() => { if (voice.asleep || voice.paused || voice.state === "error" || voice.state === "stopped") { recordingRef.current = false; setRecording(false); } }, [voice.asleep, voice.paused, voice.state]);
   const binding = voiceContextBinding(base.getApplicationContext());
   const previousBinding = useRef(binding);
   useEffect(() => {
@@ -148,9 +170,9 @@ export function AskVVoiceProvider({ children }: { children: ReactNode }) {
   }, activeTool: voice.activeTool ?? base.activeTool,
     startNew: () => { stop(); messages.current.clear(); base.startNew(); }, clear: async () => { stop(); messages.current.clear(); await base.clear(); } };
   const value: AskVVoiceSessionValue = { state: muted ? "muted" : voice.state, error: voice.error, greeting: null, muted, acrossVndrly, focusMode: voice.focusMode, paused: voice.paused, asleep: voice.asleep, setPaused: voice.setPaused,
-    wakeSupported: false, wakeReady: false, availabilityStatus: availability.status, assistant, setPanelOpen, startConversation, closePanel, stop, setMuted, sendText,
+    recording, toggleRecording, wakeSupported: false, wakeReady: false, availabilityStatus: availability.status, assistant, setPanelOpen, startConversation, closePanel, stop, setMuted, sendText,
     finishUtterance: () => voiceRef.current.finishUtterance(), finishingUtterance: voice.finishingUtterance };
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
-const fallback: AskVVoiceSessionValue = { state: "stopped", error: null, greeting: null, muted: false, acrossVndrly: false, wakeSupported: false, wakeReady: false, availabilityStatus: "available", startConversation: async () => {}, stop: () => {}, closePanel: () => {}, setMuted: () => {}, sendText: async () => {} };
+const fallback: AskVVoiceSessionValue = { recording: false, toggleRecording: async () => {}, state: "stopped", error: null, greeting: null, muted: false, acrossVndrly: false, wakeSupported: false, wakeReady: false, availabilityStatus: "available", startConversation: async () => {}, stop: () => {}, closePanel: () => {}, setMuted: () => {}, sendText: async () => {} };
 export function useAskVVoiceSession(): AskVVoiceSessionValue { return useContext(Context) ?? fallback; }

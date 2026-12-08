@@ -191,6 +191,8 @@ export * from "./listVendorMarketplaceMatchingDemand200";
 export * from "./listVendorMarketplaceMatchingDemandParamsType";
 export * from "./listVendorMarketplacePartnerRates200";
 export * from "./listVendorMarketplaceServiceAreas200";
+export * from "./managedCrewAttendanceType";
+export * from "./managedCrewAttendanceTypeSource";
 export * from "./marketplaceAvailabilityWeightType";
 export * from "./marketplaceCapabilityInputType";
 export * from "./marketplaceCapabilityPatchType";

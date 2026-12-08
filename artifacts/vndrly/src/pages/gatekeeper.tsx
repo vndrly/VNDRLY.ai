@@ -1,3 +1,5 @@
+import AskVStatusIndicator from "@/components/askv-status-indicator";
+import { useAskVVoiceSession } from "@/hooks/use-askv-voice-session";
 import { isPendingInnerArrival } from "@workspace/gate-booth";
 import { useGateOperatingContext } from "@/hooks/use-gate-operating-context";
 import { gateActivityEventKey, gateActivityVisits, gateVisitMatchesSearch } from "@/lib/gate-activity-visits";
@@ -276,6 +278,7 @@ function GatekeeperWorkspace() {
   const iosGate = new URLSearchParams(window.location.search).get("gateDevice") === "ios";
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
+  const sharedVoice = useAskVVoiceSession();
   const operatingContext=useGateOperatingContext();
   const brand = useBrand();
   const activityCardRef = useRef<HTMLDivElement>(null);
@@ -903,105 +906,12 @@ function GatekeeperWorkspace() {
   };
 
   useEffect(() => {
-    let disposed = false;
-    let processing = false;
-    const win = window as typeof window & {
-      SpeechRecognition?: new () => GateSpeechRecognition;
-      webkitSpeechRecognition?: new () => GateSpeechRecognition;
-    };
-    const publishListening = (listening: boolean) => {
-      if (!disposed) {
-        setVoiceListening(listening);
-      }
-      setGateVoiceListening(listening);
-    };
-    const reportVoiceError = (code: string) => {
-      if (disposed) return;
-      const key = code === "not-allowed"
-        ? "gatekeeper.voicePermissionDenied"
-        : code === "unavailable" || code === "service-not-allowed" || code === "audio-capture" || code === "start-failed"
-          ? "gatekeeper.voiceUnavailable"
-          : "gatekeeper.voiceNotUnderstood";
-      setError(translateRef.current(key));
-    };
-    const supportsRecording = Boolean(navigator.mediaDevices?.getUserMedia) && typeof MediaRecorder !== "undefined";
-    const session: {
-      dispose: () => void | Promise<void>;
-      isListening: () => boolean;
-      toggle: () => void | Promise<void>;
-    } = supportsRecording
-      ? createGateAudioSession({
-          getStream: () => navigator.mediaDevices.getUserMedia({ audio: true }),
-          createRecorder: (stream, mimeType) => new MediaRecorder(
-            stream as MediaStream,
-            mimeType ? { mimeType } : undefined,
-          ) as unknown as GateAudioRecorder,
-          mimeType: pickGateRecordingMimeType(),
-          onAudio: async (audio) => {
-            processing = true;
-            if (!disposed) setVoiceTranscribing(true);
-            try {
-              const transcript = await transcribeAskVRecording(audio);
-              if (disposed) return;
-              if (!transcript) {
-                setError(translateRef.current("gatekeeper.voiceNotUnderstood"));
-                return;
-              }
-              processVoiceTranscriptRef.current(
-                transcript,
-                gateAskVCaptureContextEpochRef.current,
-                `capture:${gateVoiceCaptureIdRef.current}`,
-              );
-            } catch (reason) {
-              if (disposed) return;
-              const code = reason instanceof Error ? reason.message : "";
-              setError(translateRef.current(
-                code === "assistant.transcribe_unavailable"
-                  ? "gatekeeper.voiceUnavailable"
-                  : "gatekeeper.voiceNotUnderstood",
-              ));
-            } finally {
-              processing = false;
-              if (!disposed) setVoiceTranscribing(false);
-            }
-          },
-          onListeningChange: publishListening,
-          onError: reportVoiceError,
-        })
-      : createGateSpeechSession({
-          createRecognition: () => {
-            const Recognition = win.SpeechRecognition ?? win.webkitSpeechRecognition;
-            return Recognition ? new Recognition() : null;
-          },
-          onTranscript: (transcript, deliveryId) =>
-            processVoiceTranscriptRef.current(
-              transcript,
-              gateAskVContextEpochRef.current,
-              `recognition:${deliveryId}`,
-            ),
-          onListeningChange: publishListening,
-          onError: reportVoiceError,
-        });
-    const launch = () => {
-      if (processing) return;
-      setError(null);
-      if (!session.isListening()) {
-        gateAskVCaptureContextEpochRef.current = gateAskVContextEpochRef.current;
-        gateVoiceCaptureIdRef.current += 1;
-      }
-      void session.toggle();
-    };
+    const launch = () => { void sharedVoice.toggleRecording(); };
     const unsubscribe = subscribeGateVoiceEntry(launch);
-    if (consumePendingGateVoiceEntry()) {
-      window.setTimeout(launch, 50);
-    }
-    return () => {
-      disposed = true;
-      unsubscribe();
-      void session.dispose();
-      setGateVoiceListening(false);
-    };
-  }, []);
+    if (consumePendingGateVoiceEntry()) launch();
+    return unsubscribe;
+  }, [sharedVoice.toggleRecording]);
+  useEffect(() => { setVoiceListening(sharedVoice.recording); setGateVoiceListening(sharedVoice.recording); }, [sharedVoice.recording]);
 
   const hosts = useMemo(() => {
     if (!site.data) return [];
@@ -1937,10 +1847,7 @@ function GatekeeperWorkspace() {
                   <RefreshCw size={16} aria-hidden="true" />
                 </button>
                 {fullscreenControl}
-                <button type="button" className="gate-history-filter" onClick={() => void checkIn()} disabled={busy || !site.data || !canRecord}
-                  data-testid="button-gate-check-in" data-guidance-id="save-check-in">
-                  {busy ? t("gatekeeper.working") : t("gatekeeper.checkInVisitor")}
-                </button>
+                <AskVStatusIndicator />
               </div>
             </div>
           </CardHeader>
@@ -2257,6 +2164,7 @@ function GatekeeperWorkspace() {
               capture="environment"
               onChange={(e) => void capture(e.target.files?.[0], "vehicle")}
             />
+            <button type="button" className="vendor-mini-card-button" onClick={() => void checkIn()} disabled={busy || !site.data || !canRecord} data-testid="button-gate-check-in" data-guidance-id="save-check-in">{busy ? t("gatekeeper.working") : t("gatekeeper.checkInVisitor")}</button>
           </CardContent>
         </Card>
         </div>
@@ -2312,6 +2220,7 @@ function GatekeeperWorkspace() {
                 title={visitSearchLabel} onClick={() => setLogSearchOpen(current => !current)}>
                 <Search size={16} aria-hidden="true" />
               </button>}
+              <AskVStatusIndicator />
             </div>
             {!iosGate && logSearchOpen && <div className="gate-presence-search">
               <BrandedInput type="search" autoFocus value={onSiteSearch} onChange={event => {

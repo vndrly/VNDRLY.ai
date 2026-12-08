@@ -73,6 +73,13 @@ button.workday-status-text { font-weight: 700 !important; }
   justify-content: center;
   padding: 0;
 }
+.askv-logo-vocoder { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+.askv-logo-vocoder svg { width:100%; height:100%; }
+[data-testid="askv-top-conversation"] { display:flex; align-items:center; flex-wrap:wrap; gap:4px 10px; border:0; padding:0; max-height:100px; overflow:auto; background:transparent !important; }
+[data-testid="askv-top-reply"] { flex:1; min-width:0; font:13px/20px "Segoe UI",sans-serif; }
+[data-testid="askv-top-reply"] p { margin:0; }
+.askv-four-line-dialogue { flex:1; min-width:0; max-height:80px; overflow:auto; font:13px/20px "Segoe UI",sans-serif; scrollbar-width:thin; }
+.askv-four-line-dialogue p { margin:0; }
 .askv-pane-brand-toggle[data-placement=top-strip] { display: flex; color: var(--brand-primary); }
 /* The speech-bubble body sits above the center of the artwork, which includes the tail. */
 .askv-pane-brand-toggle[data-placement=top-strip] .workday-switch-track {

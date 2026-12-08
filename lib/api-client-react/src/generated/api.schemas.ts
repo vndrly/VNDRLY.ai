@@ -3535,7 +3535,31 @@ export interface CrewSession {
   correctedReason?: string | null;
 }
 
+export type ManagedCrewAttendanceSource =
+  (typeof ManagedCrewAttendanceSource)[keyof typeof ManagedCrewAttendanceSource];
+
+export const ManagedCrewAttendanceSource = {
+  gate_duty: "gate_duty",
+} as const;
+
+export interface ManagedCrewAttendance {
+  id: string;
+  ticketId: number;
+  /** Negative display surrogate; never a vendor_people ID */
+  employeeId: number;
+  managedUserId: number;
+  employeeName: string;
+  checkInAt: string;
+  checkOutAt?: string | null;
+  source: ManagedCrewAttendanceSource;
+  readOnly: boolean;
+}
+
 export interface CrewRosterEntry {
+  /** Managed worker user identity. employeeId is a negative display surrogate, never a vendor_people ID. */
+  managedUserId?: number;
+  /** Identity-qualified employee:<id> or managed:<userId> key. */
+  rosterKey?: string;
   id: number;
   ticketId: number;
   employeeId: number;
@@ -3545,9 +3569,12 @@ export interface CrewRosterEntry {
   addedByUserId?: number | null;
 }
 
-export interface AddCrewRosterEntryBody {
-  employeeId: number;
-}
+export type AddCrewRosterEntryBody = unknown & {
+  /** @minimum 1 */
+  employeeId?: number;
+  /** @minimum 1 */
+  managedUserId?: number;
+};
 
 export interface CorrectCrewSessionBody {
   reason: string;

@@ -1,3 +1,4 @@
+import AskVPttButton from "@/components/AskVPttButton";
 import { ModalPressable as Pressable, ModalTextInput as TextInput } from "@/components/ModalDraft";
 import { pageBack } from "@/lib/page-back";
 import { SCREEN_TOP_GAP } from "@/lib/screen-insets";
@@ -6,7 +7,6 @@ import WorkdayControls from "@/components/WorkdayControls";
 import { iosPageLayout } from "@/lib/ios-page-layout";
 import { readGateAreaTraffic, recordGateMovement } from "@/lib/gate-traffic";
 import GateAreaTraffic from "@/components/GateAreaTraffic";
-import GateVoiceControl from "@/components/gate/GateVoiceControl";
 import { useGateHeaderActions } from "@/components/gate/GateHeaderActions";
 import { useAskVVoiceSession } from "@/hooks/use-askv-voice-session";
 import GatePageNextSteps, { type GatePageWorkflow } from "@/components/gate/GatePageNextSteps";
@@ -382,7 +382,7 @@ function GatekeeperWorkspace() {
   const [activeNameField, setActiveNameField] =
     useState<DriverNameField | null>(null);
   const [voiceListening, setVoiceListening] = useState(false);
-  const voiceHeldRef = useRef(false);
+
   const [voiceTranscribing, setVoiceTranscribing] = useState(false);
   const [voiceCheckInPending, setVoiceCheckInPending] = useState(false);
   const [voiceCheckoutMatches, setVoiceCheckoutMatches] = useState<
@@ -741,148 +741,6 @@ function GatekeeperWorkspace() {
       setDuration(String(visit.expectedDurationMinutes));
     setActiveNameField(null);
   };
-
-  const finishGateVoiceEntry = async () => {
-    const recorder = voiceRecorderRef.current;
-    voiceRecorderRef.current = null;
-    if (voiceMountedRef.current) setVoiceListening(false);
-    setGateVoiceListening(false);
-    if (!recorder) return;
-    try {
-      const { uri, durationSeconds } = await recorder.stop();
-      if (durationSeconds < 0.4) return;
-      if (voiceMountedRef.current) setVoiceTranscribing(true);
-      const transcript = await transcribeAskVRecording(uri);
-      if (!voiceMountedRef.current) return;
-      if (gateSaveInFlightRef.current) return;
-      const context = { path: "/mobile/gate", gateDraft: readGateVoiceDraft() };
-      if (gateDictation.current.hear(context, transcript)) return;
-      const speech = interpretGateSpeech(transcript);
-      if (speech.reset) resetForm();
-      if (speech.action === "cancel") return;
-      const command = parseGateVoiceCommand(transcript);
-      if (command.intent !== "check-out") {
-        gateDictation.current.hear(context, `check in ${speech.text}`);
-        return;
-      }
-      const fill = command.fill;
-      if (!Object.keys(fill).length && !speech.submit) {
-        if (voiceMountedRef.current)
-          Alert.alert(t("visitor.error"), t("gatekeeper.voiceNotUnderstood"));
-        return;
-      }
-      if (fill.firstName) setFirstName(fill.firstName);
-      if (fill.lastName) setLastName(fill.lastName);
-      if (fill.company) setCompany(fill.company);
-      const automatedPlate = reconcileAutomatedPlateUpdate({
-        currentPlate: draftRef.current.vehiclePlate,
-        currentState: draftRef.current.plateState,
-        automatedPlate: fill.vehiclePlate,
-        automatedState: fill.plateState,
-      });
-      setVehiclePlate(automatedPlate.vehiclePlate ?? "");
-      setPlateState(automatedPlate.plateState);
-      draftRef.current = {
-        ...draftRef.current,
-        ...fill,
-        vehiclePlate: automatedPlate.vehiclePlate ?? "",
-        plateState: automatedPlate.plateState,
-      };
-      setPlateStateError(null);
-      setOcrStateNotice(null);
-      if (fill.purpose) setPurpose(fill.purpose);
-      if (fill.notes) setNotes(fill.notes);
-      if (fill.duration) setDuration(fill.duration);
-      plateAutoFillRef.current = null;
-      setActiveNameField(null);
-      const matches = matchGateCheckoutVisits(
-        (activeVisits.data ?? []).filter(visit => selectedSiteId == null || visit.siteLocationId === selectedSiteId),
-        { ...draftRef.current, plateState: draftRef.current.plateState ?? undefined },
-      );
-      setVoiceCheckInPending(false);
-      setVoiceCheckoutMatches(matches);
-      if (!matches.length && voiceMountedRef.current)
-        Alert.alert(t("visitor.error"), t("gatekeeper.voiceNoCheckoutMatch"));
-      if (speech.submit && matches.length === 1) await checkoutVoiceRef.current(matches[0].id);
-    } catch (error) {
-      if (voiceMountedRef.current) {
-        Alert.alert(
-          t("visitor.error"),
-          error instanceof PttMicPermissionError
-            ? t("foremanHome.pttMicDeniedBody")
-            : t("gatekeeper.voiceNotUnderstood"),
-        );
-      }
-    } finally {
-      if (voiceMountedRef.current) setVoiceTranscribing(false);
-      await recorder.dispose();
-    }
-  };
-
-  const startGateVoiceEntry = async () => {
-    if (voiceRecorderRef.current) return;
-    let recorder: PttRecorder | null = null;
-    try {
-      recorder = await createPttRecorder();
-      if (!voiceMountedRef.current) {
-        await recorder.dispose();
-        return;
-      }
-      voiceRecorderRef.current = recorder;
-      await recorder.start();
-      if (!voiceMountedRef.current || voiceRecorderRef.current !== recorder) {
-        await recorder.dispose();
-        return;
-      }
-      setVoiceListening(true);
-      setGateVoiceListening(true);
-    } catch (error) {
-      if (voiceRecorderRef.current === recorder)
-        voiceRecorderRef.current = null;
-      setGateVoiceListening(false);
-      await recorder?.dispose();
-      if (voiceMountedRef.current) {
-        setVoiceListening(false);
-        Alert.alert(
-          t("visitor.error"),
-          error instanceof PttMicPermissionError
-            ? t("foremanHome.pttMicDeniedBody")
-            : t("gatekeeper.voiceNotUnderstood"),
-        );
-      }
-    }
-  };
-
-  voiceToggleRef.current = async () => {
-    if (voiceRecorderRef.current) await finishGateVoiceEntry();
-    else await startGateVoiceEntry();
-  };
-
-  // Serialize release behind microphone permission/preparation so a short hold
-  // cannot leave the recorder running after the finger has lifted.
-  const beginGatePtt = () => {
-    if (busy || voiceTranscribing || voiceHeldRef.current) return;
-    voiceHeldRef.current = true;
-    const start = async () => {
-      if (voiceHeldRef.current) await startGateVoiceEntry();
-    };
-    voiceOperationRef.current = voiceOperationRef.current.then(start, start);
-  };
-  const endGatePtt = () => {
-    voiceHeldRef.current = false;
-    voiceOperationRef.current = voiceOperationRef.current.then(finishGateVoiceEntry, finishGateVoiceEntry);
-  };
-
-  useEffect(() => {
-    if (isAskVNaturalVoiceEnabled()) return;
-    return subscribeGateVoiceEntry(() => {
-      const toggle = () => voiceToggleRef.current();
-      voiceOperationRef.current = voiceOperationRef.current.then(
-        toggle,
-        toggle,
-      );
-    });
-  }, []);
 
   useEffect(() => {
     voiceMountedRef.current = true;
@@ -1898,7 +1756,6 @@ function GatekeeperWorkspace() {
                 </Text>
               </WorkHubMiniCardButton>
             ) : null}
-            {isAskVNaturalVoiceEnabled() ? null : <GateVoiceControl />}
           </View>
           {(() => {
             const gateSelector = (
@@ -1958,32 +1815,7 @@ function GatekeeperWorkspace() {
                   <Feather name="refresh-cw" size={16} color={colors.foreground} />
                 </TouchableOpacity>
                 {fullscreenControl}
-                {iosPageLayout ? <Pressable
-                  testID="gate-entry-ptt"
-                  accessibilityRole="button"
-                  accessibilityLabel={c("Push to talk", "Pulsar para hablar")}
-                  accessibilityHint={c("Hold to speak, release to send", "Mantén pulsado para hablar y suelta para enviar")}
-                  accessibilityState={{ disabled: busy || voiceTranscribing, busy: voiceTranscribing }}
-                  disabled={busy || voiceTranscribing}
-                  onPressIn={beginGatePtt}
-                  onPressOut={endGatePtt}
-                  style={[styles.entryPtt, { borderColor: colors.primary, backgroundColor: voiceListening ? colors.primary : colors.card }]}
-                >
-                  <Feather name="mic" size={20} color={voiceListening ? "#fff" : colors.primary} />
-                  <Text style={{ color: colors.foreground, fontSize: 12, fontWeight: "600" }}>
-                    {voiceTranscribing ? c("Working…", "Trabajando…") : voiceListening ? c("Release to send", "Soltar para enviar") : c("PTT", "PTT")}
-                  </Text>
-                </Pressable> : <WorkHubMiniCardButton
-                  testID="check-in-btn"
-                  onPress={() => void onCheckIn()}
-                  disabled={
-                    busy ||
-                    !ctxQuery.data ||
-                    !operatingContext.canOperate(selectedSiteId, selectedGate?.id)
-                  }
-                >
-                  {busy ? c("Working…", "Trabajando…") : c("Start Check-in", "Iniciar registro")}
-                </WorkHubMiniCardButton>}
+                <AskVPttButton testID="gate-entry-ptt" />
               </View>
             </View>
             {entryError ? (
@@ -2395,6 +2227,7 @@ function GatekeeperWorkspace() {
                 style={styles.panelIcon} onPress={() => setLogSearchOpen(open => !open)}>
                 <Feather name="search" size={16} color={colors.foreground} />
               </TouchableOpacity>
+              <AskVPttButton testID="gate-log-ptt" />
               </View>
             </View>
             {checkoutError ? <Text testID="gate-checkout-error" accessibilityRole="alert" style={[styles.error, { color: colors.destructive }]}>{checkoutError}</Text> : null}

@@ -1,6 +1,5 @@
 import { TicketDateInput } from "@/components/ticket-date-input";
 import { PHONE_INTAKE_ENABLED } from "@workspace/ticket-status-meta";
-import {credentialMatchText} from "@/hooks/use-eligible-vendor-field-employees";
 import TicketGateProof from "@/components/ticket-gate-proof";
 import PageHistoryLink from "@/components/page-history-link";
 import { ContentCardHeader } from "@/components/ui/card";
@@ -8,6 +7,7 @@ import { ContentCardHeader } from "@/components/ui/card";
 import { useSubmittedProof, TicketSubmittedProof } from "@/components/ticket-submitted-proof";
 import { TicketFieldActions } from "@/components/ticket-field-actions";
 import TicketLaborFinalization from "@/components/ticket-labor-finalization";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuCheckboxItem } from "@/components/ui/dropdown-menu";
 import { TicketMiniCardButton as PngPillButton } from "@/components/ticket-mini-card-button";
 import { TicketVoiceEntry } from "@/components/ticket-voice-entry";
 import type { TicketTransition } from "@workspace/api-client-react";
@@ -678,6 +678,7 @@ export default function TicketDetail({ id }: { id: number }) {
     eligibleForemen: vendorFieldEmployees,
     fieldEmployees: ticketVendorFieldEmployeesRaw,
     onClear: () => setEditFieldEmployeeId("none"),
+    getId: fe => fe.managedUserId ? `managed:${fe.managedUserId}` : String(fe.id),
   });
 
   const invalidate = () => {
@@ -1371,7 +1372,6 @@ export default function TicketDetail({ id }: { id: number }) {
       className={`ticket-detail-surfaces space-y-6 relative ${isNudgeFlashing ? "nudge-flash-page" : ""}`}
       data-testid="ticket-detail-page"
     >
-      <TicketLaborFinalization ticketId={id} updatedAt={String(ticket.updatedAt)} canFinalize={(ticket as typeof ticket & { viewerCanFinalizeLabor?: boolean }).viewerCanFinalizeLabor === true} onSaved={invalidate} />
       <TicketVoiceEntry
         key={`${id}:${user?.userId}:${user?.activeMembershipId}`}
         actorIdentity={JSON.stringify([user?.userId,user?.activeMembershipId,user?.vendorId,user?.partnerId])}
@@ -1391,7 +1391,7 @@ export default function TicketDetail({ id }: { id: number }) {
         <PageHistoryLink href="/tickets" className="group inline-flex items-center gap-2" aria-label={t("ticketDetail.backAlt")} data-testid="button-back"><SphereBackButton size={40} /></PageHistoryLink>
         <div>
           <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-lg font-bold" data-testid="text-ticket-id">{formatTicketTrackingNumber(ticket.id)}</h1>
+            <h1 className="text-lg font-bold" data-testid="text-ticket-id">Ticket# {formatTicketTrackingNumber(ticket.id)}</h1>
             {/* Task #661 â€” small SSE health pill so the dispatcher
                 knows whether the live ticket feed is connected. Sits
                 inline with the ticket id; doesn't shift layout
@@ -1452,7 +1452,10 @@ export default function TicketDetail({ id }: { id: number }) {
       </div>
 
       <Card className="mb-6">
-        <ContentCardHeader title="Ticket status" spanish="Estado del ticket" />
+        <CardHeader className="ticket-status-heading">
+          <CardTitle>{i18n.language.startsWith("es") ? "Estado del ticket" : "Ticket status"}</CardTitle>
+          <TicketLaborFinalization ticketId={id} updatedAt={String(ticket.updatedAt)} canFinalize={(ticket as typeof ticket & { viewerCanFinalizeLabor?: boolean }).viewerCanFinalizeLabor === true} onSaved={invalidate} />
+        </CardHeader>
         <CardContent className="py-5">
           <TicketStatusStepper status={ticket.status} />
           {ticket.lifecycleState ? (
@@ -1742,7 +1745,7 @@ export default function TicketDetail({ id }: { id: number }) {
                       <SelectItem value="none">{t("tickets.unassigned", { defaultValue: "Unassigned" })}</SelectItem>
                       {vendorFieldEmployees.length > 0 ? (
                         vendorFieldEmployees.map((fe) => (
-                          <SelectItem key={fe.managedUserId ? `managed:${fe.managedUserId}` : fe.id} value={fe.managedUserId ? `managed:${fe.managedUserId}` : String(fe.id)}>{fe.firstName} {fe.lastName}{credentialMatchText(fe, i18n.language.startsWith("es")) && ` — ${credentialMatchText(fe, i18n.language.startsWith("es"))}`}</SelectItem>
+                          <SelectItem key={fe.managedUserId ? `managed:${fe.managedUserId}` : fe.id} value={fe.managedUserId ? `managed:${fe.managedUserId}` : String(fe.id)}>{fe.firstName} {fe.lastName}</SelectItem>
                         ))
                       ) : (
                         <div
@@ -1879,12 +1882,6 @@ export default function TicketDetail({ id }: { id: number }) {
               </div>
             ))}
           </div>
-          {proofPacket.missingEvidence.length > 0 && (
-            <p className="text-sm text-amber-700" data-testid="ticket-proof-packet-missing">
-              {t("ticketDetail.proofPacketMissing", { defaultValue: "Missing" })}:{" "}
-              {proofPacket.missingEvidence.join(", ")}
-            </p>
-          )}
           <div className="ticket-proof-records space-y-3">
             <TicketSubmittedProof history={submittedProof.data} onRevisionChange={setReviewedRevision} />
             {submittedProof.isError && <p role="alert">Unable to load submitted proof. Reload before reviewing.</p>}
@@ -2171,42 +2168,28 @@ export default function TicketDetail({ id }: { id: number }) {
                 is sent to the server when the user clicks Export so the
                 CSV mirrors what the screen is showing. */}
             <div className="flex flex-wrap items-center gap-2 mb-3" data-testid="audit-trail-filters">
-              <span className="text-xs font-semibold text-muted-foreground">
-                {t("ticketDetail.auditFilterKindLabel")}
-              </span>
-              {AUDIT_KIND_FILTERS.map((k) => {
-                const active = auditKindFilter.includes(k);
-                return (
-                  <button
-                    key={k}
-                    type="button"
-                    onClick={() => toggleAuditKind(k)}
-                    data-testid={`chip-audit-kind-${k}`}
-                    className="vendor-mini-card-button ticket-mini-card-button"
-                    aria-pressed={active}
-                  >
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild><PillButton data-testid="audit-kind-filter" aria-label={t("ticketDetail.auditFilterKindLabel")}>
+                  {t("ticketDetail.auditFilterKindLabel")} {auditKindFilter.length > 0 ? `(${auditKindFilter.length})` : ""}<span aria-hidden="true">▾</span>
+                </PillButton></DropdownMenuTrigger>
+                <DropdownMenuContent className="ticket-audit-menu" align="start">
+                  {AUDIT_KIND_FILTERS.map(k => <DropdownMenuCheckboxItem key={k} data-testid={`chip-audit-kind-${k}`}
+                    checked={auditKindFilter.includes(k)} onCheckedChange={() => toggleAuditKind(k)} onSelect={event => event.preventDefault()}>
                     {t(`ticketDetail.auditFilterKind_${k}`)}
-                  </button>
-                );
-              })}
-              <span className="text-xs font-semibold text-muted-foreground ml-2">
-                {t("ticketDetail.auditFilterRoleLabel")}
-              </span>
-              {AUDIT_ROLE_FILTERS.map((r) => {
-                const active = auditRoleFilter.includes(r);
-                return (
-                  <button
-                    key={r}
-                    type="button"
-                    onClick={() => toggleAuditRole(r)}
-                    data-testid={`chip-audit-role-${r}`}
-                    className="vendor-mini-card-button ticket-mini-card-button"
-                    aria-pressed={active}
-                  >
-                    {t(`ticketDetail.auditRole_${r}`, { defaultValue: r })}
-                  </button>
-                );
-              })}
+                  </DropdownMenuCheckboxItem>)}
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild><PillButton data-testid="audit-actor-filter" aria-label={t("ticketDetail.auditFilterRoleLabel")}>
+                  {t("ticketDetail.auditFilterRoleLabel")} {auditRoleFilter.length > 0 ? `(${auditRoleFilter.length})` : ""}<span aria-hidden="true">▾</span>
+                </PillButton></DropdownMenuTrigger>
+                <DropdownMenuContent className="ticket-audit-menu" align="start">
+                  {AUDIT_ROLE_FILTERS.map(role => <DropdownMenuCheckboxItem key={role} data-testid={`chip-audit-role-${role}`}
+                    checked={auditRoleFilter.includes(role)} onCheckedChange={() => toggleAuditRole(role)} onSelect={event => event.preventDefault()}>
+                    {t(`ticketDetail.auditRole_${role}`, { defaultValue: role })}
+                  </DropdownMenuCheckboxItem>)}
+                </DropdownMenuContent>
+              </DropdownMenu>
               <span className="text-xs font-semibold text-muted-foreground ml-2">
                 {t("ticketDetail.auditFilterDateLabel")}
               </span>
