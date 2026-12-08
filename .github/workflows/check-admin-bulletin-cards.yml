@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['style/admin-bulletin-cards-20261208']
-    paths: ['artifacts/vwin-admin-native/**', 'pnpm-lock.yaml', '.github/workflows/build-vwin-admin.yml']
+    paths: ['artifacts/vwin-admin-native/**', 'pnpm-lock.yaml', '.github/workflows/build-vwin-admin.yml', '.github/workflows/check-admin-bulletin-cards.yml']
 permissions:
   contents: read
 jobs:
