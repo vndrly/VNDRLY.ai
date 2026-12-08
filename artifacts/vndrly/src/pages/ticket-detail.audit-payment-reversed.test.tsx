@@ -420,9 +420,10 @@ describe("ticket-detail — proof-to-pay packet", () => {
     expect(screen.queryByTestId("ticket-proof-packet-missing")).toBeNull();
     expect(screen.getByTestId("ticket-proof-packet-progress").classList.contains("is-complete")).toBe(true);
     expect(screen.getByTestId("ticket-proof-packet-section-field_notes").classList.contains("is-complete")).toBe(true);
-    expect(screen.getByTestId("ticket-proof-packet-section-field_notes").querySelector(".ticket-proof-complete-check")).toBeTruthy();
+    expect(screen.getByTestId("ticket-proof-packet-section-field_notes").querySelector('svg[aria-label="Completed"]')).toBeTruthy();
   });
 });
 
 // Gate proof owns its authenticated-query tests; this suite isolates ticket behavior.
 vi.mock("@/components/ticket-gate-proof", () => ({ default: () => null }));
+
