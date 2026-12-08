@@ -23,6 +23,8 @@ it("uploads and posts a document through the internal composer without rendering
  const file=new File(["document"],"field report.pdf",{type:"application/pdf"});
  fireEvent.change(input,{target:{files:[file]}});
  const link=await screen.findByRole("link",{name:"field report.pdf"});
+ const finalize=fetcher.mock.calls.find(([path])=>path.endsWith("finalize"));
+ expect(JSON.parse(finalize![1]!.body as string).visibility).toBe("private");
  expect(link.getAttribute("href")).toBe("/api/storage/objects/uploads/document-id#file=field%20report.pdf");
  expect(screen.queryByRole("img",{name:"attachment"})).toBeNull();
  fireEvent.click(screen.getByTestId("comments-submit"));

@@ -305,7 +305,7 @@ export function CommentsPanel({ source, parentId, testIdPrefix = "comments" }: P
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ objectURL: uploadURL, visibility: "public" }),
+        body: JSON.stringify({ objectURL: uploadURL, visibility: source === "ticket" ? "private" : "public" }),
       });
       if (!finalized.ok) throw new Error("Upload finalization failed");
       setAttachments((a) => [...a, `${API_BASE}/api/storage${objectPath}${source === "ticket" ? `#file=${encodeURIComponent(file.name)}` : ""}`]);
