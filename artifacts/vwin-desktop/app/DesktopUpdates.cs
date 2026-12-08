@@ -11,20 +11,22 @@ using System.Threading.Tasks;
 
 internal sealed class DesktopUpdates : IDisposable
 {
-    readonly Button button;
+    readonly Button[] buttons;
     readonly HttpClient client = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
     readonly DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromHours(4) };
     DesktopRelease available;
-    bool checking, downloading, disposed, lastCheckSucceeded;
+    bool checking, downloading, disposed, lastCheckSucceeded, manualAction;
     Func<Task> installReady;
 
-    internal DesktopUpdates(Window window, Button button)
+    internal DesktopUpdates(Window window, Button button) : this(window,button,null) {}
+    internal DesktopUpdates(Window window, Button button, Button signInButton)
     {
-        this.button = button;
+        if(button==null)throw new ArgumentNullException("button");
+        buttons=signInButton==null||ReferenceEquals(button,signInButton)?new[]{button}:new[]{button,signInButton};
         client.DefaultRequestHeaders.UserAgent.ParseAdd("VWIN/" + DesktopUpdatePolicy.CurrentVersion);
         Current("Checking for published updates…");
         installReady=DownloadAndInstall;
-        button.Click += async (sender, args) => await ManualCheckAndInstall();
+        foreach(var control in buttons)control.Click += async (sender, args) => await ManualCheckAndInstall();
         window.Loaded += async (sender, args) => await Check();
         timer.Tick += async (sender, args) => await Check();
         timer.Start();
@@ -32,18 +34,23 @@ internal sealed class DesktopUpdates : IDisposable
 
     async Task ManualCheckAndInstall()
     {
-        if(checking||downloading||disposed)return;
-        await Check();
-        if(lastCheckSucceeded&&available!=null&&!disposed)await installReady();
+        if(checking||downloading||disposed||manualAction)return;
+        manualAction=true;
+        try {
+            await Check();
+            if(lastCheckSucceeded&&available!=null&&!disposed)await installReady();
+        } finally { manualAction=false; }
     }
 
     void Current(string description)
     {
-        button.IsEnabled = !downloading;
-        button.Opacity = .8;
-        button.SetResourceReference(Control.BackgroundProperty, "WindowControlsBackground");
-        button.ToolTip = description;
-        AutomationProperties.SetName(button, description);
+        foreach(var button in buttons) {
+            button.IsEnabled = !downloading;
+            button.Opacity = .8;
+            button.SetResourceReference(Control.BackgroundProperty, "WindowControlsBackground");
+            button.ToolTip = description;
+            AutomationProperties.SetName(button, description);
+        }
     }
 
     internal async Task Check()
@@ -72,11 +79,24 @@ internal sealed class DesktopUpdates : IDisposable
     {
         available = release;
         if (release == null) { Current("V/WIN " + DesktopUpdatePolicy.CurrentVersion + " — up to date. Click to check again"); return; }
-        button.IsEnabled = true;
-        button.Opacity = 1;
-        button.SetResourceReference(Control.BackgroundProperty, "ControlFocusBrush");
-        button.ToolTip = "Install V/WIN " + release.version + " and restart";
-        AutomationProperties.SetName(button, "Update V/WIN and restart");
+        foreach(var button in buttons) {
+            button.IsEnabled = true;
+            button.Opacity = 1;
+            button.SetResourceReference(Control.BackgroundProperty, "ControlFocusBrush");
+            button.ToolTip = "Install V/WIN " + release.version + " and restart";
+            AutomationProperties.SetName(button, "Update V/WIN and restart");
+        }
+    }
+
+    void Failed(Exception error)
+    {
+        foreach(var button in buttons) {
+            button.IsEnabled = true;
+            button.Opacity = 1;
+            button.SetResourceReference(Control.BackgroundProperty, "ControlFocusBrush");
+            button.ToolTip = "Update failed; V/WIN is still open. Click to retry. " + error.Message;
+            AutomationProperties.SetName(button, "Retry V/WIN update");
+        }
     }
 
     async Task DownloadAndInstall()
@@ -145,13 +165,7 @@ internal sealed class DesktopUpdates : IDisposable
                 catch (IOException) { /* The exact worker still refuses to force-close this app. */ }
                 catch (UnauthorizedAccessException) { /* Preserve the original update failure and keep the app open. */ }
             }
-            if (!disposed) {
-                button.IsEnabled = true;
-                button.Opacity = 1;
-                button.SetResourceReference(Control.BackgroundProperty, "ControlFocusBrush");
-                button.ToolTip = "Update failed; V/WIN is still open. Click to retry. " + error.Message;
-                AutomationProperties.SetName(button, "Retry V/WIN update");
-            }
+            if (!disposed) Failed(error);
         } finally { downloading = false; }
     }
 

@@ -55,7 +55,7 @@ internal sealed partial class WorkHubDesk
         this.showAssistant = showAssistant;
         this.hideAssistant = hideAssistant;
         ((FrameworkElement)assistantWindow.FindName("VwinUpdateBar")).Visibility = Visibility.Visible;
-        desktopUpdates = new DesktopUpdates(window, (Button)assistantWindow.FindName("VwinUpdateButton"));
+        desktopUpdates = new DesktopUpdates(window, (Button)assistantWindow.FindName("VwinUpdateButton"), (Button)window.FindName("SignInUpdateButton"));
         transcriptMessages = (StackPanel)assistantWindow.FindName("TranscriptMessages");
         transcriptScroll = (ScrollViewer)assistantWindow.FindName("TranscriptScroll");
         transcriptStatus = (TextBlock)assistantWindow.FindName("TranscriptStatus");
