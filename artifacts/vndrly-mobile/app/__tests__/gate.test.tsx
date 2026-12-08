@@ -699,6 +699,20 @@ describe("GatekeeperScreen", () => {
     expect(submitGatekeeperVisitMock).not.toHaveBeenCalled();
   });
 
+  it("stops PTT after release while microphone preparation is still pending", async () => {
+    let ready!: () => void;
+    recorderStartMock.mockImplementationOnce(() => new Promise<void>(resolve => { ready = resolve; }));
+    renderScreen();
+    const ptt = await findFirstByTestId("gate-entry-ptt");
+    fireEvent.mouseDown(ptt, { button: 0 });
+    await waitFor(() => expect(recorderStartMock).toHaveBeenCalledTimes(1));
+    fireEvent.mouseUp(ptt, { button: 0 });
+    expect(recorderStopMock).not.toHaveBeenCalled();
+    await act(async () => ready());
+    await waitFor(() => expect(recorderStopMock).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(recorderDisposeMock).toHaveBeenCalledTimes(1));
+  });
+
   it("lets V bring either card forward and pick a Gate log tab by voice", async () => {
     renderScreen();
     await findFirstByTestId("gate-first-name");

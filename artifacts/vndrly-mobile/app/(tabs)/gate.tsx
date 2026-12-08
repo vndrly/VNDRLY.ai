@@ -863,13 +863,14 @@ function GatekeeperWorkspace() {
   const beginGatePtt = () => {
     if (busy || voiceTranscribing || voiceHeldRef.current) return;
     voiceHeldRef.current = true;
-    voiceOperationRef.current = voiceOperationRef.current.then(async () => {
+    const start = async () => {
       if (voiceHeldRef.current) await startGateVoiceEntry();
-    });
+    };
+    voiceOperationRef.current = voiceOperationRef.current.then(start, start);
   };
   const endGatePtt = () => {
     voiceHeldRef.current = false;
-    voiceOperationRef.current = voiceOperationRef.current.then(finishGateVoiceEntry);
+    voiceOperationRef.current = voiceOperationRef.current.then(finishGateVoiceEntry, finishGateVoiceEntry);
   };
 
   useEffect(() => {
