@@ -117,3 +117,9 @@
 .ticket-date-icon { position: absolute; right: 10px; width: 16px; height: 16px; pointer-events: none; color: var(--brand-primary, #20b8cd); }
 .ticket-date-input::-webkit-calendar-picker-indicator { opacity: 0; cursor: pointer; }
 .ticket-detail-surfaces .lucide-calendar-clock, .ticket-schedule-dialog .lucide-calendar-clock { color: var(--brand-primary, #20b8cd); }
+
+.ticket-detail-surfaces .ticket-proof-step-list { display: flex; flex-direction: column; gap: 16px; }
+.ticket-detail-surfaces .ticket-proof-step-list .ticket-proof-evidence-card { border: 0; border-radius: 0; background: transparent; padding: 0; box-shadow: none; }
+.ticket-proof-step-list .ticket-proof-section-title { display: flex; align-items: center; gap: 8px; padding: 0; font-weight: 600; line-height: 20px; }
+.ticket-proof-step-list .ticket-proof-section-title > svg { width: 16px; height: 16px; flex: 0 0 16px; }
+.ticket-proof-step-list .ticket-proof-section-detail { margin: 4px 0 0 24px; line-height: 1.5; }

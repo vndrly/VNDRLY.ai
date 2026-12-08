@@ -1858,10 +1858,11 @@ export default function TicketDetail({ id }: { id: number }) {
               {proofPacket.completedCount} of {proofPacket.totalCount} complete
             </span>
           </div>
-          <div className="grid gap-2 md:grid-cols-5">
+          <div className="ticket-proof-step-list" role="list">
             {proofPacket.sections.map((section) => (
               <div
                 key={section.id}
+                role="listitem"
                 className={cn(
                   "ticket-proof-evidence-card p-3 text-sm",
                   section.complete && "is-complete",
@@ -1869,10 +1870,11 @@ export default function TicketDetail({ id }: { id: number }) {
                 data-testid={`ticket-proof-packet-section-${section.id}`}
               >
                 <div className="ticket-proof-section-title flex items-center gap-2 font-semibold">
-                  <Circle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  {section.complete
+                    ? <CheckCircle2 aria-label={t("common.completed", { defaultValue: "Completed" })} />
+                    : <Circle aria-hidden="true" />}
                   <span>{section.label}</span>
                 </div>
-                {section.complete && <CheckCircle2 className="ticket-proof-complete-check" aria-label={t("common.completed", { defaultValue: "Completed" })} />}
                 <p className="ticket-proof-section-detail mt-1 text-xs">{section.detail}</p>
               </div>
             ))}
