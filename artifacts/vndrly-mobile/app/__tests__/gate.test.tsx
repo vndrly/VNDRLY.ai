@@ -1,5 +1,5 @@
 // Shared capture behavior is covered with the real provider in askv-sdk-session.test.tsx.
-vi.mock("@/components/AskVPttButton", () => ({ default: ({testID}: any) => <button data-testid={testID} aria-label="Tap to speak to V">PTT</button> }));
+vi.mock("@/components/AskVPttButton", () => ({ default: ({testID}: any) => <button data-testid={testID} aria-label="Tap to speak to V" /> }));
 vi.mock("react-native-svg", () => ({
   default: ({ children }: any) => <svg>{children}</svg>,
   Defs: ({ children }: any) => <defs>{children}</defs>,

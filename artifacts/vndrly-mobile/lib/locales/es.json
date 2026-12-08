@@ -501,9 +501,7 @@
     "recognitionUnavailable": "El reconocimiento no está disponible o tardó demasiado. Reintente o escriba la placa; la foto guardada sigue adjunta.",
     "voiceListening": "Escuchando los datos de entrada; vuelva a tocar el micrófono cuando termine.",
     "voiceTranscribing": "Procesando la entrada de voz…",
-    "voiceNotUnderstood": "No pude entender. Diga: Bob Villa saliendo, o matrícula ABC123 saliendo.",
     "voiceConfirmCheckIn": "Revise el registro completado y confirme esta entrada.",
-    "voiceNoCheckoutMatch": "Ninguna entrada activa coincide con ese nombre o matrícula.",
     "voiceConfirm": "Confirmar",
     "portal": "Portal de Entrada",
     "pageTitle": "Acceso",
@@ -2391,7 +2389,6 @@
     "quickActions": "Acciones rápidas",
     "startJob": "Iniciar trabajo",
     "pttVoice": "Mensaje de voz",
-    "pttMicDeniedBody": "Permita el acceso al micrófono para usar pulsar-para-hablar.",
     "pttPlayFailed": "No se pudo reproducir este clip."
   },
   "vendorHome": {

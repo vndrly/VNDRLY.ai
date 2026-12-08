@@ -177,7 +177,7 @@ describe("AdaptiveNavigationShell", () => {
 
     expect(screen.getByTestId("icon-truck").textContent).toBe("truck:16");
     expect(getComputedStyle(screen.getByTestId("icon-truck").parentElement!).minWidth).toBe("24px");
-    expect(screen.getAllByTestId("icon-askv").map(node => node.textContent)).toEqual(["AskV art:40", "AskV art:20"]);
+    expect(screen.getAllByTestId("icon-askv").map(node => node.textContent)).toEqual(["AskV art:20"]);
     expect(screen.getByText("MidCon Solutions — Gate Keeper")).toBeTruthy();
     expect(screen.queryByTestId("language-toggle")).toBeNull();
     expect(screen.getByText("Profile")).toBeTruthy();

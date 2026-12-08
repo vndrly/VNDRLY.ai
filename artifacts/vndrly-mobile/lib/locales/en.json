@@ -501,9 +501,7 @@
     "recognitionUnavailable": "Photo recognition is unavailable or timed out. Retry or type the plate; your saved photo is still attached.",
     "voiceListening": "Listening for gate entry details — tap the microphone again when finished.",
     "voiceTranscribing": "Processing voice entry…",
-    "voiceNotUnderstood": "I couldn't understand that. Say: Bob Villa checking out, or plate ABC123 checking out.",
     "voiceConfirmCheckIn": "Review the filled record, then confirm this check-in.",
-    "voiceNoCheckoutMatch": "No active gate entry matched that name or plate.",
     "voiceConfirm": "Confirm",
     "portal": "Gate Portal",
     "pageTitle": "Gate",
@@ -2391,7 +2389,6 @@
     "quickActions": "Quick actions",
     "startJob": "Start job",
     "pttVoice": "Voice message",
-    "pttMicDeniedBody": "Allow microphone access to use push-to-talk.",
     "pttPlayFailed": "Could not play this clip."
   },
   "vendorHome": {
