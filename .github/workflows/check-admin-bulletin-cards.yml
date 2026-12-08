@@ -19,7 +19,7 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - run: corepack enable
-      - run: pnpm install --frozen-lockfile --filter @workspace/vwin-admin-native --ignore-scripts
+      - run: pnpm install --frozen-lockfile --filter @workspace/vwin-admin-native --filter @workspace/api-zod --ignore-scripts
       - run: pnpm --filter @workspace/vwin-admin-native run typecheck
       - name: Build real RNW Fabric child surface
         shell: pwsh
