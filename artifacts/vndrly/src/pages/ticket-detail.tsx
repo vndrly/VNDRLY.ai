@@ -1587,7 +1587,7 @@ export default function TicketDetail({ id }: { id: number }) {
                 <DialogTrigger asChild>
                   <PngPillButton color="red" data-testid="button-deny-invite">{t("ticketDetail.denyInvite")}</PngPillButton>
                 </DialogTrigger>
-                <DialogContent>
+                <DialogContent className="ticket-detail-dialog">
                   <DialogHeader><DialogTitle>{t("ticketDetail.denyInviteTitle")}</DialogTitle></DialogHeader>
                   <div className="space-y-3">
                     <Textarea
@@ -2001,7 +2001,7 @@ export default function TicketDetail({ id }: { id: number }) {
                       {t("ticketDetail.reverseFunds")}
                     </PngPillButton>
                   </DialogTrigger>
-                  <DialogContent>
+                  <DialogContent className="ticket-detail-dialog">
                     <DialogHeader>
                       <DialogTitle>{t("ticketDetail.reverseFundsTitle")}</DialogTitle>
                     </DialogHeader>
@@ -2079,7 +2079,7 @@ export default function TicketDetail({ id }: { id: number }) {
                       {t("ticketDetail.reverseDispersal")}
                     </PngPillButton>
                   </DialogTrigger>
-                  <DialogContent>
+                  <DialogContent className="ticket-detail-dialog">
                     <DialogHeader>
                       <DialogTitle>{t("ticketDetail.reverseDispersalTitle")}</DialogTitle>
                     </DialogHeader>
@@ -2713,7 +2713,7 @@ export default function TicketDetail({ id }: { id: number }) {
                         <XCircle className="w-4 h-4" />{cancelTicket.isPending ? t("ticketDetail.cancelling") : t("ticketDetail.cancel")}
                       </PngPillButton>
                     </DialogTrigger>
-                    <DialogContent>
+                    <DialogContent className="ticket-detail-dialog">
                       <DialogHeader><DialogTitle>{t("ticketDetail.cancelJob")}</DialogTitle></DialogHeader>
                       <p className="text-sm text-muted-foreground">{t("ticketDetail.cancelJobConfirm")}</p>
                       <div className="flex gap-3 justify-end mt-4">
@@ -2795,7 +2795,7 @@ export default function TicketDetail({ id }: { id: number }) {
                       <DollarSign className="w-4 h-4" />{t("tickets.fundsDispersed")}
                     </ApprovalActionButton>
                   </DialogTrigger>
-                  <DialogContent>
+                  <DialogContent className="ticket-detail-dialog">
                     <DialogHeader><DialogTitle>{t("ticketDetail.disperseFundsTitle")}</DialogTitle></DialogHeader>
                     <div className="space-y-4">
                       <p className="text-sm text-muted-foreground">{t("ticketDetail.disperseFundsHelp")}</p>
@@ -3024,7 +3024,7 @@ export default function TicketDetail({ id }: { id: number }) {
                     <CheckCircle2 className="w-4 h-4" />{approveTicket.isPending ? t("ticketDetail.approving") : t("tickets.approved")}
                   </ApprovalActionButton>
                   <Dialog open={rateOpen} onOpenChange={setRateOpen}>
-                    <DialogContent>
+                    <DialogContent className="ticket-detail-dialog">
                       <DialogHeader><DialogTitle>{t("ticketDetail.rateBeforeApprove", { vendor: ticket.vendorName })}</DialogTitle></DialogHeader>
                       <div className="space-y-4">
                         <p className="text-sm text-muted-foreground">
@@ -3086,7 +3086,7 @@ export default function TicketDetail({ id }: { id: number }) {
                           <RotateCcw className="w-4 h-4" />{t("ticketDetail.kickBack")}
                         </PngPillButton>
                       </DialogTrigger>
-                      <DialogContent>
+                      <DialogContent className="ticket-detail-dialog">
                         <DialogHeader><DialogTitle>{t("ticketDetail.kickBackTracking")}</DialogTitle></DialogHeader>
                         <div className="space-y-4">
                           <Textarea placeholder={t("ticketDetail.kickbackReasonPlaceholder")} value={kickbackReason} onChange={(e) => setKickbackReason(e.target.value)} data-testid="input-kickback-reason" />
@@ -3112,7 +3112,7 @@ export default function TicketDetail({ id }: { id: number }) {
                       {unlockTicket.isPending ? t("ticketDetail.unlocking") : t("ticketDetail.unlockForEditing")}
                     </PngPillButton>
                   </DialogTrigger>
-                  <DialogContent>
+                  <DialogContent className="ticket-detail-dialog">
                     <DialogHeader><DialogTitle>{t("ticketDetail.unlockTrackingForEditing")}</DialogTitle></DialogHeader>
                     <div className="space-y-4">
                       <p className="text-sm text-muted-foreground">
@@ -3158,7 +3158,7 @@ export default function TicketDetail({ id }: { id: number }) {
                       <XCircle className="w-4 h-4" />{cancelTicket.isPending ? t("ticketDetail.cancelling") : t("ticketDetail.cancel")}
                     </PngPillButton>
                   </DialogTrigger>
-                  <DialogContent>
+                  <DialogContent className="ticket-detail-dialog">
                     <DialogHeader><DialogTitle>{t("ticketDetail.cancelJob")}</DialogTitle></DialogHeader>
                     <p className="text-sm text-muted-foreground">{t("ticketDetail.cancelJobConfirm")}</p>
                     <div className="flex gap-3 justify-end mt-4">
@@ -3218,7 +3218,7 @@ export default function TicketDetail({ id }: { id: number }) {
               if (!open) setAwaitingPaymentNote("");
             }}
           >
-            <DialogContent>
+            <DialogContent className="ticket-detail-dialog">
               <DialogHeader>
                 <DialogTitle>{t("tickets.awaitingPaymentTitle")}</DialogTitle>
               </DialogHeader>

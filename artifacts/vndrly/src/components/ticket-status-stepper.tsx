@@ -3,6 +3,7 @@ import { useState } from "react";
 import { CompactStepCaption } from "@/components/compact-step-caption";
 import { Check, AlertTriangle, Ban } from "lucide-react";
 import { cn } from "@/lib/utils";
+import "./ticket-status-stepper.css";
 
 interface TicketStatusStepperProps {
   status: string;
@@ -139,11 +140,11 @@ export default function TicketStatusStepper({ status, className }: TicketStatusS
                   : "";
 
           return (
-            <div key={step.key} className="flex flex-col items-center relative">
+            <div key={step.key} className="ticket-step flex flex-col items-center relative">
               {i > 0 && (
                 <div
                   className={cn(
-                    "absolute top-3 right-1/2 left-0 h-0.5 mr-3",
+                    "ticket-step-line ticket-step-line-left absolute top-3 right-1/2 left-0 h-0.5 mr-3",
                     isCancelled ? "bg-gray-300" : "",
                   )}
                   style={
@@ -158,7 +159,7 @@ export default function TicketStatusStepper({ status, className }: TicketStatusS
               {i < STEPS.length - 1 && (
                 <div
                   className={cn(
-                    "absolute top-3 left-1/2 right-0 h-0.5 ml-3",
+                    "ticket-step-line ticket-step-line-right absolute top-3 left-1/2 right-0 h-0.5 ml-3",
                     isCancelled ? "bg-gray-300" : "",
                   )}
                   style={
@@ -177,7 +178,7 @@ export default function TicketStatusStepper({ status, className }: TicketStatusS
                 aria-label={t(step.labelKey)}
                 role="img"
                 className={cn(
-                  "relative z-10 w-6 h-6 rounded-full border-2 shadow-sm flex items-center justify-center transition-colors",
+                  "ticket-step-dot relative z-10 w-6 h-6 rounded-full border-2 shadow-sm flex items-center justify-center transition-colors",
                   dotBg,
                   isCurrent && "outline-2 outline-offset-2 outline-[var(--brand-primary)] @[460px]:outline-none",
                 )}
@@ -207,11 +208,11 @@ export default function TicketStatusStepper({ status, className }: TicketStatusS
                 ) : isCancelled ? (
                   <Ban className="w-3 h-3" strokeWidth={2.5} />
                 ) : isCurrent ? (
-                  <div className="w-2 h-2 rounded-full bg-white" />
+                  <div className="ticket-step-current w-2 h-2 rounded-full bg-white" />
                 ) : null}
               </div>
               <span
-                className={cn("mt-1.5 hidden w-full break-words px-1 text-center text-[11px] leading-tight @[460px]:block", labelClass)}
+                className={cn("ticket-step-label mt-1.5 hidden w-full break-words px-1 text-center text-[11px] leading-tight @[460px]:block", labelClass)}
                 style={
                   isCancelled
                     ? undefined

@@ -28,7 +28,7 @@ export const PILL_STATUS_MIN_WIDTH_CLASS = "min-w-[98px]";
 
 export const PILL_LABEL_CLASS =
 
-  "relative z-10 flex items-center justify-center w-full h-full font-normal px-3 text-xs whitespace-nowrap";
+  "app-pill-label relative z-10 flex items-center justify-center w-full h-full font-normal px-3 text-xs whitespace-nowrap";
 
 
 
@@ -137,11 +137,11 @@ export const NAV_SQUARE_LABEL_CLASS =
 
 export const PILL_WRAPPER_CLASS =
 
-  "group relative inline-flex items-center select-none align-middle";
+  "app-pill-wrapper group relative inline-flex items-center select-none align-middle";
 
 /** Read-only status/chip pills � no `group` so row/link hover cannot crossfade PNG layers. */
 export const PILL_READONLY_WRAPPER_CLASS =
-  "relative inline-flex items-center select-none align-middle pointer-events-none";
+  "app-pill-wrapper relative inline-flex items-center select-none align-middle pointer-events-none";
 
 /** CSS-only pill chips (rounded-full status/tag surfaces). */
 

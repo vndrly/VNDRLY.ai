@@ -73,7 +73,7 @@
 .ticket-detail-surfaces .ticket-tracking-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px 24px;
+  gap: 12px 20px;
 }
 .ticket-tracking-grid > div { min-width: 0; overflow-wrap: anywhere; }
 .ticket-tracking-grid > .col-span-2 { grid-column: auto; }
@@ -83,7 +83,7 @@
 .ticket-detail-surfaces .ticket-mini-card-button { border-width: 1px; background: #19273baf; font-size: 14px; }
 .ticket-detail-surfaces :is([data-testid="banner-assignment-removed"], [data-testid="vendor-invite-banner"], [data-testid="partner-invite-banner"]) { border-color: #fbbf24; }
 @media (max-width: 640px) {
-  .ticket-detail-surfaces .ticket-tracking-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .ticket-detail-surfaces .ticket-tracking-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 }
 
 .ticket-card-stack { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
@@ -114,7 +114,8 @@
 .ticket-date-field[data-empty="true"]:not(:focus-within) input::-webkit-datetime-edit { color: transparent; }
 .ticket-date-hint { position: absolute; left: 10px; right: 36px; pointer-events: none; font: 14px/1.4 "Segoe UI", sans-serif; color: #bac4d0; }
 .ticket-date-field:focus-within .ticket-date-hint { display: none; }
-.ticket-date-icon { position: absolute; right: 10px; width: 16px; height: 16px; pointer-events: none; color: var(--brand-primary, #20b8cd); }
+.ticket-date-icon { position: absolute; right: 10px; width: 16px; height: 16px; pointer-events: none; color: white; }
+.ticket-date-field:hover .ticket-date-icon { color: var(--brand-primary, #20b8cd); }
 .ticket-date-input::-webkit-calendar-picker-indicator { opacity: 0; cursor: pointer; }
 .ticket-detail-surfaces .lucide-calendar-clock, .ticket-schedule-dialog .lucide-calendar-clock { color: var(--brand-primary, #20b8cd); }
 
@@ -123,3 +124,78 @@
 .ticket-proof-step-list .ticket-proof-section-title { display: flex; align-items: center; gap: 8px; padding: 0; font-weight: 600; line-height: 20px; }
 .ticket-proof-step-list .ticket-proof-section-title > svg { width: 16px; height: 16px; flex: 0 0 16px; }
 .ticket-proof-step-list .ticket-proof-section-detail { margin: 4px 0 0 24px; line-height: 1.5; }
+
+/* These retained ticket surfaces predate the explicit-CSS migration. Keep their
+   layout local to the ticket rather than depending on absent generated utilities. */
+.ticket-detail-surfaces { gap: 12px; }
+.ticket-detail-surfaces :is(h1,h2,h3,p) { margin-block: 0; }
+.ticket-detail-surfaces .flex { display: flex; }
+.ticket-detail-surfaces .flex-col { flex-direction: column; }
+.ticket-detail-surfaces .flex-wrap { flex-wrap: wrap; }
+.ticket-detail-surfaces .items-center { align-items: center; }
+.ticket-detail-surfaces .items-start { align-items: flex-start; }
+.ticket-detail-surfaces .justify-between { justify-content: space-between; }
+.ticket-detail-surfaces .justify-end { justify-content: flex-end; }
+.ticket-detail-surfaces .gap-2 { gap: 8px; }
+.ticket-detail-surfaces .gap-3 { gap: 12px; }
+.ticket-detail-surfaces .gap-4 { gap: 12px; }
+.ticket-detail-surfaces .ml-auto { margin-left: auto; }
+.ticket-detail-surfaces .w-full { width: 100%; }
+.ticket-detail-surfaces .hidden { display: none; }
+.ticket-detail-surfaces .relative { position: relative; }
+.ticket-detail-surfaces .absolute { position: absolute; }
+.ticket-detail-surfaces .z-10 { z-index: 10; }
+.ticket-detail-surfaces .space-y-2 > * + * { margin-top: 8px; }
+.ticket-detail-surfaces :is(.space-y-3,.space-y-4,.space-y-6) > * + * { margin-top: 12px; }
+.ticket-detail-surfaces .overflow-x-auto { overflow-x: auto; }
+.ticket-detail-surfaces .overflow-hidden { overflow: hidden; }
+.ticket-detail-surfaces svg { flex-shrink: 0; width: 18px; height: 18px; }
+.ticket-detail-surfaces [hidden] { display: none !important; }
+.ticket-detail-surfaces [data-slot="card-header"] { padding: 12px 16px 8px; }
+.ticket-detail-surfaces [data-slot="card-content"] { padding: 0 16px 12px; }
+.ticket-detail-surfaces [data-slot="card-content"]:first-child { padding-top: 12px; }
+.ticket-detail-surfaces [data-slot="card-title"] { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.ticket-detail-surfaces table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ticket-detail-surfaces :is(th,td) { padding: 8px 10px; text-align: left; vertical-align: middle; border-bottom: 1px solid #ffffff26; }
+.ticket-detail-surfaces th { color: #c5d0df; font-weight: 600; white-space: nowrap; }
+.ticket-detail-surfaces :is(th,td).text-right { text-align: right; font-variant-numeric: tabular-nums; }
+.ticket-detail-surfaces table input { min-width: 80px; }
+.ticket-detail-surfaces :has(> table) { overflow-x: auto; }
+.ticket-detail-surfaces [data-testid="audit-trail-filters"] { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px; }
+.ticket-detail-surfaces [data-testid="audit-trail-filters"] .ticket-mini-card-button { min-height: 32px; padding: 5px 8px; }
+.ticket-detail-surfaces [data-testid="audit-trail-timeline"] { list-style: none; margin: 0; padding: 0 0 0 12px; border-left: 2px solid var(--brand-primary); }
+.ticket-detail-surfaces [data-testid="audit-trail-timeline"] > li { position: relative; padding: 6px 0; }
+.ticket-detail-surfaces [data-testid="audit-trail-timeline"] svg { position: static; width: 16px; height: 16px; margin-right: 6px; vertical-align: middle; }
+.ticket-labor-finalization { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.ticket-labor-finalization > p { flex: 1 1 360px; margin: 0; font-size: 13px; }
+.ticket-labor-finalization > [role="status"] { flex-basis: 100%; }
+.ticket-detail-surfaces .ticket-proof-records > section { padding: 12px; }
+.ticket-detail-surfaces .ticket-proof-records h2 { margin: 0; font-size: 16px; line-height: 1.35; }
+.ticket-detail-surfaces .ticket-proof-records img { max-width: 160px; max-height: 128px; object-fit: contain; }
+.ticket-detail-surfaces #audit-trail [data-slot="card-title"] { width: 100%; }
+.ticket-detail-surfaces #audit-trail [data-testid="button-audit-trail-export"] { margin-left: auto; }
+.ticket-comments > div:first-child { display: flex; align-items: center; gap: 8px; }
+.ticket-comments .ticket-log-surface { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.ticket-comments .ticket-log-surface > div:last-child { display: flex; gap: 8px; align-items: center; }
+.ticket-comments textarea { min-height: 70px; }
+.ticket-card-stack { gap: 12px; }
+.ticket-detail-surfaces .inline-flex { display: inline-flex; }
+:is(.ticket-detail-dialog,.ticket-schedule-dialog) { font: 14px/1.45 "Segoe UI",system-ui,sans-serif; color: #ececec; }
+:is(.ticket-detail-dialog,.ticket-schedule-dialog) :is(input:not([type="checkbox"]):not([type="radio"]),textarea,[role="combobox"]) { box-sizing: border-box; width: 100%; min-width: 0; min-height: 36px; padding: 7px 10px; border: 1px solid var(--brand-primary); border-radius: 8px; background: #303034; color: #ececec; font: inherit; }
+:is(.ticket-detail-dialog,.ticket-schedule-dialog) .ticket-date-field { display: flex; width: 100%; }
+:is(.ticket-detail-dialog,.ticket-schedule-dialog) .flex { display: flex; }
+:is(.ticket-detail-dialog,.ticket-schedule-dialog) .flex-wrap { flex-wrap: wrap; }
+:is(.ticket-detail-dialog,.ticket-schedule-dialog) .items-center { align-items: center; }
+:is(.ticket-detail-dialog,.ticket-schedule-dialog) .justify-between { justify-content: space-between; }
+:is(.ticket-detail-dialog,.ticket-schedule-dialog) .justify-end { justify-content: flex-end; }
+:is(.ticket-detail-dialog,.ticket-schedule-dialog) :is(.gap-2,.gap-3,.gap-4) { gap: 8px; }
+:is(.ticket-detail-dialog,.ticket-schedule-dialog) :is(.space-y-2,.space-y-3,.space-y-4) > * + * { margin-top: 10px; }
+:is(.ticket-detail-dialog,.ticket-schedule-dialog) label { display: block; margin-bottom: 4px; color: #c5d0df; }
+:is(.ticket-detail-dialog,.ticket-schedule-dialog) svg { flex-shrink: 0; width: 18px; height: 18px; }
+:is(.ticket-detail-dialog,.ticket-schedule-dialog) .ticket-mini-card-button { min-height: 36px; border-width: 1px; }
+:is(.ticket-detail-dialog,.ticket-schedule-dialog) .grid-cols-2 { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+@media (max-width: 600px) {
+  .ticket-tracking-grid { grid-template-columns: minmax(0,1fr); }
+  .ticket-detail-surfaces [data-slot="card-header"] { padding: 10px 12px 8px; }
+  .ticket-detail-surfaces [data-slot="card-content"] { padding: 0 12px 10px; }
+}

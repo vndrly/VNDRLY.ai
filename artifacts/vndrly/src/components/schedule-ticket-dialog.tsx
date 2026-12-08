@@ -1,5 +1,5 @@
 import { TicketDateInput } from "@/components/ticket-date-input";
-import { PngPillButton } from "@/components/png-pill-rollover";
+import { TicketMiniCardButton as PngPillButton } from "@/components/ticket-mini-card-button";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";

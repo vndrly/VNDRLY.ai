@@ -476,6 +476,7 @@ export function CommentsPanel({ source, parentId, testIdPrefix = "comments" }: P
             ref={fileRef}
             type="file"
             accept="image/*"
+            hidden
             className="hidden"
             onChange={(e) => {
               const f = e.target.files?.[0];

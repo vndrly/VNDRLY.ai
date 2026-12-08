@@ -658,17 +658,19 @@ describe("GatekeeperScreen", () => {
     expect(routerState.back).toHaveBeenCalledTimes(1);
   });
 
-  it("puts one Start Check-in and Reset in the Gate entry header like the website", async () => {
+  it("puts PTT and Reset in the iPhone header and retains typed submission below the form", async () => {
     renderScreen();
     await findFirstByTestId("gate-first-name");
 
     const submitButtons = screen.getAllByTestId("check-in-btn");
     expect(submitButtons).toHaveLength(1);
     const header = firstByTestId("gate-entry-header");
-    expect(header.contains(submitButtons[0])).toBe(true);
+    expect(header.contains(submitButtons[0])).toBe(false);
+    expect(header.contains(firstByTestId("gate-entry-ptt"))).toBe(true);
     expect(header.contains(firstByTestId("gate-reset-entry"))).toBe(true);
     expect(header.textContent).toContain("Gate entry");
-    expect(submitButtons[0].textContent).toBe("Start Check-in");
+    expect(submitButtons[0].textContent).toBe("Check in");
+    expect(header.textContent).not.toContain("Start Check-in");
   });
 
   it("shows one card at a time and swaps between Gate entry and the Gate log like the website", async () => {
@@ -683,6 +685,18 @@ describe("GatekeeperScreen", () => {
     tap(firstByTestId("gate-card-switch-log"));
     expect(shown("gate-entry-card")).toBe(true);
     expect(shown("gate-log-card")).toBe(false);
+  });
+
+  it("records while the header PTT is held and transcribes on release without a typed save", async () => {
+    renderScreen();
+    const ptt = await findFirstByTestId("gate-entry-ptt");
+    fireEvent.mouseDown(ptt, { button: 0 });
+    await waitFor(() => expect(recorderStartMock).toHaveBeenCalledTimes(1));
+    expect(recorderStopMock).not.toHaveBeenCalled();
+    fireEvent.mouseUp(ptt, { button: 0 });
+    await waitFor(() => expect(recorderStopMock).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(transcribeAskVRecordingMock).toHaveBeenCalledTimes(1));
+    expect(submitGatekeeperVisitMock).not.toHaveBeenCalled();
   });
 
   it("lets V bring either card forward and pick a Gate log tab by voice", async () => {

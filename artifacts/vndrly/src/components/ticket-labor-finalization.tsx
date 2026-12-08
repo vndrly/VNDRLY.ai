@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/use-auth";
-import { PngPillButton } from "@/components/png-pill-rollover";
+import { TicketMiniCardButton as PngPillButton } from "@/components/ticket-mini-card-button";
 import { TicketLaborFinalizationInputSchema, finalizeTicketLaborAttempt, type TicketLaborFinalizationInput } from "@workspace/api-zod";
 
 export default function TicketLaborFinalization({ ticketId, updatedAt, canFinalize, onSaved }: { ticketId: number; updatedAt: string; canFinalize: boolean; onSaved: () => unknown }) {
@@ -56,7 +56,7 @@ function Panel({ identity, actorId, ticketId, updatedAt, canFinalize, onSaved }:
     } finally { lock.current = false; if (alive.current) setBusy(false); }
   }
   if (!canFinalize && !attempt && !message) return null;
-  return <section className="space-y-2" aria-label={es ? "Cerrar totales de mano de obra" : "Finalize recorded labor"}>
+  return <section className="ticket-labor-finalization" aria-label={es ? "Cerrar totales de mano de obra" : "Finalize recorded labor"}>
     <p>{es ? "Congela los totales registrados para revisión contable. No envía el ticket ni verifica el trabajo físico." : "Freeze recorded labor totals for accounting review. This does not submit the ticket or verify physical work."}</p>
     {message && <p role="status">{message}</p>}
     {attempt ? <PngPillButton color="blue" disabled={busy} onClick={() => void save()}>{es ? "Comprobar solicitud guardada" : "Check saved request"}</PngPillButton> : canFinalize && !saved && conflictedAt === null && <PngPillButton color="blue" disabled={busy} onClick={() => review ? void save() : setReview(true)}>{review ? es ? "Confirmar congelación" : "Confirm freeze" : es ? "Cerrar totales registrados" : "Finalize recorded labor"}</PngPillButton>}

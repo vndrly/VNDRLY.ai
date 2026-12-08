@@ -7,3 +7,8 @@
 .pill-image-slices img { position: absolute; top: 0; display: block; height: 100%; }
 .pill-image-left { left: 0; }
 .pill-image-right { right: 0; }
+.app-pill-wrapper { position: relative; display: inline-flex; align-items: center; vertical-align: middle; isolation: isolate; }
+.app-pill-label { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 100%; box-sizing: border-box; padding: 0 12px; font-size: 12px; line-height: 1; white-space: nowrap; }
+.app-pill-label svg { flex: 0 0 14px; width: 14px; height: 14px; }
+.app-pill-label.text-white { color: white; }
+.app-pill-label.text-gray-700 { color: #374151; }

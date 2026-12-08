@@ -382,6 +382,7 @@ function GatekeeperWorkspace() {
   const [activeNameField, setActiveNameField] =
     useState<DriverNameField | null>(null);
   const [voiceListening, setVoiceListening] = useState(false);
+  const voiceHeldRef = useRef(false);
   const [voiceTranscribing, setVoiceTranscribing] = useState(false);
   const [voiceCheckInPending, setVoiceCheckInPending] = useState(false);
   const [voiceCheckoutMatches, setVoiceCheckoutMatches] = useState<
@@ -855,6 +856,20 @@ function GatekeeperWorkspace() {
   voiceToggleRef.current = async () => {
     if (voiceRecorderRef.current) await finishGateVoiceEntry();
     else await startGateVoiceEntry();
+  };
+
+  // Serialize release behind microphone permission/preparation so a short hold
+  // cannot leave the recorder running after the finger has lifted.
+  const beginGatePtt = () => {
+    if (busy || voiceTranscribing || voiceHeldRef.current) return;
+    voiceHeldRef.current = true;
+    voiceOperationRef.current = voiceOperationRef.current.then(async () => {
+      if (voiceHeldRef.current) await startGateVoiceEntry();
+    });
+  };
+  const endGatePtt = () => {
+    voiceHeldRef.current = false;
+    voiceOperationRef.current = voiceOperationRef.current.then(finishGateVoiceEntry);
   };
 
   useEffect(() => {
@@ -1942,7 +1957,22 @@ function GatekeeperWorkspace() {
                   <Feather name="refresh-cw" size={16} color={colors.foreground} />
                 </TouchableOpacity>
                 {fullscreenControl}
-                <WorkHubMiniCardButton
+                {iosPageLayout ? <Pressable
+                  testID="gate-entry-ptt"
+                  accessibilityRole="button"
+                  accessibilityLabel={c("Push to talk", "Pulsar para hablar")}
+                  accessibilityHint={c("Hold to speak, release to send", "Mantén pulsado para hablar y suelta para enviar")}
+                  accessibilityState={{ disabled: busy || voiceTranscribing, busy: voiceTranscribing }}
+                  disabled={busy || voiceTranscribing}
+                  onPressIn={beginGatePtt}
+                  onPressOut={endGatePtt}
+                  style={[styles.entryPtt, { borderColor: colors.primary, backgroundColor: voiceListening ? colors.primary : colors.card }]}
+                >
+                  <Feather name="mic" size={20} color={voiceListening ? "#fff" : colors.primary} />
+                  <Text style={{ color: colors.foreground, fontSize: 12, fontWeight: "600" }}>
+                    {voiceTranscribing ? c("Working…", "Trabajando…") : voiceListening ? c("Release to send", "Soltar para enviar") : c("PTT", "PTT")}
+                  </Text>
+                </Pressable> : <WorkHubMiniCardButton
                   testID="check-in-btn"
                   onPress={() => void onCheckIn()}
                   disabled={
@@ -1952,7 +1982,7 @@ function GatekeeperWorkspace() {
                   }
                 >
                   {busy ? c("Working…", "Trabajando…") : c("Start Check-in", "Iniciar registro")}
-                </WorkHubMiniCardButton>
+                </WorkHubMiniCardButton>}
               </View>
             </View>
             {entryError ? (
@@ -2322,6 +2352,14 @@ function GatekeeperWorkspace() {
                 style={[brandField, styles.notesInput]}
               />
             </View>
+            {iosPageLayout ? <WorkHubMiniCardButton
+              testID="check-in-btn"
+              onPress={() => void onCheckIn()}
+              disabled={busy || !ctxQuery.data || !operatingContext.canOperate(selectedSiteId, selectedGate?.id)}
+              style={{ alignSelf: "flex-end" }}
+            >
+              {busy ? c("Working…", "Trabajando…") : c("Check in", "Registrar entrada")}
+            </WorkHubMiniCardButton> : null}
           </View>
           <View
             testID="gate-log-card"
@@ -2566,6 +2604,7 @@ const styles = StyleSheet.create({
   card: { borderWidth: 2, borderRadius: 14, gap: 10, padding: 16 },
   entryHeader: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 },
   entryActions: { flexDirection: "row", gap: 8, marginLeft: "auto" },
+  entryPtt: { minHeight: 44, minWidth: 64, paddingHorizontal: 10, borderWidth: 1, borderRadius: 8, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
   miniCardLabel: { color: "#ececec", fontSize: 12, fontWeight: "600" },
   brandField: {
     backgroundColor: "#303236",

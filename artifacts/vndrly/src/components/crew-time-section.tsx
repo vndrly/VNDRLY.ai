@@ -286,7 +286,7 @@ export function CrewTimeSection({ ticketId, vendorId, canEdit, canEditRoster }: 
                     />
                   </span>
                 </DialogTrigger>
-                <DialogContent>
+                <DialogContent className="ticket-detail-dialog">
                   <DialogHeader><DialogTitle>{t("crewTime.addToRoster")}</DialogTitle></DialogHeader>
                   <div className="space-y-3">
                     <Select value={rosterPickedEmpId} onValueChange={setRosterPickedEmpId}>
@@ -461,7 +461,7 @@ export function CrewTimeSection({ ticketId, vendorId, canEdit, canEditRoster }: 
               <DialogTrigger asChild>
                 <PillButton color="image"><LogIn className="w-4 h-4 mr-1" />{t("crewTime.checkInCrewMember")}</PillButton>
               </DialogTrigger>
-              <DialogContent>
+              <DialogContent className="ticket-detail-dialog">
                 <DialogHeader><DialogTitle>{t("crewTime.checkInCrewMemberDialog")}</DialogTitle></DialogHeader>
                 <div className="space-y-3">
                   <Select value={pickedEmpId} onValueChange={setPickedEmpId}>
@@ -509,7 +509,7 @@ export function CrewTimeSection({ ticketId, vendorId, canEdit, canEditRoster }: 
         )}
 
         <Dialog open={!!correctSession} onOpenChange={(o) => { if (!o) setCorrectSession(null); }}>
-          <DialogContent>
+          <DialogContent className="ticket-detail-dialog">
             <DialogHeader><DialogTitle>{t("crewTime.correctSession")}</DialogTitle></DialogHeader>
             <div className="space-y-3 text-sm">
               <div>
