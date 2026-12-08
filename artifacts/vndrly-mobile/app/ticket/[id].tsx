@@ -2553,7 +2553,7 @@ export default function TicketDetailScreen() {
                 {fieldError.message}
               </Text>
             ) : null}
-            <View style={{flexDirection:"row",gap:12,flexWrap:"wrap"}}>
+            <View style={{flexDirection:"row",gap:12,flexWrap:"wrap",width:"100%"}}>
               <TicketWorkAction label={t("tickets.checkIn")} icon="log-in" onPress={checkIn} disabled={!canCheckIn || actionInFlight !== null} loading={actionInFlight === "check_in"} testID="button-check-in"/>
               <TicketWorkAction label={t("tickets.checkOut")} icon="log-out" active={checkedIn} onPress={checkOut} disabled={!canCheckOut || actionInFlight !== null} loading={actionInFlight === "check_out"} testID="button-check-out"/>
               <TicketWorkAction label={t("tickets.closeForReview")} icon="send" onPress={closeForReview} disabled={!canClose || actionInFlight !== null} loading={actionInFlight === "close"} testID="button-close-for-review"/>
@@ -3365,9 +3365,9 @@ export default function TicketDetailScreen() {
             onRefresh={load}
           />
           <TicketSiteVisitSummary ticketId={ticketId} refreshKey={lastLoadedAt} />
-      {currentUser&&(<TicketGateProof key={`${currentUser.id}:${currentUser.activeMembershipId}:${ticketId}`} ticketId={ticketId} accountKey={`${currentUser.id}:${currentUser.activeMembershipId}`} refreshKey={lastLoadedAt}/>)}
+      {currentUser&&(<TicketGateProof key={`gate-proof:${currentUser.id}:${currentUser.activeMembershipId}:${ticketId}`} ticketId={ticketId} accountKey={`${currentUser.id}:${currentUser.activeMembershipId}`} refreshKey={lastLoadedAt}/>)}
       {currentUser && ["vendor", "partner", "admin"].includes(currentUser.role) ? (
-        <TicketSubmittedProof key={`${currentUser.id}:${currentUser.activeMembershipId}:${ticketId}`} ticketId={ticketId} status={ticket.status} role={currentUser.role} onChanged={() => { void load(); }} />
+        <TicketSubmittedProof key={`submitted-proof:${currentUser.id}:${currentUser.activeMembershipId}:${ticketId}`} ticketId={ticketId} status={ticket.status} role={currentUser.role} onChanged={() => { void load(); }} />
       ) : null}
 
       <View
