@@ -1,6 +1,7 @@
+import {Text, typography} from '../../shared/appearance';
 import { useTicketReadSync } from "./ticketPolling";
 import React, { useEffect, useRef, useState } from "react";
-import { Text, View, Image, Pressable, StyleSheet } from "react-native";
+import {View,Image,Pressable,StyleSheet} from "react-native";
 import {
   useAdmin,
   secureStore,
@@ -901,8 +902,8 @@ function transitionKind(row: RecordData) {
   return "other";
 }
 const styles = StyleSheet.create({
-  body: { fontSize: 14, color: "#ececec", lineHeight: 21, flexShrink: 1 },
-  muted: { fontSize: 12, color: "#b7b7bb", lineHeight: 18 },
+  body: {...typography.body, flexShrink: 1},
+  muted: {...typography.muted},
   map: {
     height: 340,
     position: "relative",

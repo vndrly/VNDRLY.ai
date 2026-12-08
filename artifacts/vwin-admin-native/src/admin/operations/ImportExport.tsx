@@ -1,5 +1,5 @@
+import {Text} from '../../shared/appearance';
 import React,{useEffect,useRef,useState} from 'react';
-import {Text} from 'react-native';
 import {useAdmin,pickFile,readFile,releaseSelection,createOperationId,readableError} from '../../shared/context';
 import {useRemote} from '../../shared/data';
 import {Page,Card,Subcard,Grid,Row,Button,Field,Select,Notice,Table,Loading,Empty,TextLine} from '../../shared/ui';

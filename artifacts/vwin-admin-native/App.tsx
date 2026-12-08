@@ -1,5 +1,6 @@
+import {Text} from './src/shared/appearance';
 import React,{useCallback,useEffect,useState,type ReactNode} from 'react';
-import {ActivityIndicator,Pressable,StyleSheet,Text,View} from 'react-native';
+import {ActivityIndicator,Pressable,StyleSheet,View} from 'react-native';
 import {AdminProvider} from './src/shared/context';
 import {AdminViewportContext} from './src/shared/viewport';
 import {adminPageForRoute} from './src/shared/routes';

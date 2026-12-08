@@ -1,6 +1,7 @@
+import {Text, typography} from '../../shared/appearance';
 import { useFileSelections } from "./fileSelections";
 import React, { useEffect, useState } from "react";
-import { Text, StyleSheet } from "react-native";
+import {StyleSheet} from "react-native";
 import { useAdmin, pickFile, openExternal } from "../../shared/context";
 import { useRemote } from "../../shared/data";
 import {
@@ -504,5 +505,5 @@ export function EmployeeCredentials({
   );
 }
 const styles = StyleSheet.create({
-  body: { fontSize: 14, color: "#ececec", lineHeight: 21 },
+  body: {...typography.body},
 });

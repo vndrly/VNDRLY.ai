@@ -1,5 +1,6 @@
+import {Text, typography} from '../../shared/appearance';
 import React, { useEffect, useRef, useState } from "react";
-import { Text, StyleSheet } from "react-native";
+import {StyleSheet} from "react-native";
 import {
   useAdmin,
   createOperationId,
@@ -1054,6 +1055,6 @@ const eligibilityReason: Record<string, string> = {
     "The partner must deliberately reopen this restricted relationship before new work can be accepted",
 };
 const styles = StyleSheet.create({
-  body: { fontSize: 14, color: "#ececec", lineHeight: 21 },
-  muted: { fontSize: 12, color: "#b7b7bb", lineHeight: 18 },
+  body: {...typography.body},
+  muted: {...typography.muted},
 });

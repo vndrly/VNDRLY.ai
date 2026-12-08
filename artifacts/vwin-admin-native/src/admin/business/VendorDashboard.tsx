@@ -1,5 +1,6 @@
+import {Text, typography} from '../../shared/appearance';
 import React, { useState } from "react";
-import { Text, View, Pressable, StyleSheet } from "react-native";
+import {View,Pressable,StyleSheet} from "react-native";
 import { useAdmin } from "../../shared/context";
 import { useRemote } from "../../shared/data";
 import {
@@ -632,9 +633,9 @@ function Hotlist() {
 const styles = StyleSheet.create({
   statusSection:{borderBottomWidth:1,borderBottomColor:'#ffffff26'},
   statusRow:{minHeight:40,flexDirection:'row',alignItems:'center',gap:8,paddingVertical:8},
-  body: { fontSize: 14, color: "#ececec", lineHeight: 21, flexShrink: 1 },
-  heading: { fontSize: 14, fontWeight: "600", color: "#ececec" },
-  muted: { fontSize: 12, color: "#b7b7bb", lineHeight: 18 },
+  body: {...typography.body, flexShrink: 1},
+  heading: {...typography.label, fontWeight: "600"},
+  muted: {...typography.muted},
   step: { alignItems: "center", gap: 4 },
   stepNumber: {
     borderWidth: 1,
@@ -644,7 +645,7 @@ const styles = StyleSheet.create({
     height: 30,
     textAlign: "center",
     paddingTop: 4,
-    color: "#ececec",
+    color:typography.body.color,
   },
   done: { backgroundColor: "#16704a" },
 });

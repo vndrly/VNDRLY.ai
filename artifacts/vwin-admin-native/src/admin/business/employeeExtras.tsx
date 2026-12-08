@@ -1,6 +1,7 @@
+import {Text, typography} from '../../shared/appearance';
 import { useFileSelections } from "./fileSelections";
 import React, { useEffect, useRef, useState } from "react";
-import { Text, StyleSheet } from "react-native";
+import {StyleSheet} from "react-native";
 import { useAdmin, createOperationId, pickFile } from "../../shared/context";
 import { useRemote } from "../../shared/data";
 import {
@@ -654,6 +655,6 @@ export function ManagedContractors({ vendorId }: { vendorId: number }) {
   );
 }
 const styles = StyleSheet.create({
-  body: { fontSize: 14, color: "#ececec", lineHeight: 21 },
-  muted: { fontSize: 12, color: "#b7b7bb", lineHeight: 18 },
+  body: {...typography.body},
+  muted: {...typography.muted},
 });

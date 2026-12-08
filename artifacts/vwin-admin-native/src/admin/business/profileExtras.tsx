@@ -1,6 +1,7 @@
+import {Text, typography} from '../../shared/appearance';
 import { useFileSelections } from "./fileSelections";
 import React, { useEffect, useRef, useState } from "react";
-import { Text, View, Image, PanResponder, StyleSheet } from "react-native";
+import {View,Image,PanResponder,StyleSheet} from "react-native";
 import {
   useAdmin,
   pickFile,
@@ -550,6 +551,6 @@ function SquareCrop({
   );
 }
 const styles = StyleSheet.create({
-  body: { fontSize: 14, color: "#ececec", lineHeight: 21 },
-  agreement: { fontSize: 14, color: "#ececec", lineHeight: 22 },
+  body: {...typography.body},
+  agreement: {...typography.body},
 });

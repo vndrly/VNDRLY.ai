@@ -1,5 +1,6 @@
+import {Text, typography} from '../../shared/appearance';
 import React, { useEffect, useState } from "react";
-import { Text, StyleSheet } from "react-native";
+import {StyleSheet} from "react-native";
 import { useAdmin } from "../../shared/context";
 import { useRemote } from "../../shared/data";
 import {
@@ -328,6 +329,6 @@ function AfeModal({
   );
 }
 const styles = StyleSheet.create({
-  muted: { fontSize: 13, color: "#b7b7bb", lineHeight: 19 },
-  body: { fontSize: 14, color: "#ececec", flexShrink: 1 },
+  muted: {...typography.muted},
+  body: {...typography.body, flexShrink: 1},
 });

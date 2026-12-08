@@ -1,7 +1,8 @@
+import {Text, typography} from '../../shared/appearance';
 import { useFileSelections } from "./fileSelections";
 import { ticketPrintDocument } from "./ticketPrint";
 import React, { useEffect, useRef, useState } from "react";
-import { Text, StyleSheet } from "react-native";
+import {StyleSheet} from "react-native";
 import {
   useAdmin,
   getCurrentLocation,
@@ -1396,8 +1397,8 @@ const actionHelp: Record<string, string> = {
   "check-out": "Send this work for review using your current device location?",
 };
 const styles = StyleSheet.create({
-  body: { fontSize: 14, color: "#ececec", lineHeight: 21, flexShrink: 1 },
-  muted: { fontSize: 12, color: "#b7b7bb", lineHeight: 18 },
+  body: {...typography.body, flexShrink: 1},
+  muted: {...typography.muted},
   status: { fontSize: 12, color: "#b7b7bb" },
-  currentStatus: { fontWeight: "700", color: "#ececec" },
+  currentStatus: { fontWeight: "700", color:typography.body.color },
 });

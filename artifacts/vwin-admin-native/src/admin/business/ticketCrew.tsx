@@ -1,6 +1,7 @@
+import {Text, typography} from '../../shared/appearance';
 import { useTicketReadSync } from "./ticketPolling";
 import React, { useEffect, useRef, useState } from "react";
-import { Text, StyleSheet } from "react-native";
+import {StyleSheet} from "react-native";
 import { useAdmin } from "../../shared/context";
 import { useRemote } from "../../shared/data";
 import {
@@ -988,6 +989,6 @@ function localDateTime(value: string | null | undefined) {
     .slice(0, 16);
 }
 const styles = StyleSheet.create({
-  body: { fontSize: 14, color: "#ececec", lineHeight: 21, flexShrink: 1 },
-  muted: { fontSize: 12, color: "#b7b7bb", lineHeight: 18 },
+  body: {...typography.body, flexShrink: 1},
+  muted: {...typography.muted},
 });

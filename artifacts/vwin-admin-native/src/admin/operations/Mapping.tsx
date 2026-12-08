@@ -1,5 +1,6 @@
+import {Text, typography} from '../../shared/appearance';
 import React,{useEffect,useRef,useState} from 'react';
-import {View,Text,Image,Pressable,StyleSheet} from 'react-native';
+import {View,Image,Pressable,StyleSheet} from 'react-native';
 import {useAdmin,createOperationId,getCurrentLocation,openExternal,readableError,saveFile,printDocument,requireHost,AdminRequestError} from '../../shared/context';
 import {useRemote} from '../../shared/data';
 import {Page,Card,Subcard,Row,Grid,Column,Button,Field,Select,Check,Notice,Loading,Empty,TextLine,Modal,Icon,Logo,Table,Metric} from '../../shared/ui';
@@ -39,7 +40,7 @@ function MappingWorkspace(){const {api,identity,contextKey,navigate,brand,route}
  if(gatesVisible)visibleGates.forEach(g=>{const latitude=g.latitude??g.siteLatitude,longitude=g.longitude??g.siteLongitude;if(typeof latitude==='number'&&typeof longitude==='number')points.push({id:`gate:${g.id}`,point:{latitude,longitude},name:`${g.siteName} · ${g.name}`,icon:'door-open',color:g.active===false?'#999':brand.primary});});
  if(staffVisible)staff.filter(p=>p.location&&staffLocationState(p)!=='unavailable'&&(!search||p.name.toLowerCase().includes(search.toLowerCase()))).forEach(p=>points.push({id:`person:${p.userId}`,point:p.location!,name:`${p.name}${p.demonstration?' · Sample location':p.lastKnown?' · Last known location':''}`,icon:'user',color:p.lastKnown?'#9ca3af':'#34c27d'}));
  if(equipmentVisible&&!instant)equipment.data?.equipment.filter(e=>e.profile.trackOnMap&&e.location&&!['retired','merged'].includes(e.status)).forEach(e=>points.push({id:`equipment:${e.id}`,point:e.location!,name:e.name,icon:'truck',color:'#68b6ff'}));
- if(sitesVisible)sites.data?.filter(s=>typeof s.latitude==='number'&&typeof s.longitude==='number').forEach(s=>points.push({id:`site:${s.id}`,point:{latitude:s.latitude!,longitude:s.longitude!},name:s.name,icon:'map-pin',color:'#ececec'}));
+ if(sitesVisible)sites.data?.filter(s=>typeof s.latitude==='number'&&typeof s.longitude==='number').forEach(s=>points.push({id:`site:${s.id}`,point:{latitude:s.latitude!,longitude:s.longitude!},name:s.name,icon:'map-pin',color:typography.body.color}));
  const imageWidth=Math.min(1280,Math.round(width)),height=500,token=mapConfig.data?.mapboxAccessToken;
  const uri=token?`https://api.mapbox.com/styles/v1/mapbox/${satellite?'satellite-streets-v12':'dark-v11'}/static/${center.longitude},${center.latitude},${zoom},0/`+imageWidth+`x${height}?access_token=${encodeURIComponent(token)}`:null;
  function fit(){if(!points.length)return;const xs=points.map(p=>p.point.longitude),ys=points.map(p=>p.point.latitude),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);setCenter({latitude:(minY+maxY)/2,longitude:(minX+maxX)/2});setZoom(Math.max(2,Math.min(15,Math.log2(360/Math.max(maxX-minX,(maxY-minY)*2,.01))-1)));}
@@ -69,7 +70,7 @@ function MappingWorkspace(){const {api,identity,contextKey,navigate,brand,route}
  <Modal visible={remove} title="Confirm gate removal" icon="trash-2" onClose={()=>setRemove(false)} busy={busy} actions={<Button tone="red" disabled={busy||!!attempt.current||!editing} onPress={()=>command(`/stations/${gateId}/retire`,{siteId:Number(effectiveSite),expectedVersion:editing?.version})}>Confirm Remove Gate</Button>}><Notice kind="info">Remove {editing?.name} from active use? Its history will be retained.</Notice></Modal>
  </Page>;
 }
-const styles=StyleSheet.create({map:{height:500,position:'relative',backgroundColor:'#202024',overflow:'hidden',borderRadius:10},marker:{position:'absolute',width:34,height:34,borderRadius:17,borderWidth:2,alignItems:'center',justifyContent:'center'},mapButtons:{position:'absolute',top:10,right:10,gap:6,maxWidth:300},attribution:{position:'absolute',bottom:3,right:4,flexDirection:'row',gap:6,backgroundColor:'#242426dd',padding:4},credit:{fontSize:10,color:'#ddd'},muted:{fontSize:12,color:'#b8bec6'}});
+const styles=StyleSheet.create({map:{height:500,position:'relative',backgroundColor:'#202024',overflow:'hidden',borderRadius:10},marker:{position:'absolute',width:34,height:34,borderRadius:17,borderWidth:2,alignItems:'center',justifyContent:'center'},mapButtons:{position:'absolute',top:10,right:10,gap:6,maxWidth:300},attribution:{position:'absolute',bottom:3,right:4,flexDirection:'row',gap:6,backgroundColor:'#242426dd',padding:4},credit:{fontSize:10,color:'#ddd'},muted: {...typography.muted}});
 
 export default function Mapping(){const {route}=useAdmin();const path=route.split(/[?#]/)[0],camera=/^\/mapping\/sites\/(\d+)\/cameras$/.exec(path),site=/^\/mapping\/sites\/(\d+)$/.exec(path),crew=/^\/mapping\/crew\/(\d+)$/.exec(path);return camera?<SiteCameras key={camera[1]} siteId={Number(camera[1])}/>:site?<SiteDetails key={site[1]} siteId={Number(site[1])}/>:crew?<CrewReplay key={crew[1]} employeeId={Number(crew[1])}/>:<MappingWorkspace/>;}
 type GeoPoint=Point&{id:string;label:string;color?:string};

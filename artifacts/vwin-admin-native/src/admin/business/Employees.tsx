@@ -1,6 +1,7 @@
+import {Text, typography} from '../../shared/appearance';
 import { AdministrativeTeam } from "./employeeMemberships";
 import React, { useRef, useState } from "react";
-import { Text, StyleSheet } from "react-native";
+import {StyleSheet} from "react-native";
 import { useAdmin, createOperationId, secureStore } from "../../shared/context";
 import { useRemote } from "../../shared/data";
 import { AdminRequestError } from "../../shared/api";
@@ -1642,7 +1643,7 @@ function Group({
   );
 }
 const styles = StyleSheet.create({
-  body: { fontSize: 14, color: "#ececec", lineHeight: 21, flexShrink: 1 },
-  heading: { fontSize: 14, fontWeight: "600", color: "#ececec" },
-  muted: { fontSize: 12, color: "#b7b7bb", lineHeight: 18 },
+  body: {...typography.body, flexShrink: 1},
+  heading: {...typography.label, fontWeight: "600"},
+  muted: {...typography.muted},
 });

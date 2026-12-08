@@ -1,5 +1,6 @@
+import {Text, typography} from '../../shared/appearance';
 import React, {useState} from 'react';
-import {View,Text,StyleSheet} from 'react-native';
+import {View,StyleSheet} from 'react-native';
 import {useAdmin} from '../../shared/context';
 import {useRemote} from '../../shared/data';
 import {Page,Card,Grid,Row,Column,Button,Select,Tabs,TextLine,Metric,Notice,Empty,Loading,Table} from '../../shared/ui';
@@ -29,4 +30,4 @@ export default function Analytics(){
  <Card title={c('How complete is the picture?','¿Qué tan completos están los datos?')} icon="database" subtitle={c('All-history coverage. Missing evidence does not become a perfect score.','Cobertura del historial. Los datos ausentes no se convierten en puntajes perfectos.')}>{[[c('Tickets with charge lines','Tickets con cargos'),d.coverage.pricedTickets],[c('Tickets with check-in sessions','Tickets con sesiones'),d.coverage.ticketsWithSessions],[c('Tickets with status history','Tickets con historial'),d.coverage.ticketsWithHistory],[c('Tickets with schedules','Tickets programados'),d.coverage.scheduledTickets]].map(([label,n])=><TextLine key={String(label)} label={String(label)} value={`${n} / ${d.coverage.totalTickets}`}/>)}<Text style={styles.muted}>{c('Utilization, on-time service, profit margin, and first-time fix require reliable capacity, service targets, actual costs, and repeat-visit records. They are not inferred from ticket counts.','La utilización, puntualidad, margen y resolución en primera visita requieren capacidad, metas, costos y registros de visitas repetidas.')}</Text></Card></Grid></>}
  </Page>;
 }
-const styles=StyleSheet.create({text:{color:'#ececec',fontSize:13},muted:{color:'#b8bec6',fontSize:12,lineHeight:18},strong:{color:'#ececec',fontWeight:'600',fontSize:14},attention:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:12,paddingVertical:12,borderBottomColor:'#4b4b50',borderBottomWidth:1},track:{height:8,borderRadius:4,backgroundColor:'#39393e',marginVertical:5,overflow:'hidden'},bar:{height:8,borderRadius:4}});
+const styles=StyleSheet.create({text: {...typography.body},muted: {...typography.muted},strong: {...typography.label, fontWeight:'600'},attention:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:12,paddingVertical:12,borderBottomColor:'#4b4b50',borderBottomWidth:1},track:{height:8,borderRadius:4,backgroundColor:'#39393e',marginVertical:5,overflow:'hidden'},bar:{height:8,borderRadius:4}});

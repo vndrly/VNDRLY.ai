@@ -1,5 +1,6 @@
+import {Text, typography} from '../../shared/appearance';
 import React, { useEffect, useRef, useState } from "react";
-import { Text, View, StyleSheet } from "react-native";
+import {View,StyleSheet} from "react-native";
 import { useAdmin, createOperationId,requireHost } from "../../shared/context";
 import {
   PlatformAgreement,
@@ -891,8 +892,8 @@ function stars(value: number) {
 }
 const styles = StyleSheet.create({
   about: { gap: 6, paddingVertical: 12 },
-  heading: { fontSize: 14, fontWeight: "600", color: "#ececec" },
-  body: { fontSize: 14, color: "#ececec", lineHeight: 21, flexShrink: 1 },
-  muted: { fontSize: 12, color: "#b7b7bb", lineHeight: 18 },
+  heading: {...typography.label, fontWeight: "600"},
+  body: {...typography.body, flexShrink: 1},
+  muted: {...typography.muted},
   stars: { fontSize: 23, color: "#f59e0b" },
 });
