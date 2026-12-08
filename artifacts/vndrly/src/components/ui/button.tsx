@@ -47,6 +47,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const Comp = asChild ? Slot : "button"
     return (
       <Comp
+        data-vwin-control={size === "icon" ? "icon" : variant === "link" ? "link" : "action"}
         className={cn(buttonVariants({ variant, size, className }))}
         ref={ref}
         {...props}

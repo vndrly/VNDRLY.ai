@@ -19,3 +19,12 @@
 .billing-payroll-page [data-slot="card-content"] a:hover { color:var(--brand-primary); text-decoration:underline; }
 .billing-payroll-page [data-slot="card-content"] a:focus-visible { outline:2px solid var(--brand-primary); outline-offset:3px; }
 @media(max-width:640px) { .billing-payroll-page .hub-finance-fields { grid-template-columns:1fr; } }
+/* Keep one card gap even when the embedded host supplies legacy space-y rules. */
+html body .billing-payroll-page > * { margin-block:0 !important; }
+html body .billing-payroll-page .hub-finance-fields { gap:10px 16px; align-items:start; }
+html body .billing-payroll-page .hub-finance-fields > label { gap:4px; }
+html body .billing-payroll-page :is(input:not([type="checkbox"]):not([type="radio"]),select) {
+  min-height:30px !important; height:30px !important; padding:4px 12px !important;
+  border-radius:16px; background:rgb(41 63 93 / 83.5%) !important; font:14px/20px "Segoe UI",sans-serif;
+}
+html body .billing-payroll-page .finance-provider-notice { padding:10px 12px; background:rgba(39,70,95,.5); border-color:#ffffff38; }

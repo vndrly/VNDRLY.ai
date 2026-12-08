@@ -126,6 +126,7 @@ export default function VendorAnalytics({ vendorId }: { vendorId: number }) {
           </BrandedSelect>
           <WorkHubMiniCardButton
             aria-label={c("Refresh analytics", "Actualizar análisis")}
+            data-vwin-control="icon"
             onClick={() => void query.refetch()}
             disabled={query.isFetching}
           >

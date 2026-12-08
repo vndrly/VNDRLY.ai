@@ -178,7 +178,7 @@ export function ImportExportTools() {
         <p className="my-3 text-sm text-muted-foreground">
           {t("workHubExports.description")}
         </p>
-        <div className="flex flex-wrap items-end gap-3">
+        <div className="vwin-export-controls flex flex-wrap items-end gap-3">
           <select
             aria-label={t("workHubExports.dataset")}
             className="h-9 rounded border bg-background px-3"

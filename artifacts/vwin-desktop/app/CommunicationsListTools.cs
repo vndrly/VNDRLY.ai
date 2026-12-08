@@ -96,17 +96,27 @@ internal sealed partial class WorkHubDesk
         // view changes. Filtering never reuses its previous filtered result.
         var lookup=communicationsLoadedItems.ToLookup(row=>row.Fields);
         var shown=fields.SelectMany(row=>lookup[row].Take(1)).ToList();
+        if(IsCallRowsMode){RenderCallRows(shown);}
         var selected=commsList.SelectedItem as CommsItem;
         updatingComms=true;commsList.ItemsSource=shown;
         if(selected!=null&&shown.Contains(selected))commsList.SelectedItem=selected;
         updatingComms=false;
         if(selected!=null&&!shown.Contains(selected)){ResetCommunicationsDetail();AddMeetingCreationControls();}
-        communicationsLoadedSort.Content=communicationsLoadedOldest?"↑":"↓";
+        SetDateOrderIcon(communicationsLoadedSort,communicationsLoadedOldest);
         communicationsLoadedSort.ToolTip=communicationsLoadedOldest?"Oldest loaded items first":"Newest loaded items first";
         System.Windows.Automation.AutomationProperties.SetName(communicationsLoadedSort,Convert.ToString(communicationsLoadedSort.ToolTip));
         communicationsLoadedSearch.ToolTip="Filter names and content in loaded items only";
         string scope=commsMode=="meetings"?"loaded meetings in the displayed date range":"loaded "+commsMode;
         communicationsLoadedScope.Text=shown.Count+" of "+communicationsLoadedItems.Count+" "+scope;
         commsStatus.Text=communicationsLoadedScope.Text+". Filter and date order apply to loaded items only.";
+    }
+
+    private static void SetDateOrderIcon(Button button,bool oldest)
+    {
+        var icon=new System.Windows.Shapes.Path{Data=System.Windows.Media.Geometry.Parse(oldest?"M12,19 V5 M5,12 L12,5 19,12":"M12,5 V19 M5,12 L12,19 19,12"),Width=18,Height=18,Stretch=System.Windows.Media.Stretch.Uniform,StrokeThickness=1.8,StrokeStartLineCap=System.Windows.Media.PenLineCap.Round,StrokeEndLineCap=System.Windows.Media.PenLineCap.Round,StrokeLineJoin=System.Windows.Media.PenLineJoin.Round};
+        icon.SetBinding(System.Windows.Shapes.Shape.StrokeProperty,new System.Windows.Data.Binding("Foreground"){Source=button});button.Content=icon;
+        var style=new Style(typeof(Button));style.Setters.Add(new Setter(Control.ForegroundProperty,System.Windows.Media.Brushes.White));style.Setters.Add(new Setter(Control.BackgroundProperty,System.Windows.Media.Brushes.Transparent));style.Setters.Add(new Setter(Control.BorderThicknessProperty,new Thickness(0)));
+        var hover=new Trigger{Property=UIElement.IsMouseOverProperty,Value=true};hover.Setters.Add(new Setter(Control.ForegroundProperty,button.FindResource("CompanyBrandBrush")));style.Triggers.Add(hover);button.Style=style;
+        var template=new ControlTemplate(typeof(Button));var face=new FrameworkElementFactory(typeof(Border));face.SetValue(Border.BackgroundProperty,System.Windows.Media.Brushes.Transparent);var content=new FrameworkElementFactory(typeof(ContentPresenter));content.SetValue(FrameworkElement.HorizontalAlignmentProperty,HorizontalAlignment.Center);content.SetValue(FrameworkElement.VerticalAlignmentProperty,VerticalAlignment.Center);face.AppendChild(content);template.VisualTree=face;button.Template=template;
     }
 }

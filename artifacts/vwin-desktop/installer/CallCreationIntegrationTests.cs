@@ -24,6 +24,8 @@ internal sealed class SyntheticCallCreationTransport:HttpMessageHandler
   var path=request.RequestUri.AbsolutePath;object result;
   if(request.Method==HttpMethod.Get&&path=="/api/auth/me")result=Authority??Session;
   else if(request.Method==HttpMethod.Get&&path=="/api/work-hub/calls")result=new{items=new object[0]};
+  else if(request.Method==HttpMethod.Get&&path=="/api/work-hub/voicemail")result=new{items=new object[0]};
+  else if(request.Method==HttpMethod.Get&&path=="/api/work-hub/calls/settings")result=new{speedDial=new int[0]};
   else if(request.Method==HttpMethod.Get&&path=="/api/work-hub/people"){
    var query=System.Web.HttpUtility.ParseQueryString(request.RequestUri.Query);
    if(query["directory"]!="calls")throw new Exception("Directory must be authorized calls directory.");

@@ -131,7 +131,15 @@ internal static class MailboxIntegrationTests
         ((TextBox)window.FindName("CommsFolderName")).Text="New contracts";Call("CreateMailFolder");
         Check(handler.FolderCreated&&folders.Text=="New contracts","Create folder verifies provider readback and opens saved folder");
         folders.SelectedIndex=0;while((bool)Get("mailboxLoading"))Pump();
-        Check(((FrameworkElement)window.FindName("CommsMailListHeader")).IsVisible,"Anchored inbox header is visible");
+        var filterRow=(FrameworkElement)window.FindName("CommsMailListHeader");
+        Check(!filterRow.IsVisible,"Email filter row starts closed");
+        var readsBeforeToggle=handler.Reads.Count;
+        ((Button)window.FindName("CommsMailSearchButton")).RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));Pump();
+        Check(filterRow.IsVisible,"Filter toggle expands select-all, filter and order row");
+        ((Button)window.FindName("CommsMailSearchButton")).RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));Pump();
+        Check(!filterRow.IsVisible&&handler.Reads.Count==readsBeforeToggle,"Filter toggle closes the whole row without issuing a search");
+        ((Button)window.FindName("CommsMailSearchButton")).RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));Pump();
+        Check(((Button)window.FindName("CommsMailPrevious")).Height==30&&((Button)window.FindName("CommsMailNext")).Height==30,"Branded pagination controls are exactly 30 pixels tall");
         var search=(TextBox)window.FindName("CommsMailSearch");
         var ask=(TextBox)assistant.FindName("AskText");
         Check(search.Background.ToString()==ask.Background.ToString()&&search.Resources["FieldFocusBrush"].ToString()==ask.Resources["FieldFocusBrush"].ToString(),"Inbox search shares exact Ask V normal and focused input backgrounds");

@@ -19,7 +19,7 @@ internal sealed class DesktopRelease
 
 internal static class DesktopUpdatePolicy
 {
-    internal const string CurrentVersion = "2026.12.07.1";
+    internal const string CurrentVersion = "2026.12.07.2";
     internal const string ManifestUrl = "https://raw.githubusercontent.com/vndrly/VNDRLY.ai/main/artifacts/vwin-desktop/release.json";
     internal static DesktopRelease NewerRelease(string json, string current)
     {
@@ -88,3 +88,4 @@ internal static class DesktopUpdatePolicy
             return String.Equals(BitConverter.ToString(sha.ComputeHash(input)).Replace("-", ""), release.sha256, StringComparison.OrdinalIgnoreCase);
     }
 }
+

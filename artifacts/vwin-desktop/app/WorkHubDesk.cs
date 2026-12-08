@@ -146,6 +146,7 @@ internal sealed partial class WorkHubDesk
         InitializeMapControls();
         InitializeGateControls();
         InitializeCommunications();
+        InitializeMailboxArtwork();
         InitializeIncomingMedia();
 
         Bind("SignIn", Login);
@@ -153,6 +154,8 @@ internal sealed partial class WorkHubDesk
         Bind("SignOut", SignOut);
         Bind("CancelSession", SignOut);
         ((Button)assistantWindow.FindName("Send")).Click += async (sender, args) => await Run(SubmitTyped);
+        ((Button)assistantWindow.FindName("Send")).Loaded += (sender,args) => ((Button)sender).Dispatcher.BeginInvoke(new Action(()=>CenterOriginalSendText((Button)sender)));
+        assistantWindow.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded,new Action(()=>CenterOriginalSendText((Button)assistantWindow.FindName("Send"))));
         workspaceBack = Find<Button>("WorkspaceBack");
         Bind("CloseEmbeddedWorkspace", OpenTrestleBoard);
         Bind("ClearWorkspace", ClearDisplayedWorkspace);

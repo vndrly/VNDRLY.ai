@@ -16,22 +16,22 @@ internal sealed partial class WorkHubDesk
     private bool VoicemailMicrophoneBusy { get { return voicemailCapture!=null; } }
     private void CloseVoicemailComposer() { voicemailComposerOwnership.Close(); }
 
-    private Task OpenCallVoicemail(CommsItem item)
+    private Task OpenCallVoicemail(CommsItem item, int directRecipient=0)
     {
         if(voicemailComposerOwnership.IsOpen){if(voicemailComposer!=null){voicemailComposer.Activate();voicemailComposer.Focus();}return Task.FromResult(false);}
         var session=desktopSession;
-        if(!VoicemailDraftState.Eligible(WorkHubApi.Text(item.Fields,"status"),WorkHubApi.Number(item.Fields,"callerUserId"),WorkHubApi.Number(session,"userId"))||!IsId(item.Id))
+        if(directRecipient<=0&&(!VoicemailDraftState.Eligible(WorkHubApi.Text(item.Fields,"status"),WorkHubApi.Number(item.Fields,"callerUserId"),WorkHubApi.Number(session,"userId"))||!IsId(item.Id)))
             throw new InvalidOperationException("Voicemail requires your unanswered outgoing call.");
         if(!File.Exists(NativeCallProgram))throw new InvalidOperationException("The native audio worker is unavailable.");
-        var draft=new VoicemailDraftState();
-        var dialog=new Window { Owner=window,Title="Leave voicemail",Width=460,Height=300,WindowStartupLocation=WindowStartupLocation.CenterOwner,ShowInTaskbar=false };
+        var draft=new VoicemailDraftState();var draftCallOperation=Guid.NewGuid().ToString();string draftCallId=directRecipient>0?null:item.Id;
+        var dialog=new Window { Owner=window,Title="Leave voicemail",Width=480,Height=310,WindowStartupLocation=WindowStartupLocation.CenterOwner,ShowInTaskbar=false,ResizeMode=ResizeMode.NoResize };
         if(!voicemailComposerOwnership.TryOpen(()=>dialog.Close()))return Task.FromResult(false);
         voicemailComposer=dialog;
         dialog.Resources=window.Resources;
         dialog.SetResourceReference(Control.BackgroundProperty,"GlassButtonBackground");
         dialog.Foreground=new SolidColorBrush(Color.FromRgb(236,236,236));
         dialog.FontFamily=window.FontFamily;dialog.FontSize=window.FontSize;
-        var body=new StackPanel { Margin=new Thickness(18) };dialog.Content=body;
+        var body=new StackPanel { Margin=new Thickness(18) };var frame=new Border {Child=body,CornerRadius=new CornerRadius(14),BorderThickness=new Thickness(1)};frame.SetResourceReference(Border.BorderBrushProperty,"CompanyBrandBrush");dialog.Content=frame;
         body.Children.Add(new TextBlock { Text="Voicemail to "+item.Title,TextWrapping=TextWrapping.Wrap,FontWeight=FontWeights.SemiBold });
         var status=new TextBlock { Text="Record a message, listen to it, then confirm send. Maximum two minutes.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,12,0,12) };body.Children.Add(status);
         var actions=new WrapPanel();body.Children.Add(actions);
@@ -106,16 +106,24 @@ internal sealed partial class WorkHubDesk
         };
         send.Click+=async (sender,args)=>{
             if(!draft.BeginSend(desktopSession)){status.Text="This draft is unavailable, already sending, or your session changed.";return;}
-            send.IsEnabled=preview.IsEnabled=cancel.IsEnabled=false;status.Text="Checking call permission…";
+            send.IsEnabled=preview.IsEnabled=cancel.IsEnabled=false;status.Text="Checking recipient permission…";
             bool succeeded=false;
             try{
-                var current=await api.CommunicationsRead("calls?callId="+Uri.EscapeDataString(item.Id));
+                if(directRecipient>0&&draftCallId==null){
+                    var capability=await api.CommunicationsRead("calls/voicemail-capability");
+                    if(!true.Equals(WorkHubApi.Get(capability,"directVoicemail")))throw new InvalidOperationException("Direct voicemail is not available on this server yet. No call was placed.");
+                    if(dismissed||!ReferenceEquals(session,desktopSession))return;
+                    var created=await api.CommunicationsSend("calls",new{recipientUserId=directRecipient,operationId=draftCallOperation,delivery="voicemail"});
+                    if(WorkHubApi.Text(created,"status")!="voicemail"||WorkHubApi.Number(created,"recipientUserId")!=directRecipient||WorkHubApi.Number(created,"callerUserId")!=WorkHubApi.Number(session,"userId"))throw new InvalidOperationException("The private audio-message destination was not confirmed.");
+                    draftCallId=WorkHubApi.Text(created,"id");
+                }
+                var current=await api.CommunicationsRead("calls?callId="+Uri.EscapeDataString(draftCallId));
                 var call=WorkHubApi.Rows(current,"items").FirstOrDefault();
-                if(dismissed||!draft.CanUpload(desktopSession)||!ReferenceEquals(session,desktopSession)||WorkHubApi.Text(call,"id")!=item.Id||!VoicemailDraftState.Eligible(WorkHubApi.Text(call,"status"),WorkHubApi.Number(call,"callerUserId"),WorkHubApi.Number(desktopSession,"userId")))throw new InvalidOperationException("Your session or call permission changed. Nothing was sent.");
+                if(dismissed||!draft.CanUpload(desktopSession)||!ReferenceEquals(session,desktopSession)||WorkHubApi.Text(call,"id")!=draftCallId||!VoicemailDraftState.Eligible(WorkHubApi.Text(call,"status"),WorkHubApi.Number(call,"callerUserId"),WorkHubApi.Number(desktopSession,"userId")))throw new InvalidOperationException("Your session or call permission changed. Nothing was sent.");
                 status.Text="Sending voicemail…";
                 // Recheck after the awaited preflight and immediately before transport.
                 if(dismissed||!draft.CanUpload(desktopSession))throw new InvalidOperationException("This voicemail draft was cancelled. Nothing was sent.");
-                var saved=await api.SendCallVoicemail(item.Id,draft.Audio,draft.DurationMs,draft.OperationId);
+                var saved=await api.SendCallVoicemail(draftCallId,draft.Audio,draft.DurationMs,draft.OperationId);
                 Guid savedId;
                 if(!Guid.TryParse(WorkHubApi.Text(saved,"id"),out savedId)||savedId!=draft.OperationId)
                     throw new InvalidOperationException("VNDRLY did not confirm the saved voicemail ID.");

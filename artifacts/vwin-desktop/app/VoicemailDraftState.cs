@@ -6,7 +6,7 @@ internal sealed class VoicemailDraftState
  internal readonly Guid OperationId=Guid.NewGuid();
  private object session;
  private bool cancelled,sending,completed;
- internal static bool Eligible(string status,int caller,int actor) { return actor>0&&caller==actor&&(status=="missed"||status=="declined"||status=="busy"||status=="unavailable"); }
+ internal static bool Eligible(string status,int caller,int actor) { return actor>0&&caller==actor&&(status=="missed"||status=="declined"||status=="busy"||status=="unavailable"||status=="voicemail"); }
  internal void Prepare(object owner,byte[] audio,int duration) {
   if(cancelled||sending||completed)throw new InvalidOperationException("This draft is closed.");
   if(audio==null||audio.Length<64||audio.Length>4*1024*1024||duration<1||duration>120000)throw new InvalidOperationException("Record up to two minutes and 4 MB.");

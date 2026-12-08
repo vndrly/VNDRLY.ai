@@ -27,7 +27,11 @@ internal sealed partial class WorkHubDesk
             var tool=tools[i];
             var icon=new IconPath {Data=Geometry.Parse(paths[i]),StrokeThickness=1.5,Width=18,Height=18,Stretch=Stretch.Uniform};
             icon.Stroke=Brushes.LightGray;
-            var button=new Button {Content=icon,ToolTip=names[i],Style=(Style)window.FindResource("GlassButton"),Margin=new Thickness(0,0,4,4)};
+            var button=new Button {Content=icon,ToolTip=names[i],Width=28,Height=28,MinHeight=0,Padding=new Thickness(0),Margin=new Thickness(0,0,4,4),Cursor=System.Windows.Input.Cursors.Hand};
+            var template=new ControlTemplate(typeof(Button));
+            var face=new FrameworkElementFactory(typeof(Border));face.SetValue(Border.BackgroundProperty,Brushes.Transparent);
+            var presenter=new FrameworkElementFactory(typeof(ContentPresenter));presenter.SetValue(FrameworkElement.HorizontalAlignmentProperty,HorizontalAlignment.Center);presenter.SetValue(FrameworkElement.VerticalAlignmentProperty,VerticalAlignment.Center);
+            face.AppendChild(presenter);template.VisualTree=face;button.Template=template;
             AutomationProperties.SetName(button,names[i]);
             button.Click+=async(sender,args)=>await Run(async()=>{if(tool=="back"){CloseConversationWebTools();var selected=commsList.SelectedItem as CommsItem;if(selected!=null)await LoadCommunicationsItem(selected);}else if(tool=="people")await OpenNativeConversationPeople();else if(tool=="shared")await OpenNativeConversationLibrary();else await OpenConversationWebTools(tool);});
             toolbar.Children.Add(button);

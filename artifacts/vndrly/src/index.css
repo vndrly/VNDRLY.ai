@@ -1,3 +1,5 @@
+@import "./components/ui/checkbox.css";
+
 :root {
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
@@ -739,6 +741,16 @@ select:not([multiple], [size]:not([size="1"])) :is(option, optgroup) {
 
 /* Shared compact indicators: the surface, dot and label use the same status hue. */
 .status-live-indicator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 26px;
+  padding: 3px 10px;
+  box-sizing: border-box;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 600;
   background-color: color-mix(in srgb, currentColor 26%, transparent) !important;
   background-image: none !important;
   flex-shrink: 0;
@@ -746,6 +758,11 @@ select:not([multiple], [size]:not([size="1"])) :is(option, optgroup) {
 }
 .status-live-indicator > .status-indicator-dot,
 .status-live-indicator > span[aria-hidden="true"].rounded-full {
+  display: block;
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  border-radius: 50%;
   background-color: currentColor !important;
 }
 
