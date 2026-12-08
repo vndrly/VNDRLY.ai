@@ -10,7 +10,7 @@ import {
   declineMarketplaceJobOffer,
   type MarketplaceJobOffer,
 } from "@workspace/api-client-react";
-import { PngPillButton } from "@/components/png-pill-rollover";
+import { TicketMiniCardButton as PngPillButton } from "@/components/ticket-mini-card-button";
 import JobOfferSummary from "./JobOfferSummary";
 import AcceptedJobTickets from "./AcceptedJobTickets";
 

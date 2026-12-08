@@ -2,7 +2,8 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "wouter";
 import { createMarketplaceJobTicket, useListMarketplaceJobTickets, type MarketplaceJobOffer } from "@workspace/api-client-react";
-import { PngPillButton as TogglePillButton } from "@/components/png-pill-rollover";
+import { TicketMiniCardButton as TogglePillButton } from "@/components/ticket-mini-card-button";
+import { TicketDateInput } from "@/components/ticket-date-input";
 
 /** Shift tickets inherit scope, vendor, service, terms and AFE from the accepted job. */
 export default function AcceptedJobTickets({ offer }: { offer: MarketplaceJobOffer }) {
@@ -44,10 +45,10 @@ export default function AcceptedJobTickets({ offer }: { offer: MarketplaceJobOff
     }}>
       <div className="vwin-form-grid grid gap-3 sm:grid-cols-2">
         <label className="grid gap-1 text-sm">{t("jobOffers.ticketStart")}
-          <input className="rounded border bg-background p-2" type="datetime-local" required value={start} disabled={busy} onChange={(event) => setStart(event.target.value)} />
+          <TicketDateInput type="datetime-local" required value={start} disabled={busy} onChange={(event) => setStart(event.target.value)} />
         </label>
         <label className="grid gap-1 text-sm">{t("jobOffers.ticketEnd")}
-          <input className="rounded border bg-background p-2" type="datetime-local" required value={end} disabled={busy} onChange={(event) => setEnd(event.target.value)} />
+          <TicketDateInput type="datetime-local" required value={end} disabled={busy} onChange={(event) => setEnd(event.target.value)} />
         </label>
       </div>
       <p className="text-sm text-muted-foreground">{t("jobOffers.ticketSchedule")}</p>

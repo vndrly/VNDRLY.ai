@@ -18,7 +18,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { PngPillButton } from "@/components/png-pill-rollover";
+import { TicketMiniCardButton as PngPillButton } from "@/components/ticket-mini-card-button";
 import ImagePill from "@/components/image-pill";
 import { translateApiError } from "@/lib/api-error";
 import { useToast } from "@/hooks/use-toast";

@@ -9,7 +9,7 @@ import {
   getListVendorMarketplaceMatchingDemandQueryKey,
 } from "@workspace/api-client-react";
 import { Input } from "@/components/ui/input";
-import { PngPillButton } from "@/components/png-pill-rollover";
+import { TicketMiniCardButton as PngPillButton } from "@/components/ticket-mini-card-button";
 import { getApiErrorCode, translateApiError } from "@/lib/api-error";
 import { useToast } from "@/hooks/use-toast";
 import { hotlistApi } from "@/lib/hotlist-api";
