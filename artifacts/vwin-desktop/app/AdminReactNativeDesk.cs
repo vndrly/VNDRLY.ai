@@ -57,6 +57,14 @@ internal sealed partial class WorkHubDesk
         if(captured==null||!ReferenceEquals(captured,desktopSession)||key!=rnAdminContextKey)throw new InvalidOperationException("Company changed.");
         if(!SameCompany(captured,await api.Session())||!ReferenceEquals(captured,desktopSession)||key!=rnAdminContextKey)throw new InvalidOperationException("Company changed.");
     }
+    private string AdminThemeColor(string resource)
+    {
+        var brush=window.TryFindResource(resource) as SolidColorBrush;
+        if(brush==null)return null;
+        var color=brush.Color;var alpha=(byte)Math.Max(0,Math.Min(255,Math.Round(color.A*brush.Opacity)));
+        // WPF is #AARRGGBB; React Native is #RRGGBBAA. Preserve brush opacity.
+        return string.Format(CultureInfo.InvariantCulture,"#{0:x2}{1:x2}{2:x2}{3:x2}",color.R,color.G,color.B,alpha);
+    }
     private async Task<object> AdminBootstrap()
     {
         await EnsureAdminContext(rnAdminContextKey);
@@ -65,7 +73,7 @@ internal sealed partial class WorkHubDesk
         var vendor=WorkHubApi.Number(rnAdminSession,"vendorId");var partner=WorkHubApi.Number(rnAdminSession,"partnerId");
         var brand=vendor>0||partner>0?await api.Brand(vendor,partner):new Dictionary<string,object>();
         await EnsureAdminContext(rnAdminContextKey);
-        return new{route=adminPath,contextKey=rnAdminContextKey,apiBaseUrl=api.NativeAdminOrigin,identity=new{userId=WorkHubApi.Number(rnAdminSession,"userId"),role=WorkHubApi.Text(current,"role"),membershipRole=WorkHubApi.Text(current,"membershipRole"),displayName=WorkHubApi.Text(current,"displayName"),availableMemberships=memberships,vendorId=vendor,partnerId=partner,activeMembershipId=WorkHubApi.Get(rnAdminSession,"activeMembershipId"),orgName=companyName.Text},brand=new{primary=AdminOptionalText(brand,"brandPrimaryColor")??"#e6ac00",accent=AdminOptionalText(brand,"brandAccentColor"),companyLogoUrl=AdminOptionalText(brand,"logoUrl"),squareLogoUrl=AdminOptionalText(brand,"logoSquareUrl")},locale="en",features=new{semanticServiceMarketplaceEnabled=true,accountingEnabled=false,taxReportingEnabled=false}};
+        return new{route=adminPath,contextKey=rnAdminContextKey,apiBaseUrl=api.NativeAdminOrigin,identity=new{userId=WorkHubApi.Number(rnAdminSession,"userId"),role=WorkHubApi.Text(current,"role"),membershipRole=WorkHubApi.Text(current,"membershipRole"),displayName=WorkHubApi.Text(current,"displayName"),availableMemberships=memberships,vendorId=vendor,partnerId=partner,activeMembershipId=WorkHubApi.Get(rnAdminSession,"activeMembershipId"),orgName=companyName.Text},brand=new{primary=AdminOptionalText(brand,"brandPrimaryColor")??"#e6ac00",accent=AdminOptionalText(brand,"brandAccentColor"),companyLogoUrl=AdminOptionalText(brand,"logoUrl"),squareLogoUrl=AdminOptionalText(brand,"logoSquareUrl")},theme=new{cardBackground=AdminThemeColor("WindowControlsBackground"),cardBorder=AdminThemeColor("CompanyBrandBrush")},locale="en",features=new{semanticServiceMarketplaceEnabled=true,accountingEnabled=false,taxReportingEnabled=false}};
     }
     private static string AdminOptionalText(Dictionary<string,object> value,string key){var text=WorkHubApi.Text(value,key);return string.IsNullOrWhiteSpace(text)?null:text;}
     private async Task<object> DispatchAdmin(string method,string[] args)

@@ -21,12 +21,14 @@ export default function NativeNoteDraft({
   onChange,
   onBusy,
   includeDictation = true,
+  ActionButton = TogglePillButton,
 }: {
   value: string;
   disabled: boolean;
   onChange: (value: string) => void;
   onBusy: (busy: boolean) => void;
   includeDictation?: boolean;
+  ActionButton?: React.ComponentType<React.ComponentProps<typeof TogglePillButton>>;
 }) {
   const { t, i18n } = useTranslation();
   const colors = useColors();
@@ -116,24 +118,24 @@ export default function NativeNoteDraft({
   }
   return (
     <View style={{ gap: 8 }}>
-      {includeDictation ? <NativeDictation value={value} onChange={onChange} disabled={disabled || preparing} /> : null}
+      {includeDictation ? <NativeDictation ActionButton={ActionButton} value={value} onChange={onChange} disabled={disabled || preparing} /> : null}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-        <TogglePillButton
+        <ActionButton
           color="blue"
           disabled={disabled || preparing}
           onPress={() => void prepare("scan")}
           accessibilityLabel={t("nativeWorkDraft.scan")}
         >
           {t("nativeWorkDraft.scan")}
-        </TogglePillButton>
-        <TogglePillButton
+        </ActionButton>
+        <ActionButton
           color="blue"
           disabled={disabled || preparing || !value.trim()}
           onPress={() => void prepare("summary")}
           accessibilityLabel={t("nativeWorkDraft.summary")}
         >
           {t("nativeWorkDraft.summary")}
-        </TogglePillButton>
+        </ActionButton>
       </View>
       {error ? (
         <Text accessibilityRole="alert" style={{ color: colors.text }}>
@@ -151,7 +153,7 @@ export default function NativeNoteDraft({
             </Text>
           ) : null}
           <Text style={{ color: colors.text }}>{draft.text}</Text>
-          <TogglePillButton
+          <ActionButton
             color="blue"
             disabled={disabled}
             accessibilityLabel={t("nativeWorkDraft.useDraft")}
@@ -162,7 +164,7 @@ export default function NativeNoteDraft({
             }}
           >
             {t("nativeWorkDraft.useDraft")}
-          </TogglePillButton>
+          </ActionButton>
         </View>
       ) : null}
     </View>

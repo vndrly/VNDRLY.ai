@@ -1,3 +1,4 @@
+import TicketMiniCardButton from "./TicketMiniCardButton";
 import { ModalPressable as Pressable, ModalTextInput as TextInput } from "@/components/ModalDraft";
 import DismissibleModal from "@/components/DismissibleModal";
 import { Feather } from "@expo/vector-icons";
@@ -17,9 +18,8 @@ import {
   View,
 } from "react-native";
 
-import BluePillButton from "@/components/BluePillButton";
 import GreyButton from "@/components/GreyButton";
-import LayeredPillButton from "@/components/LayeredPillButton";
+
 import { useAuth } from "@/hooks/use-auth";
 import { useColors } from "@/hooks/useColors";
 import { apiFetch } from "@/lib/api";
@@ -341,14 +341,14 @@ export default function ScheduleTicketPanel({
                 ))}
                 <View style={styles.rowBtns}>
                   <GreyButton onPress={() => setConflicts(null)}>{t("scheduleTicket.conflictCancel")}</GreyButton>
-                  <LayeredPillButton
+                  <TicketMiniCardButton
                     onPress={() => void save(true)}
                     disabled={saving}
                     height={36}
                     color="#16a34a"
                   >
                     {t("scheduleTicket.conflictOverride")}
-                  </LayeredPillButton>
+                  </TicketMiniCardButton>
                 </View>
               </View>
             ) : null}
@@ -371,9 +371,9 @@ export default function ScheduleTicketPanel({
               />
             ) : null}
             {Platform.OS === "ios" && showPicker ? (
-              <BluePillButton height={36} onPress={() => setShowPicker(false)} style={{ alignSelf: "flex-start", marginTop: 8 }}>
+              <TicketMiniCardButton height={36} onPress={() => setShowPicker(false)} style={{ alignSelf: "flex-start", marginTop: 8 }}>
                 {t("scheduleTicket.donePicker")}
-              </BluePillButton>
+              </TicketMiniCardButton>
             ) : null}
 
             <Text style={[styles.label, { color: colors.foreground }]}>{t("scheduleTicket.durationLabel")}</Text>
@@ -493,7 +493,7 @@ export default function ScheduleTicketPanel({
               })}
             </View>
 
-            <LayeredPillButton
+            <TicketMiniCardButton
               onPress={() => void save(false)}
               disabled={saving || selectedIds.length === 0}
               loading={saving}
@@ -503,7 +503,7 @@ export default function ScheduleTicketPanel({
               style={{ marginTop: 24 }}
             >
               {saving ? t("scheduleTicket.saving") : t("scheduleTicket.notifyCrew")}
-            </LayeredPillButton>
+            </TicketMiniCardButton>
           </ScrollView>
         )}
       </View>

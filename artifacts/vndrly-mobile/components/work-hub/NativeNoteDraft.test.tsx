@@ -154,3 +154,11 @@ describe("review native note drafts", () => {
     expect(change).not.toHaveBeenCalled();
   });
 });
+
+it("uses the ticket action renderer on the physical iOS branch without applying a draft automatically",async()=>{
+ const action=({children,disabled,onPress}:any)=><button data-ticket-mini="true" disabled={disabled} onClick={onPress}>{children}</button>;
+ env.scan.mockResolvedValue({text:"Ticket scan",truncated:false});const change=vi.fn();
+ render(<NativeNoteDraft value="Original" disabled={false} onChange={change} onBusy={vi.fn()} ActionButton={action}/>);
+ expect(screen.getByText("nativeWorkDraft.scan").getAttribute("data-ticket-mini")).toBe("true");expect(env.scan).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByText("nativeWorkDraft.scan"));await screen.findByText("Ticket scan");expect(change).not.toHaveBeenCalled();fireEvent.click(screen.getByText("nativeWorkDraft.useDraft"));expect(change).toHaveBeenCalledWith("Ticket scan");
+});

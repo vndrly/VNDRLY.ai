@@ -1,3 +1,4 @@
+import TicketMiniCardButton from "./TicketMiniCardButton";
 import { ModalTextInput as TextInput } from "@/components/ModalDraft";
 import React, { useCallback, useEffect, useState } from "react";
 import {
@@ -10,7 +11,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { apiFetch, getApiBase } from "@/lib/api";
 import { useColors } from "@/hooks/useColors";
-import TogglePillButton from "@/components/TogglePillButton";
+
 
 type Packet = {
   revision: number;
@@ -226,13 +227,13 @@ export default function TicketSubmittedProof({
                   {copy("I reviewed this submitted revision.")}
                 </Text>
               </View>
-              <TogglePillButton
+              <TicketMiniCardButton
                 color="green"
                 disabled={!reviewed || busy || loading}
                 onPress={() => void act("approve")}
               >
                 {copy("Approve this revision")}
-              </TogglePillButton>
+              </TicketMiniCardButton>
               <TextInput
                 accessibilityLabel={copy("Reason for correction")}
                 placeholder={copy("Reason for correction")}
@@ -246,13 +247,13 @@ export default function TicketSubmittedProof({
                   padding: 10,
                 }}
               />
-              <TogglePillButton
+              <TicketMiniCardButton
                 disabled={!reviewed || !reason.trim() || busy || loading}
                 onPress={() => void act("kickback")}
               >
                 {copy("Return for correction")}
-              </TogglePillButton>
-              <TogglePillButton color="red" disabled={!reviewed || !reason.trim() || busy || loading} onPress={() => void act("reject-submission")}>{copy("Reject submitted work")}</TogglePillButton>
+              </TicketMiniCardButton>
+              <TicketMiniCardButton color="red" disabled={!reviewed || !reason.trim() || busy || loading} onPress={() => void act("reject-submission")}>{copy("Reject submitted work")}</TicketMiniCardButton>
             </>
           ) : null}
         </>
@@ -261,9 +262,9 @@ export default function TicketSubmittedProof({
           {copy("Historical ticket: no saved submission revision.")}
         </Text>
       ) : null}
-      <TogglePillButton disabled={busy || loading} onPress={() => void load()}>
+      <TicketMiniCardButton disabled={busy || loading} onPress={() => void load()}>
         {copy("Refresh proof sheet")}
-      </TogglePillButton>
+      </TicketMiniCardButton>
     </View>
   );
 }

@@ -12,6 +12,7 @@ import { SCREEN_TITLE_TEXT } from "@/lib/pill-doctrine";
 
 type Props = {
   title: string;
+  titleTestID?: string;
   /** Optional right-side slot — e.g. FreshnessPill + refresh icon. */
   right?: React.ReactNode;
   /** Return from an inline editor before leaving its page. */
@@ -37,6 +38,7 @@ type Props = {
  */
 export default function InPageHeader({
   title,
+  titleTestID,
   right,
   onBack,
   hideBack,
@@ -91,7 +93,7 @@ export default function InPageHeader({
           fontFamily: "Inter_600SemiBold",
           ...SCREEN_TITLE_TEXT,
         }}
-        testID="in-page-header-title"
+        testID={titleTestID ?? "in-page-header-title"}
       >
         {title}
       </Text>

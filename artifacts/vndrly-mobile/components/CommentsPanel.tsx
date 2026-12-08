@@ -8,11 +8,21 @@ import {
   ActivityIndicator,
   Alert,
   Image,
-  StyleSheet,
+  Platform,StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
+
+import TicketMiniCardButton from "./TicketMiniCardButton";
+import AuthedImage from "./AuthedImage";
+import FreshnessPill from "@/components/FreshnessPill";
+import { pickAndUploadAskVDocument } from "@/lib/askv-document-upload";
+import {
+  uploadCredentialDocument,
+  openCredentialDocument,
+} from "@/lib/credential-documents";
+import { isAuthScopeCurrent } from "@/lib/auth";
 
 import AmberButton from "@/components/AmberButton";
 import NativeDictation from "@/components/work-hub/NativeDictation";
@@ -93,7 +103,8 @@ export default function CommentsPanel({
   onCommentsChanged,
 }: Props) {
   const colors = useColors();
-  const { t } = useTranslation();
+  const SendButton = source === "ticket" ? TicketMiniCardButton : LayeredPillButton;
+  const { t , i18n} = useTranslation();
   const [me, setMe] = useState<StoredUser | null>(null);
   const [playingPttId, setPlayingPttId] = useState<number | null>(null);
   useEffect(() => { getUser().then(setMe).catch(() => {}); }, []);
@@ -101,6 +112,9 @@ export default function CommentsPanel({
   const basePath = source === "ticket"
     ? `/api/tickets/${parentId}/comments`
     : `/api/hotlist/jobs/${parentId}/comments`;
+
+  const [attachmentMenu,setAttachmentMenu] = useState(false);
+  const [lastLoadedAt, setLastLoadedAt] = useState<number | null>(null);
 
   const [comments, setComments] = useState<Comment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -122,6 +136,7 @@ export default function CommentsPanel({
     try {
       const cs = await apiFetch<Comment[]>(basePath);
       setComments(cs || []);
+      setLastLoadedAt(Date.now());
       setLoadError(null);
     } catch (e) {
       // Park on rate-limit; other failures are non-fatal here (the
@@ -196,6 +211,27 @@ export default function CommentsPanel({
     }
   };
 
+  const attachDocument = async () => {
+    if (posting || preparingNativeDraft) return;
+    setPreparingNativeDraft(true);
+    try {
+      if (Platform.OS === "web") {
+        const path = await uploadCredentialDocument("files");
+        if (path) setAttachments((current) => [...current, `${path.split("#")[0]}#file=Document.pdf`]);
+      } else {
+        const result = await pickAndUploadAskVDocument();
+        if (isAuthScopeCurrent(result.scope))
+          setAttachments((current) => [...current, `${result.path.startsWith("/api/storage/") ? result.path.split("#")[0] : "/api/storage" + result.path.split("#")[0]}#file=Document.pdf`]);
+      }
+    } catch (error) {
+      Alert.alert(
+        t("comments.actionFailed"),
+        translateApiError(error, t, t("comments.tryAgain")),
+      );
+    } finally {
+      setPreparingNativeDraft(false);
+    }
+  };
   const playPttComment = async (comment: Comment) => {
     const url = comment.attachments?.[0];
     if (!url) return;
@@ -210,13 +246,33 @@ export default function CommentsPanel({
   };
 
   if (loading) {
-    return <ActivityIndicator color={colors.primary} style={{ marginVertical: 16 }} />;
+    return (<ActivityIndicator color={colors.primary} style={{ marginVertical: 16 }} />);
   }
 
   return (
     <View style={{ marginTop: 12 }}>
       {hideHeader ? null : (
-        <Text style={[styles.section, { color: colors.foreground }]}>{t("comments.log")}</Text>
+        <View
+          style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
+          testID="ticket-log-heading"
+        >
+          <Feather name="file-text" size={18} color={colors.foreground} />
+          <Text style={[styles.section, { color: colors.foreground, marginTop: 0, marginBottom: 0 }]}>{t("comments.log")}</Text>
+          {source === "ticket" ? (
+            <>
+              <Text style={{ color: colors.mutedForeground }}>
+                {comments.length}{" "}
+                {i18n.language.startsWith("es") ? "notas" : "notes"}
+              </Text>
+              <FreshnessPill compact
+                lastLoadedAt={lastLoadedAt}
+                inFlight={loading}
+                errored={!!loadError}
+                rateLimited={rateLimited}
+              />
+            </>
+          ) : null}
+        </View>
       )}
 
       {rateLimited ? (
@@ -268,7 +324,7 @@ export default function CommentsPanel({
             <View style={{ flexDirection: "row" }}>
               <View style={{ flex: 1 }}>
                 <Text style={{ color: colors.mutedForeground, fontSize: 11, marginBottom: 4 }}>
-                  {(c.createdByName ?? t("comments.unknown"))}
+                  {c.createdByName ?? t("comments.unknown")}
                   {c.createdByRole ? ` (${c.createdByRole.replace(/_/g, " ")})` : ""}
                   {" · "}{timeAgo(c.createdAt, t)}
                   {c.editHistory && c.editHistory.length > 0 && !c.deletedAt ? ` · ${t("comments.edited")}` : ""}
@@ -305,14 +361,9 @@ export default function CommentsPanel({
                 ) : null}
                 {photoUrls.length > 0 && !c.deletedAt && !pttUrl && (
                   <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
-                    {photoUrls.map((u) => (
+                    {photoUrls.map((u) => u.includes("#file=") || /\.pdf(?:$|\?)/i.test(u) ? <TouchableOpacity key={u} accessibilityRole="button" accessibilityLabel={i18n?.language?.startsWith("es")?"Abrir documento":"Open document"} onPress={()=>void openCredentialDocument(new URL(u,getApiBase()).pathname)}><Feather name="file-text" size={24} color={colors.foreground}/><Text style={{color:colors.foreground}}>{decodeURIComponent(u.split("#file=")[1] || "Document.pdf")}</Text></TouchableOpacity> : (
                       <Pressable key={u} onPress={() => setPreviewPhoto(u)}>
-                        <ExpoImage
-                          source={{ uri: u }}
-                          style={{ width: 80, height: 80, borderRadius: 6 }}
-                          contentFit="cover"
-                          transition={150}
-                        />
+                        {source === "ticket" ? <AuthedImage uri={u} style={{width:80,height:80,borderRadius:6}} resizeMode="cover"/> : <ExpoImage source={{uri:u}} style={{width:80,height:80,borderRadius:6}} contentFit="cover" transition={150}/>}
                       </Pressable>
                     ))}
                   </View>
@@ -338,25 +389,42 @@ export default function CommentsPanel({
       ) : null}
 
       {isEditable ? (
-        <View style={[styles.formCard, { borderColor: colors.border, backgroundColor: colors.card }]}>
+        <View testID={source === "ticket" ? "ticket-log-composer" : undefined} style={[styles.formCard, { borderColor: colors.border, backgroundColor: colors.card }]}>
           <TextInput
             value={content}
             onChangeText={setContent}
             multiline
             placeholder={t("comments.addNotePlaceholder")}
             placeholderTextColor={colors.mutedForeground}
-            style={[styles.input, { borderColor: colors.border, color: colors.foreground, minHeight: 60, textAlignVertical: "top" }]}
+            style={[styles.input, { borderColor: colors.border, color: colors.foreground, minHeight: 60, textAlignVertical: "top" ,
+                ...(source === "ticket" ? { borderWidth: 0 } : {})}]}
           />
-          <NativeNoteDraft value={content} onChange={setContent} disabled={posting || preparingNativeDraft} onBusy={setPreparingNativeDraft} includeDictation={false} />
-          <NativeDictation value={content} onChange={setContent} disabled={posting || preparingNativeDraft} onAudio={(objectPath, duration) => {
-            setAttachments(current => [objectUrl(objectPath), ...current]);
-            setContent(current => `[dictation-audio:${Math.max(1, Math.round(duration))}s] ${current}`);
+          <NativeNoteDraft ActionButton={source === "ticket" ? TicketMiniCardButton : undefined} value={content} onChange={setContent} disabled={posting || preparingNativeDraft} onBusy={setPreparingNativeDraft} includeDictation={false} />
+          <NativeDictation ActionButton={source === "ticket" ? TicketMiniCardButton : undefined} value={content} onChange={setContent} disabled={posting || preparingNativeDraft} onAudio={(objectPath, duration) => {
+            setAttachments((current )=> [objectUrl(objectPath), ...current]);
+            setContent((current )=> `[dictation-audio:${Math.max(1, Math.round(duration))}s] ${current}`);
           }} />
           {attachments.length > 0 && (
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
               {attachments.map((u, index) => (
                 <View key={u} style={{ position: "relative" }}>
-                  {index === 0 && content.startsWith("[dictation-audio:") ? <Text style={{ color: colors.text }}>{t("nativeDictation.attach")}</Text> : <Image source={{ uri: u }} style={{ width: 60, height: 60, borderRadius: 4 }} resizeMode="cover" />}
+                  {index === 0 && content.startsWith("[dictation-audio:") ? (<Text style={{ color: colors.text }}>{t("nativeDictation.attach")}</Text> ): (u.includes("#file=") || /\.pdf(?:$|\?)/i.test(u)) ? (
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel={
+                        i18n.language.startsWith("es")
+                          ? "Abrir documento"
+                          : "Open document"
+                      }
+                      onPress={() => void openCredentialDocument(new URL(u,getApiBase()).pathname)}
+                    >
+                      <Feather
+                        name="file-text"
+                        size={32}
+                        color={colors.foreground}
+                      />
+                    </TouchableOpacity>
+                  ) : (<AuthedImage uri={u} style={{ width: 60, height: 60, borderRadius: 4 }} resizeMode="cover" />)}
                   <TouchableOpacity
                     onPress={() => setAttachments((a) => a.filter((x) => x !== u))}
                     style={{ position: "absolute", top: -6, right: -6, backgroundColor: colors.background, borderRadius: 10, padding: 2 }}
@@ -367,22 +435,13 @@ export default function CommentsPanel({
               ))}
             </View>
           )}
-          <View style={{ flexDirection: "row", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
-            <TouchableOpacity
-              onPress={attachFromCamera}
-              style={[styles.smallBtn, { borderWidth: 1, borderColor: colors.border, flexDirection: "row", gap: 6 }]}
-            >
-              <Feather name="camera" size={14} color={colors.foreground} />
-              <Text style={{ color: colors.foreground, fontSize: 12 }}>{t("comments.camera")}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={attachFromLibrary}
-              style={[styles.smallBtn, { borderWidth: 1, borderColor: colors.border, flexDirection: "row", gap: 6 }]}
-            >
-              <Feather name="image" size={14} color={colors.foreground} />
-              <Text style={{ color: colors.foreground, fontSize: 12 }}>{t("comments.library")}</Text>
-            </TouchableOpacity>
-            <LayeredPillButton
+          <View style={{ flexDirection: "row", alignItems:"center", gap: 8, marginTop: 8 }}>
+            {source === "ticket" ? <TouchableOpacity accessibilityRole="button" accessibilityLabel={i18n?.language?.startsWith("es")?"Adjuntar archivo":"Add attachment"} testID="ticket-log-add-attachment" disabled={posting||preparingNativeDraft} onPress={()=>setAttachmentMenu(true)} style={[styles.smallBtn,{minWidth:36,minHeight:36}]}><Feather name="plus" size={18} color={colors.foreground}/></TouchableOpacity> : <>
+              <TouchableOpacity accessibilityLabel={t("comments.camera")} onPress={attachFromCamera} style={styles.smallBtn}><Feather name="camera" size={14} color={colors.foreground}/><Text style={{color:colors.foreground}}>{t("comments.camera")}</Text></TouchableOpacity>
+              <TouchableOpacity accessibilityLabel={t("comments.library")} onPress={attachFromLibrary} style={styles.smallBtn}><Feather name="image" size={14} color={colors.foreground}/><Text style={{color:colors.foreground}}>{t("comments.library")}</Text></TouchableOpacity>
+            </>}
+            <SendButton
+              accessibilityLabel={t("comments.post")}
               onPress={post}
               disabled={posting || preparingNativeDraft}
               loading={posting}
@@ -390,21 +449,20 @@ export default function CommentsPanel({
               style={{ marginLeft: "auto" }}
               testID="button-post-comment"
             >
-              <Text style={{ color: "#ffffff", fontFamily: "Inter_600SemiBold", fontSize: 12, textShadowColor: "rgba(0,0,0,0.35)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 1 }}>
-                {t("comments.post")}
-              </Text>
-            </LayeredPillButton>
+              {source === "ticket" ? <Feather name="arrow-up" size={18} color="#fff"/> : <Text style={{color:"#fff",fontSize:12,fontFamily:"Inter_600SemiBold"}}>{t("comments.post")}</Text>}
+            </SendButton>
           </View>
         </View>
       ) : null}
 
+      <DismissibleModal visible={attachmentMenu} transparent onRequestClose={()=>setAttachmentMenu(false)}><View style={{flex:1,justifyContent:"center",padding:24,backgroundColor:"#0009"}}><View style={{backgroundColor:colors.card,borderRadius:12,padding:16,gap:12}}>{[{label:t("comments.camera"),icon:"camera" as const,run:attachFromCamera},{label:t("comments.library"),icon:"image" as const,run:attachFromLibrary},{label:i18n?.language?.startsWith("es")?"Documento":"Document",icon:"file" as const,run:attachDocument}].map(option=><TouchableOpacity key={option.icon} accessibilityRole="button" accessibilityLabel={option.label} onPress={()=>{setAttachmentMenu(false);void option.run();}} style={{flexDirection:"row",gap:12,padding:12}}><Feather name={option.icon} size={18} color={colors.foreground}/><Text style={{color:colors.foreground}}>{option.label}</Text></TouchableOpacity>)}</View></View></DismissibleModal>
       <DismissibleModal dismissLabel="close" visible={!!previewPhoto} transparent onRequestClose={() => setPreviewPhoto(null)}>
         <Pressable
           style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.9)", alignItems: "center", justifyContent: "center" }}
           onPress={() => setPreviewPhoto(null)}
         >
           {previewPhoto ? (
-            <Image source={{ uri: previewPhoto }} style={{ width: "90%", height: "70%" }} resizeMode="contain" />
+            <AuthedImage uri={previewPhoto} style={{ width: "90%", height: "70%" }} resizeMode="contain" />
           ) : null}
         </Pressable>
       </DismissibleModal>

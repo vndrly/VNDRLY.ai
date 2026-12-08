@@ -16,9 +16,9 @@ export default function TicketWorkAction({ label, icon, active, disabled, loadin
     accessibilityState={{ disabled: !!disabled || !!loading, busy: !!loading }}
     testID={testID} disabled={disabled || loading} onPress={onPress}
     style={({pressed}) => ({ flexDirection: "row", alignItems: "center", gap: 7,
-      minHeight: 44, paddingHorizontal: 14, borderRadius: 12, borderWidth: 2,
+      height:32,minHeight: 32, paddingHorizontal: 10, borderRadius: 8, borderWidth: 1,
       borderColor: disabled ? colors.border : brand.primary,
-      backgroundColor: active ? `${brand.primary}28` : colors.card,
+      backgroundColor: active ? `${brand.primary}28` : "#2b2b2f",
       opacity: disabled ? 0.5 : pressed ? 0.75 : 1 })}>
     {loading ? <ActivityIndicator size="small" color={brand.primary}/> : <Feather name={icon} size={18} color={disabled ? colors.mutedForeground : brand.primary}/>}
     <Text style={{color:colors.foreground,fontFamily:"Inter_600SemiBold",fontSize:13}}>{label}</Text>

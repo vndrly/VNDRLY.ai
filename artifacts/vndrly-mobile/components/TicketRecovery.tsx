@@ -1,3 +1,4 @@
+import TicketMiniCardButton from "./TicketMiniCardButton";
 import React, { useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -10,7 +11,7 @@ import {
   subscribeToken,
   type StoredUser,
 } from "@/lib/auth";
-import TogglePillButton from "@/components/TogglePillButton";
+
 const eligible = ["denied", "awaiting_acceptance", "initiated"];
 const ticketSchema = z.object({
   id: z.number().int().positive(),
@@ -76,7 +77,7 @@ function Entry(props: Props) {
     return <Panel {...props} actor={props.user} action={original.current} />;
   if (!action) return null;
   return (
-    <TogglePillButton
+    <TicketMiniCardButton
       onPress={() => {
         original.current = action;
         setOpen(true);
@@ -89,7 +90,7 @@ function Entry(props: Props) {
         : es
           ? "Buscar otro proveedor"
           : "Find another vendor"}
-    </TogglePillButton>
+    </TicketMiniCardButton>
   );
 }
 function Panel({
@@ -269,12 +270,12 @@ function Panel({
     <View>
       <Text>{message}</Text>
       {attempt ? (
-        <TogglePillButton
+        <TicketMiniCardButton
           disabled={busy}
           onPress={() => void run(() => reconcile(attempt))}
         >
           {es ? "Consultar historial del ticket" : "Check ticket history"}
-        </TogglePillButton>
+        </TicketMiniCardButton>
       ) : review ? (
         <>
           <Text>
@@ -292,7 +293,7 @@ function Panel({
                 : "saved prior status (server)"}
           </Text>
           {review.vendor ? <Text>{review.vendor.name}</Text> : null}
-          <TogglePillButton
+          <TicketMiniCardButton
             disabled={busy}
             onPress={() =>
               void run(async () => {
@@ -332,7 +333,7 @@ function Panel({
             }
           >
             {confirmLabel}
-          </TogglePillButton>
+          </TicketMiniCardButton>
         </>
       ) : ready ? (
         <>
@@ -345,12 +346,12 @@ function Panel({
               </Text>
               {vendors.slice(0, 50).map((v) => (
                 <View key={v.id}>
-                  <TogglePillButton
+                  <TicketMiniCardButton
                     onPress={() => setSelected(v)}
                     disabled={busy}
                   >
                     {v.name}
-                  </TogglePillButton>
+                  </TicketMiniCardButton>
                   <Text>
                     {v.approved
                       ? es
@@ -375,7 +376,7 @@ function Panel({
                 : "Restores the saved prior status; does not start location or capture."}
             </Text>
           )}
-          <TogglePillButton
+          <TicketMiniCardButton
             disabled={busy || (action === "reinvite" && !selected)}
             onPress={() =>
               void run(async () => {
@@ -390,7 +391,7 @@ function Panel({
             }
           >
             {reviewLabel}
-          </TogglePillButton>
+          </TicketMiniCardButton>
         </>
       ) : null}
     </View>

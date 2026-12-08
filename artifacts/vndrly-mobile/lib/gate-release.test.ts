@@ -17,11 +17,22 @@ afterEach(() => {
 });
 describe("Gate release boundaries", () => {
   it.each([
+    "/ticket",
+    "/tickets",
+    "/ticket/new",
+    "/ticket/0",
+    "/ticket/-1",
+    "/ticket/01",
+    "/ticket/1.5",
+    "/ticket/9007199254740992",
+    "/ticket/1/edit",
+    "/ticket/1/crew-tracker/edit",
+    "/ticket/%31",
+    "/ticket/1/../fleet",
     "/fleet",
     "/fast-pass",
     "/(tabs)/fast-pass",
     "/(tabs)/tickets",
-    "/ticket/1",
     "/work-hub/training",
     "/work-hub/training/new",
     "/work-hub/training/00000000-0000-4000-8000-000000000001/edit",
@@ -38,6 +49,9 @@ describe("Gate release boundaries", () => {
     expect(gateReleaseDestination(p)).toBe(GATE_HOME);
   });
   it.each([
+    "/ticket/1",
+    "/ticket/1870000838?amend=1",
+    "/ticket/1870000838/crew-tracker",
     "/import-export",
     "/gate",
     "/(tabs)/change-over",

@@ -100,6 +100,8 @@ export interface FreshnessPillProps {
   /** Re-render cadence for the relative-time string. Override for tests. */
   rerenderIntervalMs?: number;
   testID?: string;
+  /** Ticket header/log only; other surfaces retain their existing size. */
+  compact?: boolean;
 }
 
 export function FreshnessPill({
@@ -110,6 +112,7 @@ export function FreshnessPill({
   freshWindowMs = FRESH_WINDOW_MS,
   rerenderIntervalMs = RERENDER_INTERVAL_MS,
   testID = "freshness-pill",
+  compact = false,
 }: FreshnessPillProps) {
   const { t } = useTranslation();
 
@@ -220,6 +223,7 @@ export function FreshnessPill({
       style={[
         styles.pill,
         { backgroundColor: pillBg, borderColor: pillBorder },
+        compact && {width:52,minWidth:52,maxWidth:52,paddingHorizontal:4,paddingVertical:3,gap:3},
       ]}
     >
       <View style={styles.dotWrap}>
@@ -239,7 +243,7 @@ export function FreshnessPill({
       </View>
       <Text
         testID={`${testID}-label`}
-        style={[styles.label, { color: labelColor }]}
+        style={[styles.label, { color: labelColor },compact && {fontSize:11,flexShrink:1}]}
         numberOfLines={1}
         ellipsizeMode="tail"
       >

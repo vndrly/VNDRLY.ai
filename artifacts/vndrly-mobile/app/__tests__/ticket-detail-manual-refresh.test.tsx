@@ -318,21 +318,13 @@ describe("TicketDetailScreen — Task #669 manual refresh button", () => {
     });
   });
 
-  // Task #186: TicketDetailScreen defines its own `<Stack.Screen
-  // options={{ headerRight }} />` cluster (FreshnessPill + refresh
-  // button) which OVERRIDES the global root-stack `headerRight` that
-  // injects ActiveOrgIndicator. Without composing the indicator into
-  // the screen-level override, dual-role users would lose the
-  // active-org reminder the moment they push into a ticket — exactly
-  // when they're most likely to take a destructive action under the
-  // wrong org. This test asserts the override composes all three
-  // controls.
-  it("composes ActiveOrgIndicator with the freshness pill and refresh button in headerRight", async () => {
+  it("keeps the full tracking title with compact freshness and manual refresh in the requested header", async () => {
     render(<TicketDetailScreen />);
     await screen.findByTestId("button-refresh-ticket-detail");
-    expect(screen.getByTestId("active-org-indicator")).toBeTruthy();
-    expect(screen.getByTestId("ticket-detail-freshness-pill")).toBeTruthy();
+    expect(screen.getByTestId("ticket-tracking-title").textContent).toContain("Ticket# V-");
+    expect(getComputedStyle(screen.getByTestId("ticket-detail-freshness-pill")).minWidth).toBe("52px");
     expect(screen.getByTestId("button-refresh-ticket-detail")).toBeTruthy();
+    expect(screen.getByTestId("ticket-heading-description")).toBeTruthy();
   });
 
   it("does NOT show the 'Refreshed' toast when the manual refresh fails", async () => {

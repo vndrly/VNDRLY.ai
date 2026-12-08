@@ -1,3 +1,4 @@
+import TicketMiniCardButton from "./TicketMiniCardButton";
 import { ModalTextInput as TextInput } from "@/components/ModalDraft";
 import { Feather } from "@expo/vector-icons";
 import React, { useCallback, useEffect, useState } from "react";
@@ -10,8 +11,8 @@ import {
   View,
 } from "react-native";
 
-import LayeredPillButton from "@/components/LayeredPillButton";
-import { LAYERED_PILL_BUTTON_TEXT } from "@/components/LayeredPillButton";
+
+const LAYERED_PILL_BUTTON_TEXT = {fontSize:12,color:"#ececec",fontWeight:"600" as const};
 import { useColors } from "@/hooks/useColors";
 import { apiFetch } from "@/lib/api";
 import { translateApiError } from "@/lib/apiErrors";
@@ -104,9 +105,9 @@ export default function TicketFlagPanel({ ticketId, ticketStatus, userRole }: Pr
               {t("ticketDetail.flag.reasonLabel")}: {reason}
             </Text>
           ) : null}
-          <LayeredPillButton inactive onPress={clear} disabled={busy}>
+          <TicketMiniCardButton inactive onPress={clear} disabled={busy}>
             <Text style={LAYERED_PILL_BUTTON_TEXT}>{t("ticketDetail.flag.clear")}</Text>
-          </LayeredPillButton>
+          </TicketMiniCardButton>
         </>
       ) : (
         <>
@@ -122,9 +123,9 @@ export default function TicketFlagPanel({ ticketId, ticketStatus, userRole }: Pr
               { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.background },
             ]}
           />
-          <LayeredPillButton onPress={flag} disabled={busy} loading={busy}>
+          <TicketMiniCardButton onPress={flag} disabled={busy} loading={busy}>
             <Text style={LAYERED_PILL_BUTTON_TEXT}>{t("ticketDetail.flag.submit")}</Text>
-          </LayeredPillButton>
+          </TicketMiniCardButton>
         </>
       )}
     </View>

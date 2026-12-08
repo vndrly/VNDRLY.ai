@@ -148,3 +148,10 @@ describe("FreshnessPill (Task #678)", () => {
     );
   });
 });
+
+it("keeps default surfaces at their existing width and offers a52px ticket-only compact mode",()=>{
+ const view=render(<FreshnessPill lastLoadedAt={Date.now()} inFlight={false} errored={false}/>);
+ expect(getComputedStyle(screen.getByTestId("freshness-pill")).minWidth).toBe("96px");
+ view.rerender(<FreshnessPill compact lastLoadedAt={Date.now()} inFlight={false} errored={false}/>);
+ expect(getComputedStyle(screen.getByTestId("freshness-pill")).width).toBe("52px");expect(getComputedStyle(screen.getByTestId("freshness-pill")).minWidth).toBe("52px");expect(screen.getByTestId("freshness-pill-label").textContent).toBe("Live");
+});

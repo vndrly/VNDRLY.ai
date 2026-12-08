@@ -1,3 +1,4 @@
+import TicketMiniCardButton from "./TicketMiniCardButton";
 import { ModalTextInput as TextInput } from "@/components/ModalDraft";
 import { Feather } from "@expo/vector-icons";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -16,7 +17,7 @@ import {
   type TicketNudgeRow,
 } from "@workspace/ticket-nudge-ui";
 
-import LayeredPillButton from "@/components/LayeredPillButton";
+
 import { useColors } from "@/hooks/useColors";
 import { apiFetch } from "@/lib/api";
 import { translateApiError } from "@/lib/apiErrors";
@@ -129,7 +130,7 @@ export default function TicketNudgePanel({
         testID="input-nudge-message"
       />
       <View style={styles.row}>
-        <LayeredPillButton
+        <TicketMiniCardButton
           height={40}
           onPress={() => void send("up")}
           disabled={!directions.up || busy !== null}
@@ -144,8 +145,8 @@ export default function TicketNudgePanel({
               ? t("ticketDetail.nudge.sending")
               : t("ticketDetail.nudge.up")}
           </Text>
-        </LayeredPillButton>
-        <LayeredPillButton
+        </TicketMiniCardButton>
+        <TicketMiniCardButton
           height={40}
           onPress={() => void send("down")}
           disabled={!directions.down || busy !== null}
@@ -160,7 +161,7 @@ export default function TicketNudgePanel({
               ? t("ticketDetail.nudge.sending")
               : t("ticketDetail.nudge.down")}
           </Text>
-        </LayeredPillButton>
+        </TicketMiniCardButton>
       </View>
       {loadingHistory ? (
         <ActivityIndicator color={colors.primary} style={{ marginTop: 8 }} />

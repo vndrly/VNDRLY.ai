@@ -9,14 +9,11 @@ import { View, Text, TouchableOpacity, ActivityIndicator, AppState, type AppStat
 // inlineErrorForTicketAction instead of popping modal alerts, so Alert is
 // no longer imported here.
 import { Feather } from "@expo/vector-icons";
-import AmberButton from "@/components/AmberButton";
-import LayeredPillButton from "@/components/LayeredPillButton";
+import TicketMiniCardButton from "./TicketMiniCardButton";
+
 import { useBrand } from "@/hooks/use-brand";
-import { pickTogglePillSrc } from "@/lib/pick-toggle-pill";
-import Pill9Slice from "@/components/Pill9Slice";
 import { apiFetch } from "@/lib/api";
 import { getApiErrorCode, inlineErrorForTicketAction } from "@/lib/apiErrors";
-import { PILL_HEIGHT_PX } from "@/lib/pill-doctrine";
 
 
 
@@ -24,6 +21,7 @@ type RosterEntry = {
   id: number;
   ticketId: number;
   employeeId: number;
+  managedUserId?: number;
   employeeName: string | null;
   vendorRole: string | null;
   addedAt: string;
@@ -41,10 +39,8 @@ function CrewChip({
   testID?: string;
 }) {
   const brand = useBrand();
-  const height = PILL_HEIGHT_PX;
   return (
-    <View style={[chipStyles.chip, { height }]} testID={testID}>
-      <Pill9Slice source={pickTogglePillSrc(brand.primary, brand.name)} height={height} borderRadius={height / 2} />
+    <TicketMiniCardButton passive style={chipStyles.chip} testID={testID}>
       <View style={chipStyles.contentRow}>
         <Text style={chipStyles.label} numberOfLines={1}>{name}</Text>
         {onRemove && (
@@ -58,13 +54,13 @@ function CrewChip({
           </TouchableOpacity>
         )}
       </View>
-    </View>
+    </TicketMiniCardButton>
   );
 }
 
-function AddChip({ label, onPress, disabled, testID }: { label: string; onPress: () => void; disabled?: boolean; testID?: string }) {
+function AddChip({ label, onPress, disabled, testID }: { label: string; onPress: () => void; disabled?: boolean; testID?: string ;}) {
   return (
-    <LayeredPillButton
+    <TicketMiniCardButton
       onPress={onPress}
       disabled={disabled}
       testID={testID}
@@ -74,7 +70,7 @@ function AddChip({ label, onPress, disabled, testID }: { label: string; onPress:
         <Feather name="plus" size={12} color="#ffffff" />
         <Text style={chipStyles.label} numberOfLines={1}>{label}</Text>
       </>
-    </LayeredPillButton>
+    </TicketMiniCardButton>
   );
 }
 
@@ -118,9 +114,9 @@ function formatHM(hours: number, t: (key: string, opts?: Record<string, unknown>
 }
 type LaborSummary = {
   totals: { totalHours: number; totalCost: number; overtimeHours: number };
-  people: Array<{ employeeId: number; employeeName: string; totalHours: number; overtimeHours: number; totalCost: number }>;
+  people: Array<{ employeeId: number; employeeName: string; totalHours: number; overtimeHours: number; totalCost: number ;}>;
 };
-type FieldEmployee = { id: number; firstName: string; lastName: string; vendorId: number; vendorRole?: string | null; isActive?: boolean | null };
+type FieldEmployee = { managedUserId?: number;id: number; firstName: string; lastName: string; vendorId: number; vendorRole?: string | null; isActive?: boolean | null ;};
 
 // Task #877: imperative handle the parent ticket detail screen can use
 // to drive the same crew + sessions + roster refresh path the 60s sync
@@ -158,11 +154,20 @@ export default function CrewTimeSection({
   const [sessions, setSessions] = useState<Session[]>([]);
   const [summary, setSummary] = useState<LaborSummary | null>(null);
   const [crew, setCrew] = useState<FieldEmployee[]>([]);
+  const [managedAttendance, setManagedAttendance] = useState<
+    Array<{
+      id: string;
+      managedUserId: number;
+      employeeName: string | null;
+      checkInAt: string;
+      checkOutAt: string | null;
+    }>
+  >([]);
   const [roster, setRoster] = useState<RosterEntry[]>([]);
   const [busy, setBusy] = useState<number | "all-in" | "all-out" | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [rosterBusy, setRosterBusy] = useState<number | "add" | null>(null);
+  const [rosterBusy, setRosterBusy] = useState<number | string | null>(null);
   // Task #532: per-control inline error for the crew picker. Server-side
   // membership errors (foreman_*_mismatch, field_employee_vendor_mismatch)
   // belong on the picker rather than as a separate alert.
@@ -172,16 +177,16 @@ export default function CrewTimeSection({
   // the bulk "check in all" / "check out all" actions. Replaces the
   // generic Alert.alert popups so a foreman trying to clock a teammate
   // in on a stale ticket sees the failure pinned to that row instead.
-  const [rowErrors, setRowErrors] = useState<Record<number, string>>({});
+  const [rowErrors, setRowErrors] = useState<Record<string, string>>({});
   const [allInError, setAllInError] = useState<string | null>(null);
   const [allOutError, setAllOutError] = useState<string | null>(null);
   // Task #561: per-chip inline error for the roster-remove flow. Replaces
   // the generic Alert.alert popup so a foreman who taps × on a teammate's
   // chip on a stale ticket sees the failure pinned to that chip instead.
-  const [rosterRemoveErrors, setRosterRemoveErrors] = useState<Record<number, string>>({});
+  const [rosterRemoveErrors, setRosterRemoveErrors] = useState<Record<string, string>>({});
 
   const clearRowError = useCallback((empId: number) => {
-    setRowErrors(prev => {
+    setRowErrors((prev )=> {
       if (!(empId in prev)) return prev;
       const next = { ...prev };
       delete next[empId];
@@ -189,8 +194,8 @@ export default function CrewTimeSection({
     });
   }, []);
 
-  const clearRosterRemoveError = useCallback((empId: number) => {
-    setRosterRemoveErrors(prev => {
+  const clearRosterRemoveError = useCallback((empId: number| string) => {
+    setRosterRemoveErrors((prev )=> {
       if (!(empId in prev)) return prev;
       const next = { ...prev };
       delete next[empId];
@@ -200,14 +205,23 @@ export default function CrewTimeSection({
 
   const refresh = useCallback(async () => {
     try {
-      const [s, sm, r] = await Promise.all([
+      const [s, sm, r, managed] = await Promise.all([
         apiFetch<Session[]>(`/api/tickets/${ticketId}/crew-sessions`),
         apiFetch<LaborSummary>(`/api/tickets/${ticketId}/labor-summary`),
         apiFetch<RosterEntry[]>(`/api/tickets/${ticketId}/crew-roster`).catch(() => [] as RosterEntry[]),
-      ]);
+        apiFetch<
+          Array<{
+            id: string;
+            managedUserId: number;
+            employeeName: string | null;
+            checkInAt: string;
+            checkOutAt: string | null;
+          }>
+        >(`/api/tickets/${ticketId}/managed-crew-attendance`).catch(() => [])]);
       setSessions(s);
       setSummary(sm);
       setRoster(r);
+      setManagedAttendance(Array.isArray(managed) ? managed : []);
     } catch {}
   }, [ticketId]);
 
@@ -223,11 +237,11 @@ export default function CrewTimeSection({
     if (!vendorId || (!canEdit && !canEditRoster)) return;
     try {
       const list = await apiFetch<FieldEmployee[]>(
-        `/api/field-employees?vendorId=${vendorId}`,
+        `/api/field-employees?vendorId=${vendorId}&ticketId=${ticketId}`,
       );
-      setCrew(list.filter(e => e.isActive !== false));
+      setCrew(list.filter((e )=> e.isActive !== false));
     } catch {}
-  }, [vendorId, canEdit, canEditRoster]);
+  }, [vendorId, ticketId, canEdit, canEditRoster]);
 
   useEffect(() => { void refresh(); }, [refresh]);
 
@@ -334,7 +348,7 @@ export default function CrewTimeSection({
       .map(([employeeId, v]) => ({ employeeId, ...v }))
       .sort((a, b) => b.hours - a.hours);
     const totalHours = people.reduce((acc, p) => acc + p.hours, 0);
-    const anyOpen = people.some(p => p.isOpen);
+    const anyOpen = people.some((p )=> p.isOpen);
     return { people, totalHours, anyOpen };
   }, [sessions, now, t]);
 
@@ -352,19 +366,30 @@ export default function CrewTimeSection({
     void refreshCrew();
   }, [refreshCrew]);
 
-  const rosterEmployeeIds = useMemo(() => new Set(roster.map(r => r.employeeId)), [roster]);
+  const memberKey = (person: {
+    employeeId?: number;
+    id?: number;
+    managedUserId?: number;
+  }) =>
+    person.managedUserId
+      ? `managed:${person.managedUserId}`
+      : String(person.employeeId ?? person.id);
+  const manualCrew = crew.filter((person) => !person.managedUserId);
+  const rosterEmployeeIds = useMemo(() => new Set(roster.map(memberKey)), [roster]);
   const eligibleForRoster = useMemo(
-    () => crew.filter(e => !rosterEmployeeIds.has(e.id)),
+    () => crew.filter((e )=> !rosterEmployeeIds.has(memberKey(e))),
     [crew, rosterEmployeeIds],
   );
 
-  async function addToRoster(employeeId: number) {
+  async function addToRoster(employeeId: number| string) {
     setRosterBusy("add");
     setPickerError(null);
     try {
       await apiFetch(`/api/tickets/${ticketId}/crew-roster`, {
         method: "POST",
-        body: JSON.stringify({ employeeId }),
+        body: JSON.stringify(String(employeeId).startsWith("managed:")
+            ? { managedUserId: Number(String(employeeId).slice(8)) }
+            :{ employeeId : Number(employeeId)}),
       });
       await refresh();
       setPickerOpen(false);
@@ -392,7 +417,7 @@ export default function CrewTimeSection({
     }
   }
 
-  async function removeFromRoster(employeeId: number) {
+  async function removeFromRoster(employeeId: number| string) {
     setRosterBusy(employeeId);
     clearRosterRemoveError(employeeId);
     try {
@@ -418,19 +443,19 @@ export default function CrewTimeSection({
         clearRosterRemoveError(employeeId);
         await refresh();
       } else {
-        setRosterRemoveErrors(prev => ({ ...prev, [employeeId]: inline.message }));
+        setRosterRemoveErrors((prev )=> ({ ...prev, [employeeId]: inline.message }));
       }
     } finally {
       setRosterBusy(null);
     }
   }
 
-  const openIds = new Set(sessions.filter(s => !s.checkOutAt).map(s => s.employeeId));
+  const openIds = new Set(sessions.filter((s )=> !s.checkOutAt).map((s )=> s.employeeId));
   const LONG_SESSION_HOURS = 8;
   const longOpenNames = Array.from(new Set(
     sessions
-      .filter(s => !s.checkOutAt && (Date.now() - new Date(s.checkInAt).getTime()) / 3_600_000 > LONG_SESSION_HOURS)
-      .map(s => s.employeeName),
+      .filter((s )=> !s.checkOutAt && (Date.now() - new Date(s.checkInAt).getTime()) / 3_600_000 > LONG_SESSION_HOURS)
+      .map((s )=> s.employeeName),
   ));
 
   // Task #546: route a single per-employee check-in/out failure to the
@@ -457,7 +482,7 @@ export default function CrewTimeSection({
       // useFocusEffect path will both prune the now-inactive worker
       // from the roster shortly after.
       if (getApiErrorCode(e) === "crew.employee_inactive") {
-        setRowErrors(prev => ({ ...prev, [empId]: inline.message }));
+        setRowErrors((prev )=> ({ ...prev, [empId]: inline.message }));
         return;
       }
       if (inline.isStateConflict) {
@@ -470,7 +495,7 @@ export default function CrewTimeSection({
         setPickerError(inline.message);
         return;
       }
-      setRowErrors(prev => ({ ...prev, [empId]: inline.message }));
+      setRowErrors((prev )=> ({ ...prev, [empId]: inline.message }));
     },
     [clearRowError, refresh, t],
   );
@@ -508,7 +533,7 @@ export default function CrewTimeSection({
     setBusy("all-out");
     setAllOutError(null);
     try {
-      const results = await Promise.all(Array.from(openIds).map(id =>
+      const results = await Promise.all(Array.from(openIds).map((id )=>
         apiFetch(`/api/tickets/${ticketId}/crew/${id}/check-out`, { method: "POST", body: JSON.stringify({}) })
           .then(() => null)
           .catch((e: unknown) => e)
@@ -519,8 +544,8 @@ export default function CrewTimeSection({
       // toward the per-button summary.
       const inlines = results
         .filter((e): e is unknown => e !== null)
-        .map(e => inlineErrorForTicketAction(e, t, "check_out", t("crew.checkOutOneFailed")));
-      const realFailures = inlines.filter(i => !i.isStateConflict);
+        .map((e )=> inlineErrorForTicketAction(e, t, "check_out", t("crew.checkOutOneFailed")));
+      const realFailures = inlines.filter((i )=> !i.isStateConflict);
       if (realFailures.length > 0) {
         setAllOutError(t("crew.checkOutSomeFailed", { count: realFailures.length }));
       }
@@ -535,16 +560,16 @@ export default function CrewTimeSection({
     setBusy("all-in");
     setAllInError(null);
     try {
-      const toCheckIn = crew.filter(e => !openIds.has(e.id));
-      const results = await Promise.all(toCheckIn.map(e =>
+      const toCheckIn = manualCrew.filter((e )=> !openIds.has(e.id));
+      const results = await Promise.all(toCheckIn.map((e )=>
         apiFetch(`/api/tickets/${ticketId}/crew/${e.id}/check-in`, { method: "POST", body: JSON.stringify({}) })
           .then(() => null)
           .catch((err: unknown) => err)
       ));
       const inlines = results
         .filter((e): e is unknown => e !== null)
-        .map(e => inlineErrorForTicketAction(e, t, "check_in", t("crew.checkInOneFailed")));
-      const realFailures = inlines.filter(i => !i.isStateConflict);
+        .map((e )=> inlineErrorForTicketAction(e, t, "check_in", t("crew.checkInOneFailed")));
+      const realFailures = inlines.filter((i )=> !i.isStateConflict);
       if (realFailures.length > 0) {
         setAllInError(t("crew.checkInSomeFailed", { count: realFailures.length }));
       }
@@ -568,30 +593,31 @@ export default function CrewTimeSection({
         <Text style={{ fontSize: 11, fontWeight: "600", letterSpacing: 0.5, color: colors.mutedForeground, textTransform: "uppercase", marginBottom: 6 }}>
           {t("crew.crewOnSite")}
         </Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center" }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center" ,
+            gap: 8}}>
           {roster.length === 0 && (
-            <Text style={{ fontSize: 13, fontStyle: "italic", color: colors.mutedForeground, marginRight: 8, marginBottom: 6 }}>
+            <Text style={{ fontSize: 13, fontStyle: "italic", color: colors.mutedForeground }}>
               {t("crew.noCrewOnSite")}
             </Text>
           )}
-          {roster.map(r => {
+          {roster.map((r )=> {
             // Task #561: wrap each chip in a column so a per-chip inline
             // error from the roster-remove flow can sit directly under
             // the chip the foreman just tapped, instead of opening an
             // alert dialog.
-            const removeError = rosterRemoveErrors[r.employeeId];
+            const removeError = rosterRemoveErrors[memberKey(r)];
             return (
               <View key={r.id} style={styles.rosterChipColumn}>
                 <CrewChip
                   name={r.employeeName ?? t("crew.employeeFallback", { id: r.employeeId })}
                   removeLabel={t("crew.removeFromRoster")}
-                  onRemove={canEditRoster ? () => removeFromRoster(r.employeeId) : undefined}
-                  testID={`chip-crew-${r.employeeId}`}
+                  onRemove={canEditRoster ? () => removeFromRoster(memberKey(r)) : undefined}
+                  testID={`chip-crew-${memberKey(r)}`}
                 />
                 {removeError ? (
                   <Text
                     style={styles.rosterChipError}
-                    testID={`inline-error-roster-remove-${r.employeeId}`}
+                    testID={`inline-error-roster-remove-${memberKey(r)}`}
                   >
                     {removeError}
                   </Text>
@@ -629,13 +655,13 @@ export default function CrewTimeSection({
               <Text style={{ color: colors.mutedForeground, paddingVertical: 12 }}>{t("crew.noEligibleEmployees")}</Text>
             ) : (
               <ScrollView style={{ maxHeight: 320 }}>
-                {eligibleForRoster.map(e => (
+                {eligibleForRoster.map((e )=> (
                   <TouchableOpacity
-                    key={e.id}
-                    onPress={() => addToRoster(e.id)}
+                    key={memberKey(e)}
+                    onPress={() => addToRoster(memberKey(e))}
                     disabled={rosterBusy !== null}
                     style={[modalStyles.option, { borderBottomColor: colors.border }]}
-                    testID={`option-roster-${e.id}`}
+                    testID={`option-roster-${memberKey(e)}`}
                   >
                     <Text style={{ color: colors.foreground, fontSize: 15 }}>
                       {e.firstName} {e.lastName}
@@ -700,16 +726,33 @@ export default function CrewTimeSection({
         </View>
       )}
 
+      {managedAttendance.map((attendance) => (
+        <View
+          key={attendance.id}
+          testID={`managed-attendance-${attendance.managedUserId}`}
+          style={[styles.row, { gap: 12 }]}
+        >
+          <Text style={{ color: colors.foreground }}>
+            {attendance.employeeName}
+          </Text>
+          <Text style={{ color: colors.mutedForeground }}>
+            {new Date(attendance.checkInAt).toLocaleString()} ·{" "}
+            {attendance.checkOutAt
+              ? new Date(attendance.checkOutAt).toLocaleString()
+              : t("crew.live")}
+          </Text>
+        </View>
+      ))}
       {live.people.length > 0 && (
         <View style={{ marginTop: 8 }}>
-          {live.people.map(p => {
-            const otForP = summary?.people.find(sp => sp.employeeId === p.employeeId);
+          {live.people.map((p )=> {
+            const otForP = summary?.people.find((sp )=> sp.employeeId === p.employeeId);
             return (
               <View key={p.employeeId} style={styles.row}>
                 <View style={{ flex: 2, flexDirection: "row", alignItems: "center", gap: 6 }}>
-                  {p.isOpen ? (
+                  {p.isOpen ?
                     <View style={styles.liveDot} />
-                  ) : null}
+                   : null}
                   <Text style={[styles.cellName, { color: colors.foreground, flex: 1 }]} numberOfLines={1}>
                     {p.name}
                   </Text>
@@ -793,8 +836,8 @@ export default function CrewTimeSection({
           ) : null}
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
             <Text style={{ fontSize: 12, color: colors.mutedForeground }}>{t("crew.foremanView")}</Text>
-            {crew.some(e => !openIds.has(e.id)) && (
-              <AmberButton
+            {manualCrew.some((e )=> !openIds.has(e.id)) && (
+              <TicketMiniCardButton
                 onPress={checkInAll}
                 disabled={busy !== null}
                 loading={busy === "all-in"}
@@ -803,7 +846,7 @@ export default function CrewTimeSection({
                 testID="button-check-in-all"
               >
                 {t("crew.checkInAll")}
-              </AmberButton>
+              </TicketMiniCardButton>
             )}
           </View>
           {/* Task #546: per-button summary error pinned under "check in all". */}
@@ -815,7 +858,7 @@ export default function CrewTimeSection({
               {allInError}
             </Text>
           ) : null}
-          {crew.map(e => {
+          {manualCrew.map((e )=> {
             const isOpen = openIds.has(e.id);
             const loading = busy === e.id;
             const rowError = rowErrors[e.id];
@@ -833,18 +876,9 @@ export default function CrewTimeSection({
               >
                 <View style={styles.crewRowInner}>
                   <Text style={{ flex: 1, color: colors.foreground }}>{e.firstName} {e.lastName}</Text>
-                  <TouchableOpacity
-                    onPress={() => (isOpen ? checkOutOne(e.id) : checkInOne(e.id))}
-                    disabled={loading}
-                    style={[styles.smallBtn, { backgroundColor: isOpen ? "#FEE2E2" : colors.primary, opacity: loading ? 0.6 : 1 }]}
-                    testID={`button-crew-toggle-${e.id}`}
-                  >
-                    {loading ? <ActivityIndicator size="small" /> : (
-                      <Text style={{ color: isOpen ? "#991B1B" : colors.primaryForeground, fontWeight: "600", fontSize: 12 }}>
-                        {isOpen ? t("crew.out") : t("crew.in")}
-                      </Text>
-                    )}
-                  </TouchableOpacity>
+                  <TicketMiniCardButton onPress={() => isOpen ? checkOutOne(e.id) : checkInOne(e.id)} disabled={loading} loading={loading} testID={`button-crew-toggle-${e.id}`}>
+                    {isOpen ? t("crew.out") : t("crew.in")}
+                  </TicketMiniCardButton>
                 </View>
                 {rowError ? (
                   <Text
@@ -868,13 +902,13 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: 6 },
   title: { fontSize: 15, fontWeight: "600", marginLeft: 4 },
   warn: { flexDirection: "row", alignItems: "center", padding: 8, borderRadius: 6, borderWidth: 1, marginTop: 8 },
-  row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 4, gap: 8 },
+  row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 4, gap: 12 },
   cellName: { flex: 2, fontSize: 13 },
   cellMono: { fontSize: 12, fontVariant: ["tabular-nums"], minWidth: 56, textAlign: "right" },
   // Task #546: split out the per-row layout from its bottom border so
   // the row + inline error can share the same divider without doubling
   // up. The hairline border now lives on the wrapping column above.
-  crewRowInner: { flexDirection: "row", alignItems: "center", paddingVertical: 6 },
+  crewRowInner: { flexDirection: "row", alignItems: "center", paddingVertical: 6, gap:12 },
   smallBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6, minWidth: 50, alignItems: "center" },
   liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#16A34A" },
   // Task #546: per-control inline error pinned under the failed action,

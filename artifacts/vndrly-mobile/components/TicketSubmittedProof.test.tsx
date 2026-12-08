@@ -23,7 +23,7 @@ vi.mock("@/hooks/useColors", () => ({
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ i18n: { language: "en" } }),
 }));
-vi.mock("@/components/TogglePillButton", () => ({
+vi.mock("@/components/TicketMiniCardButton", () => ({
   default: ({ children, onPress, disabled }: any) => (
     <button onClick={onPress} disabled={disabled}>
       {children}

@@ -19,6 +19,7 @@ export type MapRouteReplayProps = {
   height?: number;
   truncated?: boolean;
   runStatus?: string;
+  ActionButton?: React.ComponentType<React.ComponentProps<typeof TogglePillButton>>;
 };
 export default function MapRouteReplay({
   points,
@@ -27,6 +28,7 @@ export default function MapRouteReplay({
   height = 360,
   truncated = false,
   runStatus,
+  ActionButton = TogglePillButton,
 }: MapRouteReplayProps) {
   const colors = useColors(),
     route = useMemo(() => analyzeRoute(points), [points]);
@@ -182,7 +184,7 @@ export default function MapRouteReplay({
             </View>
           </Pressable>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-            <TogglePillButton
+            <ActionButton
               compactOnTablet
               disabled={!route.durationMs}
               onPress={() => {
@@ -191,12 +193,12 @@ export default function MapRouteReplay({
               }}
             >
               {playing ? "Pause" : "Play"}
-            </TogglePillButton>
-            <TogglePillButton compactOnTablet onPress={() => seek(0)}>
+            </ActionButton>
+            <ActionButton compactOnTablet onPress={() => seek(0)}>
               Restart
-            </TogglePillButton>
+            </ActionButton>
             {([1, 4, 16] as const).map((value) => (
-              <TogglePillButton
+              <ActionButton
                 compactOnTablet
                 key={value}
                 solid={speed === value}
@@ -204,7 +206,7 @@ export default function MapRouteReplay({
                 onPress={() => setSpeed(value)}
               >
                 {value}x
-              </TogglePillButton>
+              </ActionButton>
             ))}
           </View>
           <Text style={{ color: colors.foreground }}>
@@ -230,7 +232,7 @@ export default function MapRouteReplay({
                 Recorded events
               </Text>
               {orderedEvents.map((event) => (
-                <TogglePillButton
+                <ActionButton
                   compactOnTablet
                   key={event.id}
                   disabled={
@@ -243,7 +245,7 @@ export default function MapRouteReplay({
                 >
                   {new Date(event.recordedAt).toLocaleTimeString()} ·{" "}
                   {event.label}
-                </TogglePillButton>
+                </ActionButton>
               ))}
             </View>
           )}

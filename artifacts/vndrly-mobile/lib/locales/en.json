@@ -639,9 +639,6 @@
     "closeForReview": "Close for Review",
     "closeForReviewTitle": "Close for review?",
     "closeForReviewBody": "This sends the ticket to your office contact, who will review it and submit it to the partner for payment.",
-    "closeTicket": "Close Ticket",
-    "closeTicketTitle": "Close ticket and freeze labor totals?",
-    "closeTicketBody": "This locks the running labor totals for every crew member on this ticket. Late check-outs won't change the numbers — your office can still edit the lines by hand.",
     "errorCloseTicket": "Could not close the ticket. Try again.",
     "checkedOut": "Checked out {{when}}",
     "addLineItem": "Add Line Item",
@@ -839,7 +836,6 @@
     "proofPacketTitle": "Proof-to-Pay Packet",
     "proofPacketComplete": "Core evidence is captured for ticket review, invoice defense, and payment history.",
     "proofPacketNeedsAttention": "Evidence is still missing before this ticket is fully defensible.",
-    "proofPacketMissing": "Missing",
     "disperseFunds": "Disperse Funds",
     "disperseFundsTitle": "Disperse Funds",
     "disperseFundsHelp": "Record the payment that closes this ticket. The vendor will be notified once funds are dispersed.",
@@ -903,7 +899,6 @@
     },
     "siteVisitSummary": {
       "title": "Site visit summary",
-      "subtitle": "Route, time on site, and geofence checks for everyone who worked this ticket — for billing and dispute review.",
       "loading": "Loading site visit summary…",
       "failed": "Could not load site visit summary.",
       "onSiteCount": "On site",
@@ -2432,7 +2427,6 @@
   "scanScreen": {},
   "stack": {
     "newTicket": "Start New Job",
-    "tracking": "Tracking",
     "editProfile": "Edit Profile"
   },
   "invoices": {
@@ -2538,7 +2532,6 @@
     "calendarShareUnavailable": "Sharing isn't available on this device."
   },
   "scheduleTicket": {
-    "button": "Schedule job",
     "scheduleNowTitle": "Schedule Now",
     "loading": "Loading current schedule…",
     "whenLabel": "Date & start time",

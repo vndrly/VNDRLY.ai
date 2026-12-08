@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  ActivityIndicator,
+  ActivityIndicator, Alert,
   StyleSheet,
   Text,
   View,
@@ -13,11 +13,13 @@ import {
 import { useWindowDimensions } from "react-native";
 import { askVActionsForTicket, askVPromptRoute } from "@/lib/assistant-ticket-actions";
 import TicketWorkAction from "@/components/TicketWorkAction";
-import LayeredPillButton from "@/components/LayeredPillButton";
+import TicketMiniCardButton from "./TicketMiniCardButton";
 import { TicketRouteMap } from "@/components/TicketRouteMap";
 import { useBrand } from "@/hooks/use-brand";
 import { useColors } from "@/hooks/useColors";
 import { apiFetch } from "@/lib/api";
+import { shareTicketCsv } from "./ticketCsv";
+import { buildGpsTimelineCsv } from "../../vndrly/src/lib/gps-timeline-csv";
 import { openInMaps } from "@/lib/maps";
 
 type SiteVisitPerson = {
@@ -121,6 +123,8 @@ export default function TicketSiteVisitSummary({ ticketId, refreshKey }: Props) 
   const [data, setData] = useState<SiteVisitSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [expandedMap,setExpandedMap] = useState(false);
+  const [askVOpen,setAskVOpen] = useState(false);
   const [historyView,setHistoryView] = useState(false);
   const [visitDate,setVisitDate] = useState<string | null>(null);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
@@ -165,12 +169,40 @@ export default function TicketSiteVisitSummary({ ticketId, refreshKey }: Props) 
 
   return (
     <View style={styles.wrap} testID="site-visit-summary">
-      <Text style={[styles.title, { color: colors.foreground }]}>
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 8,
+          marginBottom: 4,
+        }}
+      >
+        <Feather name="map-pin" size={18} color={colors.primary} />
+        <Text style={[styles.title, { color: colors.foreground , flex: 1, marginBottom: 0}]}>
         {t("ticketDetail.siteVisitSummary.title")}
       </Text>
-      <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
-        {t("ticketDetail.siteVisitSummary.subtitle")}
+      <TicketMiniCardButton
+          height={32}
+          testID="button-export-site-visit-csv"
+          disabled={!data?.route.length}
+          onPress={() =>
+            void shareTicketCsv(
+              `ticket-${ticketId}-gps-timeline.csv`,
+              buildGpsTimelineCsv(data?.route ?? []),
+            ).catch(() =>
+              Alert.alert(
+                t("common.error"),
+                t("ticketDetail.siteVisitSummary.failed"),
+              ),
+            )
+          }
+        >
+          <Feather name="download" size={14} color="#fff" />
+          <Text style={ { color: "#fff", fontSize: 12 }}>
+        {i18n.language.startsWith("es")?"Exportar CSV":"Export CSV"}
       </Text>
+        </TicketMiniCardButton>
+      </View>
 
       {loading ? (
         <View style={styles.loadingRow}>
@@ -183,15 +215,39 @@ export default function TicketSiteVisitSummary({ ticketId, refreshKey }: Props) 
         <Text style={{ color: colors.mutedForeground }}>{error}</Text>
       ) : !data ? null : (
         <>
+          <View style={styles.statsRow}>
+            <Stat
+              label={t("ticketDetail.siteVisitSummary.onSiteCount")}
+              value={String(data.totals.peopleCount)}
+              colors={colors}
+            />
+            <Stat
+              label={t("ticketDetail.siteVisitSummary.totalOnSite")}
+              value={fmtMinutes(data.totals.totalOnSiteMinutes, t)}
+              colors={colors}
+            />
+            <Stat
+              label={t("ticketDetail.siteVisitSummary.travel")}
+              value={fmtMinutes(data.totals.leadTravelMinutes, t)}
+              colors={colors}
+            />
+            <Stat
+              label={t("ticketDetail.siteVisitSummary.routePoints")}
+              value={String(data.totals.routePointCount)}
+              colors={colors}
+            />
+          </View>
           <View style={{flexDirection:"row",flexWrap:"wrap",gap:8,marginBottom:12}}>
             <TicketWorkAction label="Visit" icon="map-pin" active={!historyView} testID="ticket-map-visit" onPress={()=>setHistoryView(false)}/>
+            <TicketMiniCardButton accessibilityLabel={i18n.language.startsWith("es")?(expandedMap?"Contraer mapa":"Expandir mapa"):(expandedMap?"Collapse map":"Expand map")} testID="button-expand-ticket-map" onPress={()=>setExpandedMap(value=>!value)}><Feather name={expandedMap?"minimize-2":"maximize-2"} size={16} color="#fff"/></TicketMiniCardButton>
             <TicketWorkAction label="History & Replay" icon="clock" active={historyView} testID="ticket-map-history" onPress={()=>setHistoryView(true)}/>
           </View>
-          {historyView ? <View style={{flexDirection:"row",flexWrap:"wrap",gap:8,marginBottom:12}}>
+          {historyView ? (<View style={{flexDirection:"row",flexWrap:"wrap",gap:8,marginBottom:12}}>
             <TicketWorkAction label="All recorded days" icon="calendar" active={!visitDate} testID="ticket-map-all-days" onPress={()=>setVisitDate(null)}/>
-            {[...new Set(routePoints.map(point=>point.recordedAt.slice(0,10)))].sort().map(date=><TicketWorkAction key={date} label={date} icon="calendar" active={visitDate===date} testID={"ticket-map-date-"+date} onPress={()=>setVisitDate(date)}/>)}
-          </View> : null}
+            {[...new Set(routePoints.map((point)=>point.recordedAt.slice(0,10)))].sort().map((date)=>(<TicketWorkAction key={date} label={date} icon="calendar" active={visitDate===date} testID={"ticket-map-date-"+date} onPress={()=>setVisitDate(date)}/>))}
+          </View> ): null}
           <TicketRouteMap
+            ActionButton={TicketMiniCardButton}
             site={
               data.site
                 ? {
@@ -219,43 +275,20 @@ export default function TicketSiteVisitSummary({ ticketId, refreshKey }: Props) 
                   }
                 : null
             }
-            tracking={historyView && visitDate ? routePoints.filter(point=>point.recordedAt.startsWith(visitDate)) : routePoints}
-            people={data.people.flatMap(person=>person.checkInLatitude != null && person.checkInLongitude != null ? [{id:person.key,latitude:person.checkInLatitude,longitude:person.checkInLongitude,label:(person.employeeName ?? "Crew").slice(0,1),title:(person.employeeName ?? "Crew")+" · recorded check-in",color:brand.primary}] : [])}
+            tracking={historyView && visitDate ? routePoints.filter((point)=>point.recordedAt.startsWith(visitDate)) : routePoints}
+            people={data.people.flatMap((person)=>person.checkInLatitude != null && person.checkInLongitude != null ? [{id:person.key,latitude:person.checkInLatitude,longitude:person.checkInLongitude,label:(person.employeeName ?? "Crew").slice(0,1),title:(person.employeeName ?? "Crew")+" · recorded check-in",color:brand.primary}] : [])}
             onPersonPress={setSelectedKey}
-            height={width >= 768 ? 500 : 340}
+            height={expandedMap ? (width >= 768 ? 560 : 400) : (width >= 768 ? 320 : 220)}
             siteRadiusMeters={data.site?.siteRadiusMeters}
           />
 
-          <Text style={{color:colors.mutedForeground,marginVertical:8}}>Recorded visit locations · these are not live crew positions</Text>
-          <Text style={{color:colors.foreground,fontFamily:"Inter_600SemiBold",marginVertical:8}}>{t("tickets.askvActions.title")}</Text>
-          <View testID="ticket-askv-actions" style={{flexDirection:"row",flexWrap:"wrap",gap:8,marginBottom:12}}>
-            {askVActionsForTicket(ticketId).filter(action => action.key !== "proof").map(action => <TicketWorkAction key={action.key} label={t(action.labelKey)} icon={action.icon} testID={`button-ticket-askv-${action.key}`} onPress={() => router.push(askVPromptRoute(action.prompt) as never)}/>)}
-          </View>
-          <View style={styles.statsRow}>
-            <Stat
-              label={t("ticketDetail.siteVisitSummary.onSiteCount")}
-              value={String(data.totals.peopleCount)}
-              colors={colors}
-            />
-            <Stat
-              label={t("ticketDetail.siteVisitSummary.totalOnSite")}
-              value={fmtMinutes(data.totals.totalOnSiteMinutes, t)}
-              colors={colors}
-            />
-            <Stat
-              label={t("ticketDetail.siteVisitSummary.travel")}
-              value={fmtMinutes(data.totals.leadTravelMinutes, t)}
-              colors={colors}
-            />
-            <Stat
-              label={t("ticketDetail.siteVisitSummary.routePoints")}
-              value={String(data.totals.routePointCount)}
-              colors={colors}
-            />
-          </View>
+          <TicketMiniCardButton onPress={()=>setAskVOpen(value=>!value)} testID="button-toggle-ticket-askv"><Feather name="chevron-down" size={14} color="#fff"/><Text style={{color:colors.foreground,fontFamily:"Inter_600SemiBold"}}>{t("tickets.askvActions.title")}</Text></TicketMiniCardButton>
+          {askVOpen ? <View testID="ticket-askv-actions" style={{flexDirection:"row",flexWrap:"wrap",gap:8,marginBottom:12}}>
+            {askVActionsForTicket(ticketId).filter((action )=> action.key !== "proof").map((action )=> (<TicketWorkAction key={action.key} label={t(action.labelKey)} icon={action.icon} testID={`button-ticket-askv-${action.key}`} onPress={() => router.push(askVPromptRoute(action.prompt) as never)}/>))}
+          </View> : null}
 
           {data.site ? (
-            <LayeredPillButton
+            <TicketMiniCardButton
               onPress={() =>
                 openInMaps(
                   data.site!.latitude,
@@ -264,14 +297,14 @@ export default function TicketSiteVisitSummary({ ticketId, refreshKey }: Props) 
                 )
               }
               height={40}
-              style={{ marginTop: 12 }}
+              style={{ marginTop: 8 }}
               testID="button-get-directions-site"
             >
               <Feather name="navigation" size={16} color="#ffffff" />
               <Text style={{ color: "#ffffff", fontFamily: "Inter_600SemiBold", marginLeft: 8 }}>
                 {t("ticketDetail.siteVisitSummary.directionsToSite")}
               </Text>
-            </LayeredPillButton>
+            </TicketMiniCardButton>
           ) : null}
 
           <View style={[styles.peopleCard, { borderColor: brand.primary }]}>
@@ -420,7 +453,7 @@ function Stat({
 }
 
 const styles = StyleSheet.create({
-  wrap: { marginTop: 8, marginBottom: 12 },
+  wrap: { marginTop: 0, marginBottom: 8 },
   title: { fontFamily: "Inter_700Bold", fontSize: 16, marginBottom: 4 },
   subtitle: { fontSize: 13, marginBottom: 12, lineHeight: 18 },
   loadingRow: { flexDirection: "row", alignItems: "center", paddingVertical: 8 },

@@ -86,6 +86,10 @@ export function isGateReleasePath(path: string): boolean {
   if (parts.some((p) => p === "." || p === ".." || /%2f|%5c|%2e/i.test(p)))
     return false;
   if (!parts.length || parts[0] === "index") return true;
+  // Explicit iOS ticket parity: retain only canonical numeric detail and its
+  // existing crew-tracker drilldown. This does not enable a ticket list/editor.
+  if (parts[0] === "ticket") return /^\/ticket\/[1-9]\d*(?:\/crew-tracker)?$/.test(path.split(/[?#]/,1)[0])
+    && Number.isSafeInteger(Number(parts[1]));
   if (!pages.has(parts[0])) return false;
   if (parts[0] === "safety-event") return parts.length === 2;
   if (parts[0] !== "work-hub") return parts.length === 1;

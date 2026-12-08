@@ -639,9 +639,6 @@
     "closeForReview": "Cerrar para Revisión",
     "closeForReviewTitle": "¿Cerrar para revisión?",
     "closeForReviewBody": "Esto envía el ticket a tu contacto de oficina para revisarlo y enviarlo al socio para el pago.",
-    "closeTicket": "Cerrar Ticket",
-    "closeTicketTitle": "¿Cerrar el ticket y congelar los totales de mano de obra?",
-    "closeTicketBody": "Esto bloquea los totales de mano de obra de todos los miembros de la cuadrilla en este ticket. Las salidas tardías no cambiarán los números, pero la oficina aún podrá editar las líneas a mano.",
     "errorCloseTicket": "No se pudo cerrar el ticket. Inténtalo de nuevo.",
     "checkedOut": "Salida {{when}}",
     "addLineItem": "Agregar Partida",
@@ -839,7 +836,6 @@
     "proofPacketTitle": "Paquete de Prueba para Pago",
     "proofPacketComplete": "La evidencia principal está capturada para revisar el ticket, defender la factura y conservar el historial de pago.",
     "proofPacketNeedsAttention": "Aún falta evidencia antes de que este ticket esté completamente respaldado.",
-    "proofPacketMissing": "Falta",
     "disperseFunds": "Liberar Fondos",
     "disperseFundsTitle": "Liberar Fondos",
     "disperseFundsHelp": "Registra el pago que cierra este ticket. Se notificará al proveedor cuando los fondos sean liberados.",
@@ -903,7 +899,6 @@
     },
     "siteVisitSummary": {
       "title": "Resumen de visita al sitio",
-      "subtitle": "Ruta, tiempo en sitio y verificaciones de geocerca para todos los que trabajaron este ticket — para facturación y revisión de disputas.",
       "loading": "Cargando resumen de visita al sitio…",
       "failed": "No se pudo cargar el resumen de visita al sitio.",
       "onSiteCount": "En sitio",
@@ -2432,7 +2427,6 @@
   "scanScreen": {},
   "stack": {
     "newTicket": "Iniciar Nuevo Trabajo",
-    "tracking": "Seguimiento",
     "editProfile": "Editar Perfil"
   },
   "invoices": {
@@ -2538,7 +2532,6 @@
     "calendarShareUnavailable": "Compartir no está disponible en este dispositivo."
   },
   "scheduleTicket": {
-    "button": "Programar trabajo",
     "scheduleNowTitle": "Programar ahora",
     "loading": "Cargando programación…",
     "whenLabel": "Fecha y hora de inicio",

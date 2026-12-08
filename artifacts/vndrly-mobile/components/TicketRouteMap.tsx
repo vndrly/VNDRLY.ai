@@ -28,6 +28,7 @@ type Props = {
   checkOut?: LatLngTime | null;
   tracking?: RoutePoint[];
   height?: number;
+  ActionButton?: React.ComponentType<React.ComponentProps<typeof TogglePillButton>>;
   siteRadiusMeters?: number;
   people?: NativeMapPoint[];
   onPersonPress?: (id:string)=>void;
@@ -59,8 +60,10 @@ export function TicketRouteMap({
   height = 280,
   selectedTrackingId,
   onSelectTracking,
+  ActionButton,
 }: Props) {
   const brand = useBrand();
+  const ReplayButton = ActionButton ?? TogglePillButton;
   const [street,setStreet]=useState(false);
   const [centerSite,setCenterSite]=useState(false);
   const [cameraVersion,setCameraVersion]=useState(0);
@@ -165,7 +168,7 @@ export function TicketRouteMap({
 
   return (
     <><View style={{flexDirection:"row",flexWrap:"wrap",gap:8,marginBottom:10}}>
-      {[ ["Center site",()=>{setCenterSite(true);setCameraVersion(v=>v+1);}], ["Fit visit",()=>{setCenterSite(false);setCameraVersion(v=>v+1);}], [street?"Satellite":"Streets",()=>setStreet(v=>!v)] ].map(([label,action])=><Pressable key={String(label)} accessibilityRole="button" onPress={action as () => void} style={{padding:10,borderRadius:12,borderWidth:2,borderColor:brand.primary}}><Text style={{color:colors.foreground}}>{String(label)}</Text></Pressable>)}
+      {[ ["Center site",()=>{setCenterSite(true);setCameraVersion(v=>v+1);}], ["Fit visit",()=>{setCenterSite(false);setCameraVersion(v=>v+1);}], [street?"Satellite":"Streets",()=>setStreet(v=>!v)] ].map(([label,action])=>ActionButton ? <ActionButton key={String(label)} onPress={action as () => void}>{String(label)}</ActionButton> : <Pressable key={String(label)} accessibilityRole="button" onPress={action as () => void} style={{padding:10,borderRadius:12,borderWidth:2,borderColor:brand.primary}}><Text style={{color:colors.foreground}}>{String(label)}</Text></Pressable>)}
     </View><View
       style={[
         styles.wrapper,
@@ -187,7 +190,7 @@ export function TicketRouteMap({
           onSelectTracking?.(id);
         }}
       />
-    </View><TogglePillButton compactOnTablet disabled={!replayPoints.length} onPress={()=>setReplay(!replay)}>{replay?"Close replay":"Replay recorded route"}</TogglePillButton>{replay&&<MapRouteReplay points={replayPoints} title="Ticket route replay"/>}</>
+    </View><ReplayButton compactOnTablet disabled={!replayPoints.length} onPress={()=>setReplay(!replay)}>{replay?"Close replay":"Replay recorded route"}</ReplayButton>{replay&&<MapRouteReplay ActionButton={ActionButton} height={ActionButton?height:undefined} points={replayPoints} title="Ticket route replay"/>}</>
   );
 }
 

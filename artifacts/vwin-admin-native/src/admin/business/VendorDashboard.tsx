@@ -310,6 +310,7 @@ function Dashboard() {
             .map((row) => (
               <Subcard
                 key={row.id}
+                variant="recent-activity"
                 title={row.siteName || `Tracking #${row.ticketId}`}
               >
                 <Row>

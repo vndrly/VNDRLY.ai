@@ -1,8 +1,9 @@
 import {NativeEventEmitter, NativeModules} from 'react-native';
+import type {AdminSurfaceTheme} from './theme';
 
 export interface AdminIdentity {userId:number;role:string;vendorId:number|null;partnerId:number|null;activeMembershipId:number|null;orgName:string;membershipRole?:string;displayName?:string;availableMemberships?:{id:number;orgType:string;orgId:number;orgName:string;role:string}[]}
 export interface AdminBrand {primary:string;accent?:string;companyLogoUrl?:string;squareLogoUrl?:string}
-export interface AdminBootstrap {route:string;contextKey:string;apiBaseUrl?:string;identity:AdminIdentity;brand:AdminBrand;locale:string;features?:{semanticServiceMarketplaceEnabled?:boolean;accountingEnabled?:boolean;taxReportingEnabled?:boolean}}
+export interface AdminBootstrap {route:string;contextKey:string;apiBaseUrl?:string;identity:AdminIdentity;brand:AdminBrand;theme?:AdminSurfaceTheme;locale:string;features?:{semanticServiceMarketplaceEnabled?:boolean;accountingEnabled?:boolean;taxReportingEnabled?:boolean}}
 export interface FileSelection {selectionId:string;name:string;mimeType:string;size:number;previewUri?:string}
 interface NativeAdminHost {
  getBootstrap():Promise<string>;

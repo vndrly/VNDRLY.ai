@@ -1,3 +1,4 @@
+import TicketMiniCardButton from "./TicketMiniCardButton";
 import { ModalTextInput as TextInput } from "@/components/ModalDraft";
 import React, { useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
@@ -10,7 +11,7 @@ import {
   subscribeUser,
   subscribeToken,
 } from "@/lib/auth";
-import TogglePillButton from "@/components/TogglePillButton";
+
 type Ticket = { id: number; status: string; lifecycleState: string };
 type Unlock = {
   id: number;
@@ -157,12 +158,12 @@ function Panel({
       <Text>{es ? "Desbloquear para editar" : "Unlock for editing"}</Text>
       <Text>{message}</Text>
       {attempt ? (
-        <TogglePillButton
+        <TicketMiniCardButton
           disabled={busy}
           onPress={() => void run(() => reconcile(attempt))}
         >
           {es ? "Consultar historial de desbloqueos" : "Check unlock history"}
-        </TogglePillButton>
+        </TicketMiniCardButton>
       ) : review ? (
         <>
           <Text>{review.reason}</Text>
@@ -171,7 +172,7 @@ function Panel({
               ? "Reabre el ticket para editar."
               : "Reopens the ticket for editing."}
           </Text>
-          <TogglePillButton
+          <TicketMiniCardButton
             disabled={busy}
             onPress={() =>
               void run(async () => {
@@ -204,7 +205,7 @@ function Panel({
             }
           >
             {es ? "Confirmar desbloqueo" : "Confirm unlock"}
-          </TogglePillButton>
+          </TicketMiniCardButton>
         </>
       ) : (
         <>
@@ -214,7 +215,7 @@ function Panel({
             maxLength={500}
             onChangeText={setReason}
           />
-          <TogglePillButton
+          <TicketMiniCardButton
             disabled={busy || !reason.trim()}
             onPress={() =>
               void run(async () => {
@@ -230,7 +231,7 @@ function Panel({
             }
           >
             {es ? "Revisar desbloqueo" : "Review unlock"}
-          </TogglePillButton>
+          </TicketMiniCardButton>
         </>
       )}
     </View>

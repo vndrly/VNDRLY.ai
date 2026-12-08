@@ -1,6 +1,8 @@
 param([string]$OutputDirectory = '', [ValidateSet('Debug','Release')][string]$Configuration='Release')
 $ErrorActionPreference='Stop'
 $appRoot=Split-Path $PSScriptRoot -Parent
+$packageVersion=(Get-Content -LiteralPath (Join-Path $appRoot 'package.json') -Raw|ConvertFrom-Json).version
+if($packageVersion -notmatch '^\d{4}\.\d{1,2}\.\d{1,2}\.\d+$'){throw 'A four-part native package version is required.'}
 $vswhere=Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
 $visualStudio=& $vswhere -latest -products '*' -version '[18.0,19.0)' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
 if(-not $visualStudio){throw 'RNW 0.85 requires Visual Studio 2026 with C++ tools; use the build-vwin-admin Windows runner.'}
@@ -42,7 +44,7 @@ try {
   try{$inputHash=[BitConverter]::ToString($algorithm.ComputeHash([Text.Encoding]::UTF8.GetBytes($inputJson))).Replace('-','').ToLowerInvariant()}finally{$algorithm.Dispose()}
   [ordered]@{sourceCommit=(& git -C $repoRoot rev-parse HEAD);manifestHash=$inputHash;files=$inputs;windowsSdk=$windowsSdkVersion;visualStudio=(& $vswhere -latest -products '*' -version '[18.0,19.0)' -property installationVersion);dotnet=(& dotnet --version)} | ConvertTo-Json -Depth 6 | Set-Content (Join-Path $OutputDirectory 'build-input-manifest.json')
   $sourceProof=Get-ChildItem $OutputDirectory -File -Recurse | ForEach-Object {[ordered]@{path=[IO.Path]::GetRelativePath($OutputDirectory,$_.FullName);sha256=(Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()}}
-  [ordered]@{version='2026.12.06.7';runtime='react-native-windows@0.85.0';windowsSdk=$windowsSdkVersion;reactNative='0.85.3';sourceCommit=(& git rev-parse HEAD);files=$sourceProof} | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $OutputDirectory 'runtime-proof.json')
+  [ordered]@{version=$packageVersion;runtime='react-native-windows@0.85.0';windowsSdk=$windowsSdkVersion;reactNative='0.85.3';sourceCommit=(& git rev-parse HEAD);files=$sourceProof} | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $OutputDirectory 'runtime-proof.json')
   $diagnostics=Join-Path $appRoot 'diagnostics'
   if(Test-Path -LiteralPath $diagnostics){throw 'Use a fresh diagnostics output directory.'}
   New-Item -ItemType Directory -Path $diagnostics | Out-Null

@@ -1,0 +1,23 @@
+import React from "react";
+import {render,screen,fireEvent,waitFor,cleanup} from "@testing-library/react";
+import {afterEach,beforeEach,it,expect,vi} from "vitest";
+const env=vi.hoisted(()=>({os:"ios",create:vi.fn(),start:vi.fn(),stop:vi.fn(),dispose:vi.fn(),transcribe:vi.fn(),upload:vi.fn()}));
+vi.mock("react-native",()=>({Platform:{get OS(){return env.os;}},AppState:{addEventListener:()=>({remove:()=>{}})},View:({children}:any)=><div>{children}</div>,Text:({children}:any)=><span>{children}</span>}));
+vi.mock("@/components/TogglePillButton",()=>({default:({children,onPress,disabled}:any)=><button data-default-action="true" disabled={disabled} onClick={onPress}>{children}</button>}));
+vi.mock("@/hooks/useColors",()=>({useColors:()=>({text:"white"})}));
+vi.mock("react-i18next",()=>({useTranslation:()=>({t:(key:string)=>key,i18n:{language:"en"}})}));
+vi.mock("@/lib/auth",()=>({captureAuthScope:()=>({generation:1}),isAuthScopeCurrent:()=>true,subscribeToken:()=>()=>{},subscribeUser:()=>()=>{}}));
+vi.mock("@/lib/ptt",()=>({createPttRecorder:env.create,uploadAudioBlob:env.upload}));
+vi.mock("@/lib/native-work-capture",()=>({transcribeLocalWorkDraft:env.transcribe}));
+import NativeDictation from "./NativeDictation";
+const Mini=({children,onPress,disabled}:any)=><button data-ticket-mini="true" disabled={disabled} onClick={onPress}>{children}</button>;
+beforeEach(()=>{vi.clearAllMocks();env.os="ios";env.create.mockResolvedValue({start:env.start,stop:env.stop,dispose:env.dispose});env.start.mockResolvedValue(undefined);env.dispose.mockResolvedValue(undefined);env.stop.mockResolvedValue({uri:"file:///fixture.m4a",durationSeconds:2});env.transcribe.mockResolvedValue({text:"Transcribed fixture"});});
+afterEach(cleanup);
+it("preserves the existing default native action renderer without starting audio on render",()=>{render(<NativeDictation value="Original" disabled={false} onChange={vi.fn()}/>);expect(screen.getByText("nativeDictation.start").getAttribute("data-default-action")).toBe("true");expect(env.create).not.toHaveBeenCalled();});
+it("uses ticket mini actions on iOS while preserving explicit record, review and use behavior",async()=>{
+ const change=vi.fn();render(<NativeDictation value="Original" disabled={false} onChange={change} ActionButton={Mini}/>);
+ expect(screen.getByText("nativeDictation.start").getAttribute("data-ticket-mini")).toBe("true");expect(env.create).not.toHaveBeenCalled();fireEvent.click(screen.getByText("nativeDictation.start"));
+ await waitFor(()=>expect((screen.getByText("nativeDictation.stop") as HTMLButtonElement).disabled).toBe(false));fireEvent.click(screen.getByText("nativeDictation.stop"));await screen.findByText("Transcribed fixture");expect(change).not.toHaveBeenCalled();
+ expect(screen.getByText("nativeDictation.useText").getAttribute("data-ticket-mini")).toBe("true");fireEvent.click(screen.getByText("nativeDictation.useText"));expect(change).toHaveBeenCalledWith("Original\nTranscribed fixture");
+});
+it("keeps the provider unavailable branch and disabled actions unchanged",()=>{const view=render(<NativeDictation value="Original" disabled onChange={vi.fn()} ActionButton={Mini}/>);fireEvent.click(screen.getByText("nativeDictation.start"));expect(env.create).not.toHaveBeenCalled();env.os="web";view.rerender(<NativeDictation value="Original" disabled={false} onChange={vi.fn()} ActionButton={Mini}/>);expect(screen.queryByText("nativeDictation.start")).toBeNull();expect(env.create).not.toHaveBeenCalled();});

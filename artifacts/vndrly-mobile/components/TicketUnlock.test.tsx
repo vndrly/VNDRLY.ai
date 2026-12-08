@@ -21,7 +21,7 @@ vi.mock("@/lib/auth", () => ({
   subscribeUser: () => () => {},
   subscribeToken: () => () => {},
 }));
-vi.mock("@/components/TogglePillButton", () => ({
+vi.mock("@/components/TicketMiniCardButton", () => ({
   default: ({ children, onPress, disabled }: any) => (
     <button onClick={onPress} disabled={disabled}>
       {children}

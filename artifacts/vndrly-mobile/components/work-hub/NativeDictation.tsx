@@ -7,9 +7,10 @@ import { captureAuthScope, isAuthScopeCurrent, subscribeToken, subscribeUser } f
 import { createPttRecorder, uploadAudioBlob, type PttRecorder } from "@/lib/ptt";
 import { transcribeLocalWorkDraft } from "@/lib/native-work-capture";
 
-export default function NativeDictation({ value, onChange, disabled, onAudio }: {
+export default function NativeDictation({ value, onChange, disabled, onAudio, ActionButton = TogglePillButton }: {
   value: string; onChange(text: string): void; disabled: boolean;
   onAudio?: (objectPath: string, durationSeconds: number) => void;
+  ActionButton?: React.ComponentType<React.ComponentProps<typeof TogglePillButton>>;
 }) {
   const { t, i18n } = useTranslation(), colors = useColors();
   const recorder = useRef<PttRecorder | null>(null), alive = useRef(true), inflight = useRef(false);
@@ -55,15 +56,15 @@ export default function NativeDictation({ value, onChange, disabled, onAudio }: 
     finally { inflight.current = false; if (alive.current && isAuthScopeCurrent(scope)) setBusy(false); }
   }
   return <View style={{ gap: 8 }}>
-    <TogglePillButton disabled={disabled || busy} onPress={() => { void toggle(); }}>{t(recording ? "nativeDictation.stop" : "nativeDictation.start")}</TogglePillButton>
+    <ActionButton disabled={disabled || busy} onPress={() => { void toggle(); }}>{t(recording ? "nativeDictation.stop" : "nativeDictation.start")}</ActionButton>
     {recording ? <Text accessibilityLiveRegion="polite" style={{ color: colors.text }}>{t("nativeDictation.recording")}</Text> : null}
     {error ? <Text accessibilityRole="alert" style={{ color: colors.text }}>{t("nativeDictation.unavailable")}</Text> : null}
     {draft ? <>
       <Text style={{ color: colors.text }}>{t("nativeDictation.review")}</Text>
       <Text style={{ color: colors.text }}>{draft.text}</Text>
-      <TogglePillButton disabled={disabled || busy} onPress={() => { if (draft.current() && latest.current === draft.original) onChange([draft.original, draft.text].filter(Boolean).join("\n")); }}>{t("nativeDictation.useText")}</TogglePillButton>
-      {onAudio ? <TogglePillButton disabled={disabled || busy} onPress={() => { void attachAudio(); }}>{t("nativeDictation.attach")}</TogglePillButton> : null}
-      <TogglePillButton disabled={busy} onPress={() => { setDraft(null); void recorder.current?.dispose(); recorder.current = null; }}>{t("nativeDictation.discard")}</TogglePillButton>
+      <ActionButton disabled={disabled || busy} onPress={() => { if (draft.current() && latest.current === draft.original) onChange([draft.original, draft.text].filter(Boolean).join("\n")); }}>{t("nativeDictation.useText")}</ActionButton>
+      {onAudio ? <ActionButton disabled={disabled || busy} onPress={() => { void attachAudio(); }}>{t("nativeDictation.attach")}</ActionButton> : null}
+      <ActionButton disabled={busy} onPress={() => { setDraft(null); void recorder.current?.dispose(); recorder.current = null; }}>{t("nativeDictation.discard")}</ActionButton>
     </> : null}
   </View>;
 }
