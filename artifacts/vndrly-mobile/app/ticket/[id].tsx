@@ -1887,7 +1887,7 @@ export default function TicketDetailScreen() {
     return (
       <View style={{ flex: 1 }}>
         <Stack.Screen options={{ headerShown: false }} />
-        <InPageHeader title={`Ticket# ${formatTicketTrackingNumber(ticket?.id ?? ticketId)}`} />
+        <InPageHeader title={`Ticket# ${formatTicketTrackingNumber(ticketId)}`} />
         <View
           style={[styles.center, { flex: 1, paddingHorizontal: 24 }]}
           testID="ticket-detail-invalid-id"
@@ -1947,7 +1947,7 @@ export default function TicketDetailScreen() {
     return (
       <View style={{ flex: 1 }}>
         <Stack.Screen options={{ headerShown: false }} />
-        <InPageHeader title={`Ticket# ${formatTicketTrackingNumber(ticket?.id ?? ticketId)}`} />
+        <InPageHeader title={`Ticket# ${formatTicketTrackingNumber(ticketId)}`} />
         <View
           style={[styles.center, { flex: 1, gap: 16, paddingHorizontal: 24 }]}
           testID="ticket-detail-load-failed"
