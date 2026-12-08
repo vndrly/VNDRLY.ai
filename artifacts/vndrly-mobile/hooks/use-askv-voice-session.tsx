@@ -580,7 +580,9 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
           if (output?.ok && output.action === "visitor_checked_in") { live.focus.completed(); live.checkIn.reset(); live.promptedKey = undefined; live.heard = undefined; notifyGateVoiceSaved(coordinates); }
           if (output?.ok && output.action === "visitor_checked_out" && output.verification === "canonical_readback") { live.checkIn.reset(); live.promptedKey = undefined; live.heard = undefined; notifyGateVoiceSaved({ checkoutCompleted: true }); }
           const checkoutReply = checkoutSpeech(definition.name, result.requiresConfirmation ? result : output);
-          if (checkoutReply) live.prompts.say(checkoutReply);
+          if (checkoutReply) { live.prompts.say(checkoutReply);
+            if (output?.ok && output.action === "visitor_checked_out" && output.verification === "canonical_readback") upsert({ id: "gate-result-" + nativeUuid(), role: "assistant", content: checkoutReply, pending: false });
+          }
           // What V says about a check-out that did not go through is also shown.
           if (checkoutReply && output?.ok === false && !result.requiresConfirmation) setCheckInError(checkoutReply);
           // Saved: V goes quiet and closes her panel until she is called again.
@@ -668,7 +670,9 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
         // Away from the Gate page a saved check-in ends there, so later requests reach the assistant again.
         live.checkIn.reset();
         live.askingGate = false; live.heard = undefined;
-        live.promptedKey = review.key; live.prompts.say(checkInReceipt(review, flags)); syncGateReview(live);
+        const receipt = checkInReceipt(review, flags);
+        upsert({ id: "gate-result-" + nativeUuid(), role: "assistant", content: receipt, pending: false });
+        live.promptedKey = review.key; live.prompts.say(receipt); syncGateReview(live);
         // Saved: V goes quiet and closes her panel until she is called again.
         pause(live, true, true);
       }

@@ -184,6 +184,7 @@ describe("SDK-backed AskV", () => {
       await flush();
       expect(confirm).toHaveBeenCalledOnce();
       expect(fake.speak).toHaveBeenLastCalledWith("Jo Perez is checked in. Flagged: Missing company, tag, state.","en-US",true);
+      expect(result.current.assistant.messages.some(message => message.role === "assistant" && message.content === "Jo Perez is checked in. Flagged: Missing company, tag, state.")).toBe(true);
       // Saved: V sleeps with her panel closed until she is called or tapped.
       expect(result.current.asleep).toBe(true);
       act(()=>result.current.setPaused(false));

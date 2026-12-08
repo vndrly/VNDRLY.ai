@@ -38,7 +38,7 @@ export default function GateHeaderActions({ count, onNotifications, voiceOnly = 
   const header = useGateHeaderActions();
   const brand = useBrand();
   return <View testID="gate-header-actions" style={{ flexDirection: "row", alignItems: "center", flexShrink: 0, gap: 4 }}>
-    <AskVPttButton logo testID="gate-header-askv" />
+    {voiceOnly && <AskVPttButton logo testID="gate-header-askv" />}
     {!voiceOnly && header?.state.enabled && <Pressable accessibilityRole="button" accessibilityLabel="Next Steps"
       accessibilityState={{ expanded: header.state.open }} onPress={header.toggle} testID="gate-header-next-steps"
       style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>

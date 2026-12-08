@@ -26,8 +26,7 @@ it("opens guidance on the registered page and clears it when the page leaves", (
   }
   const ui = (page: boolean) => <GateHeaderActionsProvider><GateHeaderActions count={4} onNotifications={notifications} />{page && <Page />}</GateHeaderActionsProvider>;
   const screen = render(ui(true));
-  fireEvent.click(screen.getByTestId("gate-header-askv"));
-  expect(voice.toggleRecording).toHaveBeenCalledOnce();
+  expect(screen.queryByTestId("gate-header-askv")).toBeNull();
   expect(open).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Next Steps" }));
   expect(open).toHaveBeenCalledTimes(1);
@@ -58,4 +57,11 @@ it("disables duplicate sends while committing", () => {
   const view = render(<GateHeaderActions count={0} voiceOnly />);
   fireEvent.click(view.getByTestId("gate-header-askv"));
   expect(voice.toggleRecording).not.toHaveBeenCalled();
+});
+
+it("keeps logo and PTT only in the fullscreen voice-only header", () => {
+ const view = render(<GateHeaderActions count={0} />);
+ expect(view.queryByTestId("gate-header-askv")).toBeNull();
+ view.rerender(<GateHeaderActions count={0} voiceOnly />);
+ expect(view.getByTestId("gate-header-askv")).toBeTruthy();
 });

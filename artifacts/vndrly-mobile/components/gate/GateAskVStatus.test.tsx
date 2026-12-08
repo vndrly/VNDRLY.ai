@@ -60,12 +60,12 @@ it("renders tables and tool-backed comparisons inside the top pane", () => {
  expect(view.getByText(/\| Site \| Visits \|/)).toBeTruthy();
  expect(view.getByTestId("askv-compact-dialogue").style.webkitLineClamp).toBe("4");
 });
-it("hides an unfinished check-in when disengaged and preserves the review", () => {
+it("keeps an unfinished check-in visible when capture is muted", () => {
  voice.checkInReview={key:"review",firstName:"Jo",lastName:"Perez",company:"Example",vehiclePlate:"ABC123",plateState:"OK",destinationName:"",destinationNeedsReview:false,details:[],ready:true,savable:true,missing:[]};
  const view=render(<GateAskVStatus/>);
  expect(view.queryByLabelText("Gate details or correction")).toBeNull();
  voice.muted=true; view.rerender(<GateAskVStatus/>);
- expect(view.queryByTestId("gate-askv-check-in")).toBeNull();
+ expect(view.getByTestId("gate-askv-check-in")).toBeTruthy();
  voice.muted=false; view.rerender(<GateAskVStatus/>);
  expect(view.getByTestId("gate-askv-check-in")).toBeTruthy();
 });
@@ -154,7 +154,8 @@ it("collapses Close without muting or clearing the conversation", () => {
  fireEvent.click(screen.getByText("Close"));
  expect(voice.setMuted).not.toHaveBeenCalled();
  screen.rerender(<GateAskVStatus gatePage={false} pagePath="/work-hub/calendar" />);
- expect(screen.queryByTestId("gate-askv-status")).toBeNull();
+ expect(screen.getByTestId("gate-askv-status")).toBeTruthy();
+ expect(screen.queryByLabelText("Any other details?")).toBeNull();
  expect(screen.getByTestId("askv-ptt")).toBeTruthy();
  expect(voice.assistant.messages[0].content).toBe("Review this crossing");
 });
@@ -207,13 +208,13 @@ it("says the gate is not chosen, and still lets Confirm ask for it", () => {
   fireEvent.click(screen.getByRole("button", { name: "Confirm?" }));
   expect(voice.confirmCheckIn).toHaveBeenCalledExactlyOnceWith("review");
 });
-it("closes her panel while V sleeps after a save", () => {
+it("retains the dialogue strip while the microphone sleeps after a save", () => {
   voice.checkInReview = { ...blank, firstName: "John" };
   const screen = render(<GateAskVStatus />);
   expect(screen.getByTestId("gate-askv-check-in")).toBeTruthy();
   voice.asleep = true; voice.paused = true; screen.rerender(<GateAskVStatus />);
   expect(screen.queryByTestId("gate-askv-check-in")).toBeNull();
-  expect(screen.queryByTestId("gate-askv-status")).toBeNull();
+  expect(screen.getByTestId("gate-askv-status")).toBeTruthy();
 });
 it("says why V did not start, with a way to Settings when the microphone is off", () => {
   voice.state = "error"; voice.assistant.messages = [];
@@ -226,4 +227,22 @@ it("says why V did not start, with a way to Settings when the microphone is off"
   voice.error = "askv.microphoneDenied"; screen.rerender(<GateAskVStatus />);
   expect(screen.getByText("askv.microphoneDenied")).toBeTruthy();
   expect(screen.getByTestId("gate-askv-open-settings")).toBeTruthy();
+});
+
+
+it("keeps the last result after sending and places logo left of PTT at the right edge", () => {
+ voice.recording = false; voice.asleep = true; voice.paused = true;
+ voice.assistant.messages = [{role: "assistant", content: "Maya Stone is checked in.", pending: false}];
+ const view = render(<GateAskVStatus />);
+ const row = view.getByTestId("askv-ptt-row");
+ expect(row.style.justifyContent).toBe("space-between");
+ expect(row.lastElementChild).toBe(view.getByTestId("askv-ptt"));
+ expect(view.getByTestId("askv-compact-dialogue").textContent).toBe("Maya Stone is checked in.");
+ expect(view.getByTestId("askv-compact-dialogue").style.webkitLineClamp).toBe("4");
+ fireEvent.click(view.getByText("Close"));
+ expect(view.getByTestId("askv-compact-dialogue").textContent).toBe("Maya Stone is checked in.");
+ expect(view.queryByLabelText("Ask V on this page")).toBeNull();
+ fireEvent.click(view.getByText("More"));
+ expect(view.getByTestId("v-dialogue")).toBeTruthy();
+ expect(voice.setMuted).not.toHaveBeenCalled();
 });

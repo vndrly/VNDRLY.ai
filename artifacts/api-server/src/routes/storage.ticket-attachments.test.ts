@@ -25,6 +25,9 @@ vi.mock("../lib/objectStore", () => ({
 }));
 vi.mock("drizzle-orm", async (importOriginal) => ({
   ...(await importOriginal<typeof import("drizzle-orm")>()),
+  sql: Object.assign((strings: TemplateStringsArray, ...values: any[]) => strings.join("").includes("split_part(attachment")
+    ? { attachmentPaths: values.slice(1), column: values[0] }
+    : ({}), { raw: (value: string) => ({ raw: value }) }),
   eq: (column: string, value: unknown) => ({ column, value }),
   isNull: (column: string) => ({ column, value: null }),
   arrayContains: (column: string, values: unknown[]) => ({
@@ -66,6 +69,7 @@ vi.mock("@workspace/db", () => {
       return condition.or
         ? condition.conditions.some((c: Row) => matches(row, c))
         : condition.conditions.every((c: Row) => matches(row, c));
+    if (condition.attachmentPaths) return (row[condition.column] ?? []).some((value: string) => condition.attachmentPaths.includes(value.split("#file=")[0]));
     if (condition.array)
       return condition.values.every((value: unknown) =>
         row[condition.column]?.includes(value),
@@ -214,6 +218,17 @@ describe("private certification photo authorization", () => {
   });
 });
 describe("private ticket photo authorization", () => {
+  it("keeps filename-bearing documents scoped to their active ticket", async () => {
+    state.rows.notes[0].attachments = [`/api/storage${objectPath}#file=field%20report.pdf`];
+    state.session = { userId: 20, role: "vendor", vendorId: 22 };
+    await request(app()).get(url).expect(200);
+    state.session = { userId: 20, role: "vendor", vendorId: 44 };
+    await request(app()).get(url).expect(403);
+    state.rows.notes[0].deletedAt = new Date();
+    state.session = { userId: 20, role: "vendor", vendorId: 22 };
+    await request(app()).get(url).expect(403);
+  });
+
   it("keeps upload owners authorized before attachment and denies unrelated sessions", async () => {
     state.rows.notes = [];
     state.session = { userId: 10, role: "field_employee" };

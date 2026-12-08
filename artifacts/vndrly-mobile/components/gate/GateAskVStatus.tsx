@@ -9,7 +9,6 @@ import { useTranslation } from "react-i18next";
 import { useAskVVoiceSession } from "@/hooks/use-askv-voice-session";
 import { useBrand } from "@/hooks/use-brand";
 import { useGateCopy } from "./GateChrome";
-import { iosPageLayout } from "@/lib/ios-page-layout";
 
 /** Compact native readback shared by every workspace page; Gate keeps its check-in controls. */
 export default function GateAskVStatus({ hidden = false, gatePage = true, pagePath = "", topInset = 0, onCollapse, fullscreenDrawer = false }: { hidden?: boolean; gatePage?: boolean; pagePath?: string; topInset?: number; onCollapse?: () => void; fullscreenDrawer?: boolean }) {
@@ -26,9 +25,6 @@ export default function GateAskVStatus({ hidden = false, gatePage = true, pagePa
   const [submitted, setSubmitted] = useState<string | null>(null);
   const last = voice.assistant.messages.at(-1);
   const thinking = c("V is sending your request", "V está enviando tu solicitud");
-  // Paused, V stays connected and treats what she hears as background until she is called or resumed.
-  const pausedHint = "";
-  const pauseToggle = null;
   // Why V is not available, in plain words: her own reason when she gave one.
   const errorText = !voice.error ? "" : i18n.exists(voice.error) ? t(voice.error) : plainGateError(voice.error, gatePage ? c("V could not connect. Your Gate form is still available. Tap AskV to retry.", "V no pudo conectarse. El formulario sigue disponible. Toca AskV para reintentar.") : c("V could not connect. Tap AskV to retry.", "V no pudo conectarse. Toca AskV para reintentar."));
   const shiftNote = voice.shiftNoteDraft;
@@ -36,7 +32,7 @@ export default function GateAskVStatus({ hidden = false, gatePage = true, pagePa
   const close = () => {
     setMore(false);
     setDismissed(panelKey);
-    onCollapse?.();
+    // Close collapses this strip; it never closes or resets the shared conversation.
   };
   useEffect(() => { if (!voice.muted) setDismissed(null); }, [voice.muted]);
   const [gateDraft, setGateDraft] = useState(readGateVoiceDraft);
@@ -59,14 +55,12 @@ export default function GateAskVStatus({ hidden = false, gatePage = true, pagePa
   };
   const closeButton = <View style={{ flexDirection: "row", gap: 12 }}><Pressable accessibilityRole="button" onPress={() => { setOpened(true); setMore(true); }} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ color: brand.primary }}>{c("More", "Más")}</Text></Pressable><Pressable accessibilityRole="button" onPress={close} style={{ minHeight: 44, justifyContent: "center", flexShrink: 0 }}><Text style={{ color: brand.primary }}>{c("Close", "Cerrar")}</Text></Pressable></View>;
   const dialogue = <DismissibleModal visible={more} onRequestClose={() => setMore(false)} dismissLabel="close" animationType="slide" presentationStyle="fullScreen">{opened && <AskVConversation embedded onClose={() => setMore(false)} />}</DismissibleModal>;
-  // After a save V sleeps with her panel closed, until she is called or tapped.
   if (hidden) return null;
-  if (!fullscreenDrawer && (voice.muted || voice.asleep)) return <View style={{ backgroundColor: "#242426" }}><AskVPttButton logo /></View>;
-  if (dismissed === panelKey) return <View style={{ backgroundColor: "#242426" }}><AskVPttButton logo /></View>;
+  const collapsed = dismissed === panelKey;
   // The entry shows once "check in" was said, before any detail is in it; an untouched Gate form shows nothing.
   const entryOpen = review && (checkout || voice.paused || notSaved || gateDraft?.silentCheckIn === true || [review.firstName, review.lastName, review.company, review.plateState, review.vehiclePlate].some(value => value.trim()));
 
-  if (review && entryOpen && (!fullscreenDrawer || active || !!notSaved)) {
+  if (!collapsed && !voice.asleep && review && entryOpen && (!fullscreenDrawer || active || !!notSaved)) {
     const lines = [
       [review.firstName, review.lastName].filter(Boolean).join(" "),
       review.company,
@@ -82,11 +76,10 @@ export default function GateAskVStatus({ hidden = false, gatePage = true, pagePa
     const where = watchGate ? c(` at ${watchGate}`, ` en ${watchGate}`) : "";
     return (
       <><View testID="gate-askv-check-in" style={{ backgroundColor: "#242426", paddingHorizontal: 12, paddingTop: topInset + 8, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: brand.primary, gap: 4 }}>
-        <AskVPttButton logo />
+        {!fullscreenDrawer && <AskVPttButton logo layout="spread" />}
         <Text style={{ color: "#f5f5f5", fontSize: 14, fontWeight: "600" }}>{checkout ? c(`Check out${where}:`, `Registrar salida${where}:`) : c(`Check in${where}:`, `Registrar entrada${where}:`)}</Text>
         <View accessibilityLiveRegion="polite" style={{ gap: 2 }}>
           {lines.map((line, index) => <Text key={index} style={{ color: "#f5f5f5", fontSize: 14 }}>{line}</Text>)}
-          {voice.paused && <Text style={{ color: "#f5f5f5", fontSize: 14 }}>{pausedHint}</Text>}
           {status ? <Text testID="gate-askv-check-in-status" style={{ color: "#f5f5f5", fontSize: 14 }}>{status}</Text> : null}
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 20 }}>
@@ -121,47 +114,21 @@ export default function GateAskVStatus({ hidden = false, gatePage = true, pagePa
     <TextInput accessibilityLabel={c("Ask V on this page", "Preguntar a V en esta página")} placeholder={c("Ask V…", "Pregunta a V…")} placeholderTextColor="#b8b8b8" value={request} onChangeText={setRequest} onSubmitEditing={() => void sendFocused()} returnKeyType="send" editable={!sending} style={{ flex: 1, minWidth: 0, minHeight: 40, color: "#f5f5f5", borderWidth: 1, borderColor: brand.primary, borderRadius: 8, paddingHorizontal: 10 }} />
     <Pressable accessibilityRole="button" accessibilityLabel={c("Send to V", "Enviar a V")} disabled={!request.trim() || sending || voice.assistant.streaming} onPress={() => void sendFocused()} style={{ minHeight: 40, justifyContent: "center", paddingHorizontal: 8, opacity: !request.trim() || sending || voice.assistant.streaming ? 0.5 : 1 }}><Text style={{ color: brand.primary }}>{c("Send", "Enviar")}</Text></Pressable>
   </View>;
-  if (fullscreenDrawer && !message?.content && !voice.error && !shiftNote && !notSaved) return (
-    <View testID="gate-askv-status" style={{ backgroundColor: "#242426", paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: brand.primary }}>
-      <AskVPttButton logo />
-      {composer}
-      {voice.paused && <Text style={{ color: "#f5f5f5" }}>{pausedHint}</Text>}
-      {pauseToggle}
-    </View>
-  );
-  if (iosPageLayout && !message?.content && !voice.error && !shiftNote && !notSaved) return <><View testID="gate-askv-status" style={{ backgroundColor: "#242426", paddingHorizontal: 12, paddingTop: topInset, borderBottomWidth: 1, borderBottomColor: brand.primary, flexDirection: "row", alignItems: "center", gap: 8 }}>
-    <AskVPttButton logo />
-    <Text numberOfLines={4} accessibilityLiveRegion="polite" style={{ flex: 1, minWidth: 0, color: "#f5f5f5", fontSize: 14 }}>
-      {voice.recording ? c("V is listening", "V está escuchando") : voice.finishingUtterance || voice.state === "thinking" ? thinking : ""}
-    </Text>
-    {pauseToggle}
-
-    {closeButton}
-  </View><View style={{ backgroundColor: "#242426", paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: brand.primary }}>{composer}</View>{dialogue}</>;
   return <><View testID="gate-askv-status" style={{ backgroundColor: "#242426", paddingHorizontal: 12, paddingTop: topInset + 6, paddingBottom: 6, borderBottomWidth: 1, borderBottomColor: brand.primary }}>
-    <AskVPttButton logo />
-    <Text testID="askv-compact-dialogue" numberOfLines={4} accessibilityLiveRegion="polite" style={{ color: "#f5f5f5", fontSize: 14, lineHeight: 20 }}>
+    {!fullscreenDrawer && <AskVPttButton logo layout="spread" />}
+    <Text testID="askv-compact-dialogue" numberOfLines={collapsed ? 1 : 4} accessibilityLiveRegion="polite" style={{ color: "#f5f5f5", fontSize: 14, lineHeight: 20 }}>
       {[
         voice.recording ? c("V is listening", "V está escuchando") : voice.finishingUtterance || voice.state === "thinking" ? thinking : "",
         last?.role === "user" ? last.content : "",
-        voice.assistant.activeTool ? String(voice.assistant.activeTool).replaceAll("_", " ") : "",
-        shiftNote ? (voice.error || `Shift note: ${shiftNote.text || "What should the note say?"}${shiftNote.status === "ready" ? " Confirm?" : shiftNote.status === "submitting" ? " Saving…" : shiftNote.status === "collecting" ? "" : " Preparing…"}`) : errorText || message?.content || "",
+        shiftNote ? (voice.error || `Shift note: ${shiftNote.text || "What should the note say?"}${shiftNote.status === "ready" ? " Confirm?" : shiftNote.status === "submitting" ? " Saving…" : shiftNote.status === "collecting" ? "" : " Preparing…"}`) : notSaved || errorText || message?.content || "",
       ].filter(Boolean).join("\n")}
     </Text>
-    {confirm && <View style={{ gap: 6 }}>
+    {!collapsed && confirm && <View style={{ gap: 6 }}>
       <TextInput accessibilityLabel={c("Any other details?", "¿Otros detalles?")} placeholder={c("Any other details? (optional)", "¿Otros detalles? (opcional)")} placeholderTextColor="#b8b8b8" value={details} onChangeText={setDetails} style={{ color: "#f5f5f5", borderWidth: 1, borderColor: brand.primary, borderRadius: 8, minHeight: 44, paddingHorizontal: 10 }} />
       <Pressable accessibilityRole="button" disabled={submitting} onPress={() => void submit()} style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-end" }}><Text style={{ color: brand.primary }}>{details.trim() ? c("Review details", "Revisar detalles") : c("Submit", "Enviar")}</Text></Pressable>
     </View>}
-    {composer}
-    {voice.paused && !shiftNote && !voice.error && message?.content ? <Text accessibilityLiveRegion="polite" style={{ color: "#f5f5f5", fontSize: 14 }}>{pausedHint}</Text> : null}
-    {notSaved ? <Text accessibilityLiveRegion="polite" style={{ color: "#f5f5f5", fontSize: 14 }}>{notSaved}</Text> : null}
+    {!collapsed && composer}
     {voice.error === "askv.microphoneDenied" && <Pressable accessibilityRole="button" testID="gate-askv-open-settings" onPress={() => void Linking.openSettings()} style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}><Text style={{ color: brand.primary, textDecorationLine: "underline" }}>{c("Open Settings", "Abrir Ajustes")}</Text></Pressable>}
-    {fullscreenDrawer ? pauseToggle : <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
-      <View style={{ flexDirection: "row", gap: 16 }}>
-
-        {pauseToggle}
-      </View>
-      {closeButton}
-    </View>}
+    {closeButton}
   </View>{dialogue}</>;
 }
