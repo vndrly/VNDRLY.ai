@@ -1661,7 +1661,7 @@ export default function TicketDetail({ id }: { id: number }) {
         <Card>
           <CardHeader><CardTitle className="flex items-center gap-2"><ClipboardList className="w-5 h-5" style={{ color: "var(--brand-primary, #f59e0b)" }} />{t("ticketDetail.trackingDetails")}</CardTitle></CardHeader>
           <CardContent className="space-y-3">
-            <div className="grid grid-cols-2 gap-3 text-sm">
+            <div className="ticket-tracking-grid">
               <div><span className="text-muted-foreground">{t("ticketDetail.site")}</span><br/><span className="font-medium">{ticket.partnerName?.startsWith("Warwick") && !ticket.siteName?.startsWith("Warwick") ? `Warwick ${ticket.siteName}` : ticket.siteName}</span></div>
               <div className="col-span-2">
                 <span className="text-muted-foreground">{t("ticketDetail.partner")}</span><br/>
@@ -1762,7 +1762,7 @@ export default function TicketDetail({ id }: { id: number }) {
                 )}
               </div>
             </div>
-            <div className="mt-3">
+            <div className="ticket-tracking-description">
               <span className="text-sm text-muted-foreground">{t("ticketDetail.description")}</span>
               {isEditing && canEditDetails ? (
                 <Textarea

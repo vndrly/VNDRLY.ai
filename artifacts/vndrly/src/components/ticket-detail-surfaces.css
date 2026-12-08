@@ -20,3 +20,68 @@
 .ticket-proof-complete-check { position:absolute; top:6px; right:6px; width:16px; height:16px; color:#48cf85; }
 .ticket-proof-progress { color:#fff; }
 .ticket-proof-progress.is-complete { color:#48cf85; }
+
+/* Ticket pages share the Workspace bulletin's steel-blue card treatment. */
+.ticket-detail-surfaces {
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #f1f7ff;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.ticket-detail-surfaces [data-slot="card"] {
+  background: #19273baf;
+  color: #f1f7ff;
+  border: 1px solid var(--brand-primary, #20b8cd);
+  border-radius: 12px;
+  min-width: 0;
+  box-shadow: none;
+}
+.ticket-detail-surfaces [data-slot="card-header"] {
+  padding: 16px 16px 12px;
+  gap: 8px;
+}
+.ticket-detail-surfaces [data-slot="card-title"] {
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: normal;
+  color: #f1f7ff;
+}
+.ticket-detail-surfaces [data-slot="card-content"] {
+  padding: 0 16px 16px;
+  min-width: 0;
+}
+.ticket-detail-surfaces [data-slot="card-content"]:first-child { padding-top: 16px; }
+.ticket-detail-surfaces .text-muted-foreground { color: #bac4d0; }
+.ticket-detail-surfaces :is(input, textarea, select, button) { font-family: inherit; }
+.ticket-detail-surfaces :is(input, textarea, [role="combobox"]) {
+  font-size: 14px;
+  line-height: 1.5;
+  background: #152338;
+  color: #f1f7ff;
+  border: 1px solid var(--brand-primary, #20b8cd);
+  border-radius: 8px;
+  padding: 10px 12px;
+  max-width: 100%;
+}
+.ticket-detail-surfaces textarea { display: block; width: 100%; min-height: 96px; }
+.ticket-detail-surfaces .ticket-tracking-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 24px;
+}
+.ticket-tracking-grid > div { min-width: 0; overflow-wrap: anywhere; }
+.ticket-tracking-grid > .col-span-2 { grid-column: auto; }
+.ticket-tracking-grid img { max-width: 180px; max-height: 48px; object-fit: contain; object-position: left; margin-top: 6px; }
+.ticket-tracking-description { margin-top: 20px; padding-top: 16px; border-top: 1px solid #ffffff20; }
+.ticket-tracking-description p { margin-top: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ticket-detail-surfaces .ticket-mini-card-button { border-width: 1px; background: #19273baf; font-size: 14px; }
+.ticket-detail-surfaces :is([data-testid="banner-assignment-removed"], [data-testid="vendor-invite-banner"], [data-testid="partner-invite-banner"]) { border-color: #fbbf24; }
+@media (max-width: 640px) {
+  .ticket-detail-surfaces .ticket-tracking-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+}
