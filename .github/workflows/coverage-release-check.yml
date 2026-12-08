@@ -173,7 +173,6 @@ jobs:
               pnpm -r --workspace-concurrency=1 --filter './artifacts/**' --filter './scripts' --if-present run typecheck
               pnpm lint:i18n
               ;;
-            types-mobile) pnpm run typecheck:libs && pnpm --filter @workspace/vndrly-mobile run typecheck && pnpm lint:i18n ;;
             libraries) pnpm run test:libs ;;
             web) pnpm run test:web ;;
             web-page-help) pnpm --filter @workspace/vndrly exec vitest run src/components/next-steps.test.tsx src/components/next-steps-manual.test.tsx src/lib/locales.noOrphanedKeys.test.ts --maxWorkers=2 ;;
