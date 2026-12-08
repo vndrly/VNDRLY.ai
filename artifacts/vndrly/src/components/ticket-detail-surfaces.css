@@ -180,6 +180,9 @@
 .ticket-comments textarea { min-height: 70px; }
 .ticket-card-stack { gap: 12px; }
 .ticket-detail-surfaces .inline-flex { display: inline-flex; }
+.ticket-detail-surfaces > .relative.z-10 { flex-wrap: wrap; gap: 8px; }
+.ticket-detail-surfaces > .relative.z-10 > div:not(.ml-auto) { flex: 1 1 180px; min-width: 0; }
+.ticket-detail-surfaces [data-testid="text-ticket-id"] { margin: 0; font-size: 24px; line-height: 1.25; white-space: nowrap; }
 :is(.ticket-detail-dialog,.ticket-schedule-dialog) { font: 14px/1.45 "Segoe UI",system-ui,sans-serif; color: #ececec; }
 :is(.ticket-detail-dialog,.ticket-schedule-dialog) :is(input:not([type="checkbox"]):not([type="radio"]),textarea,[role="combobox"]) { box-sizing: border-box; width: 100%; min-width: 0; min-height: 36px; padding: 7px 10px; border: 1px solid var(--brand-primary); border-radius: 8px; background: #303034; color: #ececec; font: inherit; }
 :is(.ticket-detail-dialog,.ticket-schedule-dialog) .ticket-date-field { display: flex; width: 100%; }
@@ -195,6 +198,8 @@
 :is(.ticket-detail-dialog,.ticket-schedule-dialog) .ticket-mini-card-button { min-height: 36px; border-width: 1px; }
 :is(.ticket-detail-dialog,.ticket-schedule-dialog) .grid-cols-2 { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
 @media (max-width: 600px) {
+  .ticket-detail-surfaces [data-testid="text-ticket-id"] { font-size: 20px; }
+  .ticket-detail-surfaces > .relative.z-10 > .ml-auto { margin-left: auto; }
   .ticket-tracking-grid { grid-template-columns: minmax(0,1fr); }
   .ticket-detail-surfaces [data-slot="card-header"] { padding: 10px 12px 8px; }
   .ticket-detail-surfaces [data-slot="card-content"] { padding: 0 12px 10px; }
