@@ -1,0 +1,7 @@
+.askv-ptt-button { position: relative; width: 48px; height: 48px; min-width: 48px; padding: 4px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; cursor: pointer; }
+.askv-ptt-ring { position: absolute; inset: 0; pointer-events: none; }
+.askv-ptt-button .sphere-button { transition: opacity 150ms; transform: none !important; }
+.askv-ptt-button:hover .sphere-button { opacity: .9; }
+.askv-ptt-button:active .sphere-button { opacity: .75; }
+.askv-ptt-button:disabled .sphere-button { opacity: .5; }
+.askv-ptt-button:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; border-radius: 50%; }

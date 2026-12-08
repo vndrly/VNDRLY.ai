@@ -15,6 +15,7 @@ export default function GateAskVStatus({ hidden = false, gatePage = true, pagePa
   const voice = useAskVVoiceSession(), brand = useBrand(), c = useGateCopy(), { t, i18n } = useTranslation();
   const active = !voice.muted && ["connecting", "greeting", "listening", "thinking", "speaking"].includes(voice.state);
   const message = [...voice.assistant.messages].reverse().find(item => item.role === "assistant");
+  const latestUser = [...voice.assistant.messages].reverse().find(item => item.role === "user");
   const [dismissed, setDismissed] = useState<string | null>(null);
   const [opened, setOpened] = useState(false);
   const [more, setMore] = useState(false);
@@ -114,21 +115,21 @@ export default function GateAskVStatus({ hidden = false, gatePage = true, pagePa
     <TextInput accessibilityLabel={c("Ask V on this page", "Preguntar a V en esta página")} placeholder={c("Ask V…", "Pregunta a V…")} placeholderTextColor="#b8b8b8" value={request} onChangeText={setRequest} onSubmitEditing={() => void sendFocused()} returnKeyType="send" editable={!sending} style={{ flex: 1, minWidth: 0, minHeight: 40, color: "#f5f5f5", borderWidth: 1, borderColor: brand.primary, borderRadius: 8, paddingHorizontal: 10 }} />
     <Pressable accessibilityRole="button" accessibilityLabel={c("Send to V", "Enviar a V")} disabled={!request.trim() || sending || voice.assistant.streaming} onPress={() => void sendFocused()} style={{ minHeight: 40, justifyContent: "center", paddingHorizontal: 8, opacity: !request.trim() || sending || voice.assistant.streaming ? 0.5 : 1 }}><Text style={{ color: brand.primary }}>{c("Send", "Enviar")}</Text></Pressable>
   </View>;
+  const dialogueText = [
+        voice.recording ? c("V is listening", "V está escuchando") : voice.finishingUtterance || voice.state === "thinking" ? thinking : "",
+        latestUser?.content ?? "",
+        shiftNote ? (voice.error || `Shift note: ${shiftNote.text || "What should the note say?"}${shiftNote.status === "ready" ? " Confirm?" : shiftNote.status === "submitting" ? " Saving…" : shiftNote.status === "collecting" ? "" : " Preparing…"}`) : notSaved || errorText || message?.content || "",
+      ].filter(Boolean).join("\n");
   return <><View testID="gate-askv-status" style={{ backgroundColor: "#242426", paddingHorizontal: 12, paddingTop: topInset + 6, paddingBottom: 6, borderBottomWidth: 1, borderBottomColor: brand.primary }}>
     {!fullscreenDrawer && <AskVPttButton logo layout="spread" />}
-    <Text testID="askv-compact-dialogue" numberOfLines={collapsed ? 1 : 4} accessibilityLiveRegion="polite" style={{ color: "#f5f5f5", fontSize: 14, lineHeight: 20 }}>
-      {[
-        voice.recording ? c("V is listening", "V está escuchando") : voice.finishingUtterance || voice.state === "thinking" ? thinking : "",
-        last?.role === "user" ? last.content : "",
-        shiftNote ? (voice.error || `Shift note: ${shiftNote.text || "What should the note say?"}${shiftNote.status === "ready" ? " Confirm?" : shiftNote.status === "submitting" ? " Saving…" : shiftNote.status === "collecting" ? "" : " Preparing…"}`) : notSaved || errorText || message?.content || "",
-      ].filter(Boolean).join("\n")}
-    </Text>
+    {!!dialogueText && <Text testID="askv-compact-dialogue" numberOfLines={collapsed ? 1 : 4} accessibilityLiveRegion="polite" style={{ color: "#f5f5f5", fontSize: 14, lineHeight: 20 }}>{collapsed ? notSaved || errorText || message?.content || dialogueText : dialogueText}</Text>}
+
     {!collapsed && confirm && <View style={{ gap: 6 }}>
-      <TextInput accessibilityLabel={c("Any other details?", "¿Otros detalles?")} placeholder={c("Any other details? (optional)", "¿Otros detalles? (opcional)")} placeholderTextColor="#b8b8b8" value={details} onChangeText={setDetails} style={{ color: "#f5f5f5", borderWidth: 1, borderColor: brand.primary, borderRadius: 8, minHeight: 44, paddingHorizontal: 10 }} />
+      {fullscreenDrawer && <TextInput accessibilityLabel={c("Any other details?", "¿Otros detalles?")} placeholder={c("Any other details? (optional)", "¿Otros detalles? (opcional)")} placeholderTextColor="#b8b8b8" value={details} onChangeText={setDetails} style={{ color: "#f5f5f5", borderWidth: 1, borderColor: brand.primary, borderRadius: 8, minHeight: 44, paddingHorizontal: 10 }} />}
       <Pressable accessibilityRole="button" disabled={submitting} onPress={() => void submit()} style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-end" }}><Text style={{ color: brand.primary }}>{details.trim() ? c("Review details", "Revisar detalles") : c("Submit", "Enviar")}</Text></Pressable>
     </View>}
-    {!collapsed && composer}
+    {fullscreenDrawer && !collapsed && composer}
     {voice.error === "askv.microphoneDenied" && <Pressable accessibilityRole="button" testID="gate-askv-open-settings" onPress={() => void Linking.openSettings()} style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}><Text style={{ color: brand.primary, textDecorationLine: "underline" }}>{c("Open Settings", "Abrir Ajustes")}</Text></Pressable>}
-    {closeButton}
+    {!!dialogueText && closeButton}
   </View>{dialogue}</>;
 }

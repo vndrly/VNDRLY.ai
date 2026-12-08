@@ -14,6 +14,7 @@ internal static class AskVLiveWorkspace
     {
         internal readonly string Id = Guid.NewGuid().ToString("N");
         internal Review Pending;
+        internal bool GateTaskCompleted;
     }
 
     internal sealed class Review
@@ -299,6 +300,7 @@ internal static class AskVLiveWorkspace
                             else if (true.Equals(WorkHubApi.Get(execution, "ok")) && clientAction != null && result.TrimStart().StartsWith("{", StringComparison.Ordinal))
                             {
                                 var outcome = json.DeserializeObject(result) as Dictionary<string, object>;
+                                if (conversation != null && GateTaskCompletion.Verified(outcome)) conversation.GateTaskCompleted = true;
                                 if (WorkHubApi.Text(outcome, "execution") == "client")
                                 {
                                     var intent = WorkHubApi.Get(outcome, "intent") as Dictionary<string, object>;

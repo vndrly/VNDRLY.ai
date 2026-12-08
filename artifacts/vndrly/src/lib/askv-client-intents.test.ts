@@ -18,7 +18,7 @@ describe("AskV client intents", () => {
       expect((await applyAskVClientIntentVerified({name:"focus_control",arguments:{controlId:"save-check-in",value:`confirm:${reviewKey}`}})).ok).toBe(false);
       expect(save).not.toHaveBeenCalled();
       const presented=await applyAskVClientIntentVerified({name:"focus_control",arguments:{controlId:"save-check-in",value:"review"}});
-      expect(presented.ok).toBe(true);
+      expect(presented.ok).toBe(true);expect(presented).not.toHaveProperty("completedAction");
       const confirmation=presented.message.match(/confirm:[a-f0-9-]+/)![0];
       localStorage.setItem("vndrly:v-win:session-change","different-session");
       const stale=applyAskVClientIntentVerified({name:"focus_control",arguments:{controlId:"save-check-in",value:confirmation}});
@@ -28,9 +28,20 @@ describe("AskV client intents", () => {
       let settled=false;
       const result=applyAskVClientIntentVerified({name:"focus_control",arguments:{controlId:"save-check-in",value:confirmation}}).then(value=>{settled=true;return value;});
       await Promise.resolve();expect(settled).toBe(false);expect(save).toHaveBeenCalledOnce();
-      finish();expect(await result).toMatchObject({ok:true});
+      finish();expect(await result).toMatchObject({ok:true,completedAction:"visitor_checked_in",verification:"canonical_readback"});
       expect((await applyAskVClientIntentVerified({name:"focus_control",arguments:{controlId:"save-check-in",value:`confirm:${reviewKey}`}})).ok).toBe(false);
     }finally{unregister();localStorage.removeItem("vndrly:v-win:session-change");}
+  });
+  it("does not emit a completed action when canonical check-in fails",async()=>{
+    const draft={silentCheckIn:true,siteLocationId:9,gateStationId:"synthetic-gate",entryRevision:1,firstName:"Ana",lastName:"Reed",company:"Fixture",vehiclePlate:"ABC123",plateState:"OK"};
+    const unregister=registerGateVoiceForm({read:()=>draft,saved:vi.fn(),confirmCheckIn:vi.fn(async()=>{throw new Error("Canonical readback failed");})});
+    try{
+      const presented=await applyAskVClientIntentVerified({name:"focus_control",arguments:{controlId:"save-check-in",value:"review"}});
+      const confirmation=presented.message.match(/confirm:[a-f0-9-]+/)![0];
+      const result=await applyAskVClientIntentVerified({name:"focus_control",arguments:{controlId:"save-check-in",value:confirmation}});
+      expect(result).toMatchObject({ok:false,message:"Canonical readback failed"});
+      expect(result).not.toHaveProperty("completedAction");expect(result).not.toHaveProperty("verification");
+    }finally{unregister();}
   });
   it("awaits the mounted gate-create form receipt through the desktop bridge", async () => {
     const receive = (event: Event) => {

@@ -1,7 +1,7 @@
 import { gateArrivalsApi } from "@/lib/gate-arrivals-api";
 vi.mock("@/lib/gate-recognition-photo", () => ({ normalizeGatePhoto: vi.fn(async (file: File) => file) }));
 import React from "react";
-import { confirmGateCheckIn, createSilentGateCheckIn, gateCheckInReview, readGateVoiceDraft, fillGateVoiceDraft, waitForGateCapture } from "@workspace/gate-booth";
+import { confirmGateCheckIn, createSilentGateCheckIn, gateCheckInReview, readGateVoiceDraft, fillGateCheckIn, fillGateVoiceDraft, waitForGateCapture } from "@workspace/gate-booth";
 import { normalizePlateState, parseSpokenPlateState } from "@workspace/plate-state";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -562,12 +562,13 @@ describe("GatekeeperPage plate state", () => {
     expect(api.gateCheckIn.mock.calls[0][0].longitude).toBeUndefined();
   });
 
-  it("resets the unsaved entry beside the check-in action and keeps the active site", async () => {
+  it("resets the unsaved entry from its header and keeps the active site", async () => {
     renderPage();
     const reset = await screen.findByTestId("button-gate-reset-entry");
     const checkIn = screen.getByTestId("button-gate-check-in");
     await waitFor(() => expect(readGateVoiceDraft()?.siteLocationId).toBe(42));
-    expect(reset.parentElement).toBe(checkIn.parentElement);
+    expect(screen.getByTestId("gate-new-entry-card").contains(reset)).toBe(true);
+    expect(screen.getByTestId("gate-new-entry-card").contains(checkIn)).toBe(true);
     expect(reset.getAttribute("aria-label")).toBe("Reset form");
     expect(reset.nextElementSibling?.getAttribute("aria-label")).toBe("Full screen");
     fireEvent.change(screen.getByTestId("input-gate-first-name"), { target: { value: "Tara" } });
@@ -1049,80 +1050,39 @@ describe("GatekeeperPage plate state", () => {
   });
 
   it("clears stale state across sequential voice plates and replaces both when voice supplies state", async () => {
-    const recognitions: Array<{
-      onresult: ((event: any) => void) | null;
-      onend: (() => void) | null;
-    }> = [];
-    class FakeRecognition {
-      continuous = false;
-      interimResults = false;
-      lang = "";
-      onresult: ((event: any) => void) | null = null;
-      onerror: (() => void) | null = null;
-      onend: (() => void) | null = null;
-      onstart: (() => void) | null = null;
-      start = vi.fn(() => this.onstart?.());
-      stop = vi.fn(() => this.onend?.());
+    renderPage();
+    await screen.findByTestId("input-gate-plate");
 
-      constructor() {
-        recognitions.push(this);
-      }
-    }
-    Object.defineProperty(window, "SpeechRecognition", {
-      configurable: true,
-      value: FakeRecognition,
+    act(()=>fillGateCheckIn({plateState:"OK",vehiclePlate:"OLD123",firstName:"Jane",lastName:"Doe"}));
+    await waitFor(() => {
+      expect(
+        (screen.getByTestId("input-gate-plate") as HTMLInputElement).value,
+      ).toBe("OLD123");
+      expect(stateSelect().selectedOptions[0]?.textContent).toBe("Oklahoma (OK)");
     });
-    const speak = async (transcript: string) => {
-      if (!recognitions.at(-1)?.onresult) {
-        window.dispatchEvent(new Event("vndrly:gate-voice"));
-      }
-      await waitFor(() => expect(recognitions.at(-1)?.onresult).toBeTypeOf("function"));
-      const recognition = recognitions.at(-1)!;
-      recognition.onresult?.({
-        results: { 0: { 0: { transcript } }, length: 1 },
-      });
-      recognition.onend?.();
-    };
 
-    try {
-      renderPage();
-      await screen.findByTestId("input-gate-plate");
+    // The shared AskV form adapter must clear an earlier plate's state when
+    // the next submitted voice turn supplies a new plate without a state.
+    act(()=>fillGateCheckIn({vehiclePlate:"NEW456",firstName:"Jane",lastName:"Doe"}));
+    await waitFor(() => {
+      expect(
+        (screen.getByTestId("input-gate-plate") as HTMLInputElement).value,
+      ).toBe("NEW456");
+      expect(stateSelect().selectedOptions[0]?.textContent).toBe("State");
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "gatekeeper.checkInVisitor" }),
+    );
+    await waitFor(() => expect(api.gateCheckIn).toHaveBeenCalled());
 
-      await speak("state OK plate OLD 123 driver Jane Doe");
-      await waitFor(() => {
-        expect(
-          (screen.getByTestId("input-gate-plate") as HTMLInputElement).value,
-        ).toBe("OLD123");
-        expect(stateSelect().selectedOptions[0]?.textContent).toBe("Oklahoma (OK)");
-      });
-
-      // Model a slower render/assertion cycle where continuous recognition has
-      // already restarted. Feeding the live recognizer must not toggle it off.
-      await waitFor(() => expect(recognitions.at(-1)?.onresult).toBeTypeOf("function"));
-      await speak("plate NEW 456 driver Jane Doe");
-      await waitFor(() => {
-        expect(
-          (screen.getByTestId("input-gate-plate") as HTMLInputElement).value,
-        ).toBe("NEW456");
-        expect(stateSelect().selectedOptions[0]?.textContent).toBe("State");
-      });
-      fireEvent.click(
-        screen.getByRole("button", { name: "gatekeeper.checkInVisitor" }),
-      );
-      await waitFor(() => expect(api.gateCheckIn).toHaveBeenCalled());
-
-      await waitFor(() => expect((screen.getByTestId("button-gate-check-in") as HTMLButtonElement).disabled).toBe(false));
-      await speak("check in state TX plate FINAL 9 driver Jane Doe");
-      await waitFor(() => {
-        expect(
-          (screen.getByTestId("input-gate-plate") as HTMLInputElement).value,
-        ).toBe("FINAL9");
-        expect(stateSelect().selectedOptions[0]?.textContent).toBe("Texas (TX)");
-      });
-    } finally {
-      delete (window as typeof window & { SpeechRecognition?: unknown })
-        .SpeechRecognition;
-    }
+    await waitFor(() => expect((screen.getByTestId("button-gate-check-in") as HTMLButtonElement).disabled).toBe(false));
+    act(()=>fillGateCheckIn({plateState:"TX",vehiclePlate:"FINAL9",firstName:"Jane",lastName:"Doe"}));
+    await waitFor(() => {
+      expect(
+        (screen.getByTestId("input-gate-plate") as HTMLInputElement).value,
+      ).toBe("FINAL9");
+      expect(stateSelect().selectedOptions[0]?.textContent).toBe("Texas (TX)");
+    });
   });
 
   it("replaces prior composite auto-fill after switching to a state with a different exact match and preserves manual edits", async () => {
@@ -1460,7 +1420,7 @@ describe("GatekeeperPage compact branded workspace", () => {
     ];
     for (const id of actionIds) {
       expect(screen.getByTestId(id).querySelector("img")).toBeNull();
-      expect(screen.getByTestId(id).className).toContain("gate-history-filter");
+      expect(screen.getByTestId(id).className).toContain(id === "button-gate-check-in" ? "vendor-mini-card-button" : "gate-history-filter");
     }
     expect(screen.getByTestId("gate-new-entry-card").getAttribute("data-brand-outline")).toBe("true");
   });

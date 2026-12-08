@@ -103,7 +103,17 @@ internal sealed partial class WorkHubDesk
             while (recentAskVTurns.Count > 6) recentAskVTurns.Dequeue();
             currentAskVQuestion = null;
         }
+        if (ResetCompletedGateTask()) PersistCurrentConversation();
         if (spoken) Speak(message);
+    }
+
+    private bool ResetCompletedGateTask()
+    {
+        if (!liveAskV.GateTaskCompleted) return false;
+        recentAskVTurns.Clear();
+        currentAskVQuestion = null;
+        liveAskV = new AskVLiveWorkspace.Conversation();
+        return true;
     }
 
     private static string LimitAskVContext(string text)

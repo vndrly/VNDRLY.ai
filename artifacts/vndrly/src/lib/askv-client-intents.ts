@@ -39,7 +39,7 @@ export function readAskVSafetyDraft() { return safetyDraft; }
 export function clearAskVClientDrafts() { safetyDraft = null; }
 
 /** Gate Map acknowledgement requires its rendered page, not just pushState. */
-export async function applyAskVClientIntentVerified(intent: AskVClientIntent): Promise<{ok:boolean;message:string;verified?:boolean}> {
+export async function applyAskVClientIntentVerified(intent: AskVClientIntent): Promise<{ok:boolean;message:string;verified?:boolean;completedAction?:"visitor_checked_in";verification?:"canonical_readback"}> {
   if (intent.name === "focus_control" && intent.arguments?.controlId === "save-check-in" && window.location.pathname === "/gate") {
     const value=intent.arguments.value;
     const review=gateCheckInReview(readGateVoiceDraft());
@@ -50,7 +50,7 @@ export async function applyAskVClientIntentVerified(intent: AskVClientIntent): P
     }
     if(!checkInReview || value!==`confirm:${checkInReview.token}` || checkInReview.key!==review.key || checkInReview.scope!==readGateVoiceDraft()?.actorScope || checkInReview.version!==sessionVersion() || checkInReview.expires<Date.now())return {ok:false,message:"Read the current check-in review and explicitly confirm its exact details first."};
     checkInReview=null;checkInSaving=true;
-    try{const flags=await confirmGateCheckIn(review.key);return {ok:true,message:`Check-in saved by the Gate form.${flags?.length?` Flags: ${flags.join(", ")}.`:""}`};}
+    try{const flags=await confirmGateCheckIn(review.key);return {ok:true,completedAction:"visitor_checked_in",verification:"canonical_readback",message:`Check-in saved by the Gate form.${flags?.length?` Flags: ${flags.join(", ")}.`:""}`};}
     catch(error){return {ok:false,message:error instanceof Error?error.message:"Check-in was not verified. Check the current Gate record before retrying."};}
     finally{checkInSaving=false;}
   }

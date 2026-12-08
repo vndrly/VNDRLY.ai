@@ -239,7 +239,7 @@ describe("GatekeeperPage voice entry", () => {
   it("routes entry and log PTT to one shared recording action", async () => {
     prepareKnownVisitGate(); renderPage();
     await screen.findByTestId("input-gate-first-name");
-    const toggles = screen.getAllByRole("switch", {name: "Start recording for V", hidden: true});
+    const toggles = screen.getAllByRole("button", {name: "Start recording for V", hidden: true});
     expect(toggles).toHaveLength(2);
     fireEvent.click(toggles[0]); fireEvent.click(toggles[1]);
     expect(sharedVoice.toggleRecording).toHaveBeenCalledTimes(2);

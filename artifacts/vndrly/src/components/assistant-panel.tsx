@@ -939,7 +939,7 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
   };
 
   const showMessageFeedback = !tokenMode && !signupMode;
-  const showVoiceInput = !tokenMode && !signupMode && !voiceSession.muted && (sharedAssistant ? voiceSession.state === "error" : !textOnly);
+  const showVoiceInput = !tokenMode && !signupMode && !voiceSession.muted && !sharedAssistant && !textOnly;
   const panelError = voiceError ?? error;
   useEffect(() => {
     if (voiceSession.muted) cancelVoiceRecording();

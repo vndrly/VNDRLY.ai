@@ -1,5 +1,6 @@
 import { useAskVVoiceSession } from "@/hooks/use-askv-voice-session";
-import WorkdayStatusSwitch from "@/components/workday-status-switch";
+import SphereBackButton from "@/components/sphere-back-button";
+import "./askv-status-indicator.css";
 import "@/components/workday-controls.css";
 
 
@@ -13,7 +14,10 @@ export default function AskVStatusIndicator({ placement = "default" }: AskVStatu
   const label = active ? "Send recording to V" : "Start recording for V";
   const actionTitle = label;
   const toggle = () => { void voice.toggleRecording(); };
-  return <div className={placement === "top-strip" ? "askv-pane-brand-toggle" : "askv-pane-brand-toggle relative text-[var(--brand-primary)] flex w-20 shrink-0 items-center justify-center"} data-testid="askv-status-toggle" title={actionTitle} data-placement={placement}>
-    <WorkdayStatusSwitch active={active} label="" accessibilityLabel={label} onClick={toggle} />
+  return <div className={placement === "top-strip" ? "askv-pane-brand-toggle" : "askv-pane-brand-toggle relative text-[var(--brand-primary)] flex w-12 shrink-0 items-center justify-center"} data-testid="askv-status-toggle" title={actionTitle} data-placement={placement}>
+    <button type="button" className="askv-ptt-button" aria-label={label} aria-pressed={active} onClick={toggle}>
+      {active && <svg className="askv-ptt-ring" width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="none" stroke="var(--brand-primary)" strokeWidth="2" /></svg>}
+      <SphereBackButton size={40} backStyle overlay={<svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true"><path d="M 1,7 V 11 M 5,3 V 15 M 9,6 V 12 M 13,1 V 17 M 17,4 V 14 M 21,7 V 11" fill="none" stroke="white" strokeWidth="1.8" strokeLinecap="round" /></svg>} />
+    </button>
   </div>;
 }

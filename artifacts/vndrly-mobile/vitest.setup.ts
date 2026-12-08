@@ -33,6 +33,16 @@ import { randomUUID } from "node:crypto";
 
 // Native Expo fetch is the incremental transport. Tests supply their controlled fetch.
 vi.mock("expo/fetch", () => ({ fetch: (...args: Parameters<typeof fetch>) => globalThis.fetch(...args) }));
+// Native SVG's CommonJS entry reads React Native Flow source under Node.
+// Render equivalent DOM geometry in jsdom; individual SVG tests may override it.
+vi.mock("react-native-svg", async () => {
+  const { createElement } = await import("react");
+  const element = (tag: string) => ({testID, children, ...props}: any) => createElement(tag, {...props, "data-testid": testID}, children);
+  return {default: element("svg"), Svg: element("svg"), Circle: element("circle"), Path: element("path"), Rect: element("rect"),
+    Defs: element("defs"), ClipPath: element("clipPath"), G: element("g"), Line: element("line"), Polygon: element("polygon"),
+    Polyline: element("polyline"), Ellipse: element("ellipse"), LinearGradient: element("linearGradient"), RadialGradient: element("radialGradient"),
+    Stop: element("stop"), Text: element("text"), TSpan: element("tspan"), Mask: element("mask"), Use: element("use"), SvgXml: element("svg")};
+});
 // Native Mapbox cannot load in jsdom; map-specific tests supply their own renderer.
 vi.mock("@/components/MapboxNativeMap", () => ({ default: () => null }));
 // expo-blur publishes untranspiled JSX in its .js build, which the test transform cannot parse.

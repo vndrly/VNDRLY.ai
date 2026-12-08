@@ -551,7 +551,9 @@ internal sealed partial class WorkHubDesk
                 if (receipt != null && false.Equals(WorkHubApi.Get(receipt, "pending")))
                 {
                     if (scope != StaffScope(await api.Session())) return new { ok = false, message = "The active company changed before verification." };
-                    return WorkHubApi.Get(receipt, "result") ?? new { ok = false, message = "No canonical Gate receipt was returned." };
+                    var result = WorkHubApi.Get(receipt, "result") as Dictionary<string, object>;
+                    if (GateTaskCompletion.Verified(result)) liveAskV.GateTaskCompleted = true;
+                    return (object)result ?? new { ok = false, message = "No canonical Gate receipt was returned." };
                 }
                 await Task.Delay(100);
             }

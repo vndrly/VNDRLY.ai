@@ -72,13 +72,13 @@ it("keeps an unfinished check-in visible when capture is muted", () => {
 
 it("shows the exact shift note in the top panel and hides generic submit", () => {
   voice.shiftNoteDraft = { text: "Barrier damaged at 5:15", status: "ready" };
-  const screen = render(<GateAskVStatus />);
+  const screen = render(<GateAskVStatus fullscreenDrawer />);
   expect(screen.getByText("Shift note: Barrier damaged at 5:15 Confirm?")).toBeTruthy();
   expect(screen.queryByText("Submit", { exact: true })).toBeNull();
 });
 it("routes typed shift-note corrections through the same draft flow", () => {
   voice.shiftNoteDraft = { text: "Barrier damaged at 5:15", status: "ready" };
-  const screen = render(<GateAskVStatus />);
+  const screen = render(<GateAskVStatus fullscreenDrawer />);
   fireEvent.change(screen.getByLabelText("Ask V on this page"), { target: { value: "Change 5:15 to 5:50" } });
   fireEvent.click(screen.getByRole("button", { name: "Send to V" }));
   expect(voice.sendShiftNoteText).toHaveBeenCalledWith("Change 5:15 to 5:50");
@@ -94,7 +94,7 @@ it("keeps a shift-note draft visible during transient voice inactivity", () => {
 it("shows the check-in in review order and confirms the displayed draft on tap", () => {
   voice.checkInReview = { key: "review", firstName: "John", lastName: "Elleryk", company: "John's Trucking", vehiclePlate: "ABC123", plateState: "OK", destinationName: "Wildcat 2", destinationNeedsReview: false, details: ["Red truck"], ready: true, savable: true, missing: [] };
   const screen = render(<GateAskVStatus />);
-  expect(screen.getByTestId("gate-askv-check-in").textContent).toBe("PTTCheck in:John EllerykJohn's TruckingOK ABC123Confirm?MoreClose");
+  expect(screen.getByTestId("gate-askv-check-in").textContent).toBe("Check in:John EllerykJohn's TruckingOK ABC123Confirm?MoreClose");
   fireEvent.click(screen.getByRole("button", { name: "Confirm?" }));
   expect(voice.confirmCheckIn).toHaveBeenCalledExactlyOnceWith("review");
   expect(voice.assistant.send).not.toHaveBeenCalled();
@@ -160,24 +160,27 @@ it("collapses Close without muting or clearing the conversation", () => {
  expect(voice.assistant.messages[0].content).toBe("Review this crossing");
 });
 it("stages optional details for a new readback instead of confirming the old draft", async () => {
- const screen = render(<GateAskVStatus />);
+ const screen = render(<GateAskVStatus fullscreenDrawer />);
  fireEvent.change(screen.getByLabelText("Any other details?"), {target:{value:"Delivering supplies"}});
  fireEvent.click(screen.getByText("Review details"));
  expect(voice.assistant.send).toHaveBeenCalledWith("Update this pending crossing with these additional details: Delivering supplies", "ios_text", undefined, true);
 });
 it("uses page-neutral wording for a pending action outside Gate", () => {
- const screen = render(<GateAskVStatus gatePage={false} />);
+ const screen = render(<GateAskVStatus gatePage={false} fullscreenDrawer />);
  fireEvent.change(screen.getByLabelText("Any other details?"), {target:{value:"Use the north entrance"}});
  fireEvent.click(screen.getByText("Review details"));
  expect(voice.assistant.send).toHaveBeenCalledWith("Update this pending request with these additional details: Use the north entrance", "ios_text", undefined, true);
  expect(screen.getByTestId("gate-askv-status")).toBeTruthy();
 });
-it("submits a typed request from the compact panel in focus mode", () => {
- voice.assistant.messages = [];
+it("keeps the idle reserved pane to the logo and PTT row", () => {
+ voice.assistant.messages = []; voice.recording = false; voice.state = "stopped";
  const screen = render(<GateAskVStatus gatePage={false} pagePath="/work-hub/calendar" />);
- fireEvent.change(screen.getByLabelText("Ask V on this page"), { target: { value: "Who's on shift?" } });
- fireEvent.click(screen.getByRole("button", { name: "Send to V" }));
- expect(voice.assistant.send).toHaveBeenCalledWith("Who's on shift?", "ios_text", undefined, true);
+ expect(screen.getByTestId("askv-ptt-row")).toBeTruthy();
+ expect(screen.queryByLabelText("Ask V on this page")).toBeNull();
+ expect(screen.queryByRole("button", {name: "Send to V"})).toBeNull();
+ expect(screen.queryByTestId("askv-compact-dialogue")).toBeNull();
+ expect(screen.queryByText("More")).toBeNull();
+ expect(screen.queryByText("Close")).toBeNull();
 });
 
 it("opens More on the same page and closes without stopping the voice session", () => {
@@ -245,4 +248,13 @@ it("keeps the last result after sending and places logo left of PTT at the right
  fireEvent.click(view.getByText("More"));
  expect(view.getByTestId("v-dialogue")).toBeTruthy();
  expect(voice.setMuted).not.toHaveBeenCalled();
+});
+
+it("retains what V heard beside the saved result, and keeps the receipt when collapsed", () => {
+ voice.recording=false;voice.asleep=true;voice.paused=false;
+ voice.assistant.messages=[{role:"user",content:"Check in Maya Stone",pending:false,confirmationReference:""},{role:"assistant",content:"Maya Stone is checked in.",pending:false,confirmationReference:""}];
+ const view=render(<GateAskVStatus/>);
+ expect(view.getByTestId("askv-compact-dialogue").textContent).toBe("Check in Maya Stone\nMaya Stone is checked in.");
+ fireEvent.click(view.getByText("Close"));
+ expect(view.getByTestId("askv-compact-dialogue").textContent).toBe("Maya Stone is checked in.");
 });

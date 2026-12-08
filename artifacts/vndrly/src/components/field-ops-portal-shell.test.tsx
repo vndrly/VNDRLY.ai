@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Home, Mic } from "lucide-react";
 import voiceOverlay from "@assets/white-circle-voice-overlay.png?inline";
 
 const mockState = vi.hoisted(() => ({
+  toggleRecording: vi.fn(),
   user: null as Record<string, unknown> | null,
   vendorRatings: null as { items: Array<{ rating: number }> } | null,
   fetchMock: vi.fn(),
@@ -20,6 +21,7 @@ const mockState = vi.hoisted(() => ({
 vi.mock("@/hooks/use-askv-voice-session", () => ({
   useAskVVoiceSession: () => ({
     state: mockState.voiceState,
+    recording: false, toggleRecording: mockState.toggleRecording,
     finishingUtterance: mockState.finishingUtterance,
     paused: mockState.paused, asleep: mockState.asleep, setPaused: mockState.setPaused,
     muted: mockState.voiceState === "muted",
@@ -160,7 +162,11 @@ describe("FieldOpsPortalShell", () => {
 
     expect(screen.getByTestId("askv-pane")).toBeTruthy();
     expect(screen.getByTestId("askv-status-toggle").closest('[data-testid="askv-pane"]')).toBe(screen.getByTestId("askv-pane"));
-    expect(screen.getByRole("button", { name: "Open Ask V" }).closest('[data-testid="askv-pane"]')).toBe(screen.getByTestId("askv-pane"));
+    const voiceButtons = screen.getAllByRole("button", { name: "Start recording for V" });
+    expect(voiceButtons).toHaveLength(2);
+    for (const button of voiceButtons) expect(button.closest('[data-testid="askv-pane"]')).toBe(screen.getByTestId("askv-pane"));
+    for (const button of voiceButtons) fireEvent.click(button);
+    expect(mockState.toggleRecording).toHaveBeenCalledTimes(2);
     expect(screen.getByTestId("button-askv-pane-refer-to-vndrly")).toBeTruthy();
     expect(screen.getByTestId("nav-sign-out-sidebar")).toBeTruthy();
     expect(screen.getByTestId("sidebar-vendor-rating")).toBeTruthy();
