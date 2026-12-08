@@ -7,8 +7,8 @@
 .ticket-step-dot { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 24px; height: 24px; border: 2px solid #616161; border-radius: 50%; color: white; }
 .ticket-step-dot svg { width: 14px; height: 14px; }
 .ticket-step-dot[aria-current="step"] { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
-.ticket-step-dot.text-red-700 { color: #fff; background: #b91c1c; border-color: #b91c1c; }
-.ticket-step-dot.text-gray-400 { color: #ccc; background: #454545; }
+.ticket-step-dot[data-step-state="error"] { color: #fff; background: #b91c1c; border-color: #b91c1c; }
+.ticket-step-dot[data-step-state="cancelled"] { color: #ccc; background: #454545; }
 .ticket-step-current { width: 8px; height: 8px; border-radius: 50%; background: white; }
 [data-testid="ticket-status-stepper"] .ticket-step-label { display: block; width: 100%; box-sizing: border-box; padding: 0 4px; margin-top: 8px; text-align: center; font-size: 11px; line-height: 1.25; overflow-wrap: anywhere; }
 [data-testid="ticket-status-stepper"] > p { text-align: center; margin: 8px 0 0; font-size: 12px; }

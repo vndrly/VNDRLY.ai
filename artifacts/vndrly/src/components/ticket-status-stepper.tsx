@@ -177,6 +177,7 @@ export default function TicketStatusStepper({ status, className }: TicketStatusS
                 aria-current={isCurrent ? "step" : undefined}
                 aria-label={t(step.labelKey)}
                 role="img"
+                data-step-state={isCancelled ? "cancelled" : isErrorAtCurrent ? "error" : isBrandActive ? "active" : "future"}
                 className={cn(
                   "ticket-step-dot relative z-10 w-6 h-6 rounded-full border-2 shadow-sm flex items-center justify-center transition-colors",
                   dotBg,
