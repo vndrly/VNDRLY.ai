@@ -12,7 +12,7 @@ args = parser.parse_args()
 repo = Path(__file__).resolve().parent.parent
 root = repo / "integrations/chatgpt-plugin"
 manifest = json.loads((root / "plugin.json").read_text(encoding="utf-8"))
-assert manifest["name"] == "dev-6ac4f61e0aac8191b7f7b4fbbc5822b0"
+assert manifest["name"] in {"vndrly-ai", "dev-6ac4f61e0aac8191b7f7b4fbbc5822b0"}
 # The installed private package and the already-existing public publisher use
 # distinct package identifiers. Build for the public listing without rewriting
 # the source private identity or creating a new listing.
@@ -38,3 +38,4 @@ with zipfile.ZipFile(args.output, "w", zipfile.ZIP_DEFLATED) as archive:
     archive.writestr("mcp.json", json.dumps(mcp, indent=2) + "\n")
     archive.writestr("release-source.json", json.dumps(source, indent=2) + "\n")
 print(json.dumps({"path": str(args.output.resolve()), **source, "sha256": hashlib.sha256(args.output.read_bytes()).hexdigest()}))
+
