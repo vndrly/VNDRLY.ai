@@ -227,6 +227,6 @@ it("attaches the dialogue when the authenticated header mounts after the root co
  expect(screen.queryByTestId("askv-top-conversation")).toBeNull();
  view.rerender(<><AskVTopPane /><CombinedAskVControl /></>);
  await waitFor(() => expect(screen.getByTestId("askv-pane").contains(screen.getByTestId("askv-top-conversation"))).toBe(true));
- fireEvent.click(screen.getByRole("button", {name: "MORE", exact: true}));
+ fireEvent.click(screen.getByRole("button", {name: "MORE"}));
  expect(await screen.findByTestId("shared-assistant-panel")).toBeTruthy();
 });
