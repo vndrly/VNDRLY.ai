@@ -8,7 +8,7 @@ import BrandTitleRow from "@/components/BrandTitleRow";
 import SphereBackButton from "@/components/SphereBackButton";
 import { useColors } from "@/hooks/useColors";
 import { iosPageLayout } from "@/lib/ios-page-layout";
-import { SCREEN_TOP_GAP } from "@/lib/screen-insets";
+import { SCREEN_TOP_GAP, pageSideInset } from "@/lib/screen-insets";
 
 type Props = {
   title: string;
@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
   standardHeader: {
     gap: 14,
     marginBottom: 14,
-    paddingHorizontal: 20,
+    paddingHorizontal: pageSideInset(20),
     paddingTop: 20,
   },
   pageTitleRow: {

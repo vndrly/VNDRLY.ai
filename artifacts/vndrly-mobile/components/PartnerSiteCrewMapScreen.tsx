@@ -1,4 +1,5 @@
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
+import { pageSideInset } from "@/lib/screen-insets";
 import DismissibleModal from "@/components/DismissibleModal";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Feather } from "@expo/vector-icons";
@@ -519,7 +520,7 @@ export default function PartnerSiteCrewMapScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   flex: { flex: 1 },
-  content: { paddingHorizontal: 16, paddingBottom: 32 },
+  content: { paddingHorizontal: pageSideInset(16), paddingBottom: 32 },
   sub: { fontFamily: "Inter_400Regular", fontSize: 14, marginBottom: 12, ...SCREEN_SUBTITLE_TEXT },
   siteLabel: {
     fontFamily: "Inter_500Medium",

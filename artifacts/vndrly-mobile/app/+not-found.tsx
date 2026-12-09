@@ -1,4 +1,5 @@
 import { Link, Stack } from "expo-router";
+import { pageSideInset } from "@/lib/screen-insets";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, Text, View } from "react-native";
 
@@ -32,6 +33,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     padding: 20,
+    paddingHorizontal: pageSideInset(20),
   },
   title: {
     fontSize: 20,

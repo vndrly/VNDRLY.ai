@@ -1,4 +1,5 @@
 import { ModalTextInput as TextInput } from "@/components/ModalDraft";
+import { pageSideInset } from "@/lib/screen-insets";
 import { Feather } from "@expo/vector-icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CameraView, useCameraPermissions } from "expo-camera";
@@ -843,7 +844,7 @@ export default function VisitorCheckInScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  container: { padding: 20, paddingBottom: 40 },
+  container: { padding: 20, paddingHorizontal: pageSideInset(20), paddingBottom: 40 },
   header: {
     flexDirection: "row",
     justifyContent: "space-between",

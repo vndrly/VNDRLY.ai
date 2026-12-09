@@ -1,4 +1,5 @@
 import { Feather } from "@expo/vector-icons";
+import { pageSideInset } from "@/lib/screen-insets";
 import { router, useFocusEffect, Stack } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -549,12 +550,12 @@ function ScheduleTicketCard({
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  foremanBar: { paddingHorizontal: 16, paddingBottom: 8 },
+  foremanBar: { paddingHorizontal: pageSideInset(16), paddingBottom: 8 },
   foremanAddBtn: { alignSelf: "stretch" },
   foremanAddText: { color: "#ffffff", fontFamily: "Inter_600SemiBold", fontSize: 15 },
   scheduleSections: {
     flex: 1,
-    paddingHorizontal: 16,
+    paddingHorizontal: pageSideInset(16),
     paddingBottom: 8,
     gap: 10,
   },

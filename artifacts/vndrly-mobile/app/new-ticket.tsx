@@ -1,4 +1,5 @@
 import { ModalTextInput as TextInput } from "@/components/ModalDraft";
+import { pageSideInset } from "@/lib/screen-insets";
 import * as Location from "expo-location";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import PortalPageHeader from "@/components/PortalPageHeader";
@@ -584,7 +585,7 @@ export default function NewTicketScreen() {
       <ScreenSafeArea includeTopGap={false} edges={["top", "left", "right"]}>
         <PortalPageHeader title={t("stack.newTicket")} testIdPrefix="new-job" notificationHref="/notifications" />
       </ScreenSafeArea>
-      <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:16,paddingBottom:40,gap:16}}>
+      <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:16,paddingHorizontal:pageSideInset(16),paddingBottom:40,gap:16}}>
         <Text style={{color:colors.mutedForeground}}>{t("tickets.newJob.wizard.intro")}</Text>
         <View style={{flexDirection:"row",gap:8}}>
           {stepLabels.map((label,index)=><TouchableOpacity key={label} accessibilityRole="button" accessibilityState={{selected:step===index}} disabled={creating || index>step} onPress={()=>setStep(index as 0|1|2)} style={{flex:1,paddingVertical:12,borderBottomWidth:3,borderBottomColor:step===index?brand.primary:colors.border}} testID={`new-job-step-${index}`}><Text style={{color:step===index?brand.primary:colors.mutedForeground,fontFamily:"Inter_700Bold"}}>{index+1}. {label}</Text></TouchableOpacity>)}

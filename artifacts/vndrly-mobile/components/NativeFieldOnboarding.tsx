@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { pageSideInset } from "@/lib/screen-insets";
 import { ScrollView, Switch, View } from "react-native";
 import {
   OnboardingText as Text,
@@ -204,7 +205,7 @@ export default function NativeFieldOnboarding({ token }: { token: string }) {
   );
   return (
     <ScrollView
-      contentContainerStyle={{ padding: 18, gap: 16 }}
+      contentContainerStyle={{ padding: 18, paddingHorizontal: pageSideInset(18), gap: 16 }}
       keyboardShouldPersistTaps="handled"
     >
       <Text>{t("onboardingNative.title")}</Text>

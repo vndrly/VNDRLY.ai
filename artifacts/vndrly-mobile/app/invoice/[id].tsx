@@ -1,4 +1,5 @@
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
+import { pageSideInset } from "@/lib/screen-insets";
 import { Stack, useLocalSearchParams } from "expo-router";
 import InPageHeader from "@/components/InPageHeader";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -538,6 +539,7 @@ export default function InvoiceDetailScreen() {
 const styles = StyleSheet.create({
   container: {
     padding: 16,
+    paddingHorizontal: pageSideInset(16),
     gap: 16,
   },
   center: {

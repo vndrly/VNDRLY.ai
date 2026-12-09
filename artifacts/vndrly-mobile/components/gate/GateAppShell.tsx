@@ -31,6 +31,7 @@ import {
 } from "@/lib/app-navigation";
 import { isGateReleasePath, GATE_HOME } from "@/lib/gate-release";
 import { nativeAskVContextPath } from "@/lib/askv-context-path";
+import { iosPageLayout } from "@/lib/ios-page-layout";
 import { isGateVoicePage } from "@workspace/gate-booth";
 import { GateCard, GateRow, gateStyle, useGateCopy } from "./GateChrome";
 const NativeNotificationsPopup=lazy(()=>import("@/components/NativeNotificationsPopup"));
@@ -196,7 +197,7 @@ export default function GateAppShell({
       )}
       <GateInsetsContext.Provider value={width < 768}>
         {mapFullscreen && <StatusBar hidden={false} barStyle="light-content" />}
-        {!mapFullscreen && !path.endsWith("/askv") && <GateAskVStatus gatePage={isGateVoicePage(nativeAskVContextPath(path))} pagePath={path} topInset={0} />}
+        {!mapFullscreen && !path.endsWith("/askv") && <GateAskVStatus gatePage={isGateVoicePage(nativeAskVContextPath(path))} pagePath={path} topInset={0} hidePtt={iosPageLayout && /(?:^|\/)(?:change-over|gate|gate-map|gate-history|shift-notes|work-hub|work-hub\/calendar|work-hub\/chat|work-hub\/managed-crews|work-hub\/files|work-hub\/assets|work-hub\/search)\/?$/.test(path)} />}
         <SidebarNotificationsContext.Provider value={true}>
           <View testID="gate-fullscreen-host" style={{ flex: 1,
             // Paint the native safe areas too: transparent insets expose the page artwork.

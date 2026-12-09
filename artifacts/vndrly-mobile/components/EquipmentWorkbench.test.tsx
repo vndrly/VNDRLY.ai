@@ -35,7 +35,7 @@ describe("native shared equipment", () => {
   it("opens the native add-photo sheet and routes each choice to its existing picker", async () => {
     const sheet = vi.mocked(ActionSheetIOS.showActionSheetWithOptions);
     render(<EquipmentWorkbench />);
-    fireEvent.click(screen.getByRole("button", { name: "Add new equipment" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add Equipment" }));
     const addPhoto = screen.getByRole("button", { name: "+ Add photo" });
     fireEvent.click(addPhoto);
     expect(sheet).toHaveBeenCalledWith({ options: ["Take photo", "Photo library", "Cancel"], cancelButtonIndex: 2 }, expect.any(Function));

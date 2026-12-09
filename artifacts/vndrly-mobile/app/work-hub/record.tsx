@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { pageSideInset } from "@/lib/screen-insets";
 import { ScrollView, Text, ActivityIndicator } from "react-native";
 import { useLocalSearchParams, router } from "expo-router";
 import ScreenSafeArea from "@/components/ScreenSafeArea";
@@ -42,7 +43,7 @@ export default function DailyRecord() {
   }, [id, kind,user?.id,activeMembershipId]);
   return (
     <ScreenSafeArea>
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 12 }}>
+      <ScrollView contentContainerStyle={{ padding: 20, paddingHorizontal: pageSideInset(20), gap: 12 }}>
         <WorkHubPageTitle title="My Work" />
         {error ? (
           <Text accessibilityRole="alert" style={{ color: c.foreground }}>

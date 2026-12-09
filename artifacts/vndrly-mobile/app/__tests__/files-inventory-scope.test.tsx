@@ -7,6 +7,7 @@ vi.mock("expo-router",()=>({useLocalSearchParams:()=>({module:env.module})}));
 vi.mock("@/hooks/use-auth",()=>({useAuth:()=>({user:env.user,activeMembershipId:env.membership})}));
 vi.mock("@/lib/api",()=>({apiFetch:()=>new Promise(()=>{})}));
 vi.mock("@/components/GateWebPage",()=>({default:()=>{throw Error("No web embed for native replacement pages");}}));
+vi.mock("@/components/AskVPttButton",()=>({default:()=>null}));
 vi.mock("@/components/InPageHeader",()=>({default:({title}:any)=><h1>{title}</h1>}));
 vi.mock("@/components/implementation-a/ManagedCrews",()=>({ManagedCrews:()=> <div>Native tasks and crews controls</div>}));
 vi.mock("@/components/EquipmentWorkbench",()=>({default:()=> <button>Native equipment controls</button>}));

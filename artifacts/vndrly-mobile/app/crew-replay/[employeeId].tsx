@@ -1,4 +1,5 @@
 import { ModalTextInput as TextInput } from "@/components/ModalDraft";
+import { pageSideInset } from "@/lib/screen-insets";
 import React, { useEffect, useMemo, useState } from "react";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -128,7 +129,7 @@ export default function CrewReplayScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 32 },
+  content: { padding: 16, paddingHorizontal: pageSideInset(16), paddingBottom: 32 },
   input: { borderWidth: 1, borderRadius: 8, padding: 10, marginBottom: 12 },
   mapWrap: { height: 280, borderRadius: 12, borderWidth: 1, overflow: "hidden", marginBottom: 12 },
   map: { flex: 1 },

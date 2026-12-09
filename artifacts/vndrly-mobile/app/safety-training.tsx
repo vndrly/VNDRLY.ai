@@ -1,5 +1,6 @@
 
 import React, { useCallback, useEffect, useState } from "react";
+import { pageSideInset } from "@/lib/screen-insets";
 import { Alert, Linking, ScrollView, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useColors } from "@/hooks/useColors";
@@ -50,7 +51,7 @@ export default function SafetyTrainingScreen() {
   return (
     <View style={{ flex: 1 }}>
       <InPageHeader title={t("safety.trainingPageTitle")} />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingHorizontal: pageSideInset(16), gap: 12 }}>
         <Text style={{ color: colors.mutedForeground }}>{t("safety.trainingPageSubtitle")}</Text>
         {loading ? (
           <Text style={{ color: colors.mutedForeground }}>{t("common.loading")}</Text>

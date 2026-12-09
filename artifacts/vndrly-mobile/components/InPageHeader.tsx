@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import SphereBackButton from "@/components/SphereBackButton";
 import { useColors } from "@/hooks/useColors";
-import { screenTopPadding } from "@/lib/screen-insets";
+import { screenTopPadding, pageSideInset } from "@/lib/screen-insets";
 import { iosPageLayout } from "@/lib/ios-page-layout";
 import { SCREEN_TITLE_TEXT } from "@/lib/pill-doctrine";
 
@@ -64,7 +64,7 @@ export default function InPageHeader({
         {
           paddingTop: suppressTopInset ? 0 : screenTopPadding(shellHandlesInsets ? 0 : insets.top),
           paddingBottom: 8,
-          paddingHorizontal: 12,
+          paddingHorizontal: pageSideInset(12),
           backgroundColor: "transparent",
           flexDirection: "row",
           alignItems: "center",

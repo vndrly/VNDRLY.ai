@@ -1,6 +1,7 @@
 import React from "react";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { router } from "expo-router";
 import GateAskVStatus from "./GateAskVStatus";
 import { registerGateVoiceForm } from "@workspace/gate-booth";
 vi.mock("expo-router", () => ({ router: {push: vi.fn()} }));
@@ -149,14 +150,12 @@ it.each(["listening", "thinking"])("shows %s with the shared controls", state =>
   expect(screen.queryByText("Stop V")).toBeNull();
 });
 
-it("collapses Close without muting or clearing the conversation", () => {
+it("closes the window without muting or clearing the conversation", () => {
  const screen = render(<GateAskVStatus pagePath="/gate" />);
  fireEvent.click(screen.getByText("Close"));
  expect(voice.setMuted).not.toHaveBeenCalled();
  screen.rerender(<GateAskVStatus gatePage={false} pagePath="/work-hub/calendar" />);
- expect(screen.getByTestId("gate-askv-status")).toBeTruthy();
- expect(screen.queryByLabelText("Any other details?")).toBeNull();
- expect(screen.getByTestId("askv-ptt")).toBeTruthy();
+ expect(screen.queryByTestId("gate-askv-status")).toBeNull();
  expect(voice.assistant.messages[0].content).toBe("Review this crossing");
 });
 it("stages optional details for a new readback instead of confirming the old draft", async () => {
@@ -183,14 +182,10 @@ it("keeps the idle reserved pane to the logo and PTT row", () => {
  expect(screen.queryByText("Close")).toBeNull();
 });
 
-it("opens More on the same page and closes without stopping the voice session", () => {
+it("opens More on the AskV page without stopping the voice session", () => {
  const screen = render(<GateAskVStatus />);
- const path = window.location.href;
  fireEvent.click(screen.getByText("More"));
- expect(screen.getByTestId("v-dialogue")).toBeTruthy();
- fireEvent.click(screen.getByText("Conversation back"));
- expect(screen.queryByTestId("v-dialogue")).toBeNull();
- expect(window.location.href).toBe(path);
+ expect(router.push).toHaveBeenCalledWith("/(tabs)/askv");
  expect(voice.setMuted).not.toHaveBeenCalled();
 });
 
@@ -243,10 +238,7 @@ it("keeps the last result after sending and places logo left of PTT at the right
  expect(view.getByTestId("askv-compact-dialogue").textContent).toBe("Maya Stone is checked in.");
  expect(view.getByTestId("askv-compact-dialogue").style.webkitLineClamp).toBe("4");
  fireEvent.click(view.getByText("Close"));
- expect(view.getByTestId("askv-compact-dialogue").textContent).toBe("Maya Stone is checked in.");
- expect(view.queryByLabelText("Ask V on this page")).toBeNull();
- fireEvent.click(view.getByText("More"));
- expect(view.getByTestId("v-dialogue")).toBeTruthy();
+ expect(view.queryByTestId("gate-askv-status")).toBeNull();
  expect(voice.setMuted).not.toHaveBeenCalled();
 });
 
@@ -256,5 +248,5 @@ it("retains what V heard beside the saved result, and keeps the receipt when col
  const view=render(<GateAskVStatus/>);
  expect(view.getByTestId("askv-compact-dialogue").textContent).toBe("Check in Maya Stone\nMaya Stone is checked in.");
  fireEvent.click(view.getByText("Close"));
- expect(view.getByTestId("askv-compact-dialogue").textContent).toBe("Maya Stone is checked in.");
+ expect(view.queryByTestId("askv-compact-dialogue")).toBeNull();
 });

@@ -1,4 +1,5 @@
 import { useLocalSearchParams } from "expo-router";
+import { pageSideInset } from "@/lib/screen-insets";
 import React, { useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -23,7 +24,7 @@ export default function SafetyEventDetailScreen() {
     return (
       <View style={{ flex: 1 }}>
         <InPageHeader title={t("safety.details")} />
-        <Text style={{ padding: 16, color: colors.mutedForeground }}>{t("common.loading")}</Text>
+        <Text style={{ padding: 16, paddingHorizontal: pageSideInset(16), color: colors.mutedForeground }}>{t("common.loading")}</Text>
       </View>
     );
   }
@@ -31,7 +32,7 @@ export default function SafetyEventDetailScreen() {
   return (
     <View style={{ flex: 1 }}>
       <InPageHeader title={String(event.eventNumber ?? t("safety.details"))} />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 8 }}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingHorizontal: pageSideInset(16), gap: 8 }}>
         <Text style={{ fontSize: 18, fontWeight: "600", color: colors.text }}>{String(event.title ?? "")}</Text>
         <Text style={{ color: colors.mutedForeground }}>
           {String(event.status ?? "")} · {String(event.eventType ?? "")}

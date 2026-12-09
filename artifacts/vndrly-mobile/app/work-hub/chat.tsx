@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from "react";
+import { pageSideInset } from "@/lib/screen-insets";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { Platform, ScrollView, View, useWindowDimensions } from "react-native";
 import { useTranslation } from "react-i18next";
+import AskVPttButton from "@/components/AskVPttButton";
 import GateWebPage from "@/components/GateWebPage";
 import InPageHeader from "@/components/InPageHeader";
 import ProfileMiniCardButton from "@/components/ProfileMiniCardButton";
@@ -70,18 +72,21 @@ function CommunicationsOverview({ initialSection, initialChannel }: { initialSec
 
   return <ScrollView testID="ios-communications-overview" scrollEnabled={!section} keyboardShouldPersistTaps="handled"
     style={{ flex: 1, backgroundColor: fullscreen ? "#242426" : "#3a3d42" }}
-    contentContainerStyle={section?{flexGrow:1,height:"100%",paddingHorizontal:fullscreen?0:4,paddingBottom:fullscreen?0:8,gap:8}:fullscreen ? { flexGrow: 1 } : { paddingHorizontal: 4, paddingBottom: 16, gap: 12 }}>
+    contentContainerStyle={section?{flexGrow:1,height:"100%",paddingHorizontal:fullscreen?0:pageSideInset(4),paddingBottom:fullscreen?0:8,gap:8}:fullscreen ? { flexGrow: 1 } : { paddingHorizontal: pageSideInset(4), paddingBottom: 16, gap: 12 }}>
     {!fullscreen && !conversationOnly && <InPageHeader title={spanish ? "Comunicaciones" : "Communications"} onBack={() => {
       if (channel) setChannel(undefined);
       else if (section) home();
       else if (router.canGoBack()) router.back();
       else router.replace("/work-hub");
-    }} right={<ProfileMiniCardButton borderColor={primary} inHeader onPress={() => open("/work-hub/chat?view=workspace")}>
-      {spanish ? "Abrir espacio de trabajo" : "Open workspace"}
-    </ProfileMiniCardButton>} />}
+    }} right={<View style={{ flexShrink: 0 }}><AskVPttButton logo testID="communications-askv" /></View>} />}
     <NativeWorkHubCommunications onNavigate={open} overviewCounters search={search} fullscreen={fullscreen} conversationOnly={conversationOnly}
       panel={section ? ({ channels, polls }) => section === "meetings" ? <CommunicationsMeetingsPanel/> : section === "connected" ? <CommunicationsEmailPanel accountId={accountId}/> : section === "calls" ? <WorkHubCalls embedded/> : section === "notifications" ? <View style={{flex:1,minHeight:0}}><NotificationsScreen embedded onBack={home}/></View> : section === "polls" ? <CommunicationsPollsPanel polls={polls} search={search} onSearch={setSearch} /> :
         <CommunicationsConversationsPanel section={section} channels={channels} selected={channel} onSelect={setChannel} search={search} fullscreen={fullscreen} layout={chatLayout} /> : undefined}
       controls={<CommunicationsDrawer open={open} onHome={home} fullscreen={fullscreen} onFullscreen={() => setFullscreen(value => !value)} search={search} onSearch={setSearch} />} />
+    {!fullscreen && !conversationOnly && <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>
+      <ProfileMiniCardButton borderColor={primary} inHeader onPress={() => open("/work-hub/chat?view=workspace")}>
+        {spanish ? "Abrir espacio de trabajo" : "Open workspace"}
+      </ProfileMiniCardButton>
+    </View>}
   </ScrollView>;
 }

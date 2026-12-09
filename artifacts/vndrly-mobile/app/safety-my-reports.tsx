@@ -1,4 +1,5 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { pageSideInset } from "@/lib/screen-insets";
 import React, { useCallback, useState } from "react";
 import { FlatList, Text, TouchableOpacity, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -48,7 +49,7 @@ export default function SafetyMyReportsScreen() {
   return (
     <View style={{ flex: 1 }}>
       <InPageHeader title={t(openOnly ? "safety.scoreDetails.openIncidents" : "safety.myReportsTitle")} />
-      <View style={{ padding: 16 }}>
+      <View style={{ padding: 16, paddingHorizontal: pageSideInset(16) }}>
         <LayeredPillButton onPress={() => router.push("/safety-report")}>
           <Text style={{ color: "#ffffff" }}>{t("safety.reportTitle")}</Text>
         </LayeredPillButton>

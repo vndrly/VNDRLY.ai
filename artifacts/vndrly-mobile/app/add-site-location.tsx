@@ -1,4 +1,5 @@
 import { ModalTextInput as TextInput } from "@/components/ModalDraft";
+import { pageSideInset } from "@/lib/screen-insets";
 import * as Location from "expo-location";
 import { router, Stack } from "expo-router";
 import React, { useState } from "react";
@@ -92,7 +93,7 @@ export default function AddSiteLocationScreen() {
     <ScrollView style={styles.flex}>
       <Stack.Screen options={{ headerShown: false }} />
       <InPageHeader title={t("siteLocations.addSite")} />
-      <View style={{ padding: 16, gap: 12 }}>
+      <View style={{ padding: 16, paddingHorizontal: pageSideInset(16), gap: 12 }}>
         <Text style={[styles.label, { color: colors.foreground }]}>
           {t("siteLocations.nameLabel")}
         </Text>

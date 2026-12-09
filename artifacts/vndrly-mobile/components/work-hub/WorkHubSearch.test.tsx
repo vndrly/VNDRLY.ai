@@ -42,6 +42,10 @@ vi.mock("@/components/TogglePillButton", () => ({
   ),
 }));
 
+function openContentTypes() {
+  fireEvent.click(screen.getByRole("button", { name: /Content type|Tipo de contenido/ }));
+}
+
 const i18n = createInstance();
 await i18n
   .use(initReactI18next)
@@ -100,6 +104,7 @@ describe("Work Hub Search", () => {
     expect(screen.getByText("Buscar registros de Work Hub")).toBeTruthy();
     expect(screen.getByLabelText("Desde la fecha")).toBeTruthy();
     expect(screen.getByLabelText("Hasta la fecha")).toBeTruthy();
+    openContentTypes();
     for (const name of [
       "Mensajes",
       "Notas",
@@ -156,6 +161,7 @@ describe("Work Hub Search", () => {
         initialFilters={{ query: "pump", types: ["file", "note"] }}
       />,
     );
+    openContentTypes();
     expect(
       screen
         .getByRole("button", { name: "Files" })
@@ -229,6 +235,7 @@ describe("Work Hub Search", () => {
     expect(screen.getByRole("button", { name: "Search" })).toBeTruthy();
     expect(screen.getByLabelText("From date")).toBeTruthy();
     expect(screen.getByLabelText("Through date")).toBeTruthy();
+    openContentTypes();
     expect(screen.getByRole("button", { name: "Notes" })).toBeTruthy();
     expect(screen.getByTestId("search-results-divider")).toBeTruthy();
     expect(
@@ -262,6 +269,7 @@ describe("Work Hub Search", () => {
     fireEvent.change(screen.getByLabelText("Search Work Hub"), {
       target: { value: "Pump 3" },
     });
+    openContentTypes();
     fireEvent.click(screen.getByRole("button", { name: "Notes" }));
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
     expect(
@@ -364,6 +372,7 @@ describe("Work Hub Search", () => {
     fireEvent.change(screen.getByLabelText("Search Work Hub"), {
       target: { value: "Pump" },
     });
+    openContentTypes();
     fireEvent.click(screen.getByRole("button", { name: "Notes" }));
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
     fireEvent.click(
@@ -388,6 +397,7 @@ describe("Work Hub Search", () => {
     fireEvent.change(screen.getByLabelText("Search Work Hub"), {
       target: { value: "handoff" },
     });
+    openContentTypes();
     fireEvent.click(screen.getByRole("button", { name: "Notes" }));
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
     expect(
@@ -431,6 +441,7 @@ it("excludes retired inventory filters and ignores inventory results across page
       initialFilters={{ query: "gate", types: ["asset", "note"] }}
     />,
   );
+  openContentTypes();
   expect(screen.queryByRole("button", { name: "Inventory" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Search" }));
   fireEvent.click(

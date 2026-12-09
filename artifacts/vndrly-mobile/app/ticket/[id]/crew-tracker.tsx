@@ -1,4 +1,5 @@
 import { Feather } from "@expo/vector-icons";
+import { pageSideInset } from "@/lib/screen-insets";
 import { Stack, useLocalSearchParams } from "expo-router";
 import InPageHeader from "@/components/InPageHeader";
 import React, { useCallback, useEffect, useState } from "react";
@@ -129,7 +130,7 @@ export default function CrewTrackerScreen() {
 
   return (
     <ScrollView
-      contentContainerStyle={{ padding: 16 }}
+      contentContainerStyle={{ padding: 16, paddingHorizontal: pageSideInset(16) }}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}

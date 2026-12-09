@@ -1,4 +1,5 @@
 import { Stack } from "expo-router";
+import { pageSideInset } from "@/lib/screen-insets";
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -116,7 +117,7 @@ export default function ServicesScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 40, gap: 12 },
+  content: { padding: 16, paddingHorizontal: pageSideInset(16), paddingBottom: 40, gap: 12 },
   help: { fontSize: 13, lineHeight: 18 },
   section: { gap: 8 },
   category: {

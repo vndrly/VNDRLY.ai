@@ -10,6 +10,7 @@ import * as ImagePicker from "expo-image-picker";
 import type { EquipmentItem, EquipmentType, EquipmentActivity, EquipmentOptions, EquipmentOperation } from "@workspace/api-zod";
 import { CreateEquipmentSchema, EquipmentOperationSchema, UpdateEquipmentSchema, EquipmentItemSchema, EquipmentOptionsSchema } from "@workspace/api-zod";
 import TogglePillButton from "./TogglePillButton";
+import WorkHubMiniCardButton from "./work-hub/WorkHubMiniCardButton";
 import FleetChoiceField from "./FleetChoiceField";
 import { useColors } from "@/hooks/useColors";
 import { useAuth } from "@/hooks/use-auth";
@@ -91,12 +92,16 @@ export default function EquipmentWorkbench({ initialAssetId, onSaved }: { initia
     : <><TogglePillButton color="blue" disabled={photoDisabled} onPress={() => photo(true)}>{takePhoto}</TogglePillButton><TogglePillButton color="blue" disabled={photoDisabled} onPress={() => photo(false)}>{c("Choose photo", "Elegir foto")}</TogglePillButton></>}
     </View><ScrollView horizontal contentContainerStyle={{ gap: 8 }}>{photos.map((uri, index) => <View key={`${uri}:${index}`} style={{ gap: 4 }}><EquipmentPhoto uri={uri} /><TogglePillButton color="red" disabled={locked} onPress={() => { setPhotos(prior => prior.filter((_, i) => i !== index)); setEvidencePhotos(prior => prior.filter(photo => photo !== uri)); }}>{c("Remove photo", "Quitar foto")}</TogglePillButton></View>)}</ScrollView></>;
   return <View style={card}>
-    <Text accessibilityRole="header" style={{ ...text, fontWeight: "700", fontSize: 18 }}>{c("Equipment", "Equipo")}</Text>
-    <Text style={muted}>{c("Shared Inventory · Field & Gate", "Inventario compartido · Campo y Acceso")}</Text>
+    <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 8 }}>
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <Text accessibilityRole="header" style={{ ...text, fontWeight: "700", fontSize: 18 }}>{c("Equipment", "Equipo")}</Text>
+        <Text style={muted}>{c("Shared Inventory · Field & Gate", "Inventario compartido · Campo y Acceso")}</Text>
+      </View>
+      <WorkHubMiniCardButton disabled={locked} onPress={() => { setSelectedId(""); setCreate(true); setName(""); setLegalOwner(""); setEquipmentType("other"); setTrack(false); setPhotos([]); setEvidencePhotos([]); }}>{c("Add Equipment", "Agregar equipo")}</WorkHubMiniCardButton>
+    </View>
 
 
     {pending && <View style={{ gap: 8 }}><TogglePillButton disabled={busy} onPress={() => send(pendingRef.current!)}>{c("Retry saved operation", "Reintentar operación guardada")}</TogglePillButton></View>}
-    <TogglePillButton color="blue" disabled={locked} onPress={() => { setSelectedId(""); setCreate(true); setName(""); setLegalOwner(""); setEquipmentType("other"); setTrack(false); setPhotos([]); setEvidencePhotos([]); }}>{c("Add new equipment", "Agregar equipo nuevo")}</TogglePillButton>
     {input(c("Search equipment", "Buscar equipo"), search, setSearch)}
 
     {items.filter(item => `${item.name} ${item.profile.equipmentType}`.toLowerCase().includes(search.toLowerCase())).map(item => <Pressable accessibilityRole="button" accessibilityLabel={`${c("Open equipment", "Abrir equipo")} ${item.name}`} key={item.id} disabled={locked} onPress={() => { setSelectedId(item.id); setCreate(false); setError(""); }} style={{ paddingVertical: 12, borderTopWidth: 1, borderColor: colors.border }}><Text style={{ ...text, fontWeight: "700" }}>{item.name}</Text><Text style={muted}>{equipmentLabel(item.profile.equipmentType, es)} · {equipmentLabel(item.profile.activity, es)} · {item.currentHolderDisplayName || c("Unassigned", "Sin asignar")}</Text></Pressable>)}

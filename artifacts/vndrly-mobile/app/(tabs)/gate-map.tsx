@@ -1,4 +1,5 @@
 import { ModalPressable as Pressable, ModalTextInput as TextInput } from "@/components/ModalDraft";
+import { pageSideInset } from "@/lib/screen-insets";
 import GateLiveMap from "@/components/gate/GateLiveMap";
 import { useGateOperatingContext } from "@/hooks/use-gate-operating-context";
 import { useGateSelection } from "@/lib/gate-selection";
@@ -279,7 +280,7 @@ export function GateMap() {
     mapHeight = Math.max(360, Math.min(760, height - 240));
   return (
     <ScreenSafeArea>
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingHorizontal: pageSideInset(16), gap: 12 }}>
         <WorkHubPageTitle title={t("tabs.gateMap")} />
         
         {gate && !at && (

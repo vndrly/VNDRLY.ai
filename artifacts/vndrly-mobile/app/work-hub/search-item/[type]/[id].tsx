@@ -1,4 +1,5 @@
 import React from "react";
+import { pageSideInset } from "@/lib/screen-insets";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { ScrollView } from "react-native";
 import ScreenSafeArea from "@/components/ScreenSafeArea";
@@ -11,7 +12,7 @@ export default function SearchItemScreen() {
   const colors = useColors();
   return <ScreenSafeArea style={{ backgroundColor: colors.background }}>
     <Stack.Screen options={{ title: "Search result" }} />
-    <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }}>
+    <ScrollView contentContainerStyle={{ padding: 20, paddingHorizontal: pageSideInset(20), gap: 14 }}>
       <WorkHubPageTitle title="Search result" />
       <WorkHubSearchItem subjectType={String(type ?? "")} itemId={String(id ?? "")} />
     </ScrollView>

@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import AskVPttButton from "@/components/AskVPttButton";
 import DismissibleModal from "@/components/DismissibleModal";
 import GateStaffingCalendarShift from "@/components/GateStaffingCalendarShift";
 import ProfileMiniCardButton from "@/components/ProfileMiniCardButton";
@@ -108,9 +109,10 @@ function CalendarPage({ params, linked }: { params: Parameters; linked: string }
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
         <CalendarPageBack inline />
         <Feather name="calendar" size={20} color={primary} />
-        <Text accessibilityRole="header" style={{ color: colors.text, fontSize: 20, fontWeight: "700" }}>
+        <Text accessibilityRole="header" numberOfLines={1} style={{ flex: 1, color: colors.text, fontSize: 20, fontWeight: "700" }}>
           {t("tabs.calendar", { defaultValue: "Calendar" })}
         </Text>
+        <View style={{ flexShrink: 0 }}><AskVPttButton logo testID="calendar-askv" /></View>
       </View>
       {!employee.requested && <WorkdayControls webCard showSyncLabels={false} />}
       {linkedStaffing && !employee.requested && <GateStaffingCalendarShift context={linkedStaffing} />}

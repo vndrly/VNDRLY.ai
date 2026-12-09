@@ -29,6 +29,7 @@ vi.mock("@/lib/page-back", () => ({ pageBack: vi.fn() }));
 vi.mock("@/lib/askv-client-tools", () => ({ registerAskVControlResolver: (paths: string[], resolve: any) => { m.controlPaths = paths; m.resolve = resolve; return () => { m.resolve = null; }; } }));
 vi.mock("./GatePageNextSteps", () => ({ default: (props: any) => { m.workflows = props.workflows; return null; } }));
 vi.mock("./GateMapToolbar", () => ({ thinDarkScrollbar: {} }));
+vi.mock("@/components/AskVPttButton", () => ({ default: () => <div data-testid="askv-ptt" /> }));
 vi.mock("@/components/SphereBackButton", () => ({ default: (props: any) => <button aria-label={props.accessibilityLabel} onClick={props.onPress} /> }));
 vi.mock("@/components/GateSiteGateSelect", () => ({ default: () => <div data-testid="site-gate" /> }));
 vi.mock("./GateLogExportNative", () => ({ default: (props: any) => { m.exportFilters = props.filters; return <div data-testid="export" />; } }));

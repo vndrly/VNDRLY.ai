@@ -1,4 +1,5 @@
 import { Feather, Ionicons } from "@expo/vector-icons";
+import { pageSideInset } from "@/lib/screen-insets";
 import { router, Stack, useFocusEffect, useLocalSearchParams, usePathname } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -220,14 +221,14 @@ export default function NotificationsScreen({ embedded = false, onBack, popup = 
           <Feather name="check-circle" size={18} color={colors.primary} />
         </TouchableOpacity>
       </View>}
-      <ScrollView testID="notifications-category-divider" horizontal showsHorizontalScrollIndicator={false} style={{flexGrow:0,borderBottomWidth:2,borderBottomColor:colors.primary}} contentContainerStyle={{gap:12,paddingHorizontal:12,paddingTop:12,paddingBottom:4}}>
+      <ScrollView testID="notifications-category-divider" horizontal showsHorizontalScrollIndicator={false} style={{flexGrow:0,borderBottomWidth:2,borderBottomColor:colors.primary}} contentContainerStyle={{gap:12,paddingHorizontal:pageSideInset(12),paddingTop:12,paddingBottom:4}}>
        {categories.map(id=><TouchableOpacity key={id} testID={`notifications-tab-${id}`} accessibilityRole="tab" accessibilityState={{selected:activeCategory===id}} aria-selected={activeCategory===id} onPress={()=>selectCategory(id)} style={{minHeight:32,justifyContent:"center"}}><Text style={{color:activeCategory===id?colors.primary:"#fff",fontSize:11}}>{t(`notifications.categories.${id}`,{defaultValue:CATEGORY_LABELS[id]??id})} ({items.filter(item=>id==="all"||(isGate&&item.displayCategory===id)||effectiveNotificationCategory(item)===id).length})</Text></TouchableOpacity>)}
       </ScrollView>
         <FlatList
           style={{flex:1}}
           data={filteredItems}
           keyExtractor={item=>String(item.id)}
-          contentContainerStyle={{paddingHorizontal:12}}
+          contentContainerStyle={{paddingHorizontal:pageSideInset(12)}}
           refreshControl={<RefreshControl refreshing={false} onRefresh={()=>void refresh()} tintColor="transparent" colors={["transparent"]} progressBackgroundColor="transparent" />}
           onEndReached={()=>loadMore()}
           onEndReachedThreshold={0.3}
@@ -280,7 +281,7 @@ export default function NotificationsScreen({ embedded = false, onBack, popup = 
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  embeddedHeader: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 2 },
+  embeddedHeader: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: pageSideInset(12), paddingTop: 8, paddingBottom: 2 },
   embeddedBack: { justifyContent: "center", alignItems: "center" },
   embeddedTitle: { fontSize: 20, fontWeight: "700" },
   embeddedActions: { marginLeft: "auto", paddingHorizontal: 0, paddingTop: 0 },
@@ -288,7 +289,7 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_400Regular",
     fontSize: 13,
     marginBottom: 12,
-    marginHorizontal: 20,
+    marginHorizontal: pageSideInset(20),
     marginTop: -8,
   },
   inboxCard: {
@@ -296,7 +297,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     flex: 1,
     marginBottom: 12,
-    marginHorizontal: 12,
+    marginHorizontal: pageSideInset(12),
     overflow: "hidden",
   },
   cardActions: {
@@ -310,13 +311,13 @@ const styles = StyleSheet.create({
   iconBtn: { padding: 8 },
   categoryDivider: {
     height: 1,
-    marginHorizontal: 12,
+    marginHorizontal: pageSideInset(12),
   },
   slowDownBanner: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    marginHorizontal: 12,
+    marginHorizontal: pageSideInset(12),
     marginBottom: 8,
     paddingVertical: 8,
     paddingHorizontal: 12,

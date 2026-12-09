@@ -1,4 +1,5 @@
 import React, { Suspense, type ReactNode } from "react";
+import { pageSideInset } from "@/lib/screen-insets";
 import { ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { router } from "expo-router";
 
@@ -79,7 +80,7 @@ export default function FleetShell({ module = "home", modules = {}, visibleModul
     </View>;
   };
 
-  return <ScreenSafeArea><ScrollView testID="fleet-shell-scroll" contentContainerStyle={{ padding: 16, gap: 16 }}>
+  return <ScreenSafeArea><ScrollView testID="fleet-shell-scroll" contentContainerStyle={{ padding: 16, paddingHorizontal: pageSideInset(16), gap: 16 }}>
     <WorkHubPageTitle title={copy(moduleLabels[module])} />
     {module !== "home" && <TogglePillButton color="blue" compactOnTablet onPress={() => open("home")}>{copy("All Fleet modules")}</TogglePillButton>}
     {module === "home" && !selected.length && home.projection && <FleetHome projection={home.projection} visibility={home.visibility} onOpen={open} onTicketAction={openTicketAction} onRetry={home.retry} />}

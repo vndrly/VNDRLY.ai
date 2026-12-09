@@ -1,4 +1,5 @@
 import { plainGateError } from "@workspace/gate-booth";
+import AskVPttButton from "@/components/AskVPttButton";
 import { ModalPressable as Pressable, ModalTextInput as TextInput } from "@/components/ModalDraft";
 import { pageBack } from "@/lib/page-back";
 import AuthedImage from "@/components/AuthedImage";
@@ -64,7 +65,7 @@ import { SCREEN_SUBTITLE_TEXT } from "@/lib/pill-doctrine";
 import { registerAskVControlAliases } from "@/lib/askv-client-tools";
 import { nativeAskVContextPath } from "@/lib/askv-context-path";
 import { iosPageLayout } from "@/lib/ios-page-layout";
-import { SCREEN_TOP_GAP, screenTopPadding } from "@/lib/screen-insets";
+import { SCREEN_TOP_GAP, screenTopPadding, pageSideInset } from "@/lib/screen-insets";
 import { shouldOfferAskVVisualResult } from "@workspace/api-client-react/askv-visual-results";
 import AskVRevenueChart from "@/components/AskVRevenueChart";
 
@@ -651,7 +652,9 @@ export default function AskVScreen({ embedded = false, onClose }: { embedded?: b
         >
           {attachments.map((path, index) => <Pressable key={path} accessibilityRole="button" accessibilityLabel={t("askv.removeAttachment")} onPress={() => setAttachments(items => items.filter(item => item !== path))}><Text style={{ color: brand.primary }}>{t(path.startsWith("/api/storage") ? "askv.documentUpload" : "askv.photoUpload")} {index + 1} ×</Text></Pressable>)}
           {gpsPin && <Pressable accessibilityRole="button" accessibilityLabel={t("askv.removeLocation")} onPress={() => setGpsPin(null)}><Text style={{color:brand.primary}}>{t("askv.locationAttached")} ×</Text></Pressable>}
-          <View style={[styles.composerRow, { borderWidth: 2, borderColor: brand.primary, borderRadius: 20, backgroundColor: "#303236", paddingHorizontal: 4 }]}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          {iosPageLayout ? <AskVPttButton testID="askv-composer-ptt" /> : null}
+          <View style={[styles.composerRow, { flex: 1, borderWidth: 2, borderColor: brand.primary, borderRadius: 20, backgroundColor: "#303236", paddingHorizontal: 4 }]}>
             <Pressable accessibilityRole="button" accessibilityLabel={t("askv.addAttachment")} testID="askv-add" disabled={uploading || streaming} onPress={() => setAddMenu(value => !value)} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><Feather name="plus" size={24} color={brand.primary} /></Pressable>
             <TextInput
               ref={inputRef}
@@ -680,6 +683,7 @@ export default function AskVScreen({ embedded = false, onClose }: { embedded?: b
             <Pressable accessibilityRole="button" accessibilityLabel={t("askv.sendMessage")} onPress={onSend} disabled={streaming || uploading || (!draft.trim() && !attachments.length && !gpsPin)} testID="askv-send" style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", opacity: streaming || uploading || (!draft.trim() && !attachments.length && !gpsPin) ? 0.5 : 1 }}>
               {streaming || uploading ? <ActivityIndicator size="small" color={brand.primary} /> : <Feather name="arrow-up" size={24} color={brand.primary} />}
             </Pressable>
+          </View>
           </View>
           {!iosPageLayout && <Text style={styles.footerDisclaimer}>
             {t(iosPageLayout ? "askv.compactDisclaimer" : "askv.footerDisclaimer", { defaultValue: "Replies are AI-generated. Verify important details before acting on them. Help us improve AskV with feedback" })}{" "}
@@ -742,11 +746,11 @@ export default function AskVScreen({ embedded = false, onClose }: { embedded?: b
 const styles = StyleSheet.create({
   flex: { flex: 1, minHeight: 0 },
   compactScreen: { backgroundColor: "#3a3d42", overflow: "hidden" },
-  compactHeader: { paddingHorizontal: 16, gap: 2, flexShrink: 0 },
+  compactHeader: { paddingHorizontal: pageSideInset(16), gap: 2, flexShrink: 0 },
   compactHeaderIcons: { gap: 0, flexShrink: 0 },
   headerAction: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  compactChatCard: { marginHorizontal: 12, marginTop: 8, marginBottom: 8 },
-  compactConversation: { paddingHorizontal: 8, paddingTop: 8, paddingBottom: 8, gap: 8 },
+  compactChatCard: { marginHorizontal: pageSideInset(12), marginTop: 8, marginBottom: 8 },
+  compactConversation: { paddingHorizontal: pageSideInset(8), paddingTop: 8, paddingBottom: 8, gap: 8 },
   compactBubble: { padding: 10 },
   compactInput: { minHeight: 44, maxHeight: 96, paddingVertical: 8, borderRadius: 16 },
   headerWrap: { gap: 12, paddingHorizontal: 20 },

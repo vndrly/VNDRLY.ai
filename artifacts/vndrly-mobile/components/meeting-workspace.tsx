@@ -1,4 +1,5 @@
 import { ModalPressable as Pressable, ModalTextInput as TextInput } from "@/components/ModalDraft";
+import { pageSideInset } from "@/lib/screen-insets";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -171,7 +172,7 @@ export default function MeetingWorkspace({ occurrenceId }: { occurrenceId: strin
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{ padding: 16, gap: 14 }}
+      contentContainerStyle={{ padding: 16, paddingHorizontal: pageSideInset(16), gap: 14 }}
     >
       <MeetingRsvp occurrenceId={occurrenceId} />
       <View testID="meeting-header-row" style={{ flexDirection: "column", flexWrap: "wrap", justifyContent: "space-between", gap: 8 }}>

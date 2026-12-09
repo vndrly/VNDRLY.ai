@@ -1,4 +1,5 @@
 import { ModalPressable as Pressable, ModalTextInput as TextInput } from "@/components/ModalDraft";
+import { pageSideInset } from "@/lib/screen-insets";
 import DismissibleModal from "@/components/DismissibleModal";
 import { PHONE_INTAKE_ENABLED } from "@workspace/ticket-status-meta";
 import TicketAuditFilters, {
@@ -1889,7 +1890,7 @@ export default function TicketDetailScreen() {
         <Stack.Screen options={{ headerShown: false }} />
         <InPageHeader title={`Ticket# ${formatTicketTrackingNumber(ticketId)}`} />
         <View
-          style={[styles.center, { flex: 1, paddingHorizontal: 24 }]}
+          style={[styles.center, { flex: 1, paddingHorizontal: pageSideInset(24) }]}
           testID="ticket-detail-invalid-id"
         >
           <Text style={{ color: colors.foreground, textAlign: "center" }}>
@@ -1949,7 +1950,7 @@ export default function TicketDetailScreen() {
         <Stack.Screen options={{ headerShown: false }} />
         <InPageHeader title={`Ticket# ${formatTicketTrackingNumber(ticketId)}`} />
         <View
-          style={[styles.center, { flex: 1, gap: 16, paddingHorizontal: 24 }]}
+          style={[styles.center, { flex: 1, gap: 16, paddingHorizontal: pageSideInset(24) }]}
           testID="ticket-detail-load-failed"
         >
           <Text style={{ color: colors.foreground, textAlign: "center" }}>
@@ -1999,14 +2000,14 @@ export default function TicketDetailScreen() {
         </TouchableOpacity>
       </>}
     />
-    <View style={{flexDirection:"row",alignItems:"center",gap:8,paddingLeft:60,paddingRight:16,paddingBottom:8}}>
+    <View style={{flexDirection:"row",alignItems:"center",gap:8,paddingLeft:60,paddingRight:pageSideInset(16),paddingBottom:8}}>
       <Text style={{color:colors.mutedForeground,fontSize:13,flex:1,minWidth:0}} testID="ticket-heading-description">{ticket.siteName || "—"} · {ticket.workTypeName || "—"}{ticket.partnerName ? ` · ${ticket.partnerName}` : ""}</Text>
       {canShowSchedule?<TicketMiniCardButton onPress={()=>setScheduleOpen(true)} testID="button-schedule-ticket"><Feather name="calendar" size={14} color="#fff"/><Text style={{color:"#fff",fontSize:12}}>{ticket.scheduledStartAt?t("scheduleTicket.scheduled"):t("tabs.schedule")}</Text></TicketMiniCardButton>:null}
     </View>
       <ScrollView
       ref={scrollRef}
       style={{ flex: 1 }}
-      contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
+      contentContainerStyle={{ padding: 16, paddingHorizontal: pageSideInset(16), paddingBottom: 40 }}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}

@@ -37,7 +37,7 @@ import AskVVoiceIndicator from "@/components/AskVVoiceIndicator";
 import BrandTitleRow from "@/components/BrandTitleRow";
 import WorkdayControls from "@/components/WorkdayControls";
 import { iosPageLayout } from "@/lib/ios-page-layout";
-import { SCREEN_TOP_GAP } from "@/lib/screen-insets";
+import { SCREEN_TOP_GAP, pageSideInset } from "@/lib/screen-insets";
 import GateSiteGateSelect from "@/components/GateSiteGateSelect";
 import SphereBackButton from "@/components/SphereBackButton";
 import { useColors } from "@/hooks/useColors";
@@ -672,7 +672,7 @@ export default function GateChangeOver({
             onAssume={confirmAssume}
           />
         )}
-        <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }}>
+        <ScrollView contentContainerStyle={{ padding: 20, paddingHorizontal: pageSideInset(20), gap: 16 }}>
           <BrandTitleRow
             subtitle="iOS Portal"
             logoTestId="change-over-company-logo"
@@ -764,7 +764,7 @@ export default function GateChangeOver({
       )}
       <ScrollView
         ref={scroll}
-        contentContainerStyle={{ padding: 20, paddingTop: iosPageLayout ? SCREEN_TOP_GAP : 20, gap: 16 }}
+        contentContainerStyle={{ padding: 20, paddingHorizontal: pageSideInset(20), paddingTop: iosPageLayout ? SCREEN_TOP_GAP : 20, gap: 16 }}
         keyboardShouldPersistTaps="handled"
       >
         <BrandTitleRow

@@ -1,4 +1,5 @@
 import React from "react";
+import { pageSideInset } from "@/lib/screen-insets";
 import { router, Stack } from "expo-router";
 import { ScrollView, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
@@ -26,7 +27,7 @@ export default function SafetyScoreScreen() {
   return <View style={{ flex: 1 }}>
     <Stack.Screen options={{ headerShown: false }} />
     <InPageHeader title={t("safetyMaturity.title")} />
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }}>
+    <ScrollView contentContainerStyle={{ padding: 16, paddingHorizontal: pageSideInset(16), gap: 14 }}>
       <View style={card}>
         <Text style={{ ...text, fontSize: 18, fontWeight: "600" }}>{t("safetyMaturity.title")}</Text>
         <Text style={{ ...text, fontSize: 36, fontWeight: "700" }}>{displayedScore !== undefined ? `${displayedScore} / 100` : readiness.isError ? t("safety.scoreDetails.unavailable") : t("safety.scoreDetails.loading")}</Text>

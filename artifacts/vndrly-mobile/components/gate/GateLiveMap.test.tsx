@@ -24,6 +24,7 @@ vi.mock("@/lib/askv-client-tools", () => ({
   registerAskVControlResolver: (paths: string[], resolve: any) => { m.controlPaths = paths; m.resolve = resolve; return () => { m.resolve = null; }; },
 }));
 vi.mock("@/lib/gate-selection", () => ({ useGateSelection: () => ({ selection: null, save: vi.fn() }), nativeGateSelectionKey: () => "test-gate-scope" }));
+vi.mock("@/components/AskVPttButton", () => ({ default: () => <div data-testid="askv-ptt" /> }));
 vi.mock("./GateHeaderActions", () => ({ useGateHeaderActions: () => null }));
 vi.mock("./GatePageNextSteps", () => ({ default: (props: any) => { m.workflows = props.workflows; return null; } }));
 vi.mock("@/components/MapboxNativeMap", () => ({ default: (props: any) => { m.map = props; return <div data-testid="map" />; } }));

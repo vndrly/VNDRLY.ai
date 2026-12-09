@@ -22,6 +22,7 @@ vi.mock("expo-router", () => ({ router: { push: navigation.push }, useLocalSearc
 vi.mock("@/components/GateWebPage", () => ({ default: () => <iframe title="Communications workspace" /> }));
 vi.mock("@/components/gate/GateHeaderActions", () => ({ useGateHeaderActions: () => ({ setMapFullscreen: navigation.fullscreen }) }));
 vi.mock("@/components/InPageHeader", () => ({ default: ({ title, right }: { title: string; right: React.ReactNode }) => <header data-testid="in-page-header"><h1>{title}</h1>{right}</header> }));
+vi.mock("@/components/AskVPttButton", () => ({ default: () => <div data-testid="askv-ptt" /> }));
 vi.mock("@/components/ProfileMiniCardButton", () => ({ default: ({ children, onPress }: React.PropsWithChildren<{ onPress: () => void }>) => <button onClick={onPress}>{children}</button> }));
 vi.mock("./FormCampaignList", () => ({ default: () => <div>Saved polls</div> }));
 vi.mock("./FormCampaignProgress", () => ({ default: () => null }));

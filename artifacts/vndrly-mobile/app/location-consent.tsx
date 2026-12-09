@@ -1,4 +1,5 @@
 import { Feather } from "@expo/vector-icons";
+import { pageSideInset } from "@/lib/screen-insets";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import * as Location from "expo-location";
 import React, { useEffect, useState } from "react";
@@ -125,7 +126,7 @@ function Bullet({ icon, text, color, fg }: { icon: any; text: string; color: str
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  scroll: { padding: 24, paddingBottom: 48, alignItems: "center" },
+  scroll: { padding: 24, paddingHorizontal: pageSideInset(24), paddingBottom: 48, alignItems: "center" },
   iconWrap: { width: 72, height: 72, borderRadius: 36, alignItems: "center", justifyContent: "center", marginBottom: 16, marginTop: 24 },
   title: { fontSize: 22, fontFamily: "Inter_700Bold", textAlign: "center", marginBottom: 12 },
   body: { fontSize: 15, lineHeight: 22, fontFamily: "Inter_400Regular", textAlign: "center", marginBottom: 16 },

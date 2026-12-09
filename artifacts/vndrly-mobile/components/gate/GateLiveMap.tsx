@@ -12,6 +12,7 @@ import { Linking, ScrollView, Text, View, useWindowDimensions } from "react-nati
 import MapboxNativeMap from "@/components/MapboxNativeMap";
 import type { MapCamera } from "@/components/MapCameraControls";
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
+import AskVPttButton from "@/components/AskVPttButton";
 import SphereBackButton from "@/components/SphereBackButton";
 import { useAuth } from "@/hooks/use-auth";
 import { pageBack } from "@/lib/page-back";
@@ -499,6 +500,7 @@ export default function GateLiveMap() {
         <SphereBackButton onPress={() => pageBack()} size={40} accessibilityLabel={c("Back", "Atrás")} testID="gate-map-page-back" />
         <Feather name="map-pin" size={20} color={colors.primary} />
         <Text accessibilityRole="header" style={{ flex: 1, color: colors.text, fontSize: 20, fontWeight: "700", fontFamily: "Inter_700Bold" }}>{c("Gate Map", "Mapa de accesos")}</Text>
+        {iosPageLayout ? <View style={{ flexShrink: 0 }}><AskVPttButton logo testID="gate-map-askv" /></View> : null}
       </View>}
 
       <ScrollView ref={scrollRef} testID="gate-live-map-scroll" scrollEnabled={!expanded} style={[{ flex: 1 }, thinDarkScrollbar]} indicatorStyle="black" contentContainerStyle={expanded ? { flex: 1 } : { flexGrow: 1, gap: 12, paddingBottom: 10 }} keyboardShouldPersistTaps="handled">

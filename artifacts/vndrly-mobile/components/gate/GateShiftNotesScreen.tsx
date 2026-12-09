@@ -4,6 +4,7 @@ import * as Location from "expo-location";
 import { Feather } from "@expo/vector-icons";
 import { useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
+import AskVPttButton from "@/components/AskVPttButton";
 import SphereBackButton from "@/components/SphereBackButton";
 import { useAuth } from "@/hooks/use-auth";
 import { useColors } from "@/hooks/useColors";
@@ -100,6 +101,7 @@ export default function GateShiftNotesScreen() {
           <SphereBackButton onPress={() => pageBack()} size={40} accessibilityLabel={es ? "Panel" : "Dashboard"} testID="gate-shift-notes-page-back" />
           <Feather name="clipboard" size={20} color={colors.primary} />
           <Text accessibilityRole="header" style={{ flex: 1, color: colors.text, fontSize: 20, fontWeight: "700", fontFamily: "Inter_700Bold" }}>{title}</Text>
+          {iosPageLayout ? <View style={{ flexShrink: 0 }}><AskVPttButton logo testID="gate-shift-notes-askv" /></View> : null}
         </View>
         <ScrollView ref={scrollRef} style={[{ flex: 1 }, thinDarkScrollbar]} indicatorStyle="black" contentContainerStyle={{ flexGrow: 1, gap: 12, paddingBottom: 10 }} keyboardShouldPersistTaps="handled">
           <GateShiftNotesListNative gates={gates} sites={discoverySites.data?.sites ?? sites} siteId={selectedGate?.siteId ?? (remembered.selection?.stationId === gateId ? remembered.selection.siteId : 0)} gateId={gateId} gateName={selectedGate?.name ?? ""}

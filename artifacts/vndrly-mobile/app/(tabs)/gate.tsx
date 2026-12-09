@@ -1686,6 +1686,20 @@ function GatekeeperWorkspace() {
     ] : []),
   ];
 
+  const offlineCaptureButton = user && selectedSiteId ? (
+    <WorkHubMiniCardButton
+      testID="gate-offline-capture"
+      accessibilityState={{ expanded: offlineCaptureOpen }}
+      solid={offlineCaptureOpen}
+      onPress={() => setOfflineCaptureOpen((open) => !open)}
+      accessibilityLabel={t("nativeJournal.offlineCapture", { defaultValue: "Offline Gate capture" })}
+    >
+      <Feather name="shield" size={14} color={colors.destructive} testID="gate-offline-capture-icon" />
+      <Text style={{ color: "#ececec", fontSize: 12, fontWeight: "600" }}>
+        {t("nativeJournal.offlineCapture", { defaultValue: "Offline Gate capture" })}
+      </Text>
+    </WorkHubMiniCardButton>
+  ) : null;
   const fullscreenControl = <TouchableOpacity accessibilityRole="button"
     accessibilityLabel={panelFullscreen ? c("Exit full screen", "Salir de pantalla completa") : c("Full screen", "Pantalla completa")}
     accessibilityState={{ selected: panelFullscreen }} onPress={togglePanelFullscreen} style={styles.panelIcon}>
@@ -1742,20 +1756,7 @@ function GatekeeperWorkspace() {
                 {t("gatekeeper.pageTitle")}
               </Text>
             </View>
-            {user && selectedSiteId ? (
-              <WorkHubMiniCardButton
-                testID="gate-offline-capture"
-                accessibilityState={{ expanded: offlineCaptureOpen }}
-                solid={offlineCaptureOpen}
-                onPress={() => setOfflineCaptureOpen((open) => !open)}
-                accessibilityLabel={t("nativeJournal.offlineCapture", { defaultValue: "Offline Gate capture" })}
-              >
-                <Feather name="shield" size={14} color={colors.destructive} testID="gate-offline-capture-icon" />
-                <Text style={{ color: "#ececec", fontSize: 12, fontWeight: "600" }}>
-                  {t("nativeJournal.offlineCapture", { defaultValue: "Offline Gate capture" })}
-                </Text>
-              </WorkHubMiniCardButton>
-            ) : null}
+            <View style={{ flexShrink: 0 }}>{iosPageLayout ? <AskVPttButton logo testID="gate-title-askv" /> : offlineCaptureButton}</View>
           </View>
           {(() => {
             const gateSelector = (
@@ -2408,6 +2409,7 @@ function GatekeeperWorkspace() {
             )}
             </ScrollView>
           </View>
+          {iosPageLayout && offlineCaptureButton ? <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>{offlineCaptureButton}</View> : null}
         </ScrollView>
       </KeyboardAvoidingView>
     </ScreenSafeArea>

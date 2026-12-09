@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { pageSideInset } from "@/lib/screen-insets";
 import { ScrollView } from "react-native";
 import { Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -46,7 +47,7 @@ export default function ServiceMarketplace() {
   const scope = `${user?.id}:${user?.activeMembershipId}:${user?.role}:${vendorId}:${partnerId}`;
   return (
     <ScrollView
-      contentContainerStyle={{ padding: 16, gap: 16 }}
+      contentContainerStyle={{ padding: 16, paddingHorizontal: pageSideInset(16), gap: 16 }}
       keyboardShouldPersistTaps="handled"
     >
       <Stack.Screen options={{ headerShown: false }} />

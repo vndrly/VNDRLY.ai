@@ -1,4 +1,5 @@
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
+import { pageSideInset } from "@/lib/screen-insets";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
@@ -285,7 +286,7 @@ export default function ForemanCrewMapScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   flex: { flex: 1 },
-  content: { paddingHorizontal: 16, paddingBottom: 32 },
+  content: { paddingHorizontal: pageSideInset(16), paddingBottom: 32 },
   livePill: { height: 28, minWidth: 72, paddingHorizontal: 16, alignItems: "center", justifyContent: "center" },
   sub: { fontFamily: "Inter_400Regular", fontSize: 14, marginBottom: 12, ...SCREEN_SUBTITLE_TEXT },
   mapWrap: { height: 320, borderRadius: 12, borderWidth: 2, overflow: "hidden", marginBottom: 16 },

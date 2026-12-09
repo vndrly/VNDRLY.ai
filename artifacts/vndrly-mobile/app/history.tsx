@@ -1,4 +1,5 @@
 import { Feather } from "@expo/vector-icons";
+import { pageSideInset } from "@/lib/screen-insets";
 import { router, Stack } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -178,7 +179,7 @@ export default function HistoryScreen() {
       <Stack.Screen options={{ headerShown: false }} />
       <InPageHeader title={t("tickets.history")} right={headerRight()} />
       <FlatList
-        contentContainerStyle={{ padding: 16 }}
+        contentContainerStyle={{ padding: 16, paddingHorizontal: pageSideInset(16) }}
         data={tickets}
         keyExtractor={(item) => String(item.id)}
         refreshControl={

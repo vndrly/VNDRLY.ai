@@ -1,4 +1,5 @@
 import ProfileLicenses from '@/components/profile/ProfileLicenses';
+import { pageSideInset } from "@/lib/screen-insets";
 import ProfileCatalogTraining from '@/components/profile/ProfileCatalogTraining';
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -149,7 +150,7 @@ export default function ComplianceScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { paddingBottom: 48 },
-  card: { borderRadius: 14, borderWidth: 2, padding: 20, gap: 16, marginHorizontal: 16 },
+  card: { borderRadius: 14, borderWidth: 2, padding: 20, gap: 16, marginHorizontal: pageSideInset(16) },
   brandRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   brandLeft: { flexDirection: "row", alignItems: "center", gap: 6 },
   brandText: { fontSize: 11, fontWeight: "700", letterSpacing: 1 },

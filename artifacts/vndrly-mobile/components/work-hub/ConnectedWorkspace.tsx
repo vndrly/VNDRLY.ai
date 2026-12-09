@@ -1,4 +1,5 @@
 import SphereBackButton from "@/components/SphereBackButton";
+import { pageSideInset } from "@/lib/screen-insets";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "expo-router";
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -394,7 +395,7 @@ export default function ConnectedWorkspace({
   );
   return selection?.kind === "email"
     ? <View style={{ flex: 1, minHeight: 0, padding: 8 }}>{content}</View>
-    : <ScrollView ref={folderScroll} onScroll={event=>{folderOffset.current=event.nativeEvent.contentOffset.y;}} scrollEventThrottle={16} style={{ flex: 1 }} contentContainerStyle={{ padding: 8, gap: 12 }}>{content}</ScrollView>;
+    : <ScrollView ref={folderScroll} onScroll={event=>{folderOffset.current=event.nativeEvent.contentOffset.y;}} scrollEventThrottle={16} style={{ flex: 1 }} contentContainerStyle={{ padding: 8, paddingHorizontal: pageSideInset(8), gap: 12 }}>{content}</ScrollView>;
 }
 function EmailPanel({
   onBack,

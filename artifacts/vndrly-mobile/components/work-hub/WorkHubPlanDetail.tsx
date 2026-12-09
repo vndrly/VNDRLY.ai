@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { pageSideInset } from "@/lib/screen-insets";
 import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import TogglePillButton from "@/components/TogglePillButton";
@@ -80,7 +81,7 @@ export default function WorkHubPlanDetail({ taskId }: { taskId: string }) {
   const text = { color: colors.text },
     secondary = { color: colors.mutedForeground };
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }}>
+    <ScrollView contentContainerStyle={{ padding: 16, paddingHorizontal: pageSideInset(16), gap: 14 }}>
       <Text style={[text, { fontSize: 22, fontWeight: "700" }]}>
         {projection?.title ?? t("workPlan.title")}
       </Text>

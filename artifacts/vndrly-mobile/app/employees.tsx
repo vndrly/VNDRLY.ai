@@ -1,4 +1,5 @@
 import { Feather } from "@expo/vector-icons";
+import { pageSideInset } from "@/lib/screen-insets";
 import { router, Stack, useFocusEffect } from "expo-router";
 import React, { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -132,7 +133,7 @@ export default function EmployeesScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  listPad: { padding: 16, gap: 10 },
+  listPad: { padding: 16, paddingHorizontal: pageSideInset(16), gap: 10 },
   row: {
     borderWidth: 1,
     borderRadius: 12,

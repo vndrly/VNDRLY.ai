@@ -1,4 +1,5 @@
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
+import { pageSideInset } from "@/lib/screen-insets";
 import { Feather } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import React, { useCallback, useState } from "react";
@@ -69,7 +70,7 @@ export default function FlaggedTab() {
       </ScreenSafeArea>
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}
+        contentContainerStyle={{ paddingHorizontal: pageSideInset(16), paddingBottom: 32 }}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(); }} tintColor={colors.primary} />
         }

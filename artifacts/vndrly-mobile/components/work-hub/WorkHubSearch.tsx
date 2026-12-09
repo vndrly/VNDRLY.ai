@@ -1,9 +1,12 @@
 import { ModalPressable as Pressable, ModalTextInput as TextInput } from "@/components/ModalDraft";
 import { GATE_ONLY_RELEASE } from "@/lib/gate-release";
+import DateTimePicker from "@react-native-community/datetimepicker";
+import { Feather } from "@expo/vector-icons";
 import React, { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
+  Platform,
   Text,
   View,
 } from "react-native";
@@ -57,6 +60,64 @@ function responseShape(value: SearchResponse | SearchResult[]): SearchResponse {
   return Array.isArray(value) ? { results: value, cappedSources: [] } : value;
 }
 
+function blankDateChrome() {
+  if (typeof document === "undefined" || document.getElementById("search-date-blank")) return;
+  const style = document.createElement("style");
+  style.id = "search-date-blank";
+  style.textContent = `input[data-search-date="1"]:not([data-filled="1"])::-webkit-datetime-edit,input[data-search-date="1"]:not([data-filled="1"])::-webkit-datetime-edit-text,input[data-search-date="1"]:not([data-filled="1"])::-webkit-datetime-edit-month-field,input[data-search-date="1"]:not([data-filled="1"])::-webkit-datetime-edit-day-field,input[data-search-date="1"]:not([data-filled="1"])::-webkit-datetime-edit-year-field{color:transparent;-webkit-text-fill-color:transparent}`;
+  document.head.appendChild(style);
+}
+
+function isoDate(date: Date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function SearchDateField({ label, value, onChange, borderColor }: { label: string; value: string; onChange: (value: string) => void; borderColor: string }) {
+  const [open, setOpen] = useState(false);
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T12:00:00`) : new Date();
+  if (Platform.OS === "web") {
+    blankDateChrome();
+    return (
+      <View style={{ flex: 1, minWidth: 0 }}>
+        {React.createElement("input", {
+          type: "date",
+          "aria-label": label,
+          value,
+          "data-search-date": "1",
+          "data-filled": value ? "1" : undefined,
+          onChange: (event: React.ChangeEvent<HTMLInputElement>) => onChange(event.target.value),
+          style: {
+            boxSizing: "border-box",
+            width: "100%",
+            minWidth: 0,
+            minHeight: 44,
+            border: `2px solid ${borderColor}`,
+            borderRadius: 12,
+            padding: "0 12px",
+            background: "#303236",
+            color: value ? "#ececec" : "transparent",
+            WebkitTextFillColor: value ? "#ececec" : "transparent",
+            colorScheme: "dark",
+            fontSize: 14,
+          },
+        })}
+      </View>
+    );
+  }
+  return (
+    <View style={{ flex: 1, minWidth: 0 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => setOpen((current) => !current)} style={{ minWidth: 0, minHeight: 44, borderWidth: 2, borderColor, borderRadius: 12, paddingHorizontal: 12, backgroundColor: "#303236", flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <Text style={{ flex: 1, minWidth: 0, color: "#ececec" }}>{value ? date.toLocaleDateString() : ""}</Text>
+        <Feather name="calendar" size={16} color={borderColor} />
+      </Pressable>
+      {open ? <DateTimePicker mode="date" value={date} themeVariant="dark" onChange={(_, selected) => {
+        setOpen(false);
+        if (selected) onChange(isoDate(selected));
+      }} /> : null}
+    </View>
+  );
+}
+
 export function WorkHubSearch({
   onOpen,
   initialFilters,
@@ -79,6 +140,7 @@ export function WorkHubSearch({
   const [query, setQuery] = useState(initialFilters?.query ?? "");
   const [start, setStart] = useState(initialFilters?.start ?? "");
   const [end, setEnd] = useState(initialFilters?.end ?? "");
+  const [typesOpen, setTypesOpen] = useState(false);
   const [types, setTypes] = useState<string[]>(
     (initialFilters?.types ?? []).filter((type) =>
       contentTypes.includes(type as never),
@@ -226,27 +288,22 @@ export function WorkHubSearch({
           style={inputStyle}
         />
         <View style={{ flexDirection: "row", gap: 8 }}>
-          <TextInput
-            accessibilityLabel={t("workHubSearch.fromLabel")}
-            value={start}
-            onChangeText={setStart}
-            placeholder={t("workHubSearch.fromPlaceholder")}
-            placeholderTextColor={colors.mutedForeground}
-            style={[inputStyle, { flex: 1 }]}
-          />
-          <TextInput
-            accessibilityLabel={t("workHubSearch.throughLabel")}
-            value={end}
-            onChangeText={setEnd}
-            placeholder={t("workHubSearch.throughPlaceholder")}
-            placeholderTextColor={colors.mutedForeground}
-            style={[inputStyle, { flex: 1 }]}
-          />
+          <SearchDateField label={t("workHubSearch.fromLabel")} value={start} onChange={setStart} borderColor={colors.primary} />
+          <SearchDateField label={t("workHubSearch.throughLabel")} value={end} onChange={setEnd} borderColor={colors.primary} />
         </View>
-        <Text style={{ color: colors.text, fontWeight: "600" }}>
-          {t("workHubSearch.contentType")}
-        </Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("workHubSearch.contentType")}
+          accessibilityState={{ expanded: typesOpen }}
+          onPress={() => setTypesOpen((open) => !open)}
+          style={[inputStyle, { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }]}
+        >
+          <Text numberOfLines={1} style={{ flex: 1, color: types.length ? colors.text : colors.mutedForeground }}>
+            {types.length ? types.map(typeLabel).join(", ") : t("workHubSearch.contentType")}
+          </Text>
+          <Feather name={typesOpen ? "chevron-up" : "chevron-down"} size={16} color={colors.mutedForeground} />
+        </Pressable>
+        {typesOpen ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {contentTypes.map((value) => (
             <ProfileMiniCardButton
               key={value}
@@ -263,7 +320,7 @@ export function WorkHubSearch({
               {typeLabel(value)}
             </ProfileMiniCardButton>
           ))}
-        </View>
+        </View> : null}
         <ProfileMiniCardButton
           borderColor={colors.primary}
           accessibilityLabel={t("workHubSearch.search")}

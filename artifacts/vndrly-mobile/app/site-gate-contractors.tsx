@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { pageSideInset } from "@/lib/screen-insets";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Alert, RefreshControl, ScrollView, Switch, Text, View } from "react-native";
@@ -45,7 +46,7 @@ export default function SiteGateContractorsScreen() {
       Alert.alert(t("common.error"), e instanceof Error ? e.message : t("common.error"));
     } finally { setSaving(null); }
   };
-  return <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }}
+  return <ScrollView contentContainerStyle={{ padding: 16, paddingHorizontal: pageSideInset(16), gap: 16 }}
     refreshControl={<RefreshControl refreshing={loading} onRefresh={() => { void load(); }} />}>
     <Stack.Screen options={{ headerShown: false }} />
     <InPageHeader title={t("siteLocations.gateContractors")} />

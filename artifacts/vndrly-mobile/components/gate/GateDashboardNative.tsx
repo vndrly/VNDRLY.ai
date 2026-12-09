@@ -13,7 +13,7 @@ import { useGateDirectory } from "@/lib/gate-directory";
 import { changeOverRequest } from "@/lib/change-over-api";
 import { apiFetch } from "@/lib/api";
 import HomeDashboardTasks from "@/components/work-hub/HomeDashboardTasks";
-import GateDashboardHeaderNative from "./GateDashboardHeaderNative";
+import GateDashboardHeaderNative, { GateReportIncidentButton } from "./GateDashboardHeaderNative";
 import GateDashboardWorkdayCard from "./GateDashboardWorkdayCard";
 import GateDashboardStatusNative from "./GateDashboardStatusNative";
 import GateDashboardWatchCard from "./GateDashboardWatchCard";
@@ -201,6 +201,7 @@ function Dashboard() {
             {row.length < columns && <View style={{ flex: 1 }} />}
           </View>)}
         </View></GateDashboardCompactContext.Provider>}
+        {iosPageLayout && <View style={{ flexDirection: "row", justifyContent: "flex-end" }}><GateReportIncidentButton onPress={() => setIncident({ siteId, gateId: stationId, eventType: "near_miss", title: "", description: "", anonymous: false, stopWork: false, submitting: false, error: "" })} /></View>}
       </View>
     </ScrollView>
     {stationId && <GateDashboardAssumeWatchFlow key={stationId} stationId={stationId} open={assumeOpen} onClose={() => setAssumeOpen(false)} onSaved={watchSaved} onPendingChange={setPendingWatch} />}

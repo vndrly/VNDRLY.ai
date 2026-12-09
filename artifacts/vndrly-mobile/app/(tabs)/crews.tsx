@@ -1,4 +1,5 @@
 import { Feather } from "@expo/vector-icons";
+import { pageSideInset } from "@/lib/screen-insets";
 import { Stack, useFocusEffect } from "expo-router";
 import React, { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -135,11 +136,11 @@ export default function CrewsScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  topPad: { paddingHorizontal: 16, paddingTop: 12 },
+  topPad: { paddingHorizontal: pageSideInset(16), paddingTop: 12 },
   setBtn: { alignSelf: "stretch" },
   btnText: { color: "#ffffff", fontFamily: "Inter_600SemiBold", fontSize: 15 },
   help: { fontFamily: "Inter_400Regular", fontSize: 13, marginTop: 10, lineHeight: 18 },
-  list: { padding: 16, paddingTop: 8 },
+  list: { padding: 16, paddingHorizontal: pageSideInset(16), paddingTop: 8 },
   empty: { textAlign: "center", marginTop: 32, fontFamily: "Inter_400Regular" },
   card: { borderWidth: 2, borderRadius: 12, padding: 14, marginBottom: 10 },
   cardRow: { flexDirection: "row", alignItems: "center", gap: 10 },

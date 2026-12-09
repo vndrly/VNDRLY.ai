@@ -1,9 +1,9 @@
 import React, { useState } from "react";
-import { ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
-import AuthedImage from "@/components/AuthedImage";
+import AskVPttButton from "@/components/AskVPttButton";
 import GateWebPage from "@/components/GateWebPage";
 import SphereBackButton from "@/components/SphereBackButton";
 import WorkdayControls from "@/components/WorkdayControls";
@@ -17,11 +17,9 @@ import { gateDashboardTitleIcon } from "@/components/gate/gate-dashboard-density
 export default function Page() {
   const brand = useBrand();
   const { i18n } = useTranslation();
-  const { width } = useWindowDimensions();
   const [search, setSearch] = useState("");
   if (!iosPageLayout) return <GateWebPage path="/work-hub" />;
 
-  const logo = brand.logoUrl ?? brand.logoSquareUrl;
   const es = i18n.language?.startsWith("es");
   const submitSearch = () => {
     const query = search.trim();
@@ -36,14 +34,16 @@ export default function Page() {
             <Feather name="briefcase" size={20} color={brand.primary} style={gateDashboardTitleIcon} />
             <Text accessibilityRole="header" numberOfLines={1} style={{ flexShrink: 1, color: "#ececec", fontFamily: "Inter_700Bold", fontSize: 20, fontWeight: "700" }}>Work Hub</Text>
           </View>
-          <WorkHubHomeSearch width={Math.min(320, Math.round(width * 0.32))} color={brand.primary}
-            label={es ? "Buscar en Work Hub" : "Search Work Hub"} submitLabel={es ? "Enviar búsqueda" : "Submit search"}
-            value={search} onChangeText={setSearch} onSubmit={submitSearch} />
+          <View style={{ flexShrink: 0 }}><AskVPttButton logo testID="work-hub-askv" /></View>
         </View>
         <View testID="work-hub-native-workday">
-          <WorkdayControls webCard showSyncLabels={false} centerControl={logo ? (
-            <AuthedImage uri={logo} accessibilityLabel={brand.name ?? undefined} resizeMode="contain" style={{ width: "100%", height: 44 }} />
-          ) : undefined} />
+          <WorkdayControls webCard showSyncLabels={false} centerControl={
+            <View style={{ alignSelf: "stretch", width: "100%" }}>
+              <WorkHubHomeSearch color={brand.primary}
+                label={es ? "Buscar en Work Hub" : "Search Work Hub"} submitLabel={es ? "Enviar búsqueda" : "Submit search"}
+                value={search} onChangeText={setSearch} onSubmit={submitSearch} />
+            </View>
+          } />
         </View>
       </View>
       <NativeWorkHubDashboard />

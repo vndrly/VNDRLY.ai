@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { ScrollView, Text, View } from "react-native";
 import { onSiteDwell } from "@workspace/gate-booth";
 import type { GateArrivalsResponse } from "@workspace/api-zod";
+import AskVPttButton from "@/components/AskVPttButton";
 import SphereBackButton from "@/components/SphereBackButton";
 import GateSiteGateSelect from "@/components/GateSiteGateSelect";
 import GateSiteGateCard from "./GateSiteGateCard";
@@ -392,6 +393,7 @@ export default function GateLogScreen() {
           <SphereBackButton onPress={() => pageBack()} size={40} accessibilityLabel={t("gatekeeper.backToGate")} testID="gate-history-page-back" />
           <Feather name="rotate-ccw" size={20} color={colors.primary} testID="gate-history-header-icon" />
           <Text accessibilityRole="header" numberOfLines={1} style={{ flex: 1, color: colors.text, fontSize: 20, fontWeight: "700", fontFamily: "Inter_700Bold" }}>{t("gatekeeper.historyTitle")}</Text>
+          {iosPageLayout ? <View style={{ flexShrink: 0 }}><AskVPttButton logo testID="gate-log-askv" /></View> : null}
         </View>
         <ScrollView ref={scrollRef} testID="gate-history-scroll" style={[{ flex: 1 }, thinDarkScrollbar]} indicatorStyle="black" contentContainerStyle={{ flexGrow: 1, gap: 12, paddingBottom: 10 }} keyboardShouldPersistTaps="handled">
           <GateSiteGateCard>

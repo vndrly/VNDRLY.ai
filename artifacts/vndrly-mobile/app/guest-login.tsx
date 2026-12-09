@@ -1,4 +1,5 @@
 import { ModalTextInput as TextInput } from "@/components/ModalDraft";
+import { pageSideInset } from "@/lib/screen-insets";
 import { router } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
@@ -219,7 +220,7 @@ export default function GuestLoginScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  container: { padding: 24, paddingBottom: 48 },
+  container: { padding: 24, paddingHorizontal: pageSideInset(24), paddingBottom: 48 },
   languageToggleRow: {
     flexDirection: "row",
     justifyContent: "flex-end",

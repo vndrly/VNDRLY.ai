@@ -1,4 +1,5 @@
 import { ModalTextInput as TextInput } from "@/components/ModalDraft";
+import { pageSideInset } from "@/lib/screen-insets";
 import { Stack, useLocalSearchParams } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -209,7 +210,7 @@ function inputStyle(colors: ReturnType<typeof useColors>) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  pad: { padding: 16, paddingBottom: 32, gap: 8 },
+  pad: { padding: 16, paddingHorizontal: pageSideInset(16), paddingBottom: 32, gap: 8 },
   label: { fontFamily: "Inter_500Medium", fontSize: 13, marginTop: 6 },
   input: {
     borderWidth: 1,

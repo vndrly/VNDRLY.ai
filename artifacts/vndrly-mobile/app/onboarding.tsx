@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { pageSideInset } from "@/lib/screen-insets";
 import { router, useLocalSearchParams } from "expo-router";
 import { View } from "react-native";
 import {
@@ -39,7 +40,7 @@ export default function OnboardingScreen() {
           initialSection={params.section === "first-employee" ? "first-employee" : undefined}
         />
       ) : (
-        <View style={{ padding: 18, gap: 16 }}>
+        <View style={{ padding: 18, paddingHorizontal: pageSideInset(18), gap: 16 }}>
           <Text>{t("onboardingNative.inviteRequired")}</Text>
           <TextInput
             accessibilityLabel={t("onboardingNative.inviteToken")}

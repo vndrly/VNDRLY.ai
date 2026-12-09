@@ -1,4 +1,5 @@
 import { ModalPressable as Pressable, ModalTextInput as TextInput } from "@/components/ModalDraft";
+import { pageSideInset } from "@/lib/screen-insets";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -82,7 +83,7 @@ export default function ActivateAccount() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  center: { flexGrow: 1, justifyContent: "center", padding: 20 },
+  center: { flexGrow: 1, justifyContent: "center", padding: 20, paddingHorizontal: pageSideInset(20) },
   card: { borderWidth: 2, borderRadius: 18, padding: 20, gap: 14 },
   eyebrow: { fontSize: 12, fontWeight: "700", letterSpacing: 1 },
   loader: { marginVertical: 24 },

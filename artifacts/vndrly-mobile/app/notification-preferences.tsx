@@ -1,4 +1,5 @@
 import { ModalPressable as Pressable, ModalTextInput as TextInput } from "@/components/ModalDraft";
+import { pageSideInset } from "@/lib/screen-insets";
 import { useBrand } from "@/hooks/use-brand";
 import {} from "react-native";
 import MeetingDateTimeField from "@/components/MeetingDateTimeField";
@@ -365,7 +366,7 @@ function NotificationPreferencesForm({ inline, onSaved }: { inline: boolean; onS
   return (
     <View style={styles.container}>
       {header}
-      <ScrollView contentContainerStyle={{ padding: 16 }}>{notificationList}{settings}</ScrollView>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingHorizontal: pageSideInset(16) }}>{notificationList}{settings}</ScrollView>
     </View>
   );
 }

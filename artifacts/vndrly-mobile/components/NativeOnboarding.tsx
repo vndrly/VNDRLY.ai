@@ -1,4 +1,5 @@
 import { AskVSurfaceProvider, AskVSection } from "@/lib/askv-page-surface";
+import { pageSideInset } from "@/lib/screen-insets";
 import CompanyOperationsChoice from "./CompanyOperationsChoice";
 import React, { useEffect, useRef, useState } from "react";
 import { Linking, ScrollView, Switch, View } from "react-native";
@@ -281,7 +282,7 @@ export default function NativeOnboarding({
       ] : [],
     })} />
     <ScrollView
-      contentContainerStyle={{ padding: 18, gap: 16 }}
+      contentContainerStyle={{ padding: 18, paddingHorizontal: pageSideInset(18), gap: 16 }}
       keyboardShouldPersistTaps="handled"
     >
       <Text style={{ color: colors.text, fontSize: 24 }}>

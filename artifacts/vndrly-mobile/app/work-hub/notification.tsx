@@ -4,6 +4,7 @@ import React, {
   useState,
   useSyncExternalStore,
 } from "react";
+import { pageSideInset } from "@/lib/screen-insets";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -130,7 +131,7 @@ export default function NotificationDestinationScreen() {
   return (
     <ScreenSafeArea style={{ backgroundColor: colors.background }}>
       <Stack.Screen options={{ headerShown: false }} />
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }}>
+      <ScrollView contentContainerStyle={{ padding: 20, paddingHorizontal: pageSideInset(20), gap: 16 }}>
         <WorkHubPageTitle title={title} />
         {unavailable || invalidated ? (
           <Text

@@ -1,24 +1,23 @@
 import AskVPttButton from "@/components/AskVPttButton";
 import { ModalPressable as Pressable, ModalTextInput as TextInput } from "@/components/ModalDraft";
-import AskVConversation from "@/components/AskVConversation";
-import DismissibleModal from "@/components/DismissibleModal";
 import React, { useEffect, useState } from "react";
 import { plainGateError, readGateVoiceDraft, subscribeGateVoiceDraft } from "@workspace/gate-booth";
-import { Linking, Text, View } from "react-native";
+import { Linking, Pressable as WindowPressable, Text, View } from "react-native";
+import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useAskVVoiceSession } from "@/hooks/use-askv-voice-session";
 import { useBrand } from "@/hooks/use-brand";
 import { useGateCopy } from "./GateChrome";
+import { askVWindowClosed, closeAskVWindow, subscribeAskVWindow } from "./askv-window";
 
 /** Compact native readback shared by every workspace page; Gate keeps its check-in controls. */
-export default function GateAskVStatus({ hidden = false, gatePage = true, pagePath = "", topInset = 0, onCollapse, fullscreenDrawer = false }: { hidden?: boolean; gatePage?: boolean; pagePath?: string; topInset?: number; onCollapse?: () => void; fullscreenDrawer?: boolean }) {
+export default function GateAskVStatus({ hidden = false, gatePage = true, pagePath = "", topInset = 0, onCollapse, fullscreenDrawer = false, hidePtt = false }: { hidden?: boolean; gatePage?: boolean; pagePath?: string; topInset?: number; onCollapse?: () => void; fullscreenDrawer?: boolean; hidePtt?: boolean }) {
   const voice = useAskVVoiceSession(), brand = useBrand(), c = useGateCopy(), { t, i18n } = useTranslation();
   const active = !voice.muted && ["connecting", "greeting", "listening", "thinking", "speaking"].includes(voice.state);
   const message = [...voice.assistant.messages].reverse().find(item => item.role === "assistant");
   const latestUser = [...voice.assistant.messages].reverse().find(item => item.role === "user");
-  const [dismissed, setDismissed] = useState<string | null>(null);
-  const [opened, setOpened] = useState(false);
-  const [more, setMore] = useState(false);
+  const [closed, setClosed] = useState(askVWindowClosed);
+  useEffect(() => subscribeAskVWindow(() => setClosed(askVWindowClosed())), []);
   const [details, setDetails] = useState("");
   const [request, setRequest] = useState("");
   const [sending, setSending] = useState(false);
@@ -29,13 +28,12 @@ export default function GateAskVStatus({ hidden = false, gatePage = true, pagePa
   // Why V is not available, in plain words: her own reason when she gave one.
   const errorText = !voice.error ? "" : i18n.exists(voice.error) ? t(voice.error) : plainGateError(voice.error, gatePage ? c("V could not connect. Your Gate form is still available. Tap AskV to retry.", "V no pudo conectarse. El formulario sigue disponible. Toca AskV para reintentar.") : c("V could not connect. Tap AskV to retry.", "V no pudo conectarse. Toca AskV para reintentar."));
   const shiftNote = voice.shiftNoteDraft;
-  const panelKey = `${last?.id ?? voice.assistant.messages.length}:${voice.error ?? ""}:${shiftNote?.text ?? ""}:${shiftNote?.status ?? ""}`;
   const close = () => {
-    setMore(false);
-    setDismissed(panelKey);
-    // Close collapses this strip; it never closes or resets the shared conversation.
+    closeAskVWindow();
+    setClosed(true);
+    onCollapse?.();
   };
-  useEffect(() => { if (!voice.muted) setDismissed(null); }, [voice.muted]);
+  const openAskV = () => router.push((pagePath.includes("/work-hub") ? "/work-hub/askv" : "/(tabs)/askv") as never);
   const [gateDraft, setGateDraft] = useState(readGateVoiceDraft);
   useEffect(() => subscribeGateVoiceDraft(() => queueMicrotask(() => setGateDraft(readGateVoiceDraft()))), []);
   const checkout = gateDraft?.checkoutReview as { firstName?: string; lastName?: string; company?: string; plateState?: string; vehiclePlate?: string } | undefined;
@@ -54,14 +52,12 @@ export default function GateAskVStatus({ hidden = false, gatePage = true, pagePa
       setRequest("");
     } finally { setSending(false); }
   };
-  const closeButton = <View style={{ flexDirection: "row", gap: 12 }}><Pressable accessibilityRole="button" onPress={() => { setOpened(true); setMore(true); }} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ color: brand.primary }}>{c("More", "Más")}</Text></Pressable><Pressable accessibilityRole="button" onPress={close} style={{ minHeight: 44, justifyContent: "center", flexShrink: 0 }}><Text style={{ color: brand.primary }}>{c("Close", "Cerrar")}</Text></Pressable></View>;
-  const dialogue = <DismissibleModal visible={more} onRequestClose={() => setMore(false)} dismissLabel="close" animationType="slide" presentationStyle="fullScreen">{opened && <AskVConversation embedded onClose={() => setMore(false)} />}</DismissibleModal>;
-  if (hidden) return null;
-  const collapsed = dismissed === panelKey;
+  const closeButton = <View style={{ flexDirection: "row", gap: 12 }}><WindowPressable accessibilityRole="button" accessibilityLabel={c("More", "Más")} onPress={openAskV} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ color: brand.primary }}>{c("More", "Más")}</Text></WindowPressable><WindowPressable accessibilityRole="button" accessibilityLabel={c("Close", "Cerrar")} testID="askv-window-close" onPress={close} style={{ minHeight: 44, justifyContent: "center", flexShrink: 0 }}><Text style={{ color: brand.primary }}>{c("Close", "Cerrar")}</Text></WindowPressable></View>;
+  if (hidden || closed) return null;
   // The entry shows once "check in" was said, before any detail is in it; an untouched Gate form shows nothing.
   const entryOpen = review && (checkout || voice.paused || notSaved || gateDraft?.silentCheckIn === true || [review.firstName, review.lastName, review.company, review.plateState, review.vehiclePlate].some(value => value.trim()));
 
-  if (!collapsed && !voice.asleep && review && entryOpen && (!fullscreenDrawer || active || !!notSaved)) {
+  if (!voice.asleep && review && entryOpen && (!fullscreenDrawer || active || !!notSaved)) {
     const lines = [
       [review.firstName, review.lastName].filter(Boolean).join(" "),
       review.company,
@@ -77,7 +73,7 @@ export default function GateAskVStatus({ hidden = false, gatePage = true, pagePa
     const where = watchGate ? c(` at ${watchGate}`, ` en ${watchGate}`) : "";
     return (
       <><View testID="gate-askv-check-in" style={{ backgroundColor: "#242426", paddingHorizontal: 12, paddingTop: topInset + 8, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: brand.primary, gap: 4 }}>
-        {!fullscreenDrawer && <AskVPttButton logo layout="spread" />}
+        {!fullscreenDrawer && !hidePtt && <AskVPttButton logo layout="spread" />}
         <Text style={{ color: "#f5f5f5", fontSize: 14, fontWeight: "600" }}>{checkout ? c(`Check out${where}:`, `Registrar salida${where}:`) : c(`Check in${where}:`, `Registrar entrada${where}:`)}</Text>
         <View accessibilityLiveRegion="polite" style={{ gap: 2 }}>
           {lines.map((line, index) => <Text key={index} style={{ color: "#f5f5f5", fontSize: 14 }}>{line}</Text>)}
@@ -94,7 +90,7 @@ export default function GateAskVStatus({ hidden = false, gatePage = true, pagePa
           </Pressable>
           {closeButton}
         </View>
-      </View>{dialogue}</>
+      </View></>
     );
   }
 
@@ -120,16 +116,17 @@ export default function GateAskVStatus({ hidden = false, gatePage = true, pagePa
         latestUser?.content ?? "",
         shiftNote ? (voice.error || `Shift note: ${shiftNote.text || "What should the note say?"}${shiftNote.status === "ready" ? " Confirm?" : shiftNote.status === "submitting" ? " Saving…" : shiftNote.status === "collecting" ? "" : " Preparing…"}`) : notSaved || errorText || message?.content || "",
       ].filter(Boolean).join("\n");
+  if (hidePtt && !dialogueText && !confirm && voice.error !== "askv.microphoneDenied") return null;
   return <><View testID="gate-askv-status" style={{ backgroundColor: "#242426", paddingHorizontal: 12, paddingTop: topInset + 6, paddingBottom: 6, borderBottomWidth: 1, borderBottomColor: brand.primary }}>
-    {!fullscreenDrawer && <AskVPttButton logo layout="spread" />}
-    {!!dialogueText && <Text testID="askv-compact-dialogue" numberOfLines={collapsed ? 1 : 4} accessibilityLiveRegion="polite" style={{ color: "#f5f5f5", fontSize: 14, lineHeight: 20 }}>{collapsed ? notSaved || errorText || message?.content || dialogueText : dialogueText}</Text>}
+    {!fullscreenDrawer && !hidePtt && <AskVPttButton logo layout="spread" />}
+    {!!dialogueText && <Text testID="askv-compact-dialogue" numberOfLines={4} accessibilityLiveRegion="polite" style={{ color: "#f5f5f5", fontSize: 14, lineHeight: 20 }}>{dialogueText}</Text>}
 
-    {!collapsed && confirm && <View style={{ gap: 6 }}>
+    {confirm && <View style={{ gap: 6 }}>
       {fullscreenDrawer && <TextInput accessibilityLabel={c("Any other details?", "¿Otros detalles?")} placeholder={c("Any other details? (optional)", "¿Otros detalles? (opcional)")} placeholderTextColor="#b8b8b8" value={details} onChangeText={setDetails} style={{ color: "#f5f5f5", borderWidth: 1, borderColor: brand.primary, borderRadius: 8, minHeight: 44, paddingHorizontal: 10 }} />}
       <Pressable accessibilityRole="button" disabled={submitting} onPress={() => void submit()} style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-end" }}><Text style={{ color: brand.primary }}>{details.trim() ? c("Review details", "Revisar detalles") : c("Submit", "Enviar")}</Text></Pressable>
     </View>}
-    {fullscreenDrawer && !collapsed && composer}
+    {fullscreenDrawer && composer}
     {voice.error === "askv.microphoneDenied" && <Pressable accessibilityRole="button" testID="gate-askv-open-settings" onPress={() => void Linking.openSettings()} style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}><Text style={{ color: brand.primary, textDecorationLine: "underline" }}>{c("Open Settings", "Abrir Ajustes")}</Text></Pressable>}
     {!!dialogueText && closeButton}
-  </View>{dialogue}</>;
+  </View></>;
 }

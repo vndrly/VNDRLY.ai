@@ -1,4 +1,5 @@
 import { ModalTextInput as TextInput } from "@/components/ModalDraft";
+import { pageSideInset } from "@/lib/screen-insets";
 import { router } from "expo-router";
 import { pendingMeetingDestination } from "@/lib/meeting-link-return";
 import React, { useEffect, useRef, useState } from "react";
@@ -446,7 +447,7 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  container: { flexGrow: 1, padding: 24, justifyContent: "center" },
+  container: { flexGrow: 1, padding: 24, paddingHorizontal: pageSideInset(24), justifyContent: "center" },
   languageToggleRow: {
     flexDirection: "row",
     justifyContent: "flex-end",
