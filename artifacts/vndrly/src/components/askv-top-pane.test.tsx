@@ -1,5 +1,5 @@
 import { registerGateVoiceForm, notifyGateVoiceDraftChanged } from "@workspace/gate-booth";
-import { act, render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { act, render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const env = vi.hoisted(() => ({ startHelper: vi.fn(() => true), startVoice: vi.fn(), sendText: vi.fn(), state: "listening", page: "/gate", error: null as string | null, paused: false, asleep: false, recording: false, toggleRecording: vi.fn(), messages: [] as any[], setPaused: vi.fn() }));
 vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ user: { userId: 7, role: "vendor", vendorRole: "office", vendorId: 22 } }) }));
@@ -220,4 +220,13 @@ it("renders the retained conversation when its portal slot first mounts",()=>{
  expect(screen.getByText("Guide this check-in")).toBeTruthy();
  expect(screen.getByText("I can guide you")).toBeTruthy();
  expect(env.toggleRecording).not.toHaveBeenCalled();
+});
+
+it("attaches the dialogue when the authenticated header mounts after the root companion", async () => {
+ const view = render(<><AskVTopPane />{false}</>);
+ expect(screen.queryByTestId("askv-top-conversation")).toBeNull();
+ view.rerender(<><AskVTopPane /><CombinedAskVControl /></>);
+ await waitFor(() => expect(screen.getByTestId("askv-pane").contains(screen.getByTestId("askv-top-conversation"))).toBe(true));
+ fireEvent.click(screen.getByRole("button", {name: "MORE", exact: true}));
+ expect(await screen.findByTestId("shared-assistant-panel")).toBeTruthy();
 });

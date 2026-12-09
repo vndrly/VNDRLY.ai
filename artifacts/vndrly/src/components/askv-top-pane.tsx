@@ -127,7 +127,17 @@ export function AskVCompanion() {
     : sendError || nativeState?.error || (!focused || nativeState?.message !== focusNativeReply.current ? nativeState?.message : undefined) || assistant?.error || voice.error || reply || voice.greeting ||
       (voice.state === "listening" ? c("Listening…", "Escuchando…") : voice.state === "thinking" || assistant?.streaming ? c("Thinking…", "Pensando…") : focused ? c("Say check in to start.", "Di «check in» para empezar.") : c("Ask V about your work.", "Pregunta a V sobre tu trabajo."));
   const [conversationSlot, setConversationSlot] = useState<HTMLElement | null>(null);
-  useLayoutEffect(() => { setConversationSlot(document.getElementById("askv-conversation-slot")); }, []);
+  useLayoutEffect(() => {
+    // Authentication and route loading may mount the header after this root companion.
+    const update = () => {
+      const slot = document.getElementById("askv-conversation-slot");
+      setConversationSlot(previous => previous === slot ? previous : slot);
+    };
+    update();
+    const observer = new MutationObserver(update);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, []);
   const target = mapPanel?.target ?? conversationSlot;
   const visible = mapPanel ? mapPanel.open : Boolean(open || voice.recording || latestReply || latestUser || voice.error);
   return <>
