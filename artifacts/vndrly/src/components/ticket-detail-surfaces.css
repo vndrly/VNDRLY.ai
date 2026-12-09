@@ -30,8 +30,9 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 12px;
 }
+.ticket-detail-surfaces > * { margin-block: 0 !important; }
 .ticket-detail-surfaces [data-slot="card"] {
   background: #19273baf;
   color: #f1f7ff;
@@ -195,8 +196,9 @@
 .ticket-card-stack { gap: 12px; }
 .ticket-detail-surfaces .inline-flex { display: inline-flex; }
 .ticket-detail-surfaces .ticket-status-heading { display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
-.ticket-detail-surfaces .ticket-status-heading > [data-slot="card-title"] { width:auto; }
-.ticket-status-heading .ticket-labor-finalization { margin-left:auto; }
+.ticket-detail-surfaces .ticket-status-heading > [data-slot="card-title"] { display:flex; align-items:center; flex-wrap:nowrap; gap:8px; width:max-content; min-width:max-content; flex:0 0 auto; white-space:nowrap; }
+.ticket-detail-surfaces .ticket-status-heading > [data-slot="card-title"] > svg { align-self:center; }
+.ticket-status-heading .ticket-labor-finalization { flex:0 0 auto; width:max-content; max-width:100%; margin-left:auto; }
 .ticket-detail-surfaces [data-testid="card-site-visit-summary"] [data-slot="card-title"] { width:100%; }
 .ticket-detail-surfaces .ticket-summary-export { margin-left:auto; min-height:32px; padding:5px 10px; font-size:12px; }
 .ticket-detail-surfaces [data-testid="card-site-visit-summary"] [data-slot="card-header"] { padding-bottom:8px; }
