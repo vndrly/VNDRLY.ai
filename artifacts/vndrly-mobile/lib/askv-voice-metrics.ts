@@ -1,6 +1,7 @@
 import { getApiBase } from "@/lib/api";
+import type { VoiceDiagnostic } from "./askv-voice-diagnostics";
 
-type Event = "session_start" | "session_end" | "first_audio" | "turn" | "interruption" | "wake" | "false_wake" | "correction" | "fallback" | "idle";
+type Event = "session_start" | "session_end" | "first_audio" | "turn" | "interruption" | "wake" | "false_wake" | "correction" | "fallback" | "idle" | "error";
 export type AskVMetricReason = "user" | "timeout" | "muted" | "background" | "network" | "permission" | "unavailable" | "interruption" | "empty_turn" | "navigation" | "auth" | "microphone" | "error" | "refresh";
 type MetricSession = { token: string; sessionId: string; conversationId?: number };
 let eventCounter = 0;
@@ -21,7 +22,7 @@ export function readAskVUsage(raw: unknown): Record<string, number> {
   counters.cachedAudioTokens = Math.min(counters.cachedAudioTokens, counters.inputAudioTokens);
   return counters;
 }
-export function recordAskVMetric(session: MetricSession, event: Event, details: { durationMs?: number; reason?: AskVMetricReason; usage?: unknown } = {}) {
+export function recordAskVMetric(session: MetricSession, event: Event, details: { durationMs?: number; reason?: AskVMetricReason; usage?: unknown; diagnostic?: VoiceDiagnostic } = {}) {
   const usage = readAskVUsage(details.usage);
   const durationMs = details.durationMs;
   void fetch(getApiBase() + "/api/assistant/voice/metrics", {
@@ -29,7 +30,7 @@ export function recordAskVMetric(session: MetricSession, event: Event, details: 
     body: JSON.stringify({ sessionId: session.sessionId, conversationId: session.conversationId,
       eventId: "ios-metric-" + Date.now() + "-" + ++eventCounter, event, clientSurface: "ios",
       ...(typeof durationMs === "number" && Number.isFinite(durationMs) ? { durationMs: Math.min(86_400_000, Math.max(0, durationMs)) } : {}),
-      ...(details.reason ? { reason: details.reason } : {}), ...(details.usage ? { usage } : {}),
+      ...(details.reason ? { reason: details.reason } : {}), ...(details.diagnostic ? { diagnostic: details.diagnostic } : {}), ...(details.usage ? { usage } : {}),
     }),
   }).catch(() => undefined);
 }

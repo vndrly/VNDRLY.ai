@@ -1182,7 +1182,7 @@ describe("SDK-backed AskV", () => {
       expect(metrics()).toEqual([expect.objectContaining({ event: "session_end", reason: "refresh" })]);
     } finally { vi.useRealTimers(); }
   });
-  it("waits for V to finish answering before the fresh session, but not past 57 minutes", async () => {
+  it("waits for active audio before refreshing, but not past 57 minutes", async () => {
     vi.useFakeTimers(CLOCK);
     try {
       const { result } = renderHook(useAskVVoiceSession, { wrapper });
@@ -1190,6 +1190,7 @@ describe("SDK-backed AskV", () => {
       await later(49 * 60_000);
       act(() => fake.sessions[0].emit("transport_event", { type: "response.created" }));
       expect(result.current.state).toBe("thinking");
+      act(() => fake.sessions[0].emit("transport_event", { type: "output_audio_buffer.started" }));
       await later(2 * 60_000);
       expect(fake.sessions).toHaveLength(1);
       // She finishes: the move happens at the next check.
@@ -1199,6 +1200,7 @@ describe("SDK-backed AskV", () => {
       // The next session is still answering when its time is up: it moves anyway.
       await later(49 * 60_000);
       act(() => fake.sessions[1].emit("transport_event", { type: "response.created" }));
+      act(() => fake.sessions[1].emit("transport_event", { type: "output_audio_buffer.started" }));
       await later(8 * 60_000 - 3_000);
       expect(fake.sessions).toHaveLength(2);
       await later(3_000);
@@ -1571,4 +1573,87 @@ it("keeps the same voice session across Work Hub pages with cross-portal voice d
  }
  fake.path = "/gate"; rerender(); await flush();
  expect(session.close).toHaveBeenCalled();
+});
+
+describe("push-to-talk failure recovery", () => {
+  it("reconnects a failed request, logs the provider identifiers, and accepts the next tap", async () => {
+    const { result } = renderHook(useAskVVoiceSession, { wrapper });
+    await act(async () => result.current.startConversation());
+    const session = fake.sessions[0];
+    session.options.transport.status = "connected";
+    act(() => session.emit("transport_event", { type: "input_audio_buffer.speech_stopped", item_id: "failed-input" }));
+    act(() => result.current.finishUtterance());
+    expect(result.current.finishingUtterance).toBe(true);
+    act(() => session.emit("error", { type: "error", error: { type: "error", error: {
+      type: "server_error", code: "server_error", event_id: "evt_failed", message: "private transcript token=secret",
+    } } }));
+    await flush(); await flush();
+    expect(session.close).toHaveBeenCalledOnce();
+    expect(fake.sessions).toHaveLength(2);
+    expect(result.current.finishingUtterance).toBe(false);
+    expect(result.current.state).toBe("listening");
+    expect(metrics()).toContainEqual(expect.objectContaining({ event: "error", diagnostic: {
+      code: "server_error", type: "server_error", eventId: "evt_failed", transportState: "connected", phase: "sdk",
+    } }));
+    expect(JSON.stringify(metrics())).not.toMatch(/private transcript|token=secret/);
+    await act(async () => result.current.toggleRecording());
+    expect(result.current.recording).toBe(true);
+    expect(fake.sessions[1].options.transport.mute).toHaveBeenLastCalledWith(false);
+    act(() => session.emit("transport_event", { type: "conversation.item.input_audio_transcription.completed", item_id: "failed-input", transcript: "Confirm." }));
+    await flush();
+    expect(fake.typedSend).not.toHaveBeenCalled();
+  });
+  it("recovers a failed response even when no SDK error event arrives", async () => {
+    const { result } = renderHook(useAskVVoiceSession, { wrapper });
+    await act(async () => result.current.startConversation());
+    const session = fake.sessions[0];
+    act(() => session.emit("transport_event", { type: "response.created" }));
+    expect(result.current.state).toBe("thinking");
+    act(() => session.emit("transport_event", { type: "response.done", response: {
+      status: "failed", status_details: { error: { code: "rate_limit_exceeded", type: "rate_limit_error" } },
+    } }));
+    await flush(); await flush();
+    expect(session.close).toHaveBeenCalledOnce();
+    expect(result.current.state).toBe("listening");
+    expect(metrics()).toContainEqual(expect.objectContaining({ event: "error", diagnostic: expect.objectContaining({
+      code: "rate_limit_exceeded", phase: "response",
+    }) }));
+    expect(fake.typedSend).not.toHaveBeenCalled();
+  });
+  it("unlocks a completed response that produced no audio", async () => {
+    const { result } = renderHook(useAskVVoiceSession, { wrapper });
+    await act(async () => result.current.startConversation());
+    act(() => fake.sessions[0].emit("transport_event", { type: "response.created" }));
+    expect(result.current.state).toBe("thinking");
+    act(() => fake.sessions[0].emit("transport_event", { type: "response.done", response: { status: "completed" } }));
+    expect(result.current.state).toBe("listening");
+    expect(fake.sessions[0].close).not.toHaveBeenCalled();
+  });
+  it("bounds thinking when the service never sends completion and never replays the request", async () => {
+    vi.useFakeTimers(CLOCK);
+    try {
+      const { result } = renderHook(useAskVVoiceSession, { wrapper });
+      await act(async () => result.current.startConversation());
+      const session = fake.sessions[0];
+      act(() => session.emit("transport_event", { type: "response.created" }));
+      await later(60_000);
+      expect(session.close).toHaveBeenCalledOnce();
+      expect(result.current.state).toBe("listening");
+      expect(result.current.finishingUtterance).toBe(false);
+      expect(metrics()).toContainEqual(expect.objectContaining({ event: "error", diagnostic: expect.objectContaining({
+        code: "voice_completion_timeout", phase: "response_timeout",
+      }) }));
+      expect(fake.typedSend).not.toHaveBeenCalled();
+    } finally { vi.useRealTimers(); }
+  });
+  it("allows stop-and-send while speech detection has already entered thinking", async () => {
+    fake.path = "/gate";
+    const view = render(<AskVVoiceProvider><GateHeaderActions count={0} voiceOnly /></AskVVoiceProvider>);
+    fireEvent.click(view.getByTestId("gate-header-askv")); await flush(); await flush();
+    const session = fake.sessions[0];
+    act(() => session.emit("transport_event", { type: "input_audio_buffer.speech_stopped", item_id: "spoken" }));
+    fireEvent.click(view.getByTestId("gate-header-askv")); await flush();
+    expect(session.options.transport.mute).toHaveBeenLastCalledWith(true);
+    expect(session.close).not.toHaveBeenCalled();
+  });
 });

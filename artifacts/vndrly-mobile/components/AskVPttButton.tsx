@@ -10,7 +10,8 @@ import { useBrand } from "@/hooks/use-brand";
 /** Every surface operates the same capture and conversation. */
 export default function AskVPttButton({ logo = false, layout = "adjacent", testID = "askv-ptt" }: { logo?: boolean; layout?: "adjacent" | "spread"; testID?: string }) {
   const voice = useAskVVoiceSession(), brand = useBrand();
-  const disabled = voice.finishingUtterance || voice.state === "connecting" || voice.state === "thinking";
+  // Recording must remain stoppable after VAD enters thinking.
+  const disabled = !voice.recording && (voice.finishingUtterance || voice.state === "connecting" || voice.state === "thinking");
   const label = voice.recording ? "Stop and send to V" : "Tap to speak to V";
   const press = () => { void voice.toggleRecording(); };
   const button = <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label}

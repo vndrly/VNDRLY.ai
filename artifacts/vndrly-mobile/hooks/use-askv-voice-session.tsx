@@ -26,7 +26,8 @@ import { nativeUuid } from "@/lib/native-uuid";
 import { speakAskV, stopAskVSpeech } from "@/lib/askv-speech";
 import { configureAskVAudioSession, releaseAskVAudioSession, subscribeAskVAudioInterruption } from "@/lib/askv-audio-session";
 import { recordAskVMetric, type AskVMetricReason } from "@/lib/askv-voice-metrics";
-import { askVWake, checkInProgress, isAskVPause, isGateSaveNow, gateEntryStarted, voiceErrorEndsSession, plainGateError, plainGateFailure, gateChoiceQuestion, matchGateChoice, chooseGateVoiceGate, createVoiceRetryLadder, createVoiceLinkPulse, voiceRefreshDue, VOICE_PULSE_MS } from "@workspace/gate-booth";
+import { voiceDiagnostic, isVoiceCleanupError } from "@/lib/askv-voice-diagnostics";
+import { askVWake, checkInProgress, isAskVPause, isGateSaveNow, gateEntryStarted, plainGateError, plainGateFailure, gateChoiceQuestion, matchGateChoice, chooseGateVoiceGate, createVoiceRetryLadder, createVoiceLinkPulse, voiceRefreshDue, VOICE_PULSE_MS } from "@workspace/gate-booth";
 import { preparedShiftNoteMatchesDraft, reviseShiftNote, shiftNoteDecision, shiftNoteFromCommand } from "@/lib/askv-shift-note-draft";
 
 type Assistant = ReturnType<typeof useAssistant>;
@@ -390,7 +391,7 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
       }
     });
     live.delegating = queued.catch(error => {
-      if (valid(live)) setError(plainGateError(error, "askv.voiceFailed"));
+      if (valid(live)) { setError(plainGateError(error, "askv.voiceFailed")); setFinishingUtterance(false); writeState(live, "listening"); }
     });
     return live.delegating;
   }
@@ -911,13 +912,14 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
         live.finishCapture = () => {
           if (!valid(live) || live.manualCommit) return;
           // VAD already committed this turn: wait for those exact final words.
-          if (live.transcriptWaits?.size) { setFinishingUtterance(true); writeState(live, "thinking"); return; }
+          if (live.transcriptWaits?.size) { transport.mute(true); setFinishingUtterance(true); writeState(live, "thinking"); return; }
           setFinishingUtterance(true); writeState(live, "thinking");
           const eventId = nativeUuid();
           const timer = setTimeout(() => {
             if (!valid(live)) return;
             // If the server never acknowledges which item was committed, close this
             // connection so a late approval cannot arrive after the user retries.
+            reportVoiceFailure({ code: "manual_capture_timeout", type: "TimeoutError" }, "capture");
             liveRef.current = null;
             closeLive(live, "error");
             setFinishingUtterance(false);
@@ -926,11 +928,34 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
           }, VOICE_TURN_LIMIT_MS);
           live.manualCommit = { eventId, timer, targetItemId: live.inputItemId, priorItems: new Set(live.committedItems) };
           try { transport.mute(true); transport.sendEvent({ type: "input_audio_buffer.commit", event_id: eventId }); }
-          catch { settleManual(); setError("I couldn't finish that recording. Please say it again."); writeState(live, "listening"); }
+          catch (cause) { reportVoiceFailure(cause, "capture"); settleManual(); setError("I couldn't finish that recording. Please say it again."); writeState(live, "listening"); }
+        };
+        const reportVoiceFailure = (failure: unknown, phase: string) => {
+          if (!valid(live)) return;
+          const diagnostic = voiceDiagnostic(failure, transport.status, phase);
+          if (live.token) recordAskVMetric({ token: live.token, sessionId: live.id }, "error", { reason: "error", diagnostic });
+          return diagnostic;
+        };
+        const failVoiceRequest = (failure: unknown, phase: string) => {
+          const diagnostic = reportVoiceFailure(failure, phase);
+          if (!diagnostic || isVoiceCleanupError(diagnostic.code)) return;
+          // Reject late approvals, preserve the check-in, and never replay a save.
+          recordingRef.current = false; setRecording(false);
+          recover(live, "error", "The voice request failed. Tap V to try again.");
         };
         sdk.on("transport_event", event => {
           if (!valid(live)) return;
           transcriptCleanup.observe(event);
+          if (event.type === "response.done") {
+            const response = event.response as { status?: string; status_details?: { error?: unknown } };
+            if (response?.status === "failed" || response?.status === "incomplete") {
+              failVoiceRequest(response.status_details?.error ?? { code: "response_" + response.status, type: "response_error" }, "response");
+              return;
+            }
+            if (!live.delegateActive && !live.confirming && !live.checkoutRunning && !live.manualCommit && !live.transcriptWaits?.size) {
+              writeState(live, "listening");
+            }
+          }
           if (event.type === "input_audio_buffer.speech_started" && typeof event.item_id === "string") live.inputItemId = event.item_id;
           if (event.type === "input_audio_buffer.committed" && typeof event.item_id === "string") {
             const pending = live.manualCommit;
@@ -938,6 +963,7 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
             (live.committedItems ??= new Set()).add(event.item_id);
           }
           if (event.type === "error" && "error" in event && event.error?.code === "input_audio_buffer_commit_empty" && live.manualCommit && (!event.error.event_id || event.error.event_id === live.manualCommit.eventId)) {
+            reportVoiceFailure(event, "capture");
             settleManual();
             setError("No speech was recorded. Please say it again.");
             writeState(live, "listening");
@@ -960,6 +986,7 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
             waits.set(itemId, setTimeout(() => {
               waits.delete(itemId);
               // Once asked to repeat, this turn can no longer approve or mutate anything.
+              reportVoiceFailure({ code: "final_transcript_timeout", type: "TimeoutError" }, "transcription");
               live.audioTurns.set(itemId, true);
               transcriptionFailed();
             }, VOICE_TURN_LIMIT_MS));
@@ -973,7 +1000,7 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
             // Some transports omit the item id on speech_stopped.
             clearTimeout(live.transcriptWaits?.get("pending"));
             live.transcriptWaits?.delete("pending");
-            if (event.type.endsWith(".failed")) { live.audioTurns.set(itemId, true); transcriptionFailed(); }
+            if (event.type.endsWith(".failed")) { reportVoiceFailure(event, "transcription"); live.audioTurns.set(itemId, true); transcriptionFailed(); }
             else setError(null);
           }
           if (event.type === "conversation.item.input_audio_transcription.delta" && typeof event.item_id === "string" && typeof event.delta === "string" && isGateVoicePage(applicationContext().path)) {
@@ -1064,7 +1091,7 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
         sdk.on("agent_tool_start", (_ctx, _agent, currentTool) => { if (valid(live)) setActiveTool(currentTool.name); });
         sdk.on("agent_tool_end", () => { if (valid(live)) setActiveTool(null); });
         // A refused request (a cancel that came too late) is reported as an error while the link stays up; it is not a drop.
-        sdk.on("error", failure => { if (voiceErrorEndsSession(failure, live.ready && transport.status === "connected")) recover(live, "error"); });
+        sdk.on("error", failure => failVoiceRequest(failure, "sdk"));
         transport.on("connection_change", status => { if (status === "disconnected" && live.ready) recover(live, "network", "The voice connection ended. Tap AskV to retry."); });
         await sdk.connect({ apiKey: config.clientSecret }); check();
         live.ready = true; live.readyAt = Date.now(); setState("listening");
@@ -1120,6 +1147,22 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
     return starting;
   }, [closeLive, stop]);
   const startRef = useRef(startConversation); startRef.current = startConversation;
+  // Missing completion events must not disable push-to-talk forever.
+  useEffect(() => {
+    if (state !== "thinking" && !finishingUtterance) return;
+    const live = liveRef.current;
+    // Capture and transcript waits already own bounded timers and reject late words.
+    if (!live || live.manualCommit || live.transcriptWaits?.size) return;
+    const timer = setTimeout(() => {
+      if (!valid(live) || interrupted.current || live.delegateActive || live.confirming || live.checkoutRunning || busy.current.activeTool) return;
+      if (live.token) recordAskVMetric({ token: live.token, sessionId: live.id }, "error", {
+        reason: "timeout", diagnostic: voiceDiagnostic({ code: "voice_completion_timeout", type: "TimeoutError" }, "unknown", "response_timeout"),
+      });
+      recordingRef.current = false; setRecording(false);
+      recover(live, "timeout", "The voice request did not finish. Tap V to try again.");
+    }, VOICE_TURN_LIMIT_MS);
+    return () => clearTimeout(timer);
+  }, [state, finishingUtterance]);
   const refreshContextRef = useRef(() => {});
   refreshContextRef.current = () => {
     const live = liveRef.current;

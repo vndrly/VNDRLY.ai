@@ -15,6 +15,7 @@ export const VOICE_METRIC_EVENTS = [
   "correction",
   "fallback",
   "idle",
+  "error",
 ] as const;
 const REASONS = [
   "user",
@@ -51,6 +52,7 @@ export type VoiceMetric = {
   durationMs?: number;
   reason?: string;
   usage?: VoiceUsage;
+  diagnostic?: { code: string; type: string; eventId?: string; transportState: string; phase: string };
 };
 const identifier = (value: unknown): value is string =>
   typeof value === "string" && /^[a-zA-Z0-9_.:-]{1,160}$/.test(value);
@@ -70,6 +72,7 @@ export function parseVoiceMetric(value: unknown): VoiceMetric | null {
           "durationMs",
           "reason",
           "usage",
+          "diagnostic",
         ].includes(key),
     )
   )
@@ -97,6 +100,15 @@ export function parseVoiceMetric(value: unknown): VoiceMetric | null {
     return null;
   if (value.reason !== undefined && !REASONS.includes(String(value.reason)))
     return null;
+  if (value.diagnostic !== undefined) {
+    const diagnostic = value.diagnostic;
+    if (value.event !== "error" || !object(diagnostic)
+      || Object.keys(diagnostic).some(key => !["code", "type", "eventId", "transportState", "phase"].includes(key))
+      || !identifier(diagnostic.code) || !identifier(diagnostic.type)
+      || (diagnostic.eventId !== undefined && !identifier(diagnostic.eventId))
+      || !["connected", "connecting", "disconnected", "disconnecting", "unknown"].includes(String(diagnostic.transportState))
+      || !["sdk", "response", "transcription", "capture", "response_timeout"].includes(String(diagnostic.phase))) return null;
+  }
   if (value.usage !== undefined) {
     const usage = value.usage;
     if (
@@ -178,6 +190,7 @@ export async function recordVoiceMetric(
       : {}),
     ...(metric.reason ? { reason: metric.reason } : {}),
     ...(metric.usage ? { usage: metric.usage } : {}),
+    ...(metric.diagnostic ? { diagnostic: metric.diagnostic } : {}),
     estimatedCostUsd,
   };
   const duplicate = await db.transaction(async (tx) => {

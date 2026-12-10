@@ -58,3 +58,16 @@ describe("privacy-limited voice metrics", () => {
     expect(allowVoiceMetric(900, 61_001)).toBe(true);
   });
 });
+
+it("accepts bounded provider error diagnostics and rejects prose or unexpected fields", () => {
+  const diagnostic = { code: "rate_limit_exceeded", type: "server_error", eventId: "evt_123", transportState: "connected", phase: "sdk" };
+  expect(parseVoiceMetric({ ...metric, event: "error", diagnostic })).toMatchObject({ event: "error", diagnostic });
+  expect(parseVoiceMetric({ ...metric, diagnostic })).toBeNull();
+  for (const invalid of [
+    { ...diagnostic, message: "private speech" },
+    { ...diagnostic, code: "Bearer secret token" },
+    { ...diagnostic, code: "a".repeat(161) },
+    { ...diagnostic, phase: "arbitrary" },
+    { ...diagnostic, transportState: "user said something" },
+  ]) expect(parseVoiceMetric({ ...metric, event: "error", diagnostic: invalid })).toBeNull();
+});
