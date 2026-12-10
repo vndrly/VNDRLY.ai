@@ -22,7 +22,7 @@ $arguments = @('/nologo','/target:winexe','/platform:x64',"/out:$(Join-Path $out
     "/lib:$(Join-Path $framework 'WPF')", "/win32manifest:$(Join-Path $source 'GlassWidget.manifest')",
     "/win32icon:$(Join-Path $source 'V-WIN.ico')")
 foreach ($reference in $references) { $arguments += "/reference:$reference" }
-foreach ($resource in @('AskV_Colorize.png','GlassWindow.xaml','VndrlySphereMask.png','VndrlyLogo.png','WorkspaceControls.js')) {
+foreach ($resource in @('AskV_Colorize.png','GlassWindow.xaml','VndrlySphereMask.png','VndrlyLogo.png','WorkspaceControls.js','TicketVisitMap.html')) {
     $arguments += "/resource:$(Join-Path $source $resource),$resource"
 }
 # Reuse the exact VNDRLY mobile defaults; embed them so installed alerts work offline.
