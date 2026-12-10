@@ -23,7 +23,12 @@ try {
   New-Item -ItemType Directory -Force windows/Bundle | Out-Null
   & corepack pnpm run bundle:windows
   if($LASTEXITCODE -ne 0){throw 'Admin JavaScript bundle failed.'}
-  & $msbuild windows/VWinAdmin.sln /restore /m:2 "/p:Configuration=$Configuration" /p:Platform=x64 /p:Bundle=true /p:AppxPackage=false /p:WindowsPackageType=None /p:WindowsAppSDKSelfContained=true "/p:WindowsTargetPlatformVersion=$windowsSdkVersion"
+  # MSBuild's npx fallback can resolve pnpm shims relative to the wrong directory.
+  $cliPackage=& node -p "require.resolve('@react-native-community/cli/package.json')"
+  if($LASTEXITCODE -ne 0){throw 'Installed React Native CLI could not be resolved.'}
+  $cliEntry=Join-Path (Split-Path $cliPackage -Parent) 'build/bin.js'
+  if(-not (Test-Path -LiteralPath $cliEntry)){throw 'Installed React Native CLI entry point is missing.'}
+  & $msbuild windows/VWinAdmin.sln /restore /m:2 "/p:Configuration=$Configuration" /p:Platform=x64 /p:Bundle=true /p:AppxPackage=false /p:WindowsPackageType=None /p:WindowsAppSDKSelfContained=true "/p:WindowsTargetPlatformVersion=$windowsSdkVersion" "/p:BundleCommandWorkingDir=$appRoot" "/p:BundleCliCommand=node %22$cliEntry%22 bundle"
   if($LASTEXITCODE -ne 0){throw 'React Native Windows Admin build failed.'}
   if(-not $OutputDirectory){$OutputDirectory=Join-Path $appRoot 'dist'}
   $built=Get-ChildItem windows -Filter VWinAdminNative.dll -Recurse -File | Where-Object {$_.FullName -notmatch '\\obj\\'} | Sort-Object LastWriteTime -Descending | Select-Object -First 1
