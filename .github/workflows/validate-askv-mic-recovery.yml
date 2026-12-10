@@ -1,0 +1,36 @@
+name: Validate Ask V mic recovery
+on:
+  push:
+    branches: [ci/askv-mic-validation-20261210]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      NODE_OPTIONS: --max-old-space-size=6144
+      VNDRLY_LOAD_ENV_LOCAL: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: e18ac5a88f6c7aa830d59fb9c07938b8f634dcf2
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build shared types
+        run: pnpm run typecheck:libs
+      - name: Typecheck iOS app
+        run: pnpm --filter @workspace/vndrly-mobile run typecheck
+      - name: Typecheck API
+        run: pnpm --filter @workspace/api-server run typecheck
+      - name: Test voice session recovery and diagnostics
+        run: pnpm --filter @workspace/vndrly-mobile exec vitest run hooks/askv-sdk-session.test.tsx lib/__tests__/askv-voice-metrics.test.ts lib/__tests__/askv-voice-diagnostics.test.ts --maxWorkers=2
+      - name: Test error ingestion and server logging
+        run: pnpm --filter @workspace/api-server exec vitest run src/assistant/voice-metrics.test.ts src/assistant/voice-metrics-diagnostics.test.ts --maxWorkers=2
