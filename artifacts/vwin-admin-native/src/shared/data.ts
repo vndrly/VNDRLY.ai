@@ -33,13 +33,14 @@ function publish(cacheKey:string,data:unknown,persist:boolean){
  listeners.get(cacheKey)?.forEach(listener=>listener(data));
 }
 
-export function useRemote<T>(key:string,loader:()=>Promise<T>,options?:{persist?:boolean}){
- const {contextKey}=useAdmin(),load=useRef(loader),persist=options?.persist===true;load.current=loader;
+export function useRemote<T>(key:string,loader:()=>Promise<T>,options?:{persist?:boolean;enabled?:boolean}){
+ const {contextKey}=useAdmin(),load=useRef(loader),persist=options?.persist!==false,enabled=options?.enabled!==false;load.current=loader;
  const cacheKey=`${contextKey}\0${key}`;
  const version=useRef(0),mounted=useRef(true);
  const reload=useCallback(async()=>{
+  if(!enabled)return;
   const request=++version.current;
-  setState(current=>({...current,loading:true,error:null,errorStatus:null}));
+  setState(current=>({...current,loading:current.data===undefined,error:null,errorStatus:null}));
   const flightId=++flightSerial;
   const flight=load.current();
   flightMarks.set(cacheKey,flightId);
@@ -56,8 +57,8 @@ export function useRemote<T>(key:string,loader:()=>Promise<T>,options?:{persist?
    const status=error instanceof AdminRequestError?error.status:null;
    if(mounted.current&&request===version.current)setState(current=>({...current,data:status===401||status===403?undefined:current.data,loading:false,error:readableError(error),errorStatus:status}));
   }
- },[cacheKey,persist]);
- const [state,setState]=useState<{data:T|undefined;loading:boolean;error:string|null;errorStatus:number|null}>(()=>({data:remoteCache.get(cacheKey) as T|undefined,loading:true,error:null,errorStatus:null}));
+ },[cacheKey,persist,enabled]);
+ const [state,setState]=useState<{data:T|undefined;loading:boolean;error:string|null;errorStatus:number|null}>(()=>{const data=remoteCache.get(cacheKey) as T|undefined;return {data,loading:enabled&&data===undefined,error:null,errorStatus:null};});
  useEffect(()=>{
   const listener=(data:unknown)=>{if(mounted.current)setState(current=>({...current,data:data as T,loading:false,error:null,errorStatus:null}));};
   let bucket=listeners.get(cacheKey);
@@ -69,17 +70,18 @@ export function useRemote<T>(key:string,loader:()=>Promise<T>,options?:{persist?
   mounted.current=true;
   const cached=remoteCache.get(cacheKey) as T|undefined;
   const seen=stamps.get(cacheKey)??0;
-  setState({data:cached,loading:true,error:null,errorStatus:null});
+  setState({data:cached,loading:enabled&&cached===undefined,error:null,errorStatus:null});
   let cancel=false;
   if(cached===undefined&&persist)void secureStore.get(storageKey(cacheKey)).then(raw=>{
    if(cancel||!raw||(stamps.get(cacheKey)??0)!==seen||remoteCache.has(cacheKey))return;
-   try{const data=JSON.parse(raw) as T;if(mounted.current)setState(current=>current.data!==undefined?current:{...current,data});}catch{/* ignore a damaged cache entry */}
+   try{const data=JSON.parse(raw) as T;remoteCache.set(cacheKey,data);if(mounted.current)setState(current=>current.data!==undefined?current:{...current,data,loading:false});}catch{/* ignore a damaged cache entry */}
   }).catch(()=>{});
+  if(!enabled)return()=>{cancel=true;mounted.current=false;version.current++;};
   const existing=flights.get(cacheKey);
   if(existing)void existing.then(data=>{if(!cancel&&mounted.current&&(stamps.get(cacheKey)??0)===seen)setState({data:data as T,loading:false,error:null,errorStatus:null});},error=>{if(!cancel&&mounted.current&&(stamps.get(cacheKey)??0)===seen)setState(current=>({...current,loading:false,error:readableError(error),errorStatus:error instanceof AdminRequestError?error.status:null}));});
   else void reload();
   return()=>{cancel=true;mounted.current=false;version.current++;};
- },[reload,cacheKey,persist]);
+ },[reload,cacheKey,persist,enabled]);
  return {...state,reload};
 }
 

@@ -1,7 +1,7 @@
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
 import DismissibleModal from "@/components/DismissibleModal";
 import { useGateConnection } from "@/hooks/use-gate-connection";
-import React, { lazy, Suspense, useState, useEffect } from "react";
+import React, { lazy, Suspense, useCallback, useState, useEffect } from "react";
 import {
   ScrollView,
   Platform,
@@ -48,10 +48,10 @@ export default function GateAppShell({
   const [notificationsOpen,setNotificationsOpen]=useState(false);
   const [mapFullscreen, setMapFullscreen] = useState(false);
   const [mapFullscreenBare, setMapFullscreenBare] = useState(false);
-  const changeMapFullscreen = (expanded: boolean, bare = false) => {
+  const changeMapFullscreen = useCallback((expanded: boolean, bare = false) => {
     setMapFullscreen(expanded);
     setMapFullscreenBare(expanded && bare);
-  };
+  }, []);
   const [fullscreenAskVOpen, setFullscreenAskVOpen] = useState(false);
   const askVPath = nativeAskVContextPath(path);
   const fullscreenGateMap = askVPath === "/mobile/gate-map" || askVPath === "/mobile/gate/map";

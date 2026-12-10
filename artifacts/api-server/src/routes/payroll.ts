@@ -42,8 +42,10 @@ router.put("/payroll/vendors/:vendorId/employees/:employeeId/profile", requireSe
   const [existing] = await db.select({ data: workHubFinanceRecordsTable.data }).from(workHubFinanceRecordsTable).where(and(eq(workHubFinanceRecordsTable.orgType, "vendor"), eq(workHubFinanceRecordsTable.orgId, vendorId), eq(workHubFinanceRecordsTable.kind, "payroll_profile"), eq(workHubFinanceRecordsTable.recordKey, String(employeeId))));
   const directDeposit = resolveDirectDeposit(req.body?.directDeposit, storedDeposit(existing?.data));
   if (!payBasis || payRate === null || withholding === null || !documents.success || new Set(documents.data.map((file) => file.kind)).size !== documents.data.length || directDeposit === "invalid") { res.status(400).json({ error: directDeposit === "invalid" ? "Enter the account holder, a valid routing number, and the account number" : "Pay rate and withholding must be dollar amounts" }); return; }
+  const createdBy = session?.userId;
+  if (createdBy == null) { res.status(401).json({ error: "Sign in required" }); return; }
   const data = { payBasis, payRate, hourlyWage: payRate, withholding, documents: documents.data, directDeposit };
-  await db.insert(workHubFinanceRecordsTable).values({ orgType: "vendor", orgId: vendorId, kind: "payroll_profile", recordKey: String(employeeId), data, createdBy: session!.userId }).onConflictDoUpdate({ target: [workHubFinanceRecordsTable.orgType, workHubFinanceRecordsTable.orgId, workHubFinanceRecordsTable.kind, workHubFinanceRecordsTable.recordKey], set: { data, updatedAt: new Date() } });
+  await db.insert(workHubFinanceRecordsTable).values({ orgType: "vendor", orgId: vendorId, kind: "payroll_profile", recordKey: String(employeeId), data, createdBy }).onConflictDoUpdate({ target: [workHubFinanceRecordsTable.orgType, workHubFinanceRecordsTable.orgId, workHubFinanceRecordsTable.kind, workHubFinanceRecordsTable.recordKey], set: { data, updatedAt: new Date() } });
   res.json({ ...profileView(data), history: await payrollHistory(vendorId, employeeId) });
 });
 router.get("/payroll/vendors/:vendorId/employees/:employeeId/documents/:kind", requireSession, async (req, res) => {
@@ -79,9 +81,11 @@ router.put("/payroll/vendors/:vendorId/direct-deposit", requireSession, async (r
   const [existing] = await db.select({ data: workHubFinanceRecordsTable.data }).from(workHubFinanceRecordsTable).where(and(eq(workHubFinanceRecordsTable.orgType, "vendor"), eq(workHubFinanceRecordsTable.orgId, vendorId), eq(workHubFinanceRecordsTable.kind, "payroll_ach_company"), eq(workHubFinanceRecordsTable.recordKey, "originator")));
   const company = resolveCompany(req.body, storedDeposit(existing?.data));
   if (!company) { res.status(400).json({ error: "Enter the company name, EIN, bank name, a valid routing number, and the funding account" }); return; }
+  const createdBy = session?.userId;
+  if (createdBy == null) { res.status(401).json({ error: "Sign in required" }); return; }
   const prior = (existing?.data ?? {}) as { status?: string; lastTestAt?: string };
   const data = { ...company, status: prior.status === "tested" ? "tested" : "saved", lastTestAt: prior.lastTestAt ?? null };
-  await db.insert(workHubFinanceRecordsTable).values({ orgType: "vendor", orgId: vendorId, kind: "payroll_ach_company", recordKey: "originator", data, createdBy: session!.userId }).onConflictDoUpdate({ target: [workHubFinanceRecordsTable.orgType, workHubFinanceRecordsTable.orgId, workHubFinanceRecordsTable.kind, workHubFinanceRecordsTable.recordKey], set: { data, updatedAt: new Date() } });
+  await db.insert(workHubFinanceRecordsTable).values({ orgType: "vendor", orgId: vendorId, kind: "payroll_ach_company", recordKey: "originator", data, createdBy }).onConflictDoUpdate({ target: [workHubFinanceRecordsTable.orgType, workHubFinanceRecordsTable.orgId, workHubFinanceRecordsTable.kind, workHubFinanceRecordsTable.recordKey], set: { data, updatedAt: new Date() } });
   res.json(publicCompany(data));
 });
 router.post("/payroll/vendors/:vendorId/direct-deposit/test", requireSession, async (req, res) => {
@@ -143,7 +147,9 @@ router.post("/payroll/vendors/:vendorId/:action", requireSession, async (req, re
     const deductionCents = employees.reduce((sum, employee) => sum + (employee.deductionCents ?? 0), 0);
     const data = { status: "submitted", periodStart: parsed.data.from, periodEnd: parsed.data.to, currency: "USD", grossCents, deductionCents, netCents: grossCents - deductionCents, employees, fingerprint: draft.fingerprint, submittedAt: new Date().toISOString() };
     const session = getSessionFromRequest(req);
-    await db.insert(workHubFinanceRecordsTable).values({ orgType: "vendor", orgId: vendorId, kind: "payroll_run", recordKey: `${parsed.data.from}:${parsed.data.to}`, data, createdBy: session!.userId }).onConflictDoUpdate({ target: [workHubFinanceRecordsTable.orgType, workHubFinanceRecordsTable.orgId, workHubFinanceRecordsTable.kind, workHubFinanceRecordsTable.recordKey], set: { data, updatedAt: new Date() } });
+    const createdBy = session?.userId;
+    if (createdBy == null) { res.status(401).json({ error: "Sign in required" }); return; }
+    await db.insert(workHubFinanceRecordsTable).values({ orgType: "vendor", orgId: vendorId, kind: "payroll_run", recordKey: `${parsed.data.from}:${parsed.data.to}`, data, createdBy }).onConflictDoUpdate({ target: [workHubFinanceRecordsTable.orgType, workHubFinanceRecordsTable.orgId, workHubFinanceRecordsTable.kind, workHubFinanceRecordsTable.recordKey], set: { data, updatedAt: new Date() } });
     res.json({ ...draft, payrollRun: data });
     return;
   }

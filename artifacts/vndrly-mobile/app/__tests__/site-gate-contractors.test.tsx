@@ -10,6 +10,7 @@ vi.mock("@/hooks/useColors", () => ({ useColors: () => ({ foreground: "black", m
 vi.mock("@/lib/api", () => ({ apiFetch: state.fetch }));
 vi.mock("@/components/InPageHeader", () => ({ default: () => null }));
 vi.mock("react-native", () => ({
+  Platform: { OS: "ios" },
   Alert: { alert: state.alert }, ActivityIndicator: () => null, RefreshControl: () => null,
   ScrollView: ({ children }: any) => <div>{children}</div>, View: ({ children }: any) => <div>{children}</div>, Text: ({ children }: any) => <span>{children}</span>,
   Switch: ({ value, disabled, onValueChange, accessibilityLabel }: any) => <input type="checkbox" aria-label={accessibilityLabel} checked={value} disabled={disabled} onChange={e => onValueChange(e.target.checked)} />,

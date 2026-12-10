@@ -395,28 +395,6 @@
     "none": "No hay dispositivos conectados en este momento.",
     "clearLearning": "Borrar el orden aprendido de dispositivos"
   },
-  "workHubExports": {
-    "title": "Exportar sus registros autorizados",
-    "description": "Cree una exportación privada completa del contexto actual de su empresa. Elija cuándo vence el acceso a la descarga terminada.",
-    "dataset": "Conjunto de datos de exportación",
-    "format": "Formato de exportación",
-    "expiry": "Vencimiento de la exportación",
-    "tasks": "Tareas",
-    "calendar": "Calendario",
-    "channels": "Directorio de canales",
-    "create": "Crear exportación",
-    "download": "Descargar exportación",
-    "accessChanged": "Su acceso cambió. Cree una nueva exportación después de que se restablezca el acceso.",
-    "failedHelp": "No se pudo completar la exportación. Cree una nueva exportación o reduzca su alcance.",
-    "expiredHelp": "Esta exportación ya no está disponible. Cree una nueva exportación si aún la necesita.",
-    "status": {
-      "pending": "En cola",
-      "running": "Preparando",
-      "completed": "Lista",
-      "failed": "Falló",
-      "expired": "Vencida"
-    }
-  },
   "gateReport": {
     "title": "Informe del registro de acceso",
     "from": "Desde",

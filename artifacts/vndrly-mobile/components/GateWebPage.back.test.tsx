@@ -14,7 +14,7 @@ vi.mock("expo-router", () => ({ router: { canGoBack: () => mocks.canGoBack, repl
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ i18n: { language: "en" } }) }));
 vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ user: mocks.user, activeMembershipId: 1 }) }));
 vi.mock("@/lib/api", () => ({ getApiBase: () => "https://example.test" }));
-vi.mock("@/lib/auth", () => ({ getToken: async () => "synthetic-test-token" }));
+vi.mock("@/lib/auth", () => ({ getToken: async () => "synthetic-test-token", getCachedToken: () => "synthetic-test-token" }));
 vi.mock("./gate/GateHeaderActions", () => ({ useGateHeaderActions: () => mocks.header ? { update: mocks.update, register: mocks.register } : undefined }));
 vi.mock("./GateOfflineLog", () => ({ default: () => null }));
 vi.mock("./GateSiteGateSelect", () => ({ default: (props: any) => <button data-testid="native-gate-log-select" data-site={props.siteId} data-gate={props.gate?.id} data-gates={props.gateOptions?.length} onClick={() => props.onChange?.(2,"gate-2")} /> }));

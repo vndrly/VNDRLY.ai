@@ -252,8 +252,6 @@
     "queryPlaceholder": "Buscar registros autorizados",
     "fromLabel": "Desde la fecha",
     "throughLabel": "Hasta la fecha",
-    "fromPlaceholder": "Desde: AAAA-MM-DD",
-    "throughPlaceholder": "Hasta: AAAA-MM-DD",
     "contentType": "Tipo de contenido",
     "search": "Buscar",
     "minimumQuery": "Ingrese al menos dos caracteres.",

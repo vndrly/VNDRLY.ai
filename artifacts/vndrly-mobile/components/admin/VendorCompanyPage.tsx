@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { Image, Linking, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
+import { useAdminQuery as useQuery } from "@/lib/admin-query";
 import { Feather } from "@expo/vector-icons";
 import AskVPttButton from "@/components/AskVPttButton";
 import DismissibleModal from "@/components/DismissibleModal";
@@ -127,19 +128,18 @@ export default function VendorCompanyPage() {
         <Text accessibilityRole="header" numberOfLines={1} style={title}>{vendor?.name ?? "Company"}</Text>
         <AskVPttButton logo testID="vendor-company-askv" />
       </View>
-      {!vendorId ? <Text style={muted}>Choose a vendor company to open this page.</Text> : null}
-      {query.isError ? <Text style={muted}>Could not load this company.</Text> : null}
-      {vendor ? <CompanyBody vendor={vendor} primary={primary} isAdmin={user?.role === "admin"} /> : null}
+      {!vendorId ? <Text style={muted}>Choose a vendor company to open this page.</Text> : <CompanyBody vendorId={vendorId} vendor={vendor} primary={primary} isAdmin={user?.role === "admin"} />}
+      {query.isError && !vendor ? <Text style={muted}>Could not load this company.</Text> : null}
     </ScrollView>
   );
 }
 
-function CompanyBody({ vendor, primary, isAdmin }: { vendor: Vendor; primary: string; isAdmin: boolean }) {
+function CompanyBody({ vendorId, vendor, primary, isAdmin }: { vendorId: number; vendor?: Vendor; primary: string; isAdmin: boolean }) {
   const { user } = useAuth();
   const cache = useQueryClient();
-  const canEdit = isAdmin || user?.vendorId === vendor.id;
+  const canEdit = isAdmin || user?.vendorId === vendorId;
   const [editOpen, setEditOpen] = useState(false);
-  const [form, setForm] = useState<EditForm>(() => blank(vendor));
+  const [form, setForm] = useState<EditForm>(() => blank(vendor ?? { id: vendorId, name: "", createdAt: new Date(0).toISOString() }));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [matches, setMatches] = useState<{ id: number; name: string }[]>([]);
@@ -165,14 +165,14 @@ function CompanyBody({ vendor, primary, isAdmin }: { vendor: Vendor; primary: st
     const timer = setTimeout(() => {
       void apiFetch<{ matches: { id: number; name: string }[] }>(`/api/vendors/match?name=${encodeURIComponent(name)}`)
         .then((result) => {
-          setMatches(result.matches.filter((match) => match.id !== vendor.id));
+          setMatches(result.matches.filter((match) => match.id !== vendorId));
           setChecked(name);
         })
         .catch(() => setMatches([]))
         .finally(() => setChecking(false));
     }, 300);
     return () => clearTimeout(timer);
-  }, [editOpen, form.name, isAdmin, vendor.id]);
+  }, [editOpen, form.name, isAdmin, vendorId]);
   const save = async () => {
     const name = form.name.trim();
     if (isAdmin && name.length >= 3 && (checking || checked !== name)) return;
@@ -183,7 +183,7 @@ function CompanyBody({ vendor, primary, isAdmin }: { vendor: Vendor; primary: st
     setSaving(true);
     setError("");
     try {
-      await apiFetch(`/api/vendors/${vendor.id}`, {
+      await apiFetch(`/api/vendors/${vendorId}`, {
         method: "PATCH",
         body: JSON.stringify({
           ...form,
@@ -200,7 +200,7 @@ function CompanyBody({ vendor, primary, isAdmin }: { vendor: Vendor; primary: st
           brandAccentColor: form.brandAccentColor || null,
         }),
       });
-      await cache.invalidateQueries({ queryKey: ["vendor-company", vendor.id] });
+      await cache.invalidateQueries({ queryKey: ["vendor-company", vendorId] });
       setEditOpen(false);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not save.");
@@ -211,20 +211,20 @@ function CompanyBody({ vendor, primary, isAdmin }: { vendor: Vendor; primary: st
   return (
     <>
       <Card title="Vendor Information" icon="users" primary={primary}>
-        {(vendor.logoUrl || vendor.logoSquareUrl) ? <Image source={{ uri: vendor.logoUrl || vendor.logoSquareUrl || "" }} style={{ width: 72, height: 72 }} resizeMode="contain" /> : null}
-        <Text style={muted}>Vendor since {new Date(vendor.createdAt).toLocaleDateString()}</Text>
-        <Fact label="Physical Address" value={vendor.physicalAddress} />
-        <Fact label="Billing Address" value={vendor.billingAddress} />
-        <Fact label="Business Phone" value={vendor.businessPhone} />
-        <Fact label="Hours of Operation" value={vendor.hoursOfOperation} />
-        <Fact label="State Tax ID" value={vendor.stateTaxId} />
-        <Fact label="Federal Tax ID" value={vendor.federalTaxId} />
+        {(vendor?.logoUrl || vendor?.logoSquareUrl) ? <Image source={{ uri: vendor.logoUrl || vendor.logoSquareUrl || "" }} style={{ width: 72, height: 72 }} resizeMode="contain" /> : null}
+        <Text style={muted}>Vendor since {vendor ? new Date(vendor.createdAt).toLocaleDateString() : "—"}</Text>
+        <Fact label="Physical Address" value={vendor?.physicalAddress} />
+        <Fact label="Billing Address" value={vendor?.billingAddress} />
+        <Fact label="Business Phone" value={vendor?.businessPhone} />
+        <Fact label="Hours of Operation" value={vendor?.hoursOfOperation} />
+        <Fact label="State Tax ID" value={vendor?.stateTaxId} />
+        <Fact label="Federal Tax ID" value={vendor?.federalTaxId} />
         <Text style={muted}>About Us</Text>
-        <Text style={body}>{vendor.blurb || "—"}</Text>
-        <OperatingArea vendorId={vendor.id} canEdit={canEdit} open={radiusOpen} onOpen={setRadiusOpen} primary={primary} />
+        <Text style={body}>{vendor?.blurb || "—"}</Text>
+        <OperatingArea vendorId={vendorId} canEdit={canEdit} open={radiusOpen} onOpen={setRadiusOpen} primary={primary} />
         <View style={actions}>
           <ProfileMiniCardButton borderColor={primary} onPress={() => setEula(true)} testID="button-view-platform-eula">Platform agreement</ProfileMiniCardButton>
-          {canEdit ? <ProfileMiniCardButton borderColor={primary} onPress={() => { setForm(blank(vendor)); setError(""); setEditOpen(true); }} testID="button-edit-vendor">Edit</ProfileMiniCardButton> : null}
+          {canEdit && vendor ? <ProfileMiniCardButton borderColor={primary} onPress={() => { setForm(blank(vendor)); setError(""); setEditOpen(true); }} testID="button-edit-vendor">Edit</ProfileMiniCardButton> : null}
         </View>
         {canEdit ? (
           <View style={actions}>
@@ -233,13 +233,13 @@ function CompanyBody({ vendor, primary, isAdmin }: { vendor: Vendor; primary: st
           </View>
         ) : null}
       </Card>
-      <Ratings vendorId={vendor.id} primary={primary} />
-      <Transcription vendorId={vendor.id} primary={primary} />
-      {canEdit ? <Relationships vendorId={vendor.id} primary={primary} /> : null}
-      <Services vendorId={vendor.id} primary={primary} canEdit={canEdit} />
-      {isAdmin ? <ProfileMiniCardButton borderColor="#ef4444" onPress={() => setRemoveOpen(true)} testID="button-remove-vendor">Remove Vendor</ProfileMiniCardButton> : null}
+      <Ratings vendorId={vendorId} primary={primary} />
+      <Transcription vendorId={vendorId} primary={primary} />
+      {canEdit ? <Relationships vendorId={vendorId} primary={primary} /> : null}
+      <Services vendorId={vendorId} primary={primary} canEdit={canEdit} />
+      {isAdmin && vendor ? <ProfileMiniCardButton borderColor="#ef4444" onPress={() => setRemoveOpen(true)} testID="button-remove-vendor">Remove Vendor</ProfileMiniCardButton> : null}
       <FormModal visible={editOpen} title="Edit vendor" onClose={() => setEditOpen(false)} primary={primary} testID="modal-edit-vendor">
-        <Operations vendorId={vendor.id} primary={primary} />
+        <Operations vendorId={vendorId} primary={primary} />
         <Field label="Company name" value={form.name} onChangeText={(name) => setForm({ ...form, name })} testID="input-vendor-name" />
         {isAdmin && checking ? <Text style={muted}>Checking for similar vendors…</Text> : null}
         {isAdmin && matches.length > 0 ? (
@@ -259,7 +259,7 @@ function CompanyBody({ vendor, primary, isAdmin }: { vendor: Vendor; primary: st
         <Field label="Federal tax ID" value={form.federalTaxId} onChangeText={(federalTaxId) => setForm({ ...form, federalTaxId })} testID="input-federal-tax-id" />
         <Field label="Hours of operation" value={form.hoursOfOperation} onChangeText={(hoursOfOperation) => setForm({ ...form, hoursOfOperation })} testID="input-hours-of-operation" />
         <Field label="About us" value={form.blurb} onChangeText={(blurb) => setForm({ ...form, blurb })} multiline testID="input-blurb" />
-        <LogoTools vendor={vendor} primary={primary} />
+        {vendor ? <LogoTools vendor={vendor} primary={primary} /> : null}
         <Field label="Primary color" value={form.brandPrimaryColor} onChangeText={(brandPrimaryColor) => setForm({ ...form, brandPrimaryColor })} testID="input-brand-primary-color" />
         <Field label="Accent color" value={form.brandAccentColor} onChangeText={(brandAccentColor) => setForm({ ...form, brandAccentColor })} testID="input-brand-accent-color" />
         {error ? <Text accessibilityRole="alert" style={alert}>{error}</Text> : null}
@@ -271,7 +271,7 @@ function CompanyBody({ vendor, primary, isAdmin }: { vendor: Vendor; primary: st
         <Text style={{ color: primary }}>{PLATFORM_EULA_PRIVACY_URL}</Text>
       </FormModal>
       <ConnectModal provider={connect} onClose={() => setConnect(null)} primary={primary} />
-      <ConfirmModal visible={removeOpen} title="Remove vendor" body={`Remove "${vendor.name}"? This cannot be undone.`} confirm="Remove" onClose={() => setRemoveOpen(false)} onConfirm={async () => { await apiFetch(`/api/vendors/${vendor.id}`, { method: "DELETE" }); setRemoveOpen(false); pageBack(); }} primary={primary} />
+      <ConfirmModal visible={removeOpen} title="Remove vendor" body={`Remove "${vendor?.name ?? "this company"}"? This cannot be undone.`} confirm="Remove" onClose={() => setRemoveOpen(false)} onConfirm={async () => { await apiFetch(`/api/vendors/${vendorId}`, { method: "DELETE" }); setRemoveOpen(false); pageBack(); }} primary={primary} />
     </>
   );
 }

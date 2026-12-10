@@ -78,7 +78,7 @@ export default function SiteLocations({ embedded = false }: { embedded?: boolean
   const { data: sites, isLoading } = useListSiteLocations(siteParams, {
     query: { queryKey: getListSiteLocationsQueryKey(siteParams), refetchInterval: isVendor ? 15_000 : false },
   });
-  const { data: offerPreviews, isLoading: offersLoading, isError: offersUnavailable } = useListSiteOfferPreviews({
+  const { data: offerPreviews, isError: offersUnavailable } = useListSiteOfferPreviews({
     query: {
       queryKey: [...getListSiteOfferPreviewsQueryKey(), user?.vendorId],
       enabled: !!isVendor,
@@ -734,7 +734,7 @@ export default function SiteLocations({ embedded = false }: { embedded?: boolean
           {isVendor && offersUnavailable ? (
             <p role="status" className="px-4 py-2 text-sm text-muted-foreground">{t("siteLocations.offerPreviewsUnavailable")}</p>
           ) : null}
-          {isLoading || (isVendor && offersLoading && !sites?.length) ? (
+          {isLoading ? (
             <div className="p-6 space-y-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-12 w-full" />)}</div>
           ) : sortedSites.length > 0 ? (
             <div className="site-compact-list">

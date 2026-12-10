@@ -10,7 +10,7 @@ import { router, useFocusEffect, useLocalSearchParams, usePathname } from "expo-
 import { WebView } from "react-native-webview";
 import { useGateHeaderActions, type HeaderState } from "./gate/GateHeaderActions";
 import { getApiBase } from "@/lib/api";
-import { getToken } from "@/lib/auth";
+import { getCachedToken, getToken } from "@/lib/auth";
 import { useAuth } from "@/hooks/use-auth";
 import { Platform, ScrollView, View, useWindowDimensions } from "react-native";
 import GateOfflineLog from "./gate/GateOfflineLog";
@@ -183,7 +183,8 @@ export default function GateWebPage({ path, control, nativeWorkday, nativeToday:
       </View>
     </ScrollView>
   );
-  if (!scope || session?.scope !== scope) return nativeWorkday ? renderNativeWorkday(<View style={{ height: viewportHeight }} />) : null;
+  const sessionToken = session?.scope === scope ? session.token : scope ? getCachedToken() : null;
+  if (!scope || !sessionToken) return nativeWorkday ? renderNativeWorkday(<View style={{ height: viewportHeight }} />) : null;
   const url = new URL(path, getApiBase());
   url.searchParams.set("gateDashboardEmbed", "1");
   if (path === "/") url.searchParams.set("workspace", "standard");
@@ -235,7 +236,7 @@ export default function GateWebPage({ path, control, nativeWorkday, nativeToday:
     window.__gateMapFocusBridgeCleanup = () => {observer.disconnect();clearInterval(timer);};
     report();
   })(); true;`;
-  const bootstrap = `if (location.origin === ${JSON.stringify(url.origin)} && location.pathname === ${JSON.stringify(path)}) { window.__gateDashboardSession = ${JSON.stringify(session.token)}; } true;`;
+  const bootstrap = `if (location.origin === ${JSON.stringify(url.origin)} && location.pathname === ${JSON.stringify(path)}) { window.__gateDashboardSession = ${JSON.stringify(sessionToken)}; } true;`;
   const calendarReady = !CoverageCard || workHubCardSlots.calendar?.channel === voiceChannel;
   const contentHeight = calendarReady && workHubHeight?.scope === scope ? workHubHeight.height : undefined;
   const appScrolls = Boolean(nativeWorkday || CoverageCard);

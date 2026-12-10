@@ -69,7 +69,7 @@ describe("Ask V employee reviewed save",()=>{
   it("reviews without writes and confirms exact canonical save plus readback",async()=>{
     const view=await mount(); const confirmation=await review(); expect(writes()).toHaveLength(0);
     expect((await run(confirmation)).ok).toBe(true); expect(view.onSaved).toHaveBeenCalledOnce();
-    expect(writes().map(([,init])=>init!.method)).toEqual(["POST"]);
+    expect(writes().map(([,init])=>init!.method)).toEqual(["POST","PUT"]);
     expect(vi.mocked(fetch).mock.calls.some(([url])=>String(url).includes("staff-profile-actions?profileId=30"))).toBe(true);
     expect((await run(confirmation)).ok).toBe(false);
   });
@@ -88,7 +88,7 @@ describe("Ask V employee reviewed save",()=>{
   it("retries rolled-back atomic access failure with the same operation",async()=>{
     const view=await mount(); failAccess=true; expect((await run(await review())).ok).toBe(false); expect(view.onSaved).not.toHaveBeenCalled();
     failAccess=false; expect((await run(await review())).ok).toBe(true);
-    expect(writes().map(([,init])=>init!.method)).toEqual(["POST","POST"]);
+    expect(writes().map(([,init])=>init!.method)).toEqual(["POST","POST","PUT"]);
     expect(JSON.parse(writes()[0][1]!.body as string)).toEqual(JSON.parse(writes()[1][1]!.body as string)); expect(commitCount).toBe(1);
   });
   it("never claims success on mismatched canonical readback",async()=>{
@@ -124,7 +124,7 @@ describe("Ask V employee reviewed save",()=>{
     saved={...person,id:30,jobTitle:"Gatekeeper",phone:null,photoUrl:null}; savedAccess={operationalRoles:["gatekeeper"],siteLocationIds:[]};
     const onSaved=vi.fn(); render(<StaffProfileDialog open vendorId={7} person={saved} onOpenChange={vi.fn()} onSaved={onSaved}/>);
     await screen.findByDisplayValue("Connie"); const token=await review(); expect(writes()).toHaveLength(0); expect((await run(token)).ok).toBe(true);
-    expect(writes().map(([,init])=>init!.method)).toEqual(["POST"]); expect(onSaved).toHaveBeenCalledOnce();
+    expect(writes().map(([,init])=>init!.method)).toEqual(["POST","PUT"]); expect(onSaved).toHaveBeenCalledOnce();
   });
   it("operates registered role and real custom site checkbox drafts and invalidates review",async()=>{
     await mount(); const refreshed=vi.fn(); const dispose=subscribeAskVPageContext(refreshed); let token=await review();
@@ -168,7 +168,7 @@ describe("Ask V employee reviewed save",()=>{
   it("recovers a committed create with a lost response without creating again",async()=>{
     const view=await mount(); lostResponse=true; hideReceipt=true;
     expect((await run(await review())).ok).toBe(false);expect(view.onSaved).not.toHaveBeenCalled();expect(commitCount).toBe(1);
-    hideReceipt=false;lostResponse=false;expect((await run(await review())).ok).toBe(true);expect(commitCount).toBe(1);expect(writes()).toHaveLength(1);expect(view.onSaved).toHaveBeenCalledOnce();
+    hideReceipt=false;lostResponse=false;expect((await run(await review())).ok).toBe(true);expect(commitCount).toBe(1);expect(writes().map(([,init])=>init!.method)).toEqual(["POST","PUT"]);expect(view.onSaved).toHaveBeenCalledOnce();
   });
   it("replays the exact original operation when a committed receipt is temporarily hidden",async()=>{
     const view=await mount();lostResponse=true;hideReceipt=true;expect((await run(await review())).ok).toBe(false);
@@ -197,7 +197,7 @@ describe("Ask V employee reviewed save",()=>{
   });
   it("restores the original uncertain draft after the modal remounts",async()=>{
     const view=await mount();lostResponse=true;hideReceipt=true;expect((await run(await review())).ok).toBe(false);view.unmount();hideReceipt=false;
-    const onSaved=vi.fn();render(<StaffProfileDialog open vendorId={7} onOpenChange={vi.fn()} onSaved={onSaved}/>);await screen.findByDisplayValue("Synthetic");expect((screen.getByLabelText("Email")as HTMLInputElement).value).toBe("synthetic@example.invalid");expect((await run(await review())).ok).toBe(true);expect(commitCount).toBe(1);expect(writes()).toHaveLength(1);expect(onSaved).toHaveBeenCalledOnce();
+    const onSaved=vi.fn();render(<StaffProfileDialog open vendorId={7} onOpenChange={vi.fn()} onSaved={onSaved}/>);await screen.findByDisplayValue("Synthetic");expect((screen.getByLabelText("Email")as HTMLInputElement).value).toBe("synthetic@example.invalid");expect((await run(await review())).ok).toBe(true);expect(commitCount).toBe(1);expect(writes().map(([,init])=>init!.method)).toEqual(["POST","PUT"]);expect(onSaved).toHaveBeenCalledOnce();
   });
   it("supports a platform administrator targeting staff without an active vendor",async()=>{
     state.actor={...state.actor,role:"admin",vendorId:null,activeMembershipId:null};const view=await mount();expect((await run(await review())).ok).toBe(true);expect(view.onSaved).toHaveBeenCalledOnce();expect(saved.vendorId).toBe(7);
@@ -226,7 +226,7 @@ describe("Ask V employee reviewed save",()=>{
   });
   it("retains a lost committed create when a new tab has empty session storage",async()=>{
     const first=await mount();lostResponse=true;hideReceipt=true;expect((await run(await review())).ok).toBe(false);const original=JSON.parse(writes()[0][1]!.body as string);first.unmount();sessionStorage.clear();
-    const next=await mount();hideReceipt=false;lostResponse=false;expect((await run(await review())).ok).toBe(true);expect(writes()).toHaveLength(1);expect(commitCount).toBe(1);expect(next.onSaved).toHaveBeenCalledOnce();expect(original.operationId).toBeTruthy();
+    const next=await mount();hideReceipt=false;lostResponse=false;expect((await run(await review())).ok).toBe(true);expect(writes().map(([,init])=>init!.method)).toEqual(["POST","PUT"]);expect(commitCount).toBe(1);expect(next.onSaved).toHaveBeenCalledOnce();expect(original.operationId).toBeTruthy();
   });
   it("refuses initial permission denial without writes",async()=>{
     vi.stubGlobal("fetch",vi.fn(async()=>response({error:"Forbidden"},false)));

@@ -170,11 +170,12 @@ export function WorkforceReports() {
       URL.revokeObjectURL(url);
     },
   });
-  if (!owner || allowedDatasets.length === 0) return null;
+  if (!owner || (exportAccess.isFetched && allowedDatasets.length === 0)) return null;
   return (
     <section data-card-layout className="rounded-xl border bg-card p-5">
       <CardHeading as="h2" className="text-xl font-semibold">Workforce, inventory, and safety</CardHeading>
       <p className="my-3 text-sm text-muted-foreground">Preview exactly what is included before creating an owner-scoped, audited CSV.</p>
+      {allowedDatasets.length > 0 ? <>
       <select aria-label="Implementation A export dataset" className="rounded border bg-background px-3 py-2" value={selectedImplementationDataset} onChange={(event) => setImplementationDataset(event.target.value as ImplementationExportDataset)}>
         {allowedDatasets.map((value) => <option key={value} value={value}>{implementationExportDescriptions[value].label}</option>)}
       </select>
@@ -185,6 +186,7 @@ export function WorkforceReports() {
         <p><strong>Excluded:</strong> {implementationExportDescriptions[selectedImplementationDataset].excludes}</p>
       </div>
       <WorkHubMiniCardButton data-tone="green" disabled={implementationExport.isPending} onClick={() => implementationExport.mutate()}>Create audited CSV</WorkHubMiniCardButton>
+      </> : null}
       {implementationExport.error instanceof Error && <p role="alert" className="mt-3 text-sm">{implementationExport.error.message}</p>}
     </section>
   );

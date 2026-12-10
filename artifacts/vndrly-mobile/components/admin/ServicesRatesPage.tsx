@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
+import { useAdminQuery as useQuery } from "@/lib/admin-query";
 import AskVPttButton from "@/components/AskVPttButton";
 import DismissibleModal from "@/components/DismissibleModal";
 import ProfileMiniCardButton from "@/components/ProfileMiniCardButton";
@@ -137,7 +138,8 @@ function Catalog({ vendorId, primary }: { vendorId: number; primary: string }) {
     {missingPrice > 0 ? <Text style={body}>Set unit prices for the services you selected during onboarding. Selected work types without a price still appear in the catalog but can't be matched to an SWA.</Text> : null}
     <TextInput accessibilityLabel="Search work types…" value={search} onChangeText={setSearch} placeholder="Search work types…" placeholderTextColor="#b3b3b3" style={input} />
     <ProfileMiniCardButton borderColor={primary} disabled={(partners.data?.partners.length ?? 0) === 0} onPress={() => setPartnerOpen(true)}>{`Filter by partner: ${partnerName}`}</ProfileMiniCardButton>
-    {workTypes.isLoading ? <Text style={muted}>Loading…</Text> : workTypes.error ? <Text style={alert}>{textOf(workTypes.error, "Could not load work types")}</Text> : grouped.length === 0 && recommended.length === 0 ? <Text style={muted}>{search.trim() || partnerFilter !== "__all__" ? "No work types match your filters." : "No work types are configured yet. Ask a VNDRLY admin to add some."}</Text> : <>
+    {workTypes.error ? <Text style={alert}>{textOf(workTypes.error, "Could not load work types")}</Text> : null}
+    {workTypes.data && grouped.length === 0 && recommended.length === 0 ? <Text style={muted}>{search.trim() || partnerFilter !== "__all__" ? "No work types match your filters." : "No work types are configured yet. Ask a VNDRLY admin to add some."}</Text> : <>
       {recommended.length > 0 ? <View style={[tile, { borderColor: primary }]}>
         <Text style={cardTitle}>{`Recommended for this partner (${recommended.length})`}</Text>
         <Text style={muted}>This partner is paying other vendors for these work types but you haven't selected them yet. Add them to grow your book of business.</Text>
@@ -203,7 +205,7 @@ function JobOffers({ vendorId, primary }: { vendorId: number; primary: string })
   return <Card title="Job offers" icon="inbox" primary={primary}>
     {error || offers.error ? <Text style={alert}>{error || "The offer could not be confirmed. Refresh the saved facts and review the current terms before trying again."}</Text> : null}
     <ProfileMiniCardButton borderColor={primary} disabled={busy} onPress={() => { setSelected(null); void offers.refetch(); }}>Refresh offers</ProfileMiniCardButton>
-    {offers.isLoading ? <Text style={muted}>Loading job offers…</Text> : offers.data?.items.length === 0 ? <Text style={muted}>No job offers yet.</Text> : offers.data?.items.map((offer) => <View key={offer.id} style={[tile, { borderColor: primary }]}>
+    {offers.data?.items.length === 0 ? <Text style={muted}>No job offers yet.</Text> : offers.data?.items.map((offer) => <View key={offer.id} style={[tile, { borderColor: primary }]}>
       <Text style={body}>{`Offer #${offer.id} · ${OFFER_STATUS[offer.status] ?? offer.status}`}</Text>
       <Text style={body}>{offer.scope}</Text>
       {openOffer(offer) ? <ProfileMiniCardButton borderColor={primary} disabled={busy} onPress={() => void run(async () => {
@@ -304,10 +306,9 @@ function Marketplace({ vendorId, primary }: { vendorId: number; primary: string 
   };
   return <Card title="Service marketplace" icon="briefcase" primary={primary}>
     <Text style={muted}>Describe your services in your own words, configure coverage, and offer your rates to matching partners.</Text>
-    {capabilities.isLoading ? <Text style={muted}>Loading marketplace…</Text> : capabilities.error ? <Text style={alert}>Marketplace records could not be loaded. Please try again.</Text> : <>
+    {capabilities.error ? <Text style={alert}>Marketplace records could not be loaded. Please try again.</Text> : null}
       <ProfileMiniCardButton borderColor={primary} disabled={busy} onPress={() => edit("new")}>Add capability</ProfileMiniCardButton>
-      {(capabilities.data?.items.length ?? 0) === 0 ? <Text style={body}>Add your first service capability to discover matching partner demand.</Text> : capabilities.data?.items.map((item) => <View key={item.id} style={serviceRow}><Text style={body}>{item.name}</Text><ProfileMiniCardButton borderColor={primary} disabled={busy} onPress={() => edit(item.id)}>{`Edit ${item.name}`}</ProfileMiniCardButton></View>)}
-    </>}
+      {capabilities.data && capabilities.data.items.length === 0 ? <Text style={body}>Add your first service capability to discover matching partner demand.</Text> : capabilities.data?.items.map((item) => <View key={item.id} style={serviceRow}><Text style={body}>{item.name}</Text><ProfileMiniCardButton borderColor={primary} disabled={busy} onPress={() => edit(item.id)}>{`Edit ${item.name}`}</ProfileMiniCardButton></View>)}
     {selected === null ? <Coverage vendorId={vendorId} primary={primary} onStage={setCoverage} staged={coverage} /> : null}
     {selected !== null ? <View style={{ gap: 8 }}>
       <Text style={cardTitle}>Service capability</Text>
@@ -368,7 +369,7 @@ function Coverage({ vendorId, capabilityId, creating, primary, onStage, staged }
   };
   return <View style={[tile, { borderColor: primary }]}>
     <Text style={cardTitle}>Service coverage</Text>
-    {areas.isLoading || base.isLoading ? <Text style={muted}>Loading marketplace…</Text> : areas.error || base.error ? <Text style={alert}>Marketplace records could not be loaded. Please try again.</Text> : <>
+    {areas.error || base.error ? <Text style={alert}>Marketplace records could not be loaded. Please try again.</Text> : null}
       <Text style={body}>{`Saved company service base: ${base.data?.physicalAddress || "No address saved"}`}</Text>
       {!verified ? <Text style={alert}>Verify your company address and coordinates in Operating Area before saving coverage.</Text> : null}
       {company ? <Text style={muted}>{`Company default: ${company.radiusMiles} miles`}</Text> : null}
@@ -382,7 +383,6 @@ function Coverage({ vendorId, capabilityId, creating, primary, onStage, staged }
           {capabilityId ? <ProfileMiniCardButton borderColor={primary} disabled={!verified} onPress={() => void save(capabilityId, serviceRadius)}>Save service coverage</ProfileMiniCardButton> : <Text style={muted}>This service radius will be applied after you save the capability.</Text>}
         </>}
       </> : null}
-    </>}
     {error ? <Text style={alert}>{error}</Text> : null}
   </View>;
 }
@@ -392,7 +392,8 @@ function PartnerRates({ vendorId, capability, items, primary }: { vendorId: numb
   return <View style={{ gap: 8 }}>
     <Text style={cardTitle}>Matching partner demand</Text>
     <Text style={muted}>These are public catalog matches. Saving your active rate makes it available to that partner; job eligibility is checked separately.</Text>
-    {rates.isLoading ? <Text style={muted}>Loading marketplace…</Text> : rates.error ? <Text style={alert}>Marketplace records could not be loaded. Please try again.</Text> : items.map((item) => <PartnerRate key={`${item.capabilityId}:${item.workTypeId}`} vendorId={vendorId} capability={capability} item={item} primary={primary} offer={rates.data?.items.find((rate) => rate.active && !rate.effectiveUntil && rate.vendorCapabilityId === capability.id && rate.workTypeId === item.workTypeId)} />)}
+    {rates.error ? <Text style={alert}>Marketplace records could not be loaded. Please try again.</Text> : null}
+    {items.map((item) => <PartnerRate key={`${item.capabilityId}:${item.workTypeId}`} vendorId={vendorId} capability={capability} item={item} primary={primary} offer={rates.data?.items.find((rate) => rate.active && !rate.effectiveUntil && rate.vendorCapabilityId === capability.id && rate.workTypeId === item.workTypeId)} />)}
   </View>;
 }
 

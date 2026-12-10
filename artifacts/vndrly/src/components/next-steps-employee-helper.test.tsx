@@ -106,7 +106,7 @@ it("creates one direct profile through the shared editor and exposes its ID only
   expect(screen.getByText("Existing login controls for 30")).toBeTruthy();
   expect(screen.getByText("Existing certifications")).toBeTruthy();
   const writes = vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === "POST" || init?.method === "PUT");
-  expect(writes).toHaveLength(1);
+  expect(writes).toHaveLength(2);
   expect(String(writes[0][0])).toBe("/api/vendors/7/staff-profile-actions");
   const approved = JSON.parse(String(writes[0][1]?.body));
   expect(approved.profileId).toBeNull();

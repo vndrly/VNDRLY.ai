@@ -16,11 +16,11 @@ export default function TicketTracking(){const a=useAdmin();const {api,identity,
  const list=useRemote<{items:Ticket[];total:number}>(`${contextKey}:tickets:${page}:${search}:${site}:${status}`,()=>identity.vendorId?api.get(ticketQuery(identity.vendorId,page,search,site,status)):Promise.reject(Error('Select a company.')));
  const journeys=useRemote<{tickets:Journey[]}>(`${contextKey}:journeys`,()=>api.get('/api/dashboard/ticket-journeys'));
  const flags=useRemote<{tickets:Flagged[]}>(`${contextKey}:flagged`,()=>api.get('/api/tickets/flagged'));
- const sites=useRemote<{id:number;name:string}[]>(`${contextKey}:ticket-sites`,()=>api.get(`/api/site-locations?vendorId=${identity.vendorId}`));
- const catalog=useRemote<{items:{id:number;name:string;selected:boolean}[]}>(`${contextKey}:ticket-catalog`,()=>api.get(`/api/vendors/${identity.vendorId}/work-types`));
- const selectedSite=useRemote<{assignments:{vendorId:number;workTypeId:number}[]} | null>(`${contextKey}:ticket-site:${createSite}`,()=>createSite?api.get(`/api/site-locations/${createSite}`):Promise.resolve(null));
+ const sites=useRemote<{id:number;name:string}[]>(`${contextKey}:ticket-sites`,()=>api.get(`/api/site-locations?vendorId=${identity.vendorId}`),{enabled:creating});
+ const catalog=useRemote<{items:{id:number;name:string;selected:boolean}[]}>(`${contextKey}:ticket-catalog`,()=>api.get(`/api/vendors/${identity.vendorId}/work-types`),{enabled:creating});
+ const selectedSite=useRemote<{assignments:{vendorId:number;workTypeId:number}[]} | null>(`${contextKey}:ticket-site:${createSite}`,()=>createSite?api.get(`/api/site-locations/${createSite}`):Promise.resolve(null),{enabled:creating&&!!createSite});
  const choices=(catalog.data?.items??[]).filter(w=>w.selected&&(selectedSite.data?.assignments??[]).some(a=>a.vendorId===identity.vendorId&&a.workTypeId===w.id));
- const employees=useRemote<{id:number;vendorId:number;isActive?:boolean;firstName:string;lastName:string;credentialMatch?:{assignmentAllowed:boolean;status:string;missing:string[];expired:string[]}}[]>(`${contextKey}:service-employees:${createSite}:${services.join(',')}`,()=>createSite&&services.length?api.get(`/api/field-employees?vendorId=${identity.vendorId}&workTypeIds=${services.join(',')}&siteId=${createSite}`):Promise.resolve([]));
+ const employees=useRemote<{id:number;vendorId:number;isActive?:boolean;firstName:string;lastName:string;credentialMatch?:{assignmentAllowed:boolean;status:string;missing:string[];expired:string[]}}[]>(`${contextKey}:service-employees:${createSite}:${services.join(',')}`,()=>createSite&&services.length?api.get(`/api/field-employees?vendorId=${identity.vendorId}&workTypeIds=${services.join(',')}&siteId=${createSite}`):Promise.resolve([]),{enabled:creating&&!!createSite&&services.length>0});
  const eligible=(employees.data??[]).filter(e=>e.vendorId===identity.vendorId&&e.isActive!==false);
  useEffect(()=>{if(employee&&employees.data&&!eligible.some(e=>String(e.id)===employee))setEmployee('');},[employees.data,employee]);
  const open=(journeys.data?.tickets??[]).filter(t=>!t.paid&&!['cancelled','denied'].includes(t.status));

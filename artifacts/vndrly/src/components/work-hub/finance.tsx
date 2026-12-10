@@ -160,19 +160,17 @@ export function WorkHubFinance({ page }: { page: "billing" | "payroll" }) {
   const { owner, query } = useFinance();
   const title = page === "billing" ? "Billing / Invoicing" : "Payroll";
   if (!owner) return <p>Select a company to open {title}.</p>;
-  if (query.isLoading) return <p>Loading finance permissions…</p>;
-  if (query.error) return <p role="alert">{query.error.message}</p>;
   const data = query.data;
-  if (!data) return null;
   return (
     <div className="billing-payroll-page hub-compact-forms space-y-4">
       <WorkHubPageHeading module="finance" title={title} backFallbackHref="/" />
-      {data.frappe && (
+      {data?.frappe && (
         <p className="finance-provider-notice">
           <a href={page === "billing" ? data.frappe.billingUrl : data.frappe.payrollUrl} target="_blank" rel="noreferrer">{page === "billing" ? "Open invoices in Frappe" : "Open payroll in Frappe"}</a>
         </p>
       )}
       <Workflows page={page} />
+      {query.error ? <p role="alert">{query.error.message}</p> : null}
       {page === "billing" ? <InvoicesPage embedded /> : <PayrollPage embedded />}
       {owner.type === "vendor" && <AccountingConnections vendorId={owner.id} />}
     </div>
@@ -191,7 +189,16 @@ export function FinanceRoleAssignments({ alphabetizeRoles = false }: { alphabeti
   const [roles, setRoles] = useState<string[]>([]);
   if (!owner) return null;
   if (query.error) return <p role="alert">{query.error.message}</p>;
-  if (!query.data) return null;
+  if (!query.data) return (
+    <div className="finance-administration space-y-5">
+      <Card>
+        <CardHeader>
+          <CardTitle><WorkHubCardTitle icon={ShieldCheck}>Finance role assignments</WorkHubCardTitle></CardTitle>
+        </CardHeader>
+        <CardContent className="finance-role-fields" />
+      </Card>
+    </div>
+  );
   if (!query.data.permissions.administer)
     return null;
   return (

@@ -252,8 +252,6 @@
     "queryPlaceholder": "Search authorized records",
     "fromLabel": "From date",
     "throughLabel": "Through date",
-    "fromPlaceholder": "From: YYYY-MM-DD",
-    "throughPlaceholder": "Through: YYYY-MM-DD",
     "contentType": "Content type",
     "search": "Search",
     "minimumQuery": "Enter at least two characters.",

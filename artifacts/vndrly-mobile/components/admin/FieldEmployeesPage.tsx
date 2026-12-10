@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
+import { useAdminQuery as useQuery } from "@/lib/admin-query";
 import AskVPttButton from "@/components/AskVPttButton";
 import DismissibleModal from "@/components/DismissibleModal";
 import FinanceRoleAssignments from "@/components/FinanceRoleAssignments";
@@ -69,7 +70,6 @@ function EmployeesBody({ vendorId, primary, canManage }: { vendorId: number; pri
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const [profile, setProfile] = useState<{ person: Person | null; type: string; role?: string } | null>(null);
   const [remove, setRemove] = useState<Person | null>(null);
-  const vendor = useQuery({ queryKey: ["vendor-company", vendorId], queryFn: () => apiFetch<{ name: string; logoUrl?: string | null }>(`/api/vendors/${vendorId}`) });
   const operations = useQuery({ queryKey: ["company-operations", vendorId], queryFn: () => apiFetch<{ categories: string[] }>(`/api/company-operations?vendorId=${vendorId}`) });
   const field = useQuery({ queryKey: ["field-employees", vendorId], queryFn: () => apiFetch<Person[]>(`/api/field-employees?vendorId=${vendorId}&includeInactive=true`) });
   const office = useQuery({ queryKey: ["vendor-contacts", vendorId], queryFn: () => apiFetch<Person[]>(`/api/vendor-contacts?vendorId=${vendorId}`) });
@@ -96,7 +96,7 @@ function EmployeesBody({ vendorId, primary, canManage }: { vendorId: number; pri
       </Card>
       <DefineRoles vendorId={vendorId} primary={primary} catalog={roles.data} operations={enabled} />
       <FinanceRoleAssignments />
-      <Card title={`${vendor.data?.name ?? "Company"} Staffing`} icon="user" primary={primary}>
+      <Card title="Company Staffing" icon="user" primary={primary}>
         {canManage ? <Members vendorId={vendorId} primary={primary} members={members.data?.members ?? members.data?.items ?? []} onEdit={(member) => {
           const match = people.find((person) => person.email.toLowerCase() === member.username.toLowerCase());
           if (match) setProfile({ person: match, type: "Office Staff" });
@@ -116,7 +116,7 @@ function EmployeesBody({ vendorId, primary, canManage }: { vendorId: number; pri
         })}
         {canManage ? <Contractors vendorId={vendorId} primary={primary} data={contractors.data} /> : null}
       </Card>
-      {canManage && hoursAccess.data?.items.length ? <Hours vendorId={vendorId} primary={primary} companies={hoursAccess.data.items} /> : null}
+      {canManage ? <Hours vendorId={vendorId} primary={primary} companies={hoursAccess.data?.items ?? []} /> : null}
       <Subscriptions primary={primary} />
       <Groups primary={primary} vendorId={vendorId} canManage={canManage} />
       <View style={{ gap: 8 }}>
@@ -467,7 +467,7 @@ function Hours({ vendorId, primary, companies }: { vendorId: number; primary: st
 
 function Subscriptions({ primary }: { primary: string }) {
   const cache = useQueryClient();
-  const query = useQuery({ queryKey: ["implementation-a", "subscriptions"], queryFn: () => apiFetch<{ canManage?: boolean; employees: { key: string; name: string; email?: string }[]; subscriptions: { id: string; name: string; employeeKey: string; employeeName: string; amountCents: number; currency: string; billingInterval: string; category: string; purpose: string; renewalDate: string | null; status: string; version: number }[] }>("/api/implementation-a/subscriptions").catch(() => ({ employees: [], subscriptions: [] })) });
+  const query = useQuery({ queryKey: ["implementation-a", "subscriptions"], queryFn: () => apiFetch<{ canManage?: boolean; employees: { key: string; name: string; email?: string }[]; subscriptions: { id: string; name: string; employeeKey: string; employeeName: string; amountCents: number; currency: string; billingInterval: string; category: string; purpose: string; renewalDate: string | null; status: string; version: number }[] }>("/api/implementation-a/subscriptions").catch(() => ({ canManage: false, employees: [], subscriptions: [] })) });
   const [draft, setDraft] = useState<{ id?: string; version?: number; name: string; employeeKey: string; amount: string; currency: string; billingInterval: string; category: string; purpose: string; renewalDate: string; status: string } | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -489,7 +489,7 @@ function Subscriptions({ primary }: { primary: string }) {
     <Card title="Subscriptions" icon="credit-card" primary={primary}>
       {query.data?.canManage ? <ProfileMiniCardButton borderColor={primary} onPress={() => { setError(""); setDraft({ name: "", employeeKey: "", amount: "", currency: "USD", billingInterval: "month", category: "", purpose: "", renewalDate: "", status: "active" }); }}>Add subscription</ProfileMiniCardButton> : null}
       {rows.map((row) => <Pressable key={row.id} onPress={() => setDraft({ ...row, amount: (row.amountCents / 100).toFixed(2), renewalDate: row.renewalDate ?? "" })}><Text style={body}>{row.name} · {row.employeeName}</Text></Pressable>)}
-      {rows.length === 0 ? <Text style={muted}>No subscriptions yet.</Text> : null}
+      {query.data && rows.length === 0 ? <Text style={muted}>No subscriptions yet.</Text> : null}
       {draft ? <View style={{ gap: 8 }}>
         <Field label="Subscription name" value={draft.name} onChangeText={(name) => setDraft({ ...draft, name })} />
         <Field label="Assigned employee" value={draft.employeeKey} onChangeText={(employeeKey) => setDraft({ ...draft, employeeKey })} />
@@ -528,7 +528,7 @@ function Groups({ primary, vendorId, canManage }: { primary: string; vendorId: n
       <Field label="New group name" value={name} onChangeText={setName} />
       {canManage ? <ProfileMiniCardButton borderColor={primary} disabled={!name.trim()} onPress={() => { setError(""); void apiFetch("/api/work-hub/crews", { method: "POST", body: JSON.stringify({ owner, name: name.trim() }) }).then(() => { setName(""); refresh(); }).catch((cause) => setError(cause instanceof Error ? cause.message : "Unable to create group")); }}>Create Group</ProfileMiniCardButton> : null}
       {(crews.data ?? []).map((item) => <ProfileMiniCardButton key={item.id} borderColor={primary} onPress={() => { setEditor(item); setCrewName(item.name); setError(""); }}>{item.name}</ProfileMiniCardButton>)}
-      {(crews.data ?? []).length === 0 ? <Text style={muted}>No groups have been created yet.</Text> : null}
+      {crews.data && crews.data.length === 0 ? <Text style={muted}>No groups have been created yet.</Text> : null}
       {error ? <Text accessibilityRole="alert" style={alert}>{error}</Text> : null}
       <FormModal visible={!!editor} title={editor ? `Edit ${editor.name}` : "Edit group"} onClose={() => setEditor(null)} primary={primary}>
         <Text style={muted}>Rename this group, manage member roles, archive it, or delete it.</Text>

@@ -1,6 +1,6 @@
 name: Dispatch mobile release
 
-# Release dispatch trigger: Billing, payroll, import utilities, and iOS ticket updates
+# Release dispatch trigger: iOS admin pages paint from cache without request waterfalls
 
 # The cloud-agent GitHub token cannot call workflow_dispatch. This
 # workflow runs only when this file changes. An explicit "OTA only:" commit

@@ -395,28 +395,6 @@
     "none": "No devices are currently connected.",
     "clearLearning": "Clear learned device order"
   },
-  "workHubExports": {
-    "title": "Export your authorized records",
-    "description": "Create a complete private export from your current company context. Choose when access to the finished download expires.",
-    "dataset": "Export dataset",
-    "format": "Export format",
-    "expiry": "Export expiry",
-    "tasks": "Tasks",
-    "calendar": "Calendar",
-    "channels": "Channel directory",
-    "create": "Create export",
-    "download": "Download export",
-    "accessChanged": "Your access changed. Create a new export after access is restored.",
-    "failedHelp": "The export could not be completed. Create a new export or narrow its scope.",
-    "expiredHelp": "This export is no longer available. Create a new export if you still need it.",
-    "status": {
-      "pending": "Queued",
-      "running": "Preparing",
-      "completed": "Ready",
-      "failed": "Failed",
-      "expired": "Expired"
-    }
-  },
   "gateReport": {
     "title": "Gate Log Report",
     "from": "From",

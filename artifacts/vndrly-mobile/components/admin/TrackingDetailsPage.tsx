@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Feather } from "@expo/vector-icons";
-import { ActivityIndicator, Image, Linking, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Image, Linking, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { formatTicketTrackingNumber } from "@workspace/db/format";
@@ -150,32 +150,29 @@ export default function TrackingDetailsPage({ ticketId }: { ticketId: number }) 
   const [disperseNote, setDisperseNote] = useState("");
 
   async function load() {
+    const ticketRequest = apiFetch<Ticket>(`/api/tickets/${ticketId}`);
+    const lineRequest = apiFetch<Line[]>(`/api/tickets/${ticketId}/line-items`).catch(() => [] as Line[]);
+    const noteRequest = apiFetch<{ content?: string | null; attachments?: string[] | null }[]>(`/api/tickets/${ticketId}/note-logs`).catch(() => []);
+    const visitRequest = apiFetch<Visit>(`/api/tickets/${ticketId}/site-visit-summary`).catch(() => null);
+    const commentRequest = apiFetch<Comment[]>(`/api/tickets/${ticketId}/comments`).catch(() => [] as Comment[]);
+    const transitionRequest = apiFetch<Transition[]>(`/api/tickets/${ticketId}/transitions`).catch(() => [] as Transition[]);
     try {
-      const next = await apiFetch<Ticket>(`/api/tickets/${ticketId}`);
+      const next = await ticketRequest;
       setTicket(next);
       setMissing(false);
       setEmployeeId(next.fieldEmployeeId ? String(next.fieldEmployeeId) : "none");
       setDescription(next.description ?? "");
-      const [lineRows, noteRows, visitRow, commentRows, transitionRows] = await Promise.all([
-        apiFetch<Line[]>(`/api/tickets/${ticketId}/line-items`).catch(() => []),
-        apiFetch<{ content?: string | null; attachments?: string[] | null }[]>(`/api/tickets/${ticketId}/note-logs`).catch(() => []),
-        apiFetch<Visit>(`/api/tickets/${ticketId}/site-visit-summary`).catch(() => null),
-        apiFetch<Comment[]>(`/api/tickets/${ticketId}/comments`).catch(() => []),
-        apiFetch<Transition[]>(`/api/tickets/${ticketId}/transitions`).catch(() => []),
-      ]);
-      setLines(lineRows ?? []);
-      setNotes(noteRows ?? []);
-      setVisit(visitRow);
-      setComments(commentRows ?? []);
-      setTransitions(transitionRows ?? []);
-      if (next.siteLocationId) setSite(await apiFetch<Site>(`/api/site-locations/${next.siteLocationId}`).catch(() => null));
-      if (next.vendorId) {
-        const roster = await apiFetch<Person[]>(`/api/field-employees?vendorId=${next.vendorId}`).catch(() => []);
-        setPeople((roster ?? []).filter((person) => person.isActive !== false && person.vendorId === next.vendorId));
-      }
+      if (next.siteLocationId) void apiFetch<Site>(`/api/site-locations/${next.siteLocationId}`).then(setSite).catch(() => setSite(null));
+      if (next.vendorId) void apiFetch<Person[]>(`/api/field-employees?vendorId=${next.vendorId}`).then((roster) => setPeople((roster ?? []).filter((person) => person.isActive !== false && person.vendorId === next.vendorId))).catch(() => setPeople([]));
     } catch {
       setMissing(true);
     }
+    const [lineRows, noteRows, visitRow, commentRows, transitionRows] = await Promise.all([lineRequest, noteRequest, visitRequest, commentRequest, transitionRequest]);
+    setLines(lineRows ?? []);
+    setNotes(noteRows ?? []);
+    setVisit(visitRow);
+    setComments(commentRows ?? []);
+    setTransitions(transitionRows ?? []);
   }
   useEffect(() => { void load(); }, [ticketId]);
 
@@ -248,8 +245,25 @@ export default function TrackingDetailsPage({ ticketId }: { ticketId: number }) 
     }
   }
 
-  if (!ticket && !missing) return <View style={page}><ActivityIndicator color={brand.primary} /></View>;
-  if (!ticket) return <View style={page}><Text style={muted}>{t("ticketDetail.trackingNotFound", { defaultValue: "Tracking number not found" })}</Text></View>;
+  if (!ticket) return (
+    <View style={page}>
+      <View style={header}>
+        <SphereBackButton size={40} onPress={() => pageBack()} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text accessibilityRole="header" style={title}>Ticket# {formatTicketTrackingNumber(ticketId)}</Text>
+          <Text style={muted}>{missing ? t("ticketDetail.trackingNotFound", { defaultValue: "Tracking number not found" }) : ""}</Text>
+        </View>
+        <AskVPttButton logo testID="ticket-detail-askv" />
+      </View>
+      {!missing ? <ScrollView contentContainerStyle={{ paddingHorizontal: pageSideInset(16), paddingBottom: 28, gap: 16 }}>
+        <View style={[card, { borderColor: brand.primary }]}><View style={cardHead}><Heading icon="check-circle" color={brand.primary}>{es ? "Estado del ticket" : "Ticket status"}</Heading></View></View>
+        <View style={[card, { borderColor: brand.primary }]}><View style={cardHead}><Heading icon="file-text" color={brand.primary}>{es ? "Detalles" : "Details"}</Heading></View></View>
+        <View style={[card, { borderColor: brand.primary }]}><View style={cardHead}><Heading icon="message-square" color={brand.primary}>{t("comments.log", { defaultValue: "Log" })}</Heading></View></View>
+        <View style={[card, { borderColor: brand.primary }]}><View style={cardHead}><Heading icon="clock" color={brand.primary}>{t("ticketDetail.auditTrail", { defaultValue: "Audit Trail" })}</Heading></View></View>
+        <View style={[card, { borderColor: brand.primary }]}><View style={cardHead}><Heading icon="settings" color={brand.primary}>{t("ticketDetail.actions", { defaultValue: "Actions" })}</Heading></View></View>
+      </ScrollView> : null}
+    </View>
+  );
 
   const headline = (entry: Transition) => {
     const kind = auditKind(entry);

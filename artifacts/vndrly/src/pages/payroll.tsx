@@ -143,6 +143,7 @@ export default function PayrollPage({ embedded = false }: { embedded?: boolean }
   if (!allowed) return <div className="p-6">{t("payrollDraft.denied")}</div>;
   return <main className={embedded ? "payroll-run" : "payroll-run p-6 max-w-6xl mx-auto"}>
     {!embedded && <div className="flex items-center justify-between"><h1 className="text-2xl font-semibold">{t("payrollDraft.title")}</h1><Link href="/reports" className="underline">{t("payrollDraft.reports")}</Link></div>}
+    <p className="text-sm text-muted-foreground">{t("payrollDraft.description")}</p>
     <section className="space-y-3">
     <h2 className="text-lg font-semibold">{t("payrollDraft.stepPeriod")}</h2>
     {user?.role === "admin" && <label className="block">{t("payrollDraft.vendor")}<BrandedSelect value={selectedVendor} onChange={(e) => { setSelectedVendor(e.target.value); setDraft(null); setConfirmed(false); }}><option value="">{t("payrollDraft.selectVendor")}</option>{vendors.data?.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</BrandedSelect></label>}
