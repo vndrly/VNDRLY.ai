@@ -62,10 +62,9 @@ it.each([['Dashboard',VendorDashboard],['Profile',VendorProfile],['Services',Ser
  for(const card of nested)expect(card.backgroundColor).toBe('#314253a7');
 });
 it('darkens actual dashboard activity records and the custom Reports mini-card buttons by ten percent',()=>{
- resources.set('activity:fixture',[{id:1,ticketId:8,siteName:'Activity site',description:'Fixture work',action:'completed',timestamp:'2026-12-06T12:00:00Z'}]);
+ resources.set('recent-activity:fixture',[{id:1,ticketId:8,siteName:'Activity site',description:'Fixture work',action:'completed',timestamp:'2026-12-06T12:00:00Z'}]);
  const view=render(<AdminProvider bootstrap={{...bootstrap,theme:{cardBackground:'#262626af'}}} navigate={()=>{}}><VendorDashboard/></AdminProvider>);
- const heading=screen.getByText('Activity site').closest('[data-native-style]')!;
- expect(JSON.parse(heading.parentElement!.getAttribute('data-native-style')!).backgroundColor).toBe('#222222af');
+ expect(style('activity-item-1').backgroundColor).toBe('#222222af');
  view.unmount();render(<AdminProvider bootstrap={{...bootstrap,theme:{cardBackground:'#262626af'}}} navigate={()=>{}}><Reports/></AdminProvider>);
  expect(JSON.parse(screen.getByRole('button',{name:'Invoices details, 0'}).getAttribute('data-native-style')!).backgroundColor).toBe('#222222af');
 });

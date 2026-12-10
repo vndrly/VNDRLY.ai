@@ -2,7 +2,7 @@ import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useAdmin } from "../../shared/context";
 import { useRemote } from "../../shared/data";
-import { Card, Notice } from "../../shared/ui";
+import { Card, Notice, useCardSurfaces } from "../../shared/ui";
 
 type Activity = {
   id: number;
@@ -64,6 +64,7 @@ function rowsOf(value: unknown): Activity[] {
 
 export default function RecentActivityCard() {
   const { api, appearance, contextKey, navigate, brand } = useAdmin();
+  const surfaces = useCardSurfaces();
   const activity = useRemote<unknown>(`recent-activity:${contextKey}`, () => api.get("/api/dashboard/recent-activity"));
   const rows = rowsOf(activity.data)
     .slice()
@@ -83,7 +84,7 @@ export default function RecentActivityCard() {
               accessibilityRole="link"
               testID={`activity-item-${row.id}`}
               onPress={() => navigate(`/tickets/${row.ticketId}`)}
-              style={[styles.item, { borderColor: brand.primary }, appearance === "web" && styles.webItem]}
+              style={[styles.item, { borderColor: brand.primary, backgroundColor: surfaces.record }, appearance === "web" && styles.webItem]}
             >
               <View style={styles.copy}>
                 <View style={styles.heading}>

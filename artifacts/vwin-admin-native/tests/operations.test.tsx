@@ -26,7 +26,7 @@ it('retains the exact financial payload and operation across an uncertain result
  expect(original[1]).toMatchObject({owner:{type:'vendor',id:3},context:{kind:'organization',id:3},expectedVersion:null,payloadVersion:1,payload:{amountCents:1234,customer:'Example Customer'},operationId:'11111111-1111-4111-8111-111111111111'});
  expect((screen.getByLabelText('Total USD') as HTMLInputElement).disabled).toBe(true);expect(state.store.get('finance:https://example.invalid:user:7:vendor:3:membership:9')).toContain('1234');
  fireEvent.click(screen.getByRole('button',{name:'Retry original request'}));await waitFor(()=>expect(state.api.post).toHaveBeenCalledTimes(2));
- expect(state.api.post.mock.calls[1]).toEqual(original);expect(state.uuid).toHaveBeenCalledTimes(1);await waitFor(()=>expect(state.store.size).toBe(0));
+ expect(state.api.post.mock.calls[1]).toEqual(original);expect(state.uuid).toHaveBeenCalledTimes(1);await waitFor(()=>expect([...state.store.keys()].filter(key => !key.startsWith("vwin-card:")).length).toBe(0));
 });
 it('keeps an uncertain financial attempt scoped to its original company on context switch',async()=>{
  state.api.post.mockRejectedValueOnce(new Error('Lost response'));

@@ -4,7 +4,7 @@ import { useAdmin } from "../../shared/context";
 import { useCachedRemote } from "../../shared/data";
 import { Card, Logo, Notice } from "../../shared/ui";
 import { VwinSelect, VwinTextarea } from "./vwinControls";
-import { list, type RecordData } from "./model";
+import type { RecordData } from "./model";
 
 type Person = {
   id: number;
@@ -50,7 +50,7 @@ export default function TicketPageTrackingCard({ id }: { id: number }) {
     setDescription(String(ticket.data.description ?? ""));
     setEmployeeId(assigned);
   }, [ticket.data, assigned]);
-  const eligible = list(people.data).filter((person) => person.vendorId === vendorId && person.isActive !== false);
+  const eligible = (Array.isArray(people.data) ? people.data : []).filter((person) => person.vendorId === vendorId && person.isActive !== false);
   useEffect(() => {
     if (people.loading || !vendorId || employeeId === "none") return;
     if (!eligible.some((person) => personId(person) === employeeId)) setEmployeeId("none");

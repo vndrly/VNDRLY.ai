@@ -160,6 +160,7 @@ vi.mock("../../shared/ui", () => {
       </label>
     ),
     Notice: ({ children }: any) => <div role="alert">{children}</div>,
+    useCardSurfaces: () => ({ card: "#19273baf", record: "#172335af", miniCard: "#172335af", border: "#0fb0c7" }),
     Empty: container,
     Loading: () => <p>Loading</p>,
     Logo: ({ uri }: any) => (uri ? <img src={uri} alt="Company logo" /> : null),
@@ -517,7 +518,7 @@ describe("native Admin business parity", () => {
     expect(
       (screen.getByLabelText("First name") as HTMLInputElement).disabled,
     ).toBe(true);
-    expect(state.store.size).toBe(1);
+    expect([...state.store.keys()].filter(key => !key.startsWith("vwin-card:")).length).toBe(1);
     const original = state.post.mock.calls[0];
     fireEvent.click(screen.getByText("Retry original employee save"));
     await waitFor(() => expect(state.post).toHaveBeenCalledTimes(2));
@@ -995,7 +996,7 @@ describe("native Admin business parity", () => {
     expect(
       (screen.getByLabelText("Payment reference") as HTMLInputElement).disabled,
     ).toBe(true);
-    expect(state.store.size).toBe(1);
+    expect([...state.store.keys()].filter(key => !key.startsWith("vwin-card:")).length).toBe(1);
     const original = state.post.mock.calls[0];
     cleanup();
     state.contextKey = "restarted-payment-host";
@@ -1007,7 +1008,7 @@ describe("native Admin business parity", () => {
       return fixture;
     });
     fireEvent.click(screen.getByText("Retry Original Approval"));
-    await waitFor(() => expect(state.store.size).toBe(0));
+    await waitFor(() => expect([...state.store.keys()].filter(key => !key.startsWith("vwin-card:")).length).toBe(0));
     expect(state.post.mock.calls[1]).toEqual(original);
     expect(original[0]).toBe("/api/tickets/44/disperse-funds");
     expect(original[1]).toEqual({
@@ -1162,7 +1163,7 @@ describe("native Admin business parity", () => {
     fireEvent.click(screen.getByText("Check Saved Request"));
     await screen.findByText("Recorded labor totals saved and frozen.");
     expect(state.post).not.toHaveBeenCalled();
-    expect(state.store.size).toBe(0);
+    expect([...state.store.keys()].filter(key => !key.startsWith("vwin-card:")).length).toBe(0);
   });
   it("saves an employer equipment authorization through the canonical license schema without manufacturing a government license", async () => {
     state.get.mockResolvedValue([]);
@@ -1415,7 +1416,7 @@ describe("native Admin business parity", () => {
     await waitFor(() => expect(state.post).toHaveBeenCalledTimes(2));
     expect(state.post.mock.calls[1]).toEqual(original);
     expect(state.uuid).toHaveBeenCalledTimes(1);
-    expect([...state.store.keys()][0]).toBe(
+    expect([...state.store.keys()].filter(key => !key.startsWith("vwin-card:"))[0]).toBe(
       `${state.recoveryKey}:staff-profile:7`,
     );
   });
@@ -1472,7 +1473,7 @@ describe("native Admin business parity", () => {
     );
     expect(state.request.mock.calls[1]).toEqual(original);
     expect(state.uuid).toHaveBeenCalledTimes(1);
-    expect(state.store.size).toBe(0);
+    expect([...state.store.keys()].filter(key => !key.startsWith("vwin-card:")).length).toBe(0);
   });
   it("restores an uncertain accepted-job shift ticket with its exact dates and Idempotency-Key", async () => {
     const offer = {
@@ -1523,7 +1524,7 @@ describe("native Admin business parity", () => {
     );
     expect(state.request.mock.calls[1]).toEqual(original);
     expect(state.uuid).toHaveBeenCalledTimes(1);
-    expect(state.store.size).toBe(0);
+    expect([...state.store.keys()].filter(key => !key.startsWith("vwin-card:")).length).toBe(0);
   });
   it("does not consume logo bytes on upload HTTP success when finalization is uncertain; explicit close releases the lease", async () => {
     state.pickFile.mockResolvedValue({
