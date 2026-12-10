@@ -376,7 +376,7 @@ export async function executeAskVClientIntent(
         args.screen === "shift-notes"
       )
         return openAuthorizedAssistantLink(`vndrly-deep-link:${args.screen}`);
-      let target = screens[String(args.screen)];
+      let target = args.screen === "gate-map" && /\/mapping$/.test(path.split(/[?#]/)[0]) ? "/mapping" : screens[String(args.screen)];
       if (
         target &&
         ["gate-dashboard", "gate-map"].includes(String(args.screen))
@@ -406,7 +406,7 @@ export async function executeAskVClientIntent(
           );
         noteControlDestination(target);
         router.push(target as never);
-        if (args.screen === "gate-map" && (args.staffUserId || args.equipmentId || args.reveal)) return waitForGateMapView(target, () => readVoicePageContext("/gate/map"), subscribeVoicePageContext);
+        if (args.screen === "gate-map" && (args.staffUserId || args.equipmentId || args.reveal)) return waitForGateMapView(target, () => readVoicePageContext(target.startsWith("/mapping") ? "/mapping" : "/gate/map"), subscribeVoicePageContext);
         return opened("Opened the requested screen.");
       }
       // Server-generated web deep links are permission checked; never accept arbitrary hosts.

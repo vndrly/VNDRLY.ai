@@ -450,7 +450,7 @@ export function CommentsPanel({ source, parentId, testIdPrefix = "comments" }: P
       </div>
 
       {/* Composer */}
-      <div className={`rounded-lg border p-3 space-y-2 ${source === "ticket" ? "ticket-log-surface" : "bg-card"}`}>
+      <div className={source === "ticket" ? "ticket-log-composer" : "rounded-lg border p-3 space-y-2 bg-card"}>
         <div className={source === "ticket" ? "ticket-log-input-row" : undefined}>
         <Textarea
           value={content}

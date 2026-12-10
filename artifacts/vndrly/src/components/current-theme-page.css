@@ -171,3 +171,45 @@ html:not(.dark) main .safety-score-page .safety-program-card {
 .inventory-page .inventory-administration > .grid > [data-modal-pill-action] { justify-self:end; width:auto; min-height:36px !important; }
 .inventory-page .inventory-administration > p { margin:16px 0 0 28px; padding:0; border:0; text-align:left; }
 .inventory-page .inventory-administration > ul { margin-top:16px; }
+
+/* Safety report uses the same field and pill geometry on the website and in V/WIN. */
+[data-testid="safety-report-page"] { display:flex; flex-direction:column; gap:16px; width:min(100%,720px); max-width:100%; min-width:0; }
+[data-testid="safety-report-page"] > .safety-report-heading,
+[data-testid="safety-report-page"] > div:first-child:not([data-slot="card"]) { display:flex; align-items:center; gap:12px; min-width:0; }
+[data-testid="safety-report-page"] h1 { margin:0; font-size:24px; line-height:1.2; font-weight:700; }
+[data-testid="safety-report-page"] h1 + p { margin:4px 0 0; font-size:13px; line-height:1.4; color:#bdc7d2; }
+[data-testid="safety-report-page"] [data-slot="card"] { width:100%; min-width:0; }
+[data-testid="safety-report-page"] [data-slot="card-content"] { display:flex; flex-direction:column; gap:12px; }
+[data-testid="safety-report-page"] .safety-report-field,
+[data-testid="safety-report-page"] [data-slot="card-content"] > .space-y-2 { display:grid; gap:6px; min-width:0; }
+[data-testid="safety-report-page"] .safety-report-types,
+[data-testid="safety-report-page"] [data-slot="card-content"] > .flex.flex-wrap { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+[data-testid="safety-report-page"] .safety-report-check,
+[data-testid="safety-report-page"] [data-slot="card-content"] > .flex.items-center { display:flex; align-items:center; gap:8px; }
+[data-testid="safety-report-page"] :is(input:not([type="checkbox"]):not([type="radio"]),textarea,select) { width:100%; max-width:100%; box-sizing:border-box; }
+[data-testid="safety-report-page"] [data-modal-pill-action] {
+  display:inline-flex !important; align-items:center; justify-content:center; gap:6px;
+  width:auto !important; max-width:100%; min-height:30px !important; height:auto !important;
+  padding:4px 12px !important; border:1px solid var(--brand-primary) !important; border-radius:16px !important;
+  background:#293f59 !important; color:#fff !important; font:14px/20px "Segoe UI",sans-serif !important;
+  box-shadow:none !important; white-space:nowrap;
+}
+[data-testid="safety-report-page"] [data-modal-pill-action][aria-pressed="true"] { background:color-mix(in srgb,var(--brand-primary) 28%,#293f59) !important; }
+[data-testid="safety-report-page"] [data-pill-background] { display:none !important; }
+[data-testid="safety-report-page"] [data-modal-pill-action] > span {
+  position:static !important; width:auto !important; height:auto !important; min-width:0; padding:0 !important;
+  color:inherit !important; font:inherit !important; filter:none !important; white-space:nowrap; text-shadow:none !important;
+}
+html[data-vwin-embedded] [data-testid="safety-report-page"] [data-slot="card"] {
+  background:linear-gradient(135deg,rgba(91,119,139,.24),rgba(18,39,63,.62)) !important;
+  border:1px solid var(--brand-primary) !important; border-radius:14px !important; color:#ececec;
+  backdrop-filter:blur(14px);
+}
+html[data-vwin-embedded] [data-testid="safety-report-page"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),select,textarea) {
+  background:#293f59 !important; border:1px solid var(--brand-primary) !important; color:#ececec !important;
+}
+html[data-vwin-embedded] [data-testid="safety-report-page"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),select) {
+  height:30px; min-height:30px; border-radius:16px; padding:4px 12px;
+}
+html[data-vwin-embedded] [data-testid="safety-report-page"] textarea { height:auto; min-height:80px; border-radius:12px; padding:8px 12px; }
+html[data-vwin-embedded] main:has([data-testid="safety-report-page"]) { background:transparent !important; }

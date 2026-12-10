@@ -14,9 +14,7 @@ import { router, usePathname } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
-import AdaptiveNavigationShell, { NavigationItem } from "@/components/AdaptiveNavigationShell";
-import BrandTitleRow from "@/components/BrandTitleRow";
-import SidebarHalftoneBackground from "@/components/SidebarHalftoneBackground";
+import AdaptiveNavigationShell from "@/components/AdaptiveNavigationShell";
 import { GateInsetsContext } from "./GateInsetsContext";
 import { SidebarNotificationsContext } from "@/components/SidebarNotificationsContext";
 import GateHeaderActions, { GateHeaderActionsProvider } from "./GateHeaderActions";
@@ -49,10 +47,17 @@ export default function GateAppShell({
   const [menu, setMenu] = useState(false);
   const [notificationsOpen,setNotificationsOpen]=useState(false);
   const [mapFullscreen, setMapFullscreen] = useState(false);
+  const [mapFullscreenBare, setMapFullscreenBare] = useState(false);
+  const changeMapFullscreen = (expanded: boolean, bare = false) => {
+    setMapFullscreen(expanded);
+    setMapFullscreenBare(expanded && bare);
+  };
   const [fullscreenAskVOpen, setFullscreenAskVOpen] = useState(false);
   const askVPath = nativeAskVContextPath(path);
   const fullscreenGateMap = askVPath === "/mobile/gate-map" || askVPath === "/mobile/gate/map";
-  const inWorkHub = path === "/work-hub" || path.startsWith("/work-hub/");
+  const inUniversity = path.startsWith("/work-hub/library") || path.startsWith("/work-hub/training") || path.startsWith("/work-hub/course");
+  const inWorkHub = (path === "/work-hub" || path.startsWith("/work-hub/")) && !inUniversity;
+  const inAdmin = ["/vendor-dashboard", "/vendor-company", "/field-employees", "/mapping", "/tickets", "/tracking", "/vendor-catalog", "/gate-admin"].some((page) => path === page || path.startsWith(`${page}/`));
   const hubPreferences = useQuery({
     queryKey: ["work-hub", "preferences", user?.id, activeMembershipId],
     queryFn: () => apiFetch<{ pinned?: string[]; order?: string[] }>("/api/work-hub/preferences"),
@@ -60,7 +65,7 @@ export default function GateAppShell({
     staleTime: 60000,
     retry: false,
   });
-  useEffect(() => setMapFullscreen(false), [path]);
+  useEffect(() => { setMapFullscreen(false); setMapFullscreenBare(false); }, [path]);
   useEffect(() => { if (!mapFullscreen) setFullscreenAskVOpen(false); }, [mapFullscreen]);
   const count = useUnreadNotificationCount(Boolean(user));
   const allowed =
@@ -78,7 +83,6 @@ export default function GateAppShell({
     icon: string,
   ): AppNavigationItem => ({ key, href, label, icon, kind: "standard" });
   const primary = [
-    item("work-hub", "/work-hub", "Work Hub", "briefcase"),
     item("change-over", GATE_HOME, c("Gate Dashboard", "Panel de acceso"), "grid"),
     item("gate", "/(tabs)/gate", c("Gate", "Acceso"), "log-in"),
     item("gate-map", "/(tabs)/gate-map", c("Gate Map", "Mapa de acceso"), "map-pin"),
@@ -107,12 +111,9 @@ export default function GateAppShell({
   const activityPosition = regularHubItems.findIndex(entry => entry.key === "work-hub");
   const profileItem = item("profile", "/work-hub/profile", c("Profile", "Perfil"), "user");
   const workHubItems = activityPosition >= 0
-    ? [...regularHubItems.slice(0, activityPosition + 1), profileItem, ...regularHubItems.slice(activityPosition + 1), ...askvItems, item("library", "/work-hub/library", "VNDRLY/U", "book-open")]
-    : [...regularHubItems, ...askvItems, item("library", "/work-hub/library", "VNDRLY/U", "book-open"), profileItem];
-  const workHubBottomItems = [
-    ...orderedHubItems.filter(entry => pinned.has(entry.key === "work-hub" ? "activity" : entry.key)),
-    profileItem,
-  ];
+    ? [...regularHubItems.slice(0, activityPosition + 1), profileItem, ...regularHubItems.slice(activityPosition + 1), ...askvItems]
+    : [...regularHubItems, ...askvItems, profileItem];
+  const workHubBottomItems = [...orderedHubItems.filter(entry => pinned.has(entry.key === "work-hub" ? "activity" : entry.key)), profileItem];
   const hubSection = path.startsWith("/work-hub/meeting") || path.startsWith("/work-hub/calls") || path.startsWith("/work-hub/attention") ? "chat"
     : path.startsWith("/work-hub/task") || path.startsWith("/work-hub/my-work") ? "managedCrews"
     : path.startsWith("/work-hub/file") || path.startsWith("/work-hub/record") ? "files"
@@ -125,15 +126,72 @@ export default function GateAppShell({
     ...(admin
       ? [
           item(
+            "vendor-dashboard",
+            "/vendor-dashboard",
+            c("Vendor Dashboard", "Panel del proveedor"),
+            "settings",
+          ),
+          item(
+            "vendor-company",
+            "/vendor-company",
+            c("Vendor Profile", "Perfil del proveedor"),
+            "briefcase",
+          ),
+          item(
+            "field-employees",
+            "/field-employees",
+            c("Employees", "Empleados"),
+            "users",
+          ),
+          item(
+            "mapping",
+            "/mapping",
+            c("Mapping", "Mapeo"),
+            "map",
+          ),
+          item(
+            "tickets",
+            "/tickets",
+            c("Ticket Tracking", "Seguimiento de tickets"),
+            "file-text",
+          ),
+          item(
+            "vendor-catalog",
+            "/vendor-catalog",
+            c("Services & Rates", "Servicios y tarifas"),
+            "shopping-bag",
+          ),
+          item(
             "gate-admin",
             "/gate-admin",
-            c("Admin", "Administración"),
-            "settings",
+            c("Workflows", "Flujos"),
+            "list",
           ),
         ]
       : []),
   ];
-  const returnToGateItem = item("return-to-gate", GATE_HOME, "Return to Gate", "arrow-left");
+  const adminPages = secondary.filter(entry => entry.key !== "askv");
+  const universityPages = [item("library", "/work-hub/library", "VNDRLY/U", "book-open")];
+  const goToGate = item("go-gate", GATE_HOME, c("Go to Gate", "Ir a Acceso"), "arrow-left");
+  const goToAdmin = item("go-admin", "/vendor-dashboard", c("Go to Admin", "Ir a Administración"), "arrow-left");
+  const goToWorkHub = item("go-work-hub", "/work-hub", c("Go to Work Hub", "Ir al centro de trabajo"), "arrow-left");
+  const goToUniversity = item("go-university", "/work-hub/library", c("Go to VNDRLY/U", "Ir a VNDRLY/U"), "arrow-left");
+  const section = inUniversity ? "university" : inAdmin ? "admin" : inWorkHub ? "work-hub" : "gate";
+  const sectionPages = section === "university" ? universityPages : section === "admin" ? adminPages : section === "work-hub" ? (width >= 768 ? workHubItems : workHubBottomItems) : primary;
+  const sectionSwitches = (section === "work-hub"
+    ? [goToGate, goToAdmin, goToUniversity]
+    : section === "admin"
+      ? [goToGate, goToWorkHub, goToUniversity]
+      : section === "gate"
+        ? [goToAdmin, goToWorkHub, goToUniversity]
+        : [goToGate, goToAdmin, goToWorkHub]).filter(entry => admin || entry.key !== "go-admin");
+  const menuChoices = [
+    item("askv", "/(tabs)/askv", "AskV", "zap"),
+    ...(admin ? [item("menu-admin", "/vendor-dashboard", c("Admin", "Administración"), "settings"), item("menu-workflows", "/gate-admin", c("Workflows", "Flujos"), "list")] : []),
+    item("menu-work-hub", "/work-hub", "Work Hub", "briefcase"),
+    item("menu-university", "/work-hub/library", "VNDRLY/U", "book-open"),
+    item("menu-gate", GATE_HOME, c("Gate", "Acceso"), "log-in"),
+  ];
   const activate = (entry: AppNavigationItem) => {
     setMenu(false);
     router.push(entry.href as never);
@@ -146,16 +204,13 @@ export default function GateAppShell({
     return path === "/gate-password" ? <>{children}</> : null;
   if (!allowed) return null;
   return (
-    <GateHeaderActionsProvider onMapFullscreenChange={setMapFullscreen}><AdaptiveNavigationShell
+    <GateHeaderActionsProvider onMapFullscreenChange={changeMapFullscreen}><AdaptiveNavigationShell
       hideNavigation={mapFullscreen}
-      inlineProfile={inWorkHub}
-      activeKey={inWorkHub ? hubSection : activeNavigationKey(path)}
+      inlineProfile={section === "work-hub"}
+      activeKey={section === "university" ? "library" : section === "work-hub" ? hubSection : activeNavigationKey(path)}
       bottomInset={insets.bottom}
       gateVoiceActive={false}
-      items={inWorkHub ? width >= 768
-        ? [returnToGateItem, ...workHubItems, ...secondary.filter(entry => entry.key !== "askv")]
-        : workHubBottomItems
-        : width >= 768 ? [...primary, ...secondary] : primary}
+      items={width >= 768 ? [...sectionPages, ...sectionSwitches] : sectionPages}
       width={width}
       userName={user?.displayName ?? undefined}
       notificationCount={count}
@@ -187,7 +242,7 @@ export default function GateAppShell({
             }}
           >
             <Feather name="menu" size={22} color="#ececec" />
-            <Text numberOfLines={1} style={[gateStyle.text, { flexShrink: 1 }]}>{inWorkHub ? "Work Hub" : "VNDRLY Gate"}</Text>
+            <Text numberOfLines={1} style={[gateStyle.text, { flexShrink: 1 }]}>{section === "work-hub" ? "Work Hub" : section === "admin" ? c("Admin", "Administración") : section === "university" ? "VNDRLY/U" : "VNDRLY Gate"}</Text>
           </Pressable>
           <GateHeaderActions
             count={count}
@@ -197,16 +252,16 @@ export default function GateAppShell({
       )}
       <GateInsetsContext.Provider value={width < 768}>
         {mapFullscreen && <StatusBar hidden={false} barStyle="light-content" />}
-        {!mapFullscreen && !path.endsWith("/askv") && <GateAskVStatus gatePage={isGateVoicePage(nativeAskVContextPath(path))} pagePath={path} topInset={0} hidePtt={iosPageLayout && /(?:^|\/)(?:change-over|gate|gate-map|gate-history|shift-notes|work-hub|work-hub\/calendar|work-hub\/chat|work-hub\/managed-crews|work-hub\/files|work-hub\/assets|work-hub\/search)\/?$/.test(path)} />}
+        {!mapFullscreen && !path.endsWith("/askv") && <GateAskVStatus gatePage={isGateVoicePage(nativeAskVContextPath(path))} pagePath={path} topInset={0} hidePtt={iosPageLayout && /(?:^|\/)(?:change-over|gate|gate-map|gate-history|shift-notes|work-hub|work-hub\/calendar|work-hub\/chat|work-hub\/managed-crews|work-hub\/files|work-hub\/assets|work-hub\/search|vendor-dashboard|vendor-company|field-employees|mapping|tickets|tracking(?:\/[1-9]\d*)?|vendor-catalog|gate-admin)\/?$/.test(path)} />}
         <SidebarNotificationsContext.Provider value={true}>
           <View testID="gate-fullscreen-host" style={{ flex: 1,
             // Paint the native safe areas too: transparent insets expose the page artwork.
             backgroundColor: mapFullscreen ? "#242426" : undefined,
             paddingTop: mapFullscreen ? insets.top : 0, paddingBottom: mapFullscreen ? insets.bottom : 0,
             paddingLeft: mapFullscreen ? insets.left : 0, paddingRight: mapFullscreen ? insets.right : 0,
-            ...(mapFullscreen && Platform.OS === "ios" ? { position: "absolute", top: 0, bottom: 0, left: 0, right: 0, zIndex: 10 } : null),
+            ...(mapFullscreen && (Platform.OS === "ios" || mapFullscreenBare) ? { position: "absolute" as const, top: 0, bottom: 0, left: 0, right: 0, zIndex: 10 } : null),
           }}>
-            {mapFullscreen && <View testID="gate-fullscreen-askv">
+            {mapFullscreen && !mapFullscreenBare && <View testID="gate-fullscreen-askv">
               <AskVSwipeHeader style={{ backgroundColor: "#242426", minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", paddingHorizontal: 10, gap: 8 }}>
                 <GateHeaderActions count={count} voiceOnly />
                 <Pressable accessibilityRole="button" accessibilityState={{ expanded: fullscreenAskVOpen }}
@@ -229,24 +284,9 @@ export default function GateAppShell({
       <DismissibleModal dismissLabel="close"
         visible={menu}
         transparent
-        animationType={inWorkHub ? "fade" : "slide"}
+        animationType="slide"
         onRequestClose={() => setMenu(false)}
       >
-        {inWorkHub ? <View style={{ flex: 1, flexDirection: "row", backgroundColor: "#0009" }}>
-          <View style={{ width: Math.min(width * 0.8, 256), backgroundColor: "#3a3d42", paddingTop: insets.top, paddingBottom: insets.bottom }}>
-            <SidebarHalftoneBackground />
-            <ScrollView contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 12, paddingBottom: 20, gap: 3 }}>
-              <View style={{ minHeight: 116, paddingHorizontal: 4, paddingBottom: 12 }}>
-                <BrandTitleRow logoTestId="work-hub-menu-brand" stacked subtitle={user?.displayName ?? undefined} portalLabel={user?.role === "admin" ? "Admin Portal" : user?.role === "partner" ? "Partner Portal" : "Vendor Portal"} />
-              </View>
-              <NavigationItem active={false} item={returnToGateItem} mode="sidebar" onPress={() => activate(returnToGateItem)} />
-              {workHubItems.map(entry => <NavigationItem key={entry.key} active={entry.key === hubSection} item={entry} mode="sidebar" onPress={() => activate(entry)} />)}
-              {secondary.filter(entry => entry.key !== "askv").map(entry => <NavigationItem key={entry.key} active={false} item={entry} mode="sidebar" onPress={() => activate(entry)} />)}
-              <NavigationItem active={false} item={item("sign-out", "/login", "Sign Out", "log-out")} mode="sidebar" onPress={() => { setMenu(false); void signOut(); }} />
-            </ScrollView>
-          </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close Work Hub menu" onPress={() => setMenu(false)} style={{ flex: 1 }} />
-        </View> :
         <View
           style={{
             flex: 1,
@@ -267,8 +307,8 @@ export default function GateAppShell({
               gap: 12,
             }}
           >
-            <GateCard title={c("Your workspace", "Tu espacio")} icon="menu">
-              {(inWorkHub ? [...workHubItems, ...secondary.filter(entry => entry.key !== "askv")] : secondary).map((entry) => (
+            <GateCard title={c("Choose Operational Section", "Elegir sección operativa")} icon="menu">
+              {menuChoices.map((entry) => (
                 <GateRow
                   key={entry.key}
                   label={entry.label}
@@ -276,13 +316,6 @@ export default function GateAppShell({
                   onPress={() => activate(entry)}
                 />
               ))}
-              {!inWorkHub && <GateRow
-                label={c("Shift Notes", "Notas del turno")}
-                icon="file-text"
-                onPress={() =>
-                  activate(item("shift-notes", "/(tabs)/shift-notes", "", ""))
-                }
-              />}
               <GateRow
                 label={c("Close menu", "Cerrar menú")}
                 icon="x"
@@ -290,7 +323,7 @@ export default function GateAppShell({
               />
             </GateCard>
           </ScrollView>
-        </View>}
+        </View>
       </DismissibleModal>
     </AdaptiveNavigationShell></GateHeaderActionsProvider>
   );

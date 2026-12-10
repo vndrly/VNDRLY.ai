@@ -114,22 +114,22 @@ export default function SafetyReportPage({ embedded = false, nativeGateIncident 
 
   return (
     <div className="space-y-6 max-w-xl" data-testid="safety-report-page" data-native-error={embedded ? nativeError : undefined} data-native-required-message={embedded ? t("safety.reportRequired") : undefined}>
-      {!embedded && <div className="flex items-center gap-4">
+      {!embedded && <div className="safety-report-heading">
         <PageHistoryLink href={safetyBase} className="group inline-flex items-center" aria-label="Back">
           <SphereBackButton size={40} />
         </PageHistoryLink>
         <div>
-          <h1 className="text-2xl font-bold">{t("safety.reportTitle")}</h1>
-          <p className="text-muted-foreground text-sm">{t("safety.reportSubtitle")}</p>
+          <h1>{t("safety.reportTitle")}</h1>
+          <p>{t("safety.reportSubtitle")}</p>
         </div>
       </div>}
 
       <Card>
-        <CardHeader>
+        {embedded ? <CardHeader>
           <CardTitle className="text-base">{t("safety.reportTitle")}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
+        </CardHeader> : null}
+        <CardContent>
+          <div className="safety-report-field space-y-2">
             <Label htmlFor="site-id">{embedded ? t("changeOver.site") : t("safety.siteIdPlaceholder")}</Label>
             {embedded ? <BrandedSelect id="site-id" value={siteLocationId} onChange={e => { setSiteLocationId(e.target.value); setGateId(""); }} data-testid="input-safety-site-id">
               <option value="">{t("changeOver.choose")}</option>
@@ -137,14 +137,14 @@ export default function SafetyReportPage({ embedded = false, nativeGateIncident 
             </BrandedSelect> : <Input id="site-id" value={siteLocationId} onChange={e => setSiteLocationId(e.target.value)} data-testid="input-safety-site-id" />}
 
           </div>
-          {gateOptions && <div className="space-y-2">
+          {gateOptions && <div className="safety-report-field space-y-2">
             <Label htmlFor="safety-gate-id">{t("changeOver.gate")}</Label>
             <BrandedSelect id="safety-gate-id" value={selectedGateId ?? ""} onChange={e => setGateId(e.target.value)}>
               <option value="">{i18n.language.startsWith("es") ? "Incidente del sitio" : "Site-wide incident"}</option>
               {siteGates?.map(gate => <option key={gate.id} value={gate.id}>{gate.name}</option>)}
             </BrandedSelect>
           </div>}
-          <div className="flex flex-wrap gap-2">
+          <div className="safety-report-types flex flex-wrap gap-2">
             {EVENT_TYPES.map((type) => (
               <PngPillButton
                 key={type}
@@ -158,7 +158,7 @@ export default function SafetyReportPage({ embedded = false, nativeGateIncident 
               </PngPillButton>
             ))}
           </div>
-          <div className="space-y-2">
+          <div className="safety-report-field space-y-2">
             <Label htmlFor="safety-title">{t("safety.titlePlaceholder")}</Label>
             <Input
               id="safety-title"
@@ -167,7 +167,7 @@ export default function SafetyReportPage({ embedded = false, nativeGateIncident 
               data-testid="input-safety-title"
             />
           </div>
-          <div className="space-y-2">
+          <div className="safety-report-field space-y-2">
             <Label htmlFor="safety-description">{t("safety.descriptionPlaceholder")}</Label>
             <Textarea
               id="safety-description"
@@ -177,7 +177,7 @@ export default function SafetyReportPage({ embedded = false, nativeGateIncident 
               data-testid="input-safety-description"
             />
           </div>
-          <div className="flex items-center gap-2">
+          <div className="safety-report-check flex items-center gap-2">
             <Checkbox
               id="safety-anonymous"
               checked={isAnonymous}
@@ -186,7 +186,7 @@ export default function SafetyReportPage({ embedded = false, nativeGateIncident 
             />
             <Label htmlFor="safety-anonymous">{t("safety.anonymous")}</Label>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="safety-report-check flex items-center gap-2">
             <Checkbox
               id="safety-stop-work"
               checked={isStopWork}

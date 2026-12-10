@@ -20,42 +20,192 @@ using System.Windows.Media.Imaging;
 internal sealed partial class WorkHubDesk
 {
     private ReactNativeAdminSurface rnAdmin;
+    private Grid ticketStatusCompare;
+    private int ticketStatusGeneration;
     private Dictionary<string,object> rnAdminSession;
     private string rnAdminContextKey;
     private readonly JavaScriptSerializer rnAdminJson=new JavaScriptSerializer {MaxJsonLength=24*1024*1024};
     private sealed class AdminSelection {internal string Name,Mime,Context,OriginalId;internal byte[] Bytes;internal DateTime Accessed=DateTime.UtcNow;}
     private readonly Dictionary<string,AdminSelection> rnAdminFiles=new Dictionary<string,AdminSelection>();
     private readonly Dictionary<string,string> rnAdminUploadUrls=new Dictionary<string,string>();
+    private bool adminHidWorkspace;
+    private Visibility adminSavedTrestle,adminSavedCalendar,adminSavedNavigation,adminSavedMap,adminSavedComms;
+    private void HideWorkspaceForAdmin()
+    {
+        if(adminHidWorkspace)return;
+        var trestle=Find<FrameworkElement>("TrestleBoard");
+        var video=Find<FrameworkElement>("WorkspaceVideoResults");
+        adminSavedTrestle=trestle.Visibility;adminSavedCalendar=calendarBody.Visibility;adminSavedNavigation=calendarNavigation.Visibility;adminSavedMap=gateMapBody.Visibility;adminSavedComms=communicationsPanel.Visibility;
+        trestle.Visibility=calendarBody.Visibility=calendarNavigation.Visibility=gateMapBody.Visibility=communicationsPanel.Visibility=Visibility.Collapsed;
+        if(video!=null)video.Visibility=Visibility.Collapsed;
+        adminHidWorkspace=true;
+    }
+    private void RestoreWorkspaceAfterAdmin()
+    {
+        if(!adminHidWorkspace)return;
+        Find<FrameworkElement>("TrestleBoard").Visibility=adminSavedTrestle;
+        calendarBody.Visibility=adminSavedCalendar;calendarNavigation.Visibility=adminSavedNavigation;gateMapBody.Visibility=adminSavedMap;communicationsPanel.Visibility=adminSavedComms;
+        adminHidWorkspace=false;
+    }
     private async Task<object> OpenNativeAdmin(string path)
     {
         path=NormalizeNativeAdminRoute(path);
+        if(path!=null)
+        {
+            var bare=path.Split('?')[0].Split('#')[0];
+            var ticketPage=NativeTicketPageRoute(bare);
+            if(ticketPage!=null)path=ticketPage;
+        }
         if(path==null||!CanOpenAdminWorkspace())return new{ok=false,message="This Admin route is unavailable in the current company."};
-        CloseWebWorkspace();if(StaffingIsOpen)CloseStaffing();
+        var previousWorkspace=CaptureWorkspace();
+        if(WebTicketPageKey(previousWorkspace==null?null:previousWorkspace.Key))
+            previousWorkspace=lastWorkspace!=null&&!WebTicketPageKey(lastWorkspace.Key)?lastWorkspace:null;
+        CloseWebWorkspace();HideTicketStatusBesideWeb();if(StaffingIsOpen)CloseStaffing();
         if(rnAdmin!=null&&(!ReferenceEquals(rnAdminSession,desktopSession)||!rnAdmin.IsAlive))ResetAdmin();
         if(rnAdmin==null)
         {
             rnAdminSession=desktopSession;rnAdminContextKey=Guid.NewGuid().ToString("N");
             rnAdmin=new ReactNativeAdminSurface(DispatchAdmin,(message)=>deskStatus.Text=message);
-            adminSurface=new Border {Child=rnAdmin,Background=new SolidColorBrush(Color.FromRgb(36,36,36)),Visibility=Visibility.Collapsed};
-            Grid.SetRow(adminSurface,2);Grid.SetRowSpan(adminSurface,2);Panel.SetZIndex(adminSurface,24);
+            rnAdmin.PresentationMode=0;
+            adminSurface=new Border {Child=rnAdmin,Background=Brushes.Transparent,Visibility=Visibility.Collapsed,ClipToBounds=true,VerticalAlignment=VerticalAlignment.Stretch,HorizontalAlignment=HorizontalAlignment.Stretch};
+            Grid.SetRow(adminSurface,2);Grid.SetRowSpan(adminSurface,1);Panel.SetZIndex(adminSurface,24);
             ((Grid)calendarPanel).Children.Add(adminSurface);
         }
-        adminPath=path;adminSurface.Visibility=Visibility.Visible;deskTitle.Text="Admin";UpdateWorkspaceShortcuts();
+        if(adminSurface.Parent==null){Grid.SetRow(adminSurface,2);Grid.SetRowSpan(adminSurface,1);Panel.SetZIndex(adminSurface,24);((Grid)calendarPanel).Children.Add(adminSurface);}
+        Grid.SetRow(adminSurface,2);Grid.SetRowSpan(adminSurface,1);
+        HideWorkspaceForAdmin();
+        adminPath=path;adminSurface.Background=Brushes.Transparent;adminSurface.Visibility=Visibility.Visible;deskTitle.Text="Admin";UpdateWorkspaceShortcuts();
+        if(!restoringWorkspace)RecordWorkspaceVisit(previousWorkspace,new WorkspaceVisit{Key="native:"+path,Restore=()=>OpenNativeAdmin(path)});
+        lastWorkspace=new WorkspaceVisit{Key="native:"+path,Restore=()=>OpenNativeAdmin(path)};
+        workspaceBack.IsEnabled=workspaceHistory.Count>0;
         await rnAdmin.Notify("VWinAdminRouteChanged",rnAdminJson.Serialize(await AdminBootstrap()));
         return new{ok=true,message="Opened React Native Admin."};
     }
+    private static bool VendorDashboardWebPath(string path)
+    {
+        if(string.IsNullOrWhiteSpace(path))return false;
+        var value=path.TrimEnd('/');
+        if(value.Length==0)value="/";
+        return value=="/"||value.Equals("/dashboard",StringComparison.OrdinalIgnoreCase)||value.Equals("/vendor-dashboard",StringComparison.OrdinalIgnoreCase);
+    }
+    private static bool WebTicketPageKey(string key)
+    {
+        if(key==null||!key.StartsWith("web:/tickets/",StringComparison.Ordinal))return false;
+        var path=key.Substring(4);
+        var cut=path.IndexOfAny(new[]{'?','#'});
+        if(cut>=0)path=path.Substring(0,cut);
+        return NativeTicketPageRoute(path)!=null;
+    }
+    private static string NativeTicketPageRoute(string path)
+    {
+        var ticket=System.Text.RegularExpressions.Regex.Match(path??"",@"^/tickets/([1-9][0-9]*)$");
+        return ticket.Success?"/vwin/tickets/"+ticket.Groups[1].Value:null;
+    }
+    private static string NativeCompareRoute(string path)
+    {
+        if(VendorDashboardWebPath(path))return "/vwin/ticket-status";
+        return null;
+    }
+    private async Task SyncTicketStatusBesideWeb()
+    {
+        var generation=++ticketStatusGeneration;
+        var path=webView==null||webView.Source==null?null:webView.Source.AbsolutePath;
+        if(NativeTicketPageRoute(path)!=null&&CanOpenAdminWorkspace()&&webSurface!=null&&webSurface.IsVisible)
+        {
+            if(generation!=ticketStatusGeneration)return;
+            await OpenNativeAdmin(path);
+            return;
+        }
+        var route=NativeCompareRoute(path);
+        if(webSurface==null||webSurface.Opacity==0||!webSurface.IsVisible||!CanOpenAdminWorkspace()||route==null)
+        {
+            HideTicketStatusBesideWeb();
+            return;
+        }
+        if(ticketStatusCompare!=null&&adminSurface!=null&&adminSurface.Parent==ticketStatusCompare&&adminSurface.Visibility==Visibility.Visible&&adminPath==route)return;
+        try
+        {
+            if(rnAdmin!=null&&(!ReferenceEquals(rnAdminSession,desktopSession)||!rnAdmin.IsAlive))
+            {
+                if(generation!=ticketStatusGeneration)return;
+                ResetAdmin();
+            }
+            if(generation!=ticketStatusGeneration)return;
+            if(rnAdmin==null)
+            {
+                rnAdminSession=desktopSession;rnAdminContextKey=Guid.NewGuid().ToString("N");
+                rnAdmin=new ReactNativeAdminSurface(DispatchAdmin,(message)=>deskStatus.Text=message);
+                adminSurface=new Border{Child=rnAdmin,Background=Brushes.Transparent,Padding=new Thickness(8),Visibility=Visibility.Collapsed};
+            }
+            adminPath=route;
+            if(ticketStatusCompare==null)
+            {
+                var compare=new Grid();
+                compare.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1,GridUnitType.Star)});
+                compare.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(520)});
+                Grid.SetRow(compare,2);Grid.SetRowSpan(compare,2);Panel.SetZIndex(compare,25);
+                ((Grid)calendarPanel).Children.Add(compare);
+                ticketStatusCompare=compare;
+            }
+            PlaceBesideWeb(webSurface,0);
+            PlaceBesideWeb(adminSurface,1);
+            webSurface.Visibility=Visibility.Visible;adminSurface.Visibility=Visibility.Visible;
+            if(generation!=ticketStatusGeneration)return;
+            await rnAdmin.Notify("VWinAdminRouteChanged",rnAdminJson.Serialize(await AdminBootstrap()));
+            if(generation!=ticketStatusGeneration)return;
+            deskStatus.Text="Native card is on the right for comparison.";
+        }
+        catch(Exception error)
+        {
+            if(generation==ticketStatusGeneration){HideTicketStatusBesideWeb();deskStatus.Text=error.Message;}
+        }
+    }
+    private void PlaceBesideWeb(FrameworkElement element,int column)
+    {
+        var parent=element.Parent as Panel;
+        if(parent!=null&&parent!=ticketStatusCompare)parent.Children.Remove(element);
+        if(element.Parent==null)ticketStatusCompare.Children.Add(element);
+        Grid.SetColumn(element,column);Grid.SetRow(element,0);Grid.SetRowSpan(element,1);
+    }
+    private void HideTicketStatusBesideWeb()
+    {
+        if(ticketStatusCompare==null)return;
+        ++ticketStatusGeneration;
+        if(webSurface!=null&&ticketStatusCompare.Children.Contains(webSurface))
+        {
+            ticketStatusCompare.Children.Remove(webSurface);
+            Grid.SetColumn(webSurface,0);Grid.SetRow(webSurface,2);Grid.SetRowSpan(webSurface,2);Panel.SetZIndex(webSurface,25);
+            if(!((Grid)calendarPanel).Children.Contains(webSurface))((Grid)calendarPanel).Children.Add(webSurface);
+        }
+        if(adminSurface!=null&&ticketStatusCompare.Children.Contains(adminSurface))
+        {
+            ticketStatusCompare.Children.Remove(adminSurface);
+            adminSurface.Visibility=Visibility.Collapsed;
+        }
+        ((Grid)calendarPanel).Children.Remove(ticketStatusCompare);
+        ticketStatusCompare=null;
+    }
     private void ResetAdmin()
     {
-        StopAdminCamera();CloseAdmin();rnAdminFiles.Clear();rnAdminUploadUrls.Clear();
+        StopAdminCamera();HideTicketStatusBesideWeb();CloseAdmin();rnAdminFiles.Clear();rnAdminUploadUrls.Clear();
         if(rnAdmin!=null){rnAdmin.Dispose();rnAdmin=null;}
-        if(adminSurface!=null){((Grid)calendarPanel).Children.Remove(adminSurface);adminSurface=null;}
-        rnAdminSession=null;rnAdminContextKey=null;
+        if(adminSurface!=null){var parent=adminSurface.Parent as Panel;if(parent!=null)parent.Children.Remove(adminSurface);adminSurface=null;}
+        rnAdminSession=null;rnAdminContextKey=null;adminSessionFlight=null;
+    }
+    private Task<Dictionary<string,object>> adminSessionFlight;
+    private DateTime adminSessionFlightStarted;
+    private async Task<Dictionary<string,object>> AdminSession()
+    {
+        var flight=adminSessionFlight;
+        if(flight!=null&&!flight.IsCompleted&&DateTime.UtcNow-adminSessionFlightStarted<TimeSpan.FromMilliseconds(500))return await flight;
+        var next=api.Session();adminSessionFlight=next;adminSessionFlightStarted=DateTime.UtcNow;
+        try{return await next;}finally{if(ReferenceEquals(adminSessionFlight,next))adminSessionFlight=null;}
     }
     private async Task EnsureAdminContext(string key)
     {
         var captured=rnAdminSession;
         if(captured==null||!ReferenceEquals(captured,desktopSession)||key!=rnAdminContextKey)throw new InvalidOperationException("Company changed.");
-        if(!SameCompany(captured,await api.Session())||!ReferenceEquals(captured,desktopSession)||key!=rnAdminContextKey)throw new InvalidOperationException("Company changed.");
+        if(!SameCompany(captured,await AdminSession())||!ReferenceEquals(captured,desktopSession)||key!=rnAdminContextKey)throw new InvalidOperationException("Company changed.");
     }
     private string AdminThemeColor(string resource)
     {
@@ -86,7 +236,9 @@ internal sealed partial class WorkHubDesk
             case "getBootstrap":return await AdminBootstrap();
             case "navigate":
             {
-                var route=arg(0);Uri target;
+                var route=arg(0);
+                if(route=="/vwin/back"){await GoBackInWorkspace();return true;}
+                Uri target;
                 if(!route.StartsWith("/",StringComparison.Ordinal)||route.StartsWith("//",StringComparison.Ordinal)||route.Contains("\\")||!Uri.TryCreate(WebOrigin,route,out target)||!IsVndrlyWebUri(target))throw new InvalidOperationException("Choose an internal VNDRLY page.");
                 var path=NativeWorkspaceAlias(target.AbsolutePath);
                 if(!NativeAdminNavigationPath(path))throw new InvalidOperationException("This destination is unavailable from Admin.");
@@ -95,6 +247,12 @@ internal sealed partial class WorkHubDesk
             case "createOperationId":return Guid.NewGuid().ToString();
             case "request":
             {
+                if(arg(0).Equals("POST",StringComparison.OrdinalIgnoreCase)&&arg(1)=="/api/vwin/ticket-map")
+                {
+                    if(arg(3)!=rnAdminContextKey||!ReferenceEquals(rnAdminSession,desktopSession))throw new InvalidOperationException("Company changed.");
+                    PlaceTicketVisitMap(arg(2));
+                    return new Dictionary<string,object>{{"status",204},{"body",null}};
+                }
                 await EnsureAdminContext(arg(3));
                 var headers=rnAdminJson.DeserializeObject(arg(4).Length==0?"{}":arg(4)) as Dictionary<string,object>;
                 var result=await api.NativeAdminRequest(arg(0).ToUpperInvariant(),arg(1),arg(2),headers);

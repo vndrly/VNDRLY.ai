@@ -126,6 +126,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { readCsv, suggestCanonicalName, writeCsv } from "@/lib/csv";
 import { formatSnapshotBytes } from "@/lib/format-bytes";
 import { Link } from "wouter";
+import { WorkforceReports } from "@/components/work-hub/import-export";
 import SphereBackButton from "@/components/sphere-back-button";
 
 import {
@@ -9790,6 +9791,7 @@ export default function ReportsPage(): ReactElement {
         </div>
       </div>
 
+      <WorkforceReports />
       {user?.role === "vendor" && user.vendorId && (
         <VendorReports vendorId={user.vendorId} deepLink={deepLink} />
       )}

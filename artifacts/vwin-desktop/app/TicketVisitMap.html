@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<link rel="stylesheet" href="https://api.mapbox.com/mapbox-gl-js/v3.28.1/mapbox-gl.css" />
+<style>
+  html, body, #map { margin: 0; height: 100%; background: #203247; }
+  body { overflow: hidden; color: #ececec; font: 13px/18px "Segoe UI", sans-serif; }
+  .menu { position: absolute; z-index: 2; top: 0; left: 0; right: 0; height: 42px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 8px; background: rgba(23,33,43,.55); border-bottom: 1px solid rgba(255,255,255,.25); }
+  .group { display: flex; align-items: center; gap: 2px; }
+  .end { justify-content: flex-end; }
+  button.icon { width: 34px; height: 34px; display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: #fff; opacity: .75; cursor: pointer; }
+  button.icon[aria-pressed="true"] { opacity: 1; }
+  button.icon svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; }
+  .zoom { position: absolute; z-index: 2; top: 54px; right: 12px; display: flex; flex-direction: column; width: 38px; padding: 3px; border: 1px solid rgba(255,255,255,.25); border-radius: 22px; background: rgba(34,42,50,.5); }
+  .zoom button { height: 34px; border: 0; border-radius: 16px; background: transparent; color: #fff; font-size: 20px; cursor: pointer; }
+  .panel { position: absolute; z-index: 3; top: 50px; left: 8px; width: 240px; max-height: 220px; overflow: auto; padding: 10px; border: 2px solid var(--brand, #e6ac00); border-radius: 8px; background: rgba(23,33,43,.94); }
+  .row { display: flex; justify-content: space-between; align-items: center; min-height: 30px; gap: 8px; }
+  .row button, .person { width: 100%; text-align: left; color: inherit; background: transparent; border: 0; border-top: 1px solid rgba(255,255,255,.15); padding: 8px 0; cursor: pointer; }
+  .pin { width: 22px; height: 22px; border-radius: 11px; border: 2px solid #fff; color: #12273f; font: 700 11px/18px "Segoe UI", sans-serif; text-align: center; }
+  .status { position: absolute; z-index: 4; left: 8px; bottom: 8px; margin: 0; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="menu">
+  <div class="group">
+    <button class="icon" id="settings" type="button" aria-label="Map settings" title="Map settings"></button>
+    <button class="icon" id="staff" type="button" aria-label="Reveal Staff" title="Reveal Staff"></button>
+    <button class="icon" id="equipment" type="button" aria-label="Reveal Equipment" title="Reveal Equipment"></button>
+  </div>
+  <button class="icon" id="me" type="button" aria-label="Center on Me" title="Center on Me"></button>
+  <div class="group end">
+    <button class="icon" id="expand" type="button" aria-label="Expand map" title="Expand map"></button>
+    <button class="icon" id="fit" type="button" aria-label="Fit to coverage" title="Fit to coverage"></button>
+  </div>
+</div>
+<div class="zoom" role="group" aria-label="Map zoom">
+  <button type="button" id="zoom-in" aria-label="Zoom in" title="Zoom in">+</button>
+  <button type="button" id="zoom-out" aria-label="Zoom out" title="Zoom out">−</button>
+</div>
+<div class="panel" id="panel" hidden></div>
+<p class="status" id="status" role="status"></p>
+<script src="https://api.mapbox.com/mapbox-gl-js/v3.28.1/mapbox-gl.js"></script>
+<script>
+const icon = (path) => `<svg viewBox="0 0 24 24"><path d="${path}"></path></svg>`;
+document.getElementById("settings").innerHTML = icon("M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM19.4 15a7.8 7.8 0 0 0 .1-1l2-1.2-2-3.4-2.3.6a8 8 0 0 0-1.7-1L15 6h-6l-.5 2.9a8 8 0 0 0-1.7 1L4.5 9.4l-2 3.4L4.5 14a7.8 7.8 0 0 0 .1 1l-2 1.2 2 3.4 2.3-.6a8 8 0 0 0 1.7 1L9 22h6l.5-2.9a8 8 0 0 0 1.7-1l2.3.6 2-3.4z");
+document.getElementById("staff").innerHTML = icon("M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75");
+document.getElementById("equipment").innerHTML = icon("M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z");
+document.getElementById("me").innerHTML = icon("M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2");
+document.getElementById("fit").innerHTML = icon("M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3");
+const expandIcon = icon("M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7");
+const collapseIcon = icon("M4 14h6v6M14 10h6V4M10 14l-7 7M21 3l-7 7");
+document.getElementById("expand").innerHTML = expandIcon;
+let map, data = {}, panel = null, links = true, sites = true, satellite = false, dark = true, staffOn = false, equipmentOn = false, expanded = false;
+const markers = [];
+function circle(lng, lat, meters) {
+  const ring = [];
+  for (let i = 0; i <= 64; i++) {
+    const bearing = (i / 64) * Math.PI * 2;
+    const dx = meters * Math.cos(bearing), dy = meters * Math.sin(bearing);
+    ring.push([lng + dx / (111320 * Math.cos(lat * Math.PI / 180)), lat + dy / 110540]);
+  }
+  return ring;
+}
+function paint() {
+  if (!map || !map.getSource("drive")) return;
+  const drive = links && Array.isArray(data.drive) && data.drive.length >= 2 ? data.drive : [];
+  map.getSource("drive").setData({ type: "Feature", geometry: { type: "LineString", coordinates: drive }, properties: {} });
+  const site = data.site, radius = Number(site && site.siteRadiusMeters);
+  const ring = sites && site && radius > 0 ? circle(site.longitude, site.latitude, radius) : [];
+  map.getSource("geofence").setData({ type: "Feature", geometry: { type: "Polygon", coordinates: ring.length ? [ring] : [] }, properties: {} });
+  markers.splice(0).forEach((marker) => marker.remove());
+  const add = (lng, lat, label, title) => {
+    if (!Number.isFinite(lng) || !Number.isFinite(lat)) return;
+    const el = document.createElement("div");
+    el.className = "pin";
+    el.style.background = data.brand || "#e6ac00";
+    el.textContent = label;
+    el.title = title || label;
+    markers.push(new mapboxgl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map));
+  };
+  if (data.origin) add(data.origin.longitude, data.origin.latitude, "Y", data.origin.name);
+  if (data.site) add(data.site.longitude, data.site.latitude, "T", data.site.name || "Site");
+  if (staffOn) (data.people || []).forEach((row) => add(row.longitude, row.latitude, "P", row.name));
+  if (equipmentOn) (data.equipment || []).forEach((row) => add(row.longitude, row.latitude, "E", row.name));
+}
+function fit() {
+  if (!map) return;
+  const points = [];
+  if (links) (data.drive || []).forEach((pair) => points.push(pair));
+  if (data.origin) points.push([data.origin.longitude, data.origin.latitude]);
+  if (data.site) points.push([data.site.longitude, data.site.latitude]);
+  if (staffOn) (data.people || []).forEach((row) => points.push([row.longitude, row.latitude]));
+  if (equipmentOn) (data.equipment || []).forEach((row) => points.push([row.longitude, row.latitude]));
+  const valid = points.filter((pair) => Number.isFinite(pair[0]) && Number.isFinite(pair[1]));
+  if (!valid.length) return;
+  const bounds = valid.reduce((box, pair) => box.extend(pair), new mapboxgl.LngLatBounds(valid[0], valid[0]));
+  map.fitBounds(bounds, { padding: { top: 70, left: 40, right: 56, bottom: 36 }, maxZoom: 15, duration: 0 });
+}
+function renderPanel() {
+  const root = document.getElementById("panel");
+  ["settings", "staff", "equipment"].forEach((id) => document.getElementById(id).setAttribute("aria-pressed", String(panel === id)));
+  if (!panel) { root.hidden = true; return; }
+  root.hidden = false;
+  root.style.borderColor = data.brand || "#e6ac00";
+  if (panel === "settings") {
+    const row = (label, on, action) => `<div class="row"><span>${label}</span><button type="button" data-action="${action}">${on ? "On" : "Off"}</button></div>`;
+    root.innerHTML = row("Links", links, "links") + row("Site Locations", sites, "sites") + row(satellite ? "Satellite" : "Street", satellite, "satellite") + row("Dark Mode", dark, "dark");
+    return;
+  }
+  const rows = panel === "staff" ? data.people || [] : data.equipment || [];
+  const on = panel === "staff" ? staffOn : equipmentOn;
+  root.innerHTML = `<div class="row"><strong>${panel === "staff" ? "Reveal Staff" : "Reveal Equipment"}</strong><button type="button" data-action="reveal" style="color:${data.brand || "#e6ac00"};font-weight:700">${on ? "HIDE" : "SHOW"}</button><button type="button" data-action="close" aria-label="Close controls">×</button></div><p>${data.finished ? "Historical locations at completion" : "Last recorded positions"}</p>` + (rows.length ? rows.map((row, index) => `<button class="person" type="button" data-index="${index}">${row.name || "Location"}</button>`).join("") : "<p>No ticket-associated GPS locations recorded.</p>");
+}
+function applyStyle() {
+  if (!map) return;
+  map.setStyle(satellite ? "mapbox://styles/mapbox/satellite-streets-v12" : dark ? "mapbox://styles/mapbox/dark-v11" : "mapbox://styles/mapbox/streets-v12");
+  map.once("style.load", () => { addLayers(); paint(); });
+}
+function addLayers() {
+  map.addSource("drive", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+  map.addLayer({ id: "drive", type: "line", source: "drive", paint: { "line-color": data.brand || "#e6ac00", "line-width": 4, "line-opacity": 0.9 } });
+  map.addSource("geofence", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+  map.addLayer({ id: "geofence", type: "fill", source: "geofence", paint: { "fill-color": data.brand || "#e6ac00", "fill-opacity": 0.12 } });
+  map.addLayer({ id: "geofence-line", type: "line", source: "geofence", paint: { "line-color": data.brand || "#e6ac00", "line-width": 2 } });
+}
+function boot(next) {
+  data = next || {};
+  document.documentElement.style.setProperty("--brand", data.brand || "#e6ac00");
+  if (!data.token || typeof mapboxgl === "undefined") { document.getElementById("status").textContent = "Map configuration could not be loaded."; return; }
+  document.getElementById("status").textContent = "";
+  mapboxgl.accessToken = data.token;
+  if (!map) {
+    const center = data.site ? [data.site.longitude, data.site.latitude] : data.origin ? [data.origin.longitude, data.origin.latitude] : [-102.2, 31.9];
+    map = new mapboxgl.Map({ container: "map", style: "mapbox://styles/mapbox/dark-v11", center, zoom: 10, attributionControl: true });
+    map.on("load", () => { addLayers(); paint(); fit(); });
+    return;
+  }
+  paint();
+}
+document.getElementById("zoom-in").onclick = () => map && map.zoomIn();
+document.getElementById("zoom-out").onclick = () => map && map.zoomOut();
+document.getElementById("fit").onclick = () => fit();
+document.getElementById("settings").onclick = () => { panel = panel === "settings" ? null : "settings"; renderPanel(); };
+document.getElementById("staff").onclick = () => { panel = panel === "staff" ? null : "staff"; renderPanel(); };
+document.getElementById("equipment").onclick = () => { panel = panel === "equipment" ? null : "equipment"; renderPanel(); };
+document.getElementById("me").onclick = () => {
+  if (!navigator.geolocation) { document.getElementById("status").textContent = "Device location unavailable"; return; }
+  navigator.geolocation.getCurrentPosition((position) => { document.getElementById("status").textContent = ""; map && map.easeTo({ center: [position.coords.longitude, position.coords.latitude], zoom: 15 }); }, () => { document.getElementById("status").textContent = "Device location unavailable"; });
+};
+document.getElementById("expand").onclick = () => {
+  expanded = !expanded;
+  document.getElementById("expand").innerHTML = expanded ? collapseIcon : expandIcon;
+  document.getElementById("expand").setAttribute("aria-label", expanded ? "Collapse map" : "Expand map");
+  if (window.chrome && chrome.webview) chrome.webview.postMessage(expanded ? "expand" : "collapse");
+};
+document.getElementById("panel").onclick = (event) => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  const action = button.dataset.action;
+  if (action === "links") links = !links;
+  if (action === "sites") sites = !sites;
+  if (action === "satellite") { satellite = !satellite; applyStyle(); }
+  if (action === "dark") { dark = !dark; if (!satellite) applyStyle(); }
+  if (action === "reveal") { if (panel === "staff") staffOn = !staffOn; else equipmentOn = !equipmentOn; paint(); }
+  if (action === "close") panel = null;
+  if (button.dataset.index != null) {
+    const rows = panel === "staff" ? data.people || [] : data.equipment || [];
+    const row = rows[Number(button.dataset.index)];
+    if (panel === "staff") staffOn = true; else equipmentOn = true;
+    panel = null;
+    paint();
+    if (row && map) map.easeTo({ center: [row.longitude, row.latitude], zoom: 14 });
+  }
+  renderPanel();
+};
+window.vwinTicketMap = { update: boot };
+</script>
+</body>
+</html>

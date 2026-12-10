@@ -52,6 +52,8 @@ internal sealed partial class WorkHubDesk
     {
         ++adminGeneration;
         if (adminSurface != null) adminSurface.Visibility = Visibility.Collapsed;
+        HideTicketVisitMap();
+        RestoreWorkspaceAfterAdmin();
     }
     private void ShowAdminMenu(Button anchor)
     {

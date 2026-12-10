@@ -41,9 +41,13 @@ export default function GateWebPage({ path, control, nativeWorkday, nativeToday:
   const update = header?.update;
   const focused = useRef(false);
   const lastHeader = useRef<{ scope: string; state: HeaderState }>(undefined);
-  const params = useLocalSearchParams<{ section?: string; siteId?: string; stationId?: string; handoffId?: string; range?: string; recordType?: string }>();
+  const params = useLocalSearchParams<{ section?: string; siteId?: string; stationId?: string; handoffId?: string; range?: string; recordType?: string; staffUserId?: string; equipmentId?: string; reveal?: string; pinId?: string }>();
+  const websiteMap = path === "/mapping";
+  const ticketMap = /^\/tickets\/[1-9]\d*$/.test(path);
   const { user, activeMembershipId } = useAuth();
   const [expanded, setExpanded] = useState(false);
+  const [ticketFull, setTicketFull] = useState(false);
+  const [ticketBox, setTicketBox] = useState<{ top: number; left: number; width: number; height: number }>();
   const frame = useRef<HTMLIFrameElement>(null);
   useEffect(() => () => setWebOverlayOwner(path, false), [path]);
   const api = new URL(getApiBase());
@@ -64,11 +68,11 @@ export default function GateWebPage({ path, control, nativeWorkday, nativeToday:
   const voiceChannel = useMemo(() => `${Date.now()}:${Math.random()}`, [scope, path]);
   const voiceBridge = useRef<ReturnType<typeof createGateAskVBridge> | null>(null);
   useEffect(() => {
-    if (!path.startsWith("/gate") || !user) return;
+    if (!(path.startsWith("/gate") || websiteMap) || !user) return;
     const bridge = createGateAskVBridge(user.id, message => frame.current?.contentWindow?.postMessage(message, origin));
     voiceBridge.current = bridge;
     return () => { bridge.dispose(); voiceBridge.current = null; };
-  }, [path, scope, origin, voiceChannel]);
+  }, [path, scope, origin, voiceChannel, websiteMap]);
   useFocusEffect(useCallback(() => {
     if (path === "/gate/header" || !register) return;
     focused.current = true;
@@ -101,7 +105,9 @@ export default function GateWebPage({ path, control, nativeWorkday, nativeToday:
     dashboard.searchParams.set("gateBackBridge", "1");
     dashboard.searchParams.set("gateLanguage", language);
     // This surface is the local iOS preview.
-    if (api.hostname === "localhost") dashboard.searchParams.set("gateDevice", "ios");
+    if (api.hostname === "localhost" && !websiteMap && !ticketMap) dashboard.searchParams.set("gateDevice", "ios");
+    if (ticketMap) dashboard.searchParams.set("gateVisitMap", "1");
+    if (websiteMap) ["staffUserId", "equipmentId", "reveal", "pinId"].forEach(key => { const value = params[key as "staffUserId"]; if (typeof value === "string" && value) dashboard.searchParams.set(key, value); });
     if (hasNativeWorkday) dashboard.searchParams.set("gateNativeWorkday", "1");
     if (nativeCoverage) dashboard.searchParams.set("gateNativeCoverage", "1");
     if (nativeAway) dashboard.searchParams.set("gateNativeAway", "1");
@@ -135,7 +141,7 @@ export default function GateWebPage({ path, control, nativeWorkday, nativeToday:
       if (params.recordType) dashboard.searchParams.set("recordType", params.recordType);
     }
     return dashboard.href;
-  }, [origin, path, control, nativePage, register, scope, voiceChannel, language, hasNativeWorkday, nativeCoverage, nativeAway, nativeToday, nativeCommunications, nativeCards, showShiftShell, params.section, params.siteId, params.stationId, params.range, params.recordType, JSON.stringify(params)]);
+  }, [origin, path, control, nativePage, register, scope, voiceChannel, language, hasNativeWorkday, nativeCoverage, nativeAway, nativeToday, nativeCommunications, nativeCards, showShiftShell, websiteMap, params.section, params.siteId, params.stationId, params.range, params.recordType, params.staffUserId, params.equipmentId, params.reveal, params.pinId, JSON.stringify(params)]);
 
   useEffect(() => {
     if (!user) return;
@@ -187,7 +193,10 @@ export default function GateWebPage({ path, control, nativeWorkday, nativeToday:
         return;
       }
       if (path !== "/gate/header" && event.data?.type === "gate-page-back" && event.data.channel === voiceChannel) { pageBack(); return; }
-      if (path !== "/gate/header" && event.data?.type === "gate-map-fullscreen" && typeof event.data.expanded === "boolean") setMapFullscreen?.(event.data.expanded);
+      if (path !== "/gate/header" && event.data?.type === "gate-map-fullscreen" && typeof event.data.expanded === "boolean") {
+        setMapFullscreen?.(event.data.expanded, event.data.bare === true);
+        if (ticketMap) setTicketFull(event.data.expanded);
+      }
       if (event.data?.channel === voiceChannel) voiceBridge.current?.receive(event.data);
       if (path === "/gate" && event.data?.type === "gate-offline-context" && event.data.userId === user.id) {
         await saveOfflineGate(user, event.data.snapshot).catch(() => undefined);
@@ -225,6 +234,26 @@ export default function GateWebPage({ path, control, nativeWorkday, nativeToday:
     };
   }, [origin, path, user, scope, update, voiceChannel, setMapFullscreen, hasNativeWorkday, nativeToday, nativeCommunications, nativeCards, nativeCoverage, nativeAway, sendCalendarViewport]);
 
+  useEffect(() => {
+    if (!ticketFull) { setTicketBox(undefined); return; }
+    const measure = () => {
+      const host = document.querySelector<HTMLElement>('[data-testid="gate-fullscreen-host"]');
+      if (!host) return;
+      const rect = host.getBoundingClientRect();
+      const pad = getComputedStyle(host);
+      const top = parseFloat(pad.paddingTop) || 0;
+      const right = parseFloat(pad.paddingRight) || 0;
+      const bottom = parseFloat(pad.paddingBottom) || 0;
+      const left = parseFloat(pad.paddingLeft) || 0;
+      setTicketBox({ top: rect.top + top, left: rect.left + left, width: Math.max(0, rect.width - left - right), height: Math.max(0, rect.height - top - bottom) });
+    };
+    measure();
+    const host = document.querySelector('[data-testid="gate-fullscreen-host"]');
+    const observer = new ResizeObserver(measure);
+    if (host) observer.observe(host);
+    window.addEventListener("resize", measure);
+    return () => { observer.disconnect(); window.removeEventListener("resize", measure); };
+  }, [ticketFull]);
   const anchor = useRef<HTMLDivElement>(null);
   const [bounds, setBounds] = useState<{ top: number; left: number; width: number; right: number }>();
   useEffect(() => {
@@ -242,7 +271,7 @@ export default function GateWebPage({ path, control, nativeWorkday, nativeToday:
   const calendarReady = !nativeCoverage || workHubCardSlots.calendar?.channel === voiceChannel;
   const contentHeight = calendarReady && workHubHeight?.scope === scope ? workHubHeight.height : undefined;
   const appScrolls = hasNativeWorkday || nativeCoverage;
-  const iframe = <iframe allowFullScreen scrolling={appScrolls ? "no" : undefined} key={JSON.stringify([user.id, activeMembershipId])} ref={frame} title={path.startsWith("/work-hub") ? "Work Hub" : path === "/gate/header" ? (control ? "Next Steps" : "Notifications") : path === "/gate/shift-notes" ? "Shift Notes" : path === "/gate/history" ? "Gate Log" : path === "/gate/map" ? "Gate Map" : path === "/gate" ? "Gate check-in" : path === "/admin/billing-payroll" ? "Billing & Payroll" : "Gate Dashboard"} src={url} style={expanded ? { position: "fixed", top: bounds?.top ?? 0, left: 0, right: bounds?.right ?? 0, bottom: 0, width: `calc(100% - ${bounds?.right ?? 0}px)`, height: `calc(100% - ${bounds?.top ?? 0}px)`, border: 0, zIndex: 2147483647 } : path === "/gate/header" ? { position: "fixed", top: bounds?.top, left: bounds?.left, width: bounds?.width, height: 44, border: 0, zIndex: 1000 } : appScrolls ? { width: "100%", height: contentHeight ?? "100vh", flexShrink: 0, border: 0, display: "block" } : { width: "100%", flex: 1, border: 0 }} />;
+  const iframe = <iframe allowFullScreen scrolling={appScrolls ? "no" : undefined} key={JSON.stringify([user.id, activeMembershipId])} ref={frame} title={path.startsWith("/work-hub") ? "Work Hub" : ticketMap ? "Ticket map" : websiteMap ? "Mapping" : path === "/gate/header" ? (control ? "Next Steps" : "Notifications") : path === "/gate/shift-notes" ? "Shift Notes" : path === "/gate/history" ? "Gate Log" : path === "/gate/map" ? "Gate Map" : path === "/gate" ? "Gate check-in" : path === "/admin/billing-payroll" ? "Billing & Payroll" : "Gate Dashboard"} src={url} style={expanded ? { position: "fixed", top: bounds?.top ?? 0, left: 0, right: bounds?.right ?? 0, bottom: 0, width: `calc(100% - ${bounds?.right ?? 0}px)`, height: `calc(100% - ${bounds?.top ?? 0}px)`, border: 0, zIndex: 2147483647 } : path === "/gate/header" ? { position: "fixed", top: bounds?.top, left: bounds?.left, width: bounds?.width, height: 44, border: 0, zIndex: 1000 } : ticketFull && ticketBox ? { position: "fixed", top: ticketBox.top, left: ticketBox.left, width: ticketBox.width, height: ticketBox.height, border: 0, zIndex: 30, background: "#242426" } : appScrolls ? { width: "100%", height: contentHeight ?? "100vh", flexShrink: 0, border: 0, display: "block" } : ticketMap ? { width: "100%", height: "100%", border: 0, display: "block" } : { width: "100%", flex: 1, border: 0 }} />;
   const sendToday = (type: string, detail: object) => frame.current?.contentWindow?.postMessage({ type, ...detail, channel: voiceChannel }, origin);
   if (CoverageCard) return <ScrollView testID="work-hub-calendar-scroll" style={{ flex: 1, backgroundColor: "#3a3d42" }}
     scrollEnabled={!coverageOccluded} scrollEventThrottle={16} keyboardShouldPersistTaps="handled"

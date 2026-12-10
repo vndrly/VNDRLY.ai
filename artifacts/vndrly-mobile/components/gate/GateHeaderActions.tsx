@@ -10,7 +10,7 @@ export type HeaderState = { enabled: boolean; count: number; open: boolean; pend
 const empty: HeaderState = { enabled: false, count: 0, open: false };
 const Context = createContext<{
   state: HeaderState;
-  setMapFullscreen: (expanded: boolean) => void;
+  setMapFullscreen: (expanded: boolean, bare?: boolean) => void;
   update: (state: HeaderState) => void;
   register: (open: (mode?: "askv") => void) => () => void;
   toggle: () => void;
@@ -19,7 +19,7 @@ const Context = createContext<{
 } | null>(null);
 export const useGateHeaderActions = () => useContext(Context);
 
-export function GateHeaderActionsProvider({ children, onMapFullscreenChange = () => {} }: { children: React.ReactNode; onMapFullscreenChange?: (expanded: boolean) => void }) {
+export function GateHeaderActionsProvider({ children, onMapFullscreenChange = () => {} }: { children: React.ReactNode; onMapFullscreenChange?: (expanded: boolean, bare?: boolean) => void }) {
   const [state, update] = useState(empty);
   const action = useRef<((mode?: "askv") => void) | null>(null);
   const [sharedCompanion, setSharedCompanion] = useState(false);

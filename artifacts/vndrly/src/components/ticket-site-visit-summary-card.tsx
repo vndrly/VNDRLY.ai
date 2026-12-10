@@ -121,7 +121,7 @@ function fmtTime(iso: string | null, locale?: string): string {
   }
 }
 
-export function TicketSiteVisitSummaryCard({ ticketId }: { ticketId: number }) {
+export function TicketSiteVisitSummaryCard({ ticketId, mapOnly = false }: { ticketId: number; mapOnly?: boolean }) {
   const { t, i18n } = useTranslation();
   const [data, setData] = useState<SiteVisitSummary | null>(null);
   const [loading, setLoading] = useState(true);
@@ -185,6 +185,12 @@ export function TicketSiteVisitSummaryCard({ ticketId }: { ticketId: number }) {
     document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 0);
   }, [data?.route, ticketId]);
+
+  if (mapOnly) {
+    return loading ? <div className="text-sm" style={{ color: "#b3b3b3" }}>{t("ticketDetail.siteVisitSummary.loading")}</div>
+      : error ? <div className="text-sm" style={{ color: "#b3b3b3" }}>{error}</div>
+      : data ? <TicketVisitMap data={data} /> : null;
+  }
 
   return (
     <Card className="md:col-span-2 min-w-0" data-testid="card-site-visit-summary">

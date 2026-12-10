@@ -21,6 +21,12 @@ const pages = new Set([
   "compliance",
   "gate-admin",
   "vendor-admin",
+  "vendor-dashboard",
+  "vendor-company",
+  "field-employees",
+  "vendor-catalog",
+  "mapping",
+  "tickets",
   "groups",
   "gate-staff",
   "gate-person",
@@ -90,6 +96,8 @@ export function isGateReleasePath(path: string): boolean {
   // existing crew-tracker drilldown. This does not enable a ticket list/editor.
   if (parts[0] === "ticket") return /^\/ticket\/[1-9]\d*(?:\/crew-tracker)?$/.test(path.split(/[?#]/,1)[0])
     && Number.isSafeInteger(Number(parts[1]));
+  if (parts[0] === "tracking") return /^\/tracking\/[1-9]\d*$/.test(path.split(/[?#]/,1)[0])
+    && parts.length === 2 && Number.isSafeInteger(Number(parts[1]));
   if (!pages.has(parts[0])) return false;
   if (parts[0] === "safety-event") return parts.length === 2;
   if (parts[0] !== "work-hub") return parts.length === 1;

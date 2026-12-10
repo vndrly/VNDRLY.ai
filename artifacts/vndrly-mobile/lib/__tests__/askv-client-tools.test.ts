@@ -54,6 +54,14 @@ describe("AskV native client capabilities", () => {
       expect(seen).not.toHaveBeenCalled();
     } finally { remove(); }
   });
+  it("keeps a staff reveal on the website Mapping page", async () => {
+    const unregister = registerVoicePageContext(() => ({ path: "/mapping", mapView: { target: "staff:23", state: "displayed" } }));
+    try {
+      const emitted = JSON.parse(runClientTool("open_screen", { screen: "gate-map", staffUserId: 23 }, { userId: 10, role: "vendor" }));
+      expect(await executeAskVClientIntent(emitted.intent, "/mapping")).toMatchObject({ ok: true });
+      expect(ui.push).toHaveBeenLastCalledWith("/mapping?staffUserId=23");
+    } finally { unregister(); }
+  });
   it("reveals the same staff target in the native map and confirms its returned view", async () => {
     const unregister = registerVoicePageContext(() => ({ path: "/gate/map", mapView: { target: "staff:23", state: "displayed" } }));
     try {

@@ -18,6 +18,12 @@ const singletonRoots = {
   ),
 };
 const config = getDefaultConfig(__dirname);
+config.watchFolders = [
+  ...(config.watchFolders ?? []),
+  path.resolve(__dirname, "../vwin-admin-native"),
+  path.resolve(__dirname, "../../lib/platform-eula"),
+  path.resolve(__dirname, "../vndrly/src/lib"),
+];
 const previousResolve = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, moduleName, platform) => {
   const name = Object.keys(singletonRoots).find(

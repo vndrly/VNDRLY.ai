@@ -16,7 +16,7 @@ export function GateNativeVoiceBridge() {
   const publishRef = useRef<(() => void) | null>(null);
   const [workflowResult, setWorkflowResult] = useState<GateVoiceWorkflowResult | null>(null);
   useEffect(() => {
-    if (!user || !window.location.pathname.startsWith("/gate")) return;
+    if (!user || !(window.location.pathname.startsWith("/gate") || window.location.pathname === "/mapping" || window.location.pathname.startsWith("/mapping/"))) return;
     setWorkflowResult(null);
     const channel = new URLSearchParams(window.location.search).get("gateVoiceChannel");
     const pageId = crypto.randomUUID();

@@ -3,7 +3,8 @@ export function orderPortalNavigation<T extends { key: string }>(items: T[], rol
   if (!items.some((item) => item.key === "dashboard")) return items;
   const priority = ["work-hub", "gate-mode", "dashboard", ...(!items.some(item => item.key === "finance") ? ["analytics"] : []), ...(role === "vendor" ? ["vendors", "partners"] : role === "partner" ? ["partners", "vendors"] : [])];
   const ordered = [...priority.flatMap((key) => items.filter((item) => item.key === key)), ...items.filter((item) => !priority.includes(item.key))];
-  for (const [key, anchor] of [["analytics", "finance"], ["vendor-catalog", "vendors"]]) {
+  const financeAnchor = ordered.some((item) => item.key === "payroll") ? "payroll" : "finance";
+  for (const [key, anchor] of [["analytics", financeAnchor], ["vendor-catalog", "vendors"]]) {
     if (!ordered.some(item => item.key === anchor)) continue;
     const index = ordered.findIndex(item => item.key === key);
     if (index < 0) continue;

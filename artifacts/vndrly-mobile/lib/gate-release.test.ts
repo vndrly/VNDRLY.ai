@@ -18,7 +18,6 @@ afterEach(() => {
 describe("Gate release boundaries", () => {
   it.each([
     "/ticket",
-    "/tickets",
     "/ticket/new",
     "/ticket/0",
     "/ticket/-1",
@@ -32,7 +31,6 @@ describe("Gate release boundaries", () => {
     "/fleet",
     "/fast-pass",
     "/(tabs)/fast-pass",
-    "/(tabs)/tickets",
     "/work-hub/training",
     "/work-hub/training/new",
     "/work-hub/training/00000000-0000-4000-8000-000000000001/edit",
@@ -79,6 +77,14 @@ describe("Gate release boundaries", () => {
     "/work-hub/course/VUC116-C01",
     "/gate-person?id=new",
     "/gate-companies",
+    "/vendor-dashboard",
+    "/vendor-company",
+    "/field-employees",
+    "/vendor-catalog",
+    "/mapping",
+    "/tickets",
+    "/(tabs)/tickets",
+    "/tracking/12",
     "/profile",
   ])("keeps %s", (p) => expect(isGateReleasePath(p)).toBe(true));
   it("grants the manager menu from actual role or active membership only", () => {

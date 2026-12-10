@@ -839,7 +839,7 @@ export default function GateChangeOver({
           <View style={{ gap: 8 }}>
             <TogglePillButton
               compactOnTablet
-              onPress={() => router.push("/gate-admin" as never)}
+              onPress={() => router.push("/vendor-dashboard" as never)}
             >
               {t("gateDuty.returnToAdmin")}
             </TogglePillButton>

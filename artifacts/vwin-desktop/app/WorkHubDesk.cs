@@ -452,7 +452,7 @@ internal sealed partial class WorkHubDesk
         if (busy || !WebWorkspaceOpen || lastWorkspace == null || !lastWorkspace.Key.StartsWith("web:", StringComparison.Ordinal))
             return;
         var current = CaptureWorkspace();
-        if (current == null) return;
+        if (current == null || WebTicketPageKey(current.Key)) return;
         RecordWorkspaceVisit(lastWorkspace, current);
         lastWorkspace = current;
         workspaceBack.IsEnabled = workspaceHistory.Count > 0;

@@ -21,6 +21,7 @@ internal sealed class ReactNativeAdminSurface : HwndHost
     private readonly Action<string> failed;
     private readonly JavaScriptSerializer json=new JavaScriptSerializer {MaxJsonLength=24*1024*1024};
     private readonly SemaphoreSlim writes=new SemaphoreSlim(1,1);
+    private readonly SemaphoreSlim calls=new SemaphoreSlim(8,8);
     private NamedPipeServerStream pipe;
     private StreamWriter output;
     private static readonly SemaphoreSlim nativeOwnership=new SemaphoreSlim(1,1);
@@ -117,18 +118,12 @@ internal sealed class ReactNativeAdminSurface : HwndHost
                 while(!disposed)
                 {
                     var line=await ReadBoundedLine(input);if(line==null){bridgeFailed=true;break;}
-                    var message=json.DeserializeObject(line) as Dictionary<string,object>;if(message==null)throw new InvalidDataException();
+                    Dictionary<string,object> message;lock(json){message=json.DeserializeObject(line) as Dictionary<string,object>;}
+                    if(message==null)throw new InvalidDataException();
                     var id=WorkHubApi.Text(message,"id");if(id.Length==0||id.Length>80)throw new InvalidDataException();
-                    object reply;
-                    try
-                    {
-                        var method=WorkHubApi.Text(message,"method");
-                        var args=(WorkHubApi.Get(message,"args") as IEnumerable ?? new object[0]).Cast<object>().Select(item=>item as string ?? "").ToArray();
-                        var operation=await Dispatcher.InvokeAsync(()=>dispatch(method,args));var value=await operation;
-                        reply=new {type="reply",id,ok=true,value=value==null?"null":value is string?(string)value:json.Serialize(value)};
-                    }
-                    catch {reply=new {type="reply",id,ok=false,value="The Admin action could not be completed. Refresh the current company and review before retrying."};}
-                    await Send(reply);
+                    var method=WorkHubApi.Text(message,"method");
+                    var args=(WorkHubApi.Get(message,"args") as IEnumerable ?? new object[0]).Cast<object>().Select(item=>item as string ?? "").ToArray();
+                    HandleAdminCall(method,args,id).ContinueWith(task=>task.Exception,TaskContinuationOptions.OnlyOnFaulted);
                 }
             }
             if(!disposed){bridgeFailed=true;failed("The native Admin island closed. Reopen Admin to reconnect.");CleanupNative();}
@@ -147,9 +142,28 @@ internal sealed class ReactNativeAdminSurface : HwndHost
             if(readOffset<readCount){readOffset++;return builder.ToString();}
         }
     }
+    private async Task HandleAdminCall(string method,string[] args,string id)
+    {
+        try
+        {
+            await calls.WaitAsync();
+            object reply;
+            try
+            {
+                var operation=await Dispatcher.InvokeAsync(()=>dispatch(method,args));var value=await operation;
+                string encoded=null;if(value!=null&&!(value is string))lock(json){encoded=json.Serialize(value);}
+                reply=new {type="reply",id,ok=true,value=value==null?"null":value is string?(string)value:encoded};
+            }
+            catch {reply=new {type="reply",id,ok=false,value="The Admin action could not be completed. Refresh the current company and review before retrying."};}
+            finally{calls.Release();}
+            await Send(reply);
+        }
+        catch { }
+    }
     private async Task Send(object message)
     {
-        await writes.WaitAsync();try{if(output!=null&&!disposed)await output.WriteLineAsync(json.Serialize(message));}finally{writes.Release();}
+        string encoded;lock(json){encoded=json.Serialize(message);}
+        await writes.WaitAsync();try{if(output!=null&&!disposed)await output.WriteLineAsync(encoded);}finally{writes.Release();}
     }
     internal Task Notify(string name,string payload)
     {return Send(new {type="event",name,payload});}

@@ -169,6 +169,11 @@ html[data-vwin-admin="true"] .sr-only { position: absolute; width: 1px; height: 
   html[data-vwin-admin="true"] .lg\:grid-cols-2 { grid-template-columns: repeat(2,minmax(0,1fr)); }
   html[data-vwin-admin="true"] .lg\:grid-cols-3 { grid-template-columns: repeat(3,minmax(0,1fr)); }
 }
+html[data-vwin-admin="true"] .ticket-comments .ticket-log-surface:not(.ticket-log-composer) { background: rgba(39,70,95,.5) !important; border: 2px solid var(--brand-primary) !important; border-radius: 12px !important; color: var(--vwin-text); }
+html[data-vwin-admin="true"] .ticket-comments .ticket-log-composer { background: transparent !important; border: 0 !important; border-radius: 0 !important; padding: 0 !important; box-shadow: none !important; }
+html[data-vwin-admin="true"] .ticket-comments .ticket-log-input-row textarea { min-height: 80px !important; height: auto !important; padding: 8px 44px !important; border-radius: 12px !important; background: var(--vwin-field-background) !important; border: 1px solid var(--brand-primary) !important; color: var(--vwin-text) !important; }
+html[data-vwin-admin="true"] .ticket-comments .ticket-log-input-row > button { width: 30px !important; height: 30px !important; min-height: 30px !important; padding: 5px !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; color: white !important; }
+html[data-vwin-admin="true"] .ticket-comments .ticket-log-input-row > button:hover:not(:disabled) { color: var(--brand-primary) !important; background: transparent !important; }
 @media(max-width:700px) {
   html[data-vwin-admin="true"] :is(.hub-finance-fields,.finance-role-fields,.catalog-pricing-fields) { grid-template-columns: minmax(0,1fr); }
   html[data-vwin-admin="true"] :is(.vendor-insights-heading,.catalog-service-heading) { align-items: flex-start; }

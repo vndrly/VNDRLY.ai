@@ -113,7 +113,10 @@ function useNavItems(user: {
     { href: "/field-employees", label: t("nav.employees"), icon: UserCheck, key: "employees" },
     { href: "/mapping", label: t("nav.mapping"), icon: MapIcon, key: "gate-locations" },
     { href: "/tickets", label: t("nav.tracking"), icon: FileText, key: "tracking" },
-    ...(canUseOfficeNavigation(user) ? [{ href: "/admin/billing-payroll", label: "Billing & Payroll", icon: Receipt, key: "finance" }] : []),
+    ...(canUseOfficeNavigation(user) ? [
+      { href: "/admin/billing", label: "Billing / Invoicing", icon: Receipt, key: "finance" },
+      { href: "/admin/payroll", label: "Payroll", icon: Wallet, key: "payroll" },
+    ] : []),
     ...(canUseOfficeNavigation(user) ? [{ href: "/admin/import-export", label: "Import & Export", icon: FileText, key: "import-export" }] : []),
     { href: "/work-hub", label: "Work Hub", icon: BriefcaseBusiness, key: "work-hub" },
   ];
@@ -315,7 +318,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const showAskVPane = !!user;
   const navPaneStyle = { backgroundColor: NAV_PANE_DARK_BG } as const;
 
-  if (embeddedGatePage && inWorkHub) return <EmbeddedWorkspace>{children}</EmbeddedWorkspace>;
+  const embeddedTicketMap = /^\/tickets\/[1-9]\d*$/.test(location) && new URLSearchParams(window.location.search).get("gateVisitMap") === "1";
+  if (embeddedGatePage && (inWorkHub || location === "/mapping" || location.startsWith("/mapping/") || embeddedTicketMap)) return inWorkHub ? <EmbeddedWorkspace>{children}</EmbeddedWorkspace> : <main style={brandStyleVars(brand)}>{children}</main>;
 
   return (
     <>

@@ -1,19 +1,15 @@
 import { CardHeading } from "@/components/ui/card-heading";
 import "@/pages/office-report-pages.css";
-import { CsvImport } from "./csv-import";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/use-auth";
-import {
-  createWorkHubOperationId,
-  isWorkHubAdmin,
-  ownerForUser,
-  workHubRequest,
-} from "@/lib/work-hub-client";
+import { isWorkHubAdmin, ownerForUser, workHubRequest } from "@/lib/work-hub-client";
 import { WorkHubMiniCardButton } from "@/components/work-hub/chrome";
-import { HubError } from "./collaboration";
-type Row = Record<string, any>;
+import { downloadCsv, parseCsv } from "./csv";
+import { writePayrollImport, type PayrollImport } from "@/lib/payroll-import";
+
+const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
+const PAYMENT_METHODS = ["check", "ach", "wire", "cash", "credit_card", "other"] as const;
 const implementationExportDescriptions = {
   payroll: { label: "Payroll hours", includes: "Worker, employer, sponsor, site, and hours", excludes: "Pay rates, wages, and tax data" },
   "quickbooks-time": { label: "QuickBooks time", includes: "Worker, employer, sponsor, site, and hours", excludes: "Pay rates, wages, and tax data" },
@@ -22,105 +18,131 @@ const implementationExportDescriptions = {
   safety: { label: "Safety response", includes: "Incident identifier, time, severity, response status, and acknowledgement", excludes: "Medical detail, evidence, and private notes" },
 } as const;
 type ImplementationExportDataset = keyof typeof implementationExportDescriptions;
-type ExportStatus = { id: string; dataset: string; format: string; status: "pending" | "running" | "completed" | "failed" | "expired"; createdAt: string; updatedAt: string; rowCount: number | null; byteCount: number | null; expiresAt: string; fileName: string | null; errorCode: string | null };
-function SavedImport({
-  batch,
-  rows,
-  onApplied,
-}: {
-  batch: Row;
-  rows: Row[];
-  onApplied: () => void;
-}) {
-  const [operationId] = useState(createWorkHubOperationId);
-  const apply = useMutation({
-    mutationFn: () =>
-      workHubRequest(`/transfers/${batch.id}/apply`, {
-        method: "POST",
-        body: JSON.stringify({ operationId, confirm: true }),
-      }),
-    onSuccess: onApplied,
-  });
+
+async function api(path: string, init?: RequestInit) {
+  const response = await fetch(`${BASE}${path}`, { credentials: "include", ...init, headers: { ...(init?.body ? { "content-type": "application/json" } : {}), ...init?.headers } });
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new Error(body?.error ?? "Request failed");
+  }
+  return response;
+}
+
+function column(header: string[], name: string) {
+  return header.findIndex((cell) => cell.trim().toLowerCase() === name.toLowerCase());
+}
+
+function UtilityCard({ title, detail, children }: { title: string; detail: string; children: ReactNode }) {
   return (
-    <article data-card-layout className="my-3 rounded border p-3">
-      <CardHeading as="h3" className="font-semibold">
-        {batch.errorSummary?.source ?? "CSV import"}
-      </CardHeading>
-      <p className="text-sm">
-        {batch.categories.join(", ")} · {batch.status} ·{" "}
-        {new Date(batch.createdAt).toLocaleString()}
-      </p>
-      <details className="mt-3">
-        <summary className="cursor-pointer text-sm font-semibold">
-          Review {rows.length} rows
-        </summary>
-        <div className="mt-3 max-h-64 space-y-2 overflow-auto">
-          {rows.map((row) => (
-            <div key={row.id} className="rounded border p-2 text-sm">
-              <strong>{row.payload.title}</strong>
-              <p className="text-xs">
-                Source ID: {row.payload.externalId} ·{" "}
-                {row.error?.message ?? row.status}
-              </p>
-              {row.activatedSubjectId && (
-                <a
-                  className="text-xs underline"
-                  href={
-                    row.activatedSubjectType === "channel"
-                      ? `/work-hub/chat?channel=${row.activatedSubjectId}`
-                      : row.activatedSubjectType === "task"
-                        ? `/work-hub/tasks?task=${row.activatedSubjectId}`
-                        : "/work-hub/files"
-                  }
-                >
-                  Open imported record
-                </a>
-              )}
-            </div>
-          ))}
-        </div>
-        {batch.status === "preview" &&
-          rows.some((row) => row.status === "staged") && (
-            <div className="mt-3">
-              <p className="mb-2 text-xs">
-                Confirmation creates ready rows in the recorded company/channel
-                destination. Invalid and previously imported rows are skipped.
-              </p>
-              <WorkHubMiniCardButton
-                data-tone="green"
-                disabled={apply.isPending}
-                onClick={() => apply.mutate()}
-              >
-                Confirm saved preview and import
-              </WorkHubMiniCardButton>
-            </div>
-          )}
-      </details>
-      <HubError error={apply.error} />
-      {batch.status === "completed_with_errors" && (
-        <p className="mt-2 text-xs text-muted-foreground">
-          Correct the invalid rows in your CSV and preview it again using the
-          same source name and external IDs. Imported rows will be skipped.
-        </p>
-      )}
-    </article>
+    <section data-card-layout className="rounded-xl border bg-card p-5">
+      <CardHeading as="h2" className="text-xl font-semibold">{title}</CardHeading>
+      <p className="my-3 text-sm text-muted-foreground">{detail}</p>
+      {children}
+    </section>
   );
 }
+
 export function ImportExportTools() {
-  const { t } = useTranslation();
   const { user } = useAuth();
   const admin = isWorkHubAdmin(user);
+  const [vendorChoice, setVendorChoice] = useState("");
+  const vendorId = user?.role === "admin" ? Number(vendorChoice) : user?.vendorId;
+  const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+  const vendors = useQuery({
+    queryKey: ["payroll-vendors"],
+    enabled: admin && user?.role === "admin",
+    queryFn: async () => (await api("/api/vendors")).json() as Promise<Array<{ id: number; name: string }>>,
+  });
+  async function exportInvoices() {
+    setError(""); setNotice("");
+    const data = await api("/api/invoices?limit=500").then((response) => response.json()) as { items: Array<Record<string, string>> };
+    downloadCsv("invoice-register.csv", ["Invoice number", "Status", "Period start", "Period end", "Subtotal", "Tax", "Total", "Paid", "Due"], (data.items ?? []).map((row) => [row.invoiceNumber, row.status, row.periodStart, row.periodEnd, row.subtotal, row.taxTotal, row.total, row.paidAmount, row.dueDate]));
+    setNotice(`Exported ${data.items?.length ?? 0} invoices.`);
+  }
+  async function importPayments(file: File) {
+    setError(""); setNotice("");
+    const rows = parseCsv(await file.text());
+    const header = rows[0];
+    const numberCol = column(header, "invoiceNumber");
+    const amountCol = column(header, "amount");
+    const paidAtCol = column(header, "paidAt");
+    const methodCol = column(header, "method");
+    const referenceCol = column(header, "referenceNumber");
+    if ([numberCol, amountCol, paidAtCol, methodCol].some((index) => index < 0)) throw new Error("Payment CSV needs invoiceNumber, amount, paidAt, and method.");
+    const invoices = await api("/api/invoices?limit=500").then((response) => response.json()) as { items: Array<{ id: number; invoiceNumber: string }> };
+    const byNumber = new Map((invoices.items ?? []).map((row) => [row.invoiceNumber, row.id]));
+    let applied = 0;
+    for (const row of rows.slice(1)) {
+      const invoiceId = byNumber.get(row[numberCol]?.trim());
+      const method = row[methodCol]?.trim();
+      if (!invoiceId) throw new Error(`Invoice ${row[numberCol]} is not in this company ledger.`);
+      if (!PAYMENT_METHODS.includes(method as (typeof PAYMENT_METHODS)[number])) throw new Error(`Method must be ${PAYMENT_METHODS.join(", ")}.`);
+      await api(`/api/invoices/${invoiceId}/payments`, { method: "POST", body: JSON.stringify({ amount: row[amountCol].trim(), paidAt: row[paidAtCol].trim(), method, referenceNumber: referenceCol < 0 ? undefined : row[referenceCol]?.trim() }) });
+      applied += 1;
+    }
+    setNotice(`Recorded ${applied} payments on the invoice ledger.`);
+  }
+  async function exportWages() {
+    if (!vendorId) throw new Error("Choose the payroll company first.");
+    setError(""); setNotice("");
+    const data = await api(`/api/payroll/vendors/${vendorId}/employees`).then((response) => response.json()) as { employees: Array<{ id: number; firstName: string; lastName: string }> };
+    downloadCsv("payroll-wages.csv", ["employeeId", "firstName", "lastName", "hourlyWage", "deductions"], (data.employees ?? []).map((person) => [person.id, person.firstName, person.lastName, "", ""]));
+    setNotice(`Exported ${data.employees?.length ?? 0} employees for wage and deduction import.`);
+  }
+  async function importWages(file: File) {
+    if (!vendorId) throw new Error("Choose the payroll company first.");
+    setError(""); setNotice("");
+    const rows = parseCsv(await file.text());
+    const header = rows[0];
+    const idCol = column(header, "employeeId");
+    const wageCol = column(header, "hourlyWage");
+    const deductionCol = column(header, "deductions");
+    if (idCol < 0 || wageCol < 0) throw new Error("Wage CSV needs employeeId and hourlyWage.");
+    const imported: PayrollImport = {};
+    for (const row of rows.slice(1)) {
+      const id = row[idCol]?.trim();
+      const hourlyWage = row[wageCol]?.trim();
+      if (!/^[1-9]\d*$/.test(id) || !/^\d+(\.\d{1,2})?$/.test(hourlyWage)) throw new Error("Each row needs a numeric employeeId and an hourlyWage like 25.00.");
+      imported[id] = { hourlyWage, deductions: deductionCol < 0 ? "" : row[deductionCol]?.trim() ?? "" };
+    }
+    writePayrollImport(vendorId, imported);
+    setNotice(`Loaded ${Object.keys(imported).length} wage and deduction rows onto Payroll.`);
+  }
+  async function run(action: () => Promise<void>) {
+    try { await action(); } catch (caught) { setError(caught instanceof Error ? caught.message : "Request failed"); }
+  }
+  if (!admin) return null;
+  return (
+    <div className="mt-5 grid gap-5">
+      {user?.role === "admin" && <label className="text-sm">Payroll company<select className="mt-1 block rounded border bg-background px-3 py-2" value={vendorChoice} onChange={(event) => setVendorChoice(event.target.value)}><option value="">Select company</option>{vendors.data?.map((vendor) => <option key={vendor.id} value={vendor.id}>{vendor.name}</option>)}</select></label>}
+      <UtilityCard title="Billing / Invoicing export" detail="Download the invoice register from this company's ledger: number, status, period, tax, total, paid, and due date.">
+        <WorkHubMiniCardButton data-tone="green" onClick={() => run(exportInvoices)}>Export invoice register</WorkHubMiniCardButton>
+      </UtilityCard>
+      <UtilityCard title="Billing / Invoicing import" detail="Record payments onto invoices already in the ledger. Columns: invoiceNumber, amount, paidAt, method, referenceNumber. Methods: check, ach, wire, cash, credit_card, other.">
+        <input aria-label="Invoice payment CSV" type="file" accept=".csv,text/csv" onChange={(event) => { const file = event.target.files?.[0]; if (file) void run(() => importPayments(file)); }} />
+      </UtilityCard>
+      <UtilityCard title="Payroll export" detail="Download the employee list. Fill hourlyWage and deductions, then import the file onto the Payroll page.">
+        <WorkHubMiniCardButton data-tone="green" onClick={() => run(exportWages)}>Export wage sheet</WorkHubMiniCardButton>
+      </UtilityCard>
+      <UtilityCard title="Payroll import" detail="Load hourly wages and deductions onto Payroll for this company. Columns: employeeId, hourlyWage, deductions.">
+        <input aria-label="Payroll wage CSV" type="file" accept=".csv,text/csv" onChange={(event) => { const file = event.target.files?.[0]; if (file) void run(() => importWages(file)); }} />
+      </UtilityCard>
+      {error && <p role="alert">{error}</p>}
+      {notice && <p role="status">{notice}</p>}
+      <p className="text-sm"><a className="underline" href="/admin/billing">Billing / Invoicing</a>{" · "}<a className="underline" href="/admin/payroll">Payroll</a>{" · "}<a className="underline" href="/reports">Reports</a></p>
+    </div>
+  );
+}
+
+export function WorkforceReports() {
+  const { user } = useAuth();
   const owner = ownerForUser(user);
   const scopeKey = `${user?.userId}:${user?.activeMembershipId}:${owner?.type}:${owner?.id}`;
   const currentScope = useRef(scopeKey);
   currentScope.current = scopeKey;
   const exportController = useRef<AbortController | null>(null);
   useEffect(() => () => { exportController.current?.abort(); }, [scopeKey]);
-  const [dataset, setDataset] = useState("tasks");
-  const [format, setFormat] = useState("csv");
-  const [expiresAt, setExpiresAt] = useState("");
-  const [operationId, setOperationId] = useState(createWorkHubOperationId);
-  const [job, setJob] = useState<ExportStatus | null>(null);
   const [implementationDataset, setImplementationDataset] = useState<ImplementationExportDataset>("payroll");
   const exportAccess = useQuery<{ capabilities?: { canViewExports: boolean; allowedExportDatasets: string[] } }>({
     queryKey: ["work-hub", "export-capabilities", user?.userId, user?.activeMembershipId, owner?.type, owner?.id],
@@ -128,22 +150,8 @@ export function ImportExportTools() {
     enabled: Boolean(owner),
   });
   const grantNames: Record<ImplementationExportDataset, string> = { payroll: "payroll-hours", "quickbooks-time": "quickbooks-time", assets: "inventory-custody", staffing: "staffing", safety: "safety-response" };
-  const allowedDatasets = exportAccess.data?.capabilities?.canViewExports ? (Object.keys(grantNames) as ImplementationExportDataset[]).filter(key => exportAccess.data!.capabilities!.allowedExportDatasets.includes(grantNames[key])) : [];
+  const allowedDatasets = exportAccess.data?.capabilities?.canViewExports ? (Object.keys(grantNames) as ImplementationExportDataset[]).filter((key) => exportAccess.data!.capabilities!.allowedExportDatasets.includes(grantNames[key])) : [];
   const selectedImplementationDataset = allowedDatasets.includes(implementationDataset) ? implementationDataset : allowedDatasets[0] ?? "staffing";
-  const history = useQuery<{ batches: Row[]; items: Row[] }>({
-    queryKey: [
-      "work-hub",
-      "import-history",
-      user?.userId,
-      user?.activeMembershipId,
-    ],
-    queryFn: () => workHubRequest("/transfers"),
-    enabled: admin,
-  });
-  const exportData = useMutation({
-    mutationFn: () => workHubRequest<ExportStatus>("/exports", { method: "POST", headers: { "x-vndrly-client": "web" }, body: JSON.stringify({ operationId, owner, export: { dataset, format, scope: { selectors: {} } }, expiresAt: new Date(expiresAt).toISOString() }) }),
-    onSuccess: (created) => { setJob(created); setOperationId(createWorkHubOperationId()); },
-  });
   const implementationExport = useMutation({
     mutationFn: async () => {
       if (!owner || !allowedDatasets.includes(selectedImplementationDataset)) throw new Error("An authorized export dataset is required");
@@ -162,108 +170,22 @@ export function ImportExportTools() {
       URL.revokeObjectURL(url);
     },
   });
-  const exportStatus = useQuery<ExportStatus>({
-    queryKey: ["work-hub-export", job?.id, user?.userId, user?.activeMembershipId],
-    enabled: Boolean(job?.id),
-    queryFn: () => workHubRequest(`/exports/${job!.id}`),
-    refetchInterval: (query) => { const status = (query.state.data as ExportStatus | undefined)?.status ?? job?.status ?? ""; return ["pending", "running"].includes(status) ? 1500 : status === "completed" ? 30_000 : false; },
-  });
-  const shownJob = exportStatus.error ? null : exportStatus.data ?? job;
+  if (!owner || allowedDatasets.length === 0) return null;
   return (
-    <div className="mt-5 grid gap-5">
-      {admin && owner && <section data-card-layout className="rounded-xl border bg-card p-5">
-        <CardHeading as="h2" className="text-xl font-semibold">
-          {t("workHubExports.title")}
-        </CardHeading>
-        <p className="my-3 text-sm text-muted-foreground">
-          {t("workHubExports.description")}
-        </p>
-        <div className="vwin-export-controls flex flex-wrap items-end gap-3">
-          <select
-            aria-label={t("workHubExports.dataset")}
-            className="h-9 rounded border bg-background px-3"
-            value={dataset}
-            onChange={(e) => {
-              setDataset(e.target.value);
-              setFormat("csv");
-              setJob(null);
-            }}
-          >
-            <option value="tasks">{t("workHubExports.tasks")}</option>
-            <option value="calendar">{t("workHubExports.calendar")}</option>
-            <option value="channels">{t("workHubExports.channels")}</option>
-          </select>
-          <select aria-label={t("workHubExports.format")} className="h-9 rounded border bg-background px-3" value={format} onChange={(e) => setFormat(e.target.value)}>
-            <option value="csv">CSV</option>
-            {dataset !== "calendar" && <option value="pdf">PDF</option>}
-            {dataset === "calendar" && <option value="ics">ICS</option>}
-            {dataset !== "calendar" && <option value="zip">ZIP</option>}
-          </select>
-          <label className="grid gap-1 text-sm">{t("workHubExports.expiry")}<input aria-label={t("workHubExports.expiry")} type="datetime-local" className="rounded border bg-background px-3" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} /></label>
-          <WorkHubMiniCardButton
-            data-tone={format === "csv" ? "green" : format === "pdf" ? "red" : "blue"}
-            disabled={exportData.isPending || !expiresAt}
-            onClick={() => exportData.mutate()}
-          >
-            {t("workHubExports.create")}
-          </WorkHubMiniCardButton>
-          <a className="self-center text-sm underline" href="/admin/billing-payroll">
-            Invoice and payroll exports
-          </a>
-          <a className="self-center text-sm underline" href="/reports">
-            Accounting connections & reports
-          </a>
-        </div>
-        <HubError error={exportData.error} />
-        {exportStatus.error && <p role="alert" className="mt-3 text-sm">{t("workHubExports.accessChanged")}</p>}
-        {shownJob && <div className="mt-3 text-sm" role="status" aria-live="polite">
-          <span>{t(`workHubExports.status.${shownJob.status}`)}</span>
-          {shownJob.status === "completed" && <a className="ml-3 underline" href={`/api/work-hub/exports/${shownJob.id}/download`}>{t("workHubExports.download")}</a>}
-          {shownJob.status === "failed" && <p>{t("workHubExports.failedHelp")}</p>}
-          {shownJob.status === "expired" && <p>{t("workHubExports.expiredHelp")}</p>}
-        </div>}
-      </section>}
-      {allowedDatasets.length > 0 && owner && <section data-card-layout className="rounded-xl border bg-card p-5">
-        <CardHeading as="h2" className="text-xl font-semibold">Workforce, inventory, and safety exports</CardHeading>
-        <p className="my-3 text-sm text-muted-foreground">Preview exactly what is included before creating an owner-scoped, audited CSV.</p>
-        <select aria-label="Implementation A export dataset" className="rounded border bg-background px-3 py-2" value={selectedImplementationDataset} onChange={(event) => setImplementationDataset(event.target.value as ImplementationExportDataset)}>
-          {allowedDatasets.map(value => <option key={value} value={value}>{implementationExportDescriptions[value].label}</option>)}
-        </select>
-        <div className="my-4 rounded-lg border p-4 text-sm" aria-live="polite">
-          <p><strong>Period:</strong> All retained authorized records</p>
-          <p><strong>People and sites:</strong> Current company scope only</p>
-          <p><strong>Included:</strong> {implementationExportDescriptions[selectedImplementationDataset].includes}</p>
-          <p><strong>Excluded:</strong> {implementationExportDescriptions[selectedImplementationDataset].excludes}</p>
-        </div>
-        <WorkHubMiniCardButton data-tone="green" disabled={implementationExport.isPending} onClick={() => implementationExport.mutate()}>Create audited CSV</WorkHubMiniCardButton>
-        <HubError error={implementationExport.error} />
-      </section>}      {admin && <CsvImport />}
-      {admin && (
-        <section data-card-layout className="rounded-xl border bg-card p-5">
-          <CardHeading as="h2" className="text-xl font-semibold">Import history</CardHeading>
-          <HubError error={history.error} />
-          {history.isLoading && <p role="status">Loading import history…</p>}
-          {history.data?.batches.map((batch) => (
-            <SavedImport
-              key={batch.id}
-              batch={batch}
-              rows={
-                history.data?.items.filter(
-                  (item) => item.batchId === batch.id,
-                ) ?? []
-              }
-              onApplied={() => {
-                void history.refetch();
-              }}
-            />
-          ))}
-          {!history.isLoading && !history.data?.batches.length && (
-            <p className="mt-3 text-sm text-muted-foreground">
-              No import batches recorded.
-            </p>
-          )}
-        </section>
-      )}
-    </div>
+    <section data-card-layout className="rounded-xl border bg-card p-5">
+      <CardHeading as="h2" className="text-xl font-semibold">Workforce, inventory, and safety</CardHeading>
+      <p className="my-3 text-sm text-muted-foreground">Preview exactly what is included before creating an owner-scoped, audited CSV.</p>
+      <select aria-label="Implementation A export dataset" className="rounded border bg-background px-3 py-2" value={selectedImplementationDataset} onChange={(event) => setImplementationDataset(event.target.value as ImplementationExportDataset)}>
+        {allowedDatasets.map((value) => <option key={value} value={value}>{implementationExportDescriptions[value].label}</option>)}
+      </select>
+      <div className="my-4 rounded-lg border p-4 text-sm" aria-live="polite">
+        <p><strong>Period:</strong> All retained authorized records</p>
+        <p><strong>People and sites:</strong> Current company scope only</p>
+        <p><strong>Included:</strong> {implementationExportDescriptions[selectedImplementationDataset].includes}</p>
+        <p><strong>Excluded:</strong> {implementationExportDescriptions[selectedImplementationDataset].excludes}</p>
+      </div>
+      <WorkHubMiniCardButton data-tone="green" disabled={implementationExport.isPending} onClick={() => implementationExport.mutate()}>Create audited CSV</WorkHubMiniCardButton>
+      {implementationExport.error instanceof Error && <p role="alert" className="mt-3 text-sm">{implementationExport.error.message}</p>}
+    </section>
   );
 }

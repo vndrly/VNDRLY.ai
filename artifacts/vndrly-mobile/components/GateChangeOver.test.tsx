@@ -244,7 +244,7 @@ it.each(["admin", "office"])(
     fireEvent.click(
       screen.getByRole("button", { name: "gateDuty.returnToAdmin" }),
     );
-    expect(env.push).toHaveBeenLastCalledWith("/gate-admin");
+    expect(env.push).toHaveBeenLastCalledWith("/vendor-dashboard");
     fireEvent.click(screen.getByRole("button", { name: "workHub.title" }));
     expect(env.push).toHaveBeenLastCalledWith("/work-hub");
     expect(env.replace).not.toHaveBeenCalled();

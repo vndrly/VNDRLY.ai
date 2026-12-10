@@ -90,6 +90,7 @@ vi.mock("@/components/profile/GateLocationsCard", () => ({
 }));
 vi.mock("@/components/SafetyTrainingBanner", () => ({ default: () => null }));
 vi.mock("@/components/AskVVoiceIndicator", () => ({ default: () => null }));
+vi.mock("@/components/AskVPttButton", () => ({ default: () => null }));
 vi.mock("@/components/BrandTitleRow", () => ({ default: () => null }));
 vi.mock("@/components/ProfilePhotoImage", () => ({ default: () => null }));
 vi.mock("@/components/ScreenSafeArea", () => ({

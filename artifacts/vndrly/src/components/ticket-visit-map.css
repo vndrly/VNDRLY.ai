@@ -1,4 +1,6 @@
 .ticket-visit-map-frame{position:relative;min-width:0;overflow:hidden;border:2px solid var(--brand-primary);border-radius:12px;background:#242426;color:#ececec}
+html:has(.ticket-visit-map-frame.is-fill),html:has(.ticket-visit-map-frame.is-fill) body,html:has(.ticket-visit-map-frame.is-fill) #root,html:has(.ticket-visit-map-frame.is-fill) main,html:has(.ticket-visit-map-frame.is-host),html:has(.ticket-visit-map-frame.is-host) body,html:has(.ticket-visit-map-frame.is-host) #root,html:has(.ticket-visit-map-frame.is-host) main{height:100%;min-height:100%;margin:0;background:#242426}
+.ticket-visit-map-frame.is-fill{height:100%;box-sizing:border-box}
 .ticket-visit-map-frame.is-expanded{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);border-radius:0}
 .ticket-visit-map-frame.is-expanded>.vndrly-mapbox{flex:1;min-height:0}
 .ticket-map-expanded-heading{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px;font-size:14px}
@@ -23,5 +25,9 @@
 .ticket-map-flyout .ticket-map-detail{display:grid;grid-template-columns:82px minmax(0,1fr);gap:8px}.ticket-map-flyout .ticket-map-detail dt{min-width:0;word-break:normal;overflow-wrap:normal}.ticket-map-flyout .ticket-map-detail dd{min-width:0;text-align:left}
 .ticket-map-flyout.gate-map-activity-card{width:100%;box-sizing:border-box}.ticket-map-flyout.gate-map-activity-card dl>.ticket-map-detail{display:grid;grid-template-columns:72px minmax(0,1fr);align-items:start}.ticket-map-flyout .ticket-map-detail dd{overflow-wrap:anywhere}
 .ticket-visit-map-frame.is-expanded{width:100vw!important;max-width:none!important;height:100dvh!important;max-height:none!important;margin:0!important;transform:none!important;z-index:10000!important}
+.ticket-visit-map-frame.is-host{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-height:none!important;border:0!important;border-radius:0!important;margin:0!important;transform:none!important}
+.ticket-visit-map-frame:not(.is-expanded) .vndrly-map-bottom-controls{top:8px;left:8px;right:8px;width:auto;border-radius:10px}
+.ticket-visit-map-frame:not(.is-expanded) .vndrly-map-zoom{top:60px}
+.ticket-visit-map-frame:not(.is-expanded) .vndrly-map-top-controls{top:58px}
 
 .ticket-map-controls-panel .ticket-map-visibility { margin-left: auto; color: var(--brand-primary); font-weight: 700; }

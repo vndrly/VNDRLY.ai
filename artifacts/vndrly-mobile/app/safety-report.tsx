@@ -1,7 +1,8 @@
 import { ModalTextInput as TextInput } from "@/components/ModalDraft";
+import { pageSideInset } from "@/lib/screen-insets";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Alert, ScrollView, Switch, Text, TouchableOpacity, View } from "react-native";
+import { Alert, ScrollView, Switch, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useColors } from "@/hooks/useColors";
 import { apiFetch } from "@/lib/api";
@@ -83,64 +84,64 @@ export default function SafetyReportScreen() {
   return (
     <View style={{ flex: 1 }}>
       <InPageHeader title={t("safety.reportTitle")} />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
-        <Text style={{ color: colors.mutedForeground }}>{t("safety.reportSubtitle")}</Text>
-        <TextInput
-          ref={siteRef}
-          testID="safety-site"
-          placeholder={t("safety.siteIdPlaceholder")}
-          value={siteLocationId}
-          onChangeText={setSiteLocationId}
-          keyboardType="number-pad"
-          style={{ borderWidth: 1, borderColor: colors.border, padding: 10, borderRadius: 8, color: colors.text }}
-        />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingHorizontal: pageSideInset(16), gap: 12 }}>
+        <Text style={{ color: colors.mutedForeground, fontSize: 13, lineHeight: 18 }}>{t("safety.reportSubtitle")}</Text>
+        <View style={{ gap: 6 }}>
+          <Text style={{ color: colors.text, fontSize: 13 }}>{t("safety.siteIdPlaceholder")}</Text>
+          <TextInput
+            ref={siteRef}
+            testID="safety-site"
+            placeholder={t("safety.siteIdPlaceholder")}
+            value={siteLocationId}
+            onChangeText={setSiteLocationId}
+            keyboardType="number-pad"
+            style={{ borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, height: 36, borderRadius: 16, color: colors.text }}
+          />
+        </View>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {EVENT_TYPES.map((type) => (
-            <TouchableOpacity
-              key={type}
-              onPress={() => setEventType(type)}
-              style={{
-                paddingHorizontal: 12,
-                paddingVertical: 8,
-                borderRadius: 20,
-                backgroundColor: eventType === type ? colors.primary : colors.card,
-              }}
-            >
-              <Text style={{ color: eventType === type ? "#fff" : colors.text }}>{type.replace(/_/g, " ")}</Text>
-            </TouchableOpacity>
+            <LayeredPillButton key={type} inactive={eventType !== type} onPress={() => setEventType(type)} accessibilityState={{ selected: eventType === type }}>
+              <Text style={{ color: "#ffffff", fontSize: 12 }}>{t(`safety.eventType.${type}`, { defaultValue: type.replace(/_/g, " ") })}</Text>
+            </LayeredPillButton>
           ))}
-        </ScrollView>
-        <TextInput
-          ref={titleRef}
-          testID="safety-title"
-          placeholder={t("safety.titlePlaceholder")}
-          value={title}
-          onChangeText={setTitle}
-          style={{ borderWidth: 1, borderColor: colors.border, padding: 10, borderRadius: 8, color: colors.text }}
-        />
-        <TextInput
-          ref={descriptionRef}
-          testID="safety-description"
-          placeholder={t("safety.descriptionPlaceholder")}
-          value={description}
-          onChangeText={setDescription}
-          multiline
-          numberOfLines={4}
-          style={{
-            borderWidth: 1,
-            borderColor: colors.border,
-            padding: 10,
-            borderRadius: 8,
-            minHeight: 100,
-            color: colors.text,
-            textAlignVertical: "top",
-          }}
-        />
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+        </View>
+        <View style={{ gap: 6 }}>
+          <Text style={{ color: colors.text, fontSize: 13 }}>{t("safety.titlePlaceholder")}</Text>
+          <TextInput
+            ref={titleRef}
+            testID="safety-title"
+            placeholder={t("safety.titlePlaceholder")}
+            value={title}
+            onChangeText={setTitle}
+            style={{ borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, height: 36, borderRadius: 16, color: colors.text }}
+          />
+        </View>
+        <View style={{ gap: 6 }}>
+          <Text style={{ color: colors.text, fontSize: 13 }}>{t("safety.descriptionPlaceholder")}</Text>
+          <TextInput
+            ref={descriptionRef}
+            testID="safety-description"
+            placeholder={t("safety.descriptionPlaceholder")}
+            value={description}
+            onChangeText={setDescription}
+            multiline
+            numberOfLines={4}
+            style={{
+              borderWidth: 1,
+              borderColor: colors.border,
+              padding: 12,
+              borderRadius: 12,
+              minHeight: 96,
+              color: colors.text,
+              textAlignVertical: "top",
+            }}
+          />
+        </View>
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 36 }}>
           <Text style={{ color: colors.text }}>{t("safety.anonymous")}</Text>
           <Switch value={isAnonymous} onValueChange={setIsAnonymous} />
         </View>
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 36 }}>
           <Text style={{ color: colors.text }}>{t("safety.stopWork")}</Text>
           <Switch value={isStopWork} onValueChange={setIsStopWork} />
         </View>

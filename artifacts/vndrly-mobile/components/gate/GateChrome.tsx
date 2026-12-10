@@ -33,6 +33,7 @@ export function GatePage({
   icon = "shield",
   standardTopSpacing = false,
   scrollRef,
+  right,
 }: {
   title: string;
   children: React.ReactNode;
@@ -40,6 +41,7 @@ export function GatePage({
   icon?: React.ComponentProps<typeof Feather>["name"];
   standardTopSpacing?: boolean;
   scrollRef?:React.RefObject<ScrollView|null>;
+  right?: React.ReactNode;
 }) {
   const { primary } = useColors();
   const useStandardTopGap = standardTopSpacing && iosPageLayout;
@@ -68,6 +70,7 @@ export function GatePage({
             >
               {title}
             </Text>
+            {right}
           </View>
           {children}
         </ScrollView>

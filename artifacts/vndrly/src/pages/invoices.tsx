@@ -232,7 +232,7 @@ function PushedBadges({
   );
 }
 
-export default function InvoicesPage() {
+export default function InvoicesPage({ embedded = false }: { embedded?: boolean }) {
   const { t } = useTranslation();
   const { user } = useAuth();
   const [, navigate] = useLocation();
@@ -392,9 +392,9 @@ export default function InvoicesPage() {
   );
 
   return (
-    <div className="space-y-6 p-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
+    <div className={embedded ? "space-y-6" : "space-y-6 p-6"}>
+      <div className="flex items-center justify-between gap-3">
+        {!embedded && <div className="flex items-center gap-4">
           <PageHistoryLink
             href="/"
             className="group inline-flex items-center"
@@ -404,7 +404,7 @@ export default function InvoicesPage() {
             <SphereBackButton size={40} />
           </PageHistoryLink>
           <h1 className="text-2xl font-semibold">{t("invoices.title")}</h1>
-        </div>
+        </div>}
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm text-muted-foreground">
             {t("invoices.filterStatus")}

@@ -1,5 +1,8 @@
 [data-testid="gate-locations-page"] { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .mapping-page-heading { display: flex; align-items: center; gap: 10px; min-width: 0; }
+[data-testid="gate-locations-page"] .gate-map-compact .gate-map-selector-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+[data-testid="gate-locations-page"] .gate-map-selector-row > .gate-map-title-row { justify-self: start; width: 100%; }
+[data-testid="gate-locations-page"] .gate-map-selector-row > .gate-site-gate-select { margin-top: 0; flex: none; width: min(394px, 100%); max-width: 394px; margin-inline: auto; justify-self: center; grid-column: 1; }
 .mapping-page-heading > a { flex-shrink: 0; }
 .mapping-page-heading > svg { width: 20px; height: 20px; flex-shrink: 0; color: var(--brand-primary); }
 .mapping-page-heading h1 { margin: 0; font-size: 24px; font-weight: 700; line-height: 1.2; }
@@ -21,10 +24,9 @@
 [data-testid="gate-locations-page"] #site-presence p { margin: 4px 0 0; line-height: 1.5; font-size: 13px; }
 [data-testid="gate-locations-page"] #site-presence ul { padding: 0; margin: 0; list-style: none; }
 [data-testid="gate-locations-page"] #site-presence ul:empty { display: none; }
-/* Mapping's embedded workspace cards share the page's steel/glass treatment. */
 html body [data-testid="gate-locations-page"] .hub-home-card {
-  background:linear-gradient(135deg,rgba(91,119,139,.24),rgba(18,39,63,.62)) !important;
-  color:#ececec; border:1px solid var(--brand-primary); border-radius:14px; padding:14px;
+  background:#242426 !important;
+  color:#ececec; border:2px solid var(--brand-primary); border-radius:16px; padding:14px;
 }
 html body [data-testid="gate-locations-page"] .hub-card-heading { margin-bottom:8px; }
 html body [data-testid="gate-locations-page"] .hub-card-heading :is(h2,p) { margin-block:0; }

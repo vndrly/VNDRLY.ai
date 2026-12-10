@@ -8,7 +8,7 @@ export function waitForGateMapView(target: string, read: () => VoicePageContext 
     const finish = (ok: boolean, message: string) => { clearTimeout(timer); unsubscribe(); resolve({ ok, message }); };
     const check = () => {
       const page = read(), view = page?.mapView;
-      if (!page || !/\/(?:gate\/map|gate-map)$/.test(page.path) || !view || view.target !== expected) return;
+      if (!page || !/\/(?:gate\/map|gate-map|mapping)$/.test(page.path) || !view || view.target !== expected) return;
       if (view.state === "displayed") finish(true, "The requested authorized location is selected and revealed on Gate Map. Preserve its recorded freshness.");
       else if (view.state === "unavailable") finish(false, "Gate Map opened, but no usable shared or recorded location is available for that target. No location was invented.");
       else if (view.state === "error") finish(false, "Gate Map opened, but its location data could not be loaded.");

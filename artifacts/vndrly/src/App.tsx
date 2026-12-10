@@ -8,6 +8,7 @@ import { GateOfflineUploader } from "@/components/gate-offline-saved";
 import { NextStepsNavButton, NextStepsProvider } from "@/components/next-steps";
 import TrainingCachePrefetch from "@/components/work-hub/training-cache-prefetch";
 import { SampleTicketCommentPage, sampleCommentTicket } from "@/components/work-hub/sample-ticket-comment";
+import { TicketSiteVisitSummaryCard } from "@/components/ticket-site-visit-summary-card";
 import { DemoVisitRecordPage, demoVisitRecord } from "@/components/work-hub/visitor-notification-detail";
 import { trainingProgressMethod } from "@/lib/training-progress-experiment";
 import { Redirect, Switch, Route, Router as WouterRouter, useLocation, useRoute, useSearch } from "wouter";
@@ -29,7 +30,7 @@ import { V_WIN_PATH } from "@/lib/v-win";
 import { BrandProvider, useOrganizationBrandLoading } from "@/hooks/use-brand";
 import { Spinner } from "@/components/ui/spinner";
 import { ThemeProvider } from "@/hooks/use-theme";
-import { ACCOUNTING_ENABLED, TAX_REPORTING_ENABLED } from "@/lib/release-features";
+import { TAX_REPORTING_ENABLED } from "@/lib/release-features";
 import { NotificationsModalProvider } from "@/components/notifications-modal-context";
 import Layout from "@/components/layout";
 import EmbeddedWorkspace from "@/components/work-hub/embedded-workspace";
@@ -201,7 +202,9 @@ function TicketDetailRoute({ id }: { id: string }) {
       ? <SampleTicketCommentPage />
       : <Redirect to="/work-hub/chat" replace />;
   }
-  return <div className="current-theme-page current-theme-legacy"><TicketDetail id={parseInt(id, 10)} /></div>;
+  const numeric = parseInt(id, 10);
+  if (new URLSearchParams(window.location.search).get("gateVisitMap") === "1") return <TicketSiteVisitSummaryCard ticketId={numeric} mapOnly />;
+  return <div className="current-theme-page current-theme-legacy"><TicketDetail id={numeric} /></div>;
 }
 
 function AdminRoutes() {
@@ -248,11 +251,11 @@ function AdminRoutes() {
         <Route path="/analytics/partner/:id">{(params) => <div className="current-theme-page current-theme-legacy"><PartnerAnalytics partnerId={parseInt(params.id)} /></div>}</Route>
         <Route path="/notifications/preferences"><Redirect to="/work-hub/profile?section=notifications#profile-setting-notifications" replace /></Route>
         <Route path="/notifications"><div className="current-theme-page current-theme-legacy"><NotificationsInboxPage /></div></Route>
-        <Route path="/invoices">{() => ACCOUNTING_ENABLED ? <div className="current-theme-page current-theme-legacy"><InvoicesPage /></div> : <NotFound />}</Route>
-        <Route path="/invoices/:id">{(params) => ACCOUNTING_ENABLED ? <div className="current-theme-page current-theme-legacy"><InvoiceDetailPage id={parseInt(params.id)} /></div> : <NotFound />}</Route>
-        <Route path="/billing-settings/:vendorId/:partnerId">{(params) => ACCOUNTING_ENABLED ? <div className="current-theme-page current-theme-legacy"><BillingSettingsPage vendorId={parseInt(params.vendorId)} partnerId={parseInt(params.partnerId)} /></div> : <NotFound />}</Route>
-        <Route path="/bills-to-pay">{() => ACCOUNTING_ENABLED ? <div className="current-theme-page current-theme-legacy"><BillsToPayPage /></div> : <NotFound />}</Route>
-        <Route path="/statement">{() => ACCOUNTING_ENABLED ? <div className="current-theme-page current-theme-legacy"><StatementPage /></div> : <NotFound />}</Route>
+        <Route path="/invoices"><div className="current-theme-page current-theme-legacy"><InvoicesPage /></div></Route>
+        <Route path="/invoices/:id">{(params) => <div className="current-theme-page current-theme-legacy"><InvoiceDetailPage id={parseInt(params.id)} /></div>}</Route>
+        <Route path="/billing-settings/:vendorId/:partnerId">{(params) => <div className="current-theme-page current-theme-legacy"><BillingSettingsPage vendorId={parseInt(params.vendorId)} partnerId={parseInt(params.partnerId)} /></div>}</Route>
+        <Route path="/bills-to-pay"><div className="current-theme-page current-theme-legacy"><BillsToPayPage /></div></Route>
+        <Route path="/statement"><div className="current-theme-page current-theme-legacy"><StatementPage /></div></Route>
         <Route path="/reports"><div className="current-theme-page current-theme-legacy"><ReportsPage /></div></Route>
         <Route path="/visitors"><Redirect to="/gate/history" /></Route>
         <Route path="/visits/:id">{({ id }) => id === demoVisitRecord.slug
@@ -384,7 +387,9 @@ function AuthenticatedRouter() {
         <Route path="/operations-display/:displayId/:monitorId">{params => <OperationsDisplayViewer displayId={params.displayId} monitorId={params.monitorId} />}</Route>
         <Route path="/operations-display"><OperationsDisplayDirectory /></Route>
         <Route path="/organization-subscription" component={OrganizationSubscription} />
-        {user && <Route path="/admin/billing-payroll">{embeddedGatePage ? <BillingPayrollPage /> : <Layout><BillingPayrollPage /></Layout>}</Route>}
+        {user && <Route path="/admin/billing">{embeddedGatePage ? <BillingPayrollPage page="billing" /> : <Layout><BillingPayrollPage page="billing" /></Layout>}</Route>}
+        {user && <Route path="/admin/payroll">{embeddedGatePage ? <BillingPayrollPage page="payroll" /> : <Layout><BillingPayrollPage page="payroll" /></Layout>}</Route>}
+        {user && <Route path="/admin/billing-payroll"><Redirect to="/admin/billing" /></Route>}
         {user && <Route path="/admin/import-export">{embeddedGatePage ? <AdminImportExportPage /> : <Layout><AdminImportExportPage /></Layout>}</Route>}
         {user && <Route path="/admin/subscriptions"><Redirect to="/field-employees#employee-subscriptions" /></Route>}
         <Route path="/forgot-password" component={ForgotPassword} />

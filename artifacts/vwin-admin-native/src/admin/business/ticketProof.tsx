@@ -8,6 +8,7 @@ import {
   saveFile,
   openExternal,
 } from "../../shared/context";
+import { WebsiteTicketMap } from "../../shared/host-chrome";
 import { useRemote } from "../../shared/data";
 import {
   Card,
@@ -502,6 +503,7 @@ export function TicketVisits({ ticketId }: { ticketId: number }) {
               />
             </Grid>
             <RecordedMap
+              ticketId={ticketId}
               data={data}
               selected={selected}
               onSelect={setSelected}
@@ -574,14 +576,17 @@ export function TicketVisits({ ticketId }: { ticketId: number }) {
   );
 }
 function RecordedMap({
+  ticketId,
   data,
   selected,
   onSelect,
 }: {
+  ticketId: number;
   data: RecordData;
   selected: string | null;
   onSelect: (key: string) => void;
 }) {
+  const websiteMap = React.useContext(WebsiteTicketMap);
   const { api, contextKey } = useAdmin(),
     config = useRemote<RecordData>(`ticket-map-config:${contextKey}`, () =>
       api.get("/api/public-config"),
@@ -589,6 +594,7 @@ function RecordedMap({
   const [width, setWidth] = useState(700),
     [zoom, setZoom] = useState(14),
     [satellite, setSatellite] = useState(false);
+  if (websiteMap) return <>{websiteMap(ticketId)}</>;
   const site = data.site,
     center = site ?? list(data, "route")[0];
   if (

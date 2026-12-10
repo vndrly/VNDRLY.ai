@@ -55,7 +55,9 @@ export default function GateWebPage({ path, control, nativeWorkday, nativeToday:
   useEffect(() => () => setWebOverlayOwner(path, false), [path]);
   const setMapFullscreen = header?.setMapFullscreen;
   useEffect(() => () => setMapFullscreen?.(false), [setMapFullscreen, path]);
-  const params = useLocalSearchParams<{ section?: string; siteId?: string; stationId?: string; handoffId?: string; range?: string; recordType?: string; shiftId?: string; date?: string; day?: string; employee?: string }>();
+  const params = useLocalSearchParams<{ section?: string; siteId?: string; stationId?: string; handoffId?: string; range?: string; recordType?: string; shiftId?: string; date?: string; day?: string; employee?: string; staffUserId?: string; equipmentId?: string; reveal?: string; pinId?: string }>();
+  const websiteMap = path === "/mapping";
+  const ticketMap = /^\/tickets\/[1-9]\d*$/.test(path);
   const { user, activeMembershipId } = useAuth();
   const [session, setSession] = useState<{ scope: string; token: string }>();
   const [pageFailed, setPageFailed] = useState(false);
@@ -76,13 +78,13 @@ export default function GateWebPage({ path, control, nativeWorkday, nativeToday:
   const voiceChannel = useMemo(() => `${Date.now()}:${Math.random()}`, [scope, path]);
   const voiceBridge = useRef<ReturnType<typeof createGateAskVBridge> | null>(null);
   useEffect(() => {
-    if (!path.startsWith("/gate") || !user) return;
+    if (!(path.startsWith("/gate") || websiteMap) || !user) return;
     const bridge = createGateAskVBridge(user.id, message => web.current?.injectJavaScript(
       `if (location.origin === ${JSON.stringify(new URL(getApiBase()).origin)} && location.pathname === ${JSON.stringify(path)}) window.dispatchEvent(new CustomEvent("gate-askv-command", {detail:${JSON.stringify(message)}})); true;`,
     ));
     voiceBridge.current = bridge;
     return () => { bridge.dispose(); voiceBridge.current = null; };
-  }, [path, scope, voiceChannel]);
+  }, [path, scope, voiceChannel, websiteMap]);
   useFocusEffect(useCallback(() => {
     if (path === "/gate/header" || !register) return;
     focused.current = true;
@@ -188,7 +190,9 @@ export default function GateWebPage({ path, control, nativeWorkday, nativeToday:
   if (path.startsWith("/work-hub")) Object.entries(params).forEach(([key, value]) => { if (key !== "module" && !key.startsWith("gate") && typeof value === "string") url.searchParams.set(key, value); });
   url.searchParams.set("gateBackBridge", "1");
   url.searchParams.set("gateLanguage", i18n.language?.startsWith("es") ? "es" : "en");
-  if (Platform.OS === "ios") { url.searchParams.set("gateDevice", "ios"); if(path === "/work-hub/chat")url.searchParams.set("gateFormFactor", Platform.isPad ? "tablet" : "phone"); }
+  if (Platform.OS === "ios" && !websiteMap && !ticketMap) { url.searchParams.set("gateDevice", "ios"); if(path === "/work-hub/chat")url.searchParams.set("gateFormFactor", Platform.isPad ? "tablet" : "phone"); }
+  if (ticketMap) url.searchParams.set("gateVisitMap", "1");
+  if (websiteMap) ["staffUserId", "equipmentId", "reveal", "pinId"].forEach(key => { const value = params[key as "staffUserId"]; if (typeof value === "string" && value) url.searchParams.set(key, value); });
   if (nativeWorkday) url.searchParams.set("gateNativeWorkday", "1");
   if (CoverageCard) url.searchParams.set("gateNativeCoverage", "1");
   if (AwayCard) url.searchParams.set("gateNativeAway", "1");
@@ -347,7 +351,7 @@ export default function GateWebPage({ path, control, nativeWorkday, nativeToday:
           return;
         }
         if (path !== "/gate/header" && new URL(event.nativeEvent.url).origin === url.origin && new URL(event.nativeEvent.url).pathname === path && message.type === "gate-page-back" && message.channel === voiceChannel) { pageBack(); return; }
-        if (path !== "/gate/header" && new URL(event.nativeEvent.url).origin === url.origin && new URL(event.nativeEvent.url).pathname === path && message.type === "gate-map-fullscreen" && typeof message.expanded === "boolean") setMapFullscreen?.(message.expanded);
+        if (path !== "/gate/header" && new URL(event.nativeEvent.url).origin === url.origin && new URL(event.nativeEvent.url).pathname === path && message.type === "gate-map-fullscreen" && typeof message.expanded === "boolean") setMapFullscreen?.(message.expanded, message.bare === true);
         if (message?.channel === voiceChannel && new URL(event.nativeEvent.url).origin === url.origin && new URL(event.nativeEvent.url).pathname === path) voiceBridge.current?.receive(message);
         if (path === "/gate" && user && new URL(event.nativeEvent.url).origin === url.origin &&
           new URL(event.nativeEvent.url).pathname === "/gate" && message.type === "gate-offline-context" && message.userId === user.id) {

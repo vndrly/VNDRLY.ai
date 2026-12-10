@@ -21,8 +21,10 @@ import {
   refundedPlatformFee,
 } from "../lib/workHubFinancePolicy";
 import { isWorkHubEnabled } from "../work-hub/feature-access";
+import { frappeFinance } from "../lib/frappe-finance";
 import payrollDocuments from "./workHubPayrollDocuments";
 const router: IRouter = Router();
+
 const emailReady = () =>
   Boolean(
     process.env.SENDGRID_API_KEY &&
@@ -185,16 +187,19 @@ router.get("/work-hub/finance", async (req, res) => {
           .orderBy(desc(invoicesTable.id))
           .limit(100)
       : [];
+    const frappe = frappeFinance();
     return res.json({
       permissions,
       members,
       canonicalInvoices,
+      frappe,
       providers: {
         payments: false,
         payroll: false,
         email: emailReady(),
-        message:
-          "Card/ACH collection, payroll tax calculations, filings and direct deposit are not connected. No funds will move.",
+        message: frappe
+          ? "Invoices run in ERPNext and pay runs run in Frappe HR. No funds move until those Frappe documents are submitted."
+          : "Card/ACH collection, payroll tax calculations, filings and direct deposit are not connected. No funds will move.",
       },
       invoices: permissions.billing
         ? rows.filter((r) => r.kind === "invoice")

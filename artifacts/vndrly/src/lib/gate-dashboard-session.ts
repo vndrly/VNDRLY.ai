@@ -1,8 +1,10 @@
 export const embeddedGateHeader = window.location.pathname === "/gate/header" && new URLSearchParams(window.location.search).get("gateDashboardEmbed") === "1";
 export const embeddedGatePage = new URLSearchParams(window.location.search).get("gateDashboardEmbed") === "1"
   && (window.location.pathname === "/work-hub" || window.location.pathname.startsWith("/work-hub/") ||
+    window.location.pathname === "/mapping" || window.location.pathname.startsWith("/mapping/") ||
+    (/^\/tickets\/[1-9]\d*$/.test(window.location.pathname) && new URLSearchParams(window.location.search).get("gateVisitMap") === "1") ||
     /^\/field-employees\/[1-9]\d*$/.test(window.location.pathname) ||
-    ["/", "/gate/change-over", "/gate", "/gate/map", "/gate/history", "/gate/shift-notes", "/personal-agreements", "/admin/billing-payroll", "/admin/import-export"].includes(window.location.pathname));
+    ["/", "/gate/change-over", "/gate", "/gate/map", "/gate/history", "/gate/shift-notes", "/personal-agreements", "/admin/billing", "/admin/payroll", "/admin/billing-payroll", "/admin/import-export"].includes(window.location.pathname));
 export const embeddedIosGatePage = embeddedGatePage && new URLSearchParams(window.location.search).get("gateDevice") === "ios";
 export const localGatePreviewFrame = window.parent !== window && (
   location.origin === "http://localhost:5173" ||

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import i18n from "@/lib/i18n";
 import { useQuery } from "@tanstack/react-query";
@@ -7,16 +7,63 @@ import { Download, Calculator } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { Input } from "@/components/ui/input";
 import { PngPillButton } from "@/components/png-pill-rollover";
+import { readPayrollImport } from "@/lib/payroll-import";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 type Employee = { id: number; firstName: string; lastName: string };
+function toCents(value: string): number | null {
+  const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(value.trim());
+  if (!match) return null;
+  return Number(match[1]) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
+}
+function fromCents(cents: number): string {
+  return `${Math.trunc(cents / 100)}.${String(Math.abs(cents % 100)).padStart(2, "0")}`;
+}
 type Draft = { fingerprint: string; exportable: boolean; grossPay: string; issues: string[]; rows: Array<{ sessionId: number; employeeId: number; employeeName: string; start: string; end: string; regularHours: string; overtimeHours: string; hourlyWage: string; grossPay: string }> };
+function PayRun({ draft, deductions, stale, reviewed }: { draft: Draft; deductions: Record<string, string>; stale: boolean; reviewed: boolean }) {
+  const { t } = useTranslation();
+  const people = new Map<number, { name: string; gross: number }>();
+  for (const row of draft.rows) {
+    const gross = toCents(row.grossPay);
+    if (gross === null) continue;
+    const current = people.get(row.employeeId) ?? { name: row.employeeName, gross: 0 };
+    current.gross += gross;
+    people.set(row.employeeId, current);
+  }
+  const lines = [...people.entries()].map(([id, person]) => {
+    const entered = deductions[`${id}`]?.trim() ?? "";
+    const deduction = entered === "" ? 0 : toCents(entered);
+    return { id, name: person.name, gross: person.gross, deduction, net: deduction === null ? null : person.gross - deduction };
+  });
+  if (!lines.length) return null;
+  const invalid = lines.some((line) => line.deduction === null);
+  const exceeded = lines.find((line) => line.net !== null && line.net < 0);
+  const ready = !invalid && !exceeded && !stale && reviewed && draft.exportable;
+  const net = lines.reduce((sum, line) => sum + (line.net ?? 0), 0);
+  function download() {
+    if (!ready) return;
+    const cell = (value: string | number) => {
+      const text = String(value);
+      const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
+    const header = ["Employee ID", "Employee", "Gross USD", "Deductions USD", "Net USD"];
+    const body = lines.map((line) => [line.id, line.name, fromCents(line.gross), fromCents(line.deduction ?? 0), fromCents(line.net ?? 0)].map(cell).join(","));
+    const url = URL.createObjectURL(new Blob([[header.join(","), ...body].join("\n")], { type: "text/csv" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "pay-run.csv";
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  return <section className="space-y-3 border-t pt-4"><h2 className="text-lg font-semibold">{t("payrollDraft.payRun")}</h2><p>{t("payrollDraft.net", { amount: invalid || exceeded ? "—" : fromCents(net) })}</p>{invalid && <p role="alert">{t("payrollDraft.deductionInvalid")}</p>}{exceeded && <p role="alert">{t("payrollDraft.deductionExceeds", { name: exceeded.name })}</p>}<div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr>{[t("payrollDraft.employee"), t("payrollDraft.grossUsd"), t("payrollDraft.deductionUsd"), t("payrollDraft.netUsd")].map((heading) => <th className="text-left p-2" key={heading}>{heading}</th>)}</tr></thead><tbody>{lines.map((line) => <tr className="border-t" key={line.id}><td className="p-2">{line.name}</td><td>{fromCents(line.gross)}</td><td>{line.deduction === null ? "—" : fromCents(line.deduction)}</td><td>{line.net === null || line.net < 0 ? "—" : fromCents(line.net)}</td></tr>)}</tbody></table></div><button type="button" className="inline-flex items-center gap-2 border rounded px-3 py-2 disabled:opacity-50" disabled={!ready} onClick={download}><Download size={18} />{t("payrollDraft.payRunCsv")}</button></section>;
+}
 async function request(path: string, body?: unknown) {
   const response = await fetch(`${BASE}/api${path}`, { credentials: "include", ...(body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {}) });
   if (!response.ok) { const error = await response.json(); throw new Error(error.error ?? i18n.t("payrollDraft.requestFailed")); }
   return response;
 }
-export default function PayrollPage() {
+export default function PayrollPage({ embedded = false }: { embedded?: boolean }) {
   const { user } = useAuth();
   const { t } = useTranslation();
   const membership = user?.availableMemberships.find((m) => m.id === user.activeMembershipId);
@@ -31,6 +78,7 @@ export default function PayrollPage() {
   const [weekly, setWeekly] = useState("40");
   const [multiplier, setMultiplier] = useState("1.5");
   const [rates, setRates] = useState<Record<string, string>>({});
+  const [deductions, setDeductions] = useState<Record<string, string>>({});
   const [confirmed, setConfirmed] = useState(false);
   const [reviewed, setReviewed] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -39,6 +87,25 @@ export default function PayrollPage() {
   const [previewInput, setPreviewInput] = useState("");
   const vendors = useQuery({ queryKey: ["payroll-vendors"], enabled: allowed && user?.role === "admin", queryFn: async () => (await request("/vendors")).json() as Promise<Array<{ id: number; name: string }>> });
   const employees = useQuery({ queryKey: ["payroll-employees", vendorId], enabled: Boolean(allowed && vendorId), queryFn: async () => (await request(`/payroll/vendors/${vendorId}/employees`)).json() as Promise<{ employees: Employee[] }> });
+  useEffect(() => {
+    if (!vendorId) return;
+    const saved = readPayrollImport(vendorId);
+    const ids = Object.keys(saved);
+    if (!ids.length) return;
+    setRates((current) => {
+      const next = { ...current };
+      for (const id of ids) {
+        const key = `${vendorId}:${id}`;
+        if (!next[key] && saved[id]?.hourlyWage) next[key] = saved[id].hourlyWage;
+      }
+      return next;
+    });
+    setDeductions((current) => {
+      const next = { ...current };
+      for (const id of ids) if (next[id] === undefined && saved[id]?.deductions) next[id] = saved[id].deductions;
+      return next;
+    });
+  }, [vendorId]);
   const payload = { from, to, timeZone, weekStartsOn: Number(weekStartsOn), dailyOvertimeHours: daily === "" ? null : Number(daily), weeklyOvertimeHours: Number(weekly), overtimeMultiplier: multiplier, rates: (employees.data?.employees ?? []).filter((e) => rates[`${vendorId}:${e.id}`]?.trim()).map((e) => ({ employeeId: e.id, hourlyWage: rates[`${vendorId}:${e.id}`] })), confirmed };
   const currentInput = JSON.stringify({ vendorId, ...payload });
   const stale = previewInput !== currentInput;
@@ -74,7 +141,7 @@ export default function PayrollPage() {
     </div>
     <section className="space-y-3"><h2 className="text-lg font-semibold">{t("payrollDraft.wages")}</h2>
       {employees.isLoading && <p>{t("payrollDraft.loading")}</p>}{employees.isError && <p role="alert">{t("payrollDraft.loadFailed")}</p>}
-      <div className="grid sm:grid-cols-2 gap-3">{employees.data?.employees.map((person) => <label key={person.id}>{person.firstName} {person.lastName} (#{person.id})<Input aria-label={t("payrollDraft.wageFor", { name: `${person.firstName} ${person.lastName}` })} type="number" min="0" step="0.01" value={rates[`${vendorId}:${person.id}`] ?? ""} onChange={(e) => { setRates({ ...rates, [`${vendorId}:${person.id}`]: e.target.value }); setConfirmed(false); }} /></label>)}</div>
+      <div className="grid sm:grid-cols-2 gap-3">{employees.data?.employees.map((person) => <div key={person.id} className="space-y-2"><label>{person.firstName} {person.lastName} (#{person.id})<Input aria-label={t("payrollDraft.wageFor", { name: `${person.firstName} ${person.lastName}` })} type="number" min="0" step="0.01" value={rates[`${vendorId}:${person.id}`] ?? ""} onChange={(e) => { setRates({ ...rates, [`${vendorId}:${person.id}`]: e.target.value }); setConfirmed(false); }} /></label><label>{t("payrollDraft.deductions")}<Input aria-label={t("payrollDraft.deductionFor", { name: `${person.firstName} ${person.lastName}` })} type="number" min="0" step="0.01" value={deductions[`${person.id}`] ?? ""} onChange={(e) => setDeductions({ ...deductions, [`${person.id}`]: e.target.value })} /></label></div>)}</div>
       <label className="flex items-start gap-2"><input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />{t("payrollDraft.confirm")}</label>
       <button title={t("payrollDraft.calculateTitle")} className="inline-flex items-center gap-2 border rounded px-3 py-2 disabled:opacity-50" disabled={busy || !confirmed || !vendorId || !from || !to || employees.isLoading} onClick={preview}><Calculator size={18} />{t("payrollDraft.calculate")}</button>
     </section>
@@ -84,7 +151,8 @@ export default function PayrollPage() {
       <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr>{[t("payrollDraft.employee"), t("payrollDraft.session"), t("payrollDraft.start"), t("payrollDraft.end"), t("payrollDraft.regular"), t("payrollDraft.ot"), t("payrollDraft.wage"), t("payrollDraft.grossUsd")].map((h) => <th className="text-left p-2 whitespace-nowrap" key={h}>{h}</th>)}</tr></thead><tbody>{draft.rows.map((row) => <tr className="border-t" key={`${row.sessionId}:${row.start}`}><td className="p-2">{row.employeeName}</td><td>#{row.sessionId}</td><td className="p-2 whitespace-nowrap">{row.start}</td><td className="p-2 whitespace-nowrap">{row.end}</td><td>{row.regularHours}</td><td>{row.overtimeHours}</td><td>{row.hourlyWage}</td><td>{row.grossPay}</td></tr>)}</tbody></table></div>
       <label className="flex items-start gap-2"><input type="checkbox" checked={reviewed && !stale} disabled={stale || !draft.exportable} onChange={(e) => setReviewed(e.target.checked)} />{t("payrollDraft.review")}</label>
       <PngPillButton color="green" title={t("payrollDraft.download")} onClick={exportCsv} disabled={busy || stale || !draft.exportable || !reviewed}><Download size={18} />{t("payrollDraft.csv")}</PngPillButton>
+      <PayRun draft={draft} deductions={deductions} stale={stale} reviewed={reviewed} />
     </section>}
-    <section className="border-t pt-4 text-sm space-y-2"><h2 className="font-semibold">{t("payrollDraft.connections")}</h2><p>{t("payrollDraft.qbo")}</p><p>{t("payrollDraft.oa")}</p><p>{t("payrollDraft.transient")}</p></section>
+    {!embedded && <section className="border-t pt-4 text-sm space-y-2"><h2 className="font-semibold">{t("payrollDraft.connections")}</h2><p>{t("payrollDraft.qbo")}</p><p>{t("payrollDraft.oa")}</p><p>{t("payrollDraft.transient")}</p></section>}
   </main>;
 }

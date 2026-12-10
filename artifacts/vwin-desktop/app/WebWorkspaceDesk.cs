@@ -73,6 +73,10 @@ internal sealed partial class WorkHubDesk
         }
         var session = desktopSession;
         if (session == null) return new { ok = false, message = "Sign in to VNDRLY." };
+        if (!loadMenuOnly && CanOpenAdminWorkspace() && VendorDashboardWebPath(resolvedPath))
+            return await OpenNativeAdmin("/");
+        if (!loadMenuOnly && CanOpenAdminWorkspace() && NativeTicketPageRoute(resolvedPath) != null)
+            return await OpenNativeAdmin(resolvedPath);
         if (!loadMenuOnly && StaffingIsOpen) CloseStaffing();
         if (webSurface == null)
         {
@@ -126,7 +130,15 @@ internal sealed partial class WorkHubDesk
                         }));
                     }
                 };
-                browser.SourceChanged += (sender, args) => RecordEmbeddedNavigation();
+                browser.SourceChanged += (sender, args) =>
+                {
+                    RecordEmbeddedNavigation();
+                    window.Dispatcher.BeginInvoke(new Action(async () =>
+                    {
+                        try { await SyncTicketStatusBesideWeb(); }
+                        catch (Exception error) { deskStatus.Text = error.Message; }
+                    }));
+                };
                 browser.NewWindowRequested += (sender, args) => { args.Handled = true; };
                 browser.PermissionRequested += (sender, args) =>
                 {
@@ -135,7 +147,7 @@ internal sealed partial class WorkHubDesk
                 };
                 var workspaceScript = @"addEventListener('DOMContentLoaded',()=>{if(location.origin!=='https://vndrly.ai')return;
                       document.documentElement.setAttribute('data-vwin-embedded','true');
-                      const syncAdmin=()=>{const p=location.pathname;const admin=/^\/(?:$|admin(?:\/|$)|vendors\/[0-9]+(?:\/|$)|vendor-catalog(?:\/|$)|field-employees(?:\/|$)|mapping(?:\/|$)|tickets(?:\/|$)|invoices(?:\/|$)|reports(?:\/|$)|analytics(?:\/|$))/.test(p);const value=admin?'true':'false';if(document.documentElement.getAttribute('data-vwin-admin')!==value)document.documentElement.setAttribute('data-vwin-admin',value);};
+                      const syncAdmin=()=>{const p=location.pathname;const admin=/^\/(?:$|admin(?:\/|$)|vendors\/[0-9]+(?:\/|$)|vendor-catalog(?:\/|$)|field-employees(?:\/|$)|mapping(?:\/|$)|tickets(?:\/|$)|invoices(?:\/|$)|reports(?:\/|$)|analytics(?:\/|$)|safety(?:\/|$|-report(?:\/|$))|foreman\/safety(?:\/|$|-report(?:\/|$)))/.test(p);const value=admin?'true':'false';if(document.documentElement.getAttribute('data-vwin-admin')!==value)document.documentElement.setAttribute('data-vwin-admin',value);};
                       syncAdmin();addEventListener('popstate',syncAdmin);new MutationObserver(syncAdmin).observe(document.body,{childList:true,subtree:true});
                       const s=document.createElement('style');s.textContent=
                       'html[data-vwin-admin=true] body #root :is(.app-card-surface,.app-card-inner-tile,[data-slot=card],.bg-card,[data-card-layout],.catalog-service-card,.shift-card,[data-work-hub-card],.subscription-list>li,.subscription-totals,[data-testid^=pipeline-segment-],[data-testid=accounting-export-summary-chips]>button){background:linear-gradient(135deg,rgba(91,119,139,.24),rgba(18,39,63,.62))!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}' +
@@ -143,6 +155,23 @@ internal sealed partial class WorkHubDesk
                       'html[data-vwin-admin=true] body :is(#root [data-testid=card-recent-activity] [data-ticket-activity],#root .vendor-mini-card-button,[role=dialog] .vendor-mini-card-button){background:linear-gradient(rgba(0,0,0,.1),rgba(0,0,0,.1)),rgba(39,70,95,.5)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}' +
                       'html[data-vwin-admin=true] body :is([role=dialog],[role=alertdialog]){background:linear-gradient(135deg,rgba(58,86,110,.94),rgba(18,39,63,.96))!important;backdrop-filter:blur(14px)}' +
                       'html[data-vwin-embedded],html[data-vwin-embedded] body,html[data-vwin-embedded] body #root,html[data-vwin-embedded] body #root .portal-layout,html[data-vwin-embedded] body #root .portal-layout-content,html[data-vwin-embedded] body #root .portal-layout main.portal-phone-main{background:transparent!important}' +
+                      'html[data-vwin-admin=true] .ticket-comments .ticket-log-surface{background:rgba(39,70,95,.5)!important;border:2px solid var(--brand-primary)!important;border-radius:12px!important;color:#ececec}' +
+                      'html[data-vwin-admin=true] .ticket-comments .ticket-log-input-row textarea{min-height:80px!important;height:auto!important;padding:8px 44px!important;border-radius:12px!important;background:#293f59!important;border:1px solid var(--brand-primary)!important;color:#ececec!important}' +
+                      'html[data-vwin-admin=true] .ticket-comments .ticket-log-input-row>button{width:30px!important;height:30px!important;min-height:30px!important;padding:5px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:#fff!important}' +
+                      '[data-testid=safety-report-page]{display:flex;flex-direction:column;gap:16px;width:min(100%,720px);max-width:100%;min-width:0}' +
+                      '[data-testid=safety-report-page] [data-slot=card]{width:100%;background:linear-gradient(135deg,rgba(91,119,139,.24),rgba(18,39,63,.62))!important;border:1px solid var(--brand-primary)!important;border-radius:14px!important;color:#ececec}' +
+                      '[data-testid=safety-report-page] [data-slot=card-content]{display:flex;flex-direction:column;gap:12px}' +
+                      '[data-testid=safety-report-page] [data-slot=card-content]>.space-y-2{display:grid;gap:6px;min-width:0}' +
+                      '[data-testid=safety-report-page] [data-slot=card-content]>.flex.flex-wrap{display:flex;flex-wrap:wrap;gap:8px}' +
+                      '[data-testid=safety-report-page] [data-slot=card-content]>.flex.items-center{display:flex;align-items:center;gap:8px}' +
+                      '[data-testid=safety-report-page] :is(input:not([type=checkbox]):not([type=radio]),textarea,select){width:100%;box-sizing:border-box;background:#293f59!important;border:1px solid var(--brand-primary)!important;color:#ececec!important}' +
+                      '[data-testid=safety-report-page] :is(input:not([type=checkbox]):not([type=radio]),select){height:30px;min-height:30px;border-radius:16px;padding:4px 12px}' +
+                      '[data-testid=safety-report-page] textarea{height:auto;min-height:80px;border-radius:12px;padding:8px 12px}' +
+                      '[data-testid=safety-report-page] [data-modal-pill-action]{display:inline-flex!important;align-items:center;min-height:30px!important;height:auto!important;width:auto!important;padding:4px 12px!important;border:1px solid var(--brand-primary)!important;border-radius:16px!important;background:#293f59!important;color:#fff!important}' +
+                      '[data-testid=safety-report-page] [data-modal-pill-action][aria-pressed=true]{background:color-mix(in srgb,var(--brand-primary) 28%,#293f59)!important}' +
+                      '[data-testid=safety-report-page] [data-pill-background]{display:none!important}' +
+                      '[data-testid=safety-report-page] [data-modal-pill-action]>span{position:static!important;width:auto!important;height:auto!important;padding:0!important;color:#fff!important;font:14px/20px sans-serif!important;filter:none!important;text-shadow:none!important}' +
+                      'html[data-vwin-embedded] main:has([data-testid=safety-report-page]){background:transparent!important}' +
                       '[data-testid=askv-pane],.portal-phone-sidebar,.portal-sidebar-scrim,.portal-mobile-footer,.portal-condensed-navigation{display:none!important}' +
                       '.portal-layout .portal-layout-content{margin-inline-start:0!important;border-inline-start:0!important}' +
                       '.portal-layout .portal-phone-main{padding-block-end:24px!important}';document.head.append(s);});";
@@ -180,6 +209,7 @@ internal sealed partial class WorkHubDesk
             webArea = area ?? AreaForPath(webView.Source.AbsolutePath);
             deskTitle.Text = webArea;
             UpdateWorkspaceShortcuts();
+            await SyncTicketStatusBesideWeb();
             return new { ok = true, message = "Opened " + webArea + " in V/WIN.", path = webView.Source.AbsolutePath };
         }
         catch (Exception) { CloseWebWorkspace(); return new { ok = false, message = "The WebView2 workspace could not start." }; }
@@ -324,6 +354,7 @@ internal sealed partial class WorkHubDesk
 
     private void CloseWebWorkspace()
     {
+        HideTicketStatusBesideWeb();
         if (webGateControlRequest != null && webView != null && webView.CoreWebView2 != null)
             ForgetWebStaffReceipt(webGateControlRequest);
         webGateControlRequest = null;

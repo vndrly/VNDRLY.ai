@@ -3,7 +3,7 @@ import type {AdminSurfaceTheme} from './theme';
 
 export interface AdminIdentity {userId:number;role:string;vendorId:number|null;partnerId:number|null;activeMembershipId:number|null;orgName:string;membershipRole?:string;displayName?:string;availableMemberships?:{id:number;orgType:string;orgId:number;orgName:string;role:string}[]}
 export interface AdminBrand {primary:string;accent?:string;companyLogoUrl?:string;squareLogoUrl?:string}
-export interface AdminBootstrap {route:string;contextKey:string;apiBaseUrl?:string;identity:AdminIdentity;brand:AdminBrand;theme?:AdminSurfaceTheme;locale:string;features?:{semanticServiceMarketplaceEnabled?:boolean;accountingEnabled?:boolean;taxReportingEnabled?:boolean}}
+export interface AdminBootstrap {route:string;contextKey:string;apiBaseUrl?:string;identity:AdminIdentity;brand:AdminBrand;theme?:AdminSurfaceTheme;locale:string;appearance?:"web";features?:{semanticServiceMarketplaceEnabled?:boolean;accountingEnabled?:boolean;taxReportingEnabled?:boolean}}
 export interface FileSelection {selectionId:string;name:string;mimeType:string;size:number;previewUri?:string}
 interface NativeAdminHost {
  getBootstrap():Promise<string>;
@@ -31,7 +31,7 @@ interface NativeAdminHost {
  removeListeners?(count:number):void;
 }
 export const nativeHost=NativeModules.VWinAdminHost as NativeAdminHost|undefined;
-export function requireHost():NativeAdminHost {if(!nativeHost)throw new Error('The native Admin host is unavailable. Reopen Admin from V/Win.');return nativeHost;}
+export function requireHost():NativeAdminHost {const host=(NativeModules.VWinAdminHost as NativeAdminHost|undefined)??nativeHost;if(!host)throw new Error('The native Admin host is unavailable. Reopen Admin from V/Win.');return host;}
 export const parseNative=<T,>(value:string):T=>JSON.parse(value) as T;
 export function subscribeHost(event:'VWinAdminContextChanged'|'VWinAdminRouteChanged',listener:(bootstrap:AdminBootstrap)=>void){
  const host=requireHost(),emitter=new NativeEventEmitter(host as never);

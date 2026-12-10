@@ -22,7 +22,10 @@ vi.mock("react-native", () => ({
   NativeEventEmitter: class {},
   Text: ({ children }: any) => <span>{children}</span>,
   View: ({ children }: any) => <div>{children}</div>,
-  Pressable: ({children,onPress,accessibilityState,accessibilityLabel}:any) => <button onClick={onPress} aria-label={accessibilityLabel} aria-expanded={accessibilityState?.expanded}>{children}</button>,
+  ScrollView: ({ children }: any) => <div>{children}</div>,
+  Pressable: ({children,onPress,accessibilityState,accessibilityLabel,disabled,testID}:any) => <button data-testid={testID} onClick={onPress} aria-label={accessibilityLabel} aria-expanded={accessibilityState?.expanded} disabled={disabled}>{children}</button>,
+  TextInput: ({value,onChangeText,accessibilityLabel,placeholder}:any) => <textarea aria-label={accessibilityLabel} value={value ?? ""} placeholder={placeholder} onChange={(event)=>onChangeText?.(event.target.value)} />,
+  Image: () => null,
   StyleSheet: { create: (value: any) => value },
 }));
 const state = vi.hoisted(() => ({
@@ -169,9 +172,19 @@ vi.mock("../../shared/ui", () => {
 });
 import VendorProfile from "./VendorProfile";
 import VendorDashboard from "./VendorDashboard";
+import TicketPageStatusCard from "./TicketPageStatusCard";
+import SafetyProgramCard from "./SafetyProgramCard";
+import HotlistCard from "./HotlistCard";
+import RecentActivityCard from "./RecentActivityCard";
+import TicketPageTrackingCard from "./TicketPageTrackingCard";
+import TicketPageVisitCard from "./TicketPageVisitCard";
+import TicketPageProofCard from "./TicketPageProofCard";
+import { TicketPageAuditCard, TicketPageLogCard, TicketPageTasksCard } from "./TicketPageRest";
+import { TicketPageActionsCard, TicketPageCrewTimeCard, TicketPageFlagCard, TicketPageHeader, TicketPageLaborCard, TicketPageNudgeCard } from "./TicketPageLower";
 import TicketDetail from "./TicketDetail";
 import { TicketSchedule } from "./ticketCrew";
 import { AdminRequestError } from "../../shared/api";
+import { clearRemoteCache } from "../../shared/data";
 import ServicesRates from "./ServicesRates";
 import Employees from "./Employees";
 import { MarketplaceCards } from "./marketplace";
@@ -189,6 +202,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 beforeEach(() => {
+  clearRemoteCache();
   vi.clearAllMocks();
   state.identity.role = "vendor";
   state.identity.vendorId = 7;
@@ -585,17 +599,275 @@ describe("native Admin business parity", () => {
             : get(path),
     );
     render(<VendorDashboard />);
-    await screen.findByText("Open Tickets (1)");
+    expect(screen.getByRole("button", { name: "Back" })).toBeTruthy();
+    expect(screen.getByText("Vendor Dashboard")).toBeTruthy();
+    expect(screen.getByText("Fixture Company Operations")).toBeTruthy();
+    expect(screen.getByText("Open tickets")).toBeTruthy();
+    expect(screen.getByText("Safety program")).toBeTruthy();
+    expect(screen.getByText("Hotlist")).toBeTruthy();
+    expect(screen.getByText("Recent Activity")).toBeTruthy();
     expect(screen.queryByText("Vendor Onboarding")).toBeNull();
-    const active = screen.getByRole("button",{name:'Active Work: 1 ticket'});
+    const active = await screen.findByRole("button",{name:'Accepted / Working, 1'});
     expect(active.getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(active);
     await screen.findByText("#33 · Fixture Well");
     expect(active.getAttribute('aria-expanded')).toBe('true');
-    fireEvent.click(screen.getByText("Open ticket"));
+    fireEvent.click(screen.getByText("Open Ticket"));
     expect(state.navigate).toHaveBeenCalledWith("/tickets/33");
     expect(state.post).not.toHaveBeenCalled();
     expect(state.request).not.toHaveBeenCalled();
+  });
+
+  it("shows the safety program card with V/WIN figures and does not write", async () => {
+    state.get.mockImplementation(async (path: string) => {
+      if (path === "/api/safety/metrics") {
+        return { data: { daysWithoutRecordable: 12, openEventCount: 2, openHipoCount: 1 } };
+      }
+      if (path === "/api/safety/maturity") return { data: { score: 64, incomplete: true } };
+      if (path === "/api/safety/rubric") {
+        return {
+          data: {
+            active: true,
+            score: { earnedPoints: 72.5 },
+            recommendations: [{ id: "gap", title: "Close the gap", reason: "Training is missing", href: "/safety-rubric", deltaPoints: 3.5, basis: "rubric" }],
+          },
+        };
+      }
+      return {};
+    });
+    render(<SafetyProgramCard />);
+    expect(await screen.findByText("Safety program")).toBeTruthy();
+    expect(screen.getByText("72.5")).toBeTruthy();
+    expect(screen.getByText("Days without recordable")).toBeTruthy();
+    expect(screen.getByText("12")).toBeTruthy();
+    expect(screen.getByText("Assessment Incomplete")).toBeTruthy();
+    expect(screen.getByText("Close the gap")).toBeTruthy();
+    expect(screen.getByText("Potential rubric credit after review: +3.50")).toBeTruthy();
+    fireEvent.click(screen.getByText("Library"));
+    expect(state.navigate).toHaveBeenCalledWith("/work-hub/library");
+    expect(state.post).not.toHaveBeenCalled();
+  });
+
+  it("shows hotlist jobs in branded V/WIN tiles without writing", async () => {
+    state.get.mockImplementation(async (path: string) => {
+      if (path === "/api/hotlist/jobs") {
+        return {
+          jobs: [{
+            id: 8,
+            title: "Haul water",
+            partnerName: "Fixture Partner",
+            locationAddress: "Fixture Road",
+            deadline: "2026-12-20",
+            estimatedDurationDays: 2,
+            description: "Bring the tank",
+            distanceMiles: 14,
+            bidCount: 1,
+            myTier: "approved",
+          }],
+          vendor: { operatingRadiusMiles: 50 },
+          catalog: { size: 2, filteredCount: 1 },
+        };
+      }
+      return {};
+    });
+    render(<HotlistCard />);
+    expect(await screen.findByText("Hotlist")).toBeTruthy();
+    expect(screen.getByText("Haul water")).toBeTruthy();
+    expect(screen.getByText("Bring the tank")).toBeTruthy();
+    expect(screen.getByText("Show all")).toBeTruthy();
+    expect(screen.getByText("Bid")).toBeTruthy();
+    expect(state.post).not.toHaveBeenCalled();
+  });
+
+  it("shows recent activity as V/WIN tiles and opens the ticket without writing", async () => {
+    state.get.mockImplementation(async (path: string) => {
+      if (path === "/api/dashboard/recent-activity") {
+        return [{
+          id: 44,
+          ticketId: 33,
+          action: "in_progress",
+          siteName: "Fixture Well",
+          vendorName: "Fixture Vendor",
+          workTypeName: "Hotshot",
+          timestamp: "2026-12-08T18:00:00.000Z",
+          lifecycleState: "on_site",
+          needsAttention: true,
+        }];
+      }
+      return [];
+    });
+    render(<RecentActivityCard />);
+    expect(await screen.findByText("Recent Activity")).toBeTruthy();
+    expect(screen.getByText("Tracking #33")).toBeTruthy();
+    expect(screen.getByText("Fixture Well | Fixture Vendor")).toBeTruthy();
+    expect(screen.getByText("Hotshot")).toBeTruthy();
+    expect(screen.getByText("In Progress")).toBeTruthy();
+    expect(screen.getByText("On Site")).toBeTruthy();
+    expect(screen.getByText("Needs attention")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("activity-item-44"));
+    expect(state.navigate).toHaveBeenCalledWith("/tickets/33");
+    expect(state.post).not.toHaveBeenCalled();
+  });
+
+  it("shows the ticket page status stepper for the open ticket", async () => {
+    state.get.mockImplementation(async (path: string) =>
+      path === "/api/tickets/33"
+        ? {
+            id: 33,
+            status: "in_progress",
+            lifecycleState: "on_site",
+            updatedAt: "2026-12-08T18:00:00.000Z",
+            viewerCanFinalizeLabor: false,
+          }
+        : {},
+    );
+    render(<TicketPageStatusCard id={33} />);
+    expect(await screen.findByText("Ticket status")).toBeTruthy();
+    expect(screen.getByText("In Progress")).toBeTruthy();
+    expect(screen.getByText("Approval 1")).toBeTruthy();
+    expect(screen.getByText("Approval 3")).toBeTruthy();
+    expect(screen.getByText("Field phase: on site")).toBeTruthy();
+    expect(screen.queryByText("Freeze ticket for review")).toBeNull();
+    expect(state.post).not.toHaveBeenCalled();
+  });
+
+  it("shows tracking details for the open ticket without writing", async () => {
+    const started = new Date("2026-12-08T16:00:00.000Z").toISOString();
+    const ended = new Date("2026-12-08T17:30:00.000Z").toISOString();
+    state.get.mockImplementation(async (path: string) => {
+      if (path === "/api/tickets/33") {
+        return {
+          id: 33,
+          status: "in_progress",
+          partnerName: "Fixture Partner",
+          siteName: "Fixture Well",
+          vendorName: "Fixture Vendor",
+          vendorId: 7,
+          workTypeName: "Hotshot",
+          afe: "AFE-1",
+          createdByName: "Ada",
+          fieldEmployeeId: 11,
+          fieldEmployeeName: "Bo Hands",
+          description: "Move the pipe",
+          kickbackReason: "Need a photo",
+        };
+      }
+      if (path === "/api/tickets/33/crew-sessions") {
+        return [{ employeeId: 11, employeeName: "Bo Hands", checkInAt: started, checkOutAt: ended }];
+      }
+      if (path === "/api/field-employees?vendorId=7&ticketId=33") {
+        return [{ id: 11, vendorId: 7, isActive: true, firstName: "Bo", lastName: "Hands" }];
+      }
+      return [];
+    });
+    render(<TicketPageTrackingCard id={33} />);
+    expect(await screen.findByText("Tracking Details")).toBeTruthy();
+    expect(screen.getByText("Fixture Well")).toBeTruthy();
+    expect(screen.getByText("Fixture Partner")).toBeTruthy();
+    expect(screen.getByText("AFE-1")).toBeTruthy();
+    await waitFor(() => expect(screen.getByLabelText("Field Employee:").textContent).toContain("Bo Hands"));
+    await waitFor(() => expect(screen.getByLabelText("Description:")).toHaveProperty("value", "Move the pipe"));
+    expect(screen.getByText("Field Employees on Ticket (1):")).toBeTruthy();
+    expect(screen.getAllByText("Bo Hands").length).toBeGreaterThan(0);
+    expect(screen.getByText("1.50 hrs")).toBeTruthy();
+    expect(screen.getByText("Kickback Reason")).toBeTruthy();
+    expect(state.post).not.toHaveBeenCalled();
+  });
+
+  it("shows the site visit summary with V/WIN controls and does not write the ticket", async () => {
+    state.get.mockImplementation(async (path: string) => {
+      if (path === "/api/tickets/33/site-visit-summary") {
+        return {
+          finished: false,
+          site: { name: "Fixture Well", latitude: 31.9, longitude: -102.2 },
+          timeline: { enRouteAt: "2026-12-08T16:00:00.000Z", arrivedAt: "2026-12-08T16:40:00.000Z", checkInTime: "2026-12-08T16:45:00.000Z", checkOutTime: null },
+          route: [{ id: 1, latitude: 31.9, longitude: -102.2, recordedAt: "2026-12-08T16:45:00.000Z" }],
+          people: [{
+            key: "lead-11",
+            role: "lead",
+            employeeId: 11,
+            employeeName: "Bo Hands",
+            checkInAt: "2026-12-08T16:45:00.000Z",
+            checkOutAt: null,
+            onSiteMinutes: 75,
+            travelMinutes: 40,
+            checkInLatitude: 31.9,
+            checkInLongitude: -102.2,
+            checkInDistanceMeters: 12,
+            insideGeofence: true,
+            replayDate: "2026-12-08",
+          }],
+          totals: { peopleCount: 1, onSiteCount: 1, totalOnSiteMinutes: 75 },
+          roadDistance: { originName: "Fixture Yard", miles: 18.2, reason: null },
+          roadRoute: { origin: { name: "Fixture Yard", latitude: 32.1, longitude: -102.4 }, coordinates: [[-102.4, 32.1], [-102.3, 32.0], [-102.2, 31.9]] },
+        };
+      }
+      if (path === "/api/public-config") return {};
+      return {};
+    });
+    render(<TicketPageVisitCard id={33} />);
+    expect(await screen.findByText("Site visit summary")).toBeTruthy();
+    expect(screen.getByText("On site")).toBeTruthy();
+    expect(screen.getByText("1")).toBeTruthy();
+    expect(screen.getByText("1h 15m")).toBeTruthy();
+    expect(screen.getByText("18.2 mi")).toBeTruthy();
+    expect(screen.getByText("Export CSV")).toBeTruthy();
+    expect(screen.getByText("Bo Hands")).toBeTruthy();
+    expect(await screen.findByText("Map configuration could not be loaded.")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("site-visit-person-11"));
+    expect(screen.getByText("Route replay")).toBeTruthy();
+    expect(screen.getByText("Check-in on map")).toBeTruthy();
+    expect(state.post).not.toHaveBeenCalled();
+  });
+
+  it("shows the proof-to-pay packet with V/WIN sections and does not write the ticket", async () => {
+    state.get.mockImplementation(async (path: string) => {
+      if (path === "/api/tickets/33") return { status: "in_progress", notes: "Moved the pipe", checkInTime: "2026-12-08T16:45:00.000Z", checkInLatitude: 31.9, checkInLongitude: -102.2, siteLatitude: 31.9, siteLongitude: -102.2 };
+      if (path === "/api/tickets/33/line-items") return [{ type: "labor", quantity: "2", unitPrice: "40" }];
+      if (path === "/api/tickets/33/note-logs") return [];
+      if (path === "/api/tickets/33/proof-submissions") return { jobId: 9, revision: 1, approvedRevision: null, submissions: [{ revision: 1, ticketId: 33, jobId: 9, afe: "AFE-1", submittedAt: "2026-12-08T18:00:00.000Z", digest: "abc", lineItems: [], notes: [], checkIns: [], gps: [] }] };
+      if (path === "/api/tickets/33/gate-proof") return { visits: [] };
+      return {};
+    });
+    render(<TicketPageProofCard id={33} />);
+    expect(screen.getByText("Proof-to-Pay Packet")).toBeTruthy();
+    expect(screen.getByText("GPS / Time")).toBeTruthy();
+    expect(screen.getByText("Gate crossing proof")).toBeTruthy();
+    expect(await screen.findByText("Submitted proof sheet · Ticket #33")).toBeTruthy();
+    expect(screen.getByText("$80.00 captured")).toBeTruthy();
+    expect(state.post).not.toHaveBeenCalled();
+  });
+
+  it("renders the seven remaining ticket cards and keeps the log composer on the V/WIN field", async () => {
+    state.get.mockImplementation(async (path: string) => {
+      if (path === "/api/tickets/33/comments") return [{ id: 1, content: "Moved the pipe", createdByName: "Bo Hands", createdAt: "2026-12-08T18:00:00.000Z" }];
+      if (path === "/api/tickets/33") return { status: "in_progress", siteLocationId: 4, afe: "AFE-1" };
+      if (path === "/api/tickets/33/line-items") return [{ id: 2, type: "labor", description: "Welding", quantity: "2", unitPrice: "40" }];
+      if (path === "/api/tickets/33/transitions") return [{ id: 3, fromStatus: "draft", toStatus: "in_progress", actorName: "Bo Hands", actorRole: "vendor", createdAt: "2026-12-08T16:00:00.000Z" }];
+      if (path === "/api/tickets/33/unlocks") return [];
+      if (path === "/api/tickets/33/linked-tasks") return [];
+      if (path === "/api/tickets/33/crew-tracker") return { crew: [] };
+      return {};
+    });
+    render(<><TicketPageHeader id={33} /><TicketPageLogCard id={33} /><TicketPageAuditCard id={33} /><TicketPageTasksCard id={33} /><TicketPageCrewTimeCard id={33} /><TicketPageLaborCard id={33} /><TicketPageActionsCard id={33} /><TicketPageNudgeCard id={33} /><TicketPageFlagCard id={33} /></>);
+    expect(screen.getByLabelText("Back")).toBeTruthy();
+    expect(screen.getByText("Ticket# V-00000033")).toBeTruthy();
+    expect(screen.getByLabelText("Add a note")).toBeTruthy();
+    expect(screen.getByLabelText("Attach photo or document")).toBeTruthy();
+    expect(screen.getByLabelText("Post")).toBeTruthy();
+    expect(await screen.findByText("Moved the pipe")).toBeTruthy();
+    expect(screen.getByText("Audit Trail")).toBeTruthy();
+    expect(screen.getByText("Export")).toBeTruthy();
+    expect(screen.getByText("Linked tasks")).toBeTruthy();
+    expect(screen.getByText("Crew & Time")).toBeTruthy();
+    expect(screen.getByText("Parts & Labor")).toBeTruthy();
+    expect(screen.getByText("Actions")).toBeTruthy();
+    expect(screen.getByText("Safety reports")).toBeTruthy();
+    expect(screen.getByText("Changes made to ticket after submission")).toBeTruthy();
+    expect(screen.getByText("Workflow nudge")).toBeTruthy();
+    expect(screen.getByText("Flag ticket")).toBeTruthy();
+    expect(await screen.findByText("Welding")).toBeTruthy();
+    expect(state.post).not.toHaveBeenCalled();
   });
   it("creates employee portal login using the actual POST contract without changing an existing password implicitly", async () => {
     state.get.mockResolvedValue({ hasLogin: false, portalLoginEnabled: false });

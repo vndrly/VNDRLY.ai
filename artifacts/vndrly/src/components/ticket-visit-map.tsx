@@ -1,5 +1,5 @@
 import { MapLayerControls } from "./map-layer-controls";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { MapPin, Users, Package, Settings, Scan, Maximize2, Minimize2, X, LocateFixed } from "lucide-react";
@@ -7,6 +7,7 @@ import { MapboxMap, type MapboxPoint } from "./mapbox-map";
 import { useBrand } from "@/hooks/use-brand";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { SiteVisitSummary } from "./ticket-site-visit-summary-card";
+import { iosPreviewParentOrigin } from "@/lib/gate-dashboard-session";
 import "./gate-dashboard.css";
 import "./ticket-visit-map.css";
 
@@ -31,6 +32,18 @@ export function TicketVisitMap({ data }: { data: SiteVisitSummary }) {
     window.addEventListener("keydown", close);
     return () => { document.body.style.overflow = old; window.removeEventListener("keydown", close); };
   }, [expanded]);
+  const embedded = new URLSearchParams(window.location.search).get("gateVisitMap") === "1";
+  useLayoutEffect(() => {
+    if (!embedded || !expanded) return;
+    const native = (window as Window & { ReactNativeWebView?: { postMessage(value: string): void } }).ReactNativeWebView;
+    const post = (open: boolean) => {
+      const message = { type: "gate-map-fullscreen", expanded: open, bare: true };
+      if (native) native.postMessage(JSON.stringify(message));
+      else if (window.parent !== window) window.parent.postMessage(message, iosPreviewParentOrigin());
+    };
+    post(expanded);
+    return () => post(false);
+  }, [embedded, expanded]);
   const locations = [...(peopleVisible ? data.personLocations ?? [] : []), ...(equipmentVisible ? data.equipment ?? [] : [])];
   const points: MapboxPoint[] = locations.map(p => ({ ...p, color: brand.primary, label: (data.equipment ?? []).some(e => e.id === p.id) ? "E" : "P", title: p.name, onClick: () => { setMe(undefined); setSelected(p.id); } }));
   // A recorded work check-in is the work pin; a configured site is an explicitly labelled fallback.
@@ -71,11 +84,12 @@ export function TicketVisitMap({ data }: { data: SiteVisitSummary }) {
   const control = (label: string, icon: React.ReactNode, action: () => void, pressed?: boolean) => <button type="button" className="gate-map-plain-control" aria-label={label} title={label} aria-pressed={pressed} onClick={action}>{icon}</button>;
   const revealRows = panel === "equipment" ? data.equipment ?? [] : data.personLocations ?? [];
   const visible = panel === "equipment" ? equipmentVisible : peopleVisible;
-  const map = <div className={`ticket-visit-map-frame ${expanded ? "is-expanded" : ""}`} style={{ "--brand-primary": brand.primary } as React.CSSProperties} role={expanded ? "dialog" : undefined} aria-modal={expanded || undefined} aria-label={c("Ticket map", "Mapa del ticket")}>
-    {expanded && <header className="ticket-map-expanded-heading"><strong>{data.trackingNumber} · {data.site?.name}</strong><button autoFocus type="button" className="vendor-mini-card-button" onClick={() => setExpanded(false)} aria-label={c("Close expanded map", "Cerrar mapa ampliado")}><X /></button></header>}
+  const fillFrame = !expanded && embedded;
+  const map = <div className={`ticket-visit-map-frame ${expanded ? "is-expanded" : ""} ${fillFrame ? "is-fill" : ""} ${expanded && embedded ? "is-host" : ""}`} style={{ "--brand-primary": brand.primary } as React.CSSProperties} role={expanded ? "dialog" : undefined} aria-modal={expanded || undefined} aria-label={c("Ticket map", "Mapa del ticket")}>
+    {expanded && !embedded && <header className="ticket-map-expanded-heading"><strong>{data.trackingNumber} · {data.site?.name}</strong><button autoFocus type="button" className="vendor-mini-card-button" onClick={() => setExpanded(false)} aria-label={c("Close expanded map", "Cerrar mapa ampliado")}><X /></button></header>}
     <MapboxMap showSiteLocations={false} key={`${expanded}:${fit}`} className={`gate-map-canvas ticket-visit-map ${dark ? "is-dark-mode" : ""}`} customZoomControls enhancedStreetContrast
       circles={showSiteLocations && data.site && data.site.siteRadiusMeters > 0 ? [{ id: "ticket-site-geofence", latitude: data.site.latitude, longitude: data.site.longitude, radiusMeters: data.site.siteRadiusMeters, color: brand.primary, opacity: 0.1 }] : []}
-      points={points} lines={showLinks && data.roadRoute?.coordinates.length ? [{ id: "company-to-ticket-road-route", coordinates: data.roadRoute.coordinates.map(([longitude, latitude]): [number, number] => [latitude, longitude]), color: brand.primary, width: 4, opacity: 0.9 }] : []} height={expanded ? "100%" : "280px"} styleKind={satellite ? "satellite" : dark ? "dark" : "street"}
+      points={points} lines={showLinks && data.roadRoute?.coordinates.length ? [{ id: "company-to-ticket-road-route", coordinates: data.roadRoute.coordinates.map(([longitude, latitude]): [number, number] => [latitude, longitude]), color: brand.primary, width: 4, opacity: 0.9 }] : []} height={expanded || fillFrame ? "100%" : "280px"} styleKind={satellite ? "satellite" : dark ? "dark" : "street"}
       selectedPointId={selected} panToSelectedPoint fitToData={!me && !selected} fitPadding={{top:90,left:40,right:40,bottom:50}} center={me} zoom={15}
       anchoredPopup={!mobile && selected && points.some(p => p.id === selected) ? { pointId: selected, content: flyout, onClose: () => setSelected(null), className: "gate-map-activity-popup ticket-map-popup", maxWidth: "344px" } : undefined}
       bottomControls={<>

@@ -134,7 +134,7 @@ const MODULES = {
   search: ["Search", "Permission-filtered discovery across Work Hub.", Search],
   settings: [
     "Import & Export",
-    "Manage authorized record exports and CSV imports.",
+    "Move billing and payroll files in and out of VNDRLY.",
     Link2,
   ],
 } as const;
@@ -2032,7 +2032,7 @@ function WorkHubContent() {
   if (moduleName === "subscriptions") return <Subscriptions key={`${user?.userId}:${user?.activeMembershipId}`} />;
   if (module === ("chat" as ModuleKey)) return <CollaborationWorkspace chat callsList={<WorkHubCalls listOnly />} meetingsPanel={<MeetingsModule embedded />} />;
   if (module === ("calls" as ModuleKey)) return <Redirect to={`/work-hub/chat?view=calls&${new URLSearchParams(window.location.search)}`} replace />;
-  if (module === ("finance" as ModuleKey)) return <Redirect to="/admin/billing-payroll" replace />;
+  if (module === ("finance" as ModuleKey)) return <Redirect to="/admin/billing" replace />;
   if (moduleName === "administration") return <Redirect to="/work-hub" replace />;
   if (["coverage", "workforce-coverage", "site-presence", "safety-response"].includes(moduleName)) return <Redirect to="/work-hub" replace />;
   if (module === ("askv" as ModuleKey)) return <AskVWorkspace />;

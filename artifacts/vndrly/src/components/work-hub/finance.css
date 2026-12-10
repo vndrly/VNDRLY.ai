@@ -1,30 +1,13 @@
 .billing-payroll-page { display:flex; flex-direction:column; gap:16px; min-width:0; color:#ececec; }
 .billing-payroll-page > * { margin-block:0; }
-.billing-payroll-page p { margin:0; font-size:13px; line-height:1.5; }
-.billing-payroll-page .finance-provider-notice { padding:12px 14px; background:#303034; border:1px solid #60656c; border-radius:10px; color:#c6cbd1; }
-.billing-payroll-page > [data-slot="card"] { padding:16px; background:#242424; border:1px solid var(--brand-primary); border-radius:14px; }
-.billing-payroll-page > [data-slot="card"] > [data-slot="card-header"] { padding:0 0 12px !important; }
-.billing-payroll-page > [data-slot="card"] > [data-slot="card-content"] { display:flex; flex-direction:column; gap:12px; padding:0 !important; }
-.billing-payroll-page [data-slot="card-title"] { display:flex; align-items:center; gap:8px; font-size:16px; line-height:1.4; font-weight:600; color:#ececec !important; }
-.billing-payroll-page .hub-finance-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:end; gap:14px 16px; }
-.billing-payroll-page .hub-finance-fields > label { display:flex; flex-direction:column; align-items:stretch; gap:6px; min-width:0; font-size:13px; line-height:1.4; color:#c6cbd1; }
-.billing-payroll-page :is(input,select) { box-sizing:border-box; width:100%; min-width:0; min-height:40px; height:auto; padding:9px 12px !important; margin:0; border:1px solid var(--brand-primary); border-radius:8px; background:#303034 !important; color:#ececec; color-scheme:dark; font-size:14px; line-height:20px; }
-.billing-payroll-page select { padding-right:32px !important; }
-.billing-payroll-page :is(input,select):focus-visible { outline:1px solid var(--brand-primary); outline-offset:2px; }
-.billing-payroll-page :is(button:not(.sphere-back-button),.vendor-mini-card-button) { min-height:44px; padding:10px 12px; border:1px solid var(--brand-primary); border-radius:8px; background:#2b2b2f; color:#ececec; font-size:12px; font-weight:600; }
-.billing-payroll-page .hub-page-heading button { padding:0; border:0; background:transparent; }
-.billing-payroll-page .hub-finance-fields > button { justify-self:start; }
-.billing-payroll-page button:disabled { opacity:.5; }
-.billing-payroll-page [data-slot="card-content"] a { width:fit-content; color:#ececec; font-size:14px; text-decoration:none; }
-.billing-payroll-page [data-slot="card-content"] a:hover { color:var(--brand-primary); text-decoration:underline; }
-.billing-payroll-page [data-slot="card-content"] a:focus-visible { outline:2px solid var(--brand-primary); outline-offset:3px; }
-@media(max-width:640px) { .billing-payroll-page .hub-finance-fields { grid-template-columns:1fr; } }
-/* Keep one card gap even when the embedded host supplies legacy space-y rules. */
-html body .billing-payroll-page > * { margin-block:0 !important; }
-html body .billing-payroll-page .hub-finance-fields { gap:10px 16px; align-items:start; }
-html body .billing-payroll-page .hub-finance-fields > label { gap:4px; }
-html body .billing-payroll-page :is(input:not([type="checkbox"]):not([type="radio"]),select) {
-  min-height:30px !important; height:30px !important; padding:4px 12px !important;
-  border-radius:16px; background:rgb(41 63 93 / 83.5%) !important; font:14px/20px "Segoe UI",sans-serif;
+.billing-payroll-page p { margin:0; }
+.billing-payroll-page .finance-provider-notice {
+  padding:12px 14px; background:#303236; border:1px solid var(--brand-primary);
+  border-radius:14px; color:#b3b3b3;
 }
-html body .billing-payroll-page .finance-provider-notice { padding:10px 12px; background:rgba(39,70,95,.5); border-color:#ffffff38; }
+.billing-payroll-page [data-slot="card-title"] { color:#ececec !important; }
+.billing-payroll-page .hub-page-heading button { padding:0; border:0; background:transparent; }
+.billing-payroll-page [data-slot="card-content"] > .border {
+  background:#303236; border-color:var(--brand-primary); color:#ececec;
+}
+html body .billing-payroll-page > * { margin-block:0 !important; }

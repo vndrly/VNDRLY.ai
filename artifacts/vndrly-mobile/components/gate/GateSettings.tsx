@@ -16,6 +16,7 @@ import {
   gateStyle,
   useGateCopy,
 } from "@/components/gate/GateChrome";
+import AskVPttButton from "@/components/AskVPttButton";
 
 function GateRow(props: React.ComponentProps<typeof BaseGateRow>) {
   return <BaseGateRow {...props} compactHeight={iosPageLayout ? 24 : undefined} />;
@@ -57,7 +58,7 @@ export default function GateSettings({ embedded = false }: { embedded?: boolean 
     );
   if (!gateManager(user))
     return embedded ? null : (
-      <GatePage title={c("Administration", "Administración")} back icon="settings" standardTopSpacing>
+      <GatePage title={c("Administration", "Administración")} back icon="settings" standardTopSpacing right={<AskVPttButton logo testID="admin-workflows-askv" />}>
         <GateError
           message={c(
             "Your current role does not manage Gate operations.",
@@ -206,7 +207,7 @@ export default function GateSettings({ embedded = false }: { embedded?: boolean 
     </>
   );
   return embedded ? sections : (
-    <GatePage title={c("Gate Settings", "Configuración de acceso")} back icon="settings" standardTopSpacing>
+    <GatePage title={c("Admin Workflows", "Flujos de administración")} back icon="settings" standardTopSpacing right={<AskVPttButton logo testID="admin-workflows-askv" />}>
       <StandardDashboardCompactContext.Provider value={iosPageLayout ? true : null}>
         {sections}
       </StandardDashboardCompactContext.Provider>
