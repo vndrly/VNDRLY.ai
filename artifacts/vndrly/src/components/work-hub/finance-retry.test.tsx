@@ -28,7 +28,7 @@ describe("billing and payroll", () => {
     expect(await screen.findByText("Invoice ledger")).toBeTruthy();
     expect(screen.queryByText("Payroll run")).toBeNull();
     expect(screen.getByRole("button", { name: "Port to QuickBooks" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Payroll" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "1. Work to bill" })).toBeNull();
     expect(await screen.findByText("QuickBooks connected: Example Books")).toBeTruthy();
     billing.unmount();
     render(<QueryClientProvider client={client()}><WorkHubFinance page="payroll" /></QueryClientProvider>);

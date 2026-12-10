@@ -65,6 +65,17 @@ main:not(.vendor-onboarding-shell main):has(:is(.vendor-profile-page, .vendor-wo
 .vendor-profile-information > .border-t { border-top: 1px solid #ffffff26; padding-top: 8px; }
 .vendor-profile-information p { margin: 4px 0 0; white-space: pre-wrap; }
 .vendor-profile-page [data-slot="card-content"].vendor-profile-information > * + * { margin-top: 0; }
+.vendor-profile-page .vendor-direct-deposit { display: flex; flex-direction: column; gap: 14px; }
+.vendor-profile-page [data-slot="card-content"].vendor-direct-deposit > * + * { margin-top: 0; }
+.vendor-profile-page .vendor-direct-deposit p { margin: 0; color: #b3b3b3; font-size: 13px; line-height: 1.5; }
+.vendor-profile-page .vendor-direct-deposit p[role="alert"] { color: #f87171; }
+.vendor-profile-page .vendor-direct-deposit-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
+.vendor-profile-page .vendor-direct-deposit label { display: grid; gap: 6px; min-width: 0; margin: 0; font-size: 13px; font-weight: 500; color: #ececec; }
+.vendor-profile-page .vendor-direct-deposit :is(input, select) { width: 100%; min-width: 0; border-color: var(--brand-primary); box-shadow: none; outline: none; }
+.vendor-profile-page .vendor-direct-deposit :is(input, select):is(:focus, :focus-visible) { outline: none; box-shadow: none; border-color: var(--brand-primary); background: color-mix(in srgb, var(--brand-primary) 12%, #303236); }
+.vendor-profile-page .vendor-direct-deposit .hub-branded-select option:is(:hover, :focus, :checked) { background: var(--brand-primary); color: #242426; }
+.vendor-profile-page .vendor-direct-deposit input::placeholder { color: #b3b3b3; }
+.vendor-profile-page .vendor-direct-deposit-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .vendor-profile-connections-row { padding-top: 12px; border-top: 1px solid #ffffff26; }
 .vendor-profile-connections-row .hub-communication-connections { margin: 0; }
 .vendor-profile-connections-row .hub-communication-connect-buttons { gap: 8px; }
@@ -91,6 +102,7 @@ main:not(.vendor-onboarding-shell main):has(:is(.vendor-profile-page, .vendor-wo
 @media (max-width: 600px) {
   .vendor-profile-heading { gap: 12px; }
   .vendor-profile-information > .grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .vendor-profile-page .vendor-direct-deposit-grid { grid-template-columns: minmax(0, 1fr); }
 }
 :is(.vendor-profile-page, .vendor-workspace-page) [data-slot="card"],
 .vendor-profile-page [data-testid="managed-subcontractor-hours-panel"],

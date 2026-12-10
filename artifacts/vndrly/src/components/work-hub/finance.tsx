@@ -108,18 +108,54 @@ function AccountingConnections({ vendorId }: { vendorId: number }) {
       <CardHeader>
         <CardTitle><WorkHubCardTitle icon={Receipt}>Optional port</WorkHubCardTitle></CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="finance-optional-port">
         <p>Invoices and payroll stay here. Connect only when you want to send them to QuickBooks or OpenAccountant.</p>
         {connections.error && <p role="alert">{connections.error.message}</p>}
-        <p>{connections.isLoading ? "Loading connections…" : label("qbo", "QuickBooks")}</p>
-        <button type="button" onClick={() => open("qbo")}>Port to QuickBooks</button>
-        <p>{connections.isLoading ? "" : label("oa", "OpenAccountant")}</p>
-        <button type="button" onClick={() => open("oa")}>Port to OpenAccountant</button>
+        <div className="finance-port-row">
+          <p>{connections.isLoading ? "Loading connections…" : label("qbo", "QuickBooks")}</p>
+          <button type="button" className="vendor-mini-card-button" onClick={() => open("qbo")}>Port to QuickBooks</button>
+        </div>
+        <div className="finance-port-row">
+          <p>{connections.isLoading ? "Loading connections…" : label("oa", "OpenAccountant")}</p>
+          <button type="button" className="vendor-mini-card-button" onClick={() => open("oa")}>Port to OpenAccountant</button>
+        </div>
       </CardContent>
     </Card>
   );
 }
 
+const billingWorkflows = [
+  ["Partners", "/partners"],
+  ["Products and services", "/vendor-catalog#service-catalog-finder"],
+  ["Tickets", "/tickets#all-tickets-history"],
+  ["Invoices", "/admin/billing"],
+  ["Receive payment", "/invoices"],
+  ["Credit memos", "/invoices"],
+  ["Statements", "/statement"],
+  ["Bills", "/bills-to-pay"],
+  ["Pay bills", "/bills-to-pay"],
+  ["Sales tax", "/reports"],
+  ["Who owes you", "/reports"],
+  ["1099", "/reports"],
+] as const;
+const payrollWorkflows = [
+  ["Employees", "/field-employees"],
+  ["Time", "/tickets"],
+  ["Run payroll", "/admin/payroll"],
+  ["Payroll summary", "/reports"],
+  ["Payroll detail", "/admin/payroll"],
+  ["Deductions", "/admin/payroll"],
+  ["1099", "/reports"],
+  ["Crew cost", "/reports"],
+] as const;
+function Workflows({ page }: { page: "billing" | "payroll" }) {
+  const items = page === "billing" ? billingWorkflows : payrollWorkflows;
+  return (
+    <nav className="finance-workflows" aria-label={page === "billing" ? "Billing workflows" : "Payroll workflows"}>
+      {items.map(([label, href]) => <a key={label} href={href}>{label}</a>)}
+    </nav>
+  );
+}
 export function WorkHubFinance({ page }: { page: "billing" | "payroll" }) {
   const { owner, query } = useFinance();
   const title = page === "billing" ? "Billing / Invoicing" : "Payroll";
@@ -136,10 +172,8 @@ export function WorkHubFinance({ page }: { page: "billing" | "payroll" }) {
           <a href={page === "billing" ? data.frappe.billingUrl : data.frappe.payrollUrl} target="_blank" rel="noreferrer">{page === "billing" ? "Open invoices in Frappe" : "Open payroll in Frappe"}</a>
         </p>
       )}
+      <Workflows page={page} />
       {page === "billing" ? <InvoicesPage embedded /> : <PayrollPage embedded />}
-      <p>
-        {page === "billing" ? <><a href="/statement">Statements</a>{" · "}<a href="/bills-to-pay">Bills to pay</a>{" · "}<a href="/admin/payroll">Payroll</a></> : <a href="/admin/billing">Billing / Invoicing</a>}
-      </p>
       {owner.type === "vendor" && <AccountingConnections vendorId={owner.id} />}
     </div>
   );

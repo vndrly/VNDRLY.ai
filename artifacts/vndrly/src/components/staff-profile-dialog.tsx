@@ -15,6 +15,7 @@ import EmployeeAccessEditor, { type EmployeeOperationalRole } from "./employee-a
 import EmployeePortalLoginFields from "./employee-portal-login-fields";
 import StaffEnrollmentControl from "./staff-enrollment-control";
 import { PhotoUploadField } from "./photo-upload-field";
+import { EmploymentFile, type EmploymentDocument } from "./employment-file";
 import CertificationsSection from "./certifications-section";
 import { useToast } from "@/hooks/use-toast";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
@@ -65,6 +66,10 @@ export default function StaffProfileDialog({ open, onOpenChange, vendorId, perso
   const [form, setForm] = useState<Form | null>(null), [access, setAccess] = useState<Access | null>(null);
   const [sites, setSites] = useState<Array<{ id: number; name: string }>>([]);
   const [employeeId, setEmployeeId] = useState<number | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState("");
+  const [payBasis, setPayBasis] = useState<"hourly" | "daily" | "monthly" | "yearly">("hourly"), [payRate, setPayRate] = useState(""), [withholding, setWithholding] = useState(""), [documents, setDocuments] = useState<EmploymentDocument[]>([]);
+  const [depositHolder, setDepositHolder] = useState(""), [depositRouting, setDepositRouting] = useState(""), [depositAccount, setDepositAccount] = useState(""), [depositType, setDepositType] = useState<"checking" | "savings">("checking"), [depositLast4, setDepositLast4] = useState("");
+  const [payHistory, setPayHistory] = useState<Array<{ periodStart: string; periodEnd: string; status: string; gross: string; withholding: string; net: string }>>([]);
+  const payBaseline = useRef("");
   const [profileSavedForGuide, setProfileSavedForGuide] = useState(false);
   const [savedLinkedUserId, setSavedLinkedUserId] = useState<number | null>(null);
   const saveButton = useRef<HTMLButtonElement>(null), formElement = useRef<HTMLFormElement>(null), saveLock = useRef(false);
@@ -73,7 +78,8 @@ export default function StaffProfileDialog({ open, onOpenChange, vendorId, perso
   currentSaveContext.current = saveContext;
   useEffect(() => () => { currentSaveContext.current = "closed"; }, []);
   const baseline = useRef(""), originalAccess = useRef<Access | null>(null);
-  const dirty = !!form && baseline.current !== JSON.stringify({ form, access });
+  const depositState = { depositHolder, depositRouting, depositAccount, depositType, depositLast4 };
+  const dirty = !!form && (baseline.current !== JSON.stringify({ form, access }) || payBaseline.current !== JSON.stringify({ payBasis, payRate, withholding, documents, ...depositState }));
   useUnsavedChanges(open && dirty);
   const invalidate = () => { void cache.invalidateQueries({queryKey:["account-next-steps"]}); void cache.invalidateQueries({ predicate: q => /field-employees|vendor-contacts|contacts|people-access|org-members|staff-enrollments/.test(JSON.stringify(q.queryKey)) }); };
   const close = (value: boolean) => { if (!value && busy) return false; if (!value && dirty && !window.confirm("Discard unsaved employee profile changes?")) return false; onOpenChange(value); return true; };
@@ -81,11 +87,11 @@ export default function StaffProfileDialog({ open, onOpenChange, vendorId, perso
   useEffect(() => {
     if (!open) return;
     let live = true;
-    setForm(null); setAccess(null); setCanonical(null); setError(""); setEmployeeId(person?.id || null); setProfileSavedForGuide(false); setSavedLinkedUserId(person?.userId ?? person?.accountUserId ?? null);
+    setForm(null); setAccess(null); setCanonical(null); setError(""); setEmployeeId(person?.id || null); setPayBasis("hourly"); setPayRate(""); setWithholding(""); setDocuments([]); setDepositHolder(""); setDepositRouting(""); setDepositAccount(""); setDepositType("checking"); setDepositLast4(""); setPayHistory([]); setProfileSavedForGuide(false); setSavedLinkedUserId(person?.userId ?? person?.accountUserId ?? null);
     void (async () => {
       try {
         if (!actorKey) throw new Error("A current online company session is required");
-        const [accessData, loadedCatalog, snapshot] = await Promise.all([jsonRequest(`/api/vendors/${vendorId}/people-access`), loadStaffRoleCatalog(vendorId), readCanonical(person?.id || null)]);
+        const [accessData, loadedCatalog, snapshot, payroll] = await Promise.all([jsonRequest(`/api/vendors/${vendorId}/people-access`), loadStaffRoleCatalog(vendorId), readCanonical(person?.id || null), person?.id ? jsonRequest(`/api/payroll/vendors/${vendorId}/employees/${person.id}/profile`).catch(() => null) : Promise.resolve(null)]);
         const loadedRoles = companyRoleOptions(operations, loadedCatalog);
         const loadedDefinition = (label: string) => loadedRoles.find(role => role.label === label);
         const saved = person?.id ? snapshot.profile : person;
@@ -106,6 +112,10 @@ export default function StaffProfileDialog({ open, onOpenChange, vendorId, perso
           if (nextAccess.operationalRoles.includes(permission) && !primaryAccess.includes(permission) && !duties.includes(label)) duties.push(label);
         }
         let nextForm: Form = { firstName: saved?.firstName ?? "", lastName: saved?.lastName ?? "", email: saved?.email ?? "", phone: saved?.phone ?? "", jobTitle: primaryRole, photoUrl: saved?.photoUrl ?? null, roles: saved?.roles ?? (defaultRole === "Team Member" ? ["Administrative Team"] : []), vendorRole: saved?.vendorRole ?? (type === "Office Staff" ? "office" : type === "Gatekeeper" ? "gatekeeper" : "field"), staffType: type, duties };
+        const nextBasis = payroll?.payBasis === "daily" || payroll?.payBasis === "monthly" || payroll?.payBasis === "yearly" ? payroll.payBasis : "hourly";
+        const nextPay = payroll?.payRate || payroll?.hourlyWage || "", nextWithholding = payroll?.withholding ?? "", nextDocuments = Array.isArray(payroll?.documents) ? payroll.documents : [];
+        const deposit = payroll?.directDeposit ?? null;
+        const nextDeposit = { depositHolder: deposit?.accountHolder ?? "", depositRouting: deposit?.routingNumber ?? "", depositAccount: "", depositType: deposit?.accountType === "savings" ? "savings" as const : "checking" as const, depositLast4: deposit?.accountLast4 ?? "" };
         const unresolved = operationScope ? JSON.parse(localStorage.getItem(operationScope) || "null") : null;
         if (unresolved?.userId === user?.userId && unresolved.vendorId === vendorId && unresolved.targetPersonId === (person?.id || null) && unresolved.accountUserId === (person?.accountUserId ?? null) && unresolved.form && unresolved.body?.access) {
           nextForm = unresolved.form;
@@ -114,6 +124,7 @@ export default function StaffProfileDialog({ open, onOpenChange, vendorId, perso
         if (!live) return;
         setCanonical(snapshot); setCatalog(loadedCatalog); setSites(profileSites); setAccess(nextAccess); originalAccess.current = initialAccess;
         setForm(nextForm); baseline.current = JSON.stringify({ form: nextForm, access: initialAccess });
+        setPayBasis(nextBasis); setPayRate(nextPay); setWithholding(nextWithholding); setDocuments(nextDocuments); setDepositHolder(nextDeposit.depositHolder); setDepositRouting(nextDeposit.depositRouting); setDepositAccount(""); setDepositType(nextDeposit.depositType); setDepositLast4(nextDeposit.depositLast4); setPayHistory(payroll?.history ?? []); payBaseline.current = JSON.stringify({ payBasis: nextBasis, payRate: nextPay, withholding: nextWithholding, documents: nextDocuments, ...nextDeposit });
       } catch (cause) { if (live) setError(cause instanceof Error ? cause.message : "Unable to load employee profile"); }
     })();
     return () => { live = false; };
@@ -191,7 +202,14 @@ export default function StaffProfileDialog({ open, onOpenChange, vendorId, perso
         || Object.entries(pending.body.profile).some(([key,value]) => key === "roles" ? !sameSet(contact.roles ?? [],value as string[]) : (contact[key] ?? null) !== value)
         || !permissions || !!permissions.isAdmin !== pending.isAdmin || !sameSet(permissions.operationalRoles,pending.body.access.operationalRoles) || !sameSet(permissions.siteLocationIds,pending.body.access.siteLocationIds)) throw new Error("Saved employee readback did not match the reviewed actor, company, profile and permissions. Completion is unverified");
       clearPending(); setCanonical(current);
-      originalAccess.current = access; baseline.current = JSON.stringify({ form, access }); invalidate();
+      originalAccess.current = access; baseline.current = JSON.stringify({ form, access });
+      const directDeposit = depositHolder.trim() || depositRouting.trim() || depositAccount.trim() || depositLast4 ? { accountHolder: depositHolder.trim(), routingNumber: depositRouting.trim(), accountNumber: depositAccount.trim(), accountType: depositType } : null;
+      const payroll = await jsonRequest(`/api/payroll/vendors/${vendorId}/employees/${savedId}/profile`, "PUT", { payBasis, payRate, withholding, documents, directDeposit });
+      const savedDeposit = payroll.directDeposit ?? null;
+      const nextDeposit = { depositHolder: savedDeposit?.accountHolder ?? "", depositRouting: savedDeposit?.routingNumber ?? "", depositAccount: "", depositType: savedDeposit?.accountType === "savings" ? "savings" as const : "checking" as const, depositLast4: savedDeposit?.accountLast4 ?? "" };
+      setDepositHolder(nextDeposit.depositHolder); setDepositRouting(nextDeposit.depositRouting); setDepositAccount(""); setDepositType(nextDeposit.depositType); setDepositLast4(nextDeposit.depositLast4);
+      payBaseline.current = JSON.stringify({ payBasis, payRate, withholding, documents, ...nextDeposit }); setDocuments(payroll.documents ?? documents); setPayHistory(payroll.history ?? []);
+      invalidate();
       setProfileSavedForGuide(true); setSavedLinkedUserId(contact.userId ?? person?.userId ?? person?.accountUserId ?? null);
       onSaved?.({id:savedId,vendorId,firstName:contact.firstName,lastName:contact.lastName,userId:contact.userId ?? null,access:structuredClone(access)});
       toast({title:person ? "Employee profile saved" : "Staff profile created"});
@@ -264,6 +282,21 @@ export default function StaffProfileDialog({ open, onOpenChange, vendorId, perso
         <div className="grid grid-cols-2 gap-3"><div><Label htmlFor="staff-first">First name</Label><Input data-guidance-id="first-name" id="staff-first" data-askv-draft="true" required value={form.firstName} onChange={e => setForm({ ...form, firstName: e.target.value })} /></div><div><Label htmlFor="staff-last">Last name</Label><Input data-guidance-id="last-name" id="staff-last" data-askv-draft="true" required value={form.lastName} onChange={e => setForm({ ...form, lastName: e.target.value })} /></div></div>
         <div><Label htmlFor="staff-email">Email</Label><Input data-guidance-id="email" id="staff-email" data-askv-draft="true" type="email" required value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} /></div>
         <div><Label htmlFor="staff-phone">Phone</Label><Input id="staff-phone" data-askv-draft="true" value={form.phone} onChange={e => setForm({ ...form, phone: handlePhoneInput(e.target.value) })} /></div>
+        <div><Label htmlFor="staff-pay-basis">Pay rate</Label><BrandedSelect id="staff-pay-basis" value={payBasis} onChange={e => setPayBasis(e.target.value as typeof payBasis)}><option value="hourly">Hourly</option><option value="daily">Day</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option></BrandedSelect><p className="pay-rate-note">Hourly pays for hours in the pay period. Day rate pays each day with recorded time. Monthly pays that amount once each time payroll is run. Yearly pays one twelfth of that amount each time payroll is run.</p></div>
+        <div className="grid grid-cols-2 gap-3"><div><Label htmlFor="staff-pay-rate">Amount</Label><Input id="staff-pay-rate" inputMode="decimal" value={payRate} onChange={e => setPayRate(e.target.value)} /></div><div><Label htmlFor="staff-withholding">Withholding and other deductions</Label><Input id="staff-withholding" inputMode="decimal" value={withholding} onChange={e => setWithholding(e.target.value)} /></div></div>
+        <section className="employment-file" aria-label="Direct deposit">
+          <h3>Direct deposit</h3>
+          <p>The bank account this employee's net pay is deposited to. Leave the account number blank to keep the saved account. Saving this does not send a deposit.</p>
+          <div className="grid grid-cols-2 gap-3">
+            <div><Label htmlFor="staff-deposit-holder">Name on the account</Label><Input id="staff-deposit-holder" maxLength={22} value={depositHolder} onChange={e => setDepositHolder(e.target.value)} /></div>
+            <div><Label htmlFor="staff-deposit-type">Account type</Label><BrandedSelect id="staff-deposit-type" value={depositType} onChange={e => setDepositType(e.target.value as typeof depositType)}><option value="checking">Checking</option><option value="savings">Savings</option></BrandedSelect></div>
+            <div><Label htmlFor="staff-deposit-routing">Routing number</Label><Input id="staff-deposit-routing" inputMode="numeric" maxLength={9} value={depositRouting} onChange={e => setDepositRouting(e.target.value.replace(/\D/g, "").slice(0, 9))} /></div>
+            <div><Label htmlFor="staff-deposit-account">Account number</Label><Input id="staff-deposit-account" inputMode="numeric" autoComplete="off" maxLength={17} placeholder={depositLast4 ? `Saved account ending ${depositLast4}` : ""} value={depositAccount} onChange={e => setDepositAccount(e.target.value.replace(/\D/g, "").slice(0, 17))} /></div>
+          </div>
+          {depositLast4 && <button className="vendor-mini-card-button" type="button" onClick={() => { setDepositHolder(""); setDepositRouting(""); setDepositAccount(""); setDepositLast4(""); }}>Remove bank account</button>}
+        </section>
+        <EmploymentFile vendorId={vendorId} employeeId={employeeId} documents={documents} onChange={setDocuments} />
+        {!!payHistory.length && <div><strong>Payroll history</strong><table className="payroll-history"><thead><tr><th>Period</th><th>Gross</th><th>Withholding</th><th>Net</th></tr></thead><tbody>{payHistory.map((row) => <tr key={`${row.periodStart}:${row.periodEnd}`}><td>{row.periodStart} – {row.periodEnd}</td><td>{row.gross}</td><td>{row.withholding}</td><td>{row.net}</td></tr>)}</tbody></table></div>}
         {(person || employeeId) && <><label className="flex gap-2 items-center"><BrandedCheckbox id="staff-visitor-notifications" checked={form.roles.includes("Visitor Notifications")} onCheckedChange={checked => setForm({ ...form, roles: checked ? [...form.roles, "Visitor Notifications"] : form.roles.filter(role => role !== "Visitor Notifications") })} />Receive site visitor notifications</label>
         </>}
         {employeeId && <CertificationsSection employeeId={employeeId} variant="inline" showVendorVerify={canVerify} testIdPrefix="staff-certifications" />}

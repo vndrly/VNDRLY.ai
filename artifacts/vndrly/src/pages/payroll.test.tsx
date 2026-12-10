@@ -11,12 +11,12 @@ describe("Payroll page", () => {
   it("requires explicit wages/policy confirmation and invalidates review on edits", async () => {
     render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><PayrollPage /></QueryClientProvider>);
     await screen.findByLabelText("Hourly wage for Ada Worker");
-    expect((screen.getByRole("button", { name: "Calculate" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Run payroll" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(screen.getByLabelText("Start date"), { target: { value: "2026-09-07" } });
     fireEvent.change(screen.getByLabelText("End date (exclusive)"), { target: { value: "2026-09-08" } });
     fireEvent.change(screen.getByLabelText("Hourly wage for Ada Worker"), { target: { value: "20.00" } });
     fireEvent.click(screen.getByRole("checkbox", { name: /I confirm/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Calculate" }));
+    fireEvent.click(screen.getByRole("button", { name: "Run payroll" }));
     await screen.findByText("Gross estimate: $20.00");
     expect((screen.getByRole("button", { name: "CSV" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole("checkbox", { name: /I reviewed/ }));

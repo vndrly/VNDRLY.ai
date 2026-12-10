@@ -1736,7 +1736,7 @@ export default function Tickets() {
       )}
 
       {!isFieldEmployee && <DashboardTicketJourneys scope={`${user?.userId}:${user?.activeMembershipId}:${user?.role}:${user?.vendorId ?? user?.partnerId}`} enabled={ticketSummaryEnabled} headerAction={<DashboardTicketLocationCount query={ticketSummary} />} />}
-      <Card className="ticket-history-card" data-testid="card-all-tickets-history">
+      <Card id="all-tickets-history" className="ticket-history-card" data-testid="card-all-tickets-history">
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
           <CardTitle>{t("tickets.allHistoryTitle", {defaultValue:"All tickets/history"})}</CardTitle>
           <div className="ml-auto flex flex-wrap justify-end gap-3">

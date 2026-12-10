@@ -32,7 +32,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { AlertCircle, Info, ShoppingCart } from "lucide-react";
+import { AlertCircle, Info, Search, ShoppingCart } from "lucide-react";
 import { WorkHubMiniCardButton } from "@/components/work-hub/chrome";
 import GreyButton from "@/components/grey-button";
 import AfePill from "@/components/afe-pill";
@@ -444,8 +444,11 @@ export default function VendorCatalog() {
           </span>
         </p>
       ) : null}
-      <Card>
+      <Card id="service-catalog-finder">
         <CardHeader>
+          <CardHeading icon={<Search aria-hidden="true" />}>
+            {t("vendorCatalog.finderTitle")}
+          </CardHeading>
           <p className="text-xs text-muted-foreground">
             {t("vendorCatalog.subtitle")}
           </p>
@@ -629,19 +632,7 @@ export default function VendorCatalog() {
                     return (
                       <div
                         key={wt.id}
-                        className={`catalog-service-card p-3 rounded border transition-colors ${
-                          draft.selected
-                            ? "border-[var(--brand-primary)]"
-                            : "bg-card"
-                        }`}
-                        style={
-                          draft.selected
-                            ? {
-                                background:
-                                  "color-mix(in srgb, var(--brand-primary) 8%, white)",
-                              }
-                            : undefined
-                        }
+                        className="catalog-service-card"
                         data-testid={`work-type-row-${wt.id}`}
                         data-selected={draft.selected}
                       >

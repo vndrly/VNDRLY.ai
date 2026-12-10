@@ -2,7 +2,7 @@ import PageHistoryLink from "@/components/page-history-link";
 import { ContentCardHeader } from "@/components/ui/card";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -234,6 +234,16 @@ function PushedBadges({
 
 export default function InvoicesPage({ embedded = false }: { embedded?: boolean }) {
   const { t } = useTranslation();
+  const cache = useQueryClient();
+  const [createMessage, setCreateMessage] = useState("");
+  async function createInvoices() {
+    setCreateMessage("");
+    const response = await fetch(`${API_BASE}/api/invoices/from-approved-tickets`, { method: "POST", credentials: "include" });
+    const body = await response.json().catch(() => ({})) as { error?: string; invoices?: unknown[] };
+    if (!response.ok) { setCreateMessage(body.error ?? "Invoices could not be created"); return; }
+    setCreateMessage(body.invoices?.length ? `${body.invoices.length} invoice${body.invoices.length === 1 ? "" : "s"} created` : "No approved tickets are waiting for an invoice");
+    await cache.invalidateQueries({ queryKey: ["invoices", "list"] });
+  }
   const { user } = useAuth();
   const [, navigate] = useLocation();
   const search = useSearch();
@@ -393,6 +403,10 @@ export default function InvoicesPage({ embedded = false }: { embedded?: boolean 
 
   return (
     <div className={embedded ? "space-y-6" : "space-y-6 p-6"}>
+      <div className="invoice-toolbar">
+        <button type="button" className="vendor-mini-card-button" onClick={() => void createInvoices()}>Create invoices</button>
+        {createMessage && <p role="status">{createMessage}</p>}
+      </div>
       <div className="flex items-center justify-between gap-3">
         {!embedded && <div className="flex items-center gap-4">
           <PageHistoryLink
@@ -405,10 +419,9 @@ export default function InvoicesPage({ embedded = false }: { embedded?: boolean 
           </PageHistoryLink>
           <h1 className="text-2xl font-semibold">{t("invoices.title")}</h1>
         </div>}
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm text-muted-foreground">
-            {t("invoices.filterStatus")}
-          </span>
+        <div className="invoice-filters">
+          <label className="invoice-filter">
+            <span>{t("invoices.filterStatus")}</span>
           <Select value={status} onValueChange={setStatus}>
             <SelectTrigger
               className="w-40"
@@ -424,9 +437,9 @@ export default function InvoicesPage({ embedded = false }: { embedded?: boolean 
               ))}
             </SelectContent>
           </Select>
-          <span className="text-sm text-muted-foreground">
-            {t("invoices.filterPushed")}
-          </span>
+          </label>
+          <label className="invoice-filter">
+            <span>{t("invoices.filterPushed")}</span>
           <Select
             value={pushed}
             onValueChange={(v) =>
@@ -451,9 +464,11 @@ export default function InvoicesPage({ embedded = false }: { embedded?: boolean 
               ))}
             </SelectContent>
           </Select>
-          <span className="text-sm text-muted-foreground">
-            {t("invoices.filterPeriod")}
-          </span>
+          </label>
+          <label className="invoice-filter">
+            <span>{t("invoices.filterPeriod")}</span>
+          <span className="invoice-filter-period">
+          <span className="invoice-date-field">
           <input
             type="date"
             value={periodStart}
@@ -463,7 +478,9 @@ export default function InvoicesPage({ embedded = false }: { embedded?: boolean 
             aria-label={t("invoices.filterPeriodStart")}
             max={periodEnd || undefined}
           />
+          </span>
           <span className="text-sm text-muted-foreground">–</span>
+          <span className="invoice-date-field">
           <input
             type="date"
             value={periodEnd}
@@ -473,6 +490,7 @@ export default function InvoicesPage({ embedded = false }: { embedded?: boolean 
             aria-label={t("invoices.filterPeriodEnd")}
             min={periodStart || undefined}
           />
+          </span>
           {(periodStart || periodEnd) && (
             <button
               type="button"
@@ -486,6 +504,8 @@ export default function InvoicesPage({ embedded = false }: { embedded?: boolean 
               {t("common.clear")}
             </button>
           )}
+          </span>
+          </label>
           {notSyncedCount > 0 && (
             <button
               type="button"
@@ -518,7 +538,6 @@ export default function InvoicesPage({ embedded = false }: { embedded?: boolean 
               data-testid="switch-overpaid-only"
               aria-label={t("invoices.overpaid.filterLabel")}
             />
-            <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
             <span>{t("invoices.overpaid.filterLabel")}</span>
           </label>
         </div>

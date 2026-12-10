@@ -11,10 +11,28 @@
 .staff-profile-editor [data-testid="shared-staff-profile"] { display: grid; gap: 14px; }
 .staff-profile-editor [data-testid="shared-staff-profile"] > .grid-cols-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .staff-profile-editor [data-testid="shared-staff-profile"] label:has(+ input),
-.staff-profile-editor label[for="staff-assigned-role"] { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 500; }
+.staff-profile-editor label[for="staff-assigned-role"],
+.staff-profile-editor label[for="staff-pay-basis"],
+.staff-profile-editor label[for="staff-deposit-type"] { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 500; }
 .staff-profile-editor [data-testid="shared-staff-profile"] input:not([type="checkbox"]):not([type="radio"]),
-.staff-profile-editor #staff-assigned-role { display: block; width: 100%; min-width: 0; min-height: 40px; padding: 9px 12px; border: 1px solid var(--brand-primary); border-radius: 8px; background: #303034; color: #ececec; font: inherit; line-height: 1.4; }
-.staff-profile-editor #staff-assigned-role { padding-right: 36px; margin-top: 0; }
+.staff-profile-editor #staff-assigned-role,
+.staff-profile-editor #staff-pay-basis,
+.staff-profile-editor #staff-deposit-type { display: block; width: 100%; min-width: 0; min-height: 40px; padding: 9px 12px; border: 1px solid var(--brand-primary); border-radius: 8px; background: #303034; color: #ececec; font: inherit; line-height: 1.4; }
+.staff-profile-editor #staff-assigned-role,
+.staff-profile-editor #staff-pay-basis,
+.staff-profile-editor #staff-deposit-type { padding-right: 36px; margin-top: 0; }
+.staff-profile-editor .pay-rate-note,
+.staff-profile-editor .employment-file p { margin: 6px 0 0; color: #b3b3b3; font-size: 12px; line-height: 1.5; }
+.staff-profile-editor .employment-file { display: grid; gap: 8px; }
+.staff-profile-editor .employment-file h3 { margin: 0; font-size: 14px; }
+.staff-profile-editor .employment-file .grid-cols-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.staff-profile-editor .employment-file-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; border: 1px solid #ffffff26; border-radius: 8px; background: #303034; }
+.staff-profile-editor .employment-file-row strong { display: block; font-size: 13px; }
+.staff-profile-editor .employment-file-row span { color: #b3b3b3; font-size: 12px; }
+.staff-profile-editor .employment-file-row > div:last-child { display: flex; flex-wrap: wrap; gap: 8px; }
+.staff-profile-editor .employment-file-row a.vendor-mini-card-button { text-decoration: none; }
+.staff-profile-editor .payroll-history { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; color: #ececec; }
+.staff-profile-editor .payroll-history th, .staff-profile-editor .payroll-history td { text-align: left; padding: 6px 8px; border-top: 1px solid #ffffff26; }
 .staff-profile-editor .staff-profile-editor-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding-top: 12px; border-top: 1px solid #ffffff26; }
 .staff-profile-editor .vendor-edit-flyout-body > p { margin: 12px 0 0; color: #b3b3b3; font-size: 12px; line-height: 1.5; }
 .staff-profile-editor .vendor-mini-card-button svg { width: 16px; height: 16px; }
@@ -36,6 +54,7 @@
 .staff-profile-editor [role="checkbox"][data-state="checked"] { background: var(--brand-primary); color: #242426; }
 .staff-profile-editor [role="checkbox"] svg { width: 14px; height: 14px; }
 @media (max-width: 480px) {
-  .staff-profile-editor [data-testid="shared-staff-profile"] > .grid-cols-2 { grid-template-columns: minmax(0, 1fr); }
+  .staff-profile-editor [data-testid="shared-staff-profile"] > .grid-cols-2,
+  .staff-profile-editor .employment-file .grid-cols-2 { grid-template-columns: minmax(0, 1fr); }
   .staff-profile-editor [data-testid="employee-access-editor"] > div > .grid { grid-template-columns: minmax(0, 1fr); }
 }

@@ -11,7 +11,7 @@ export const payrollDraftInput = z.object({
   dailyOvertimeHours: z.number().int().min(1).max(24).nullable(),
   weeklyOvertimeHours: z.number().int().min(1).max(168),
   overtimeMultiplier: z.string().regex(/^[1-9](\.\d{1,2})?$/),
-  rates: z.array(z.object({ employeeId: z.number().int().positive(), hourlyWage: money })).max(1000),
+  rates: z.array(z.object({ employeeId: z.number().int().positive(), hourlyWage: money, payBasis: z.enum(["hourly", "daily", "monthly", "yearly"]).optional(), employeeName: z.string().max(200).optional() })).max(1000),
   confirmed: z.literal(true),
 });
 export type PayrollDraftInput = z.infer<typeof payrollDraftInput>;
@@ -57,16 +57,18 @@ export function buildPayrollDraft(raw: PayrollDraftInput, supplied: PayrollSessi
   const input = payrollDraftInput.parse(raw);
   const { start, end, contextStart } = payrollBounds(input);
   const issues: string[] = [];
-  const rates = new Map<number, bigint>();
+  const rates = new Map<number, { cents: bigint; basis: "hourly" | "daily" | "monthly" | "yearly"; name?: string }>();
   for (const rate of input.rates) {
     if (rates.has(rate.employeeId)) issues.push(`Duplicate wage for employee ${rate.employeeId}`);
-    rates.set(rate.employeeId, cents(rate.hourlyWage));
+    rates.set(rate.employeeId, { cents: cents(rate.hourlyWage), basis: rate.payBasis ?? "hourly", name: rate.employeeName });
   }
   const sessions = [...supplied].sort((a, b) => Date.parse(a.checkInAt) - Date.parse(b.checkInAt) || a.id - b.id);
   const seen = new Set<number>();
   const priorEnd = new Map<number, number>();
   const days = new Map<string, number>();
   const weeks = new Map<string, number>();
+  const paidDays = new Set<string>();
+  const salaried = new Set<number>();
   const rows: Array<{ sessionId: number; ticketId: number; employeeId: number; employeeName: string; start: string; end: string; regularHours: string; overtimeHours: string; hourlyWage: string; grossPay: string }> = [];
   let totalCents = 0n;
   for (const session of sessions) {
@@ -97,13 +99,30 @@ export function buildPayrollDraft(raw: PayrollDraftInput, supplied: PayrollSessi
       days.set(day, dayUsed + duration);
       weeks.set(week, weekRegular + regular);
       if (cursor >= start && rate !== undefined) {
-        const numerator = rate * (BigInt(regular) * 100n + BigInt(overtime) * cents(input.overtimeMultiplier));
-        const gross = (numerator + 180000000n) / 360000000n;
+        let gross = 0n;
+        if (rate.basis === "hourly") {
+          const numerator = rate.cents * (BigInt(regular) * 100n + BigInt(overtime) * cents(input.overtimeMultiplier));
+          gross = (numerator + 180000000n) / 360000000n;
+        } else if (rate.basis === "daily") {
+          const dayId = `${session.employeeId}:${date}`;
+          if (!paidDays.has(dayId)) { paidDays.add(dayId); gross = rate.cents; }
+        } else if (!salaried.has(session.employeeId)) {
+          salaried.add(session.employeeId);
+          gross = rate.basis === "yearly" ? (rate.cents + 6n) / 12n : rate.cents;
+        }
         totalCents += gross;
-        rows.push({ sessionId: session.id, ticketId: session.ticketId, employeeId: session.employeeId, employeeName: session.employeeName, start: new Date(cursor).toISOString(), end: new Date(next).toISOString(), regularHours: (regular / 3600000).toFixed(4), overtimeHours: (overtime / 3600000).toFixed(4), hourlyWage: amount(rate), grossPay: amount(gross) });
+        const shown = rate.basis === "yearly" ? (rate.cents + 6n) / 12n : rate.cents;
+        rows.push({ sessionId: session.id, ticketId: session.ticketId, employeeId: session.employeeId, employeeName: session.employeeName, start: new Date(cursor).toISOString(), end: new Date(next).toISOString(), regularHours: (regular / 3600000).toFixed(4), overtimeHours: (overtime / 3600000).toFixed(4), hourlyWage: amount(shown), grossPay: amount(gross) });
       }
       cursor = next;
     }
+  }
+  for (const [employeeId, rate] of rates) {
+    if (rate.basis !== "monthly" && rate.basis !== "yearly") continue;
+    if (rows.some((row) => row.employeeId === employeeId)) continue;
+    const gross = rate.basis === "yearly" ? (rate.cents + 6n) / 12n : rate.cents;
+    totalCents += gross;
+    rows.push({ sessionId: 0, ticketId: 0, employeeId, employeeName: rate.name || `Employee ${employeeId}`, start: new Date(start).toISOString(), end: new Date(end).toISOString(), regularHours: "0.0000", overtimeHours: "0.0000", hourlyWage: amount(gross), grossPay: amount(gross) });
   }
   if (!rows.length) issues.push("No payable closed sessions in this period");
   const fingerprint = createHash("sha256").update(JSON.stringify({ version: 1, input, sessions, rows, issues })).digest("hex");

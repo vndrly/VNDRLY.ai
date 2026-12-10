@@ -23,13 +23,14 @@
 [data-testid="tickets-page"] .ticket-history-card > [data-slot="card-header"] > [data-slot="card-title"] { flex:0 0 auto; width:auto; }
 [data-testid="tickets-page"] [data-slot="card-title"] { display:flex; align-items:center; gap:8px; font-size:16px; font-weight:600; }
 [data-testid="tickets-page"] [data-slot="card-title"] > svg { width:20px; height:20px; flex-shrink:0; color:var(--brand-primary); }
-[data-testid="tickets-page"] .ticket-history-card > [data-slot="card-header"] { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
-[data-testid="tickets-page"] .ticket-history-controls { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
-[data-testid="tickets-page"] .ticket-history-search { position:relative; min-width:180px; flex:1; }
+[data-testid="tickets-page"] .ticket-history-card > [data-slot="card-header"] { display:flex; flex-direction:column; align-items:stretch; gap:12px; }
+[data-testid="tickets-page"] .ticket-history-card > [data-slot="card-header"] > div { width:100%; margin:0; }
+[data-testid="tickets-page"] .ticket-history-controls { display:flex; flex-direction:column; align-items:stretch; gap:10px; width:100%; box-sizing:border-box; }
+[data-testid="tickets-page"] .ticket-history-search { position:relative; width:100%; min-width:0; flex:none; }
 [data-testid="tickets-page"] .ticket-history-search > svg { position:absolute; left:12px; top:50%; transform:translateY(-50%); width:16px; height:16px; pointer-events:none; }
-[data-testid="tickets-page"] .ticket-history-search input { box-sizing:border-box; width:100%; height:40px; padding:8px 12px 8px 36px; }
-[data-testid="tickets-page"] .ticket-history-selectors { display:flex; align-items:center; gap:10px; }
-[data-testid="tickets-page"] .ticket-history-selectors > button { display:flex; align-items:center; justify-content:space-between; gap:10px; height:40px; padding:8px 12px; min-width:120px; }
+[data-testid="tickets-page"] .ticket-history-search input { box-sizing:border-box; width:100% !important; max-width:100%; height:40px; padding:8px 12px 8px 36px; }
+[data-testid="tickets-page"] .ticket-history-selectors { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; width:100%; }
+[data-testid="tickets-page"] .ticket-history-selectors > button { display:flex; align-items:center; justify-content:space-between; gap:10px; width:100% !important; max-width:none !important; min-width:0 !important; height:40px; padding:8px 12px; box-sizing:border-box; }
 [data-testid="tickets-page"] .ticket-history-selectors > button > svg { width:16px; height:16px; flex-shrink:0; }
 [data-testid="tickets-page"] [data-testid="tickets-history-scroll"] { display:flex; flex-direction:column; gap:10px; max-height:75vh; overflow-y:auto; }
 [data-testid="tickets-page"] .ticket-activity-card { padding:12px; }
@@ -40,9 +41,4 @@
 [data-testid="tickets-page"] .ticket-activity-layout:hover .hotlist-job-title { color:var(--brand-primary); }
 [data-testid="tickets-page"] .ticket-activity-status { display:flex; flex-direction:column; align-items:flex-end; gap:6px; grid-column:2; grid-row:1 / span 3; max-width:160px; }
 [data-testid="tickets-page"] :is(.ticket-activity-site,.ticket-activity-service) { grid-column:1; }
-@media(max-width:640px) {
-  [data-testid="tickets-page"] .ticket-history-controls { align-items:stretch; width:100%; }
-  [data-testid="tickets-page"] .ticket-history-search { width:100%; }
-  [data-testid="tickets-page"] .ticket-history-selectors { width:100%; }
-  [data-testid="tickets-page"] .ticket-history-selectors > button { flex:1; min-width:0; }
-}
+[data-testid="tickets-page"] .ticket-history-card { scroll-margin-top:70px; }

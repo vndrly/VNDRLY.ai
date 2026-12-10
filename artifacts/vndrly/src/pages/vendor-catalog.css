@@ -5,6 +5,8 @@
 .vendor-catalog-heading h1 { display:flex; align-items:center; gap:8px; margin:0; font-size:24px; line-height:1.3; font-weight:600; }
 .vendor-catalog-heading h1 > svg { width:20px; height:20px; flex-shrink:0; }
 [data-testid="page-vendor-catalog"] > [data-slot="card"] { padding:16px; }
+html body main .current-theme-legacy [data-testid="page-vendor-catalog"] > [data-slot="card"],
+html body [data-testid="page-vendor-catalog"] > .space-y-4 > :is(.marketplace-job-inbox,[data-testid="vendor-service-marketplace"]) { border-width:2px !important; }
 [data-testid="page-vendor-catalog"] > [data-slot="card"] > [data-slot="card-header"] { padding:0 0 16px !important; }
 [data-testid="page-vendor-catalog"] > [data-slot="card"] > [data-slot="card-content"] { display:flex; flex-direction:column; gap:16px; padding:0 !important; }
 [data-testid="page-vendor-catalog"] p { margin:0; line-height:1.4; }
@@ -17,11 +19,11 @@
 [data-testid="page-vendor-catalog"] [role="combobox"] { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 [data-testid="page-vendor-catalog"] [role="combobox"] > svg { width:16px; height:16px; flex-shrink:0; }
 [data-testid="page-vendor-catalog"] .catalog-category { display:flex; flex-direction:column; gap:10px; }
-[data-testid="page-vendor-catalog"] .catalog-category > h3 { display:flex; align-items:center; gap:8px; margin:0; font-size:16px; font-weight:600; line-height:1.4; }
-[data-testid="page-vendor-catalog"] .catalog-category > h3 > svg { width:20px; height:20px; flex-shrink:0; color:var(--brand-primary); }
+[data-testid="page-vendor-catalog"] :is(.app-card-heading,[data-slot="card-title"],.marketplace-job-inbox > h2,.catalog-category > h3) { display:flex; align-items:center; gap:8px; margin:0; font-size:16px; font-weight:700; line-height:1.25; }
+[data-testid="page-vendor-catalog"] :is(.app-card-heading,[data-slot="card-title"],.marketplace-job-inbox > h2,.catalog-category > h3) > svg { width:20px; height:20px; flex-shrink:0; color:var(--brand-primary); }
 [data-testid="page-vendor-catalog"] .catalog-category > div { display:flex; flex-direction:column; gap:10px; }
-[data-testid="page-vendor-catalog"] .catalog-service-card { padding:14px; border:1px solid #60656c; border-radius:10px; background:#303034 !important; color:#ececec; }
-[data-testid="page-vendor-catalog"] .catalog-service-card[data-selected="true"] { border-color:var(--brand-primary); background:color-mix(in srgb,var(--brand-primary) 6%,#303034) !important; }
+html body [data-testid="page-vendor-catalog"] .catalog-service-card { padding:16px; border:2px solid #9ca3af !important; border-radius:14px !important; background:#242426 !important; color:#ececec; box-shadow:none; }
+html body [data-testid="page-vendor-catalog"] .catalog-service-card[data-selected="true"] { border:2px solid var(--brand-primary) !important; }
 .catalog-service-heading { display:flex; align-items:flex-start; gap:12px; }
 .catalog-service-heading > div { flex:1; min-width:0; display:flex; flex-direction:column; gap:5px; }
 .catalog-service-heading > [role="checkbox"] { flex:0 0 18px; width:18px; height:18px; min-height:18px; padding:0; margin-top:2px; border:1px solid var(--brand-primary); border-radius:4px; background:#242424; color:#fff; }
@@ -48,7 +50,7 @@ html [data-testid="page-vendor-catalog"] :is(.marketplace-job-inbox,.vwin-job-ti
 }
 html [data-testid="page-vendor-catalog"] .marketplace-job-inbox > article { display:flex; flex-direction:column; gap:8px; padding:12px; }
 html [data-testid="page-vendor-catalog"] .marketplace-job-inbox > article > * { margin-block:0 !important; }
-html [data-testid="page-vendor-catalog"] .vwin-job-tickets { padding:12px; border:1px solid #ffffff38; border-radius:12px; }
+html body [data-testid="page-vendor-catalog"] .vwin-job-tickets { padding:12px; border:2px solid var(--brand-primary) !important; border-radius:14px !important; background:#242426 !important; }
 html [data-testid="page-vendor-catalog"] .vwin-job-tickets > ul { padding-inline-start:20px; }
 html [data-testid="page-vendor-catalog"] .vwin-job-tickets h4 { font-size:14px; line-height:1.4; }
 html [data-testid="page-vendor-catalog"] .vwin-form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 12px; }
@@ -65,7 +67,7 @@ html [data-testid="page-vendor-catalog"] .vwin-service-area { padding:10px 12px;
 [data-testid="page-vendor-catalog"] .marketplace-job-inbox > h2 svg { width:20px; height:20px; color:var(--brand-primary); }
 [data-testid="page-vendor-catalog"] .ticket-mini-card-button { align-self:flex-start; min-height:36px; padding:7px 10px; }
 [data-testid="vendor-service-marketplace"] [data-slot="card-content"] .flex.items-center { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 10px; }
-[data-testid="page-vendor-catalog"] .vwin-service-area { margin:0; border:1px solid #ffffff38; border-radius:8px; }
+html body [data-testid="page-vendor-catalog"] .vwin-service-area { margin:0; border:2px solid var(--brand-primary) !important; border-radius:14px !important; background:#242426 !important; }
 [data-testid="page-vendor-catalog"] .vwin-service-area legend { padding:0 5px; font-size:13px; }
 [data-testid="page-vendor-catalog"] .vwin-job-tickets .ticket-date-field { width:100%; min-width:0; }
 [data-testid="page-vendor-catalog"] :is(.marketplace-job-inbox,.vwin-service-area) a { color:var(--brand-primary); }

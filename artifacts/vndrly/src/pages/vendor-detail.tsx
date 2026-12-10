@@ -67,6 +67,7 @@ import { PhotoUploadField } from "@/components/photo-upload-field";
 import EmployeePortalLoginFields from "@/components/employee-portal-login-fields";
 import { useAuth } from "@/hooks/use-auth";
 import VendorPartnerRelationshipsCard from "@/components/vendor-partner-relationships-card";
+import VendorDirectDepositCard from "@/components/vendor-direct-deposit-card";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { translateApiError } from "@/lib/api-error";
@@ -78,6 +79,8 @@ export default function VendorDetail({ id }: { id: number }) {
   const { user: authUser } = useAuth();
   const isOwnVendor = authUser?.role === "vendor" && authUser.vendorId === id;
   const canEditVendor = authUser?.role === "admin" || isOwnVendor;
+  const membership = authUser?.availableMemberships?.find((item) => item.id === authUser.activeMembershipId);
+  const canCompanyDeposit = authUser?.role === "admin" || (isOwnVendor && (membership?.role === "admin" || authUser.vendorRole === "office" || authUser.vendorRole === "both"));
   const { data: vendor, isLoading } = useGetVendor(id, { query: { enabled: !!id, queryKey: getGetVendorQueryKey(id) } });
   const updateVendor = useUpdateVendor();
   const removeVendor = useDeleteVendor();
@@ -703,6 +706,8 @@ export default function VendorDetail({ id }: { id: number }) {
           {canEditVendor && <div className="vendor-profile-connections-row"><CommunicationConnections enabledProviders={["teams", "slack"]} /></div>}
         </CardContent>
       </Card>
+
+      {canCompanyDeposit && <VendorDirectDepositCard vendorId={id} />}
 
       {authUser?.role==="partner"&&<PartnerAugmentationSummary vendorId={id}/>}
       <VendorRatingsCard vendorId={id} />

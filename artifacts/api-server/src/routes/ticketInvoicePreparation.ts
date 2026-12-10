@@ -3,6 +3,7 @@ import { ZodError } from "zod/v4";
 import { getSessionFromRequest } from "../lib/session";
 import { ticketInvoicePreparationForSession, ticketInvoiceCandidatesForSession } from "../services/ticket-invoice-preparation-repository";
 import { ticketInvoiceCandidatesInputSchema } from "../services/ticket-invoice-candidates";
+import { generateInvoiceForTicket } from "../lib/invoice-generator";
 
 const router = Router();
 router.get("/invoices/ticket-preparation/candidates",async(req,res)=>{
@@ -13,6 +14,23 @@ router.get("/invoices/ticket-preparation/candidates",async(req,res)=>{
     const input=ticketInvoiceCandidatesInputSchema.parse(Object.fromEntries(Object.entries(req.query).map(([key,value])=>[key,Number(value)])));
     res.json(await ticketInvoiceCandidatesForSession(input,session));
   }catch(error){res.status(error instanceof ZodError?400:403).json({error:"Invoice candidates unavailable"});}
+});
+router.post("/invoices/from-approved-tickets", async (req, res) => {
+  const session = getSessionFromRequest(req);
+  if (!session) { res.status(401).json({ error: "Unauthorized" }); return; }
+  try {
+    const candidates = await ticketInvoiceCandidatesForSession({ limit: 20, afterTicketId: 0 }, session);
+    const invoices: { ticketId: number; invoiceId: number }[] = [];
+    const skipped: { ticketId: number; reason: string }[] = [];
+    for (const ticket of candidates.tickets) {
+      const result = await generateInvoiceForTicket(ticket.ticketId);
+      if (result.ok) invoices.push({ ticketId: ticket.ticketId, invoiceId: result.invoiceId });
+      else skipped.push({ ticketId: ticket.ticketId, reason: result.reason });
+    }
+    res.json({ invoices, skipped });
+  } catch (error) {
+    res.status(error instanceof ZodError ? 400 : 403).json({ error: "Invoice candidates unavailable" });
+  }
 });
 for (const action of ["execute", "readback"] as const) {
   router.post(`/invoices/ticket-preparation/${action}`, async (req, res) => {
