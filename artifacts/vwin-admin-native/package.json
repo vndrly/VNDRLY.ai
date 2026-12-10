@@ -1,6 +1,6 @@
 {
   "name": "@workspace/vwin-admin-native",
-  "version": "2026.12.08.1",
+  "version": "2026.12.10.1",
   "private": true,
   "scripts": {
     "start": "react-native start --port 8093",
