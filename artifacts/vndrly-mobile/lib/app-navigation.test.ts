@@ -128,8 +128,6 @@ describe("buildAppNavigation", () => {
     expect(keys).toEqual([
       "askv",
       "gate",
-      "gate-history",
-      "gate-map",
       "work-hub",
       "profile",
     ]);
@@ -188,8 +186,6 @@ describe("buildAppNavigation", () => {
         "work-hub",
         "gate",
         "askv",
-        "gate-history",
-        "shift-notes",
         "profile",
       ]);
     }
@@ -206,8 +202,6 @@ describe("buildAppNavigation", () => {
         "work-hub",
         "gate",
         "askv",
-        "gate-history",
-        "shift-notes",
         "profile",
       ]);
       expect(isGatekeeperRouteAllowed(worker, ["employees"])).toBe(false);
@@ -223,8 +217,6 @@ describe("buildAppNavigation", () => {
       "work-hub",
       "gate",
       "askv",
-      "gate-history",
-      "shift-notes",
       "profile",
     ]);
     expect(items.some((entry) => entry.kind === "gate-voice")).toBe(false);
@@ -402,7 +394,7 @@ it("combines only the operations explicitly selected for a multi-service company
   }).map((item) => item.key);
   expect(keys).toContain("index");
   expect(keys).toContain("gate");
-  expect(keys).toContain("gate-history");
+  expect(keys).not.toContain("gate-history");
   expect(keys).not.toContain("fleet");
   const all = buildAppNavigation({
     user: user("vendor", "admin"),

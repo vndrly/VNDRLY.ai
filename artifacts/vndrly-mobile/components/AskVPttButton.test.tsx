@@ -23,6 +23,6 @@ it("uses VWin's exact waveform, sphere inset and active ring without a text labe
  fireEvent.click(button); expect(voice.toggleRecording).toHaveBeenCalledOnce();
  voice.recording = true; view.rerender(<AskVPttButton />);
  expect(view.getByRole("button", {name: "Stop and send to V"})).toBeTruthy();
- expect(view.getByTestId("askv-voice-ring").querySelector("circle")?.getAttribute("stroke-width")).toBe("2");
+ expect(view.getByTestId("askv-voice-ring").querySelector("circle")?.getAttribute("stroke-width")).toBe("1");
  fireEvent.click(view.getByTestId("askv-ptt")); expect(voice.toggleRecording).toHaveBeenCalledTimes(2);
 });

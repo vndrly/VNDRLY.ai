@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 const titleSources = [
   "components/GateChangeOver.tsx",
   "components/WorkHubPageTitle.tsx",
-  "app/(tabs)/gate.tsx",
+  "app/(tabs)/site-security.tsx",
   "components/AskVConversation.tsx",
   "components/GateHistory.tsx",
   "components/gate/GateChrome.tsx",

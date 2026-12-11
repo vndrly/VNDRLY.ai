@@ -77,9 +77,8 @@ describe("mobile-viewer role helpers", () => {
     expect(GATEKEEPER_TAB_KEYS).toEqual([
       "askv",
       "gate",
+      "site-security",
       "gate-history",
-      "change-over",
-      "shift-notes",
       "gate-notifications",
       "gate-notification-preferences",
       "profile",

@@ -224,7 +224,7 @@ it("shows every card before the map data arrives", async () => {
   await mounted();
   expect(screen.getByLabelText("Staff locations")).toBeTruthy();
   expect(within(screen.getByLabelText("Staff locations")).queryByText("Loading…")).toBeNull();
-  expect(screen.getByLabelText("Gate activity")).toBeTruthy();
+  expect(screen.getAllByLabelText("Gate activity").length).toBeGreaterThan(0);
   expect(screen.getByLabelText("Site Presence")).toBeTruthy();
 });
 
@@ -330,9 +330,9 @@ it("puts the website's Staff locations, Gate activity and Site Presence cards un
   await mounted();
   expect(screen.getByLabelText("Staff locations")).toBeTruthy();
   expect(screen.getByRole("button", { name: "On Watch" })).toBeTruthy();
-  expect(screen.getByRole("button", { name: "On Call" })).toBeTruthy();
+  expect(within(screen.getByLabelText("Staff locations")).getByRole("button", { name: "On Call" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Everyone else" })).toBeTruthy();
-  expect(screen.getAllByText("Gate activity").length).toBeGreaterThan(0);
+  expect(screen.getAllByText("Site Activity").length).toBeGreaterThan(0);
   expect(screen.getByLabelText("Site Presence")).toBeTruthy();
   expect(screen.getByText("Gate-recorded on-site presence")).toBeTruthy();
 });

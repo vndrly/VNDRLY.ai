@@ -284,6 +284,7 @@ function GatekeeperWorkspace() {
   const visibleCardRef = useRef(visibleCard);
   visibleCardRef.current = visibleCard;
   const [siteLogOpen, setSiteLogOpen] = useState(false);
+  const toggleSiteLog = () => { setSiteLogOpen(open => !open); if (panelFullscreen) setVisibleCard("log"); };
   const [shiftHistoryOpen, setShiftHistoryOpen] = useState(false);
   const [handoffOpen, setHandoffOpen] = useState(false);
   const membershipAdmin = user?.availableMemberships?.some(membership => membership.id === activeMembershipId && membership.role === "admin");
@@ -1844,7 +1845,7 @@ function GatekeeperWorkspace() {
                   accessibilityLabel={siteLogOpen ? c("Close site log", "Cerrar registro del sitio") : c("Open site log", "Abrir registro del sitio")}
                   overlay={<Feather name="search" size={13.2} color="#fff" />}
                   style={{ transform: [{ translateY: -6 }] }}
-                  onPress={() => setSiteLogOpen(open => !open)}
+                  onPress={toggleSiteLog}
                 />
                 <SphereBackButton
                   size={26.4}
@@ -2080,6 +2081,27 @@ function GatekeeperWorkspace() {
                   placeholderTextColor={colors.mutedForeground}
                 />
               </View>
+              <View style={styles.field}>
+                <Text style={[styles.label, { color: colors.foreground }]}>
+                  {c("Expected Time", "Tiempo previsto")}
+                </Text>
+                <GateSelectField
+                  testID="gate-duration"
+                  label={c("Expected Time", "Tiempo previsto")}
+                  value={Number(duration) <= 240 ? "240" : Number(duration) <= 600 ? "600" : "720"}
+                  onChange={(value) => {
+                    forgetPlateAutoFill("duration");
+                    setDuration(value);
+                  }}
+                  options={DURATION_CHOICES.map((choice) => ({
+                    value: String(choice.minutes),
+                    label:
+                      choice.id === "under4h"
+                        ? c("Less than 4hrs", "Menos de 4 horas")
+                        : t(choice.id === "allDay" ? "gatekeeper.durationAllDay" : "gatekeeper.durationOvernight"),
+                  }))}
+                />
+              </View>
             </View>
             {platePhotoUrl || vehiclePhotoUrl ? (
               <Text style={[styles.muted, { color: colors.mutedForeground }]}>
@@ -2169,6 +2191,27 @@ function GatekeeperWorkspace() {
             ) : null}
             <View>
               <Text style={[styles.label, { color: colors.foreground }]}>
+                {c("Visit reason", "Motivo de visita")}
+              </Text>
+              <GateSelectField
+                testID="gate-purpose"
+                label={c("Visit reason", "Motivo de visita")}
+                value={purpose}
+                onChange={(value) => {
+                  forgetPlateAutoFill("purpose");
+                  setPurpose(value);
+                }}
+                options={[
+                  { value: "", label: c("Select reason", "Seleccionar motivo") },
+                  ...VISIT_REASONS.map((reason) => ({ value: reason.value, label: c(reason.value, reason.es) })),
+                  ...(purpose && !VISIT_REASONS.some((reason) => reason.value === purpose)
+                    ? [{ value: purpose, label: purpose }]
+                    : []),
+                ]}
+              />
+            </View>
+            <View>
+              <Text style={[styles.label, { color: colors.foreground }]}>
                 {t("gatekeeper.notes")}
               </Text>
               <TextInput
@@ -2235,7 +2278,7 @@ function GatekeeperWorkspace() {
                   accessibilityLabel={siteLogOpen ? c("Close site log", "Cerrar registro del sitio") : c("Open site log", "Abrir registro del sitio")}
                   overlay={<Feather name="search" size={13.2} color="#fff" />}
                   style={{ transform: [{ translateY: -6 }] }}
-                  onPress={() => setSiteLogOpen(open => !open)}
+                  onPress={toggleSiteLog}
                 />
                 <SphereBackButton
                   size={26.4}
@@ -2248,6 +2291,7 @@ function GatekeeperWorkspace() {
                 <AskVPttButton testID="gate-log-ptt" scale={1.5} />
               </View>
             </View>
+            {panelFullscreen && siteLogOpen ? <View style={{flex:1,minHeight:0}}><GateLogScreen embedded onClose={() => setSiteLogOpen(false)} /></View> : <>
             {checkoutError ? <Text testID="gate-checkout-error" accessibilityRole="alert" style={[styles.error, { color: colors.destructive }]}>{checkoutError}</Text> : null}
             <View style={styles.logTabs} accessibilityRole="tablist">
                 {(["active", "departures"] as const).map((view) => {
@@ -2410,10 +2454,11 @@ function GatekeeperWorkspace() {
               })
             )}
             </ScrollView>
+            </>}
           </View>
           {!panelFullscreen && !handoffOpen && siteLogOpen ? <GateLogScreen embedded onClose={() => setSiteLogOpen(false)} /> : null}
           {!panelFullscreen && !handoffOpen && !siteLogOpen && shiftHistoryOpen ? <GateShiftNotesScreen embedded /> : null}
-          {!panelFullscreen && <GateLiveMap />}
+          {!panelFullscreen && <GateLiveMap embedded />}
           {!panelFullscreen && handoffOpen ? <GateStationStatus stationId={selectedGate?.id} handoff onCloseHandoff={() => setHandoffOpen(false)} /> : null}
           {!panelFullscreen && <GateStationStatus stationId={selectedGate?.id} />}
           {iosPageLayout && offlineCaptureButton ? <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>{offlineCaptureButton}</View> : null}
@@ -2451,8 +2496,7 @@ function GatekeeperWorkspace() {
       />}
     </ScreenSafeArea>
   );
-  if (!panelFullscreen) return page;
-  return <Modal visible animationType="none" onRequestClose={() => { setPanelFullscreen(false); setMapFullscreen?.(false); }}><View style={[styles.flex, styles.fullscreenSurface]}>{page}</View></Modal>;
+  return page;
 }
 
 const styles = StyleSheet.create({

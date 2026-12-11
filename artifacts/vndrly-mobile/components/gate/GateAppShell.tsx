@@ -52,7 +52,10 @@ export default function GateAppShell({
   const [mapFullscreen, setMapFullscreen] = useState(false);
   const [mapFullscreenBare, setMapFullscreenBare] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  const toggleExpanded = (next = !expanded) => { setExpanded(next); setMapFullscreen(next); };
+  const toggleExpanded = useCallback((next?: boolean) => {
+    setExpanded(previous => next ?? !previous);
+    setMapFullscreen(previous => next ?? !previous);
+  }, []);
   const changeMapFullscreen = useCallback((next: boolean, bare = false) => {
     toggleExpanded(next);
     setMapFullscreenBare(next && bare);

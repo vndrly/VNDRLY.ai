@@ -27,7 +27,7 @@ const routerState = vi.hoisted(() => ({
 }));
 vi.mock("expo-router", async () => {
   const { useEffect } = await import("react");
-  return { router: routerState, usePathname: () => "/gate", useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]) };
+  return { useLocalSearchParams: () => ({}), router: routerState, usePathname: () => "/gate", useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]) };
 });
 const voice = vi.hoisted(() => ({ sessions: [] as any[], speak: vi.fn(), typedSend: vi.fn(async () => undefined) }));
 const operatingContext = vi.hoisted(() => ({
@@ -68,8 +68,8 @@ vi.mock("@/components/AskVVoiceIndicator", () => ({
   default: () => <div>askv-voice-indicator</div>,
 }));
 vi.mock("@/components/SphereBackButton", () => ({
-  default: ({ onPress, testID }: any) => (
-    <button data-testid={testID} onClick={onPress}>
+  default: ({ onPress, testID, accessibilityLabel }: any) => (
+    <button aria-label={accessibilityLabel} data-testid={testID} onClick={onPress}>
       Back
     </button>
   ),
@@ -77,6 +77,9 @@ vi.mock("@/components/SphereBackButton", () => ({
 vi.mock("@/lib/askv-natural-voice", () => ({
   isAskVNaturalVoiceEnabled: () => voiceFeature.enabled,
 }));
+vi.mock("@/components/gate/GateLogScreen", () => ({default: () => <div data-testid="gate-history-embedded" />}));
+// Embedded map behavior is covered by GateLiveMap.test; this suite owns Gate entry/log saves.
+vi.mock("@/components/gate/GateLiveMap", () => ({default: () => null}));
 // The shift switch has its own suite; the Gate tab only places it.
 vi.mock("@/components/WorkdayControls", () => ({ default: ({ watchControl }: { watchControl?: React.ReactNode }) => watchControl ?? null }));
 
@@ -117,6 +120,7 @@ vi.mock("react-native-safe-area-context", async () => {
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
+    i18n: {language:"en", exists:()=>false},
     t: (key: string, options?: Record<string, unknown>) => {
       const strings: Record<string, string> = {
         "plateStatePicker.label": "Plate state",
@@ -640,7 +644,7 @@ describe("GatekeeperScreen", () => {
     expect(screen.queryByTestId("gate-brand-logo")).toBeNull();
     expect(screen.queryByTestId("gate-vndrly-logo")).toBeNull();
     const back = firstByTestId("gate-page-back");
-    const title = screen.getByRole("heading", { name: "gatekeeper.pageTitle" });
+    const title = screen.getByRole("heading", { name: "Site Security" });
     expect(back.parentElement).toBe(title.parentElement);
     expect(Array.from(back.parentElement!.children).indexOf(back)).toBeLessThan(
       Array.from(title.parentElement!.children).indexOf(title),
@@ -687,7 +691,8 @@ describe("GatekeeperScreen", () => {
     expect(ptt.getAttribute("aria-label")).toBe("Tap to speak to V");
     expect(ptt.getAttribute("aria-description") ?? "").not.toMatch(/hold|release/i);
     const search = firstByTestId("gate-log-search-toggle");
-    expect(search.nextElementSibling).toBe(firstByTestId("gate-log-ptt"));
+    expect(search.parentElement).toBe(firstByTestId("gate-log-ptt").parentElement);
+    expect(search.compareDocumentPosition(firstByTestId("gate-log-ptt")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(submitGatekeeperVisitMock).not.toHaveBeenCalled();
   });
 

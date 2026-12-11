@@ -2,7 +2,7 @@ import AskVPttButton from "@/components/AskVPttButton";
 import { ModalPressable as Pressable, ModalTextInput as TextInput } from "@/components/ModalDraft";
 import React, { useEffect, useState } from "react";
 import { plainGateError, readGateVoiceDraft, subscribeGateVoiceDraft } from "@workspace/gate-booth";
-import { Pressable as WindowPressable, Text, View } from "react-native";
+import { Linking, Pressable as WindowPressable, Text, View } from "react-native";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useAskVVoiceSession } from "@/hooks/use-askv-voice-session";
@@ -26,7 +26,7 @@ export default function GateAskVStatus({ hidden = false, gatePage = true, pagePa
   const last = voice.assistant.messages.at(-1);
   const thinking = c("V is sending your request", "V está enviando tu solicitud");
   // Why V is not available, in plain words: her own reason when she gave one.
-  const errorText = !voice.error || voice.error === "askv.microphoneDenied" ? "" : i18n.exists(voice.error) ? t(voice.error) : plainGateError(voice.error, gatePage ? c("V could not connect. Your Gate form is still available. Tap AskV to retry.", "V no pudo conectarse. El formulario sigue disponible. Toca AskV para reintentar.") : c("V could not connect. Tap AskV to retry.", "V no pudo conectarse. Toca AskV para reintentar."));
+  const errorText = !voice.error ? "" : i18n.exists(voice.error) ? t(voice.error) : plainGateError(voice.error, gatePage ? c("V could not connect. Your Gate form is still available. Tap AskV to retry.", "V no pudo conectarse. El formulario sigue disponible. Toca AskV para reintentar.") : c("V could not connect. Tap AskV to retry.", "V no pudo conectarse. Toca AskV para reintentar."));
   const shiftNote = voice.shiftNoteDraft;
   const close = () => {
     closeAskVWindow();
@@ -118,7 +118,7 @@ export default function GateAskVStatus({ hidden = false, gatePage = true, pagePa
         shiftNote ? (voice.error || `Shift note: ${shiftNote.text || "What should the note say?"}${shiftNote.status === "ready" ? " Confirm?" : shiftNote.status === "submitting" ? " Saving…" : shiftNote.status === "collecting" ? "" : " Preparing…"}`) : notSaved || errorText || message?.content || "",
       ].filter(Boolean).join("\n");
   const listeningText = listening ? <Text pointerEvents="none" accessibilityLiveRegion="polite" numberOfLines={1} style={{ color: "#f5f5f5", fontSize: 14, lineHeight: 20, flexShrink: 1 }}>{listening}</Text> : null;
-  if (hidePtt && !dialogueText && !confirm && !listening) return null;
+  if (hidePtt && !dialogueText && !confirm && !listening && voice.error !== "askv.microphoneDenied") return null;
   return <><View testID="gate-askv-status" style={{ backgroundColor: "#242426", paddingHorizontal: 12, paddingTop: topInset + 6, paddingBottom: 6, borderBottomWidth: 1, borderBottomColor: brand.primary }}>
     {!fullscreenDrawer && !hidePtt && <AskVPttButton logo layout="spread" />}
     {!!dialogueText && <Text testID="askv-compact-dialogue" numberOfLines={4} accessibilityLiveRegion="polite" style={{ color: "#f5f5f5", fontSize: 14, lineHeight: 20 }}>{dialogueText}</Text>}
@@ -128,6 +128,7 @@ export default function GateAskVStatus({ hidden = false, gatePage = true, pagePa
       <Pressable accessibilityRole="button" disabled={submitting} onPress={() => void submit()} style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-end" }}><Text style={{ color: brand.primary }}>{details.trim() ? c("Review details", "Revisar detalles") : c("Submit", "Enviar")}</Text></Pressable>
     </View>}
     {fullscreenDrawer && composer}
+    {voice.error === "askv.microphoneDenied" && <Pressable accessibilityRole="button" testID="gate-askv-open-settings" onPress={() => void Linking.openSettings()} style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}><Text style={{ color: brand.primary, textDecorationLine: "underline" }}>{c("Open Settings", "Abrir Ajustes")}</Text></Pressable>}
     {(listening || !!dialogueText) && <View style={{ flexDirection: "row", alignItems: "center" }}>{listeningText}{!!dialogueText && closeButton}</View>}
   </View></>;
 }
