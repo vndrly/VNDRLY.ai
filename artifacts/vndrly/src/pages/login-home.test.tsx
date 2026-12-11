@@ -16,7 +16,7 @@ vi.mock("wouter", () => ({ useLocation: () => [authState.location, authState.nav
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key === "login.learnMoreVndrly" ? en.login.learnMoreVndrly : key, i18n: { language: "en" } }) }));
 vi.mock("@/components/language-toggle", () => ({ default: () => <span>EN / ES</span> }));
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); brandState.brand = null; authState.user = null; authState.navigate.mockClear(); authState.login.mockReset(); authState.logout.mockClear(); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); brandState.brand = null; authState.user = null; authState.navigate.mockClear(); authState.login.mockReset(); authState.logout.mockClear(); authState.location = "/login"; });
 
 it("replaces the login theme switch with a branded link directly to the commercial homepage", () => {
   vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false })));
@@ -59,7 +59,7 @@ it("retains the normal signed-in login redirect", () => {
   authState.user = { role: "partner" };
   vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false })));
   render(<Login />);
-  expect(authState.navigate).toHaveBeenCalledWith("/", { replace: true });
+  expect(authState.navigate).toHaveBeenCalledWith("/work-hub", { replace: true });
 });
 
 it("signs into the chosen account without logging out the existing linked account", async () => {
@@ -71,8 +71,20 @@ it("signs into the chosen account without logging out the existing linked accoun
   fireEvent.change(screen.getByTestId("input-username"), { target: { value: "reviewer@example.test" } });
   fireEvent.change(screen.getByTestId("input-password"), { target: { value: "synthetic-test-password" } });
   fireEvent.submit(screen.getByTestId("input-password").closest("form")!);
-  await waitFor(() => expect(authState.navigate).toHaveBeenCalledWith("/", { replace: true }));
+  await waitFor(() => expect(authState.navigate).toHaveBeenCalledWith("/work-hub", { replace: true }));
   expect(authState.login).toHaveBeenCalledWith("reviewer@example.test", "synthetic-test-password");
   expect(authState.logout).not.toHaveBeenCalled();
   expect(fetchMock.mock.calls.some(call => String(call[0]).includes("logout"))).toBe(false);
+});
+
+it.each(["admin", "partner", "vendor", "field_employee"])("lands %s on Work Hub after login despite a stored return route", async role => {
+  authState.location = "/tickets/100005";
+  window.history.replaceState({}, "", "/login?returnTo=%2Fgate%2Fchange-over");
+  authState.login.mockResolvedValue({role, vendorRole:"gatekeeper"});
+  vi.stubGlobal("fetch", vi.fn(async () => ({ok:false})));
+  render(<Login />);
+  fireEvent.change(screen.getByTestId("input-username"), {target:{value:"synthetic@example.test"}});
+  fireEvent.change(screen.getByTestId("input-password"), {target:{value:"synthetic-password"}});
+  fireEvent.submit(screen.getByTestId("input-password").closest("form")!);
+  await waitFor(()=>expect(authState.navigate).toHaveBeenCalledWith("/work-hub", {replace:true}));
 });
