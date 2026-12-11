@@ -20,3 +20,5 @@ it("lands GateGo and other company memberships on Work Hub Dashboard", () => {
     expect(gateDashboardRouteFor({...user, vendorRole: "office", activeMembershipId: 8, availableMemberships: [...user.availableMemberships, {id: 8, orgId: 21, orgType: "vendor", orgName: "Other"}]})).toBe("/work-hub");
   }
 });
+
+it.each(["admin","partner","vendor","field_employee"])("always lands %s on Work Hub Dashboard",role=>{expect(gateDashboardRouteFor({role})).toBe("/work-hub");});
