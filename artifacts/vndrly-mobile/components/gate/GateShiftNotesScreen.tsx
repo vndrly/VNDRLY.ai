@@ -18,7 +18,7 @@ import { iosPageLayout } from "@/lib/ios-page-layout";
 import GateShiftNotesListNative, { type GateShiftNotesGate } from "./GateShiftNotesListNative";
 import { thinDarkScrollbar } from "./GateMapToolbar";
 
-export default function GateShiftNotesScreen() {
+export default function GateShiftNotesScreen({ embedded = false }: { embedded?: boolean } = {}) {
   const { user, activeMembershipId } = useAuth();
   const colors = useColors();
   const { i18n } = useTranslation();
@@ -68,7 +68,9 @@ export default function GateShiftNotesScreen() {
     [selectedGate?.siteId, allSiteIds]);
   const allLabel = es ? "Todos los accesos" : "All gates";
   const gateLabel = (gate: GateShiftNotesGate) => formatGateSelectorLabel(gate.siteName, gate.name);
-  const title = es ? "Notas de turno" : "Shift Notes";
+  const title = es ? "Historial de turno" : "Shift History";
+  const membershipAdmin = user?.availableMemberships?.some(membership => membership.id === activeMembershipId && membership.role === "admin");
+  const admin = user?.role === "admin" || user?.vendorRole === "admin" || membershipAdmin;
   const notesSection = (): AskVSurfaceSection => ({
     id: "shift-notes", title,
     lines: [
@@ -91,7 +93,10 @@ export default function GateShiftNotesScreen() {
     ],
   });
 
-  if (!user) return null;
+  if (!user || !admin) return null;
+  const notes = <GateShiftNotesListNative gates={gates} sites={discoverySites.data?.sites ?? sites} siteId={selectedGate?.siteId ?? (remembered.selection?.stationId === gateId ? remembered.selection.siteId : 0)} gateId={gateId} gateName={selectedGate?.name ?? ""}
+    filters={filters} search={search} loading={discovery.isPending} error={discovery.isError} origin={origin} onSelect={chooseGate} onSearch={setSearch} showSiteGate={!embedded} />;
+  if (embedded) return <View testID="gate-shift-notes-embedded">{notes}</View>;
   return (
     <AskVSurfaceProvider path="/gate/shift-notes" controlPaths={["/shift-notes", "/gate/shift-notes"]} title={title} scroll={scrollRef}>
       <AskVSection read={() => ({ id: "page", title, lines: [], controls: [{ id: "back", label: es ? "Atrás" : "Back", kind: "button", run: () => { pageBack(); return true; } }] })} />
@@ -104,8 +109,7 @@ export default function GateShiftNotesScreen() {
           {iosPageLayout ? <View style={{ flexShrink: 0 }}><AskVPttButton logo testID="gate-shift-notes-askv" /></View> : null}
         </View>
         <ScrollView ref={scrollRef} style={[{ flex: 1 }, thinDarkScrollbar]} indicatorStyle="black" contentContainerStyle={{ flexGrow: 1, gap: 12, paddingBottom: 10 }} keyboardShouldPersistTaps="handled">
-          <GateShiftNotesListNative gates={gates} sites={discoverySites.data?.sites ?? sites} siteId={selectedGate?.siteId ?? (remembered.selection?.stationId === gateId ? remembered.selection.siteId : 0)} gateId={gateId} gateName={selectedGate?.name ?? ""}
-            filters={filters} search={search} loading={discovery.isPending} error={discovery.isError} origin={origin} onSelect={chooseGate} onSearch={setSearch} />
+          {notes}
         </ScrollView>
       </View>
     </AskVSurfaceProvider>

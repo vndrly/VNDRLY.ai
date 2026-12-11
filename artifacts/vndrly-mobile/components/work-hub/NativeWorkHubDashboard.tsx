@@ -9,7 +9,6 @@ import NativeWorkHubToday from "./NativeWorkHubToday";
 import NativeWorkHubCommunications from "./NativeWorkHubCommunications";
 import HomeWorkforce from "./HomeWorkforce";
 import HomeDashboardTasks from "./HomeDashboardTasks";
-import HomeCertificates from "./HomeCertificates";
 
 function navigate(href: string) {
   if (!href.startsWith("/") || href.startsWith("//") || href.includes("\\")) return;
@@ -47,6 +46,5 @@ export default function NativeWorkHubDashboard() {
       <View style={column}><HomeDashboardTasks /></View>
       {wide && !showShifts && <View style={column} />}
     </View>
-    <HomeCertificates viewportWidth={viewportWidth} />
   </View></StandardDashboardCompactContext.Provider>;
 }

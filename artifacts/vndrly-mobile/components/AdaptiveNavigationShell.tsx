@@ -24,6 +24,8 @@ export const REGULAR_NAVIGATION_BREAKPOINT = 768;
 export const REGULAR_SIDEBAR_WIDTH = 228;
 
 type Props = {
+  headerSwitcher?: React.ReactNode;
+  sidebarItemGap?: number;
   hideNavigation?: boolean;
   inlineProfile?: boolean;
   activeKey: string;
@@ -42,6 +44,8 @@ type Props = {
 };
 
 export default function AdaptiveNavigationShell({
+  headerSwitcher,
+  sidebarItemGap,
   activeKey,
   hideNavigation = false,
   inlineProfile = false,
@@ -67,6 +71,8 @@ export default function AdaptiveNavigationShell({
       >
         {regular && !hideNavigation ? (
           <Sidebar
+            headerSwitcher={headerSwitcher}
+            sidebarItemGap={sidebarItemGap}
             activeKey={activeKey}
             gateVoiceActive={gateVoiceActive}
             items={items}
@@ -103,6 +109,8 @@ type NavigationProps = Pick<
 >;
 
 function Sidebar({
+  headerSwitcher,
+  sidebarItemGap,
   activeKey,
   gateVoiceActive,
   items,
@@ -124,6 +132,8 @@ function Sidebar({
     | "signOutLabel"
     | "userName"
     | "inlineProfile"
+    | "sidebarItemGap"
+    | "headerSwitcher"
   >) {
   const brand = useBrand();
   const profile = items.find((item) => item.key === "profile");
@@ -136,7 +146,7 @@ function Sidebar({
   return (
     <View style={styles.sidebar} testID="adaptive-sidebar">
       <SidebarHalftoneBackground />
-      <View style={styles.sidebarHeader}>
+      <View style={styles.sidebarHeader} testID="navigation-pane-header">
         <View style={{ flex: 1, minWidth: 0 }}><BrandTitleRow
           logoTestId="adaptive-sidebar-brand-logo"
           stacked
@@ -144,14 +154,14 @@ function Sidebar({
           portalLabel={gateSidebar ? "Gate Portal" : undefined}
           title={brand.name ?? "VNDRLY"}
         /></View>
-        {gateSidebar || inlineProfile ? <View style={{ position: "absolute", top: 0, right: 0 }}><GateHeaderActions count={notificationCount ?? 0} onNotifications={onOpenNotifications} /></View> : <NotificationBell
+        {gateSidebar || inlineProfile ? <View style={{ position: "absolute", top: 0, right: headerSwitcher ? 8 : 0, flexDirection:"row", alignItems:"center" }}><GateHeaderActions count={notificationCount ?? 0} onNotifications={onOpenNotifications} />{headerSwitcher}</View> : headerSwitcher ? <View style={{marginRight:8}}>{headerSwitcher}</View> : <NotificationBell
           count={notificationCount ?? 0}
           onPress={onOpenNotifications}
           style={{ marginRight: 12 }}
           testID="sidebar-notifications"
         />}
       </View>
-      <View style={[styles.sidebarItems, (gateSidebar || inlineProfile) && styles.gateSidebarItems]}>
+      <ScrollView testID="sidebar-scrollable-pages" style={{flex:1,minHeight:0}} contentContainerStyle={[styles.sidebarItems, (gateSidebar || inlineProfile) && styles.gateSidebarItems, sidebarItemGap !== undefined && {gap:sidebarItemGap}]}>
         {primary.map((item) => (
           <React.Fragment key={item.key}>
             <NavigationItem
@@ -165,13 +175,13 @@ function Sidebar({
             />
           </React.Fragment>
         ))}
-        {(gateSidebar || inlineProfile) && <>
+        {gateSidebar && <>
           <SidebarSignOut label={signOutLabel ?? "Sign Out"} onPress={onSignOut} />
 
         </>}
-      </View>
-      {!gateSidebar && !inlineProfile && <View style={styles.sidebarFooter} testID="sidebar-footer">
-        {sidebarProfile ? (
+      </ScrollView>
+      {!gateSidebar && <View style={styles.sidebarFooter} testID="sidebar-footer">
+        {!inlineProfile && sidebarProfile ? (
           <NavigationItem
             active={sidebarProfile.key === activeKey}
             item={sidebarProfile}
@@ -418,9 +428,9 @@ const styles = StyleSheet.create({
     position: "relative",
     zIndex: 10,
   },
-  sidebarItems: { flex: 1, gap: 3 },
+  sidebarItems: { gap: 3 },
   gateSidebarItems: { gap: 0 },
-  sidebarFooter: { gap: 3 },
+  sidebarFooter: { gap: 3, flexShrink: 0 },
   sidebarToggles: {
     alignItems: "flex-start",
     paddingHorizontal: 4,

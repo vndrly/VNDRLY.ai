@@ -33,3 +33,12 @@ it('offers Continue for saved progress and reports a failed save honestly',async
  expect((await screen.findByRole('alert')).textContent).toContain('Connection interrupted');
  expect(screen.queryByLabelText('Current lesson')).toBeNull();
 });
+
+it('opens the saved section immediately on resume without starting or writing progress',()=>{
+ state.data.sessions.push({...state.data.sessions[0],id:'s2',title:'Saved second section'});
+ state.data.progress={sessionId:'s2',updatedAt:'2026-12-11T15:00:00Z',reviewed:['s1'],responses:{}};
+ render(<CatalogTrainingButton id="VUC001-C04" resume/>);
+ expect(screen.getByText('Saved second section')).toBeTruthy();
+ expect(screen.getByText(/Section 2 of 2/)).toBeTruthy();
+ expect(state.send).not.toHaveBeenCalled();
+});

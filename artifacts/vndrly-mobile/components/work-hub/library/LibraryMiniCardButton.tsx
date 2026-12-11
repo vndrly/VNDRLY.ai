@@ -30,6 +30,7 @@ export default function LibraryMiniCardButton({
       testID={testID}
       style={({ pressed }) => ({
         minHeight: 40,
+        maxHeight: 40,
         minWidth: 0,
         maxWidth: "100%",
         paddingHorizontal: 12,

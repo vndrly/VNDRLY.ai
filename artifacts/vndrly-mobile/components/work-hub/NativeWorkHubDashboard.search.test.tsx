@@ -1,0 +1,20 @@
+import React from 'react';
+import {render,screen,fireEvent,cleanup} from '@testing-library/react';
+import {it,expect,vi,afterEach} from 'vitest';
+vi.mock('expo-router',()=>({router:{push:vi.fn()}}));
+vi.mock('@/hooks/use-auth',()=>({useAuth:()=>({user:null,activeMembership:null})}));
+vi.mock('@/hooks/use-brand',()=>({useBrand:()=>({primary:'#00a8b8'})}));
+vi.mock('@/hooks/use-work-hub-home',()=>({useWorkHubHomeOperations:()=>({operations:{isPending:false},gate:false})}));
+vi.mock('@/lib/askv-client-tools',()=>({registerAskVControlAliases:()=>()=>{}}));
+vi.mock('./NativeWorkHubToday',()=>({default:()=>null}));
+vi.mock('./NativeWorkHubCommunications',()=>({default:()=> <div data-testid="communications-card">Communications</div>}));
+vi.mock('./HomeWorkforce',()=>({default:()=>null}));
+vi.mock('./HomeDashboardTasks',()=>({default:()=>null}));
+import NativeWorkHubDashboard from './NativeWorkHubDashboard';
+import {router} from 'expo-router';
+afterEach(()=>{cleanup();vi.clearAllMocks();});
+it('keeps the search off the dashboard after relocating it to Communications',()=>{
+ render(<NativeWorkHubDashboard/>);
+ expect(screen.getByTestId('communications-card')).toBeTruthy();
+ expect(screen.queryByRole('textbox',{name:'Search Work Hub'})).toBeNull();
+});

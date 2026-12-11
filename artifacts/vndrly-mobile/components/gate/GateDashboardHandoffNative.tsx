@@ -8,7 +8,7 @@ import { changeOverRequest } from "@/lib/change-over-api";
 import type { ChangeOverState } from "@workspace/gate-booth";
 import GateDashboardHandoffCard from "./GateDashboardHandoffCard";
 
-export default function GateDashboardHandoffNative({ stationId, current, gatekeeperOnDuty, online, readError, pendingWatch, onWebAction, onChanged }: {
+export default function GateDashboardHandoffNative({ stationId, current, gatekeeperOnDuty, online, readError, pendingWatch, onWebAction, onChanged, onClose }: {
   stationId: string;
   current: ChangeOverState;
   gatekeeperOnDuty: boolean;
@@ -17,6 +17,7 @@ export default function GateDashboardHandoffNative({ stationId, current, gatekee
   pendingWatch: boolean;
   onWebAction: (action: "assume" | "recover") => void;
   onChanged: () => void;
+  onClose?: () => void;
 }) {
   const { user } = useAuth();
   const cache = useQueryClient();
@@ -72,5 +73,6 @@ export default function GateDashboardHandoffNative({ stationId, current, gatekee
     onAssumeReviewed={() => onWebAction("assume")}
     pendingWatch={pendingWatch}
     onRecoverWatch={() => onWebAction("recover")}
+    onClose={onClose}
   />{!!error && <GateFormNotice message={error} />}</View>;
 }

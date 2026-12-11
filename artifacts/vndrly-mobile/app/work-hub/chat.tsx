@@ -1,3 +1,4 @@
+import WorkHubHomeSearch from "@/components/work-hub/WorkHubHomeSearch";
 import React, { useEffect, useState } from "react";
 import { pageSideInset } from "@/lib/screen-insets";
 import { router, useLocalSearchParams, type Href } from "expo-router";
@@ -6,7 +7,6 @@ import { useTranslation } from "react-i18next";
 import AskVPttButton from "@/components/AskVPttButton";
 import GateWebPage from "@/components/GateWebPage";
 import InPageHeader from "@/components/InPageHeader";
-import ProfileMiniCardButton from "@/components/ProfileMiniCardButton";
 import { useGateHeaderActions } from "@/components/gate/GateHeaderActions";
 import CommunicationsDrawer from "@/components/work-hub/CommunicationsDrawer";
 import CommunicationsPollsPanel from "@/components/work-hub/CommunicationsPollsPanel";
@@ -19,9 +19,9 @@ import NativeWorkHubCommunications from "@/components/work-hub/NativeWorkHubComm
 import { useColors } from "@/hooks/useColors";
 import { iosPageLayout } from "@/lib/ios-page-layout";
 
-type Section = "polls" | "channels" | "chat" | "connected" | "calls" | "notifications" | "meetings";
+type Section = "polls" | "channels" | "chat" | "connected" | "calls" | "notifications" | "meetings" | "attention";
 function inlineSection(view: unknown): Section | undefined {
-  if (view === "polls" || view === "channels" || view === "chat" || view === "connected" || view === "calls" || view === "notifications" || view === "meetings") return view;
+  if (view === "attention" || view === "polls" || view === "channels" || view === "chat" || view === "connected" || view === "calls" || view === "notifications" || view === "meetings") return view;
 }
 
 export default function CommunicationsPage() {
@@ -39,6 +39,8 @@ function CommunicationsOverview({ initialSection, initialChannel }: { initialSec
   const { primary } = useColors();
   const spanish = i18n.language.startsWith("es");
   const [search, setSearch] = useState("");
+  const [workHubSearch,setWorkHubSearch]=useState("");
+  const submitWorkHubSearch=()=>{const query=workHubSearch.trim();if(query.length>=2)router.push(`/work-hub/search?q=${encodeURIComponent(query)}`);};
   const [fullscreen, setFullscreen] = useState(false);
   const [section, setSection] = useState(initialSection);
   const [channel, setChannel] = useState(initialChannel);
@@ -79,14 +81,11 @@ function CommunicationsOverview({ initialSection, initialChannel }: { initialSec
       else if (router.canGoBack()) router.back();
       else router.replace("/work-hub");
     }} right={<View style={{ flexShrink: 0 }}><AskVPttButton logo testID="communications-askv" /></View>} />}
-    <NativeWorkHubCommunications onNavigate={open} overviewCounters search={search} fullscreen={fullscreen} conversationOnly={conversationOnly}
+    {!fullscreen && !conversationOnly && <WorkHubHomeSearch color={primary} label={spanish?"Buscar en Work Hub":"Search Work Hub"} submitLabel={spanish?"Enviar búsqueda":"Submit search"} value={workHubSearch} onChangeText={setWorkHubSearch} onSubmit={submitWorkHubSearch}/>}
+    <NativeWorkHubCommunications onNavigate={open} attentionOnly={section === "attention"} overviewCounters search={search} fullscreen={fullscreen} conversationOnly={conversationOnly}
       panel={section ? ({ channels, polls }) => section === "meetings" ? <CommunicationsMeetingsPanel/> : section === "connected" ? <CommunicationsEmailPanel accountId={accountId}/> : section === "calls" ? <WorkHubCalls embedded/> : section === "notifications" ? <View style={{flex:1,minHeight:0}}><NotificationsScreen embedded onBack={home}/></View> : section === "polls" ? <CommunicationsPollsPanel polls={polls} search={search} onSearch={setSearch} /> :
         <CommunicationsConversationsPanel section={section} channels={channels} selected={channel} onSelect={setChannel} search={search} fullscreen={fullscreen} layout={chatLayout} /> : undefined}
       controls={<CommunicationsDrawer open={open} onHome={home} fullscreen={fullscreen} onFullscreen={() => setFullscreen(value => !value)} search={search} onSearch={setSearch} />} />
-    {!fullscreen && !conversationOnly && <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>
-      <ProfileMiniCardButton borderColor={primary} inHeader onPress={() => open("/work-hub/chat?view=workspace")}>
-        {spanish ? "Abrir espacio de trabajo" : "Open workspace"}
-      </ProfileMiniCardButton>
-    </View>}
+
   </ScrollView>;
 }

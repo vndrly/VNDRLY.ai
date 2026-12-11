@@ -10,7 +10,7 @@ export function usePalette() {
   return {
     primary: "var(--brand-primary)",
     text: "hsl(var(--foreground))",
-    card: "hsl(var(--card))",
+    card: "#242426",
   };
 }
 export function Frame({
@@ -56,6 +56,7 @@ export function Paragraph({
   );
 }
 export function Field({
+  className,
   accessibilityLabel,
   placeholder,
   value,
@@ -65,6 +66,7 @@ export function Field({
   style,
   keyboardType,
 }: {
+  className?: string;
   accessibilityLabel?: string;
   placeholder?: string;
   value: string;
@@ -75,6 +77,7 @@ export function Field({
   keyboardType?: string;
 }) {
   const props = {
+    className,
     "aria-label": accessibilityLabel,
     placeholder,
     value,

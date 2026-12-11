@@ -31,8 +31,8 @@ it("opens guidance on the registered page and clears it when the page leaves", (
   fireEvent.click(screen.getByRole("button", { name: "Next Steps" }));
   expect(open).toHaveBeenCalledTimes(1);
   expect(open).toHaveBeenNthCalledWith(1);
-  fireEvent.click(screen.getByTestId("notification-bell"));
-  expect(notifications).toHaveBeenCalledOnce();
+  expect(screen.queryByTestId("notification-bell")).toBeNull();
+  expect(notifications).not.toHaveBeenCalled();
   screen.rerender(ui(false));
   expect(screen.queryByRole("button", { name: "Next Steps" })).toBeNull();
 });

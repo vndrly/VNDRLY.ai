@@ -9,7 +9,6 @@ import { ModalPressable as Pressable } from "@/components/ModalDraft";
 import { WorkspacePanel } from "@/components/work-hub/WorkspacePanel";
 import { useColors } from "@/hooks/useColors";
 import { useAskVSection } from "@/lib/askv-page-surface";
-import { useGateDashboardRow } from "./gate-dashboard-density";
 import { useRowPulse } from "./gate-dashboard-row-pulse";
 
 type Metric = "checkIns" | "checkOuts" | "pendingAdmission" | "exceptions";
@@ -25,14 +24,13 @@ const rows: { key: Metric; icon: Icon; recordType: string }[] = [
 
 function Summary({ icon, label, value, open, onPress, pulseKey }: { icon: Icon; label: string; value: string; open: boolean; onPress: () => void; pulseKey?: string }) {
   const { primary } = useColors();
-  const minHeight = useGateDashboardRow().minHeight;
   const background = useRowPulse(pulseKey, pulseKey ? value : undefined, primary);
   return <Animated.View style={{ backgroundColor: background }}>
-    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: open }} onPress={onPress} style={{ minHeight, borderTopWidth: 1, borderTopColor: "#3a3a3a", flexDirection: "row", alignItems: "center", gap: 11 }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: open }} onPress={onPress} style={{ height: 40, boxSizing: "border-box", borderTopWidth: 1, borderTopColor: "#3a3a3a", flexDirection: "row", alignItems: "center", gap: 11 }}>
       <Feather name={icon} size={19} color={primary} />
       <Text style={{ color: "#ececec", fontSize: 14, fontWeight: "600", flex: 1 }}>{label}</Text>
       <Text style={{ color: "#b3b3b3", fontSize: 12 }}>{value}</Text>
-      <Text style={{ color: "#a3a3a3", fontSize: 20, transform: open ? [{ rotate: "90deg" }] : undefined }}>›</Text>
+      <Feather name={open ? "chevron-down" : "chevron-right"} size={16} color="#aaa" />
     </Pressable>
   </Animated.View>;
 }
@@ -123,14 +121,14 @@ export default function GateDashboardActivityCard({ snapshot, historyBaseHref, a
       {open && <View style={{ paddingLeft: 30, paddingBottom: 12, gap: 8 }}>
         {!!matching.length && <ScrollView nestedScrollEnabled style={{ maxHeight: 320 }}>
           {matching.map(({ record, detail, key: recordKey, description }) => {
-            return <Pressable key={recordKey} accessibilityRole="link" accessibilityHint={detail ?? description} onPress={() => openLog(recordType, record)} style={{ paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: "#3a3a3a" }}>
+            return <Pressable key={recordKey} accessibilityRole="link" accessibilityHint={detail ?? description} onPress={() => openLog(recordType, record)} style={{ height: 40, boxSizing: "border-box", paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: "#3a3a3a" }}>
               <Text numberOfLines={1} style={{ color: "#ececec", fontSize: 13, fontWeight: "700" }}>{record.name || record.id}</Text>
               <Text numberOfLines={1} style={{ color: "#b3b3b3", fontSize: 11 }}>{description}</Text>
             </Pressable>;
           })}
         </ScrollView>}
         {!matching.length && !snapshot && !!unavailable && <GateFormNotice message={unavailable} />}
-        {showAllLogLink && <Pressable accessibilityRole="link" onPress={() => openLog(recordType)} style={{ borderTopWidth: 1, borderTopColor: "#3a3a3a", paddingVertical: 10 }}><Text style={{ color: "#b3b3b3", fontSize: 13, fontWeight: "600" }}>{c("Open Gate Log", "Abrir registro de acceso")}</Text></Pressable>}
+        {showAllLogLink && <Pressable accessibilityRole="link" onPress={() => openLog(recordType)} style={{ height: 40, boxSizing: "border-box", borderTopWidth: 1, borderTopColor: "#3a3a3a", paddingVertical: 10 }}><Text style={{ color: "#b3b3b3", fontSize: 13, fontWeight: "600" }}>{c("Open Gate Log", "Abrir registro de acceso")}</Text></Pressable>}
       </View>}
     </View>;
   })}{gateControls && <>

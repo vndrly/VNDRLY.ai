@@ -1,15 +1,12 @@
 /** First App Store release: one Gate workspace on iPhone and iPad. */
 import { certificationProgramById } from '@workspace/api-zod/certification-program-links';
 export const GATE_ONLY_RELEASE = true;
-export const GATE_HOME = "/(tabs)/change-over";
+export const GATE_HOME = "/(tabs)/site-security";
 const pages = new Set([
   "employees",
-  "change-over",
   "gate",
-  "gate-map",
-  "gate-history",
+  "site-security",
   "handoff",
-  "shift-notes",
   "profile",
   "askv",
   "gate-notifications",
@@ -70,6 +67,7 @@ const hubPages = new Set([
   "safety",
   "safety-response",
   "search",
+  "site-security",
   "search-item",
   "record",
   "notification",
@@ -78,6 +76,8 @@ const hubPages = new Set([
   "payroll-documents",
   "form",
   "campaign",
+  "certifications",
+  "my-assignments",
   "checklist",
   "assignment",
 ]);

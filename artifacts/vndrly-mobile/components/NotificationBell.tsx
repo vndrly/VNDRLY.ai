@@ -2,7 +2,7 @@ import { ModalPressable as Pressable } from "@/components/ModalDraft";
 import { Feather } from "@expo/vector-icons";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { Platform, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { useBrand } from "@/hooks/use-brand";
 
 type Props = {
@@ -16,6 +16,8 @@ type Props = {
 export default function NotificationBell({ count, onPress, style, testID = "notification-bell" }: Props) {
   const { t } = useTranslation();
   const brand = useBrand();
+  // All placements in the mobile app are headers; iOS uses the section switcher.
+  if (Platform.OS === 'ios' || Platform.OS === 'web') return null;
   const unread = Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0;
   const value = unread > 0 ? t("home.unreadNotifications", { count: unread }) : t("home.noUnreadNotifications");
   return (

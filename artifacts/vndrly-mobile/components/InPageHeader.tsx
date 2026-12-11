@@ -12,6 +12,7 @@ import { SCREEN_TITLE_TEXT } from "@/lib/pill-doctrine";
 
 type Props = {
   title: string;
+  titleVisual?: React.ReactNode;
   titleTestID?: string;
   /** Optional right-side slot — e.g. FreshnessPill + refresh icon. */
   right?: React.ReactNode;
@@ -38,6 +39,7 @@ type Props = {
  */
 export default function InPageHeader({
   title,
+  titleVisual,
   titleTestID,
   right,
   onBack,
@@ -84,6 +86,7 @@ export default function InPageHeader({
           testID="in-page-header-back"
         />
       )}
+      {titleVisual ?? (
       <Text
         numberOfLines={1}
         style={{
@@ -97,6 +100,7 @@ export default function InPageHeader({
       >
         {title}
       </Text>
+      )}
       {right ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           {right}

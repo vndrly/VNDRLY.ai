@@ -184,9 +184,9 @@ describe("AdaptiveNavigationShell", () => {
     expect(screen.queryByTestId("sidebar-footer")).toBeNull();
     expect(screen.queryByTestId("sidebar-notifications")).toBeNull();
     expect(screen.queryByTestId("gate-embedded-page")).toBeNull();
-    fireEvent.click(screen.getByTestId("notification-bell"));
+    expect(screen.queryByTestId("notification-bell")).toBeNull();
     fireEvent.click(screen.getByTestId("nav-sign-out"));
-    expect(onOpenNotifications).toHaveBeenCalledOnce();
+    expect(onOpenNotifications).not.toHaveBeenCalled();
     expect(onSignOut).toHaveBeenCalledTimes(1);
   });
 
@@ -215,3 +215,37 @@ describe("AdaptiveNavigationShell", () => {
   });
 });
 
+
+it("places the section dropdown inside navigation pane and outside page content",()=>{
+ const view=render(<AdaptiveNavigationShell activeKey="gate" bottomInset={0} gateVoiceActive={false} items={items} onActivate={()=>{}} onSignOut={()=>{}} width={1024} headerSwitcher={<Text testID="test-dropdown">Section dropdown</Text>}><Text testID="page-content">Page</Text></AdaptiveNavigationShell>);
+ const dropdown=view.getByTestId('test-dropdown');
+ expect(view.getByTestId('adaptive-sidebar').contains(dropdown)).toBe(true);
+ expect(view.getByTestId('navigation-pane-header').contains(dropdown)).toBe(true);
+ expect(view.getByTestId('adaptive-navigation-content').contains(dropdown)).toBe(false);
+});
+
+
+it.each([false,true])('renders every supplied portal entry without replacing or mixing the list (Work Hub=%s)', inlineProfile=>{
+ const portalItems:AppNavigationItem[]=inlineProfile ? [
+  {key:'work-hub',href:'/work-hub',label:'Work Hub Dashboard',icon:'briefcase',kind:'standard'},
+  {key:'profile',href:'/work-hub/profile',label:'Profile',icon:'user',kind:'standard'},
+  {key:'calendar',href:'/work-hub/calendar',label:'Calendar',icon:'calendar',kind:'standard'},
+  {key:'chat',href:'/work-hub/chat',label:'Communications',icon:'message-square',kind:'standard'},
+  {key:'managedCrews',href:'/work-hub/managed-crews',label:'Tasks & Crews',icon:'users',kind:'standard'},
+  {key:'assets',href:'/work-hub/assets',label:'Inventory',icon:'package',kind:'standard'},
+  {key:'files',href:'/work-hub/files',label:'File Library',icon:'folder',kind:'standard'},
+  {key:'askv',href:'/work-hub/askv',label:'AskV',icon:'zap',kind:'standard'},
+  {key:'search',href:'/work-hub/search',label:'Search',icon:'search',kind:'standard'},
+ ] : [
+  {key:'vendor-dashboard',href:'/vendor-dashboard',label:'Vendor Dashboard',icon:'settings',kind:'standard'},
+  {key:'reports',href:'/vendor-admin?section=reports',label:'Reports',icon:'book-open',kind:'standard'},
+  {key:'additional-authorized-page',href:'/authorized-page',label:'Additional authorized page',icon:'list',kind:'standard'},
+ ];
+ const onActivate=vi.fn();
+ const view=render(<AdaptiveNavigationShell inlineProfile={inlineProfile} activeKey={portalItems[0].key} bottomInset={0} gateVoiceActive={false} items={portalItems} onActivate={onActivate} onSignOut={()=>{}} width={1024}><Text>Page</Text></AdaptiveNavigationShell>);
+ const sidebar=view.getByTestId('adaptive-sidebar');
+ const actual=Array.from(sidebar.querySelectorAll('[data-testid^="nav-"]')).map(node=>node.getAttribute('data-testid')).filter(id=>id!=='nav-sign-out');
+ expect(actual).toEqual(portalItems.map(item=>'nav-'+item.key));
+ fireEvent.click(view.getByTestId('nav-'+portalItems.at(-1)!.key));
+ expect(onActivate).toHaveBeenCalledWith(portalItems.at(-1));
+});

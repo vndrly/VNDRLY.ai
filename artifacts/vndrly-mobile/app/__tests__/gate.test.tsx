@@ -325,7 +325,7 @@ import {
 } from "@testing-library/react";
 import { Alert } from "react-native";
 
-import GateTab, { NativeGatekeeperScreen as GatekeeperScreen } from "../(tabs)/gate";
+import GateTab, { NativeGatekeeperScreen as GatekeeperScreen } from "../(tabs)/site-security";
 import type { SiteContext } from "@/lib/guest";
 import { requestGateVoiceEntry } from "@/lib/gate-voice-launch";
 import { apiFetch } from "@/lib/api";
@@ -649,17 +649,20 @@ describe("GatekeeperScreen", () => {
     expect(routerState.back).toHaveBeenCalledTimes(1);
   });
 
-  it("puts PTT and Reset in the iPhone header and retains typed submission below the form", async () => {
+  it("keeps PTT in the iPhone header and puts Reset beside Check in", async () => {
     renderScreen();
     await findFirstByTestId("gate-first-name");
 
     const submitButtons = screen.getAllByTestId("check-in-btn");
     expect(submitButtons).toHaveLength(1);
     const header = firstByTestId("gate-entry-header");
+    const reset = firstByTestId("gate-reset-entry");
     expect(header.contains(submitButtons[0])).toBe(false);
     expect(header.contains(firstByTestId("gate-entry-ptt"))).toBe(true);
-    expect(header.contains(firstByTestId("gate-reset-entry"))).toBe(true);
-    expect(header.textContent).toContain("Gate entry");
+    expect(header.contains(reset)).toBe(false);
+    expect(reset.textContent).toBe("Reset");
+    expect(reset.parentElement).toBe(submitButtons[0].parentElement);
+    expect(header.textContent).toContain("Check-ins");
     expect(submitButtons[0].textContent).toBe("Check in");
     expect(header.textContent).not.toContain("Start Check-in");
   });
@@ -711,7 +714,8 @@ describe("GatekeeperScreen", () => {
     tap(firstByTestId("gate-card-switch-entry"));
     await waitFor(() => expect(firstByTestId("gate-log-tab-active").textContent).toContain("1"));
     tap(firstByTestId("gate-log-search-toggle"));
-    fireEvent.change(await screen.findByTestId("gate-log-search"), { target: { value: "Nobody matches" } });
+    expect(await screen.findByTestId("gate-history-embedded")).toBeTruthy();
+    expect(screen.queryByTestId("gate-log-search")).toBeNull();
     expect(firstByTestId("gate-log-tab-active").textContent).toContain("1");
   });
 
@@ -1704,12 +1708,10 @@ describe("V on the native iPhone Gate tab", () => {
     expect(screen.getByTestId("gate-fullscreen-askv").querySelector('[data-testid="gate-header-askv"]')).toBeTruthy();
     tap(firstByTestId("gate-card-switch-entry"));
     tap(firstByTestId("gate-log-search-toggle"));
-    const search = await screen.findByTestId("gate-log-search") as HTMLInputElement;
-    fireEvent.change(search, { target: { value: "Partial name" } });
-    tap(firstByTestId("gate-log-search-toggle"));
+    expect(await screen.findByTestId("gate-history-embedded")).toBeTruthy();
     expect(screen.queryByTestId("gate-log-search")).toBeNull();
     tap(firstByTestId("gate-log-search-toggle"));
-    expect((await screen.findByTestId("gate-log-search") as HTMLInputElement).value).toBe("Partial name");
+    expect(screen.queryByTestId("gate-history-embedded")).toBeNull();
     const log = firstByTestId("gate-log-card");
     expect(firstByTestId("gate-log-tab-active")).toBeTruthy();
     expect(firstByTestId("gate-log-tab-departures")).toBeTruthy();

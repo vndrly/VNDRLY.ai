@@ -1,5 +1,5 @@
 /** Existing embedded routes and their Expo Router counterparts. */
-export type EmbeddedPagePath = "/" | "/gate" | "/gate/change-over" | "/gate/map" | "/gate/history" | "/gate/shift-notes" | "/gate/header" | "/personal-agreements" | "/admin/billing-payroll" | "/admin/import-export" | "/mapping" | `/tickets/${number}` | "/work-hub" | `/work-hub/${string}` | `/field-employees/${number}`;
+export type EmbeddedPagePath = "/admin/billing" | "/admin/payroll" | "/reports" | `/analytics/vendor/${number}` | "/" | "/gate" | "/gate/change-over" | "/gate/map" | "/gate/history" | "/gate/shift-notes" | "/gate/header" | "/personal-agreements" | "/admin/billing-payroll" | "/admin/import-export" | "/mapping" | `/tickets/${number}` | "/work-hub" | `/work-hub/${string}` | `/field-employees/${number}`;
 
 export function embeddedPageRoute(href: unknown): string | null {
   if (typeof href !== "string" || !href.startsWith("/") || href.startsWith("//") || href.includes("\\")) return null;

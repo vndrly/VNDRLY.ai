@@ -84,7 +84,7 @@ describe("AskV native client capabilities", () => {
     for (const [screen, route] of [
       ["gate-map", "/(tabs)/gate-map"],
       ["gate", "/(tabs)/gate"],
-      ["gate-dashboard", "/(tabs)/change-over"],
+      ["gate-dashboard", "/(tabs)/site-security"],
       ["work-hub-calendar", "/work-hub/calendar"],
     ]) {
       const emitted = JSON.parse(
@@ -104,7 +104,7 @@ describe("AskV native client capabilities", () => {
   it("keeps the exact resolved gate when opening the native dashboard or map", async () => {
     const stationId = "e00cb909-a716-4a65-9375-dd84f337bf6b";
     for (const [screen, route] of [
-      ["gate-dashboard", "/(tabs)/change-over"],
+      ["gate-dashboard", "/(tabs)/site-security"],
       ["gate-map", "/(tabs)/gate-map"],
     ]) {
       const emitted = JSON.parse(

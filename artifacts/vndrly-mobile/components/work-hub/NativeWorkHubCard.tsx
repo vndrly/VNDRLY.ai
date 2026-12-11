@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Image, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { SvgXml } from "react-native-svg";
 import type { CardLayer, ProjectedWorkHubCard, WorkHubCardSlot } from "@/lib/work-hub-card-view";
-import DismissibleModal from "@/components/DismissibleModal";
+import SelectionPopup from "@/components/SelectionPopup";
 import SphereBackButton from "@/components/SphereBackButton";
 import { useColors } from "@/hooks/useColors";
 
@@ -78,19 +78,15 @@ function ProjectedField({ layer, onChange }: { layer: Extract<CardLayer, { kind:
       <Text numberOfLines={1} style={{ color: "#ececec", fontSize: 14, flexShrink: 1 }}>{selected?.label}</Text>
       <Text style={{ color: primary }}>⌄</Text>
     </Pressable>
-    {open && <DismissibleModal visible transparent dismissLabel="close" onRequestClose={close}>
-      <View style={{ flex: 1, justifyContent: "center", padding: 16 }}>
-        <View style={{ maxHeight: "75%", backgroundColor: "#242426", borderWidth: 2, borderColor: primary, borderRadius: 12, padding: 12 }}>
-          <Text accessibilityRole="header" style={{ color: "#ececec", fontSize: 17, fontWeight: "700" }}>{layer.label}</Text>
+    {open && <SelectionPopup visible label={layer.label} onClose={close}>
           <ScrollView keyboardShouldPersistTaps="handled">
             {layer.options.map(option => <Pressable key={option.value} accessibilityRole="button"
               accessibilityState={{ selected: option.value === layer.value, disabled: option.disabled }} disabled={option.disabled}
-              onPress={() => { onChange(option.value); close(); }} style={{ minHeight: 40, justifyContent: "center", borderTopWidth: 1, borderTopColor: "#3a3a3a" }}>
+              onPress={() => { onChange(option.value); close(); }} style={{ minHeight: 32, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10 }}>
+              <Text accessibilityElementsHidden style={{color:option.value===layer.value?primary:"transparent"}}>✓</Text>
               <Text style={{ color: option.value === layer.value ? primary : "#ececec", fontSize: 14 }}>{option.label}</Text>
             </Pressable>)}
           </ScrollView>
-        </View>
-      </View>
-    </DismissibleModal>}
+    </SelectionPopup>}
   </>;
 }

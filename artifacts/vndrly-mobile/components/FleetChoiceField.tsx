@@ -1,5 +1,7 @@
 import { ModalTextInput as TextInput } from "@/components/ModalDraft";
-import DismissibleModal from "@/components/DismissibleModal";
+import SelectionPopup from "./SelectionPopup";
+import { ModalPressable as Pressable } from "./ModalDraft";
+import { Feather } from "@expo/vector-icons";
 import React, { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import TogglePillButton from "./TogglePillButton";
@@ -35,29 +37,7 @@ export default function FleetChoiceField({
       >
         {options.find((item) => item.id === value)?.label ?? placeholder} ▾
       </TogglePillButton>
-      <DismissibleModal visible={open} transparent onRequestClose={() => setOpen(false)}>
-        <View
-          style={{
-            flex: 1,
-            justifyContent: "center",
-            padding: 20,
-            backgroundColor: colors.background,
-          }}
-        >
-          <View
-            style={{
-              borderWidth: 2,
-              borderColor: colors.primary,
-              borderRadius: 12,
-              padding: 16,
-              gap: 12,
-              backgroundColor: colors.card,
-              maxHeight: "90%",
-            }}
-          >
-            <Text style={{ color: colors.text, fontWeight: "700" }}>
-              {label}
-            </Text>
+      <SelectionPopup visible={open} label={label} onClose={() => setOpen(false)}>
             <TextInput
               accessibilityLabel={`Search ${label}`}
               placeholder="Search"
@@ -71,13 +51,16 @@ export default function FleetChoiceField({
                 padding: 12,
               }}
             />
-            <ScrollView contentContainerStyle={{ gap: 10 }}>
+            <ScrollView keyboardShouldPersistTaps="handled">
               {options
                 .filter((item) =>
                   item.label.toLowerCase().includes(search.toLowerCase()),
                 )
                 .map((item) => (
-                  <TogglePillButton
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{selected:item.id===value}}
+                    style={{minHeight:32,flexDirection:"row",alignItems:"center",gap:8,paddingHorizontal:10}}
                     key={item.id}
                     accessibilityLabel={item.label}
                     onPress={() => {
@@ -85,16 +68,12 @@ export default function FleetChoiceField({
                       setOpen(false);
                     }}
                   >
-                    {item.label}
-                  </TogglePillButton>
+                    <Feather name="check" size={14} color={item.id===value?colors.primary:"transparent"}/>
+                    <Text style={{color:item.id===value?colors.primary:colors.foreground}}>{item.label}</Text>
+                  </Pressable>
                 ))}
             </ScrollView>
-            <TogglePillButton onPress={() => setOpen(false)}>
-              Cancel
-            </TogglePillButton>
-          </View>
-        </View>
-      </DismissibleModal>
+      </SelectionPopup>
     </View>
   );
 }

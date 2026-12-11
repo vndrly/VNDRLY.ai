@@ -168,7 +168,7 @@ export function registerAskVControlAliases(
 const screens: Record<string, string> = {
   "field-employees": "/employees",
   "gate-map": "/(tabs)/gate-map",
-  "gate-dashboard": "/(tabs)/change-over",
+  "gate-dashboard": "/(tabs)/site-security",
   "gate-log": "/(tabs)/gate-history",
   fleet: "/(tabs)/fleet",
   "fleet-log": "/(tabs)/fleet-log",

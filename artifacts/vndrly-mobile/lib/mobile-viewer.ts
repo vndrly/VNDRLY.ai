@@ -38,9 +38,6 @@ export function isGatekeeperUser(
 export const GATEKEEPER_TAB_KEYS = [
   "askv",
   "gate",
-  "gate-history",
-  "change-over",
-  "shift-notes",
   "gate-notifications",
   "gate-notification-preferences",
   "profile",

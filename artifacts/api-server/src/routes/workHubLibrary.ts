@@ -1,4 +1,5 @@
 import { Router, type Request, type Response } from "express";
+import {resumeLibraryCourse} from '../work-hub/library-resume';
 import {vndrlyUCatalog} from '../data/vndrly-u-catalog';
 import {updateCatalogCredential,readCatalogInstruction,updateCatalogInstruction,assignCatalogTraining,catalogTrainingState,readCatalogExam,updateCatalogExam,requestCatalogTraining,catalogTrainingRequests,reviewCatalogTrainingRequest} from '../work-hub/catalog-training';
 import { z } from "zod/v4";
@@ -119,6 +120,7 @@ router.get(
   "/work-hub/library/to-complete",
   handle((_r, a) => employeeChecklist(a)),
 );
+router.get('/work-hub/library/resume-course',handle((_r,a)=>resumeLibraryCourse(a)));
 router.post(
   "/work-hub/library/entry",
   handle((_r, a) => ensureOnboarding(a)),

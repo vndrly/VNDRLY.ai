@@ -20,10 +20,10 @@ export default function WorkHubMiniCardButton({ children, compactOnTablet, onPre
     onPress={onPress}
     testID={testID}
     style={({ pressed }) => [
-      { minHeight: 44, minWidth: 44, borderWidth: 1, borderColor: primary, borderRadius: 8, backgroundColor: pressed || solid ? "#353539" : "#2b2b2f", paddingVertical: 7, paddingHorizontal: 10, alignItems: "center" as const, justifyContent: "center" as const, opacity: isDisabled && !inactive ? 0.5 : 1 },
+      { height: 40, minWidth: 44, borderWidth: 1, borderColor: primary, borderRadius: 8, backgroundColor: pressed || solid ? "#353539" : "#2b2b2f", paddingVertical: 7, paddingHorizontal: 10, alignItems: "center" as const, justifyContent: "center" as const, opacity: isDisabled && !inactive ? 0.5 : 1 },
       style,
       compactOnTablet && width >= 768 ? { alignSelf: "flex-start" as const, flexGrow: 0, flexBasis: "auto" as const, minWidth: 160, maxWidth: 320 } : null,
-      { borderRadius: 8 },
+      { borderRadius: 8, maxHeight: 40 },
     ]}
   >
     {loading ? <ActivityIndicator size="small" color="#ececec" /> : plainLabel !== undefined ? <Text style={[{ color: "#ececec", fontSize: 12, fontWeight: "600" }, textStyle]}>{plainLabel}</Text> : <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 }}>{children}</View>}

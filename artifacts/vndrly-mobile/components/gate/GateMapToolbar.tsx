@@ -1,8 +1,9 @@
+import {thinDarkScrollbar} from "@/lib/scrollbar";
 import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import { BlurView } from "expo-blur";
 import { router } from "expo-router";
 import React, { useState } from "react";
-import { Platform, ScrollView, Switch, Text, View, useWindowDimensions } from "react-native";
+import { ScrollView, Switch, Text, View, useWindowDimensions } from "react-native";
 import type { EquipmentItem } from "@workspace/api-zod";
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
 import { equipmentActivities, equipmentLabel, equipmentTypes } from "@/lib/equipment";
@@ -225,7 +226,7 @@ export default function GateMapToolbar(p: {
 }
 
 /** The panels' scrollbar: thin and dark like the website's, instead of the browser's wide light default. */
-export const thinDarkScrollbar = (Platform.OS === "web" ? { scrollbarWidth: "thin", scrollbarColor: "#4b4f54 transparent" } : {}) as object;
+export {thinDarkScrollbar} from "@/lib/scrollbar";
 const shadow = { textShadowColor: "rgba(0,0,0,.75)", textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } };
 const empty = { marginVertical: 4, marginHorizontal: 12, fontSize: 11, color: "#b3b3b3" } as const;
 

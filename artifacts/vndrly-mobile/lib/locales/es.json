@@ -3803,6 +3803,14 @@
     "calls": "Llamadas"
   },
   "workHubLibrary": {
+    "continueCourse": "Continuar curso",
+    "noResumableCourse": "No hay un curso en progreso para continuar",
+    "assignmentProgress": "Progreso: {{percent}}%",
+    "assignmentMine": "Mías",
+    "assignmentCompany": "Todas",
+    "managedTraining": "Biblioteca de capacitación administrada por VNDRLY",
+    "allTraining": "Todos",
+    "myServices": "Mis servicios",
     "chooseAudience": "Elige contenido y al menos una persona o grupo.",
     "unavailable": "La biblioteca no está disponible. Inténtalo de nuevo.",
     "unconfirmed": "No se pudo verificar la asignación. Reintenta la solicitud original.",

@@ -2,8 +2,9 @@ import React from 'react';
 import {render,screen,fireEvent} from '@testing-library/react';
 import {it,expect,vi} from 'vitest';
 const calls=vi.hoisted(()=>[] as string[]);
-vi.mock('./use-library',()=>({useLibrary:(path:string)=>{calls.push(path);return {loading:false,error:'',data:path.endsWith('/training/state')?{programs:[{id:'VUC003',complete:false},{id:'VUC004',complete:true,awardedAt:'2026-01-01',expiresAt:'2027-01-01',certNumber:'CERT-004'}]}:path.endsWith('/instruction')?{available:false,assigned:false}:path.includes('/to-complete')?{items:[]}:path.includes('/courses/')?{title:'Course',lessons:[{id:'L1',title:'Lesson',body:'Original lesson instruction'}]}:{programs:[{id:'VUC003',title:'Hydrogen Sulfide Safety',equivalentCertification:'H2S qualification',courseIds:['VUC003-C01']},{id:'VUC004',title:'Other certification',equivalentCertification:null,courseIds:['VUC003-C01']}],courses:[{id:'VUC003-C01',title:'Course'},{id:'VUC003-C01',title:'Course'}]}}}}));
-import VndrlyUCatalog, {CatalogCoursePage, certificationValidity} from './vndrly-u-catalog';
+const progressRecords=vi.hoisted(()=>({courses:undefined as {id:string;percent?:number;completedAt?:string|null}[]|undefined}));
+vi.mock('./use-library',()=>({useLibrary:(path:string)=>{calls.push(path);return {loading:false,error:'',data:path.endsWith('/training/state')?{courses:progressRecords.courses,programs:[{id:'VUC003',complete:false},{id:'VUC004',complete:true,awardedAt:'2026-01-01',expiresAt:'2027-01-01',certNumber:'CERT-004'}]}:path.endsWith('/instruction')?{available:false,assigned:false}:path.includes('/to-complete')?{items:[]}:path.includes('/courses/')?{title:'Course',lessons:[{id:'L1',title:'Lesson',body:'Original lesson instruction'}]}:{programs:[{id:'VUC003',title:'Hydrogen Sulfide Safety',equivalentCertification:'H2S qualification',courseIds:['VUC003-C01']},{id:'VUC004',title:'Other certification',equivalentCertification:null,courseIds:['VUC003-C01']}],courses:[{id:'VUC003-C01',title:'Course'},{id:'VUC003-C01',title:'Course'}]}}}}));
+import VndrlyUCatalog, {CatalogCoursePage, CatalogCourseRow, certificationValidity} from './vndrly-u-catalog';
 it('reads the shared catalog and material without any company-library lookup',()=>{
  const view=render(<VndrlyUCatalog kind="programs"/>);
  expect(screen.getByText('Equivalent certification: H2S qualification')).toBeTruthy();
@@ -87,4 +88,29 @@ it('offers Renew only for expiring or expired completed certifications',()=>{
   view.rerender(<VndrlyUCatalog kind="programs" mine/>);
   expect(screen.queryByRole('button',{name:'Renew'})).toBeNull();
  } finally {vi.useRealTimers();}
+});
+
+it('renders accurate 0, partial and complete percentages beside course titles',()=>{
+ progressRecords.courses=[{id:'VUC003-C01',percent:0}];
+ const view=render(<CatalogCourseRow id="VUC003-C01" title="Percentage course"/>);
+ expect(screen.getByText('0%').parentElement).toBe(screen.getByRole('heading',{name:'Percentage course'}).parentElement);
+ progressRecords.courses=[{id:'VUC003-C01',percent:43}];
+ view.rerender(<CatalogCourseRow id="VUC003-C01" title="Percentage course"/>);
+ expect(screen.getByText('43%')).toBeTruthy();
+ progressRecords.courses=[{id:'VUC003-C01',percent:100,completedAt:'2026-12-11T15:00:00Z'}];
+ view.rerender(<CatalogCourseRow id="VUC003-C01" title="Percentage course"/>);
+ expect(screen.getByText('100%')).toBeTruthy();
+ progressRecords.courses=undefined;
+ view.rerender(<CatalogCourseRow id="VUC003-C01" title="Percentage course"/>);
+ expect(screen.queryByText('0%')).toBeNull();expect(screen.queryByText('100%')).toBeNull();
+});
+
+it('places the dynamic action in the certification heading and bounds the full list',()=>{
+ const view=render(<VndrlyUCatalog kind="programs"/>);
+ const link=screen.getByRole('link',{name:'Hydrogen Sulfide Safety'});
+ const heading=link.closest('h3')!.parentElement!;
+ expect(heading.querySelector('[data-certification-action] button')?.textContent).toBe('Start');
+ const list=screen.getByRole('region',{name:'Certification list'});
+ expect(list.style.maxHeight).toBe('calc(2148px)');
+ expect(view.container.querySelectorAll('[data-certification-card]')).toHaveLength(2);
 });

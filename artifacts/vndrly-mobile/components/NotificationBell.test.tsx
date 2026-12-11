@@ -1,14 +1,22 @@
 import React from "react";
 import { cleanup, fireEvent, render } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {Platform} from 'react-native';
 import NotificationBell from "./NotificationBell";
 
 vi.mock("@expo/vector-icons", () => ({ Feather: ({ size, testID }: any) => <span data-testid={testID} data-size={size} /> }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string, args?: any) => key === "nav.notifications" ? "Notifications" : key === "home.unreadNotifications" ? `${args.count} unread notifications` : "No unread notifications" }) }));
 vi.mock("@/hooks/use-brand", () => ({ useBrand: () => ({ primary: "#00a8b8" }) }));
-afterEach(cleanup);
+const originalPlatform=Platform.OS;
+beforeEach(()=>{Object.defineProperty(Platform,'OS',{value:'android',configurable:true,writable:true});});
+afterEach(()=>{cleanup();Object.defineProperty(Platform,'OS',{value:originalPlatform,configurable:true,writable:true});});
 
 describe("NotificationBell", () => {
+  it.each(['ios','web'])('removes the header bell on %s without changing notification state',platform=>{
+    Object.defineProperty(Platform,'OS',{value:platform,configurable:true,writable:true});
+    const press=vi.fn();const view=render(<NotificationBell count={4} onPress={press}/>);
+    expect(view.queryByTestId('notification-bell')).toBeNull();expect(press).not.toHaveBeenCalled();
+  });
   it("offers one accessible 44-point action around a 27-point icon", () => {
     const onPress = vi.fn();
     const screen = render(<NotificationBell count={127} onPress={onPress} />);

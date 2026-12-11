@@ -1,5 +1,6 @@
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
-import DismissibleModal from "@/components/DismissibleModal";
+import SelectionPopup from "./SelectionPopup";
+import { Feather } from "@expo/vector-icons";
 import React, { useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
@@ -57,20 +58,7 @@ export default function GateSelectField({
         </Text>
       </Pressable>
       {open ? (
-        <DismissibleModal contentHasCloseControl transparent animationType="slide" onRequestClose={() => setOpen(false)} visible>
-          <View style={styles.backdrop}>
-            <View
-              role="dialog"
-              aria-label={label}
-              accessibilityViewIsModal
-              style={[styles.dialog, { backgroundColor: colors.card, borderColor: colors.primary }]}
-            >
-              <View style={styles.dialogHeader}>
-                <Text style={[styles.title, { color: colors.foreground }]}>{label}</Text>
-                <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => setOpen(false)} style={styles.closeButton}>
-                  <Text style={[styles.closeText, { color: colors.primary }]}>×</Text>
-                </Pressable>
-              </View>
+        <SelectionPopup visible label={label} onClose={() => setOpen(false)}>
               <ScrollView keyboardShouldPersistTaps="handled">
                 {options.map((option) => {
                   const chosen = option.value === value;
@@ -94,6 +82,7 @@ export default function GateSelectField({
                         },
                       ]}
                     >
+                      <Feather name="check" size={14} color={chosen ? colors.primary : "transparent"} />
                       <Text style={[styles.optionText, { color: chosen ? colors.primary : colors.foreground }]}>
                         {option.label}
                       </Text>
@@ -101,9 +90,7 @@ export default function GateSelectField({
                   );
                 })}
               </ScrollView>
-            </View>
-          </View>
-        </DismissibleModal>
+        </SelectionPopup>
       ) : null}
     </View>
   );
@@ -121,12 +108,6 @@ const styles = StyleSheet.create({
   },
   triggerText: { flex: 1, fontFamily: "Inter_400Regular", fontSize: 14 },
   chevron: { fontSize: 18, marginLeft: 12 },
-  backdrop: { backgroundColor: "rgba(0, 0, 0, 0.55)", flex: 1, justifyContent: "flex-end" },
-  dialog: { borderTopLeftRadius: 18, borderTopRightRadius: 18, borderWidth: 1, maxHeight: "85%", padding: 18 },
-  dialogHeader: { alignItems: "center", flexDirection: "row", justifyContent: "space-between", marginBottom: 14 },
-  title: { fontFamily: "Inter_700Bold", fontSize: 20, flexShrink: 1 },
-  closeButton: { minHeight: 44, justifyContent: "center", paddingHorizontal: 6 },
-  closeText: { fontFamily: "Inter_600SemiBold", fontSize: 24 },
-  option: { borderBottomWidth: 1, minHeight: 44, justifyContent: "center", paddingHorizontal: 12 },
+  option: { minHeight: 32, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10 },
   optionText: { fontFamily: "Inter_400Regular", fontSize: 16 },
 });

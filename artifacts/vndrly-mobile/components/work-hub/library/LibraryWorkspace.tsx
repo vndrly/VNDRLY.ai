@@ -1,6 +1,7 @@
-import { ModalTextInput as TextInput } from "@/components/ModalDraft";
+import {thinDarkScrollbar} from "@/lib/scrollbar";
+import { ModalTextInput as TextInput, ModalPressable as Pressable } from "@/components/ModalDraft";
 import { NativeRepository } from "../NativeRepository";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { ScrollView, Text, View, Switch } from "react-native";
 import { router } from "expo-router";
 import { z } from "zod/v4";
@@ -10,6 +11,8 @@ import { useColors } from "@/hooks/useColors";
 import { useFormCampaigns } from "@/lib/use-form-campaigns";
 import LibraryMiniCardButton from "./LibraryMiniCardButton";
 import VndrlyUCatalog from './VndrlyUCatalog';
+import {subscribeLibraryTab} from '@/lib/library-tab-navigation';
+const resumeCourseSchema=z.object({course:z.object({title:z.string(),href:z.string(),lastWorkedAt:z.string()}).nullable()});
 const itemsSchema = z.object({
   items: z.array(
     z.object({
@@ -29,12 +32,14 @@ const checklistSchema = z.object({
       instanceId: z.uuid(),
       title: z.string(),
       kind: z.string(),
+      completionPercent: z.number().min(0).max(100).optional(),
       assignment: AssignmentMetadataSchema,
       href: z.string(),
     }),
   ),
 });
 const namedAssignmentSchema = z.object({
+  completionPercent: z.number().min(0).max(100).optional(),
   instanceId: z.uuid(),
   title: z.string(),
   name: z.string(),
@@ -64,16 +69,37 @@ const assignmentsSchema = z
 export default function LibraryWorkspace({
   canManage = false,
   quiet = false,
+  pageScroll = false,
+  selectedTab,
+  signedInName = "",
+  resumeRefreshKey = 0,
 }: {
   canManage?: boolean;
   quiet?: boolean;
+  pageScroll?: boolean;
+  selectedTab?: string;
+  signedInName?: string;
+  resumeRefreshKey?: number;
 }) {
   const { t } = useTranslation(),
     colors = useColors(),
     [tab, setTab] = useState(canManage ? "bundles" : "toComplete"),
     [search, setSearch] = useState(""),
-    [archived, setArchived] = useState(false);
+    [archived] = useState(false);
+  const [assignmentScope,setAssignmentScope] = useState<"mine"|"company">("mine");
+  const companyScope = canManage && assignmentScope === "company";
   const [myServices, setMyServices] = useState(false);
+  const [courseProgramId, setCourseProgramId] = useState<string>();
+  useEffect(() => subscribeLibraryTab(value => {
+    setTab(value);
+    setSearch("");
+  }), []);
+  useEffect(() => {
+    if (selectedTab && ["library", "training", "bundles", "augmented", "assignments", "toComplete"].includes(selectedTab)) {
+      setTab(selectedTab);
+      setSearch("");
+    }
+  }, [selectedTab]);
   const [mine,setMine]=useState(false);
   const [trainingNeededOpen, setTrainingNeededOpen] = useState(false);
   const list = useFormCampaigns(
@@ -84,12 +110,25 @@ export default function LibraryWorkspace({
     checklistSchema.parse(v),
   );
   const assignments = useFormCampaigns(
-    canManage
+    companyScope
       ? "/api/work-hub/library/assignments"
       : "/api/work-hub/library/to-complete",
     (v) =>
-      canManage ? assignmentsSchema.parse(v) : { items: [], anonymous: [] },
+      companyScope ? assignmentsSchema.parse(v) : { items: [], anonymous: [] },
   );
+  const resumeCourse = useFormCampaigns(
+    (tab === "assignments" ? "/api/work-hub/library/resume-course" : "/api/work-hub/library/to-complete"),
+    value => (tab === "assignments" ? resumeCourseSchema.parse(value) : {course:null}),
+  );
+  useEffect(()=>{if(resumeRefreshKey>0 && tab==='assignments')void resumeCourse.reload();},[resumeRefreshKey]);
+  const assignmentItems = companyScope
+    ? assignments.data?.items.map(item => ({...item,href:`/work-hub/assignment/${item.instanceId}`}))
+    : checklist.data?.items.map(item => ({instanceId:item.instanceId,title:item.title,name:signedInName,completionPercent:item.completionPercent,status:item.assignment.status,dueAt:item.assignment.dueAt,href:item.href}));
+  const libraryItemPercent=(itemId:string)=>{
+    if(!checklist.data)return undefined;
+    const assignment=checklist.data.items.find(item=>item.assignment.sourceItemId===itemId);
+    return assignment?assignment.completionPercent:0;
+  };
   const card = {
       backgroundColor: colors.card,
       borderWidth: 2,
@@ -103,22 +142,23 @@ export default function LibraryWorkspace({
     tab === "toComplete"
       ? checklist
       : tab === "assignments"
-        ? assignments
+        ? (companyScope ? assignments : checklist)
         : list;
   return (
-    <View style={{ flex: 1, minHeight: 0 }}>
-      <View style={{ ...card, flex: 1, minHeight: 0 }}>
-        <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
-        <View style={{ flex: 1, flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+    <View style={pageScroll ? undefined : { flex: 1, minHeight: 0 }}>
+      <View style={{ ...card, ...(pageScroll ? {} : { flex: 1, minHeight: 0 }) }}>
+        <View style={{ position: "relative", flexDirection: "row", alignItems: "flex-start" }}>
+        <View style={{ flex: 1, flexDirection: "row", flexWrap: "wrap", justifyContent: "center", paddingHorizontal:40, gap: 8 }}>
           {(canManage
             ? ["library", "training", "bundles", "augmented", "assignments"]
-            : ["toComplete", "bundles"]
+            : ["toComplete", "bundles", "assignments"]
           ).map((value) => (
             <LibraryMiniCardButton
               key={value}
               solid={tab === value}
               onPress={() => {
                 setTab(value);
+                setCourseProgramId(undefined);
                 setSearch("");
               }}
             >
@@ -130,8 +170,15 @@ export default function LibraryWorkspace({
             </LibraryMiniCardButton>
           ))}
         </View>
-        <LibraryMiniCardButton accessibilityLabel={t("workHubLibrary.refresh")} onPress={() => void relevant.reload()}>↻</LibraryMiniCardButton>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("workHubLibrary.refresh")} onPress={() => void relevant.reload()} style={{position:"absolute",right:0,top:0,width:40,height:40,alignItems:"center",justifyContent:"center",backgroundColor:"transparent",borderWidth:0}}><Text style={{color:colors.primary,fontSize:22}}>↻</Text></Pressable>
         </View>
+        {tab === "assignments" && <View testID="assignment-scope" style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8}}>
+          <LibraryMiniCardButton disabled={!resumeCourse.data?.course} accessibilityLabel={!resumeCourse.loading && !resumeCourse.data?.course ? t("workHubLibrary.noResumableCourse") : t("workHubLibrary.continueCourse")} onPress={()=>{if(resumeCourse.data?.course)router.push(resumeCourse.data.course.href as never);}}>{t("workHubLibrary.continueCourse")}</LibraryMiniCardButton>
+          <View style={{flexDirection:"row",marginLeft:"auto",gap:8}}>
+          <LibraryMiniCardButton solid={!companyScope} onPress={() => setAssignmentScope("mine")}>{t("workHubLibrary.assignmentMine")}</LibraryMiniCardButton>
+          {canManage && <LibraryMiniCardButton solid={companyScope} onPress={() => setAssignmentScope("company")}>{t("workHubLibrary.assignmentCompany")}</LibraryMiniCardButton>}
+          </View>
+        </View>}
         {tab !== "library" && <TextInput
           accessibilityLabel={t("workHubLibrary.searchContent")}
           placeholder={t("workHubLibrary.searchContent")}
@@ -141,24 +188,22 @@ export default function LibraryWorkspace({
             ...label,
             borderWidth: 1,
             borderColor: colors.primary,
-            borderRadius: 20,
-            padding: 12,
+            borderRadius: 999,
+            height: 36,
+            minHeight: 36,
+            paddingHorizontal: 12,
+            paddingVertical: 6,
+            fontSize: 14,
           }}
         />}
-        {tab === "training" && <View style={{ gap: 8 }}><Text style={label}>{t("workHubLibrary.managedTraining")}</Text><View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Text style={label}>{t("workHubLibrary.allTraining")}</Text><Switch accessibilityLabel={t("workHubLibrary.myServices")} value={myServices} onValueChange={setMyServices} /><Text style={label}>{t("workHubLibrary.myServices")}</Text></View></View>}
+        {tab === "training" && <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}><Text style={label}>{t("workHubLibrary.managedTraining")}</Text><View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginLeft: "auto" }}><Text style={label}>{t("workHubLibrary.allTraining")}</Text><Switch accessibilityLabel={t("workHubLibrary.myServices")} value={myServices} onValueChange={setMyServices} /><Text style={label}>{t("workHubLibrary.myServices")}</Text></View></View>}
         {canManage && (tab === "training" || tab === "bundles") && (
           <View style={{flexDirection:"row",flexWrap:"wrap",alignItems:"center",gap:8}}>
-            <LibraryMiniCardButton
-              solid={archived}
-              onPress={() => setArchived(!archived)}
-            >
-              {t("workHubLibrary.archived")}
-            </LibraryMiniCardButton>
             {tab === "bundles" && <LibraryMiniCardButton onPress={() => router.push("/work-hub/bundle/new" as never)}>{t("workHubLibrary.newBundle")}</LibraryMiniCardButton>}
             {tab === "bundles" && <View style={{marginLeft:"auto",flexDirection:"row",gap:8}}><LibraryMiniCardButton solid={mine} onPress={()=>setMine(true)}>Mine</LibraryMiniCardButton><LibraryMiniCardButton solid={!mine} onPress={()=>setMine(false)}>All</LibraryMiniCardButton></View>}
           </View>
         )}
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 12, paddingBottom: 16 }}>
+        <LibraryItems pageScroll={pageScroll}>
         {!quiet && !!relevant.error && (
           <Text accessibilityRole="alert" style={label}>{relevant.error}</Text>
         )}
@@ -168,6 +213,8 @@ export default function LibraryWorkspace({
             mine={tab === "bundles" && mine}
             kind={tab === "bundles" ? "programs" : "courses"}
             search={search}
+            courseProgramId={courseProgramId}
+            onOpenProgram={id => {setCourseProgramId(id);setTab("training");setSearch("");}}
           />
         )}
       {tab === "augmented" && <NativeRepository augmentationsOnly />}
@@ -177,7 +224,10 @@ export default function LibraryWorkspace({
           .filter((i) => i.title.toLowerCase().includes(search.toLowerCase()))
           .map((item) => (
             <View key={item.instanceId} style={card}>
-              <Text style={{ ...label, fontWeight: "700" }}>{item.title}</Text>
+              <View style={{flexDirection:"row",alignItems:"flex-start",justifyContent:"space-between",gap:12}}>
+              <Text style={{ ...label, flex:1, fontWeight: "700" }}>{item.title}</Text>
+              {typeof libraryItemPercent(item.itemId)==='number'&&<Text style={label}>{libraryItemPercent(item.itemId)}%</Text>}
+              </View>
               <Text style={label}>
                 {t(`workHubLibrary.status_${item.assignment.status}`)} ·{" "}
                 {new Date(item.assignment.dueAt).toLocaleString()}
@@ -226,15 +276,18 @@ export default function LibraryWorkspace({
             </View>
           ))}
       {tab === "assignments" &&
-        assignments.data?.items
-          .filter((i) =>
+        assignmentItems
+          ?.filter((i) =>
             `${i.title} ${i.name}`.toLowerCase().includes(search.toLowerCase()),
           )
           .map((item) => (
             <View key={item.instanceId} style={card}>
-              <Text style={{ ...label, fontWeight: "700" }}>
-                {item.title} · {item.name}
+              <View style={{flexDirection:"row",alignItems:"flex-start",justifyContent:"space-between",gap:12}}>
+              <Text style={{ ...label, flex:1, fontWeight: "700" }}>
+                {item.title}{item.name ? ` · ${item.name}` : ""}
               </Text>
+              {typeof item.completionPercent==='number' && <Text accessibilityLabel={t("workHubLibrary.assignmentProgress",{percent:item.completionPercent})} style={{...label,fontWeight:"600"}}>{item.completionPercent}%</Text>}
+              </View>
               <Text style={label}>
                 {t(`workHubLibrary.status_${item.status}`)} ·{" "}
                 {new Date(item.dueAt).toLocaleString()}
@@ -243,7 +296,7 @@ export default function LibraryWorkspace({
                 color="brand"
                 onPress={() =>
                   router.push(
-                    `/work-hub/assignment/${item.instanceId}` as never,
+                    item.href as never,
                   )
                 }
               >
@@ -251,7 +304,7 @@ export default function LibraryWorkspace({
               </LibraryMiniCardButton>
             </View>
           ))}
-      {tab === "assignments" &&
+      {tab === "assignments" && companyScope &&
         assignments.data?.anonymous.map((item) => (
           <View key={item.itemId} style={card}>
             <Text style={{ ...label, fontWeight: "700" }}>{item.title}</Text>
@@ -268,8 +321,13 @@ export default function LibraryWorkspace({
             </LibraryMiniCardButton>
           </View>
         ))}
-        </ScrollView>
+        </LibraryItems>
       </View>
     </View>
   );
+}
+
+function LibraryItems({pageScroll,children}:{pageScroll:boolean;children:React.ReactNode}) {
+  const content={gap:12,paddingBottom:16};
+  return pageScroll ? <View style={content}>{children}</View> : <ScrollView indicatorStyle="black" style={[{flex:1},thinDarkScrollbar]} contentContainerStyle={content}>{children}</ScrollView>;
 }

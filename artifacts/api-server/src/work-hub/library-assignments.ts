@@ -532,7 +532,7 @@ export async function ownerLibraryAssignments(actor: LibraryActor) {
   const { owner } = await libraryAuthority(db, actor, true);
   const people = await companyLibraryPeople(db, owner),
     rows = await db
-      .select({ instance: { id: instances.id, assigneeUserId: instances.assigneeUserId, assignmentMetadata: instances.assignmentMetadata }, template: { id: templates.id, name: templates.name, kind: sql<string | null>`${templates.libraryMetadata}->>'kind'`, anonymous: sql<boolean>`coalesce(${templates.libraryMetadata}->'content'->'poll'->'anonymous' = 'true'::jsonb,false)` } })
+      .select({ instance: { id: instances.id, assigneeUserId: instances.assigneeUserId, assignmentMetadata: instances.assignmentMetadata, definitionSnapshot: instances.definitionSnapshot }, template: { id: templates.id, name: templates.name, kind: sql<string | null>`${templates.libraryMetadata}->>'kind'`, anonymous: sql<boolean>`coalesce(${templates.libraryMetadata}->'content'->'poll'->'anonymous' = 'true'::jsonb,false)` } })
       .from(instances)
       .innerJoin(templates, eq(templates.id, instances.templateId))
       .where(
@@ -582,6 +582,12 @@ export async function ownerLibraryAssignments(actor: LibraryActor) {
       }
       continue;
     }
+    const training=(r.instance.definitionSnapshot?.[0]??{}) as {lessons?:unknown[];questions?:unknown[];guided?:{steps?:unknown[]};completionMode?:string;certificationExam?:unknown};
+    const examPending=Boolean(a.status==='completed' && training.certificationExam && !a.progress.certificationExam?.attempts.some(attempt=>attempt.passed));
+    const completionPercent=r.template.kind==='training' && (Array.isArray(training.lessons)||Array.isArray(training.questions)||Array.isArray(training.guided?.steps))?trainingAssignmentPercent(a,{
+      lessonCount:training.lessons?.length??0,questionCount:training.questions?.length??0,
+      guidedStepCount:training.guided?.steps?.length??0,completionMode:training.completionMode??null,
+    },examPending):undefined;
     items.push({
       instanceId: r.instance.id,
       itemId: r.template.id,
@@ -592,6 +598,7 @@ export async function ownerLibraryAssignments(actor: LibraryActor) {
       name: p?.name ?? "Excluded employee",
       userId: r.instance.assigneeUserId,
       status: a.status,
+      completionPercent,
       excluded: !p,
       dueAt: a.dueAt,
       contentVersion: a.contentVersion,

@@ -6204,6 +6204,11 @@
     "preview": "Destinatarios elegibles actuales: {{count}}. Plazo estimado al publicar ahora: {{date}} ({{timezone}}). Se vuelven a verificar los miembros y el plazo al publicar."
   },
   "workHubLibrary": {
+    "continueCourse": "Continuar curso",
+    "noResumableCourse": "No hay un curso en progreso para continuar",
+    "assignmentProgress": "Progreso: {{percent}}%",
+    "assignmentMine": "Mías",
+    "assignmentCompany": "Todas",
     "chooseAudience": "Elige contenido y al menos una persona o grupo.",
     "unavailable": "La biblioteca no está disponible. Inténtalo de nuevo.",
     "unconfirmed": "No se pudo verificar la asignación. Reintenta la solicitud original.",

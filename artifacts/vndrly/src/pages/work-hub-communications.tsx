@@ -1,3 +1,4 @@
+import CommunicationsHomeSearch from "@/components/work-hub/communications-home-search";
 import { lazy, Suspense } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { CollaborationWorkspace } from "@/components/work-hub/collaboration";
@@ -10,7 +11,7 @@ export default function WorkHubCommunicationsPage() {
   const { user } = useAuth();
   const scope = [user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId].join(":");
   return <WorkHubSurface>
-    <CollaborationWorkspace key={scope} chat callsList={user ? <WorkHubCalls listOnly /> : undefined}
+    <CollaborationWorkspace key={scope} chat abovePanel={<CommunicationsHomeSearch/>} callsList={user ? <WorkHubCalls listOnly /> : undefined}
       meetingsPanel={user ? <Suspense fallback={null}><MeetingsModule embedded /></Suspense> : undefined} />
   </WorkHubSurface>;
 }
