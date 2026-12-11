@@ -502,7 +502,7 @@
     "voiceConfirmCheckIn": "Review the filled record, then confirm this check-in.",
     "voiceConfirm": "Confirm",
     "portal": "Gate Portal",
-    "pageTitle": "Gate",
+    "pageTitle": "Site Security",
     "noActive": "No active gate entries.",
     "plateStateUnconfirmed": "Unconfirmed state",
     "plateStateSuggested": "Suggested state: {{state}}",

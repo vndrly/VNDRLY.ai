@@ -123,6 +123,7 @@ vi.mock("react-i18next", () => ({
     i18n: {language:"en", exists:()=>false},
     t: (key: string, options?: Record<string, unknown>) => {
       const strings: Record<string, string> = {
+        "gatekeeper.pageTitle": "Site Security",
         "plateStatePicker.label": "Plate state",
         "plateStatePicker.select": "Select plate state",
         "plateStatePicker.selected":

@@ -1776,7 +1776,7 @@ function GatekeeperWorkspace() {
                 accessibilityRole="header"
                 style={[styles.pageTitle, { color: colors.foreground }]}
               >
-                Site Security
+                {t("gatekeeper.pageTitle")}
               </Text>
             </View>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 0 }}>

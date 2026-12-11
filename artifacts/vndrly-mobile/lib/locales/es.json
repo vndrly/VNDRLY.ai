@@ -502,7 +502,7 @@
     "voiceConfirmCheckIn": "Revise el registro completado y confirme esta entrada.",
     "voiceConfirm": "Confirmar",
     "portal": "Portal de Entrada",
-    "pageTitle": "Acceso",
+    "pageTitle": "Seguridad del sitio",
     "noActive": "No hay entradas activas.",
     "plateStateUnconfirmed": "Estado sin confirmar",
     "plateStateSuggested": "Estado sugerido: {{state}}",
