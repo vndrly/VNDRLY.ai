@@ -394,7 +394,6 @@ export default function GateMapAdministrationCard({ es,initialSiteId,initialGate
     return { id: "administration", title: c("Administrative functions", "Funciones administrativas"), lines, controls };
   });
 
-  if (!canManage && !sites.isPending) return null;
   const label = { color: "#ececec", fontSize: 14, fontWeight: "500" as const, marginBottom: 4 };
   const muted = { color: "#b3b3b3", fontSize: 12 };
   const input = { height: 36, borderRadius: 18, borderWidth: 2, borderColor: primary, backgroundColor: "#303236", paddingHorizontal: 12, fontSize: 14, color: "#ececec" };
@@ -421,7 +420,7 @@ export default function GateMapAdministrationCard({ es,initialSiteId,initialGate
         <Text accessibilityRole="header" style={gateDashboardCardTitle}>{c("Administrative functions", "Funciones administrativas")}</Text>
         <Text style={muted}>{c("Create gates and edit gate locations.", "Crear accesos y editar sus ubicaciones.")}</Text>
       </View>
-      {canManage && <View>
+      <View>
         <Pressable accessibilityRole="button" accessibilityLabel={c("Administrative function", "Función administrativa")} accessibilityState={{ expanded: modeOpen, disabled: busy }} disabled={busy} onPress={() => setModeOpen(open => !open)}
           style={{ width: 150, height: 36, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderWidth: 2, borderColor: primary, borderRadius: 18, backgroundColor: "#303236", paddingHorizontal: 14, opacity: busy ? 0.5 : 1 }}>
           <Text numberOfLines={1} style={{ color: "#dedede", fontSize: 14 }}>{modeLabel(mode)}</Text>
@@ -433,10 +432,10 @@ export default function GateMapAdministrationCard({ es,initialSiteId,initialGate
             <Text numberOfLines={1} style={{ color: "#dedede", fontSize: 14 }}>{modeLabel(value)}</Text>
           </Pressable>)}
         </View>}
-      </View>}
+      </View>
     </View>
 
-    {!canManage ? <></> : <View style={{ gap: 12 }}>
+    <View style={{ gap: 12 }}>
       {sectionTitle("clipboard", c("Gate Details", "Detalles del acceso"))}
       {select("site", c("Site", "Sitio"), String(siteId ?? ""), available.map(row => ({ value: String(row.id), label: siteLabel(row) })), changeSite, busy)}
       {mode !== "create" && select("gate", c("Choose a gate", "Elegir acceso"), editingGate?.id ?? "", [{ value: "", label: c("Choose a gate", "Elegir acceso") }, ...stations.map(gate => ({ value: gate.id, label: gate.name }))], loadGate, busy || editableGates.isFetching)}
@@ -517,6 +516,6 @@ export default function GateMapAdministrationCard({ es,initialSiteId,initialGate
       </View>}
       {!!error && <GateFormNotice message={error} />}
       {!!saved && <Text accessibilityRole="text" style={{ color: "#4ade80", fontSize: 14 }}>{saved}</Text>}
-    </View>}
+    </View>
   </View>;
 }

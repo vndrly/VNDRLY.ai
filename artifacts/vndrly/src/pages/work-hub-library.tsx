@@ -1,3 +1,4 @@
+import TrainingSummaryCard from "@/components/work-hub/training-summary-card";
 import OwnerAssignment from "@/components/work-hub/library/owner-assignment";
 import { VndrlyUWordmark } from "@/components/work-hub/vndrly-u-wordmark";
 import React from "react";
@@ -45,6 +46,7 @@ export default function LibraryPage({
             ? t("workHubLibrary.assignedWork")
             : <VndrlyUWordmark />}
         />
+        {valid && !id && kind === "library" && <TrainingSummaryCard />}
         {!valid ? (
           <p>{t("workHubLibrary.invalidLink")}</p>
         ) : kind === "course" && id ? (
@@ -60,7 +62,7 @@ export default function LibraryPage({
         ) : id ? (
           <LibraryDetail key={id} itemId={id} />
         ) : (
-          <LibraryWorkspace canManage={isWorkHubAdmin(user)} />
+          <LibraryWorkspace canManage={isWorkHubAdmin(user)} signedInName={user?.displayName ?? ""} />
         )}
       </div>
     </WorkHubSurface>

@@ -26,29 +26,30 @@ type Icon = React.ComponentProps<typeof Feather>["name"];
 
 const muted = { color: "#b3b3b3", fontSize: 13 } as const;
 const strong = { color: "#ececec", fontSize: 13, fontWeight: "700" } as const;
-function TextAction({ label, onPress, disabled = false, active = false, small = false }: { label: string; onPress: () => void; disabled?: boolean; active?: boolean; small?: boolean }) {
+function TextAction({ label, onPress, disabled = false, active = false, small = false, bare = false, bold = false }: { label: string; onPress: () => void; disabled?: boolean; active?: boolean; small?: boolean; bare?: boolean; bold?: boolean }) {
   const row = useGateDashboardRow();
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress} style={{ minHeight: small ? 30 : row.minHeight, justifyContent: "center", flexShrink: 0, opacity: disabled ? 0.5 : 1 }}>
-    <Text style={{ color: active ? "#22c55e" : "#a3a3a3", fontSize: small ? 12 : 13, fontWeight: "600" }}>{label}</Text>
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress} style={{ minHeight: bare ? 0 : small ? 30 : row.minHeight, justifyContent: "center", flexShrink: 0, opacity: disabled ? 0.5 : 1 }}>
+    <Text style={{ color: active ? "#22c55e" : "#a3a3a3", fontSize: small ? 12 : 13, fontWeight: bold ? "bold" : "600" }}>{label}</Text>
   </Pressable>;
 }
 
-function Disclosure({ icon, title, value, open, onToggle, extra, pulseKey, pulseValue, detailGap = 8, children }: { icon: Icon; title: string; value?: string | number; open: boolean; onToggle: () => void; extra?: React.ReactNode; pulseKey?: string; pulseValue?: string | number; detailGap?: number; children: React.ReactNode }) {
+function Disclosure({ icon, title, value, open, onToggle, extra, pulseKey, pulseValue, detailGap = 8, tight, onCallChevron, children }: { icon: Icon; title: string; value?: string | number; open: boolean; onToggle: () => void; extra?: React.ReactNode; pulseKey?: string; pulseValue?: string | number; detailGap?: number; tight?: boolean; onCallChevron?: boolean; children: React.ReactNode }) {
   const { primary } = useColors();
   const row = useGateDashboardRow();
   const background = useRowPulse(pulseKey, pulseValue, primary);
   return <View>
+    {tight ? <View style={{ borderTopWidth: 1, borderTopColor: "#3a3a3a", marginBottom: 0 }} /> : null}
     <Animated.View style={{ backgroundColor: background }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ expanded: open }} onPress={onToggle} style={{ minHeight: row.minHeight, borderTopWidth: 1, borderTopColor: "#3a3a3a", flexDirection: "row", alignItems: "center", gap: 11 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ expanded: open }} onPress={onToggle} style={{ minHeight: tight ? 40 : row.minHeight, borderTopWidth: tight ? 0 : 1, borderTopColor: "#3a3a3a", marginTop: tight ? 0 : undefined, flexDirection: "row", alignItems: "center", gap: 11 }}>
         <Feather name={icon} size={19} color={primary} />
         <Text style={{ color: "#ececec", fontSize: 14, fontWeight: "600", flexShrink: 1 }}>{title}</Text>
         <View style={{ flex: 1 }} />
         {extra}
         {value !== undefined && <Text numberOfLines={1} style={{ color: "#b3b3b3", fontSize: 12, flexShrink: 1 }}>{value}</Text>}
-        <Text style={{ color: "#a3a3a3", fontSize: 20, transform: open ? [{ rotate: "90deg" }] : undefined }}>›</Text>
+        {onCallChevron ? <Feather name={open ? "chevron-down" : "chevron-right"} size={16} color="#aaa" /> : <Text style={{ color: "#a3a3a3", fontSize: 20, lineHeight: tight ? 20 : undefined, includeFontPadding: tight ? false : undefined, transform: open ? [{ rotate: "90deg" }] : undefined }}>›</Text>}
       </Pressable>
     </Animated.View>
-    {open && <View style={{ paddingLeft: 30, paddingBottom: 12, gap: detailGap }}>{children}</View>}
+    {open && <View style={{ paddingLeft: 30, paddingBottom: tight ? 0 : 12, gap: detailGap }}>{children}</View>}
   </View>;
 }
 
@@ -347,6 +348,80 @@ export default function GateDashboardWatchCard({ stationId, current, onAssume, o
           <Text style={{ color: "#b3b3b3", fontSize: 13, fontWeight: "600" }}>{c("All shift notes", "Todas las notas del turno")} ›</Text>
         </Pressable>
       </View>
+    </Disclosure>
+  </View>;
+}
+
+function GateActivityOnCallRow() {
+  const { primary } = useColors();
+  const { i18n } = useTranslation();
+  const row = useGateDashboardRow();
+  const es = (i18n.language ?? "en").startsWith("es");
+  const c = (en: string, spanish: string) => es ? spanish : en;
+  const [open, setOpen] = useState(false);
+  const [sortOpen, setSortOpen] = useState(false);
+  const options = [c("Nearest", "Más cercano"), c("Name", "Nombre")];
+  const [sort, setSort] = useState(options[0]);
+  return <View style={{ borderTopWidth: 1, borderTopColor: "#3a3a3a", zIndex: sortOpen ? 10 : 0 }}>
+    <View style={{ flexDirection: "row", alignItems: "center", minHeight: row.minHeight, gap: 11 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={c("On Call", "Disponible")} accessibilityState={{ expanded: open }} onPress={() => setOpen(value => !value)} style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 11, minHeight: row.minHeight }}>
+        <Feather name="phone" size={19} color={primary} />
+        <Text style={{ color: "#ececec", fontSize: 14, fontWeight: "600", flex: 1 }}>{c("On Call", "Disponible")}</Text>
+      </Pressable>
+      <View>
+        <Pressable accessibilityRole="button" accessibilityLabel={c("Sort On Call", "Ordenar disponibles")} accessibilityState={{ expanded: sortOpen }} onPress={() => setSortOpen(value => !value)} style={{ width: 108, minHeight: 28, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderWidth: 1, borderColor: primary, borderRadius: 14, backgroundColor: "#303236", paddingHorizontal: 12 }}>
+          <Text numberOfLines={1} style={{ color: "#dedede", fontSize: 11 }}>{sort}</Text>
+          <Feather name="chevron-down" size={12} color="#dedede" />
+        </Pressable>
+        {sortOpen && <View style={{ position: "absolute", top: 31, left: 0, width: 108, backgroundColor: "#303236", borderWidth: 1, borderColor: "#4a4c50", borderRadius: 6 }}>
+          {options.map(option => <Pressable key={option} accessibilityRole="button" onPress={() => { setSort(option); setSortOpen(false); }} style={{ minHeight: 26, justifyContent: "center", paddingHorizontal: 10 }}>
+            <Text numberOfLines={1} style={{ color: "#dedede", fontSize: 11 }}>{option}</Text>
+          </Pressable>)}
+        </View>}
+      </View>
+      <Text style={{ color: "#b3b3b3", fontSize: 12 }}>0</Text>
+      <Feather name={open ? "chevron-down" : "chevron-right"} size={16} color="#aaa" />
+    </View>
+  </View>;
+}
+
+export function GateActivityWatchRows({ stationId, current, onHandoff }: { stationId: string; current?: ChangeOverState | null; liveScope?: string; onHandoff?: () => void }) {
+  const { user } = useAuth();
+  const { i18n } = useTranslation();
+  const { primary } = useColors();
+  const es = (i18n.language ?? "en").startsWith("es");
+  const c = (en: string, spanish: string) => es ? spanish : en;
+  const staffing = useGateStaffingAlerts();
+  const radarCount = !staffing.loaded ? c("Loading…", "Cargando…") : staffing.alerts.filter(alert => alert.status !== "resolved").length;
+  const [radarOpen, setRadarOpen] = useState(false);
+  const [watchOpen, setWatchOpen] = useState(true);
+  const [notesOpen, setNotesOpen] = useState(false);
+  const notes = useQuery({ queryKey: ["gate-recent-shift-notes", user?.id, user?.activeMembershipId, user?.vendorId, user?.partnerId, stationId], queryFn: () => changeOverRequest<ShiftNotesResponse>(`/${stationId}/notes?limit=10`), enabled: Boolean(stationId && user?.id), retry: false, staleTime: 0, refetchInterval: 15000 });
+  const noteCount = notes.data?.rows.length ?? 0;
+  const green = { color: "#22c55e", fontSize: 12, fontWeight: "bold" as const };
+  return <View>
+    <Disclosure icon="radio" title={c("Watch Radar", "Radar de vigilancia")} value={radarCount} open={radarOpen} onToggle={() => setRadarOpen(value => !value)} detailGap={12} onCallChevron>
+      <></>
+    </Disclosure>
+    <GateActivityOnCallRow />
+    <Disclosure icon="user-check" title={c("On watch", "En vigilancia")} value={0} open={watchOpen} onToggle={() => setWatchOpen(value => !value)} detailGap={0} tight onCallChevron
+      extra={<TextAction small bare bold label={c("Release Watch", "Liberar guardia")} onPress={() => onHandoff?.()} />}>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", columnGap: 12, marginTop: -4 }}>
+        <Text style={[muted, { flexShrink: 1 }]}>{c("Watch in progress", "Guardia en curso")}{" · "}{current?.shift?.operator_name ?? ""}</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <TextAction small bare bold active label={c("Assume", "Asumir")} onPress={() => onHandoff?.()} />
+          <Text style={{ color: primary }}>|</Text>
+          <TextAction small bare bold label={c("Assign", "Asignar")} onPress={() => undefined} />
+        </View>
+      </View>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", columnGap: 12, marginTop: 5, marginBottom: 10 }}>
+        <Text style={muted}>{[current?.site?.name, current?.station?.name].filter(Boolean).join(" · ")}</Text>
+        <TextAction small bare bold active={current?.shift?.operator_id === user?.id} disabled={current?.shift?.operator_id !== user?.id} label={c("Prepare Turnover", "Preparar relevo")} onPress={() => onHandoff?.()} />
+      </View>
+    </Disclosure>
+    <Disclosure icon="clipboard" title={c("Read shift notes", "Leer notas del turno")} value={noteCount} open={notesOpen} onToggle={() => setNotesOpen(value => !value)} detailGap={0} onCallChevron
+      extra={<Pressable accessibilityRole="button" disabled={current?.shift?.operator_id !== user?.id} onPress={() => onHandoff?.()}><Text style={[green, current?.shift?.operator_id === user?.id ? undefined : { color: "#a3a3a3" }]}>{c("Add Shift Note", "agregar nota de turno")}</Text></Pressable>}>
+      <></>
     </Disclosure>
   </View>;
 }

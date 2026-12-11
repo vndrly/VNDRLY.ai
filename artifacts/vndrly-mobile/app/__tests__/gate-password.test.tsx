@@ -76,11 +76,11 @@ it("requires matching passwords before a write", () => {
   fireEvent.click(screen.getByText("Save password and continue"));
   expect(m.api).not.toHaveBeenCalled();
 });
-it("installs the rotated token and verifies completion before returning to handoff", async () => {
+it("installs the rotated token and verifies completion before opening Work Hub Dashboard", async () => {
   render(<GatePassword />);
   fill();
   await waitFor(() =>
-    expect(m.replace).toHaveBeenCalledWith("/handoff?siteId=1"),
+    expect(m.replace).toHaveBeenCalledWith("/work-hub"),
   );
   expect(m.token).toHaveBeenCalledWith("rotated");
   expect(m.clear).toHaveBeenCalledTimes(1);

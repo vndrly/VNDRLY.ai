@@ -47,6 +47,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 6,
     minHeight: 44,
+    maxHeight: 40,
     minWidth: 0,
     maxWidth: "100%",
     marginTop: 8,

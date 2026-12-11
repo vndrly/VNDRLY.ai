@@ -8,13 +8,14 @@ const schema=z.object({available:z.boolean(),assigned:z.boolean(),title:z.string
  sessions:z.array(z.object({id:z.string(),title:z.string(),minutes:z.number(),objective:z.string(),instruction:z.string(),example:z.string().optional(),practice:z.object({prompt:z.string(),modelResponse:z.string().optional(),rationale:z.string().optional()}).optional(),checks:z.array(z.object({id:z.string(),prompt:z.string(),options:z.array(z.string()),feedback:z.string().optional(),answer:z.number().optional()}))})).optional(),
  progress:z.object({sessionId:z.string(),updatedAt:z.string(),reviewed:z.array(z.string()),practiceResponses:z.record(z.string(),z.array(z.object({text:z.string(),at:z.string()}))).optional(),responses:z.record(z.string(),z.object({attempts:z.array(z.object({option:z.number(),correct:z.boolean(),at:z.string()}))}))}).nullable().optional(),
 });
-export default function CatalogTrainingButton({id}:{id:string}){
+export default function CatalogTrainingButton({id,resume=false}:{id:string;resume?:boolean}){
  const api=useLibrary(`/api/work-hub/catalog/courses/${id}/instruction`,v=>schema.parse(v));
  const [open,setOpen]=React.useState(false),[busy,setBusy]=React.useState(false),[notice,setNotice]=React.useState('');
  const [practiceText,setPracticeText]=React.useState<Record<string,string>>({});
  const [choices,setChoices]=React.useState<Record<string,number>>({});
  const identity=React.useRef(`${api.contextKey}:${id}`);identity.current=`${api.contextKey}:${id}`;
  React.useEffect(()=>{setOpen(false);setChoices({});setPracticeText({});setBusy(false);setNotice('');},[id,api.contextKey]);
+ React.useEffect(()=>{if(resume&&api.data?.assigned&&api.data.progress)setOpen(true);},[resume,api.data,id,api.contextKey]);
  const action=async(payload:unknown)=>{
   const scope=identity.current;setBusy(true);setNotice('');
   try{

@@ -6,7 +6,7 @@ import { ModalPressable as Pressable } from "@/components/ModalDraft";
 import { useColors } from "@/hooks/useColors";
 import ProviderLogo, { type Provider } from "./ProviderLogo";
 
-type CommunicationKey = "polls" | "channels" | "chats" | "calls" | "meetings" | "notifications" | "emails" | `email:${string}`;
+type CommunicationKey = "polls" | "channels" | "chats" | "calls" | "meetings" | "notifications" | "emails" | "attention" | `email:${string}`;
 
 export type CommunicationsCardRow = {
   key: CommunicationKey;
@@ -27,6 +27,7 @@ function CommunicationIcon({ kind, size = 19, color }: {
   color: string;
 }) {
   const paths = {
+    attention: <><Path d="M12 8v4M12 16h.01"/><Path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0"/></>,
     heading: <Path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719" />,
     polls: <><Rect x="8" y="2" width="8" height="4" rx="1" ry="1" /><Path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11h4M12 16h4M8 11h.01M8 16h.01" /></>,
     channels: <Path d="M4 9h16M4 15h16M10 3l-2 18M16 3l-2 18" />,
@@ -118,6 +119,7 @@ export default function HomeCommunicationsCard({ title, subtitle, rows, height, 
               {item.detail && <Text style={{ color: "#a3a3a3", fontSize: 12 }}>{item.detail}</Text>}
             </Pressable>)}
           </>}
+          {row.key === "attention" && !matchingItems?.length && row.empty && <Text style={{color:"#a3a3a3",paddingVertical:12}}>{row.empty}</Text>}
           {row.onViewAll && row.viewAll && <Pressable accessibilityRole="link" accessibilityLabel={row.viewAll} onPress={row.onViewAll}
             style={{ paddingVertical: 12 }}><Text style={{ color: primary, fontFamily: "Inter_400Regular", fontSize: 14, lineHeight: 21 }}>{row.viewAll}</Text></Pressable>}
         </View>}

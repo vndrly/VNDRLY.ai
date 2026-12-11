@@ -8,12 +8,10 @@ import { ModalPressable as Pressable } from "@/components/ModalDraft";
 import { useColors } from "@/hooks/useColors";
 import { gateDashboardCardTitle, gateDashboardTitleIcon, useGateDashboardRow } from "./gate-dashboard-density";
 
-type Metric = "onSiteVisitorRecords" | "onSiteEmployeeRecords" | "onSiteVehicles" | "outstanding";
+type Metric = "onSiteVehicles" | "outstanding";
 type RecordRow = ChangeOverSnapshot["outstanding"][number] & { checkOut?: string | null };
 
 const rows: { key: Metric; icon: React.ComponentProps<typeof Feather>["name"]; recordType: string }[] = [
-  { key: "onSiteVisitorRecords", icon: "users", recordType: "visitors_on_site" },
-  { key: "onSiteEmployeeRecords", icon: "user-check", recordType: "employees_on_site" },
   { key: "onSiteVehicles", icon: "truck", recordType: "vehicles_on_site" },
   { key: "outstanding", icon: "clipboard", recordType: "on_site" },
 ];
@@ -62,7 +60,7 @@ export default function GateDashboardOnSiteCard({ snapshot, historyBaseHref, all
       const ids = key === "outstanding" ? undefined : snapshot?.metricRecordIds?.[key];
       const matching: RecordRow[] = key === "outstanding" ? snapshot?.outstanding ?? []
         : ids ? ids.map(id => records.get(id)).filter((record): record is RecordRow => Boolean(record))
-          : (snapshot?.outstanding ?? []).filter(record => key === "onSiteVisitorRecords" ? record.kind === "visitor" : key === "onSiteEmployeeRecords" ? record.kind === "employee" : false);
+          : [];
       return <View key={key}>
         <Pressable accessibilityRole="button" accessibilityLabel={t(`changeOver.${key}`)} accessibilityState={{ expanded: open }} onPress={() => { setExpanded(open ? null : key); onExpandedChange?.(key); }} style={{ minHeight: rowMinHeight, borderTopWidth: 1, borderTopColor: "#3a3a3a", flexDirection: "row", alignItems: "center", gap: 11 }}>
           <Feather name={icon} size={19} color={primary} />

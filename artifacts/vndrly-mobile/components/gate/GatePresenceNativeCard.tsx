@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, ScrollView, Text, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
+import SelectionPopup from "../SelectionPopup";
 import DismissibleModal from "@/components/DismissibleModal";
 import { Feather } from "@expo/vector-icons";
 import { ModalPressable as Pressable, ModalTextInput as TextInput } from "@/components/ModalDraft";
@@ -32,7 +33,7 @@ function NativeSelect({ node, onChange }: { node: PresenceNode; onChange: (id: s
   const { primary } = useColors();
   const [open, setOpen] = useState(false);
   const selected = node.options?.find(option => option.value === node.value);
-  return <View style={{ gap: 5 }}><Text style={{ color: "#ccc", fontSize: 12 }}>{node.text}</Text><Pressable accessibilityRole="button" accessibilityLabel={node.text} accessibilityState={{ expanded: open, disabled: !!node.disabled }} disabled={node.disabled} onPress={() => setOpen(!open)} style={{ borderColor: primary, borderWidth: 1, borderRadius: 6, padding: 8, flexDirection: "row", justifyContent: "space-between" }}><Text style={{ color: "#eee", fontSize: 12 }}>{selected?.label ?? node.value}</Text><Feather name={open ? "chevron-up" : "chevron-down"} size={14} color={primary} /></Pressable>{open && node.options?.map(option => <Pressable key={option.value} accessibilityRole="radio" accessibilityState={{ checked: option.value === node.value, disabled: option.disabled }} disabled={option.disabled} onPress={() => { setOpen(false); onChange(node.id!, option.value); }} style={{ borderColor: "#555", borderWidth: 1, borderRadius: 5, padding: 7 }}><Text style={{ color: option.disabled ? "#888" : "#eee", fontSize: 12 }}>{option.label}</Text></Pressable>)}</View>;
+  return <View style={{ gap: 5 }}><Text style={{ color: "#ccc", fontSize: 12 }}>{node.text}</Text><Pressable accessibilityRole="button" accessibilityLabel={node.text} accessibilityState={{ expanded: open, disabled: !!node.disabled }} disabled={node.disabled} onPress={() => setOpen(!open)} style={{ borderColor: primary, borderWidth: 1, borderRadius: 6, padding: 8, flexDirection: "row", justifyContent: "space-between" }}><Text style={{ color: "#eee", fontSize: 12 }}>{selected?.label ?? node.value}</Text><Feather name={open ? "chevron-up" : "chevron-down"} size={14} color={primary} /></Pressable>{open && <SelectionPopup visible label={node.text ?? ""} onClose={() => setOpen(false)}><ScrollView>{node.options?.map(option => <Pressable key={option.value} accessibilityRole="radio" accessibilityState={{ checked: option.value === node.value, disabled: option.disabled }} disabled={option.disabled} onPress={() => { setOpen(false); onChange(node.id!, option.value); }} style={{ borderColor: "#555", borderWidth: 1, borderRadius: 5, padding: 7 }}><Text style={{ color: option.disabled ? "#888" : "#eee", fontSize: 12 }}>{option.label}</Text></Pressable>)}</ScrollView></SelectionPopup>}</View>;
 }
 
 function NativeNode({ node, onPress, onChange, onPhoto, es, depth = 0 }: { node: PresenceNode; onPress: (id: string) => void; onChange: (id: string, value: string) => void; onPhoto: (visitId: string, base64: string, mime: string) => void; es: boolean; depth?: number }) {

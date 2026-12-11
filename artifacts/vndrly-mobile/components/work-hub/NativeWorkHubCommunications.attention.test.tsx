@@ -1,0 +1,42 @@
+import React from 'react';
+import {render,screen,fireEvent,cleanup,waitFor} from '@testing-library/react';
+import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
+import {afterEach,expect,it,vi} from 'vitest';
+vi.mock('react-i18next',()=>({useTranslation:()=>({i18n:{language:'en'}})}));
+const api=vi.hoisted(()=>vi.fn());
+vi.mock('@/lib/api',()=>({apiFetch:api}));
+vi.mock('@/hooks/use-work-hub-home',()=>({useWorkHubHomeSources:()=>({user:{id:7,vendorId:1},identity:[7,1],home:{data:{meetings:[]}},notices:{data:[],isPending:false,isError:false}})}));
+vi.mock('@/hooks/use-auth',()=>({useAuth:()=>({user:{id:7,vendorId:1},activeMembership:null})}));
+vi.mock('@/hooks/useColors',()=>({useColors:()=>({primary:'#00a8b8'})}));
+vi.mock('react-native-svg',()=>({default:({children}:any)=><svg>{children}</svg>,Path:()=>null,Rect:()=>null}));
+import CommunicationsDrawer from './CommunicationsDrawer';
+import NativeWorkHubCommunications from './NativeWorkHubCommunications';
+afterEach(()=>{cleanup();api.mockReset();});
+it('restores actionable attention after Emails using existing read-only sources',async()=>{
+ api.mockImplementation(async(path:string)=>path.endsWith('/channels')?[{id:'crew-1',name:'Crew message',contextKind:'crew',unreadCount:2,createdAt:new Date().toISOString()}]:path.endsWith('/calls')?[{id:'call-1',incoming:true,status:'missed',callerName:'Missed caller',createdAt:new Date().toISOString()}]:path.includes('/calendar?')?{meetings:[]}:path.endsWith('/accounts')?{accounts:[]}:path.endsWith('/form-campaigns')?{campaigns:[]}:[]);
+ const navigate=vi.fn();
+ const client=new QueryClient({defaultOptions:{queries:{retry:false}}});
+ render(<QueryClientProvider client={client}><NativeWorkHubCommunications overviewCounters onNavigate={navigate}/></QueryClientProvider>);
+ await waitFor(()=>expect(screen.getByRole('button',{name:/Needs Attention 2/})).toBeTruthy());
+ const emails=screen.getByRole('button',{name:/Emails 0/});
+ const attention=screen.getByRole('button',{name:/Needs Attention 2/});
+ expect(emails.compareDocumentPosition(attention)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+ fireEvent.click(attention);
+ fireEvent.click(screen.getByRole('link',{name:'Crew message'}));
+ expect(navigate).toHaveBeenCalledWith('/work-hub/chat?view=channels&channel=crew-1');
+ expect(api.mock.calls.some(([path])=>path.includes('workerUserId=7'))).toBe(true);
+ expect(api.mock.calls.every(([,options])=>!options?.method||options.method==='GET')).toBe(true);
+ client.clear();
+});
+
+it('orders the native toolbar as Notifications, Emails, Needs Attention and opens attention in place',()=>{
+ const client=new QueryClient();const open=vi.fn();
+ render(<QueryClientProvider client={client}><CommunicationsDrawer open={open} onHome={()=>{}} fullscreen={false} onFullscreen={()=>{}} search="" onSearch={()=>{}}/></QueryClientProvider>);
+ const notifications=screen.getByRole('button',{name:'Notifications'});
+ const emails=screen.getByRole('button',{name:'Emails'});
+ const attention=screen.getByRole('button',{name:'Needs Attention'});
+ expect(notifications.compareDocumentPosition(emails)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+ expect(emails.compareDocumentPosition(attention)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+ fireEvent.click(attention);
+ expect(open).toHaveBeenCalledWith('/work-hub/chat?view=attention');client.clear();
+});

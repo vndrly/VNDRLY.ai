@@ -502,7 +502,7 @@
     "voiceConfirmCheckIn": "Review the filled record, then confirm this check-in.",
     "voiceConfirm": "Confirm",
     "portal": "Gate Portal",
-    "pageTitle": "Gate",
+    "pageTitle": "Site Security",
     "noActive": "No active gate entries.",
     "plateStateUnconfirmed": "Unconfirmed state",
     "plateStateSuggested": "Suggested state: {{state}}",
@@ -3803,6 +3803,14 @@
     "calls": "Calls"
   },
   "workHubLibrary": {
+    "continueCourse": "Continue course",
+    "noResumableCourse": "No course in progress to continue",
+    "assignmentProgress": "Progress: {{percent}}%",
+    "assignmentMine": "Mine",
+    "assignmentCompany": "All",
+    "managedTraining": "VNDRLY Training Library",
+    "allTraining": "All",
+    "myServices": "My training, by service",
     "chooseAudience": "Choose content and at least one person or group.",
     "unavailable": "Library is unavailable. Try again.",
     "unconfirmed": "Assignment result could not be verified. Retry the original request.",

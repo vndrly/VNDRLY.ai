@@ -167,7 +167,7 @@ export function PeoplePicker({
 
 const WorkHubFiles = lazy(() => import("./files").then(module => ({ default: module.WorkHubFiles })));
 
-export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, callsList, meetingsPanel, conversationEmbedded = false }: { chat?: boolean; groupsEmbedded?: boolean; callsList?: ReactNode; meetingsPanel?: ReactNode; conversationEmbedded?: boolean }) {
+export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, callsList, meetingsPanel, conversationEmbedded = false, abovePanel }: { abovePanel?:ReactNode; chat?: boolean; groupsEmbedded?: boolean; callsList?: ReactNode; meetingsPanel?: ReactNode; conversationEmbedded?: boolean }) {
   const [,navigateAttention]=useLocation();
   const [attentionNotification,setAttentionNotification]=useState<number | undefined>();
   function openAttention(item:AttentionItem){
@@ -682,6 +682,7 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
   return (
     <section className={`hub-chat-page hub-communications-page${conversationEmbedded ? " hub-native-conversation" : ""}`} data-iphone={nativePhone} data-phone-conversation={nativePhone && !connectedActive && !chooserOpen && !meetingsActive && !pollsActive && !notificationsActive && !selectedPollId && !callsActive && !createOpen ? phoneConversationOpen ? "detail" : "list" : undefined} data-testid={chat ? "work-hub-chat" : "work-hub-channels"}>
       <WorkHubPageHeading module="chat" title="Communications" compact actions={<span className="hub-new-message-total"  aria-live="polite"><MessageSquare aria-hidden="true" /><strong>{unreadCounts.total} New Messages</strong></span>} />
+      {abovePanel}
       <div className="hub-conversation-layout" data-controls-collapsed={!controlsExpanded}>
       <aside
         aria-label="Communications panel"

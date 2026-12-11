@@ -31,7 +31,7 @@ function CourseAssignment({id,onSaved}:{id:string;onSaved:()=>Promise<void>}) {
 
 export default function CatalogCourseActions({id,title}:{id:string;title:string}) {
  return <div className="flex items-center justify-between gap-4 text-sm leading-6" data-course-actions>
-  <Link href={`/work-hub/course/${encodeURIComponent(id)}`} className="text-[var(--brand-primary)] underline">View Course</Link>
+  <Link href={`/work-hub/course/${encodeURIComponent(id)}`} className="library-action">View Course</Link>
   <CatalogAssign id={id} title={title}/>
  </div>;
 }

@@ -13,6 +13,7 @@ import TogglePillButton from "@/components/TogglePillButton";
 import { useAskVSection } from "@/lib/askv-page-surface";
 import type { ShiftNote, ShiftNotesResponse } from "@workspace/gate-booth";
 import GateShiftNoteNativeCard from "./GateShiftNoteNativeCard";
+import { GateShiftNoteRow } from "./GateShiftNoteReader";
 import GateShiftNotesHeaderNative from "./GateShiftNotesHeaderNative";
 import GateSiteGateSelect from "@/components/GateSiteGateSelect";
 import GateSiteGateCard from "./GateSiteGateCard";
@@ -23,23 +24,22 @@ export type GateShiftNotesGate = { id: string; name: string; siteId: number; sit
 const dateLabel = (value: string, es: boolean) => new Intl.DateTimeFormat(es ? "es-US" : "en-US", { timeZone: "America/Chicago", dateStyle: "medium", timeStyle: "short" }).format(new Date(value)) + " CT";
 
 function Note({ note, gate, es }: { note: ShiftNote; gate: GateShiftNotesGate; es: boolean }) {
+  const { user } = useAuth();
   const cache = useQueryClient();
-  const [open, setOpen] = useState(false);
   const [viewed, setViewed] = useState(Boolean(note.viewed_at));
   const date = note.filed_at ?? note.created_at ?? note.acknowledged_at;
-  const toggle = () => {
-    setOpen(value => !value);
-    if (open || viewed) return;
+  const markViewed = () => {
+    if (viewed) return;
     setViewed(true);
     void changeOverRequest(`/${gate.id}/notes/${note.id}/viewed`, {}).then(() => cache.invalidateQueries({ queryKey: ["gate-shift-notes-by-gate"] })).catch(() => setViewed(false));
   };
-  return <View style={{ borderTopWidth: 1, borderTopColor: "#3a3a3a" }}>
-    <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={toggle} style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 7 }}>
-      <View style={{ flex: 1, minWidth: 0 }}><Text style={gateDashboardRowTitle}>{dateLabel(date, es)}</Text><Text style={{ color: "#b3b3b3", fontSize: 12 }}>{note.station_name ? `${note.station_name} · ` : ""}{note.outgoing_name} → {note.incoming_name}</Text></View>
-      <Feather name={open ? "chevron-down" : "chevron-right"} size={18} color="#b3b3b3" />
-    </Pressable>
-    {open && <View style={{ gap: 9, paddingBottom: 12 }}><GateShiftNoteNativeCard note={note} /><Pressable accessibilityRole="link" onPress={() => router.push(`/shift-notes?siteId=${gate.siteId}&stationId=${encodeURIComponent(gate.id)}&handoffId=${encodeURIComponent(note.id)}` as never)}><Text style={{ color: "#08b5d5", fontSize: 13, textDecorationLine: "underline" }}>{es ? "Abrir registro completo del turno" : "Open full shift record"}</Text></Pressable></View>}
-  </View>;
+  return <GateShiftNoteRow
+    title={dateLabel(date, es)}
+    subtitle={`${note.station_name ? `${note.station_name} · ` : ""}${note.outgoing_name} → ${note.incoming_name}`}
+    tone={note.outgoing_user_id === user?.id ? "own" : viewed ? "viewed" : "unread"}
+    onOpen={markViewed}
+    detail={<><GateShiftNoteNativeCard note={note} /><Pressable accessibilityRole="link" onPress={() => router.push(`/shift-notes?siteId=${gate.siteId}&stationId=${encodeURIComponent(gate.id)}&handoffId=${encodeURIComponent(note.id)}` as never)}><Text style={{ color: "#08b5d5", fontSize: 13, textDecorationLine: "underline" }}>{es ? "Abrir registro completo del turno" : "Open full shift record"}</Text></Pressable></>}
+  />;
 }
 
 function Group({ gate, initialOpen, search, identity, es }: { gate: GateShiftNotesGate; initialOpen: boolean; search: string; identity: string; es: boolean }) {
@@ -82,7 +82,7 @@ function Group({ gate, initialOpen, search, identity, es }: { gate: GateShiftNot
   </View>;
 }
 
-export default function GateShiftNotesListNative({ gates, sites, siteId, gateId, gateName, filters, search, loading, error, origin, onSelect, onSearch }: {
+export default function GateShiftNotesListNative({ gates, sites, siteId, gateId, gateName, filters, search, loading, error, origin, onSelect, onSearch, showSiteGate = true }: {
   gates: GateShiftNotesGate[];
   sites: { id: number; name: string }[];
   siteId: number;
@@ -95,6 +95,7 @@ export default function GateShiftNotesListNative({ gates, sites, siteId, gateId,
   origin?: { latitude: number; longitude: number } | null;
   onSelect: (siteId: number, gateId: string) => void;
   onSearch: (search: string) => void;
+  showSiteGate?: boolean;
 }) {
   const { i18n } = useTranslation();
   const { user, activeMembershipId } = useAuth();
@@ -102,11 +103,11 @@ export default function GateShiftNotesListNative({ gates, sites, siteId, gateId,
   const es = i18n.language?.startsWith("es") ?? false;
   const identity = JSON.stringify([user?.id, activeMembershipId, user?.vendorId, user?.partnerId]);
   const shown = gateId ? gates.filter(gate => gate.id === gateId) : gates;
-  return <>
-    <GateSiteGateCard>
+  return <View style={{ gap: showSiteGate ? 12 : 0 }}>
+    {showSiteGate ? <GateSiteGateCard>
       <GateSiteGateSelect gatePage wide sites={sites} siteId={siteId} gate={gateId ? { id: gateId, name: gateName } : undefined} allOptionLabel={es ? "Todos los accesos" : "All gates"} origin={origin} gpsLabel={!gateId ? es ? "Seleccione un acceso para comparar GPS" : "Choose a gate to compare GPS" : undefined} onChange={onSelect} />
-    </GateSiteGateCard>
-    <View accessibilityLabel={es ? "Notas de turno" : "Shift Notes"} style={{ borderWidth: 2, borderColor: primary, borderRadius: 14, backgroundColor: "#242426", padding: 16, gap: 10 }}>
+    </GateSiteGateCard> : null}
+    <View accessibilityLabel={es ? "Historial de turno" : "Shift History"} style={{ borderWidth: 2, borderColor: primary, borderRadius: 14, backgroundColor: "#242426", padding: 16, gap: 10 }}>
     <GateShiftNotesHeaderNative filters={filters} search={search} onSearch={onSearch} />
     {!!error && <GateFormNotice message={es ? "No se pudieron cargar los accesos. Inténtalo de nuevo." : "Gates could not be loaded. Try again."} />}
     {!loading && !error && !gates.length && <Text style={{ color: "#b3b3b3" }}>{es ? "No hay accesos autorizados." : "No authorized gates."}</Text>}
@@ -114,5 +115,5 @@ export default function GateShiftNotesListNative({ gates, sites, siteId, gateId,
       {shown.map(gate => <Group key={`${identity}:${gate.id}`} gate={gate} initialOpen={gate.id === gateId} search={search} identity={identity} es={es} />)}
     </View>
     </View>
-  </>;
+  </View>;
 }

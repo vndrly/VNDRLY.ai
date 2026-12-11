@@ -6,7 +6,7 @@ import AdaptiveNavigationShell from "./AdaptiveNavigationShell";
 
 const state = vi.hoisted(() => ({ ios: false, width: 390, count: 7, push: vi.fn() }));
 vi.mock("@/lib/ios-page-layout", () => ({ get iosPageLayout() { return state.ios; } }));
-vi.mock("react-native", async (original) => ({ ...await original<typeof import("react-native")>(), useWindowDimensions: () => ({ width: state.width, height: 800, scale: 1, fontScale: 1 }) }));
+vi.mock("react-native", async (original) => ({ ...await original<typeof import("react-native")>(), Platform: { ...((await original<typeof import("react-native")>()).Platform), get OS() { return state.ios ? "ios" : "android"; } }, useWindowDimensions: () => ({ width: state.width, height: 800, scale: 1, fontScale: 1 }) }));
 vi.mock("expo-router", () => ({ router: { push: state.push, canGoBack: () => true, back: vi.fn() } }));
 vi.mock("@expo/vector-icons", () => ({ Feather: ({ size, testID }: any) => <span data-testid={testID} data-size={size} /> }));
 vi.mock("@/lib/notificationBadge", () => ({ useUnreadNotificationCount: () => state.count }));
@@ -60,7 +60,7 @@ describe("responsive notification placement", () => {
   });
 });
 
-it("removes iOS page identity while keeping Back, title, status and notifications", () => {
+it("removes iOS page identity while keeping Back, title and status without a notification bell", () => {
   state.ios = true;
   const view = render(<PortalPageHeader title="Dashboard" testIdPrefix="compact" afterTitle={<div>On duty</div>} />);
   expect(view.queryByTestId("compact-company-logo")).toBeNull();
@@ -69,5 +69,5 @@ it("removes iOS page identity while keeping Back, title, status and notification
   expect(view.getByTestId("compact-page-back")).toBeTruthy();
   expect(view.getByText("Dashboard")).toBeTruthy();
   expect(view.getByText("On duty")).toBeTruthy();
-  expect(view.getAllByRole("button", { name: "nav.notifications" })).toHaveLength(1);
+  expect(view.queryByRole("button", { name: "nav.notifications" })).toBeNull();
 });

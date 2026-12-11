@@ -1,4 +1,8 @@
 import React from "react";
+import {Text,View,ScrollView} from "react-native";
+import {ModalPressable as Pressable} from "@/components/ModalDraft";
+import {attentionItems,communicationsAttentionHref,type AttentionItem} from "@/lib/communications-attention";
+import type {Message} from "../../../vndrly/src/components/work-hub/attention-items";
 import { useQueries, useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { FormCampaignSummarySchema } from "@workspace/api-zod";
@@ -29,7 +33,7 @@ type MeetingInvitation = { item: {
 } };
 const missedStatuses = new Set(["missed", "declined", "busy", "unavailable"]);
 
-export default function NativeWorkHubCommunications({ onNavigate, overviewCounters = false, controls, panel, search, fullscreen, conversationOnly }: {
+export default function NativeWorkHubCommunications({ onNavigate, overviewCounters = false, controls, panel, search, fullscreen, conversationOnly, attentionOnly=false }: {
   onNavigate: (href: string) => void;
   overviewCounters?: boolean;
   controls?: React.ReactNode;
@@ -41,6 +45,7 @@ export default function NativeWorkHubCommunications({ onNavigate, overviewCounte
   search?: string;
   fullscreen?: boolean;
   conversationOnly?: boolean;
+  attentionOnly?:boolean;
 }) {
   const { i18n } = useTranslation();
   const es = i18n.language.startsWith("es");
@@ -89,6 +94,21 @@ export default function NativeWorkHubCommunications({ onNavigate, overviewCounte
       apiFetch<{ total: number; unread?: number }>(`/api/work-hub/connectors/accounts/${encodeURIComponent(account.id)}/inbox-summary`, { signal }),
     staleTime: 30000, refetchInterval: 60000, retry: false,
   })) });
+  const attentionCalendar=useQuery({
+    queryKey:["work-hub","communications-attention-calendar",...identity],
+    queryFn:({signal})=>apiFetch<{meetings:MeetingInvitation[]}>(`/api/work-hub/calendar?start=${new Date().toISOString()}&end=${new Date(Date.now()+86400000).toISOString()}&workerUserId=${user?.id}`,{signal}),
+    enabled:enabled&&overviewCounters,staleTime:30000,refetchInterval:60000,retry:false,
+  });
+  const attentionMail=useQueries({queries:overviewCounters?emailAccounts.map(account=>({
+    queryKey:["work-hub","communications-attention-mail",...identity,account.id],
+    queryFn:({signal}:{signal:AbortSignal})=>apiFetch<{items:Message[]}>(`/api/work-hub/connectors/accounts/${encodeURIComponent(account.id)}/messages?folder=${account.provider==='gmail'?'INBOX':'inbox'}&limit=50`,{signal}),
+    staleTime:30000,refetchInterval:60000,retry:false,
+  })):[]});
+  const attention=attentionItems({calls:calls.data,voicemail:voicemail.data,meetings:attentionCalendar.data?.meetings,channels:channels.data,polls:polls.data,notifications:notices.data,
+    emails:emailAccounts.map((account,index)=>({account,items:attentionMail[index]?.data?.items??[]}))});
+  const attentionPending=[calls,voicemail,attentionCalendar,channels,polls,notices,accounts,...attentionMail].some(source=>source.isPending);
+  const attentionFailed=[calls,voicemail,attentionCalendar,channels,polls,notices,accounts,...attentionMail].some(source=>source.isError);
+  const openAttention=(item:AttentionItem)=>onNavigate(communicationsAttentionHref(item));
   const allInboxesAvailable = !overviewCounters || mailAccounts?.length === emailAccounts.length;
   const emailTotal = allInboxesAvailable && inboxes.every(inbox => typeof inbox.data?.total === "number")
     ? inboxes.reduce((sum, inbox) => sum + (inbox.data?.total ?? 0), 0)
@@ -136,6 +156,10 @@ export default function NativeWorkHubCommunications({ onNavigate, overviewCounte
     { key: "emails", label: c("Emails", "Correos"), value: String(emailTotal ?? "…"), unread: inboxes.reduce((sum, inbox) => sum + (inbox.data?.unread ?? 0), 0),
       viewAll: overviewCounters ? c("View all Emails", "Ver todos los correos") : undefined,
       onViewAll: overviewCounters ? () => onNavigate("/work-hub/chat?view=connected") : undefined },
+    ...(overviewCounters?[{key:"attention" as const,label:c("Needs Attention","Requiere atención"),value:attentionPending?"…":String(attention.length),unread:attention.length,
+      empty:attentionPending?c("Loading attention items…","Cargando elementos…"):attentionFailed?c("Available communications have no attention items.","Las comunicaciones disponibles no tienen elementos pendientes."):c("Nothing needs your attention right now.","Nada requiere su atención ahora."),
+      items:attention.map(item=>({key:item.id,title:item.title,detail:item.reason,onPress:()=>openAttention(item)})),
+    }]:[]),
     ...emailAccounts.map((account, index): CommunicationsCardRow => ({
       key: `email:${account.id}`,
       provider: account.provider,
@@ -146,5 +170,5 @@ export default function NativeWorkHubCommunications({ onNavigate, overviewCounte
   ];
   return <HomeCommunicationsCard title={c("Communications", "Comunicaciones")}
     subtitle={c("Stay connected with multi-role communications", "Manténgase conectado con comunicaciones entre roles")}
-    rows={rows} overviewCounters={overviewCounters} controls={controls} panel={panel?.({ channels, polls, invitations })} search={search} fullscreen={fullscreen} conversationOnly={conversationOnly} />;
+    rows={rows} overviewCounters={overviewCounters} controls={controls} panel={attentionOnly?<ScrollView accessibilityLabel="Needs Attention items" nestedScrollEnabled style={{flex:1,minHeight:0}} contentContainerStyle={{gap:8}}>{attention.map(item=><Pressable key={item.id} accessibilityRole="link" accessibilityLabel={item.title} onPress={()=>openAttention(item)} style={{minHeight:48,paddingVertical:12,borderTopWidth:1,borderTopColor:"#3a3a3a"}}><Text style={{color:"#ececec",fontWeight:"700"}}>{item.title}</Text><Text style={{color:"#a3a3a3"}}>{item.reason}</Text></Pressable>)}{!attention.length&&<Text style={{color:"#a3a3a3",padding:12}}>{attentionPending?c("Loading attention items…","Cargando elementos…"):c("Nothing needs your attention right now.","Nada requiere su atención ahora.")}</Text>}</ScrollView>:panel?.({ channels, polls, invitations })} search={search} fullscreen={fullscreen} conversationOnly={conversationOnly} />;
 }

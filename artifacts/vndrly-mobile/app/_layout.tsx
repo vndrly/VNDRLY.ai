@@ -2,7 +2,7 @@ import GateAppShell from "@/components/gate/GateAppShell";
 import FirstLoginLanguage from "@/components/FirstLoginLanguage";
 import { isFleetPushNotification } from "@/lib/fleet-push-notification";
 import { takeGateHandoffDestination } from "@/lib/gate-handoff-return";
-import { gateReleaseDestination, GATE_HOME } from "@/lib/gate-release";
+import { gateReleaseDestination } from "@/lib/gate-release";
 import { startNativeOperationsRuntime } from "@/lib/native-operations-runtime";
 import "@/lib/retire-fast-pass-location";
 import { nativeRequestRoute } from "@/lib/native-operations-policy";
@@ -216,14 +216,12 @@ function AuthGate() {
       const meetingDestination = pendingMeetingDestination();
       if (meetingDestination && pathname === meetingDestination)
         clearMeetingDestination();
-      if (meetingDestination && inLogin && role !== "guest") {
-        router.replace(meetingDestination as never);
-        return;
-      }
       if (role === "guest") {
         if (!inGuestStack) router.replace("/visitor-checkin");
       } else if (inLogin || inGuestLogin || inGuestStack) {
-        router.replace((takeGateHandoffDestination() ?? GATE_HOME) as never);
+        clearMeetingDestination();
+        takeGateHandoffDestination();
+        router.replace("/work-hub");
       }
     })();
     return () => {

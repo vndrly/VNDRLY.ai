@@ -2,9 +2,11 @@ import { ModalPressable as Pressable } from "@/components/ModalDraft";
 import React from "react";
 import { Image, View, type ViewStyle } from "react-native";
 
+import { useBrand } from "@/hooks/use-brand";
 import { useColors } from "@/hooks/useColors";
 
 const baseSphere = require("../assets/buttons/sphere-back-base.png");
+const askvSphere = require("../assets/buttons/askv-voice-sphere-mask.png");
 const glossSphere = require("../assets/buttons/sphere-back-gloss.png");
 const arrowIcon = require("../assets/buttons/sphere-back-arrow.png");
 
@@ -18,6 +20,8 @@ interface Props {
   testID?: string;
   /** Drawn in place of the arrow, as on the website's card swap button. */
   overlay?: React.ReactNode;
+  /** Ask V sphere. The control keeps the size it is given. */
+  appearance?: "standard" | "askv";
 }
 
 export default function SphereBackButton({
@@ -29,8 +33,10 @@ export default function SphereBackButton({
   style,
   testID,
   overlay,
+  appearance = "standard",
 }: Props) {
   const colors = useColors();
+  const brand = useBrand();
   return (
     <Pressable
       onPress={onPress} disabled={disabled} accessibilityState={{ disabled }}
@@ -46,18 +52,21 @@ export default function SphereBackButton({
       {({ pressed }) => (
         <View style={{ width: size, height: size }}>
           <Image
-            source={baseSphere}
+            source={appearance === "askv" ? askvSphere : baseSphere}
             style={{
               position: "absolute",
               top: 0,
               left: 0,
               width: size,
               height: size,
-              tintColor: colors.primary,
+              tintColor: appearance === "askv" ? brand.primary : colors.primary,
             }}
             resizeMode="contain"
           />
-          <Image
+          <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, width: size, height: size, borderRadius: size / 2, overflow: "hidden" }}>
+            <View style={{ position: "absolute", top: 0, left: 0, width: size, height: size / 2, backgroundColor: "rgba(255,255,255,0.5)" }} />
+          </View>
+          {appearance === "askv" ? null : <Image
             source={glossSphere}
             style={{
               position: "absolute",
@@ -68,7 +77,7 @@ export default function SphereBackButton({
               opacity: pressed ? 1 : 0,
             }}
             resizeMode="contain"
-          />
+          />}
           {overlay ? (
             <View style={{ position: "absolute", top: 0, left: 0, width: size, height: size, alignItems: "center", justifyContent: "center" }}>
               {overlay}

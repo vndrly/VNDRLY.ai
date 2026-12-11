@@ -1,6 +1,6 @@
 import GateFormNotice from "./GateFormNotice";
-import React, { useEffect, useState } from "react";
-import { ScrollView, Text, View, useWindowDimensions } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { Animated, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import DismissibleModal from "@/components/DismissibleModal";
 import { Feather } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
@@ -13,6 +13,7 @@ import { useColors } from "@/hooks/useColors";
 import GateTaskHopperNative from "./GateTaskHopperNative";
 import { gateDashboardCardTitle, gateDashboardTitleIcon, useGateDashboardRow } from "./gate-dashboard-density";
 import { changeOverRequest } from "@/lib/change-over-api";
+import GateShiftNoteReader, { fetchGateWatchNotes, type GateWatchNote } from "./GateShiftNoteReader";
 import { uploadAsset } from "@/lib/photos";
 import { captureAuthScope } from "@/lib/auth";
 import { openCredentialDocument } from "@/lib/credential-documents";
@@ -20,7 +21,7 @@ import { subscribeAskVDataChanged } from "@/lib/askv-client-tools";
 
 type SignCommand = { operationId: string; expectedWatchId: string; expectedPreparationId: string | null; notes: string };
 type NoteCommand = { operationId: string; expectedWatchId: string; text: string; photoPaths?: string[] };
-type WatchNote = { id: string; text: string; createdAt: string; authorName: string; photoPaths: string[] };
+type WatchNote = GateWatchNote;
 export interface GateDashboardHandoffCardProps {
   stationId?: string;
   current: ChangeOverState;
@@ -44,6 +45,7 @@ export interface GateDashboardHandoffCardProps {
   onAssumeReviewed: () => void;
   pendingWatch: boolean;
   onRecoverWatch: () => void;
+  onClose?: () => void;
 }
 
 export default function GateDashboardHandoffCard(props: GateDashboardHandoffCardProps) {
@@ -86,7 +88,7 @@ export default function GateDashboardHandoffCard(props: GateDashboardHandoffCard
     if (!stationId || !watchId) return;
     setNotesLoading(true); setNotesListError("");
     try {
-      const result = await changeOverRequest<{ notes: WatchNote[] }>(`/${stationId}/notes/watch?watchId=${encodeURIComponent(watchId)}`);
+      const result = await fetchGateWatchNotes(stationId, watchId);
       setWatchNotes(result.notes);
     } catch (error) { setNotesListError(error instanceof Error ? error.message : t("changeOver.failed")); }
     finally { setNotesLoading(false); }
@@ -114,6 +116,16 @@ export default function GateDashboardHandoffCard(props: GateDashboardHandoffCard
   const panel = { backgroundColor: "#2b2b2f", borderColor: "#414145", borderWidth: 1, borderRadius: 10, padding: 12, gap: 10 } as const;
   const button = (text: string, onPress: () => void, disabled = false) => <Pressable accessibilityRole="button" accessibilityLabel={text} disabled={disabled} onPress={onPress} style={{ alignSelf: "flex-start", paddingHorizontal: 11, paddingVertical: 9, borderWidth: 1, borderColor: "#515156", borderRadius: 8, backgroundColor: "#2b2b2f", opacity: disabled ? 0.5 : 1 }}><Text style={{ color: "#d1d1d1", fontSize: 13, fontWeight: "600" }}>{text}</Text></Pressable>;
   const section = (key: string, title: string, children: React.ReactNode, icon?: React.ComponentProps<typeof Feather>["name"]) => <View style={{ marginTop: icon && key !== (stationId ? "hopper" : "review") ? -8 : 0 }}><Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ expanded: !!disclosure[key] }} onPress={() => setDisclosure(prior => ({ ...prior, [key]: !prior[key] }))} style={{ flexDirection: "row", alignItems: "center", minHeight: rowMinHeight, borderTopColor: "#3a3a3a", borderTopWidth: 1, gap: 11 }}>{icon && <Feather name={icon} size={19} color={primary} />}<Text style={[label, { flex: 1 }]}>{title}</Text><Feather name="chevron-right" size={18} color="#a3a3a3" style={disclosure[key] ? { transform: [{ rotate: "90deg" }] } : undefined} /></Pressable>{disclosure[key] && <View style={{ paddingLeft: icon ? 30 : 0, paddingBottom: 12, gap: 8 }}>{children}</View>}</View>;
+  const signPulse = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    const loop = Animated.loop(Animated.sequence([
+      Animated.delay(4500),
+      Animated.timing(signPulse, { toValue: 0.35, duration: 400, useNativeDriver: true }),
+      Animated.timing(signPulse, { toValue: 1, duration: 400, useNativeDriver: true }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [signPulse]);
   const sign = async () => {
     if (!current.shift || !props.onSignHandoff || signing) return;
     const command = signCommand ?? { operationId: Crypto.randomUUID(), expectedWatchId: current.shift.id, expectedPreparationId: preparation?.id ?? null, notes };
@@ -151,8 +163,9 @@ export default function GateDashboardHandoffCard(props: GateDashboardHandoffCard
     <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
       <Feather name="clipboard" size={20} color={primary} style={gateDashboardTitleIcon} />
       <View style={{ flex: 1 }}><Text accessibilityRole="header" style={gateDashboardCardTitle}>{t("handoffDesk.title")}</Text><Text style={muted}>{t(ownWatch ? "handoffDesk.outgoingIntro" : "handoffDesk.incomingIntro")}</Text></View>
-      {current.shift && ownWatch && props.onSignHandoff ? button(signature && !editingSigned ? t("handoffDesk.edit") : t("handoffDesk.signHandoff"), () => signature && !editingSigned ? setEditingSigned(true) : void sign(), blocked || signing)
+      {current.shift && ownWatch && props.onSignHandoff ? <Animated.View style={{ opacity: signature && !editingSigned ? 1 : signPulse }}>{button(signature && !editingSigned ? t("handoffDesk.edit") : t("handoffDesk.signHandoff"), () => signature && !editingSigned ? setEditingSigned(true) : void sign(), blocked || signing)}</Animated.View>
         : current.shift && current.supervisor && props.onEditSave ? button(t("handoffDesk.editShift"), () => { setEditNotes(preparation?.notes ?? notes); setEditError(""); setEditing(true); }, blocked) : null}
+      {props.onClose ? <Pressable accessibilityRole="button" accessibilityLabel={c("Close handoff", "Cerrar relevo")} onPress={props.onClose} style={{ width: 28, height: 28, alignItems: "center", justifyContent: "center" }}><Feather name="x" size={20} color="#fff" /></Pressable> : null}
     </View>
     {gatekeeperOnDuty && <View style={{ backgroundColor: "#2b2b2f", borderLeftWidth: 3, borderLeftColor: primary, padding: 9 }}><Text style={label}>{t("handoffDesk.nextActions")}</Text><Text style={muted}>{t(!ownWatch ? "handoffDesk.nextReview" : notes.trim() ? "handoffDesk.nextHandoff" : "handoffDesk.nextPrepare")}</Text></View>}
     {!!signError && <GateFormNotice message={signError} />}
@@ -170,7 +183,7 @@ export default function GateDashboardHandoffCard(props: GateDashboardHandoffCard
     {pendingWatch && <View style={{ backgroundColor: "#303034", padding: 8, gap: 8 }}><Text style={muted}>{t("handoffDesk.pendingWatch")}</Text>{button(t("handoffDesk.checkRequest"), onRecoverWatch, busy || !online)}</View>}
     {!ownWatch && (stationId || current.supervisor) && section("addTask", t("handoffDesk.addTaskToHopper"), stationId ? <GateTaskHopperNative stationId={stationId} /> : itemEditor, "plus-square")}
     {!ownWatch && current.shift && props.onAddNote && (current.supervisor || gatekeeperOnDuty) && <View style={panel}><Text style={label}>{c("Add shift notes", "Agregar notas de turno")}</Text><Text style={muted}>{c("Prepare brief for next operator.", "Prepara un informe para el siguiente operador.")}</Text><TextInput accessibilityLabel={t("handoffDesk.newNote")} placeholder={c("Add shift note to this watch", "Agrega una nota de turno a esta guardia")} placeholderTextColor="#b3b3b3" multiline maxLength={2000} editable={!blocked && !noteBusy && !noteCommand} value={newNote} onChangeText={setNewNote} style={[input, { minHeight: 100, textAlignVertical: "top" }]} />{photoPaths.map((_, index) => <Text key={index} style={muted}>{c("Photo", "Foto")} {index + 1} {c("attached", "adjunta")}</Text>)}{!!noteError && <GateFormNotice message={noteError} />}<View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>{button(c("Add shift note", "Agregar nota de turno"), () => void addNote(), blocked || noteBusy || !newNote.trim())}{button(c("Add photo", "Agregar foto"), () => void addPhoto(), blocked || photoBusy || photoPaths.length >= 4)}</View></View>}
-    {watchId && section("shiftNotes", c("Shift notes", "Notas de turno"), <>{notesLoading && <></>}{!!notesListError && <GateFormNotice message={notesListError} />}{!notesLoading && !watchNotes.length && <></>}{watchNotes.map(note => <View key={note.id} style={{ borderTopColor: "#414145", borderTopWidth: 1, paddingTop: 8, gap: 3 }}><Text style={label}>{note.authorName} · {new Date(note.createdAt).toLocaleString()}</Text><Text style={muted}>{note.text}</Text>{note.photoPaths.map((path, index) => <View key={path} style={{ marginTop: 3 }}>{button(`${c("Open photo", "Abrir foto")} ${index + 1}`, () => void openCredentialDocument(`/api/storage${path}`).catch(error => setNotesListError(error instanceof Error ? error.message : t("changeOver.failed"))))}</View>)}</View>)}</>, "file-text")}
+    {watchId && section("shiftNotes", c("Shift notes", "Notas de turno"), <GateShiftNoteReader loading={notesLoading} error={notesListError || null} onRetry={() => void reloadWatchNotes()} rows={watchNotes.map(note => ({ id: note.id, title: note.authorName, subtitle: new Date(note.createdAt).toLocaleString(), detail: <View style={{ gap: 6 }}><Text style={muted}>{note.text}</Text>{note.photoPaths.map((path, index) => <View key={path}>{button(`${c("Open photo", "Abrir foto")} ${index + 1}`, () => void openCredentialDocument(`/api/storage${path}`).catch(error => setNotesListError(error instanceof Error ? error.message : t("changeOver.failed"))))}</View>)}</View> }))} />, "file-text")}
     {!ownWatch && <View style={{ borderTopWidth: 1, borderTopColor: "#414145", paddingTop: 8, gap: 8 }}><Text style={muted}>{t("handoffDesk.reviewExplanation")}</Text>{button(t("handoffDesk.assume"), onAssumeReviewed, blocked)}</View>}
     <DismissibleModal visible={editing} transparent animationType="fade" dismissDisabled={editBusy} hasUnsavedChanges={editNotes !== (preparation?.notes ?? notes)} onRequestClose={() => setEditing(false)}><View style={{ flex: 1, justifyContent: "center", backgroundColor: "#0009", padding: 24 }}><ScrollView style={{ maxHeight: "100%", borderColor: primary, borderWidth: 2, borderRadius: 12, backgroundColor: "#242426" }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 12 }}><Text style={{ color: "#ececec", fontWeight: "700", fontSize: 17 }}>{t("handoffDesk.editShift")}</Text><TextInput accessibilityLabel={t("handoffDesk.savedNotes")} multiline maxLength={8000} editable={!editBusy && !blocked} value={editNotes} onChangeText={setEditNotes} style={{ borderColor: primary, borderWidth: 1, borderRadius: 8, minHeight: 110, color: "#ececec", padding: 12, textAlignVertical: "top" }} />{!!editError && <GateFormNotice message={editError} />}{button(t("handoffDesk.save"), () => void (async () => { setEditBusy(true); setEditError(""); try { await props.onEditSave?.(editNotes); setEditing(false); } catch (error) { setEditError(error instanceof Error ? error.message : t("changeOver.failed")); } finally { setEditBusy(false); } })(), editBusy || blocked || editNotes === (preparation?.notes ?? notes) && freshSaved)}</ScrollView></View></DismissibleModal>
   </View>;

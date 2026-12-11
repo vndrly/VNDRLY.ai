@@ -2,7 +2,6 @@ import { CardHeading } from "@/components/ui/card-heading";
 import { LoginHomeLink } from "@/components/login-home-link";
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
-import { loginWorkflowDestination } from "@/lib/login-workflow-destination";
 import { useTranslation } from "react-i18next";
 import { Check, Copy, Eye, EyeOff, LogIn, UserPlus } from "lucide-react";
 import { BrandedInput } from "@/components/work-hub/chrome";
@@ -22,7 +21,7 @@ import logoUnderlay from "@assets/logo-underrlay_1778217900673.png";
 import logoOverlay from "@assets/logo-overlay_1778217860263.png";
 import { useBrand, brandStyleVars } from "@/hooks/use-brand";
 import { cn } from "@/lib/utils";
-import { gateDashboardRouteFor, isGateGoUser } from "@/lib/gate-dashboard-route";
+import { gateDashboardRouteFor } from "@/lib/gate-dashboard-route";
 import "./login.css";
 
 const API_BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -193,11 +192,10 @@ export default function Login({ allowAccountSwitch = false }: { allowAccountSwit
     e.preventDefault();
     if (!username || !password) return;
     setIsSubmitting(true);
-    const destination = allowAccountSwitch ? "/" : loginWorkflowDestination(location, window.location.search);
+    const destination = "/work-hub";
     try {
-      const signedIn = await login(username, password);
-      // Signed in with no connection: the Gate is the page that works without one.
-      navigate(signedIn?.offlineOnly ? "/gate" : isGateGoUser(signedIn) ? "/gate/change-over" : destination, { replace: true });
+      await login(username, password);
+      navigate(destination, { replace: true });
     } catch (err) {
       toast({
         title: translateApiError(err, t, t("login.loginFailed")),

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import { ScrollView, Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
@@ -7,7 +7,6 @@ import AskVPttButton from "@/components/AskVPttButton";
 import GateWebPage from "@/components/GateWebPage";
 import SphereBackButton from "@/components/SphereBackButton";
 import WorkdayControls from "@/components/WorkdayControls";
-import WorkHubHomeSearch from "@/components/work-hub/WorkHubHomeSearch";
 import NativeWorkHubDashboard from "@/components/work-hub/NativeWorkHubDashboard";
 import { useBrand } from "@/hooks/use-brand";
 import { iosPageLayout } from "@/lib/ios-page-layout";
@@ -17,14 +16,9 @@ import { gateDashboardTitleIcon } from "@/components/gate/gate-dashboard-density
 export default function Page() {
   const brand = useBrand();
   const { i18n } = useTranslation();
-  const [search, setSearch] = useState("");
   if (!iosPageLayout) return <GateWebPage path="/work-hub" />;
 
   const es = i18n.language?.startsWith("es");
-  const submitSearch = () => {
-    const query = search.trim();
-    if (query.length >= 2) router.push(`/work-hub/search?q=${encodeURIComponent(query)}`);
-  };
   return (
     <ScrollView testID="work-hub-page-scroll" style={{ flex: 1, backgroundColor: "#3a3d42" }} keyboardShouldPersistTaps="handled">
       <View style={{ backgroundColor: "#3a3d42", paddingHorizontal: 2, paddingTop: SCREEN_TOP_GAP, gap: 12 }}>
@@ -37,13 +31,7 @@ export default function Page() {
           <View style={{ flexShrink: 0 }}><AskVPttButton logo testID="work-hub-askv" /></View>
         </View>
         <View testID="work-hub-native-workday">
-          <WorkdayControls webCard showSyncLabels={false} centerControl={
-            <View style={{ alignSelf: "stretch", width: "100%" }}>
-              <WorkHubHomeSearch color={brand.primary}
-                label={es ? "Buscar en Work Hub" : "Search Work Hub"} submitLabel={es ? "Enviar búsqueda" : "Submit search"}
-                value={search} onChangeText={setSearch} onSubmit={submitSearch} />
-            </View>
-          } />
+          <WorkdayControls webCard showSyncLabels={false} />
         </View>
       </View>
       <NativeWorkHubDashboard />

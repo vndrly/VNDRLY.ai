@@ -48,6 +48,8 @@ describe("Work Hub home", () => {
     mount();
     expect(await screen.findByRole("heading", { name: "Shifts" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Tasks" })).toBeTruthy();
+    expect(screen.queryByRole("searchbox",{name:"Search Work Hub"})).toBeNull();
+
     expect(screen.getByText("A task is an unticketed work assignment")).toBeTruthy();
     expect(screen.getByRole("button", { name: /Tasks & Crews/ }).getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(await screen.findByRole("button", { name: /Coverage Gaps.*1 open/ }));

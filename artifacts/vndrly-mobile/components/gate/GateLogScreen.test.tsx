@@ -105,6 +105,17 @@ it("checks a record out only after confirmation, and opens records", async () =>
   await waitFor(() => expect(m.recordId).toBe("visit:12"));
 });
 
+it("puts full screen immediately left of export on the embedded site log only", () => {
+  const standalone = render(<GateLogScreen />);
+  expect(screen.queryByTestId("gate-site-log-fullscreen")).toBeNull();
+  standalone.unmount();
+  render(<GateLogScreen embedded />);
+  const expand = screen.getByTestId("gate-site-log-fullscreen");
+  const exportButton = screen.getByTestId("export");
+  expect(expand.compareDocumentPosition(exportButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Site Log" })).toBeTruthy();
+});
+
 it("offers checkout correction only to people allowed to correct presence", async () => {
   m.role = "field_employee";
   m.params = { siteId: "9", stationId: "g1" };

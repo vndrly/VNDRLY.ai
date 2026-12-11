@@ -127,10 +127,7 @@ describe("buildAppNavigation", () => {
     }).map((item) => item.key);
     expect(keys).toEqual([
       "askv",
-      "change-over",
       "gate",
-      "gate-history",
-      "gate-map",
       "work-hub",
       "profile",
     ]);
@@ -169,7 +166,7 @@ describe("buildAppNavigation", () => {
   it("opens Dashboard after sign-in for both gate roles only", () => {
     for (const role of ["gatekeeper", "gate_supervisor"]) {
       expect(gateLandingRoute(user("vendor", role))).toBe(
-        "/(tabs)/change-over",
+        "/(tabs)/site-security",
       );
     }
     expect(gateLandingRoute(user("vendor", "admin"))).toBe("/(tabs)");
@@ -186,12 +183,9 @@ describe("buildAppNavigation", () => {
         badges,
       }).map((item) => item.key);
       expect(keys).toEqual([
-        "change-over",
         "work-hub",
         "gate",
         "askv",
-        "gate-history",
-        "shift-notes",
         "profile",
       ]);
     }
@@ -199,18 +193,15 @@ describe("buildAppNavigation", () => {
   it("lands direct field gate employees in the restricted gate experience", () => {
     for (const role of ["gatekeeper", "gate_supervisor"]) {
       const worker = user("field_employee", role);
-      expect(gateLandingRoute(worker)).toBe("/(tabs)/change-over");
+      expect(gateLandingRoute(worker)).toBe("/(tabs)/site-security");
       expect(
         buildAppNavigation({ user: worker, labels, badges }).map(
           (item) => item.key,
         ),
       ).toEqual([
-        "change-over",
         "work-hub",
         "gate",
         "askv",
-        "gate-history",
-        "shift-notes",
         "profile",
       ]);
       expect(isGatekeeperRouteAllowed(worker, ["employees"])).toBe(false);
@@ -223,12 +214,9 @@ describe("buildAppNavigation", () => {
       badges,
     });
     expect(items.map((entry) => entry.key)).toEqual([
-      "change-over",
       "work-hub",
       "gate",
       "askv",
-      "gate-history",
-      "shift-notes",
       "profile",
     ]);
     expect(items.some((entry) => entry.kind === "gate-voice")).toBe(false);
@@ -257,10 +245,7 @@ describe("buildAppNavigation", () => {
       labels,
       badges,
     });
-    expect(items.find((entry) => entry.key === "gate-mode")).toMatchObject({
-      href: "/(tabs)/change-over?gateMode=1",
-      label: "Gate Mode",
-    });
+    expect(items.find((entry) => entry.key === "gate-mode")).toBeUndefined();
   });
 
   it("shows the company crew map to vendor office accounts only when Field is enabled", () => {
@@ -409,7 +394,7 @@ it("combines only the operations explicitly selected for a multi-service company
   }).map((item) => item.key);
   expect(keys).toContain("index");
   expect(keys).toContain("gate");
-  expect(keys).toContain("gate-history");
+  expect(keys).not.toContain("gate-history");
   expect(keys).not.toContain("fleet");
   const all = buildAppNavigation({
     user: user("vendor", "admin"),

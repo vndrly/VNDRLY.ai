@@ -13,13 +13,14 @@ const NewConversation = lazy(() => import("./NewConversation"));
 const FormCampaignEditor = lazy(() => import("./FormCampaignEditor"));
 
 const sections = [
-  ["connected", "mail", "Email", "Correo"],
   ["polls", "check-square", "Polls", "Encuestas"],
   ["channels", "hash", "Channels", "Canales"],
   ["chat", "message-square", "Chats", "Chats"],
   ["calls", "phone-incoming", "Calls", "Llamadas"],
   ["meetings", "calendar", "Meetings", "Reuniones"],
   ["notifications", "bell", "Notifications", "Notificaciones"],
+  ["connected", "mail", "Emails", "Correos"],
+  ["attention", "alert-circle", "Needs Attention", "Requiere atención"],
 ] as const;
 
 type Icon = React.ComponentProps<typeof Feather>["name"];

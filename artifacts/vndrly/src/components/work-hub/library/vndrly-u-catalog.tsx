@@ -1,5 +1,5 @@
 import React from 'react';
-import {Link, useLocation} from 'wouter';
+import {Link, useLocation, useSearch} from 'wouter';
 import {z} from 'zod/v4';
 import {useLibrary} from './use-library';
 import { ProfileActionButton } from '@/components/gate-profile-chrome';
@@ -8,6 +8,7 @@ import { WORK_HUB_CARD_CLASS, WorkHubCardTitle } from '../chrome';
 import './catalog-lessons.css';
 import CourseContent from './course-content';
 import {catalogTitle} from '@/lib/catalog-title';
+import {workHubRequest} from '@/lib/work-hub-client';
 import CatalogCourseActions from './catalog-course-actions';
 import CatalogTrainingButton from './catalog-training-button';
 import courseDescriptions from '@/lib/catalog-course-descriptions.json';
@@ -17,14 +18,21 @@ export function CatalogCourse({id}:{id:string}){
  const course=useLibrary(`/api/work-hub/catalog/courses/${id}`,v=>courseSchema.parse(v));
  return <section aria-label="Course material"><CourseCertifications id={id}/>{course.loading&&<p>Loading course…</p>}{course.error&&<p role="alert">{String(course.error)}</p>}{course.data?.lessons.map(l=><details key={l.id} className="catalog-lesson"><summary><ChevronRight aria-hidden="true" /><span>{catalogTitle(l.title)}</span></summary><div className="catalog-lesson-body break-words text-base leading-6"><CourseContent body={l.body} title={l.title}/></div></details>)}</section>;
 }
+function useCatalogCoursePercent(id:string) {
+ const personal=useLibrary('/api/work-hub/catalog/training/state',v=>z.object({courses:z.array(z.object({id:z.string(),percent:z.number().optional(),completedAt:z.string().nullable().optional()})).optional()}).parse(v));
+ const course=personal.data?.courses?.find(item=>item.id===id);
+ return personal.data?.courses ? (course ? (course.completedAt?100:course.percent) : 0) : undefined;
+}
 export function CatalogCoursePage({id}:{id:string}) {
+ const percent=useCatalogCoursePercent(id);
+ const resume=new URLSearchParams(useSearch()).get('resume')==='1';
  const course=useLibrary(`/api/work-hub/catalog/courses/${encodeURIComponent(id)}`,v=>courseSchema.parse(v));
  return <article data-library-card style={{borderRadius:14}} className={`${WORK_HUB_CARD_CLASS} space-y-4 p-4`}>
    {course.loading&&<p>Loading course…</p>}
    {course.error&&<p role="alert">{String(course.error)}</p>}
-   {course.data&&<><h1><WorkHubCardTitle icon={BookOpen}>{catalogTitle(course.data.title)}</WorkHubCardTitle></h1>
+   {course.data&&<><div data-certification-heading><h1><WorkHubCardTitle icon={BookOpen}>{catalogTitle(course.data.title)}</WorkHubCardTitle></h1>{typeof percent==='number'&&<p data-certification-progress>{percent}%</p>}</div>
      <p className="text-sm text-muted-foreground">{(courseDescriptions as Record<string,string>)[id]}</p>
-     <CatalogTrainingButton id={id}/>
+     <CatalogTrainingButton id={id} resume={resume}/>
      <CatalogCourse id={id}/>
    </>}
  </article>;
@@ -39,11 +47,22 @@ function CourseCertifications({id}:{id:string}) {
    {!catalog.loading&&!catalog.error&&(programs.length?<ul className="mt-2 space-y-2">{programs.map(program=><li key={program.id}><Link href={`/work-hub/bundle/${program.id}`} className="text-[var(--brand-primary)] underline">{catalogTitle(program.title)}</Link></li>)}</ul>:<p>No certification associations listed.</p>)}
  </details>;
 }
-export function CatalogCourseRow({id,title}:{id:string;title:string}){
+function EnergySafetyCourseCard({id,title}:{id:string;title:string}){
  const [open,setOpen]=React.useState(false);
- const Chevron = open ? ChevronDown : ChevronRight;
  const description=(courseDescriptions as Record<string,string>)[id] ?? `Course material for ${catalogTitle(title)}.`;
- return <article data-work-hub-card data-library-card style={{borderRadius:14}} className={`${WORK_HUB_CARD_CLASS} min-w-0 p-4`}><button type="button" aria-expanded={open} onClick={()=>setOpen(!open)} className="flex w-full items-start justify-between gap-3 p-0 text-left leading-6"><WorkHubCardTitle icon={BookOpen}>{catalogTitle(title)}</WorkHubCardTitle><Chevron aria-hidden className="h-5 w-5 shrink-0 text-[var(--brand-primary)]" /></button><p data-course-description className="m-0 truncate text-sm leading-6 text-muted-foreground" title={description}>{description}</p><CatalogCourseActions id={id} title={title}/>{open&&<div className="mt-3 border-t border-white/15 pt-3"><CatalogCourse id={id}/></div>}</article>;
+ const catalog=useLibrary('/api/work-hub/catalog',v=>schema.parse(v));
+ const percent=useCatalogCoursePercent(id);
+ const parent=catalog.data?.programs.find(program=>program.courseIds.includes(id));
+ const progress=typeof percent==='number'?`${percent}%`:undefined;
+ return <article data-work-hub-card data-library-card style={{borderRadius:14}} className={`${WORK_HUB_CARD_CLASS} min-w-0 p-4`}>
+  <div data-certification-heading><h3><button type="button" aria-expanded={open} onClick={()=>setOpen(!open)} className="p-0 text-left"><WorkHubCardTitle icon={GraduationCap}>{catalogTitle(title)}</WorkHubCardTitle></button></h3>{progress&&<p data-certification-progress>{progress}</p>}</div>
+  <div className="mt-2 space-y-1 text-sm text-muted-foreground">{parent?.equivalentCertification&&<p>Equivalent certification: {parent.equivalentCertification}</p>}{parent&&<p>{parent.courseIds.length} constituent courses</p>}<p data-course-description title={description}>{description}</p></div>
+  <CatalogCourseActions id={id} title={title}/>
+  {open&&<div className="mt-3 border-t border-white/15 pt-3"><CatalogCourse id={id}/></div>}
+ </article>;
+}
+export function CatalogCourseRow({id,title}:{id:string;title:string}){
+ return <EnergySafetyCourseCard id={id} title={title}/>;
 }
 export function certificationValidity(expiresAt?:string|null,now=Date.now()) {
  const expires=expiresAt?Date.parse(expiresAt):NaN;
@@ -53,16 +72,17 @@ export function certificationValidity(expiresAt?:string|null,now=Date.now()) {
  return {label:'Current',color:'#22c55e'};
 }
 const certificationDate=(value:string)=>Number.isFinite(Date.parse(value))?new Date(value).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric',timeZone:'UTC'}):'Unavailable';
-export default function VndrlyUCatalog({kind,search='',mine=false}:{kind:'programs'|'courses';search?:string;mine?:boolean}){
+export default function VndrlyUCatalog({kind,search='',mine=false,courseProgramId,onOpenProgram}:{kind:'programs'|'courses';search?:string;mine?:boolean;courseProgramId?:string;onOpenProgram?:(id:string)=>void}){
  const [,navigate]=useLocation();
  const catalog=useLibrary('/api/work-hub/catalog',v=>schema.parse(v));
- const personal=useLibrary('/api/work-hub/catalog/training/state',v=>z.object({programs:z.array(z.object({id:z.string(),complete:z.boolean().optional(),expiresAt:z.string().nullable().optional(),awardedAt:z.string().nullable().optional(),certNumber:z.string().optional()}))}).parse(v),kind==='programs');
+ const personal=useLibrary('/api/work-hub/catalog/training/state',v=>z.object({requests:z.array(z.object({targetId:z.string(),status:z.string()})).optional(),programs:z.array(z.object({id:z.string(),complete:z.boolean().optional(),percent:z.number().optional(),expiresAt:z.string().nullable().optional(),awardedAt:z.string().nullable().optional(),certNumber:z.string().optional(),courses:z.array(z.object({id:z.string(),percent:z.number().optional(),completedAt:z.string().nullable().optional()})).optional()}))}).parse(v),kind==='programs');
  const [courseView,setCourseView]=React.useState<'grouped'|'all'>('grouped');
  const matches=(value:string)=>value.toLowerCase().includes(search.trim().toLowerCase());
  // Shared courses keep their canonical ID; grouping creates no course records.
- const courses=[...new Map((catalog.data?.courses??[]).map(course=>[course.id,course])).values()];
+ const selectedCourses=courseProgramId?new Set(catalog.data?.programs.find(program=>program.id===courseProgramId)?.courseIds??[]):null;
+ const courses=[...new Map((catalog.data?.courses??[]).filter(course=>!selectedCourses||selectedCourses.has(course.id)).map(course=>[course.id,course])).values()];
  const byId=new Map(courses.map(course=>[course.id,course]));
- const programs=catalog.data?.programs??[];
+ const programs=(catalog.data?.programs??[]).filter(program=>!courseProgramId||program.id===courseProgramId);
  const grouped=programs.map(program=>({program,courses:[...new Set(program.courseIds)].flatMap(id=>{
    const course=byId.get(id);
    return course&&(matches(program.title+' '+(program.equivalentCertification??''))||matches(course.title))?[course]:[];
@@ -81,18 +101,20 @@ export default function VndrlyUCatalog({kind,search='',mine=false}:{kind:'progra
        <ProfileActionButton className={courseView==='all'?'library-action-selected':''} aria-pressed={courseView==='all'} onClick={()=>setCourseView('all')}>All courses</ProfileActionButton>
      </div>}
    </header>
-   <div role="region" aria-label={kind==='programs'?'Certification list':'Course list'} tabIndex={0} className="space-y-3 overflow-y-scroll overflow-x-hidden pr-2 focus-visible:outline-2 focus-visible:outline-[var(--brand-primary)]" style={{maxHeight:'60dvh',scrollbarGutter:'stable'}}>
+   <div role="region" aria-label={kind==='programs'?'Certification list':'Course list'} tabIndex={0} className="space-y-3 overflow-y-scroll overflow-x-hidden pr-2 focus-visible:outline-2 focus-visible:outline-[var(--brand-primary)]" style={{maxHeight:kind==='programs'?'calc(15 * 132px + 14 * 12px)':'60dvh',scrollbarGutter:'stable'}}>
      {mine&&personal.error&&<p role="alert">{String(personal.error)}</p>}
      {catalog.error&&<p role="alert">{String(catalog.error)}</p>}
      {!catalog.loading&&!catalog.error&&(!mine||(!personal.loading&&!personal.error))&&noResults&&<p>No matches found.</p>}
-     {kind==='programs'?visiblePrograms.map(program=>{const record=personal.data?.programs.find(p=>p.id===program.id);const validity=certificationValidity(record?.expiresAt);const needsRenewal=record?.complete&&(validity.label==='Expiring soon'||validity.label==='Expired');return <article key={program.id} data-certification-complete={completedIds.has(program.id)||undefined} data-work-hub-card data-library-card style={{borderRadius:14,...(completedIds.has(program.id)?{'--brand-primary':validity.color}:{})} as React.CSSProperties} className={WORK_HUB_CARD_CLASS+' relative min-w-0 p-4'}>
-       <div><h3 className={needsRenewal?'min-w-0 pr-20':'min-w-0'}><Link href={'/work-hub/bundle/'+program.id} aria-label={completedIds.has(program.id)?`Completed: ${catalogTitle(program.title)}`:undefined} className="block text-inherit"><WorkHubCardTitle icon={completedIds.has(program.id)?CircleCheck:GraduationCap}>{completedIds.has(program.id)&&<span className="sr-only">Completed: </span>}{catalogTitle(program.title)}</WorkHubCardTitle></Link></h3>{needsRenewal&&<ProfileActionButton className="!absolute right-4 top-4 !my-0 !h-7 !min-h-0 !py-1" onClick={()=>navigate(`/work-hub/bundle/${program.id}`)}>Renew</ProfileActionButton>}</div>
+     {kind==='programs'?visiblePrograms.map(program=>{const record=personal.data?.programs.find(p=>p.id===program.id);const validity=certificationValidity(record?.expiresAt);const needsRenewal=record?.complete&&(validity.label==='Expiring soon'||validity.label==='Expired');const core=program.id==='VUC001';const started=core?record?.courses?.filter(course=>(course.percent??0)>0||!!course.completedAt).length:undefined;const approved=!!record||!!personal.data?.requests?.some(request=>request.targetId===program.id&&request.status==='approved');const action=record?.complete&&needsRenewal?'Renew':!record?.complete&&(record?.percent??0)>0?'Continue':approved&&!record?.complete?'Start':record?.complete?'Start':'Request';return <article key={program.id} data-certification-card data-certification-complete={completedIds.has(program.id)||undefined} data-work-hub-card data-library-card style={{borderRadius:14,...(completedIds.has(program.id)?{'--brand-primary':validity.color}:{})} as React.CSSProperties} className={WORK_HUB_CARD_CLASS+' relative min-w-0 p-3'}>
+       <div data-certification-heading><h3 className="min-w-0 flex-1"><Link href={'/work-hub/bundle/'+program.id} aria-label={completedIds.has(program.id)?`Completed: ${catalogTitle(program.title)}`:undefined} className="block text-inherit" onClick={event=>{if(onOpenProgram){event.preventDefault();onOpenProgram(program.id);}}}><WorkHubCardTitle icon={completedIds.has(program.id)?CircleCheck:GraduationCap}>{completedIds.has(program.id)&&<span className="sr-only">Completed: </span>}{catalogTitle(program.title)}</WorkHubCardTitle></Link></h3>       <div data-certification-action><button type="button" className="library-action" onClick={()=>{if(action==='Request')void workHubRequest('/catalog/training/requests',{method:'POST',body:JSON.stringify({targetId:program.id})});else if(onOpenProgram)onOpenProgram(program.id);else navigate(`/work-hub/bundle/${program.id}`);}}>{action}</button></div></div>
+       {started!=null&&<p data-certification-progress>{started} of {program.courseIds.length} courses started</p>}
        <div className="mt-2 space-y-1 text-sm text-muted-foreground">{program.equivalentCertification&&<p>Equivalent certification: {program.equivalentCertification}</p>}<p>{program.courseIds.length} constituent courses</p>{record?.complete&&<div className="flex flex-wrap gap-x-4 gap-y-1 pt-1" aria-label="Certification validity">
          <span style={{color:validity.color}} className="font-semibold">{validity.label}</span>
          {record.awardedAt&&<span>Awarded: {certificationDate(record.awardedAt)}</span>}
          {record.expiresAt&&<span style={{color:validity.color}}>Expires: {certificationDate(record.expiresAt)}</span>}
          {record.certNumber&&<span>Certificate: {record.certNumber}</span>}
        </div>}</div>
+
      </article>}):courseView==='all'?visibleCourses.map(course=><CatalogCourseRow key={course.id} {...course}/>):<>
        {grouped.map(({program,courses:members})=><details key={program.id} open={search.trim()?true:undefined} className="rounded-xl border border-[var(--brand-primary)] p-3">
          <summary className="cursor-pointer py-2 font-semibold">{catalogTitle(program.title)} <span className="text-sm font-normal text-muted-foreground">({members.length})</span></summary>

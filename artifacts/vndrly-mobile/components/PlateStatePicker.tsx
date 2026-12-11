@@ -1,6 +1,6 @@
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
 import {Feather} from "@expo/vector-icons";
-import DismissibleModal from "@/components/DismissibleModal";
+import SelectionPopup from "./SelectionPopup";
 import React, { useEffect, useId, useMemo, useState } from "react";
 import {
   ScrollView,
@@ -132,32 +132,7 @@ export function PlateStatePicker({
       ) : null}
 
       {open ? (
-        <DismissibleModal contentHasCloseControl transparent animationType="slide" onRequestClose={close} visible>
-          <View style={styles.backdrop}>
-            <View
-              role="dialog"
-              aria-label={t("plateStatePicker.label")}
-              accessibilityViewIsModal
-              style={[styles.dialog, { backgroundColor: colors.card, borderColor: colors.primary }]}
-            >
-              <View style={styles.dialogHeader}>
-                <View style={{flexDirection:"row",alignItems:"center",gap:8,flexShrink:1}}>
-                  <Feather name="map-pin" size={20} color={colors.primary}/>
-                  <Text style={[styles.title, { color: colors.foreground,flexShrink:1 }]}>
-                    {t("plateStatePicker.label")}
-                  </Text>
-                </View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t("plateStatePicker.closePicker")}
-                  onPress={close}
-                  style={styles.closeButton}
-                >
-                  <Text style={[styles.closeText, { color: colors.primary }]}>
-                    ×
-                  </Text>
-                </Pressable>
-              </View>
+        <SelectionPopup visible label={t("plateStatePicker.label")} onClose={close}>
               <TextInput
                 role="searchbox"
                 accessibilityLabel={t("plateStatePicker.search")}
@@ -207,6 +182,7 @@ export function PlateStatePicker({
                             },
                           ]}
                         >
+                          <Feather name="check" size={14} color={isSelected ? colors.primary : "transparent"} />
                           <Text style={[styles.optionText, { color: isSelected ? colors.primary : colors.foreground }]}>
                             {state.name} ({state.code})
                           </Text>
@@ -239,6 +215,7 @@ export function PlateStatePicker({
                             },
                           ]}
                         >
+                          <Feather name="check" size={14} color={isSelected ? colors.primary : "transparent"} />
                           <Text style={[styles.optionText, { color: isSelected ? colors.primary : colors.foreground }]}>
                             {state.name} ({state.code})
                           </Text>
@@ -248,9 +225,7 @@ export function PlateStatePicker({
                   </View>
                 ) : null}
               </ScrollView>
-            </View>
-          </View>
-        </DismissibleModal>
+        </SelectionPopup>
       ) : null}
     </View>
   );
@@ -272,27 +247,6 @@ const styles = StyleSheet.create({
   triggerText: { flex: 1, fontFamily: "Inter_400Regular", fontSize: 16 },
   chevron: { fontSize: 18, marginLeft: 12 },
   error: { fontFamily: "Inter_400Regular", fontSize: 13, lineHeight: 18 },
-  backdrop: {
-    backgroundColor: "rgba(0, 0, 0, 0.55)",
-    flex: 1,
-    justifyContent: "flex-end",
-  },
-  dialog: {
-    borderTopLeftRadius: 18,
-    borderTopRightRadius: 18,
-    borderWidth: 1,
-    maxHeight: "85%",
-    padding: 18,
-  },
-  dialogHeader: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 14,
-  },
-  title: { fontFamily: "Inter_700Bold", fontSize: 20 },
-  closeButton: { minHeight: 44, justifyContent: "center", paddingHorizontal: 6 },
-  closeText: { fontFamily: "Inter_600SemiBold", fontSize: 24 },
   emptyText: { fontFamily: "Inter_400Regular", fontSize: 15, paddingVertical: 18, textAlign: "center" },
   groupLabel: { fontFamily: "Inter_600SemiBold", fontSize: 13, paddingHorizontal: 12, paddingVertical: 8 },
   search: {
@@ -305,10 +259,10 @@ const styles = StyleSheet.create({
   },
   options: { marginTop: 12 },
   option: {
-    borderBottomWidth: 1,
-    borderColor: "#3a3a3a",
     minHeight: 32,
-    justifyContent: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
     paddingHorizontal: 12,
     paddingVertical: 4,
   },

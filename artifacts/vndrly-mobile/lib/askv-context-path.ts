@@ -9,6 +9,7 @@ export function nativeAskVContextPath(pathname: string): string {
   if (normalized === "/mobile" || normalized.startsWith("/mobile/")) {
     return normalized;
   }
+  if (normalized === "/site-security" || normalized === "/work-hub/site-security") return "/mobile/gate";
   if (normalized === "/askv" || normalized === "/work-hub/askv") {
     return "/mobile/work-hub/askv";
   }

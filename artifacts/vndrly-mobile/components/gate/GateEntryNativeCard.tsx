@@ -1,9 +1,10 @@
 import GateFormNotice from "./GateFormNotice";
 import React, { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Image, Text, View } from "react-native";
+import { ActivityIndicator, Image, ScrollView, Text, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { Feather } from "@expo/vector-icons";
 import { ModalPressable as Pressable, ModalTextInput as TextInput } from "@/components/ModalDraft";
+import SelectionPopup from "../SelectionPopup";
 import { PlateStatePicker } from "../PlateStatePicker";
 import { useColors } from "@/hooks/useColors";
 import type { PlateStateCode } from "@workspace/plate-state";
@@ -37,7 +38,7 @@ function EntrySelect({ field, onChange }: { field: GateEntryField; onChange: (id
   return <View style={{ flex: 1, minWidth: 120, gap: 5 }}>
     <Text style={{ color: "#eee", fontSize: 13 }}>{field.label}</Text>
     <Pressable accessibilityRole="button" accessibilityLabel={field.label} accessibilityState={{ expanded: open, disabled: field.disabled }} disabled={field.disabled} onPress={() => setOpen(value => !value)} style={{ borderColor: primary, borderWidth: 1, borderRadius: 7, minHeight: 40, paddingHorizontal: 10, flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}><Text style={{ color: "#eee", fontSize: 13, flex: 1 }} numberOfLines={1}>{selected?.label ?? field.value}</Text><Feather name={open ? "chevron-up" : "chevron-down"} size={15} color={primary} /></Pressable>
-    {open && field.options?.map(option => <Pressable key={option.value} accessibilityRole="radio" accessibilityState={{ checked: field.value === option.value, disabled: option.disabled }} disabled={option.disabled} onPress={() => { setOpen(false); onChange(field.id, option.value); }} style={{ padding: 7, borderWidth: 1, borderColor: field.value === option.value ? primary : "#555", borderRadius: 5 }}><Text style={{ color: option.disabled ? "#888" : "#eee", fontSize: 13 }}>{option.label}</Text></Pressable>)}
+    {open && <SelectionPopup visible label={field.label} onClose={() => setOpen(false)}><ScrollView keyboardShouldPersistTaps="handled">{field.options?.map(option => <Pressable key={option.value} accessibilityRole="radio" accessibilityState={{ checked: field.value === option.value, disabled: option.disabled }} disabled={option.disabled} onPress={() => { setOpen(false); onChange(field.id, option.value); }} style={{ minHeight:32,flexDirection:"row",alignItems:"center",gap:8,paddingHorizontal:10 }}><Feather name="check" size={14} color={field.value===option.value?primary:"transparent"}/><Text style={{ color: option.disabled ? "#888" : "#eee", fontSize: 13 }}>{option.label}</Text></Pressable>)}</ScrollView></SelectionPopup>}
   </View>;
 }
 

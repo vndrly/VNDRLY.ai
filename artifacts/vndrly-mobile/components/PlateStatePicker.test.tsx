@@ -138,9 +138,9 @@ describe("PlateStatePicker", () => {
     expect(getComputedStyle(screen.getByTestId("plate-state-picker-trigger")).backgroundColor).toBe("rgb(48, 50, 54)");
     expect(getComputedStyle(screen.getByRole("dialog", {name:"State issuing tag"})).backgroundColor).toBe("rgb(28, 28, 30)");
     expect(getComputedStyle(screen.getByRole("searchbox", {name:"Search states"})).backgroundColor).toBe("rgb(48, 50, 54)");
-    expect(screen.getByRole("button", {name:"Close plate state picker"}).textContent).toBe("×");
-    expect(screen.queryByTestId("modal-safe-close")).toBeNull();
-    expect(screen.queryByTestId("modal-safe-cancel")).toBeNull();
+    expect(screen.getByTestId("modal-safe-close")).toBeTruthy();
+    expect(screen.queryByRole("button", {name:"Close plate state picker"})).toBeNull();
+    expect(screen.getByTestId("modal-safe-cancel")).toBeTruthy();
   });
 
   it("gives the open picker an accessible dialog and search control", () => {

@@ -3,7 +3,7 @@ import { ScrollView, Text, TextInput, View, useWindowDimensions } from "react-na
 import { Feather } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
-import DismissibleModal from "@/components/DismissibleModal";
+import SelectionPopup from "@/components/SelectionPopup";
 import { useColors } from "@/hooks/useColors";
 
 export type GateLogQuery = {
@@ -50,13 +50,10 @@ export default function GateLogQueryNative({ query, onChange }: { query: GateLog
       <Pressable accessibilityRole="button" accessibilityLabel="Record type" disabled={query.recordTypeDisabled} onPress={() => setChoosing("recordType")} style={{ ...fieldStyle, minWidth: row ? 180 : undefined, opacity: query.recordTypeDisabled ? 0.55 : 1 }}><Text style={{ color: "#ececec", fontSize: 14 }}>{buttonLabel("recordType")} ▾</Text></Pressable>
     </View>
     {!!query.customWindow && <Text style={{ color: "#b3b3b3", fontSize: 12, marginTop: 5 }}>{query.customWindow}</Text>}
-    <DismissibleModal visible={choosing !== null} onRequestClose={() => setChoosing(null)}>
-      <View style={{ flex: 1, backgroundColor: "#242426", padding: 20, gap: 4 }}>
-        <Text accessibilityRole="header" style={{ color: "#ececec", fontSize: 18, fontWeight: "700", marginBottom: 8 }}>{choosing === "range" ? "History range" : "Record type"}</Text>
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 12 }}>
-          {options.map(([value, label]) => <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected: selection === value }} onPress={() => { if (choosing) onChange(choosing, value); setChoosing(null); }} style={{ minHeight: 44, justifyContent: "center", borderBottomWidth: 1, borderBottomColor: "#3a3a3a" }}><Text style={{ color: selection === value ? primary : "#ececec", fontSize: 15 }}>{label}</Text></Pressable>)}
+    <SelectionPopup visible={choosing !== null} label={choosing === "range" ? "History range" : "Record type"} onClose={() => setChoosing(null)}>
+        <ScrollView contentContainerStyle={{ paddingBottom: 12 }}>
+          {options.map(([value, label]) => <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected: selection === value }} onPress={() => { if (choosing) onChange(choosing, value); setChoosing(null); }} style={{ minHeight: 32, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10 }}><Feather name="check" size={14} color={selection===value?primary:"transparent"}/><Text style={{ color: selection === value ? primary : "#ececec", fontSize: 15 }}>{label}</Text></Pressable>)}
         </ScrollView>
-      </View>
-    </DismissibleModal>
+    </SelectionPopup>
   </>;
 }

@@ -52,7 +52,6 @@ describe("Gate release boundaries", () => {
     "/ticket/1870000838/crew-tracker",
     "/import-export",
     "/gate",
-    "/(tabs)/change-over",
     "/gate-map",
     "/gate-history",
     "/handoff?purpose=assume",

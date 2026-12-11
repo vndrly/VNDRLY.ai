@@ -2,16 +2,14 @@ import { useAccounts, useInboxCounts } from "./connector-client";
 import { usePollCampaigns } from "./use-poll-campaigns";
 import { ProviderLogo } from "./provider-logo";
 import { WorkspaceDisclosure } from "./workspace-panel";
-import { VndrlyUWordmark } from "./vndrly-u-wordmark";
-import { CertificationProgress, TrainingCompletionTotal } from "./repository-certifications";
-import { Mail, Hash, ClipboardList, GraduationCap } from "lucide-react";
+import { Mail, Hash, ClipboardList } from "lucide-react";
 import WorkdayControls from "@/components/workday-controls";
 import WorkforcePanel, { WorkforceSummaryShell } from "./workforce-panel";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Bell, CalendarDays, CheckSquare2, Clock3, MessageCircle, MessageSquare, Phone, Search, Shield, Sun } from "lucide-react";
+import { Bell, CalendarDays, CheckSquare2, Clock3, MessageCircle, MessageSquare, Phone, Shield, Sun } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useBrand } from "@/hooks/use-brand";
 import { workHubRequest } from "@/lib/work-hub-client";
@@ -21,7 +19,7 @@ import { embeddedIosGatePage } from "@/lib/gate-dashboard-session";
 import { subscribeSharedEventStream } from "@/lib/shared-notification-stream";
 import { notificationReadUrl } from "@/lib/notifications-api";
 import { useDailyWork } from "./daily-workspace";
-import { WorkHubMiniCardButton, WorkHubPageHeading, WorkHubSurface } from "./chrome";
+import { WorkHubPageHeading, WorkHubSurface } from "./chrome";
 import { canUseGateWorkspace } from "./account-workspace";
 import { WorkspacePanel as HomeCard } from "./workspace-panel";
 import DashboardTasks from "./dashboard-tasks";
@@ -56,9 +54,7 @@ export function WorkHubHome() {
   const nativeCommunications = nativeWorkday && new URLSearchParams(window.location.search).get("gateNativeCommunications") === "1";
   const nativeShifts = nativeWorkday && new URLSearchParams(window.location.search).get("gateNativeShifts") === "1";
   const nativeTasks = nativeWorkday && new URLSearchParams(window.location.search).get("gateNativeTasks") === "1";
-  const nativeCertificates = nativeWorkday && new URLSearchParams(window.location.search).get("gateNativeCertificates") === "1";
   const [, navigate] = useLocation();
-  const [searchQuery, setSearchQuery] = useState("");
   const identity = [user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId];
   const eventStreamIdentity = user ? identity.join(":") : null;
   const dashboardRead = nativeToday ? readWorkHubHome : workHubRequest;
@@ -150,19 +146,10 @@ export function WorkHubHome() {
   const emailValue = String(inbox.total ?? "");
   const emailRows = emailAccounts.map(account => ({ key: `email:${account.id}`, provider: account.provider, label: account.label,
     value: String(inbox.counts[account.id] ?? ""), href: `/work-hub/chat?view=connected&accountId=${encodeURIComponent(account.id)}` }));
-  const certificatesCard = <HomeCard className="hub-certificates" title="VNDRLY/U Certificates" titleContent={<VndrlyUWordmark />} subtitle="Your certificates and assigned courses" icon={GraduationCap} actions={<TrainingCompletionTotal />}>
-    <div className="hub-training-content">
-      <CertificationProgress embedded />
-    </div>
-  </HomeCard>;
+
 
   return <section className="work-hub-home" aria-label="Work Hub workspace" data-testid="work-hub-activity">
-    {!nativeWorkday && <WorkHubPageHeading module="activity" title="Work Hub" backFallbackHref="/" compact actions={
-      <form className="hub-home-search" role="search" onSubmit={event=>{event.preventDefault();const q=searchQuery.trim();if(q.length>=2)navigate(`/work-hub/search?q=${encodeURIComponent(q)}`);}}>
-        <input type="search" aria-label={c("Search Work Hub", "Buscar en Work Hub")} placeholder={c("Search Work Hub", "Buscar en Work Hub")} value={searchQuery} onChange={event=>setSearchQuery(event.target.value)} minLength={2} required />
-        <WorkHubMiniCardButton type="submit" aria-label={c("Submit search", "Enviar búsqueda")}><Search aria-hidden="true" /></WorkHubMiniCardButton>
-      </form>
-    } />}
+    {!nativeWorkday && <WorkHubPageHeading module="activity" title="Work Hub" backFallbackHref="/" compact />}
     {!nativeWorkday && <WorkdayControls watchControl={companyLogo ? <img className="shift-card-logo" src={companyLogo} alt={brand.name ?? ""} onError={() => setFailedLogos((failed) => [...failed, companyLogo])} /> : undefined} />}
     {home.isError && <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="alert">{c("Work Hub summaries are unavailable. Open a row to check its records.", "Los resúmenes no están disponibles. Abra una fila para consultar sus registros.")}</p>}</>}
     <div className="hub-home-columns" key={JSON.stringify(identity)}>
@@ -210,7 +197,6 @@ export function WorkHubHome() {
       </HomeCard>}
       {shiftsCard && (nativeShifts ? <NativeWorkHubCardSource card="shifts">{shiftsCard}</NativeWorkHubCardSource> : shiftsCard)}
       {nativeTasks ? <NativeWorkHubCardSource card="tasks"><DashboardTasks taskPath="/work-hub/managed-crews" startupRead={dashboardRead} /></NativeWorkHubCardSource> : <DashboardTasks />}
-      {nativeCertificates ? <NativeWorkHubCardSource card="certificates">{certificatesCard}</NativeWorkHubCardSource> : certificatesCard}
     </div>
 
   </section>;

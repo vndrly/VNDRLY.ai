@@ -1,3 +1,9 @@
+import GateMapStaffLocationsCard from "./GateMapStaffLocationsCard";
+import { sortGateMapStaff, type StaffSort } from "@/lib/gate-map-staff-sort";
+import GateDashboardWorkdayCard from "./GateDashboardWorkdayCard";
+import { iosPageLayout } from "@/lib/ios-page-layout";
+import { SCREEN_TOP_GAP } from "@/lib/screen-insets";
+import AskVPttButton from "@/components/AskVPttButton";
 import GateFormNotice from "./GateFormNotice";
 import { getDeviceId } from "@/lib/deviceId";
 import { expandDeviceStaff, deviceStaffPointId } from "@workspace/gate-booth";
@@ -12,12 +18,9 @@ import { Linking, ScrollView, Text, View, useWindowDimensions } from "react-nati
 import MapboxNativeMap from "@/components/MapboxNativeMap";
 import type { MapCamera } from "@/components/MapCameraControls";
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
-import AskVPttButton from "@/components/AskVPttButton";
 import SphereBackButton from "@/components/SphereBackButton";
 import { useAuth } from "@/hooks/use-auth";
 import { pageBack } from "@/lib/page-back";
-import { SCREEN_TOP_GAP } from "@/lib/screen-insets";
-import { iosPageLayout } from "@/lib/ios-page-layout";
 import { AskVScrollTarget, AskVSection, AskVSurfaceProvider, type AskVSurfaceControl, type AskVSurfaceSection } from "@/lib/askv-page-surface";
 import {useBrand} from "@/hooks/use-brand";
 import { useColors } from "@/hooks/useColors";
@@ -33,14 +36,11 @@ import { useEquipmentData } from "@/lib/equipment";
 import { gateMapLinkLines, gateMapPhysicalLines, gateMapSiteBoundaryCircles, siteRadiusCircles, type RadiusSite } from "@/lib/gate-map-overlays";
 import { gateStyle } from "./GateCard";
 import { useGateHeaderActions } from "./GateHeaderActions";
-import GateDashboardWorkdayCard from "./GateDashboardWorkdayCard";
 import GatePageNextSteps, { type GatePageWorkflow } from "./GatePageNextSteps";
-import { sortGateMapStaff, type StaffSort } from "@/lib/gate-map-staff-sort";
 import DismissibleModal from "@/components/DismissibleModal";
 import NativeGateMapPopup from "./NativeGateMapPopup";
 import GateMapActivityPanelNative from "./GateMapActivityPanelNative";
 import GateMapAdministrationCard, {forwardGeocode} from "./GateMapAdministrationCard";
-import GateMapStaffLocationsCard from "./GateMapStaffLocationsCard";
 import GateMapCreateGateNative, { type GateMapGateForm } from "./GateMapCreateGateNative";
 import GateMapPinFlyoutNative, { type GateMapPinForm } from "./GateMapPinFlyoutNative";
 import GateMapTimeControlNative from "./GateMapTimeControlNative";
@@ -58,7 +58,7 @@ const miles = (a: [number, number], b: { latitude: number; longitude: number }) 
  * The Gate Map as a native screen: the map, the worker's own position and the camera live in the app,
  * so nothing here is lost when iOS reloads an embedded page.
  */
-export default function GateLiveMap() {
+export default function GateLiveMap({ embedded = false }: { embedded?: boolean } = {}) {
   const brand=useBrand();
   const colors = useColors(), { i18n } = useTranslation(), es = !!i18n.language?.startsWith("es");
   const c = (en: string, spanish: string) => (es ? spanish : en);
@@ -123,9 +123,9 @@ export default function GateLiveMap() {
   const chosen = picked ?? rememberedGate.selection ?? null;
   const chosenGate = coverage?.gates.find(gate => gate.id === chosen?.stationId);
 
+  const [callSort, setCallSort] = useState<StaffSort>("nearest");
   const [command, setCommand] = useState<Command>({ key: 0 });
   const [zoomCommand, setZoomCommand] = useState({ sequence: 0, delta: 0 });
-  const [callSort, setCallSort] = useState<StaffSort>("nearest");
   // Drop Gate / Drop Pin: the next tap on the map opens the form for that spot.
   const [dropping, setDropping] = useState<"gate" | "pin" | null>(null);
   const [gateForm, setGateForm] = useState<GateMapGateForm | null>(null);
@@ -146,6 +146,7 @@ export default function GateLiveMap() {
   const [pinError, setPinError] = useState("");
   const [expanded, setExpanded] = useState(false);
   const [findGateOpen, setFindGateOpen] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(false);
   const setMapFullscreen = header?.setMapFullscreen;
   useEffect(() => () => setMapFullscreen?.(false), [setMapFullscreen]);
 
@@ -494,9 +495,10 @@ export default function GateLiveMap() {
     <AskVSection read={() => ({ id: "page", title: "Gate Map", lines: [], controls: [button("back", "Back", () => pageBack())] })} />
     <AskVSection read={workdaySection} />
     <AskVSection read={mapSection} />
-    <View testID="gate-live-map" style={{ flex: 1, ...(expanded ? null : { paddingBottom: 10, paddingTop: iosPageLayout ? SCREEN_TOP_GAP : 10, paddingHorizontal: 2, gap: 12 }) }}>
+    <View testID="gate-live-map" style={{ flex: 1, ...(expanded ? null : { paddingBottom: 10, paddingTop: embedded ? 0 : iosPageLayout ? SCREEN_TOP_GAP : 10, paddingHorizontal: 2, gap: 12 }) }}>
       {!expanded && <GatePageNextSteps workflows={pageWorkflows} />}
-      {!expanded && <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+
+      {!embedded && !expanded && <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
         <SphereBackButton onPress={() => pageBack()} size={40} accessibilityLabel={c("Back", "Atrás")} testID="gate-map-page-back" />
         <Feather name="map-pin" size={20} color={colors.primary} />
         <Text accessibilityRole="header" style={{ flex: 1, color: colors.text, fontSize: 20, fontWeight: "700", fontFamily: "Inter_700Bold" }}>{c("Gate Map", "Mapa de accesos")}</Text>
@@ -504,7 +506,7 @@ export default function GateLiveMap() {
       </View>}
 
       <ScrollView ref={scrollRef} testID="gate-live-map-scroll" scrollEnabled={!expanded} style={[{ flex: 1 }, thinDarkScrollbar]} indicatorStyle="black" contentContainerStyle={expanded ? { flex: 1 } : { flexGrow: 1, gap: 12, paddingBottom: 10 }} keyboardShouldPersistTaps="handled">
-      {!expanded && (
+      {!embedded && !expanded && (
         <AskVScrollTarget id="workday" title="Workday">
           <GateDashboardWorkdayCard siteId={chosen?.siteId ?? 0} stationId={chosen?.stationId ?? ""} gateName={chosenGate?.name ?? ""} onSelection={onSelection} />
         </AskVScrollTarget>
@@ -518,6 +520,16 @@ export default function GateLiveMap() {
           <GateMapTimeControlNative instant={at} onChange={value => { setAt(value); setSelected(null); setDirectionsPoint(null); }} liveConnected={!!coverage && !query.isError}
             onRefresh={() => void query.refetch()} refreshing={!!query.isFetching} es={es} primary={colors.primary} showMapTitle={!expanded} />
         </View>
+        {embedded && <>
+        <SphereBackButton
+          size={26.4}
+          appearance="askv"
+          accessibilityLabel={adminOpen ? c("Close administrative functions", "Cerrar funciones administrativas") : c("Administrative functions", "Funciones administrativas")}
+          style={{ width: 26.4, height: 26.4, minWidth: 26.4, minHeight: 26.4, maxWidth: 26.4, maxHeight: 26.4, flexShrink: 0, padding: 0, borderWidth: 0, marginLeft: -2 }}
+          overlay={<Feather name="settings" size={15.84} color="#fff" />}
+          onPress={() => setAdminOpen(open => !open)}
+        />
+        </>}
         {expanded && mappedGates.length > 0 && action(c("Find gate", "Buscar acceso"), () => setFindGateOpen(true))}
       </View>
       <View onLayout={event => { const { width, height } = event.nativeEvent.layout; setMapSize({ width, height }); }} style={{ flex: 1, minHeight: 180, borderRadius: expanded ? 0 : 12, overflow: "hidden" }}>
@@ -551,7 +563,7 @@ export default function GateLiveMap() {
                 <Pressable accessibilityRole="button" onPress={() => setDropping(null)} style={{ minHeight: 28, justifyContent: "center" }}><Text style={{ color: colors.primary, fontWeight: "700" }}>{c("Cancel", "Cancelar")}</Text></Pressable>
               </View>
             )}
-            {locationAllowed === false && (
+            {!embedded && locationAllowed === false && (
               <Pressable accessibilityRole="button" onPress={() => void Linking.openSettings()} style={{ position: "absolute", top: 62, left: 10, right: 52, padding: 10, borderRadius: 10, backgroundColor: "#202428ee" }}>
                 <Text style={gateStyle.muted}>{c("Location is off for VNDRLY Gate, so your own position cannot be shown. Tap to open Settings.", "La ubicación está desactivada para VNDRLY Gate; no se puede mostrar su posición. Toque para abrir Ajustes.")}</Text>
               </Pressable>
@@ -602,14 +614,14 @@ export default function GateLiveMap() {
 
       {!expanded && (
         <>
-          <AskVScrollTarget id="staff-locations" title="Staff locations">
+          {!embedded && <AskVScrollTarget id="staff-locations" title="Staff locations">
           <GateMapStaffLocationsCard
             groups={staffGroups(coverage ?? { staff: [], duties: [] }, es).map(group => group.id === "call" ? { ...group, people: sortGateMapStaff(group.people, callSort, me ? { latitude: me[1], longitude: me[0] } : null, es ? "es" : "en") } : group)}
             loading={!coverage && !query.isError}
             locationError={callSort === "nearest" && locationAllowed === false ? c("Your location could not be obtained; showing names in order.", "No se pudo obtener su ubicación; lista por nombre.") : ""}
             sort={callSort} onSort={setCallSort} onExpandedChange={() => {}}
             onFocus={(userId,deviceId) => { const person = coverage?.staff.find(row => row.userId === userId && row.deviceId === deviceId); if (person) revealStaff([person]); }} />
-          </AskVScrollTarget>
+          </AskVScrollTarget>}
           <AskVScrollTarget id="gate-activity" title="Gate activity and Site Presence">
           <GateMapActivityPanelNative gates={gates} selectedGateId={chosen?.stationId || null} userId={user.id} membershipId={activeMembershipId} es={es}
             loadingMap={!coverage && !query.isError} mapError={!coverage && query.isError} />
@@ -618,7 +630,7 @@ export default function GateLiveMap() {
       )}
       </View>
       </AskVScrollTarget>
-      {!expanded && <AskVScrollTarget id="administration" title="Administrative functions">
+      {!expanded && (!embedded || adminOpen) && <AskVScrollTarget id="administration" title="Administrative functions">
         <GateMapAdministrationCard es={es} />
       </AskVScrollTarget>}
       </ScrollView>

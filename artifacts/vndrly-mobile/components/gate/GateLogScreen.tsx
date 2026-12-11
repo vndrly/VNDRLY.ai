@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, Text, View } from "react-native";
+import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { onSiteDwell } from "@workspace/gate-booth";
 import type { GateArrivalsResponse } from "@workspace/api-zod";
 import AskVPttButton from "@/components/AskVPttButton";
@@ -81,7 +81,7 @@ function stateFromParams(params: Params, current: { siteId: string; stationId: s
 }
 
 /** The Gate Log as a native screen: the same records, filters, export and checkout correction as the website. */
-export default function GateLogScreen() {
+export default function GateLogScreen({ embedded = false, onClose }: { embedded?: boolean; onClose?: () => void } = {}) {
   const colors = useColors(), { t, i18n } = useTranslation(), es = !!i18n.language?.startsWith("es");
   const c = (en: string, spanish: string) => (es ? spanish : en);
   const { user, activeMembershipId } = useAuth(), cache = useQueryClient();
@@ -93,6 +93,7 @@ export default function GateLogScreen() {
   const patch = (next: Partial<LogState>) => setState(current => ({ ...current, ...next }));
   const [runId, setRunId] = useState<string | null>(null);
   const [checkingOut, setCheckingOut] = useState<string | null>(null), [checkoutError, setCheckoutError] = useState("");
+  const [logExpanded, setLogExpanded] = useState(false);
   const checkoutLock = useRef(false), checkoutKeys = useRef(new Map<string, string>());
   const scrollRef = useRef<ScrollView>(null);
 
@@ -220,10 +221,10 @@ export default function GateLogScreen() {
     setRunId(null);
   }, [incomingKey]);
   useEffect(() => {
-    if (ownKey === written.current) return;
+    if (embedded || ownKey === written.current) return;
     written.current = ownKey;
     router.setParams(Object.fromEntries(PARAM_KEYS.map(key => [key, own[key]])) as never);
-  }, [ownKey]);
+  }, [ownKey, embedded]);
 
   const displayPlate = (plateState?: string | null, plate?: string | null) => formatPlateForDisplay(plateState as never, plate, t("gatekeeper.plateStateUnconfirmed"));
   const stamp = (value: string) => new Date(value).toLocaleString();
@@ -376,6 +377,67 @@ export default function GateLogScreen() {
   ];
 
   if (!user) return null;
+  const recordList = (
+    <>
+      <GateLogFilterNative selected={view} onSelect={chooseView} />
+      <GateLogQueryNative query={{ search, range, recordType, recordTypeDisabled: view === "arrivals", customWindow: windowText }} onChange={changeQuery} />
+      <View accessibilityLabel="Gate traffic records" style={{ gap: 12 }}>
+        <GateLogStatusNative status={{ loading: rows.isLoading, messages }} />
+        {items.map(item => item.type === "arrival"
+          ? <GateLogArrivalNative key={`arrival:${item.arrival.id}`} arrival={item.arrival} onOpen={() => setRunId(item.arrival.runId)} onAction={() => {}} />
+          : <View key={item.visit.id} testID="gate-history-row"><GateLogRecordNative record={item.record} onOpen={() => patch({ recordId: item.visit.id })}
+            onAction={() => (item.canCheckOut ? void correctPresence(item.visit) : patch({ recordId: item.visit.id }))} /></View>)}
+        {arrivalsShown && arrivals.data?.truncated && <Text style={{ color: "#b3b3b3", fontSize: 12 }}>{t("gatekeeper.arrivalsTruncated")}</Text>}
+      </View>
+      <GateLogPagesNative pages={{ start: visibleRecords.length ? pageStart + 1 : 0, end: Math.min(pageStart + PAGE_SIZE, visibleRecords.length), total: visibleRecords.length, page: currentPage, lastPage }}
+        onPrevious={() => patch({ page: currentPage - 1 })} onNext={() => patch({ page: currentPage + 1 })} />
+    </>
+  );
+  const logRecords = (
+    <AskVScrollTarget id="gate-log" title="Gate Log" style={embedded && logExpanded ? { flex: 1 } : undefined}>
+      <View testID="gate-history-card" style={{ position: "relative", flex: embedded && logExpanded ? 1 : undefined, minHeight: embedded && logExpanded ? undefined : 384, borderWidth: embedded && logExpanded ? 0 : 2, borderColor: colors.primary, borderRadius: embedded && logExpanded ? 0 : 14, backgroundColor: "#242426" }}>
+        <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between" }}>
+          <View style={{ flexShrink: 1, minWidth: 0 }}>
+            <GateLogCardHeadingNative title={embedded ? c("Site Log", "Registro del sitio") : c("Gate Log", "Registro de accesos")} />
+          </View>
+          <View style={{ marginTop: 12, marginRight: 12, marginBottom: 12, zIndex: 2, flexDirection: "row", alignItems: "center", gap: 8 }}>
+            {embedded ? <Pressable testID="gate-site-log-fullscreen" accessibilityRole="button" accessibilityLabel={logExpanded ? c("Close full site log", "Cerrar registro del sitio") : c("Full site log", "Registro del sitio completo")} accessibilityState={{ selected: logExpanded }} onPress={() => setLogExpanded(open => !open)} style={{ width: 34, height: 34, alignItems: "center", justifyContent: "center" }}><Feather name={logExpanded ? "minimize-2" : "maximize-2"} size={22} color="#fff" /></Pressable> : null}
+            <GateLogExportNative filters={listFilters} disabled={rows.isLoading} title={c("Gate Log", "Registro de accesos")} />
+            {embedded && onClose ? <Pressable testID="gate-site-log-close" accessibilityRole="button" accessibilityLabel={c("Close site log", "Cerrar registro del sitio")} onPress={onClose} style={{ width: 34, height: 34, alignItems: "center", justifyContent: "center" }}><Feather name="x" size={22} color="#fff" /></Pressable> : null}
+          </View>
+        </View>
+        {embedded && logExpanded
+          ? <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 16, gap: 12 }}>{recordList}</ScrollView>
+          : <View style={{ paddingHorizontal: 16, paddingBottom: 16, gap: 12 }}>{recordList}</View>}
+      </View>
+    </AskVScrollTarget>
+  );
+  const body = (
+    <>
+      <AskVSection read={() => ({ id: "page", title: "Gate Log", lines: [], controls: [button("back", c("Back", "Atrás"), () => pageBack())] })} />
+      <AskVSection read={logSection} />
+      <View testID={embedded ? "gate-history-embedded" : "gate-history-page"} style={embedded ? { flex: logExpanded ? 1 : undefined, gap: 12 } : { flex: 1, paddingBottom: 10, paddingTop: iosPageLayout ? SCREEN_TOP_GAP : 10, paddingHorizontal: 2, gap: 12 }}>
+        {!embedded && <GatePageNextSteps workflows={pageWorkflows} />}
+        {!embedded && <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <SphereBackButton onPress={() => pageBack()} size={40} accessibilityLabel={t("gatekeeper.backToGate")} testID="gate-history-page-back" />
+          <Feather name="rotate-ccw" size={20} color={colors.primary} testID="gate-history-header-icon" />
+          <Text accessibilityRole="header" numberOfLines={1} style={{ flex: 1, color: colors.text, fontSize: 20, fontWeight: "700", fontFamily: "Inter_700Bold" }}>{t("gatekeeper.historyTitle")}</Text>
+          {iosPageLayout ? <View style={{ flexShrink: 0 }}><AskVPttButton logo testID="gate-log-askv" /></View> : null}
+        </View>}
+        {embedded ? <View style={logExpanded ? { flex: 1 } : { gap: 12 }}>{logRecords}</View> : <ScrollView ref={scrollRef} testID="gate-history-scroll" style={[{ flex: 1 }, thinDarkScrollbar]} indicatorStyle="black" contentContainerStyle={{ flexGrow: 1, gap: 12, paddingBottom: 10 }} keyboardShouldPersistTaps="handled">
+          <GateSiteGateCard>
+            <GateSiteGateSelect gatePage wide sites={sites.data?.sites ?? []} siteId={Number(siteId)} gate={stationId ? selectedGate ?? { id: stationId, name: stations.data?.stations.find(gate => gate.id === stationId)?.name ?? "" } : undefined}
+              allOptionLabel={allGatesLabel} gpsStatus="unavailable" gpsLabel={c("GPS not evaluated in Gate Log", "GPS no evaluado en el registro de accesos")} onChange={chooseGate} />
+          </GateSiteGateCard>
+          {logRecords}
+        </ScrollView>}
+      </View>
+      <GateLogArrivalDetailsNative siteId={arrivals.data?.arrivals.find(row => row.runId === runId)?.siteLocationId ?? (Number(siteId) || null)} runId={runId} onClose={() => setRunId(null)} />
+      <GateLogRecordDetailsNative recordId={recordId} filters={filters} onClose={() => patch({ recordId: null })} />
+    </>
+  );
+  if (embedded && logExpanded) return <Modal visible animationType="none" onRequestClose={() => setLogExpanded(false)}><View style={{ flex: 1, backgroundColor: "#242426" }}>{body}</View></Modal>;
+  if (embedded) return body;
   return (
     <AskVSurfaceProvider path="/gate/history" controlPaths={["/gate-history", "/gate/history"]} title="Gate Log" scroll={scrollRef}
       base={() => ({
@@ -384,52 +446,6 @@ export default function GateLogScreen() {
           loading: rows.isPending || rows.isFetching, error: rows.isError, page: currentPage + 1, total: visibleRecords.length,
           records: crossings.map(item => `${item.visit.name ?? ""} | in ${item.visit.checkInTime ?? "unknown"} | out ${item.visit.checkOutTime || "not recorded"}`),
         },
-      })}>
-      <AskVSection read={() => ({ id: "page", title: "Gate Log", lines: [], controls: [button("back", c("Back", "Atrás"), () => pageBack())] })} />
-      <AskVSection read={logSection} />
-      <View testID="gate-history-page" style={{ flex: 1, paddingBottom: 10, paddingTop: iosPageLayout ? SCREEN_TOP_GAP : 10, paddingHorizontal: 2, gap: 12 }}>
-        <GatePageNextSteps workflows={pageWorkflows} />
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-          <SphereBackButton onPress={() => pageBack()} size={40} accessibilityLabel={t("gatekeeper.backToGate")} testID="gate-history-page-back" />
-          <Feather name="rotate-ccw" size={20} color={colors.primary} testID="gate-history-header-icon" />
-          <Text accessibilityRole="header" numberOfLines={1} style={{ flex: 1, color: colors.text, fontSize: 20, fontWeight: "700", fontFamily: "Inter_700Bold" }}>{t("gatekeeper.historyTitle")}</Text>
-          {iosPageLayout ? <View style={{ flexShrink: 0 }}><AskVPttButton logo testID="gate-log-askv" /></View> : null}
-        </View>
-        <ScrollView ref={scrollRef} testID="gate-history-scroll" style={[{ flex: 1 }, thinDarkScrollbar]} indicatorStyle="black" contentContainerStyle={{ flexGrow: 1, gap: 12, paddingBottom: 10 }} keyboardShouldPersistTaps="handled">
-          <GateSiteGateCard>
-            <GateSiteGateSelect gatePage wide sites={sites.data?.sites ?? []} siteId={Number(siteId)} gate={stationId ? selectedGate ?? { id: stationId, name: stations.data?.stations.find(gate => gate.id === stationId)?.name ?? "" } : undefined}
-              allOptionLabel={allGatesLabel} gpsStatus="unavailable" gpsLabel={c("GPS not evaluated in Gate Log", "GPS no evaluado en el registro de accesos")} onChange={chooseGate} />
-          </GateSiteGateCard>
-          <AskVScrollTarget id="gate-log" title="Gate Log">
-            <View testID="gate-history-card" style={{ position: "relative", minHeight: 384, borderWidth: 2, borderColor: colors.primary, borderRadius: 14, backgroundColor: "#242426" }}>
-              <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between" }}>
-                <View style={{ flexShrink: 1, minWidth: 0 }}>
-                  <GateLogCardHeadingNative title={c("Gate Log", "Registro de accesos")} />
-                </View>
-                <View style={{ marginTop: 12, marginRight: 12, marginBottom: 12, zIndex: 2 }}>
-                  <GateLogExportNative filters={listFilters} disabled={rows.isLoading} title={c("Gate Log", "Registro de accesos")} />
-                </View>
-              </View>
-              <View style={{ paddingHorizontal: 16, paddingBottom: 16, gap: 12 }}>
-                <GateLogFilterNative selected={view} onSelect={chooseView} />
-                <GateLogQueryNative query={{ search, range, recordType, recordTypeDisabled: view === "arrivals", customWindow: windowText }} onChange={changeQuery} />
-                <View accessibilityLabel="Gate traffic records" style={{ gap: 12 }}>
-                  <GateLogStatusNative status={{ loading: rows.isLoading, messages }} />
-                  {items.map(item => item.type === "arrival"
-                    ? <GateLogArrivalNative key={`arrival:${item.arrival.id}`} arrival={item.arrival} onOpen={() => setRunId(item.arrival.runId)} onAction={() => {}} />
-                    : <View key={item.visit.id} testID="gate-history-row"><GateLogRecordNative record={item.record} onOpen={() => patch({ recordId: item.visit.id })}
-                      onAction={() => (item.canCheckOut ? void correctPresence(item.visit) : patch({ recordId: item.visit.id }))} /></View>)}
-                  {arrivalsShown && arrivals.data?.truncated && <Text style={{ color: "#b3b3b3", fontSize: 12 }}>{t("gatekeeper.arrivalsTruncated")}</Text>}
-                </View>
-                <GateLogPagesNative pages={{ start: visibleRecords.length ? pageStart + 1 : 0, end: Math.min(pageStart + PAGE_SIZE, visibleRecords.length), total: visibleRecords.length, page: currentPage, lastPage }}
-                  onPrevious={() => patch({ page: currentPage - 1 })} onNext={() => patch({ page: currentPage + 1 })} />
-              </View>
-            </View>
-          </AskVScrollTarget>
-        </ScrollView>
-      </View>
-      <GateLogArrivalDetailsNative siteId={arrivals.data?.arrivals.find(row => row.runId === runId)?.siteLocationId ?? (Number(siteId) || null)} runId={runId} onClose={() => setRunId(null)} />
-      <GateLogRecordDetailsNative recordId={recordId} filters={filters} onClose={() => patch({ recordId: null })} />
-    </AskVSurfaceProvider>
+      })}>{body}</AskVSurfaceProvider>
   );
 }

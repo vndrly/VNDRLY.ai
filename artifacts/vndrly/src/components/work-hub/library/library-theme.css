@@ -1,6 +1,46 @@
 /* Library views share the current dark page, card and mini-card treatment. */
 .library-page { color-scheme:dark; }
+/* Shared course-card treatment, including embedded iOS course cards. */
+.library-page :is([data-library-card],[data-assignment-card],.training-learner-card) {
+  box-sizing:border-box; min-width:0; max-width:100%; padding:12px;
+  border:2px solid var(--brand-primary); border-radius:14px;
+  background:#242426; color:#ececec; box-shadow:none;
+}
+.library-page [data-library-card] [data-course-actions] :is(a,button) { color:var(--brand-primary); }
+.library-page [data-library-card] [data-course-actions] a:visited { color:var(--brand-primary); }
+.library-page [data-library-card] [data-certification-heading] h3 { line-height:1.4; color:#ececec; font-size:14px; font-weight:700; }
+.library-page [data-assignment-card] { display:flex; align-items:center; gap:12px; }
+.library-page [data-assignment-card] > div { min-width:0; flex:1; }
+.library-page [data-assignment-card] h3 { margin:0; overflow-wrap:anywhere; }
+.library-page [data-assignment-card] p { color:#b3b3b3; }
+.library-page [aria-label="Course list"],
+.library-page [aria-label="Certification list"] { display:flex; flex-direction:column; gap:12px; }
+.library-page [aria-label="Course list"] > *,
+.library-page [aria-label="Certification list"] > * { flex-shrink:0; margin-block:0; }
+.library-page [aria-label="Course list"] > details { padding:12px; border:2px solid var(--brand-primary); border-radius:14px; background:#242426; }
+.library-page [aria-label="Course list"] details > div { display:flex; flex-direction:column; gap:12px; margin-top:12px; }
+.library-page [aria-label="Course list"] details > div > * { margin-block:0; }
+/* Explicit layout keeps embedded preview cards separated without utility CSS. */
+.library-page [data-testid=certification-program-reference] {
+  min-width:0; padding:16px; border:2px solid var(--brand-primary);
+  border-radius:14px; background:#242426; color:#ececec;
+  font-size:14px; line-height:1.5;
+}
+.library-page [data-testid=certification-program-reference] > * + * { margin-top:12px; }
+.library-page [data-testid=certification-program-reference] h2 { margin:0; font-size:20px; font-weight:700; }
+.library-page [data-testid=certification-program-reference] h3 { font-weight:700; }
+.library-page .certification-course-list { display:flex; flex-direction:column; gap:12px; }
+.library-page .certification-course-list > * { margin:0; }
+.library-page [data-testid=certification-program-reference] a { color:var(--brand-primary); }
 .library-page [data-library-card] { min-width:0; background:#242426; color:#ececec; border-style:solid; }
+.library-page .hub-branded-card[data-library-card] {
+  background:#242426;
+  color:#ececec;
+  border:2px solid var(--brand-primary);
+  border-radius:14px;
+  padding:12px;
+  box-shadow:none;
+}
 .library-page .library-card-title { margin:0; font-size:16px; font-weight:700; }
 .library-page .training-learner { color:#ececec; font-size:14px; line-height:1.5; }
 .library-page .training-learner-card {
@@ -15,8 +55,23 @@
   align-self:flex-start; display:inline-flex; align-items:center; justify-content:center;
   min-height:32px !important; height:auto !important; max-height:none !important;
   max-width:100%; padding:6px 10px; border:1px solid var(--brand-primary);
-  border-radius:6px; background:transparent; color:#ececec;
+  border-radius:6px; background:transparent; color:#ececec; text-decoration:none;
   font-size:12px; line-height:1.4; white-space:normal; box-shadow:none;
+}
+.library-page [data-course-description] { margin:8px 0 0; overflow-wrap:anywhere; color:#b3b3b3; }
+.library-page [data-course-actions] {
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  min-width:0; margin-top:8px;
+}
+.library-page [data-certification-heading] {
+  display:flex; align-items:center; justify-content:space-between; gap:12px; min-width:0;
+}
+.library-page [data-certification-heading] h3 { min-width:0; margin:0; }
+.library-page [data-certification-progress] {
+  flex:none; margin:0; color:#b3b3b3; font-size:13px; text-align:right;
+}
+.library-page [data-certification-action] {
+  display:flex; flex:none; justify-content:flex-end; margin-top:0;
 }
 .library-page .library-action [data-pill-background] { display:none; }
 .library-page .library-action > span { color:inherit; text-shadow:none; white-space:normal; }
@@ -119,3 +174,10 @@
 .library-page label:has(> input:is([type=checkbox],[type=radio])) { display:flex; align-items:flex-start; gap:8px; line-height:1.45; }
 .library-page input:is([type=checkbox],[type=radio]) { flex:none; margin-top:3px; accent-color:var(--brand-primary); }
 .library-page .library-action { min-height:40px !important; }
+.library-page input.library-search-input {
+  height:36px; min-height:36px; padding:6px 12px;
+  border-radius:999px !important; font-size:14px;
+}
+
+
+.library-page [data-certification-card] [data-certification-heading] { align-items:flex-start; }

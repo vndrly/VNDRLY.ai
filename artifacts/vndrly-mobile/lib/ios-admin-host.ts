@@ -8,7 +8,7 @@ const memory = new Map<string, string>();
 export function openIosAdminRoute(route: string) {
   if (route === "/vwin/back") {
     if (router.canGoBack()) router.back();
-    else router.replace("/(tabs)/change-over" as never);
+    else router.replace("/(tabs)/site-security" as never);
     return;
   }
   const ticket = /^\/tickets\/(\d+)\/?$/.exec(route);

@@ -96,13 +96,7 @@ export function buildAppNavigation({
       "comms",
       "scan",
     ]);
-    const gateKeys = new Set([
-      "gate-mode",
-      "change-over",
-      "gate",
-      "gate-history",
-      "shift-notes",
-    ]);
+    const gateKeys = new Set(["gate"]);
     const filtered = entries.filter(
       (entry) =>
         (!fieldKeys.has(entry.key) ||
@@ -110,85 +104,25 @@ export function buildAppNavigation({
         (!gateKeys.has(entry.key) ||
           companyOperationsCategories.includes("gate")),
     );
-    if (
-      companyOperationsCategories.includes("gate") &&
-      !filtered.some((entry) => gateKeys.has(entry.key))
-    )
-      filtered.splice(
-        1,
-        0,
-        item(
-          "gate-mode",
-          "/(tabs)/change-over?gateMode=1",
-          labels.gateMode ?? "Gate Ops",
-          "log-in",
-        ),
-      );
-    const navigation = filtered.map((entry) =>
-      entry.key === "gate-mode"
-        ? {
-            ...entry,
-            key: "change-over",
-            label: labels.changeOver ?? "Dashboard",
-            href: "/(tabs)/change-over",
-          }
-        : entry.key === "gate-history"
-          ? { ...entry, label: labels.gateLog ?? "Gate Log" }
-          : entry,
-    );
+    const navigation = filtered;
     if (
       companyOperationsCategories.includes("gate") &&
       !navigation.some((entry) => entry.key === "gate")
     ) {
-      const position =
-        navigation.findIndex((entry) => entry.key === "change-over") + 1;
+      const position = 1;
       navigation.splice(
         position,
         0,
-        item("gate", "/(tabs)/gate", labels.gate, "truck"),
-        item(
-          "gate-history",
-          "/(tabs)/gate-history",
-          labels.gateLog ?? "Gate Log",
-          "clock",
-        ),
-      );
-    }
-    if (companyOperationsCategories.includes("gate")) {
-      const gateIndex = navigation.findIndex(
-        (entry) => entry.key === "gate-history",
-      );
-      navigation.splice(
-        gateIndex >= 0 ? gateIndex + 1 : 1,
-        0,
-        item(
-          "gate-map",
-          "/(tabs)/gate-map",
-          labels.gateMap ?? "Gate Map",
-          "map-pin",
-        ),
+        item("gate", "/(tabs)/site-security", "Site Security", "eye"),
       );
     }
     return navigation;
   }
   if (isGatekeeperUser(user)) {
     const gateItems = [
-      item(
-        "change-over",
-        "/(tabs)/change-over",
-        labels.changeOver ?? "Dashboard",
-        "grid",
-      ),
       item("work-hub", "/work-hub", labels.workHub, "briefcase"),
-      item("gate", "/(tabs)/gate", labels.gate, "truck"),
+      item("gate", "/(tabs)/site-security", "Site Security", "eye"),
       item("askv", "/(tabs)/askv", labels.askv, "zap", "askv"),
-      item("gate-history", "/(tabs)/gate-history", labels.history, "clock"),
-      item(
-        "shift-notes",
-        "/(tabs)/shift-notes",
-        labels.shiftNotes ?? "Shift Notes",
-        "file-text",
-      ),
       item("profile", "/(tabs)/profile", labels.profile, "user"),
     ];
     if (fleetSiteActivityEnabled)
@@ -257,23 +191,6 @@ export function buildAppNavigation({
       item("fleet", "/(tabs)/fleet", labels.fleet ?? "Fleet Ops", "truck"),
     );
 
-  if (
-    user?.role === "admin" ||
-    (user?.role === "vendor" &&
-      ["admin", "office"].includes(user.vendorRole ?? ""))
-  ) {
-    result.splice(
-      2,
-      0,
-      item(
-        "gate-mode",
-        "/(tabs)/change-over?gateMode=1",
-        labels.gateMode ?? "Gate Mode",
-        "log-in",
-      ),
-    );
-  }
-
   if (crewMapTabVisible(user)) {
     result.push(item("crew-map", "/(tabs)/crew-map", labels.map, "map-pin"));
   }
@@ -289,7 +206,7 @@ export function buildAppNavigation({
 }
 
 export function gateLandingRoute(user: StoredUser | null | undefined): string {
-  return isGatekeeperUser(user) ? "/(tabs)/change-over" : "/(tabs)";
+  return isGatekeeperUser(user) ? "/(tabs)/site-security" : "/(tabs)";
 }
 
 /** Nested Work Hub pages share its sidebar selection and company-category access. */
@@ -324,7 +241,6 @@ export function isGatekeeperRouteAllowed(
   return (
     (root === "(tabs)" &&
       (isGatekeeperTabKey(child) ||
-        child === "gate-map" ||
         child === "fleet" ||
         child === "fleet-log" ||
         child === "fleet-map" ||
