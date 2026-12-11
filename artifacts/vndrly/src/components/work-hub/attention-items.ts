@@ -1,5 +1,5 @@
 type Account = {id:string; provider:string; label:string; status:string};
-type Message = {id:string;subject?:string;from:string;text:string;date:string;unread?:boolean};
+export type Message = {id:string;subject?:string;from:string;text:string;date:string;unread?:boolean};
 type Row=Record<string,any>;
 export type AttentionItem = {id:string;kind:"email"|"call"|"voicemail"|"meeting"|"conversation"|"poll"|"notification";title:string;reason:string;score:number;time:number;source:Row};
 export function attentionItems(input:{calls?:Row[];voicemail?:Row[];meetings?:Row[];channels?:Row[];polls?:Row[];notifications?:Row[];emails?:{account:Account;items:Message[]}[]},now=Date.now()):AttentionItem[] {

@@ -2,7 +2,7 @@ import React from "react";
 import {Text,View,ScrollView} from "react-native";
 import {ModalPressable as Pressable} from "@/components/ModalDraft";
 import {attentionItems,communicationsAttentionHref,type AttentionItem} from "@/lib/communications-attention";
-import type {Message} from "../../../vndrly/src/components/work-hub/connector-client";
+import type {Message} from "../../../vndrly/src/components/work-hub/attention-items";
 import { useQueries, useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { FormCampaignSummarySchema } from "@workspace/api-zod";
