@@ -194,9 +194,8 @@ export default function Login({ allowAccountSwitch = false }: { allowAccountSwit
     setIsSubmitting(true);
     const destination = "/work-hub";
     try {
-      const signedIn = await login(username, password);
-      // Signed in with no connection: the Gate is the page that works without one.
-      navigate(signedIn?.offlineOnly ? "/gate" : destination, { replace: true });
+      await login(username, password);
+      navigate(destination, { replace: true });
     } catch (err) {
       toast({
         title: translateApiError(err, t, t("login.loginFailed")),
