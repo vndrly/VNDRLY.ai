@@ -5,8 +5,6 @@ export function isGateGoUser(user: { vendorId?: number | null; activeMembershipI
 }
 
 /** Default login destination; explicit workflow links remain directly navigable. */
-export function gateDashboardRouteFor(user: ({ role?: string | null; vendorRole?: string | null } & Parameters<typeof isGateGoUser>[0]) | null | undefined): string {
-  return isGateGoUser(user) || user?.vendorRole === "gatekeeper" || user?.vendorRole === "gate_supervisor"
-    ? "/gate/change-over"
-    : "/";
+export function gateDashboardRouteFor(_user: ({ role?: string | null; vendorRole?: string | null } & Parameters<typeof isGateGoUser>[0]) | null | undefined): string {
+  return "/work-hub";
 }

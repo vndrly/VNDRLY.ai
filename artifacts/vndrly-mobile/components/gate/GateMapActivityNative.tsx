@@ -57,7 +57,7 @@ export default function GateMapActivityNative({ status, statusTone, snapshot, hi
       const open = openApp === key;
       const value = snapshot?.metrics[key];
       const ids = snapshot?.metricRecordIds?.[key];
-      const matching = ids ? ids.map(id => records.get(id)).filter((record): record is RecordRow => Boolean(record))
+      const matching: RecordRow[] = ids ? ids.map(id => records.get(id)).filter((record): record is RecordRow => Boolean(record))
         : (snapshot?.outstanding ?? []).filter(record => key === "onSiteVisitorRecords" ? record.kind === "visitor" : record.kind === "employee");
       return <View key={key}>
         <Pressable accessibilityRole="button" accessibilityLabel={appLabel(key)} accessibilityState={{ expanded: open }} onPress={() => setOpenApp(open ? null : key)} style={{ height: 40, borderTopWidth: 1, borderTopColor: "#3a3a3a", flexDirection: "row", alignItems: "center", gap: 11 }}>

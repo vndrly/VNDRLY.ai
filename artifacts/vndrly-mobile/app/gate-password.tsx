@@ -5,8 +5,6 @@ import { useAuth } from "@/hooks/use-auth";
 import { apiFetch, logout, refreshAuthMe } from "@/lib/api";
 import { captureAuthScope, isAuthScopeCurrent, setToken } from "@/lib/auth";
 import { clearBiometricCredentials } from "@/lib/biometrics";
-import { takeGateHandoffDestination } from "@/lib/gate-handoff-return";
-import { GATE_HOME } from "@/lib/gate-release";
 import {
   GatePage,
   GateCard,
@@ -65,7 +63,7 @@ export default function GatePassword() {
             "Contraseña guardada. Cierra sesión y vuelve a entrar con la nueva contraseña.",
           ),
         );
-      router.replace((takeGateHandoffDestination() ?? GATE_HOME) as never);
+      router.replace(("/work-hub") as never);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {

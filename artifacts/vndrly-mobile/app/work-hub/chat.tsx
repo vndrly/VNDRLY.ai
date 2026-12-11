@@ -84,7 +84,7 @@ function CommunicationsOverview({ initialSection, initialChannel }: { initialSec
     {!fullscreen && !conversationOnly && <WorkHubHomeSearch color={primary} label={spanish?"Buscar en Work Hub":"Search Work Hub"} submitLabel={spanish?"Enviar búsqueda":"Submit search"} value={workHubSearch} onChangeText={setWorkHubSearch} onSubmit={submitWorkHubSearch}/>}
     <NativeWorkHubCommunications onNavigate={open} attentionOnly={section === "attention"} overviewCounters search={search} fullscreen={fullscreen} conversationOnly={conversationOnly}
       panel={section ? ({ channels, polls }) => section === "meetings" ? <CommunicationsMeetingsPanel/> : section === "connected" ? <CommunicationsEmailPanel accountId={accountId}/> : section === "calls" ? <WorkHubCalls embedded/> : section === "notifications" ? <View style={{flex:1,minHeight:0}}><NotificationsScreen embedded onBack={home}/></View> : section === "polls" ? <CommunicationsPollsPanel polls={polls} search={search} onSearch={setSearch} /> :
-        <CommunicationsConversationsPanel section={section} channels={channels} selected={channel} onSelect={setChannel} search={search} fullscreen={fullscreen} layout={chatLayout} /> : undefined}
+        <CommunicationsConversationsPanel section={section === "attention" ? "chat" : section} channels={channels} selected={channel} onSelect={setChannel} search={search} fullscreen={fullscreen} layout={chatLayout} /> : undefined}
       controls={<CommunicationsDrawer open={open} onHome={home} fullscreen={fullscreen} onFullscreen={() => setFullscreen(value => !value)} search={search} onSearch={setSearch} />} />
 
   </ScrollView>;

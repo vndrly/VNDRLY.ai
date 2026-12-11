@@ -1,7 +1,6 @@
 import { ModalTextInput as TextInput } from "@/components/ModalDraft";
 import { pageSideInset } from "@/lib/screen-insets";
 import { router } from "expo-router";
-import { pendingMeetingDestination } from "@/lib/meeting-link-return";
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -22,8 +21,6 @@ import AmberButton from "@/components/AmberButton";
 import { VNDRLY_LOGO_SQUARE } from "@/lib/vndrly-brand-assets";
 import { useColors } from "@/hooks/useColors";
 import { login } from "@/lib/api";
-import { GATE_HOME } from "@/lib/gate-release";
-import { peekGateHandoffDestination } from "@/lib/gate-handoff-return";
 import { translateApiError } from "@/lib/apiErrors";
 import {
   authenticateWithBiometrics,
@@ -57,14 +54,12 @@ export default function LoginScreen() {
     setLoginError(null);
     setBusy(true);
     try {
-      // Capture before login publishes auth changes to the root router.
-      const handoffDestination = peekGateHandoffDestination();
       const user = await login(emailVal.trim(), passwordVal);
       const landingRoute = user.mustChangePassword
         ? "/gate-password"
         : user.role === "guest"
           ? "/visitor-checkin"
-          : (pendingMeetingDestination() ?? handoffDestination ?? GATE_HOME);
+          : "/work-hub";
       if (
         !user.mustChangePassword &&
         options.offerEnable &&

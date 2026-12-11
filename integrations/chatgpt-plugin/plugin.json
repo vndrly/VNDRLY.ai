@@ -23,7 +23,7 @@
   "description": "VNDRLY.ai provides connected field operations, fleet operations, gatekeeping, inventory management, and work coordination for operators, vendors, and field teams. Ask V helps users carry out work within the VNDRLY services their company uses, with access governed by their role and permissions.",
   "name": "vndrly-ai",
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-  "version": "1.23.9",
+  "version": "1.23.10",
   "homepage": "https://vndrly.ai",
   "author": {
     "name": "VNDRLY.ai",

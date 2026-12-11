@@ -226,7 +226,7 @@ export default function LibraryWorkspace({
             <View key={item.instanceId} style={card}>
               <View style={{flexDirection:"row",alignItems:"flex-start",justifyContent:"space-between",gap:12}}>
               <Text style={{ ...label, flex:1, fontWeight: "700" }}>{item.title}</Text>
-              {typeof libraryItemPercent(item.itemId)==='number'&&<Text style={label}>{libraryItemPercent(item.itemId)}%</Text>}
+              {typeof item.completionPercent==='number'&&<Text style={label}>{item.completionPercent}%</Text>}
               </View>
               <Text style={label}>
                 {t(`workHubLibrary.status_${item.assignment.status}`)} ·{" "}

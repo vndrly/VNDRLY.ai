@@ -105,7 +105,7 @@ export default function GateAppShell({
   const membership = user?.availableMemberships?.find(entry => entry.id === (activeMembershipId ?? user?.activeMembershipId));
   const vendorId = membership?.orgType === "vendor" ? membership.orgId : user?.vendorId;
   const office = user?.role === "admin" || membershipAdmin || ["office", "both"].includes(user?.vendorRole ?? "");
-  const adminPages = vendorAdminNavigation({admin,office,vendorId,c});
+  const adminPages = vendorAdminNavigation({admin,office:!!office,vendorId,c});
   const universityPages = [
     item("library", "/work-hub/library", "VNDRLY/U", "book-open"),
     item("certifications", "/work-hub/library?tab=bundles", c("Certifications", "Certificaciones"), "award"),

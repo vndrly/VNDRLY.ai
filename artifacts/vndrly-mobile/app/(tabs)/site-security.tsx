@@ -2413,7 +2413,7 @@ function GatekeeperWorkspace() {
           </View>
           {!panelFullscreen && !handoffOpen && siteLogOpen ? <GateLogScreen embedded onClose={() => setSiteLogOpen(false)} /> : null}
           {!panelFullscreen && !handoffOpen && !siteLogOpen && shiftHistoryOpen ? <GateShiftNotesScreen embedded /> : null}
-          {!panelFullscreen && <GateLiveMap embedded />}
+          {!panelFullscreen && <GateLiveMap />}
           {!panelFullscreen && handoffOpen ? <GateStationStatus stationId={selectedGate?.id} handoff onCloseHandoff={() => setHandoffOpen(false)} /> : null}
           {!panelFullscreen && <GateStationStatus stationId={selectedGate?.id} />}
           {iosPageLayout && offlineCaptureButton ? <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>{offlineCaptureButton}</View> : null}
