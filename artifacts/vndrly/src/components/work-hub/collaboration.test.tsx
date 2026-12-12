@@ -1553,7 +1553,7 @@ describe("Work Hub home chrome", () => {
     expect(screen.queryByRole("region", { name: "Needs Attention" })).toBeNull();
     expect(screen.queryByRole("region", { name: "Latest activity" })).toBeNull();
     expect(screen.queryByRole("search", { name: "Search activity" })).toBeNull();
-    expect(screen.getByRole("button", { name: /^Needs Attention/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Needs Attention/ })).toBeNull();
   });
 });
 
