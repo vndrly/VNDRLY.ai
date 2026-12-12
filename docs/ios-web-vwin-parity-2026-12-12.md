@@ -32,6 +32,10 @@ Code review fixes:
 - Require an explicit null operation receipt before retrying an uncertain watch
   assignment on web and iOS. A missing receipt remains unknown.
 - Matched the consolidated Site Security destination and slim iOS navigation. Product Gate/Gatekeeping labels become Site Security; physical gates, roles, station names and machine identifiers remain gates. Removed panels stay removed; persistence boundaries remain tested through existing authenticated APIs. Site Security deep links validate site and station against authorized options.
+- Reproduced late initial map framing overriding an explicitly selected person; automatic framing now preserves an existing camera command, with a late-coverage regression check.
+- Fixed the iOS profile company-switch destination from the removed change-over route to Site Security.
+- Preserved V crossing, watch and scheduling tools and the crossing-specific system instructions on canonical web/mobile Site Security routes; existing role filters remain in place.
+- Updated matching plugin guidance to use Work Hub Calendar for future schedule responses instead of the retired My Watch panel.
 - Invalidated task summary queries after creation and removed obsolete dashboard
   reads after relocating its cards.
 
