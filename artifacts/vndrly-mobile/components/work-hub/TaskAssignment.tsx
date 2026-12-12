@@ -170,7 +170,7 @@ export default function TaskAssignment({
         accessibilityRole="button"
         accessibilityLabel={tasksOnly ? "Create task" : "Create assignment"}
         onPress={() => { setNotice(""); setOpen(true); }}
-        style={{ alignSelf: "flex-start", minHeight: 44, justifyContent: "center", borderWidth: 1, borderColor: colors.primary, borderRadius: 8, backgroundColor: "#2b2b2f", paddingHorizontal: 12 }}
+        style={{ alignSelf: "flex-start", minHeight: 32, justifyContent: "center", borderWidth: 1, borderColor: colors.primary, borderRadius: 8, backgroundColor: "#2b2b2f", paddingHorizontal: 12, paddingVertical: 4 }}
       ><Text style={{ color: "#ececec", fontSize: 12, fontWeight: "600" }}>{tasksOnly ? "Create task" : "Create assignment"}</Text></Pressable> : <TogglePillButton
         color="brand"
         onPress={() => {

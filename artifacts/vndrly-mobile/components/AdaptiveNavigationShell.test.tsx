@@ -227,7 +227,7 @@ it("places the section dropdown inside navigation pane and outside page content"
 
 it.each([false,true])('renders every supplied portal entry without replacing or mixing the list (Work Hub=%s)', inlineProfile=>{
  const portalItems:AppNavigationItem[]=inlineProfile ? [
-  {key:'work-hub',href:'/work-hub',label:'Work Hub Dashboard',icon:'briefcase',kind:'standard'},
+  {key:'work-hub',href:'/work-hub',label:'Work Hub',icon:'briefcase',kind:'standard'},
   {key:'profile',href:'/work-hub/profile',label:'Profile',icon:'user',kind:'standard'},
   {key:'calendar',href:'/work-hub/calendar',label:'Calendar',icon:'calendar',kind:'standard'},
   {key:'chat',href:'/work-hub/chat',label:'Communications',icon:'message-square',kind:'standard'},

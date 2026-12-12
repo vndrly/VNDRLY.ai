@@ -86,7 +86,7 @@ export default function GateAppShell({
     item("gate", "/(tabs)/site-security", c("Site Security", "Seguridad del sitio"), "eye"),
   ];
   const workHubItems = [
-    item("work-hub", "/work-hub", c("Work Hub Dashboard", "Panel del centro de trabajo"), "briefcase"),
+    item("work-hub", "/work-hub", c("Work Hub", "Panel del centro de trabajo"), "briefcase"),
     item("profile", "/work-hub/profile", c("Profile", "Perfil"), "user"),
     item("calendar", "/work-hub/calendar", c("Calendar", "Calendario"), "calendar"),
     item("chat", "/work-hub/chat", c("Communications", "Comunicaciones"), "message-square"),

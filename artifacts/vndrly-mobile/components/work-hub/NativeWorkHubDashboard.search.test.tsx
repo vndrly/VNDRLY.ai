@@ -1,4 +1,5 @@
 import React from 'react';
+import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {render,screen,fireEvent,cleanup} from '@testing-library/react';
 import {it,expect,vi,afterEach} from 'vitest';
 vi.mock('expo-router',()=>({router:{push:vi.fn()}}));
@@ -14,7 +15,7 @@ import NativeWorkHubDashboard from './NativeWorkHubDashboard';
 import {router} from 'expo-router';
 afterEach(()=>{cleanup();vi.clearAllMocks();});
 it('keeps the search off the dashboard after relocating it to Communications',()=>{
- render(<NativeWorkHubDashboard/>);
+ render(<QueryClientProvider client={new QueryClient()}><NativeWorkHubDashboard/></QueryClientProvider>);
  expect(screen.getByTestId('communications-card')).toBeTruthy();
  expect(screen.queryByRole('textbox',{name:'Search Work Hub'})).toBeNull();
 });

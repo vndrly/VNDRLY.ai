@@ -8,7 +8,7 @@ import { GateDashboardCompactContext, StandardDashboardCompactContext, gateDashb
 import { useRowPulse } from "@/components/gate/gate-dashboard-row-pulse";
 
 export type TaskCardIcon = "tasks" | "new" | "unassigned" | "unstarted" | "progress" | "stale" | "completed" | "hours";
-const workHubRow = { minHeight: 44, paddingVertical: 10 };
+const workHubRow = { minHeight: 32, paddingVertical: 4 };
 const gateRowIcons: Record<TaskCardIcon, React.ComponentProps<typeof Feather>["name"]> = {
   tasks: "check-square",
   new: "bell",

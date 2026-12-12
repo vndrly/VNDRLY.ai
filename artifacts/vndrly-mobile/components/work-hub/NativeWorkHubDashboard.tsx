@@ -1,14 +1,13 @@
 import React, { useState } from "react";
 import { View, useWindowDimensions } from "react-native";
 import { router } from "expo-router";
-import { useAuth } from "@/hooks/use-auth";
-import { useWorkHubHomeOperations } from "@/hooks/use-work-hub-home";
 import { embeddedPageRoute } from "@/lib/embedded-page-route";
+import { useAuth } from "@/hooks/use-auth";
+import { useQueryClient } from "@tanstack/react-query";
 import { StandardDashboardCompactContext } from "@/components/gate/gate-dashboard-density";
-import NativeWorkHubToday from "./NativeWorkHubToday";
 import NativeWorkHubCommunications from "./NativeWorkHubCommunications";
-import HomeWorkforce from "./HomeWorkforce";
 import HomeDashboardTasks from "./HomeDashboardTasks";
+import TaskAssignment from "./TaskAssignment";
 
 function navigate(href: string) {
   if (!href.startsWith("/") || href.startsWith("//") || href.includes("\\")) return;
@@ -20,31 +19,23 @@ function navigate(href: string) {
 }
 
 export default function NativeWorkHubDashboard() {
-  const { user, activeMembership } = useAuth();
+  const { user } = useAuth();
+  const member = user?.availableMemberships?.find(m => m.id === user.activeMembershipId);
+  const canManage = !user?.managedSubcontractor && (user?.role === "admin" || member?.role === "admin" || user?.vendorRole === "office" || user?.vendorRole === "both");
+  const cache = useQueryClient();
   const { width } = useWindowDimensions();
   const [viewportWidth, setViewportWidth] = useState<number>();
   const wide = (viewportWidth ?? width) >= 768;
-  const { operations, gate } = useWorkHubHomeOperations();
-  const hasGateRole = Boolean(user?.vendorId && (
-    user.role === "admin" || user.role === "partner" || activeMembership?.role === "admin" ||
-    ["gatekeeper", "gate_supervisor", "office", "both"].includes(user.vendorRole ?? "") ||
-    (user.role === "vendor" && user.vendorRole == null)
-  ));
-  const gateEnabled = Boolean(user?.vendorId && gate);
-  const showShifts = gateEnabled || (hasGateRole && !user?.managedSubcontractor && operations.isPending);
   const column = wide ? { flex: 1, minWidth: 0 } : undefined;
   const row = { flexDirection: wide ? "row" : "column", gap: 12 } as const;
 
   return <StandardDashboardCompactContext.Provider value={wide}><View testID="work-hub-native-dashboard" onLayout={event => setViewportWidth(event.nativeEvent.layout.width)}
     style={{ width: "100%", maxWidth: 1284, alignSelf: "center", paddingHorizontal: 2, paddingTop: wide ? 12 : 16, paddingBottom: 16, gap: 12 }}>
     <View style={row}>
-      <View style={column}><NativeWorkHubToday onNavigate={navigate} inset={wide ? 30 : 0} /></View>
       <View style={column}><NativeWorkHubCommunications onNavigate={navigate} /></View>
     </View>
     <View style={row}>
-      {showShifts && <View style={column}><HomeWorkforce enabled={gateEnabled} /></View>}
-      <View style={column}><HomeDashboardTasks /></View>
-      {wide && !showShifts && <View style={column} />}
+      <View style={column}><HomeDashboardTasks webCard action={canManage?<TaskAssignment tasksOnly miniCardTrigger onSaved={()=>cache.invalidateQueries({queryKey:["work-hub"]})}/>:undefined}/></View>
     </View>
   </View></StandardDashboardCompactContext.Provider>;
 }

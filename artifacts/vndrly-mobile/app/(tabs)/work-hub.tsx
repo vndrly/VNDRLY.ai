@@ -26,7 +26,7 @@ export default function Page() {
           <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 10 }}>
             <SphereBackButton size={40} accessibilityLabel={es ? "Atrás" : "Back"} onPress={() => router.canGoBack() ? router.back() : router.replace("/")} />
             <Feather name="briefcase" size={20} color={brand.primary} style={gateDashboardTitleIcon} />
-            <Text accessibilityRole="header" numberOfLines={1} style={{ flexShrink: 1, color: "#ececec", fontFamily: "Inter_700Bold", fontSize: 20, fontWeight: "700" }}>Work Hub</Text>
+            <Text accessibilityRole="header" numberOfLines={1} style={{ flexShrink: 1, color: "#ececec", fontFamily: "Inter_700Bold", fontSize: 20, fontWeight: "700" }}>Workhub Dashboard</Text>
           </View>
           <View style={{ flexShrink: 0 }}><AskVPttButton logo testID="work-hub-askv" /></View>
         </View>

@@ -144,13 +144,13 @@ export default function HomeDashboardTasks({ webCard = true, onPanelChange, acti
     <HomeShiftHours expanded={panel === "hours"} onToggle={() => { setPanel(panel === "hours" ? null : "hours"); onPanelChange?.("hours"); }} webCard={webCard} />
   </>;
   if (!webCard) return <WorkspacePanel title={title} subtitle={subtitle} icon="check-square" action={action}>{content}</WorkspacePanel>;
-  return <View testID="work-hub-native-tasks" accessibilityLabel={title} style={{ flex: 1, minWidth: 0, backgroundColor: "#242426", borderColor: primary, borderWidth: 2, borderRadius: 16, paddingHorizontal: 16, paddingTop: 16 }}>
-    <View style={{ flexDirection: "row", alignItems: onGateDashboard || standardTreatment ? "center" : "flex-start", gap: 8 }}>
+  return <View testID="work-hub-native-tasks" accessibilityLabel={title} style={{ flex: 1, minWidth: 0, backgroundColor: "#242426", borderColor: primary, borderWidth: 2, borderRadius: 16, paddingHorizontal: 16, paddingTop: 12 }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
       {onGateDashboard ? <Feather name="check-square" size={20} color={primary} style={gateDashboardTitleIcon} /> : <TaskIcon kind="tasks" size={20} />}
-      <Text accessibilityRole="header" style={[{ flex: 1 }, onGateDashboard || standardTreatment ? gateDashboardCardTitle : { color: "#ececec", fontSize: 19, lineHeight: 24, fontWeight: "700" }]}>{title}</Text>
-      {action}
+      <Text accessibilityRole="header" style={[{ flex: 1, flexShrink: 1, minWidth: 0 }, onGateDashboard || standardTreatment ? gateDashboardCardTitle : { color: "#ececec", fontSize: 19, lineHeight: 24, fontWeight: "700" }]}>{title}</Text>
+      {action ? <View style={{ flexShrink: 0 }}>{action}</View> : null}
     </View>
-    <Text style={{ color: onGateDashboard ? "#b3b3b3" : "#a3a3a3", fontSize: 12, lineHeight: onGateDashboard ? 16 : 19.5, marginLeft: 28, marginTop: 2, marginBottom: onGateDashboard ? 8 : 12 }}>{subtitle}</Text>
+    <Text style={{ color: onGateDashboard ? "#b3b3b3" : "#a3a3a3", fontSize: 12, lineHeight: onGateDashboard ? 16 : 19.5, marginLeft: 28, marginTop: 0, marginBottom: onGateDashboard ? 8 : 0 }}>{subtitle}</Text>
     {content}
   </View>;
 }
