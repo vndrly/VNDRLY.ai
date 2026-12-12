@@ -23,5 +23,6 @@ test("V/Win theme follows shared pages, deep links and dialogs without per-page 
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   await expect(dialog).toHaveCSS("background-color", /rgba\(25, 39, 59, 0\.68/);
+  await expect(dialog.locator(".modal-safe-footer")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await expect(dialog.getByRole("textbox", { name: "Short summary", exact: true })).toHaveCSS("height", "30px");
 });
