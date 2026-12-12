@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import { buildSystemPrompt, buildVoiceModeInstructions } from "./system";
 
 describe("Gate Ask V operating rules", () => {
-  it("is tool-first, concise, and executes explicit Gate commands", () => {
+  it.each(["/gate", "/site-security", "/mobile/site-security"])("is tool-first on %s and executes explicit crossing commands", (path) => {
     const prompt = buildSystemPrompt({
       user: { userId: 1, role: "vendor", displayName: "Gatekeeper", partnerId: null, vendorId: 42, preferredLanguage: "en" },
       docs: [],
       onboarding: { active: false, orgType: null, currentStep: null, completedSteps: [], skippedSteps: [] },
-      pageContext: { path: "/gate" },
+      pageContext: { path },
     });
 
     expect(prompt).toContain("GATE FAST-LANE RULES");

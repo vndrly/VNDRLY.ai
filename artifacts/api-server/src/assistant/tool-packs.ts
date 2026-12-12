@@ -241,7 +241,7 @@ const ROLE_READ_TOOLS: Record<AskVRole, Set<string>> = {
 export function voiceWorkflowForPath(path: string): VoiceWorkflow {
   if (/\/fleet(?:[/-]|$)/i.test(path)) return "fleet";
   if (/onboarding/i.test(path)) return "onboarding";
-  if (/gate|visitor|change-over|shift-notes/i.test(path)) return "gate";
+  if (/gate|site-security|visitor|change-over|shift-notes/i.test(path)) return "gate";
   if (/ticket/i.test(path)) return "tickets";
   if (/safety/i.test(path)) return "safety";
   if (/invoice|statement|bill|accounting/i.test(path)) return "finance";
@@ -275,6 +275,7 @@ export function toolsForRealtime(args: {
 }): AskVToolDefinition[] {
   const role = normalizeAskVRole(args.role);
   const path = args.path ?? "";
+  const siteSecurity = /(?:^|\/)site-security(?:[/?#]|$)/i.test(path);
   const allowed = new Set<string>(CORE_TOOLS);
   if (!args.workflow || args.workflow === "auto") for (const name of ROLE_READ_TOOLS[role] ?? []) allowed.add(name);
   const workflow =
@@ -295,14 +296,14 @@ export function toolsForRealtime(args: {
   if (role === "vendor" && /\/gate(?:\/history\/billing|-billing)(?:\/|$)/i.test(path)) {
     allowed.add("configure_gate_daily_billing"); allowed.add("invoice_gate_post");
   }
-  if (/change-over(?:[/?#]|$)/i.test(path)) {
+  if (siteSecurity || /change-over(?:[/?#]|$)/i.test(path)) {
     for (const name of ["query_all_gates_activity", "query_gate_staffing_alerts", "query_gate_recovery_operators", "recover_gate_watch"]) allowed.add(name);
   }
-  if (/(?:\/gate(?:\/|$)|\/gate-map(?:[/?#]|$)|\/work-hub\/calendar(?:[/?#]|$))/i.test(path)) {
+  if (siteSecurity || /(?:\/gate(?:\/|$)|\/gate-map(?:[/?#]|$)|\/work-hub\/calendar(?:[/?#]|$))/i.test(path)) {
     allowed.add("manage_work_hub_shift");
     allowed.add("find_work_hub_people");
   }
-  if (/(?:^|\/)gate(?:[/?#]|$)|gate-history(?:[/?#]|$)/i.test(path)) {
+  if (siteSecurity || /(?:^|\/)gate(?:[/?#]|$)|gate-history(?:[/?#]|$)/i.test(path)) {
     for (const name of ["admit_gate_visit", "query_native_work_status", "set_my_shift_status"]) allowed.add(name);
   }
   const inWorkHub = /\/work-hub(?:\/|$)/i.test(path);

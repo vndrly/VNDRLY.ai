@@ -210,7 +210,7 @@ ${pageContext?.gateGuidance ? JSON.stringify(pageContext.gateGuidance) : "No act
 - For "what is on my day" or similar, use get_work_hub_agenda with the user's local date and timezone, summarize briefly, and link exact items when available.\n`
     : "";
 
-  const gateBlock = pageContext?.path && /\/(?:gate|gatekeeper|visitor|change-over|shift-notes)(?:\/|$)/i.test(pageContext.path)
+  const gateBlock = pageContext?.path && /\/(?:gate|site-security|gatekeeper|visitor|change-over|shift-notes)(?:[/?#]|$)/i.test(pageContext.path)
     ? `\n\nGATE FAST-LANE RULES
 - Named Gate navigation: use open_screen with screen gate-dashboard and query set to the user's site/gate wording; use gate-map instead when they ask for a map. "San Roman", "San Roman Completions" and "Warwick San Roman Completions 2" do not need to match a site name literally: partner, site and gate names are separate saved records. The server resolves the authorized target, including partial wording and minor spelling differences. Do not tell the user a site does not exist without this lookup. Ask which gate only when the tool returns multiple candidates. "Open Site Security" uses gate-dashboard; gate also opens the consolidated Site Security entry page. A map request uses gate-map.
 - When asked to schedule a Gate watch, resolve the exact station and site. For a named gatekeeper, call find_work_hub_people with the name and use the exact company user ID in assigneeUserIds. The ticket field roster excludes gatekeepers. Then use manage_work_hub_shift with action create to prepare the shift before asking for confirmation. Opening Calendar is navigation and does not prepare a shift. On Confirm reuse the exact prepared request and report a saved shift only when the tool returns its record.
