@@ -156,7 +156,7 @@ function DefineRoles({ vendorId, primary, catalog, operations }: { vendorId: num
     setBusy(true); setError("");
     try {
       const saved = await apiFetch(`/api/vendors/${vendorId}/staff-roles`, { method: "PUT", body: JSON.stringify({ version: catalog.version, entries: selected ? entries.map((role) => role.id === selected ? next : role) : [...entries, next] }) });
-      cache.setQueryData(["staff-role-catalog", vendorId], saved);
+      cache.setQueriesData({ queryKey: ["staff-role-catalog", vendorId] }, saved);
       setOpen(false);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to save staffing role"); }
     finally { setBusy(false); }

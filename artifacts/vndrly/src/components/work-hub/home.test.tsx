@@ -44,22 +44,20 @@ describe("Work Hub home", () => {
     }}));
     vi.stubGlobal("fetch", mocks.fetch);
   });
-  it("places workforce and assigned-task multi-panel cards with the primary cards", async () => {
+  it("matches the iOS dashboard with communications and tasks, leaving shifts and Today on their own pages", async () => {
     mount();
-    expect(await screen.findByRole("heading", { name: "Shifts" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Tasks" })).toBeTruthy();
-    expect(screen.queryByRole("searchbox",{name:"Search Work Hub"})).toBeNull();
-
-    expect(screen.getByText("A task is an unticketed work assignment")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Tasks & Crews/ }).getAttribute("aria-expanded")).toBe("false");
-    fireEvent.click(await screen.findByRole("button", { name: /Coverage Gaps.*1 open/ }));
-    const gap = await screen.findByRole("region", { name: "Coverage gap details" });
-    expect(within(gap).getByText("North Gate AM")).toBeTruthy();
-    fireEvent.click(within(gap).getByText("North Gate AM"));
-    expect(await within(gap).findByRole("link", { name: "Open shift" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /On Shift Now.*1 on shift/ }));
-    expect(await screen.findByRole("button", { name: /Alex Gate.*North Gate/ })).toBeTruthy();
-
+    expect(await screen.findByRole("heading", {name:"Communications"})).toBeTruthy();
+    expect(screen.getByRole("heading", {name:"Tasks"})).toBeTruthy();
+    expect(screen.queryByRole("heading", {name:"Today"})).toBeNull();
+    expect(screen.queryByRole("heading", {name:"Shifts"})).toBeNull();
+    expect(screen.queryByRole("button", {name:"Create task"})).toBeNull();
+  });
+  it("offers company managers task creation on the dashboard", async () => {
+    mocks.user = {...mocks.user, vendorRole:"office"};
+    mount();
+    fireEvent.click(await screen.findByRole("button", {name:"Create task"}));
+    expect(await screen.findByRole("dialog")).toBeTruthy();
+    expect(screen.getByLabelText("Title")).toBeTruthy();
   });
   it("opens assigned Dashboard tasks without counting task age as worked hours", async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -273,18 +271,14 @@ describe("Work Hub home", () => {
   afterEach(() => vi.unstubAllGlobals());
   it("shows the iOS groups and opens real assigned gate work without exposing Fleet", async () => {
     mount();
-    expect(await screen.findByRole("heading", { name: "Work Hub" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Today" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Workhub Dashboard" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Today" })).toBeNull();
     expect(screen.getByRole("heading", { name: "Communications" })).toBeTruthy();
     const chats = await screen.findByRole("button", { name: /^Chats/ });
     expect(chats.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(chats);
     expect(chats.getAttribute("aria-expanded")).toBe("true");
     expect(screen.getByRole("link", { name: "View all Chats" }).getAttribute("href")).toBe("/work-hub/chat?view=chat");
-    fireEvent.click(screen.getByRole("button", { name: /My Work/ }));
-    expect(await screen.findByRole("link", { name: /North Gate/ })).toBeTruthy();
-    expect(await screen.findByRole("link", { name: /Inspect gate camera/ })).toBeTruthy();
-    expect(screen.queryByText("Finished")).toBeNull();
     expect(screen.queryByRole("link", { name: "Exports" })).toBeNull();
     expect(screen.queryByText("Fleet Ops")).toBeNull();
     expect(mocks.fetch.mock.calls.some(([path]) => String(path).includes("/fleet/"))).toBe(false);
@@ -311,29 +305,8 @@ describe("Work Hub home", () => {
     mount();
     expect(within(await screen.findByRole("region", { name: "Workday" })).queryByRole("img")).toBeNull();
   });
-  it("does not request Gate records for a company without Gate enabled", async () => {
-    mocks.user = { ...mocks.user, vendorRole: "field" }; mocks.categories = ["field"];
-    mount(); await screen.findByRole("heading", { name: "Today" });
-    await waitFor(() => expect(mocks.fetch).toHaveBeenCalledWith("/api/company-operations", expect.anything()));
-    expect(screen.queryByRole("region", { name: "Gate desk" })).toBeNull();
-    expect(mocks.fetch.mock.calls.some(([path]) => String(path).includes("gate-change-over") || String(path).startsWith("/api/visits?"))).toBe(false);
-  });
-  it("keeps failed Gate site data unavailable instead of reporting no work", async () => {
-    const original=mocks.fetch.getMockImplementation()!;
-    mocks.fetch.mockImplementation(async(path:string,...args:unknown[])=>path==="/api/gate-change-over/sites"?{ok:false}:original(path,...args));
-    mount();fireEvent.click(await screen.findByRole("button",{name:/My Work/}));
-    expect(await screen.findByText("Some work sources are unavailable. This list may be incomplete.")).toBeTruthy();
-    expect(screen.queryByText("No active work in returned records.")).toBeNull();
-  });
-  it("drops the previous company's Gate records when the membership changes", async () => {
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const view = mount(client);
-    fireEvent.click(await screen.findByRole("button", { name: /My Work/ }));
-    await screen.findByRole("link", { name: /North Gate/ });
-    mocks.user = { ...mocks.user, vendorId: 2, activeMembershipId: 4, vendorRole: "field" };
-    mocks.categories = ["field"];
-    view.rerender(<QueryClientProvider client={client}><ActivityWorkspace /></QueryClientProvider>);
-    expect(screen.queryByRole("link", { name: /North Gate/ })).toBeNull();
-    expect(screen.queryByRole("region", { name: "Gate desk" })).toBeNull();
+  it("does not fetch Gate summaries on the simplified Work Hub dashboard", async () => {
+    mount(); await screen.findByRole("heading", {name:"Communications"});
+    expect(mocks.fetch.mock.calls.some(([path])=>String(path).includes("/gate-change-over/"))).toBe(false);
   });
 });

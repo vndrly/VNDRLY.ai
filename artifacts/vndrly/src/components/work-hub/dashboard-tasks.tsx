@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useSearch } from "wouter";
@@ -13,7 +13,8 @@ import { DashboardTaskTicketLink } from "./dashboard-task-ticket-link";
 import { WorkspacePanel, WorkspaceRow } from "./workspace-panel";
 
 /** The server returns personal tasks or the authorized company's complete task list. */
-export default function DashboardTasks({ liveScope, taskPath = "/work-hub/tasks", startupRead = workHubRequest, ticketAttribution = false }: {
+export default function DashboardTasks({ liveScope, taskPath = "/work-hub/tasks", startupRead = workHubRequest, ticketAttribution = false, actions }: {
+  actions?: ReactNode;
   liveScope?: string;
   taskPath?: "/work-hub/tasks" | "/work-hub/managed-crews";
   startupRead?: typeof workHubRequest;
@@ -68,7 +69,7 @@ export default function DashboardTasks({ liveScope, taskPath = "/work-hub/tasks"
     if (selectedTaskId) navigate(taskHref(), { replace: true });
     setPanel(activePanel === next ? null : next);
   };
-  return <WorkspacePanel title={c("Tasks", "Tareas")} subtitle={c("A task is an unticketed work assignment", "Una tarea es una asignación de trabajo sin ticket")} icon={CheckSquare2}>
+  return <WorkspacePanel title={c("Tasks", "Tareas")} subtitle={c("A task is an unticketed work assignment", "Una tarea es una asignación de trabajo sin ticket")} icon={CheckSquare2} actions={actions}>
     {rows.map(row => {
       const needsHopper = row.key === "unassigned" || row.key === "stale";
       const selfScope = summary.data?.scope === "self" || summary.data === null && tasks.data?.scope === "self";

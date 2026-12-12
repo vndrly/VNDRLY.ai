@@ -18,7 +18,7 @@ import { GateDashboardLiveSummary } from "./gate-dashboard-live-summary";
 type Watch = {userId:number;name:string;stationId:string;siteName:string;gateName:string;startedAt:string;watchId?:string|null;canManage?:boolean};
 type AdminCommand = {stationId:string;body:{operationId:string;expectedShiftId:string;action:"assume"|"assign";targetMembershipId?:number}};
 
-export default function GateWatchSummary({ stationId, current, onAssume, onHandoff, assumeDisabled, liveScope }: { stationId: string; current?: ChangeOverState; onAssume?: () => void; onHandoff?: () => void; assumeDisabled?: boolean; liveScope?: string }) {
+export default function GateWatchSummary({ stationId, current, onAssume, onHandoff, assumeDisabled, liveScope, activityRows = false, onCall }: { activityRows?: boolean; onCall?: React.ReactNode; stationId: string; current?: ChangeOverState; onAssume?: () => void; onHandoff?: () => void; assumeDisabled?: boolean; liveScope?: string }) {
   const { user } = useAuth(), { i18n } = useTranslation(), es = (i18n?.language ?? "en").startsWith("es");
   const cache=useQueryClient();
   const [assignGate,setAssignGate]=useState<string|null>(null),[pendingAdmin,setPendingAdmin]=useState<AdminCommand|null>(null),[adminBusy,setAdminBusy]=useState(false),[adminMessage,setAdminMessage]=useState("");
@@ -44,14 +44,15 @@ export default function GateWatchSummary({ stationId, current, onAssume, onHando
   };
   const checkAssignment=async()=>{
     if(!pendingAdmin||adminBusy)return;setAdminBusy(true);
-    try{const result=await changeOverRequest<{receipt:{action:string;workerName:string}|null}>(`/${pendingAdmin.stationId}/watch/admin-operations/${pendingAdmin.body.operationId}`);if(result.receipt)await saved(result.receipt);else{setAdminBusy(false);await administer(pendingAdmin);}}
+    try{const result=await changeOverRequest<{receipt:{action:string;workerName:string}|null}>(`/${pendingAdmin.stationId}/watch/admin-operations/${pendingAdmin.body.operationId}`);if(result.receipt)await saved(result.receipt);else if(result.receipt===null){setAdminBusy(false);await administer(pendingAdmin);}else throw new Error("Assignment receipt is still unknown");}
     catch(error){setAdminMessage(c("Assignment is still unconfirmed. Check again before making another change.","La asignación sigue sin confirmarse. Comprueba de nuevo antes de otro cambio."));}finally{setAdminBusy(false);}
   };
   const commandFor=(w:Watch,action:"assume"|"assign",targetMembershipId?:number):AdminCommand=>({stationId:w.stationId,body:{operationId:crypto.randomUUID(),expectedShiftId:w.watchId!,action,...(targetMembershipId?{targetMembershipId}:{})}});
   const blocked=adminBusy||Boolean(pendingAdmin)||assumePending||assumeDisabled||!navigator.onLine;
-  return <WorkspacePanel title={c("Watch & handover", "Vigilancia y relevo")} subtitle={c("Custody, your watch time, and the last handover", "Custodia, tiempo de vigilancia y último relevo")} icon={Clock3}>
+  const contents = <>
     <GateWatchRadar />
-    <MyWatchSchedule prepare={current&&ownsWatch?<a className="gate-watch-text-action gate-watch-prepare" href="#gate-turnover" onClick={event=>event.stopPropagation()}>{c("Prepare turnover", "Preparar relevo")}</a>:undefined} />
+    {onCall}
+    {!activityRows && <MyWatchSchedule prepare={current&&ownsWatch?<a className="gate-watch-text-action gate-watch-prepare" href="#gate-turnover" onClick={event=>event.stopPropagation()}>{c("Prepare turnover", "Preparar relevo")}</a>:undefined} />}
     {!ownsWatch&&onAssume&&<button type="button" className="gate-watch-text-action" disabled={!current||assumeDisabled} onClick={onAssume}>{c("Assume Watch","Asumir vigilancia")}</button>}
     {assumeTarget&&<GateAssumeWatchFlyout stationId={assumeTarget.stationId} adminWatchId={assumeTarget.watchId!} open={assumeOpen} onOpenChange={setAssumeOpen} onPendingChange={setAssumePending}/>}
     {assumePending&&!assumeOpen&&<button type="button" className="gate-watch-text-action" onClick={()=>setAssumeOpen(true)}>{c("Check assumption","Comprobar guardia")}</button>}
@@ -76,7 +77,8 @@ export default function GateWatchSummary({ stationId, current, onAssume, onHando
     {current?.releasedWatch && !current.shift && <></>}
     {adminMessage&&<p role="status">{adminMessage}</p>}
     {pendingAdmin&&!adminBusy&&<button type="button" className="gate-watch-text-action" onClick={()=>void checkAssignment()}>{c("Check assignment","Comprobar asignación")}</button>}
-    <GateWatchTimeline />
+    {!activityRows && <GateWatchTimeline />}
     <GateRecentShiftNotes key={`${user?.userId}:${user?.activeMembershipId}:${user?.vendorId}:${user?.partnerId}:${stationId}`} stationId={stationId} siteId={current?.site?.id} />
-  </WorkspacePanel>;
+  </>;
+  return activityRows ? contents : <WorkspacePanel title={c("Watch & handover", "Vigilancia y relevo")} subtitle={c("Custody, your watch time, and the last handover", "Custodia, tiempo de vigilancia y último relevo")} icon={Clock3}>{contents}</WorkspacePanel>;
 }

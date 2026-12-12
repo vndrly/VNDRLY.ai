@@ -1,3 +1,7 @@
+# VNDRLY plugin 1.23.11
+
+Matches the companion iOS, web and V/Win parity release: Workhub Dashboard, Site Security watch/handoff, embedded map and Site Log, functional Site Activity rows, and authentication-scoped Admin caching. Existing MCP endpoint, tools, embedded views, skills, branding, package identity and grants are retained. Submission and public review status require separate evidence.
+
 # VNDRLY plugin 1.23.10
 
 Matches the companion VNDRLY/U training cards, personal course resume and progress, in-place library navigation, Work Hub Communications and workspace navigation updates. Default member login opens Work Hub Dashboard while explicit workflow links retain their destination. Existing MCP endpoint, tools, skills, branding, plugin identity and permission grants are preserved. Submission and public review status are recorded separately.

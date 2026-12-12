@@ -1,0 +1,168 @@
+import React from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { GateActivityWatchRows } from "./GateDashboardWatchCard";
+
+vi.mock("expo-crypto", () => ({
+  randomUUID: () => "00000000-0000-4000-8000-000000000001",
+}));
+const request = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/change-over-api", () => ({ changeOverRequest: request }));
+vi.mock("@/lib/api", () => ({ apiFetch: vi.fn(async () => []) }));
+vi.mock("@/hooks/use-auth", () => ({
+  useAuth: () => ({
+    user: { id: 1, vendorId: 4, activeMembershipId: 2 },
+    activeMembershipId: 2,
+  }),
+}));
+vi.mock("@/hooks/useColors", () => ({
+  useColors: () => ({ primary: "#00a6b2" }),
+}));
+vi.mock("@/hooks/use-gate-staffing-alerts", () => ({
+  useGateStaffingAlerts: () => ({
+    loaded: true,
+    alerts: [],
+    notificationsPaused: true,
+  }),
+}));
+vi.mock("./GateDashboardAssumeWatchFlow", () => ({ default: () => null }));
+vi.mock("react-i18next", () => ({
+  useTranslation: () => ({ t: (key: string) => key, i18n: { language: "en" } }),
+}));
+vi.mock("expo-router", () => ({ router: { push: vi.fn() } }));
+afterEach(() => {
+  cleanup();
+  request.mockReset();
+});
+
+function mountRows() {
+  request.mockImplementation(async (path: string, body?: unknown) => {
+    if (path === "/watches")
+      return {
+        watches: [
+          {
+            userId: 9,
+            name: "Current watcher",
+            stationId: "gate",
+            siteName: "North site",
+            gateName: "Main gate",
+            startedAt: "2026-12-12T08:00:00Z",
+            watchId: "watch-9",
+            canManage: true,
+          },
+        ],
+      };
+    if (path.startsWith("/coverage-map"))
+      return {
+        staff: [
+          {
+            userId: 10,
+            name: "Available operator",
+            assignment: "North site",
+            onCall: true,
+            fresh: false,
+            location: null,
+            phone: "555-0100",
+          },
+        ],
+        duties: [],
+      };
+    if (path === "/watch-timeline") return { sites: [] };
+    if (path.includes("/notes?"))
+      return {
+        rows: [
+          {
+            id: "note-1",
+            outgoing_name: "Prior watcher",
+            filed_at: "2026-12-12T08:00:00Z",
+          },
+        ],
+      };
+    if (path.endsWith("/watch/standers"))
+      return {
+        operators: [
+          {
+            userId: 10,
+            membershipId: 22,
+            name: "Available operator",
+            companyName: "Company",
+          },
+        ],
+      };
+    if (path.endsWith("/watch/admin") && body)
+      return { action: "assign", workerName: "Available operator" };
+    throw Error(`Unexpected fixture request: ${path}`);
+  });
+  render(
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <GateActivityWatchRows stationId="gate" />
+    </QueryClientProvider>,
+  );
+}
+
+it("loads actual watch and on-call people, opens saved notes, and assigns through the existing command", async () => {
+  mountRows();
+  fireEvent.click(screen.getByRole("button", { name: "On watch" }));
+  expect(await screen.findByText("Current watcher")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "On Call" }));
+  expect(await screen.findByText("555-0100")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Read shift notes" }));
+  expect(await screen.findByText("Prior watcher")).toBeTruthy();
+  const controls = screen.getByLabelText(
+    "Manage Current watcher's watch at North site",
+  );
+  fireEvent.click(within(controls).getByRole("button", { name: "Assign" }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Assign to Available operator" }),
+  );
+  await waitFor(() =>
+    expect(request).toHaveBeenCalledWith(
+      "/gate/watch/admin",
+      expect.objectContaining({
+        expectedShiftId: "watch-9",
+        targetMembershipId: 22,
+        action: "assign",
+        operationId: expect.any(String),
+      }),
+    ),
+  );
+});
+
+it("does not resend an uncertain assignment when the operation receipt is missing", async () => {
+  mountRows();
+  const base = request.getMockImplementation()!;
+  request.mockImplementation(async (path: string, body?: unknown) => {
+    if (path.endsWith("/watch/admin")) throw Error("Lost response");
+    if (path.includes("/watch/admin-operations/")) return {};
+    return base(path, body);
+  });
+  fireEvent.click(screen.getByRole("button", { name: "On watch" }));
+  await screen.findByText("Current watcher");
+  const controls = screen.getByLabelText(
+    "Manage Current watcher's watch at North site",
+  );
+  fireEvent.click(within(controls).getByRole("button", { name: "Assign" }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Assign to Available operator" }),
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Check assignment" }),
+  );
+  await screen.findByText("The assignment result is still unknown.");
+  expect(
+    request.mock.calls.filter(([path]) => path.endsWith("/watch/admin")),
+  ).toHaveLength(1);
+  expect(screen.getByRole("button", { name: "Check assignment" })).toBeTruthy();
+});

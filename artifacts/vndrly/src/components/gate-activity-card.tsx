@@ -1,12 +1,13 @@
 import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
-import { LogIn, LogOut, Clock3, AlertTriangle } from "lucide-react";
+import { LogIn, LogOut, Clock3, AlertTriangle, Users, UserCheck, Eye } from "lucide-react";
 import type { ChangeOverSnapshot } from "@workspace/gate-booth";
 import { WorkspacePanel } from "./work-hub/workspace-panel";
 import { GateDashboardLiveSummary } from "./gate-dashboard-live-summary";
 
 /** The same collapsible activity card on Dashboard and Gate Map. */
-export function GateActivityCard({ snapshot, historyBaseHref, activityWindow, scopeLabel, recordHistoryHref, showAllLogLink = true, contentOnly = false, liveScope, showSubtitle = true, gateControls }: {
+export function GateActivityCard({ snapshot, historyBaseHref, activityWindow, scopeLabel, recordHistoryHref, showAllLogLink = true, contentOnly = false, liveScope, showSubtitle = true, gateControls, siteActivity = false, leading }: {
+  siteActivity?: boolean; leading?: React.ReactNode;
   snapshot: ChangeOverSnapshot | null; historyBaseHref: string; activityWindow?: "24h"; scopeLabel?: string;
   recordHistoryHref?: (recordId: string) => string; showAllLogLink?: boolean; contentOnly?: boolean;
   liveScope?: string; showSubtitle?: boolean; gateControls?: React.ReactNode;
@@ -38,12 +39,12 @@ export function GateActivityCard({ snapshot, historyBaseHref, activityWindow, sc
       const description = [[company, plate].filter(Boolean).join(" "), status].filter(Boolean).join(" · ");
       return <Link key={key} className="gate-metric-record" href={`${recordHistoryHref?.(row.id) ?? linkedRecordHref}&recordType=${recordType}&recordId=${encodeURIComponent(recordId)}&view=record`}><strong>{row.name || row.id}</strong><small title={detail ?? description}>{description}</small></Link>;
     };
-    const metric = (key: keyof ChangeOverSnapshot["metrics"], Icon: typeof LogIn) => {
+    const metric = (key: keyof ChangeOverSnapshot["metrics"], Icon: typeof LogIn, label?: string) => {
       const ids = snapshot?.metricRecordIds?.[key];
       const matching = ids ? ids.map(id => records.get(id)).filter((row): row is RecordRow => Boolean(row)) :
         (snapshot?.outstanding ?? []).filter(row => key === "onSiteVisitorRecords" ? row.kind === "visitor" : key === "onSiteEmployeeRecords" ? row.kind === "employee" : false);
       return <details key={key} className="gate-panel-disclosure" data-testid={`dashboard-metric-${key}`}>
-        <GateDashboardLiveSummary scope={liveScope} row={key} value={snapshot?.metrics[key]}><Icon aria-hidden="true" /><span className="flex-1">{t(`changeOver.${key}`)}</span><small>{snapshot ? String(snapshot.metrics[key]) : ""}</small></GateDashboardLiveSummary>
+        <GateDashboardLiveSummary scope={liveScope} row={key} value={snapshot?.metrics[key]}><Icon aria-hidden="true" /><span className="flex-1">{label ?? t(`changeOver.${key}`)}</span><small>{snapshot ? String(snapshot.metrics[key]) : ""}</small></GateDashboardLiveSummary>
         <div className="gate-panel-detail"><div className="gate-metric-records">{matching.map(row => recordLink(row, metricRecordType[key]))}</div>
           {!matching.length && <></>}
           {showAllLogLink && <Link className="gate-all-shift-notes" href={`${historyBaseHref}&recordType=${metricRecordType[key]}`}>{c("Open Gate Log", "Abrir registro de acceso")}</Link>}
@@ -51,11 +52,13 @@ export function GateActivityCard({ snapshot, historyBaseHref, activityWindow, sc
       </details>;
     };
     const contents = <>
+        {leading}
+        {siteActivity && <>{metric("onSiteVisitorRecords", Users, c("(App) Visitors on site", "(App) Visitantes en el sitio"))}{metric("onSiteEmployeeRecords", UserCheck, c("(App) Employees on site", "(App) Empleados en el sitio"))}</>}
         {metric("checkIns", LogIn)}{metric("checkOuts", LogOut)}{metric("pendingAdmission", Clock3)}
         <details className="gate-panel-disclosure" data-testid="dashboard-metric-exceptions"><summary><AlertTriangle aria-hidden="true" /><span className="flex-1">{t("changeOver.exceptions")}</span><small>{snapshot?.exceptions.length ?? "—"}</small></summary><div className="gate-panel-detail"><div className="gate-metric-records">{snapshot?.exceptions.map(e => recordLink(records.get(e.sourceId) ?? { id: e.sourceId, name: e.sourceId, kind: "visitor", company: null, plate: null, checkIn: "", notes: null }, "needs_review", `${e.sourceId}:${e.code}`, e.text))}</div>{!snapshot ? <></> : !snapshot.exceptions.length && <></>}{showAllLogLink && <Link className="gate-all-shift-notes" href={`${historyBaseHref}&recordType=needs_review`}>{c("Open Gate Log", "Abrir registro de acceso")}</Link>}</div></details>
         {gateControls}
       </>;
-    return contentOnly ? contents : <WorkspacePanel title={c("Gate activity", "Actividad del acceso")} subtitle={!showSubtitle ? "" : snapshot ? `${scopeLabel || snapshot.linkedScope?.name ? (scopeLabel ?? snapshot.linkedScope?.name) + " · " : ""}${activityWindow === "24h" ? c("Last 24 hours", "Últimas 24 horas") + " · " : ""}${t("changeOver.asOf")} ${new Date(snapshot.generatedAt).toLocaleString()}` : ""} icon={LogIn}>{contents}</WorkspacePanel>;
+    return contentOnly ? contents : <WorkspacePanel title={siteActivity ? c("Site Activity", "Actividad del sitio") : c("Gate activity", "Actividad del acceso")} subtitle={!showSubtitle ? "" : snapshot ? `${scopeLabel || snapshot.linkedScope?.name ? (scopeLabel ?? snapshot.linkedScope?.name) + " · " : ""}${activityWindow === "24h" ? c("Last 24 hours", "Últimas 24 horas") + " · " : ""}${t("changeOver.asOf")} ${new Date(snapshot.generatedAt).toLocaleString()}` : ""} icon={siteActivity ? Eye : LogIn}>{contents}</WorkspacePanel>;
 }
 
 /** Activity totals captured when this shift was handed over. */

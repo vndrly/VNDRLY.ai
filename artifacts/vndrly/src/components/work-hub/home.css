@@ -144,3 +144,12 @@ main:has(.work-hub-home), .dark main:has(.work-hub-home) { background: #3a3d42 !
   .hub-home-search .vendor-mini-card-button { padding: 0 6px; }
 }
 .hub-training-content { max-height: 60dvh; overflow-y: auto; scrollbar-gutter: stable; }
+
+/* Match the current iOS dashboard: communications, then compact tasks. */
+.work-hub-home .hub-home-columns { grid-template-columns: minmax(0, 1fr); }
+.work-hub-home .hub-home-card { padding-top: 12px; }
+.work-hub-home .hub-card-heading { align-items: center; padding-bottom: 0; }
+.work-hub-home .hub-card-heading p { margin-top: 0; }
+.work-hub-home [data-gate-native-task-group] .hub-home-row { min-height: 32px; padding-block: 4px; }
+.work-hub-home .hub-panel-actions { flex-shrink: 0; }
+.work-hub-home .hub-task-mini-card { min-height: 32px; padding: 4px 12px; border-radius: 8px; font-size: 12px; }

@@ -1,7 +1,6 @@
 import React, { useState } from "react";
-import { View } from "react-native";
+import { Text, View } from "react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import * as Crypto from "expo-crypto";
 import { useTranslation } from "react-i18next";
 import type { ChangeOverState } from "@workspace/gate-booth";
 import WorkHubMiniCardButton from "@/components/work-hub/WorkHubMiniCardButton";
@@ -17,7 +16,9 @@ export function GateEntryWatchButton({ stationId, onOpenHandoff }: { stationId?:
   const c = (en: string, spanish: string) => es ? spanish : en;
   const cache = useQueryClient();
   const [busy, setBusy] = useState(false);
-  const [, setPromptSign] = useState(false);
+  const [assumeOpen, setAssumeOpen] = useState(false);
+  const [pendingWatch, setPendingWatch] = useState(false);
+  const [error, setError] = useState("");
   const state = useQuery({
     queryKey: ["change-over-state", user?.id, activeMembershipId, user?.vendorId, user?.partnerId, stationId],
     enabled: Boolean(stationId),
@@ -34,36 +35,26 @@ export function GateEntryWatchButton({ stationId, onOpenHandoff }: { stationId?:
     await state.refetch();
   };
   const press = async () => {
-    if (!stationId || !current || busy) return;
-    if (ownWatch && current.shift && !signed) { setPromptSign(true); onOpenHandoff?.(); return; }
-    setBusy(true);
+    if (!stationId || !current || busy || pendingWatch || state.isError) return;
+    if (!ownWatch) { setAssumeOpen(true); return; }
+    if (current.shift && !signed) { onOpenHandoff?.(); return; }
+    setBusy(true); setError("");
     try {
       if (ownWatch && current.shift) {
         await changeOverRequest(`/${stationId}/watch/release`, { expectedShiftId: current.shift.id, notes: current.preparation?.notes ?? "" });
-        setPromptSign(false);
-      } else {
-        const watch = current.shift ?? current.releasedWatch;
-        const prep = current.preparation;
-        await changeOverRequest(`/${stationId}/watch/assume`, {
-          operationId: Crypto.randomUUID(),
-          source: "ios",
-          expectedWatchId: watch?.id ?? null,
-          preparationId: prep?.id ?? null,
-          reviewedRevision: current.snapshot?.revision,
-          acknowledged: true,
-          allowUnprepared: !prep,
-        });
       }
       await refresh();
-    } finally { setBusy(false); }
+    } catch (cause) { setError(cause instanceof Error ? cause.message : c("The watch change could not be confirmed.", "No se pudo confirmar el cambio de guardia.")); } finally { setBusy(false); }
   };
   return <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-    <WorkHubMiniCardButton testID="gate-entry-watch" onPress={() => void press()} disabled={!stationId || !current || busy}>
+    <WorkHubMiniCardButton testID="gate-entry-watch" onPress={() => void press()} disabled={!stationId || !current || busy || pendingWatch || state.isError}>
       {ownWatch ? c("Release Watch", "Liberar guardia") : c("Assume Watch", "Asumir guardia")}
     </WorkHubMiniCardButton>
-    <WorkHubMiniCardButton testID="gate-entry-open-handoff" onPress={() => onOpenHandoff?.()} disabled={busy} accessibilityLabel={c("Sign Handoff", "Firmar relevo")}>
+    <WorkHubMiniCardButton testID="gate-entry-open-handoff" onPress={() => onOpenHandoff?.()} disabled={!stationId || busy || pendingWatch} accessibilityLabel={c("Sign Handoff", "Firmar relevo")}>
       {c("Sign Handoff", "Firmar relevo")}
     </WorkHubMiniCardButton>
+    {!!error && <Text accessibilityRole="alert" style={{ color: "#f87171" }}>{error}</Text>}
+    {!!stationId && <GateDashboardAssumeWatchFlow key={`${user?.id}:${activeMembershipId}:${stationId}`} stationId={stationId} open={assumeOpen} onClose={() => setAssumeOpen(false)} onSaved={refresh} onPendingChange={setPendingWatch} />}
   </View>;
 }
 
@@ -73,7 +64,6 @@ export default function GateStationStatus({ stationId, handoff = false, onCloseH
   const cache = useQueryClient();
   const [assumeOpen, setAssumeOpen] = useState(false);
   const [pendingWatch, setPendingWatch] = useState(false);
-  const [busy, setBusy] = useState(false);
   const state = useQuery({
     queryKey: ["change-over-state", user?.id, activeMembershipId, user?.vendorId, user?.partnerId, stationId],
     enabled: Boolean(stationId),
@@ -94,18 +84,9 @@ export default function GateStationStatus({ stationId, handoff = false, onCloseH
     stale: false,
     items: [],
   };
-  const ownShift = current?.shift?.operator_id === user?.id;
   const refresh = async () => {
     await Promise.all(["gate-watch-own-duty", "gate-watch-timeline", "gate-active-watches", "gate-native-watches"].map(key => cache.invalidateQueries({ queryKey: [key] })));
     await state.refetch();
-  };
-  const releaseWatch = async () => {
-    if (!current?.shift || !ownShift || busy) return;
-    setBusy(true);
-    try {
-      await changeOverRequest(`/${stationId}/watch/release`, { expectedShiftId: current.shift.id, notes: current.preparation?.notes ?? "" });
-      await refresh();
-    } finally { setBusy(false); }
   };
   const handoffCard = <View testID="gate-station-handoff">
     <GateDashboardHandoffNative stationId={stationId} current={shown} gatekeeperOnDuty={user?.vendorRole === "gatekeeper" || user?.vendorRole === "gate_supervisor" || user?.role === "admin"} online={!!current} readError={state.isError} pendingWatch={pendingWatch} onWebAction={() => setAssumeOpen(true)} onChanged={() => void refresh()} onClose={onCloseHandoff} />

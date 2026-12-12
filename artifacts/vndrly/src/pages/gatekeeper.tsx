@@ -1,3 +1,6 @@
+import GateChangeOverPage from "./gate-change-over";
+import GateShiftNotesList from "@/components/gate-shift-notes-list";
+import GateHistoryCard from "@/components/gate-history-card";
 import AskVStatusIndicator from "@/components/askv-status-indicator";
 import { useAskVVoiceSession } from "@/hooks/use-askv-voice-session";
 import { isPendingInnerArrival } from "@workspace/gate-booth";
@@ -43,7 +46,7 @@ import {
   RefreshCw,
   Shield,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, lazy, Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import {
   NATIONAL_PLATE_STATE_FALLBACK,
@@ -154,6 +157,8 @@ import {
   siteDisplayName,
   type GpsLockState,
 } from "@workspace/gate-booth";
+
+const GateSiteMap = lazy(() => import("@/components/gate-coverage-map").then(module => ({ default: module.GateCoverageMap })));
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 /** A check-in or check-out the server has not answered in this long is saved on this computer instead of being held. */
@@ -314,6 +319,9 @@ function GatekeeperWorkspace() {
   const [logSearchOpen, setLogSearchOpen] = useState(false);
   const [visibleCard, setVisibleCard] = useState<"entry" | "activity">("entry");
   const [panelFullscreen, setPanelFullscreen] = useState(false);
+  const [siteLogOpen, setSiteLogOpen] = useState(false);
+  const [shiftHistoryOpen, setShiftHistoryOpen] = useState(false);
+  const [watchOnDuty, setWatchOnDuty] = useState(false);
   const logHeader = useRef<HTMLDivElement>(null);
   useHostFullscreen(panelFullscreen, () => setPanelFullscreen(false));
   useEffect(() => {
@@ -1750,7 +1758,7 @@ function GatekeeperWorkspace() {
       </div>
 
       <div id="gate-entry-workday-native-slot" data-native-sites={JSON.stringify(assignedSites.map(row => ({ id: row.id, name: siteDisplayName(row) })))} data-site-id={site.data?.site.id ?? 0} data-station-id={selectedGateLocation?.id ?? ""} data-gate-name={selectedGateLocation?.name ?? ""} data-gps-status={gpsStatus} data-gps-label={gpsLabel} data-gps-detail={gpsDetail ?? ""}>
-      <WorkdayControls showSelectors={iosGate} watchControl={
+      <WorkdayControls onShiftChange={setWatchOnDuty} showSelectors={iosGate} watchControl={
         <GateSiteGateSelect stationOnly={iosGate} showGateStatus={!iosGate} formatOptionLabel={iosGate ? undefined : gateDashboardSelectorLabel}
           sites={assignedSites.map(row => ({ id: row.id, name: siteDisplayName(row) }))}
           siteId={site.data?.site.id ?? 0} gate={selectedGateLocation}
@@ -1765,6 +1773,12 @@ function GatekeeperWorkspace() {
           }} />
       } />
       </div>
+
+      {site.data?.site.id && selectedGateLocation?.id && <GateChangeOverPage key={`${site.data.site.id}:${selectedGateLocation.id}`} stationPanel={{ siteId: site.data.site.id, stationId: selectedGateLocation.id, onDuty: watchOnDuty }} />}
+      <button type="button" className="vendor-mini-card-button" aria-expanded={shiftHistoryOpen} onClick={() => { setSiteLogOpen(false); setShiftHistoryOpen(open => !open); }}>{i18n?.language?.startsWith("es") ? "Historial de turno" : "Shift history"}</button>
+      {shiftHistoryOpen && !siteLogOpen && <GateShiftNotesList key={selectedGateLocation?.id} embedded stationId={selectedGateLocation?.id} />}
+      <button type="button" className="vendor-mini-card-button" aria-expanded={siteLogOpen} onClick={() => setSiteLogOpen(open => !open)}>{i18n?.language?.startsWith("es") ? "Registro del sitio" : "Site Log"}</button>
+      {siteLogOpen && <GateHistoryCard key={`${site.data?.site.id}:${selectedGateLocation?.id}`} embeddedSelection={{ siteId: String(site.data?.site.id ?? ""), stationId: selectedGateLocation?.id ?? "" }} onClose={() => setSiteLogOpen(false)} />}
 
       {live.flash && (
         <div
@@ -2295,6 +2309,7 @@ function GatekeeperWorkspace() {
         <GateArrivalDetails siteId={detailRun?.siteId} runId={detailRun?.id ?? null} onClose={() => setDetailRun(null)} />
         </div>
       </div>
+      {!panelFullscreen && <Suspense fallback={null}><GateSiteMap embedded showActivityFooter={false} /></Suspense>}
     </div>
   );
 }

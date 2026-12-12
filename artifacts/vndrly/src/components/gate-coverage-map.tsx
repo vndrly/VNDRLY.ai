@@ -122,7 +122,7 @@ function readStaffVisibility(key: string | null): StaffVisibility {
 }
 
 /** Server-authorized Gate locations and company-shared pins. */
-export function GateCoverageMap({ showGateSelector = false, showGateSelectorCard = false, showActivityFooter = true, siteList, expandedHeader, fullscreenAccessory, allowedSiteIds, manageableSiteIds }: { siteList?: ReactNode; allowedSiteIds?: number[]; manageableSiteIds?: number[]; showGateSelector?: boolean; showGateSelectorCard?: boolean; showActivityFooter?: boolean; expandedHeader?: (close: () => void) => ReactNode; fullscreenAccessory?: ReactNode }) {
+export function GateCoverageMap({ showGateSelector = false, showGateSelectorCard = false, showActivityFooter = true, siteList, expandedHeader, fullscreenAccessory, allowedSiteIds, manageableSiteIds, embedded = false }: { embedded?: boolean; siteList?: ReactNode; allowedSiteIds?: number[]; manageableSiteIds?: number[]; showGateSelector?: boolean; showGateSelectorCard?: boolean; showActivityFooter?: boolean; expandedHeader?: (close: () => void) => ReactNode; fullscreenAccessory?: ReactNode }) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const sharedSelection=useGateSelection(user);
@@ -741,16 +741,77 @@ export function GateCoverageMap({ showGateSelector = false, showGateSelectorCard
     setDirectionsPoint({ latitude, longitude });
   };
   const fullScreenTimeRow = expanded && selectorAboveMap && !iosView;
-  const gatePicker = expanded && showGateSelector && allPoints.some(point => point.id.startsWith("gate:")) && (
-    <GateDropdown aria-label={es ? "Buscar acceso" : "Find gate"} className="gate-map-fullscreen-gate-picker"
-      value={activityGateId ?? ""}
-      options={[{ value: "", label: es ? "Buscar acceso" : "Find gate" }, ...gates
-        .filter(gate => allPoints.some(point => point.id === `gate:${gate.id}`))
-        .map(gate => ({ value: gate.id, label: `${gate.siteName} | ${gate.name}` }))]}
-      onValueChange={id => {
-        if (!id) closeActivity();
-        else allPoints.find(point => point.id === `gate:${id}`)?.onClick?.();
-      }} />
+  const gatePicker = expanded &&
+    showGateSelector &&
+    allPoints.some((point) => point.id.startsWith("gate:")) && (
+      <GateDropdown
+        aria-label={es ? "Buscar acceso" : "Find gate"}
+        className="gate-map-fullscreen-gate-picker"
+        value={activityGateId ?? ""}
+        options={[
+          { value: "", label: es ? "Buscar acceso" : "Find gate" },
+          ...gates
+            .filter((gate) =>
+              allPoints.some((point) => point.id === `gate:${gate.id}`),
+            )
+            .map((gate) => ({
+              value: gate.id,
+              label: `${gate.siteName} | ${gate.name}`,
+            })),
+        ]}
+        onValueChange={(id) => {
+          if (!id) closeActivity();
+          else
+            allPoints.find((point) => point.id === `gate:${id}`)?.onClick?.();
+        }}
+      />
+    );
+  const onCallPeople =
+    groups.find((group) => group.id === "call")?.people ?? [];
+  const onCallRow = (
+    <details className="gate-panel-disclosure gate-map-staff-group">
+      <summary>
+        <Phone aria-hidden="true" />
+        <span>{es ? "Disponible" : "On Call"}</span>
+        <select
+          aria-label={es ? "Ordenar disponibles" : "Sort On Call"}
+          value={callSort}
+          onClick={(event) => event.stopPropagation()}
+          onKeyDown={(event) => event.stopPropagation()}
+          onChange={(event) => sortOnCall(event.target.value as StaffSort)}
+        >
+          <option value="nearest">{es ? "Más cercano" : "Nearest"}</option>
+          <option value="name">{es ? "Nombre" : "Name"}</option>
+        </select>
+        <small>{coverage.isSuccess ? onCallPeople.length : ""}</small>
+      </summary>
+      <div className="gate-panel-detail">
+        {locationError && <p role="status">{locationError}</p>}
+        {onCallPeople.map((person) => (
+          <div key={deviceStaffPointId(person)} className="gate-map-person">
+            <button
+              type="button"
+              className="gate-map-staff-link"
+              disabled={!hasMapLocation(person)}
+              onClick={() => focusStaff(person)}
+            >
+              {person.name}
+            </button>
+            <div className="gate-map-person-contact">
+              {person.phone && (
+                <a href={`tel:${person.phone.replace(/[^+0-9]/g, "")}`}>
+                  {person.phone}
+                </a>
+              )}
+              {person.email && (
+                <a href={`mailto:${person.email}`}>{person.email}</a>
+              )}
+            </div>
+            <p>{person.assignment}</p>
+          </div>
+        ))}
+      </div>
+    </details>
   );
   const mapTimeControl = <div key="coverage-time" id="gate-map-time-native-slot" hidden={selectorAboveMap && !expanded && Boolean(toolbarTarget)} data-instant={instant ?? ""} data-live-connected={coverage.isSuccess && coverage.fetchStatus !== "paused" ? "1" : "0"}>
     <GateMapTimeControl instant={instant} onChange={value => setAt(value ?? "")} liveConnected={coverage.isSuccess && coverage.fetchStatus !== "paused"} liveTarget={selectorAboveMap && !expanded ? liveTarget : null} toolbarTarget={selectorAboveMap && !expanded ? toolbarTarget : null} es={Boolean(es)} clockAction={<button type="button" className="gate-map-control gate-map-icon-control gate-map-refresh" aria-label={c.refresh} title={c.refresh} disabled={coverage.isFetching} onClick={() => void coverage.refetch()}><RefreshCw aria-hidden="true" /></button>} />
@@ -815,7 +876,7 @@ export function GateCoverageMap({ showGateSelector = false, showGateSelectorCard
       {coverage.data?.vehicleFeedUnavailable && <></>}
       {coverage.data?.vehiclesTruncated && <p data-gate-map-status-native-slot data-native-map-status-id="vehicles-truncated" className="text-xs text-muted-foreground">{es ? "Se muestran los primeros vehículos entrantes disponibles." : "Showing the first available tracked inbound vehicles."}</p>}
       <div className="gate-map-rosters">
-        <div id="gate-map-staff-native-slot" data-groups={JSON.stringify(groups)} data-location-error={locationError} data-staff-sort={callSort}>
+        {!embedded && <div id="gate-map-staff-native-slot" data-groups={JSON.stringify(groups)} data-location-error={locationError} data-staff-sort={callSort}>
         <WorkspacePanel title={es ? "Ubicaciones del personal" : "Staff locations"} subtitle="" icon={Users}>
           {coverage.isPending && <></>}
           {coverage.isError && <p role="alert">{es ? "No se pudo cargar la cobertura del mapa." : "Map coverage could not be loaded."}</p>}
@@ -837,8 +898,8 @@ export function GateCoverageMap({ showGateSelector = false, showGateSelectorCard
           </details>)}
           
         </WorkspacePanel>
-        </div>
-        <GateMapActivityPanel gates={gates} selectedGateId={focusedGateId} userId={user.userId} membershipId={user.activeMembershipId} />
+        </div>}
+        <GateMapActivityPanel onCall={onCallRow} gates={gates} selectedGateId={focusedGateId} userId={user.userId} membershipId={user.activeMembershipId} />
       </div>
     </>
     {showActivityFooter && selectionGate && <>

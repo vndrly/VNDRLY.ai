@@ -16,7 +16,7 @@ type Row = Record<string, any>;
 type Owner = { type: "vendor" | "partner"; id: number };
 const emptyTask = () => ({ title: "", description: "", dueAt: "", priority: "normal", userIds: [] as number[], crewIds: [] as string[] });
 
-export default function CalendarTaskFlyout({ owner, canAssign }: { owner: Owner; canAssign: boolean }) {
+export default function CalendarTaskFlyout({ owner, canAssign, triggerLabel = "Add Task" }: { owner: Owner; canAssign: boolean; triggerLabel?: string }) {
   const [open, setOpen] = useState(false);
   const [task, setTask] = useState(emptyTask);
   const qc = useQueryClient(), brand = useBrand();
@@ -39,12 +39,12 @@ export default function CalendarTaskFlyout({ owner, canAssign }: { owner: Owner;
     },
     onSuccess: () => {
       setOpen(false); setTask(emptyTask());
-      for (const key of ["calendar", "tasks", "dashboard-tasks", "home"]) void qc.invalidateQueries({ queryKey: ["work-hub", key] });
+      for (const key of ["calendar", "tasks", "dashboard-tasks", "dashboard-task-summary", "dashboard-unassigned", "home"]) void qc.invalidateQueries({ queryKey: ["work-hub", key] });
     },
   });
   const close = () => { if (!createTask.isPending) { setOpen(false); setTask(emptyTask()); createTask.reset(); } };
   return <>
-    <button type="button" className="hub-task-mini-card" onClick={() => setOpen(true)}><CheckSquare2 size={16} aria-hidden="true" />Add Task</button>
+    <button type="button" className="hub-task-mini-card" onClick={() => setOpen(true)}><CheckSquare2 size={16} aria-hidden="true" />{triggerLabel}</button>
     <Dialog open={open} onOpenChange={value => value ? setOpen(true) : close()}>
       <VendorEditFlyout title="Add Task" logoSrc={brand.logoSquareUrl || brand.logoUrl || undefined} logoAlt={`${brand.name} logo`} onClose={close} dismissDisabled={createTask.isPending}>
         <form aria-label="Create Task" className="hub-schedule-form hub-task-flyout-form grid gap-3" onSubmit={event => { event.preventDefault(); createTask.mutate(); }}>

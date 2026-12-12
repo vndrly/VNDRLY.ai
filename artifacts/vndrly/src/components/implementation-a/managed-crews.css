@@ -137,3 +137,5 @@ main:has(.managed-crews-page) { background:#3a3d42 !important; }
 .managed-crews-page input[type="checkbox"] { accent-color:var(--brand-primary); width:16px; height:16px; flex-shrink:0; }
 .managed-crews-page .crew-worker-choice { background:#303034; }
 .managed-crews-page .crew-worker-choice:has(input:checked) { border-color:var(--brand-primary); background:color-mix(in srgb,var(--brand-primary) 12%,#303034); }
+
+.managed-crews-page :is(.vendor-mini-card-button,.profile-action-button) { align-self: flex-start; min-height: 32px; padding: 4px 12px; border-radius: 8px; font-size: 12px; }

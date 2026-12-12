@@ -1,3 +1,6 @@
+vi.mock("./gate-change-over", () => ({ default: () => null }));
+vi.mock("@/components/gate-shift-notes-list", () => ({ default: () => null }));
+vi.mock("@/components/gate-coverage-map", () => ({ GateCoverageMap: () => null }));
 import { gateArrivalsApi } from "@/lib/gate-arrivals-api";
 vi.mock("@/lib/gate-recognition-photo", () => ({ normalizeGatePhoto: vi.fn(async (file: File) => file) }));
 import React from "react";

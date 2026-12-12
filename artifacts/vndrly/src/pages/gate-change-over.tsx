@@ -196,18 +196,19 @@ export function ShiftSnapshotView({
 }
 
 export default function GateChangeOverPage({
-  history = false,
+  history = false, stationPanel,
 }: {
   history?: boolean;
+  stationPanel?: { siteId: number; stationId: string; onDuty?: boolean };
 }) {
   const { user } = useAuth();
   const selectionKey = !history && user?.userId
     ? `gate-dashboard-selection:${user.userId}:${user.activeMembershipId ?? ""}:${user.vendorId ?? ""}:${user.partnerId ?? ""}`
     : undefined;
-  return <GateChangeOverContent key={selectionKey ?? String(history)} history={history} selectionKey={selectionKey} />;
+  return <GateChangeOverContent key={selectionKey ?? String(history)} history={history} selectionKey={selectionKey} stationPanel={stationPanel} />;
 }
 
-function GateChangeOverContent({ history, selectionKey }: { history: boolean; selectionKey?: string }) {
+function GateChangeOverContent({ history, selectionKey, stationPanel }: { history: boolean; selectionKey?: string; stationPanel?: { siteId: number; stationId: string; onDuty?: boolean } }) {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const spanish = i18n?.language?.startsWith("es");
@@ -231,6 +232,7 @@ function GateChangeOverContent({ history, selectionKey }: { history: boolean; se
   const routeSearch = useSearch();
   const linkedNote = history ? new URLSearchParams(routeSearch).get("handoffId") : null;
   const [onDuty, setOnDuty] = useState(false);
+  const [handoffOpen, setHandoffOpen] = useState(() => Boolean(stationPanel && new URLSearchParams(window.location.search).get("handoff") === "1"));
   const remembered = useGateSelection(user);
   const [entryParams] = useState(() => new URLSearchParams(window.location.search));
   const linkedLocation = entryParams.has("siteId") || entryParams.has("stationId");
@@ -288,18 +290,14 @@ function GateChangeOverContent({ history, selectionKey }: { history: boolean; se
 
   }, [prefillFromGps, gpsPosition, sites.data, gpsGates.data]);
   const allowedSite = sites.data?.sites.some(site => String(site.id) === selectedSite);
-  const siteId = history ? selectedSite || String(sites.data?.sites[0]?.id ?? "") : selectedSite;
+  const siteId = stationPanel ? String(stationPanel.siteId) : history ? selectedSite || String(sites.data?.sites[0]?.id ?? "") : selectedSite;
   const stations = { ...discovery, data: discovery.data ? { stations: discovery.data.gates.filter(gate => String(gate.siteId) === siteId) } : undefined };
   const allowedStation = allowedSite && stations.data?.stations.some(station => station.id === selectedStation);
   useEffect(() => {
     if (history || !discovery.isSuccess || !selectedStation || allowedStation) return;
     setSelectedSite(""); setSelectedStation(""); saveGateSelection(user, 0, "");
   }, [history, discovery.isSuccess, allowedStation, selectedStation, user?.userId, user?.activeMembershipId]);
-  const stationId = history ? selectedStation || stations.data?.stations[0]?.id || "" : selectedStation;
-  const activityScope = JSON.stringify([...gateScope, siteId, stationId]);
-  const gateControls = discovery.data && <GateActivityStations key={activityScope} scope={activityScope}
-    sites={discovery.data.sites} gates={scopedGateActivityStations(discovery.data.gates, siteId, stationId)}
-    admin={user?.role === "admin" || Boolean(user?.availableMemberships?.some(membership => membership.id === user.activeMembershipId && membership.role === "admin"))} />;
+  const stationId = stationPanel ? stationPanel.stationId : history ? selectedStation || stations.data?.stations[0]?.id || "" : selectedStation;
   useEffect(()=>{if(!history && selectedSite && selectedStation && siteId && stationId && !sites.isLoading && !stations.isLoading) saveGateSelection(user,Number(siteId),stationId);},[history,siteId,stationId,sites.isLoading,stations.isLoading,user?.userId,user?.activeMembershipId]);
   const dashboardScope = user?.userId ? JSON.stringify([...gateScope, user.role, user.vendorRole]) : undefined;
   const trafficScope = dashboardScope && stationId ? `${dashboardScope}:${stationId}` : undefined;
@@ -315,14 +313,6 @@ function GateChangeOverContent({ history, selectionKey }: { history: boolean; se
     refetchInterval: 5000,
     networkMode: "always",
   });
-  const allActivityGateIds = [...new Map((gpsGates.data?.gates ?? []).filter(gate => gate.operational !== false && sites.data?.sites.some(site => site.id === gate.siteId)).map(gate => [gate.siteId, gate.id])).values()];
-  const allActivity = useQuery({
-    queryKey: ["all-gate-dashboard-activity", ...gateScope, allActivityGateIds],
-    queryFn: () => Promise.all(allActivityGateIds.map(id => request<ChangeOverState>(`/${id}/state`))),
-    enabled: !history && !siteId && allActivityGateIds.length > 0,
-    retry: false, refetchInterval: 30000,
-  });
-  const allSnapshot = aggregateGateSnapshots(allActivity.data ?? []);
   useEffect(() => {
     if (history || !trafficScope || typeof EventSource === "undefined") return;
     const source = new EventSource(`${import.meta.env.BASE_URL.replace(/\/$/, "")}/api/visits/events`, { withCredentials: true });
@@ -508,9 +498,46 @@ function GateChangeOverContent({ history, selectionKey }: { history: boolean; se
       </label>
     </div>
   );
+  if (stationPanel) return <section className="gate-station-panel space-y-3" aria-label="Gate watch and handoff">
+    <div id="gate-watch-native-slot" data-station-id={stationId} data-phase={current ? "ready" : "pending"} data-current={JSON.stringify(current)} />
+    <div className="flex flex-wrap items-center gap-2">
+      <button type="button" className="vendor-mini-card-button" disabled={!stationId || !current || busy || !online || pendingWatch} onClick={() => void act(async () => {
+        if (ownShift) {
+          if (!current?.preparation?.summary.signature) { setHandoffOpen(true); return; }
+          await releaseWatch();
+        } else if (current) {
+          openWatch();
+        }
+      })}>{ownShift ? (spanish ? "Liberar guardia" : "Release Watch") : (spanish ? "Asumir guardia" : "Assume Watch")}</button>
+      <button type="button" className="vendor-mini-card-button" disabled={!stationId || busy || pendingWatch} onClick={() => setHandoffOpen(true)}>{spanish ? "Firmar relevo" : "Sign Handoff"}</button>
+    </div>
+    {(error || state.isError) && <p role="alert">{error || (spanish ? "No se pudo cargar la guardia." : "Gate watch could not be loaded. Please retry.")}</p>}
+    {stationId && <GateAssumeWatchFlyout stationId={stationId} open={assumeOpen} onOpenChange={setAssumeOpen} onSaved={watchSaved} onPendingChange={setPendingWatch} />}
+    {handoffOpen && <div id="gate-handoff-native-slot" data-phase={current ? "ready" : "pending"} data-read-error={!current || state.isError ? "1" : "0"}><button type="button" className="vendor-mini-card-button" onClick={() => setHandoffOpen(false)}>{spanish ? "Cerrar relevo" : "Close handoff"}</button>
+    <GateHandoffDesk key={`${user?.userId}:${stationId}`} stationId={stationId} current={current} ownWatch={ownShift} gatekeeperOnDuty={(stationPanel ? stationPanel.onDuty : onDuty) && (user?.vendorRole === "gatekeeper" || user?.vendorRole === "gate_supervisor" || Boolean(user?.managedSubcontractor?.siteGrants.some(grant=>grant.siteId===Number(siteId))))} busy={busy} online={online} readError={!current || state.isError}
+              notes={notes} onNotesChange={setNotes} itemText={itemText} onItemTextChange={setItemText}
+              itemNotes={itemNotes} onItemNoteChange={(id, text) => setItemNotes(value => ({ ...value, [id]: text }))}
+              onItemAction={(itemId, kind) => void act(async () => {
+                await mutate("items", { itemId, kind, text: itemNotes[itemId]?.trim() ?? "" });
+                setItemNotes(value => ({ ...value, [itemId]: "" }));
+              })}
+              onAddItem={() => void act(async () => {
+                await mutate("items", { itemId: crypto.randomUUID(), kind: "open", text: itemText });
+                setItemText("");
+              })}
+              onSave={() => void act(() => mutate("prepare", { notes }))}
+              onEditSave={async text=>{await mutate("prepare",{notes:text});await cache.invalidateQueries({queryKey:["gate-watch-timeline"]});}}
+              onSignHandoff={async input=>{await request(`/${stationId}/handoff/sign`,input);void cache.invalidateQueries({queryKey:["account-next-steps"]});await state.refetch({throwOnError:true});}}
+              onAddNote={async input=>{await request(`/${stationId}/notes/add`,input);await state.refetch({throwOnError:true});await cache.invalidateQueries({queryKey:["gate-watch-timeline"]});}}
+              onAssumeReviewed={openWatch}
+              pendingWatch={Boolean(pendingWatch)} onRecoverWatch={openWatch}
+              reason={reason} onReasonChange={setReason} onWithdraw={() => void act(() => mutate("cancel", { reason }))}
+            />
+    </div>}
+  </section>;
   return (
     <div className={history ? `${FIELD_OPS_PAGE_CLASS} space-y-5` : "gate-dashboard w-full space-y-3"} data-guidance-scope={pageHelp.scopeId}>
-      <div id={history ? linkedNote ? "gate-shift-notes-page-header-native-slot" : undefined : "gate-dashboard-header-native-slot"} data-fallback-href={history && linkedNote ? `/gate/change-over?${new URLSearchParams({ siteId, stationId })}` : undefined} data-title={!history ? new URLSearchParams(window.location.search).get("gateDashboardEmbed") === "1" ? t("changeOver.gateDashboardTitle", { defaultValue: "Gate Dashboard" }) : t("changeOver.title") : undefined} className={history ? "gate-page-heading flex items-center gap-3" : "gate-page-heading flex flex-wrap items-center gap-x-3 gap-y-1"}>
+      <div id={history ? linkedNote ? "gate-shift-notes-page-header-native-slot" : undefined : "gate-dashboard-header-native-slot"} data-fallback-href={history && linkedNote ? `/gate/change-over?${new URLSearchParams({ siteId, stationId })}` : undefined} data-title={!history ? new URLSearchParams(window.location.search).get("gateDashboardEmbed") === "1" ? t("changeOver.gateDashboardTitle", { defaultValue: "Gate Dashboard" }) : t("changeOver.gateDashboardTitle", { defaultValue: "Gate Dashboard" }) : undefined} className={history ? "gate-page-heading flex items-center gap-3" : "gate-page-heading flex flex-wrap items-center gap-x-3 gap-y-1"}>
         {history
           ? <ContentPaneBackLink href="/gate/change-over" ariaLabel={t("common.back")} testId="button-back" vectorArrow />
           : <ContentPaneBackLink href="/work-hub" ariaLabel={t("common.back")} testId="button-back" className="h-11" vectorArrow />}
@@ -518,7 +545,7 @@ function GateChangeOverContent({ history, selectionKey }: { history: boolean; se
         {!history && <LayoutDashboard aria-hidden="true" data-testid="gate-dashboard-header-icon" className="h-5 w-5 shrink-0 text-[var(--brand-primary)]" />}
         <div className={history ? "gate-page-heading-copy" : "min-w-0 flex-1"}>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            {!history && new URLSearchParams(window.location.search).get("gateDashboardEmbed") === "1" ? t("changeOver.gateDashboardTitle", { defaultValue: "Gate Dashboard" }) : t(history ? "changeOver.shiftNotes" : "changeOver.title")}
+            {!history && new URLSearchParams(window.location.search).get("gateDashboardEmbed") === "1" ? t("changeOver.gateDashboardTitle", { defaultValue: "Gate Dashboard" }) : t(history ? "changeOver.shiftNotes" : "changeOver.gateDashboardTitle", { defaultValue: history ? "Shift Notes" : "Gate Dashboard" })}
           </h1>
           {history && <p className="mt-1 text-sm text-muted-foreground">{t(linkedNote ? "changeOver.selectedNoteIntro" : "changeOver.historyIntro")}</p>}
         </div>
@@ -621,38 +648,8 @@ function GateChangeOverContent({ history, selectionKey }: { history: boolean; se
         </>
       ) : null}
       </div>}
-      {!history && !siteId && <div className="gate-dashboard-panels" data-testid="all-gates-dashboard">
-        <div id="gate-tasks-native-slot"><DashboardTasks liveScope={`${user?.userId}:all-gates`} /></div>
-        <ShiftSnapshotView allGates snapshot={allSnapshot} liveScope={`${user?.userId}:all-gates`} historyBaseHref="/gate/history?range=24h" activityWindow={allActivity.data?.some(state => state.shift) ? undefined : "24h"} gateControls={gateControls} />
-      </div>}
       {!history && Boolean(siteId) && (
           <div className="gate-dashboard-panels">
-            <div id="gate-watch-native-slot" data-station-id={stationId} data-phase={current ? "ready" : "pending"} data-current={JSON.stringify(current)}>
-              <GateWatchSummary stationId={stationId} current={current} onAssume={openWatch} onHandoff={()=>void act(releaseWatch)} assumeDisabled={busy || !online || Boolean(pendingWatch) || state.isError} liveScope={dashboardScope} />
-            </div>
-            <div id="gate-tasks-native-slot"><DashboardTasks liveScope={dashboardScope} /></div>
-            <ShiftSnapshotView snapshot={current?.snapshot ?? null} liveScope={trafficScope} activityWindow={current?.shift ? undefined : "24h"} historyBaseHref={`/gate/history?${new URLSearchParams({ siteId, stationId, range: current?.shift ? "current_shift" : "24h" })}`} gateControls={gateControls} />
-            <div id="gate-handoff-native-slot" data-station-id={stationId} data-phase="ready" data-current={JSON.stringify(current)} data-gatekeeper-on-duty={onDuty && (user?.vendorRole === "gatekeeper" || user?.vendorRole === "gate_supervisor" || Boolean(user?.managedSubcontractor?.siteGrants.some(grant=>grant.siteId===Number(siteId)))) ? "1" : "0"} data-online={online ? "1" : "0"} data-read-error={state.isError ? "1" : "0"} data-pending-watch={pendingWatch ? "1" : "0"}>
-            <GateHandoffDesk key={`${user?.userId}:${stationId}`} stationId={stationId} current={current} ownWatch={ownShift} gatekeeperOnDuty={onDuty && (user?.vendorRole === "gatekeeper" || user?.vendorRole === "gate_supervisor" || Boolean(user?.managedSubcontractor?.siteGrants.some(grant=>grant.siteId===Number(siteId))))} busy={busy} online={online} readError={!current || state.isError}
-              notes={notes} onNotesChange={setNotes} itemText={itemText} onItemTextChange={setItemText}
-              itemNotes={itemNotes} onItemNoteChange={(id, text) => setItemNotes(value => ({ ...value, [id]: text }))}
-              onItemAction={(itemId, kind) => void act(async () => {
-                await mutate("items", { itemId, kind, text: itemNotes[itemId]?.trim() ?? "" });
-                setItemNotes(value => ({ ...value, [itemId]: "" }));
-              })}
-              onAddItem={() => void act(async () => {
-                await mutate("items", { itemId: crypto.randomUUID(), kind: "open", text: itemText });
-                setItemText("");
-              })}
-              onSave={() => void act(() => mutate("prepare", { notes }))}
-              onEditSave={async text=>{await mutate("prepare",{notes:text});await cache.invalidateQueries({queryKey:["gate-watch-timeline"]});}}
-              onSignHandoff={async input=>{await request(`/${stationId}/handoff/sign`,input);void cache.invalidateQueries({queryKey:["account-next-steps"]});await state.refetch({throwOnError:true});}}
-              onAddNote={async input=>{await request(`/${stationId}/notes/add`,input);await state.refetch({throwOnError:true});await cache.invalidateQueries({queryKey:["gate-watch-timeline"]});}}
-              onAssumeReviewed={openWatch}
-              pendingWatch={Boolean(pendingWatch)} onRecoverWatch={openWatch}
-              reason={reason} onReasonChange={setReason} onWithdraw={() => void act(() => mutate("cancel", { reason }))}
-            />
-            </div>
             {current?.supervisor && current.shift && !ownShift && (
               <div id="gate-supervisor-native-slot" data-station-id={stationId} data-current={JSON.stringify(current)}>
               <WorkspacePanel title={t("changeOver.supervisor")} subtitle={t("changeOver.gate")} icon={Shield}>
@@ -691,13 +688,7 @@ function GateChangeOverContent({ history, selectionKey }: { history: boolean; se
               </WorkspacePanel>
               </div>
             )}
-            {stationId && user?.role === "vendor" && user.availableMemberships.some(membership => membership.id === user.activeMembershipId && membership.role === "admin") && (
-              <div id="gate-admin-native-slot" data-station-id={stationId} data-native-replaceable="1" data-native-admin="1" data-native-gatego-demo={user.vendorId === 1115 ? "1" : "0"}>
-                <WorkspacePanel title={t("changeOver.administrator", { defaultValue: "Administrator Controls" })} subtitle="" icon={Shield}>
-                  <GateDailyBillingPanel scopeKey={`${user.userId}:${user.activeMembershipId}`} dashboardPostId={stationId} showGateGoDemo={user.vendorId === 1115} />
-                </WorkspacePanel>
-              </div>
-            )}
+
           </div>
       )}
     </div>

@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from "expo-router";
 import AskVPttButton from "@/components/AskVPttButton";
 import { ModalPressable as Pressable, ModalTextInput as TextInput } from "@/components/ModalDraft";
 import { pageBack } from "@/lib/page-back";
@@ -287,6 +288,8 @@ function GatekeeperWorkspace() {
   const toggleSiteLog = () => { setSiteLogOpen(open => !open); if (panelFullscreen) setVisibleCard("log"); };
   const [shiftHistoryOpen, setShiftHistoryOpen] = useState(false);
   const [handoffOpen, setHandoffOpen] = useState(false);
+  const routeParams = useLocalSearchParams<{ handoff?: string }>();
+  useEffect(() => { if (routeParams.handoff === "1") setHandoffOpen(true); }, [routeParams.handoff]);
   const membershipAdmin = user?.availableMemberships?.some(membership => membership.id === activeMembershipId && membership.role === "admin");
   const gateAdmin = user?.role === "admin" || user?.vendorRole === "admin" || Boolean(membershipAdmin);
   // The Gate log card takes the entry card's height; only its list scrolls.
@@ -2226,7 +2229,7 @@ function GatekeeperWorkspace() {
               />
             </View>
             {iosPageLayout ? <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-              <GateEntryWatchButton stationId={selectedGate?.id} onOpenHandoff={() => setHandoffOpen(true)} />
+              <GateEntryWatchButton key={selectedGate?.id} stationId={selectedGate?.id} onOpenHandoff={() => setHandoffOpen(true)} />
               <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 8 }}>
                 <WorkHubMiniCardButton
                   testID="gate-reset-entry"
@@ -2459,8 +2462,8 @@ function GatekeeperWorkspace() {
           {!panelFullscreen && !handoffOpen && siteLogOpen ? <GateLogScreen embedded onClose={() => setSiteLogOpen(false)} /> : null}
           {!panelFullscreen && !handoffOpen && !siteLogOpen && shiftHistoryOpen ? <GateShiftNotesScreen embedded /> : null}
           {!panelFullscreen && <GateLiveMap embedded />}
-          {!panelFullscreen && handoffOpen ? <GateStationStatus stationId={selectedGate?.id} handoff onCloseHandoff={() => setHandoffOpen(false)} /> : null}
-          {!panelFullscreen && <GateStationStatus stationId={selectedGate?.id} />}
+          {!panelFullscreen && handoffOpen ? <GateStationStatus key={selectedGate?.id} stationId={selectedGate?.id} handoff onCloseHandoff={() => setHandoffOpen(false)} /> : null}
+          {!panelFullscreen && <GateStationStatus key={selectedGate?.id} stationId={selectedGate?.id} />}
           {iosPageLayout && offlineCaptureButton ? <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>{offlineCaptureButton}</View> : null}
         </ScrollView>
       </KeyboardAvoidingView>

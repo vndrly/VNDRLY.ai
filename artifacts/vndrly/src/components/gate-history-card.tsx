@@ -8,7 +8,7 @@ import { ContentCardHeader } from "@/components/ui/card";
 import { useLinkedGates } from "@/hooks/use-linked-gates";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { History } from "lucide-react";
+import { History, Maximize2, Minimize2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import ContentPaneBackLink from "@/components/content-pane-back-link";
@@ -51,7 +51,8 @@ const TYPE_OPTIONS: Array<[GateReportRecordType, string]> = [
   ["vehicles_on_site", "Vehicles on site"], ["pending", "Pending admission"], ["needs_review", "Needs review"], ["flagged", "Flagged records"],
 ];
 
-export default function GateHistoryCard({ standalone = false, showActivity = false }: { standalone?: boolean; showActivity?: boolean }) {
+export default function GateHistoryCard({ standalone = false, showActivity = false, embeddedSelection, onClose }: { standalone?: boolean; showActivity?: boolean; embeddedSelection?: { siteId: string; stationId: string }; onClose?: () => void }) {
+  const [expanded, setExpanded] = useState(false);
   const { t, i18n } = useTranslation();
   const c = (en: string, es: string) => i18n?.language?.startsWith("es") ? es : en;
   const { user } = useAuth(), cache = useQueryClient();
@@ -77,8 +78,8 @@ export default function GateHistoryCard({ standalone = false, showActivity = fal
   const [checkingOut, setCheckingOut] = useState<string | null>(null), [checkoutError, setCheckoutError] = useState("");
   const checkoutLock = useRef(false), checkoutKeys = useRef(new Map<string, string>());
   const initial = useMemo(() => new URLSearchParams(window.location.search), []);
-  const [siteId, setSiteId] = useState(initial.get("siteId") ?? initial.get("siteLocationId") ?? readGateSelection(user)?.siteId ?? "");
-  const [stationId, setStationId] = useState(initial.get("stationId") ?? (initial.has("siteId") || initial.has("siteLocationId") ? "" : readGateSelection(user)?.stationId) ?? "");
+  const [siteId, setSiteId] = useState(embeddedSelection?.siteId ?? initial.get("siteId") ?? initial.get("siteLocationId") ?? readGateSelection(user)?.siteId ?? "");
+  const [stationId, setStationId] = useState(embeddedSelection?.stationId ?? initial.get("stationId") ?? (initial.has("siteId") || initial.has("siteLocationId") ? "" : readGateSelection(user)?.stationId) ?? "");
   const [range, setRange] = useState<GateReportRange>((initial.get("range") as GateReportRange) || "current_shift");
   const [customFrom, setCustomFrom] = useState(initial.get("from") ?? ""), [customTo, setCustomTo] = useState(initial.get("to") ?? "");
   const customWindow = range === "custom" && Boolean(customFrom && customTo);
@@ -118,12 +119,13 @@ export default function GateHistoryCard({ standalone = false, showActivity = fal
   }, [standalone, customWindow, trafficView]);
   const sharedSelection=useGateSelection(user);
   const initialLinkPending=useRef(initial.has("siteId")||initial.has("siteLocationId")||initial.has("stationId"));
-  useEffect(()=>{if(sharedSelection&&!initialLinkPending.current){setSiteId(sharedSelection.siteId);setStationId(sharedSelection.stationId);}},[sharedSelection]);
+  useEffect(()=>{if(!embeddedSelection&&sharedSelection&&!initialLinkPending.current){setSiteId(sharedSelection.siteId);setStationId(sharedSelection.stationId);}},[sharedSelection]);
   const requestedPage = (params: URLSearchParams) => Math.max(0, Math.min(999, Math.floor(Number(params.get("page")) || 1) - 1));
   const [page, setPage] = useState(() => requestedPage(initial));
   const pendingPage = useRef<number | null>(requestedPage(initial));
   useEffect(() => {
     const navigate = () => {
+      if (embeddedSelection) return;
       const params = new URLSearchParams(window.location.search);
       initialLinkPending.current = params.has("siteId") || params.has("stationId");
       pendingPage.current = requestedPage(params);
@@ -243,7 +245,7 @@ export default function GateHistoryCard({ standalone = false, showActivity = fal
     data-disabled={standalone ? rows.isLoading ? "1" : "0" : undefined}
     className={standalone ? "absolute right-5 top-3" : undefined}><GateReportToolbar showNotices={false} dropdown reportKind="history" filters={listFilters} disabled={rows.isLoading} /></div>;
   return (
-    <div className={standalone ? FIELD_OPS_PAGE_CLASS : "min-w-0 space-y-6"} data-guidance-scope={logHelp.scopeId} data-testid={standalone ? "gate-history-page" : "gate-history-card"} data-site-id={resolvedSiteId} data-station-id={resolvedStationId} data-range={range} data-from={customFrom} data-to={customTo} data-page={currentPage + 1} data-record-count={visibleRecords.length} data-loading={rows.isPending || rows.isFetching} data-error={rows.isError}>
+    <div className={expanded ? "fixed inset-0 z-50 overflow-auto bg-[#242426] p-4" : standalone ? FIELD_OPS_PAGE_CLASS : "min-w-0 space-y-6"} data-guidance-scope={logHelp.scopeId} data-testid={standalone ? "gate-history-page" : "gate-history-card"} data-site-id={resolvedSiteId} data-station-id={resolvedStationId} data-range={range} data-from={customFrom} data-to={customTo} data-page={currentPage + 1} data-record-count={visibleRecords.length} data-loading={rows.isPending || rows.isFetching} data-error={rows.isError}>
       {standalone && <div id="gate-log-header-native-slot" data-title={t("gatekeeper.historyTitle")} className="gate-page-heading flex items-center gap-3">
         <ContentPaneBackLink href={resolvedSiteId ? `/gate/change-over?${new URLSearchParams({ siteId: resolvedSiteId, ...(resolvedStationId ? { stationId: resolvedStationId } : {}) })}` : "/gate/change-over"} ariaLabel={t("gatekeeper.backToGate")} testId="button-back" className="self-center" vectorArrow />
         <History aria-hidden="true" data-testid="gate-history-header-icon" className="h-5 w-5 shrink-0 text-[var(--brand-primary)]" />
@@ -259,9 +261,10 @@ export default function GateHistoryCard({ standalone = false, showActivity = fal
           activityWindow={activityRange === "24h" ? "24h" : undefined}
           historyBaseHref={`/gate/history?${new URLSearchParams({ siteId: resolvedSiteId, stationId: resolvedStationId, range: activityRange })}`} />
       </div>}
+      {embeddedSelection && <div className="flex justify-end gap-2"><button type="button" className="vendor-mini-card-button" aria-label={expanded ? c("Close full site log", "Cerrar registro del sitio completo") : c("Full site log", "Registro del sitio completo")} onClick={() => setExpanded(value => !value)}>{expanded ? <Minimize2 size={20} /> : <Maximize2 size={20} />}</button>{onClose && <button type="button" className="vendor-mini-card-button" aria-label={c("Close site log", "Cerrar registro del sitio")} onClick={onClose}><X size={20} /></button>}</div>}
       <Card data-gate-log-card="" className={`min-h-[24rem] ${standalone ? "relative" : ""} ${CARD_SURFACE_CLASS}`}>
         <div id={standalone ? "gate-log-card-heading-native-slot" : undefined} data-title={standalone ? c("Gate Log", "Registro de accesos") : undefined}>
-          {standalone ? <CardHeader><CardTitle role="heading" aria-level={2}>{c("Gate Log", "Registro de accesos")}</CardTitle></CardHeader> : <ContentCardHeader title="Gate Log" spanish="Registro de accesos" />}
+          {standalone ? <CardHeader><CardTitle role="heading" aria-level={2}>{c("Gate Log", "Registro de accesos")}</CardTitle></CardHeader> : <ContentCardHeader title={embeddedSelection ? "Site Log" : "Gate Log"} spanish={embeddedSelection ? "Registro del sitio" : "Registro de accesos"} />}
         </div>
         {standaloneSelectorCard && exportControl}
         <CardContent className="gate-log-card-content space-y-4 p-5">

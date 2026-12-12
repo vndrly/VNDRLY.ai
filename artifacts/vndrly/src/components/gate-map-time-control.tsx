@@ -29,7 +29,10 @@ export function GateMapTimeControl({ instant, onChange, liveConnected, children,
     setDraft(value); setCandidates([]); setError("");
     if (!value) return;
     const parsed = fleetWallTimeToInstant(value, CENTRAL);
-    if (parsed.status === "resolved") onChange(parsed.instant);
+    if (parsed.status === "resolved") {
+      if (Date.parse(parsed.instant) > Date.now()) setError(es ? "Elija una hora que ya haya pasado." : "Choose a time that has already happened.");
+      else onChange(parsed.instant);
+    }
     else if (parsed.status === "ambiguous") setCandidates(parsed.candidates);
     else setError(parsed.status === "nonexistent"
       ? es ? "Esta hora no existe debido al cambio de horario de verano." : "This Central time does not exist because of the daylight saving change."

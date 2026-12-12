@@ -1,6 +1,12 @@
 import { useQuery, type QueryKey } from "@tanstack/react-query";
+import { useSyncExternalStore } from "react";
+import { captureAuthScope, subscribeUser, subscribeToken } from "./auth";
 
-const memory = new Map<string, unknown>();
+const generation = () => captureAuthScope().generation;
+function subscribe(listener: () => void) {
+  const user = subscribeUser(listener), token = subscribeToken(listener);
+  return () => { user(); token(); };
+}
 
 /** Paint the last admin result immediately. The request still refreshes it. */
 export function useAdminQuery<T>(options: {
@@ -8,16 +14,10 @@ export function useAdminQuery<T>(options: {
   queryFn: () => Promise<T>;
   enabled?: boolean;
 }) {
-  const id = JSON.stringify(options.queryKey);
-  const cached = memory.get(id) as T | undefined;
+  const authGeneration = useSyncExternalStore(subscribe, generation, generation);
   return useQuery({
-    queryKey: options.queryKey,
+    queryKey: [...options.queryKey, "auth", authGeneration],
     enabled: options.enabled,
-    queryFn: async () => {
-      const data = await options.queryFn();
-      memory.set(id, data);
-      return data;
-    },
-    ...(cached === undefined ? {} : { initialData: cached }),
+    queryFn: options.queryFn,
   });
 }

@@ -1,3 +1,6 @@
+vi.mock("./gate-change-over", () => ({ default: () => null }));
+vi.mock("@/components/gate-shift-notes-list", () => ({ default: () => null }));
+vi.mock("@/components/gate-coverage-map", () => ({ GateCoverageMap: () => null }));
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";

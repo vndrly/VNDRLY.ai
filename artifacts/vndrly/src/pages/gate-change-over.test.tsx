@@ -211,7 +211,7 @@ it("restores the selected gate after reopening Dashboard without GPS and ignores
   mount();
   await waitFor(() => expect(api).toHaveBeenCalledWith("/selector-options"));
   await waitFor(()=>expect((screen.getByRole<HTMLSelectElement>("combobox", {name:"changeOver.site | changeOver.gate"})).value).toBe(""));
-  expect(screen.getByTestId("all-gates-dashboard")).toBeTruthy();
+  expect(screen.queryByTestId("all-gates-dashboard")).toBeNull();
 });
 it("preserves the remembered gate despite a nearer GPS gate for a gatekeeper", async () => {
   duty.vendorRole = "gatekeeper";
@@ -303,13 +303,13 @@ it.each([
 ])("limits Next Actions to on-duty gatekeepers (%s, %s)", async (vendorRole, onShift, visible) => {
   duty.vendorRole = vendorRole as string;
   duty.onShift = onShift as boolean;
-  mount();
+  mountStation();
   await screen.findByRole("heading", { name: "handoffDesk.title" });
   expect(Boolean(screen.queryByLabelText("handoffDesk.nextActions"))).toBe(visible);
 });
 it.each([[1,true],[2,false]])("shows on-duty guidance only at the managed worker's granted site (%s)",async(managedSiteId,visible)=>{
   duty.onShift=true;duty.vendorRole="field";duty.managedSiteId=managedSiteId as number;
-  mount();await screen.findByRole("heading",{name:"handoffDesk.title"});
+  mountStation();await screen.findByRole("heading",{name:"handoffDesk.title"});
   expect(Boolean(screen.queryByLabelText("handoffDesk.nextActions"))).toBe(visible);
 });
 it("keeps the coverage map off the Dashboard", () => {
@@ -321,55 +321,40 @@ it("uses shared authorized discovery for historical gates without an extra disco
   await waitFor(() => expect(api).toHaveBeenCalledWith("/selector-options"));
   expect(api).toHaveBeenCalledWith("/selector-options");
 });
-function mount(history = false) {
+function mount(history = false, station = false) {
   const cache = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
   });
   caches.push(cache);
   render(
     <QueryClientProvider client={cache}>
-      <GateChangeOverPage history={history} />
+      <GateChangeOverPage history={history} stationPanel={station ? {siteId:1,stationId:"gate",onDuty:duty.onShift} : undefined} />
     </QueryClientProvider>,
   );
   return cache;
 }
-it("renders selected-gate dashboard cards while its state request is pending, then fills them", async () => {
-  const base = api.getMockImplementation()!;
-  let resolveState!: (value: ReturnType<typeof state>) => void;
-  api.mockImplementation((path: string) => path === "/gate/state"
-    ? new Promise(resolve => { resolveState = resolve; })
-    : base(path));
-  mount();
-  await waitFor(() => expect(api).toHaveBeenCalledWith("/gate/state"));
-  const cards = document.getElementById("gate-watch-native-slot")!.parentElement!;
-  expect(within(cards).getByText("Watch & handover")).not.toBeNull();
-  expect(document.getElementById("gate-watch-native-slot")?.dataset.phase).toBe("pending");
-  expect(within(cards).getByText("Gate activity")).not.toBeNull();
-  expect(within(cards).getByText("On site")).not.toBeNull();
-  expect(within(cards).getByRole("region", {name:"handoffDesk.title"})).not.toBeNull();
-  expect(document.getElementById("gate-handoff-native-slot")).not.toBeNull();
-  await act(async () => resolveState(state()));
-  await waitFor(() => expect(screen.queryByTestId("gate-dashboard-loading-cards")).toBeNull());
-  await waitFor(() => expect(document.getElementById("gate-watch-native-slot")).not.toBeNull());
-  expect(document.getElementById("gate-watch-native-slot")?.dataset.phase).toBe("ready");
-  expect(document.getElementById("gate-handoff-native-slot")?.dataset.phase).toBe("ready");
+function mountStation() { const cache=mount(false,true); fireEvent.click(screen.getByRole("button",{name:"Sign Handoff"})); return cache; }
+it("keeps the Site Security watch control disabled until the selected gate state loads", async () => {
+ const base=api.getMockImplementation()!; let resolveState!:(value:ReturnType<typeof state>)=>void;
+ api.mockImplementation(path=>path==="/gate/state"?new Promise(resolve=>{resolveState=resolve;}):base(path));
+ mount(false,true);
+ expect((screen.getByRole("button",{name:"Assume Watch"}) as HTMLButtonElement).disabled).toBe(true);
+ await waitFor(()=>expect(api).toHaveBeenCalledWith("/gate/state"));
+ await act(async()=>resolveState(state()));
+ await readyDashboardButton("Release Watch");
 });
-it("keeps selected-gate cards visible and shows a friendly failure when state loading fails", async () => {
-  const base = api.getMockImplementation()!;
-  api.mockImplementation((path: string) => path === "/gate/state" ? Promise.reject(new Error("State unavailable")) : base(path));
-  mount();
-  expect(await screen.findByRole("region", { name: "handoffDesk.title" })).not.toBeNull();
-  await waitFor(() => expect(document.getElementById("gate-handoff-native-slot")?.dataset.readError).toBe("1"));
-  expect(document.getElementById("gate-watch-native-slot")).not.toBeNull();
-  expect(document.querySelector('[data-gate-dashboard-status-native-slot="error"]')?.textContent).toContain("Gate information could not be loaded.");
-  expect(screen.getByText("Gate information could not be loaded. Please try again.").getAttribute("role")).toBe("alert");
-  expect(screen.queryByText("State unavailable")).toBeNull();
+it("keeps the Site Security handoff visible with a friendly state failure", async () => {
+ const base=api.getMockImplementation()!;api.mockImplementation(path=>path==="/gate/state"?Promise.reject(new Error("State unavailable")):base(path));
+ mountStation();await screen.findByRole("region",{name:"handoffDesk.title"});
+ await screen.findByText("Gate watch could not be loaded. Please retry.");
+ expect(screen.queryByText("State unavailable")).toBeNull();
+ expect((screen.getByRole("button",{name:"Assume Watch"}) as HTMLButtonElement).disabled).toBe(true);
 });
 it("shows the standard back control and branded Dashboard icon", () => {
   mount();
   expect(screen.getByTestId("button-back")).not.toBeNull();
   expect(screen.getByTestId("gate-dashboard-header-icon").getAttribute("class")).not.toContain("card-icon-drop-shadow");
-  expect(screen.getByRole("heading", { level: 1, name: "changeOver.title" })).not.toBeNull();
+  expect(screen.getByRole("heading", { level: 1, name: "changeOver.gateDashboardTitle" })).not.toBeNull();
 });
 it("does not show refresh or a raw dashboard connection failure", async () => {
   const base = api.getMockImplementation()!;
@@ -384,19 +369,19 @@ it("keeps Save handoff gray at rest and branded on hover without requiring notes
   api.mockImplementation((path, body) => path.split("?")[0].endsWith("/state")
     ? { ...state(), preparation: null }
     : base(path, body));
-  mount();
+  mountStation();
   const button = await screen.findByRole("button", { name: "handoffDesk.signHandoff" });
   expect((button as HTMLButtonElement).disabled).toBe(false);
   expect(button.className).toContain("handoff-edit-mini-card");
 });
 it("delegates live actions to the shared current-gate task hopper", async () => {
-  mount(); await waitFor(()=>expect(document.getElementById("gate-watch-native-slot")?.dataset.phase).toBe("ready"));
+  mountStation(); await waitFor(()=>expect(document.getElementById("gate-watch-native-slot")?.dataset.phase).toBe("ready"));
   const hopper = await screen.findByTestId("shared-gate-hopper");
   expect(hopper.getAttribute("data-station")).toBe("gate");
   expect(screen.queryByRole("tab", { name: "changeOver.openItems" })).toBeNull();
 });
 it("combines outgoing actions and notes in one handoff card with an optional saved preview", async () => {
-  mount(); await waitFor(()=>expect(document.getElementById("gate-watch-native-slot")?.dataset.phase).toBe("ready"));
+  mountStation(); await waitFor(()=>expect(document.getElementById("gate-watch-native-slot")?.dataset.phase).toBe("ready"));
   const handoff = await screen.findByRole("region", { name: "handoffDesk.title" });
   const actions = within(handoff).getByRole("region", { name: "changeOver.carryForward" });
   const notesPanel = screen.getByRole("region", { name: "Add shift notes" });
@@ -413,15 +398,14 @@ it("combines outgoing actions and notes in one handoff card with an optional sav
 it("offers the task hopper to an incoming on-shift worker without owning the watch", async () => {
   duty.onShift = true;
   useIncoming();
-  mount();
+  mountStation();
   await screen.findByRole("heading", { name: "handoffDesk.title" });
   fireEvent.click(screen.getByText("handoffDesk.addTaskToHopper"));
   expect(screen.getByRole("region", { name: "Unassigned Task Hopper" }).getAttribute("data-station")).toBe("gate");
   expect(api.mock.calls.some(([path]) => path.endsWith("/items"))).toBe(false);
 });
 it("expands each live snapshot counter in place and retains the matching Gate Log filter", async () => {
-  mount();
-  await waitFor(() => expect(document.getElementById("gate-watch-native-slot")?.getAttribute("data-current")).toContain('"shift"'));
+  render(<ShiftSnapshotView snapshot={snapshot} historyBaseHref="/gate/history?siteId=1&stationId=gate&range=current_shift" />);
   for (const metric of Object.keys(snapshot.metrics)) {
     const label = screen.getByText(`changeOver.${metric}`);
     const row = screen.getByTestId(`dashboard-metric-${metric}`);
@@ -464,14 +448,14 @@ function useIncoming() {
 it('adds a shift note without assuming a watch or ending a paid shift', async () => {
   const base = api.getMockImplementation()!;
   api.mockImplementation((path, body) => path.split('?')[0].endsWith('/state') ? { ...state(), preparation: null } : base(path, body));
-  mount();
+  mountStation();
   fireEvent.change(await screen.findByRole('textbox', { name: 'New shift note' }), { target: { value: 'Barrier inspection due before the next delivery.' } });
   fireEvent.click(await screen.findByRole('button', { name: 'Add shift note' }));
   await waitFor(() => expect(api).toHaveBeenCalledWith('/gate/notes/add', expect.objectContaining({text: 'Barrier inspection due before the next delivery.',expectedWatchId:'watch-outgoing',operationId:expect.any(String)})));
   expect(api.mock.calls.some(([path]) => /\/(watch\/assume|transfer|logout|start|end)$/.test(path))).toBe(false);
 });
 it('uses one explicit reviewed-assumption action bound to the saved handoff and current revision', async () => {
-  useIncoming(); mount();
+  useIncoming(); mountStation();
   const assume = await readyDashboardButton('handoffDesk.assume');
   expect(screen.queryByRole('checkbox', { name: 'changeOver.acknowledge' })).toBeNull();
   expect(api.mock.calls.some(([path]) => path.endsWith('/watch/assume'))).toBe(false);
@@ -480,14 +464,14 @@ it('uses one explicit reviewed-assumption action bound to the saved handoff and 
   await waitFor(() => expect(api).toHaveBeenCalledWith('/gate/watch/assume', expect.objectContaining({ source: 'web', preparationId: 'prep', reviewedRevision: 'a', acknowledged: true, operationId: expect.any(String) })));
 });
 it('opens review after watch activity changes without assuming immediately', async () => {
-  useIncoming(); const cache = mount();
+  useIncoming(); const cache = mountStation();
   await readyDashboardButton('handoffDesk.assume');
   cache.setQueryData(['change-over-state', 1, undefined, undefined, undefined, 'gate'], { ...incomingState(), stale: true, snapshot: { ...snapshot, revision: 'b' } });
   await waitFor(() => expect((screen.getByRole('button', { name: 'handoffDesk.assume', hidden:true }) as HTMLButtonElement).disabled).toBe(false));
   expect(api.mock.calls.some(([path]) => path.endsWith('/watch/assume'))).toBe(false);
 });
 it('assumes a reviewed watch using the signed-in account without credentials or a session switch', async () => {
-  useIncoming(); mount();
+  useIncoming(); mountStation();
   const review = await readyDashboardButton('handoffDesk.assume');
   expect((review as HTMLButtonElement).disabled).toBe(false);
   expect(screen.queryByLabelText('changeOver.password')).toBeNull();
@@ -498,14 +482,14 @@ it('assumes a reviewed watch using the signed-in account without credentials or 
   expect(api.mock.calls.some(([path]) => /\/(authenticate|transfer|start)$/.test(path))).toBe(false);
 });
 it('allows opening review when the saved and live revisions differ', async () => {
-  useIncoming(); const cache = mount();
+  useIncoming(); const cache = mountStation();
   await readyDashboardButton('handoffDesk.assume');
   await act(async () => { cache.setQueryData(['change-over-state', 1, undefined, undefined, undefined, 'gate'], { ...incomingState(), snapshot: { ...snapshot, revision: 'b' } }); });
   await waitFor(() => expect((screen.getByRole('button', { name: 'handoffDesk.assume', hidden:true }) as HTMLButtonElement).disabled).toBe(false));
   expect(api.mock.calls.some(([path]) => path.endsWith('/watch/assume'))).toBe(false);
 });
 it('disables explicit reviewed watch assumption when offline', async () => {
-  useIncoming(); mount();
+  useIncoming(); mountStation();
   await readyDashboardButton('handoffDesk.assume');
   Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
   fireEvent(window, new Event('offline'));
@@ -540,7 +524,7 @@ it('does not duplicate the original watch command while canonical recovery is pe
     if(path.endsWith('/watch/assume')) { attempts++; if(attempts===1) { current={...incomingState(),preparation:{...state().preparation,id:'later-prep'},snapshot:{...snapshot,revision:'later'}}; throw new Error('Lost response'); } return {id:'original'}; }
     return base(path,body);
   });
-  const cache=mount();
+  const cache=mountStation();
   fireEvent.click(await readyDashboardButton('handoffDesk.assume'));
   await confirmFlyout();
   await waitFor(()=>expect((screen.getByRole('button',{name:'Check assumption'}) as HTMLButtonElement).disabled).toBe(false));expect(screen.queryByText('Lost response')).toBeNull();
@@ -564,7 +548,7 @@ it('retries the immutable original watch command only after an explicit null-rec
     }
     return base(path, body);
   });
-  const cache = mount();
+  const cache = mountStation();
   fireEvent.click(await readyDashboardButton('handoffDesk.assume'));
   await confirmFlyout();
   await waitFor(()=>expect((screen.getByRole('button',{name:'Check assumption'}) as HTMLButtonElement).disabled).toBe(false));expect(screen.queryByText('Lost original response')).toBeNull();
@@ -591,7 +575,7 @@ it('does not resend an uncertain watch command when canonical readback fails', a
     if (path.endsWith('/watch/assume')) throw new Error('Lost response');
     return base(path, body);
   });
-  mount();
+  mountStation();
   fireEvent.click(await readyDashboardButton('handoffDesk.assume'));
   await confirmFlyout();
   await waitFor(()=>expect((screen.getByRole('button',{name:'Check assumption'}) as HTMLButtonElement).disabled).toBe(false));expect(screen.queryByText('Lost response')).toBeNull();
@@ -612,7 +596,7 @@ it('keeps initial no-watch assumption disabled after a lost response and failed 
     if (path.endsWith('/watch/assume')) throw new Error('Lost initial watch response');
     return base(path, body);
   });
-  mount();
+  mountStation();
   const assume = await readyDashboardButton('Assume Watch') as HTMLButtonElement;
   expect(assume.disabled).toBe(false);
   fireEvent.click(assume);
@@ -642,7 +626,7 @@ it('accepts an existing canonical receipt without resending the watch command', 
     if (path.endsWith('/watch/assume')) throw new Error('Lost response');
     return base(path, body);
   });
-  mount();
+  mountStation();
   fireEvent.click(await readyDashboardButton('handoffDesk.assume'));
   await confirmFlyout();
   await waitFor(()=>expect((screen.getByRole('button',{name:'Check assumption'}) as HTMLButtonElement).disabled).toBe(false));expect(screen.queryByText('Lost response')).toBeNull();
@@ -684,32 +668,10 @@ it.each(["self", "22"])("uses the single Recover Shift action for dropdown choic
   });
 });
 
-it("keeps the same Dashboard panels before a company has an active watch", async () => {
-  const base = api.getMockImplementation()!;
-  api.mockImplementation((path, body) => path.split("?")[0].endsWith("/state")
-    ? { ...state(), shift: null, preparation: null }
-    : base(path, body));
-  mount();
-  await waitFor(() => expect(screen.queryByTestId("gate-dashboard-loading-cards")).toBeNull());
-  const activity = await screen.findByRole("region", { name: "Gate activity" });
-  expect(screen.getByRole("region", { name: "On site" })).toBeTruthy();
-  expect(screen.getByRole("region", { name: "Watch & handover" })).toBeTruthy();
-  expect(within(activity).getByTestId("dashboard-metric-checkIns").textContent).toContain("2");
-  expect(within(within(activity).getByTestId("dashboard-metric-checkIns")).getByRole("link", { name: "Open Gate Log" }).getAttribute("href")).toContain("range=24h");
-  const watch = screen.getByRole("region", { name: "Watch & handover" });
-  expect(within(watch).getByRole("button", { name: "Assume Watch" })).toBeTruthy();
-});
-
-it("preserves the Dashboard panels while site snapshot data is unavailable without inventing zeros", async () => {
-  const base = api.getMockImplementation()!;
-  api.mockImplementation((path, body) => path.split("?")[0].endsWith("/state")
-    ? { ...state(), shift: null, preparation: null, snapshot: null }
-    : base(path, body));
-  mount();
-  await screen.findByRole("region", { name: "Watch & handover" });
-  const activity = await screen.findByRole("region", { name: "Gate activity" });
-  expect(screen.getByRole("region", { name: "On site" })).toBeTruthy();
-  expect(within(activity).getByTestId("dashboard-metric-checkIns").textContent).not.toContain("Unavailable");
+it("keeps watch, tasks, activity and handoff off the simplified Dashboard", async () => {
+ mount();await waitFor(()=>expect(api).toHaveBeenCalledWith("/gate/state"));
+ for(const name of ["Gate activity","On site","Watch & handover","handoffDesk.title"])expect(screen.queryByRole("region",{name})).toBeNull();
+ expect(screen.getByRole("region",{name:"Workday"})).toBeTruthy();
 });
 
 async function confirmFlyout(){const action=await screen.findByRole("button",{name:"ASSUME"});await waitFor(()=>expect((action as HTMLButtonElement).disabled).toBe(false));fireEvent.click(action);}

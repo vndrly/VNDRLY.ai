@@ -1,3 +1,4 @@
+vi.mock("./gate-watch-summary", () => ({default:()=>null}));
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, expect, it, vi } from "vitest";
