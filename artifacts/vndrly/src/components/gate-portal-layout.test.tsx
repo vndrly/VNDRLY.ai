@@ -1,18 +1,6 @@
-import { describe, expect, it } from "vitest";
-
+import { expect, it } from "vitest";
 import { GATE_PORTAL_TABS } from "./gate-portal-layout";
-
-describe("Gate portal navigation", () => {
-  it("keeps Gate Map separate from Dashboard in navigation", () => {
-    expect(GATE_PORTAL_TABS.map((tab) => tab.testId)).toEqual([
-      "button-gate-voice",
-      "tab-gate-work-hub",
-      "tab-gate-change-over",
-      "tab-gate-home",
-      "tab-gate-map",
-      "tab-gate-history",
-      "tab-gate-shift-notes",
-    ]);
-    expect(GATE_PORTAL_TABS.find((tab) => tab.testId === "tab-gate-map")?.href).toBe("/gate/map");
-  });
+it("matches the single iOS Site Security workspace without separate legacy page tabs", () => {
+  expect(GATE_PORTAL_TABS.map(tab => [tab.testId, tab.href])).toEqual([["tab-gate-home", "/gate"], ["tab-gate-work-hub", "/work-hub"]]);
+  expect(GATE_PORTAL_TABS[0].match?.("/gate/history")).toBe(true);
 });

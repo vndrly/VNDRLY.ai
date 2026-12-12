@@ -37,7 +37,7 @@ describe("authorized conversational Gate navigation", () => {
   });
   it.each(["San Roman", "San Roman Completions", "Warwick San Roman Completions 2", "san romen completion two", "Show me San Roman please", "Warwick San Roman Gate 2"])("resolves %s without exact display text", async query => {
     const result = JSON.parse((await runGateNavigationTool({ screen: "gate-dashboard", query }, session))!);
-    expect(result).toMatchObject({ ok: true, intent: { arguments: { path: `/gate/change-over?siteId=411&stationId=${station.id}` } } });
+    expect(result).toMatchObject({ ok: true, intent: { arguments: { path: `/gate?siteId=411&stationId=${station.id}` } } });
     expect(reads.sites).toHaveBeenCalledWith(session, "operational", true);
     expect(reads.stations).toHaveBeenCalledWith(session, site.id);
   });
@@ -46,7 +46,7 @@ describe("authorized conversational Gate navigation", () => {
     const ambiguous = JSON.parse((await runGateNavigationTool({ screen: "gate-dashboard", query: "San Roman" }, session))!);
     expect(ambiguous).toMatchObject({ ok: false, candidates: expect.arrayContaining([expect.objectContaining({ stationId: station.id })]) });
     expect(ambiguous.candidates).toHaveLength(2);
-    expect(ambiguous.candidates[0].href).toBe(`/gate/change-over?siteId=411&stationId=${station.id}`);
+    expect(ambiguous.candidates[0].href).toBe(`/gate?siteId=411&stationId=${station.id}`);
     expect(ambiguous.guidance).toContain("never guess");
     expect(JSON.parse((await runGateNavigationTool({ screen: "gate-dashboard", query: "San Roman 2" }, session))!)).toHaveProperty("ok", true);
   });

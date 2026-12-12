@@ -59,7 +59,7 @@ function ProfileContents() {
       </ProfileRow>
       <ProfileSubscriptions />
       
-      {(user?.availableMemberships.length ?? 0) > 1 && user?.availableMemberships.map(m => <ProfileRow key={m.id} label={`${m.id === user.activeMembershipId ? "✓ " : ""}${m.orgName}`} disabled={busy || m.id === user.activeMembershipId} onClick={() => void run(async () => { await switchContext(m.id); navigate("/gate/change-over"); })} />)}
+      {(user?.availableMemberships.length ?? 0) > 1 && user?.availableMemberships.map(m => <ProfileRow key={m.id} label={`${m.id === user.activeMembershipId ? "✓ " : ""}${m.orgName}`} disabled={busy || m.id === user.activeMembershipId} onClick={() => void run(async () => { await switchContext(m.id); navigate("/gate"); })} />)}
     </ProfileCard>
     <ProfileCard title={c("Email accounts", "Cuentas de correo")} icon={User}>
       <CommunicationConnections enabledProviders={["outlook", "gmail"]} />

@@ -501,7 +501,7 @@
     "voiceTranscribing": "Procesando la entrada de voz…",
     "voiceConfirmCheckIn": "Revise el registro completado y confirme esta entrada.",
     "voiceConfirm": "Confirmar",
-    "portal": "Portal de Entrada",
+    "portal": "Seguridad del sitio",
     "pageTitle": "Seguridad del sitio",
     "noActive": "No hay entradas activas.",
     "plateStateUnconfirmed": "Estado sin confirmar",
@@ -513,8 +513,8 @@
     "savedOnDeviceBody": "Sin conexión. Queda guardado en este dispositivo, marcado, y se sube solo cuando vuelva la conexión.",
     "vehiclePhoto": "Foto del vehículo",
     "historySearch": "Buscar por nombre, placa, empresa o sitio",
-    "historyTitle": "Registro de acceso",
-    "backToGate": "Volver a portería",
+    "historyTitle": "Registro del sitio",
+    "backToGate": "Volver a Seguridad del sitio",
     "historyLoadFailed": "No se pudo cargar el historial.",
     "arrivalsLoadFailed": "No se pudieron cargar los viajes entrantes. Actualice para reintentar.",
     "checkOut": "Salida",
@@ -2961,7 +2961,7 @@
     "duration": "Tiempo en el sitio"
   },
   "changeOver": {
-    "title": "Panel",
+    "title": "Seguridad del sitio",
     "shiftNotes": "Notas de turno",
     "intro": "Vea quién está en el sitio, revise los asuntos pendientes y mantenga informado al siguiente turno.",
     "historyIntro": "Entregas completadas en los últimos 7 días, más recientes primero. Consulte registros anteriores con el filtro de fechas.",

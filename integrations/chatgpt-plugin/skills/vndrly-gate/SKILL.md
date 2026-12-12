@@ -1,9 +1,9 @@
 ---
 name: vndrly-gate
-description: Use for authorized VNDRLY Gate personnel and vehicle entry/checkout, visitor records, gate coverage, shifts, handoffs and gate logs. Includes office-authorized post-day billing; keep staff clocks separate from billing periods.
+description: Use for authorized VNDRLY Site Security personnel and vehicle entry/checkout, visitor records, gate coverage, shifts, handoffs and gate logs. Includes office-authorized post-day billing; keep staff clocks separate from billing periods.
 ---
 
-# VNDRLY/gate
+# VNDRLY/site security
 
 Resolve the exact authorized site, station, person and active visit using Gate reads. Similar names do not identify records. Follow the exposed exact action and trusted device approval for fresh location or incoming-worker authentication. Draft helpers do not submit an entry or open a camera. Offline observations remain authorization-unverified until canonical review. Gate identity images remain restricted to current authorized Gate staff, expire thirty days after the visit and must not be exposed through conversation. Coverage assignments do not start duty or admit a visitor. Read station/action status before claiming handoff completion.
 
@@ -33,3 +33,5 @@ Explicit parallel Site / Spur links share only currently authorized traffic, tot
 ## V interactive work desk
 
 For an explicit request to open V's desk or display interactive work records inside ChatGPT, use `v_open_workdesk` when advertised. Omit view for an authorized starting view, or select `gate_board` / `my_workday` as appropriate. Use verified connection context and current granted tools; branding alone never establishes authority. ChatGPT owns the conversation and display modes. Do not open the separate `/v-win` webpage or start another AskV conversation. Filtering covers loaded records only. Gate selections come from current authorized discovery. Read canonical results after confirmed actions; browsing never submits an entry or acknowledgement.
+
+The product is Site Security. Physical gates remain gates. Web, iOS and V/Win use the consolidated Site Security page for entry/checkout, Site Log, shift history, watch/handoff, map and Site Activity. Existing gate tool identifiers and grant scopes remain unchanged.

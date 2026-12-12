@@ -14,7 +14,7 @@ export default function GateMapPage() {
   const selection = useGateSelection(user);
   const selectedSiteId = selection?.siteId ? Number(selection.siteId) : undefined;
   const pageHeader = (close?: () => void) => <header id={close ? "gate-map-expanded-page-header-native-slot" : "gate-map-page-header-native-slot"} className="gate-page-heading gate-map-page-header flex flex-wrap items-center gap-3">
-    <ContentPaneBackLink href="/gate/change-over" onClick={close} ariaLabel={close ? t("common.close", { defaultValue: "Close expanded map" }) : t("common.back", { defaultValue: "Back" })} testId={close ? "button-close-expanded-map" : "button-back"} vectorArrow />
+    <ContentPaneBackLink href="/gate" onClick={close} ariaLabel={close ? t("common.close", { defaultValue: "Close expanded map" }) : t("common.back", { defaultValue: "Back" })} testId={close ? "button-close-expanded-map" : "button-back"} vectorArrow />
     <MapPin aria-hidden="true" className="h-5 w-5 shrink-0 text-[var(--brand-primary)]" />
     <h1 className="text-2xl font-bold tracking-tight">{t("gateNav.map")}</h1>
     {close && <FullscreenAskV />}

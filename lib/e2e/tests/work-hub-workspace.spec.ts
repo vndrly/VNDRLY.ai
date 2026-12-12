@@ -130,49 +130,26 @@ test.describe("Work Hub workspace persisted flow", () => {
     });
 
     await page.goto("/admin/import-export");
-    await page
-      .getByPlaceholder("Example: Microsoft Operations export")
-      .fill(`Fixture source ${stamp}`);
-    await page
-      .getByLabel("CSV import file", { exact: true })
-      .setInputFiles({
-        name: "work.csv",
-        mimeType: "text/csv",
-        buffer: Buffer.from(
-          `ID,Title,Body\nfixture-${stamp},Imported review ${stamp},Synthetic work only`,
-        ),
-      });
-    await page
-      .getByLabel("External ID column", { exact: true })
-      .selectOption("0");
-    await page.getByLabel("Title column", { exact: true }).selectOption("1");
-    await page.getByLabel("Body column", { exact: true }).selectOption("2");
-    await page
-      .getByRole("button", { name: "Validate and stage preview", exact: true })
-      .click();
-    await expect(
-      page.getByRole("heading", {
-        name: "Review import into VNDRLY",
-        exact: true,
-      }),
-    ).toBeVisible();
+    // The current Import/Export page is billing/payroll only. Exercise the
+    // existing transfer confirmation boundary without inventing a removed UI.
+    await expect(page.getByPlaceholder("Example: Microsoft Operations export")).toHaveCount(0);
+    const previewResponse = await page.request.post("/api/work-hub/transfers/preview", {
+      data: { source: `Fixture source ${stamp}`, category: "tasks", operationId: crypto.randomUUID(),
+        rows: [{ externalId: `fixture-${stamp}`, title: `Imported review ${stamp}`, body: "Synthetic work only", dueAt: null }] },
+    });
+    expect(previewResponse.ok(), await previewResponse.text()).toBeTruthy();
+    const staged = await previewResponse.json();
+    expect(staged.items.filter((row: { status: string }) => row.status === "staged")).toHaveLength(1);
     const before = await pool.query(
       "SELECT id FROM work_hub_tasks WHERE owner_org_type='vendor' AND owner_org_id=$1 AND title=$2",
       [vendorId, `Imported review ${stamp}`],
     );
     expect(before.rowCount).toBe(0);
-    await page
-      .getByRole("button", {
-        name: "Confirm and import ready rows",
-        exact: true,
-      })
-      .click();
-    await expect(page.getByText(/Import complete: 1 created/)).toBeVisible();
-    const after = await pool.query(
-      "SELECT id FROM work_hub_tasks WHERE owner_org_type='vendor' AND owner_org_id=$1 AND title=$2",
-      [vendorId, `Imported review ${stamp}`],
-    );
-    expect(after.rowCount).toBe(1);
+    const applied = await page.request.post(`/api/work-hub/transfers/${staged.batch.id}/apply`, {
+      data: { confirm: true, operationId: crypto.randomUUID() },
+    });
+    expect(applied.ok(), await applied.text()).toBeTruthy();
+    expect((await pool.query("SELECT id FROM work_hub_tasks WHERE owner_org_type='vendor' AND owner_org_id=$1 AND title=$2", [vendorId, `Imported review ${stamp}`])).rowCount).toBe(1);
     await page.screenshot({
       path: testInfo.outputPath("work-hub-import.png"),
       animations: "disabled",

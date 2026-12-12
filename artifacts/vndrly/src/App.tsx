@@ -189,7 +189,7 @@ function LoginRedirect() {
 function GatekeeperRootRedirect() {
   const [, navigate] = useLocation();
   useEffect(() => {
-    navigate("/gate/change-over", { replace: true });
+    navigate("/gate", { replace: true });
   }, [navigate]);
   return null;
 }
@@ -420,7 +420,7 @@ function AuthenticatedRouter() {
         <Route path="/onboarding/field/:token" component={OnboardingField} />
         {user && <Route path="/gate/history/billing"><GatePortalLayout returnToAdmin={!gateWorker}><GateDailyBillingPage /></GatePortalLayout></Route>}
         {user && <Route path="/gate/history"><GatePortalLayout returnToAdmin={!gateWorker}><GateHistoryPage /></GatePortalLayout></Route>}
-        {user && <Route path="/gate/change-over"><GatePortalLayout returnToAdmin={!gateWorker}><GateChangeOverPage /></GatePortalLayout></Route>}
+        {user && <Route path="/gate/change-over"><Redirect to={`/gate${window.location.search}${window.location.hash}`} replace /></Route>}
         {user && <Route path="/gate/map"><GatePortalLayout returnToAdmin={!gateWorker}><GateMapPage /></GatePortalLayout></Route>}
         {user && <Route path="/personal-agreements"><PersonalAgreements /></Route>}
         {user && <Route path="/gate/profile"><Redirect to="/work-hub/profile" replace /></Route>}
@@ -444,14 +444,14 @@ function AuthenticatedRouter() {
             <Switch>
               <Route path="/gate/history/billing" component={GateDailyBillingPage} />
               <Route path="/gate/history" component={GateHistoryPage} />
-              <Route path="/gate/change-over"><GateChangeOverPage /></Route>
+              <Route path="/gate/change-over"><Redirect to={`/gate${window.location.search}${window.location.hash}`} replace /></Route>
               <Route path="/gate/map"><GateMapPage /></Route>
               <Route path="/gate/shift-notes" component={GateShiftNotesPage} />
               <Route path="/gate" component={GatekeeperPage} />
               <Route path="/">
                 <GatekeeperRootRedirect />
               </Route>
-              <Route path="/*splat">{() => <Redirect to="/gate/change-over" replace />}</Route>
+              <Route path="/*splat">{() => <Redirect to="/gate" replace />}</Route>
             </Switch>
           </GatePortalLayout>
         ) : !officeAccess && user.role === "field_employee" && isForemanPersona(user) ? (

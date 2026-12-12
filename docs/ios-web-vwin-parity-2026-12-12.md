@@ -9,7 +9,7 @@ ledger; this document describes the source comparison, not release completion.
 | --- | --- | --- |
 | Workhub Dashboard, compact task rows, task creation | `work-hub/home.tsx`, `dashboard-tasks.tsx`, existing task flyout; V/Win hosts this web workspace | Removed the old Today/Shifts arrangement, retained Communications and Tasks, added the manager task trigger and refreshed summary counts after saves. |
 | Site Security, embedded map, shift history and Site Log | `pages/gatekeeper.tsx`, shared map, history and note components; V/Win hosts the Gate web workspace | Added the missing embedded sections and log expansion/close controls, with the selected post retained. |
-| Gate Dashboard and watch/handoff relocation | `pages/gate-change-over.tsx`; V/Win Gate workspace | Dashboard retains workday/site selection and supervisor recovery. Watch and handoff controls are available at Site Security. Existing reviewed assumption and signing handlers are reused. |
+| Gate Dashboard and watch/handoff relocation | `pages/gate-change-over.tsx`; V/Win Gate workspace | Dashboard retains workday/site selection and supervisor recovery. Watch and handoff controls are available at Site Security. The V/Win top shortcut is labeled Site Security and opens `/gate` instead of the old `/gate/change-over` Dashboard. Existing reviewed assumption and signing handlers are reused. |
 | Site Activity, watch roster, On Call, radar and notes | `gate-map-activity-panel.tsx`, `gate-watch-summary.tsx`, `gate-activity-card.tsx`; V/Win web Gate map | Ported the activity arrangement, app-presence counters, working roster, contacts and note access. Replaced native placeholders with functional existing components. V/Win native map now has a Site Activity action opening the same shared activity workspace; its existing native map controls remain available. |
 | Map time and fullscreen controls | Shared web Gate map and native Windows map/time controls | Existing time, selection, map layers and fullscreen capabilities retained; web now rejects future historical times like iOS. |
 | Ticket status/actions, tracking details, proof, GPS/CSV, audit, log and attachments | Web ticket components and native RNW `TicketPage*`, `ticketProof`, `ticketSocial`; Windows visit map | These changes already have corresponding controls from the week's ticket releases. No replacement ticket workflow added. |
@@ -31,6 +31,7 @@ Code review fixes:
   from the new native Site Activity rows.
 - Require an explicit null operation receipt before retrying an uncertain watch
   assignment on web and iOS. A missing receipt remains unknown.
+- Matched the consolidated Site Security destination and slim iOS navigation. Product Gate/Gatekeeping labels become Site Security; physical gates, roles, station names and machine identifiers remain gates. Removed panels stay removed; persistence boundaries remain tested through existing authenticated APIs. Site Security deep links validate site and station against authorized options.
 - Invalidated task summary queries after creation and removed obsolete dashboard
   reads after relocating its cards.
 

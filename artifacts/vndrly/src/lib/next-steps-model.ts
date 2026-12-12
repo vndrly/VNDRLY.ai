@@ -70,7 +70,7 @@ export function nextStepGroups(summary: AccountNextStepsSummary | undefined): Ne
     groups.get(id)!.workflows.push(workflow);
   };
   const watch = summary.firstWatch;
-  if (watch && !watch.complete) add("gate", "Gate Operations", {
+  if (watch && !watch.complete) add("gate", "Site Security", {
     id: "first-watch", kind: "first-watch", title: "Start your first gate watch",
     action: watch.action, message: watch.message, context: watch.context,
     priority: watch.action ? 0 : 40,
@@ -99,7 +99,7 @@ export function groupGateWorkflows(workflows: NextStepWorkflow[]): NextStepGroup
       : workflow.id === "gate-staffing-recovery" ? ["staffing", "Gate Staffing"]
       : workflow.id === "gate-shift-scheduling" ? ["scheduling", "Gate Scheduling"]
       : workflow.id.includes("vehicle") || workflow.id.includes("inner") || workflow.id.includes("turnaround") ? ["traffic", "Gate Traffic"]
-      : ["gate", "Gate Operations"];
+      : ["gate", "Site Security"];
     if (!groups.has(id)) groups.set(id, { id, title, workflows: [] });
     groups.get(id)!.workflows.push(workflow);
   }

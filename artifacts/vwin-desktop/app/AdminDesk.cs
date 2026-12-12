@@ -60,7 +60,7 @@ internal sealed partial class WorkHubDesk
         var menu = CreateWorkspacePagesMenu(anchor);
         var vendor = WorkHubApi.Number(desktopSession,"vendorId");
         AddWorkspacePage(menu,"Work Hub","/work-hub","Work Hub");
-        AddWorkspacePage(menu,"Gate Ops","/gate/change-over","Gate");
+        AddWorkspacePage(menu,"Site Security","/gate","Gate");
         AddWorkspacePage(menu,"Vendor Dashboard","/","Admin");
         AddWorkspacePage(menu,"Vendor Profile","/vendors/"+vendor,"Admin");
         AddWorkspacePage(menu,"Services & Rates","/vendor-catalog","Admin");

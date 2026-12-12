@@ -1,7 +1,7 @@
 interface:
-  display_name: "VNDRLY/gate"
+  display_name: "VNDRLY/site security"
   short_description: "Site entry, checkout, gate coverage and handoffs"
-  default_prompt: "Use $vndrly-gate for my authorized VNDRLY/gate work."
+  default_prompt: "Use $vndrly-gate for my authorized VNDRLY/site security work."
 dependencies:
   tools:
     - type: "mcp"

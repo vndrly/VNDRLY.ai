@@ -1,3 +1,4 @@
+import { Eye } from "lucide-react";
 import GateChangeOverPage from "./gate-change-over";
 import GateShiftNotesList from "@/components/gate-shift-notes-list";
 import GateHistoryCard from "@/components/gate-history-card";
@@ -321,6 +322,7 @@ function GatekeeperWorkspace() {
   const [panelFullscreen, setPanelFullscreen] = useState(false);
   const [siteLogOpen, setSiteLogOpen] = useState(false);
   const [shiftHistoryOpen, setShiftHistoryOpen] = useState(false);
+  const [handoffOpen, setHandoffOpen] = useState(false);
   const [watchOnDuty, setWatchOnDuty] = useState(false);
   const logHeader = useRef<HTMLDivElement>(null);
   useHostFullscreen(panelFullscreen, () => setPanelFullscreen(false));
@@ -1005,6 +1007,22 @@ function GatekeeperWorkspace() {
     setResolvedPrefillSiteId(null);
   }, [assignedSites, resolvedPrefillSiteId]);
   useEffect(()=>{const chosen=assignedSites.find(row=>String(row.id)===rememberedGate?.siteId);if(chosen){setSiteCode(chosen.siteCode);setConfirmedCode(chosen.siteCode);setGateLocationId(rememberedGate?.stationId??"");}},[rememberedGate,assignedSites]);
+  const entryLinkApplied = useRef(false);
+  useEffect(() => {
+    if (entryLinkApplied.current || iosGate || !assigned.isSuccess) return;
+    const params = new URLSearchParams(window.location.search);
+    const linkedSite = assignedSites.find(row => String(row.id) === params.get("siteId"));
+    const linkedStation = params.get("stationId");
+    if (!linkedSite || !linkedStation) { entryLinkApplied.current = true; return; }
+    if (confirmedCode !== linkedSite.siteCode) {
+      setSiteCode(linkedSite.siteCode); setConfirmedCode(linkedSite.siteCode); return;
+    }
+    if (!gateLocations.isSuccess || trafficSiteId !== linkedSite.id) return;
+    entryLinkApplied.current = true;
+    if (!gateLocations.data.stations.some(gate => gate.id === linkedStation)) return;
+    setGateLocationId(linkedStation);
+    saveGateSelection(user, linkedSite.id, linkedStation);
+  }, [iosGate, assigned.isSuccess, assignedSites, confirmedCode, gateLocations.isSuccess, gateLocations.data, trafficSiteId, user]);
   const rememberedSite = assignedSites.find(row => String(row.id) === rememberedGate?.siteId);
   const defaultSiteCode = rememberedSite?.siteCode ?? assigned.data?.defaultSite?.siteCode ?? assignedSites[0]?.siteCode;
   const showPreviousBanner = Boolean(
@@ -1735,11 +1753,11 @@ function GatekeeperWorkspace() {
     </span>
   </button>;
   return (
-    <div className={FIELD_OPS_PAGE_CLASS} data-ios-gate={iosGate || undefined} data-gate-panel-fullscreen={panelFullscreen || undefined} data-guidance-scope={entryScope} data-testid="gatekeeper-page">
+    <div className={FIELD_OPS_PAGE_CLASS} data-ios-gate={iosGate || undefined} data-site-security-overlay={handoffOpen || siteLogOpen || shiftHistoryOpen || undefined} data-gate-panel-fullscreen={panelFullscreen || undefined} data-guidance-scope={entryScope} data-testid="gatekeeper-page">
       <div id="gate-entry-header-native-slot" className="flex items-center justify-between gap-3">
         <div className="gate-page-heading flex items-center gap-3">
-          <ContentPaneBackLink href="/gate/change-over" ariaLabel={t("nav.dashboard")} testId="button-back" vectorArrow />
-          <ClipboardList aria-hidden="true" data-testid="gate-header-icon" className="h-5 w-5 shrink-0 text-[var(--brand-primary)]" />
+          <ContentPaneBackLink href="/work-hub" ariaLabel={t("common.back")} testId="button-back" vectorArrow />
+          <Eye aria-hidden="true" data-testid="gate-header-icon" className="h-5 w-5 shrink-0 text-[var(--brand-primary)]" />
           <div className="gate-page-heading-copy">
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
             {t("gatekeeper.title")}
@@ -1774,11 +1792,8 @@ function GatekeeperWorkspace() {
       } />
       </div>
 
-      {site.data?.site.id && selectedGateLocation?.id && <GateChangeOverPage key={`${site.data.site.id}:${selectedGateLocation.id}`} stationPanel={{ siteId: site.data.site.id, stationId: selectedGateLocation.id, onDuty: watchOnDuty }} />}
-      <button type="button" className="vendor-mini-card-button" aria-expanded={shiftHistoryOpen} onClick={() => { setSiteLogOpen(false); setShiftHistoryOpen(open => !open); }}>{i18n?.language?.startsWith("es") ? "Historial de turno" : "Shift history"}</button>
-      {shiftHistoryOpen && !siteLogOpen && <GateShiftNotesList key={selectedGateLocation?.id} embedded stationId={selectedGateLocation?.id} />}
-      <button type="button" className="vendor-mini-card-button" aria-expanded={siteLogOpen} onClick={() => setSiteLogOpen(open => !open)}>{i18n?.language?.startsWith("es") ? "Registro del sitio" : "Site Log"}</button>
-      {siteLogOpen && <GateHistoryCard key={`${site.data?.site.id}:${selectedGateLocation?.id}`} embeddedSelection={{ siteId: String(site.data?.site.id ?? ""), stationId: selectedGateLocation?.id ?? "" }} onClose={() => setSiteLogOpen(false)} />}
+      {site.data?.site.id && selectedGateLocation?.id && <GateChangeOverPage key={`${site.data.site.id}:${selectedGateLocation.id}`} stationPanel={{ siteId: site.data.site.id, stationId: selectedGateLocation.id, onDuty: watchOnDuty, onHandoffChange: setHandoffOpen }} />}
+
 
       {live.flash && (
         <div
@@ -1831,7 +1846,7 @@ function GatekeeperWorkspace() {
       {user && <GateOfflineSaved user={user} entries={offlineEntries} disabled={busy || !canRecord} storageWarning={offlineStorageWarning} onCheckOut={entry => void checkOutSavedEntry(entry)} />}
 
       <div className="gate-entry-content grid items-start gap-6">
-        <div id="gate-entry-panel" hidden={iosGate && visibleCard !== "entry"} inert={!iosGate && visibleCard !== "entry"} aria-hidden={!iosGate && visibleCard !== "entry" ? true : undefined} data-native-plate-state={plateState ?? ""} data-native-preferred-states={JSON.stringify(orderedStatePreferences)} data-native-memory-suggestions={JSON.stringify(displayMemorySuggestions.map(item => ({ id: item.id, label: item.label, detail: item.detail ?? "" })))} data-native-memory-field={activeMemoryField ?? ""}>
+        <div id="gate-entry-panel" hidden={handoffOpen || siteLogOpen || shiftHistoryOpen || iosGate && visibleCard !== "entry"} inert={handoffOpen || siteLogOpen || shiftHistoryOpen || !iosGate && visibleCard !== "entry"} aria-hidden={handoffOpen || siteLogOpen || shiftHistoryOpen || !iosGate && visibleCard !== "entry" ? true : undefined} data-native-plate-state={plateState ?? ""} data-native-preferred-states={JSON.stringify(orderedStatePreferences)} data-native-memory-suggestions={JSON.stringify(displayMemorySuggestions.map(item => ({ id: item.id, label: item.label, detail: item.detail ?? "" })))} data-native-memory-field={activeMemoryField ?? ""}>
         <Card
           ref={entryCardRef}
           className="!border-[color:var(--brand-primary)]"
@@ -1860,7 +1875,8 @@ function GatekeeperWorkspace() {
                   }}>
                   <RefreshCw size={16} aria-hidden="true" />
                 </button>
-                {fullscreenControl}
+                <button type="button" className="gate-presence-refresh" aria-label={i18n.language.startsWith("es") ? "Abrir registro del sitio" : "Open site log"} onClick={() => { setShiftHistoryOpen(false); setSiteLogOpen(true); }}><Search size={16} aria-hidden="true" /></button>
+              {fullscreenControl}
                 <AskVStatusIndicator />
               </div>
             </div>
@@ -2182,7 +2198,7 @@ function GatekeeperWorkspace() {
           </CardContent>
         </Card>
         </div>
-        <div id="gate-activity-panel" hidden={visibleCard !== "activity"} className="min-w-0 space-y-3">
+        <div id="gate-activity-panel" hidden={handoffOpen || siteLogOpen || shiftHistoryOpen || visibleCard !== "activity"} className="min-w-0 space-y-3">
         <Card
           className="flex min-h-0 flex-col overflow-hidden !border-[color:var(--brand-primary)]"
           ref={activityCardRef}
@@ -2228,6 +2244,7 @@ function GatekeeperWorkspace() {
               >
                 <RefreshCw className="h-4 w-4" aria-hidden="true" />
               </button>
+              <button type="button" className="gate-presence-refresh" aria-label={i18n.language.startsWith("es") ? "Historial de turno" : "Shift history"} onClick={() => { setSiteLogOpen(false); setShiftHistoryOpen(true); }}><History size={16} aria-hidden="true" /></button>
               {fullscreenControl}
               {!iosGate && <button type="button" className="gate-presence-refresh"
                 aria-label={visitSearchLabel} aria-expanded={logSearchOpen}
@@ -2309,7 +2326,9 @@ function GatekeeperWorkspace() {
         <GateArrivalDetails siteId={detailRun?.siteId} runId={detailRun?.id ?? null} onClose={() => setDetailRun(null)} />
         </div>
       </div>
-      {!panelFullscreen && <Suspense fallback={null}><GateSiteMap embedded showActivityFooter={false} /></Suspense>}
+      {!panelFullscreen && !handoffOpen && siteLogOpen && <GateHistoryCard key={`${site.data?.site.id}:${selectedGateLocation?.id}`} embeddedSelection={{ siteId: String(site.data?.site.id ?? ""), stationId: selectedGateLocation?.id ?? "" }} onClose={() => setSiteLogOpen(false)} />}
+      {!panelFullscreen && !handoffOpen && !siteLogOpen && shiftHistoryOpen && <section><button type="button" className="vendor-mini-card-button" onClick={() => setShiftHistoryOpen(false)}>{i18n.language.startsWith("es") ? "Cerrar historial de turno" : "Close shift history"}</button><GateShiftNotesList key={selectedGateLocation?.id} embedded stationId={selectedGateLocation?.id} /></section>}
+      {!panelFullscreen && <section id="site-activity"><Suspense fallback={null}><GateSiteMap embedded showActivityFooter={false} /></Suspense></section>}
     </div>
   );
 }

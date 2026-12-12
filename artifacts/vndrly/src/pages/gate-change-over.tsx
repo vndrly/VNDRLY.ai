@@ -199,7 +199,7 @@ export default function GateChangeOverPage({
   history = false, stationPanel,
 }: {
   history?: boolean;
-  stationPanel?: { siteId: number; stationId: string; onDuty?: boolean };
+  stationPanel?: { siteId: number; stationId: string; onDuty?: boolean; onHandoffChange?: (open: boolean) => void };
 }) {
   const { user } = useAuth();
   const selectionKey = !history && user?.userId
@@ -208,7 +208,7 @@ export default function GateChangeOverPage({
   return <GateChangeOverContent key={selectionKey ?? String(history)} history={history} selectionKey={selectionKey} stationPanel={stationPanel} />;
 }
 
-function GateChangeOverContent({ history, selectionKey, stationPanel }: { history: boolean; selectionKey?: string; stationPanel?: { siteId: number; stationId: string; onDuty?: boolean } }) {
+function GateChangeOverContent({ history, selectionKey, stationPanel }: { history: boolean; selectionKey?: string; stationPanel?: { siteId: number; stationId: string; onDuty?: boolean; onHandoffChange?: (open: boolean) => void } }) {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const spanish = i18n?.language?.startsWith("es");
@@ -233,6 +233,7 @@ function GateChangeOverContent({ history, selectionKey, stationPanel }: { histor
   const linkedNote = history ? new URLSearchParams(routeSearch).get("handoffId") : null;
   const [onDuty, setOnDuty] = useState(false);
   const [handoffOpen, setHandoffOpen] = useState(() => Boolean(stationPanel && new URLSearchParams(window.location.search).get("handoff") === "1"));
+  useEffect(() => { stationPanel?.onHandoffChange?.(handoffOpen); return () => stationPanel?.onHandoffChange?.(false); }, [handoffOpen, stationPanel?.onHandoffChange]);
   const remembered = useGateSelection(user);
   const [entryParams] = useState(() => new URLSearchParams(window.location.search));
   const linkedLocation = entryParams.has("siteId") || entryParams.has("stationId");
@@ -537,9 +538,9 @@ function GateChangeOverContent({ history, selectionKey, stationPanel }: { histor
   </section>;
   return (
     <div className={history ? `${FIELD_OPS_PAGE_CLASS} space-y-5` : "gate-dashboard w-full space-y-3"} data-guidance-scope={pageHelp.scopeId}>
-      <div id={history ? linkedNote ? "gate-shift-notes-page-header-native-slot" : undefined : "gate-dashboard-header-native-slot"} data-fallback-href={history && linkedNote ? `/gate/change-over?${new URLSearchParams({ siteId, stationId })}` : undefined} data-title={!history ? new URLSearchParams(window.location.search).get("gateDashboardEmbed") === "1" ? t("changeOver.gateDashboardTitle", { defaultValue: "Gate Dashboard" }) : t("changeOver.gateDashboardTitle", { defaultValue: "Gate Dashboard" }) : undefined} className={history ? "gate-page-heading flex items-center gap-3" : "gate-page-heading flex flex-wrap items-center gap-x-3 gap-y-1"}>
+      <div id={history ? linkedNote ? "gate-shift-notes-page-header-native-slot" : undefined : "gate-dashboard-header-native-slot"} data-fallback-href={history && linkedNote ? `/gate?${new URLSearchParams({ siteId, stationId })}` : undefined} data-title={!history ? new URLSearchParams(window.location.search).get("gateDashboardEmbed") === "1" ? t("changeOver.gateDashboardTitle", { defaultValue: "Gate Dashboard" }) : t("changeOver.gateDashboardTitle", { defaultValue: "Gate Dashboard" }) : undefined} className={history ? "gate-page-heading flex items-center gap-3" : "gate-page-heading flex flex-wrap items-center gap-x-3 gap-y-1"}>
         {history
-          ? <ContentPaneBackLink href="/gate/change-over" ariaLabel={t("common.back")} testId="button-back" vectorArrow />
+          ? <ContentPaneBackLink href="/gate" ariaLabel={t("common.back")} testId="button-back" vectorArrow />
           : <ContentPaneBackLink href="/work-hub" ariaLabel={t("common.back")} testId="button-back" className="h-11" vectorArrow />}
         {history && <ClipboardList aria-hidden="true" data-testid="shift-notes-header-icon" className="h-5 w-5 shrink-0 text-[var(--brand-primary)]" />}
         {!history && <LayoutDashboard aria-hidden="true" data-testid="gate-dashboard-header-icon" className="h-5 w-5 shrink-0 text-[var(--brand-primary)]" />}

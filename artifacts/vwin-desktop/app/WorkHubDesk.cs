@@ -162,7 +162,7 @@ internal sealed partial class WorkHubDesk
         officeWorkspaceShortcut = Find<Button>("OfficeWorkspaceShortcut");
         headerCalendarShortcut = Find<Button>("HeaderCalendarShortcut");
         gateWorkspaceShortcut = Find<Button>("GateWorkspaceShortcut");
-        Bind("GateWorkspaceShortcut", () => OpenWebWorkspace("/gate/change-over", "Gate"));
+        Bind("GateWorkspaceShortcut", () => OpenWebWorkspace("/gate", "Gate"));
         gateWorkHubShortcut = Find<Button>("GateWorkHubShortcut");
         Bind("GateWorkHubShortcut", () => OpenWebWorkspace("/work-hub", "Work Hub"));
         Bind("HeaderCalendarShortcut", () => LoadCalendar(displayedRange));
@@ -1216,7 +1216,7 @@ internal sealed partial class WorkHubDesk
                     return new { ok = log != null, message = log };
                 }
                 if (screen == "gate-dashboard")
-                    return AskVScreenLink(arguments, "The Gate Map is open. The full Gate Dashboard has a separate VNDRLY page.");
+                    return AskVScreenLink(arguments, "The map is open. Site Security contains entry, Site Log, shift history, watch and handoff.");
                 var reveal = WorkHubApi.Text(arguments, "reveal");
                 if (reveal == "staff") await ShowLayer("staff");
                 if (reveal == "equipment") return AskVScreenLink(arguments, "This map view does not have the requested equipment overlay.");

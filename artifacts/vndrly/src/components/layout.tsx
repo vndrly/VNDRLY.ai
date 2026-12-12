@@ -131,7 +131,7 @@ function useNavItems(user: {
       return true;
     });
     if (gateEnabled.data?.enabled !== true || !canViewGateLog(gateViewer)) return wrapped;
-    const gateMode = { href: "/gate/change-over", label: t("gateNav.gateMode", { defaultValue: "Gate Ops" }), icon: ClipboardList, key: "gate-mode" };
+    const gateMode = { href: "/gate", label: t("gateNav.gateMode", { defaultValue: "Site Security" }), icon: ClipboardList, key: "gate-mode" };
     const dashboardIndex = wrapped.findIndex((item) => item.key === "dashboard");
     return dashboardIndex < 0 ? [gateMode, ...wrapped] : [...wrapped.slice(0, dashboardIndex + 1), gateMode, ...wrapped.slice(dashboardIndex + 1)];
   };
@@ -139,7 +139,6 @@ function useNavItems(user: {
   if (isManagedSubcontractor(user)) {
     return [
       { href: "/gate", label: t("gateNav.gate"), icon: ClipboardList, key: "gate" },
-      { href: "/gate/history", label: t("gateNav.history"), icon: History, key: "gate-history" },
       { href: "/work-hub", label: "Work Hub", icon: BriefcaseBusiness, key: "work-hub" },
     ];
   }
@@ -428,7 +427,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           className="portal-sidebar-navigation"
           data-employees-nav={location === "/field-employees" || undefined}
         >
-          {inWorkHub && <Link href="/gate/change-over" onClick={() => setSidebarOpen(false)}><SidebarButton isActive={false} activeOnHover testId="nav-return-to-gate" branded={branded} brandPrimary={brand.primary} brandAccent={brand.accent}><ArrowLeft className="h-4 w-4"/>{t("gateNav.returnToGate")}</SidebarButton></Link>}
+          {inWorkHub && <Link href="/gate" onClick={() => setSidebarOpen(false)}><SidebarButton isActive={false} activeOnHover testId="nav-return-to-gate" branded={branded} brandPrimary={brand.primary} brandAccent={brand.accent}><ArrowLeft className="h-4 w-4"/>{t("gateNav.returnToGate")}</SidebarButton></Link>}
           {inWorkHub ? <WorkHubNavigation onNavigate={() => setSidebarOpen(false)} footer={user ? <SidebarButton isActive={false} activeOnHover onClick={() => { logout(); }} testId="nav-sign-out-sidebar" branded={branded} brandPrimary={brand.primary} brandAccent={brand.accent}><LogOut className="w-4 h-4" />{t("nav.signOut")}</SidebarButton> : null} /> : navItems.map((item) => {
             const isActive = location === item.href || (item.href !== "/" && item.href !== "/fleet" && location.startsWith(item.href));
             const Icon = item.icon;

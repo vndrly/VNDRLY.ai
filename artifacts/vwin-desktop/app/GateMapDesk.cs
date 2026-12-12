@@ -122,7 +122,7 @@ internal sealed partial class WorkHubDesk
         Bind("MapZoomOut", () => ApplyMapControl("zoom out"));
         Bind("MapFit", () => ApplyMapControl("fit all gates"));
         Bind("MapStyle", () => ApplyMapControl(satellite ? "show streets" : "show satellite"));
-        Bind("MapSiteActivity", () => OpenWebWorkspace("/gate/map", "Gate"));
+        Bind("MapSiteActivity", () => OpenWebWorkspace("/gate#site-activity", "Gate"));
         Bind("MapOnWatch", () => ExecuteMapCommand(GateMapCommand.Parse("who's on watch")));
         Bind("MapOnSite", () => ExecuteMapCommand(GateMapCommand.Parse("who's on site")));
         Bind("MapGateLog", () => ApplyMapControl("show gate log"));

@@ -3,7 +3,7 @@
   "interface": {
     "defaultPrompt": [
       "V, open my work desk.",
-      "V, show my Gate board.",
+      "V, show my Site Security board.",
       "V, show my Work Hub workday.",
       "V, where did I stop in my assigned training?",
       "Felix, show my Fleet workday."
@@ -13,14 +13,14 @@
     "composerIcon": "./assets/icon.png",
     "developerName": "VNDRLY.ai",
     "shortDescription": "Connected field operations, fleet operations and gatekeeping",
-    "longDescription": "VNDRLY.ai provides connected field operations, fleet operations, gatekeeping, inventory management, and work coordination for operators, vendors, and field teams. Ask V helps users carry out work within the VNDRLY services their company uses, with access governed by their role and permissions.",
+    "longDescription": "VNDRLY.ai provides connected field operations, fleet operations, site security, inventory management, and work coordination for operators, vendors, and field teams. Ask V helps users carry out work within the VNDRLY services their company uses, with access governed by their role and permissions.",
     "category": "Productivity",
     "capabilities": [],
     "websiteURL": "https://vndrly.ai"
   },
   "name": "dev-6ac4f61e0aac8191b7f7b4fbbc5822b0",
   "version": "1.23.11",
-  "description": "VNDRLY.ai provides connected field operations, fleet operations, gatekeeping, inventory management, and work coordination for operators, vendors, and field teams. Ask V helps users carry out work within the VNDRLY services their company uses, with access governed by their role and permissions.",
+  "description": "VNDRLY.ai provides connected field operations, fleet operations, site security, inventory management, and work coordination for operators, vendors, and field teams. Ask V helps users carry out work within the VNDRLY services their company uses, with access governed by their role and permissions.",
   "author": {
     "name": "VNDRLY.ai",
     "url": "https://vndrly.ai"

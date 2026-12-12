@@ -501,7 +501,7 @@
     "voiceTranscribing": "Processing voice entry…",
     "voiceConfirmCheckIn": "Review the filled record, then confirm this check-in.",
     "voiceConfirm": "Confirm",
-    "portal": "Gate Portal",
+    "portal": "Site Security",
     "pageTitle": "Site Security",
     "noActive": "No active gate entries.",
     "plateStateUnconfirmed": "Unconfirmed state",
@@ -513,8 +513,8 @@
     "savedOnDeviceBody": "No connection. It is saved on this device, flagged, and uploads by itself when the connection returns.",
     "vehiclePhoto": "Vehicle photo",
     "historySearch": "Search by name, plate, company, or site",
-    "historyTitle": "Gate Log",
-    "backToGate": "Back to gate",
+    "historyTitle": "Site Log",
+    "backToGate": "Back to Site Security",
     "historyLoadFailed": "Could not load history.",
     "arrivalsLoadFailed": "Could not load incoming runs. Refresh to try again.",
     "checkOut": "Check out",
@@ -2961,7 +2961,7 @@
     "duration": "Time on site"
   },
   "changeOver": {
-    "title": "Dashboard",
+    "title": "Site Security",
     "shiftNotes": "Shift Notes",
     "intro": "See who's on site, review open items, and keep the next shift informed.",
     "historyIntro": "Completed handoffs from the last 7 days, newest first. Older records remain available through the date filter.",

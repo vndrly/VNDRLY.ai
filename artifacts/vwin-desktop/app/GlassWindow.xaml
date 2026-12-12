@@ -813,7 +813,7 @@
                             Margin="6,0,0,0" Visibility="Collapsed"/>
                     <Button x:Name="OfficeWorkspaceShortcut" DockPanel.Dock="Right" Style="{StaticResource NavigationButton}"
                             Margin="6,0,0,0" Visibility="Collapsed"/>
-                    <Button x:Name="GateWorkspaceShortcut" DockPanel.Dock="Right" Content="Gate" Style="{StaticResource NavigationButton}"
+                    <Button x:Name="GateWorkspaceShortcut" DockPanel.Dock="Right" Content="Site Security" Style="{StaticResource NavigationButton}"
                             Margin="6,0,0,0" Visibility="Collapsed"/>
                     <Button x:Name="WorkspaceBack" DockPanel.Dock="Left" Style="{StaticResource WindowButton}"
                             Margin="0,0,6,0" IsEnabled="False" AutomationProperties.Name="Back" ToolTip="Back">

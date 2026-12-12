@@ -127,3 +127,5 @@ Preserve plugin `dev-6ac4f61e0aac8191b7f7b4fbbc5822b0`, app `asdk_app_6ac4f61e0a
 Catalog per_job/lump_sum charges use quantity one. For per_hour/per_day services, office acceptance through review_fleet_closeout requires explicit positive billingQuantity representing actual billable hours or days. Preserve the catalog unit; never infer a quantity from GPS, timestamps or elapsed run duration.
 
 The same release simplifies the native driver's assigned-run path to one next step, explicit truck/rig condition choices, optional typed notes/photos, a single required odometer entry and explicit Start Run. Inspection reports bind the saved Detail components on web and iOS. Shared shift controls scroll on portal landing pages only; driver recovery and additional operations remain under More.
+
+Site Security parity: the former Gate product is consolidated into the iOS-style Site Security page on web and V/Win, with Check-ins/Check-outs, embedded Site Log, shift history, watch/handoff and map/Site Activity. Product presentation uses Site Security; physical gates, gatekeeper roles, saved station names, existing tool/view identifiers and permission scopes remain unchanged.

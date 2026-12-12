@@ -59,8 +59,8 @@ export function runClientTool(
     if (args.screen === "gate-dashboard") {
       const access = gateDeepLinkScreen(session.role as AssistantRole, "gate");
       if (!access.ok) return fail(access.error);
-      args.path = "/gate/change-over";
-      args.mobilePath = "/(tabs)/change-over";
+      args.path = "/gate";
+      args.mobilePath = "/(tabs)/site-security";
     }
     if (["gate-dashboard", "gate-map"].includes(args.screen)) {
       if (args.siteId != null && (!Number.isSafeInteger(args.siteId) || Number(args.siteId) <= 0)) return fail("Choose a valid site.");

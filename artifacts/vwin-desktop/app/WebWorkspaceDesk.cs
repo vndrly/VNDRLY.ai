@@ -97,7 +97,7 @@ internal sealed partial class WorkHubDesk
         {
             if (!WebWorkspaceOpen) { webPreviousTitle = deskTitle.Text; webPreviousStatus = deskStatus.Text; }
             webArea = area ?? AreaForPath(url.AbsolutePath);
-            deskTitle.Text = webArea;
+            deskTitle.Text = webArea == "Gate" ? "Site Security" : webArea;
             webSurface.Visibility = Visibility.Visible;
             UpdateWorkspaceShortcuts();
         }
@@ -207,7 +207,7 @@ internal sealed partial class WorkHubDesk
             finally { web.NavigationCompleted -= handler; }
             if (loadMenuOnly) return new { ok = true };
             webArea = area ?? AreaForPath(webView.Source.AbsolutePath);
-            deskTitle.Text = webArea;
+            deskTitle.Text = webArea == "Gate" ? "Site Security" : webArea;
             UpdateWorkspaceShortcuts();
             await SyncTicketStatusBesideWeb();
             return new { ok = true, message = "Opened " + webArea + " in V/WIN.", path = webView.Source.AbsolutePath };

@@ -24,23 +24,27 @@ test('My Watch confirms a personal scheduled watch and escalates a short-notice 
       const id=(await pool.query("INSERT INTO work_hub_shifts(owner_org_type,owner_org_id,title,starts_at,ends_at,timezone,created_by_id,site_location_id,gate_station_id) VALUES('vendor',$1,'Relief watch',$2,$3,'America/Chicago',$4,$5,$6) RETURNING id",[scheduler.vendorId,start,end,scheduler.userId,site.id,gate])).rows[0].id;
       await pool.query("INSERT INTO work_hub_shift_assignments(shift_id,user_id,assigned_by_id) VALUES($1,$2,$3)",[id,worker.userId,scheduler.userId]);shifts.push(id);
     }
-    await loginAsVendor(page,worker);await page.goto(`/gate/change-over?siteId=${site.id}&stationId=${gate}`);
-    const panel=page.locator('.gate-my-watch-schedule');await panel.locator('summary').click();
-    await expect(panel.locator('article')).toHaveCount(2);
-    await panel.getByRole('button',{name:'Confirm',exact:true}).first().click();
-    await expect(panel.getByText('Confirmed',{exact:true})).toBeVisible();
+    await loginAsVendor(page,worker);await page.goto(`/gate/map?siteId=${site.id}&stationId=${gate}`);
+    await expect(page.getByRole('heading',{name:'Site Map',exact:true})).toBeVisible();
+    // My Watch was removed from the simplified product. Preserve confirmation
+    // and urgent-conflict persistence coverage through its authenticated API.
+    const scheduleResponse = await page.request.get('/api/gate-change-over/my-scheduled-watches');
+    expect(scheduleResponse.ok(),await scheduleResponse.text()).toBeTruthy();
+    const schedule=await scheduleResponse.json();
+    const scheduled=schedule.watches.find((row:{id:string})=>row.id===shifts[0]);
+    expect(scheduled).toBeTruthy();
+    const confirmed=await page.request.post(`/api/gate-change-over/my-scheduled-watches/${shifts[0]}/response`,{data:{operationId:crypto.randomUUID(),assignmentId:scheduled.assignmentId,expectedVersion:scheduled.version,response:'confirm'}});
+    expect(confirmed.ok(),await confirmed.text()).toBeTruthy();
     await expect.poll(async()=> (await pool.query("SELECT count(*)::int AS n FROM notifications WHERE type='gate_watch_confirmed' AND link=$1 AND user_id=$2",[`/work-hub/calendar?shift=${shifts[0]}`,scheduler.userId])).rows[0].n).toBe(1);
-    await panel.getByRole('button',{name:'Conflict',exact:true}).first().click();
-    await panel.getByRole('textbox',{name:'Scheduling conflict',exact:true}).fill('Personal schedule conflict');
-    await panel.getByRole('button',{name:'Report conflict',exact:true}).click();
-    await expect(panel.getByText('Conflict · urgent coverage',{exact:true})).toBeVisible();
+    const conflict=await page.request.post(`/api/gate-change-over/my-scheduled-watches/${shifts[0]}/response`,{data:{operationId:crypto.randomUUID(),assignmentId:scheduled.assignmentId,expectedVersion:scheduled.version,response:'conflict',reason:'Personal schedule conflict'}});
+    expect(conflict.ok(),await conflict.text()).toBeTruthy();
     expect((await pool.query("SELECT user_id FROM notifications WHERE type='gate_watch_conflict_urgent' AND link=$1 ORDER BY user_id",[`/work-hub/calendar?shift=${shifts[0]}`])).rows.map(r=>r.user_id).sort()).toEqual([scheduler.userId,office.userId].sort());
     expect((await pool.query("SELECT status FROM work_hub_shift_assignments WHERE shift_id=$1 AND user_id=$2",[shifts[0],worker.userId])).rows[0].status).toBe('accepted');
     expect((await pool.query("SELECT count(*)::int AS n FROM gate_shifts WHERE station_id=$1",[gate])).rows[0].n).toBe(0);
     await page.screenshot({path:'.local/releases/my-watch-schedule-desktop.png',fullPage:true});
     await page.setViewportSize({width:390,height:844});await page.reload();
     await expect(page.locator('aside')).not.toBeInViewport();
-    await panel.locator('summary').click();await expect(panel.locator('article')).toHaveCount(2);
+    await expect(page.getByRole('heading',{name:'Site Map',exact:true})).toBeVisible();
     await page.screenshot({path:'.local/releases/my-watch-schedule-phone.png',fullPage:true});
   }finally{await pool.end();}
 });

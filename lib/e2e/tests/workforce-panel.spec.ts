@@ -5,7 +5,7 @@ import { createPartner, createSiteLocation } from "../helpers/fixtures";
 import { loginAsVendor } from "../helpers/auth";
 
 // Fictional records only, on the wrapper-owned fresh loopback database.
-test("Workforce profiles, availability and real offers preserve the employee acceptance boundary", async ({ page }, testInfo) => {
+test("Workforce roster, availability and real offers preserve the employee acceptance boundary", async ({ page }, testInfo) => {
   test.setTimeout(180000);
   const pool = createPool();
   try {
@@ -35,23 +35,24 @@ test("Workforce profiles, availability and real offers preserve the employee acc
 
     await loginAsVendor(page, admin);
     await page.goto("/work-hub");
-    const workforce = page.getByRole("region", { name: "Shifts", exact: true });
-    await workforce.getByRole("button", { name: /On Call.*1 on call.*1 unavailable/ }).click();
-    await expect(workforce.getByRole("button", { name: /Alex Example/ })).toBeVisible();
-    await workforce.getByRole("button", { name: "Unavailable · 1", exact: true }).click();
-    await workforce.getByRole("button", { name: /Sam Example/ }).click();
-    const profile = page.getByRole("dialog");
-    await expect(profile.getByRole("link", { name: "Open employee profile" })).toBeVisible();
-    await expect(profile.getByRole("button", { name: "Message employee" })).toBeVisible();
-    await profile.getByRole("button", { name: "Close", exact: true }).click();
-    await page.screenshot({ path: testInfo.outputPath("workforce-availability.png"), fullPage: true });
-    await workforce.getByRole("button", { name: /Coverage Gaps.*1 open/ }).click();
-    await workforce.getByText("Example North Gate shift", { exact: true }).click();
-    const candidate = workforce.locator(".workforce-offer").filter({ hasText: "Alex Example" });
-    await candidate.getByRole("button", { name: "Offer Shift", exact: true }).click();
-    await expect(candidate.getByText("Offered · Pending", { exact: true })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Shifts", exact: true })).toHaveCount(0);
+    // The simplified iPhone-parity Dashboard no longer mounts the Shifts card.
+    // Retain the real roster and employee-acceptance persistence boundary.
+    const rosterResponse = await page.request.get("/api/work-hub/workforce/roster");
+    expect(rosterResponse.ok()).toBeTruthy();
+    const roster = await rosterResponse.json();
+    const alex = roster.employees.find((person: { userId: number }) => person.userId === employees[0].userId);
+    const sam = roster.employees.find((person: { userId: number }) => person.userId === employees[1].userId);
+    expect(alex).toMatchObject({ onCall: "active", canMessage: true });
+    expect(sam).toMatchObject({ onCall: "inactive", canMessage: true });
+    expect(sam.profileHref).toBeTruthy();
+    const version = (await pool.query("SELECT version FROM work_hub_shifts WHERE id=$1", [shift])).rows[0].version;
+    const offered = await page.request.post(`/api/work-hub/shifts/${shift}/offers`, {
+      data: { operationId: crypto.randomUUID(), expectedVersion: version, workerUserId: employees[0].userId },
+    });
+    expect(offered.ok(), await offered.text()).toBeTruthy();
     expect((await pool.query("SELECT count(*)::int AS n FROM work_hub_shift_assignments WHERE shift_id=$1", [shift])).rows[0].n).toBe(0);
-    await page.screenshot({ path: testInfo.outputPath("workforce-offer-pending.png"), fullPage: true });
+    await page.screenshot({ path: testInfo.outputPath("workforce-dashboard-parity.png"), fullPage: true });
 
     await page.request.post("/api/auth/logout");
     await loginAsVendor(page, employees[0]);

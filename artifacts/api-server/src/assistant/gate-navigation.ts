@@ -69,7 +69,7 @@ export async function runGateNavigationTool(input: unknown, session: SessionPayl
       if (wasAmbiguous && target.ok) return fail("The matching gates changed during lookup. Please repeat the name so I can check all current authorized choices again.");
       if (!target.ok) return JSON.stringify({ ...target,
         candidates: target.candidates?.map(candidate => ({ ...candidate,
-          href: `${args.screen === "gate-map" ? "/gate/map" : "/gate/change-over"}?siteId=${candidate.siteId}&stationId=${encodeURIComponent(candidate.stationId)}`,
+          href: `${args.screen === "gate-map" ? "/gate/map" : "/gate"}?siteId=${candidate.siteId}&stationId=${encodeURIComponent(candidate.stationId)}`,
         })),
         guidance: "Offer each returned candidate as a clickable Markdown link using its name and href. Ask which one; never guess. Similar spoken words such as San/Sand are lookup hints only, never authorization to change a record.",
       });

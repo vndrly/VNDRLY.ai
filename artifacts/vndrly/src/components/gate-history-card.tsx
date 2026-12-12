@@ -247,7 +247,7 @@ export default function GateHistoryCard({ standalone = false, showActivity = fal
   return (
     <div className={expanded ? "fixed inset-0 z-50 overflow-auto bg-[#242426] p-4" : standalone ? FIELD_OPS_PAGE_CLASS : "min-w-0 space-y-6"} data-guidance-scope={logHelp.scopeId} data-testid={standalone ? "gate-history-page" : "gate-history-card"} data-site-id={resolvedSiteId} data-station-id={resolvedStationId} data-range={range} data-from={customFrom} data-to={customTo} data-page={currentPage + 1} data-record-count={visibleRecords.length} data-loading={rows.isPending || rows.isFetching} data-error={rows.isError}>
       {standalone && <div id="gate-log-header-native-slot" data-title={t("gatekeeper.historyTitle")} className="gate-page-heading flex items-center gap-3">
-        <ContentPaneBackLink href={resolvedSiteId ? `/gate/change-over?${new URLSearchParams({ siteId: resolvedSiteId, ...(resolvedStationId ? { stationId: resolvedStationId } : {}) })}` : "/gate/change-over"} ariaLabel={t("gatekeeper.backToGate")} testId="button-back" className="self-center" vectorArrow />
+        <ContentPaneBackLink href={resolvedSiteId ? `/gate?${new URLSearchParams({ siteId: resolvedSiteId, ...(resolvedStationId ? { stationId: resolvedStationId } : {}) })}` : "/gate"} ariaLabel={t("gatekeeper.backToGate")} testId="button-back" className="self-center" vectorArrow />
         <History aria-hidden="true" data-testid="gate-history-header-icon" className="h-5 w-5 shrink-0 text-[var(--brand-primary)]" />
         <h1 className="min-w-0 truncate text-2xl font-bold tracking-tight text-foreground">{t("gatekeeper.historyTitle")}</h1>
       </div>}

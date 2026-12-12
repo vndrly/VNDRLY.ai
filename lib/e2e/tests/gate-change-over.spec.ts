@@ -66,7 +66,7 @@ test("gate watch survives sign-out and transfers only after the incoming account
       )
     ).rows[0].id;
     await loginAsVendor(page, outgoing);
-    await page.goto(`/gate/change-over?siteId=${site.id}&stationId=${gate}`, {
+    await page.goto(`/gate?siteId=${site.id}&stationId=${gate}`, {
       waitUntil: "domcontentloaded",
     });
     await page
@@ -78,15 +78,14 @@ test("gate watch survives sign-out and transfers only after the incoming account
     await expect.poll(async () => (await pool.query(
       "SELECT operator_id FROM gate_shifts WHERE station_id=$1 AND ended_at IS NULL", [gate],
     )).rows).toEqual([{ operator_id: outgoing.userId }]);
-    await expect(page.getByRole("button", { name: "Sign Handoff", exact: true })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Sign Handoff", exact: true }).first()).toBeEnabled();
+    await page.getByRole("button", { name: "Sign Handoff", exact: true }).click();
     await page
       .getByRole("textbox", { name: "New shift note", exact: true })
       .fill("Inspect the north barrier before admitting heavy loads.");
     await page.getByRole("button", { name: "Add shift note", exact: true }).click();
     await expect.poll(async()=> (await pool.query("SELECT p.notes FROM gate_shifts s JOIN gate_preparations p ON p.id=s.preparation_id WHERE s.station_id=$1 AND s.ended_at IS NULL",[gate])).rows[0]?.notes).toContain("Inspect the north barrier before admitting heavy loads.");
-    await page
-      .getByRole("button", { name: "Sign Handoff", exact: true })
-      .click();
+    await page.getByRole("region", { name: "Shift handoff", exact: true }).getByRole("button", { name: "Sign Handoff", exact: true }).click();
     await expect(page.getByText("Ready for next watch", { exact: true })).toHaveCount(0);
     await expect.poll(async()=> (await pool.query("SELECT p.notes FROM gate_shifts s JOIN gate_preparations p ON p.id=s.preparation_id WHERE s.station_id=$1 AND s.ended_at IS NULL",[gate])).rows[0]?.notes).toContain("Inspect the north barrier before admitting heavy loads.");
 
@@ -95,23 +94,23 @@ test("gate watch survives sign-out and transfers only after the incoming account
     expect(logout.ok()).toBe(true);
     expect((await pool.query("SELECT operator_id FROM gate_shifts WHERE station_id=$1 AND ended_at IS NULL",[gate])).rows).toEqual([{operator_id:outgoing.userId}]);
     await loginAsVendor(page,outgoing);
-    await page.goto(`/gate/change-over?siteId=${site.id}&stationId=${gate}`,{waitUntil:'domcontentloaded'});
-    await page.getByRole('button',{name:'Release watch',exact:true}).click();
+    await page.goto(`/gate?siteId=${site.id}&stationId=${gate}`,{waitUntil:'domcontentloaded'});
+    await page.getByRole('button',{name:'Release Watch',exact:true}).click();
     await expect.poll(async () => (await pool.query(
       "SELECT operator_id FROM gate_shifts WHERE station_id=$1 AND ended_at IS NULL", [gate],
     )).rows).toEqual([]);
     expect((await page.request.post('/api/auth/logout')).ok()).toBe(true);
     await loginAsVendor(page,incoming);
-    await page.goto(`/gate/change-over?siteId=${site.id}&stationId=${gate}`,{waitUntil:'domcontentloaded'});
+    await page.goto(`/gate?siteId=${site.id}&stationId=${gate}`,{waitUntil:'domcontentloaded'});
     expect((await pool.query("SELECT operator_id FROM gate_shifts WHERE station_id=$1 AND ended_at IS NULL",[gate])).rows).toEqual([]);
     await expect(page.getByRole('button',{name:'Assume Watch',exact:true})).toBeVisible();
     await page.screenshot({path:'.local/releases/handoff-uncovered-desktop.png',fullPage:true});
-    const shiftNotes=page.locator('details[aria-label="Shift Notes"]');
-    await shiftNotes.locator('summary').click();
-    await expect(shiftNotes).toContainText('Inspect the north barrier');
+    await page.getByRole('button',{name:'Sign Handoff',exact:true}).click();
+    await expect(page.getByRole('region',{name:'Shift handoff',exact:true})).toContainText('Inspect the north barrier');
     await page.screenshot({path:'.local/releases/handoff-incoming-desktop.png',fullPage:true});
     await page.setViewportSize({width:390,height:844});
     await page.reload({waitUntil:'domcontentloaded'});
+    await page.getByRole('button',{name:'Sign Handoff',exact:true}).click();
     await expect(page.locator('#watch-review').getByRole('button',{name:'Reviewed — Assume Watch',exact:true})).toBeVisible();
     await page.locator('#watch-review').scrollIntoViewIfNeeded();
     await page.getByRole('region',{name:'Shift handoff',exact:true}).screenshot({path:'.local/releases/handoff-incoming-phone.png'});
@@ -135,7 +134,7 @@ test("gate watch survives sign-out and transfers only after the incoming account
       "SELECT operator_id FROM gate_shifts WHERE station_id=$1 AND ended_at IS NULL", [gate],
     )).rows).toEqual([{ operator_id: incoming.userId }]);
     await expect(page.getByRole("textbox", { name: "New shift note", exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Sign Handoff", exact: true })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Sign Handoff", exact: true }).first()).toBeEnabled();
     expect((await pool.query("SELECT session_version FROM users WHERE id=ANY($1::int[]) ORDER BY id",[[outgoing.userId,incoming.userId]])).rows.map(row=>row.session_version)).toEqual([1,1]);
     expect((await pool.query("SELECT count(*)::int AS count FROM assistant_action_audit WHERE target_type='workday' AND user_id=ANY($1::int[])",[[outgoing.userId,incoming.userId]])).rows[0].count).toBe(0);
     await page.locator('summary').filter({ hasText: 'Read shift notes' }).click();
@@ -151,8 +150,8 @@ test("gate watch survives sign-out and transfers only after the incoming account
     const phoneBack = page.getByRole("main").getByRole("link", { name: "Dashboard", exact: true });
     await expect(phoneBack).toBeVisible();
     await phoneBack.click();
-    await expect(page).toHaveURL(new RegExp(`/gate/change-over\\?siteId=${site.id}&stationId=${gate}$`));
-    await expect(page.getByRole('heading',{name:'Gate Dashboard',exact:true})).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/gate\\?siteId=${site.id}&stationId=${gate}$`));
+    await expect(page.getByRole('heading',{name:'Site Security',exact:true})).toBeVisible();
     const active = (
       await pool.query(
         "SELECT operator_id FROM gate_shifts WHERE station_id=$1 AND ended_at IS NULL",

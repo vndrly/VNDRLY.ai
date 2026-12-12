@@ -293,6 +293,15 @@ beforeEach(() => {
 });
 
 describe("GatekeeperPage plate state", () => {
+  it("opens an authorized Site Security deep link without saving a crossing", async () => {
+    const gate = "11111111-1111-4111-8111-111111111111";
+    window.history.replaceState({}, "", `/gate?siteId=42&stationId=${gate}`);
+    renderPage();
+    await waitFor(() => expect(document.getElementById("gate-entry-workday-native-slot")!.getAttribute("data-station-id")).toBe(gate));
+    expect(api.gateCheckIn).not.toHaveBeenCalled();
+    expect(api.gateCheckOut).not.toHaveBeenCalled();
+  });
+
   it("pulses each minicard for unread new records, acknowledges that view, and pulses again", async () => {
     const { queryClient } = renderPage({ gates: [], visits: [] });
     await waitFor(() => expect(screen.getByTestId("gate-count-active").textContent).toBe("0"));

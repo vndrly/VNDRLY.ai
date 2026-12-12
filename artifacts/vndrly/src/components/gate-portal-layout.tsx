@@ -9,63 +9,16 @@ import { canUseOfficeNavigation } from "@/lib/office-navigation";
 import "./gate-portal-workspace.css";
 import { type ReactNode } from "react";
 import { useLocation } from "wouter";
-import { ArrowLeft, History, MapPin, Mic, Shield } from "lucide-react";
+import { ArrowLeft, Shield } from "lucide-react";
 import {
   FieldOpsPortalShell,
   type FieldOpsTabDef,
 } from "@/components/field-ops-portal-shell";
 
+// Match iOS: Site Security is one consolidated workspace, not six products.
 export const GATE_PORTAL_TABS: FieldOpsTabDef[] = [
-  {
-    href: "/gate",
-    icon: Mic,
-    labelKey: "gateNav.voice",
-    testId: "button-gate-voice",
-    voiceEntry: true,
-    match: () => false,
-  },
-  {
-    href: "/work-hub",
-    icon: ArrowLeft,
-    labelKey: "gateNav.goToWorkHub",
-    testId: "tab-gate-work-hub",
-    match: (p) => p.startsWith("/work-hub"),
-  },
-  {
-    href: "/gate/change-over",
-    icon: Shield,
-    labelKey: "gateNav.dashboard",
-    testId: "tab-gate-change-over",
-    match: (p) => p === "/gate/change-over",
-  },
-  {
-    href: "/gate",
-    icon: Shield,
-    labelKey: "gateNav.gate",
-    testId: "tab-gate-home",
-    match: (p) => p === "/gate" || p === "/",
-  },
-  {
-    href: "/gate/map",
-    icon: MapPin,
-    labelKey: "gateNav.map",
-    testId: "tab-gate-map",
-    match: (p) => p === "/gate/map",
-  },
-  {
-    href: "/gate/history",
-    icon: History,
-    labelKey: "gateNav.history",
-    testId: "tab-gate-history",
-    match: (p) => p === "/gate/history" || p.startsWith("/gate/history/"),
-  },
-  {
-    href: "/gate/shift-notes",
-    icon: History,
-    labelKey: "changeOver.shiftNotes",
-    testId: "tab-gate-shift-notes",
-    match: (p) => p === "/gate/shift-notes",
-  },
+  { href: "/gate", icon: Shield, labelKey: "gateNav.gate", testId: "tab-gate-home", match: p => p.startsWith("/gate") || p === "/" },
+  { href: "/work-hub", icon: ArrowLeft, labelKey: "gateNav.goToWorkHub", testId: "tab-gate-work-hub", match: p => p.startsWith("/work-hub") },
 ];
 
 export function GatePortalLayout({

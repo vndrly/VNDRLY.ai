@@ -5,7 +5,7 @@ import { createVendorActor } from "../helpers/implementation-a";
 import { createPartner, createSiteLocation } from "../helpers/fixtures";
 import { loginAsVendor } from "../helpers/auth";
 
-test("Gate Dashboard opens an exact current-shift History query", async ({ page }) => {
+test("Site Activity opens an exact current-shift History query", async ({ page }) => {
   test.setTimeout(120_000);
   const pool = createPool();
   try {
@@ -25,9 +25,10 @@ test("Gate Dashboard opens an exact current-shift History query", async ({ page 
     const stationId = (await pool.query("INSERT INTO gate_stations(site_id,name) VALUES($1,$2) RETURNING id", [site.id, `Operations gate ${stamp}`])).rows[0].id;
 
     await loginAsVendor(page, operator);
-    await page.goto(`/gate/change-over?siteId=${site.id}&stationId=${stationId}`, { waitUntil: "domcontentloaded" });
+    await page.goto(`/gate?siteId=${site.id}&stationId=${stationId}`, { waitUntil: "domcontentloaded" });
     await page.getByRole("button", { name: "Assume Watch", exact: true }).last().click();
     await page.getByRole("button", { name: "ASSUME", exact: true }).click();
+    await page.goto(`/gate/map?siteId=${site.id}&stationId=${stationId}`);
     await expect(page.getByTestId("dashboard-metric-checkIns")).toBeVisible();
     await page.getByTestId("dashboard-metric-checkIns").click();
     await expect(page.getByTestId("dashboard-metric-checkIns")).toHaveAttribute("open", "");
