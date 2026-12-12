@@ -5,7 +5,7 @@ export const DEMO_VIEWS = {
   gate:{label:'Gate vendor',company:'Sentinel Prairie Gate Services',userId:1086},
 } as const;
 export type DemoPersona=keyof typeof DEMO_VIEWS;
-export const DEMO_ENTRY_PATHS:Record<DemoPersona,string>={partner:'/mapping',field:'/tickets',fleet:'/fleet',gate:'/gate'};
+export const DEMO_ENTRY_PATHS:Record<DemoPersona,string>={partner:'/mapping',field:'/tickets',fleet:'/fleet',gate:'/site-security'};
 export type DemoStep={title:string;text:string;path:string;status?:string};
 const ticket=(title:string,text:string,status:string):DemoStep=>({title,text,status,path:'/tickets'});
 const finish:DemoStep[]=[
@@ -26,8 +26,8 @@ export const DEMO_STEPS:Record<DemoPersona,DemoStep[]>={
     {title:'Map and recorded route history',text:'The Fleet map shows authorized recorded positions. Route replay uses captured points and timestamps; stale or missing GPS is identified rather than invented. Historical demo positions are not live drivers.',path:'/fleet/history'},
     ticket('Confirm pickup and travel','A fleet run records its pickup, route and delivery context. Location history supports the run; the service ticket records the work for review and billing.','initiated'),
     ticket('Complete delivery','The driver records delivery and completion evidence. Finishing the run and leaving the location ends the field phase before office review.','pending_review'),...finish],
-  gate:[{title:'Prepare the gate shift',text:'Review the assigned site, shift coverage and handoff notes before taking responsibility for the gate.',path:'/gate'},
-    {title:'Gate map and shift history',text:'The coverage map combines authorized gates and duty records. Select a historical date to inspect a recorded shift. Missing or stale GPS is labeled; this public demo never tracks real employees or sends escalations.',path:'/gate'},
+  gate:[{title:'Prepare the gate shift',text:'Review the assigned site, shift coverage and handoff notes before taking responsibility for the gate.',path:'/site-security'},
+    {title:'Gate map and shift history',text:'The coverage map combines authorized gates and duty records. Select a historical date to inspect a recorded shift. Missing or stale GPS is labeled; this public demo never tracks real employees or sends escalations.',path:'/site-security'},
     {title:'Check arrivals and credentials',text:'Gate staff identify visitors, confirm site authorization and review required credentials before recording entry. These are fictional visits, not clearance for real people.',path:'/gate/history?range=30d'},
     {title:'Record departure and handoff',text:'Departure closes a visit. Shift notes preserve exceptions and pass responsibility to the next shift. Visit records and service tickets are separate records.',path:'/gate/shift-notes'},
     ticket('Submit the gate service ticket','The gate vendor records staffed service time and submits its service ticket for review. Visitor entry itself is not an invoice.','submitted'),...finish.slice(1)],

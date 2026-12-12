@@ -4,7 +4,7 @@ export type GateOfflineShell =
 
 const WORKER = "/gate-offline-worker.js";
 /** The Gate and the sign-in page only. A whole-site worker would take the Fleet offline scope with it. */
-const SCOPES = ["/gate", "/login"];
+const SCOPES = ["/site-security", "/gate", "/login"];
 
 /**
  * Keeps a copy of the Gate and sign-in pages in this browser, so they open with no connection.

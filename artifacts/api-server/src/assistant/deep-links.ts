@@ -145,7 +145,7 @@ export const DEEP_LINK_SCREENS: ReadonlyArray<DeepLinkScreenDef> = [
   { screen: "work-hub-item", pattern: "/work-hub/search" },
   { screen: "shift-notes", pattern: "/gate/shift-notes" },
   { screen: "profile", pattern: "/field/profile" },
-  { screen: "gate", pattern: "/gate" },
+  { screen: "gate", pattern: "/site-security" },
   { screen: "work-hub-inventory", pattern: "/work-hub/assets" },
   { screen: "work-hub-settings", pattern: "/work-hub/settings" },
   { screen: "work-hub-implementation-exports", pattern: "/work-hub/implementation-exports" },

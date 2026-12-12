@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { askVAudioInput, gateVoiceAudioInput, createSilentGateCheckIn, gateCheckOutQuery, gateVoiceTrigger, isGateVoiceConfirm } from "./silent-check-in";
+import { askVAudioInput, gateVoiceAudioInput, createSilentGateCheckIn, gateCheckOutQuery, gateVoiceTrigger, isGateVoiceConfirm, isGateVoicePage } from "./silent-check-in";
 import { registerGateVoiceForm, type GateVoiceDraft } from "./voice-draft";
 
 it("accepts a spoken confirm, including a question mark, and ignores a longer request", () => {
@@ -212,3 +212,5 @@ it("ends continuous collection and partial plate context when a task resets", ()
     expect(capture.active(context)).toBe(true);
   } finally { unregister(); }
 });
+
+it("recognizes Site Security as the canonical entry page while retaining old and native aliases", () => { for (const path of ["/site-security", "/site-security?handoff=1", "/gate", "/mobile/gate"]) expect(isGateVoicePage(path)).toBe(true); expect(isGateVoicePage("/gate/map")).toBe(false); });

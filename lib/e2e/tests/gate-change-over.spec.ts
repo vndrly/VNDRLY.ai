@@ -66,7 +66,7 @@ test("gate watch survives sign-out and transfers only after the incoming account
       )
     ).rows[0].id;
     await loginAsVendor(page, outgoing);
-    await page.goto(`/gate?siteId=${site.id}&stationId=${gate}`, {
+    await page.goto(`/site-security?siteId=${site.id}&stationId=${gate}`, {
       waitUntil: "domcontentloaded",
     });
     await page
@@ -94,14 +94,14 @@ test("gate watch survives sign-out and transfers only after the incoming account
     expect(logout.ok()).toBe(true);
     expect((await pool.query("SELECT operator_id FROM gate_shifts WHERE station_id=$1 AND ended_at IS NULL",[gate])).rows).toEqual([{operator_id:outgoing.userId}]);
     await loginAsVendor(page,outgoing);
-    await page.goto(`/gate?siteId=${site.id}&stationId=${gate}`,{waitUntil:'domcontentloaded'});
+    await page.goto(`/site-security?siteId=${site.id}&stationId=${gate}`,{waitUntil:'domcontentloaded'});
     await page.getByRole('button',{name:'Release Watch',exact:true}).click();
     await expect.poll(async () => (await pool.query(
       "SELECT operator_id FROM gate_shifts WHERE station_id=$1 AND ended_at IS NULL", [gate],
     )).rows).toEqual([]);
     expect((await page.request.post('/api/auth/logout')).ok()).toBe(true);
     await loginAsVendor(page,incoming);
-    await page.goto(`/gate?siteId=${site.id}&stationId=${gate}`,{waitUntil:'domcontentloaded'});
+    await page.goto(`/site-security?siteId=${site.id}&stationId=${gate}`,{waitUntil:'domcontentloaded'});
     expect((await pool.query("SELECT operator_id FROM gate_shifts WHERE station_id=$1 AND ended_at IS NULL",[gate])).rows).toEqual([]);
     await expect(page.getByRole('button',{name:'Assume Watch',exact:true})).toBeVisible();
     await page.screenshot({path:'.local/releases/handoff-uncovered-desktop.png',fullPage:true});
@@ -150,7 +150,7 @@ test("gate watch survives sign-out and transfers only after the incoming account
     const phoneBack = page.getByRole("main").getByRole("link", { name: "Dashboard", exact: true });
     await expect(phoneBack).toBeVisible();
     await phoneBack.click();
-    await expect(page).toHaveURL(new RegExp(`/gate\\?siteId=${site.id}&stationId=${gate}$`));
+    await expect(page).toHaveURL(new RegExp(`/site-security\\?siteId=${site.id}&stationId=${gate}$`));
     await expect(page.getByRole('heading',{name:'Site Security',exact:true})).toBeVisible();
     const active = (
       await pool.query(

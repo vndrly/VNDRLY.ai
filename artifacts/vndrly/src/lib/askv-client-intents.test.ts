@@ -94,7 +94,7 @@ describe("AskV client intents", () => {
     } finally { vi.useRealTimers(); }
   });
   it("opens Gate pages and Calendar from the server's actual client intents", () => {
-    for (const [screen, path] of [["gate-map", "/gate/map"], ["gate", "/gate"], ["gate-dashboard", "/gate/change-over"], ["work-hub-calendar", "/work-hub/calendar"]]) {
+    for (const [screen, path] of [["gate-map", "/gate/map"], ["gate", "/site-security"], ["gate-dashboard", "/site-security"], ["work-hub-calendar", "/work-hub/calendar"]]) {
       const response = runClientTool("open_screen", { screen }, { userId: 10, role: "vendor" });
       const intent = parseAskVClientIntent(response);
       expect(intent).not.toBeNull();

@@ -9,7 +9,7 @@ import { canUseOfficeNavigation } from "@/lib/office-navigation";
 import "./gate-portal-workspace.css";
 import { type ReactNode } from "react";
 import { useLocation } from "wouter";
-import { ArrowLeft, Shield } from "lucide-react";
+import { ArrowLeft, Eye } from "lucide-react";
 import {
   FieldOpsPortalShell,
   type FieldOpsTabDef,
@@ -17,7 +17,7 @@ import {
 
 // Match iOS: Site Security is one consolidated workspace, not six products.
 export const GATE_PORTAL_TABS: FieldOpsTabDef[] = [
-  { href: "/gate", icon: Shield, labelKey: "gateNav.gate", testId: "tab-gate-home", match: p => p.startsWith("/gate") || p === "/" },
+  { href: "/site-security", icon: Eye, labelKey: "gateNav.gate", testId: "tab-gate-home", match: p => p === "/site-security" || p.startsWith("/gate") || p === "/" },
   { href: "/work-hub", icon: ArrowLeft, labelKey: "gateNav.goToWorkHub", testId: "tab-gate-work-hub", match: p => p.startsWith("/work-hub") },
 ];
 
@@ -31,7 +31,7 @@ export function GatePortalLayout({
   const [location] = useLocation();
   const { user } = useAuth();
   const brand = useBrand();
-  if (["/gate/change-over", "/gate", "/gate/map", "/gate/history", "/gate/shift-notes"].includes(location) && embeddedGatePage) {
+  if (["/gate/change-over", "/gate", "/site-security", "/gate/map", "/gate/history", "/gate/shift-notes"].includes(location) && embeddedGatePage) {
     if (iosGatePage) {
       return <main className="min-h-screen"><div className="gate-portal-workspace ios-gate-pages ios-edge-pages p-4 pt-3">
         {nativeGateHeader ? <GateNativeHeaderBridge /> : <div className="float-right flex justify-end"><NextStepsNavButton /></div>}
@@ -41,7 +41,7 @@ export function GatePortalLayout({
     return <main className="min-h-screen"><div className="gate-portal-workspace p-4"><div className="mb-3 flex min-h-11 items-center gap-2">{(brand.logoSquareUrl || brand.logoUrl) && <img className="h-10 w-10 object-contain" src={brand.logoSquareUrl || brand.logoUrl || undefined} alt="" />}<span className="min-w-0 flex-1 truncate font-bold">{brand.name}</span>{nativeGateHeader ? <GateNativeHeaderBridge /> : <NextStepsNavButton />}</div>{children}</div></main>;
   }
   const pageTabs =
-    location === "/gate" || location === "/"
+    location === "/site-security" || location === "/"
       ? GATE_PORTAL_TABS
       : GATE_PORTAL_TABS.filter((tab) => !tab.voiceEntry);
   const tabs =

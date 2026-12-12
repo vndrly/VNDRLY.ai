@@ -218,7 +218,7 @@ internal sealed partial class WorkHubDesk
     {
         if (NativeAdminPath(path)) return "Admin";
         if (path.StartsWith("/work-hub", StringComparison.Ordinal)) return "Work Hub";
-        if (path.StartsWith("/gate", StringComparison.Ordinal)) return "Gate";
+        if (path == "/site-security" || path.StartsWith("/gate", StringComparison.Ordinal)) return "Gate";
         if (path.StartsWith("/admin/", StringComparison.Ordinal) || path == "/payroll" || path == "/field-employees") return "Admin";
         if (path.StartsWith("/fleet", StringComparison.Ordinal)) return "Fleet";
         return "VNDRLY Workspace";
@@ -243,7 +243,7 @@ internal sealed partial class WorkHubDesk
             ShowImmediateWorkHubPages(workHubPages);
             return;
         }
-        var path = area == "Gate" ? "/gate" : "/";
+        var path = area == "Gate" ? "/site-security" : "/";
         var source = webView == null ? null : webView.Source;
         if (!WebWorkspaceOpen && (!IsVndrlyWebUri(source) ||
             (AreaForPath(source.AbsolutePath) != area && source.AbsolutePath != path)))
@@ -523,7 +523,7 @@ internal sealed partial class WorkHubDesk
         var scope = StaffScope(session);
         var json = new JavaScriptSerializer();
         var name = WorkHubApi.Text(intent, "name");
-        var target = name == "prefill_gate_visit" ? "/gate" : name == "focus_control" ? WebWorkspacePath : "/gate/map";
+        var target = name == "prefill_gate_visit" ? "/site-security" : name == "focus_control" ? WebWorkspacePath : "/gate/map";
         if (name == "open_screen")
         {
             var arguments = WorkHubApi.Get(intent, "arguments") as Dictionary<string, object>;

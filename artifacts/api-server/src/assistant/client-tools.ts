@@ -59,7 +59,7 @@ export function runClientTool(
     if (args.screen === "gate-dashboard") {
       const access = gateDeepLinkScreen(session.role as AssistantRole, "gate");
       if (!access.ok) return fail(access.error);
-      args.path = "/gate";
+      args.path = "/site-security";
       args.mobilePath = "/(tabs)/site-security";
     }
     if (["gate-dashboard", "gate-map"].includes(args.screen)) {

@@ -4,7 +4,7 @@ import { createPool, hashPassword, makeStamp } from "../helpers/db";
 import { createUser, createUserOrgMembership, createVendor, setActiveMembership, createPartner, createSiteLocation, createWorkType, createSiteWorkAssignment } from "../helpers/fixtures";
 import { loginAsVendor } from "../helpers/auth";
 
-test("Ask V opens Gate Map and Gate Dashboard from real server navigation intents", async ({ page }, testInfo) => {
+test("Ask V opens the map and Site Security composite from real server navigation intents", async ({ page }, testInfo) => {
   const pool = createPool();
   const stamp = makeStamp();
   const username = `navigation-${stamp}@example.invalid`;
@@ -44,7 +44,7 @@ test("Ask V opens Gate Map and Gate Dashboard from real server navigation intent
       await route.fulfill({ contentType: "text/event-stream", body: `event: client_intent\ndata: ${JSON.stringify({ intent: output.intent })}\n\nevent: done\ndata: {"content":"Opened."}\n\n` });
       expect(output.ok, JSON.stringify(output)).toBe(true);
     });
-    for (const [question, destination, heading] of [["Open Sand Roman two on the Map", "/gate/map", "Gate Map"], ["Open Gate Map", "/gate/map", "Gate Map"], ["Open Gate Dashboard", "/gate/change-over", "Gate Dashboard"], ["Open San Roman", "/gate/change-over", "Gate Dashboard"], ["Open Warwick San Roman Completions 2", "/gate/change-over", "Gate Dashboard"], ["Open San Romen completion two on the Map", "/gate/map", "Gate Map"]]) {
+    for (const [question, destination, heading] of [["Open Sand Roman two on the Map", "/gate/map", "Site Map"], ["Open Gate Map", "/gate/map", "Site Map"], ["Open Gate Dashboard", "/site-security", "Site Security"], ["Open San Roman", "/site-security", "Site Security"], ["Open Warwick San Roman Completions 2", "/site-security", "Site Security"], ["Open San Romen completion two on the Map", "/gate/map", "Gate Map"]]) {
       await page.goto("/work-hub/askv");
       await page.getByTestId("assistant-input").fill(question);
       await page.getByTestId("assistant-send").click();

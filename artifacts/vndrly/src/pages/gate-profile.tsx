@@ -39,7 +39,7 @@ function ProfileContents() {
   }
   return <div className="gate-profile-page" data-testid="gate-profile">
     <div className="gate-profile-page-heading flex items-center gap-2.5">
-      <ContentPaneBackLink href="/gate" ariaLabel={c("Back", "Atrás")} />
+      <ContentPaneBackLink href="/site-security" ariaLabel={c("Back", "Atrás")} />
       <User className="h-5 w-5 shrink-0 text-[var(--brand-primary)]" aria-hidden />
       <h1>{c("My Profile", "Mi perfil")}</h1>
     </div>
@@ -59,7 +59,7 @@ function ProfileContents() {
       </ProfileRow>
       <ProfileSubscriptions />
       
-      {(user?.availableMemberships.length ?? 0) > 1 && user?.availableMemberships.map(m => <ProfileRow key={m.id} label={`${m.id === user.activeMembershipId ? "✓ " : ""}${m.orgName}`} disabled={busy || m.id === user.activeMembershipId} onClick={() => void run(async () => { await switchContext(m.id); navigate("/gate"); })} />)}
+      {(user?.availableMemberships.length ?? 0) > 1 && user?.availableMemberships.map(m => <ProfileRow key={m.id} label={`${m.id === user.activeMembershipId ? "✓ " : ""}${m.orgName}`} disabled={busy || m.id === user.activeMembershipId} onClick={() => void run(async () => { await switchContext(m.id); navigate("/site-security"); })} />)}
     </ProfileCard>
     <ProfileCard title={c("Email accounts", "Cuentas de correo")} icon={User}>
       <CommunicationConnections enabledProviders={["outlook", "gmail"]} />

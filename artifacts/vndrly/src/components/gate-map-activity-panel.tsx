@@ -48,7 +48,7 @@ export function GateMapActivityPanel({ gates, selectedGateId, userId, membership
   return <><div className="min-w-0" id="gate-map-activity-native-slot" data-native-mode="metrics" data-status="" data-status-tone={activity.isError ? "error" : "normal"} data-snapshot={snapshot ? JSON.stringify(snapshot) : ""} data-history-base-href={baseHref} data-record-history-hrefs={JSON.stringify(Object.fromEntries(links))} data-show-all-log-link={scoped.length === 1 ? "1" : "0"}>
     {activity.isPending && scoped.length > 0 && <></>}
     {activity.isError && <p role="alert">{es ? "No se pudo cargar la actividad del acceso." : "Gate activity could not be loaded."}</p>}
-    <GateActivityCard siteActivity leading={<GateWatchSummary activityRows onHandoff={() => navigate("/gate?handoff=1")} onCall={onCall} stationId={selected?.id ?? states[0]?.station.id ?? ""} current={states.find(state => state.station.id === selectedGateId) ?? states[0]} />} snapshot={snapshot} historyBaseHref={baseHref} showSubtitle={false}
+    <GateActivityCard siteActivity leading={<GateWatchSummary activityRows onHandoff={() => navigate("/site-security?handoff=1")} onCall={onCall} stationId={selected?.id ?? states[0]?.station.id ?? ""} current={states.find(state => state.station.id === selectedGateId) ?? states[0]} />} snapshot={snapshot} historyBaseHref={baseHref} showSubtitle={false}
       scopeLabel={selected ? `${selected.siteName} · ${es ? "Registros del sitio" : "Site records"}` : es ? "Todos los sitios · Actividad actual" : "All sites · Current activity"}
       recordHistoryHref={id => links.get(id) ?? baseHref} showAllLogLink={scoped.length === 1} />
   </div>

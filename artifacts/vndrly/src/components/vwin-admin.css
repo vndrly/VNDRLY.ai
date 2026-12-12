@@ -17,23 +17,23 @@ html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) :is(h1,h2,h3,h4,p,
 html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) h1 { font-size: 24px; line-height: 1.3; }
 html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) :is(h2,h3,[data-slot="card-title"]) { line-height: 1.35; }
 html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) :is(.text-muted-foreground,.text-gray-500,.text-gray-600) { color: #bdc7d2; }
-html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) :is(.app-card-surface,.hub-home-card,[data-slot="card"],[data-card-layout],.vendor-insight-panel,.vendor-insight-metric,.catalog-service-card,.subscription-list>li) { min-width: 0; max-width: 100%; border: 1px solid var(--brand-primary); border-radius: var(--vwin-card-radius); padding: 16px; color: var(--vwin-text); box-shadow: none; }
+html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) body :is(#root,[role="dialog"],[role="alertdialog"],[role="listbox"],[role="menu"],[data-radix-popper-content-wrapper]) :is(.app-card-surface,.hub-home-card,.gate-handoff-desk,.shift-card,[data-slot="card"],[data-card-layout],.vendor-insight-panel,.vendor-insight-metric,.catalog-service-card,.subscription-list>li) { min-width: 0; max-width: 100%; border: 1px solid var(--vwin-card-border,var(--brand-primary)) !important; border-radius: var(--vwin-card-radius) !important; padding: 16px !important; color: var(--vwin-text); box-shadow: none; background:var(--vwin-card-background) !important; }
 html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) :is([data-slot="card-header"],[data-slot="card-content"]) { min-width: 0; }
 html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) [data-slot="card-header"] { padding: 0 0 12px; }
 html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) [data-slot="card-content"] { padding: 0; }
-html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) :is(:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="file"])),select,[role="combobox"],textarea) {
+html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) body :is(#root,[role="dialog"],[role="alertdialog"],[role="listbox"],[role="menu"],[data-radix-popper-content-wrapper]) :is(:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="file"])),select,[role="combobox"],textarea) {
   min-width: 0; max-width: 100%; min-height: var(--vwin-control-height) !important;
   height: var(--vwin-control-height) !important; padding: 4px 12px !important;
   border: 1px solid var(--brand-primary) !important; border-radius: 16px !important;
   background: var(--vwin-field-background) !important; color: var(--vwin-text) !important;
   font: 14px/20px "Segoe UI",sans-serif !important; box-shadow: none !important;
 }
-html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) textarea:not([hidden]) { height: auto !important; min-height: 80px !important; border-radius: 12px !important; padding: 8px 12px !important; resize: vertical; }
+html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) body :is(#root,[role="dialog"],[role="alertdialog"],[role="listbox"],[role="menu"],[data-radix-popper-content-wrapper]) textarea:not([hidden]) { height: auto !important; min-height: 80px !important; border-radius: 12px !important; padding: 8px 12px !important; resize: vertical; }
 html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) :is(input,textarea)::placeholder { color: #c2c9d1; opacity: 1; }
 html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) :is(input[type="checkbox"],input[type="radio"],[role="checkbox"]) { accent-color: var(--brand-primary); flex-shrink: 0; }
 html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) input[type="file"] { max-width: 100%; color: var(--vwin-text); font: inherit; }
 html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) input[type="file"]::file-selector-button { min-height: 30px; margin-right: 10px; padding: 4px 12px; color: white; background: var(--vwin-field-background); border: 1px solid var(--brand-primary); border-radius: 16px; font: inherit; cursor: pointer; }
-html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) :is([data-vwin-control="action"],.vendor-mini-card-button,.vendor-radius-mini-card,[data-testid^="link-billing-settings-"],.hub-mini-card-button,.hub-task-mini-card,button.gate-history-filter,.current-theme-mini,[data-modal-pill-action]) {
+html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) body :is(#root,[role="dialog"],[role="alertdialog"],[role="listbox"],[role="menu"],[data-radix-popper-content-wrapper]) :is([data-vwin-control="action"],.vendor-mini-card-button,.vendor-radius-mini-card,[data-testid^="link-billing-settings-"],.hub-mini-card-button,.hub-task-mini-card,button.gate-history-filter,.current-theme-mini,[data-modal-pill-action]) {
   display: inline-flex !important; position: relative; align-items: center; justify-content: center; gap: 6px;
   width: auto; max-width: 100%; min-height: var(--vwin-control-height) !important; height: auto !important;
   padding: 4px 12px !important; border: 1px solid var(--brand-primary) !important; border-radius: 16px !important;
@@ -42,7 +42,7 @@ html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) :is([data-vwin-con
 }
 html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) [data-modal-pill-action] [data-pill-background] { display: none !important; }
 html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) [data-modal-pill-action] > span { position: static !important; width: auto !important; height: auto !important; min-width: 0; padding: 0 !important; color: inherit !important; font: inherit !important; white-space: normal; filter: none !important; opacity: 1 !important; visibility: visible !important; }
-html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) :is([data-vwin-control="action"],.vendor-mini-card-button,.hub-mini-card-button,.current-theme-mini,[data-modal-pill-action]):hover:not(:disabled) { background: color-mix(in srgb,var(--brand-primary) 18%,var(--vwin-field-background)) !important; }
+html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) body :is(#root,[role="dialog"],[role="alertdialog"],[role="listbox"],[role="menu"],[data-radix-popper-content-wrapper]) :is([data-vwin-control="action"],.vendor-mini-card-button,.hub-mini-card-button,.current-theme-mini,[data-modal-pill-action]):hover:not(:disabled) { background: color-mix(in srgb,var(--brand-primary) 18%,var(--vwin-field-background)) !important; }
 html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) :is([data-vwin-control="icon"],.gate-map-refresh) {
   display: inline-flex !important; align-items: center; justify-content: center; flex: none;
   width: 30px !important; min-width: 30px; height: 30px !important; min-height: 30px !important; padding: 5px !important;
@@ -150,7 +150,7 @@ html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) select::picker-ico
 html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) select:hover::picker-icon { color: var(--brand-primary); }
 html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) [data-vwin-control="icon"] > svg { color: inherit !important; }
 html:is([data-vwin-admin="true"],[data-vwin-embedded="true"])[data-vwin-embedded="true"] body #root [data-vwin-control="icon"] { border: 0 !important; background: transparent !important; box-shadow: none !important; backdrop-filter: none !important; }
-html:is([data-vwin-admin="true"],[data-vwin-embedded="true"])[data-vwin-embedded="true"] :is(.app-card-surface,.hub-home-card,[data-slot="card"],[data-card-layout],.hub-branded-card,.hub-branded-subcard,.catalog-service-card,.subscription-list>li) { background: var(--vwin-card-background) !important; }
+html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) body :is(#root,[role="dialog"],[role="alertdialog"],[role="listbox"],[role="menu"],[data-radix-popper-content-wrapper])[data-vwin-embedded="true"] :is(.app-card-surface,.hub-home-card,.gate-handoff-desk,.shift-card,[data-slot="card"],[data-card-layout],.hub-branded-card,.hub-branded-subcard,.catalog-service-card,.subscription-list>li) { background: var(--vwin-card-background) !important; }
 html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) :is(.ticket-history-search,.relative:has(>svg)):has(>input) > input { padding-inline-start: 36px !important; }
 html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) .hub-task-mini-card { display: inline-flex; align-items: center; justify-content: center; min-height: 30px !important; padding: 4px 12px !important; border: 1px solid var(--brand-primary); border-radius: 16px; background: var(--vwin-field-background); color: white; font: 14px/20px "Segoe UI",sans-serif; }
 html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) .subscription-editor textarea { min-height: 80px !important; height: auto !important; }
@@ -158,7 +158,7 @@ html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) label.partner-appr
 html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) label.partner-approvals-search > svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; pointer-events: none; }
 html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) label.partner-approvals-search > input { width: 100%; padding-inline-start: 36px !important; }
 html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) .vendor-radius-mini-card strong { font: inherit; }
-html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) :is([data-vwin-control="action"],.vendor-mini-card-button,.hub-task-mini-card,[data-modal-pill-action]) > svg { width: 16px; height: 16px; }
+html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) body :is(#root,[role="dialog"],[role="alertdialog"],[role="listbox"],[role="menu"],[data-radix-popper-content-wrapper]) :is([data-vwin-control="action"],.vendor-mini-card-button,.hub-task-mini-card,[data-modal-pill-action]) > svg { width: 16px; height: 16px; }
 html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) .relative { position: relative; }
 html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) .absolute { position: absolute; }
 html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) .mr-auto { margin-right: auto; }
@@ -188,7 +188,7 @@ html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) .ticket-comments .
 /* Reuse the established Windows component treatment in the consolidated page. */
 html:is([data-vwin-admin="true"],[data-vwin-embedded="true"])[data-vwin-embedded="true"] main:has(.gate-portal-workspace),
 html:is([data-vwin-admin="true"],[data-vwin-embedded="true"])[data-vwin-embedded="true"] .gate-portal-workspace { background: transparent !important; }
-html:is([data-vwin-admin="true"],[data-vwin-embedded="true"])[data-vwin-embedded="true"] .gate-portal-workspace :is(.hub-home-card,.gate-handoff-desk,.gate-panel-disclosure,.shift-card) {
+html:is([data-vwin-admin="true"],[data-vwin-embedded="true"])[data-vwin-embedded="true"] .gate-portal-workspace :is(.hub-home-card,.gate-handoff-desk,.shift-card) {
   background: var(--vwin-card-background) !important;
   backdrop-filter: none;
 }

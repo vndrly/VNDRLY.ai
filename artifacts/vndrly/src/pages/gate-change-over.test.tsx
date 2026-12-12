@@ -271,7 +271,7 @@ it("opens an exact historical note independently of the date filter and marks on
     expect(api).toHaveBeenCalledWith("/gate/notes?handoffId=old-note");
     expect(screen.queryByLabelText("changeOver.range")).toBeNull();
     expect(screen.getByRole("link", { name: "changeOver.allShiftNotes" }).getAttribute("href")).toBe("/gate/shift-notes?siteId=1&stationId=gate");
-    expect(document.getElementById("gate-shift-notes-page-header-native-slot")?.dataset.fallbackHref).toBe("/gate?siteId=1&stationId=gate");
+    expect(document.getElementById("gate-shift-notes-page-header-native-slot")?.dataset.fallbackHref).toBe("/site-security?siteId=1&stationId=gate");
     expect(document.getElementById("gate-all-shift-notes-native-slot")?.getAttribute("href")).toBe("/gate/shift-notes?siteId=1&stationId=gate");
     expect(screen.queryByText("changeOver.older")).toBeNull();
     expect(api.mock.calls.some(([path]) => path.endsWith("/viewed"))).toBe(false);

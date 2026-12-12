@@ -25,7 +25,7 @@ test("Site Activity opens an exact current-shift History query", async ({ page }
     const stationId = (await pool.query("INSERT INTO gate_stations(site_id,name) VALUES($1,$2) RETURNING id", [site.id, `Operations gate ${stamp}`])).rows[0].id;
 
     await loginAsVendor(page, operator);
-    await page.goto(`/gate?siteId=${site.id}&stationId=${stationId}`, { waitUntil: "domcontentloaded" });
+    await page.goto(`/site-security?siteId=${site.id}&stationId=${stationId}`, { waitUntil: "domcontentloaded" });
     await page.getByRole("button", { name: "Assume Watch", exact: true }).last().click();
     await page.getByRole("button", { name: "ASSUME", exact: true }).click();
     await page.goto(`/gate/map?siteId=${site.id}&stationId=${stationId}`);

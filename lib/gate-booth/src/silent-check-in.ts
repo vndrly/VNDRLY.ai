@@ -21,7 +21,7 @@ function commandPrefix(text: string): RegExpExecArray | null {
   return rest;
 }
 const commandKind = (prefix: RegExpExecArray | null) => prefix ? (prefix[1]?.toLowerCase() === "out" ? "out" : "in") : undefined;
-export const isGateVoicePage = (path?: string) => /^\/(?:mobile\/)?gate\/?(?:[?#]|$)/.test(path ?? "");
+export const isGateVoicePage = (path?: string) => /^\/(?:(?:mobile\/)?gate|site-security)\/?(?:[?#]|$)/.test(path ?? "");
 /** The draft of an operator's own watch form, which stands in for the Gate page's form on every other page. */
 export const isWatchGateDraft = (draft: unknown) => Boolean(draft && typeof draft === "object" && (draft as GateVoiceDraft).watchForm === true);
 /** V collects a check-in on the Gate page, or on any page while the operator's watch form is in place. */

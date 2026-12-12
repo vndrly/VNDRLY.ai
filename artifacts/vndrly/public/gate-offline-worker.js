@@ -1,11 +1,11 @@
 /* The Gate and sign-in pages with no connection: the public application shell only.
  * API responses, credentials, records and private images never enter this cache.
- * Registered for /gate and /login, never the whole site. */
-const CACHE = "vndrly-gate-public-shell-v1";
-const SHELL = "/gate";
+ * Registered for /site-security, legacy /gate and /login, never the whole site. */
+const CACHE = "vndrly-gate-public-shell-v2";
+const SHELL = "/site-security";
 const STATIC = /\.(?:js|css|woff2?|ttf|png|webp|jpe?g|svg|ico)$/i;
 const mine = (url) => url.origin === self.location.origin;
-const page = (url) => mine(url) && /^\/(?:gate|login)(?:\/|$)/.test(url.pathname);
+const page = (url) => mine(url) && /^\/(?:site-security|gate|login)(?:\/|$)/.test(url.pathname);
 const asset = (url) => mine(url) && url.pathname.startsWith("/assets/") && !url.pathname.includes("%") && STATIC.test(url.pathname);
 const publicFile = (url) => mine(url) && !url.pathname.startsWith("/api/") && !url.pathname.includes("%") && STATIC.test(url.pathname);
 // These are this site's own public files: a Vary header (Origin on script and style loads) must not hide the kept copy.

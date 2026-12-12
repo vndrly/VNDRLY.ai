@@ -162,7 +162,7 @@ internal sealed partial class WorkHubDesk
         officeWorkspaceShortcut = Find<Button>("OfficeWorkspaceShortcut");
         headerCalendarShortcut = Find<Button>("HeaderCalendarShortcut");
         gateWorkspaceShortcut = Find<Button>("GateWorkspaceShortcut");
-        Bind("GateWorkspaceShortcut", () => OpenWebWorkspace("/gate", "Gate"));
+        Bind("GateWorkspaceShortcut", () => OpenWebWorkspace("/site-security", "Gate"));
         gateWorkHubShortcut = Find<Button>("GateWorkHubShortcut");
         Bind("GateWorkHubShortcut", () => OpenWebWorkspace("/work-hub", "Work Hub"));
         Bind("HeaderCalendarShortcut", () => LoadCalendar(displayedRange));

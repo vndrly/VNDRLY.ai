@@ -40,7 +40,7 @@ export function clearAskVClientDrafts() { safetyDraft = null; }
 
 /** Gate Map acknowledgement requires its rendered page, not just pushState. */
 export async function applyAskVClientIntentVerified(intent: AskVClientIntent): Promise<{ok:boolean;message:string;verified?:boolean;completedAction?:"visitor_checked_in";verification?:"canonical_readback"}> {
-  if (intent.name === "focus_control" && intent.arguments?.controlId === "save-check-in" && window.location.pathname === "/gate") {
+  if (intent.name === "focus_control" && intent.arguments?.controlId === "save-check-in" && ["/gate","/site-security"].includes(window.location.pathname)) {
     const value=intent.arguments.value;
     const review=gateCheckInReview(readGateVoiceDraft());
     if(checkInSaving || !review?.savable)return {ok:false,message:"Open the current Gate check-in form and choose its gate before saving."};
@@ -58,7 +58,7 @@ export async function applyAskVClientIntentVerified(intent: AskVClientIntent): P
     const startingVersion=sessionVersion();
     const initialScope=readGateVoiceDraft()?.actorScope;
     const current=()=>sessionVersion()===startingVersion && (initialScope===undefined || readGateVoiceDraft()?.actorScope===initialScope);
-    const mounted=()=>window.location.pathname==="/gate" && !!readGateVoiceDraft();
+    const mounted=()=>["/gate","/site-security"].includes(window.location.pathname) && !!readGateVoiceDraft();
     if(!mounted())await new Promise<void>(resolve=>{
       const unsubscribe=subscribeGateVoiceDraft(()=>{if(mounted())finish();});
       const finish=()=>{unsubscribe();clearTimeout(timer);resolve();};

@@ -538,15 +538,15 @@ function GateChangeOverContent({ history, selectionKey, stationPanel }: { histor
   </section>;
   return (
     <div className={history ? `${FIELD_OPS_PAGE_CLASS} space-y-5` : "gate-dashboard w-full space-y-3"} data-guidance-scope={pageHelp.scopeId}>
-      <div id={history ? linkedNote ? "gate-shift-notes-page-header-native-slot" : undefined : "gate-dashboard-header-native-slot"} data-fallback-href={history && linkedNote ? `/gate?${new URLSearchParams({ siteId, stationId })}` : undefined} data-title={!history ? new URLSearchParams(window.location.search).get("gateDashboardEmbed") === "1" ? t("changeOver.gateDashboardTitle", { defaultValue: "Gate Dashboard" }) : t("changeOver.gateDashboardTitle", { defaultValue: "Gate Dashboard" }) : undefined} className={history ? "gate-page-heading flex items-center gap-3" : "gate-page-heading flex flex-wrap items-center gap-x-3 gap-y-1"}>
+      <div id={history ? linkedNote ? "gate-shift-notes-page-header-native-slot" : undefined : "gate-dashboard-header-native-slot"} data-fallback-href={history && linkedNote ? `/site-security?${new URLSearchParams({ siteId, stationId })}` : undefined} data-title={!history ? new URLSearchParams(window.location.search).get("gateDashboardEmbed") === "1" ? t("changeOver.gateDashboardTitle", { defaultValue: "Site Security" }) : t("changeOver.gateDashboardTitle", { defaultValue: "Site Security" }) : undefined} className={history ? "gate-page-heading flex items-center gap-3" : "gate-page-heading flex flex-wrap items-center gap-x-3 gap-y-1"}>
         {history
-          ? <ContentPaneBackLink href="/gate" ariaLabel={t("common.back")} testId="button-back" vectorArrow />
+          ? <ContentPaneBackLink href="/site-security" ariaLabel={t("common.back")} testId="button-back" vectorArrow />
           : <ContentPaneBackLink href="/work-hub" ariaLabel={t("common.back")} testId="button-back" className="h-11" vectorArrow />}
         {history && <ClipboardList aria-hidden="true" data-testid="shift-notes-header-icon" className="h-5 w-5 shrink-0 text-[var(--brand-primary)]" />}
         {!history && <LayoutDashboard aria-hidden="true" data-testid="gate-dashboard-header-icon" className="h-5 w-5 shrink-0 text-[var(--brand-primary)]" />}
         <div className={history ? "gate-page-heading-copy" : "min-w-0 flex-1"}>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            {!history && new URLSearchParams(window.location.search).get("gateDashboardEmbed") === "1" ? t("changeOver.gateDashboardTitle", { defaultValue: "Gate Dashboard" }) : t(history ? "changeOver.shiftNotes" : "changeOver.gateDashboardTitle", { defaultValue: history ? "Shift Notes" : "Gate Dashboard" })}
+            {!history && new URLSearchParams(window.location.search).get("gateDashboardEmbed") === "1" ? t("changeOver.gateDashboardTitle", { defaultValue: "Site Security" }) : t(history ? "changeOver.shiftNotes" : "changeOver.gateDashboardTitle", { defaultValue: history ? "Shift Notes" : "Site Security" })}
           </h1>
           {history && <p className="mt-1 text-sm text-muted-foreground">{t(linkedNote ? "changeOver.selectedNoteIntro" : "changeOver.historyIntro")}</p>}
         </div>

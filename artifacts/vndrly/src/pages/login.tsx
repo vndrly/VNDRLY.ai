@@ -336,11 +336,11 @@ export default function Login({ allowAccountSwitch = false }: { allowAccountSwit
             })()}
             <div className="login-company-title">
               <h1 className={cn("text-2xl font-bold tracking-tight leading-none", "text-white")}>{branded && brand.name ? brand.name : "VNDRLY"}</h1>
-              <p className={cn("text-sm font-semibold leading-tight mt-1", "text-gray-200")}>{location.startsWith("/gate") ? t("login.gateTitle") : t("login.title")}</p>
+              <p className={cn("text-sm font-semibold leading-tight mt-1", "text-gray-200")}>{(location.startsWith("/gate") || location === "/site-security") ? t("login.gateTitle") : t("login.title")}</p>
             </div>
           </div>
           <div className="mb-8">
-            <p className={cn("text-xs", "text-gray-300")}>{location.startsWith("/gate") ? t("login.gateSubtitle") : t("login.subtitle")}</p>
+            <p className={cn("text-xs", "text-gray-300")}>{(location.startsWith("/gate") || location === "/site-security") ? t("login.gateSubtitle") : t("login.subtitle")}</p>
           </div>
 
           <div
@@ -387,7 +387,7 @@ export default function Login({ allowAccountSwitch = false }: { allowAccountSwit
               </div>
               <div className="pt-2">
                 <button type="submit" className="sr-only" tabIndex={-1} disabled={!formReady || isSubmitting}>
-                  {location.startsWith("/gate") ? t("login.gateSignIn") : t("login.signIn")}
+                  {(location.startsWith("/gate") || location === "/site-security") ? t("login.gateSignIn") : t("login.signIn")}
                 </button>
                 <SidebarButton
                   isActive={false}
@@ -401,7 +401,7 @@ export default function Login({ allowAccountSwitch = false }: { allowAccountSwit
                   }}
                 >
                   <LogIn className="w-4 h-4" />
-                  {isSubmitting ? t("login.signingIn") : location.startsWith("/gate") ? t("login.gateSignIn") : t("login.signIn")}
+                  {isSubmitting ? t("login.signingIn") : (location.startsWith("/gate") || location === "/site-security") ? t("login.gateSignIn") : t("login.signIn")}
                 </SidebarButton>
               </div>
             </form>

@@ -34,14 +34,14 @@ describe("AskV client tools", () => {
       .toMatchObject({ ok: true, intent: { arguments: { screen: "gate-map", path: "/gate/map", mobilePath: "/gate-map" } } });
   });
   it("keeps Gate Dashboard separate from the Gate visitor entry form", () => {
-    for (const [screen, path] of [["gate", "/gate"], ["gate-dashboard", "/gate"]]) {
+    for (const [screen, path] of [["gate", "/site-security"], ["gate-dashboard", "/site-security"]]) {
       expect(JSON.parse(runClientTool("open_screen", { screen }, { userId: 10, role: "vendor" })))
         .toMatchObject({ ok: true, intent: { arguments: { screen, path } } });
     }
   });
   it("preserves resolved Gate IDs in both web and native navigation", () => {
     const stationId = "e00cb909-a716-4a65-9375-dd84f337bf6b";
-    for (const [screen, path, mobilePath] of [["gate-dashboard", "/gate", "/(tabs)/site-security"], ["gate-map", "/gate/map", "/gate-map"]]) {
+    for (const [screen, path, mobilePath] of [["gate-dashboard", "/site-security", "/(tabs)/site-security"], ["gate-map", "/gate/map", "/gate-map"]]) {
       expect(JSON.parse(runClientTool("open_screen", { screen, siteId: 411, stationId }, { userId: 10, role: "vendor" }))).toMatchObject({ ok: true, intent: { arguments: { path: `${path}?siteId=411&stationId=${stationId}`, mobilePath: `${mobilePath}?siteId=411&stationId=${stationId}` } } });
     }
   });

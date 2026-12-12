@@ -114,7 +114,7 @@ export default function GateShiftNotesList({ renderSnapshot, embedded = false, s
     showGateStatus={!embeddedIosGatePage} formatOptionLabel={embeddedIosGatePage ? undefined : gateDashboardSelectorLabel}
     gpsStatus={gpsStatus} onChange={(_siteId, gateId) => setSelectedGateId(gateId)} />;
   return <div className={embedded ? "space-y-3" : `${FIELD_OPS_PAGE_CLASS} space-y-5`}>
-    {!embedded && <div id="gate-shift-notes-page-header-native-slot" className="gate-page-heading flex items-center gap-3"><ContentPaneBackLink href={selectedGate ? `/gate?${new URLSearchParams({ siteId: String(selectedGate.siteId), stationId: selectedGate.id })}` : "/gate"} ariaLabel={es ? "Panel" : "Dashboard"} vectorArrow /><ClipboardList aria-hidden="true" className="h-5 w-5 shrink-0 text-[var(--brand-primary)]" /><h1 className="text-2xl font-bold tracking-tight">{es ? "Notas de turno" : "Shift Notes"}</h1></div>}
+    {!embedded && <div id="gate-shift-notes-page-header-native-slot" className="gate-page-heading flex items-center gap-3"><ContentPaneBackLink href={selectedGate ? `/site-security?${new URLSearchParams({ siteId: String(selectedGate.siteId), stationId: selectedGate.id })}` : "/site-security"} ariaLabel={es ? "Panel" : "Dashboard"} vectorArrow /><ClipboardList aria-hidden="true" className="h-5 w-5 shrink-0 text-[var(--brand-primary)]" /><h1 className="text-2xl font-bold tracking-tight">{es ? "Notas de turno" : "Shift Notes"}</h1></div>}
     {!embedded && !embeddedIosGatePage && <section aria-label={es ? "Sitio | Acceso" : "Site | Gate"} className="shift-card shift-card--selector-only">
       <div className="shift-card-center">{gateSelector}</div>
       <div className="shift-card-feedback" />
