@@ -8,7 +8,7 @@ it("registers operational Gate lessons on demand with exact site/station/calenda
   expect(gateHelperDefinition("gate-shift-scheduling")?.access).toBe("office");
   expect(gateHelperDefinition("gate-inner-arrival")?.access).toBe("gate");
   expect(gateHelperDefinition("gate-staffing-recovery")?.create(context)?.action?.href).toBe("/work-hub/calendar?siteId=21&stationId=west&shiftId=night&date=2026-11-09");
-  expect(gateHelperDefinition("gate-return-to-inner")?.create(context)?.action?.href).toBe("/gate?siteId=21&stationId=west&vehicleId=42");
+  expect(gateHelperDefinition("gate-return-to-inner")?.create(context)?.action?.href).toBe("/site-security?siteId=21&stationId=west&vehicleId=42");
   expect(findGateHelperForQuestion("help me confirm an inner arrival")?.key).toBe("gate-inner-arrival");
   expect(findGateHelperForQuestion("show the gate map and log")?.key).toBe("gate-map-and-log");
 });

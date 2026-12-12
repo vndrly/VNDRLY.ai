@@ -5430,12 +5430,10 @@
     "purposeFilter": "Motivo de la visita"
   },
   "gateNav": {
-    "dashboard": "Seguridad del sitio",
     "profile": "Perfil",
     "map": "Mapa del sitio",
     "voice": "Entrada por voz",
     "gate": "Seguridad del sitio",
-    "history": "Registro del sitio",
     "gateMode": "Seguridad del sitio",
     "returnToAdmin": "Volver a Administración",
     "goToWorkHub": "Centro de trabajo",

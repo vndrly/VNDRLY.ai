@@ -5430,12 +5430,10 @@
     "purposeFilter": "Visit purpose"
   },
   "gateNav": {
-    "dashboard": "Site Security",
     "profile": "Profile",
     "map": "Site Map",
     "voice": "Voice entry",
     "gate": "Site Security",
-    "history": "Site Log",
     "gateMode": "Site Security",
     "returnToAdmin": "Return to Admin",
     "goToWorkHub": "Work Hub",
