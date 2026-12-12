@@ -329,7 +329,7 @@ function GateProfileContents() {
                 onPress={() =>
                   void run(async () => {
                     await switchContext(m.id);
-                    router.replace("/change-over");
+                    router.replace("/site-security");
                   })
                 }
               />
