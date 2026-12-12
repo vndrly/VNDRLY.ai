@@ -100,7 +100,7 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
 });
-it("switches company using server context and returns to the Gate dashboard", async () => {
+it("switches company using server context and returns to Site Security", async () => {
   render(<Profile />);
   expect(
     (
@@ -112,7 +112,7 @@ it("switches company using server context and returns to the Gate dashboard", as
   fireEvent.click(screen.getByRole("button", { name: "Second company" }));
   await waitFor(() => expect(mock.switchContext).toHaveBeenCalledWith(2));
   await waitFor(() =>
-    expect(mock.replace).toHaveBeenCalledWith("/change-over"),
+    expect(mock.replace).toHaveBeenCalledWith("/site-security"),
   );
 });
 it("surfaces failed company changes without navigating", async () => {
