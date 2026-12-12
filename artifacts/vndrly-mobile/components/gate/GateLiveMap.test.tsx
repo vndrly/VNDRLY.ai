@@ -371,6 +371,17 @@ it("flies to a person chosen in Staff locations and cannot show a person with no
   expect(screen.getByRole("button", { name: "Show location for Cy Off" }).getAttribute("aria-disabled")).toBe("true");
 });
 
+it("keeps explicit staff focus when gate positions arrive later", async () => {
+  m.data.gates = [];
+  await mounted();
+  fireEvent.click(screen.getByRole("button", { name: "Show location for Ana Live" }));
+  expect(m.map.center).toEqual([-97.5, 35.5]);
+  m.data = coverage();
+  act(() => m.map.onUserLocation([-97.45, 35.45]));
+  expect(m.map.center).toEqual([-97.5, 35.5]);
+  expect(m.map.selectedPointId).toBe("staff:1");
+});
+
 it("centers on me only when asked and fits everyone including me", async () => {
   await mounted();
   act(() => m.map.onUserLocation([-97.45, 35.45]));

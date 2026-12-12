@@ -240,7 +240,8 @@ export default function GateLiveMap({ embedded = false }: { embedded?: boolean }
   useEffect(() => {
     if (params.staffUserId || params.stationId || params.equipmentId || !saved || !gates.some(gate=>typeof gate.latitude==="number"&&typeof gate.longitude==="number"||typeof gate.siteLatitude==="number"&&typeof gate.siteLongitude==="number") || framedData.current) return;
     framedData.current = true;
-    setCommand(current => ({key:current.key+1}));
+    // Late coverage must not replace a camera command the worker already chose.
+    setCommand(current => current.key === 0 ? { key: 1 } : current);
   }, [saved, points.length,gates,params.staffUserId,params.stationId,params.equipmentId]);
 
   // With nothing else to show and no remembered view, the first fix frames the worker instead of an empty country.
