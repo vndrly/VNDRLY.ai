@@ -1,4 +1,5 @@
 const path = require("node:path");
+const fs = require("node:fs");
 const { createRequire } = require("node:module");
 const { getDefaultConfig } = require("expo/metro-config");
 
@@ -20,6 +21,9 @@ const singletonRoots = {
 const config = getDefaultConfig(__dirname);
 config.watchFolders = [
   ...(config.watchFolders ?? []),
+  // A linked pnpm store can live outside an isolated checkout. Metro must watch
+  // its real location to resolve third-party imports through those links.
+  fs.realpathSync(path.resolve(__dirname, "../../node_modules/.pnpm")),
   path.resolve(__dirname, "../vwin-admin-native"),
   path.resolve(__dirname, "../../lib/platform-eula"),
   path.resolve(__dirname, "../vndrly/src/lib"),
