@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "VNDRLY Gate",
+    "name": "VNDRLY Site Security",
     "slug": "vndrly-mobile",
     "version": "1.0.7",
     "orientation": "default",
@@ -26,14 +26,14 @@
       "bundleIdentifier": "com.vndrly.field",
       "infoPlist": {
         "NSCameraUsageDescription": "VNDRLY uses the camera to capture gate entry and exit evidence, scan plates, and add profile or credential photos.",
-        "NSPhotoLibraryUsageDescription": "VNDRLY uses selected photos for Gate evidence, profiles, credentials, and company documents.",
+        "NSPhotoLibraryUsageDescription": "VNDRLY uses selected photos for gate evidence, profiles, credentials, and company documents.",
         "NSLocationWhenInUseUsageDescription": "VNDRLY uses your location to verify your gate and, with your sharing consent, show your company where you are during your workday.",
-        "NSLocationAlwaysAndWhenInUseUsageDescription": "With your sharing consent, VNDRLY shares this work phone’s location with your company during active workdays and Gate duty, including in the background.",
-        "NSLocationAlwaysUsageDescription": "With your sharing consent, VNDRLY shares this work phone’s location with your company during active workdays and Gate duty, including in the background.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "With your sharing consent, VNDRLY shares this work phone’s location with your company during active workdays and Site Security duty, including in the background.",
+        "NSLocationAlwaysUsageDescription": "With your sharing consent, VNDRLY shares this work phone’s location with your company during active workdays and Site Security duty, including in the background.",
         "UIBackgroundModes": ["audio", "location", "fetch", "remote-notification"],
         "NSFaceIDUsageDescription": "VNDRLY uses Face ID to sign you in quickly and securely.",
         "NSSpeechRecognitionUsageDescription": "VNDRLY transcribes recordings you choose on this device into drafts for your review. Unavailable local recognition has a manual fallback.",
-        "NSMicrophoneUsageDescription": "VNDRLY uses the microphone for Gate voice commands, AskV, team calls, and voice messages.",
+        "NSMicrophoneUsageDescription": "VNDRLY uses the microphone for Site Security voice commands, AskV, team calls, and voice messages.",
         "ITSAppUsesNonExemptEncryption": false
       }
     },
@@ -83,8 +83,8 @@
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "With your sharing consent, VNDRLY shares this work phone's location with your company during active shifts, Gate duty, field tickets and Fleet runs, including in the background.",
-          "locationWhenInUsePermission": "VNDRLY uses your location for work check-in and check-out and, with your sharing consent, during active shifts, Gate duty, field tickets and Fleet runs.",
+          "locationAlwaysAndWhenInUsePermission": "With your sharing consent, VNDRLY shares this work phone's location with your company during active shifts, Site Security duty, field tickets and Fleet runs, including in the background.",
+          "locationWhenInUsePermission": "VNDRLY uses your location for work check-in and check-out and, with your sharing consent, during active shifts, Site Security duty, field tickets and Fleet runs.",
           "isIosBackgroundLocationEnabled": true,
           "isAndroidBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": true
