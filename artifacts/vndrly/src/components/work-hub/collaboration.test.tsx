@@ -1541,14 +1541,13 @@ describe("Work Hub conversations", () => {
   });});
 
 describe("Work Hub home chrome", () => {
-  it("keeps the main panels and removes the two bottom information cards", async () => {
+  it("matches the iPhone dashboard panel order without the retired Today section", async () => {
     mocks.request.mockImplementation(async (path: string) => path.startsWith("/home") ? { announcements: [], tasks: [], shifts: [], meetings: [] } : []);
     render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ActivityWorkspace /></QueryClientProvider>);
-    expect(screen.getByRole("heading", { name: "Work Hub" })).toBeTruthy();
-    const today = screen.getByRole("region", { name: "Today" });
+    expect(screen.getByRole("heading", { name: "Workhub Dashboard" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Today" })).toBeNull();
     const communications = screen.getByRole("region", { name: "Communications" });
     const extras = screen.getByRole("region", { name: "Tasks" });
-    expect(today.compareDocumentPosition(communications) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(communications.compareDocumentPosition(extras) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Work Hub snapshot" })).toBeNull();
     expect(screen.queryByRole("region", { name: "Needs Attention" })).toBeNull();
