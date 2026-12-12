@@ -582,7 +582,8 @@ describe("GatekeeperPage plate state", () => {
     expect(screen.getByTestId("gate-new-entry-card").contains(reset)).toBe(true);
     expect(screen.getByTestId("gate-new-entry-card").contains(checkIn)).toBe(true);
     expect(reset.getAttribute("aria-label")).toBe("Reset form");
-    expect(reset.nextElementSibling?.getAttribute("aria-label")).toBe("Full screen");
+    expect(reset.parentElement?.querySelector('[aria-label="Full screen"]')).toBeTruthy();
+    expect(reset.parentElement?.querySelector('[aria-label="Open site log"]')).toBeTruthy();
     fireEvent.change(screen.getByTestId("input-gate-first-name"), { target: { value: "Tara" } });
     fireEvent.change(screen.getByTestId("input-gate-last-name"), { target: { value: "Vega" } });
     fireEvent.change(screen.getByTestId("input-gate-company"), { target: { value: "Demo Hauling" } });
@@ -1247,9 +1248,9 @@ describe("GatekeeperPage plate state", () => {
 });
 
 describe("GatekeeperPage compact branded workspace", () => {
-  it("shows the standard back control and a shadow-free branded Gate icon", () => {
+  it("shows Work Hub back navigation and the branded Site Security icon", () => {
     renderPage();
-    expect(screen.getByTestId("button-back").getAttribute("href")).toBe("/gate/change-over");
+    expect(screen.getByTestId("button-back").getAttribute("href")).toBe("/work-hub");
     const icon = screen.getByTestId("gate-header-icon");
     expect(icon.getAttribute("class")).toContain("text-[var(--brand-primary)]");
     expect(icon.getAttribute("class")).not.toContain("card-icon-drop-shadow");

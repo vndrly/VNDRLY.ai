@@ -53,6 +53,6 @@ it("keeps the same scheduled shift and date when an already held watch opens its
   const action = await screen.findByRole("button", { name: "Handover Watch" });
   await waitFor(() => expect((action as HTMLButtonElement).disabled).toBe(false));
   fireEvent.click(action);
-  expect(state.navigate).toHaveBeenCalledWith("/gate/change-over?siteId=21&stationId=west&shiftId=night-1&date=2026-11-09");
+  expect(state.navigate).toHaveBeenCalledWith("/gate?handoff=1&siteId=21&stationId=west&shiftId=night-1&date=2026-11-09");
   expect(state.request.mock.calls.filter(([, body]) => body)).toHaveLength(0);
 });

@@ -5,6 +5,8 @@ import App from "./App";
 import "./index.css";
 import "./components/branded-modal.css";
 import "./components/admin-portal.css";
+// Every V/Win document inherits the same theme, including direct/deep links.
+import "./components/vwin-admin.css";
 import "./lib/i18n";
 import { installInAppNavigationTracking } from "./lib/in-app-navigation";
 

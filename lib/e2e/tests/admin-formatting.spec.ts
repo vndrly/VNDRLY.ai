@@ -9,7 +9,7 @@ const routes = [
   ["/", /Dashboard/], ["/partners", /^Partners$/], ["/vendors", /^Vendors$/],
   ["/field-employees", /^Employees$/], ["/groups", /^Employees$/],
   ["/mapping", /^Mapping$/], ["/tickets", /Ticket Tracking/], ["/flagged", /Ticket Tracking/],
-  ["/site-map", /Site Map/], ["/gate-log", /Gate Log/], ["/visitors", /Gate Log/],
+  ["/site-map", /Site Map/], ["/gate-log", /Site Log/], ["/visitors", /Site Log/],
   ["/reports", /Financial Reports/], ["/payroll", /^Payroll$/],
   ["/catalog", /Platform catalog/], ["/catalog-health", /Catalog health/],
   ["/admin/vndrly", /VNDRLY Settings/], ["/admin/rate-limits", /Rate-limit budgets/],

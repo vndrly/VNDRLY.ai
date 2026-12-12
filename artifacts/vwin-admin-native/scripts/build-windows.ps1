@@ -28,7 +28,7 @@ try {
   if($LASTEXITCODE -ne 0){throw 'Installed React Native CLI could not be resolved.'}
   $cliEntry=Join-Path (Split-Path $cliPackage -Parent) 'build/bin.js'
   if(-not (Test-Path -LiteralPath $cliEntry)){throw 'Installed React Native CLI entry point is missing.'}
-  & $msbuild windows/VWinAdmin.sln /restore /m:2 "/p:Configuration=$Configuration" /p:Platform=x64 /p:Bundle=true /p:AppxPackage=false /p:WindowsPackageType=None /p:WindowsAppSDKSelfContained=true "/p:WindowsTargetPlatformVersion=$windowsSdkVersion" "/p:BundleCommandWorkingDir=$appRoot" "/p:BundleCliCommand=node %22$cliEntry%22 bundle"
+  & $msbuild windows/VWinAdmin.sln /restore /m:2 "/p:Configuration=$Configuration" /p:Platform=x64 /p:Bundle=true /p:AppxPackage=false /p:WindowsPackageType=None /p:WindowsAppSDKSelfContained=true "/p:WindowsTargetPlatformVersion=$windowsSdkVersion" "/p:BundleCommandWorkingDir=$appRoot" "/p:BundleCliCommand=node %22$cliEntry%22 bundle" "/p:AutolinkCommandWorkingDir=$appRoot" "/p:AutolinkCommand=node %22$cliEntry%22 autolink-windows"
   if($LASTEXITCODE -ne 0){throw 'React Native Windows Admin build failed.'}
   if(-not $OutputDirectory){$OutputDirectory=Join-Path $appRoot 'dist'}
   $built=Get-ChildItem windows -Filter VWinAdminNative.dll -Recurse -File | Where-Object {$_.FullName -notmatch '\\obj\\'} | Sort-Object LastWriteTime -Descending | Select-Object -First 1

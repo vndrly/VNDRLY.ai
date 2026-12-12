@@ -40,3 +40,9 @@ and note records, assignment commands, existing uncertain-watch recovery,
 check-in/out behavior, map behavior and dashboard task creation. Full ordered
 pre-ship checks and save-stubbed browser smoke are recorded separately. Physical
 iPhone and employer-device visual acceptance are not claimed by source tests.
+
+V/Win uses the existing Windows CSS for its embedded Site Security and Work Hub documents, including shared cards, fields, actions and flyouts. Host document flags are scoped to the V/Win WebView; normal browser and iOS styling remains platform-specific.
+
+Consistency rule: the existing Windows stylesheet loads once from the application entry point and applies to every host-marked V/Win document, including deep links and client-side route changes. Pages no longer opt into Windows styling via a route allowlist. Old installed hosts carrying only the existing embedded flag receive the same stylesheet.
+
+John selected the Daily market bulletin as the final V/Win card reference: exact WindowControlsBackground/CompanyBrandBrush, 1px border, 12px corner radius, 16px padding, 18px semibold card heading and compact 30px controls. Native Admin and hosted shared cards use this same treatment; the host supplies its actual brushes rather than a separately invented gradient.

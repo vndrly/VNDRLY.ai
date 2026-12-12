@@ -145,21 +145,21 @@ internal sealed partial class WorkHubDesk
                     if (args.PermissionKind == CoreWebView2PermissionKind.Microphone)
                         args.State = CoreWebView2PermissionState.Deny;
                 };
+                // Reuse the exact same host brushes supplied to native Admin cards.
+                var webTheme = new JavaScriptSerializer().Serialize(new { card = AdminThemeColor("WindowControlsBackground"), border = AdminThemeColor("CompanyBrandBrush") });
                 var workspaceScript = @"addEventListener('DOMContentLoaded',()=>{if(location.origin!=='https://vndrly.ai')return;
                       document.documentElement.setAttribute('data-vwin-embedded','true');
-                      const syncAdmin=()=>{const p=location.pathname;const admin=/^\/(?:$|admin(?:\/|$)|vendors\/[0-9]+(?:\/|$)|vendor-catalog(?:\/|$)|field-employees(?:\/|$)|mapping(?:\/|$)|tickets(?:\/|$)|invoices(?:\/|$)|reports(?:\/|$)|analytics(?:\/|$)|safety(?:\/|$|-report(?:\/|$))|foreman\/safety(?:\/|$|-report(?:\/|$)))/.test(p);const value=admin?'true':'false';if(document.documentElement.getAttribute('data-vwin-admin')!==value)document.documentElement.setAttribute('data-vwin-admin',value);};
-                      syncAdmin();addEventListener('popstate',syncAdmin);new MutationObserver(syncAdmin).observe(document.body,{childList:true,subtree:true});
+                      document.documentElement.setAttribute('data-vwin-admin','true');
+                      const theme=" + webTheme + @";
+                      if(/^#[0-9a-f]{8}$/i.test(theme.card||''))document.documentElement.style.setProperty('--vwin-card-background',theme.card);
+                      if(/^#[0-9a-f]{8}$/i.test(theme.border||''))document.documentElement.style.setProperty('--vwin-card-border',theme.border);
                       const s=document.createElement('style');s.textContent=
-                      'html[data-vwin-admin=true] body #root :is(.app-card-surface,.app-card-inner-tile,[data-slot=card],.bg-card,[data-card-layout],.catalog-service-card,.shift-card,[data-work-hub-card],.subscription-list>li,.subscription-totals,[data-testid^=pipeline-segment-],[data-testid=accounting-export-summary-chips]>button){background:linear-gradient(135deg,rgba(91,119,139,.24),rgba(18,39,63,.62))!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}' +
-                      'html[data-vwin-admin=true] body #root .app-card-inner-tile{background:rgba(39,70,95,.5)!important}' +
-                      'html[data-vwin-admin=true] body :is(#root [data-testid=card-recent-activity] [data-ticket-activity],#root .vendor-mini-card-button,[role=dialog] .vendor-mini-card-button){background:linear-gradient(rgba(0,0,0,.1),rgba(0,0,0,.1)),rgba(39,70,95,.5)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}' +
-                      'html[data-vwin-admin=true] body :is([role=dialog],[role=alertdialog]){background:linear-gradient(135deg,rgba(58,86,110,.94),rgba(18,39,63,.96))!important;backdrop-filter:blur(14px)}' +
                       'html[data-vwin-embedded],html[data-vwin-embedded] body,html[data-vwin-embedded] body #root,html[data-vwin-embedded] body #root .portal-layout,html[data-vwin-embedded] body #root .portal-layout-content,html[data-vwin-embedded] body #root .portal-layout main.portal-phone-main{background:transparent!important}' +
                       'html[data-vwin-admin=true] .ticket-comments .ticket-log-surface{background:rgba(39,70,95,.5)!important;border:2px solid var(--brand-primary)!important;border-radius:12px!important;color:#ececec}' +
                       'html[data-vwin-admin=true] .ticket-comments .ticket-log-input-row textarea{min-height:80px!important;height:auto!important;padding:8px 44px!important;border-radius:12px!important;background:#293f59!important;border:1px solid var(--brand-primary)!important;color:#ececec!important}' +
                       'html[data-vwin-admin=true] .ticket-comments .ticket-log-input-row>button{width:30px!important;height:30px!important;min-height:30px!important;padding:5px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:#fff!important}' +
                       '[data-testid=safety-report-page]{display:flex;flex-direction:column;gap:16px;width:min(100%,720px);max-width:100%;min-width:0}' +
-                      '[data-testid=safety-report-page] [data-slot=card]{width:100%;background:linear-gradient(135deg,rgba(91,119,139,.24),rgba(18,39,63,.62))!important;border:1px solid var(--brand-primary)!important;border-radius:14px!important;color:#ececec}' +
+                      '[data-testid=safety-report-page] [data-slot=card]{width:100%;background:var(--vwin-card-background,#19273baf)!important;border:1px solid var(--brand-primary)!important;border-radius:14px!important;color:#ececec}' +
                       '[data-testid=safety-report-page] [data-slot=card-content]{display:flex;flex-direction:column;gap:12px}' +
                       '[data-testid=safety-report-page] [data-slot=card-content]>.space-y-2{display:grid;gap:6px;min-width:0}' +
                       '[data-testid=safety-report-page] [data-slot=card-content]>.flex.flex-wrap{display:flex;flex-wrap:wrap;gap:8px}' +

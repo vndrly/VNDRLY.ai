@@ -2,6 +2,7 @@ import { Eye } from "lucide-react";
 import GateChangeOverPage from "./gate-change-over";
 import GateShiftNotesList from "@/components/gate-shift-notes-list";
 import GateHistoryCard from "@/components/gate-history-card";
+import { GateIncidentReport } from "@/components/gate-incident-report";
 import AskVStatusIndicator from "@/components/askv-status-indicator";
 import { useAskVVoiceSession } from "@/hooks/use-askv-voice-session";
 import { isPendingInnerArrival } from "@workspace/gate-booth";
@@ -1773,6 +1774,10 @@ function GatekeeperWorkspace() {
           )}
           </div>
         </div>
+        <GateIncidentReport siteId={String(site.data?.site.id ?? "")} stationId={selectedGateLocation?.id}
+          sites={assignedSites.map(row => ({ id: row.id, name: siteDisplayName(row) }))}
+          gates={gateLocations.data?.stations.map(gate => ({ ...gate, siteId: site.data?.site.id ?? 0 }))}
+          onSubmitted={() => void queryClient.invalidateQueries({ queryKey: ["gate-coverage-map"] })} />
       </div>
 
       <div id="gate-entry-workday-native-slot" data-native-sites={JSON.stringify(assignedSites.map(row => ({ id: row.id, name: siteDisplayName(row) })))} data-site-id={site.data?.site.id ?? 0} data-station-id={selectedGateLocation?.id ?? ""} data-gate-name={selectedGateLocation?.name ?? ""} data-gps-status={gpsStatus} data-gps-label={gpsLabel} data-gps-detail={gpsDetail ?? ""}>
