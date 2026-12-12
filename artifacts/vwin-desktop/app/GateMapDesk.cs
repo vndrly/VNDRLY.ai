@@ -122,6 +122,7 @@ internal sealed partial class WorkHubDesk
         Bind("MapZoomOut", () => ApplyMapControl("zoom out"));
         Bind("MapFit", () => ApplyMapControl("fit all gates"));
         Bind("MapStyle", () => ApplyMapControl(satellite ? "show streets" : "show satellite"));
+        Bind("MapSiteActivity", () => OpenWebWorkspace("/gate/map", "Gate"));
         Bind("MapOnWatch", () => ExecuteMapCommand(GateMapCommand.Parse("who's on watch")));
         Bind("MapOnSite", () => ExecuteMapCommand(GateMapCommand.Parse("who's on site")));
         Bind("MapGateLog", () => ApplyMapControl("show gate log"));
@@ -656,7 +657,7 @@ internal sealed partial class WorkHubDesk
              WorkHubApi.Text(row, "stationId").Equals(gate.Id.ToString(), StringComparison.OrdinalIgnoreCase)))).ToArray();
         var lines = watches.Select(row => WorkHubApi.Text(row, "name") + " · " + WorkHubApi.Text(row, "gateName") +
             " · " + (string.IsNullOrEmpty(WorkHubApi.Text(row, "watchId")) ? "On duty" : "On watch") + " since " + ReadTime(row, "startedAt") +
-            (true.Equals(WorkHubApi.Get(row, "canManage")) ? " · Management available in Gate Dashboard" : ""));
+            (true.Equals(WorkHubApi.Get(row, "canManage")) ? " · Management available in Site Security" : ""));
         var summary = watches.Length == 0 ? "No active watch or duty was returned for this selection." :
             watches.Length + " active watch or duty " + (watches.Length == 1 ? "record." : "records.");
         OpenMapCard("On watch" + (gate == null ? "" : " · " + (wholeSite ? gate.SiteName : gate.Label)), summary + "\n" + string.Join("\n", lines));

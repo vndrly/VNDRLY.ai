@@ -882,6 +882,7 @@
                             </ComboBox>
                         </DockPanel>
                         <WrapPanel>
+                            <Button x:Name="MapSiteActivity" Content="Site Activity" Style="{StaticResource GlassButton}" Margin="0,0,6,3"/>
                             <Button x:Name="MapOnWatch" Content="On watch" Style="{StaticResource GlassButton}" Margin="0,0,6,3"/>
                             <Button x:Name="MapOnSite" Content="Site Presence" Style="{StaticResource GlassButton}" Margin="0,0,6,3"/>
                             <Button x:Name="MapGateLog" Content="Gate Log" Style="{StaticResource GlassButton}" Margin="0,0,6,3"/>

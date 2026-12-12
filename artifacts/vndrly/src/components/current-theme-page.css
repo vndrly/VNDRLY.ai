@@ -198,6 +198,7 @@ html:not(.dark) main .safety-score-page .safety-program-card {
 [data-testid="safety-report-page"] { display:flex; flex-direction:column; gap:16px; width:min(100%,720px); max-width:100%; min-width:0; }
 [data-testid="safety-report-page"] > .safety-report-heading,
 [data-testid="safety-report-page"] > div:first-child:not([data-slot="card"]) { display:flex; align-items:center; gap:12px; min-width:0; }
+[data-testid="safety-report-page"] > .safety-report-heading > a { align-self:flex-start; }
 [data-testid="safety-report-page"] h1 { margin:0; font-size:24px; line-height:1.2; font-weight:700; }
 [data-testid="safety-report-page"] h1 + p { margin:4px 0 0; font-size:13px; line-height:1.4; color:#bdc7d2; }
 [data-testid="safety-report-page"] [data-slot="card"] { width:100%; min-width:0; }
