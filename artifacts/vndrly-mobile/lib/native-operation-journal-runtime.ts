@@ -1,3 +1,7 @@
+const syncListeners=new Set<(active:boolean)=>void>();
+let activeSyncs=0;
+export function subscribeNativeJournalSync(listener:(active:boolean)=>void) { syncListeners.add(listener);listener(activeSyncs>0);return()=>{syncListeners.delete(listener);}; }
+function emitSync() {syncListeners.forEach(listener=>listener(activeSyncs>0));}
 import { GATE_ONLY_RELEASE } from "./gate-release";
 import {
   makeCustodyAttempt,
@@ -47,6 +51,11 @@ export async function retryRefusedNativeOperation(user: StoredUser, operationId:
   return createNativeOperationJournal(await getNativeWorkHubQueueStore()).retryRefused(nativeJournalScope(user), operationId);
 }
 export async function synchronizeNativeJournal(user: StoredUser) {
+  activeSyncs++;emitSync();
+  try { return await flushNativeJournal(user); }
+  finally {activeSyncs--;emitSync();}
+}
+async function flushNativeJournal(user: StoredUser) {
   const scope = captureAuthScope();
   const current = () => isAuthScopeCurrent(scope);
   return createNativeOperationJournal(await getNativeWorkHubQueueStore()).flush(

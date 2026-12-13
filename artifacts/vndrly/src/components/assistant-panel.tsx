@@ -571,7 +571,11 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
   // even before the system prompt's directive lands).
   const quickActions = signupMode
     ? SIGNUP_QUICK_ACTIONS[signupLang][signupMode.persona]
-    : (onboardingChips ?? QUICK_ACTIONS[role] ?? []);
+    : /^\/(?:site-security|gate(?:\/|$))/.test(location) ? [
+      {label:"Check in a vehicle",prompt:"Help me check in a vehicle at the selected SiteCom gate. Use the five check-in details and put anything else in Notes."},
+      {label:"Check out a vehicle",prompt:"Help me find the actual on-site vehicle and check it out at the selected gate. Ask me to confirm before saving."},
+      {label:"Prepare shift handoff",prompt:"Help me prepare this gate's shift handoff using the current watch and saved shift notes."},
+    ] : (onboardingChips ?? QUICK_ACTIONS[role] ?? []);
 
   const greeting = useMemo(() => {
     if (signupMode) {
@@ -956,13 +960,29 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
     };
   }, [cancelVoiceRecording, open]);
 
+  const [dragPosition, setDragPosition] = useState<{left:number;top:number}|null>(null);
+  const drag = useRef<{x:number;y:number;left:number;top:number;width:number;height:number}|null>(null);
+  const beginDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (embedded || window.innerWidth < 640 || event.button !== 0 || (event.target as Element).closest('button,input,textarea,select,a')) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    drag.current={x:event.clientX,y:event.clientY,left:rect.left,top:rect.top,width:rect.width,height:rect.height};
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+  const moveDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+    const start=drag.current; if(!start)return;
+    setDragPosition({left:Math.max(0,Math.min(window.innerWidth-start.width,start.left+event.clientX-start.x)),top:Math.max(0,Math.min(window.innerHeight-Math.min(start.height,window.innerHeight),start.top+event.clientY-start.y))});
+  };
   return (
     <>
     <Dialog open={open} onOpenChange={onOpenChange} modal={false}>
       <DialogContent
         bare
         hideOverlay
-        style={{ zIndex: 80 }}
+        style={{ zIndex: 80, ...(dragPosition && !embedded ? {left:dragPosition.left,top:dragPosition.top,right:"auto",transform:"none"} : {}) }}
+        onPointerDown={event => { if ((event.target as Element).closest('[data-testid="assistant-header"]')) beginDrag(event); }}
+        onPointerMove={moveDrag}
+        onPointerUp={() => { drag.current=null; }}
+        onPointerCancel={() => { drag.current=null; }}
         inline={embedded}
         accentHeaderStyle={{ display: "none" }}
         onPointerDownOutside={(event) => { if ((event.target as Element)?.closest?.('[data-testid="assistant-launcher"]')) event.preventDefault(); }}

@@ -136,3 +136,5 @@
 [data-testid="assistant-panel"] .askv-menu-actions > button { color: #fff; }
 [data-testid="assistant-panel"] .askv-menu-actions > button:hover:not(:disabled) { color: var(--brand-primary); }
 [data-testid="assistant-panel"] .askv-menu-actions > button:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
+
+@media (min-width:640px) { [data-testid="assistant-panel"] [data-testid="assistant-header"] { cursor:move; touch-action:none; user-select:none; } }

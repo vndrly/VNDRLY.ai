@@ -244,11 +244,11 @@ it("keeps the last result after sending and places logo left of PTT at the right
  expect(voice.setMuted).not.toHaveBeenCalled();
 });
 
-it("retains what V heard beside the saved result, and keeps the receipt when collapsed", () => {
+it("keeps the current saved result without replaying an old user question", () => {
  voice.recording=false;voice.asleep=true;voice.paused=false;
  voice.assistant.messages=[{role:"user",content:"Check in Maya Stone",pending:false,confirmationReference:""},{role:"assistant",content:"Maya Stone is checked in.",pending:false,confirmationReference:""}];
  const view=render(<GateAskVStatus/>);
- expect(view.getByTestId("askv-compact-dialogue").textContent).toBe("Check in Maya Stone\nMaya Stone is checked in.");
+ expect(view.getByTestId("askv-compact-dialogue").textContent).toBe("Maya Stone is checked in.");
  fireEvent.click(view.getByText("Close"));
  expect(view.queryByTestId("askv-compact-dialogue")).toBeNull();
 });

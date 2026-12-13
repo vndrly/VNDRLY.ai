@@ -71,7 +71,7 @@ export default function GateMapCanvasNative({ data, height, onMapAction, onContr
       anchorCoordinate={detailCoordinate} onAnchorPosition={(x,y) => setAnchor([x,y])} />
     {data.pinDetail && anchor && mapWidth > 0 && <GateMapPinDetailNative key={data.pinDetail.id} pin={data.pinDetail} x={anchor[0]} y={anchor[1]} mapWidth={mapWidth} mapHeight={height} onAction={action => onPinDetail(action,data.pinDetail!.id)} />}
     {data.equipmentDetail && anchor && mapWidth > 0 && <GateMapEquipmentDetailNative key={data.equipmentDetail.id} detail={data.equipmentDetail} x={anchor[0]} y={anchor[1]} mapWidth={mapWidth} mapHeight={height} onAction={action => onEquipmentDetail(action,data.equipmentDetail!.id)} />}
-    <View style={{ position: "absolute", top: 8, right: 8, flexDirection: "row", gap: 4 }}>
+    <View style={{ position: "absolute", top: 8, right: 8, flexDirection: "row", gap: 8 }}>
       {control("zoom-in", "plus", data.es ? "Acercar" : "Zoom in")}{control("zoom-out", "minus", data.es ? "Alejar" : "Zoom out")}
     </View>
     {menu && <View style={{ position: "absolute", top: 50, left: 8, width: 265, maxHeight: Math.max(120, height - 115), borderWidth: 1, borderColor: primary, borderRadius: 8, backgroundColor: "#222426" }}>
@@ -82,9 +82,9 @@ export default function GateMapCanvasNative({ data, height, onMapAction, onContr
       </ScrollView>}
     </View>}
     <View style={{ position: "absolute", bottom: 8, left: 8, right: 8, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-      <View style={{ flexDirection: "row", gap: 4 }}>{control("settings", "settings", data.es ? "Configuración del mapa" : "Map settings", data.settingsOpen)}{control("staff", "users", data.es ? "Mostrar personal" : "Reveal Staff", data.revealOpen)}{control("equipment", "package", data.es ? "Mostrar equipos" : "Reveal Equipment", data.equipmentOpen)}</View>
-      <View style={{ flexDirection: "row", gap: 4 }}>{!data.instant && data.managementAllowed && control("drop-gate", "map-pin", data.es ? "Colocar acceso" : "Drop Gate", data.droppingGate)}{control("center", "crosshair", data.es ? "Centrar en mí" : "Center on Me")}{!data.instant && data.siteAvailable && control("drop-pin", "navigation", data.es ? "Agregar pin" : "Drop Pin", data.droppingPin)}</View>
-      <View style={{ flexDirection: "row", gap: 4 }}>{control("expand", data.expanded ? "minimize-2" : "maximize-2", data.expanded ? "Close map" : "Expand map", data.expanded)}{control("fit", "maximize", data.es ? "Ajustar" : "Fit map")}</View>
+      <View style={{ flexDirection: "row", gap: 8 }}>{control("settings", "settings", data.es ? "Configuración del mapa" : "Map settings", data.settingsOpen)}{control("staff", "users", data.es ? "Mostrar personal" : "Reveal Staff", data.revealOpen)}{control("equipment", "package", data.es ? "Mostrar equipos" : "Reveal Equipment", data.equipmentOpen)}</View>
+      <View style={{ flexDirection: "row", gap: 8 }}>{!data.instant && data.managementAllowed && control("drop-gate", "map-pin", data.es ? "Colocar acceso" : "Drop Gate", data.droppingGate)}{control("center", "crosshair", data.es ? "Centrar en mí" : "Center on Me")}{!data.instant && data.siteAvailable && control("drop-pin", "navigation", data.es ? "Agregar pin" : "Drop Pin", data.droppingPin)}</View>
+      <View style={{ flexDirection: "row", gap: 8 }}>{control("expand", data.expanded ? "minimize-2" : "maximize-2", data.expanded ? "Close map" : "Expand map", data.expanded)}{control("fit", "maximize", data.es ? "Ajustar" : "Fit map")}</View>
     </View>
   </View>;
 }

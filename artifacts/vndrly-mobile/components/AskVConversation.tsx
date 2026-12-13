@@ -1,3 +1,4 @@
+import AskVSwipeHeader from "./gate/AskVSwipeHeader";
 import { plainGateError } from "@workspace/gate-booth";
 import AskVPttButton from "@/components/AskVPttButton";
 import { ModalPressable as Pressable, ModalTextInput as TextInput } from "@/components/ModalDraft";
@@ -439,7 +440,7 @@ export default function AskVScreen({ embedded = false, onClose }: { embedded?: b
       behavior={Platform.OS === "ios" && !embedded ? "padding" : undefined}
       keyboardVerticalOffset={Platform.OS === "ios" ? 88 : 0}
     >
-      <View style={[styles.headerWrap, { paddingTop: iosPageLayout ? (embedded ? 4 : SCREEN_TOP_GAP) : screenTopPadding(insets.top) + 20 }, iosPageLayout && styles.compactHeader]}>
+      <AskVSwipeHeader onClose={embedded ? onClose : undefined} style={[styles.headerWrap, { paddingTop: iosPageLayout ? (embedded ? 4 : SCREEN_TOP_GAP) : screenTopPadding(insets.top) + 20 }, iosPageLayout && styles.compactHeader]}>
         {!iosPageLayout && <BrandTitleRow
           subtitle="iOS Portal"
           logoTestId="askv-company-logo"
@@ -465,7 +466,7 @@ export default function AskVScreen({ embedded = false, onClose }: { embedded?: b
           </Text>
           {!iosPageLayout && headerIcons}
         </View>}
-      </View>
+      </AskVSwipeHeader>
 
       <View testID="askv-chat-card" style={[styles.chatCard, { borderColor: brand.primary }, iosPageLayout && styles.compactChatCard]}>
         <ScrollView

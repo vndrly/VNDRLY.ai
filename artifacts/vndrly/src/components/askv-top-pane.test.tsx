@@ -21,7 +21,7 @@ import { FullscreenAskV } from "./gate-map-fullscreen-askv";
 import {selectGuidance} from "./guidance-surface";
 beforeEach(()=>{env.messages=[...sampleMessages];env.recording=false;env.toggleRecording.mockClear();env.state="listening";env.page="/gate";env.error=null;env.paused=false;env.asleep=false;env.setPaused.mockClear();env.sendText.mockClear();env.startVoice.mockClear();env.startHelper.mockClear();selectGuidance("askv");});
 afterEach(()=>{cleanup();window.history.replaceState({},"","/");});
-function mountOpen(){const view=render(<><CombinedAskVControl/><AskVTopPane/></>);fireEvent.click(screen.getByTestId("assistant-launcher"));return view;}
+function mountOpen(){const view=render(<><CombinedAskVControl/><AskVTopPane/></>);act(()=>window.dispatchEvent(new Event("vndrly-guidance-askv")));return view;}
 it("opens a full-screen map drawer with typing and voice controls while voice is stopped", async () => {
   env.page = "/gate/map";
   env.state = "stopped";
@@ -41,7 +41,7 @@ it("opens a full-screen map drawer with typing and voice controls while voice is
 it("shows only the requested check-in summary inside the header during voice capture", async () => {
  const unregister=registerGateVoiceForm({read:()=>({silentCheckIn:true,siteLocationId:9,firstName:"Matt",lastName:"Smith",company:"Matt's Trucking",plateState:"OK",vehiclePlate:"ABC123"}),saved:()=>{}});
  try {
-  render(<><CombinedAskVControl/><AskVTopPane/></>);await act(async()=>{});
+  mountOpen();await act(async()=>{});
   const summary=screen.getByTestId("askv-live-check-in");
   expect(screen.getByTestId("askv-pane").contains(summary)).toBe(true);
   for(const text of ["Check in:","Matt Smith","Matt's Trucking","OK ABC123"]) expect(summary.textContent).toContain(text);
@@ -57,7 +57,7 @@ it("says what is missing without holding Confirm, shows why a save failed, and n
  let draft:Record<string,unknown>={watchForm:true,silentCheckIn:true,siteLocationId:414,gateStationId:"outer",gateStationName:"Outer Circle",firstName:"Matt",lastName:"Smith",company:"",plateState:null,vehiclePlate:""};
  const unregister=registerGateVoiceForm({read:()=>({...draft}),saved:()=>{}});
  try {
-  const view=render(<><CombinedAskVControl/><AskVTopPane/></>);await act(async()=>{});
+  const view=mountOpen();await act(async()=>{});
   const summary=()=>screen.getByTestId("askv-live-check-in").textContent;
   for(const text of ["Check in at Outer Circle:","Matt Smith","Missing: company, tag, state."]) expect(summary()).toContain(text);
   // Missing details are flagged on the saved record, never a reason to hold the save.
@@ -78,29 +78,28 @@ it("shows the entry right after “Check in” alone, and says the gate is not c
  let draft:Record<string,unknown>={silentCheckIn:true,gateChoices:[{id:"a",name:"East Gate"},{id:"b",name:"West Gate"}],firstName:"",lastName:"",company:"",plateState:null,vehiclePlate:""};
  const unregister=registerGateVoiceForm({read:()=>({...draft}),saved:()=>{}});
  try {
-  render(<><CombinedAskVControl/><AskVTopPane/></>);await act(async()=>{});
+  mountOpen();await act(async()=>{});
   expect(screen.getByTestId("askv-check-in-status").textContent).toBe("Gate not chosen. Missing: first name, last name, company, tag, state.");
   draft={...draft,gateChoices:undefined,siteLocationId:9,gateStationId:"a"};
   await act(async()=>notifyGateVoiceDraftChanged());
   expect(screen.getByTestId("askv-check-in-status").textContent).toBe("Missing: first name, last name, company, tag, state.");
  }finally{await act(async()=>unregister());}
 });
-it("uses two taps on the logo and retains the conversation after recording ends", () => {
- const view=render(<><CombinedAskVControl/><AskVTopPane/></>);
- const logo=screen.getByTestId("assistant-launcher");
- fireEvent.click(logo);expect(env.toggleRecording).toHaveBeenCalledTimes(1);
- env.recording=true;view.rerender(<><CombinedAskVControl/><AskVTopPane/></>);
- expect(logo.getAttribute("aria-pressed")).toBe("true");
- fireEvent.click(logo);expect(env.toggleRecording).toHaveBeenCalledTimes(2);
- env.recording=false;env.state="stopped";view.rerender(<><CombinedAskVControl/><AskVTopPane/></>);
- expect(screen.getByText("I can guide you")).toBeTruthy();
- expect(screen.queryByRole("button",{name:/^(Pause|Resume|Stop)$/})).toBeNull();
+it("opens the modal from the logo without starting recording", async () => {
+ render(<><CombinedAskVControl/><AskVTopPane/></>);
+ expect(screen.queryByTestId("askv-top-conversation")).toBeNull();
+ const logo=screen.getByTestId("assistant-launcher");fireEvent.click(logo);
+ expect(env.toggleRecording).not.toHaveBeenCalled();
+ expect(await screen.findByTestId("shared-assistant-panel")).toBeTruthy();
+ fireEvent.click(screen.getByRole("button",{name:"Close AskV"}));
+ expect(screen.queryByTestId("askv-top-conversation")).toBeNull();
+ expect(env.messages).toHaveLength(2);
  expect(logo.querySelector(".askv-logo-vocoder")).not.toBeNull();
 });
 it("shows the pending checkout visitor in the header and confirms through voice", async () => {
  const unregister=registerGateVoiceForm({read:()=>({siteLocationId:9,checkoutReview:{firstName:"John",lastName:"Smith",company:"John's Trucking",plateState:"OK",vehiclePlate:"ABC123"}}),saved:()=>{}});
  try {
-  render(<><CombinedAskVControl/><AskVTopPane/></>);await act(async()=>{});
+  mountOpen();await act(async()=>{});
   const summary=screen.getByTestId("askv-live-check-in");
   for(const text of ["Check out:","John Smith","John's Trucking","OK ABC123"]) expect(summary.textContent).toContain(text);
   fireEvent.click(screen.getByRole("button",{name:"Confirm?"}));
@@ -151,7 +150,7 @@ it("starts the existing Next Steps helper directly from the spoken reply strip",
 });
 it("keeps the operator's current check-in turn visible beside V's reply in Focus mode", () => {
   mountOpen();
-  expect(screen.getByText("Guide this check-in").textContent).toBe("Guide this check-in");
+  expect(screen.queryByText("Guide this check-in")).toBeNull();
   expect(screen.getByText("I can guide you").textContent).toBe("I can guide you");
 });
 
@@ -160,18 +159,18 @@ it("retains focus conversation without starting capture, mirrors edits, and pres
  window.history.replaceState({}, "", "/gate");
  let draft = {voiceMode:"check-in", firstName:"Alex", vehiclePlate:"TEST123", plateState:"OK"};
  const unregister=registerGateVoiceForm({read:()=>draft,saved:()=>{}});
- const view=render(<><CombinedAskVControl/><AskVTopPane/></>);
+ const view=mountOpen();
  await act(async()=>{});
  expect(screen.getByTestId("askv-top-conversation")).toBeTruthy();
  expect(env.toggleRecording).not.toHaveBeenCalled();
  fireEvent.click(screen.getByTestId("assistant-launcher"));
  expect(screen.getByTestId("askv-live-check-in").textContent).toContain("TEST123");
- expect(env.toggleRecording).toHaveBeenCalled();
+ expect(env.toggleRecording).not.toHaveBeenCalled();
  await act(async()=>{draft={...draft,vehiclePlate:"EDIT456"};notifyGateVoiceDraftChanged();});
  expect(screen.getByTestId("askv-live-check-in").textContent).toContain("EDIT456");
  fireEvent.click(screen.getByRole("button",{name:"Close AskV"}));
  await act(async()=>{draft={...draft,firstName:"Changed"};notifyGateVoiceDraftChanged();});
- for(const state of ["thinking","speaking","listening"]){env.state=state;view.rerender(<><CombinedAskVControl/><AskVTopPane/></>);expect(screen.getByTestId("askv-top-conversation")).toBeTruthy();}
+ for(const state of ["thinking","speaking","listening"]){env.state=state;view.rerender(<><CombinedAskVControl/><AskVTopPane/></>);expect(screen.queryByTestId("askv-top-conversation")).toBeNull();}
  await act(async()=>unregister());
  expect(screen.queryByTestId("askv-live-check-in")).toBeNull();
  window.history.replaceState({}, "", "/");
@@ -200,7 +199,7 @@ it("preserves an explicitly opened AskV panel between Work Hub pages", () => {
  fireEvent.click(screen.getByRole("button", { name: "Close AskV" }));
  env.page = "/work-hub/settings";
  view.rerender(<><CombinedAskVControl/><AskVTopPane/></>);
- expect(screen.getByTestId("askv-top-conversation")).toBeTruthy();
+ expect(screen.queryByTestId("askv-top-conversation")).toBeNull();
 });
 
 it("MORE expands the shared AssistantPanel and CLOSE collapses without clearing messages",async()=>{
@@ -211,13 +210,13 @@ it("MORE expands the shared AssistantPanel and CLOSE collapses without clearing 
  expect(await screen.findByTestId("shared-assistant-panel")).toBeTruthy();
  fireEvent.click(screen.getByRole("button",{name:"Close AskV"}));
  expect(screen.queryByTestId("shared-assistant-panel")).toBeNull();
- expect(screen.getByText("I can guide you")).toBeTruthy();
+ expect(screen.queryByTestId("askv-top-conversation")).toBeNull();
  expect(env.messages).toHaveLength(2);
 });
 
-it("renders the retained conversation when its portal slot first mounts",()=>{
- render(<><CombinedAskVControl/><AskVTopPane/></>);
- expect(screen.getByText("Guide this check-in")).toBeTruthy();
+it("keeps retained conversation hidden until explicitly opened",()=>{
+ mountOpen();
+ expect(screen.queryByText("Guide this check-in")).toBeNull();
  expect(screen.getByText("I can guide you")).toBeTruthy();
  expect(env.toggleRecording).not.toHaveBeenCalled();
 });
@@ -226,6 +225,7 @@ it("attaches the dialogue when the authenticated header mounts after the root co
  const view = render(<><AskVTopPane />{false}</>);
  expect(screen.queryByTestId("askv-top-conversation")).toBeNull();
  view.rerender(<><AskVTopPane /><CombinedAskVControl /></>);
+ act(()=>window.dispatchEvent(new Event("vndrly-guidance-askv")));
  await waitFor(() => expect(screen.getByTestId("askv-pane").contains(screen.getByTestId("askv-top-conversation"))).toBe(true));
  fireEvent.click(screen.getByRole("button", {name: "MORE"}));
  expect(await screen.findByTestId("shared-assistant-panel")).toBeTruthy();

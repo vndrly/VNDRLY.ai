@@ -1,5 +1,6 @@
 import { openAskVWindow } from "@/components/gate/askv-window";
 import React from "react";
+import { router } from "expo-router";
 import { Image, Pressable, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 const sphereMask = require("@/assets/buttons/askv-voice-sphere-mask.png");
@@ -29,5 +30,5 @@ export default function AskVPttButton({ logo = false, layout = "adjacent", testI
       <Svg testID="askv-voice-waveform" pointerEvents="none" width={22} height={18} viewBox="0 0 22 18" style={{ position: "absolute", left: 13, top: 15, zIndex: 1 }}><Path d={waveform} stroke="white" fill="none" strokeWidth={1.8} strokeLinecap="round" /></Svg>
     </View>}
   </Pressable>;
-  return logo ? <View testID="askv-ptt-row" style={{ flexDirection: "row", alignItems: "center", ...(layout === "spread" ? { justifyContent: "space-between", alignSelf: "stretch" as const, width: "100%" as const } : {}) }}><Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={press} style={{ minWidth: 44, minHeight: 44, justifyContent: "center", alignItems: "center" }}><AskVNavLogo active={voice.recording} size={40} /></Pressable>{button}</View> : button;
+  return logo ? <View testID="askv-ptt-row" style={{ flexDirection: "row", alignItems: "center", ...(layout === "spread" ? { justifyContent: "space-between", alignSelf: "stretch" as const, width: "100%" as const } : {}) }}><Pressable accessibilityRole="button" accessibilityLabel="Open Ask V" onPress={() => { openAskVWindow(); router.push("/(tabs)/askv" as never); }} style={{ minWidth: 44, minHeight: 44, justifyContent: "center", alignItems: "center" }}><AskVNavLogo active={voice.recording} size={40} /></Pressable>{button}</View> : button;
 }

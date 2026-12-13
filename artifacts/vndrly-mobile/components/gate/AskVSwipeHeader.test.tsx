@@ -1,3 +1,4 @@
+vi.mock("expo-router",()=>({usePathname:()=>"/site-security",router:{back:vi.fn()}}));
 import React from "react";
 import { render, cleanup } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";

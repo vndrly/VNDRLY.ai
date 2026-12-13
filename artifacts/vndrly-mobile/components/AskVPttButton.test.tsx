@@ -1,3 +1,4 @@
+vi.mock("expo-router",()=>({router:{push:vi.fn()}}));
 import { askVWindowClosed, closeAskVWindow } from "@/components/gate/askv-window";
 import React from "react";
 import { cleanup, fireEvent, render } from "@testing-library/react";

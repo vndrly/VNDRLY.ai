@@ -1656,8 +1656,8 @@ function GatekeeperWorkspace() {
   checkoutVoiceRef.current = onCheckOut;
   const canRecordMovements = Boolean(gateLocationId && areaTraffic.data?.movementGateIds?.includes(gateLocationId));
   const pageWorkflows: GatePageWorkflow[] = !user?.vendorId ? [] : [
-    ...(!isInnerGate ? [{ id: "gate-vehicle-check-in", title: c("Check in a vehicle", "Registrar entrada de un vehículo"), prompt: c("Check in a vehicle", "Registrar entrada de un vehículo") }] : []),
-    { id: "gate-vehicle-check-out", title: c("Check out a vehicle", "Registrar salida de un vehículo"), prompt: c("Check out a vehicle", "Registrar salida de un vehículo") },
+    ...(!isInnerGate ? [{ id: "gate-vehicle-check-in", start:()=>{setVisibleCard("entry");setHandoffOpen(false);setSiteLogOpen(false);}, title: c("Check in a vehicle", "Registrar entrada de un vehículo"), prompt: c("Check in a vehicle", "Registrar entrada de un vehículo") }] : []),
+    { id: "gate-vehicle-check-out", start:()=>{setVisibleCard("log");setHandoffOpen(false);setSiteLogOpen(false);}, title: c("Check out a vehicle", "Registrar salida de un vehículo"), prompt: c("Check out a vehicle", "Registrar salida de un vehículo") },
     ...(hasSecureAreas && canRecordMovements ? isInnerGate ? [
       { id: "gate-inner-arrival", title: c("Confirm an inner arrival", "Confirmar una llegada interior"), prompt: c("Guide me to confirm an inner arrival at this gate", "Guíame para confirmar una llegada interior en este acceso") },
       { id: "gate-return-to-inner", title: c("Confirm a return to the inner gate", "Confirmar un regreso al acceso interior"), prompt: c("Guide me to confirm a return to this inner gate", "Guíame para confirmar un regreso a este acceso interior") },
@@ -1824,7 +1824,7 @@ function GatekeeperWorkspace() {
                   style={{ marginTop: 5.5 }}
                   onPress={togglePanelFullscreen}
                 />
-                <View style={{ marginLeft: 1, marginTop: -6, marginRight: -6 }}><AskVPttButton testID="gate-entry-ptt" scale={1.5} /></View>
+                <View style={{ marginLeft: 12, marginTop: -6, marginRight: -6 }}><AskVPttButton testID="gate-entry-ptt" scale={1.5} /></View>
               </View>
             </View>
             {entryError ? (
@@ -2123,12 +2123,12 @@ function GatekeeperWorkspace() {
                 multiline
                 placeholder={t("gatekeeper.notesPlaceholder")}
                 placeholderTextColor={colors.mutedForeground}
-                style={[brandField, styles.notesInput]}
+                style={[brandField, styles.notesInput, {height:panelFullscreen ? 120 : 80, minHeight:panelFullscreen ? 120 : 80, maxHeight:panelFullscreen ? 120 : 80}]}
               />
             </View>
-            {iosPageLayout ? <View testID="gate-entry-footer" style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
+            {iosPageLayout ? <View testID="gate-entry-footer" style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
               <GateEntryWatchButton key={selectedGate?.id} stationId={selectedGate?.id} onOpenHandoff={() => { if (panelFullscreen) togglePanelFullscreen(); setHandoffOpen(true); }} />
-              <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 6 }}>
+              <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 8 }}>
                 <WorkHubMiniCardButton
                   style={{ paddingHorizontal: 4 }}
                   testID="gate-reset-entry"
@@ -2184,7 +2184,7 @@ function GatekeeperWorkspace() {
                   style={{ marginTop: 5.5 }}
                   onPress={togglePanelFullscreen}
                 />
-                <View style={{ marginLeft: 1, marginTop: -6, marginRight: -6 }}><AskVPttButton testID="gate-log-ptt" scale={1.5} /></View>
+                <View style={{ marginLeft: 12, marginTop: -6, marginRight: -6 }}><AskVPttButton testID="gate-log-ptt" scale={1.5} /></View>
               </View>
             </View>
             <View style={{ flex: 1, minHeight: 0, paddingHorizontal: 6, paddingBottom: 6, gap: 8 }}>
@@ -2419,7 +2419,7 @@ const styles = StyleSheet.create({
   pageTitle: { flexShrink: 1, fontFamily: "Inter_700Bold", fontSize: 20 },
   card: { borderWidth: 2, borderRadius: 14, gap: 0, padding: 0 },
   entryHeader: siteSecurityCardHeader,
-  entryActions: { flexDirection: "row", alignItems: "flex-start", gap: 11, marginLeft: "auto" },
+  entryActions: { flexDirection: "row", alignItems: "flex-start", gap: 8, marginLeft: "auto" },
   entryPtt: { minHeight: 44, minWidth: 64, paddingHorizontal: 10, borderWidth: 1, borderRadius: 8, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
   miniCardLabel: { color: "#ececec", fontFamily: "Inter_400Regular", fontSize: 12, fontWeight: "400" },
   brandField: {
@@ -2436,7 +2436,7 @@ const styles = StyleSheet.create({
   notesInput: { borderRadius: 12, minHeight: 72, paddingVertical: 8, textAlignVertical: "top" },
   logHeader: { flexDirection: "row", alignItems: "center", gap: 6 },
   logTitle: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 6 },
-  panelActions: { flexDirection: "row", alignItems: "center", gap: 2 },
+  panelActions: { flexDirection: "row", alignItems: "center", gap: 8 },
   logTabs: { flexDirection: "row", gap: 6 },
   logTab: { flex: 1, minHeight: 32, paddingVertical: 0 },
   logTabLabel: { color: "#ececec", fontFamily: "Inter_400Regular", fontSize: 12, fontWeight: "400" },
@@ -2461,7 +2461,7 @@ const styles = StyleSheet.create({
   logRowText: { flex: 1, minWidth: 0, gap: 1 },
   logName: gateDashboardRowTitle,
   logDetail: { color: "#d8d8d8", fontFamily: "Inter_400Regular", fontSize: 12 },
-  logActions: { flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", gap: 6, flexShrink: 1 },
+  logActions: { flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", gap: 8, flexShrink: 1 },
   twoCol: { flexDirection: "row", gap: 10 },
   field: { flex: 1, minWidth: 0 },
   label: {

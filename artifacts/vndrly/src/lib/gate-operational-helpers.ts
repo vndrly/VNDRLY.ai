@@ -57,12 +57,14 @@ export function gateGuideMatches(selected: { id: string; context?: GateHelperCon
   if (actual.vehicleId != null && (chosen?.vehicleId == null || String(chosen.vehicleId) !== String(actual.vehicleId))) return false;
   return true;
 }
-export function gateCheckInTarget(facts: { firstName: string; lastName: string; plate: string; gateReady: boolean; online: boolean; busy?: boolean }): GateControlTarget | null {
+export function gateCheckInTarget(facts: { firstName: string; lastName: string; plate: string; company?: string; plateState?: string | null; gateReady: boolean; online: boolean; busy?: boolean }): GateControlTarget | null {
   if (!facts.online || facts.busy) return null;
   if (!facts.gateReady) return { targetId: "choose-gate", prompt: "Choose the physical gate where you are recording this arrival." };
   if (!facts.plate.trim()) return { targetId: "plate", prompt: "Enter or read the vehicle plate so this arrival uses the correct vehicle record." };
   if (!facts.firstName.trim()) return { targetId: "first-name", prompt: "Enter the arriving person's first name." };
-  if (!facts.lastName.trim()) return { targetId: "last-name", prompt: "Enter the arriving person's last name. Check the company, purpose and destination before saving." };
+  if (!facts.lastName.trim()) return { targetId: "last-name", prompt: "Enter the arriving person's last name. Check the company and tag issuer; put other details in Notes before saving." };
+  if (facts.plateState !== undefined && !facts.plateState?.trim()) return {targetId:"plate-state",prompt:"Choose the state that issued the vehicle tag."};
+  if (facts.company !== undefined && !facts.company.trim()) return {targetId:"company",prompt:"Enter the company name. Other details belong in searchable Notes."};
   return { targetId: "save-check-in", prompt: "Review this gate, vehicle and person, then select Check in. Continue only after the server confirms the saved visit." };
 }
 export function gateMovementTarget(key: GateHelperKey, facts: { open: boolean; online: boolean; canManage: boolean; inner?: boolean; inside?: boolean; expectedHere?: boolean; expectedInner?: boolean; expectedSiteExit?: boolean; previouslyEntered?: boolean; showAll?: boolean }): GateControlTarget | null {

@@ -571,12 +571,12 @@
     "captureLimit": "Ya hay doce fotos adjuntas. Guarde esta entrada antes de agregar más."
   },
   "login": {
-    "title": "Operaciones de acceso",
+    "title": "VNDRLY.ai",
     "emailLabel": "Correo Electrónico",
     "emailPlaceholder": "Ingresa tu correo",
     "passwordLabel": "Contraseña",
     "passwordPlaceholder": "Ingresa tu contraseña",
-    "signIn": "Iniciar Sesión",
+    "signIn": "Iniciar sesión en VNDRLY.ai",
     "fieldEmployeesNote": "Comunícate con tu oficina o administrador para que creen tu cuenta bajo tu Proveedor.",
     "loginFailed": "Error al iniciar sesión",
     "notNow": "Ahora no",

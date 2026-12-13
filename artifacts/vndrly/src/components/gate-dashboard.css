@@ -812,3 +812,10 @@ body:has(.gate-map-fullscreen) .portal-mobile-footer { display:none!important; }
 #gate-administration > .hub-home-card { grid-column:1 / -1; }
 
 .gate-map-header-actions { display:inline-flex; align-items:center; gap:8px; flex-shrink:0; }
+
+.gate-map-activity-popup .mapboxgl-popup-close-button,
+.gate-map-activity-popup .mapboxgl-popup-close-button:hover,
+.gate-map-activity-popup .mapboxgl-popup-close-button:active { background:transparent !important; background-image:none !important; box-shadow:none !important; color:#ececec; }
+.gate-map-activity-popup .mapboxgl-popup-close-button:focus-visible { outline:2px solid var(--brand-primary); outline-offset:-4px; }
+
+:is(.gate-map-page,.gate-map-fullscreen) :is(.gate-map-tool-center,.gate-map-view-controls,.gate-map-header-actions) { gap:8px !important; }

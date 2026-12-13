@@ -12,6 +12,7 @@ const arrowIcon = require("../assets/buttons/sphere-back-arrow.png");
 
 interface Props {
   size?: number;
+  color?: string;
   direction?: "left" | "right" | "up" | "down";
   disabled?: boolean;
   onPress?: () => void;
@@ -27,6 +28,7 @@ interface Props {
 
 export default function SphereBackButton({
   size = 40,
+  color,
   direction = "left",
   onPress,
   disabled,
@@ -61,7 +63,7 @@ export default function SphereBackButton({
               left: 0,
               width: size,
               height: size,
-              tintColor: appearance === "askv" ? brand.primary : colors.primary,
+              tintColor: color ?? (appearance === "askv" ? brand.primary : colors.primary),
             }}
             resizeMode="contain"
           />

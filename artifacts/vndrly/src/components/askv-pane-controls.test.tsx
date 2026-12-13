@@ -5,17 +5,17 @@ vi.mock("@/hooks/use-askv-voice-session", () => ({useAskVVoiceSession: () => voi
 vi.mock("@/components/askv-audio-trace", () => ({default: ({active}: {active: boolean}) => <svg data-testid="pane-vocoder" data-active={active} />}));
 import AskVPaneControls from "./askv-pane-controls";
 afterEach(() => {cleanup(); vi.clearAllMocks(); voice.recording = false;});
-it("uses one capture action from the pane logo and VWin PTT without closing the conversation", () => {
+it("keeps logo pane control separate from the PTT capture action", () => {
  const close = vi.fn();
  const view = render(<AskVPaneControls closePanel={close} />);
- const buttons = view.getAllByRole("button", {name: "Start recording for V"});
+ const buttons = [view.getByRole("button", {name:"Close Ask V pane"}),view.getByRole("button",{name:"Start recording for V"})];
  expect(buttons).toHaveLength(2);
  fireEvent.click(buttons[0]); fireEvent.click(buttons[1]);
- expect(voice.toggleRecording).toHaveBeenCalledTimes(2);
- expect(close).not.toHaveBeenCalled();
+ expect(voice.toggleRecording).toHaveBeenCalledTimes(1);
+ expect(close).toHaveBeenCalledOnce();
  expect(buttons[0].contains(view.getByTestId("pane-vocoder"))).toBe(true);
  expect(buttons[1].querySelector('[data-testid="pane-vocoder"]')).toBeNull();
  voice.recording = true; view.rerender(<AskVPaneControls closePanel={close} />);
- expect(view.getAllByRole("button", {name: "Send recording to V"})).toHaveLength(2);
+ expect(view.getAllByRole("button", {name: "Send recording to V"})).toHaveLength(1);
  expect(view.getByTestId("pane-vocoder").getAttribute("data-active")).toBe("true");
 });

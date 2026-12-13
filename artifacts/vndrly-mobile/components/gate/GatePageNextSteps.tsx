@@ -1,3 +1,4 @@
+import { openAskVWindow } from "./askv-window";
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
@@ -9,7 +10,7 @@ import { useGateHeaderActions } from "./GateHeaderActions";
 import { useGateCopy } from "./GateChrome";
 
 /** `prompt` is what V receives, so check-in/out choices reach her specialized Gate check-in behaviour. */
-export type GatePageWorkflow = { id: string; title: string; prompt: string };
+export type GatePageWorkflow = { id: string; title: string; prompt: string; start?:()=>void };
 
 /** The header's Next Steps button opens this page's askV workflow helpers from the top edge. */
 export default function GatePageNextSteps({ workflows }: { workflows: GatePageWorkflow[] }) {
@@ -37,8 +38,8 @@ function NextStepsPanel({ header, workflows }: { header: NonNullable<ReturnType<
   if (!open || !count) return null;
   const engage = (workflow: GatePageWorkflow) => {
     setOpen(false);
-    if (voice.asleep) voice.setPaused(false);
-    if (voice.muted) { voice.setMuted(false); void voice.startConversation(); }
+    workflow.start?.();
+    openAskVWindow();
     void voice.assistant.send(workflow.prompt, "ios_text", undefined, true);
   };
   return <View testID="gate-page-next-steps" style={{ position: "absolute", top: 0, left: 0, right: 0, zIndex: 50, backgroundColor: "#242426", borderBottomWidth: 1, borderBottomColor: brand.primary, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 4 }}>

@@ -37,7 +37,7 @@ export function GateHeaderActionsProvider({ children, onMapFullscreenChange = ()
 export default function GateHeaderActions({ count, onNotifications, voiceOnly = false }: { count: number; onNotifications?: () => void; voiceOnly?: boolean }) {
   const header = useGateHeaderActions();
   const brand = useBrand();
-  return <View testID="gate-header-actions" style={{ flexDirection: "row", alignItems: "center", flexShrink: 0, gap: 4 }}>
+  return <View testID="gate-header-actions" style={{ flexDirection: "row", alignItems: "center", flexShrink: 0, gap: 8 }}>
     {voiceOnly && <AskVPttButton logo testID="gate-header-askv" />}
     {!voiceOnly && header?.state.enabled && <Pressable accessibilityRole="button" accessibilityLabel="Next Steps"
       accessibilityState={{ expanded: header.state.open }} onPress={header.toggle} testID="gate-header-next-steps"

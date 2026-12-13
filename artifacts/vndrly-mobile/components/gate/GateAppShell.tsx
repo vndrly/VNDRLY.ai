@@ -22,6 +22,7 @@ import SectionHeaderControls,{SectionDropdown} from "./SectionHeaderControls";
 import GateHeaderActions, { GateHeaderActionsProvider } from "./GateHeaderActions";
 import GateAskVStatus from "./GateAskVStatus";
 import AskVSwipeHeader from "./AskVSwipeHeader";
+import { subscribeAskVWindow, askVWindowClosed } from "./askv-window";
 import { useUnreadNotificationCount } from "@/lib/notificationBadge";
 import { useAuth } from "@/hooks/use-auth";
 import { logout } from "@/lib/api";
@@ -67,6 +68,7 @@ export default function GateAppShell({
   const { section: adminSection } = useLocalSearchParams<{section?: string}>();
   useEffect(() => { setExpanded(false); setMapFullscreen(false); setMapFullscreenBare(false); }, [path]);
   useEffect(() => { if (!mapFullscreen) setFullscreenAskVOpen(false); }, [mapFullscreen]);
+  useEffect(() => subscribeAskVWindow(() => { if (askVWindowClosed()) setFullscreenAskVOpen(false); }), []);
   const count = useUnreadNotificationCount(Boolean(user));
   const allowed =
     isGateReleasePath(path) || ["/login", "/activate-account"].includes(path);

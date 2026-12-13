@@ -75,8 +75,8 @@ export function AskVCompanion() {
     native.postMessage(JSON.stringify({type:"gate-companion-send",id,channel:new URLSearchParams(window.location.search).get("gateVoiceChannel"),text,confirmationReference}));
   }
   const mode = useGuidanceMode();
-  useEffect(() => { const reveal = () => setOpen(true); window.addEventListener("vndrly-guidance-askv", reveal); return () => window.removeEventListener("vndrly-guidance-askv", reveal); }, []);
-  useEffect(() => { const close = () => {setOpen(false);voice.closePanel();};window.addEventListener("vndrly-guidance-close",close);return()=>window.removeEventListener("vndrly-guidance-close",close); }, [voice.closePanel]);
+  useEffect(() => { const reveal = (event: Event) => { setOpen(true); if ((event as CustomEvent).detail?.modal) setMore(true); }; window.addEventListener("vndrly-guidance-askv", reveal); return () => window.removeEventListener("vndrly-guidance-askv", reveal); }, []);
+  useEffect(() => { const close = () => {setOpen(false);setMore(false);voice.closePanel();};window.addEventListener("vndrly-guidance-close",close);return()=>window.removeEventListener("vndrly-guidance-close",close); }, [voice.closePanel]);
   useEffect(() => {window.dispatchEvent(new CustomEvent("vndrly-guidance-visible",{detail:open && mode === "askv"}));}, [open,mode]);
   const assistant = voice.assistant;
   const latestReply = assistant?.messages.filter(m => m.role === "assistant").at(-1);
@@ -139,11 +139,11 @@ export function AskVCompanion() {
     return () => observer.disconnect();
   }, []);
   const target = mapPanel?.target ?? conversationSlot;
-  const visible = mapPanel ? mapPanel.open : Boolean(open || voice.recording || latestReply || latestUser || voice.error);
+  const visible = mapPanel ? mapPanel.open : Boolean(open || voice.recording);
   return <>
     {visible && target && createPortal(<section data-guidance-surface className={mapPanel ? "gate-map-askv-content" : "flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 py-1 text-gray-100"} style={{ backgroundColor: ASKV_PANE_BG }} data-testid="askv-top-conversation" aria-label="AskV">
       <div className="askv-four-line-dialogue" role="log" aria-live="polite">
-        {latestUser?.content && <div data-testid="askv-focus-dialog">{latestUser.content}</div>}
+        {voice.recording && latestUser?.content && <div data-testid="askv-focus-dialog">{latestUser.content}</div>}
         {!review && focused && gateDraft && <div data-testid="askv-live-check-in">{[gateDraft.firstName, gateDraft.lastName, gateDraft.company, gateDraft.plateState, gateDraft.vehiclePlate].filter(Boolean).map(String).join(" · ")}</div>}
         {review && entryOpen && <div data-testid="askv-live-check-in">
           <span>{checkout ? c(`Check out${where}:`, `Registrar salida${where}:`) : c(`Check in${where}:`, `Registrar entrada${where}:`)}</span>{" "}
@@ -154,7 +154,7 @@ export function AskVCompanion() {
         <div data-testid="askv-top-reply" aria-label={c("AskV reply", "Respuesta de AskV")}><AssistantMarkdown text={message} /></div>
       </div>
       {review && entryOpen && <button type="button" onClick={() => void voice.sendText("confirm")}>{c("Confirm?", "¿Confirmar?")}</button>}
-      {!mapPanel && <><button type="button" onClick={() => setMore(true)}>{c("MORE", "MÁS")}</button><button type="button" onClick={() => {setMore(false);setOpen(false);}} aria-label={c("Close AskV", "Cerrar AskV")}>CLOSE</button></>}
+      {!mapPanel && <><button type="button" className="vendor-mini-card-button askv-pane-action" onClick={() => setMore(true)}>{c("MORE", "MÁS")}</button><button type="button" className="vendor-mini-card-button askv-pane-action" onClick={() => {setMore(false);setOpen(false);voice.closePanel();}} aria-label={c("Close AskV", "Cerrar AskV")}>CLOSE</button></>}
       {mapPanel && !nativeState && <form className="gate-map-askv-composer" onSubmit={async event => {
         event.preventDefault();
         const text = mapRequest.trim();
@@ -185,8 +185,8 @@ export default function AskVTopPane({ children }: { children?: ReactNode }) {
   const active = ["connecting", "greeting", "listening", "thinking", "speaking"].includes(voice.state);
   return <div data-testid="askv-pane" className="relative z-40 flex min-h-12 shrink-0 items-center gap-1 border-b border-[var(--brand-primary)] px-2 text-gray-100" style={{ backgroundColor: ASKV_PANE_BG }}>
     <div className="askv-combined-control" data-testid="askv-combined-control">
-      <button type="button" className="askv-combined-launcher" aria-label={voice.recording ? "Send recording to V" : "Start recording for V"} aria-pressed={Boolean(voice.recording)} data-testid="assistant-launcher" style={{width: ASKV_LAUNCHER_WIDTH,height: ASKV_LAUNCHER_HEIGHT}} onClick={() => {
-        selectGuidance("askv"); window.dispatchEvent(new Event("vndrly-guidance-askv")); void voice.toggleRecording();
+      <button type="button" className="askv-combined-launcher" aria-label="Open Ask V" aria-expanded={open} data-testid="assistant-launcher" style={{width: ASKV_LAUNCHER_WIDTH,height: ASKV_LAUNCHER_HEIGHT}} onClick={() => {
+        selectGuidance("askv"); window.dispatchEvent(new CustomEvent("vndrly-guidance-askv", { detail: { modal: true } }));
       }}><AskVFloatingLauncherMark engaged={active} panelOpen={open} /><span className="askv-logo-vocoder" aria-hidden="true"><AskVAudioTrace active={Boolean(voice.recording)} shape="oval" /></span></button>
       <AskVStatusIndicator placement="top-strip" />
     </div>

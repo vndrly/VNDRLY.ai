@@ -1,3 +1,4 @@
+import GateConnectionIndicator from "@/components/gate-connection-indicator";
 import { useGateCachedRead } from "@/hooks/use-gate-cached-read";
 import { checkInNotes } from "@workspace/gate-booth";
 import {cloneElement} from "react";
@@ -567,12 +568,14 @@ function GatekeeperWorkspace() {
   usePageWorkflows([
     ...(!innerGate ? ["gate-vehicle-check-in"] as const : []),
     "gate-vehicle-check-out",
+    "gate-map-and-log",
+    ...(user?.role === "admin" || user?.availableMemberships?.some(membership => membership.id === user.activeMembershipId && membership.role === "admin") ? ["gate-station-management"] as const : []),
     ...(hasSecureAreas && canRecordMovements
       ? innerGate ? ["gate-inner-arrival", "gate-return-to-inner"] as const : ["gate-early-turnaround"] as const
       : []),
   ], guideContext, Boolean(user?.vendorId));
   const entryScope = gateGuideScope("entry", guideContext);
-  const entryTarget = gateCheckInTarget({ firstName, lastName, plate: vehiclePlate, gateReady: Boolean(site.data && selectedGateLocation), online: navigator.onLine, busy });
+  const entryTarget = gateCheckInTarget({ firstName, lastName, company, plateState, plate: vehiclePlate, gateReady: Boolean(site.data && selectedGateLocation), online: navigator.onLine, busy });
   const entryGuide = gateGuideMatches(helper?.selected, "gate-vehicle-check-in", guideContext);
   const movementHelper = (["gate-inner-arrival", "gate-vehicle-check-out", "gate-early-turnaround", "gate-return-to-inner"] as const).find(key => gateGuideMatches(helper?.selected, key, guideContext));
   useEffect(() => {
@@ -1778,7 +1781,7 @@ function GatekeeperWorkspace() {
 
       <div id="gate-entry-workday-native-slot" data-native-sites={JSON.stringify(assignedSites.map(row => ({ id: row.id, name: siteDisplayName(row) })))} data-site-id={site.data?.site.id ?? 0} data-station-id={selectedGateLocation?.id ?? ""} data-gate-name={selectedGateLocation?.name ?? ""} data-gps-status={gpsStatus} data-gps-label={gpsLabel} data-gps-detail={gpsDetail ?? ""}>
       <WorkdayControls onShiftChange={setWatchOnDuty} showSelectors={iosGate} watchControl={
-        <GateSiteGateSelect stationOnly={iosGate} showGateStatus={!iosGate} formatOptionLabel={iosGate ? undefined : gateDashboardSelectorLabel}
+        <div className="gate-selector-connection-row"><GateSiteGateSelect stationOnly={iosGate} showGateStatus={!iosGate} formatOptionLabel={iosGate ? undefined : gateDashboardSelectorLabel}
           sites={assignedSites.map(row => ({ id: row.id, name: siteDisplayName(row) }))}
           siteId={site.data?.site.id ?? 0} gate={selectedGateLocation}
           testId="select-gate-current-location" gpsStatus={gpsStatus}
@@ -1789,7 +1792,7 @@ function GatekeeperWorkspace() {
             setGateLocationId(nextGateId);
             saveGateSelection(user, nextSiteId, nextGateId);
             if (nextSite.siteCode !== confirmedCode) setHostKey("");
-          }} />
+          }} /><GateConnectionIndicator /></div>
       } />
       </div>
 
@@ -1913,6 +1916,7 @@ function GatekeeperWorkspace() {
                 <div>
                   <BrandedSelect
                     id="gate-issuing-state"
+                    data-guidance-id="plate-state"
                     data-testid="plate-state-picker-trigger"
                     aria-required="true"
                     aria-invalid={plateStateError ? true : undefined}
@@ -2000,6 +2004,7 @@ function GatekeeperWorkspace() {
                 }
                 onFocus={() => setActiveMemoryField("company")}
                 data-testid="input-gate-company"
+                data-guidance-id="company"
                 className={WORK_HUB_BRANDED_FIELD_CLASS}
               />
             </div>

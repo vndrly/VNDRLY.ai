@@ -571,12 +571,12 @@
     "captureLimit": "Twelve photos are already attached. Save this entry before adding more."
   },
   "login": {
-    "title": "Gate Operations",
+    "title": "VNDRLY.ai",
     "emailLabel": "Email",
     "emailPlaceholder": "Enter your email",
     "passwordLabel": "Password",
     "passwordPlaceholder": "Enter your password",
-    "signIn": "Sign In to Portal",
+    "signIn": "Sign in to VNDRLY.ai",
     "fieldEmployeesNote": "Contact your office staff or admin to create your account under your Vendor.",
     "loginFailed": "Login failed",
     "notNow": "Not now",

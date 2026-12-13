@@ -15,7 +15,6 @@ export default function GateAskVStatus({ hidden = false, gatePage = true, pagePa
   const voice = useAskVVoiceSession(), brand = useBrand(), c = useGateCopy(), { t, i18n } = useTranslation();
   const active = !voice.muted && ["connecting", "greeting", "listening", "thinking", "speaking"].includes(voice.state);
   const message = [...voice.assistant.messages].reverse().find(item => item.role === "assistant");
-  const latestUser = [...voice.assistant.messages].reverse().find(item => item.role === "user");
   const [closed, setClosed] = useState(askVWindowClosed);
   useEffect(() => subscribeAskVWindow(() => setClosed(askVWindowClosed())), []);
   const [details, setDetails] = useState("");
@@ -52,7 +51,7 @@ export default function GateAskVStatus({ hidden = false, gatePage = true, pagePa
       setRequest("");
     } finally { setSending(false); }
   };
-  const closeButton = <View style={{ flexDirection: "row", gap: 12, marginLeft: "auto", alignSelf: "flex-end", justifyContent: "flex-end" }}><WindowPressable accessibilityRole="button" accessibilityLabel={c("More", "Más")} onPress={openAskV} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ color: brand.primary }}>{c("More", "Más")}</Text></WindowPressable><WindowPressable accessibilityRole="button" accessibilityLabel={c("Close", "Cerrar")} testID="askv-window-close" onPress={close} style={{ minHeight: 44, justifyContent: "center", flexShrink: 0 }}><Text style={{ color: brand.primary }}>{c("Close", "Cerrar")}</Text></WindowPressable></View>;
+  const closeButton = <View style={{ flexDirection: "row", gap: 8, marginLeft: "auto", alignSelf: "flex-end", justifyContent: "flex-end" }}><WindowPressable accessibilityRole="button" accessibilityLabel={c("More", "Más")} onPress={openAskV} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ color: brand.primary }}>{c("More", "Más")}</Text></WindowPressable><WindowPressable accessibilityRole="button" accessibilityLabel={c("Close", "Cerrar")} testID="askv-window-close" onPress={close} style={{ minHeight: 44, justifyContent: "center", flexShrink: 0 }}><Text style={{ color: brand.primary }}>{c("Close", "Cerrar")}</Text></WindowPressable></View>;
   if (hidden || closed) return null;
   // The entry shows once "check in" was said, before any detail is in it; an untouched Gate form shows nothing.
   const entryOpen = review && (checkout || voice.paused || notSaved || gateDraft?.silentCheckIn === true || [review.firstName, review.lastName, review.company, review.plateState, review.vehiclePlate].some(value => value.trim()));
@@ -114,7 +113,7 @@ export default function GateAskVStatus({ hidden = false, gatePage = true, pagePa
   const listening = voice.recording ? c("V is listening", "V está escuchando") : "";
   const dialogueText = [
         voice.finishingUtterance || voice.state === "thinking" ? thinking : "",
-        latestUser?.content ?? "",
+        "",
         shiftNote ? (voice.error || `Shift note: ${shiftNote.text || "What should the note say?"}${shiftNote.status === "ready" ? " Confirm?" : shiftNote.status === "submitting" ? " Saving…" : shiftNote.status === "collecting" ? "" : " Preparing…"}`) : notSaved || errorText || message?.content || "",
       ].filter(Boolean).join("\n");
   const listeningText = listening ? <Text pointerEvents="none" accessibilityLiveRegion="polite" numberOfLines={1} style={{ color: "#f5f5f5", fontSize: 14, lineHeight: 20, flexShrink: 1 }}>{listening}</Text> : null;

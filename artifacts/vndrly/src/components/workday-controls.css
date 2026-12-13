@@ -104,3 +104,16 @@ button.workday-status-text { font-weight: 700 !important; }
     padding-inline: 1.25rem;
   }
 }
+
+.askv-combined-control { gap:8px; }
+.askv-logo-vocoder { inset:0; overflow:visible; color:var(--brand-primary); }
+.askv-pane-action { min-height:28px !important; padding:2px 8px !important; font-size:12px !important; line-height:20px !important; }
+[data-testid="askv-top-conversation"] { gap:8px; }
+
+.gate-selector-connection-row { display:flex; align-items:center; gap:8px; width:100%; }
+.gate-selector-connection-row > .gate-site-gate-select { flex:1; min-width:0; }
+.shift-card:has(.gate-selector-connection-row) { grid-template-columns:minmax(0,1fr); }
+.shift-card:has(.gate-selector-connection-row) .shift-card-center { grid-column:1; max-width:none; width:100%; }
+.gate-selector-connection-row > .gate-connection-indicator { flex:0 0 33px; min-width:33px; min-height:33px; padding:0; margin-left:auto; }
+
+.gate-selector-connection-row > .gate-site-gate-select { margin-right:12px; }

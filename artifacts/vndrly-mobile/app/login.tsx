@@ -199,7 +199,7 @@ export default function LoginScreen() {
               accessibilityLabel="VNDRLY"
             />
             <Text style={[styles.title, { color: colors.foreground }]}>
-              VNDRLY
+              VNDRLY.ai
             </Text>
             <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
               {t("login.title")}

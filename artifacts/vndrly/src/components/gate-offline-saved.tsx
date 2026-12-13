@@ -48,6 +48,7 @@ export function GateOfflineUploader() {
     const pass = async () => {
       if (running.current || !current || !gateOfflineMayHold(user)) return;
       running.current = true;
+      window.dispatchEvent(new CustomEvent("vndrly:gate-sync",{detail:{active:true}}));
       let uploaded = false;
       try {
         await uploadGateOfflineEntries(user, async (entry) => {
@@ -63,6 +64,7 @@ export function GateOfflineUploader() {
         // The storage could not be read this time; the next pass tries again.
       } finally {
         running.current = false;
+        window.dispatchEvent(new CustomEvent("vndrly:gate-sync",{detail:{active:false}}));
       }
       if (uploaded && current)
         for (const key of ["gatekeeper-visits", "gatekeeper-recent-visits", "gatekeeper-departures"])
