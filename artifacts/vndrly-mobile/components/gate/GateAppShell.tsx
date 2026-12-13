@@ -146,7 +146,7 @@ export default function GateAppShell({
     return path === "/gate-password" ? <>{children}</> : null;
   if (!allowed) return null;
   return (
-    <GateHeaderActionsProvider onMapFullscreenChange={changeMapFullscreen}><AdaptiveNavigationShell
+    <GateHeaderActionsProvider onMapFullscreenChange={changeMapFullscreen} mapFullscreen={mapFullscreen && !mapFullscreenBare}><AdaptiveNavigationShell
       hideNavigation={mapFullscreen || expanded}
       inlineProfile={section === "work-hub"}
       headerSwitcher={width >= 768 ? <SectionDropdown compact label={c("Open workspace menu", "Abrir menú")} items={menuChoices} activeKey={workspaceMenuKey(section)} onSelect={activate}/> : undefined}

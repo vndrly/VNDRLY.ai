@@ -275,7 +275,9 @@ function GatekeeperWorkspace() {
   const [visibleCard, setVisibleCard] = useState<"entry" | "log">("entry");
   const [panelFullscreen, setPanelFullscreen] = useState(false);
   const [panelHeight, setPanelHeight] = useState(0);
-  const setShellFullscreen = useGateHeaderActions()?.setMapFullscreen;
+  const shellHeader = useGateHeaderActions();
+  const setShellFullscreen = shellHeader?.setMapFullscreen;
+  const mapFullscreen = shellHeader?.mapFullscreen === true;
   const togglePanelFullscreen = () => {
     setPanelFullscreen(!panelFullscreen);
     setShellFullscreen?.(!panelFullscreen, true);
@@ -339,6 +341,12 @@ function GatekeeperWorkspace() {
   const areaDestinationRef = useRef(areaDestination);
   const [platePhotoUrl, setPlatePhotoUrl] = useState<string | null>(null);
   const gateScrollRef = useRef<ScrollView>(null);
+  const pageScrollOffset=useRef(0), mapReturnOffset=useRef(0), wasMapFullscreen=useRef(false);
+  useEffect(()=>{
+    if(mapFullscreen){mapReturnOffset.current=pageScrollOffset.current;gateScrollRef.current?.scrollTo?.({y:0,animated:false});}
+    else if(wasMapFullscreen.current){requestAnimationFrame(()=>gateScrollRef.current?.scrollTo?.({y:mapReturnOffset.current,animated:false}));}
+    wasMapFullscreen.current=mapFullscreen;
+  },[mapFullscreen]);
   const plateInputRef = useRef<React.ElementRef<typeof TextInput>>(null);
   const firstNameInputRef = useRef<React.ElementRef<typeof TextInput>>(null);
   const lastNameInputRef = useRef<React.ElementRef<typeof TextInput>>(null);
@@ -1697,7 +1705,7 @@ function GatekeeperWorkspace() {
     </WorkHubMiniCardButton>
   ) : null;
   const page = (
-    <ScreenSafeArea edges={panelFullscreen ? [] : undefined} includeTopGap={!iosPageLayout && !panelFullscreen} style={[styles.flex, panelFullscreen && styles.fullscreenSurface]}>
+    <ScreenSafeArea edges={panelFullscreen || mapFullscreen ? [] : undefined} includeTopGap={!iosPageLayout && !panelFullscreen && !mapFullscreen} style={[styles.flex, (panelFullscreen || mapFullscreen) && styles.fullscreenSurface]}>
       <GatePageNextSteps workflows={pageWorkflows} />
       <KeyboardAvoidingView
         style={styles.flex}
@@ -1705,11 +1713,15 @@ function GatekeeperWorkspace() {
       >
         <ScrollView
           ref={gateScrollRef}
-          style={panelFullscreen ? styles.flex : undefined}
-          contentContainerStyle={[styles.container, panelFullscreen && styles.fullscreenContainer]}
+          style={panelFullscreen || mapFullscreen ? styles.flex : undefined}
+          scrollEnabled={!mapFullscreen}
+          onScroll={event=>{pageScrollOffset.current=event.nativeEvent.contentOffset.y;}}
+          scrollEventThrottle={16}
+          contentContainerStyle={[styles.container, panelFullscreen && styles.fullscreenContainer, mapFullscreen && {flex:1,padding:0,paddingTop:0,paddingBottom:0,paddingHorizontal:0,gap:0}]}
           keyboardShouldPersistTaps="handled"
           onLayout={event => setPanelHeight(event.nativeEvent.layout.height)}
         >
+          <View testID="sitecom-background-cards" style={mapFullscreen ? styles.hiddenCard : {gap:12}}>
           <View style={panelFullscreen ? styles.hiddenCard : styles.pageDetails}>
           <NativeJournal />
           <NativeGateJournal
@@ -2356,6 +2368,7 @@ function GatekeeperWorkspace() {
           {handoffOpen ? <GateStationStatus key={`handoff:${selectedGate?.id ?? ""}`} stationId={selectedGate?.id} handoff fullscreen={panelFullscreen} onToggleFullscreen={togglePanelFullscreen} cardHeight={panelFullscreen ? panelHeight : entryCardHeight} onCloseHandoff={() => setHandoffOpen(false)} /> : null}
           {!handoffOpen && siteLogOpen ? <GateLogScreen embedded masterSelection={{ siteId: selectedSiteId ?? 0, stationId: selectedGate?.id ?? "" }} minHeight={panelFullscreen ? panelHeight : entryCardHeight} switcher={cardSwap(visibleCard)} fullscreen={panelFullscreen} onToggleFullscreen={togglePanelFullscreen} onClose={() => setSiteLogOpen(false)} /> : null}
           {!panelFullscreen && !handoffOpen && !siteLogOpen && shiftHistoryOpen ? <View style={[styles.card, { borderColor: colors.primary, backgroundColor: colors.card }]}><View style={styles.entryHeader}>{cardSwap(visibleCard)}<Text style={[gateDashboardCardTitle, { color: colors.foreground, marginTop: 11 }]}>{c("Shift history", "Historial de turno")}</Text></View><GateShiftNotesScreen embedded /></View> : null}
+          </View>
           {!panelFullscreen && <GateLiveMap embedded />}
           {!panelFullscreen && <GateStationStatus key={`status:${selectedGate?.id ?? ""}`} stationId={selectedGate?.id} />}
           {iosPageLayout && offlineCaptureButton ? <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>{offlineCaptureButton}</View> : null}
