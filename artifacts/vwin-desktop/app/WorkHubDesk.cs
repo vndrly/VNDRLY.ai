@@ -1216,7 +1216,7 @@ internal sealed partial class WorkHubDesk
                     return new { ok = log != null, message = log };
                 }
                 if (screen == "gate-dashboard")
-                    return AskVScreenLink(arguments, "The map is open. Site Security contains entry, Site Log, shift history, watch and handoff.");
+                    return AskVScreenLink(arguments, "The map is open. SiteCom contains entry, Site Log, shift history, watch and handoff.");
                 var reveal = WorkHubApi.Text(arguments, "reveal");
                 if (reveal == "staff") await ShowLayer("staff");
                 if (reveal == "equipment") return AskVScreenLink(arguments, "This map view does not have the requested equipment overlay.");

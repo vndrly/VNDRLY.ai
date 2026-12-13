@@ -37,6 +37,7 @@ vi.mock("./GateDashboardAssumeWatchFlow", () => ({ default: () => null }));
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: "en" } }),
 }));
+vi.mock("@/lib/credential-documents", () => ({openCredentialDocument:vi.fn()}));
 vi.mock("expo-router", () => ({ router: { push: vi.fn() } }));
 afterEach(() => {
   cleanup();
@@ -118,7 +119,7 @@ function mountRows(malformedNotes = false) {
 it("loads actual watch and on-call people, opens saved notes, and assigns through the existing command", async () => {
   mountRows();
   fireEvent.click(screen.getByRole("button", { name: "On watch" }));
-  expect(await screen.findByText("Current watcher")).toBeTruthy();
+  expect((await screen.findAllByText("Current watcher"))[0]).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "On Call" }));
   expect(await screen.findByText("555-0100")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Read shift notes" }));
@@ -152,7 +153,7 @@ it("does not resend an uncertain assignment when the operation receipt is missin
     return base(path, body);
   });
   fireEvent.click(screen.getByRole("button", { name: "On watch" }));
-  await screen.findByText("Current watcher");
+  await screen.findAllByText("Current watcher");
   const controls = screen.getByLabelText(
     "Manage Current watcher's watch at North site",
   );
@@ -174,4 +175,14 @@ it("keeps activity controls mounted when the note response is incomplete", async
   fireEvent.click(screen.getByRole("button", {name:"Read shift notes"}));
   expect(await screen.findByText("Shift notes could not be loaded. Try again.")).toBeTruthy();
   expect(screen.getByRole("button", {name:"On watch"})).toBeTruthy();
+});
+
+it("keeps On watch first and collapsed, followed by shift notes and On Call, with a plain watch name", async () => {
+  mountRows();
+  await screen.findAllByText("Current watcher");
+  const labels=screen.getAllByRole("button").map(button=>button.getAttribute("aria-label"));
+  expect(labels.indexOf("On watch")).toBeLessThan(labels.indexOf("Read shift notes"));
+  expect(labels.indexOf("Read shift notes")).toBeLessThan(labels.indexOf("On Call"));
+  expect(screen.queryByRole("button",{name:"Current watcher"})).toBeNull();
+  expect(screen.queryByLabelText("Manage Current watcher's watch at North site")).toBeNull();
 });

@@ -1,3 +1,4 @@
+import {FullscreenAskV} from "./gate-map-fullscreen-askv";
 import SphereBackButton from "./sphere-back-button";
 import { GateSurfaceNotice } from "@/components/gate-surface-notice";
 import { expandDeviceStaff, deviceStaffPointId, type StaffDeviceLocation } from "@workspace/gate-booth";
@@ -745,16 +746,16 @@ export function GateCoverageMap({ showGateSelector = false, showGateSelectorCard
     setSelectedEquipmentId(null);
     setDirectionsPoint({ latitude, longitude });
   };
-  const fullScreenTimeRow = expanded && selectorAboveMap && !iosView;
+  const fullScreenTimeRow = expanded && (selectorAboveMap || embedded) && !iosView;
   const gatePicker = expanded &&
-    showGateSelector &&
+    (showGateSelector || embedded) &&
     allPoints.some((point) => point.id.startsWith("gate:")) && (
       <GateDropdown
-        aria-label={es ? "Buscar acceso" : "Find gate"}
+        aria-label={es ? "Sitio | Acceso" : "Site | Gate"}
         className="gate-map-fullscreen-gate-picker"
         value={activityGateId ?? ""}
         options={[
-          { value: "", label: es ? "Buscar acceso" : "Find gate" },
+          { value: "", label: es ? "Todos los accesos" : "All gates" },
           ...gates
             .filter((gate) =>
               allPoints.some((point) => point.id === `gate:${gate.id}`),
@@ -820,11 +821,11 @@ export function GateCoverageMap({ showGateSelector = false, showGateSelectorCard
   );
   const refreshButton = <button type="button" className="gate-presence-refresh gate-map-refresh group" aria-label={c.refresh} title={c.refresh} onClick={() => void coverage.refetch({cancelRefetch:false})}><SphereBackButton size={33} backStyle overlay={<RefreshCw size={16.5}/>}/></button>;
   const refreshControl = <span className="gate-map-header-actions">
-    {embedded && isAdmin && <button type="button" className="gate-presence-refresh group" aria-label={es ? "Funciones administrativas" : "Administrative functions"} aria-expanded={adminOpen} aria-controls="gate-administration" onClick={()=>{if(iosView)closeExpanded();setAdminOpen(value=>!value);}}><SphereBackButton size={33} backStyle overlay={<Settings2 size={16.5}/>} /></button>}
+    {embedded && !expanded && isAdmin && <button type="button" className="gate-presence-refresh group" aria-label={es ? "Funciones administrativas" : "Administrative functions"} aria-expanded={adminOpen} aria-controls="gate-administration" onClick={()=>{if(iosView)closeExpanded();setAdminOpen(value=>!value);}}><SphereBackButton size={33} backStyle overlay={<Settings2 size={16.5}/>} /></button>}
     {refreshButton}
   </span>;
   const mapTimeControl = <div key="coverage-time" id="gate-map-time-native-slot" hidden={!expanded && Boolean(toolbarTarget)} data-instant={instant ?? ""} data-live-connected={coverage.isSuccess && coverage.fetchStatus !== "paused" ? "1" : "0"}>
-    <GateMapTimeControl instant={instant} onChange={value => setAt(value ?? "")} liveConnected={coverage.isSuccess && coverage.fetchStatus !== "paused"} liveTarget={selectorAboveMap && !expanded ? liveTarget : null} toolbarTarget={!expanded ? toolbarTarget : null} es={Boolean(es)} clockAction={!expanded && !selectorAboveMap ? undefined : refreshControl} />
+    <GateMapTimeControl instant={instant} onChange={value => setAt(value ?? "")} liveConnected={coverage.isSuccess && coverage.fetchStatus !== "paused"} liveTarget={selectorAboveMap && !expanded ? liveTarget : null} toolbarTarget={!expanded ? toolbarTarget : null} es={Boolean(es)} clockAction={expanded || (!expanded && !selectorAboveMap) ? undefined : refreshControl} />
   </div>;
   const gateSelector = showGateSelector && <GateSiteGateSelect sites={sites} siteId={selectionGate?.siteId ?? 0}
     gate={selectionGate} gateOptions={gates} gpsStatus="unavailable" allOptionLabel={c.all} testId="select-gate-map-location"
@@ -852,7 +853,7 @@ export function GateCoverageMap({ showGateSelector = false, showGateSelectorCard
       {droppingGate && <div><button type="button" className="gate-history-filter" onClick={() => setDroppingGate(false)}>{es ? "Cancelar" : "Cancel"}</button></div>}
       {dropping && <></>}
       {!iosMap&&!instant&&!!managementSites.length&&movingGate&&<p className="text-xs text-muted-foreground">{es?'Arrastre el pin del acceso o toque su nueva ubicación.':'Drag the gate pin or click its new location.'}<button className="ml-3 text-[var(--brand-primary)]" onClick={()=>setMovingGate(null)}>{es?'Cancelar movimiento':'Cancel move'}</button></p>}
-      {fullScreenTimeRow && <div className="gate-map-fullscreen-header gate-map-fullscreen-time-row">{mapTimeControl}{gatePicker}{fullscreenAccessory}</div>}
+      {fullScreenTimeRow && <div className="gate-map-fullscreen-header gate-map-fullscreen-time-row">{mapTimeControl}{gatePicker}{fullscreenAccessory ?? <FullscreenAskV/>}</div>}
         <div id="gate-map-canvas-native-slot" data-points={JSON.stringify(nativeMapPoints)} data-fit-points={JSON.stringify(nativeMapFitPoints)} data-lines={JSON.stringify(nativeMapLines)} data-circles={JSON.stringify(nativeMapCircles)} data-selected-point-id={selectedPointId ?? ""} data-pin-detail={selectedPin ? JSON.stringify({ id:selectedPin.id,label:selectedPin.label,notes:selectedPin.notes,latitude:selectedPin.latitude,longitude:selectedPin.longitude,createdAt:selectedPin.createdAt,historical:!!instant,pending:pinChanging,error:pinError,es:!!es }) : ""} data-center={JSON.stringify(focusedPoint ? [focusedPoint.longitude,focusedPoint.latitude] : null)} data-style-kind={styleKind === "street" ? darkMode ? "dark" : "street" : "satellite"} data-camera-revision={cameraRevision} data-expanded={expanded ? "1" : "0"} data-instant={instant ?? ""} data-show-links={showLinks ? "1" : "0"} data-show-site-locations={showSiteLocations ? "1" : "0"} data-staff-visible={staffVisible ? "1" : "0"} data-equipment-visible={equipmentVisible ? "1" : "0"} data-settings-open={settingsOpen ? "1" : "0"} data-reveal-open={revealOpen ? "1" : "0"} data-equipment-open={equipmentOpen ? "1" : "0"} data-dropping-gate={droppingGate ? "1" : "0"} data-dropping-pin={dropping ? "1" : "0"} data-moving-point-id={movingPin ? `pin:${movingPin.id}` : movingGate ? `gate:${movingGate}` : ""} data-management-allowed={managementSites.length ? "1" : "0"} data-site-available={sites.length ? "1" : "0"} data-web-detail-open="0" data-es={es ? "1" : "0"} className="gate-map-frame overflow-hidden rounded-xl border-2 border-[color:var(--brand-primary)]">
           <MapboxMap fallbackCenter={companyHome} requireKnownCenter={showGateSelector && showGateSelectorCard} showSiteLocations={showSiteLocations} recoverBasemap={selectorAboveMap} className={`gate-map-canvas${darkMode ? " is-dark-mode" : ""}${iosView ? " is-ios-map" : ""}`} customZoomControls topControls={<>{settingsOpen && <MapLayerControls id="gate-map-settings" es={Boolean(es)} showLinks={showLinks} onToggleLinks={()=>setShowLinks(value=>!value)} showSiteLocations={showSiteLocations} onToggleSiteLocations={()=>setShowSiteLocations(value=>!value)} satellite={styleKind === "satellite"} onToggleSatellite={()=>setStyleKind(value=>value === "street" ? "satellite" : "street")} dark={darkMode} onToggleDark={()=>setDarkMode(value=>!value)} />}{revealOpen&&<GateMapRevealStaff people={staff} es={Boolean(es)} staffVisible={staffVisible} onToggleVisibility={toggleStaffVisibility} onReveal={revealStaff} onClose={()=>setRevealOpen(false)}/>} {equipmentOpen&&<GateMapRevealEquipment items={trackedEquipment} visible={equipmentVisible} es={Boolean(es)} historical={!!instant} error={equipmentQuery.isError?equipmentQuery.error.message:undefined} onRetry={()=>void equipmentQuery.refetch()} onToggle={()=>{setEquipmentVisible(!equipmentVisible);setEquipmentIds(null);setSelectedEquipmentId(null);}} onReveal={revealEquipment} onClose={()=>setEquipmentOpen(false)}/>}</>} lines={[...(showLinks?linkedLines:[]),...physicalLines,...phoneRouteLines]} circles={gateMapSiteBoundaryCircles(gates,brand.primary)} bottomControls={<>
           <div className="gate-map-control-group gate-map-settings-control"><button type="button" className="gate-map-plain-control" aria-label={es?"Configuración del mapa":"Map settings"} title={es?"Configuración del mapa":"Map settings"} data-guidance-id="map-settings" aria-controls="gate-map-settings" aria-expanded={settingsOpen} onClick={()=>{setRevealOpen(false);setEquipmentOpen(false);setSettingsOpen(value=>!value);}}><SphereBackButton size={33} backStyle overlay={<Settings aria-hidden="true" />}/></button><button type="button" data-map-reveal-toggle className="gate-map-plain-control" aria-label={es?"Mostrar personal":"Reveal Staff"} title={es?"Mostrar personal":"Reveal Staff"} aria-expanded={revealOpen} onClick={()=>{setEquipmentOpen(false);setSettingsOpen(false);setRevealOpen(value=>!value);}}><SphereBackButton size={33} backStyle overlay={<Users aria-hidden="true"/>}/></button><button type="button" data-map-equipment-toggle className="gate-map-plain-control" aria-label={es?"Mostrar equipos":"Reveal Equipment"} title={es?"Mostrar equipos":"Reveal Equipment"} aria-expanded={equipmentOpen} onClick={()=>{setSettingsOpen(false);setRevealOpen(false);setEquipmentOpen(value=>!value);}}><SphereBackButton size={33} backStyle overlay={<Package aria-hidden="true"/>}/></button></div>
@@ -878,7 +879,7 @@ export function GateCoverageMap({ showGateSelector = false, showGateSelectorCard
                 siteName={activityGate.siteName} gateName={activityGate.name} active={activityGate.active} latitude={activityGate.latitude ?? activityGate.siteLatitude} longitude={activityGate.longitude ?? activityGate.siteLongitude} userId={user.userId} membershipId={user.activeMembershipId}
                 manageOperatingStatus={selectorAboveMap && (user.role === "admin" || Boolean(user.availableMemberships?.some(membership => membership.id === user.activeMembershipId && membership.role === "admin")))}
                 historical={Boolean(instant)} visit={activityVisit} es={Boolean(es)} onEnter={keepActivity} onLeave={leaveActivity} gateEntryLayout={selectorAboveMap}  /> } : undefined}
-            center={focusedPoint ? [focusedPoint.longitude, focusedPoint.latitude] : undefined} zoom={focusedPoint ? 16 : 14} fitToData={!focusedPoint} fitPadding={gateMapFitPadding} height={expanded ? "100%" : "var(--gate-map-height, 420px)"} />
+            center={focusedPoint ? [focusedPoint.longitude, focusedPoint.latitude] : undefined} zoom={focusedPoint ? 16 : 14} fitToData={!focusedPoint} fitPadding={gateMapFitPadding} height={expanded ? "100%" : "calc(var(--gate-map-height, 420px) * 1.2)"} />
         </div>
         {coverage.isSuccess && !allPoints.length && <></>}
     </div></MapViewport>

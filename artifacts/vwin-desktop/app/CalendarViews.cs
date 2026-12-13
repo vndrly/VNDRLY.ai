@@ -294,8 +294,8 @@ internal sealed partial class WorkHubDesk
         headerCalendarShortcut.Visibility = calendarActive || communicationsActive ? Visibility.Collapsed : Visibility.Visible;
         officeWorkspaceShortcut.Content = inAdmin ? "Work Hub" : "Admin";
         officeWorkspaceShortcut.Visibility = inAdmin || CanOpenAdminWorkspace() ? Visibility.Visible : Visibility.Collapsed;
-        workHubPages.Content = (area == "Gate" ? "Site Security" : area) + " pages ▾";
-        AutomationProperties.SetName(workHubPages, (area == "Gate" ? "Site Security" : area) + " pages");
+        workHubPages.Content = (area == "Gate" ? "SiteCom" : area) + " pages ▾";
+        AutomationProperties.SetName(workHubPages, (area == "Gate" ? "SiteCom" : area) + " pages");
         workHubPages.Visibility = string.IsNullOrEmpty(area) ? Visibility.Collapsed : Visibility.Visible;
         if (!calendarActive) CloseCalendarSchedule();
     }

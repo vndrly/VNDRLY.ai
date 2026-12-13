@@ -10,7 +10,7 @@ import { useAskVVoiceSession } from "@/hooks/use-askv-voice-session";
 import { useBrand } from "@/hooks/use-brand";
 
 /** Every surface operates the same capture and conversation. */
-export default function AskVPttButton({ logo = false, layout = "adjacent", testID = "askv-ptt", scale = 1 }: { logo?: boolean; layout?: "adjacent" | "spread"; testID?: string; scale?: number }) {
+export default function AskVPttButton({ logo = false, layout = "adjacent", testID = "askv-ptt", scale = 1, onOpen }: { logo?: boolean; layout?: "adjacent" | "spread"; testID?: string; scale?: number; onOpen?:()=>void }) {
   const voice = useAskVVoiceSession(), brand = useBrand();
   const disabled = voice.finishingUtterance || voice.state === "connecting" || voice.state === "thinking";
   const label = voice.recording ? "Stop and send to V" : "Tap to speak to V";
@@ -30,5 +30,5 @@ export default function AskVPttButton({ logo = false, layout = "adjacent", testI
       <Svg testID="askv-voice-waveform" pointerEvents="none" width={22} height={18} viewBox="0 0 22 18" style={{ position: "absolute", left: 13, top: 15, zIndex: 1 }}><Path d={waveform} stroke="white" fill="none" strokeWidth={1.8} strokeLinecap="round" /></Svg>
     </View>}
   </Pressable>;
-  return logo ? <View testID="askv-ptt-row" style={{ flexDirection: "row", alignItems: "center", ...(layout === "spread" ? { justifyContent: "space-between", alignSelf: "stretch" as const, width: "100%" as const } : {}) }}><Pressable accessibilityRole="button" accessibilityLabel="Open Ask V" onPress={() => { openAskVWindow(); router.push("/(tabs)/askv" as never); }} style={{ minWidth: 44, minHeight: 44, justifyContent: "center", alignItems: "center" }}><AskVNavLogo active={voice.recording} size={40} /></Pressable>{button}</View> : button;
+  return logo ? <View testID="askv-ptt-row" style={{ flexDirection: "row", alignItems: "center", ...(layout === "spread" ? { justifyContent: "space-between", alignSelf: "stretch" as const, width: "100%" as const } : {}) }}><Pressable accessibilityRole="button" accessibilityLabel="Open Ask V" onPress={() => { openAskVWindow(); if(onOpen)onOpen();else router.push("/(tabs)/askv" as never); }} style={{ minWidth: 44, minHeight: 44, justifyContent: "center", alignItems: "center" }}><AskVNavLogo active={voice.recording} size={40} /></Pressable>{button}</View> : button;
 }

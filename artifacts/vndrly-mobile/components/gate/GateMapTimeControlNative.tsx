@@ -14,9 +14,9 @@ const clockFormat = new Intl.DateTimeFormat("en-US", { timeZone: CENTRAL, month:
 export const formatGateMapTime = (instant: string | number) => `${clockFormat.format(new Date(instant))} CT`;
 
 /** The website Gate Map's Live / Day of / clock / refresh row, in Central Time like the website. */
-export default function GateMapTimeControlNative({ instant, onChange, liveConnected, onRefresh, refreshing, es, primary, showMapTitle = false }: {
+export default function GateMapTimeControlNative({ instant, onChange, liveConnected, onRefresh, refreshing, es, primary, showMapTitle = false, hideRefresh = false }: {
   instant: string | null; onChange: (instant: string | null) => void; liveConnected: boolean;
-  onRefresh: () => void; refreshing: boolean; es: boolean; primary: string; showMapTitle?: boolean;
+  onRefresh: () => void; refreshing: boolean; es: boolean; primary: string; showMapTitle?: boolean; hideRefresh?:boolean;
 }) {
   const c = (en: string, spanish: string) => (es ? spanish : en);
   const [now, setNow] = useState(Date.now);
@@ -98,14 +98,14 @@ export default function GateMapTimeControlNative({ instant, onChange, liveConnec
           <Text accessibilityLabel={c("Coverage clock", "Reloj de cobertura")} style={{ color: "#ececec", fontSize: 12, fontWeight: "500", fontVariant: ["tabular-nums"] }}>{formatGateMapTime(instant ?? now)}</Text>
           </View>
         </ScrollView>
-          <SphereBackButton
+          {!hideRefresh && <SphereBackButton
             size={33}
             appearance="askv"
             accessibilityLabel={c("Refresh", "Actualizar")}
             style={{marginLeft:"auto",flexShrink:0}}
             overlay={<Feather name="refresh-cw" size={16.5} color="#fff" />}
             onPress={onRefresh}
-          />
+          />}
       </View>
       {open && (
         <View style={{ gap: 8, padding: 10, borderWidth: 1, borderColor: primary, borderRadius: 8, backgroundColor: "#303236" }}>

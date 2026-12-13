@@ -36,18 +36,21 @@ beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(config))));
 });
 afterEach(() => vi.unstubAllGlobals());
+const completedReadbacks=new WeakSet<Function>();
+function completedSpeech(event:any){const done=vi.mocked(speakAskV).mock.calls.at(-1)?.[2];if(done&&!completedReadbacks.has(done)){completedReadbacks.add(done);done();}env.handlers.transport_event({type:"input_audio_buffer.speech_started",item_id:event.item_id});env.handlers.transport_event(event);}
+
 it("mutes generated checkout narration and speaks only staged and saved receipts", async () => {
   const saved = vi.fn();
   const unregister = registerGateVoiceForm({ read: () => ({ siteLocationId: 9 }), saved });
   vi.mocked(fetch).mockResolvedValueOnce(new Response(JSON.stringify({ ...config, tools: [{ name: "confirm_visitor_check_out", description: "Checkout", parameters: { type: "object", properties: {} } }] })));
   const { result } = renderHook(useAskVRealtime);
   await act(async () => result.current.startConversation(undefined, "/gate"));
-  act(() => env.handlers.transport_event({ type: "conversation.item.input_audio_transcription.completed", item_id: "checkout", transcript: "Check out John Smith" }));
+  act(() => completedSpeech({ type: "conversation.item.input_audio_transcription.completed", item_id: "checkout", transcript: "Check out John Smith" }));
   const playback = env.sessions[0].options.transport.options.audioElement;
   expect(playback.muted).toBe(true);
   vi.mocked(fetch).mockResolvedValueOnce(new Response(JSON.stringify({ ok: false, requiresConfirmation: true, idempotencyKey: "checkout" })));
   await act(async () => env.agents[0].tools[0].execute({ visitId: 123 }, undefined, { toolCall: { callId: "prepare" } }));
-  expect(speakAskV).toHaveBeenLastCalledWith("Say yes to check out.");
+  expect(speakAskV).toHaveBeenLastCalledWith("Say yes to check out.","en-US",expect.any(Function));
   expect(saved).not.toHaveBeenCalled();
   act(() => result.current.updateContext({ path: "/gate" }));
   expect(playback.muted).toBe(true);
@@ -71,7 +74,7 @@ it.each(["Yes.", "Affirmative.", "Go ahead and do that."])("routes the pending c
     await act(async()=>{env.handlers.transport_event({type:"conversation.item.input_audio_transcription.completed",item_id:"checkout-fast",transcript:"Check out Lisa Simpson."});});
     const prepareCall = vi.mocked(fetch).mock.calls.map(call=>JSON.parse(String(call[1]?.body))).find(body=>body.name==="prepare_visitor_check_out");
     expect(prepareCall.arguments.query).toBe("Lisa Simpson");
-    expect(speakAskV).toHaveBeenLastCalledWith("Say yes to check out.");
+    expect(speakAskV).toHaveBeenLastCalledWith("Say yes to check out.","en-US",expect.any(Function));
     expect(saved).not.toHaveBeenCalled();
     expect(env.sessions[0].sendMessage).not.toHaveBeenCalled();
     vi.mocked(fetch).mockResolvedValueOnce(new Response(JSON.stringify({ok:true,output:JSON.stringify({ok:true,action:"visitor_checked_out",verification:"canonical_readback",displayName:"Chad White"})})));
@@ -92,7 +95,7 @@ it("keeps a pending checkout unsubmitted when the reply is a refusal", async () 
     await act(async () => result.current.startConversation(undefined, "/gate"));
     vi.mocked(fetch).mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, output: JSON.stringify({ ok: true, matches: [{ id: 123 }], needsChoice: false }) })));
     vi.mocked(fetch).mockResolvedValueOnce(new Response(JSON.stringify({ ok: false, requiresConfirmation: true, idempotencyKey: "checkout" })));
-    await act(async () => { env.handlers.transport_event({ type: "conversation.item.input_audio_transcription.completed", item_id: "checkout-no", transcript: "Check out Lisa Simpson." }); });
+    await act(async () => { completedSpeech({ type: "conversation.item.input_audio_transcription.completed", item_id: "checkout-no", transcript: "Check out Lisa Simpson." }); });
     const calls = vi.mocked(fetch).mock.calls.length;
     await act(async () => { result.current.sendText("no"); });
     expect(vi.mocked(fetch).mock.calls.length).toBe(calls);
@@ -169,7 +172,7 @@ it("keeps trying when a reconnect cannot reach the server, and comes back with t
   try {
     const { result } = renderHook(useAskVRealtime);
     await act(async () => result.current.startConversation(undefined, "/gate"));
-    act(() => env.handlers.transport_event({ type: "conversation.item.input_audio_transcription.completed", item_id: "start", transcript: "Check in Bob Vila." }));
+    act(() => completedSpeech({ type: "conversation.item.input_audio_transcription.completed", item_id: "start", transcript: "Check in Bob Vila." }));
     // The link drops, and the first reconnect cannot reach the server at all.
     vi.mocked(fetch).mockImplementation(async url => { if (String(url).endsWith("/voice/session")) throw new TypeError("Failed to fetch"); return new Response("{}"); });
     await act(async () => { env.sessions[0].options.transport.connectionState.dataChannel.dispatchEvent(new Event("close")); });
@@ -288,7 +291,7 @@ it("fills only five check-in fields and rejects submission of an incomplete regi
     await act(async () => result.current.startConversation(undefined, "/gate"));
     const { config: sessionConfig, transport } = env.sessions[0].options;
     expect(sessionConfig.audio.input.turnDetection).toBeNull();
-    const hear = (item_id: string, transcript: string) => act(() => env.handlers.transport_event({ type: "conversation.item.input_audio_transcription.completed", item_id, transcript }));
+    const hear = (item_id: string, transcript: string) => act(() => completedSpeech({ type: "conversation.item.input_audio_transcription.completed", item_id, transcript }));
     hear("start", "Check in");
     hear("details", "Bob Vila from NewCo, tag alpha bravo charlie one two three, state Oklahoma, purpose delivery");
     hear("submit", "Submit");
@@ -324,7 +327,7 @@ it("pauses on “hold on”, ignores the room while paused, and comes back on �
   try {
     const { result } = renderHook(useAskVRealtime);
     await act(async () => result.current.startConversation(undefined, "/gate"));
-    const hear = (item_id: string, transcript: string) => act(() => env.handlers.transport_event({ type: "conversation.item.input_audio_transcription.completed", item_id, transcript }));
+    const hear = (item_id: string, transcript: string) => act(() => completedSpeech({ type: "conversation.item.input_audio_transcription.completed", item_id, transcript }));
     hear("start", "Check in Bob Vila.");
     expect(draft).toMatchObject({ firstName: "Bob", lastName: "Vila" });
     hear("hold", "Hold on.");
@@ -356,7 +359,7 @@ it("saves an incomplete check-in on a spoken yes, names what the server flagged,
   try {
     const { result } = renderHook(useAskVRealtime);
     await act(async () => result.current.startConversation(undefined, "/gate"));
-    const hear = (item_id: string, transcript: string) => act(async () => { env.handlers.transport_event({ type: "conversation.item.input_audio_transcription.completed", item_id, transcript }); });
+    const hear = (item_id: string, transcript: string) => act(async () => { completedSpeech({ type: "conversation.item.input_audio_transcription.completed", item_id, transcript }); });
     // A looser word may be an answer, so she asks again instead of saving.
     await hear("loose", "Right.");
     expect(confirmCheckIn).not.toHaveBeenCalled();
@@ -379,7 +382,7 @@ it("asks which gate when none is chosen, takes the answer by voice, and saves on
   try {
     const { result } = renderHook(useAskVRealtime);
     await act(async () => result.current.startConversation(undefined, "/gate"));
-    const hear = (item_id: string, transcript: string) => act(async () => { env.handlers.transport_event({ type: "conversation.item.input_audio_transcription.completed", item_id, transcript }); });
+    const hear = (item_id: string, transcript: string) => act(async () => { completedSpeech({ type: "conversation.item.input_audio_transcription.completed", item_id, transcript }); });
     await hear("yes", "Yes.");
     expect(confirmCheckIn).not.toHaveBeenCalled();
     expect(speakAskV).toHaveBeenLastCalledWith("Which gate? East Gate, West Gate.");
@@ -390,7 +393,7 @@ it("asks which gate when none is chosen, takes the answer by voice, and saves on
     expect(chooseGate).not.toHaveBeenCalled();
     await hear("gate", "West gate.");
     expect(chooseGate).toHaveBeenCalledExactlyOnceWith("west");
-    expect(speakAskV).toHaveBeenLastCalledWith("West Gate. Say yes to check in.");
+    expect(speakAskV).toHaveBeenLastCalledWith("West Gate. Say yes to check in.","en-US",expect.any(Function));
     expect(result.current.error).toBeNull();
     expect(confirmCheckIn).not.toHaveBeenCalled();
     await hear("again", "Yes.");
@@ -405,7 +408,7 @@ it("fills the screenshot's visitor details immediately after Gate voice starts, 
   try {
     const { result } = renderHook(useAskVRealtime);
     await act(async () => result.current.startConversation(undefined, "/gate"));
-    act(() => env.handlers.transport_event({ type: "conversation.item.input_audio_transcription.completed", item_id: "visitor", transcript: "First name Bob, last name Smith, Oklahoma tag ABC497." }));
+    act(() => completedSpeech({ type: "conversation.item.input_audio_transcription.completed", item_id: "visitor", transcript: "First name Bob, last name Smith, Oklahoma tag ABC497." }));
     expect(fill).toHaveBeenCalledWith(expect.objectContaining({ firstName: "Bob", lastName: "Smith", plateState: "OK", vehiclePlate: "ABC497" }));
     expect(env.sessions[0].options.transport.sent).not.toHaveBeenCalledWith(expect.objectContaining({ type: "response.create" }));
   } finally { unregister(); }
@@ -433,7 +436,7 @@ it("checks a visitor in and out from another page for whoever holds the watch, a
   const { result } = renderHook(useAskVRealtime);
   await act(async () => result.current.startConversation(undefined, "/work-hub"));
   const settle = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
-  const hear = async (item_id: string, transcript: string) => { act(() => env.handlers.transport_event({ type: "conversation.item.input_audio_transcription.completed", item_id, transcript })); await settle(); };
+  const hear = async (item_id: string, transcript: string) => { act(() => completedSpeech({ type: "conversation.item.input_audio_transcription.completed", item_id, transcript })); await settle(); };
   await hear("all", "Check in Alan Webb, Webb's Towing, Oklahoma tag ABC 123.");
   expect(readGateVoiceDraft()).toMatchObject({ watchForm: true, gateStationName: "Outer Circle", firstName: "Alan", lastName: "Webb", company: "Webb's Towing", vehiclePlate: "ABC123", plateState: "OK" });
   await hear("yes", "Yes.");
@@ -452,7 +455,7 @@ it("checks a visitor in and out from another page for whoever holds the watch, a
   // "Check out ..." is a Gate command: it wakes her in the same breath.
   await hear("out", "Check out Alan Webb.");
   expect(result.current.asleep).toBe(false);
-  expect(speakAskV).toHaveBeenLastCalledWith("Alan Webb. Say yes to check out.");
+  expect(speakAskV).toHaveBeenLastCalledWith("Alan Webb. Say yes to check out.","en-US",expect.any(Function));
   expect(readGateVoiceDraft()?.checkoutReview).toMatchObject({ id: 90 });
   expect(posts).toHaveLength(2);
   await hear("approve", "Yes.");
@@ -474,9 +477,9 @@ it("shows a refused check-out as not saved, says the plain reason, and stays ope
   const { result } = renderHook(useAskVRealtime);
   await act(async () => result.current.startConversation(undefined, "/work-hub"));
   const settle = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
-  const hear = async (item_id: string, transcript: string) => { act(() => env.handlers.transport_event({ type: "conversation.item.input_audio_transcription.completed", item_id, transcript })); await settle(); };
+  const hear = async (item_id: string, transcript: string) => { act(() => completedSpeech({ type: "conversation.item.input_audio_transcription.completed", item_id, transcript })); await settle(); };
   await hear("out", "Check out Alan Webb.");
-  expect(speakAskV).toHaveBeenLastCalledWith("Alan Webb. Say yes to check out.");
+  expect(speakAskV).toHaveBeenLastCalledWith("Alan Webb. Say yes to check out.","en-US",expect.any(Function));
   await hear("approve", "Yes.");
   expect(result.current.error).toBe("Not saved: Your company is not assigned to this site.");
   expect(speakAskV).toHaveBeenLastCalledWith("Your company is not assigned to this site.");
@@ -490,7 +493,7 @@ it("hands a check-in request to the assistant when the speaker holds no watch", 
   vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(JSON.stringify(String(url).includes("/operating-context") ? { operatingGate: null, reason: "no_watch" } : config))));
   const { result } = renderHook(useAskVRealtime);
   await act(async () => result.current.startConversation(undefined, "/work-hub"));
-  act(() => env.handlers.transport_event({ type: "conversation.item.input_audio_transcription.completed", item_id: "ask", transcript: "Check in Bob Smith." }));
+  act(() => completedSpeech({ type: "conversation.item.input_audio_transcription.completed", item_id: "ask", transcript: "Check in Bob Smith." }));
   await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
   expect(readGateVoiceDraft()).toBeUndefined();
   expect(env.sessions[0].sendMessage).toHaveBeenCalledExactlyOnceWith("Check in Bob Smith.");
@@ -503,7 +506,7 @@ it("answers a question on the Gate page aloud while the form keeps listening for
     const { result } = renderHook(useAskVRealtime);
     await act(async () => result.current.startConversation(undefined, "/gate"));
     const { transport } = env.sessions[0].options;
-    const hear = (item_id: string, transcript: string) => act(() => env.handlers.transport_event({ type: "conversation.item.input_audio_transcription.completed", item_id, transcript }));
+    const hear = (item_id: string, transcript: string) => act(() => completedSpeech({ type: "conversation.item.input_audio_transcription.completed", item_id, transcript }));
     expect(transport.options.audioElement.muted).toBe(true);
     hear("question", "What gate am I on?");
     expect(transport.sent).toHaveBeenCalledExactlyOnceWith({ type: "response.create" });
@@ -521,7 +524,7 @@ it("answers a question asked in the middle of a check-in and keeps the half-ente
     const { result } = renderHook(useAskVRealtime);
     await act(async () => result.current.startConversation(undefined, "/gate"));
     const { transport } = env.sessions[0].options;
-    const hear = (item_id: string, transcript: string) => act(() => env.handlers.transport_event({ type: "conversation.item.input_audio_transcription.completed", item_id, transcript }));
+    const hear = (item_id: string, transcript: string) => act(() => completedSpeech({ type: "conversation.item.input_audio_transcription.completed", item_id, transcript }));
     hear("start", "Check in John Smith.");
     expect(draft).toMatchObject({ firstName: "John", lastName: "Smith" });
     expect(transport.sent).not.toHaveBeenCalledWith({ type: "response.create" });
@@ -542,7 +545,7 @@ it("resumes Gate capture after visiting Dashboard and returning with voice still
     await act(async () => result.current.startConversation(undefined, "/gate"));
     act(() => result.current.updateContext({ path: "/gate/change-over" }));
     act(() => result.current.updateContext({ path: "/gate" }));
-    act(() => env.handlers.transport_event({ type: "conversation.item.input_audio_transcription.completed", item_id: "return", transcript: "First name Bob, second name Smith" }));
+    act(() => completedSpeech({ type: "conversation.item.input_audio_transcription.completed", item_id: "return", transcript: "First name Bob, second name Smith" }));
     expect(fill).toHaveBeenCalledWith({ firstName: "Bob", lastName: "Smith" });
   } finally { unregister(); }
 });
@@ -554,7 +557,7 @@ it("keeps collecting when the selected gate finishes loading after voice starts"
     const { result } = renderHook(useAskVRealtime);
     await act(async () => result.current.startConversation(undefined, "/gate"));
     draft = { ...draft, siteLocationId: 9, gateStationId: "gate" };
-    act(() => env.handlers.transport_event({ type: "conversation.item.input_audio_transcription.completed", item_id: "loaded", transcript: "First name Bob, second name Smith" }));
+    act(() => completedSpeech({ type: "conversation.item.input_audio_transcription.completed", item_id: "loaded", transcript: "First name Bob, second name Smith" }));
     expect(fill).toHaveBeenCalledWith({ firstName: "Bob", lastName: "Smith" });
   } finally { unregister(); }
 });
@@ -657,7 +660,7 @@ it("fills a Focus check-in before staging and keeps the selected gate and OCR pl
     const { result } = renderHook(useAskVRealtime);
     act(() => result.current.updateContext({ path: "/gate" }));
     await act(async () => result.current.startConversation());
-    act(() => env.handlers.transport_event({ type: "conversation.item.input_audio_transcription.completed", item_id: "help", transcript: "Show me the current gate" }));
+    act(() => completedSpeech({ type: "conversation.item.input_audio_transcription.completed", item_id: "help", transcript: "Show me the current gate" }));
     const definition = env.agents[0].tools[0];
     act(() => env.handlers.history_updated([{ type: "message", itemId: "u-focus", role: "user", status: "completed", content: [{ type: "input_audio", transcript: "Check in Bob Smith from Bob's Trucking" }] }]));
     vi.mocked(fetch).mockResolvedValueOnce(new Response(JSON.stringify({ ok: false, requiresConfirmation: true, idempotencyKey: "focus-stage" })));

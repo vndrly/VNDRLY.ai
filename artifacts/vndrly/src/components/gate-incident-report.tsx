@@ -1,3 +1,4 @@
+import {ShieldAlert} from "lucide-react";
 import { useState } from "react";
 import { ProfileActionButton } from "@/components/gate-profile-chrome";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
@@ -13,7 +14,7 @@ export function GateIncidentReport({ siteId, stationId, sites, gates, onSubmitte
     </ProfileActionButton>
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetContent side="right" modalChrome data-native-gate-incident="1" className="!w-full sm:!max-w-xl">
-        <SheetHeader><SheetTitle>Report incident</SheetTitle>
+        <SheetHeader><SheetTitle className="flex items-center gap-2"><ShieldAlert size={20}/>Report incident</SheetTitle>
           <SheetDescription>Submit a safety report to start the safety response process.</SheetDescription>
         </SheetHeader>
         <div className="overflow-y-auto p-4">

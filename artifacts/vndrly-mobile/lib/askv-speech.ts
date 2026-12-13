@@ -88,7 +88,7 @@ async function playOpenAiSpeech(
   mimeType: string | undefined,
   runId: number,
   preserveRecording = false,
-  onDone?: () => void,
+  onDone?: (played?:boolean) => void,
   onStarted?: PlaybackStarted,
 ): Promise<void> {
   if (Platform.OS === "web") throw new Error("OpenAI TTS playback is mobile-only");
@@ -116,7 +116,7 @@ async function playOpenAiSpeech(
   sound.setOnPlaybackStatusUpdate((status) => {
     if (runId === speechRunId && status.isLoaded && status.isPlaying) onStarted?.("Expo AV isPlaying");
     if (status.isLoaded ? !status.didJustFinish : !status.error) return;
-    if (runId === speechRunId) onDone?.();
+    if (runId === speechRunId) onDone?.(status.isLoaded && status.didJustFinish);
     if (activeOpenAiSound === sound) {
       activeOpenAiSound = null;
       activeOpenAiUri = null;
@@ -139,7 +139,7 @@ export async function isAskVSpeaking(): Promise<boolean> {
   return Speech.isSpeakingAsync();
 }
 
-export function speakAskV(text: string, language = "en-US", preserveRecording = false, onDone?: () => void, onStarted?: PlaybackStarted): void {
+export function speakAskV(text: string, language = "en-US", preserveRecording = false, onDone?: (played?:boolean) => void, onStarted?: PlaybackStarted): void {
   const plain = markdownToSpeechText(text);
   if (!plain) return;
   const runId = speechRunId + 1;
@@ -163,7 +163,7 @@ export function speakAskV(text: string, language = "en-US", preserveRecording = 
     } catch {
       if (runId !== speechRunId) return;
       openAiSpeechPending = false;
-      Speech.speak(plain, { language, onStart: onStarted ? () => { if (runId === speechRunId) onStarted("iOS speech onStart"); } : undefined, onDone: () => { if (runId === speechRunId) onDone?.(); }, onError: () => { if (runId === speechRunId) onDone?.(); } });
+      Speech.speak(plain, { language, onStart: onStarted ? () => { if (runId === speechRunId) onStarted("iOS speech onStart"); } : undefined, onDone: () => { if (runId === speechRunId) onDone?.(); }, onError: () => { if (runId === speechRunId) onDone?.(false); } });
     }
   })();
 }

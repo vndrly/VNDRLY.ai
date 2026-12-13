@@ -1,3 +1,4 @@
+import { createConfirmationCapture, CONFIRMATION_TURN_DETECTION } from "@/lib/askv-confirmation-capture";
 import { createMicrophoneHealthCheck } from "@/lib/askv-microphone-health";
 import { gateVoiceNavigation, waitForGateCapture } from "@workspace/gate-booth";
 import { router, usePathname } from "expo-router";
@@ -87,6 +88,9 @@ type Live = {
   checkoutRunning?: boolean;
   audioConfigured?: boolean;
   confirming?: boolean;
+  confirmation?:ReturnType<typeof createConfirmationCapture>;
+  confirmationListening?:boolean;
+  setConfirmationCapture?:(listening:boolean,clear?:boolean)=>void;
   mutePlayback?: (muted: boolean) => void;
   muteCapture?: (muted: boolean) => void;
   quickNote?: boolean;
@@ -240,7 +244,7 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
       const turn = ++speechTurn.current;
       setState("speaking");
       const language = userRef.current?.preferredLanguage === "es" ? "es-US" : userRef.current?.preferredLanguage === "pt" ? "pt-BR" : "en-US";
-      speakAskV(`Shift note: ${shiftNoteRef.current?.text ?? draft.text}. Confirm?`, language, true, () => {
+      speakGatePrompt(live, `Shift note: ${shiftNoteRef.current?.text ?? draft.text}. Confirm?`, language, () => {
         if (liveRef.current !== live || speechTurn.current !== turn) return;
         speakingTextReply.current = false;
         setState("listening");
@@ -266,6 +270,7 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
   const closeLive = useCallback((live: Live, reason: AskVMetricReason) => {
     // The drop log: every session that ends, or never connects, names its cause once.
     if (live.token && !live.abort.signal.aborted) recordAskVMetric({ token: live.token, sessionId: live.id }, live.ready ? "session_end" : "fallback", { durationMs: Date.now() - live.startedAt, reason });
+    live.confirmation?.stop();
     live.prompts.hush(); clearTimeout(live.idle);
     live.transcriptWaits?.forEach(clearTimeout); live.transcriptWaits?.clear();
     clearTimeout(live.manualCommit?.timer);
@@ -608,7 +613,7 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
     if (!valid(live) || (pausedRef.current === next && asleepRef.current === (next && sleep))) return false;
     pausedRef.current = next; asleepRef.current = next && sleep;
     setPausedState(next); setAsleep(next && sleep);
-    if (next) { recordingRef.current = false; setRecording(false); live.muteCapture?.(true); }
+    if (next) { live.confirmation?.stop(); recordingRef.current = false; setRecording(false); live.muteCapture?.(true); }
     live.prompts.hush();
     if (next) clearTimeout(live.idle); else armIdle(live);
     writeState(live, "listening");
@@ -652,6 +657,23 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
   const askGate = (live: Live) => {
     live.askingGate = true;
     problem(live, gateChoiceQuestion(readGateVoiceDraft()));
+  };
+  const confirmationKey = (live:Live):string|null => {
+    if(!valid(live)||pausedRef.current||mutedRef.current)return null;
+    const review=live.checkIn.review(applicationContext());
+    if(review?.ready)return "checkin:"+review.key;
+    if(live.pending?.name==="confirm_visitor_check_out")return "checkout:"+live.pending.args;
+    const draft=readGateVoiceDraft();
+    if(draft?.checkoutReview)return "watch-checkout:"+JSON.stringify([draft.gateStationId,draft.siteLocationId,draft.checkoutReview]);
+    const note=shiftNoteRef.current;
+    return note?.status==="ready" ? "note:"+note.reference+":"+note.text : null;
+  };
+  const speakGatePrompt = (live:Live,text:string,language="en-US",done?:()=>void) => {
+    live.confirmation?.stop();
+    const key=/say yes|confirm\?/i.test(text)?confirmationKey(live):null;
+    const ticket=key?live.confirmation?.prepare(key):undefined;
+    speakAskV(text,language,true,played=>{done?.();if(played===false){live.confirmation?.stop();return;}if(ticket!==undefined&&valid(live))live.confirmation?.begin(ticket);});
+    armIdle(live);
   };
   /** Saves the open check-in as it stands. Details nobody gave are flagged, not waited for. */
   const confirmCheckIn = useCallback(async (key: string) => {
@@ -836,9 +858,10 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
       promptedKey: carried?.promptedKey,
       // Gate prompts play while the microphone stays open: never switch iOS to playback-only audio.
       // The operator gets the full quiet time to answer whatever V just said.
-      prompts: createGateVoicePrompter(text => { speakAskV(text, "en-US", true); armIdle(live); }),
+      prompts: createGateVoicePrompter(text => speakGatePrompt(live,text)),
     };
     liveRef.current = live;
+    live.confirmation=createConfirmationCapture({key:()=>confirmationKey(live),capture:(listening,clear)=>live.setConfirmationCapture?.(listening,clear),discard:id=>live.audioTurns.set(id,true)});
     if (carried?.paused) { pausedRef.current = true; setPausedState(true); asleepRef.current = carried.asleep; setAsleep(carried.asleep); }
     if (options?.gateFocus !== false && isGateVoicePage(applicationContext().path)) {
       live.checkIn.engage(applicationContext());
@@ -884,8 +907,18 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
           const audio = "audio" in update ? update.audio : undefined;
           return updateSessionConfig({
             ...update,
-            audio: { ...audio, input: { ...audio?.input, ...gateVoiceAudioInput(applicationContext().path) } },
+            audio: { ...audio, input: { ...audio?.input, ...gateVoiceAudioInput(applicationContext().path), turnDetection:live.confirmationListening?CONFIRMATION_TURN_DETECTION:null } },
           });
+        };
+        live.setConfirmationCapture = (listening,clear) => {
+          live.confirmationListening=listening;
+          recordingRef.current=listening;
+          if(valid(live)){setRecording(listening);setFinishingUtterance(false);}
+          try {
+          transport.mute(!listening);
+          if(clear)transport.sendEvent({type:"input_audio_buffer.clear"});
+          transport.updateSessionConfig({audio:{input:{...gateVoiceAudioInput(applicationContext().path),turnDetection:listening?CONFIRMATION_TURN_DETECTION:null}}});
+          } catch { if(valid(live)){recordingRef.current=false;setRecording(false);setError("Voice confirmation could not start. Tap Confirm or PTT.");} }
         };
         const sendEvent = transport.sendEvent.bind(transport);
         transport.sendEvent = event => {
@@ -932,7 +965,8 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
         sdk.on("transport_event", event => {
           if (!valid(live)) return;
           transcriptCleanup.observe(event);
-          if (event.type === "input_audio_buffer.speech_started" && typeof event.item_id === "string") live.inputItemId = event.item_id;
+          if (event.type === "input_audio_buffer.speech_started" && typeof event.item_id === "string") {live.inputItemId = event.item_id;live.confirmation?.speechStarted(event.item_id); }
+          if(event.type === "input_audio_buffer.speech_stopped" && live.confirmation?.pending())live.confirmation.speechStopped();
           if (event.type === "input_audio_buffer.committed" && typeof event.item_id === "string") {
             const pending = live.manualCommit;
             if (pending && !pending.itemId && !pending.priorItems.has(event.item_id) && !live.audioTurns.has(event.item_id) && (!pending.targetItemId || pending.targetItemId === event.item_id)) pending.itemId = event.item_id;
@@ -991,6 +1025,7 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
           if (event.type === "input_audio_buffer.speech_started") { live.prompts.hush(); live.prompts.began(); }
           if (event.type === "conversation.item.input_audio_transcription.completed" || event.type === "conversation.item.input_audio_transcription.failed") live.prompts.heard();
           if (event.type === "conversation.item.input_audio_transcription.completed" && typeof event.item_id === "string" && typeof event.transcript === "string" && !live.audioTurns.has(event.item_id)) {
+            if(live.confirmation?.pending()&&!live.confirmation.accept(event.item_id)){live.audioTurns.set(event.item_id,true);transcriptCleanup.queue(event.item_id);return;}
             const partial = live.gateTranscript?.itemId === event.item_id ? live.gateTranscript : undefined;
             if (partial) live.gateTranscript = undefined;
             const ignore = () => { live.audioTurns.set(event.item_id, true); transcriptCleanup.queue(event.item_id); };
@@ -1140,6 +1175,7 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
   }, [binding, stop]);
   const toggleRecording = useCallback(() => {
     const toggle = async () => {
+      if(liveRef.current?.confirmation?.pending()){liveRef.current.confirmation.stop();return;}
       if (recordingRef.current) {
         recordingRef.current = false; setRecording(false);
         finishUtterance();

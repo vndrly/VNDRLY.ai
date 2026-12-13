@@ -1,7 +1,7 @@
 param(
     [Parameter(Mandatory=$true)][string]$ApplicationDirectory,
     [Parameter(Mandatory=$true)][string]$OutputDirectory,
-    [string]$Version = '2026.12.12.2',
+    [string]$Version = '2026.12.13.1',
     [string]$WebViewBootstrapper
 )
 $ErrorActionPreference = 'Stop'
@@ -80,6 +80,6 @@ $compiler = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
 if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed.' }
 $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
 [IO.File]::WriteAllText("$installer.sha256", "$hash  $([IO.Path]::GetFileName($installer))`n")
-$proof = [ordered]@{ version=$Version; installer=$installer; sha256=$hash; bytes=(Get-Item -LiteralPath $installer).Length; payload=$stage; updateFile=$updateFile; updateSha256=$updateSha256; updateBytes=$updateBytes; bootstrapperSignature=$signature.Status.ToString(); files=$sums }
+$proof = [ordered]@{ version=$Version; sourceCommit=(& git -C (Join-Path $PSScriptRoot '../../..') rev-parse HEAD).Trim(); installer=$installer; sha256=$hash; bytes=(Get-Item -LiteralPath $installer).Length; payload=$stage; updateFile=$updateFile; updateSha256=$updateSha256; updateBytes=$updateBytes; bootstrapperSignature=$signature.Status.ToString(); files=$sums }
 $proof | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $output 'package-proof.json')
 [pscustomobject]$proof | Select-Object installer,sha256,bytes,bootstrapperSignature | ConvertTo-Json

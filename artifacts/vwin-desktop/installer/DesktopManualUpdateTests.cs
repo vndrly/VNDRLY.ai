@@ -9,7 +9,7 @@ using System.Windows.Controls;
 using System.Windows.Threading;
 sealed class ManifestTransport:HttpMessageHandler {
  internal string Version="2099.1.1.1";internal bool Fail;internal int Requests;
- protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage r,CancellationToken c){Requests++;return Task.FromResult(new HttpResponseMessage(Fail?HttpStatusCode.ServiceUnavailable:HttpStatusCode.OK){Content=new StringContent("{\"version\":\""+Version+"\",\"url\":\"https://github.com/vndrly/VNDRLY.ai/releases/download/vwin-"+Version+"/VWIN-Setup-"+Version+".exe\",\"sha256\":\""+new string('a',64)+"\",\"bytes\":1}")});}
+ protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage r,CancellationToken c){Requests++;if(!r.RequestUri.Query.StartsWith("?check=",StringComparison.Ordinal)||r.Headers.CacheControl==null||!r.Headers.CacheControl.NoCache)throw new Exception("Manual update must bypass a cached release pointer");return Task.FromResult(new HttpResponseMessage(Fail?HttpStatusCode.ServiceUnavailable:HttpStatusCode.OK){Content=new StringContent("{\"version\":\""+Version+"\",\"url\":\"https://github.com/vndrly/VNDRLY.ai/releases/download/vwin-"+Version+"/VWIN-Setup-"+Version+".exe\",\"sha256\":\""+new string('a',64)+"\",\"bytes\":1}")});}
 }
 static class DesktopManualUpdateTests {
  static readonly BindingFlags F=BindingFlags.Instance|BindingFlags.NonPublic;

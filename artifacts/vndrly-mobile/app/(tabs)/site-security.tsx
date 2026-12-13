@@ -270,14 +270,15 @@ function GatekeeperWorkspace() {
   } | null>(null);
   const [purpose, setPurpose] = useState("");
   const [notes, setNotes] = useState("");
-  const [offlineCaptureOpen, setOfflineCaptureOpen] = useState(false);
+
   const [presenceView, setPresenceView] = useState<"active" | "departures">("active");
   const [visibleCard, setVisibleCard] = useState<"entry" | "log">("entry");
   const [panelFullscreen, setPanelFullscreen] = useState(false);
   const [panelHeight, setPanelHeight] = useState(0);
   const shellHeader = useGateHeaderActions();
   const setShellFullscreen = shellHeader?.setMapFullscreen;
-  const mapFullscreen = shellHeader?.mapFullscreen === true;
+  const [embeddedMapFullscreen, setEmbeddedMapFullscreen] = useState(false);
+  const mapFullscreen = embeddedMapFullscreen || shellHeader?.mapFullscreen === true;
   const togglePanelFullscreen = () => {
     setPanelFullscreen(!panelFullscreen);
     setShellFullscreen?.(!panelFullscreen, true);
@@ -1690,20 +1691,6 @@ function GatekeeperWorkspace() {
       setIncident(value => value && { ...value, submitting: false, error: cause instanceof Error ? cause.message : t("safety.reportErrorTitle") });
     }
   };
-  const offlineCaptureButton = user && selectedSiteId ? (
-    <WorkHubMiniCardButton
-      testID="gate-offline-capture"
-      accessibilityState={{ expanded: offlineCaptureOpen }}
-      solid={offlineCaptureOpen}
-      onPress={() => setOfflineCaptureOpen((open) => !open)}
-      accessibilityLabel={t("nativeJournal.offlineCapture", { defaultValue: "Offline Gate capture" })}
-    >
-      <Feather name="shield" size={14} color={colors.destructive} testID="gate-offline-capture-icon" />
-      <Text style={{ color: "#ececec", fontSize: 12, fontWeight: "600" }}>
-        {t("nativeJournal.offlineCapture", { defaultValue: "Offline Gate capture" })}
-      </Text>
-    </WorkHubMiniCardButton>
-  ) : null;
   const page = (
     <ScreenSafeArea edges={panelFullscreen || mapFullscreen ? [] : undefined} includeTopGap={!iosPageLayout && !panelFullscreen && !mapFullscreen} style={[styles.flex, (panelFullscreen || mapFullscreen) && styles.fullscreenSurface]}>
       <GatePageNextSteps workflows={pageWorkflows} />
@@ -1737,7 +1724,7 @@ function GatekeeperWorkspace() {
             }}
             onRecorded={resetForm}
             refresh={offlineSaves}
-            expanded={offlineCaptureOpen}
+            expanded={false}
           />
           <BrandTitleRow
             subtitle="iOS Portal"
@@ -1761,7 +1748,7 @@ function GatekeeperWorkspace() {
               </Text>
             </View>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 0 }}>
-              {iosPageLayout ? null : offlineCaptureButton}
+
               <GateReportIncidentButton onPress={openIncident} />
             </View>
           </View>
@@ -2369,9 +2356,9 @@ function GatekeeperWorkspace() {
           {!handoffOpen && siteLogOpen ? <GateLogScreen embedded masterSelection={{ siteId: selectedSiteId ?? 0, stationId: selectedGate?.id ?? "" }} minHeight={panelFullscreen ? panelHeight : entryCardHeight} switcher={cardSwap(visibleCard)} fullscreen={panelFullscreen} onToggleFullscreen={togglePanelFullscreen} onClose={() => setSiteLogOpen(false)} /> : null}
           {!panelFullscreen && !handoffOpen && !siteLogOpen && shiftHistoryOpen ? <View style={[styles.card, { borderColor: colors.primary, backgroundColor: colors.card }]}><View style={styles.entryHeader}>{cardSwap(visibleCard)}<Text style={[gateDashboardCardTitle, { color: colors.foreground, marginTop: 11 }]}>{c("Shift history", "Historial de turno")}</Text></View><GateShiftNotesScreen embedded /></View> : null}
           </View>
-          {!panelFullscreen && <GateLiveMap embedded />}
-          {!panelFullscreen && <GateStationStatus key={`status:${selectedGate?.id ?? ""}`} stationId={selectedGate?.id} />}
-          {iosPageLayout && offlineCaptureButton ? <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>{offlineCaptureButton}</View> : null}
+          {!panelFullscreen && <GateLiveMap embedded onFullscreenChange={setEmbeddedMapFullscreen} />}
+          {!panelFullscreen && !mapFullscreen && <GateStationStatus key={`status:${selectedGate?.id ?? ""}`} stationId={selectedGate?.id} />}
+
         </ScrollView>
       </KeyboardAvoidingView>
       {incident && <GateIncidentReportNative

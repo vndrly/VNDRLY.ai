@@ -1,3 +1,4 @@
+import {createConfirmationCapture,CONFIRMATION_TURN_DETECTION} from "@workspace/gate-booth";
 import { gateVoiceNavigation, checkoutSpeech, waitForGateCapture, confirmGateCheckIn, isGateVoiceConfirm, decideGateVoiceReply, checkInPrompt, checkInReceipt, CHECK_OUT_PROMPT, GATE_VOICE_DECLINED, plainGateError, plainGateFailure, askVWake, checkInProgress, isAskVPause, gateChoiceQuestion, matchGateChoice, chooseGateVoiceGate } from "@workspace/gate-booth";
 import { speakAskV, stopAskVSpeech } from "@/lib/askv-speech";
 import { createTranscriptCleanup } from "@workspace/askv-realtime-sdk/transcript-cleanup";
@@ -43,6 +44,9 @@ type Live = {
   committedAudio?: Set<string>;
   finishAudio?: { promise: Promise<boolean>; resolve: (heard: boolean) => void; timer: ReturnType<typeof setTimeout>; requestId: string; itemId?: string; excluded: Set<string>; tracks: {track:MediaStreamTrack;enabled:boolean}[] };
   confirming?: boolean;
+  confirmation?:ReturnType<typeof createConfirmationCapture>;
+  confirmationListening?:boolean;
+  setConfirmationCapture?:(listening:boolean,clear?:boolean)=>void;
   checkoutQuiet?: boolean;
   runTool?: Record<string, (raw: any, ctx?: any, details?: any) => Promise<string>>;
   checkoutRunning?: boolean;
@@ -141,6 +145,7 @@ export function useAskVRealtime(options?: Options) {
     settleFinishedAudio(live,false);if(valid(live)){setError("No current audio was ready to finish. Nothing was submitted.");setState("listening");}return true;
   };
   const close = (live: Live) => {
+    live.confirmation?.stop();
     if(live.finishAudio){clearTimeout(live.finishAudio.timer);live.finishAudio.resolve(false);live.finishAudio=undefined;if(mounted.current)setFinishingUtterance(false);}
     live.prompts.hush(); clearTimeout(live.idle);
     if (live.checkoutQuiet) stopAskVSpeech();
@@ -207,6 +212,7 @@ export function useAskVRealtime(options?: Options) {
     if (!valid(live) || (pausedRef.current === next && asleepRef.current === (next && sleep))) return false;
     pausedRef.current = next; asleepRef.current = next && sleep;
     setPausedState(next); setAsleep(next && sleep);
+    if (next) live.confirmation?.stop();
     if (next) live.stream?.getAudioTracks().forEach(track => { track.enabled = false; });
     live.prompts.hush();
     if (next) clearTimeout(live.idle); else armIdle(live);
@@ -214,6 +220,8 @@ export function useAskVRealtime(options?: Options) {
     return true;
   };
   /** Says where the open check-in stands when the operator comes back to it. False when none is open. */
+  const confirmationKey=(live:Live):string|null=>{if(!valid(live)||pausedRef.current)return null;const review=live.checkIn.review(snapshot());if(review?.ready)return "checkin:"+review.key;const draft=readGateVoiceDraft();if(draft?.checkoutReview)return "watch-checkout:"+JSON.stringify([draft.gateStationId,draft.siteLocationId,draft.checkoutReview]);return live.pending?.name==="confirm_visitor_check_out"?"checkout:"+live.pending.args:null;};
+  const speakGatePrompt=(live:Live,text:string)=>{live.confirmation?.stop();const key=/say yes|confirm\?/i.test(text)?confirmationKey(live):null;const ticket=key?live.confirmation?.prepare(key):undefined;if(ticket===undefined)speakAskV(text);else speakAskV(text,"en-US",()=>{if(valid(live))live.confirmation?.begin(ticket);});armIdle(live);};
   const whereLeftOff = (live: Live): boolean => {
     const current = snapshot(), review = live.checkIn.review(current);
     if (review?.ready) { live.promptedKey = review.key; live.prompts.say(checkInPrompt(review)); return true; }
@@ -487,8 +495,9 @@ export function useAskVRealtime(options?: Options) {
     const live: Live = { id: crypto.randomUUID(), startedAt: Date.now(), abort: new AbortController(), sdk: null, stream: null, config: null, ready: false, seen: new Map(), focus: createGateCheckInFocus(),
       checkIn: carried?.checkIn ?? createSilentGateCheckIn({ normalizePlateState, parseSpokenPlateState }), promptedKey: carried?.promptedKey,
       // The operator gets the full quiet time to answer whatever V just said.
-      prompts: createGateVoicePrompter(text => { speakAskV(text); armIdle(live); }), audioTurns: new Map() };
-    liveRef.current = live; context.current = { ...context.current, ...(path ? { path } : {}) };
+      prompts: createGateVoicePrompter(text => speakGatePrompt(live,text)), audioTurns: new Map() };
+    liveRef.current = live;
+    live.confirmation=createConfirmationCapture({key:()=>confirmationKey(live),capture:(listening,clear)=>live.setConfirmationCapture?.(listening,clear),discard:id=>live.audioTurns.set(id,true)}); context.current = { ...context.current, ...(path ? { path } : {}) };
     if (carried?.paused) { pausedRef.current = true; asleepRef.current = carried.asleep; setPausedState(true); setAsleep(carried.asleep); }
     if (isGateVoicePage(snapshot().path)) live.checkIn.engage(snapshot());
     setFocusMode(gateCheckInFocusAvailable(snapshot()));
@@ -518,9 +527,10 @@ export function useAskVRealtime(options?: Options) {
           const audio = "audio" in update ? update.audio : undefined;
           return updateSessionConfig({
             ...update,
-            audio: { ...audio, input: { ...audio?.input, ...gateVoiceAudioInput(snapshot().path) } },
+            audio: { ...audio, input: { ...audio?.input, ...gateVoiceAudioInput(snapshot().path),turnDetection:live.confirmationListening?CONFIRMATION_TURN_DETECTION:null } },
           });
         };
+        live.setConfirmationCapture=(listening,clear)=>{live.confirmationListening=listening;try{stream.getAudioTracks().forEach(track=>{track.enabled=listening;});if(clear)transport.sendEvent({type:"input_audio_buffer.clear"});transport.updateSessionConfig({audio:{input:{...gateVoiceAudioInput(snapshot().path),turnDetection:listening?CONFIRMATION_TURN_DETECTION:null}}});if(valid(live))window.dispatchEvent(new CustomEvent("vndrly-askv-confirmation-listening",{detail:{listening}}));}catch{if(valid(live))setError("Voice confirmation could not start. Use Confirm or PTT.");}};
         const sendEvent = transport.sendEvent.bind(transport);
         live.commitAudio=requestId=>transport.sendEvent({type:"input_audio_buffer.commit",event_id:requestId});
         transport.sendEvent = event => {
@@ -564,7 +574,8 @@ export function useAskVRealtime(options?: Options) {
         sdk.on("transport_event", event => {
           if (!valid(live)) return;
           transcriptCleanup.observe(event);
-          if(event.type==="input_audio_buffer.speech_started" && typeof event.item_id==="string")live.inputAudioItem=event.item_id;
+          if(event.type==="input_audio_buffer.speech_started" && typeof event.item_id==="string"){live.inputAudioItem=event.item_id;live.confirmation?.speechStarted(event.item_id);}
+          if(event.type==="input_audio_buffer.speech_stopped"&&live.confirmation?.pending())live.confirmation.speechStopped();
           if(event.type==="input_audio_buffer.committed" && typeof event.item_id==="string"){
             (live.committedAudio??=new Set()).add(event.item_id);
             if(live.finishAudio && !live.finishAudio.itemId && !live.finishAudio.excluded.has(event.item_id))live.finishAudio.itemId=event.item_id;
@@ -591,6 +602,7 @@ export function useAskVRealtime(options?: Options) {
             if(live.finishAudio)settleFinishedAudio(live,event.type==="conversation.item.input_audio_transcription.completed");
           }
           if (event.type === "conversation.item.input_audio_transcription.completed" && typeof event.item_id === "string" && typeof event.transcript === "string" && !live.audioTurns.has(event.item_id)) {
+            if(live.confirmation?.pending()&&!live.confirmation.accept(event.item_id)){live.audioTurns.set(event.item_id,true);transcriptCleanup.queue(event.item_id);return;}
             const partial = live.gateTranscript?.itemId === event.item_id ? live.gateTranscript : undefined;
             if (partial) live.gateTranscript = undefined;
             const ignore = () => { live.audioTurns.set(event.item_id, true); transcriptCleanup.queue(event.item_id); };
@@ -700,6 +712,7 @@ export function useAskVRealtime(options?: Options) {
   const finishUtterance = useCallback((): Promise<boolean> => {
     const live=liveRef.current;
     if(!live?.ready || !valid(live))return Promise.resolve(false);
+    if(live.confirmation?.pending()){live.confirmation.stop();return Promise.resolve(false);}
     if(live.finishAudio)return live.finishAudio.promise;
     let resolve!:(heard:boolean)=>void;
     const promise=new Promise<boolean>(done=>{resolve=done;});

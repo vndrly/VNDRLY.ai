@@ -58,7 +58,9 @@ internal sealed class DesktopUpdates : IDisposable
         if (checking || downloading || disposed) return;
         checking = true;lastCheckSucceeded=false;
         try {
-            using (var request = new HttpRequestMessage(HttpMethod.Get, DesktopUpdatePolicy.ManifestUrl))
+            // The manifest advances only after both immutable packages verify.
+            // A fresh query also avoids a stale CDN pointer after a snap release.
+            using (var request = new HttpRequestMessage(HttpMethod.Get, DesktopUpdatePolicy.ManifestUrl + "?check=" + DateTime.UtcNow.Ticks))
             {
                 request.Headers.CacheControl = new System.Net.Http.Headers.CacheControlHeaderValue { NoCache = true };
                 using (var response = await client.SendAsync(request)) {

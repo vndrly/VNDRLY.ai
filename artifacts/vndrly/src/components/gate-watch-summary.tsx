@@ -25,6 +25,7 @@ export default function GateWatchSummary({ stationId, current, onAssume, onHando
   const [assumeTarget,setAssumeTarget]=useState<Watch|null>(null),[assumeOpen,setAssumeOpen]=useState(false),[assumePending,setAssumePending]=useState(false);
   useEffect(()=>{setAssignGate(null);setPendingAdmin(null);setAdminMessage("");setAssumeTarget(null);setAssumeOpen(false);setAssumePending(false);},[user?.userId,user?.activeMembershipId,user?.vendorId,user?.partnerId]);
   const watches=useQuery({queryKey:["gate-active-watches",user?.userId,user?.activeMembershipId,user?.vendorId,user?.partnerId],queryFn:()=>changeOverRequest<{watches:Watch[]}>("/watches"),retry:false,refetchInterval:liveScope ? 5000 : 15000});
+  const scopedWatches=(watches.data?.watches??[]).filter(watch=>!activityRows||!stationId||watch.stationId===stationId);
   const watchRevision = Array.isArray(watches.data?.watches)
     ? JSON.stringify(watches.data.watches.map(watch => `${watch.stationId}:${watch.userId}:${watch.startedAt}`).sort())
     : undefined;
@@ -49,17 +50,18 @@ export default function GateWatchSummary({ stationId, current, onAssume, onHando
   const commandFor=(w:Watch,action:"assume"|"assign",targetMembershipId?:number):AdminCommand=>({stationId:w.stationId,body:{operationId:crypto.randomUUID(),expectedShiftId:w.watchId!,action,...(targetMembershipId?{targetMembershipId}:{})}});
   const blocked=adminBusy||Boolean(pendingAdmin)||assumePending||assumeDisabled||!navigator.onLine;
   const contents = <>
-    {onCall}
+    {!activityRows && onCall}
     {!activityRows && <MyWatchSchedule prepare={current&&ownsWatch?<a className="gate-watch-text-action gate-watch-prepare" href="#gate-turnover" onClick={event=>event.stopPropagation()}>{c("Prepare turnover", "Preparar relevo")}</a>:undefined} />}
-    {!ownsWatch&&onAssume&&<button type="button" className="gate-watch-text-action" disabled={!current||assumeDisabled} onClick={onAssume}>{c("Assume Watch","Asumir vigilancia")}</button>}
+    {!activityRows&&!ownsWatch&&onAssume&&<button type="button" className="gate-watch-text-action" disabled={!current||assumeDisabled} onClick={onAssume}>{c("Assume Watch","Asumir vigilancia")}</button>}
+    {activityRows&&!assumeTarget&&<GateAssumeWatchFlyout stationId={stationId} open={assumeOpen} onOpenChange={setAssumeOpen} onPendingChange={setAssumePending}/>}
     {assumeTarget&&<GateAssumeWatchFlyout stationId={assumeTarget.stationId} adminWatchId={assumeTarget.watchId!} open={assumeOpen} onOpenChange={setAssumeOpen} onPendingChange={setAssumePending}/>}
     {assumePending&&!assumeOpen&&<button type="button" className="gate-watch-text-action" onClick={()=>setAssumeOpen(true)}>{c("Check assumption","Comprobar guardia")}</button>}
     <div className="gate-watch-roster-row">
       <details className="gate-panel-disclosure gate-watch-roster">
-        <GateDashboardLiveSummary scope={liveScope} row="watch-roster" value={watchRevision}><UserCheck aria-hidden="true"/><span>{c("On watch", "En vigilancia")}</span>{current&&ownsWatch&&onHandoff&&<button type="button" className="gate-watch-text-action gate-watch-release" data-active="true" disabled={assumeDisabled} onClick={event=>{event.preventDefault();event.stopPropagation();onHandoff();}}>{c("Release watch","Liberar guardia")}</button>}<small>{watches.isSuccess && Array.isArray(watches.data?.watches) ? watches.data.watches.length : ""}</small></GateDashboardLiveSummary>
+        <GateDashboardLiveSummary scope={liveScope} row="watch-roster" value={watchRevision}><UserCheck aria-hidden="true"/><span>{c("On watch","En vigilancia")}</span>{activityRows ? <span className="gate-watch-holder">{current?.shift?.operator_name || scopedWatches.map(watch=>watch.name).join(", ") || <button type="button" className="gate-watch-text-action gate-watch-assume-inline" disabled={assumeDisabled||!stationId} onClick={event=>{event.preventDefault();event.stopPropagation();if(onAssume)onAssume();else {setAssumeTarget(null);setAssumeOpen(true);}}}>{c("Assume Watch","Asumir vigilancia")}</button>}</span> : <small>{scopedWatches.length}</small>}</GateDashboardLiveSummary>
         <div className="gate-panel-detail">
-          {current?.shift && <></>}
-          {watches.isSuccess && Array.isArray(watches.data?.watches) ? watches.data.watches.length ? watches.data.watches.map(w=><div className="gate-current-watch" key={`${w.stationId}:${w.userId}`}>
+          {current&&ownsWatch&&onHandoff&&<button type="button" className="gate-watch-text-action" data-active="true" disabled={assumeDisabled} onClick={onHandoff}>{c("Release watch","Liberar guardia")}</button>}
+          {watches.isSuccess && Array.isArray(watches.data?.watches) ? watches.data.watches.length ? scopedWatches.map(w=><div className="gate-current-watch" key={`${w.stationId}:${w.userId}`}>
           <div className="gate-current-watch-heading"><strong>{w.name}</strong>{w.canManage&&w.watchId&&<span className="gate-watch-admin-actions" aria-label={c(`Manage ${w.name}'s watch at ${w.siteName}`,`Gestionar vigilancia de ${w.name} en ${w.siteName}`)}>
             <button type="button" className="gate-watch-text-action" disabled={blocked||w.userId===user?.userId} onClick={()=>{setAssumeTarget(w);setAssumeOpen(true);}}>{c("Assume","Asumir")}</button><span className="gate-watch-divider" aria-hidden="true">|</span>
             <Popover open={assignGate===w.stationId&&assignWatchId===w.watchId} onOpenChange={open=>{setAssignGate(open?w.stationId:null);setAssignWatchId(open?w.watchId!:null);}}><PopoverTrigger asChild><button type="button" className="gate-watch-text-action" disabled={blocked}>{c("Assign","Asignar")}</button></PopoverTrigger>
@@ -76,7 +78,8 @@ export default function GateWatchSummary({ stationId, current, onAssume, onHando
     {adminMessage&&<p role="status">{adminMessage}</p>}
     {pendingAdmin&&!adminBusy&&<button type="button" className="gate-watch-text-action" onClick={()=>void checkAssignment()}>{c("Check assignment","Comprobar asignación")}</button>}
     {!activityRows && <GateWatchTimeline />}
-    <GateRecentShiftNotes key={`${user?.userId}:${user?.activeMembershipId}:${user?.vendorId}:${user?.partnerId}:${stationId}`} stationId={stationId} siteId={current?.site?.id} />
+    <GateRecentShiftNotes key={`${user?.userId}:${user?.activeMembershipId}:${user?.vendorId}:${user?.partnerId}:${stationId}`} stationId={stationId} siteId={current?.site?.id} previousBefore={activityRows?current?.shift?.started_at:undefined} previousAfter={activityRows&&!current?.shift?current?.releasedWatch?.started_at:undefined} />
+    {activityRows&&onCall}
   </>;
   return activityRows ? contents : <WorkspacePanel title={c("Watch & handover", "Vigilancia y relevo")} subtitle={c("Custody, your watch time, and the last handover", "Custodia, tiempo de vigilancia y último relevo")} icon={Clock3}>{contents}</WorkspacePanel>;
 }

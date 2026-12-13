@@ -47,13 +47,19 @@ const coverage = () => ({
 const key = "gate-live-map-v2:2:7";
 it("opens administration inline below Site Activity instead of floating over the fullscreen iOS map", async () => {
   m.data = { ...coverage(), sites: [{ id: 9, name: "Demo site" }] };
-  render(<GateLiveMap embedded/>);
+  const onFullscreenChange = vi.fn();
+  render(<GateLiveMap embedded onFullscreenChange={onFullscreenChange}/>);
   await screen.findByTestId("map");
   expect(screen.queryByRole("heading", { name: "Administrative functions" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Full map" }));
   await screen.findByRole("button", { name: "Close full map" });
+  expect(onFullscreenChange).toHaveBeenLastCalledWith(true);
+  expect(screen.queryByRole("button",{name:"Administrative functions"})).toBeNull();
+  expect(screen.queryByRole("button",{name:"Refresh"})).toBeNull();
+  fireEvent.click(screen.getByRole("button",{name:"Close full map"}));
   fireEvent.click(screen.getByRole("button", { name: "Administrative functions" }));
   expect(m.fullscreen).toHaveBeenLastCalledWith(false);
+  expect(onFullscreenChange).toHaveBeenLastCalledWith(false);
   await screen.findByRole("heading", { name: "Administrative functions" });
   expect(screen.queryByRole("button", { name: "Close full map" })).toBeNull();
 });

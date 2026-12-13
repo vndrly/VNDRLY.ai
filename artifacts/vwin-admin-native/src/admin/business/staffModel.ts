@@ -87,14 +87,14 @@ export const STAFF_ROLE_DEFINITIONS: StaffRoleDefinition[] = [
   ),
   {
     label: "Gate Supervisor",
-    group: "Site Security",
+    group: "SiteCom",
     type: "Gatekeeper",
     area: "gate",
     access: ["gatekeeper", "gate_supervisor"],
   },
   {
     label: "Gatekeeper",
-    group: "Site Security",
+    group: "SiteCom",
     type: "Gatekeeper",
     area: "gate",
     access: ["gatekeeper"],
