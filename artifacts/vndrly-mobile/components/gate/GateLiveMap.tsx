@@ -1,3 +1,4 @@
+import { getGetVendorQueryKey, getGetPartnerQueryKey } from "@workspace/api-client-react";
 import GateSelectField from "@/components/GateSelectField";
 import GateMapStaffLocationsCard from "./GateMapStaffLocationsCard";
 import { sortGateMapStaff, type StaffSort } from "@/lib/gate-map-staff-sort";
@@ -89,7 +90,7 @@ export default function GateLiveMap({ embedded = false, onFullscreenChange }: { 
   const redacted=[401,403].includes((query.error as {status?:number}|null)?.status??0);
   const coverage = useMemo(() => redacted || !query.data ? undefined : {...query.data,staff:expandDeviceStaff(query.data.staff)}, [redacted,query.data]);
   const activeWatches=useQuery({queryKey:["gate-active-watches",user?.id,user?.activeMembershipId,user?.vendorId,user?.partnerId],enabled:!!user&&!at,retry:false,staleTime:4000,refetchInterval:focused&&!at?15000:false,queryFn:()=>changeOverRequest<{watches:{stationId:string;userId:number;name:string;startedAt:string}[]}>("/watches")});
-  const company=useQuery({queryKey:["native-map-company",user?.id,activeMembershipId,user?.vendorId,user?.partnerId],enabled:!!user,retry:false,staleTime:300000,queryFn:({signal})=>apiFetch<{name:string;logoSquareUrl?:string|null;logoUrl?:string|null;physicalAddress?:string}>(user?.vendorId?`/api/vendors/${user.vendorId}`:`/api/partners/${user?.partnerId}`,{signal})});
+  const company=useQuery({queryKey:user?.vendorId?getGetVendorQueryKey(user.vendorId):getGetPartnerQueryKey(user?.partnerId??0),enabled:!!(user?.vendorId||user?.partnerId),retry:false,staleTime:300000,queryFn:({signal})=>apiFetch<{name:string;logoSquareUrl?:string|null;logoUrl?:string|null;physicalAddress?:string}>(user?.vendorId?`/api/vendors/${user.vendorId}`:`/api/partners/${user?.partnerId}`,{signal})});
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { setNow(Date.now()); const timer = setInterval(() => setNow(Date.now()), 15000); return () => clearInterval(timer); }, [query.dataUpdatedAt]);
 
@@ -177,7 +178,7 @@ export default function GateLiveMap({ embedded = false, onFullscreenChange }: { 
   const gates = coverage?.gates ?? [];
   const siteOwners=useQuery({queryKey:["native-map-site-owners",user?.id,activeMembershipId,gates.map(g=>g.siteId).join(":")],enabled:!!user&&showSites&&gates.length>0,retry:false,staleTime:300000,queryFn:async()=>{
    const sites=await Promise.all([...new Set(gates.map(g=>g.siteId))].map(id=>apiFetch<{id:number;name:string;partnerId:number;isActive:boolean}>(`/api/site-locations/${id}`)));
-   const owners=await Promise.all([...new Set(sites.map(site=>site.partnerId))].map(id=>apiFetch<{id:number;name:string;logoSquareUrl?:string|null;logoUrl?:string|null}>(`/api/partners/${id}`)));
+   const owners=await Promise.all([...new Set(sites.map(site=>site.partnerId).filter(id=>Number.isSafeInteger(id)&&id>0))].map(id=>apiFetch<{id:number;name:string;logoSquareUrl?:string|null;logoUrl?:string|null}>(`/api/partners/${id}`)));
    return sites.map(site=>({...site,owner:owners.find(owner=>owner.id===site.partnerId)}));
   }});
   const routePerson=staffVisible&&!at&&!redacted&&selected?.startsWith("staff:")?coverage?.staff.find(person=>deviceStaffPointId(person)===selected&&person.locationReason!=="sharing_off"):undefined;

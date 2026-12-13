@@ -14,6 +14,7 @@ Performance pass:
 - Site assignment, context and station configuration remain fresh for 30 seconds across brief remounts. Existing identity-scoped persistent fallback remains intact.
 - Native station/traffic reads may start with an already authorized assigned-site ID while site context loads. They do not wait unnecessarily for that read.
 - Map coverage keeps a 10-second freshness window and its live polling interval. Historical data is not mislabeled live.
+- The shell and map reuse the existing generated company-profile cache; no immediate duplicate branding read is needed. Missing partner IDs never produce a partner/undefined request.
 - No new dependencies, generalized response cache, shared-account cache or production-data mutation was added.
 
 These changes remove known waits and duplicate reads. They do not guarantee provider/network response times, live speech recognition, physical-device location accuracy or 1–2-second performance on every connection.

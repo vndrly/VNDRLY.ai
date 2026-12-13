@@ -668,7 +668,7 @@ export function GateCoverageMap({ showGateSelector = false, showGateSelectorCard
     queryKey: ["gate-map-site-owner", user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId, gate.siteId],
     queryFn: () => getSiteLocation(gate.siteId), enabled: showSiteLocations && Boolean(user?.userId), staleTime: 300_000, retry: false as const,
   })) });
-  const partnerOwnerIds = [...new Set(siteOwnerDetails.flatMap(query => query.data ? [query.data.partnerId] : []))];
+  const partnerOwnerIds = [...new Set(siteOwnerDetails.flatMap(query => query.data && Number.isSafeInteger(query.data.partnerId) && query.data.partnerId > 0 ? [query.data.partnerId] : []))];
   const siteOwnerProfiles = useQueries({ queries: partnerOwnerIds.map(partnerId => ({
     queryKey: ["gate-map-partner-owner", user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId, partnerId],
     queryFn: () => getPartner(partnerId), enabled: showSiteLocations && Boolean(user?.userId), staleTime: 300_000, retry: false as const,
