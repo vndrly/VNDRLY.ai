@@ -6,6 +6,7 @@ import GateIncidentReportNative, { type GateIncidentReportData } from "./gate/Ga
 import { Alert } from "react-native";
 import { ModalTextInput, ModalPressable } from "./ModalDraft";
 import { overlayOwner, setWebOverlayOwner } from "@/lib/overlay-owner";
+vi.mock("expo-router", () => ({router:{push:vi.fn()}}));
 afterEach(cleanup);
 it("protects picker-only drafts as well as typed text",()=>{
  const alert=vi.spyOn(Alert,'alert').mockImplementation(()=>{}),close=vi.fn();
