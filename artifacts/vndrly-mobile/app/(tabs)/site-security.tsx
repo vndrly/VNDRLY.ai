@@ -278,6 +278,7 @@ function GatekeeperWorkspace() {
   const [panelFullscreen, setPanelFullscreen] = useState(false);
   const [panelHeight, setPanelHeight] = useState(0);
   const shellHeader = useGateHeaderActions();
+  const [stepsOpen, setStepsOpen] = useState(false);
   const setShellFullscreen = shellHeader?.setMapFullscreen;
   const [embeddedMapFullscreen, setEmbeddedMapFullscreen] = useState(false);
   const mapFullscreen = embeddedMapFullscreen || shellHeader?.mapFullscreen === true;
@@ -1700,7 +1701,7 @@ function GatekeeperWorkspace() {
   };
   const page = (
     <ScreenSafeArea edges={panelFullscreen || mapFullscreen ? [] : undefined} includeTopGap={!iosPageLayout && !panelFullscreen && !mapFullscreen} style={[styles.flex, (panelFullscreen || mapFullscreen) && styles.fullscreenSurface]}>
-      <GatePageNextSteps workflows={pageWorkflows} />
+      <GatePageNextSteps workflows={pageWorkflows} open={stepsOpen} onOpenChange={setStepsOpen} />
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -1756,6 +1757,7 @@ function GatekeeperWorkspace() {
             </View>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 0 }}>
 
+              {pageWorkflows.length > 0 && <WorkHubMiniCardButton accessibilityLabel={c("Next Steps", "Próximos pasos")} testID="sitecom-next-steps" onPress={()=>setStepsOpen(value=>!value)} style={{width:32,minWidth:32,paddingHorizontal:0}}><Feather name="list" size={16} color={colors.primary}/></WorkHubMiniCardButton>}
               <GateReportIncidentButton onPress={openIncident} />
             </View>
           </View>

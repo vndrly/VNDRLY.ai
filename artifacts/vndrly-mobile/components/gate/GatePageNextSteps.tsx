@@ -13,18 +13,21 @@ import { useGateCopy } from "./GateChrome";
 export type GatePageWorkflow = { id: string; title: string; prompt: string; start?:()=>void };
 
 /** The header's Next Steps button opens this page's askV workflow helpers from the top edge. */
-export default function GatePageNextSteps({ workflows }: { workflows: GatePageWorkflow[] }) {
+type ControlledPanel = { open?: boolean; onOpenChange?: React.Dispatch<React.SetStateAction<boolean>> };
+export default function GatePageNextSteps({ workflows, ...controlled }: { workflows: GatePageWorkflow[] } & ControlledPanel) {
   const header = useGateHeaderActions();
-  return header ? <NextStepsPanel header={header} workflows={workflows} /> : null;
+  return <NextStepsPanel header={header} workflows={workflows} {...controlled} />;
 }
 
-function NextStepsPanel({ header, workflows }: { header: NonNullable<ReturnType<typeof useGateHeaderActions>>; workflows: GatePageWorkflow[] }) {
+function NextStepsPanel({ header, workflows, open: controlledOpen, onOpenChange }: { header: ReturnType<typeof useGateHeaderActions>; workflows: GatePageWorkflow[] } & ControlledPanel) {
   const voice = useAskVVoiceSession();
   const brand = useBrand();
   const c = useGateCopy();
-  const [open, setOpen] = useState(false);
+  const [localOpen, setLocalOpen] = useState(false);
+  const open = controlledOpen ?? localOpen;
+  const setOpen = onOpenChange ?? setLocalOpen;
   const [search, setSearch] = useState("");
-  const { register, update } = header;
+  const { register, update } = header ?? {};
   const count = workflows.length;
   const focused = useRef(false);
   useFocusEffect(useCallback(() => {

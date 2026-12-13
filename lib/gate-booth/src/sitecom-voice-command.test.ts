@@ -14,7 +14,7 @@ it("keeps explicit map and workflow commands out of blank and ready visitor draf
       capture.engage(context);
       const before = {...draft};
       for (let cycle = 0; cycle < 10; cycle++) {
-        for (const text of ["Zoom in", "Hey V, zoom out", "Please find Bob", "Show staff", "Open administration", "Report an incident", "Assume watch"]) {
+        for (const text of ["Zoom in", "Where is Bob now?", "Where's Bob at now?", "Hey V, zoom out", "Please find Bob", "Show staff", "Open administration", "Report an incident", "Assume watch"]) {
           expect(isSiteComWorkflowCommand(text)).toBe(true);
           expect(capture.hear(context, text)).toBeNull();
           expect(draft).toEqual(before);
