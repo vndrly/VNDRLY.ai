@@ -179,10 +179,10 @@ export default function GateSiteGateSelect({
           testID="site-gate-selector"
           style={{
             minHeight: selectorHeight,
-            borderWidth: gatePage ? 1 : 2,
+            borderWidth: 2,
             borderColor: colors.primary,
             borderRadius: selectorHeight / 2,
-            backgroundColor: gatePage ? "#303034" : undefined,
+            backgroundColor: gatePage ? "#303236" : undefined,
             paddingHorizontal: 12,
             justifyContent: "center",
           }}
@@ -207,6 +207,7 @@ export default function GateSiteGateSelect({
             ellipsizeMode="tail"
             style={{
               color: gatePage ? "#ececec" : colors.foreground,
+              fontFamily: "Inter_400Regular",
               fontSize: gatePage ? 14 : undefined,
               lineHeight: gatePage ? 20 : undefined,
               textAlign: "center",

@@ -1,3 +1,5 @@
+import AskVPttButton from "@/components/AskVPttButton";
+import { useAskVVoiceSession } from "@/hooks/use-askv-voice-session";
 import {workspaceForPath,workspaceMenuKey} from "@/lib/workspace-identity";
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
 import DismissibleModal from "@/components/DismissibleModal";
@@ -62,6 +64,8 @@ export default function GateAppShell({
     setMapFullscreenBare(next && bare);
   }, [toggleExpanded]);
   const [fullscreenAskVOpen, setFullscreenAskVOpen] = useState(false);
+  const fullscreenVoice=useAskVVoiceSession();
+  useEffect(()=>{if(mapFullscreen && (fullscreenVoice.recording||fullscreenVoice.finishingUtterance))setFullscreenAskVOpen(true);},[mapFullscreen,fullscreenVoice.recording,fullscreenVoice.finishingUtterance]);
   const portraitSwitcher=(Platform.OS === "ios" || Platform.OS === "web") && height >= width;
   const askVPath = nativeAskVContextPath(path);
   const fullscreenGateMap = askVPath === "/mobile/gate-map" || askVPath === "/mobile/gate/map";
@@ -193,19 +197,11 @@ export default function GateAppShell({
           }}>
             {mapFullscreen && !mapFullscreenBare && <View testID="gate-fullscreen-askv">
               <AskVSwipeHeader style={{ backgroundColor: "#242426", minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", paddingHorizontal: 10, gap: 8 }}>
-                <GateHeaderActions count={count} voiceOnly />
-                <Pressable accessibilityRole="button" accessibilityState={{ expanded: fullscreenAskVOpen }}
-                  onPress={() => setFullscreenAskVOpen(open => !open)}
-                  style={{ minHeight: 44, paddingHorizontal: 8, justifyContent: "center" }}>
-                  <Text style={{ color: "#f5f5f5" }}>{fullscreenAskVOpen ? c("Hide Ask V panel", "Ocultar panel de Ask V") : c("Show Ask V panel", "Mostrar panel de Ask V")}</Text>
-                </Pressable>
+                <AskVPttButton logo scale={1.4} onOpen={()=>setFullscreenAskVOpen(open=>!open)} testID="fullscreen-map-ptt" />
               </AskVSwipeHeader>
             </View>}
             {mapFullscreen && fullscreenAskVOpen && !path.endsWith("/askv") && (
-              fullscreenGateMap ? <GateAskVStatus gatePage={false} pagePath={path} topInset={0} fullscreenDrawer onCollapse={() => setFullscreenAskVOpen(false)} /> :
-              <ScrollView style={{ flexGrow: 0, maxHeight: "30%" }} keyboardShouldPersistTaps="handled">
-                <GateAskVStatus gatePage={isGateVoicePage(nativeAskVContextPath(path))} pagePath={path} topInset={0} onCollapse={() => setFullscreenAskVOpen(false)} />
-              </ScrollView>
+              <ScrollView style={{ flexGrow:0,maxHeight:"35%" }} keyboardShouldPersistTaps="handled"><GateAskVStatus gatePage={isGateVoicePage(nativeAskVContextPath(path))} pagePath={path} topInset={0} fullscreenDrawer onCollapse={()=>setFullscreenAskVOpen(false)} /></ScrollView>
             )}
             {children}</View>
         </SidebarNotificationsContext.Provider>

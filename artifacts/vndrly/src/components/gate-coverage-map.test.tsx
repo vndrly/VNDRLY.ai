@@ -1,3 +1,4 @@
+vi.mock("./gate-map-fullscreen-askv",()=>({FullscreenAskV:()=>null}));
 import { getGetVendorQueryKey } from "@workspace/api-client-react";
 import { readGateSelection } from "@/lib/gate-selection";
 import { clearGateSelections, saveGateSelection } from "@/lib/gate-selection";
@@ -396,13 +397,13 @@ it("uses enter/exit full screen in constrained views and restores the map on exi
  expect(within(timeRow).getByRole("button",{name:"Live"})).toBeTruthy();
  expect(within(timeRow).getByRole("button",{name:"Day of"})).toBeTruthy();
  expect(within(timeRow).getByLabelText("Coverage clock")).toBeTruthy();
- expect(within(timeRow).getByRole("button",{name:"Refresh"})).toBeTruthy();
+ expect(within(timeRow).queryByRole("button",{name:"Refresh"})).toBeNull();
  expect(screen.queryByRole("button",{name:"Leave full screen"})).toBeNull();
  expect(mocks.mapProps.height).toBe("100%");
  fireEvent.click(screen.getByRole("button",{name:"Collapse map"}));
  expect(screen.getByRole("button",{name:"Expand map"})).toBeTruthy();
  expect(document.querySelector(".gate-map-fullscreen-time-row")).toBeNull();
- expect(mocks.mapProps.height).toBe("var(--gate-map-height, 420px)");
+ expect(mocks.mapProps.height).toBe("calc(var(--gate-map-height, 420px) * 1.2)");
 });
 it("uses full screen on iPad even with a wide viewport",async()=>{
  const platform=vi.spyOn(navigator,"platform","get").mockReturnValue("MacIntel");

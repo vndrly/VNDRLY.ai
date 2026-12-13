@@ -3581,8 +3581,7 @@
     "gateWarning": "Los registros de Gate sin conexión son observaciones. La autorización de entrada NO está verificada. Sincronizar requiere acceso actual al sitio y conciliación.",
     "recordEntry": "Registrar entrada observada para sincronizar",
     "recordExit": "Registrar salida observada de {{plate}}",
-    "gatePending": "Observación de Gate guardada localmente con su hora original. Autorización sin verificar; la conciliación sigue a la sincronización.",
-    "offlineCapture": "Captura de acceso sin conexión"
+    "gatePending": "Observación de Gate guardada localmente con su hora original. Autorización sin verificar; la conciliación sigue a la sincronización."
   },
   "nativePhotoTransfer": {
     "title": "Foto solicitada · ticket {{id}}",

@@ -163,10 +163,10 @@ describe("FieldOpsPortalShell", () => {
     expect(screen.getByTestId("askv-pane")).toBeTruthy();
     expect(screen.getByTestId("askv-status-toggle").closest('[data-testid="askv-pane"]')).toBe(screen.getByTestId("askv-pane"));
     const voiceButtons = screen.getAllByRole("button", { name: "Start recording for V" });
-    expect(voiceButtons).toHaveLength(2);
+    expect(voiceButtons).toHaveLength(1);
     for (const button of voiceButtons) expect(button.closest('[data-testid="askv-pane"]')).toBe(screen.getByTestId("askv-pane"));
     for (const button of voiceButtons) fireEvent.click(button);
-    expect(mockState.toggleRecording).toHaveBeenCalledTimes(2);
+    expect(mockState.toggleRecording).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId("button-askv-pane-refer-to-vndrly")).toBeTruthy();
     expect(screen.getByTestId("nav-sign-out-sidebar")).toBeTruthy();
     expect(screen.getByTestId("sidebar-vendor-rating")).toBeTruthy();

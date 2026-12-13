@@ -1,11 +1,11 @@
 # V/WIN Windows installer
 
-The Gate Change Over navigation button downloads the complete Windows desktop
-package from this repository's `vwin-2026.12.12.2` release, with its accompanying
+The SiteCom navigation button downloads the last verified Windows desktop
+package advertised by `release.json`, with its accompanying
 voice, calling and video dependencies.
 It does not replace the desktop app with the browser-only V/WIN route.
 
-Run `VWIN-Setup-2026.12.12.2.exe`, then choose **Install**. Setup places a verified
+Run the published `VWIN-Setup-<version>.exe`, then choose **Install**. Setup places a verified
 copy under `%LOCALAPPDATA%\Programs\VNDRLY\VWIN` and creates Desktop and Start menu
 shortcuts for the current Windows user. Existing VNDRLY sign-in and settings are
 kept in their existing locations and are not included in the download.
@@ -52,6 +52,14 @@ The package includes WebView2 SDK license text and the FFmpeg LGPL license besid
 the separately loaded FFmpeg executable and DLLs. See the included README for
 upstream source references.
 
+## Automatic package publication
+
+`publish-vwin.yml` runs on main when Windows app, installer, native Admin, media or shared runtime inputs change. It builds and publishes both the installer and in-place update ZIP. The native binary runtime is reused only when its tracked native inputs and dependency versions match the verified previous package; the Admin JavaScript bundle is always rebuilt from current source. Native changes use the established VS2026 builder.
+
+The workflow verifies installer staging, upgrade layout, updater policy and public download hashes before advancing `release.json`. It then republishes the website's installer button. Failed builds or uploads leave installed clients pointing to the last verified package. The manual updater makes a fresh, cache-busting manifest request before choosing a package. Product-only hosted page changes arrive through the web publication without requiring a redundant native download.
+
+Manual retry: dispatch **Publish VWin desktop**. Version preparation advances the desktop, Admin package and installer versions together; source and compiler provenance remain in the package receipts.
+
 ## Build and check
 
 Build on Windows using the existing desktop distribution folder. Only explicitly
@@ -78,7 +86,7 @@ pwsh -File artifacts/vwin-desktop/build.ps1 `
   -AdminRuntimeDirectory C:\path\to\verified-rnw-runtime
 pwsh -File artifacts/vwin-desktop/installer/build.ps1 `
   -ApplicationDirectory .local\vwin-app `
-  -OutputDirectory .local\vwin-installer -Version 2026.12.12.2
+  -OutputDirectory .local\vwin-installer -Version 2026.12.13.1
 ```
 
 The output includes an installer, SHA-256 sidecar and package manifest. Verify its
@@ -86,8 +94,8 @@ embedded payload into a new temporary directory without installing prerequisites
 writing shortcuts or launching the application:
 
 ```powershell
-VWIN-Setup-2026.12.12.2.exe --verify-payload C:\temporary\new-folder
-VWIN-Setup-2026.12.12.2.exe --verify-install-layout C:\temporary\new-install-root
+VWIN-Setup-2026.12.13.1.exe --verify-payload C:\temporary\new-folder
+VWIN-Setup-2026.12.13.1.exe --verify-install-layout C:\temporary\new-install-root
 ```
 
 The second command exercises the same verified staging and atomic directory

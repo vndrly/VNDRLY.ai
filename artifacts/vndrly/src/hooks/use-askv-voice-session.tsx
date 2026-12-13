@@ -123,6 +123,7 @@ export function AskVVoiceProvider({ children }: { children: ReactNode }) {
     if (voiceRef.current.sendText(text)) return;
     await baseRef.current.send(text);
   }, []);
+  useEffect(()=>{const update=(event:Event)=>{const listening=(event as CustomEvent<{listening:boolean}>).detail?.listening===true;recordingRef.current=listening;setRecording(listening);};window.addEventListener("vndrly-askv-confirmation-listening",update);return()=>window.removeEventListener("vndrly-askv-confirmation-listening",update);},[]);
   const toggleRecording = useCallback(() => {
     const toggle = async () => {
       if (recordingRef.current) {

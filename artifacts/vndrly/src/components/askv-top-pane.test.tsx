@@ -27,7 +27,7 @@ it("opens a full-screen map drawer with typing and voice controls while voice is
   env.state = "stopped";
   render(<><AskVTopPane /><FullscreenAskV /></>);
   expect(screen.queryByRole("textbox", { name: "Ask V about the map" })).toBeNull();
-  const toggle = screen.getByRole("button", { name: "Ask V" });
+  const toggle = screen.getByRole("button", { name: "Open Ask V" });
   fireEvent.click(toggle);
   expect(toggle.getAttribute("aria-expanded")).toBe("true");
   expect(screen.getByTestId("voice-modulator")).toBeTruthy();

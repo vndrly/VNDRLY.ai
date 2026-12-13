@@ -1,6 +1,7 @@
 import type { GateWatchNote } from "./GateShiftNoteReader";
 import {staffGroups,type LiveCoverage} from "@/lib/gate-live-map";
 import {sortGateMapStaff} from "@/lib/gate-map-staff-sort";
+import { openCredentialDocument } from "@/lib/credential-documents";
 import GateFormNotice from "./GateFormNotice";
 import React, { useEffect, useRef, useState } from "react";
 import { Animated, Linking, ScrollView, Text, View } from "react-native";
@@ -18,6 +19,7 @@ import { apiFetch } from "@/lib/api";
 import { changeOverRequest } from "@/lib/change-over-api";
 import GateDashboardAssumeWatchFlow from "./GateDashboardAssumeWatchFlow";
 import { gateDashboardCardTitle, gateDashboardTitleIcon, useGateDashboardRow } from "./gate-dashboard-density";
+import WorkHubMiniCardButton, { CompactSurfaceButtons } from "@/components/work-hub/WorkHubMiniCardButton";
 import { useRowPulse } from "./gate-dashboard-row-pulse";
 
 type Watch = { userId: number; name: string; stationId: string; siteName: string; gateName: string; startedAt: string; watchId?: string | null; canManage?: boolean };
@@ -31,8 +33,8 @@ const muted = { color: "#b3b3b3", fontSize: 13 } as const;
 const strong = { color: "#ececec", fontSize: 13, fontWeight: "700" } as const;
 function TextAction({ label, onPress, disabled = false, active = false, small = false, bare = false, bold = false }: { label: string; onPress: () => void; disabled?: boolean; active?: boolean; small?: boolean; bare?: boolean; bold?: boolean }) {
   const row = useGateDashboardRow();
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress} style={{ minHeight: bare ? 0 : small ? 30 : row.minHeight, justifyContent: "center", flexShrink: 0, opacity: disabled ? 0.5 : 1 }}>
-    <Text style={{ color: active ? "#22c55e" : "#a3a3a3", fontSize: small ? 12 : 13, fontWeight: bold ? "bold" : "600" }}>{label}</Text>
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress} style={{ height:32, minHeight:32, justifyContent: "center", flexShrink: 0, opacity: disabled ? 0.5 : 1 }}>
+    <Text style={{ color: active ? "#22c55e" : "#a3a3a3", fontFamily:"Inter_400Regular", fontSize:12, fontWeight:"400" }}>{label}</Text>
   </Pressable>;
 }
 
@@ -42,15 +44,15 @@ function Disclosure({ icon, title, value, open, onToggle, extra, pulseKey, pulse
   const background = useRowPulse(pulseKey, pulseValue, primary);
   return <View>
     {tight ? <View style={{ borderTopWidth: 1, borderTopColor: "#3a3a3a", marginBottom: 0 }} /> : null}
-    <Animated.View style={{ backgroundColor: background }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ expanded: open }} onPress={onToggle} style={{ minHeight: tight ? 40 : row.minHeight, borderTopWidth: tight ? 0 : 1, borderTopColor: "#3a3a3a", marginTop: tight ? 0 : undefined, flexDirection: "row", alignItems: "center", gap: 11 }}>
-        <Feather name={icon} size={19} color={primary} />
-        <Text style={{ color: "#ececec", fontSize: 14, fontWeight: "600", flexShrink: 1 }}>{title}</Text>
+    <Animated.View style={{ backgroundColor: background, position:"relative" }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ expanded: open }} onPress={onToggle} style={{ minHeight:32, borderTopWidth: tight ? 0 : 1, borderTopColor: "#3a3a3a", marginTop: tight ? 0 : undefined, flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <Feather name={icon} size={20} color={primary} />
+        <Text style={{ color: "#ececec", fontFamily:"Inter_400Regular", fontSize: 14, fontWeight: "600", flexShrink: 1, maxWidth:extra?"35%":undefined }}>{title}</Text>
         <View style={{ flex: 1 }} />
-        {extra}
-        {value !== undefined && <Text numberOfLines={1} style={{ color: "#b3b3b3", fontSize: 12, flexShrink: 1 }}>{value}</Text>}
-        {onCallChevron ? <Feather name={open ? "chevron-down" : "chevron-right"} size={16} color="#aaa" /> : <Text style={{ color: "#a3a3a3", fontSize: 20, lineHeight: tight ? 20 : undefined, includeFontPadding: tight ? false : undefined, transform: open ? [{ rotate: "90deg" }] : undefined }}>›</Text>}
+        {value !== undefined && <Text numberOfLines={1} style={{ color: "#b3b3b3", fontSize: 12, flexShrink: 0, width:28, textAlign:"right" }}>{value}</Text>}
+        <Feather name={open ? "chevron-down" : "chevron-right"} size={16} color="#aaa" />
       </Pressable>
+      {extra && <View style={{position:"absolute",right:24,top:0,bottom:0,justifyContent:"center",maxWidth:"60%"}}>{extra}</View>}
     </Animated.View>
     {open && <View style={{ paddingLeft: 30, paddingBottom: tight ? 0 : 12, gap: detailGap }}>{children}</View>}
   </View>;
@@ -255,7 +257,7 @@ export default function GateDashboardWatchCard({
     refetchInterval: liveScope ? 5000 : 15000,
   });
   const watchRows = Array.isArray(watches.data?.watches)
-    ? watches.data.watches
+    ? watches.data.watches.filter(watch => !activityRows || !stationId || watch.stationId === stationId)
     : null;
   const watchRevision = watchRows
     ? JSON.stringify(
@@ -317,6 +319,10 @@ export default function GateDashboardWatchCard({
     staleTime: 0,
     refetchInterval: open.notes ? 5000 : false,
   });
+  const shownNotes = (notes.data?.notes ?? []).filter(note => !activityRows || (
+    current?.shift ? Date.parse(note.createdAt) < Date.parse(current.shift.started_at) :
+    current?.releasedWatch ? Date.parse(note.createdAt) >= Date.parse(current.releasedWatch.started_at) : true
+  ));
   const ownsWatch = current?.shift?.operator_id === user?.id;
   const saved = async (receipt: { action: string; workerName: string }) => {
     setPendingAdmin(null);
@@ -525,7 +531,7 @@ export default function GateDashboardWatchCard({
 
 
 
-      {activityRows && <GateActivityOnCallRow />}
+
       {!activityRows && (
         <MyWatchSchedule
           key={`${user?.id}:${user?.activeMembershipId}:${user?.vendorId}:${user?.partnerId}`}
@@ -544,7 +550,7 @@ export default function GateDashboardWatchCard({
         />
       )}
 
-      {current && !ownsWatch && onAssume && (
+      {!activityRows && current && !ownsWatch && onAssume && (
         <TextAction
           label={c("Assume Watch", "Asumir vigilancia")}
           disabled={assumeDisabled}
@@ -570,24 +576,17 @@ export default function GateDashboardWatchCard({
       <Disclosure
         icon="user-check"
         title={c("On watch", "En vigilancia")}
-        value={watchRows?.length}
+        value={activityRows ? undefined : watchRows?.length}
         open={!!open.roster}
         onToggle={() => toggle("roster")}
         pulseKey={liveScope ? `${liveScope}:watch-roster` : undefined}
         pulseValue={watchRevision}
         detailGap={4}
-        extra={
-          current && ownsWatch && onHandoff ? (
-            <TextAction
-              small
-              active
-              label={c("Release watch", "Liberar guardia")}
-              disabled={assumeDisabled}
-              onPress={onHandoff}
-            />
-          ) : undefined
-        }
+        extra={activityRows ? (
+          (current?.shift || watchRows?.length) ? <Text numberOfLines={1} style={{color:"#ececec",fontFamily:"Inter_400Regular",fontSize:13,flexShrink:1}}>{current?.shift?.operator_name || watchRows?.map(watch=>watch.name).join(", ")}</Text> : onAssume ? <CompactSurfaceButtons.Provider value={true}><WorkHubMiniCardButton onPress={onAssume} disabled={assumeDisabled}>{c("Assume Watch","Asumir vigilancia")}</WorkHubMiniCardButton></CompactSurfaceButtons.Provider> : null
+        ) : current && ownsWatch && onHandoff ? <TextAction small active label={c("Release watch","Liberar guardia")} disabled={assumeDisabled} onPress={onHandoff}/> : undefined}
       >
+        {activityRows && current && ownsWatch && onHandoff && <CompactSurfaceButtons.Provider value={true}><WorkHubMiniCardButton onPress={onHandoff} disabled={assumeDisabled} style={{alignSelf:"flex-end"}}>{c("Release watch","Liberar guardia")}</WorkHubMiniCardButton></CompactSurfaceButtons.Provider>}
         {current?.shift && (
           <Text style={[muted, { marginLeft: -15 }]}>
             {current.coverageUnconfirmed
@@ -753,7 +752,7 @@ export default function GateDashboardWatchCard({
         )}
       </Disclosure>
 
-      {current?.releasedWatch && !current.shift && (
+      {!activityRows && current?.releasedWatch && !current.shift && (
         <Text style={[muted, { paddingBottom: 8 }]}>
           {c(
             "Gate uncovered · saved handover available for relief",
@@ -903,11 +902,12 @@ export default function GateDashboardWatchCard({
                 "No se pudieron cargar las notas de turno. Inténtalo de nuevo.",
               )}
             />
-          ) : !notes.data?.notes.length ? <></> : notes.data.notes.map(note => (
+          ) : !shownNotes.length ? <></> : shownNotes.map(note => (
             <View key={note.id} style={{gap:4,paddingVertical:8,borderTopWidth:1,borderTopColor:"#3a3a3a"}}>
               <Text style={{color:"#ececec",fontSize:13,fontWeight:"700"}}>{note.authorName}</Text>
               <Text style={{color:"#b3b3b3",fontSize:12}}>{new Date(note.createdAt).toLocaleString()}</Text>
-              <Text style={{color:"#ececec",fontSize:13}}>{note.text}</Text>
+              <Text style={{color:"#ececec",fontFamily:"Inter_400Regular",fontSize:13}}>{note.text}</Text>
+              {(note.photoPaths??[]).map((path,index)=><CompactSurfaceButtons.Provider key={path} value={true}><WorkHubMiniCardButton style={{alignSelf:"flex-start"}} onPress={()=>void openCredentialDocument(`/api/storage${path}`).catch(()=>{})}>{c("Open photo","Abrir foto")} {index+1}</WorkHubMiniCardButton></CompactSurfaceButtons.Provider>)}
             </View>
           ))}
           <Pressable
@@ -934,6 +934,7 @@ export default function GateDashboardWatchCard({
           </Pressable>
         </View>
       </Disclosure>
+      {activityRows && <GateActivityOnCallRow />}
     </View>
   );
 }

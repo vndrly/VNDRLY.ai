@@ -1,0 +1,92 @@
+name: Publish VWin desktop
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - artifacts/vwin-desktop/app/**
+      - artifacts/vwin-desktop/NativeMedia/**
+      - artifacts/vwin-desktop/build.ps1
+      - artifacts/vwin-desktop/installer/Setup.cs
+      - artifacts/vwin-desktop/installer/build.ps1
+      - artifacts/vwin-admin-native/**
+      - scripts/prepare-vwin-*.mjs
+      - scripts/prepare-vwin-*.ps1
+      - scripts/publish-vwin-package.mjs
+      - scripts/test-vwin-package.ps1
+      - .github/workflows/publish-vwin.yml
+      - pnpm-lock.yaml
+      - package.json
+      - pnpm-workspace.yaml
+      - lib/form1099/src/**
+      - lib/db/src/sales-tax/**
+      - lib/db/src/ticket-tax-preview.ts
+      - lib/ticket-nudge-ui/src/**
+      - lib/api-zod/src/ticket-labor-finalization.ts
+      - lib/platform-eula/src/**
+      - artifacts/vndrly/src/lib/csv.ts
+      - artifacts/vndrly/src/lib/gps-timeline-csv.ts
+      - artifacts/vndrly/src/lib/proof-packet.ts
+      - '!artifacts/vwin-admin-native/tests/**'
+      - '!artifacts/vwin-admin-native/**/*.test.*'
+      - '!artifacts/vwin-admin-native/README.md'
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: vndrly-windows-desktop-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[skip-vwin]')
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.11'
+          cache-dependency-path: artifacts/vwin-desktop/NativeMedia/go.sum
+      - name: Prepare next desktop version without advancing updater pointer
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          node scripts/prepare-vwin-release.mjs
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile --filter @workspace/vwin-admin-native --ignore-scripts
+      - name: Prepare verified dependencies and current native Admin runtime
+        shell: pwsh
+        run: ./scripts/prepare-vwin-package.ps1 -SeedManifest .local/vwin-ci/seed-manifest.json -OutputDirectory .local/vwin-ci/prepared
+      - name: Build complete Windows app
+        shell: pwsh
+        run: ./artifacts/vwin-desktop/build.ps1 -DependencyDirectory .local/vwin-ci/prepared/dependencies -AdminRuntimeDirectory .local/vwin-ci/prepared/runtime -OutputDirectory .local/vwin-ci/app
+      - name: Validate updater and in-place package
+        shell: pwsh
+        run: ./scripts/test-vwin-package.ps1 -ApplicationDirectory .local/vwin-ci/app -Dependencies .local/vwin-ci/prepared/dependencies -Version '${{ steps.version.outputs.version }}' -OutputDirectory .local/vwin-ci/package
+      - name: Publish downloads, verify public hashes, then advance updater
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/publish-vwin-package.mjs .local/vwin-ci/package
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vwin-release-proof-${{ steps.version.outputs.source_commit }}
+          path: |
+            .local/vwin-ci/prepared/preparation-proof.json
+            .local/vwin-ci/prepared/runtime/runtime-proof.json
+            .local/vwin-ci/package/package-proof.json
+            .local/vwin-ci/package/publication-proof.json
+          if-no-files-found: warn

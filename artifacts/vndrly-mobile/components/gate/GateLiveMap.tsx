@@ -1,3 +1,4 @@
+import GateSelectField from "@/components/GateSelectField";
 import GateMapStaffLocationsCard from "./GateMapStaffLocationsCard";
 import { sortGateMapStaff, type StaffSort } from "@/lib/gate-map-staff-sort";
 import GateDashboardWorkdayCard from "./GateDashboardWorkdayCard";
@@ -58,7 +59,7 @@ const miles = (a: [number, number], b: { latitude: number; longitude: number }) 
  * The Gate Map as a native screen: the map, the worker's own position and the camera live in the app,
  * so nothing here is lost when iOS reloads an embedded page.
  */
-export default function GateLiveMap({ embedded = false }: { embedded?: boolean } = {}) {
+export default function GateLiveMap({ embedded = false, onFullscreenChange }: { embedded?: boolean; onFullscreenChange?: (expanded: boolean) => void } = {}) {
   const brand=useBrand();
   const colors = useColors(), { i18n } = useTranslation(), es = !!i18n.language?.startsWith("es");
   const c = (en: string, spanish: string) => (es ? spanish : en);
@@ -339,7 +340,7 @@ export default function GateLiveMap({ embedded = false }: { embedded?: boolean }
     if (!stationId) { setChosen({ siteId: 0, stationId: "" }); setRevealedStaffIds(null); setEquipmentIds(null); fitAll(); return; }
     setChosen({ siteId, stationId }); rememberedGate.save(siteId, stationId); focusPoint(`gate:${stationId}`);
   };
-  const toggleExpanded = (next = !expanded) => { setExpanded(next); setMapFullscreen?.(next); };
+  const toggleExpanded = (next = !expanded) => { setExpanded(next); onFullscreenChange?.(next); setMapFullscreen?.(next); };
   const onOff = (on: boolean) => (on ? "on" : "off");
   const toggle = (id: string, label: string, on: boolean, set: (next: boolean) => void, disabled?: boolean): AskVSurfaceControl =>
     ({ id, label, kind: "toggle", value: onOff(on), disabled, run: value => { set(value === undefined ? !on : value === "on"); return true; } });
@@ -517,23 +518,23 @@ export default function GateLiveMap({ embedded = false }: { embedded?: boolean }
 
       <AskVScrollTarget id="map" title="Map" style={expanded ? { flex: 1 } : undefined} onY={y => { mapY.current = y; }}>
       <View testID="gate-live-map-card" style={expanded ? { flex: 1, backgroundColor: "#242426" } : { gap: 12, paddingTop: 6, paddingBottom: 8, paddingHorizontal: 6, borderWidth: 2, borderColor: colors.primary, borderRadius: 14, backgroundColor: "#242426" }}>
-      <View style={expanded ? { flex: 1 } : { height: Math.max(380, windowHeight * 0.62) - 32, gap: 6 }}>
+      <View style={expanded ? { flex: 1 } : { height: (Math.max(380, windowHeight * 0.62) - 32) * 1.2, gap: 6 }}>
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
         <View style={{ flex: 1 }}>
           <GateMapTimeControlNative instant={at} onChange={value => { setAt(value); setSelected(null); setDirectionsPoint(null); }} liveConnected={!!coverage && !query.isError}
-            onRefresh={() => void query.refetch({cancelRefetch:false})} refreshing={!!query.isFetching} es={es} primary={colors.primary} showMapTitle={!expanded} />
+            onRefresh={() => void query.refetch({cancelRefetch:false})} refreshing={!!query.isFetching} es={es} primary={colors.primary} showMapTitle={!expanded} hideRefresh={expanded} />
         </View>
-        {embedded && (user?.role === "admin" || activeMembership?.role === "admin") && <>
+        {embedded && !expanded && (user?.role === "admin" || activeMembership?.role === "admin") && <>
         <SphereBackButton
-          size={26.4}
+          size={33}
           appearance="askv"
           accessibilityLabel={adminOpen ? c("Close administrative functions", "Cerrar funciones administrativas") : c("Administrative functions", "Funciones administrativas")}
-          style={{ width: 26.4, height: 26.4, minWidth: 26.4, minHeight: 26.4, maxWidth: 26.4, maxHeight: 26.4, flexShrink: 0, padding: 0, borderWidth: 0, marginLeft: -2 }}
-          overlay={<Feather name="settings" size={15.84} color="#fff" />}
+          style={{ width: 33, height: 33, minWidth: 33, minHeight: 33, maxWidth: 33, maxHeight: 33, flexShrink: 0, padding: 0, borderWidth: 0, marginLeft: 0 }}
+          overlay={<Feather name="settings" size={16.5} color="#fff" />}
           onPress={() => { if (expanded) toggleExpanded(false); setAdminOpen(open => !open); }}
         />
         </>}
-        {expanded && mappedGates.length > 0 && action(c("Find gate", "Buscar acceso"), () => setFindGateOpen(true))}
+        {expanded && <View style={{width:"42%",maxWidth:480,minWidth:180,marginLeft:"auto",paddingRight:8}}><GateSelectField testID="fullscreen-map-gate" label={c("Site | Gate","Sitio | Acceso")} value={chosenGate?.id??""} options={[{value:"",label:c("All gates","Todos los accesos")},...gates.map(gate=>({value:gate.id,label:gateOption(gate)}))]} onChange={id=>{const gate=gates.find(gate=>gate.id===id);onSelection(gate?.siteId??0,id);}} /></View>}
       </View>
       <View onLayout={event => { const { width, height } = event.nativeEvent.layout; setMapSize({ width, height }); }} style={{ flex: 1, minHeight: 180, borderRadius: expanded ? 0 : 12, overflow: "hidden" }}>
         {saved && (
@@ -556,7 +557,7 @@ export default function GateLiveMap({ embedded = false }: { embedded?: boolean }
               onToggleEquipment={() => { setEquipmentVisible(!equipmentVisible); setEquipmentIds(null); }}
               onCenterMe={() => { if (me) flyTo(me); else if (locationAllowed === false) void Linking.openSettings(); }}
               onFit={() => { setRevealedStaffIds(null); setEquipmentIds(null); fitAll(); }}
-              expanded={expanded} onToggleExpanded={() => { setExpanded(!expanded); setMapFullscreen?.(!expanded); }}
+              expanded={expanded} onToggleExpanded={() => toggleExpanded()}
               canDropGate={!at && managementSites.length > 0} droppingGate={dropping === "gate"} onDropGate={() => { setSelected(null); setDirectionsPoint(null); setDropping(value => (value === "gate" ? null : "gate")); }}
               canDropPin={!at && pinSites.length > 0} droppingPin={dropping === "pin"} onDropPin={() => { setSelected(null); setDirectionsPoint(null); setDropping(value => (value === "pin" ? null : "pin")); }}
               onZoom={delta => setZoomCommand(current => ({ sequence: current.sequence + 1, delta }))} />

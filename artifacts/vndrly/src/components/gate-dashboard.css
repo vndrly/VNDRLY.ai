@@ -819,3 +819,38 @@ body:has(.gate-map-fullscreen) .portal-mobile-footer { display:none!important; }
 .gate-map-activity-popup .mapboxgl-popup-close-button:focus-visible { outline:2px solid var(--brand-primary); outline-offset:-4px; }
 
 :is(.gate-map-page,.gate-map-fullscreen) :is(.gate-map-tool-center,.gate-map-view-controls,.gate-map-header-actions) { gap:8px !important; }
+
+.gate-map-fullscreen-gate-picker { width:clamp(180px,42vw,480px);max-width:480px;margin-left:auto; }
+.gate-map-fullscreen-header { gap:8px; }
+.gate-map-askv-toggle { height:32px;min-height:32px;font:400 12px Inter,sans-serif; }
+.gate-map-askv-drawer { max-height:35dvh; }
+.gate-watch-list summary,.gate-watch-list .gate-dashboard-live-summary { min-height:32px;gap:8px;align-items:center; }
+
+.gate-watch-holder { margin-left:auto;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 13px Inter,sans-serif; }
+.gate-watch-assume-inline,.gate-watch-text-action { height:32px;min-height:32px;font:400 12px Inter,sans-serif; }
+.gate-watch-assume-inline { border:1px solid var(--brand-primary);border-radius:8px;padding:0 8px; }
+.gate-panel-disclosure > summary { min-height:32px;align-items:center;gap:8px; }
+.gate-panel-disclosure > summary small { min-width:28px;text-align:right; }
+.gate-panel-detail { padding-left:28px; }
+[data-native-gate-incident] { font-family:Inter,sans-serif; }
+[data-native-gate-incident] input:not([type=checkbox]),[data-native-gate-incident] select,[data-native-gate-incident] [role=combobox] { min-height:36px;border:2px solid var(--brand-primary);border-radius:999px;background:#303236;color:#ececec;padding-inline:12px; }
+[data-native-gate-incident] textarea { border:2px solid var(--brand-primary);border-radius:12px;background:#303236;min-height:112px;color:#ececec; }
+[data-native-gate-incident] button { min-height:32px;height:32px;font:400 12px Inter,sans-serif; }
+[data-native-gate-incident] h2,[data-native-gate-incident] h3 { font:700 17px/22px Inter,sans-serif; }
+[data-native-gate-incident] .p-4 { padding:8px; }
+
+.gate-map-fullscreen-ptt { width:67px;height:67px;flex:none;display:flex;align-items:center;justify-content:center; }
+.gate-map-fullscreen-ptt > * { transform:scale(1.4); }
+
+.gate-map-fullscreen-header { grid-template-columns:minmax(0,1fr) minmax(180px,min(42vw,480px)) auto auto; }
+[data-native-gate-incident] .safety-report-field,[data-native-gate-incident] [data-testid="safety-report-page"] { display:flex;flex-direction:column;gap:8px; }
+[data-native-gate-incident] .safety-report-field > * { margin-top:0!important; }
+[data-native-gate-incident] h1 { font:700 17px/22px Inter,sans-serif; }
+
+.gate-map-header-actions { display:flex;align-items:center;gap:8px; }
+.gate-map-header-actions > button { width:33px;height:33px;min-height:33px;padding:0;border:0; }
+.gate-map-askv-content { padding:8px; }
+.gate-map-askv-composer input { height:36px;min-height:36px;border:2px solid var(--brand-primary);border-radius:999px;padding:0 12px;background:#303236;font:400 14px Inter,sans-serif; }
+.gate-map-askv-composer button[type=submit] { height:32px;min-height:32px;font:400 12px Inter,sans-serif; }
+
+[data-native-gate-incident] [data-slot="card-title"] { font:700 17px/22px Inter,sans-serif; }

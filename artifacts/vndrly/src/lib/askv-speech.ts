@@ -55,6 +55,7 @@ async function playOpenAiSpeech(
   audioBase64: string,
   mimeType: string | undefined,
   runId: number,
+  onDone?:()=>void,
 ): Promise<void> {
   const blob = blobFromBase64(audioBase64, mimeType);
   const objectUrl = URL.createObjectURL(blob);
@@ -66,7 +67,7 @@ async function playOpenAiSpeech(
   const audio = new Audio(objectUrl);
   activeAudio = audio;
   activeObjectUrl = objectUrl;
-  audio.onended = clearActiveAudio;
+  audio.onended = () => {clearActiveAudio();if(runId===speechRunId)onDone?.();};
   audio.onerror = clearActiveAudio;
   await audio.play();
 }
@@ -83,7 +84,7 @@ export function isAskVSpeaking(): boolean {
   return openAiSpeechPending || activeAudio !== null || Boolean(window.speechSynthesis?.speaking);
 }
 
-export function speakAskV(text: string, language = "en-US"): void {
+export function speakAskV(text: string, language = "en-US", onDone?:()=>void): void {
   const plain = speechPronunciationText(markdownToSpeechText(text));
   if (!plain) return;
 
@@ -110,12 +111,13 @@ export function speakAskV(text: string, language = "en-US"): void {
       if (runId !== speechRunId) return;
       if (!data.audioBase64) throw new Error("Missing TTS audio");
       openAiSpeechPending = false;
-      await playOpenAiSpeech(data.audioBase64, data.mimeType, runId);
+      await playOpenAiSpeech(data.audioBase64, data.mimeType, runId,onDone);
     } catch {
       if (runId !== speechRunId) return;
       openAiSpeechPending = false;
       const utterance = new SpeechSynthesisUtterance(plain);
       utterance.lang = language;
+      utterance.onend=()=>{if(runId===speechRunId)onDone?.();};
       window.speechSynthesis?.speak(utterance);
     }
   })();

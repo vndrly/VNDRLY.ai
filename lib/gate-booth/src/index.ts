@@ -229,3 +229,5 @@ export { gateVoiceNavigation } from "./voice-navigation";
 export { expandDeviceStaff, deviceStaffPointId, type StaffDeviceLocation } from './device-staff';
 
 export { checkInNotes } from "./check-in-notes";
+
+export { createConfirmationCapture, CONFIRMATION_TURN_DETECTION } from "./confirmation-capture";

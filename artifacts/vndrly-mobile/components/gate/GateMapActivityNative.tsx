@@ -63,10 +63,10 @@ export default function GateMapActivityNative({ status, statusTone, snapshot, hi
       const matching: RecordRow[] = ids ? ids.map(id => records.get(id)).filter((record): record is RecordRow => Boolean(record))
         : (snapshot?.outstanding ?? []).filter(record => key === "onSiteVisitorRecords" ? record.kind === "visitor" : record.kind === "employee");
       return <View key={key}>
-        <Pressable accessibilityRole="button" accessibilityLabel={appLabel(key)} accessibilityState={{ expanded: open }} onPress={() => setOpenApp(open ? null : key)} style={{ height: 40, borderTopWidth: 1, borderTopColor: "#3a3a3a", flexDirection: "row", alignItems: "center", gap: 11 }}>
-          <Feather name={icon} size={19} color={primary} />
+        <Pressable accessibilityRole="button" accessibilityLabel={appLabel(key)} accessibilityState={{ expanded: open }} onPress={() => setOpenApp(open ? null : key)} style={{ height: 32, borderTopWidth: 1, borderTopColor: "#3a3a3a", flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <Feather name={icon} size={20} color={primary} />
           <Text style={{ color: "#ececec", fontSize: 14, fontWeight: "600", flex: 1 }}>{appLabel(key)}</Text>
-          <Text style={{ color: "#b3b3b3", fontSize: 12 }}>{value ?? ""}</Text>
+          <Text style={{ color: "#b3b3b3", fontSize: 12, width:28, textAlign:"right" }}>{value ?? ""}</Text>
           <Feather name={open ? "chevron-down" : "chevron-right"} size={16} color="#aaa" />
         </Pressable>
         {open && <View style={{ paddingLeft: 30, paddingBottom: 12 }}>
