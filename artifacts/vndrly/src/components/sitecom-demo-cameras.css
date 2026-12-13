@@ -16,5 +16,6 @@
 .sitecom-demo-camera-state { display: block; margin-top: 4px; font-size: 11px; color: #b3b3b3; }
 .sitecom-demo-camera-credit { display: block; margin-top: 4px; font-size: 11px; color: #b3b3b3; text-decoration: underline; }
 [data-testid=gatekeeper-page][data-gate-panel-fullscreen=true] .gate-entry-content:has(> .sitecom-demo-cameras) { flex-direction: column; }
+[data-testid=gatekeeper-page][data-gate-panel-fullscreen=true]:not([data-ios-gate]) .gate-entry-content:has(> .sitecom-demo-cameras) #gate-activity-panel:not([hidden]) { position: relative; inset: auto; min-height: 0; }
 @media(min-width:1700px) { .sitecom-demo-camera-grid { grid-template-columns: repeat(4,minmax(0,1fr)); } }
 @media(max-width:520px) { .sitecom-demo-camera-grid { grid-template-columns: minmax(0,1fr); } }
