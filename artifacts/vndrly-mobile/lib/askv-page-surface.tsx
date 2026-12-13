@@ -110,7 +110,12 @@ export function AskVSurfaceProvider({ path, controlPaths, title, base, scroll, b
     const matches = available.filter(item => item.id === id || `${item.section}:${item.id}` === id);
     if (matches.length > 1) return "More than one control matches. Use its exact section and control ID.";
     const control = matches[0];
-    if (control?.kind === "choice" && value !== undefined && !matchOption(control.options ?? [], value)) return undefined;
+    if (control?.kind === "choice" && value !== undefined && !matchOption(control.options ?? [], value)) {
+      // A merged navigation choice may belong to the other embedded card's provider.
+      // An invalid choice still receives the owning control's offered options.
+      const elsewhere = active?.pageControls?.some(offered => (offered.id === id || offered.id === `${control.section}:${control.id}`) && matchOption(offered.options ?? [], value));
+      if (elsewhere) return undefined;
+    }
     return control ? runSurfaceControl(control, value, reviews.current) : undefined;
   }), [controlPaths.join("|")]);
   useEffect(() => { registry.changed(); });
