@@ -165,7 +165,6 @@ export function AskVCompanion() {
         catch { setSendError(c("Could not send. Try again.", "No se pudo enviar. Inténtalo de nuevo.")); }
         finally { setMapSending(false); }
       }}>
-        <AskVStatusIndicator />
         {pauseToggle}
         <input aria-label={c("Ask V about the map", "Preguntar a V sobre el mapa")} placeholder={c("Ask V…", "Pregunta a V…")} value={mapRequest} onChange={event => setMapRequest(event.target.value)} />
         <button type="submit" disabled={!mapRequest.trim() || mapSending || assistant?.streaming}>{c("Send", "Enviar")}</button>
