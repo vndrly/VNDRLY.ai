@@ -221,6 +221,7 @@ const {
 }));
 const enqueueNativeOperationMock = vi.hoisted(() => vi.fn(async (_user: unknown, entry: { payload: Record<string, unknown> }) => ({ ...entry, state: "pending", attempts: 0 })));
 vi.mock("@/lib/native-operation-journal-runtime", () => ({
+  subscribeNativeJournalSync: () => () => {},
   enqueueNativeOperation: enqueueNativeOperationMock,
   readNativeJournal: async () => [],
   synchronizeNativeJournal: async () => [],

@@ -1,3 +1,4 @@
+vi.mock("./GateConnectionIndicator",()=>({default:()=>null}));
 import React from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
