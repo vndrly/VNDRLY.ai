@@ -1,6 +1,7 @@
 import { TicketDateInput } from "@/components/ticket-date-input";
 import { PHONE_INTAKE_ENABLED } from "@workspace/ticket-status-meta";
 import TicketGateProof from "@/components/ticket-gate-proof";
+import TicketRoutingCard from "@/components/ticket-routing-card";
 import PageHistoryLink from "@/components/page-history-link";
 import { ContentCardHeader } from "@/components/ui/card";
 
@@ -1662,6 +1663,7 @@ export default function TicketDetail({ id }: { id: number }) {
       )}
 
       <div className="ticket-card-stack">
+        {user && ["vendor","partner","admin"].includes(user.role) && <TicketRoutingCard key={`${user.userId}:${user.activeMembershipId}:${id}`} ticketId={id}/>}
         <Card>
           <CardHeader><CardTitle className="flex items-center gap-2"><ClipboardList className="w-5 h-5" style={{ color: "var(--brand-primary, #f59e0b)" }} />{t("ticketDetail.trackingDetails")}</CardTitle></CardHeader>
           <CardContent className="space-y-3">

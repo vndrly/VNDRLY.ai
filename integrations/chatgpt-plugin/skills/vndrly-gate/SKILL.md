@@ -1,9 +1,9 @@
 ---
 name: vndrly-gate
-description: Use for authorized VNDRLY Site Security personnel and vehicle entry/checkout, visitor records, gate coverage, shifts, handoffs and gate logs. Includes office-authorized post-day billing; keep staff clocks separate from billing periods.
+description: Use for authorized VNDRLY SiteCom personnel and vehicle entry/checkout, visitor records, gate coverage, shifts, handoffs and gate logs. Includes office-authorized post-day billing; keep staff clocks separate from billing periods.
 ---
 
-# VNDRLY/site security
+# VNDRLY/sitecom
 
 Resolve the exact authorized site, station, person and active visit using Gate reads. Similar names do not identify records. Follow the exposed exact action and trusted device approval for fresh location or incoming-worker authentication. Draft helpers do not submit an entry or open a camera. Offline observations remain authorization-unverified until canonical review. Gate identity images remain restricted to current authorized Gate staff, expire thirty days after the visit and must not be exposed through conversation. Coverage assignments do not start duty or admit a visitor. Read station/action status before claiming handoff completion.
 
@@ -34,4 +34,6 @@ Explicit parallel Site / Spur links share only currently authorized traffic, tot
 
 For an explicit request to open V's desk or display interactive work records inside ChatGPT, use `v_open_workdesk` when advertised. Omit view for an authorized starting view, or select `gate_board` / `my_workday` as appropriate. Use verified connection context and current granted tools; branding alone never establishes authority. ChatGPT owns the conversation and display modes. Do not open the separate `/v-win` webpage or start another AskV conversation. Filtering covers loaded records only. Gate selections come from current authorized discovery. Read canonical results after confirmed actions; browsing never submits an entry or acknowledgement.
 
-The product is Site Security. Physical gates remain gates. Web, iOS and V/Win use the consolidated Site Security page for entry/checkout, Site Log, shift history, watch/handoff, map and Site Activity. Existing gate tool identifiers and grant scopes remain unchanged.
+The product is SiteCom. Physical gates remain gates. Web, iOS and V/Win use the consolidated SiteCom page for entry/checkout, Site Log, shift history, watch/handoff, map and Site Activity. Existing gate tool identifiers and grant scopes remain unchanged.
+
+SiteCom check-ins require first name, last name, company, vehicle tag and issuing state. Preserve all other supplied details as searchable bullet notes; purpose and expected stay are not separate required fields. Handoff preparation uses saved shift-note cards from the current watch, including notes added through other supported clients. Do not sign on behalf of the operator. An authorized emergency gate startup may precede partner paperwork and pricing; use only advertised startup actions and retain the same startup ticket across watches until the authorized billing closure. Never invent an approval or a catalog code.

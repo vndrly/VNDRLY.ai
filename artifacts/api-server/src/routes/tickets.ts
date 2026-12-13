@@ -578,6 +578,7 @@ const paymentDispersedByUsersAlias = aliasedTable(usersTable, "payment_dispersed
 
 const ticketSelect = {
   id: ticketsTable.id,
+  partnerTrackingNumber: ticketsTable.partnerTrackingNumber,
   jobOfferId: ticketsTable.jobOfferId,
       engagementJobOfferId: ticketsTable.engagementJobOfferId,
   siteLocationId: ticketsTable.siteLocationId,
@@ -1019,10 +1020,12 @@ router.get("/tickets", async (req, res): Promise<void> => {
   const conditions: any[] = [];
   // History keeps the same tenant predicates and applies filters before paging.
   const allHistory = req.query.allHistory === "true";
-  const trackingSearch = typeof req.query.search === "string" ? req.query.search.trim().replace(/^#/, "").replace(/^0+/, "") : "";
-  if (trackingSearch) {
-    if (!/^\d+$/.test(trackingSearch)) { sendResponse(res, ListTicketsResponse, {items:[],total:0}); return; }
-    conditions.push(sql`CAST(${ticketsTable.id} AS text) LIKE ${"%" + trackingSearch + "%"}`);
+  const partnerReferenceSearch = typeof req.query.search === "string" ? req.query.search.trim().replace(/^#/, "").slice(0,240) : "";
+  const trackingSearch = partnerReferenceSearch.replace(/^0+/, "");
+  if (partnerReferenceSearch) {
+    const escaped = partnerReferenceSearch.replace(/[\\%_]/g, "\\$&");
+    const externalMatch=sql`${ticketsTable.partnerTrackingNumber} ILIKE ${"%"+escaped+"%"}`;
+    conditions.push(/^\d+$/.test(trackingSearch) ? or(sql`CAST(${ticketsTable.id} AS text) LIKE ${"%" + trackingSearch + "%"}`,externalMatch) : externalMatch);
   }
   if (typeof req.query.lifecycleState === "string" && ["pending_arrival","en_route","on_location","on_site","off_site"].includes(req.query.lifecycleState)) {
     conditions.push(eq(ticketsTable.lifecycleState, req.query.lifecycleState));

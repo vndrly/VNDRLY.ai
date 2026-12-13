@@ -1,6 +1,6 @@
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
 import React from "react";
-import { Image, View, type ViewStyle } from "react-native";
+import { Image, View, type ViewStyle, type AccessibilityState } from "react-native";
 
 import { useBrand } from "@/hooks/use-brand";
 import { useColors } from "@/hooks/useColors";
@@ -16,6 +16,7 @@ interface Props {
   disabled?: boolean;
   onPress?: () => void;
   accessibilityLabel?: string;
+  accessibilityState?: AccessibilityState;
   style?: ViewStyle;
   testID?: string;
   /** Drawn in place of the arrow, as on the website's card swap button. */
@@ -30,6 +31,7 @@ export default function SphereBackButton({
   onPress,
   disabled,
   accessibilityLabel = "Back",
+  accessibilityState,
   style,
   testID,
   overlay,
@@ -39,7 +41,7 @@ export default function SphereBackButton({
   const brand = useBrand();
   return (
     <Pressable
-      onPress={onPress} disabled={disabled} accessibilityState={{ disabled }}
+      onPress={onPress} disabled={disabled} accessibilityState={{ ...accessibilityState, disabled }}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       hitSlop={8}

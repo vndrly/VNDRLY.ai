@@ -329,7 +329,7 @@ it("adds tracked vehicle hover details without treating routing failure as zero 
   expect(mocks.points[0].popupHtml).toContain("Yard");
   expect(mocks.points[0].popupHtml).toContain("Not available");
 });
-it("uses plain on-map icons without coverage filters and preserves refresh and expand", async () => {
+it("uses branded on-map controls without coverage filters and preserves refresh and expand", async () => {
   mocks.read.mockResolvedValue({ at: new Date().toISOString(), staff: [], gates: [
     { id: "a", name: "North gate", siteName: "Site A", latitude: 31, longitude: -102 },
     { id: "b", name: "South gate", siteName: "Site A", latitude: 32, longitude: -103 },
@@ -464,17 +464,17 @@ it("loads Dashboard selection on Map and persists a newly selected gate for the 
  await waitFor(()=>expect(mocks.mapProps.selectedPointId).toBe("gate:east"));
 });
 
-it("places the embedded site list after gate activity inside the map card",async()=>{
+it("places the embedded site list after gate activity below the map card",async()=>{
  mocks.read.mockResolvedValue({at:new Date().toISOString(),gates:[],staff:[],duties:[]});
  render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><GateCoverageMap siteList={<div data-testid="site-list">Site list</div>}/></QueryClientProvider>);
  const activity=await screen.findByRole("region",{name:"Gate activity"});
  const list=screen.getByTestId("site-list");
- expect(screen.getByRole("region",{name:"Gate coverage map"}).contains(list)).toBe(true);
+ expect(screen.getByRole("region",{name:"Gate coverage map"}).contains(list)).toBe(false);
  expect(activity.compareDocumentPosition(list)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
  expect(screen.queryByText("Guide map and log")).toBeNull();
 });
 
-it("ends the dedicated Gate Map card at Gate activity when a gate is selected", async () => {
+it("keeps Gate activity outside the dedicated Map card when a gate is selected", async () => {
   window.history.replaceState({}, "", "/gate/map?stationId=west");
   mocks.read.mockResolvedValue({
     at: new Date().toISOString(), staff: [], duties: [],
@@ -485,7 +485,8 @@ it("ends the dedicated Gate Map card at Gate activity when a gate is selected", 
   </QueryClientProvider>);
   const activity = await screen.findByRole("region", { name: "Gate activity" });
   const map = screen.getByRole("region", { name: "Gate coverage map" });
-  expect(map.lastElementChild?.contains(activity)).toBe(true);
+  expect(map.contains(activity)).toBe(false);
+  expect(map.compareDocumentPosition(activity)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(screen.queryByRole("link", { name: /recorded log/i })).toBeNull();
   expect(mocks.read.mock.calls.some(([path]) => String(path).startsWith("/movements"))).toBe(false);
 });
@@ -579,4 +580,33 @@ it("does not invent stationary or duration facts for a device without motion met
  expect(label).not.toContain("Stationary");
  expect(label).not.toContain("Time on location:");
  expect(label).toContain("Current location: 35.50000, -97.50000");
+});
+
+it("keeps map controls usable during a pending coverage refresh", async () => {
+ const client=new QueryClient({defaultOptions:{queries:{retry:false}}});
+ mocks.read.mockResolvedValue({gates:[],staff:[],duties:[]});
+ render(<QueryClientProvider client={client}><GateCoverageMap /></QueryClientProvider>);
+ await waitFor(()=>expect(client.isFetching()).toBe(0));
+ let finish!:()=>void;
+ mocks.read.mockImplementation(()=>new Promise(resolve=>{finish=()=>resolve({gates:[],staff:[],duties:[]});}));
+ fireEvent.click(screen.getByRole("button",{name:"Refresh"}));
+ await waitFor(()=>expect(client.isFetching()).toBeGreaterThan(0));
+ expect((screen.getByRole("button",{name:"Refresh"}) as HTMLButtonElement).disabled).toBe(false);
+ fireEvent.click(screen.getByRole("button",{name:"Map settings"}));
+ expect(screen.getByRole("switch",{name:"Street / Satellite"})).toBeTruthy();
+ await act(async()=>finish());
+});
+
+it("keeps an opened gate card through hover leave and repeat events without remounting",async()=>{
+ mocks.read.mockResolvedValue({gates:[{id:"gate",siteId:1,name:"Main",siteName:"Site",latitude:35,longitude:-97}],staff:[],duties:[]});
+ render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><GateCoverageMap embedded /></QueryClientProvider>);
+ await waitFor(()=>expect(mocks.points.some(p=>p.id==="gate:gate")).toBe(true));
+ act(()=>mocks.points.find(p=>p.id==="gate:gate").onHover());
+ const first=mocks.mapProps.anchoredPopup.content.key;
+ act(()=>mocks.points.find(p=>p.id==="gate:gate").onLeave());
+ await act(async()=>{await new Promise(resolve=>setTimeout(resolve,350));});
+ expect(mocks.mapProps.anchoredPopup.pointId).toBe("gate:gate");
+ act(()=>mocks.points.find(p=>p.id==="gate:gate").onHover());
+ expect(mocks.mapProps.anchoredPopup.content.key).toBe(first);
+ expect(mocks.mapProps.anchoredPopup.content.props.action).toBeUndefined();
 });

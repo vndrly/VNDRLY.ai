@@ -492,7 +492,6 @@
   },
   "gatekeeper": {
     "recognitionCaptureFailed": "No se pudo preparar o cargar la foto. Tome una foto clara JPEG, PNG o WebP de menos de 8 MB, o escriba la placa.",
-    "recognitionCaptureGuide": "Las fotos son opcionales para registrar entradas y salidas. Centre un vehículo o una placa, mantenga el enfoque y evite reflejos. Verifique la lectura y el conductor actual antes de guardar.",
     "recognitionPhoto": "Foto utilizada para reconocimiento",
     "recognitionReview": "Revise la placa y el estado. La apariencia describe el vehículo; no confirma su identidad.",
     "recognitionMultiple": "Se ve más de un vehículo. Tome una foto más cercana del vehículo correcto.",
@@ -501,20 +500,17 @@
     "voiceTranscribing": "Procesando la entrada de voz…",
     "voiceConfirmCheckIn": "Revise el registro completado y confirme esta entrada.",
     "voiceConfirm": "Confirmar",
-    "portal": "Seguridad del sitio",
-    "pageTitle": "Seguridad del sitio",
+    "portal": "SiteCom",
+    "pageTitle": "SiteCom",
     "noActive": "No hay entradas activas.",
     "plateStateUnconfirmed": "Estado sin confirmar",
     "plateStateSuggested": "Estado sugerido: {{state}}",
     "plateStateCorrected": "Estado corregido: {{state}}",
     "checkedInTitle": "Entrada registrada",
-    "checkedInBody": "Registro de entrada guardado.",
-    "savedOnDeviceTitle": "Guardado en este dispositivo",
-    "savedOnDeviceBody": "Sin conexión. Queda guardado en este dispositivo, marcado, y se sube solo cuando vuelva la conexión.",
     "vehiclePhoto": "Foto del vehículo",
-    "historySearch": "Buscar por nombre, placa, empresa o sitio",
+    "historySearch": "Buscar por nombre, placa, empresa, sitio o notas",
     "historyTitle": "Registro del sitio",
-    "backToGate": "Volver a Seguridad del sitio",
+    "backToGate": "Volver a SiteCom",
     "historyLoadFailed": "No se pudo cargar el historial.",
     "arrivalsLoadFailed": "No se pudieron cargar los viajes entrantes. Actualice para reintentar.",
     "checkOut": "Salida",
@@ -1979,6 +1975,9 @@
     "equipment": {
       "invalid_request": "Solicitud de equipo no válida. Revise los datos ingresados.",
       "internal_error": "No se pudo procesar el equipo. Inténtelo de nuevo."
+    },
+    "ticket_routing": {
+      "invalid_input": "Revisa los datos de envío del ticket e inténtalo de nuevo."
     }
   },
   "toasts": {
@@ -2961,7 +2960,7 @@
     "duration": "Tiempo en el sitio"
   },
   "changeOver": {
-    "title": "Seguridad del sitio",
+    "title": "SiteCom",
     "shiftNotes": "Notas de turno",
     "intro": "Vea quién está en el sitio, revise los asuntos pendientes y mantenga informado al siguiente turno.",
     "historyIntro": "Entregas completadas en los últimos 7 días, más recientes primero. Consulte registros anteriores con el filtro de fechas.",
@@ -3045,7 +3044,6 @@
     "signHandoff": "Firmar relevo",
     "edit": "Editar",
     "newNote": "Nueva nota",
-    "addTaskToHopper": "Agregar tarea sin asignar a la bandeja",
     "editShift": "Editar relevo de turno",
     "title": "Entrega de turno",
     "outgoingIntro": "Deja un informe claro para el siguiente operador.",
@@ -3059,7 +3057,6 @@
     "recordedFacts": "Datos registrados del acceso",
     "savedAt": "Guardado",
     "savedFacts": "Métricas del acceso",
-    "savedActions": "Bandeja de tareas sin asignar",
     "savedNotes": "Notas del turno",
     "changed": "La guardia ha cambiado. El operador saliente debe guardar una entrega actualizada.",
     "save": "Guardar entrega",

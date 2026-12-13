@@ -269,7 +269,7 @@ export default function Tickets() {
   type TicketStatus = (typeof validStatuses)[number];
   const isValidStatus = (s: string): s is TicketStatus => validStatuses.includes(s as TicketStatus);
   const listParams: Record<string, any> = { limit: 25, offset: historyPage * 25, allHistory: true };
-  if (searchQuery.trim()) listParams.search = searchQuery.trim().replace(/^#/, "").replace(/^0+/, "");
+  if (searchQuery.trim()) listParams.search = searchQuery.trim().replace(/^#/, "");
   if (siteFilter !== "all") listParams.siteLocationId = Number(siteFilter);
   useEffect(() => { setHistoryPage(0); }, [searchQuery, siteFilter, statusFilter, awaitingPayment]);
   useEffect(() => { if (historyScrollRef.current) historyScrollRef.current.scrollTop = 0; }, [historyPage]);
@@ -1066,9 +1066,10 @@ export default function Tickets() {
   const filteredTickets = useMemo(() => {
     let result = [...tickets];
     if (searchQuery.trim()) {
-      const query = searchQuery.replace(/^#/, "").replace(/^0+/, "");
+      const query = searchQuery.trim().replace(/^#/, "");
       if (query) {
-        result = result.filter((t) => String(t.id).includes(query));
+        const internal = query.replace(/^0+/, "");
+        result = result.filter((t) => (internal && /^\d+$/.test(internal) && String(t.id).includes(internal)) || t.partnerTrackingNumber?.toLowerCase().includes(query.toLowerCase()));
       }
     }
     if (siteFilter !== "all") {
@@ -1744,7 +1745,7 @@ export default function Tickets() {
           <div className="ticket-history-controls">
             <div className="ticket-history-search relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input placeholder={t("tickets.searchPlaceholder", { defaultValue: "Search tracking #" })} value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-9 w-[180px]" data-testid="input-search-ticket" />
+              <Input placeholder={t("tickets.searchPlaceholder", { defaultValue: i18n.language.startsWith("es") ? "N.º VNDRLY o socio" : "VNDRLY or partner ticket #" })} value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-9 w-[180px]" data-testid="input-search-ticket" />
             </div>
             <div className="ticket-history-selectors">
             <Select value={siteFilter} onValueChange={setSiteFilter}>

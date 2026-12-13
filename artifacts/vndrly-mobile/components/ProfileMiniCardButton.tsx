@@ -1,5 +1,6 @@
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
-import React from "react";
+import React, { useContext } from "react";
+import { CompactSurfaceButtons } from "@/components/work-hub/WorkHubMiniCardButton";
 import { ActivityIndicator, StyleSheet, Text } from "react-native";
 
 export default function ProfileMiniCardButton({ children, borderColor, onPress, loading = false, disabled, testID, inHeader = false, numberOfLines, accessibilityLabel, selected, icon }: {
@@ -15,6 +16,7 @@ export default function ProfileMiniCardButton({ children, borderColor, onPress, 
   accessibilityLabel?: string;
   selected?: boolean;
 }) {
+  const compactSurface = useContext(CompactSurfaceButtons);
   return (
     <Pressable
       accessibilityRole="button"
@@ -30,11 +32,12 @@ export default function ProfileMiniCardButton({ children, borderColor, onPress, 
         { borderColor, opacity: disabled || loading ? 0.5 : 1 },
         selected && { backgroundColor: "#3a3d42" },
         pressed && { backgroundColor: "#353539" },
+        compactSurface && { height: 32, minHeight: 32, maxHeight: 32, paddingVertical: 0 },
       ]}
     >
       {loading && <ActivityIndicator size="small" color={borderColor} />}
       {icon}
-      <Text style={[styles.miniCardLabel, selected && { color: borderColor }]} numberOfLines={numberOfLines}>{children}</Text>
+      <Text style={[styles.miniCardLabel, selected && { color: borderColor }, compactSurface && { fontFamily: "Inter_400Regular", fontWeight: "400", fontSize: 12 }]} numberOfLines={numberOfLines}>{children}</Text>
     </Pressable>
   );
 }

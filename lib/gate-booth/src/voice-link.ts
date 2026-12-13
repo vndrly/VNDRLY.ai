@@ -38,10 +38,12 @@ export function voiceLinkReceived(stats: Iterable<Record<string, unknown>>): num
 }
 
 /**
- * A link that was receiving and then receives nothing for `limit` readings in a row is dead, whatever its state says.
+ * Recover after 30 seconds without progress. Quiet WebRTC links can report unchanged
+ * counters between connectivity checks; three readings (nine seconds) falsely reset them.
+ * Explicit disconnect events still recover immediately. `limit` is measured in pulse readings.
  * A link never seen receiving is left alone, so a device that reports no statistics cannot be dropped by this.
  */
-export function createVoiceLinkPulse(limit = 3) {
+export function createVoiceLinkPulse(limit = 10) {
   let last: number | null = null, moved = false, still = 0;
   return (received: number | null): boolean => {
     if (received === null) return false;

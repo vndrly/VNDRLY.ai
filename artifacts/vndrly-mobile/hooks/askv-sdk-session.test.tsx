@@ -1163,7 +1163,7 @@ describe("SDK-backed AskV", () => {
       expect(fake.sessions).toHaveLength(1); expect(metrics()).toEqual([]);
       // The far end goes silent; the link still says it is connected.
       sending = false;
-      await later(6_000);
+      await later(27_000);
       expect(fake.sessions).toHaveLength(1);
       await later(3_000);
       expect(fake.sessions).toHaveLength(2); expect(result.current.state).toBe("listening"); expect(result.current.error).toBeNull();
@@ -1219,7 +1219,8 @@ describe("SDK-backed AskV", () => {
     expect(metrics()).toContainEqual(expect.objectContaining({ event: "session_end", reason: "error" }));
   });
   it("connects again when the microphone stops sending audio", async () => {
-    fake.micProgress = vi.fn(async () => ({ packetsSent: 100, energy: 1 }));
+    let energy = 0;
+    fake.micProgress = vi.fn(async () => ({ packetsSent: 100, energy: ++energy }));
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
     try {
       const { result } = renderHook(useAskVVoiceSession, { wrapper });

@@ -1,5 +1,6 @@
+import { GateSurfaceNotices } from "./GateFormNotice";
 import { gateDashboardCardTitle, gateDashboardTitleIcon } from "./gate-dashboard-density";
-import React, { useState } from "react";
+import React, { useContext, useState } from "react";
 import { Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
@@ -29,6 +30,8 @@ export default function GateMapActivityNative({ status, statusTone, snapshot, hi
   onExpandedChange: ActivityProps["onExpandedChange"];
   leading?: React.ReactNode;
 }) {
+  const showNotices=useContext(GateSurfaceNotices);
+  const visibleStatus=showNotices ? status : "";
   const { i18n } = useTranslation();
   const { primary } = useColors();
   const es = i18n.language?.startsWith("es");
@@ -47,10 +50,10 @@ export default function GateMapActivityNative({ status, statusTone, snapshot, hi
     }
     router.push(`/gate-history?${params}` as never);
   };
-  useAskVSection(() => status ? { id: "gate-activity-status", title: es ? "Actividad del acceso" : "Gate activity", lines: [status] } : null);
-  const statusText = status ? <Text accessibilityRole={statusTone === "error" ? "alert" : "text"} style={{ color: statusTone === "error" ? "#f87171" : "#b3b3b3", fontSize: 12, marginBottom: 5 }}>{status}</Text> : null;
-  return <View accessibilityLabel={es ? "Actividad del acceso" : "Gate activity"} style={{ backgroundColor: "#242426", borderColor: primary, borderWidth: 2, borderRadius: 14, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 4 }}>
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 9, paddingBottom: 10 }}><Feather name="eye" size={20} color={primary} style={gateDashboardTitleIcon} /><Text accessibilityRole="header" style={gateDashboardCardTitle}>{es ? "Actividad del acceso" : "Site Activity"}</Text></View>
+  useAskVSection(() => visibleStatus ? { id: "gate-activity-status", title: es ? "Actividad del acceso" : "Gate activity", lines: [visibleStatus] } : null);
+  const statusText = visibleStatus ? <Text accessibilityRole={statusTone === "error" ? "alert" : "text"} style={{ color: statusTone === "error" ? "#f87171" : "#b3b3b3", fontSize: 12, marginBottom: 5 }}>{visibleStatus}</Text> : null;
+  return <View accessibilityLabel={es ? "Actividad del acceso" : "Gate activity"} style={{ backgroundColor: "#242426", borderColor: primary, borderWidth: 2, borderRadius: 14, padding: 8 }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 33, paddingBottom: 8 }}><Feather name="eye" size={20} color={primary} style={gateDashboardTitleIcon} /><Text accessibilityRole="header" style={gateDashboardCardTitle}>{es ? "Actividad del acceso" : "Site Activity"}</Text></View>
     {statusText}
     {leading}
     {appRows.map(({ key, icon, recordType }) => {

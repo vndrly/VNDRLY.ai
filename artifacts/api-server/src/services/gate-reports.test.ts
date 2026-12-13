@@ -342,3 +342,13 @@ it("keeps historical gate association and correction provenance server-owned in 
   expect(result).not.toHaveProperty("gateStationId");
   expect(result).not.toHaveProperty("gateAssociationProvenance");
 });
+
+it("searches bulleted visit details and retains legacy purpose search",async()=>{
+ const row={id:"visit:1",notes:"• Red Peterbilt\n• Delivering pipe",purpose:"Inspection"};
+ const query=vi.spyOn(pool,"query").mockResolvedValue({rows:[row]} as never);
+ try{
+  const base={siteId:10,range:"7d" as const,recordType:"all" as const};
+  for(const search of ["Peterbilt","delivering pipe","Inspection"])expect(await databaseGateReportDependencies.queryRows({...base,search},{kind:"full_site"},"history")).toEqual([row]);
+  expect(await databaseGateReportDependencies.queryRows({...base,search:"absent"},{kind:"full_site"},"history")).toEqual([]);
+ }finally{query.mockRestore();}
+});

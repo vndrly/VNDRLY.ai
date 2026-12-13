@@ -629,13 +629,13 @@ export function MapboxMap({
       el.style.setProperty("--pin-color", point.color ?? "#2563eb");
       el.classList.toggle("is-selected", point.id === selectedPointId);
       el.dataset.flashing = point.flashing ? "1" : "0";
-      el.setAttribute("aria-label", point.title ?? point.label ?? "Map marker");
       const content = mapboxMarkerContent(point);
-      if (point.id.startsWith("staff:app:") || point.id.startsWith("staff:pc:")) {
-        const contentKey = JSON.stringify(["locator-v2", content, point.fullLabel, point.popupHtml, point.popupClassName, point.companyHeader, point.watchStanders]);
-        if (el.dataset.staffContent === contentKey) continue;
-        el.dataset.staffContent = contentKey;
-      }
+      // Keep the hovered marker's DOM intact during data refreshes. Replacing it
+      // synthesizes leave/enter events and repeatedly tears down its detail card.
+      const contentKey = JSON.stringify([content,point.title,point.label,point.fullLabel,point.popupHtml,point.popupClassName,point.companyHeader,point.watchStanders,point.watchLabel,point.flashing,touchHoldForMapClick]);
+      if (el.dataset.markerContent === contentKey) continue;
+      el.dataset.markerContent = contentKey;
+      el.setAttribute("aria-label", point.title ?? point.label ?? "Map marker");
       el.innerHTML = content;
       if (point.fullLabel) {
         const leader=document.createElementNS("http://www.w3.org/2000/svg","svg");
@@ -771,14 +771,38 @@ export function MapboxMap({
     const vertical = position.y < 150 ? "top" : position.y > frame.clientHeight - 150 ? "bottom" : "";
     const anchor = narrow ? "bottom" : (vertical ? `${vertical}-${side}` : side) as "top-left" | "top-right" | "bottom-left" | "bottom-right" | "left" | "right";
     if (narrow && !explicitCamera) map.easeTo({ center: [popupLongitude!, popupLatitude], offset: [0, frame.clientHeight / 2 - 22] });
-    const popup = new mapboxgl.Popup({ anchor, offset: coordinatePopup ? 8 : 22, maxWidth: anchoredPopup.maxWidth ?? "280px", className: anchoredPopup.className, closeButton: anchoredPopup.closeButton ?? true, closeOnClick: false, focusAfterOpen: false })
+    const fitInsideMap = anchoredPopup.className?.includes("gate-map-");
+    // Let Mapbox choose an anchor from the actual card dimensions; a forced side
+    // anchor can clip a wide card after the camera moves or its contents expand.
+    const fitCard = () => {
+      if (!fitInsideMap) return;
+      popupNode.style.maxWidth = `${Math.max(1, frame.clientWidth - 48)}px`;
+      popupNode.style.maxHeight = `${Math.max(1, frame.clientHeight - 80)}px`;
+      popupNode.style.overflowY = "auto";
+      popupNode.style.overscrollBehavior = "contain";
+    };
+    fitCard();
+    const popup = new mapboxgl.Popup({ ...(fitInsideMap ? {} : {anchor}), offset: coordinatePopup ? 8 : 22, maxWidth: fitInsideMap ? `${Math.min(Number.parseFloat(anchoredPopup.maxWidth ?? "280") || 280, Math.max(1, frame.clientWidth - 48))}px` : anchoredPopup.maxWidth ?? "280px", className: anchoredPopup.className, closeButton: anchoredPopup.closeButton ?? true, closeOnClick: false, focusAfterOpen: false })
       .setLngLat([popupLongitude!, popupLatitude]).setDOMContent(popupNode).addTo(map);
     popup.on("close", close);
-    const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => popup.setLngLat([popupLongitude!, popupLatitude]));
+    const keepInside = () => {
+      if (!fitInsideMap) return;
+      const element=popup.getElement();
+      if (!element) return;
+      element.style.translate="0px 0px";
+      const bounds=frame.getBoundingClientRect(),card=element.getBoundingClientRect();
+      const x=Math.max(bounds.left+8-card.left,Math.min(0,bounds.right-8-card.right));
+      const y=Math.max(bounds.top+8-card.top,Math.min(0,bounds.bottom-8-card.bottom));
+      element.style.translate=`${x}px ${y}px`;
+    };
+    keepInside();
+    map.on("move",keepInside);
+    const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => { fitCard(); popup.setLngLat([popupLongitude!, popupLatitude]); keepInside(); });
     resize?.observe(popupNode);
+    if (fitInsideMap) resize?.observe(frame);
     document.addEventListener("pointerdown", outside);
     document.addEventListener("keydown", escape);
-    return () => { resize?.disconnect(); document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", escape); popup.off("close", close); popup.remove(); };
+    return () => { resize?.disconnect(); map.off("move",keepInside); popupNode.style.maxWidth="";popupNode.style.maxHeight="";popupNode.style.overflowY="";popupNode.style.overscrollBehavior=""; document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", escape); popup.off("close", close); popup.remove(); };
   }, [anchoredPopup?.pointId, anchoredPopup?.className, anchoredPopup?.maxWidth, anchoredPopup?.closeButton, coordinatePopup, popupLatitude, popupLongitude, popupNode, token, rebuildStyle, scrollZoom, explicitCamera]);
 
   const containerStyle: React.CSSProperties = {

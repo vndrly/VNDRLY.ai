@@ -222,11 +222,11 @@ it.each([true,false])('honors showStatusMessages=%s for offline and read-only gu
  else expect(screen.queryByRole('status')).toBeNull();
  fireEvent.click(button);expect(mocks.checkout).not.toHaveBeenCalled();
 });
-it('honors showStatusMessages=false for failed action feedback without dropping the visit',async()=>{
+it('keeps failed action feedback visible when routine status messages are hidden, without dropping the visit',async()=>{
  mocks.checkout.mockRejectedValueOnce(new Error('HTTP 500'));mocks.data={gates,visits:[visit(92,'main',null,true)]};
  render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><GateAreaTraffic siteId={1} gateId="main" view="departures" showStatusMessages={false}/></QueryClientProvider>);
  fireEvent.click(await screen.findByRole('button',{name:'Check out'}));fireEvent.click(screen.getByRole('button',{name:'Confirm'}));
  await waitFor(()=>expect((screen.getByRole('button',{name:'Check out'}) as HTMLButtonElement).disabled).toBe(false));
  expect(mocks.checkout).toHaveBeenCalledTimes(1);expect(screen.getByText('Visitor92 Test')).toBeTruthy();
- expect(screen.queryByRole('alert')).toBeNull();expect(screen.queryByText('HTTP 500')).toBeNull();
+ expect(screen.getByRole('alert').textContent).toMatch(/snag|could not|try again/i);expect(screen.queryByText('HTTP 500')).toBeNull();
 });

@@ -7374,6 +7374,9 @@ components:
     Ticket:
       type: object
       properties:
+        partnerTrackingNumber:
+          type: ["string", "null"]
+          description: Partner's original ticket reference; leading zeros are significant.
         gateEmployeeUserId:
           type: ["integer", "null"]
           description: Managed gatekeeper user identity, separate from direct employee records.

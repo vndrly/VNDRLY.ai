@@ -112,7 +112,7 @@ button.gate-presence-tab.gate-arrivals-alert { color: #4ade80; }
   white-space: nowrap;
 }
 .gate-card-swap-icon svg { width: 26px; height: 26px; }
-[data-testid="gatekeeper-page"]:not([data-ios-gate]) .gate-card-swap-icon [data-testid="sphere-button-overlay"] > svg { width: 19.5px; height: 19.5px; }
+[data-testid="gatekeeper-page"]:not([data-ios-gate]) .gate-card-swap-icon [data-testid="sphere-button-overlay"] > svg { width: 20px; height: 20px; }
 .gate-card-swap-icon:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: -2px; border-radius: 6px; }
 
 /* Keep the iPhone crossing form compact without reducing touch targets. */
@@ -232,7 +232,7 @@ button.gate-presence-tab.gate-arrivals-alert { color: #4ade80; }
 [data-testid="gatekeeper-page"][data-gate-panel-fullscreen="true"] #gate-entry-panel[inert] {
   display: none;
 }
-[data-gate-panel-fullscreen="true"] > :not(.gate-entry-content) { display: none !important; }
+[data-gate-panel-fullscreen="true"] > :not(.gate-entry-content):not([data-testid="gate-history-card"]) { display: none !important; }
 [data-testid="gatekeeper-page"][data-gate-panel-fullscreen="true"] .gate-entry-content { width: 100%; }
 [data-testid="gatekeeper-page"]:not([data-ios-gate]) #gate-activity-panel article:has(> .gate-visit-movement-history) {
   display: grid;
@@ -336,9 +336,14 @@ button.gate-presence-tab.gate-arrivals-alert { color: #4ade80; }
 }
 
 [data-testid="gatekeeper-page"]:not([data-ios-gate]) [data-compact-entry] .gate-entry-notes {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   grid-column: 1 / -1;
   gap: 4px;
+}
+
+[data-testid="gatekeeper-page"] [data-compact-entry] .gate-entry-notes > label {
+  flex: 0 0 auto;
 }
 
 [data-testid="gatekeeper-page"]:not([data-ios-gate]) [data-compact-entry] input[data-askv-camera] {
@@ -354,3 +359,398 @@ button.gate-presence-tab.gate-arrivals-alert { color: #4ade80; }
 }
 
 @media (max-width: 430px) { [data-ios-gate] { gap: 16px; } }
+
+/* Site Security surface contract, including its portaled dialogs and popups. */
+[data-testid="gatekeeper-page"] {
+  --surface-card-font: var(--app-font-sans, 'Inter', sans-serif);
+  font-family: var(--surface-card-font);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+[data-testid="gatekeeper-page"] > * { margin-block: 0 !important; }
+[data-testid="gatekeeper-page"] #gate-watch-native-slot { display: none; }
+[data-testid="gatekeeper-page"] #gate-entry-header-native-slot {
+  display: flex !important;
+  flex-flow: row nowrap !important;
+  align-items: center !important;
+  justify-content: space-between;
+  gap: 8px;
+}
+[data-testid="gatekeeper-page"] #gate-entry-header-native-slot > .gate-page-heading {
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 8px;
+}
+[data-testid="gatekeeper-page"] #gate-entry-header-native-slot [data-gate-report-incident] {
+  flex: 0 0 auto;
+  margin-left: auto;
+  align-self: flex-end !important;
+}
+[data-testid="gatekeeper-page"] :is(.app-card-heading, [data-slot="card-title"], .gate-presence-title > h2),
+body:has([data-testid="gatekeeper-page"]) [role="dialog"] :is([data-slot="dialog-title"], .app-card-heading, [data-slot="card-title"]) {
+  font-family: var(--app-font-sans, 'Inter', sans-serif) !important;
+  font-size: 17px !important;
+  font-weight: 700 !important;
+  line-height: 22px !important;
+}
+[data-testid="gatekeeper-page"] :is(.app-card-heading, [data-slot="card-title"]) > svg {
+  width: 20px !important;
+  height: 20px !important;
+  stroke-width: 2;
+}
+[data-testid="gatekeeper-page"] :is(.vendor-mini-card-button, .gate-history-filter, [data-gate-report-incident]),
+body:has([data-testid="gatekeeper-page"]) :is([role="dialog"], [role="alertdialog"], [data-radix-popper-content-wrapper]) :is(.vendor-mini-card-button, .gate-history-filter, button:not([role="combobox"]):not(.sphere-button):not(.askv-ptt-button)) {
+  box-sizing: border-box !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  max-height: 32px !important;
+  padding-block: 0 !important;
+  font-family: var(--app-font-sans, 'Inter', sans-serif) !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  line-height: 16px !important;
+}
+[data-testid="gatekeeper-page"] .vendor-mini-card-button :is(span, strong),
+body:has([data-testid="gatekeeper-page"]) [role="dialog"] button :is(span, strong) {
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 400;
+}
+body:has([data-testid="gatekeeper-page"]) [role="dialog"] [data-slot="card"] {
+  border: 2px solid var(--brand-primary);
+  border-radius: 14px;
+  background: var(--vwin-card-background, #242426);
+  color: #ececec;
+}
+html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) body:has([data-testid="gatekeeper-page"]) :is(#root,[data-testid="gatekeeper-page"],[role="dialog"],[role="alertdialog"],[data-radix-popper-content-wrapper]) :is(.vendor-mini-card-button,.gate-history-filter,[data-gate-report-incident],[data-modal-pill-action]) {
+  height: 32px !important;
+  min-height: 32px !important;
+  max-height: 32px !important;
+  padding-block: 0 !important;
+  font: 400 12px/16px var(--app-font-sans, 'Inter', sans-serif) !important;
+}
+[data-testid="gatekeeper-page"] .gate-presence-minicard { flex-direction: row; gap: 6px; }
+[data-testid="gatekeeper-page"] .gate-entry-content { gap: 12px; }
+[data-testid="gatekeeper-page"] .shift-card--selector-only .shift-card-center {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: min(400px, calc(100% - 16px));
+}
+[data-testid="gatekeeper-page"] .shift-card--selector-only :is(.gate-site-gate-select, .gate-site-gate-select > label, .gate-linked-selector, .gate-gps-control, .gate-gps-selector, .hub-branded-select-wrap) { width: 100%; min-width: 0; }
+[data-testid="gatekeeper-page"] #gate-notes {
+  border-radius: 12px;
+  border-color: var(--brand-primary);
+  background: #303236;
+  color: #ececec;
+  font-family: var(--app-font-sans, 'Inter', sans-serif);
+  font-size: 14px;
+}
+[data-testid="gatekeeper-page"] .gate-entry-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+[data-testid="gatekeeper-page"] .gate-entry-save-actions,
+[data-testid="gatekeeper-page"] [data-testid="gate-entry-watch-actions"] > div {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+}
+[data-testid="gatekeeper-page"] .gate-entry-save-actions { margin-left: auto; }
+[data-testid="gatekeeper-page"] .gate-entry-footer .vendor-mini-card-button { padding-inline: 8px; white-space: nowrap; }
+[data-testid="gatekeeper-page"] .gate-entry-actions,
+[data-testid="gatekeeper-page"]:not([data-ios-gate]) [data-compact-entry] .gate-entry-actions {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+[data-testid="gatekeeper-page"] [data-compact-entry] .gate-entry-heading { align-items: flex-start; }
+[data-testid="gatekeeper-page"] .gate-entry-actions > button.gate-presence-refresh {
+  width: 33px;
+  height: 33px;
+  min-height: 33px;
+  padding: 0;
+  color: white;
+  margin-top: 5.5px;
+}
+[data-testid="gatekeeper-page"] .gate-entry-actions > [data-testid="askv-status-toggle"] { margin: -6px -6px 0 1px; }
+[data-testid="gatekeeper-page"][data-gate-panel-fullscreen="true"] {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  margin: 0;
+  max-width: none;
+  background: var(--vwin-controls-background, #242426);
+}
+[data-testid="gatekeeper-page"][data-gate-panel-fullscreen="true"] #gate-entry-header-native-slot { display: none !important; }
+[data-testid="gatekeeper-page"][data-gate-panel-fullscreen="true"] .gate-entry-content {
+  display: flex;
+  align-items: stretch;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+[data-testid="gatekeeper-page"][data-gate-panel-fullscreen="true"] :is(#gate-entry-panel, #gate-activity-panel):not([hidden]):not([inert]) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+[data-testid="gatekeeper-page"][data-gate-panel-fullscreen="true"] :is(#gate-entry-panel, #gate-activity-panel) > [data-slot="card"] {
+  flex: 1;
+  margin: 0;
+}
+@media (max-width: 480px) {
+  .portal-layout .portal-phone-main:has([data-testid="gatekeeper-page"]) { padding-inline: 8px !important; }
+  [data-testid="gatekeeper-page"] #gate-entry-header-native-slot h1 { font-size: 20px; }
+  [data-testid="gatekeeper-page"] #gate-entry-header-native-slot [data-testid="button-back"] { flex-shrink: 0; }
+  [data-testid="gatekeeper-page"] .gate-entry-footer,
+  [data-testid="gatekeeper-page"] .gate-entry-save-actions,
+  [data-testid="gatekeeper-page"] [data-testid="gate-entry-watch-actions"] > div { gap: 6px; }
+  [data-testid="gatekeeper-page"] .gate-entry-footer .vendor-mini-card-button { padding-inline: 2px; }
+}
+
+[data-testid="gatekeeper-page"] [data-gate-log-card] .gate-entry-heading { display: flex; flex-flow: row nowrap; align-items: flex-start; width: 100%; gap: 8px; }
+[data-testid="gatekeeper-page"] [data-gate-log-card] .gate-entry-title { flex: 0 1 auto; min-width: 0; min-height: 40px; gap: 8px; }
+[data-testid="gatekeeper-page"] [data-gate-log-card] .gate-entry-actions { flex: 0 0 auto; margin-left: auto; }
+[data-testid="gatekeeper-page"] [data-gate-log-card] .gate-log-card-content { padding: 12px 16px 16px; }
+[data-testid="gatekeeper-page"] [data-gate-log-card] .gate-log-card-content > div { gap: 12px; }
+[data-testid="gatekeeper-page"] [data-gate-log-card] .gate-history-filters { display: flex; gap: 8px; }
+
+[data-testid="gatekeeper-page"] [data-gate-log-card] .gate-log-card-content > .flex { row-gap: 12px; }
+[data-testid="gatekeeper-page"] [data-gate-log-card] .gate-history-filters > button { flex: 1; }
+
+[data-testid="gatekeeper-page"][data-gate-panel-fullscreen="true"] > [data-testid="gate-history-card"] { flex: 1; min-height: 0; overflow: auto; width: 100%; }
+[data-testid="gatekeeper-page"][data-gate-panel-fullscreen="true"] > [data-testid="gate-history-card"] > [data-gate-log-card] { min-height: 100%; }
+
+[data-testid="gatekeeper-page"] .gate-site-log-selectors { display: grid; grid-template-columns: minmax(240px, 400px) auto; align-items: end; gap: 12px; }
+[data-testid="gatekeeper-page"] .gate-site-log-selectors > :first-child { width: 100%; min-width: 0; }
+[data-testid="gatekeeper-page"] .gate-site-log-selectors > :first-child > div { width: 100%; }
+[data-testid="gatekeeper-page"] .gate-site-log-selectors > :last-child { justify-self: end; }
+@media (max-width: 600px) {
+  [data-testid="gatekeeper-page"] .gate-site-log-selectors { grid-template-columns: minmax(0, 1fr); }
+  [data-testid="gatekeeper-page"] .gate-site-log-selectors > :last-child { width: 100%; }
+}
+
+[data-testid="gatekeeper-page"] [data-gate-log-card] .gate-site-log-selectors { display: flex; justify-content: flex-end; }
+
+[data-testid="gatekeeper-page"] [data-gate-log-card] .gate-entry-title { align-items: flex-start; }
+[data-testid="gatekeeper-page"] [data-gate-log-card] .gate-entry-title h2 { margin: 11px 0 0; line-height: 22px; }
+
+/* Fields use Site Log's original height; action minicards retain their 32px height. */
+[data-testid="gatekeeper-page"] [data-compact-entry] :is(input, select):not([type="checkbox"]):not([type="radio"]) { min-height: 36px; height: 36px; padding-block: 4px; }
+[data-testid="gatekeeper-page"] .gate-checkout-footer { display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: 8px; padding-top: 8px; }
+[data-testid="gatekeeper-page"] .gate-checkout-footer .vendor-mini-card-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; min-height: 32px; max-height: 32px; padding: 0 8px; font-family: Inter, sans-serif; font-size: 12px; font-weight: 400; line-height: 16px; white-space: nowrap; }
+
+[data-embedded-site-log="true"] { min-height: 0; }
+[data-embedded-site-log="true"] > [data-gate-log-card] { height: 100%; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+[data-embedded-site-log="true"] > [data-gate-log-card] > [data-slot="card-content"] { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+[data-testid="gatekeeper-page"] :is(.gate-presence-list, [data-embedded-site-log="true"] [data-slot="card-content"]) { scrollbar-width: thin; scrollbar-color: #4b4b50 #202124; }
+[data-testid="gatekeeper-page"] :is(.gate-presence-list, [data-embedded-site-log="true"] [data-slot="card-content"])::-webkit-scrollbar { width: 6px; }
+[data-testid="gatekeeper-page"] :is(.gate-presence-list, [data-embedded-site-log="true"] [data-slot="card-content"])::-webkit-scrollbar-track { background: #202124; }
+[data-testid="gatekeeper-page"] :is(.gate-presence-list, [data-embedded-site-log="true"] [data-slot="card-content"])::-webkit-scrollbar-thumb { background: #4b4b50; border-radius: 6px; }
+
+/* One header inset: 2px card border + 6px header padding = 8px. */
+[data-testid="gatekeeper-page"] :is([data-slot="card"], .hub-home-card, .gate-map-card) { padding: 0 !important; border-width: 2px !important; }
+[data-testid="gatekeeper-page"] :is(.site-security-card-header, .hub-card-heading, .gate-map-title-row) { padding: 6px !important; margin: 0 !important; }
+[data-testid="gatekeeper-page"] .site-security-card-header { flex-shrink: 0; }
+[data-testid="gatekeeper-page"] [data-gate-log-card] .gate-entry-title h2 { margin: 0; }
+[data-testid="gatekeeper-page"] [data-gate-log-card] .gate-entry-title { align-items: center; }
+
+[data-testid="gatekeeper-page"] [data-gate-workspace-panel] { padding: 0 !important; border-width: 2px !important; }
+[data-testid="gatekeeper-page"] .gate-map-selector-row { padding: 0 !important; }
+
+[data-testid="gatekeeper-page"] .site-security-card-header { padding-bottom: 2px !important; }
+[data-testid="gatekeeper-page"] [data-testid="gate-new-entry-card"] > [data-slot="card-content"] { padding-top: 0 !important; }
+[data-testid="gatekeeper-page"] .gate-entry-photo-actions { margin-top: 0 !important; }
+
+[data-testid="gatekeeper-page"] .gate-entry-footer { margin-top: 8px !important; }
+
+[data-testid="gatekeeper-page"] :is([data-testid="gate-new-entry-card"], [data-testid="gate-on-site-card"], [data-gate-log-card]) > [data-slot="card-content"] { padding-bottom: 6px !important; }
+[data-testid="gatekeeper-page"] :is(.gate-entry-footer, .gate-checkout-footer) { margin-bottom: 0 !important; }
+
+[data-testid="gatekeeper-page"] [data-testid="gate-new-entry-card"] > [data-slot="card-content"] { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: 8px !important; }
+[data-testid="gatekeeper-page"] [data-testid="gate-new-entry-card"] > [data-slot="card-content"] > * { margin-block: 0 !important; flex-shrink: 0; }
+[data-testid="gatekeeper-page"] [data-testid="gate-new-entry-card"] .gate-entry-notes { display: flex; flex-direction: column; flex: 1; min-height: 60px; }
+[data-testid="gatekeeper-page"] [data-testid="gate-new-entry-card"] #gate-notes { flex: 1; height: auto; min-height: 40px; }
+
+[data-testid="gatekeeper-page"] .gate-log-pages { display: grid !important; width: 100%; grid-template-columns: 32px minmax(0, 1fr) 32px; align-items: center; gap: 8px; }
+[data-testid="gatekeeper-page"] .gate-log-pages > :first-child { justify-self: start; }
+[data-testid="gatekeeper-page"] .gate-log-pages > span { justify-self: stretch; text-align: center; }
+[data-testid="gatekeeper-page"] .gate-log-pages > :last-child { justify-self: end; }
+
+[data-embedded-site-log="true"] > [data-gate-log-card] > [data-slot="card-content"] { display: flex; flex-direction: column; overflow: hidden; gap: 8px; }
+[data-embedded-site-log="true"] > [data-gate-log-card] > [data-slot="card-content"] > * { flex-shrink: 0; margin-block: 0 !important; }
+[data-embedded-site-log="true"] [aria-label="Gate traffic records"] { flex: 1 !important; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #4b4b50 #202124; }
+[data-embedded-site-log="true"] .gate-log-record-page { height: auto !important; min-height: 0 !important; max-height: none !important; overflow: visible !important; }
+[data-embedded-site-log="true"] [aria-label="Gate traffic records"]::-webkit-scrollbar { width: 6px; }
+[data-embedded-site-log="true"] [aria-label="Gate traffic records"]::-webkit-scrollbar-track { background: #202124; }
+[data-embedded-site-log="true"] [aria-label="Gate traffic records"]::-webkit-scrollbar-thumb { background: #4b4b50; border-radius: 6px; }
+
+[data-testid="gatekeeper-page"] [data-testid="gate-new-entry-card"] .gate-compact-details:has(#gate-notes) { flex: 1; min-height: 0; grid-template-rows: auto minmax(60px, 1fr); }
+
+[data-embedded-site-log="true"] > [data-gate-log-card] > [data-slot="card-content"] { overflow: clip; }
+
+@keyframes gate-handoff-sign-attention { 50% { opacity: .35; } }
+.gate-handoff-sign-pulse { animation: gate-handoff-sign-attention 2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .gate-handoff-sign-pulse { animation: none; outline: 2px solid var(--brand-primary); } }
+
+[data-testid="gatekeeper-page"] .site-security-card-header.gate-presence-header { row-gap: 2px !important; padding-bottom: 2px !important; }
+[data-testid="gatekeeper-page"] [data-testid="gate-on-site-card"] > [data-slot="card-content"] { padding-inline: 6px !important; }
+
+[data-testid="gatekeeper-page"] .gate-handoff-desk { padding: 6px; border-width: 2px; }
+
+[data-testid="gatekeeper-page"] #gate-handoff-native-slot { margin: 0 !important; }
+
+[data-testid="gatekeeper-page"] .site-security-card-header-row { display: flex; flex-flow: row nowrap; align-items: flex-start; gap: 8px; width: 100%; }
+[data-testid="gatekeeper-page"] .site-security-card-header-leading { flex: 0 1 auto; min-width: 0; }
+[data-testid="gatekeeper-page"] .site-security-card-header-leading > :is(.gate-entry-title,.gate-presence-title) { display: flex !important; flex-flow: row nowrap; align-items: center !important; gap: 8px; min-height: 44px; margin: 0; }
+[data-testid="gatekeeper-page"] .site-security-card-header-leading h2 { margin: 0 !important; font-size: 17px; line-height: 22px; white-space: nowrap; }
+[data-testid="gatekeeper-page"] .site-security-card-header-leading svg:not(.gate-card-swap-icon svg) { width: 20px; height: 20px; flex-shrink: 0; }
+[data-testid="gatekeeper-page"] .site-security-card-header-controls { margin-left: auto; flex: 0 0 auto; }
+[data-testid="gatekeeper-page"] .site-security-card-header-controls > .gate-entry-actions { display: flex; flex-flow: row nowrap; align-items: flex-start; gap: 11px; margin: 0; }
+[data-testid="gatekeeper-page"] [data-testid="gate-on-site-card"] > [data-slot="card-content"] { padding-top: 0 !important; }
+
+
+[data-testid="gatekeeper-page"] [data-embedded-site-log="true"] > [data-gate-log-card] > [data-slot="card-content"] { padding-inline: 12px !important; }
+[data-testid="gatekeeper-page"] [data-embedded-site-log="true"] .gate-log-pages { width: calc(100% + 12px); margin-inline: -6px; }
+
+/* Visit summaries share one opener; only the result list scrolls. */
+.gate-compact-record { display:flex; flex-direction:column; gap:4px; width:100%; padding:8px 12px; text-align:left; cursor:pointer; }
+.gate-compact-identity { display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:4px 12px; font-size:13px; }
+.gate-compact-identity > span:first-child { min-width:0; overflow-wrap:anywhere; }
+.gate-compact-plate { display:inline-flex; align-items:center; gap:6px; margin-left:auto; white-space:nowrap; }
+.gate-compact-plate svg { color:#f59e0b; }
+.gate-compact-times { display:flex; flex-wrap:wrap; gap:4px 16px; }
+.gate-compact-record:focus-visible { outline:2px solid var(--brand-primary); outline-offset:2px; }
+@media(max-width:480px) { .gate-compact-times { flex-direction:column; } }
+
+[data-gate-log-card] .gate-log-record-page { display:flex; flex-direction:column; align-items:stretch; }
+[data-gate-log-card] .gate-log-record-page > * { flex:0 0 auto; min-width:0; }
+
+[data-gate-log-card] .gate-compact-record { font-family:Inter,sans-serif; font-weight:400; color:#ececec; }
+[data-gate-log-card] .gate-compact-identity,
+[data-gate-log-card] .gate-compact-identity :is(span,strong) { font-family:inherit; font-size:14px; line-height:20px; font-weight:400; }
+[data-gate-log-card] .gate-compact-times,
+[data-gate-log-card] .gate-compact-times > span,
+[data-gate-log-card] .gate-compact-record > .text-xs { font-family:inherit; font-size:13px; line-height:18px; font-weight:400; }
+
+[data-gate-log-card] .gate-compact-identity .gate-compact-plate,
+[data-gate-log-card] .gate-compact-times > .gate-compact-duration { font-weight:700; }
+
+[data-gate-log-card] .gate-compact-identity strong { font-weight:700; }
+[data-gate-log-card] .gate-compact-times > .gate-compact-duration { color:#fff; margin-left:auto; text-align:right; align-self:flex-end; }
+
+[data-gate-log-card] .gate-log-pages { position:relative; display:flex !important; justify-content:space-between; align-items:center; }
+[data-gate-log-card] .gate-log-count { position:absolute; left:50%; transform:translateX(-50%); font-size:12px; pointer-events:none; white-space:nowrap; }
+[data-gate-log-card] .gate-log-page-right { display:flex; align-items:center; gap:8px; }
+[data-gate-log-card] .gate-log-export-control { position:static !important; width:80px !important; }
+[data-gate-log-card] .gate-log-export-control > div,
+[data-gate-log-card] .gate-log-export-control > div > div { width:80px !important; }
+[data-gate-log-card] .gate-log-export-control select,
+[data-gate-log-card] .gate-log-export-control [role="combobox"] { height:32px !important; min-height:32px; font:400 12px/16px Inter,sans-serif; }
+
+[data-gate-log-card] .gate-compact-times { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 8px; width:100%; }
+[data-gate-log-card] .gate-compact-time { grid-column:1; }
+[data-gate-log-card] .gate-compact-duration { grid-column:2; grid-row:2; white-space:nowrap; }
+
+@media(max-width:480px) { [data-gate-log-card] .gate-log-count-word { display:none; } }
+
+[data-gate-log-card] .gate-compact-duration { grid-row:1; }
+[data-gate-log-card] .gate-compact-location { grid-column:2; grid-row:2; text-align:right; color:#b3b3b3; font:400 13px/18px Inter,sans-serif; }
+
+[data-testid="gatekeeper-page"] [data-embedded-site-log="true"] > [data-gate-log-card] > [data-slot="card-content"] { padding-bottom:6px !important; }
+
+[data-testid="gatekeeper-page"] .gate-handoff-desk.gate-handoff-prepare { padding:0 !important; border-width:2px !important; }
+[data-testid="gatekeeper-page"] .gate-handoff-prepare .handoff-panel h3 { font:400 14px/20px Inter,sans-serif !important; }
+[data-testid="gatekeeper-page"] .gate-handoff-prepare .handoff-prepare-footer { flex-shrink:0; padding:8px 6px 6px !important; }
+[data-testid="gatekeeper-page"] .gate-handoff-prepare .handoff-body { padding:0 6px; }
+
+/* Site Security map: title/refresh, then one left-aligned Live/Day/clock row. */
+[data-testid="gatekeeper-page"] .gate-map-title-refresh { margin-left:auto; }
+[data-testid="gatekeeper-page"] .gate-map-time-toolbar { display:flex; flex-wrap:nowrap; justify-content:flex-start; align-items:center; gap:8px; padding:0 6px; margin:0 !important; }
+[data-testid="gatekeeper-page"] .gate-map-time-toolbar .gate-map-controls { display:flex; flex:0 0 auto; justify-content:flex-start; }
+[data-testid="gatekeeper-page"] .gate-map-time-toolbar .gate-map-clock-actions { display:flex; align-items:center; margin-left:0; }
+[data-testid="gatekeeper-page"] .gate-map-time-toolbar .gate-map-clock { grid-area:auto; white-space:nowrap; }
+
+[data-testid="gatekeeper-page"] .gate-map-title-row { display:flex !important; flex-flow:row nowrap; align-items:center; gap:8px; }
+[data-testid="gatekeeper-page"] .gate-map-title-row > .app-card-heading { margin:0; }
+[data-testid="gatekeeper-page"] .gate-map-title-refresh { margin-left:auto; flex:0 0 auto; }
+
+[data-testid="gatekeeper-page"] .gate-map-title-row { grid-column:1 / -1; width:100%; }
+[data-testid="gatekeeper-page"] .gate-map-title-row > .app-card-heading { align-self:center !important; padding:0 !important; margin:0 !important; }
+
+[data-testid="gatekeeper-page"] .gate-map-title-inline-time { flex:0 1 auto; min-width:0; }
+[data-testid="gatekeeper-page"] .gate-map-title-inline-time .gate-map-time-toolbar { padding:0; }
+[data-testid="gatekeeper-page"] .gate-map-title-refresh .gate-map-refresh { display:inline-flex; align-items:center; justify-content:center; width:33px; min-width:33px; height:33px; min-height:33px; padding:0; border:0; background:transparent; }
+[data-testid="gatekeeper-page"] .gate-map-title-refresh .sphere-button-overlay svg { width:16.5px; height:16.5px; }
+
+[data-testid="gatekeeper-page"] .gate-map-title-refresh { display:flex; align-items:center; line-height:0; }
+
+[data-testid="gatekeeper-page"] .gate-map-support-cards .hub-home-card { padding:8px !important; border-radius:14px; }
+[data-testid="gatekeeper-page"] .gate-map-support-cards .hub-card-heading { padding:0 !important; margin:0 0 8px !important; }
+
+[data-testid="gatekeeper-page"] [data-askv-map].gate-map-compact { padding-bottom:8px !important; }
+
+/* Administrative Functions follows the Site Security card and form standard. */
+:is([data-testid="gatekeeper-page"], [data-sitecom-administration-window]) .gate-administration-card > .hub-card-heading {
+  grid-template-columns:20px minmax(0,1fr) auto; gap:8px; align-items:center;
+}
+:is([data-testid="gatekeeper-page"], [data-sitecom-administration-window]) .gate-administration-card .hub-panel-actions { max-width:180px; }
+:is([data-testid="gatekeeper-page"], [data-sitecom-administration-window]) .gate-administration-card .gate-administration {
+  display:grid; gap:8px; padding:0; font-size:13px; line-height:20px;
+}
+:is([data-testid="gatekeeper-page"], [data-sitecom-administration-window]) .gate-administration-card .gate-administration .grid { gap:8px; }
+:is([data-testid="gatekeeper-page"], [data-sitecom-administration-window]) .gate-administration-card .gate-administration .pb-3 { padding-bottom:8px; }
+:is([data-testid="gatekeeper-page"], [data-sitecom-administration-window]) .gate-administration-card .gate-administration label {
+  display:grid; min-width:0; gap:4px; font-size:13px; font-weight:400;
+}
+:is([data-testid="gatekeeper-page"], [data-sitecom-administration-window]) .gate-administration-card :is(input,select):not([type="checkbox"]):not([type="radio"]) {
+  width:100%; min-width:0; box-sizing:border-box; height:36px; min-height:36px;
+  border-radius:999px; padding:4px 12px; font-size:13px; font-weight:400;
+}
+:is([data-testid="gatekeeper-page"], [data-sitecom-administration-window]) .gate-administration-card .hub-branded-select-wrap { width:100%; min-width:0; }
+:is([data-testid="gatekeeper-page"], [data-sitecom-administration-window]) .gate-administration-card .gate-administration-section-title {
+  display:flex; align-items:center; gap:8px; min-height:32px; margin:0 0 8px;
+}
+:is([data-testid="gatekeeper-page"], [data-sitecom-administration-window]) .gate-administration-card .gate-administration h3,
+:is([data-testid="gatekeeper-page"], [data-sitecom-administration-window]) .gate-administration-card .gate-administration legend { font-size:14px; line-height:20px; font-weight:600; }
+:is([data-testid="gatekeeper-page"], [data-sitecom-administration-window]) .gate-administration-card .gate-administration fieldset {
+  min-width:0; margin:0; padding:8px; border:1px solid var(--brand-primary); border-radius:8px;
+}
+:is([data-testid="gatekeeper-page"], [data-sitecom-administration-window]) .gate-administration-card .gate-administration .flex { flex-wrap:wrap; gap:8px; }
+:is([data-testid="gatekeeper-page"], [data-sitecom-administration-window]) .gate-administration-card .gate-history-filter {
+  min-height:32px; padding:4px 8px; font-family:Inter,sans-serif; font-size:12px; font-weight:400;
+}
+
+:is([data-testid="gatekeeper-page"], [data-sitecom-administration-window]) .gate-administration-card .gate-administration > .pb-3,
+:is([data-testid="gatekeeper-page"], [data-sitecom-administration-window]) .gate-administration-card .gate-administration .grid.pb-3 { padding-bottom:0; }
+:is([data-testid="gatekeeper-page"], [data-sitecom-administration-window]) .gate-administration-card .gate-administration > .pb-3 { display:grid; gap:8px; }
+:is([data-testid="gatekeeper-page"], [data-sitecom-administration-window]) .gate-administration-card .gate-administration .gate-panel-disclosure { margin:0; }
+:is([data-testid="gatekeeper-page"], [data-sitecom-administration-window]) .gate-administration-card .gate-administration h3 { margin-top:0; margin-bottom:8px; }
+
+:is([data-testid="gatekeeper-page"], [data-sitecom-administration-window]) .gate-administration-card .gate-administration .grid { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; }
+:is([data-testid="gatekeeper-page"], [data-sitecom-administration-window]) .gate-administration-card .gate-administration label.grid { gap:4px; }
+:is([data-testid="gatekeeper-page"], [data-sitecom-administration-window]) .gate-administration-card .gate-administration .flex { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+:is([data-testid="gatekeeper-page"], [data-sitecom-administration-window]) .gate-administration-card .gate-administration .justify-between { justify-content:space-between; }
+:is([data-testid="gatekeeper-page"], [data-sitecom-administration-window]) .gate-administration-card .gate-administration .ml-auto { margin-left:auto; }
+:is([data-testid="gatekeeper-page"], [data-sitecom-administration-window]) .gate-administration-card .gate-administration :is(p,h3) { margin-block-start:0; }
+:is([data-testid="gatekeeper-page"], [data-sitecom-administration-window]) .gate-administration-card .gate-administration fieldset > p { margin:0; }
+
+:is([data-testid="gatekeeper-page"], [data-sitecom-administration-window]) .gate-administration-card .hub-panel-actions { width:200px; max-width:200px; }
+:is([data-testid="gatekeeper-page"], [data-sitecom-administration-window]) .gate-administration-card .hub-panel-actions select[aria-label="Administrative function"] { padding-right:36px; }
+
+[data-testid="gatekeeper-page"] [data-compact-entry] .gate-compact-details:has(#gate-company) { grid-template-columns:minmax(0,1fr); }
+[data-testid="gatekeeper-page"] [data-testid="gate-new-entry-card"] .gate-compact-details:has(#gate-notes) { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(60px,1fr); }
+
+[data-sitecom-administration-window][data-floating] .gate-administration-card > .hub-card-heading { padding-right:42px; cursor:move; touch-action:none; user-select:none; }
+[data-sitecom-administration-window][data-floating] .gate-administration-card { border:0; border-radius:0; padding:0; background:transparent; }
+
+.gate-compact-with-action { display:flex; align-items:center; gap:8px; }
+.gate-compact-with-action > .gate-compact-record { flex:1; min-width:0; }

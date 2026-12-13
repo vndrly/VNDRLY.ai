@@ -6,7 +6,7 @@ vi.mock("./gate-change-over",()=>({
   requireChangeOverAccess:mocks.access, requireGateStationManagementAccess:mocks.manage,
   changeOverTransaction:async (work:any)=>work({query:mocks.query}),
 }));
-import { gateConnectionHeartbeat, linkedGateScope, saveGateSiteLink } from "./gate-links";
+import { gateConnectionHeartbeat, gateTrafficScope, linkedGateScope, saveGateSiteLink } from "./gate-links";
 const actor = {userId:7,role:"vendor" as const,vendorId:2,sv:1};
 beforeEach(()=>{vi.resetAllMocks();mocks.access.mockResolvedValue({});mocks.manage.mockResolvedValue(undefined);});
 it("keeps an unlinked site's roster unchanged",async()=>{
@@ -54,4 +54,15 @@ it("keeps public demo links and connection reports read only",async()=>{
   await expect(saveGateSiteLink(demo,{siteId:10,targetSiteId:20})).rejects.toMatchObject({status:403});
   await expect(gateConnectionHeartbeat(demo,"gate")).rejects.toMatchObject({status:403});
   expect(mocks.query).not.toHaveBeenCalled();
+});
+
+it("checks traffic's source once while still rejecting unauthorized linked peers",async()=>{
+ const {ChangeOverError}=await import("./gate-change-over");
+ mocks.query.mockImplementation(async(sql:string)=>sql.includes('FROM gate_stations')?{rows:[{id:"gate-a",siteId:10,topology:null}]}:sql.includes('WHERE id=$1')?{rows:[{id:10,partner_id:1,gate_link_id:"group",gate_link_name:"Spur"}]}:{rows:[{id:10},{id:20}]});
+ mocks.access.mockImplementation(async(_c:any,_s:any,id:number)=>{if(id===20)throw new ChangeOverError(403,"forbidden","No access");return {};});
+ mocks.manage.mockRejectedValue(new ChangeOverError(403,"forbidden","No access"));
+ const result=await gateTrafficScope({query:mocks.query},actor,10,"gate-a");
+ expect(result.siteIds).toEqual([10]);
+ expect(mocks.access.mock.calls.filter(call=>call[2]===10)).toHaveLength(1);
+ expect(mocks.access.mock.calls.some(call=>call[2]===20)).toBe(true);
 });

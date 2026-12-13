@@ -1,3 +1,5 @@
+import { GateSurfaceNotice, GateSurfaceNotices } from "@/components/gate/GateFormNotice";
+import { useContext } from "react";
 import React, { useEffect, useState } from "react";
 import { Alert, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -35,6 +37,7 @@ export default function NativeGateJournal({
   /** Opened by the Gate page header's Offline Gate capture button. */
   expanded: boolean;
 }) {
+  const showNotices = useContext(GateSurfaceNotices);
   const { user } = useAuth(),
     { t } = useTranslation(),
     colors = useColors();
@@ -98,11 +101,11 @@ export default function NativeGateJournal({
       });
       if (isAuthScopeCurrent(scope)) {
         onRecorded();
-        Alert.alert(t("nativeJournal.title"), t("nativeJournal.gatePending"));
+        showNotices && Alert.alert(t("nativeJournal.title"), t("nativeJournal.gatePending"));
       }
     } catch {
       if (isAuthScopeCurrent(scope))
-        Alert.alert(t("nativeJournal.title"), t("nativeJournal.unavailable"));
+        showNotices && Alert.alert(t("nativeJournal.title"), t("nativeJournal.unavailable"));
     } finally {
       if (isAuthScopeCurrent(scope)) setBusy(false);
     }
@@ -123,9 +126,9 @@ export default function NativeGateJournal({
     <View style={{ gap: 10 }}>
       {expanded && (
         <View style={{ gap: 10 }}>
-          <Text accessibilityRole="alert" style={{ color: colors.text }}>
+          <GateSurfaceNotice><Text accessibilityRole="alert" style={{ color: colors.text }}>
             {t("nativeJournal.gateWarning")}
-          </Text>
+          </Text></GateSurfaceNotice>
           <TogglePillButton
             disabled={
               busy ||

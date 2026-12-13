@@ -513,11 +513,12 @@ vi.mock("drizzle-orm", () => {
 
 // Stub out notifications so we don't pull in the notifications table chain.
 const notifyUsersMock = vi.fn(async () => 0);
+const partnerNotifierMock = vi.fn(async (id:number) => id ? [100,101] : []);
 vi.mock("./notifications", () => ({
   notifyUsers: notifyUsersMock,
   findPartnerUserIds: async (id: number) => (id ? [100, 101] : []),
   findVendorUserIds: async (id: number) => (id ? [200] : []),
-  findPartnerVisitNotifierUserIds: async (id: number) => (id ? [100, 101] : []),
+  findPartnerVisitNotifierUserIds: partnerNotifierMock,
   findVendorVisitNotifierUserIds: async (id: number) => (id ? [200] : []),
   VISIT_NOTIFICATIONS_ROLE: "Visitor Notifications",
 }));
@@ -604,6 +605,7 @@ beforeEach(async () => {
   lastInsert = null;
   beforeVisitUpdate=null;
   notifyUsersMock.mockClear();
+  partnerNotifierMock.mockReset().mockImplementation(async id=>id?[100,101]:[]);
   publishVisitEventMock.mockClear();
   visitEventSubscriber = null;
   readPlateFromImageMock.mockReset();
@@ -675,6 +677,20 @@ afterEach(() => {
     else process.env[key] = original;
   }
   vi.clearAllMocks();
+});
+
+it("returns a saved gate check-in receipt without waiting for notification recipient discovery", async () => {
+  const {site,vendor}=seedScenario();
+  fixtures.gateStations.push({id:"33333333-3333-4333-8333-333333333333",siteId:site.id,name:"Main Gate",latitude:site.latitude,longitude:site.longitude,geofenceRadiusM:500,active:true});
+  let release!:(ids:number[])=>void;
+  partnerNotifierMock.mockImplementationOnce(()=>new Promise(resolve=>{release=resolve;}));
+  const response=await request(app).post("/api/visits/gate/check-in").set("Cookie",staffCookie({role:"vendor",vendorId:vendor.id,vendorRole:"gatekeeper"})).send({siteLocationId:site.id,gateStationId:"33333333-3333-4333-8333-333333333333",firstName:"Fast",lastName:"Receipt",company:"Fixture",vehiclePlate:"FAST1",plateState:"OK"});
+  expectStatus(response,201);
+  expect(response.body.id).toBeGreaterThan(0);
+  expect(notifyUsersMock).not.toHaveBeenCalled();
+  release([100,101]);
+  await Promise.resolve();await Promise.resolve();
+  expect(notifyUsersMock).toHaveBeenCalledOnce();
 });
 
 describe("POST /api/visits/gate/read-plate", () => {

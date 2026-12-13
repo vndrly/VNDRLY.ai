@@ -1,3 +1,5 @@
+import { GateSurfaceNotice } from "@/components/gate-surface-notice";
+import { createPortal } from "react-dom";
 import { useGateSelectorOptions } from "@/hooks/use-gate-selector-options";
 import { aggregateGateSnapshots } from "@/lib/aggregate-gate-snapshots";
 import { embeddedIosGatePage, iosPreviewParentOrigin } from "@/lib/gate-dashboard-session";
@@ -21,7 +23,7 @@ import GateAssumeWatchFlyout from "@/components/gate-assume-watch-flyout";
 import GateGpsSelector from "@/components/gate-gps-selector";
 import GateSiteGateSelect from "@/components/gate-site-gate-select";
 import { gateDashboardSelectorLabel } from "@/lib/warwick-gate-label";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { haversineMeters } from "@workspace/map-utils";
 import { Link, useSearch } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -199,7 +201,7 @@ export default function GateChangeOverPage({
   history = false, stationPanel,
 }: {
   history?: boolean;
-  stationPanel?: { siteId: number; stationId: string; onDuty?: boolean; onHandoffChange?: (open: boolean) => void };
+  stationPanel?: { siteId: number; stationId: string; onDuty?: boolean; onHandoffChange?: (open: boolean) => void; controlsTarget?: HTMLElement | null; cardHeight?: number; fullscreen?:boolean; renderHandoffHeader?:(close:()=>void)=>ReactNode };
 }) {
   const { user } = useAuth();
   const selectionKey = !history && user?.userId
@@ -208,7 +210,7 @@ export default function GateChangeOverPage({
   return <GateChangeOverContent key={selectionKey ?? String(history)} history={history} selectionKey={selectionKey} stationPanel={stationPanel} />;
 }
 
-function GateChangeOverContent({ history, selectionKey, stationPanel }: { history: boolean; selectionKey?: string; stationPanel?: { siteId: number; stationId: string; onDuty?: boolean; onHandoffChange?: (open: boolean) => void } }) {
+function GateChangeOverContent({ history, selectionKey, stationPanel }: { history: boolean; selectionKey?: string; stationPanel?: { siteId: number; stationId: string; onDuty?: boolean; onHandoffChange?: (open: boolean) => void; controlsTarget?: HTMLElement | null; cardHeight?: number; fullscreen?:boolean; renderHandoffHeader?:(close:()=>void)=>ReactNode } }) {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const spanish = i18n?.language?.startsWith("es");
@@ -232,8 +234,14 @@ function GateChangeOverContent({ history, selectionKey, stationPanel }: { histor
   const routeSearch = useSearch();
   const linkedNote = history ? new URLSearchParams(routeSearch).get("handoffId") : null;
   const [onDuty, setOnDuty] = useState(false);
+  const [handoffRequired, setHandoffRequired] = useState(false);
+  const quickSignCommand = useRef<{ operationId: string; expectedWatchId: string; expectedPreparationId: string | null; notes: string } | null>(null);
+  const quickSignBusy = useRef(false);
   const [handoffOpen, setHandoffOpen] = useState(() => Boolean(stationPanel && new URLSearchParams(window.location.search).get("handoff") === "1"));
-  useEffect(() => { stationPanel?.onHandoffChange?.(handoffOpen); return () => stationPanel?.onHandoffChange?.(false); }, [handoffOpen, stationPanel?.onHandoffChange]);
+  // Keep the shared card slot occupied in the same paint as the child swap.
+  // A passive effect leaves one frame with neither card when closing handoff.
+  useLayoutEffect(() => { stationPanel?.onHandoffChange?.(handoffOpen); }, [handoffOpen, stationPanel?.onHandoffChange]);
+  useLayoutEffect(() => () => stationPanel?.onHandoffChange?.(false), [stationPanel?.onHandoffChange]);
   const remembered = useGateSelection(user);
   const [entryParams] = useState(() => new URLSearchParams(window.location.search));
   const linkedLocation = entryParams.has("siteId") || entryParams.has("stationId");
@@ -351,6 +359,8 @@ function GateChangeOverContent({ history, selectionKey, stationPanel }: { histor
   const prep = current?.preparation;
   const revision = current?.snapshot?.revision ?? "";
   const ownShift = current?.shift?.operator_id === user?.userId;
+  const needsSignature = handoffRequired && ownShift && !current?.preparation?.summary.signature;
+  useEffect(() => { setHandoffRequired(false); quickSignCommand.current = null; }, [stationId, current?.shift?.id, user?.userId]);
   useEffect(() => {
     setPendingWatch(false);
     setAssumeOpen(false);
@@ -499,23 +509,41 @@ function GateChangeOverContent({ history, selectionKey, stationPanel }: { histor
       </label>
     </div>
   );
-  if (stationPanel) return <section className="gate-station-panel space-y-3" aria-label="Gate watch and handoff">
-    <div id="gate-watch-native-slot" data-station-id={stationId} data-phase={current ? "ready" : "pending"} data-current={JSON.stringify(current)} />
-    <div className="flex flex-wrap items-center gap-2">
-      <button type="button" className="vendor-mini-card-button" disabled={!stationId || !current || busy || !online || pendingWatch} onClick={() => void act(async () => {
+  const stationControls = <div className="flex flex-wrap items-center gap-2">
+      <button type="button" className="vendor-mini-card-button" disabled={!stationId || !current || busy || !online || pendingWatch || state.isError} onClick={() => void act(async () => {
         if (ownShift) {
-          if (!current?.preparation?.summary.signature) { setHandoffOpen(true); return; }
+          if (!current?.preparation?.summary.signature) { setHandoffRequired(true); return; }
           await releaseWatch();
         } else if (current) {
           openWatch();
         }
       })}>{ownShift ? (spanish ? "Liberar guardia" : "Release Watch") : (spanish ? "Asumir guardia" : "Assume Watch")}</button>
-      <button type="button" className="vendor-mini-card-button" disabled={!stationId || busy || pendingWatch} onClick={() => setHandoffOpen(true)}>{spanish ? "Firmar relevo" : "Sign Handoff"}</button>
-    </div>
-    {(error || state.isError) && <p role="alert">{error || (spanish ? "No se pudo cargar la guardia." : "Gate watch could not be loaded. Please retry.")}</p>}
+      <button type="button" className={`vendor-mini-card-button${needsSignature ? " gate-handoff-sign-pulse" : ""}`} data-handoff-sign-required={needsSignature || undefined} disabled={!stationId || busy || pendingWatch || Boolean(needsSignature && (!current || !online || state.isError))} onClick={() => {
+        if (!needsSignature) { setHandoffOpen(true); return; }
+        if (!current?.shift || quickSignBusy.current || busy || !online || pendingWatch || state.isError) return;
+        quickSignBusy.current = true;
+        const savedNotes = current.preparation?.notes ?? "";
+        const previous = quickSignCommand.current;
+        const command = previous?.expectedWatchId === current.shift.id && previous.expectedPreparationId === (current.preparation?.id ?? null) && previous.notes === savedNotes ? previous : { operationId: crypto.randomUUID(), expectedWatchId: current.shift.id, expectedPreparationId: current.preparation?.id ?? null, notes: savedNotes };
+        quickSignCommand.current = command;
+        void act(async () => {
+          try {
+            await request(`/${stationId}/handoff/sign`, command);
+            quickSignCommand.current = null;
+            setHandoffRequired(false);
+            await state.refetch({ throwOnError: true });
+            await cache.invalidateQueries({ queryKey: ["gate-watch-timeline"] });
+          } finally { quickSignBusy.current = false; }
+        });
+      }}>{needsSignature ? (spanish ? "Firmar relevo" : "Sign Handoff") : (spanish ? "Preparar relevo" : "Prepare Handoff")}</button>
+    </div>;
+  if (stationPanel) return <section className="gate-station-panel space-y-3" style={stationPanel.controlsTarget && !handoffOpen ? { display: "contents" } : undefined} aria-label="Gate watch and handoff">
+    <div id="gate-watch-native-slot" data-station-id={stationId} data-phase={current ? "ready" : "pending"} data-current={JSON.stringify(current)} />
+    {stationPanel.controlsTarget ? createPortal(stationControls, stationPanel.controlsTarget) : stationControls}
+    {(error || state.isError) && <GateSurfaceNotice><p role="alert">{error || (spanish ? "No se pudo cargar la guardia." : "Gate watch could not be loaded. Please retry.")}</p></GateSurfaceNotice>}
     {stationId && <GateAssumeWatchFlyout stationId={stationId} open={assumeOpen} onOpenChange={setAssumeOpen} onSaved={watchSaved} onPendingChange={setPendingWatch} />}
-    {handoffOpen && <div id="gate-handoff-native-slot" data-phase={current ? "ready" : "pending"} data-read-error={!current || state.isError ? "1" : "0"}><button type="button" className="vendor-mini-card-button" onClick={() => setHandoffOpen(false)}>{spanish ? "Cerrar relevo" : "Close handoff"}</button>
-    <GateHandoffDesk key={`${user?.userId}:${stationId}`} stationId={stationId} current={current} ownWatch={ownShift} gatekeeperOnDuty={(stationPanel ? stationPanel.onDuty : onDuty) && (user?.vendorRole === "gatekeeper" || user?.vendorRole === "gate_supervisor" || Boolean(user?.managedSubcontractor?.siteGrants.some(grant=>grant.siteId===Number(siteId))))} busy={busy} online={online} readError={!current || state.isError}
+    {handoffOpen && <div id="gate-handoff-native-slot" style={{ height:stationPanel.fullscreen ? "calc(100dvh - 16px)" : stationPanel.cardHeight, overflow:"hidden" }} data-phase={current ? "ready" : "pending"} data-read-error={!current || state.isError ? "1" : "0"}>
+    <GateHandoffDesk header={stationPanel.renderHandoffHeader?.(()=>setHandoffOpen(false))} onClose={() => setHandoffOpen(false)} editOnOpen allowDraftSave key={`${user?.userId}:${stationId}`} stationId={stationId} current={current} ownWatch={ownShift} gatekeeperOnDuty={(stationPanel ? stationPanel.onDuty : onDuty) && (user?.vendorRole === "gatekeeper" || user?.vendorRole === "gate_supervisor" || Boolean(user?.managedSubcontractor?.siteGrants.some(grant=>grant.siteId===Number(siteId))))} busy={busy} online={online} readError={!current || state.isError}
               notes={notes} onNotesChange={setNotes} itemText={itemText} onItemTextChange={setItemText}
               itemNotes={itemNotes} onItemNoteChange={(id, text) => setItemNotes(value => ({ ...value, [id]: text }))}
               onItemAction={(itemId, kind) => void act(async () => {
@@ -527,9 +555,10 @@ function GateChangeOverContent({ history, selectionKey, stationPanel }: { histor
                 setItemText("");
               })}
               onSave={() => void act(() => mutate("prepare", { notes }))}
-              onEditSave={async text=>{await mutate("prepare",{notes:text});await cache.invalidateQueries({queryKey:["gate-watch-timeline"]});}}
+              onEditSave={async text=>{await mutate("prepare",{notes:text});void cache.invalidateQueries({queryKey:["gate-watch-timeline"]});}}
               onSignHandoff={async input=>{await request(`/${stationId}/handoff/sign`,input);void cache.invalidateQueries({queryKey:["account-next-steps"]});await state.refetch({throwOnError:true});}}
-              onAddNote={async input=>{await request(`/${stationId}/notes/add`,input);await state.refetch({throwOnError:true});await cache.invalidateQueries({queryKey:["gate-watch-timeline"]});}}
+              onReviseNote={async input=>{await request(`/${stationId}/notes/revise`,input);await state.refetch({throwOnError:true});void cache.invalidateQueries({queryKey:["gate-watch-timeline"]});}}
+              onAddNote={async input=>{await request(`/${stationId}/notes/add`,input);await state.refetch({throwOnError:true});void cache.invalidateQueries({queryKey:["gate-watch-timeline"]});}}
               onAssumeReviewed={openWatch}
               pendingWatch={Boolean(pendingWatch)} onRecoverWatch={openWatch}
               reason={reason} onReasonChange={setReason} onWithdraw={() => void act(() => mutate("cancel", { reason }))}
@@ -538,7 +567,7 @@ function GateChangeOverContent({ history, selectionKey, stationPanel }: { histor
   </section>;
   return (
     <div className={history ? `${FIELD_OPS_PAGE_CLASS} space-y-5` : "gate-dashboard w-full space-y-3"} data-guidance-scope={pageHelp.scopeId}>
-      <div id={history ? linkedNote ? "gate-shift-notes-page-header-native-slot" : undefined : "gate-dashboard-header-native-slot"} data-fallback-href={history && linkedNote ? `/site-security?${new URLSearchParams({ siteId, stationId })}` : undefined} data-title={!history ? new URLSearchParams(window.location.search).get("gateDashboardEmbed") === "1" ? t("changeOver.gateDashboardTitle", { defaultValue: "Site Security" }) : t("changeOver.gateDashboardTitle", { defaultValue: "Site Security" }) : undefined} className={history ? "gate-page-heading flex items-center gap-3" : "gate-page-heading flex flex-wrap items-center gap-x-3 gap-y-1"}>
+      <div id={history ? linkedNote ? "gate-shift-notes-page-header-native-slot" : undefined : "gate-dashboard-header-native-slot"} data-fallback-href={history && linkedNote ? `/site-security?${new URLSearchParams({ siteId, stationId })}` : undefined} data-title={!history ? new URLSearchParams(window.location.search).get("gateDashboardEmbed") === "1" ? t("changeOver.gateDashboardTitle", { defaultValue: "SiteCom" }) : t("changeOver.gateDashboardTitle", { defaultValue: "SiteCom" }) : undefined} className={history ? "gate-page-heading flex items-center gap-3" : "gate-page-heading flex flex-wrap items-center gap-x-3 gap-y-1"}>
         {history
           ? <ContentPaneBackLink href="/site-security" ariaLabel={t("common.back")} testId="button-back" vectorArrow />
           : <ContentPaneBackLink href="/work-hub" ariaLabel={t("common.back")} testId="button-back" className="h-11" vectorArrow />}
@@ -546,7 +575,7 @@ function GateChangeOverContent({ history, selectionKey, stationPanel }: { histor
         {!history && <LayoutDashboard aria-hidden="true" data-testid="gate-dashboard-header-icon" className="h-5 w-5 shrink-0 text-[var(--brand-primary)]" />}
         <div className={history ? "gate-page-heading-copy" : "min-w-0 flex-1"}>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            {!history && new URLSearchParams(window.location.search).get("gateDashboardEmbed") === "1" ? t("changeOver.gateDashboardTitle", { defaultValue: "Site Security" }) : t(history ? "changeOver.shiftNotes" : "changeOver.gateDashboardTitle", { defaultValue: history ? "Shift Notes" : "Site Security" })}
+            {!history && new URLSearchParams(window.location.search).get("gateDashboardEmbed") === "1" ? t("changeOver.gateDashboardTitle", { defaultValue: "SiteCom" }) : t(history ? "changeOver.shiftNotes" : "changeOver.gateDashboardTitle", { defaultValue: history ? "Shift Notes" : "SiteCom" })}
           </h1>
           {history && <p className="mt-1 text-sm text-muted-foreground">{t(linkedNote ? "changeOver.selectedNoteIntro" : "changeOver.historyIntro")}</p>}
         </div>
@@ -557,14 +586,14 @@ function GateChangeOverContent({ history, selectionKey, stationPanel }: { histor
       </div>
       {!history && stationId && <GateAssumeWatchFlyout stationId={stationId} open={assumeOpen} onOpenChange={setAssumeOpen} onSaved={watchSaved} onPendingChange={setPendingWatch} />}
       {!history && <div id="gate-workday-native-slot" data-site-id={siteId} data-station-id={stationId} data-gate-name={gpsGate?.name ?? ""}><WorkdayControls showSelectors={embeddedIosGatePage} watchControl={locationSelectors} onShiftChange={setOnDuty} /></div>}
-      {history && !online && <p role="status">{t("changeOver.offline")}</p>}
-      {(error || loadError) && <p role="alert"
+      {history && !online && <GateSurfaceNotice><p role="status">{t("changeOver.offline")}</p></GateSurfaceNotice>}
+      {(error || loadError) && <GateSurfaceNotice><p role="alert"
         data-gate-dashboard-status-native-slot={!history ? "error" : undefined}
         data-gate-linked-status-native-slot={history && linkedNote ? "error" : undefined}>
         {error ? plainGateError(error, t("changeOver.failed")) : i18n.language.startsWith("es")
           ? "No se pudo cargar la información del acceso. Vuelve a intentarlo."
           : "Gate information could not be loaded. Please try again."}
-      </p>}
+      </p></GateSurfaceNotice>}
       {history && <div
         className={history
           ? linkedNote ? "space-y-5" : `min-h-[24rem] space-y-5 p-5 ${CARD_SURFACE_CLASS}`
@@ -675,9 +704,9 @@ function GateChangeOverContent({ history, selectionKey, stationPanel }: { histor
                             .map(operator => ({ value: String(operator.membershipId), label: operator.name + " · " + operator.companyName }))]}
                         />
                       </label>
-                      {replacements.isError && <p role="alert">{t("changeOver.recoveryRosterUnavailable")}</p>}
+                      {replacements.isError && <GateSurfaceNotice><p role="alert">{t("changeOver.recoveryRosterUnavailable")}</p></GateSurfaceNotice>}
                       <p>{t("changeOver.recoveryEffect")}</p>
-                      {pendingRecovery && <p role="status">{t("changeOver.recoveryUnconfirmed")}</p>}
+                      {pendingRecovery && <GateSurfaceNotice><p role="status">{t("changeOver.recoveryUnconfirmed")}</p></GateSurfaceNotice>}
                       <BrandPillButton
                         disabled={busy || !online || Boolean(pendingWatch) || (!pendingRecovery && (!recoveryReason.trim() || state.isError))}
                         onClick={() => void act(recoverAbandonedWatch)}>

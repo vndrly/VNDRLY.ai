@@ -170,3 +170,18 @@ it("records check-out without waiting for GPS and preserves selected gate eviden
   expect(JSON.parse(apiFetchMock.mock.calls[0][1].body)).toEqual({ notes: "Recorded exit", gateStationId: "movable-gate" });
   expect(requestForegroundPermissionsAsyncMock).not.toHaveBeenCalled();
 });
+
+it("bounds recent visits to the selected gate and recent week without narrowing its parallel-site scope", async () => {
+  const {fetchGatekeeperRecentVisits,fetchGatekeeperVisits}=await import("./gatekeeper");
+  apiFetchMock.mockResolvedValue([]);
+  await fetchGatekeeperRecentVisits({siteLocationId:42,gateStationId:"gate-main"});
+  const recent=new URL(apiFetchMock.mock.calls[0][0],"https://example.test");
+  expect(recent.searchParams.get("gateStationId")).toBe("gate-main");
+  expect(recent.searchParams.has("siteLocationId")).toBe(false);
+  expect(Date.now()-Date.parse(recent.searchParams.get("from")!)).toBeLessThan(7*86400000+1000);
+  expect(recent.searchParams.get("offset")).toBe("0");
+  await fetchGatekeeperVisits({siteLocationId:42,gateStationId:"gate-main"});
+  const active=new URL(apiFetchMock.mock.calls[1][0],"https://example.test");
+  expect(active.searchParams.get("activeOnly")).toBe("true");
+  expect(active.searchParams.has("from")).toBe(false);
+});

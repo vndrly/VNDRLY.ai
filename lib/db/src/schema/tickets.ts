@@ -31,6 +31,8 @@ export const ticketsTable = pgTable("tickets", {
   // The original acceptance ticket remains unique; all shifts share this accepted job.
   engagementJobOfferId: integer("engagement_job_offer_id").references((): AnyPgColumn => jobOffersTable.id),
   engagementTicketKey: text("engagement_ticket_key"),
+  partnerTrackingNumber: text("partner_tracking_number"),
+  submissionRouting: jsonb("submission_routing").$type<Record<string, unknown>>(),
   submissionRevision: integer("submission_revision").notNull().default(0),
   proofSubmissions: jsonb("proof_submissions").$type<Record<string, unknown>[]>(),
   approvedSubmissionRevision: integer("approved_submission_revision"),

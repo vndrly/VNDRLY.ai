@@ -1,3 +1,4 @@
+import {canMobilizeSiteCom,ensureSiteComStartupTicket} from "./sitecom-startup-ticket";
 import { linkedGateScope, linkGateSite, gateTrafficScope } from "./gate-links";
 import { validateGateTopology, type GateTopology } from './gate-topology';
 import { assertRequiredWorkClear } from "../work-hub/required-work-guard";
@@ -884,6 +885,7 @@ export async function requireGateStationManagementAccess(client: Queryable, sess
   } catch (error) {
     if (!(error instanceof ChangeOverError) || error.status !== 403) throw error;
   }
+  if(await canMobilizeSiteCom(client,session,siteId))return;
   if (!session.managedSubcontractor && session.vendorId && ["vendor", "field_employee"].includes(session.role ?? "")) {
     const office = await client.query(
       `SELECT 1 FROM users u
@@ -908,18 +910,25 @@ export async function listGateStationManagementSites(session: SessionPayload) {
     `SELECT s.id,s.name,(SELECT p.name FROM partners p WHERE p.id=s.partner_id) AS "partnerName",s.partner_id AS "partnerId",s.gate_link_id AS "gateLinkId",s.gate_link_name AS "gateLinkName" FROM site_locations s
      WHERE s.is_active IS DISTINCT FROM false AND s.hidden IS DISTINCT FROM true
        AND ($1='admin' OR ($1='partner' AND s.partner_id=$2)
-         OR EXISTS (SELECT 1 FROM site_work_assignments a WHERE a.site_location_id=s.id AND a.vendor_id=$3 AND a.is_gate_contractor=true))
+         OR EXISTS (SELECT 1 FROM site_work_assignments a WHERE a.site_location_id=s.id AND a.vendor_id=$3 AND a.is_gate_contractor=true)
+         OR EXISTS (SELECT 1 FROM partner_vendor_relationships r JOIN user_org_memberships m ON m.vendor_id=r.vendor_id AND m.org_type='vendor' AND m.role='admin' WHERE r.partner_id=s.partner_id AND r.vendor_id=$3 AND r.status NOT IN ('revoked','restricted') AND m.user_id=$4 AND ($5::int IS NULL OR m.id=$5)))
      ORDER BY s.name LIMIT 2000`,
-    [session.role, session.partnerId ?? null, session.vendorId ?? null],
+    [session.role, session.partnerId ?? null, session.vendorId ?? null,session.userId,session.activeMembershipId??null],
   )).rows;
   const sites: { id: number; name: string; partnerId?: number; gateLinkId?: string | null; gateLinkName?: string | null }[] = [];
-  for (const site of candidates) {
-    try {
-      await requireGateStationManagementAccess(pool, session, site.id);
-      sites.push(site);
-    } catch (error) {
-      if (!(error instanceof ChangeOverError) || error.status !== 403) throw error;
-    }
+  // Retain the same per-site authorization, but do not serialize remote DB
+  // round trips across the entire site's list. Bound concurrency for the pool.
+  for (let offset = 0; offset < candidates.length; offset += 4) {
+    const authorized = await Promise.all(candidates.slice(offset, offset + 4).map(async site => {
+      try {
+        await requireGateStationManagementAccess(pool, session, site.id);
+        return site;
+      } catch (error) {
+        if (!(error instanceof ChangeOverError) || error.status !== 403) throw error;
+        return null;
+      }
+    }));
+    sites.push(...authorized.filter((site): site is NonNullable<typeof site> => site !== null));
   }
   return sites;
 }
@@ -945,14 +954,17 @@ export async function addChangeOverStation(
         physicalLink?[siteId,name,location.latitude,location.longitude,JSON.stringify(physicalLink)]:[siteId,name,location.latitude,location.longitude],
       );
       if (!result.rows[0]) return fail(409, "gate_already_exists", "A gate with that name already exists at this site. Its location was not changed.");
-      return result.rows[0];
+      const ticket=session.vendorId?await ensureSiteComStartupTicket(c,session,result.rows[0].id,siteId):null;
+      return {...result.rows[0],...(ticket?{ticketId:ticket.ticketId}:{})};
     }
-    return (
+    const station=(
       await c.query(
         "INSERT INTO gate_stations(site_id,name) VALUES($1,$2) ON CONFLICT(site_id,name) DO UPDATE SET name=excluded.name RETURNING *",
         [siteId, name],
       )
     ).rows[0];
+    const ticket=session.vendorId?await ensureSiteComStartupTicket(c,session,station.id,siteId):null;
+    return {...station,...(ticket?{ticketId:ticket.ticketId}:{})};
   });
 }
 export async function listGateStationManagementStations(session: SessionPayload, siteId: number) {
@@ -1187,18 +1199,21 @@ export async function prepareGateHandoff(
     return preparation;
   });
 }
-export async function listGateWatchNotes(session:SessionPayload,input:{stationId:string;watchId:string}) {
+export async function listGateWatchNotes(session:SessionPayload,input:{stationId:string;watchId?:string}) {
   const client=await pool.connect();
   try {
     await stationAccess(client,session,input.stationId);
-    const watch=(await client.query("SELECT id FROM gate_shifts WHERE id=$1 AND station_id=$2",[input.watchId,input.stationId])).rows[0];
-    if(!watch)return fail(404,"watch_not_found","Watch not found at this gate.");
-    const result=await client.query(`SELECT a.id,a.text,a.created_at,u.display_name AS author_name,p.summary->'addedNote'->'photoPaths' AS photo_paths
+    const watches=input.watchId
+      ? (await client.query("SELECT id FROM gate_shifts WHERE id=$1 AND station_id=$2",[input.watchId,input.stationId])).rows
+      : (await client.query("SELECT id FROM gate_shifts WHERE station_id=$1 ORDER BY started_at DESC,id DESC LIMIT 2",[input.stationId])).rows;
+    if(input.watchId&&!watches.length)return fail(404,"watch_not_found","Watch not found at this gate.");
+    const result=await client.query(`SELECT a.id,COALESCE(r.text,a.text) AS text,COALESCE(r.id,a.id) AS version,a.created_at,u.display_name AS author_name,p.summary->'addedNote'->'photoPaths' AS photo_paths
       FROM gate_shift_actions a JOIN users u ON u.id=a.actor_id
       LEFT JOIN gate_preparations p ON p.id=a.id AND p.shift_id=a.item_id
-      WHERE a.station_id=$1 AND a.item_id=$2 AND a.kind='shift_note'
-      ORDER BY a.created_at DESC,a.id DESC`,[input.stationId,input.watchId]);
-    return {notes:result.rows.map(row=>({id:row.id,text:row.text,createdAt:row.created_at,authorName:row.author_name??"Gatekeeper",photoPaths:Array.isArray(row.photo_paths)?row.photo_paths:[]}))};
+      LEFT JOIN LATERAL (SELECT id,kind,text FROM gate_shift_actions WHERE station_id=a.station_id AND item_id=a.id AND kind IN ('shift_note_edit','shift_note_delete') ORDER BY created_at DESC,id DESC LIMIT 1) r ON true
+      WHERE a.station_id=$1 AND a.item_id=ANY($2::uuid[]) AND a.kind='shift_note' AND COALESCE(r.kind,'')<>'shift_note_delete'
+      ORDER BY a.created_at DESC,a.id DESC`,[input.stationId,watches.map(watch=>watch.id)]);
+    return {notes:result.rows.map(row=>({id:row.id,version:row.version,text:row.text,createdAt:row.created_at,authorName:row.author_name??"Gatekeeper",photoPaths:Array.isArray(row.photo_paths)?row.photo_paths:[]}))};
   } finally {client.release();}
 }
 

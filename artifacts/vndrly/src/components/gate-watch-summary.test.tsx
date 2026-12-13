@@ -21,12 +21,7 @@ it("expands the last completed watch and its notes at each site, plus the next s
   ] } : { watches: [] });
   mount({ shift: { operator_id: 7, started_at: new Date(Date.now() - 90 * 60000).toISOString() } });
   const myWatch = await screen.findByText("My Watch");
-  const radar = screen.getByText("Watch Radar");
-  expect(radar.compareDocumentPosition(myWatch) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  fireEvent.click(radar);
-  const radarDetails = radar.closest("details")!;
-  expect(await within(radarDetails).findByText("Night watch")).toBeTruthy();
-  expect(within(radarDetails).getByText("West site · West Gate")).toBeTruthy();
+  expect(screen.queryByText("Watch Radar")).toBeNull();
   expect(screen.queryByText("1h 30m")).toBeNull();
   const previous = screen.getByText("Previous watch").closest("details")!;
   expect(previous.open).toBe(false); fireEvent.click(screen.getByText("Previous watch"));
@@ -118,4 +113,12 @@ it("keeps an uncertain takeover tied to the original watch and operation for rea
   fireEvent.click(check);await waitFor(()=>expect(screen.queryByRole("dialog",{name:"Assume Watch"})).toBeNull());
   expect(m.request).toHaveBeenCalledWith(`/gate-2/watch/admin-operations/${original[1].operationId}`);
   expect(m.request.mock.calls.filter(([path])=>path.endsWith("/watch/admin"))).toHaveLength(1);
+});
+
+it("keeps Site Activity watch and note actions while removing Watch Radar",async()=>{
+ m.request.mockImplementation(async(path:string)=>path==="/watches"?{watches:[{userId:8,name:"Operator",stationId:"gate-1",siteName:"Site",gateName:"Main"}]}:path.endsWith("/notes/recent")?{notes:[{id:"note",authorName:"Operator",text:"Lane closed",createdAt:"2026-12-13T00:00:00Z"}]}:{rows:[]});
+ render(<QueryClientProvider client={new QueryClient()}><GateWatchSummary activityRows stationId="gate-1" onCall={<button>On Call</button>}/></QueryClientProvider>);
+ expect(screen.queryByText("Watch Radar")).toBeNull();expect(screen.getByRole("button",{name:"On Call"})).toBeTruthy();
+ fireEvent.click(screen.getByText("On watch"));expect(await screen.findByText("Operator")).toBeTruthy();
+ fireEvent.click(screen.getByText("Read shift notes"));expect(await screen.findByText("Lane closed")).toBeTruthy();
 });

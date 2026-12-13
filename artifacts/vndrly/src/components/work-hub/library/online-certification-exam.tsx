@@ -23,7 +23,7 @@ export default function OnlineCertificationExam({id}:{id:string}){
  const attempt=data.attempt;
  return <section aria-label="Certification assessment" className="space-y-3 border-t border-white/20 pt-4">
   <h3 className="font-semibold">Final assessment</h3><p>{data.questionCount} questions · {data.passingPercent}% to pass · Self-paced</p>
-  {data.credential?<div role="status"><p className="font-semibold">VNDRLY/U Site Security earned</p><p>Issued {new Date(data.credential.awardedAt).toLocaleDateString()} · Record {data.credential.id}</p></div>:<ProfileActionButton disabled={busy||!data.assigned} onClick={()=>void act({action:'start'})}>{attempt&&!attempt.submittedAt?'Continue assessment':attempt?'Retake assessment':'Begin assessment'}</ProfileActionButton>}
+  {data.credential?<div role="status"><p className="font-semibold">VNDRLY/U SiteCom earned</p><p>Issued {new Date(data.credential.awardedAt).toLocaleDateString()} · Record {data.credential.id}</p></div>:<ProfileActionButton disabled={busy||!data.assigned} onClick={()=>void act({action:'start'})}>{attempt&&!attempt.submittedAt?'Continue assessment':attempt?'Retake assessment':'Begin assessment'}</ProfileActionButton>}
   {!data.assigned&&<p className="text-sm text-muted-foreground">Available when this certification or all its courses are assigned to you.</p>}
   {attempt?.submittedAt&&<p role="status">Score: {attempt.score}% · {attempt.passed?'Passed':'Review the explanations and retry when ready.'}</p>}
   {attempt?.submittedAt&&!open&&<ProfileActionButton onClick={()=>setOpen(true)}>Review assessment</ProfileActionButton>}

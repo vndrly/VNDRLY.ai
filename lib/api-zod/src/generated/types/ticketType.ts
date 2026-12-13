@@ -15,6 +15,11 @@ import type { TicketTypeWorkTypeTaxTreatment } from "./ticketTypeWorkTypeTaxTrea
 
 export interface TicketType {
   /**
+   * Partner's original ticket reference; leading zeros are significant.
+   * @nullable
+   */
+  partnerTrackingNumber?: string | null;
+  /**
    * Managed gatekeeper user identity, separate from direct employee records.
    * @nullable
    */

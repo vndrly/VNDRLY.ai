@@ -1,3 +1,4 @@
+import {siteComTicketKey} from "./sitecom-startup-ticket";
 import { pool } from "@workspace/db";
 import { createHash } from "node:crypto";
 import { z } from "zod/v4";
@@ -282,6 +283,7 @@ async function newTicket(
       ],
     )
   ).rows[0].id as number;
+  await c.query("UPDATE tickets SET engagement_ticket_key=$2 WHERE id=$1",[id,`${siteComTicketKey(context.station.id)}:${id}`]);
   if (jobOfferId) {
     // Copy identity only from the accepted, explicitly authorized job. The
     // original one-ticket acceptance link is retained for historical records.
@@ -440,6 +442,14 @@ export function createGateDailyBillingService(
             AND h.to_status='submitted' ORDER BY h.created_at DESC LIMIT 1) submitted ON true
           WHERE EXISTS (SELECT 1 FROM site_work_assignments assignment
             WHERE assignment.site_location_id=s.id AND assignment.vendor_id=$1 AND assignment.is_gate_contractor)
+          UNION ALL
+          SELECT t.id,t.status,t.created_at,g.id::text,NULL,NULL,g.name,s.name,t.closed_at,NULL,NULL,t.work_type_id,w.name,
+            s.id,s.partner_id,s.gate_link_id,partner.name,s.afe
+          FROM tickets t JOIN site_locations s ON s.id=t.site_location_id JOIN partners partner ON partner.id=s.partner_id
+          JOIN gate_stations g ON (t.engagement_ticket_key='sitecom-post:'||g.id::text OR t.engagement_ticket_key='sitecom-post:'||g.id::text||':'||t.id::text) AND g.site_id=s.id
+          LEFT JOIN work_types w ON w.id=t.work_type_id
+          WHERE t.vendor_id=$1 AND NOT EXISTS(SELECT 1 FROM periods p WHERE p.ticket_id=t.id::text)
+            AND EXISTS(SELECT 1 FROM site_work_assignments a WHERE a.site_location_id=s.id AND a.vendor_id=$1 AND a.is_gate_contractor)
           UNION ALL
           SELECT t.id,t.status,t.created_at,g.id::text,NULL,NULL,g.name,s.name,NULL,NULL,j.id,t.work_type_id,w.name,
             s.id,s.partner_id,s.gate_link_id,partner.name,s.afe
@@ -602,9 +612,9 @@ export function createGateDailyBillingService(
         for (const item of ids) {
           try {
             const price = await terms(c, context, item.id);
-            // Existing agreements stay usable without reassigning old tickets.
-            // A new setup must start from an explicitly accepted job.
-            if (current && !current.jobOfferId) services.push({
+            // Approved daily terms can price an operational startup ticket later;
+            // an accepted job is another source of terms, not a startup prerequisite.
+            if (!current?.jobOfferId) services.push({
               id: item.id,
               name: item.name,
               dailyRateCents: price.dailyRateCents,
@@ -684,7 +694,7 @@ export function createGateDailyBillingService(
           prior = await retry(c, context, input.operationId, fingerprint);
         if (prior) return publicConfig(storedConfig(prior.result));
         const previous = await config(c, context);
-        if ((!previous || previous.jobOfferId) && !input.jobOfferId) fail("accepted_job_required");
+        if (previous?.jobOfferId && !input.jobOfferId) fail("accepted_job_required");
         if ((previous?.version ?? 0) !== input.expectedVersion)
           fail("version_conflict");
         if (
@@ -715,6 +725,10 @@ export function createGateDailyBillingService(
               ...(previous.jobOfferId ? { jobOfferId: previous.jobOfferId } : {}),
             }
           : await terms(c, context, input.workTypeId, input.jobOfferId);
+        const startupTicketId=!previous?.openTicketId?(await c.query(
+          "SELECT id FROM tickets WHERE vendor_id=$1 AND site_location_id=$2 AND (engagement_ticket_key=$3 OR engagement_ticket_key LIKE $3||':%') AND work_type_id=$4 AND closed_at IS NULL AND status IN ('initiated','in_progress') ORDER BY id DESC LIMIT 1 FOR UPDATE",
+          [context.vendorId,context.station.site_id,siteComTicketKey(stationId),input.workTypeId],
+        )).rows[0]?.id:undefined;
         const issuedTicketId = input.jobOfferId && !previous?.openTicketId ? (await c.query(
           `SELECT t.id FROM job_offers j JOIN tickets t ON t.id=j.created_ticket_id
            WHERE j.id=$1 AND j.status='accepted' AND t.vendor_id=$2 AND t.site_location_id=$3
@@ -725,7 +739,7 @@ export function createGateDailyBillingService(
            FOR UPDATE OF t`,
           [input.jobOfferId, context.vendorId, context.station.site_id, input.workTypeId],
         )).rows[0]?.id : undefined;
-        if (input.ticketId && issuedTicketId !== input.ticketId) fail("ticket_review_required");
+        if (input.ticketId && (startupTicketId ?? issuedTicketId) !== input.ticketId) fail("ticket_review_required");
         const saved = ConfigSchema.parse({
           version: (previous?.version ?? 0) + 1,
           stationId,
@@ -736,7 +750,7 @@ export function createGateDailyBillingService(
           periodStartDay: input.startDay,
           openTicketId:
             previous?.openTicketId ??
-            issuedTicketId ??
+            startupTicketId ?? issuedTicketId ??
             (await newTicket(
               c,
               session,

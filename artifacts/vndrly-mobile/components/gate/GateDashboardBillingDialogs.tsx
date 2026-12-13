@@ -160,7 +160,7 @@ function WorkflowDialog({ action, ticket, onClose, onChanged }: { action: "start
         const next = value.getSnapshot();
         if (next.errorCode || !next.setup) throw { code: next.errorCode };
         if (action === "start"
-          ? next.setup.config?.openTicketId || !next.setup.services.some(item => item.id === ticket.workTypeId && item.jobOfferId === ticket.jobOfferId)
+          ? next.setup.config?.openTicketId || !next.setup.services.some(item => item.id === ticket.workTypeId && (item.jobOfferId ?? null) === ticket.jobOfferId)
           : next.setup.config?.openTicketId !== ticket.id) throw { code: "gate_billing.ticket_review_required" };
       } catch (error) {
         if (active) setScopeError((error as { code?: string })?.code ?? "gate_billing.response_unconfirmed");
@@ -179,12 +179,12 @@ function WorkflowDialog({ action, ticket, onClose, onChanged }: { action: "start
     setIntervalDays(String(config?.autoInvoiceEveryDays ?? 30));
   }, [state.setup]);
   useEffect(() => { if (state.result) onChanged(); }, [state.result]);
-  const selectedService = `${ticket.workTypeId}:${ticket.jobOfferId}`;
+  const selectedService = `${ticket.workTypeId}:${ticket.jobOfferId ?? "legacy"}`;
   const text = { color: "#ececec", fontSize: 14 } as const;
   const card = { gap: 10, borderWidth: 1, borderColor: colors.primary, borderRadius: 14, backgroundColor: "#242426", padding: 16 } as const;
   const field = { minHeight: 44, borderWidth: 2, borderColor: colors.primary, borderRadius: 12, backgroundColor: colors.card, color: "#ececec", paddingHorizontal: 12 } as const;
   const miniCard = (label: string, onPress: () => void, disabled: boolean) => <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress} style={{ minHeight: 44, borderWidth: 1, borderColor: disabled ? "#55555a" : colors.primary, borderRadius: 8, backgroundColor: "#2b2b2f", paddingHorizontal: 12, justifyContent: "center" }}><Text style={{ color: disabled ? "#a3a3a3" : "#ececec", fontSize: 14 }}>{label}</Text></Pressable>;
-  const services = state.setup?.services.filter(item => item.jobOfferId === ticket.jobOfferId && item.id === ticket.workTypeId) ?? [];
+  const services = state.setup?.services.filter(item => (item.jobOfferId ?? null) === ticket.jobOfferId && item.id === ticket.workTypeId) ?? [];
   const title = copy(action === "end" ? "Close Ticket" : action === "invoice" ? "Invoice Now" : "Start Ticket");
   const description = action === "end"
     ? copy("Close Ticket closes the period without opening another.")
@@ -206,7 +206,7 @@ function WorkflowDialog({ action, ticket, onClose, onChanged }: { action: "start
     {state.setup?.automationNotice && <GateFormNotice message={gateDailyBillingError(state.setup.automationNotice.code, i18n.language)} status />}
     {state.setup && !frozen && !scopeError && <View style={card}>
       <FleetChoiceField label={copy("Approved daily service")} placeholder={copy("Choose an approved service")} value={selectedService} disabled options={services.map(item => ({ id: `${item.id}:${item.jobOfferId ?? "legacy"}`, label: `${item.name}${item.jobOfferId ? ` · ${copy("Job")} #${item.jobOfferId}` : ""} · ${money(item.dailyRateCents)} ${copy("Per day")}` }))} onChange={() => undefined} />
-      {!state.setup.services.length && <Text style={text}>{copy("Select an accepted job with a partner-assigned AFE and Gate authorization.")}</Text>}
+      {!state.setup.services.length && <Text style={text}>{copy("Partner-approved daily terms and an AFE are required before invoicing. Operational startup can proceed while paperwork is pending.")}</Text>}
       {config?.jobOfferId ? <Text style={text}>{copy("Job")}: #{config.jobOfferId} · {copy("AFE")}: {config.afe}</Text> : null}
       <Text style={text}>{copy("Period starts")} (YYYY-MM-DD)</Text>
       <TextInput accessibilityLabel={copy("Period starts")} style={field} value={start} editable={!locked} onChangeText={setStart} placeholder="YYYY-MM-DD" placeholderTextColor="#a3a3a3" />

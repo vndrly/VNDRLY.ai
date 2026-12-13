@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./ticket-routing": "./src/ticket-routing.ts",
+    "./ticket-routing-controller": "./src/ticket-routing-controller.ts"
   },
   "scripts": {
     "test": "vitest run",

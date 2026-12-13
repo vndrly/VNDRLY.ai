@@ -59,7 +59,7 @@ it("collects a spoken check-in on any page and saves it against the operator's o
   await confirmGateCheckIn(review!.key);
   expect(calls.at(-1)).toEqual({ method: "POST", path: "/visits/gate/check-in", body: {
     firstName: "John", lastName: "Smith", company: "Halliburton", vehiclePlate: "ABC123", plateState: "TX",
-    notes: undefined, expectedDurationMinutes: 240, siteLocationId: 414, gateStationId: "outer", latitude: 31.9, longitude: -102.1,
+    notes: undefined, siteLocationId: 414, gateStationId: "outer", latitude: 31.9, longitude: -102.1,
   } });
   // The saved entry is gone and the form waits for the next "check in".
   expect(readGateVoiceDraft()).toMatchObject({ watchForm: true, silentCheckIn: false, firstName: "", gateStationName: "Outer Circle" });

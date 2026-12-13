@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import { CompactSurfaceButtons } from "./WorkHubMiniCardButton";
+import React, { useState, useContext } from "react";
 import { Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
@@ -21,10 +22,11 @@ export function WorkspacePanel({ title, titleContent, subtitle, icon, iconElemen
   gateDashboardHeading?: boolean;
 }) {
   const { primary } = useColors();
+  const siteSecurity = useContext(CompactSurfaceButtons);
   const [expanded, setExpanded] = useState(true);
   const panelIcon = iconElement ?? <Feather name={icon} size={20} color={primary} style={gateDashboardHeading ? gateDashboardTitleIcon : undefined} />;
   const panelTitle = titleContent ?? <Text accessibilityRole="header" style={gateDashboardHeading ? gateDashboardCardTitle : { color: "#ececec", fontFamily: "Inter_700Bold", fontSize: 20, lineHeight: 24, fontWeight: "700" }}>{title}</Text>;
-  return <View accessibilityLabel={title} style={{ backgroundColor: "#242426", borderColor: primary, borderWidth: 2, borderRadius: 16, paddingHorizontal: 16, paddingTop: 16 }}>
+  return <View accessibilityLabel={title} style={{ backgroundColor: "#242426", borderColor: primary, borderWidth: 2, borderRadius: 16, paddingHorizontal: siteSecurity ? 6 : 16, paddingTop: siteSecurity ? 6 : 16 }}>
     <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, paddingBottom: subtitleBelowHeader ? 0 : 12 }}>
       {collapsible ? <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ expanded }} onPress={() => setExpanded(value => !value)} style={{ flex: 1, flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
       {panelIcon}

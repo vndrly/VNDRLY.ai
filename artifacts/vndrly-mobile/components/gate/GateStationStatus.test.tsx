@@ -1,0 +1,42 @@
+import React from "react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+const m=vi.hoisted(()=>({current:null as any, request:vi.fn(), refetch:vi.fn(async()=>({})), invalidate:vi.fn(async()=>{})}));
+vi.mock("@/hooks/use-auth",()=>({useAuth:()=>({user:{id:1,vendorId:7},activeMembershipId:2})}));
+vi.mock("react-i18next",()=>({useTranslation:()=>({i18n:{language:"en"}})}));
+vi.mock("@tanstack/react-query",()=>({useQuery:()=>({data:m.current,isError:false,refetch:m.refetch}),useQueryClient:()=>({invalidateQueries:m.invalidate})}));
+vi.mock("expo-crypto",()=>({randomUUID:()=>"a11839f0-6104-4ddb-afc7-a113c346b15a"}));
+vi.mock("@/lib/change-over-api",()=>({changeOverRequest:(...args:any[])=>m.request(...args)}));
+vi.mock("@/components/GatePulse",()=>({default:({active,children}:any)=><div data-testid="handoff-pulse" data-active={active}>{children}</div>}));
+vi.mock("@/components/work-hub/WorkHubMiniCardButton",()=>({default:({children,onPress,disabled,testID,accessibilityLabel}:any)=><button data-testid={testID} aria-label={accessibilityLabel} onClick={onPress} disabled={disabled}>{children}</button>}));
+vi.mock("./GateDashboardAssumeWatchFlow",()=>({default:({open}:any)=>open?<div>Assume watch review</div>:null}));
+vi.mock("./GateDashboardHandoffNative",()=>({default:()=>null}));
+vi.mock("./GateFormNotice",()=>({default:()=>null}));
+import { GateEntryWatchButton } from "./GateStationStatus";
+afterEach(cleanup);
+beforeEach(()=>{vi.clearAllMocks();m.request.mockResolvedValue({});m.current={shift:{id:"watch-1",operator_id:1},preparation:{id:"prep-1",notes:"Saved brief",summary:{}},items:[]};});
+it("pulses Sign Handoff after unsigned release, signs as-is, then permits release",async()=>{
+ const open=vi.fn();const view=render(<GateEntryWatchButton stationId="gate-1" onOpenHandoff={open}/>);
+ expect(screen.getByRole("button",{name:"Prepare Handoff"})).toBeTruthy();
+ fireEvent.click(screen.getByRole("button",{name:"Release Watch"}));
+ expect(open).not.toHaveBeenCalled();expect(m.request).not.toHaveBeenCalled();
+ expect(screen.getByTestId("handoff-pulse").getAttribute("data-active")).toBe("true");
+ fireEvent.click(screen.getByRole("button",{name:"Sign Handoff"}));
+ await waitFor(()=>expect(m.request).toHaveBeenCalledWith("/gate-1/handoff/sign",expect.objectContaining({expectedWatchId:"watch-1",expectedPreparationId:"prep-1",notes:"Saved brief",operationId:expect.any(String)})));
+ await waitFor(()=>expect(screen.getByRole("button",{name:"Prepare Handoff"}).hasAttribute("disabled")).toBe(false));
+ expect(m.request.mock.calls.some(([path])=>path.endsWith("/watch/release"))).toBe(false);
+ m.current={...m.current,preparation:{...m.current.preparation,summary:{signature:{name:"Operator"}}}};
+ view.rerender(<GateEntryWatchButton stationId="gate-1" onOpenHandoff={open}/>);
+ fireEvent.click(screen.getByRole("button",{name:"Release Watch"}));
+ await waitFor(()=>expect(m.request).toHaveBeenCalledWith("/gate-1/watch/release",{expectedShiftId:"watch-1",notes:"Saved brief"}));
+});
+it("opens Prepare Handoff without a save or signature",()=>{
+ const open=vi.fn();render(<GateEntryWatchButton stationId="gate-1" onOpenHandoff={open}/>);
+ fireEvent.click(screen.getByRole("button",{name:"Prepare Handoff"}));
+ expect(open).toHaveBeenCalledOnce();expect(m.request).not.toHaveBeenCalled();
+});
+it("shows Assume Watch when this operator does not hold the watch",()=>{
+ m.current={...m.current,shift:null};render(<GateEntryWatchButton stationId="gate-1"/>);
+ fireEvent.click(screen.getByRole("button",{name:"Assume Watch"}));
+ expect(screen.getByText("Assume watch review")).toBeTruthy();expect(m.request).not.toHaveBeenCalled();
+});

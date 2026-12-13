@@ -39,7 +39,7 @@ describe("the dead-link check", () => {
     expect(voiceLinkReceived([{ type: "outbound-rtp", packetsSent: 900 }, { type: "candidate-pair", bytesReceived: "many" }])).toBeNull();
   });
   it("calls a link dead after it was receiving and then stops for three readings", () => {
-    const dead = createVoiceLinkPulse();
+    const dead = createVoiceLinkPulse(3);
     expect([100, 200, 200, 200].map(dead)).toEqual([false, false, false, false]);
     expect(dead(200)).toBe(true);
   });
@@ -63,4 +63,14 @@ describe("the fresh session before the 60-minute limit", () => {
     expect(voiceRefreshDue(VOICE_REFRESH_BY_MS - 1, false)).toBe(false);
     expect(voiceRefreshDue(VOICE_REFRESH_BY_MS, false)).toBe(true);
   });
+});
+
+it("keeps a quiet voice link through short statistics gaps but recovers a sustained stall", () => {
+  const pulse = createVoiceLinkPulse();
+  expect(pulse(100)).toBe(false);
+  expect(pulse(200)).toBe(false);
+  for (let reading = 0; reading < 9; reading++) expect(pulse(200)).toBe(false);
+  expect(pulse(201)).toBe(false);
+  for (let reading = 0; reading < 9; reading++) expect(pulse(201)).toBe(false);
+  expect(pulse(201)).toBe(true);
 });

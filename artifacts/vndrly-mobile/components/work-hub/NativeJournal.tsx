@@ -1,3 +1,4 @@
+import { GateSurfaceNotice } from "@/components/gate/GateFormNotice";
 import React, { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { router } from "expo-router";
@@ -26,11 +27,11 @@ export default function NativeJournal() {
   }
   return <View style={{ gap: 10, borderColor: colors.border, borderWidth: 1, padding: 16, borderRadius: 14 }}>
     <Text accessibilityRole="header" style={{ color: colors.text, fontWeight: "700" }}>{t("nativeJournal.title")}</Text>
-    <Text style={{ color: colors.text }}>{t("nativeJournal.pending")}</Text>
-    {error ? <Text accessibilityRole="alert" style={{ color: colors.text }}>{t("nativeJournal.unavailable")}</Text> : null}
+    <GateSurfaceNotice><Text style={{ color: colors.text }}>{t("nativeJournal.pending")}</Text></GateSurfaceNotice>
+    {error ? <GateSurfaceNotice><Text accessibilityRole="alert" style={{ color: colors.text }}>{t("nativeJournal.unavailable")}</Text></GateSurfaceNotice> : null}
     {entries.map(entry => <View key={entry.operationId} style={{ gap: 6 }}>
-      <Text style={{ color: colors.text }}>{entry.domain} · {entry.state} · {new Date(entry.capturedAt).toLocaleString()}</Text>
-      {entry.state === "conflict" || entry.state === "revoked" ? <Text accessibilityRole="alert" style={{ color: colors.text }}>{t(entry.state === "conflict" ? "nativeJournal.conflict" : "nativeJournal.revoked")}</Text> : null}
+      <GateSurfaceNotice><Text style={{ color: colors.text }}>{entry.domain} · {entry.state} · {new Date(entry.capturedAt).toLocaleString()}</Text></GateSurfaceNotice>
+      {entry.state === "conflict" || entry.state === "revoked" ? <GateSurfaceNotice><Text accessibilityRole="alert" style={{ color: colors.text }}>{t(entry.state === "conflict" ? "nativeJournal.conflict" : "nativeJournal.revoked")}</Text></GateSurfaceNotice> : null}
       <TogglePillButton disabled={busy} onPress={() => router.push((entry.domain === "gate" ? "/(tabs)/gate" : "/work-hub/files-notes") as never)}>{t("nativeJournal.open")}</TogglePillButton>
     </View>)}
     <TogglePillButton disabled={busy} onPress={() => { void sync(); }}>{t("nativeJournal.sync")}</TogglePillButton>

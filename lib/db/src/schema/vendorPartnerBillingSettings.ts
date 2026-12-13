@@ -43,6 +43,7 @@ export const vendorPartnerBillingSettingsTable = pgTable(
       .notNull()
       .references(() => partnersTable.id, { onDelete: "cascade" }),
     cadence: text("cadence").notNull().default("per_ticket"),
+    ticketRoutingProfile: jsonb("ticket_routing_profile").$type<Record<string, unknown>>(),
     paymentTermsDays: integer("payment_terms_days").notNull().default(30),
     remitToAddress: text("remit_to_address"),
     remitToName: text("remit_to_name"),

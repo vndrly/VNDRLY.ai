@@ -313,7 +313,21 @@ The system supports multiple tracking tickets per work type at a site, accessibl
 ### User Interface and Design
 The application features an industrial oil & gas aesthetic, utilizing a deep steel blue primary color with a safety orange accent. A custom button system employs a 5-color palette (Amber, Blue, Green, Red, Lightgrey) for all status and progress indicators, each carrying specific semantic meaning throughout the UI.
 
+#### Standing surface audit — John, 2026-12-12
+
+Whenever editing a page's elements, scan that surface's cards, modals and popups
+for minicard buttons. Make their height exactly **32px**, with **Inter 12px,
+normal/400 weight**, matching the web Assume Watch label size and the web
+Check-ins font family. Include disabled states, nested labels and portaled dialogs.
+Card titles and their icons must match web Check-ins: **Inter 17px/22px, 700**
+for the title and **20px** for its plain heading icon. Reuse existing shared
+components and preserve each platform's approved card colors and appearance.
+The circular PTT and its companion icon controls are separate controls, not
+32px minicard buttons. Do not turn this audit into an unsolicited whole-app
+restyle; apply it completely to each surface being edited.
+
 #### Pill design language (TogglePill, ImagePill, brand-color buttons)
+
 The full pill-family doctrine — `TogglePill` / `TogglePillButton` semantics
 and color palette, the read-only `ImagePill` used by status / role chips,
 and the `pickPillForBrand(brand.primary, shape)` brand-color → button-PNG

@@ -14,7 +14,9 @@ vi.mock("@/lib/photos", () => ({ uploadAsset: vi.fn() }));
 vi.mock("@/lib/credential-documents", () => ({ openCredentialDocument: vi.fn() }));
 vi.mock("./GateTaskHopperNative", () => ({ default: () => null }));
 vi.mock("./gate-dashboard-density", () => ({ gateDashboardCardTitle: {}, gateDashboardRowTitle: {}, gateDashboardTitleIcon: {}, useGateDashboardRow: () => ({ minHeight: 32 }) }));
-import GateFormNotice from "./GateFormNotice";
+vi.mock("@/components/AskVPttButton", () => ({ default: () => null }));
+vi.mock("@/components/SphereBackButton", () => ({ default: ({accessibilityLabel,onPress,disabled}:any) => <button aria-label={accessibilityLabel} onClick={onPress} disabled={disabled}/> }));
+import GateFormNotice, { GateSurfaceNotices } from "./GateFormNotice";
 import GateDashboardAssumeWatchNative, { type GateDashboardAssumeWatchData } from "./GateDashboardAssumeWatchNative";
 import GateDashboardHandoffCard from "./GateDashboardHandoffCard";
 
@@ -55,4 +57,35 @@ it("shows a failed handoff note while keeping its pending values and operation I
  await waitFor(()=>expect(addNote).toHaveBeenCalledTimes(2));expect(addNote.mock.calls[1][0]).toEqual(original);
  expect(addNote.mock.calls[1][0].expectedWatchId).toBe("fixture-watch");
  await waitFor(()=>expect(field.value).toBe(""));
+});
+
+it("omits status and error notices throughout the SiteCom surface", () => {
+ const view = render(<GateSurfaceNotices.Provider value={false}><GateFormNotice message="Gate watch could not be loaded. Please retry."/><GateFormNotice status message="Pending synchronization"/></GateSurfaceNotices.Provider>);
+ expect(view.queryByRole("alert")).toBeNull();
+ expect(view.queryByText(/Gate watch/)).toBeNull();
+ expect(view.queryByText("Pending synchronization")).toBeNull();
+});
+
+
+it("submits from the up arrow and opens, edits and removes note cards below the only composer", async()=>{
+ let notes:any[]=[];
+ env.read.mockImplementation(async()=>({notes}));
+ const add=vi.fn(async(input:any)=>{notes=[{id:"note",version:"note",text:input.text,createdAt:"2026-12-13T00:00:00Z",authorName:"Operator",photoPaths:[]}];});
+ const revise=vi.fn(async(input:any)=>{notes=input.action==="delete"?[]:[{...notes[0],text:input.text,version:"revision"}];});
+ const props={stationId:"gate",current:{site:{id:9,name:"Site"},station:{id:"gate",name:"Gate"},shift:{id:"watch",operator_id:7},items:[],supervisor:false,preparation:null,snapshot:null,stale:false},ownWatch:true,busy:false,online:true,readError:false,notes:"",onNotesChange:vi.fn(),itemText:"",onItemTextChange:vi.fn(),itemNotes:{},onItemNoteChange:vi.fn(),onItemAction:vi.fn(),onAddItem:vi.fn(),onSave:vi.fn(),onAssumeReviewed:vi.fn(),pendingWatch:false,onRecoverWatch:vi.fn(),onSignHandoff:vi.fn(),onAddNote:add,onReviseNote:revise,editOnOpen:true,allowDraftSave:true};
+ const view=render(<GateDashboardHandoffCard {...props as unknown as React.ComponentProps<typeof GateDashboardHandoffCard>}/>);
+ expect(view.queryByLabelText("Handoff notes")).toBeNull();
+ expect(view.queryByRole("button",{name:"Save draft"})).toBeNull();
+ fireEvent.change(view.getByLabelText("handoffDesk.newNote"),{target:{value:"West latch needs inspection"}});
+ fireEvent.click(view.getByRole("button",{name:"Add shift note"}));
+ const card=await view.findByRole("button",{name:"Shift note: West latch needs inspection"});
+ expect(add).toHaveBeenCalledOnce();
+ fireEvent.click(card);
+ fireEvent.change(view.getByLabelText("Edit shift note",{selector:"textarea"}),{target:{value:"West latch inspected"}});
+ fireEvent.click(view.getByRole("button",{name:"Save note"}));
+ const updated=await view.findByRole("button",{name:"Shift note: West latch inspected"});
+ expect(revise).toHaveBeenCalledWith(expect.objectContaining({action:"edit",noteId:"note",expectedVersion:"note",text:"West latch inspected"}));
+ fireEvent.click(updated);fireEvent.click(view.getByRole("button",{name:"Delete note"}));
+ await waitFor(()=>expect(view.queryByRole("button",{name:"Shift note: West latch inspected"})).toBeNull());
+ expect(revise).toHaveBeenLastCalledWith(expect.objectContaining({action:"delete",expectedVersion:"revision"}));
 });

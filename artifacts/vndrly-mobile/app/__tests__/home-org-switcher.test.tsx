@@ -100,7 +100,7 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
 });
-it("switches company using server context and returns to Site Security", async () => {
+it("switches company using server context and returns to SiteCom", async () => {
   render(<Profile />);
   expect(
     (

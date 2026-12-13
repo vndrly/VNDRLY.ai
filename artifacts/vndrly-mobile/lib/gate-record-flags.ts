@@ -1,6 +1,6 @@
 import { gateReviewReasons } from "@workspace/gate-booth";
 
-export type GateGpsEvidence = { status: string; gateName?: string | null; distanceMeters?: number | null };
+export type GateGpsEvidence = { status: string; latitude?: number | null; longitude?: number | null; gateName?: string | null; distanceMeters?: number | null };
 export type GateRecordFlag = { key: string; label: string; title: string };
 
 export function gateDurationHHMM(milliseconds: number): string {
@@ -44,4 +44,14 @@ export function gateRecordFlags(record: {
 export function isGateEntryCleared(record: { admissionStatus?: string | null; entryClearanceAt?: string | null; reconciliationFacts?: Record<string, { value: string; source: string }> | null }): boolean {
   const at = record.entryClearanceAt ?? record.reconciliationFacts?.entryClearanceAt?.value;
   return record.admissionStatus === "pending" && typeof at === "string" && Number.isFinite(Date.parse(at));
+}
+
+/** Prefer the latest captured point; label an entry fallback explicitly. */
+export function gateRecordLocation(record: {checkInGpsEvidence?: GateGpsEvidence | null;checkOutGpsEvidence?: GateGpsEvidence | null;checkOutTime?:string|null}, spanish=false): {text:string;title:string}|null {
+  for(const [phase,point] of [[spanish ? "Salida" : "Out",record.checkOutGpsEvidence],[spanish ? "Entrada" : "In",record.checkInGpsEvidence]] as const){
+    if(typeof point?.latitude!=="number"||typeof point.longitude!=="number"||!Number.isFinite(point.latitude)||!Number.isFinite(point.longitude)||Math.abs(point.latitude)>90||Math.abs(point.longitude)>180)continue;
+    const prefix=point===record.checkInGpsEvidence && record.checkOutTime ? `${phase} GPS` : "GPS";
+    return {text:`${prefix} · ${point.latitude.toFixed(4)}, ${point.longitude.toFixed(4)}`,title:`${phase} GPS · ${point.latitude}, ${point.longitude}`};
+  }
+  return null;
 }

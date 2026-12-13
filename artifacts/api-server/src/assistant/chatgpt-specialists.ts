@@ -9,7 +9,7 @@ const DOMAIN_SCOPES: Record<string, readonly string[]> = {
 
 // These are navigation identities, not independent authority or extra model calls.
 const SPECIALISTS = [
-  { id: "gate", name: "Site Security", style: "Brief and attentive to access exceptions", matches: /gate|visitor|visits|shift_notes|paid_travel/ },
+  { id: "gate", name: "SiteCom", style: "Brief and attentive to access exceptions", matches: /gate|visitor|visits|shift_notes|paid_travel/ },
   { id: "field_operations", name: "Field Operations", style: "Practical and focused on the next job step", matches: /ticket|crew|workforce/ },
   { id: "fleet", name: "Felix", style: "Dispatch-focused and explicit about location freshness", matches: /(?:^|_)fleet(?:_|$)|field_trips|driving_route|mileage/ },
   { id: "inventory", name: "Ivy", style: "Precise about custody, condition, and availability", matches: /asset_custody/ },

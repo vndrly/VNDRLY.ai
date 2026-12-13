@@ -1,5 +1,5 @@
 import React from "react";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { readVoicePageContext } from "@workspace/gate-booth";
 
@@ -30,7 +30,7 @@ vi.mock("@/lib/askv-client-tools", () => ({ registerAskVControlResolver: (paths:
 vi.mock("./GatePageNextSteps", () => ({ default: (props: any) => { m.workflows = props.workflows; return null; } }));
 vi.mock("./GateMapToolbar", () => ({ thinDarkScrollbar: {} }));
 vi.mock("@/components/AskVPttButton", () => ({ default: () => <div data-testid="askv-ptt" /> }));
-vi.mock("@/components/SphereBackButton", () => ({ default: (props: any) => <button aria-label={props.accessibilityLabel} onClick={props.onPress} /> }));
+vi.mock("@/components/SphereBackButton", () => ({ default: (props: any) => <button data-testid={props.testID} aria-label={props.accessibilityLabel} onClick={props.onPress} /> }));
 vi.mock("@/components/GateSiteGateSelect", () => ({ default: () => <div data-testid="site-gate" /> }));
 vi.mock("./GateLogExportNative", () => ({ default: (props: any) => { m.exportFilters = props.filters; return <div data-testid="export" />; } }));
 vi.mock("./GateLogQueryNative", () => ({ default: () => <div data-testid="query" /> }));
@@ -83,7 +83,7 @@ it("switches gates, views and filters when Ask V asks", async () => {
   act(() => { expect(m.resolve!("site-gate", "Back gate")).toBe(true); });
   await waitFor(() => expect(context().parameters).toMatchObject({ siteId: "10", stationId: "g2" }));
   expect(m.save).toHaveBeenCalledWith(10, "g2");
-  act(() => { expect(m.resolve!("traffic-view", "on site")).toBe(true); });
+  act(() => { expect(m.resolve!("traffic-view", "Checked In")).toBe(true); });
   await waitFor(() => expect(context().parameters?.recordType).toBe("on_site"));
   act(() => { expect(m.resolve!("record-type", "Flagged")).toBe(true); });
   await waitFor(() => expect(context().parameters?.recordType).toBe("flagged"));
@@ -105,7 +105,7 @@ it("checks a record out only after confirmation, and opens records", async () =>
   await waitFor(() => expect(m.recordId).toBe("visit:12"));
 });
 
-it("puts full screen immediately left of export on the embedded site log only", () => {
+it("keeps fullscreen in the header and export just left of the next-page button", () => {
   const standalone = render(<GateLogScreen />);
   expect(screen.queryByTestId("gate-site-log-fullscreen")).toBeNull();
   standalone.unmount();
@@ -114,6 +114,7 @@ it("puts full screen immediately left of export on the embedded site log only", 
   const exportButton = screen.getByTestId("export");
   expect(expand.compareDocumentPosition(exportButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(screen.getByRole("heading", { name: "Site Log" })).toBeTruthy();
+  expect(exportButton.parentElement?.getAttribute("class")).toBeTruthy();
 });
 
 it("offers checkout correction only to people allowed to correct presence", async () => {
@@ -124,4 +125,45 @@ it("offers checkout correction only to people allowed to correct presence", asyn
   expect(context().pageControls!.some(control => control.id.startsWith("check-out-"))).toBe(false);
   expect(m.workflows.map(workflow => workflow.id)).toEqual(expect.arrayContaining(["gate-log-review", "gate-log-export"]));
   expect(m.workflows.some(workflow => workflow.id === "gate-log-checkout")).toBe(false);
+});
+
+it("binds embedded Site Log to the master gate instead of route parameters", async () => {
+ m.params = { siteId: "9", stationId: "g1" };
+ const view = render(<GateLogScreen embedded masterSelection={{siteId:10,stationId:"g2"}} />);
+ await waitFor(() => expect(m.exportFilters).toMatchObject({siteId:10,stationId:"g2"}));
+ expect(screen.queryByTestId("site-gate")).toBeNull();
+ expect(m.save).not.toHaveBeenCalled();
+ view.rerender(<GateLogScreen embedded masterSelection={{siteId:9,stationId:"g1"}} />);
+ await waitFor(() => expect(m.exportFilters).toMatchObject({siteId:9,stationId:"g1"}));
+});
+it("does not query all gates when the master selector has no gate", () => {
+ render(<GateLogScreen embedded masterSelection={{siteId:0,stationId:""}} />);
+ expect(m.exportFilters).toBeNull();
+ expect(screen.getByText("Please select a gate above.")).toBeTruthy();
+});
+
+it("scrolls only embedded results and keeps filters, export and pagination outside", () => {
+ m.params = {siteId:"9", stationId:"g1"};
+ render(<GateLogScreen embedded masterSelection={{siteId:9,stationId:"g1"}} minHeight={530} />);
+ const results = screen.getByTestId("gate-site-log-scroll");
+ expect(results.contains(screen.getByTestId("query"))).toBe(false);
+ expect(results.contains(screen.getByTestId("export"))).toBe(false);
+ expect(results.contains(screen.getByRole("button",{name:"Previous records"}))).toBe(false);
+ expect(results.contains(screen.getByRole("button",{name:"Next records"}))).toBe(false);
+ expect(results.textContent).toContain("Ana Onsite");
+});
+
+it("shows only Checked In, Checked Out and All and opens the compact card", async()=>{
+ m.params={siteId:"9",stationId:"g1"};
+ render(<GateLogScreen/>);
+ expect(screen.queryByRole("button",{name:"Arrivals"})).toBeNull();
+ expect(screen.getByRole("button",{name:"Checked In"})).toBeTruthy();
+ fireEvent.click(screen.getByRole("button",{name:"Checked In"}));
+ expect(screen.queryByRole("button",{name:"Bo Gone"})).toBeNull();
+ fireEvent.click(screen.getByRole("button",{name:"Checked Out"}));
+ expect(screen.queryByRole("button",{name:"Ana Onsite"})).toBeNull();
+ fireEvent.click(screen.getByRole("button",{name:"Bo Gone"}));
+ await waitFor(()=>expect(m.recordId).toBe("visit:12"));
+ fireEvent.click(screen.getByRole("button",{name:"All"}));
+ expect(screen.getByRole("button",{name:"Ana Onsite"})).toBeTruthy();
 });

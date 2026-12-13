@@ -664,6 +664,11 @@ export type TicketMarketplaceCommercialTerms = {
 
 export interface Ticket {
   /**
+   * Partner's original ticket reference; leading zeros are significant.
+   * @nullable
+   */
+  partnerTrackingNumber?: string | null;
+  /**
    * Managed gatekeeper user identity, separate from direct employee records.
    * @nullable
    */
@@ -3437,13 +3442,13 @@ tickets qualify.
 }
 
 export interface ActivityItem {
-  siteName?: string | null;
-  vendorName?: string | null;
-  workTypeName?: string | null;
   id: number;
   ticketId: number;
   action: string;
   description: string;
+  siteName?: string | null;
+  vendorName?: string | null;
+  workTypeName?: string | null;
   timestamp: string;
   /** True when the underlying ticket has had no activity for 30+ days and is still in an active workflow status. */
   needsAttention: boolean;
@@ -4973,8 +4978,11 @@ export type GetPortalOpenTicketsParams = {
 };
 
 export type ListTicketsParams = {
+  workflowStage?: ListTicketsWorkflowStage;
+  /**
+   * Include all permitted ticket history, newest activity first, without the completed-ticket age cutoff.
+   */
   allHistory?: boolean;
-  workflowStage?: "offered" | "working" | "work_verification" | "payment_approval" | "payment";
   status?: ListTicketsStatus;
   siteLocationId?: number;
   vendorId?: number;
@@ -4990,6 +4998,17 @@ export type ListTicketsParams = {
   sortBy?: ListTicketsSortBy;
   sortDir?: ListTicketsSortDir;
 };
+
+export type ListTicketsWorkflowStage =
+  (typeof ListTicketsWorkflowStage)[keyof typeof ListTicketsWorkflowStage];
+
+export const ListTicketsWorkflowStage = {
+  offered: "offered",
+  working: "working",
+  work_verification: "work_verification",
+  payment_approval: "payment_approval",
+  payment: "payment",
+} as const;
 
 export type ListTicketsStatus =
   (typeof ListTicketsStatus)[keyof typeof ListTicketsStatus];

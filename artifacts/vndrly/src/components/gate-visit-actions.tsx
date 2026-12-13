@@ -1,3 +1,4 @@
+import { GateSurfaceNotice } from "@/components/gate-surface-notice";
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -68,7 +69,7 @@ export function GateVisitActions({ siteId, gateId, visit, disabled, allowUndo = 
                 onChange={event => setDetails(current => ({ ...current, [key]: event.target.value }))}
                 required={key === "firstName" || key === "lastName"} disabled={saving} />
             </label>)}
-          {error && <p role="alert">{error}</p>}
+          {error && <GateSurfaceNotice><p role="alert">{error}</p></GateSurfaceNotice>}
           <button type="submit" className="gate-history-filter justify-self-end" disabled={saving || disabled}>
             {mode === "edit" ? c("Save", "Guardar") : c("Restore to On Site", "Restaurar a En sitio")}
           </button>

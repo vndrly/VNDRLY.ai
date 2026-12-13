@@ -8,7 +8,7 @@ import { changeOverRequest } from "@/lib/change-over-api";
 import type { ChangeOverState } from "@workspace/gate-booth";
 import GateDashboardHandoffCard from "./GateDashboardHandoffCard";
 
-export default function GateDashboardHandoffNative({ stationId, current, gatekeeperOnDuty, online, readError, pendingWatch, onWebAction, onChanged, onClose }: {
+export default function GateDashboardHandoffNative({ stationId, current, gatekeeperOnDuty, online, readError, pendingWatch, onWebAction, onChanged, onClose, fullscreen, onToggleFullscreen, editOnOpen = false }: {
   stationId: string;
   current: ChangeOverState;
   gatekeeperOnDuty: boolean;
@@ -18,6 +18,9 @@ export default function GateDashboardHandoffNative({ stationId, current, gatekee
   onWebAction: (action: "assume" | "recover") => void;
   onChanged: () => void;
   onClose?: () => void;
+  editOnOpen?: boolean;
+  fullscreen?: boolean;
+  onToggleFullscreen?: () => void;
 }) {
   const { user } = useAuth();
   const cache = useQueryClient();
@@ -33,10 +36,8 @@ export default function GateDashboardHandoffNative({ stationId, current, gatekee
     setBusy(true); setError("");
     try {
       await action();
-      await Promise.all([
-        cache.invalidateQueries({ queryKey: ["gate-watch-timeline"] }),
-        cache.invalidateQueries({ queryKey: ["change-over-state"] }),
-      ]);
+      await cache.invalidateQueries({ queryKey: ["change-over-state"] });
+      void cache.invalidateQueries({ queryKey: ["gate-watch-timeline"] });
       onChanged();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The handoff action could not be confirmed.");
@@ -44,7 +45,10 @@ export default function GateDashboardHandoffNative({ stationId, current, gatekee
     } finally { setBusy(false); }
   };
   const mutate = (path: string, body: unknown) => changeOverRequest(`/${stationId}/${path}`, body);
-  return <View><GateDashboardHandoffCard
+  return <View style={editOnOpen ? { flex: 1, minHeight: 0 } : undefined}><GateDashboardHandoffCard
+    fullscreen={fullscreen} onToggleFullscreen={onToggleFullscreen}
+    editOnOpen={editOnOpen}
+    allowDraftSave={editOnOpen}
     stationId={stationId}
     current={current}
     ownWatch={ownWatch}
@@ -69,6 +73,7 @@ export default function GateDashboardHandoffNative({ stationId, current, gatekee
     onSave={() => void run(() => mutate("prepare", { notes })).catch(() => undefined)}
     onEditSave={async text => { await run(() => mutate("prepare", { notes: text })); }}
     onSignHandoff={async input => { await run(() => changeOverRequest(`/${stationId}/handoff/sign`, input)); }}
+    onReviseNote={async input=>{await run(()=>changeOverRequest(`/${stationId}/notes/revise`,input));}}
     onAddNote={async input => { await run(() => changeOverRequest(`/${stationId}/notes/add`, input)); }}
     onAssumeReviewed={() => onWebAction("assume")}
     pendingWatch={pendingWatch}

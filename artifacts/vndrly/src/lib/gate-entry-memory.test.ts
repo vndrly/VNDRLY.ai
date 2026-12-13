@@ -122,7 +122,7 @@ describe("evaluateGateMemory", () => {
     expect(result.fill).toMatchObject({
       firstName: "Alex",
       lastName: "Nguyen",
-      purpose: "Updated delivery",
+      purpose: "",
     });
   });
 
@@ -156,8 +156,8 @@ describe("evaluateGateMemory", () => {
       lastName: "West",
       company: "Peak Energy",
       vehiclePlate: "OK4412",
-      purpose: "Hot oil",
-      expectedDuration: "30",
+      purpose: "",
+      expectedDuration: "",
     });
   });
 
@@ -344,8 +344,8 @@ describe("evaluateGateMemory", () => {
       lastName: "Hale",
       company: "Peak Energy",
       vehiclePlate: "OK-4412",
-      purpose: "Water haul",
-      expectedDuration: "45",
+      purpose: "",
+      expectedDuration: "",
     });
     expect(result.fill).not.toHaveProperty("phone");
     expect(result.fill).not.toHaveProperty("email");
@@ -365,7 +365,7 @@ describe("evaluateGateMemory", () => {
       draft: draft({ vehiclePlate: "ok-44", plateState: "OK" }),
       activeField: "vehiclePlate",
     });
-    expect(result.fill?.purpose).toBe("Fresh haul");
+    expect(result.fill?.purpose).toBe("");
     expect(result.fill).not.toHaveProperty("phone");
     expect(result.fill).not.toHaveProperty("email");
   });
@@ -607,8 +607,8 @@ describe("mergeGateFill", () => {
     expect(merged.firstName).toBe("Jordan");
     expect(merged.lastName).toBe("Smith");
     expect(merged.company).toBe("Peak Energy");
-    expect(merged.expectedDuration).toBe("45");
-    expect(merged.purpose).toBe("Water haul");
+    expect(merged.expectedDuration).toBe("60");
+    expect(merged.purpose).toBe("");
   });
 
   it("keeps a different driver name after a plate fill", () => {

@@ -1,7 +1,6 @@
+import {ensureSiteComStartupTicket} from "./sitecom-startup-ticket";
 import type { PoolClient } from "pg";
-import { drizzle } from "drizzle-orm/node-postgres";
 import type { SessionPayload } from "../lib/session";
-import { createTicketWithHistory } from "../lib/create-ticket";
 
 type Binding = { ticketId: number | null; ticketBlocker: string | null; shiftId: string | null };
 
@@ -48,9 +47,11 @@ export async function gateWatchTicketReadiness(
       ON a.vendor_id=t.vendor_id AND a.site_location_id=t.site_location_id AND a.work_type_id=t.work_type_id AND a.is_gate_contractor=true
       WHERE t.id::text=$1 AND t.vendor_id=$2 AND t.site_location_id=$3 AND t.status IN ('initiated','in_progress')
         AND t.closed_at IS NULL${lock ? " FOR UPDATE OF t" : ""}`, [String(explicit), session.vendorId, siteId])).rows[0];
-    return existing ? { ticketId: existing.id, ticketBlocker: null, shiftId } : blocked("gate_ticket.scheduled_ticket_unavailable", shiftId);
+    if(existing)return {ticketId:existing.id,ticketBlocker:null,shiftId};
+    const closed=(await client.query("SELECT id FROM tickets WHERE id::text=$1 AND vendor_id=$2 AND site_location_id=$3 AND closed_at IS NOT NULL",[String(explicit),session.vendorId,siteId])).rows[0];
+    if(!closed)return blocked("gate_ticket.scheduled_ticket_unavailable",shiftId);
   }
-  if (shifts[0]?.ticket_number?.trim()) return blocked("gate_ticket.scheduled_ticket_unavailable", shiftId);
+  if (explicit == null && shifts[0]?.ticket_number?.trim()) return blocked("gate_ticket.scheduled_ticket_unavailable", shiftId);
 
   // Resolve an unambiguous approved service; do not pick the first catalog
   // item or synthesize commercial rates when setup is incomplete.
@@ -76,8 +77,8 @@ export async function gateWatchTicketReadiness(
       ORDER BY j.id${lock ? " FOR SHARE OF j,snapshot,a" : ""}`, [siteId, session.vendorId])).rows;
     const jobs = [...new Map(jobRows.map(row => [row.id, row])).values()];
     if (jobs.length === 1) job = jobs[0];
-    else return blocked(jobs.length ? "gate_ticket.ambiguous_service" : "gate_ticket.approved_service_required", shiftId);
-  } else if (services.length !== 1) return blocked("gate_ticket.ambiguous_service", shiftId);
+    else return {ticketId:null,ticketBlocker:null,shiftId,shift:shifts[0]};
+  } else if (services.length !== 1) return {ticketId:null,ticketBlocker:null,shiftId,shift:shifts[0]};
   return { ticketId: null, ticketBlocker: null, shiftId, service: { workTypeId: job?.work_type_id ?? services[0].work_type_id, job }, shift: shifts[0] };
 }
 
@@ -108,20 +109,6 @@ export async function ensureGateWatchTicket(
   };
   if (expectedShiftId && readiness.ticketBlocker) return readiness;
   if (readiness.ticketBlocker || readiness.ticketId) return save(readiness);
-  const { service, shift, shiftId } = readiness;
-  const job = service!.job;
-  const worker = (await client.query(`SELECT p.id FROM vendor_people p JOIN user_org_memberships m ON m.vendor_people_id=p.id
-    WHERE m.user_id=$1 AND m.vendor_id=$2 AND m.org_type='vendor' AND ($3::int IS NULL OR m.id=$3)
-      AND p.user_id=m.user_id AND p.vendor_id=m.vendor_id AND p.is_active=true AND p.deleted_at IS NULL
-    ORDER BY p.id LIMIT 1 FOR SHARE OF p,m`, [session.userId, session.vendorId, session.activeMembershipId ?? null])).rows[0];
-  const ticket = await createTicketWithHistory(drizzle(client), {
-    siteLocationId: siteId, vendorId: session.vendorId, workTypeId: service!.workTypeId,
-    ...(job ? { engagementJobOfferId: job.id, canonicalServiceId: job.canonical_service_id,
-      vendorCapabilityId: job.vendor_capability_id, vendorPartnerServiceOfferId: job.vendor_partner_service_offer_id } : {}),
-    status: "initiated", intakeChannel: "vendor_field_self_service", createdById: session.userId,
-    fieldEmployeeId: worker?.id ?? null,
-    description: "Gate watch", scheduledStartAt: shift?.starts_at ?? duty.started_at,
-    scheduledDurationMinutes: shift ? Math.ceil((new Date(shift.ends_at).getTime() - new Date(shift.starts_at).getTime()) / 60000) : null,
-  }, { userId: session.userId, role: session.role ?? null, reason: `gate_watch_assumed:${duty.watch_id}` });
-  return save({ ticketId: ticket.id, ticketBlocker: null, shiftId });
+  const ticket=await ensureSiteComStartupTicket(client,session,stationId,siteId,readiness.service?.workTypeId,readiness.service?.job);
+  return save({ticketId:ticket.ticketId,ticketBlocker:null,shiftId:readiness.shiftId});
 }

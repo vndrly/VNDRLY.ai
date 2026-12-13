@@ -17,6 +17,11 @@ function fixture() {
   const relationship = { status: "approved" };
   let saved: Record<string, unknown> | null = null;
   const query = vi.fn(async (sql: string, params?: unknown[]) => {
+    if(sql.startsWith("UPDATE tickets SET engagement_ticket_key")||sql.startsWith("SELECT id FROM tickets WHERE id::text"))return {rows:[]};
+    if(sql.startsWith("SELECT pg_advisory")||sql.startsWith("INSERT INTO work_types")||sql.startsWith("INSERT INTO vendor_work_types")||sql.startsWith("INSERT INTO site_work_assignments"))return {rows:[]};
+    if(sql.startsWith("SELECT id,work_type_id FROM tickets"))return {rows:[]};
+    if(sql.startsWith("SELECT DISTINCT a.work_type_id"))return {rows:services};
+    if(sql.startsWith("SELECT id FROM work_types"))return {rows:[{id:12}]};
     if (sql.startsWith("SELECT d.id")) return { rows: [duty] };
     if (sql.startsWith("SELECT s.id")) return { rows: shifts };
     if (sql.startsWith("SELECT r.status")) return { rows: [relationship] };
@@ -38,7 +43,7 @@ const session = { userId: 8, vendorId: 7, role: "vendor", sv: 1 };
 it("opens a real ticket with coherent pending-arrival semantics and saves all watch context", async () => {
   const f = fixture();
   expect(await ensureGateWatchTicket(f.client, session, "station", 5)).toEqual({ ticketId: 99, ticketBlocker: null, shiftId: "shift" });
-  expect(create).toHaveBeenCalledWith(f.client, expect.objectContaining({ vendorId: 7, siteLocationId: 5, workTypeId: 12, fieldEmployeeId: 6, status: "initiated" }), expect.objectContaining({ reason: "gate_watch_assumed:watch" }));
+  expect(create).toHaveBeenCalledWith(f.client, expect.objectContaining({ vendorId: 7, siteLocationId: 5, workTypeId: 12, status: "initiated" }), expect.objectContaining({ reason: "sitecom_startup_pending_paperwork:station" }));
   expect(create.mock.calls[0][1]).not.toHaveProperty("checkInTime");
   expect(f.query).toHaveBeenLastCalledWith(expect.stringContaining("source_legacy_shift_id=$3"), ["duty", "shift", "watch", JSON.stringify({ ticketId: 99, ticketBlocker: null })]);
 });
@@ -51,16 +56,10 @@ it("rechecks and reuses the saved ticket on retries instead of creating another"
   expect(f.query.mock.calls.some(([sql]) => sql.includes("FOR UPDATE OF d,w"))).toBe(true);
 });
 
-it("never invents ticket confirmation when approved setup is missing or ambiguous", async () => {
-  for (const candidates of [[], [{ work_type_id: 12 }, { work_type_id: 13 }]]) {
-    const f = fixture();
-    f.services.splice(0, f.services.length, ...candidates);
-    const result = await ensureGateWatchTicket(f.client, session, "station", 5);
-    expect(result.ticketId).toBeNull();
-    expect(result.ticketBlocker).toMatch(/gate_ticket\.(approved_service_required|ambiguous_service)/);
-    expect(f.saved()?.ticketId).toBeNull();
-  }
-  expect(create).not.toHaveBeenCalled();
+it("opens an unpriced startup ticket while approval or service selection is pending",async()=>{
+ const f=fixture();f.services.splice(0);
+ expect((await ensureGateWatchTicket(f.client,session,"station",5)).ticketId).toBe(99);
+ expect(create).toHaveBeenCalledOnce();expect(create.mock.calls[0][1]).not.toHaveProperty("unitPrice");
 });
 
 it("refuses employer changes and multiple simultaneous shift matches", async () => {

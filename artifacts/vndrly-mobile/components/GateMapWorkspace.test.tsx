@@ -5,7 +5,7 @@ const mock=vi.hoisted(()=>({request:vi.fn(),data:{gates:[{id:"gate",name:"Main g
 vi.mock("expo-router",()=>({router:{push:vi.fn()},useLocalSearchParams:()=>({})}));
 vi.mock("@/lib/api",()=>({apiFetch:vi.fn()}));
 vi.mock("@/lib/auth",()=>({captureAuthScope:()=>({generation:1})}));
-vi.mock("@tanstack/react-query",()=>({useQuery:()=>({data:mock.data,isLoading:false,isError:false})}));
+vi.mock("@tanstack/react-query",()=>{const client={getQueryData:()=>undefined,getQueryState:()=>undefined,setQueryData:vi.fn()};return {useQueryClient:()=>client,useQuery:()=>({data:mock.data,isLoading:false,isError:false})};});
 vi.mock("react-i18next",()=>({useTranslation:()=>({t:(key:string)=>key,i18n:{language:"en"}})}));
 vi.mock("@/hooks/useColors",()=>({useColors:()=>({primary:"cyan",foreground:"white",mutedForeground:"grey",card:"black"})}));
 vi.mock("@/hooks/use-auth",()=>({useAuth:()=>({user:{id:1},activeMembershipId:1})}));

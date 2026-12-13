@@ -28,7 +28,7 @@ export default defineConfig({
     // Linked workspace packages are otherwise served file by file in dev.
     // This schema barrel fans out into hundreds of modules before a page
     // can mount, competing with normal API reads for localhost connections.
-    include: ["@workspace/api-zod"],
+    include: ["@workspace/api-zod", "@workspace/gate-booth", "@workspace/plate-state"],
   },
   plugins: [react(), {
     name: 'public-privacy-document',

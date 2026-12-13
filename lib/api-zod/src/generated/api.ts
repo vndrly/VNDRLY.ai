@@ -4794,6 +4794,12 @@ export const GetPortalOpenTicketsQueryParams = zod.object({
 export const getPortalOpenTicketsResponseUnreadCommentCountMin = 0;
 
 export const GetPortalOpenTicketsResponseItem = zod.object({
+  partnerTrackingNumber: zod
+    .string()
+    .nullish()
+    .describe(
+      "Partner's original ticket reference; leading zeros are significant.",
+    ),
   gateEmployeeUserId: zod
     .number()
     .nullish()
@@ -4985,8 +4991,21 @@ export const GetPortalOpenTicketsResponse = zod.array(
  * @summary List tickets with optional filters
  */
 export const ListTicketsQueryParams = zod.object({
-  allHistory: zod.coerce.boolean().optional(),
-  workflowStage: zod.enum(["offered", "working", "work_verification", "payment_approval", "payment"]).optional(),
+  workflowStage: zod
+    .enum([
+      "offered",
+      "working",
+      "work_verification",
+      "payment_approval",
+      "payment",
+    ])
+    .optional(),
+  allHistory: zod.coerce
+    .boolean()
+    .optional()
+    .describe(
+      "Include all permitted ticket history, newest activity first, without the completed-ticket age cutoff.",
+    ),
   status: zod
     .enum([
       "draft",
@@ -5036,6 +5055,12 @@ export const listTicketsResponseItemsItemUnreadCommentCountMin = 0;
 export const ListTicketsResponse = zod.object({
   items: zod.array(
     zod.object({
+      partnerTrackingNumber: zod
+        .string()
+        .nullish()
+        .describe(
+          "Partner's original ticket reference; leading zeros are significant.",
+        ),
       gateEmployeeUserId: zod
         .number()
         .nullish()
@@ -5291,6 +5316,12 @@ export const GetTicketParams = zod.object({
 export const getTicketResponseUnreadCommentCountMin = 0;
 
 export const GetTicketResponse = zod.object({
+  partnerTrackingNumber: zod
+    .string()
+    .nullish()
+    .describe(
+      "Partner's original ticket reference; leading zeros are significant.",
+    ),
   gateEmployeeUserId: zod
     .number()
     .nullish()
@@ -5497,6 +5528,12 @@ export const UpdateTicketBody = zod.object({
 export const updateTicketResponseUnreadCommentCountMin = 0;
 
 export const UpdateTicketResponse = zod.object({
+  partnerTrackingNumber: zod
+    .string()
+    .nullish()
+    .describe(
+      "Partner's original ticket reference; leading zeros are significant.",
+    ),
   gateEmployeeUserId: zod
     .number()
     .nullish()
@@ -5697,6 +5734,12 @@ export const enRouteTicketResponseTicketUnreadCommentCountMin = 0;
 
 export const EnRouteTicketResponse = zod.object({
   ticket: zod.object({
+    partnerTrackingNumber: zod
+      .string()
+      .nullish()
+      .describe(
+        "Partner's original ticket reference; leading zeros are significant.",
+      ),
     gateEmployeeUserId: zod
       .number()
       .nullish()
@@ -5898,6 +5941,12 @@ export const CheckInTicketBody = zod.object({
 export const checkInTicketResponseUnreadCommentCountMin = 0;
 
 export const CheckInTicketResponse = zod.object({
+  partnerTrackingNumber: zod
+    .string()
+    .nullish()
+    .describe(
+      "Partner's original ticket reference; leading zeros are significant.",
+    ),
   gateEmployeeUserId: zod
     .number()
     .nullish()
@@ -6099,6 +6148,12 @@ export const CheckOutTicketBody = zod.object({
 export const checkOutTicketResponseUnreadCommentCountMin = 0;
 
 export const CheckOutTicketResponse = zod.object({
+  partnerTrackingNumber: zod
+    .string()
+    .nullish()
+    .describe(
+      "Partner's original ticket reference; leading zeros are significant.",
+    ),
   gateEmployeeUserId: zod
     .number()
     .nullish()
@@ -6293,6 +6348,12 @@ export const SubmitTicketParams = zod.object({
 export const submitTicketResponseUnreadCommentCountMin = 0;
 
 export const SubmitTicketResponse = zod.object({
+  partnerTrackingNumber: zod
+    .string()
+    .nullish()
+    .describe(
+      "Partner's original ticket reference; leading zeros are significant.",
+    ),
   gateEmployeeUserId: zod
     .number()
     .nullish()
@@ -6487,6 +6548,12 @@ export const ApproveTicketParams = zod.object({
 export const approveTicketResponseUnreadCommentCountMin = 0;
 
 export const ApproveTicketResponse = zod.object({
+  partnerTrackingNumber: zod
+    .string()
+    .nullish()
+    .describe(
+      "Partner's original ticket reference; leading zeros are significant.",
+    ),
   gateEmployeeUserId: zod
     .number()
     .nullish()
@@ -6701,6 +6768,12 @@ export const DisperseFundsTicketBody = zod.object({
 export const disperseFundsTicketResponseUnreadCommentCountMin = 0;
 
 export const DisperseFundsTicketResponse = zod.object({
+  partnerTrackingNumber: zod
+    .string()
+    .nullish()
+    .describe(
+      "Partner's original ticket reference; leading zeros are significant.",
+    ),
   gateEmployeeUserId: zod
     .number()
     .nullish()
@@ -6907,6 +6980,12 @@ export const ReverseFundsDispersalBody = zod.object({
 export const reverseFundsDispersalResponseUnreadCommentCountMin = 0;
 
 export const ReverseFundsDispersalResponse = zod.object({
+  partnerTrackingNumber: zod
+    .string()
+    .nullish()
+    .describe(
+      "Partner's original ticket reference; leading zeros are significant.",
+    ),
   gateEmployeeUserId: zod
     .number()
     .nullish()
@@ -7120,6 +7199,12 @@ export const ReverseDispersalBody = zod.object({
 export const reverseDispersalResponseUnreadCommentCountMin = 0;
 
 export const ReverseDispersalResponse = zod.object({
+  partnerTrackingNumber: zod
+    .string()
+    .nullish()
+    .describe(
+      "Partner's original ticket reference; leading zeros are significant.",
+    ),
   gateEmployeeUserId: zod
     .number()
     .nullish()
@@ -7318,6 +7403,12 @@ export const KickbackTicketBody = zod.object({
 export const kickbackTicketResponseUnreadCommentCountMin = 0;
 
 export const KickbackTicketResponse = zod.object({
+  partnerTrackingNumber: zod
+    .string()
+    .nullish()
+    .describe(
+      "Partner's original ticket reference; leading zeros are significant.",
+    ),
   gateEmployeeUserId: zod
     .number()
     .nullish()
@@ -7518,6 +7609,12 @@ export const UnlockTicketBody = zod.object({
 export const unlockTicketResponseUnreadCommentCountMin = 0;
 
 export const UnlockTicketResponse = zod.object({
+  partnerTrackingNumber: zod
+    .string()
+    .nullish()
+    .describe(
+      "Partner's original ticket reference; leading zeros are significant.",
+    ),
   gateEmployeeUserId: zod
     .number()
     .nullish()
@@ -7911,6 +8008,12 @@ export const AcceptTicketParams = zod.object({
 export const acceptTicketResponseUnreadCommentCountMin = 0;
 
 export const AcceptTicketResponse = zod.object({
+  partnerTrackingNumber: zod
+    .string()
+    .nullish()
+    .describe(
+      "Partner's original ticket reference; leading zeros are significant.",
+    ),
   gateEmployeeUserId: zod
     .number()
     .nullish()
@@ -8111,6 +8214,12 @@ export const DenyTicketBody = zod.object({
 export const denyTicketResponseUnreadCommentCountMin = 0;
 
 export const DenyTicketResponse = zod.object({
+  partnerTrackingNumber: zod
+    .string()
+    .nullish()
+    .describe(
+      "Partner's original ticket reference; leading zeros are significant.",
+    ),
   gateEmployeeUserId: zod
     .number()
     .nullish()
@@ -8309,6 +8418,12 @@ export const ReinviteTicketBody = zod.object({
 export const reinviteTicketResponseUnreadCommentCountMin = 0;
 
 export const ReinviteTicketResponse = zod.object({
+  partnerTrackingNumber: zod
+    .string()
+    .nullish()
+    .describe(
+      "Partner's original ticket reference; leading zeros are significant.",
+    ),
   gateEmployeeUserId: zod
     .number()
     .nullish()
@@ -8631,6 +8746,12 @@ export const CancelTicketParams = zod.object({
 export const cancelTicketResponseUnreadCommentCountMin = 0;
 
 export const CancelTicketResponse = zod.object({
+  partnerTrackingNumber: zod
+    .string()
+    .nullish()
+    .describe(
+      "Partner's original ticket reference; leading zeros are significant.",
+    ),
   gateEmployeeUserId: zod
     .number()
     .nullish()
@@ -8825,6 +8946,12 @@ export const ReactivateTicketParams = zod.object({
 export const reactivateTicketResponseUnreadCommentCountMin = 0;
 
 export const ReactivateTicketResponse = zod.object({
+  partnerTrackingNumber: zod
+    .string()
+    .nullish()
+    .describe(
+      "Partner's original ticket reference; leading zeros are significant.",
+    ),
   gateEmployeeUserId: zod
     .number()
     .nullish()
@@ -9446,13 +9573,13 @@ export const GetAwaitingPaymentSummaryResponse = zod
  * @summary Get recent ticket activity
  */
 export const GetRecentActivityResponseItem = zod.object({
-  siteName: zod.string().nullable().optional(),
-  vendorName: zod.string().nullable().optional(),
-  workTypeName: zod.string().nullable().optional(),
   id: zod.number(),
   ticketId: zod.number(),
   action: zod.string(),
   description: zod.string(),
+  siteName: zod.string().nullish(),
+  vendorName: zod.string().nullish(),
+  workTypeName: zod.string().nullish(),
   timestamp: zod.coerce.date(),
   needsAttention: zod
     .boolean()

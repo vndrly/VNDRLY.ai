@@ -8,6 +8,7 @@ import TicketAuditFilters, {
 } from "@/components/TicketAuditFilters";
 import TicketTrackingDetails from "@/components/TicketTrackingDetails";
 import TicketGateProof from "@/components/TicketGateProof";
+import TicketRoutingCard from "@/components/TicketRoutingCard";
 import { Feather } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import * as Notifications from "expo-notifications";
@@ -3359,6 +3360,7 @@ export default function TicketDetailScreen() {
       </DismissibleModal>
 
       <TicketWorkSection title="Visits & evidence" initiallyOpen={false}>
+      {currentUser && ["vendor","partner","admin"].includes(currentUser.role) && <TicketRoutingCard key={`routing:${currentUser.id}:${currentUser.activeMembershipId}:${ticketId}`} ticketId={ticketId} actorKey={`${currentUser.id}:${currentUser.activeMembershipId}`} role={currentUser.role}/>}
       <TicketTrackingDetails
             key={`${currentUser?.id}:${currentUser?.role}:${currentUser?.vendorId}:${currentUser?.partnerId}:${currentUser?.activeMembershipId}:${ticketId}`}
             ticket={ticket}

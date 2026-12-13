@@ -38,9 +38,18 @@ export type PreferredPlateStatesResponse = {
   preferred: PlateStateCode[];
 };
 
-export async function fetchGatekeeperVisits(): Promise<ActiveVisit[]> {
+type GateVisitScope = { siteLocationId?: number; gateStationId?: string };
+function visitScopeQuery(scope:GateVisitScope = {}) {
+  const query=new URLSearchParams();
+  // A gate's server scope includes its authorized parallel entrances.
+  if(scope.gateStationId)query.set("gateStationId",scope.gateStationId);
+  else if(scope.siteLocationId)query.set("siteLocationId",String(scope.siteLocationId));
+  return query;
+}
+export async function fetchGatekeeperVisits(scope?:GateVisitScope): Promise<ActiveVisit[]> {
+  const query=visitScopeQuery(scope);query.set("activeOnly","true");query.set("limit","1000");
   return apiFetch<Array<ActiveVisit & { checkOutTime?: string | null }>>(
-    "/api/visits?activeOnly=true&limit=1000",
+    `/api/visits?${query}`,
   );
 }
 
@@ -62,8 +71,11 @@ export async function fetchGatekeeperHistory(
   return fetchVisitPages(`from=${encodeURIComponent(fromIso)}`);
 }
 
-export async function fetchGatekeeperRecentVisits(): Promise<ActiveVisit[]> {
-  return fetchVisitPages("");
+export async function fetchGatekeeperRecentVisits(scope?:GateVisitScope): Promise<ActiveVisit[]> {
+  const query=visitScopeQuery(scope);
+  query.set("from",new Date(Date.now()-7*86_400_000).toISOString());
+  query.set("to",new Date().toISOString());
+  return fetchVisitPages(query.toString());
 }
 
 async function fetchVisitPages(prefix: string): Promise<ActiveVisit[]> {

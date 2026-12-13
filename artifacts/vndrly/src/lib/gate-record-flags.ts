@@ -1,6 +1,6 @@
 import { gateReviewReasons } from "@workspace/gate-booth";
 
-export type GateGpsEvidence = { status: string; gateName?: string | null; distanceMeters?: number | null };
+export type GateGpsEvidence = { status: string; latitude?: number | null; longitude?: number | null; gateName?: string | null; distanceMeters?: number | null };
 export type GateRecordFlag = { key: string; label: string; title?: string };
 
 export function gateDurationHHMM(milliseconds: number): string {
@@ -39,4 +39,14 @@ export function gateRecordFlags(record: {
   // "No GPS at check-in" and "Outside geofence at check-out" are already the location flags above.
   gateReviewReasons(record).filter(reason => !/^(?:No GPS|Outside geofence) at /.test(reason)).forEach((reason, index) => flags.set(`review-${index}`, { key: `review-${index}`, label: c("Flag: ", "Alerta: ") + reason }));
   return [...flags.values()];
+}
+
+/** Prefer the latest captured point; label an entry fallback explicitly. */
+export function gateRecordLocation(record: {checkInGpsEvidence?: GateGpsEvidence | null;checkOutGpsEvidence?: GateGpsEvidence | null;checkOutTime?:string|null}, spanish=false): {text:string;title:string}|null {
+  for(const [phase,point] of [[spanish ? "Salida" : "Out",record.checkOutGpsEvidence],[spanish ? "Entrada" : "In",record.checkInGpsEvidence]] as const){
+    if(typeof point?.latitude!=="number"||typeof point.longitude!=="number"||!Number.isFinite(point.latitude)||!Number.isFinite(point.longitude)||Math.abs(point.latitude)>90||Math.abs(point.longitude)>180)continue;
+    const prefix=point===record.checkInGpsEvidence && record.checkOutTime ? `${phase} GPS` : "GPS";
+    return {text:`${prefix} · ${point.latitude.toFixed(4)}, ${point.longitude.toFixed(4)}`,title:`${phase} GPS · ${point.latitude}, ${point.longitude}`};
+  }
+  return null;
 }

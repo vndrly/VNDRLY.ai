@@ -2,7 +2,7 @@ import GateFormNotice from "./GateFormNotice";
 import { gateDashboardCardTitle } from "./gate-dashboard-density";
 import { Feather } from "@expo/vector-icons";
 import React, { useEffect, useState } from "react";
-import { Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { fleetInstantToWallTime, fleetWallTimeToInstant } from "@workspace/api-zod";
 import GateHistoryCalendar from "@/components/GateHistoryCalendar";
 import { ModalPressable as Pressable, ModalTextInput as TextInput } from "@/components/ModalDraft";
@@ -14,7 +14,7 @@ const clockFormat = new Intl.DateTimeFormat("en-US", { timeZone: CENTRAL, month:
 export const formatGateMapTime = (instant: string | number) => `${clockFormat.format(new Date(instant))} CT`;
 
 /** The website Gate Map's Live / Day of / clock / refresh row, in Central Time like the website. */
-export default function GateMapTimeControlNative({ instant, onChange, liveConnected, onRefresh, es, primary, showMapTitle = false }: {
+export default function GateMapTimeControlNative({ instant, onChange, liveConnected, onRefresh, refreshing, es, primary, showMapTitle = false }: {
   instant: string | null; onChange: (instant: string | null) => void; liveConnected: boolean;
   onRefresh: () => void; refreshing: boolean; es: boolean; primary: string; showMapTitle?: boolean;
 }) {
@@ -79,18 +79,16 @@ export default function GateMapTimeControlNative({ instant, onChange, liveConnec
   return (
     <View accessibilityLabel={c("Coverage time controls", "Controles de hora de cobertura")} style={{ gap: 6 }}>
       <View style={{ flexDirection: "row", flexWrap: "nowrap", alignItems: "center", gap: showMapTitle ? 6 : 8, paddingHorizontal: showMapTitle ? 0 : 8 }}>
+        {showMapTitle&&<><Feather name="eye" size={20} color={primary}/><Text accessibilityRole="header" style={gateDashboardCardTitle}>{c("Map","Mapa")}</Text></>}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{flex:1,minWidth:0}} contentContainerStyle={{flexDirection:"row",alignItems:"center",gap:8}}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          {showMapTitle && <>
-            <Feather name="eye" size={20} color={primary} />
-            <Text accessibilityRole="header" numberOfLines={1} style={[gateDashboardCardTitle, { flexShrink: 1 }]}>{c("Site Map", "Mapa del sitio")}</Text>
-          </>}
           <Pressable accessibilityRole="button" accessibilityLabel={c("Live", "En vivo")} accessibilityState={{ selected: !instant }} onPress={reset}
             style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 26, minWidth: 64, paddingHorizontal: 10, borderRadius: 999, backgroundColor: !instant ? "rgba(34,197,94,0.28)" : "rgba(255,255,255,.055)" }}>
             <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: live ? "#22c55e" : "#ececec", opacity: live ? 1 : 0.4 }} />
             <Text style={{ color: !instant ? "#22c55e" : "#ececec", fontSize: 12, fontWeight: !instant ? "600" : "400" }}>{c("Live", "En vivo")}</Text>
           </Pressable>
         </View>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginLeft: "auto" }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           {link(c("Day of", "Día de"), openPicker, <Feather name="calendar" size={14} color={instant ? primary : "#ececec"} />, !!instant)}
           {instant && (
             <Pressable accessibilityRole="button" accessibilityLabel={c("RESET", "RESTABLECER")} onPress={reset} style={{ minHeight: 32, justifyContent: "center" }}>
@@ -98,15 +96,16 @@ export default function GateMapTimeControlNative({ instant, onChange, liveConnec
             </Pressable>
           )}
           <Text accessibilityLabel={c("Coverage clock", "Reloj de cobertura")} style={{ color: "#ececec", fontSize: 12, fontWeight: "500", fontVariant: ["tabular-nums"] }}>{formatGateMapTime(instant ?? now)}</Text>
+          </View>
+        </ScrollView>
           <SphereBackButton
-            size={26.4}
+            size={33}
             appearance="askv"
             accessibilityLabel={c("Refresh", "Actualizar")}
-            style={{ width: 26.4, height: 26.4, minWidth: 26.4, minHeight: 26.4, maxWidth: 26.4, maxHeight: 26.4, flexShrink: 0, padding: 0, borderWidth: 0 }}
-            overlay={<Feather name="refresh-cw" size={15.84} color="#fff" />}
+            style={{marginLeft:"auto",flexShrink:0}}
+            overlay={<Feather name="refresh-cw" size={16.5} color="#fff" />}
             onPress={onRefresh}
           />
-        </View>
       </View>
       {open && (
         <View style={{ gap: 8, padding: 10, borderWidth: 1, borderColor: primary, borderRadius: 8, backgroundColor: "#303236" }}>

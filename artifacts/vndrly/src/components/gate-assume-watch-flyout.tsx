@@ -1,3 +1,4 @@
+import { GateSurfaceNotice } from "@/components/gate-surface-notice";
 import { CardHeading } from "@/components/ui/card-heading";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -170,11 +171,11 @@ function Review({stationId,open,onOpenChange,adminWatchId,onSaved,onPendingChang
   return <Dialog open={open} onOpenChange={onOpenChange}><DialogContent data-native-gate-assume="1" data-native-assume-state={JSON.stringify(nativeState)} data-guidance-scope={scopeId} bare hideClose className="gate-assume-flyout" accentHeaderStyle={{display:"none"}}>
     <AppModalHeader compact title={<DialogTitle>{c("Assume Watch","Asumir vigilancia")}</DialogTitle>} description={<DialogDescription>{c("Review the watch, then select ASSUME to take responsibility.","Revisa la guardia y selecciona ASUMIR para aceptar la responsabilidad.")}</DialogDescription>} closeControl={<button type="button" data-native-assume-action="close" aria-label={c("Close watch summary","Cerrar resumen de guardia")} onClick={()=>onOpenChange(false)}><X aria-hidden="true"/></button>}/>
     <div className="gate-assume-summary">
-      {state.isPending||state.isFetching?<p role="status">{nativeState.loadingLabel}</p>:state.isError?<div role="alert"><p>{nativeState.loadErrorLabel}</p><button type="button" className="gate-watch-text-action" onClick={()=>void state.refetch()}>{nativeState.retryLabel}</button></div>:current?<>
+      {state.isPending||state.isFetching?<GateSurfaceNotice><p role="status">{nativeState.loadingLabel}</p></GateSurfaceNotice>:state.isError?<div role="alert"><p>{nativeState.loadErrorLabel}</p><button type="button" className="gate-watch-text-action" onClick={()=>void state.refetch()}>{nativeState.retryLabel}</button></div>:current?<>
         <strong>{current.site.name} · {current.station.name}</strong>
         {calendarContext && <p>{c("Calendar shift", "Guardia del calendario")}: {calendarContext.date}</p>}
-        {wrongCalendarGate && <p role="alert">{nativeState.wrongCalendarGate}</p>}
-        {calendarNotCurrent && <p role="status">{nativeState.calendarNotCurrent}</p>}
+        {wrongCalendarGate && <GateSurfaceNotice><p role="alert">{nativeState.wrongCalendarGate}</p></GateSurfaceNotice>}
+        {calendarNotCurrent && <GateSurfaceNotice><p role="status">{nativeState.calendarNotCurrent}</p></GateSurfaceNotice>}
         {watch&&<p>{watch.operator_name} · {new Date(watch.started_at).toLocaleString()}</p>}
         {prep?<><CardHeading as="h3">{c("Saved handover","Relevo guardado")}</CardHeading><ul>{prep.summary.facts.map(f=><li key={f.id}>{f.text}</li>)}</ul>{prep.notes&&<p className="whitespace-pre-wrap">{prep.notes}</p>}{prep.snapshot.openItems.filter(item=>item.status==="open").map(item=><p key={item.id}>{item.text}</p>)}</>:<p className="gate-assume-no-handover">{c("No handover prepared","No hay relevo preparado")}</p>}
         {(!prep || current.stale) && <div>
@@ -186,8 +187,8 @@ function Review({stationId,open,onOpenChange,adminWatchId,onSaved,onPendingChang
           <CardHeading as="h3">{c("Open visits by area", "Visitas abiertas por área")}</CardHeading>
           <ul>{Array.from(areaCounts, ([area, count]) => <li key={area}>{area} · {count}</li>)}</ul>
         </div>}
-        {areaTraffic.isError && <p role="alert">{nativeState.areaError}</p>}
-        {own&&<p>{c("You already hold this watch.","Ya tienes esta guardia.")}</p>}{changed&&<p role="alert">{nativeState.changedMessage}</p>}
+        {areaTraffic.isError && <GateSurfaceNotice><p role="alert">{nativeState.areaError}</p></GateSurfaceNotice>}
+        {own&&<p>{c("You already hold this watch.","Ya tienes esta guardia.")}</p>}{changed&&<GateSurfaceNotice><p role="alert">{nativeState.changedMessage}</p></GateSurfaceNotice>}
         {watch && !own && !changed && !pending && <details className="handoff-disclosure">
           <summary>{c("Report a turnover discrepancy", "Informar una discrepancia del relevo")}</summary>
           <label>{c("What needs to be checked?", "¿Qué se debe verificar?")}
@@ -201,9 +202,9 @@ function Review({stationId,open,onOpenChange,adminWatchId,onSaved,onPendingChang
           </button>
         </details>}
       </>:null}
-      {error&&<p role="alert">{error}</p>}
-      {reportSaved && <p role="status">{nativeState.reportSavedMessage}</p>}
-      {pending&&<p role="status">{nativeState.pendingMessage}</p>}
+      {error&&<GateSurfaceNotice><p role="alert">{error}</p></GateSurfaceNotice>}
+      {reportSaved && <GateSurfaceNotice><p role="status">{nativeState.reportSavedMessage}</p></GateSurfaceNotice>}
+      {pending&&<GateSurfaceNotice><p role="status">{nativeState.pendingMessage}</p></GateSurfaceNotice>}
     </div>
     <div className="gate-assume-footer">{pending?<button data-native-assume-action="confirm" data-guidance-id="check-assumption" type="button" className="gate-watch-text-action" disabled={busy||!navigator.onLine} onClick={()=>void check()}>{c("Check assumption","Comprobar guardia")}</button>:<button data-native-assume-action="confirm" data-guidance-id="assume" type="button" className="gate-assume-confirm" disabled={busy||!current||state.isFetching||state.isError||own||changed||wrongCalendarGate||calendarNotCurrent||Boolean(report)||Boolean(discrepancy.trim())||!navigator.onLine} onClick={()=>void assume()}>{c("ASSUME","ASUMIR")}</button>}</div>
   </DialogContent></Dialog>;

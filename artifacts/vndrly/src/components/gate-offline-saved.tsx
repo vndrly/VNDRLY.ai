@@ -1,3 +1,4 @@
+import { GateSurfaceNotice } from "@/components/gate-surface-notice";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
@@ -100,7 +101,7 @@ export function GateOfflineSaved({ user, entries, disabled, storageWarning, onCh
     <section className="rounded-md border border-amber-500/60 bg-amber-500/10 p-3 text-sm text-foreground" data-testid="gate-offline-saved">
       <></>
       <p className="text-muted-foreground">{t("gatekeeper.savedOnDeviceBody")}</p>
-      {storageWarning && <p role="alert">{t("gatekeeper.offlineStorageError")}</p>}
+      {storageWarning && <GateSurfaceNotice><p role="alert">{t("gatekeeper.offlineStorageError")}</p></GateSurfaceNotice>}
       <ul className="mt-2 space-y-1">
         {shown.map((entry) => (
           <li key={entry.operationId} className="flex flex-wrap items-center gap-2" data-testid="gate-offline-entry" data-state={entry.state}>

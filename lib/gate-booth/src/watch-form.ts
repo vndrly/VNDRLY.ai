@@ -1,3 +1,4 @@
+import { checkInNotes } from "./check-in-notes";
 import { notifyGateVoiceDraftChanged, registerWatchGateForm, type GateVoiceDraft } from "./voice-draft";
 import { gateCheckInReview, gateCheckOutQuery, gateVoiceTrigger } from "./silent-check-in";
 import { CHECK_OUT_PROMPT, GATE_VOICE_DECLINED, decideGateVoiceReply, gateReviewReasons, plainGateError } from "./voice-reply";
@@ -38,7 +39,7 @@ export function createWatchGateForm(api: WatchGateApi) {
     for (const key of ["firstName", "lastName", "company"] as const) if (text(key)) entry[key] = text(key);
     if (text("destination")) entry.destinationName = text("destination").slice(0, 120);
     const note = text("note");
-    if (note && !entry.notes.split("\n").includes(note)) entry.notes = [entry.notes, note].filter(Boolean).join("\n");
+    if (note) entry.notes=checkInNotes(entry.notes,note);
     entering = true;
     notifyGateVoiceDraftChanged();
   };
@@ -49,10 +50,10 @@ export function createWatchGateForm(api: WatchGateApi) {
     saving = true;
     try {
       const position = await api.position().catch(() => null);
-      const notes = [entry.notes, entry.destinationName && "Destination stated: " + entry.destinationName].filter(Boolean).join("\n");
+      const notes = checkInNotes(entry.notes,entry.destinationName && "Destination stated: " + entry.destinationName);
       const visit = await api.request("POST", "/visits/gate/check-in", {
         firstName: entry.firstName, lastName: entry.lastName, company: entry.company || undefined, vehiclePlate: entry.vehiclePlate, plateState: entry.plateState ?? undefined,
-        notes: notes || undefined, expectedDurationMinutes: 240, siteLocationId: gate.siteId, gateStationId: gate.stationId, ...position,
+        notes: notes || undefined, siteLocationId: gate.siteId, gateStationId: gate.stationId, ...position,
       });
       clear();
       notifyGateVoiceDraftChanged();

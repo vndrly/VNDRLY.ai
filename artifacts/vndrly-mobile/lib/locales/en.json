@@ -492,7 +492,6 @@
   },
   "gatekeeper": {
     "recognitionCaptureFailed": "Photo could not be prepared or uploaded. Retake a clear JPEG, PNG or WebP photo under 8 MB, or enter the plate manually.",
-    "recognitionCaptureGuide": "Photos are optional for check-in and check-out. Center one vehicle or plate, keep it sharp, and avoid glare. Verify the reading and current driver before saving.",
     "recognitionPhoto": "Photo used for recognition",
     "recognitionReview": "Review the plate and state. Vehicle appearance is a description, not proof of identity.",
     "recognitionMultiple": "More than one vehicle is visible. Retake a closer photo of the intended vehicle.",
@@ -501,20 +500,17 @@
     "voiceTranscribing": "Processing voice entry…",
     "voiceConfirmCheckIn": "Review the filled record, then confirm this check-in.",
     "voiceConfirm": "Confirm",
-    "portal": "Site Security",
-    "pageTitle": "Site Security",
+    "portal": "SiteCom",
+    "pageTitle": "SiteCom",
     "noActive": "No active gate entries.",
     "plateStateUnconfirmed": "Unconfirmed state",
     "plateStateSuggested": "Suggested state: {{state}}",
     "plateStateCorrected": "State corrected: {{state}}",
     "checkedInTitle": "Checked in",
-    "checkedInBody": "Gate entry recorded.",
-    "savedOnDeviceTitle": "Saved on this device",
-    "savedOnDeviceBody": "No connection. It is saved on this device, flagged, and uploads by itself when the connection returns.",
     "vehiclePhoto": "Vehicle photo",
-    "historySearch": "Search by name, plate, company, or site",
+    "historySearch": "Search by name, plate, company, site, or notes",
     "historyTitle": "Site Log",
-    "backToGate": "Back to Site Security",
+    "backToGate": "Back to SiteCom",
     "historyLoadFailed": "Could not load history.",
     "arrivalsLoadFailed": "Could not load incoming runs. Refresh to try again.",
     "checkOut": "Check out",
@@ -1979,6 +1975,9 @@
     "equipment": {
       "invalid_request": "Invalid equipment request. Review the entered details.",
       "internal_error": "Equipment could not be processed. Please try again."
+    },
+    "ticket_routing": {
+      "invalid_input": "Review the ticket routing details and try again."
     }
   },
   "toasts": {
@@ -2961,7 +2960,7 @@
     "duration": "Time on site"
   },
   "changeOver": {
-    "title": "Site Security",
+    "title": "SiteCom",
     "shiftNotes": "Shift Notes",
     "intro": "See who's on site, review open items, and keep the next shift informed.",
     "historyIntro": "Completed handoffs from the last 7 days, newest first. Older records remain available through the date filter.",
@@ -3045,7 +3044,6 @@
     "signHandoff": "Sign Handoff",
     "edit": "Edit",
     "newNote": "New note",
-    "addTaskToHopper": "Add Unassigned Task to Hopper",
     "editShift": "Edit Shift Handoff",
     "title": "Shift handoff",
     "outgoingIntro": "Leave the next operator a clear watch brief.",
@@ -3059,7 +3057,6 @@
     "recordedFacts": "Recorded gate facts",
     "savedAt": "Saved",
     "savedFacts": "Gate Metrics",
-    "savedActions": "Unassigned Task Hopper",
     "savedNotes": "Shift Notes",
     "changed": "The watch has changed. The outgoing operator must save an updated handoff.",
     "save": "Save handoff",

@@ -1,3 +1,4 @@
+import { GateSurfaceNotice } from "@/components/gate-surface-notice";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -68,7 +69,7 @@ export function GateActivityStations({ gates, sites, scope, admin, inline = fals
           {draft?.gate.id === gate.id && <div className="space-y-2">
             <p><strong>{site?.name ? `${site.name} · ` : ""}{gate.name}</strong></p>
             {draft.gate.active && <>
-              {options.isFetching && <p role="status">{c("Checking the current watch and handoff…", "Consultando la guardia y el relevo…")}</p>}
+              {options.isFetching && <GateSurfaceNotice><p role="status">{c("Checking the current watch and handoff…", "Consultando la guardia y el relevo…")}</p></GateSurfaceNotice>}
               {options.isError && <PngPillButton disabled={save.isPending} onClick={() => void options.refetch()}>{c("Reload closure details", "Recargar detalles del cierre")}</PngPillButton>}
               {options.isSuccess && <p>{options.data.watch
                 ? c(`This ends ${options.data.watch.operatorName}’s watch.`, `Esto termina la guardia de ${options.data.watch.operatorName}.`)
@@ -86,12 +87,12 @@ export function GateActivityStations({ gates, sites, scope, admin, inline = fals
               <PngPillButton disabled={save.isPending || !ready} onClick={confirm}>{draft.gate.active ? c("Close gate and end watch", "Cerrar acceso y terminar guardia") : c("Confirm activation", "Confirmar activación")}</PngPillButton>
               <PngPillButton disabled={save.isPending} onClick={() => { save.reset(); setDraft(undefined); }}>{c("Cancel", "Cancelar")}</PngPillButton>
             </div>
-            {save.error && <p role="alert">{save.error.message}</p>}
-            {statusChanged && <p role="alert">{c("Gate status changed. Close this review and check the updated gate.", "Cambió el estado del acceso. Cierre esta revisión y consulte el acceso actualizado.")}</p>}
+            {save.error && <GateSurfaceNotice><p role="alert">{save.error.message}</p></GateSurfaceNotice>}
+            {statusChanged && <GateSurfaceNotice><p role="alert">{c("Gate status changed. Close this review and check the updated gate.", "Cambió el estado del acceso. Cierre esta revisión y consulte el acceso actualizado.")}</p></GateSurfaceNotice>}
           </div>}
         </div>;
       })}
-      {message && <p role="status">{message}</p>}
+      {message && <GateSurfaceNotice><p role="status">{message}</p></GateSurfaceNotice>}
     </div>;
   return inline ? controls : <details className="gate-panel-disclosure">
     <summary><DoorOpen aria-hidden="true" /><span className="flex-1">{c("My gates", "Mis accesos")}</span><small>{gates.length}</small></summary>

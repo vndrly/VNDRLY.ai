@@ -220,7 +220,7 @@ it("reconnects when the link stops receiving without ever reporting that it clos
     expect(metricsSent()).toEqual([]);
     // The far end goes silent; the link still says it is connected.
     sending = false;
-    await later(6_000);
+    await later(27_000);
     expect(env.sessions).toHaveLength(1);
     await later(3_000);
     expect(env.sessions).toHaveLength(2);
@@ -293,7 +293,7 @@ it("fills only five check-in fields and rejects submission of an incomplete regi
     hear("details", "Bob Vila from NewCo, tag alpha bravo charlie one two three, state Oklahoma, purpose delivery");
     hear("submit", "Submit");
     expect(open).toHaveBeenCalledOnce();
-    expect(fill).toHaveBeenCalledExactlyOnceWith({ firstName: "Bob", lastName: "Vila", company: "NewCo", vehiclePlate: "ABC123", plateState: "OK" });
+    expect(fill).toHaveBeenCalledExactlyOnceWith({ firstName: "Bob", lastName: "Vila", company: "NewCo", vehiclePlate: "ABC123", plateState: "OK", note: "• purpose delivery" });
     expect(transport.sent).not.toHaveBeenCalledWith(expect.objectContaining({type: "response.create"}));
     expect(transport.options.audioElement.muted).toBe(true);
     expect(fetch).toHaveBeenCalledOnce();

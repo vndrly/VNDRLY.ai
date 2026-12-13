@@ -117,6 +117,46 @@ Database-backed API tests remain mandatory when API or database behavior
 changes. Their execution belongs before release start and must use the isolated
 test database described in `AGENTS.md`.
 
+### Command-rejection prevention and recovery
+
+Use the following procedure on every full ship. It preserves the established
+release scope and validation requirements; it does not disable execution policy.
+
+- Synchronize canonical `main` with
+  `node scripts/release-sync-checkout.mjs <release-commit-sha>`. This verifies the
+  exact remote main and performs a fast-forward. It also handles an already-current
+  checkout or an existing staged tree that exactly matches the incoming release.
+  Do not use `git reset --soft` as the release
+  synchronization method. If the checkout has changes, preserve and reconcile
+  them explicitly before synchronization; never discard them to make this work.
+- Never bulk-replace the commit IDs on prior test receipts. Preserve the original
+  checked commits, result sources and timestamps. For a proposed reuse, run
+  `node scripts/release-source-comparison.mjs <tested-commit-sha> <candidate-commit-sha>`.
+  This read-only helper compares every tracked Git entry, including additions,
+  deletions, file modes and submodule pointers. It changes no refs or ledger data.
+- Inspect the reported differences. Rerun every affected check. Record a **new**
+  comparison/reuse receipt citing the original receipts and actual tested commits;
+  never describe the comparison as a fresh test run. Different trees are not
+  automatically eligible for reuse, including documentation, skill or test changes.
+- Keep synchronization, evidence recording and asset publication as separate,
+  reviewable commands. Do not combine ref movement, receipt rewrites and publishing
+  into one shell command. Use the existing publisher only after its prerequisites.
+- If an execution-policy rejection still occurs, save its exact action, time,
+  call ID and returned reason. Inspect any partial effects before continuing.
+  A supported alternative must substantively correct the operation or its evidence;
+  never hide or repackage the same rejected operation in another shell/script.
+  Continue unaffected tracks and active-job monitoring under existing authorization.
+- Full filesystem access and `approval_policy = "never"` are already configured on
+  John's workstation. Do not set the unsupported value `"always"`, add blanket
+  allow rules, or claim an execution-layer restriction has been disabled. When no
+  specific policy reason is exposed, report that limitation accurately.
+
+This procedure addresses the two rejected commands observed on December 12:
+combined soft-reset/evidence rewrite/publication, and blind evidence-label rewrite.
+The successful alternative was fast-forward synchronization plus a complete source
+comparison with the original validation receipts retained. It cannot guarantee
+that unrelated future commands will never be rejected by the execution platform.
+
 ## Mobile release tracks
 
 - A fingerprint-compatible production OTA runs alongside the web deployment.

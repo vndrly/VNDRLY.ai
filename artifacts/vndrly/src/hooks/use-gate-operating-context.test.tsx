@@ -66,3 +66,19 @@ it("does not give recording authority when operating context fails", async () =>
   expect(hook.result.current.canOperate(2, "gate-a")).toBe(false);
   client.clear();
 });
+
+it("does not flicker gate actions off during the ten-second background poll", async () => {
+  fixture.request.mockResolvedValueOnce({operatingGate:{siteId:2,stationId:"gate-a",siteName:"Site",gateName:"A"},reason:null});
+  const client=new QueryClient({defaultOptions:{queries:{retry:false}}});
+  const hook=renderHook(()=>useGateOperatingContext(),{wrapper:({children})=><QueryClientProvider client={client}>{children}</QueryClientProvider>});
+  await waitFor(()=>expect(hook.result.current.canOperate(2,"gate-a")).toBe(true));
+  let deny!:(error:Error)=>void;
+  fixture.request.mockImplementationOnce(()=>new Promise((_resolve,reject)=>{deny=reject;}));
+  let pending!:Promise<unknown>;
+  act(()=>{pending=hook.result.current.refetch();});
+  await waitFor(()=>expect(hook.result.current.isFetching).toBe(true));
+  expect(hook.result.current.canOperate(2,"gate-a")).toBe(true);
+  await act(async()=>{deny(Object.assign(new Error("Forbidden"),{status:403}));await pending;});
+  await waitFor(()=>expect(hook.result.current.canOperate(2,"gate-a")).toBe(false));
+  hook.unmount();client.clear();
+});

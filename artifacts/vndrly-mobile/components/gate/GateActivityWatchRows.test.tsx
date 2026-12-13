@@ -43,7 +43,7 @@ afterEach(() => {
   request.mockReset();
 });
 
-function mountRows() {
+function mountRows(malformedNotes = false) {
   request.mockImplementation(async (path: string, body?: unknown) => {
     if (path === "/watches")
       return {
@@ -76,13 +76,16 @@ function mountRows() {
         duties: [],
       };
     if (path === "/watch-timeline") return { sites: [] };
-    if (path.includes("/notes?"))
-      return {
-        rows: [
+    if (path.endsWith("/notes/recent"))
+      return malformedNotes ? { rows: [] } : {
+        notes: [
           {
             id: "note-1",
-            outgoing_name: "Prior watcher",
-            filed_at: "2026-12-12T08:00:00Z",
+            authorName: "Prior watcher",
+            createdAt: "2026-12-12T08:00:00Z",
+            text: "Prior watch note",
+            photoPaths: [],
+            watchId: "watch-8",
           },
         ],
       };
@@ -165,4 +168,10 @@ it("does not resend an uncertain assignment when the operation receipt is missin
     request.mock.calls.filter(([path]) => path.endsWith("/watch/admin")),
   ).toHaveLength(1);
   expect(screen.getByRole("button", { name: "Check assignment" })).toBeTruthy();
+});
+it("keeps activity controls mounted when the note response is incomplete", async () => {
+  mountRows(true);
+  fireEvent.click(screen.getByRole("button", {name:"Read shift notes"}));
+  expect(await screen.findByText("Shift notes could not be loaded. Try again.")).toBeTruthy();
+  expect(screen.getByRole("button", {name:"On watch"})).toBeTruthy();
 });

@@ -29,10 +29,11 @@ type AskVGateDraft = {
   address?: string;
 };
 const independent = {kind:'independent' as const,area:'',parentGateId:null,parallelGateId:null};
-export default function GateCreateCard({initialLocation,initialGateId,initialSiteId,onSaved,allowedSiteIds}:{allowedSiteIds?:number[];initialLocation?:{latitude:number;longitude:number};initialGateId?:string;initialSiteId?:number;onSaved?:()=>void}={}) {
+export default function GateCreateCard({initialLocation,initialGateId,initialSiteId,onSaved,allowedSiteIds,onReveal}:{allowedSiteIds?:number[];initialLocation?:{latitude:number;longitude:number};initialGateId?:string;initialSiteId?:number;onSaved?:()=>void;onReveal?:()=>void}={}) {
   const { user } = useAuth(), cache = useQueryClient();
   const { t, i18n } = useTranslation();
   const c = (en: string, es: string) => i18n.language?.startsWith("es") ? es : en;
+  const [startupTicketId,setStartupTicketId]=useState<number|null>(null);
   const [selectedSite, setSelectedSite] = useState(initialSiteId?String(initialSiteId):"");
   const [topology,setTopology]=useState<NonNullable<PhysicalGate['topology']>>(independent);
   const [link, setLink] = useState(emptyGateLink);
@@ -53,7 +54,7 @@ export default function GateCreateCard({initialLocation,initialGateId,initialSit
   const sites = useQuery({
     queryKey: ["gate-station-management-sites", user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId],
     queryFn: () => changeOverRequest<{ sites: LinkSite[] }>("/station-management/sites"),
-    enabled: Boolean(user?.userId), retry: false,
+    enabled: Boolean(user?.userId), retry: false, staleTime: 30000, refetchOnWindowFocus: false,
   });
   const isMidCon = user?.vendorId === 1054;
   const available = (sites.data?.sites ?? []).filter(site => !allowedSiteIds || allowedSiteIds.includes(site.id));
@@ -114,11 +115,12 @@ export default function GateCreateCard({initialLocation,initialGateId,initialSit
         setMethod("address"); setAddress(detail.address); setLatitude(""); setLongitude(""); setResolvedAddress("");
       }
       setError(""); setSaved("");
+      onReveal?.();
       reply(true, undefined, next);
     };
     window.addEventListener("askv:gate-create-draft", receiveDraft);
     return () => window.removeEventListener("askv:gate-create-draft", receiveDraft);
-  }, [address, available, busy, canManage, initialGateId, initialLocation, latitude, locating, locatingDestination, longitude, method, mode, name, siteId]);
+  }, [address, available, busy, canManage, initialGateId, initialLocation, latitude, locating, locatingDestination, longitude, method, mode, name, siteId, onReveal]);
   function clearLocation() {
     requestRevision.current += 1; setLatitude(""); setLongitude(""); setResolvedAddress(""); setLocating(false); setError(""); setSaved("");
   }
@@ -216,7 +218,8 @@ export default function GateCreateCard({initialLocation,initialGateId,initialSit
         const updated = await changeOverRequest<EditableGate>(`/stations/${editingGate.id}/location`, { ...values, expectedVersion: editingGate.version, operationId: editOperation.current.operationId });
         setEditingGate(updated);
       } else {
-        await changeOverRequest("/stations", values);
+        const created=await changeOverRequest<{ticketId?:number}>("/stations", values);
+        if(created.ticketId)setStartupTicketId(created.ticketId);
         setName(""); clearLocation(); setAddress(""); setLink(emptyGateLink);
       }
       await Promise.all(["linked-gates", "gate-station-management-sites", "gate-coverage-map", "change-over-stations", "gate-site-gate-options", "change-over-history-stations", "gate-station-management-gates", "gate-locations"].map(key => cache.invalidateQueries({ queryKey: [key] })));
@@ -286,14 +289,14 @@ export default function GateCreateCard({initialLocation,initialGateId,initialSit
         setMethod("gps");
         clearLocation();
       }} />}>
-    {sites.isError && <p role="alert">{c("Authorized sites could not be loaded. Please try again.", "No se pudieron cargar los sitios autorizados. Vuelve a intentarlo.")}</p>}
+    {sites.isError && <p role="alert">{c("Authorized sites could not be loaded. Please try again.", "No se pudieron cargar los sitios autorizados. Vuelve a intentarlo.")} <button type="button" className="gate-history-filter" onClick={()=>void sites.refetch()}>{c("Retry", "Reintentar")}</button></p>}
     <form data-guidance-scope={guide.scopeId} data-native-mode={mode} data-native-es={i18n.language?.startsWith("es") ? "1" : "0"} data-native-busy={busy ? "1" : "0"} onSubmit={addGate} aria-label={mode === "edit" ? c("Edit a Gate", "Editar un acceso") : t("changeOver.addGate")} className="gate-administration pb-4">
       <section className="gate-panel-disclosure">
         <h3 className="gate-administration-section-title"><ClipboardList aria-hidden="true" /><span>{c("Gate Details", "Detalles del acceso")}</span></h3>
         <div className="grid gap-3 pb-3 sm:grid-cols-2">
-          <label className="grid min-w-0 gap-1 text-sm font-medium">{t("changeOver.site")}<BrandedSelect data-guidance-id="gate-site" value={siteId} disabled={busy} onChange={event => { setRemoveRequested(false); setSelectedSite(event.target.value); setLink(emptyGateLink); setEditingGate(null); if (mode !== "create") setName(""); clearLocation(); setAddress(""); }}>{available.map(site => <option key={site.id} value={site.id}>{siteLabel(site)}</option>)}</BrandedSelect></label>
+          <label className="grid min-w-0 gap-1 text-sm font-medium">{c("Partner Site Locations", "Ubicaciones de sitios del socio")}<BrandedSelect data-guidance-id="gate-site" value={siteId} disabled={busy} onChange={event => { setRemoveRequested(false); setSelectedSite(event.target.value); setLink(emptyGateLink); setEditingGate(null); if (mode !== "create") setName(""); clearLocation(); setAddress(""); }}>{available.map(site => <option key={site.id} value={site.id}>{siteLabel(site)}</option>)}</BrandedSelect></label>
           {mode !== "create" && <label className="grid min-w-0 gap-1 text-sm font-medium">{c("Choose a gate", "Elegir acceso")}<BrandedSelect data-guidance-id="choose-gate" value={editingGate?.id ?? ""} disabled={busy || editableGates.isFetching} onChange={event => loadGate(event.target.value)}><option value="">{c("Choose a gate", "Elegir acceso")}</option>{stations.map(gate => <option key={gate.id} value={gate.id}>{gate.name}</option>)}</BrandedSelect></label>}
-          <label className="grid min-w-0 gap-1 text-sm font-medium">{mode !== "create" ? c("Gate name", "Nombre del acceso") : t("changeOver.newGate")}<BrandedInput data-guidance-id="gate-name" required value={name} maxLength={80} disabled={busy || !editable} onChange={event => { setName(event.target.value); setSaved(""); }} /></label>
+          <label className="grid min-w-0 gap-1 text-sm font-medium">{mode !== "create" ? c("Gate name", "Nombre del acceso") : c("New Gate Location Name", "Nombre de la nueva ubicación de acceso")}<BrandedInput data-guidance-id="gate-name" required value={name} maxLength={80} disabled={busy || !editable} onChange={event => { setName(event.target.value); setSaved(""); }} /></label>
           {mode === "edit" && <button type="button" className="gate-history-filter gate-name-save" disabled={busy || !editingGate || !name.trim() || name.trim() === editingGate.name || !navigator.onLine} onClick={() => void saveGateName()}>{c("Save", "Guardar")}</button>}
           {mode !== "create" && editableGates.isError && <p role="alert">{c("Gates could not be loaded. Please try again.", "No se pudieron cargar los accesos. Vuelve a intentarlo.")}</p>}
         </div>
@@ -378,6 +381,7 @@ export default function GateCreateCard({initialLocation,initialGateId,initialSit
         <TogglePillButton type="button" color="blue" disabled={busy} onClick={() => setRemoveRequested(false)}>{c("Cancel", "Cancelar")}</TogglePillButton>
       </section>}
       {error && <p role="alert">{plainGateError(error, t("changeOver.failed"))}</p>}
+      {startupTicketId && <div className="flex items-center justify-between gap-2"><a className="gate-log-text-link" href={`/tickets/${startupTicketId}`}>{c("Startup ticket", "Ticket de inicio")} #{startupTicketId}</a><a className="gate-history-filter" href="/gate/history/billing">{c("Invoice now / billing", "Facturar ahora / facturación")}</a></div>}
       {saved && <></>}
     </form>
   </WorkspacePanel>;

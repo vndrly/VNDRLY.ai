@@ -1,3 +1,4 @@
+import { openAskVWindow } from "@/components/gate/askv-window";
 import React from "react";
 import { Image, Pressable, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
@@ -12,13 +13,12 @@ export default function AskVPttButton({ logo = false, layout = "adjacent", testI
   const voice = useAskVVoiceSession(), brand = useBrand();
   const disabled = voice.finishingUtterance || voice.state === "connecting" || voice.state === "thinking";
   const label = voice.recording ? "Stop and send to V" : "Tap to speak to V";
-  const press = () => { void voice.toggleRecording(); };
-  const overflow = ((scale - 1) * 48) / 2;
+  const press = () => { openAskVWindow(); void voice.toggleRecording(); };
   const button = <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label}
     accessibilityHint="Tap to start. Tap again to stop and send." accessibilityState={{ selected: voice.recording, disabled }}
-    disabled={disabled} onPress={press} hitSlop={scale === 1 ? undefined : { top: overflow, right: overflow, bottom: overflow, left: overflow }}
-    style={{ width: 48, height: 48, alignItems: "center", justifyContent: "center", transform: scale === 1 ? undefined : [{ scale }] }}>
-    {({ pressed }) => <>
+    disabled={disabled} onPress={press}
+    style={{ width: 48 * scale, height: 48 * scale, alignItems: "center", justifyContent: "center" }}>
+    {({ pressed }) => <View style={{ width: 48, height: 48, alignItems: "center", justifyContent: "center", transform: scale === 1 ? undefined : [{ scale }] }}>
       <View testID="askv-voice-sphere" pointerEvents="none" style={{ position: "absolute", top: 4, left: 4, width: 40, height: 40, opacity: disabled ? 0.5 : pressed ? 0.75 : 1 }}>
         <Image source={sphereMask} resizeMode="contain" style={{ width: 40, height: 40, tintColor: brand.primary }} />
         <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, width: 40, height: 40, borderRadius: 20, overflow: "hidden" }}>
@@ -27,7 +27,7 @@ export default function AskVPttButton({ logo = false, layout = "adjacent", testI
       </View>
       {voice.recording && <Svg testID="askv-voice-ring" pointerEvents="none" width={48} height={48} viewBox="0 0 48 48" style={{ position: "absolute", top: 0, left: 0 }}><Circle cx={24} cy={24} r={23} fill="none" stroke={brand.primary} strokeWidth={1} /></Svg>}
       <Svg testID="askv-voice-waveform" pointerEvents="none" width={22} height={18} viewBox="0 0 22 18" style={{ position: "absolute", left: 13, top: 15, zIndex: 1 }}><Path d={waveform} stroke="white" fill="none" strokeWidth={1.8} strokeLinecap="round" /></Svg>
-    </>}
+    </View>}
   </Pressable>;
   return logo ? <View testID="askv-ptt-row" style={{ flexDirection: "row", alignItems: "center", ...(layout === "spread" ? { justifyContent: "space-between", alignSelf: "stretch" as const, width: "100%" as const } : {}) }}><Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={press} style={{ minWidth: 44, minHeight: 44, justifyContent: "center", alignItems: "center" }}><AskVNavLogo active={voice.recording} size={40} /></Pressable>{button}</View> : button;
 }

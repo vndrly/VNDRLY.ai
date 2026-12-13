@@ -11,7 +11,7 @@ export const catalogImportInput = z.object({
 export type CatalogSourceRow = { row: number; code: string; name: string; category: string; description: string; unit: string; original: Record<string, string> };
 export type CatalogImportRow = CatalogSourceRow & { outcome: "new" | "duplicate" | "conflict" | "created"; workTypeId?: number; reason?: string };
 export type CatalogImportReport = { sourceHash: string; fileName: string; rows: CatalogImportRow[]; created: number; duplicates: number; conflicts: number; replayed?: boolean; importId?: number };
-type Existing = { id: number; name: string; category: string; description: string | null };
+type Existing = { id: number; name: string; category: string; description: string | null; code?: string | null; unit?: string | null };
 const normalized = (value: string) => value.trim().toLowerCase();
 
 /** RFC-style CSV reader: preserves quoted commas, escaped quotes and multiline source cells. */
@@ -65,7 +65,7 @@ export function parsePartnerCatalog(sourceBase64: string): { hash: string; rows:
 
 /** Same name is not enough to merge different service scope. Existing records are never overwritten. */
 export function planPartnerCatalog(rows: CatalogSourceRow[], existing: Existing[]): CatalogImportRow[] {
-  const names = new Map(existing.map(row => [normalized(row.name), { ...row, unit: null as string | null, code: null as string | null }]));
+  const names = new Map(existing.map(row => [normalized(row.name), { ...row, unit: row.unit ?? null, code: row.code ?? null }]));
   return rows.map(row => {
     const prior = names.get(normalized(row.name));
     if (prior) {
@@ -88,11 +88,11 @@ export async function importPartnerCatalog(partnerId: number, actorId: number, a
     const [previous] = await tx.select({ id: audit.id, output: audit.toolOutput }).from(audit).where(and(
       eq(audit.partnerId, partnerId), eq(audit.targetType, "partner-catalog-import"), eq(audit.targetId, parsed.hash), eq(audit.resultStatus, "completed"))).limit(1);
     if (previous) return { ...(previous.output as CatalogImportReport), importId: previous.id, replayed: true };
-    const existing = await tx.select({ id: workTypes.id, name: workTypes.name, category: workTypes.category, description: workTypes.description }).from(workTypes).where(eq(workTypes.partnerId, partnerId));
+    const existing = await tx.select({ id: workTypes.id, name: workTypes.name, category: workTypes.category, description: workTypes.description, code: workTypes.partnerCatalogCode }).from(workTypes).where(eq(workTypes.partnerId, partnerId));
     const rows = planPartnerCatalog(parsed.rows, existing);
     if (input.mode === "import") {
       for (const row of rows.filter(row => row.outcome === "new")) {
-        const [created] = await tx.insert(workTypes).values({ partnerId, name: row.name, category: row.category, description: row.description || null }).onConflictDoNothing().returning({ id: workTypes.id });
+        const [created] = await tx.insert(workTypes).values({ partnerId, name: row.name, category: row.category, description: row.description || null, partnerCatalogCode:row.code||null }).onConflictDoNothing().returning({ id: workTypes.id });
         if (created) { row.outcome = "created"; row.workTypeId = created.id; }
         else { row.outcome = "conflict"; row.reason = "Catalog changed after preview; existing record preserved"; }
       }

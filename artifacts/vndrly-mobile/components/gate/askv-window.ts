@@ -1,4 +1,4 @@
-let closed = false;
+let closed = true;
 const listeners = new Set<() => void>();
 
 function emit() {
@@ -23,6 +23,6 @@ export function subscribeAskVWindow(listener: () => void) {
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
-    if (listeners.size === 0) closed = false;
+    if (listeners.size === 0) closed = true;
   };
 }
