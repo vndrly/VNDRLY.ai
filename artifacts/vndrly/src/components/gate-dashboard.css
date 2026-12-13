@@ -852,3 +852,5 @@ body:has(.gate-map-fullscreen) .portal-mobile-footer { display:none!important; }
 .gate-map-askv-content { padding:8px; }
 .gate-map-askv-composer input { height:36px;min-height:36px;border:2px solid var(--brand-primary);border-radius:999px;padding:0 12px;background:#303236;font:400 14px Inter,sans-serif; }
 .gate-map-askv-composer button[type=submit] { height:32px;min-height:32px;font:400 12px Inter,sans-serif; }
+
+[data-native-gate-incident] [data-slot="card-title"] { font:700 17px/22px Inter,sans-serif; }
