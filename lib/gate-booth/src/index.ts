@@ -231,3 +231,9 @@ export { expandDeviceStaff, deviceStaffPointId, type StaffDeviceLocation } from 
 export { checkInNotes } from "./check-in-notes";
 
 export { createConfirmationCapture, CONFIRMATION_TURN_DETECTION } from "./confirmation-capture";
+
+export { selectMapStaffTarget, mapControlOption, mapCameraAt } from "./map-staff-target";
+
+export { isSiteComWorkflowCommand } from "./sitecom-voice-command";
+
+export { SITE_COM_WORKFLOWS, siteComWorkflows } from "./sitecom-workflows";

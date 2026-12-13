@@ -1,3 +1,4 @@
+import { isSiteComWorkflowCommand } from "@workspace/gate-booth";
 import { createConfirmationCapture, CONFIRMATION_TURN_DETECTION } from "@/lib/askv-confirmation-capture";
 import { createMicrophoneHealthCheck } from "@/lib/askv-microphone-health";
 import { gateVoiceNavigation, waitForGateCapture } from "@workspace/gate-booth";
@@ -710,6 +711,7 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
   const collectCheckIn = (live: Live, text: string, interrupted = false, eventId?: string, watchRead = false): boolean => {
+    if (isSiteComWorkflowCommand(text)) { live.checkIn.suspend(); live.prompts.hush(); live.confirmation?.stop(); live.promptedKey = undefined; return false; }
     const current = applicationContext();
     const spoken = gateVoiceTrigger(text);
     armIdle(live);

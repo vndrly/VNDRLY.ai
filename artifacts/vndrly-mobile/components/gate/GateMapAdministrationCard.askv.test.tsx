@@ -8,7 +8,7 @@ const state = vi.hoisted(() => ({ resolve: null as any, api: vi.fn(), gps: vi.fn
 vi.mock("@/lib/askv-client-tools", async importOriginal => { const actual = await importOriginal<any>(); return { ...actual, registerAskVControlResolver: (paths: any, fn: any) => { state.resolve = fn; return actual.registerAskVControlResolver(paths, fn); } }; });
 vi.mock("expo-router", () => ({ router: { push: vi.fn() } }));
 vi.mock("@/lib/api", () => ({ getApiBase: () => "https://synthetic.example.test", apiFetch: vi.fn() }));
-vi.mock("@workspace/gate-booth", () => ({ registerVoicePageContext: () => () => {}, notifyVoicePageContextChanged: () => {} }));
+vi.mock("@workspace/gate-booth", async () => ({ ...await vi.importActual("@workspace/gate-booth"), registerVoicePageContext: () => () => {}, notifyVoicePageContextChanged: () => {} }));
 vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ user: { id: 7, vendorId: state.company }, activeMembershipId: 1 }) }));
 vi.mock("@/hooks/useColors", () => ({ useColors: () => ({ primary: "blue" }) }));
 vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({ invalidateQueries: async () => {} }), useQuery: ({queryKey}: any) => ({ data: queryKey[0].endsWith("sites") ? { sites: [{ id: 42, name: "Synthetic Site" }] } : { stations: [] } }) }));

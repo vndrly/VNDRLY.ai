@@ -3,8 +3,8 @@ import { useEffect, useRef } from "react";
 import { Crosshair, Users, X } from "lucide-react";
 import { CardHeading } from "./ui/card-heading";
 
-export type RevealStaffPerson={deviceId?:string;compliance?:{color:"red"|"amber"|"green";reasons:string[]};userId:number;name:string;role?:string;roles?:string[];membershipRole?:string|null;vendorManaged?:boolean;groups?:{id:string;name:string}[];fresh:boolean;demonstration?:boolean;lastKnown?:boolean;location:{latitude:number;longitude:number;capturedAt:string}|null};
-export const hasMapLocation=(person:Pick<RevealStaffPerson,"fresh"|"location"|"demonstration"|"lastKnown">)=>Boolean((person.fresh||person.demonstration||person.lastKnown)&&person.location);
+export type RevealStaffPerson={locationReason?:string;deviceId?:string;compliance?:{color:"red"|"amber"|"green";reasons:string[]};userId:number;name:string;role?:string;roles?:string[];membershipRole?:string|null;vendorManaged?:boolean;groups?:{id:string;name:string}[];fresh:boolean;demonstration?:boolean;lastKnown?:boolean;location:{latitude:number;longitude:number;capturedAt:string}|null};
+export const hasMapLocation=(person:Pick<RevealStaffPerson,"fresh"|"location"|"demonstration"|"lastKnown"|"locationReason">)=>Boolean(!["sharing_off","off_duty","work_device_not_authorized"].includes(person.locationReason??"")&&(person.fresh||person.demonstration||person.lastKnown)&&person.location);
 export function GateMapRevealStaff({people,es,staffVisible,onToggleVisibility,onReveal,onClose}:{people:RevealStaffPerson[];es:boolean;staffVisible:boolean;onToggleVisibility:()=>void;onReveal:(people:RevealStaffPerson[])=>void;onClose:()=>void}) {
   const ref=useRef<HTMLElement>(null),c=(en:string,spanish:string)=>es?spanish:en;
   useEffect(()=>{

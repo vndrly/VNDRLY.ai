@@ -64,9 +64,9 @@ describe("native Gate Map rules", () => {
   it("reports an AskV map request truthfully", () => {
     expect(askVMapView({}, coverage, false)).toBeUndefined();
     expect(askVMapView({ staffUserId: "2" }, undefined, false)).toEqual({ target: "staff:2", state: "loading" });
-    expect(askVMapView({ staffUserId: "2" }, coverage, false)).toEqual({ target: "staff:2", state: "displayed" });
+    expect(askVMapView({ staffUserId: "2" }, coverage, false, person => person.userId === 2)).toEqual({ target: "staff:2", state: "displayed" });
     expect(askVMapView({ staffUserId: "3" }, coverage, false)).toEqual({ target: "staff:3", state: "unavailable" });
-    expect(askVMapView({ reveal: "staff" }, coverage, false)).toEqual({ target: "staff", state: "displayed" });
+    expect(askVMapView({ reveal: "staff" }, coverage, false, () => true)).toEqual({ target: "staff", state: "displayed" });
     expect(askVMapView({ staffUserId: "2" }, undefined, true)).toEqual({ target: "staff:2", state: "error" });
   });
 });
@@ -111,3 +111,5 @@ it("omits motion and duration claims for device reports without motion metadata"
  expect(stopped).toContain("Stationary");
  expect(stopped).toContain("Time on location: 3 min");
 });
+
+it("does not claim a target is displayed from data alone while markers are hidden",()=>{for(let n=0;n<10;n++)expect(askVMapView({staffUserId:"1"},coverage,false)).toEqual({target:"staff:1",state:"loading"});});

@@ -6,7 +6,7 @@ import { AskVSurfaceProvider } from "@/lib/askv-page-surface";
 import GateEmployeeEditor from "./GateEmployeeEditor";
 const state = vi.hoisted(() => ({ resolve: null as any, api: vi.fn(), allowed: true, company: 5, auth: true, existing: null as any }));
 vi.mock("@/lib/askv-client-tools", () => ({ registerAskVControlResolver: (_: any, resolve: any) => { state.resolve = resolve; return () => { state.resolve = null; }; } }));
-vi.mock("@workspace/gate-booth", () => ({ registerVoicePageContext: () => () => {}, notifyVoicePageContextChanged: () => {} }));
+vi.mock("@workspace/gate-booth", async () => ({ ...await vi.importActual("@workspace/gate-booth"), registerVoicePageContext: () => () => {}, notifyVoicePageContextChanged: () => {} }));
 vi.mock("expo-router", () => ({ router: { push: vi.fn(), replace: vi.fn() } }));
 vi.mock("@/hooks/useColors", () => ({ useColors: () => ({ primary: "blue" }) }));
 vi.mock("@/hooks/use-gate-company", () => ({ useGateCompany: () => state.company }));

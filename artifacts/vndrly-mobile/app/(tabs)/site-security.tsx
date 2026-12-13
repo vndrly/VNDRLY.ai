@@ -1,3 +1,5 @@
+import { siteComWorkflows } from "@workspace/gate-booth";
+import { AskVSection, AskVSurfaceProvider } from "@/lib/askv-page-surface";
 import { useGateCachedRead } from "@/hooks/use-gate-cached-read";
 import { checkInNotes } from "@workspace/gate-booth";
 import { siteSecurityCardHeader } from "@/components/gate/gate-dashboard-density";
@@ -276,6 +278,7 @@ function GatekeeperWorkspace() {
   const [panelFullscreen, setPanelFullscreen] = useState(false);
   const [panelHeight, setPanelHeight] = useState(0);
   const shellHeader = useGateHeaderActions();
+  const [stepsOpen, setStepsOpen] = useState(false);
   const setShellFullscreen = shellHeader?.setMapFullscreen;
   const [embeddedMapFullscreen, setEmbeddedMapFullscreen] = useState(false);
   const mapFullscreen = embeddedMapFullscreen || shellHeader?.mapFullscreen === true;
@@ -471,6 +474,7 @@ function GatekeeperWorkspace() {
   applyPrefillRef.current = applyPrefill;
   useEffect(() => subscribeAskVGatePrefill((prefill) => applyPrefillRef.current(prefill)), []);
   const assigned = useQuery({
+    staleTime: 30_000,
     queryKey: ["gatekeeper-assigned-sites", user?.id, activeMembershipId, user?.vendorId],
     queryFn: () => {
       const fetcher = () =>
@@ -543,6 +547,7 @@ function GatekeeperWorkspace() {
     setSelectedPartnerId(selectedAssignedSite.partnerId);
   }, [selectedAssignedSite, selectedPartnerId]);
   const ctxQuery = useQuery<SiteContext>({
+    staleTime: 30_000,
     queryKey: ["gatekeeper-site-context", user?.id, activeMembershipId, confirmedCode],
     queryFn: () =>
       user
@@ -556,7 +561,7 @@ function GatekeeperWorkspace() {
     enabled: !!confirmedCode,
     retry: false,
   });
-  const selectedSiteId = ctxQuery.data?.site.id ?? null;
+  const selectedSiteId = ctxQuery.data?.site.id ?? assignedSites.find(site => site.siteCode === confirmedCode)?.id ?? null;
   const areaTraffic = useQuery({
     queryKey: [
       "gate-area-traffic",
@@ -566,10 +571,12 @@ function GatekeeperWorkspace() {
     ],
     queryFn: () => readGateAreaTraffic(selectedSiteId!),
     enabled: !!selectedSiteId,
+    staleTime: 10_000,
     retry: false,
     refetchInterval: 15000,
   });
   const gateLocations = useQuery({
+    staleTime: 30_000,
     queryKey: [
       "gate-visit-locations",
       user?.id,
@@ -1665,6 +1672,7 @@ function GatekeeperWorkspace() {
   checkoutVoiceRef.current = onCheckOut;
   const canRecordMovements = Boolean(gateLocationId && areaTraffic.data?.movementGateIds?.includes(gateLocationId));
   const pageWorkflows: GatePageWorkflow[] = !user?.vendorId ? [] : [
+    ...siteComWorkflows(gateAdmin, (i18n.language ?? "en").startsWith("es")),
     ...(!isInnerGate ? [{ id: "gate-vehicle-check-in", start:()=>{setVisibleCard("entry");setHandoffOpen(false);setSiteLogOpen(false);}, title: c("Check in a vehicle", "Registrar entrada de un vehículo"), prompt: c("Check in a vehicle", "Registrar entrada de un vehículo") }] : []),
     { id: "gate-vehicle-check-out", start:()=>{setVisibleCard("log");setHandoffOpen(false);setSiteLogOpen(false);}, title: c("Check out a vehicle", "Registrar salida de un vehículo"), prompt: c("Check out a vehicle", "Registrar salida de un vehículo") },
     ...(hasSecureAreas && canRecordMovements ? isInnerGate ? [
@@ -1693,7 +1701,7 @@ function GatekeeperWorkspace() {
   };
   const page = (
     <ScreenSafeArea edges={panelFullscreen || mapFullscreen ? [] : undefined} includeTopGap={!iosPageLayout && !panelFullscreen && !mapFullscreen} style={[styles.flex, (panelFullscreen || mapFullscreen) && styles.fullscreenSurface]}>
-      <GatePageNextSteps workflows={pageWorkflows} />
+      <GatePageNextSteps workflows={pageWorkflows} open={stepsOpen} onOpenChange={setStepsOpen} />
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -1749,6 +1757,7 @@ function GatekeeperWorkspace() {
             </View>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 0 }}>
 
+              {pageWorkflows.length > 0 && <WorkHubMiniCardButton accessibilityLabel={c("Next Steps", "Próximos pasos")} testID="sitecom-next-steps" onPress={()=>setStepsOpen(value=>!value)} style={{width:32,minWidth:32,paddingHorizontal:0}}><Feather name="list" size={16} color={colors.primary}/></WorkHubMiniCardButton>}
               <GateReportIncidentButton onPress={openIncident} />
             </View>
           </View>
@@ -2393,7 +2402,12 @@ function GatekeeperWorkspace() {
       />}
     </ScreenSafeArea>
   );
-  return <GateSurfaceNotices.Provider value={false}><CompactSurfaceButtons.Provider value={true}>{page}</CompactSurfaceButtons.Provider></GateSurfaceNotices.Provider>;
+  return <AskVSurfaceProvider path="/gate" title="SiteCom" scroll={gateScrollRef} controlPaths={["/gate", "/site-security", "/work-hub/site-security"]}><AskVSection read={() => ({id:"sitecom-page",title:"SiteCom",lines:["Check-in, map, activity, watch, handoff and incident workflows"],controls:[
+      {id:"show-check-in",label:"Show check-in",kind:"button",run:()=>{setVisibleCard("entry");setHandoffOpen(false);setSiteLogOpen(false);return true;}},
+      {id:"show-log",label:"Show check-out and Gate Log",kind:"button",run:()=>{setSiteLogOpen(true);setHandoffOpen(false);return true;}},
+      {id:"show-handoff",label:"Open watch and handoff",kind:"button",run:()=>{setHandoffOpen(true);setSiteLogOpen(false);return true;}},
+      {id:"report-incident",label:"Open incident report",kind:"button",run:()=>{openIncident();return true;}},
+    ]})} /><GateSurfaceNotices.Provider value={false}><CompactSurfaceButtons.Provider value={true}>{page}</CompactSurfaceButtons.Provider></GateSurfaceNotices.Provider></AskVSurfaceProvider>;
 }
 
 const styles = StyleSheet.create({

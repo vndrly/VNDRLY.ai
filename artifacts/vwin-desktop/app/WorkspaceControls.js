@@ -16,7 +16,7 @@
       el.matches('a') ? 'link' : el.matches('summary') ? 'disclosure' : el.matches('[role=tab]') ? 'tab' : 'button';
   };
   const items = Array.from(document.querySelectorAll(selectors)).filter(el => visible(el) && name(el));
-  if (args.action === 'inspect') return { ok: true, controls: items.slice(0, 160).map(el => ({
+  if (args.action === 'inspect') return { ok: true, page: typeof window.__vndrlyAskVPageContext === 'function' ? window.__vndrlyAskVPageContext() : undefined, controls: items.slice(0, 160).map(el => ({
     label: name(el), kind: kind(el), scope: name(el.closest('[role=dialog],form,section') || document.body).slice(0,100),
     options: el instanceof HTMLSelectElement ? Array.from(el.options).filter(option => !option.disabled).map(option => clean(option.text)).slice(0,50) : undefined
   })) };

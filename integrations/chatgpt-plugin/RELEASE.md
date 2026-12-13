@@ -133,3 +133,7 @@ Site Security parity: the former Gate product is consolidated into the iOS-style
 ## 1.23.12 — SiteCom
 
 SiteCom product branding and consolidated web/iOS/VWin workflows. Five-detail check-in guidance, searchable detail notes, shift-note handoff preparation, and startup-ticket continuity. Existing tools, app identity, grants and physical gate terminology are preserved. Ticket routing uses partner catalog bindings and recorded external receipts; provider acceptance is not delivery.
+
+## 1.23.13 — SiteCom map and workflow parity
+
+Permissioned staff/equipment lookup guidance, recorded location freshness, exact connected-client map receipts, shared page help and draft-preserving command routing. VNDRLY platform identity, existing MCP endpoint and grants remain unchanged.

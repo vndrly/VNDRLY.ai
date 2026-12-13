@@ -1159,7 +1159,7 @@ internal sealed partial class WorkHubDesk
         var name = WorkHubApi.Text(intent, "name");
         var screen = WorkHubApi.Text(arguments, "screen");
         if (GateIntentRouting.UsesWeb(name, WorkHubApi.Text(arguments, "form"), screen,
-            WorkHubApi.Text(arguments, "controlId"), WebWorkspacePath == "/gate/map" || WebWorkspacePath == "/gate"))
+            WorkHubApi.Text(arguments, "controlId"), GateIntentRouting.IsGateWorkspacePath(WebWorkspacePath)))
             return await ApplyWebGateIntent(intent);
         if (name == "check_vndrly_paid_hours") return await CheckPaidHoursAvailability();
         if (name == "read_vndrly_worked_hours") return await ReadCompanyWorkedHours(arguments);

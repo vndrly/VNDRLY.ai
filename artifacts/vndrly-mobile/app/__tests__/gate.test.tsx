@@ -102,6 +102,7 @@ vi.mock("@/components/WorkdayControls", () => ({ default: ({ watchControl }: { w
 
 const askVControls = vi.hoisted(() => new Map<string, () => boolean>());
 vi.mock("@/lib/askv-client-tools", () => ({
+  registerAskVControlResolver: () => () => undefined,
   subscribeAskVGatePrefill: () => () => undefined,
   subscribeAskVDataChanged: () => () => undefined,
   registerAskVControlAliases: (_paths: string[], id: string, focus: () => boolean) => {
@@ -742,7 +743,7 @@ describe("GatekeeperScreen", () => {
     const shown = (id: string) => getComputedStyle(firstByTestId(id)).display !== "none";
     act(() => { askVControls.get("gateLogCheckedOut")?.(); });
     expect(shown("gate-log-card")).toBe(true);
-    expect(screen.queryAllByTestId("gate-recent-departure").length > 0 || !!screen.queryByText("No completed checkouts yet.")).toBe(true);
+    await waitFor(() => expect(screen.queryAllByTestId("gate-recent-departure").length > 0 || !!screen.queryByText("No completed checkouts yet.")).toBe(true));
     act(() => { askVControls.get("gateEntry")?.(); });
     expect(shown("gate-entry-card")).toBe(true);
     act(() => { askVControls.get("gateLog")?.(); });
@@ -1220,6 +1221,8 @@ describe("GatekeeperScreen", () => {
   });
 
   it("sends captured tag and vehicle photos with check-in and omits phone/email", async () => {
+    const assigned = {...FLYWHEEL_SITE, id:SITE_CTX.site.id, siteCode:SITE_CTX.site.siteCode};
+    fetchAssignedGateSitesMock.mockResolvedValue({sites:[assigned],defaultSite:assigned});
     fetchSiteContextMock.mockResolvedValue(SITE_CTX);
     captureAndUploadImageMock
       .mockResolvedValueOnce({ objectPath: "/uploads/tag.jpg" })

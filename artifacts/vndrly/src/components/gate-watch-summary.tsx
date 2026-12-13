@@ -24,7 +24,7 @@ export default function GateWatchSummary({ stationId, current, onAssume, onHando
   const [assignWatchId,setAssignWatchId]=useState<string|null>(null);
   const [assumeTarget,setAssumeTarget]=useState<Watch|null>(null),[assumeOpen,setAssumeOpen]=useState(false),[assumePending,setAssumePending]=useState(false);
   useEffect(()=>{setAssignGate(null);setPendingAdmin(null);setAdminMessage("");setAssumeTarget(null);setAssumeOpen(false);setAssumePending(false);},[user?.userId,user?.activeMembershipId,user?.vendorId,user?.partnerId]);
-  const watches=useQuery({queryKey:["gate-active-watches",user?.userId,user?.activeMembershipId,user?.vendorId,user?.partnerId],queryFn:()=>changeOverRequest<{watches:Watch[]}>("/watches"),retry:false,refetchInterval:liveScope ? 5000 : 15000});
+  const watches=useQuery({queryKey:["gate-active-watches",user?.userId,user?.activeMembershipId,user?.vendorId,user?.partnerId],queryFn:()=>changeOverRequest<{watches:Watch[]}>("/watches"),retry:false,staleTime:4000,refetchInterval:liveScope ? 5000 : 15000});
   const scopedWatches=(watches.data?.watches??[]).filter(watch=>!activityRows||!stationId||watch.stationId===stationId);
   const watchRevision = Array.isArray(watches.data?.watches)
     ? JSON.stringify(watches.data.watches.map(watch => `${watch.stationId}:${watch.userId}:${watch.startedAt}`).sort())

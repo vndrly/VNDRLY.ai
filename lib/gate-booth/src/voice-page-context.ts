@@ -25,11 +25,11 @@ export function parseVoicePageContext(raw: unknown): VoicePageContext | undefine
   if (!path.startsWith("/") || path.includes("\n")) return undefined;
   const activity = record(source.activity), shown = record(source.activityView);
   const count = (value: unknown) => Math.max(0, Math.min(25000, Math.trunc(Number(value)) || 0));
-  const allowed = ["siteId", "siteLocationId", "stationId", "range", "recordType", "from", "to", "search", "page", "recordId", "view", "section", "staffUserId", "equipmentId", "reveal"];
+  const allowed = ["siteId", "siteLocationId", "stationId", "range", "recordType", "from", "to", "search", "page", "recordId", "view", "section", "staffUserId", "staffDeviceId", "equipmentId", "reveal"];
   const parameters = Object.fromEntries(Object.entries(record(source.parameters)).filter(([key, value]) => allowed.includes(key) && typeof value === "string").map(([key, value]) => [key, text(value, 512)]));
   return { path, ...(text(source.title, 160) ? { title: text(source.title, 160) } : {}),
     ...(Object.keys(parameters).length ? { parameters } : {}),
-    ...(source.mapView && ["loading", "displayed", "unavailable", "error", "none"].includes(source.mapView.state) ? { mapView: { target: text(source.mapView.target, 80), state: source.mapView.state } } : {}),
+    ...(source.mapView && ["loading", "displayed", "unavailable", "error", "none"].includes(source.mapView.state) ? { mapView: { target: text(source.mapView.target, 400), state: source.mapView.state } } : {}),
     ...(["current_watch", "24h"].includes(shown.window) && typeof shown.checkIns === "number" ? { activityView: {
       ...(text(shown.scope, 100) ? { scope: text(shown.scope, 100) } : {}), window: shown.window,
       ...(Number.isFinite(Date.parse(text(shown.since, 40))) ? { since: text(shown.since, 40) } : {}),
@@ -65,6 +65,26 @@ export function registerVoicePageContext(read: () => VoicePageContext | undefine
 }
 export function readVoicePageContext(path: string) {
   const normalize = (value: string) => value.replace(/^\/mobile(?=\/|$)/, "").replace(/\/\([^/]+\)/g, "").split(/[?#]/)[0].replace(/\/$/, "").replace(/^\/gate-history$/, "/gate/history").replace(/^\/gate-map$/, "/gate/map").replace(/^\/shift-notes$/, "/gate/shift-notes").replace(/^\/change-over$/, "/gate/change-over");
-  return [...pages.values()].reverse().map(read => read()).find(page => page && normalize(page.path) === normalize(path));
+  const current = [...pages.values()].map(read => read()).filter((page): page is VoicePageContext => Boolean(page && normalize(page.path) === normalize(path)));
+  if (!current.length) return undefined;
+  const merged = Object.assign({}, ...current) as VoicePageContext;
+  const sections = new Map(current.flatMap(page => page.sections ?? []).map(section => [section.id, section]));
+  const dialogPage = current.filter(page => page.activity?.kind === "dialog").at(-1);
+  const controls = (dialogPage ? [dialogPage] : current).flatMap(page => page.pageControls ?? []);
+  const counts = new Map<string, number>();
+  for (const control of controls) counts.set(control.id, (counts.get(control.id) ?? 0) + 1);
+  if (sections.size) merged.sections = [...sections.values()];
+  if (controls.length) {
+    const offered = new Map<string, VoicePageControl>();
+    for (const control of controls) {
+      const id = (counts.get(control.id) ?? 0) > 1 && control.section ? `${control.section}:${control.id}` : control.id;
+      const prior = offered.get(id);
+      offered.set(id, { ...control, id, ...(prior?.options || control.options ? { options: [...new Set([...(prior?.options ?? []), ...(control.options ?? [])])] } : {}) });
+    }
+    merged.pageControls = [...offered.values()];
+  }
+  const dialog = current.map(page => page.activity).filter(activity => activity?.kind === "dialog").at(-1);
+  if (dialog) merged.activity = dialog;
+  return merged;
 }
 export function subscribeVoicePageContext(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; }

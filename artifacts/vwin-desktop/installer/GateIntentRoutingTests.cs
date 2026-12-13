@@ -14,6 +14,10 @@ internal static class GateIntentRoutingTests {
  Check(Routes("prefill_gate_visit","","","",false),"Visitor check-in opens the canonical Gate entry form");
  Check(!Routes("focus_control","","","staff-profile-save",false),"Unrelated native controls retain their handler");
  Check(!Routes("prefill_draft","safety-report","","",false),"Gate repair does not capture unrelated drafts");
+ var pathMethod=rules.GetMethod("IsGateWorkspacePath",BindingFlags.Static|BindingFlags.NonPublic);
+ foreach(var path in new[]{"/gate","/gate/map","/site-security","/work-hub/site-security","/site-security?handoff=1"})
+   Check((bool)pathMethod.Invoke(null,new object[]{path}),"SiteCom aliases use the registered web bridge: "+path);
+ Check(!(bool)pathMethod.Invoke(null,new object[]{"/tickets"}),"Other VNDRLY products retain their own handler");
  var outcome=rules.GetMethod("Outcome",BindingFlags.Static|BindingFlags.NonPublic); Check(outcome!=null,"Verified Gate results must survive the realtime deadline without another model round");
  Check((string)outcome.Invoke(null,new object[]{"prefill_gate_visit","","","Review Synthetic Visitor. Nothing saved."})=="Review Synthetic Visitor. Nothing saved.","Canonical review returned unchanged");
  Check(outcome.Invoke(null,new object[]{"focus_control","","staff-profile-save","Saved"})==null,"Unrelated workflow still completes its existing model round");

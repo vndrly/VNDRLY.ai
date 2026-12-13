@@ -1,3 +1,4 @@
+import { siteComWorkflows } from "@workspace/gate-booth";
 import GateConnectionIndicator from "@/components/gate-connection-indicator";
 import { useGateCachedRead } from "@/hooks/use-gate-cached-read";
 import { checkInNotes } from "@workspace/gate-booth";
@@ -420,6 +421,7 @@ function GatekeeperWorkspace() {
   // No connection: these answer with what this computer last read, so the Gate opens and keeps recording.
   const offlineRead = <T,>(subject: string, read: () => Promise<T>) => user ? gateReadWithOfflineFallback(user, subject, read) : read();
   const assigned = useQuery({
+    staleTime: 30_000,
     queryKey: ["gatekeeper-assigned-sites", user?.userId, user?.activeMembershipId, user?.vendorId],
     queryFn: () =>
       resolveAssignedGateSites({
@@ -432,6 +434,7 @@ function GatekeeperWorkspace() {
     retry: false,
   });
   const site = useQuery<SiteContext>({
+    staleTime: 30_000,
     queryKey: ["gatekeeper-site-context", user?.userId, user?.activeMembershipId, confirmedCode],
     queryFn: () => offlineRead(`gate.site:${confirmedCode!}`, () => visitsApi.getSiteContext(confirmedCode!)),
     networkMode: "always",
@@ -443,6 +446,7 @@ function GatekeeperWorkspace() {
     : Number(rememberedGate?.siteId) || undefined;
   const trafficSiteId = site.data?.site.id ?? (!iosGate && !site.isError ? resolvedPrefillSiteId ?? assignedTrafficSiteId : undefined);
   const gateLocations = useQuery({
+    staleTime: 30_000,
     queryKey: ["gate-visit-locations", user?.userId, user?.activeMembershipId, user?.vendorId, trafficSiteId],
     queryFn: () => offlineRead(`gate.stations:${trafficSiteId}`, () => changeOverRequest<{ stations: { id: string; name: string; latitude?: number | null; longitude?: number | null; geofenceRadiusM?: number }[] }>(`/stations?siteId=${trafficSiteId}`)),
     networkMode: "always",
@@ -574,6 +578,17 @@ function GatekeeperWorkspace() {
       ? innerGate ? ["gate-inner-arrival", "gate-return-to-inner"] as const : ["gate-early-turnaround"] as const
       : []),
   ], guideContext, Boolean(user?.vendorId));
+  const siteComVoiceRef = useRef(sharedVoice.assistant);
+  siteComVoiceRef.current = sharedVoice.assistant;
+  const registerSiteComHelp = helper?.registerPageHelp;
+  useEffect(() => {
+    if (!registerSiteComHelp || !user?.vendorId) return;
+    const admin = user.role === "admin" || Boolean(user.availableMemberships?.some(m => m.id === user.activeMembershipId && m.role === "admin"));
+    return registerSiteComHelp("sitecom-tools", siteComWorkflows(admin, false).map(workflow => ({...workflow, start: () => {
+      window.dispatchEvent(new CustomEvent("askv:open-panel"));
+      void siteComVoiceRef.current?.send(workflow.prompt);
+    }})));
+  }, [registerSiteComHelp, user?.userId, user?.activeMembershipId, user?.vendorId, user?.vendorRole, user?.role]);
   const entryScope = gateGuideScope("entry", guideContext);
   const entryTarget = gateCheckInTarget({ firstName, lastName, company, plateState, plate: vehiclePlate, gateReady: Boolean(site.data && selectedGateLocation), online: navigator.onLine, busy });
   const entryGuide = gateGuideMatches(helper?.selected, "gate-vehicle-check-in", guideContext);

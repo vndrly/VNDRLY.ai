@@ -81,6 +81,7 @@ export function FieldOpsPortalShell({
     query: {
       enabled: !!vendorId,
       queryKey: getGetVendorQueryKey(vendorId ?? 0),
+      staleTime: 300_000,
     },
   });
   const { data: vendorRatings } = useGetVendorRatings(vendorId ?? 0, {

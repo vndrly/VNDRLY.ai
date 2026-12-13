@@ -1,3 +1,4 @@
+import {executeAskVSurfaceControl} from "./askv-surface-controls";
 export type AskVClientIntent = {
   name: string;
   arguments?: Record<string, unknown>;
@@ -40,6 +41,10 @@ export function clearAskVClientDrafts() { safetyDraft = null; }
 
 /** Gate Map acknowledgement requires its rendered page, not just pushState. */
 export async function applyAskVClientIntentVerified(intent: AskVClientIntent): Promise<{ok:boolean;message:string;verified?:boolean;completedAction?:"visitor_checked_in";verification?:"canonical_readback"}> {
+  if (intent.name === "focus_control") {
+    const result=await executeAskVSurfaceControl(intent.arguments?.controlId,intent.arguments?.value);
+    if(result)return result;
+  }
   if (intent.name === "focus_control" && intent.arguments?.controlId === "save-check-in" && ["/gate","/site-security"].includes(window.location.pathname)) {
     const value=intent.arguments.value;
     const review=gateCheckInReview(readGateVoiceDraft());

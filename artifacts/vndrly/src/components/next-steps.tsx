@@ -362,6 +362,8 @@ function PartnerOrderSettings({ settings, onSaved }: { settings: NonNullable<Acc
 
 function NextStepsPanel({ groups,inModal=false }: { groups: ReturnType<typeof nextStepGroups>;inModal?:boolean }) {
   const state = useNextSteps()!;
+  const [search, setSearch] = useState("");
+  const matches = (title: string) => title.toLocaleLowerCase().includes(search.toLocaleLowerCase());
   const heading = useRef<HTMLHeadingElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   useEffect(() => { heading.current?.focus(); }, []);
@@ -386,13 +388,14 @@ function NextStepsPanel({ groups,inModal=false }: { groups: ReturnType<typeof ne
         <WorkflowHelper workflow={state.selected} inModal={inModal}/>
       </section>}
       <div id="next-steps-page-help"/>
+      <input aria-label="Search workflows" placeholder="Search workflows" value={search} onChange={event => setSearch(event.target.value)} className="w-full rounded-full border bg-transparent px-3 py-2 mb-2" />
       {state.pageHelp.length > 0 && <section className="next-steps-function" aria-label="Help on this page">
         <h3>Help on this page</h3>
-        <ul>{state.pageHelp.map(choice => <li key={choice.id}><button type="button" className="next-steps-workflow" disabled={Boolean(state.selected && state.selected.kind !== "card-guide")} onClick={() => state.openPageHelp(choice)}><span>{/^how to\b/i.test(choice.title) ? choice.title : `How to ${choice.title.charAt(0).toLowerCase()}${choice.title.slice(1)}`}<small>Start walkthrough</small></span><ArrowRight aria-hidden="true" /></button></li>)}</ul>
+        <ul>{state.pageHelp.filter(choice => matches(choice.title)).map(choice => <li key={choice.id}><button type="button" className="next-steps-workflow" disabled={Boolean(state.selected && state.selected.kind !== "card-guide")} onClick={() => state.openPageHelp(choice)}><span>{/^how to\b/i.test(choice.title) ? choice.title : `How to ${choice.title.charAt(0).toLowerCase()}${choice.title.slice(1)}`}<small>Start walkthrough</small></span><ArrowRight aria-hidden="true" /></button></li>)}</ul>
       </section>}
       {groups.map(group => <section key={group.id} className="next-steps-function" aria-label={group.title}>
         <h3>{group.title}</h3>
-        <ul>{group.workflows.map(workflow => <li key={workflow.id}>
+        <ul>{group.workflows.filter(workflow => matches(workflow.title)).map(workflow => <li key={workflow.id}>
           <button type="button" className="next-steps-workflow" disabled={!!state.selected && state.selected.id !== workflow.id} onClick={() => state.select(workflow)}><span>{/^how to\b/i.test(workflow.title) ? workflow.title : `How to ${workflow.title.charAt(0).toLowerCase()}${workflow.title.slice(1)}`}<small>{state.selected?.id === workflow.id ? "Current helper" : "Start guided helper"}</small></span><ArrowRight aria-hidden="true" /></button>
           {workflow.context && <p className="next-steps-context">{firstWatchLocationLabel(workflow.context)}</p>}
         </li>)}</ul>

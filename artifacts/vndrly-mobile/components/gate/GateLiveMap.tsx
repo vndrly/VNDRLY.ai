@@ -1,3 +1,4 @@
+import { getGetVendorQueryKey, getGetPartnerQueryKey } from "@workspace/api-client-react";
 import GateSelectField from "@/components/GateSelectField";
 import GateMapStaffLocationsCard from "./GateMapStaffLocationsCard";
 import { sortGateMapStaff, type StaffSort } from "@/lib/gate-map-staff-sort";
@@ -7,7 +8,7 @@ import { SCREEN_TOP_GAP } from "@/lib/screen-insets";
 import AskVPttButton from "@/components/AskVPttButton";
 import GateFormNotice from "./GateFormNotice";
 import { getDeviceId } from "@/lib/deviceId";
-import { expandDeviceStaff, deviceStaffPointId } from "@workspace/gate-booth";
+import { mapCameraAt, mapControlOption, readVoicePageContext, subscribeVoicePageContext, waitForGateMapView, selectMapStaffTarget, expandDeviceStaff, deviceStaffPointId } from "@workspace/gate-booth";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Feather } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
@@ -64,7 +65,11 @@ export default function GateLiveMap({ embedded = false, onFullscreenChange }: { 
   const colors = useColors(), { i18n } = useTranslation(), es = !!i18n.language?.startsWith("es");
   const c = (en: string, spanish: string) => (es ? spanish : en);
   const { user, activeMembership, activeMembershipId } = useAuth();
-  const params = useLocalSearchParams<{ staffUserId?: string; reveal?: string; stationId?: string; equipmentId?: string }>();
+  const routeParams = useLocalSearchParams<{ staffUserId?: string; staffDeviceId?:string; reveal?: string; stationId?: string; equipmentId?: string }>();
+  const [mapRequest,setMapRequest]=useState<Record<string,string>|null>(null);
+  const params=mapRequest?{...routeParams,staffUserId:undefined,staffDeviceId:undefined,equipmentId:undefined,reveal:undefined,...mapRequest}:routeParams;
+  const [cameraCenter,setCameraCenter]=useState<[number,number]|null>(null);
+  useEffect(()=>setMapRequest(null),[routeParams.staffUserId,routeParams.staffDeviceId,routeParams.equipmentId,routeParams.reveal]);
   const header = useGateHeaderActions(), rememberedGate = useGateSelection(user, activeMembershipId);
   const { height: windowHeight } = useWindowDimensions();
   // v2: earlier saves recorded satellite as the default; the website opens on dark streets.
@@ -77,13 +82,15 @@ export default function GateLiveMap({ embedded = false, onFullscreenChange }: { 
   const query = useQuery({
     queryKey: ["gate-live-map", user?.id, activeMembershipId, at],
     enabled: !!user,
+    staleTime: 10_000,
+    retry: false,
     refetchInterval: focused && !at ? 15000 : false,
     queryFn: () => changeOverRequest<LiveCoverage>("/coverage-map" + (at ? "?at=" + encodeURIComponent(at) : "?phoneMotion=true")),
   });
   const redacted=[401,403].includes((query.error as {status?:number}|null)?.status??0);
   const coverage = useMemo(() => redacted || !query.data ? undefined : {...query.data,staff:expandDeviceStaff(query.data.staff)}, [redacted,query.data]);
-  const activeWatches=useQuery({queryKey:["native-map-watches",user?.id,activeMembershipId],enabled:!!user&&!at,retry:false,refetchInterval:focused&&!at?15000:false,queryFn:()=>changeOverRequest<{watches:{stationId:string;userId:number;name:string;startedAt:string}[]}>("/watches")});
-  const company=useQuery({queryKey:["native-map-company",user?.id,activeMembershipId,user?.vendorId,user?.partnerId],enabled:!!user,retry:false,staleTime:300000,queryFn:({signal})=>apiFetch<{name:string;logoSquareUrl?:string|null;logoUrl?:string|null;physicalAddress?:string}>(user?.vendorId?`/api/vendors/${user.vendorId}`:`/api/partners/${user?.partnerId}`,{signal})});
+  const activeWatches=useQuery({queryKey:["gate-active-watches",user?.id,user?.activeMembershipId,user?.vendorId,user?.partnerId],enabled:!!user&&!at,retry:false,staleTime:4000,refetchInterval:focused&&!at?15000:false,queryFn:()=>changeOverRequest<{watches:{stationId:string;userId:number;name:string;startedAt:string}[]}>("/watches")});
+  const company=useQuery({queryKey:user?.vendorId?getGetVendorQueryKey(user.vendorId):getGetPartnerQueryKey(user?.partnerId??0),enabled:!!(user?.vendorId||user?.partnerId),retry:false,staleTime:300000,queryFn:({signal})=>apiFetch<{name:string;logoSquareUrl?:string|null;logoUrl?:string|null;physicalAddress?:string}>(user?.vendorId?`/api/vendors/${user.vendorId}`:`/api/partners/${user?.partnerId}`,{signal})});
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { setNow(Date.now()); const timer = setInterval(() => setNow(Date.now()), 15000); return () => clearInterval(timer); }, [query.dataUpdatedAt]);
 
@@ -171,7 +178,7 @@ export default function GateLiveMap({ embedded = false, onFullscreenChange }: { 
   const gates = coverage?.gates ?? [];
   const siteOwners=useQuery({queryKey:["native-map-site-owners",user?.id,activeMembershipId,gates.map(g=>g.siteId).join(":")],enabled:!!user&&showSites&&gates.length>0,retry:false,staleTime:300000,queryFn:async()=>{
    const sites=await Promise.all([...new Set(gates.map(g=>g.siteId))].map(id=>apiFetch<{id:number;name:string;partnerId:number;isActive:boolean}>(`/api/site-locations/${id}`)));
-   const owners=await Promise.all([...new Set(sites.map(site=>site.partnerId))].map(id=>apiFetch<{id:number;name:string;logoSquareUrl?:string|null;logoUrl?:string|null}>(`/api/partners/${id}`)));
+   const owners=await Promise.all([...new Set(sites.map(site=>site.partnerId).filter(id=>Number.isSafeInteger(id)&&id>0))].map(id=>apiFetch<{id:number;name:string;logoSquareUrl?:string|null;logoUrl?:string|null}>(`/api/partners/${id}`)));
    return sites.map(site=>({...site,owner:owners.find(owner=>owner.id===site.partnerId)}));
   }});
   const routePerson=staffVisible&&!at&&!redacted&&selected?.startsWith("staff:")?coverage?.staff.find(person=>deviceStaffPointId(person)===selected&&person.locationReason!=="sharing_off"):undefined;
@@ -256,18 +263,29 @@ export default function GateLiveMap({ embedded = false, onFullscreenChange }: { 
   }, [saved, coverage, points.length, me]);
 
   // AskV asks for a person through the route; she is told only what the map really shows.
-  const requested = askVMapView(params, coverage, query.isError && !coverage);
+  const staffRequest = askVMapView(params, coverage, query.isError && !coverage, person => staffVisible && points.some(point => point.id === deviceStaffPointId(person)) && (!params.staffUserId || selected === deviceStaffPointId(person) && mapCameraAt(cameraCenter,personPosition(person))));
+  const equipmentTarget=params.equipmentId?`equipment:${params.equipmentId}`:params.reveal==="equipment"?"equipment":"";
+  const equipmentMatches=equipment.filter(item=>(!params.equipmentId||item.id===params.equipmentId)&&item.location);
+  const requested=staffRequest??(equipmentTarget?{target:equipmentTarget,state:equipmentQuery.isError?"error" as const:!equipmentQuery.data?"loading" as const:at||!equipmentMatches.length?"unavailable" as const:equipmentVisible&&(!params.equipmentId||selected===equipmentTarget&&mapCameraAt(cameraCenter,equipmentMatches[0].location))?"displayed" as const:"loading" as const}:undefined);
   const requestedView = useRef(requested);
   requestedView.current = requested;
   const scrollRef = useRef<ScrollView>(null), mapY = useRef(0);
   const handledRequest = useRef("");
   useEffect(() => {
-    const request = params.staffUserId ? `staff:${params.staffUserId}` : params.reveal === "staff" ? "staff" : params.stationId ? `gate:${params.stationId}` : "";
-    if (!coverage || !request || handledRequest.current === request) return;
-    handledRequest.current = request;
-    if (request === "staff") { setSelected(null); remember({ listOpen: true }); setCommand(current => ({ key: current.key + 1 })); }
-    else focusPoint(request);
-  }, [coverage, params.staffUserId, params.reveal, params.stationId]);
+    const request = params.staffUserId ? `staff:${params.staffUserId}${params.staffDeviceId?":device:"+encodeURIComponent(params.staffDeviceId):""}` : params.reveal === "staff" ? "staff" : params.stationId ? `gate:${params.stationId}` : "";
+    const scopedRequest = `${user?.id}:${activeMembershipId}:${request}`;
+    if (!coverage || !request || handledRequest.current === scopedRequest) return;
+    if (params.staffUserId) {
+      const person = selectMapStaffTarget(coverage.staff, Number(params.staffUserId), item => (!params.staffDeviceId||item.deviceId===params.staffDeviceId)&&!!personPosition(item));
+      if (!person) return;
+      revealStaff([person]);
+    } else if (request === "staff") {
+      const located = coverage.staff.filter(person => personPosition(person));
+      if (!located.length) return;
+      revealStaff(located); remember({ listOpen: true });
+    } else focusPoint(request);
+    handledRequest.current = scopedRequest;
+  }, [coverage, params.staffUserId, params.reveal, params.stationId, params.staffDeviceId, user?.id, activeMembershipId]);
   const handledEquipment = useRef("");
   useEffect(() => {
     const request = params.equipmentId ? `equipment:${params.equipmentId}` : params.reveal === "equipment" ? "equipment" : "";
@@ -412,6 +430,16 @@ export default function GateLiveMap({ embedded = false, onFullscreenChange }: { 
         ...(me && selectedPoint ? [`${miles(me, selectedPoint).toFixed(1)} mi from you · straight line`] : []),
       ].filter(Boolean),
       controls: [
+        {id:"reveal-person",label:"Reveal and focus an authorized staff report",kind:"choice",options:(coverage?.staff??[]).filter(person=>personPosition(person)).map(person=>mapControlOption(person.name,deviceStaffPointId(person))),run:value=>{
+          const matches=(coverage?.staff??[]).filter(person=>personPosition(person)&&mapControlOption(person.name,deviceStaffPointId(person))===value);
+          if(matches.length!==1)return "Choose one exact authorized staff/device report.";
+          const person=matches[0],request={staffUserId:String(person.userId),...(person.deviceId?{staffDeviceId:person.deviceId}:{})};setMapRequest(request);
+          return waitForGateMapView(`/gate/map?${new URLSearchParams(request)}`,()=>readVoicePageContext(embedded?"/gate":"/gate/map"),subscribeVoicePageContext);
+        }},
+        {id:"reveal-equipment",label:"Reveal and focus tracked equipment",kind:"choice",options:equipment.filter(item=>item.location).map(item=>mapControlOption(item.name,item.id)),run:value=>{
+          const matches=equipment.filter(item=>item.location&&mapControlOption(item.name,item.id)===value);if(matches.length!==1)return "Choose one exact tracked equipment report.";
+          const request={equipmentId:matches[0].id};setMapRequest(request);return waitForGateMapView(`/gate/map?${new URLSearchParams(request)}`,()=>readVoicePageContext(embedded?"/gate":"/gate/map"),subscribeVoicePageContext);
+        }},
         { id: "select-marker", label: "Show a marker's details", kind: "choice", value: selectedPoint ? pointName(selectedPoint) : undefined, options: points.map(pointName), run: value => {
           const point = points.find(row => pointName(row) === value);
           if (point) focusPoint(point.id);
@@ -493,14 +521,14 @@ export default function GateLiveMap({ embedded = false, onFullscreenChange }: { 
   ];
 
   return (
-    <AskVSurfaceProvider path="/gate/map" controlPaths={["/gate-map", "/gate/map"]} title="Gate Map" scroll={scrollRef}
+    <AskVSurfaceProvider path={embedded ? "/gate" : "/gate/map"} controlPaths={embedded ? ["/gate", "/site-security", "/work-hub/site-security"] : ["/gate-map", "/gate/map"]} title="Gate Map" scroll={scrollRef}
       base={() => (requestedView.current ? { mapView: requestedView.current } : {})}
       beforeScroll={() => { if (!expanded) return false; toggleExpanded(false); return true; }}>
     <AskVSection read={() => ({ id: "page", title: "Gate Map", lines: [], controls: [button("back", "Back", () => pageBack())] })} />
     <AskVSection read={workdaySection} />
     <AskVSection read={mapSection} />
     <View testID="gate-live-map" style={{ flex: 1, ...(expanded ? null : { paddingBottom: 10, paddingTop: embedded ? 0 : iosPageLayout ? SCREEN_TOP_GAP : 10, paddingHorizontal: 2, gap: 12 }) }}>
-      {!expanded && <GatePageNextSteps workflows={pageWorkflows} />}
+      {!expanded && !embedded && <GatePageNextSteps workflows={pageWorkflows} />}
 
       {!embedded && !expanded && <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
         <SphereBackButton onPress={() => pageBack()} size={40} accessibilityLabel={c("Back", "Atrás")} testID="gate-map-page-back" />
@@ -541,7 +569,7 @@ export default function GateLiveMap({ embedded = false, onFullscreenChange }: { 
           <>
             <MapboxNativeMap controls showControls={false} borderless={expanded} height="100%" points={points} fitPoints={fitPoints} lines={lines} circles={circles} selectedPointId={selected}
               styleKind={saved.styleKind === "street" ? (dark ? "dark" : "street") : "satellite"} initialCamera={saved.camera} deferInitialCamera={deferredCamera} center={command.center??(!saved.camera&&!points.length?me??companyHome.data??undefined:undefined)} zoom={command.zoom ?? 15} viewKey={String(command.key)} cameraAnimationDuration={600}
-              userLocation={!at && locationAllowed === true && !points.some(point=>point.id===`staff:${user?.id}`) && coverage?.staff.find(person=>person.userId===user?.id)?.locationReason!=="sharing_off"} userPersonColor={ownPersonColor} onUserLocation={setMe} onCameraIdle={(camera: MapCamera) => remember({ camera })}
+              userLocation={!at && locationAllowed === true && !points.some(point=>point.id===`staff:${user?.id}`) && coverage?.staff.find(person=>person.userId===user?.id)?.locationReason!=="sharing_off"} userPersonColor={ownPersonColor} onUserLocation={setMe} onCameraIdle={(camera: MapCamera) => {remember({ camera });setCameraCenter(previous=>previous?.[0]===camera.center[0]&&previous?.[1]===camera.center[1]?previous:camera.center);}}
               onPointPress={id => { setDirectionsPoint(null); setPopupAnchor(null); setSelected(id); }} zoomCommand={zoomCommand}
               onMapLongPress={mapLongPress} anchorCoordinate={popupPoint ? [popupPoint.longitude, popupPoint.latitude] : undefined}
               onAnchorPosition={(x, y) => setPopupAnchor([x, y])} />

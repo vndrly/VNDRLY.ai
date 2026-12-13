@@ -107,3 +107,5 @@ describe("AskV client tools", () => {
     );
   });
 });
+
+it("preserves an exact authorized staff-device target and rejects unbound devices",()=>{const field={userId:17,role:"field_employee",vendorId:4};const value=JSON.parse(runClientTool("open_screen",{screen:"gate-map",staffUserId:23,staffDeviceId:"phone-1"},field));expect(value.ok).toBe(true);expect(value.intent.arguments.path).toContain("staffDeviceId=phone-1");expect(JSON.parse(runClientTool("open_screen",{screen:"gate-map",staffDeviceId:"phone-1"},field)).ok).toBe(false);});

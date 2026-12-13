@@ -70,10 +70,11 @@ export function runClientTool(
       if (args.stationId != null) params.set("stationId", String(args.stationId));
       if (args.screen === "gate-map") {
         if (args.staffUserId != null && (!Number.isSafeInteger(args.staffUserId) || Number(args.staffUserId) <= 0)) return fail("Choose a valid staff member from the authorized map coverage.");
+        if (args.staffDeviceId != null && (!args.staffUserId || typeof args.staffDeviceId!=="string" || !/^[a-z0-9_.:-]{1,100}$/i.test(args.staffDeviceId))) return fail("Choose a valid device belonging to the selected authorized staff member.");
         if (args.equipmentId != null && (typeof args.equipmentId !== "string" || !/^[0-9a-f-]{36}$/i.test(args.equipmentId))) return fail("Choose a valid equipment record.");
         if (args.staffUserId != null && args.equipmentId != null) return fail("Choose one map target at a time.");
         if (args.reveal != null && !["staff", "equipment"].includes(String(args.reveal))) return fail("Choose staff or equipment locations.");
-        for (const key of ["staffUserId", "equipmentId", "reveal"]) if (args[key] != null) params.set(key, String(args[key]));
+        for (const key of ["staffUserId", "staffDeviceId", "equipmentId", "reveal"]) if (args[key] != null) params.set(key, String(args[key]));
       }
       const suffix = params.size ? `?${params}` : "";
       if (args.screen === "gate-map") {
