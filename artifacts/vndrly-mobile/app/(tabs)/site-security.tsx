@@ -277,7 +277,8 @@ function GatekeeperWorkspace() {
   const [panelHeight, setPanelHeight] = useState(0);
   const shellHeader = useGateHeaderActions();
   const setShellFullscreen = shellHeader?.setMapFullscreen;
-  const mapFullscreen = shellHeader?.mapFullscreen === true;
+  const [embeddedMapFullscreen, setEmbeddedMapFullscreen] = useState(false);
+  const mapFullscreen = embeddedMapFullscreen || shellHeader?.mapFullscreen === true;
   const togglePanelFullscreen = () => {
     setPanelFullscreen(!panelFullscreen);
     setShellFullscreen?.(!panelFullscreen, true);
@@ -2369,9 +2370,9 @@ function GatekeeperWorkspace() {
           {!handoffOpen && siteLogOpen ? <GateLogScreen embedded masterSelection={{ siteId: selectedSiteId ?? 0, stationId: selectedGate?.id ?? "" }} minHeight={panelFullscreen ? panelHeight : entryCardHeight} switcher={cardSwap(visibleCard)} fullscreen={panelFullscreen} onToggleFullscreen={togglePanelFullscreen} onClose={() => setSiteLogOpen(false)} /> : null}
           {!panelFullscreen && !handoffOpen && !siteLogOpen && shiftHistoryOpen ? <View style={[styles.card, { borderColor: colors.primary, backgroundColor: colors.card }]}><View style={styles.entryHeader}>{cardSwap(visibleCard)}<Text style={[gateDashboardCardTitle, { color: colors.foreground, marginTop: 11 }]}>{c("Shift history", "Historial de turno")}</Text></View><GateShiftNotesScreen embedded /></View> : null}
           </View>
-          {!panelFullscreen && <GateLiveMap embedded />}
-          {!panelFullscreen && <GateStationStatus key={`status:${selectedGate?.id ?? ""}`} stationId={selectedGate?.id} />}
-          {iosPageLayout && offlineCaptureButton ? <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>{offlineCaptureButton}</View> : null}
+          {!panelFullscreen && <GateLiveMap embedded onFullscreenChange={setEmbeddedMapFullscreen} />}
+          {!panelFullscreen && !mapFullscreen && <GateStationStatus key={`status:${selectedGate?.id ?? ""}`} stationId={selectedGate?.id} />}
+          {iosPageLayout && !mapFullscreen && offlineCaptureButton ? <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>{offlineCaptureButton}</View> : null}
         </ScrollView>
       </KeyboardAvoidingView>
       {incident && <GateIncidentReportNative
