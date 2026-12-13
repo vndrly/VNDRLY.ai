@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { isManagedSubcontractor, type ManagedSubcontractor } from "@/lib/managed-subcontractor-access";
 import {
   LayoutDashboard,
+  Eye,
   History,
   Building2,
   Handshake,
@@ -130,14 +131,14 @@ function useNavItems(user: {
       return true;
     });
     if (gateEnabled.data?.enabled !== true || !canViewGateLog(gateViewer)) return wrapped;
-    const gateMode = { href: "/site-security", label: t("gateNav.gateMode", { defaultValue: "SiteCom" }), icon: ClipboardList, key: "gate-mode" };
+    const gateMode = { href: "/site-security", label: t("gateNav.gateMode", { defaultValue: "SiteCom" }), icon: Eye, key: "gate-mode" };
     const dashboardIndex = wrapped.findIndex((item) => item.key === "dashboard");
     return dashboardIndex < 0 ? [gateMode, ...wrapped] : [...wrapped.slice(0, dashboardIndex + 1), gateMode, ...wrapped.slice(dashboardIndex + 1)];
   };
   if (!user) return baseNavItems;
   if (isManagedSubcontractor(user)) {
     return [
-      { href: "/site-security", label: t("gateNav.gate"), icon: ClipboardList, key: "gate" },
+      { href: "/site-security", label: t("gateNav.gate"), icon: Eye, key: "gate" },
       { href: "/work-hub", label: "Work Hub", icon: BriefcaseBusiness, key: "work-hub" },
     ];
   }

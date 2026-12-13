@@ -324,7 +324,6 @@ export function createSilentGateCheckIn(plateState: PlateStateParsers) {
       }
       if (started) openGateCheckIn();
       const updates = fields();
-      if (!Object.keys(updates).length && gateCheckInReview(draft)?.ready && !prefix && !NOT_AN_ANSWER.test(text) && !isGateVoiceConfirm(text)) updates.note=checkInNotes(text);
       // A plate read aloud in pieces ("A B C" ... "1 2 3") arrives as separate turns. Join them.
       const found = Object.keys(updates);
       const piece = found.length === 1 && updates.vehiclePlate ? updates.vehiclePlate : found.length || prefix ? "" : platePiece(text);
@@ -338,6 +337,8 @@ export function createSilentGateCheckIn(plateState: PlateStateParsers) {
       if (updates.vehiclePlate && !draft.vehiclePlate && !updates.plateState && typeof draft.plateState === "string") {
         updates.plateState = draft.plateState;
       }
+      // Complete a split plate before treating remaining speech as an extra detail.
+      if (!Object.keys(updates).length && gateCheckInReview(draft)?.ready && !prefix && !NOT_AN_ANSWER.test(text) && !isGateVoiceConfirm(text)) updates.note=checkInNotes(text);
       if (Object.keys(updates).length) fillGateCheckIn(updates);
       return started ? "start" : "collect";
     },
