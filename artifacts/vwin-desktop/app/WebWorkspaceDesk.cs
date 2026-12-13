@@ -73,6 +73,11 @@ internal sealed partial class WorkHubDesk
         }
         var session = desktopSession;
         if (session == null) return new { ok = false, message = "Sign in to VNDRLY." };
+        if (EmbeddedWorkspaceSession.ReturnsHome(url.AbsolutePath))
+        {
+            await OpenTrestleBoard();
+            return new { ok = true, message = "Returned to Workspace." };
+        }
         if (!loadMenuOnly && CanOpenAdminWorkspace() && VendorDashboardWebPath(resolvedPath))
             return await OpenNativeAdmin("/");
         if (!loadMenuOnly && CanOpenAdminWorkspace() && NativeTicketPageRoute(resolvedPath) != null)
@@ -119,6 +124,12 @@ internal sealed partial class WorkHubDesk
                     webStaffControlRequest = null;
                     Uri destination;
                     if (!Uri.TryCreate(args.Uri, UriKind.Absolute, out destination) || !IsVndrlyWebUri(destination)) { args.Cancel = true; return; }
+                    if (EmbeddedWorkspaceSession.ReturnsHome(destination.AbsolutePath))
+                    {
+                        args.Cancel = true;
+                        ReturnFromEmbeddedSignIn();
+                        return;
+                    }
                     var mode = NativeCommunicationsMode(destination.AbsolutePath);
                     if (mode != null)
                     {
@@ -130,6 +141,30 @@ internal sealed partial class WorkHubDesk
                         }));
                     }
                 };
+                browser.AddWebResourceRequestedFilter(WebOrigin.AbsoluteUri + "api/*", CoreWebView2WebResourceContext.All);
+                browser.WebResourceRequested += (sender, args) =>
+                {
+                    Uri request;
+                    if (!Uri.TryCreate(args.Request.Uri, UriKind.Absolute, out request) || !IsVndrlyWebUri(request)) return;
+                    if (EmbeddedWorkspaceSession.IsLogoutRequest(request.AbsolutePath))
+                    {
+                        args.Response = environment.CreateWebResourceResponse(new MemoryStream(System.Text.Encoding.UTF8.GetBytes("{\"ok\":true}")), 200, "OK", "Content-Type: application/json");
+                        ReturnFromEmbeddedSignIn();
+                        return;
+                    }
+                    // Use the same server-validated session as the native desktop client.
+                    if (desktopSession != null && !string.IsNullOrEmpty(api.EmbeddedSessionToken))
+                        args.Request.Headers.SetHeader("Authorization", "Bearer " + api.EmbeddedSessionToken);
+                };
+                browser.WebMessageReceived += (sender, args) =>
+                {
+                    Uri source;
+                    if (!Uri.TryCreate(args.Source, UriKind.Absolute, out source) || !IsVndrlyWebUri(source)) return;
+                    if (args.WebMessageAsJson == "\"vwin-workspace-home\"") ReturnFromEmbeddedSignIn();
+                };
+                using (var stream = typeof(WorkHubDesk).Assembly.GetManifestResourceStream("EmbeddedWorkspaceSession.js"))
+                using (var reader = new StreamReader(stream))
+                    await browser.AddScriptToExecuteOnDocumentCreatedAsync(reader.ReadToEnd().Replace("__VNDRLY_WEB_ORIGIN__", new JavaScriptSerializer().Serialize(WebOrigin.GetLeftPart(UriPartial.Authority))));
                 browser.SourceChanged += (sender, args) =>
                 {
                     RecordEmbeddedNavigation();
@@ -365,6 +400,15 @@ internal sealed partial class WorkHubDesk
         UpdateWorkspaceShortcuts();
         deskTitle.Text = webPreviousTitle;
         deskStatus.Text = webPreviousStatus;
+    }
+    private void ReturnFromEmbeddedSignIn()
+    {
+        window.Dispatcher.InvokeAsync(async () =>
+        {
+            if (closed || desktopSession == null) return;
+            CloseWebWorkspace();
+            await OpenTrestleBoard();
+        });
     }
     private void ResetWebWorkspace(bool clearSession = true)
     {
