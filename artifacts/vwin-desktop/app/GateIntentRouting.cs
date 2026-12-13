@@ -7,6 +7,11 @@ internal static class GateIntentRouting
             (name == "focus_control" && (control == "save-check-in" || control.StartsWith("gate-create-", StringComparison.Ordinal)))
             ? message : null;
     }
+    internal static bool IsGateWorkspacePath(string path)
+    {
+        var value = (path ?? "").Split('?', '#')[0].TrimEnd('/');
+        return value == "/gate/map" || value == "/gate" || value == "/site-security" || value == "/work-hub/site-security";
+    }
     internal static bool UsesWeb(string name, string form, string screen, string control, bool gateOpen)
     {
         return name == "prefill_gate_visit" || (name == "prefill_draft" && form == "gate-create") ||

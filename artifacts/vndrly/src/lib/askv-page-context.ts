@@ -82,3 +82,7 @@ export function subscribeAskVPageContext(listener: () => void): () => void {
   for (const event of ["input", "change", "focusin", "click"]) document.addEventListener(event, input);
   return () => { disposed = true; observer.disconnect(); window.removeEventListener("popstate", changed); window.removeEventListener("askv:staff-controls-changed", changed); window.removeEventListener("askv:form-controls-changed", changed); window.removeEventListener("askv:surface-controls-changed", changed); for (const event of ["input", "change", "focusin", "click"]) document.removeEventListener(event, input); };
 }
+
+/** Read-only, filtered screen inventory for the existing V/Win workspace bridge. */
+declare global { interface Window { __vndrlyAskVPageContext?: () => VoicePageContext } }
+if (typeof window !== "undefined") window.__vndrlyAskVPageContext = () => readAskVPageContext(window.location.pathname);

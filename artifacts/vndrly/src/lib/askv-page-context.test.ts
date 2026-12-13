@@ -29,3 +29,9 @@ it("retains the active ticket form when the user moves focus to the top AskV int
   document.getElementById("askv")!.focus();
   expect(readAskVPageContext("/tickets")).toMatchObject({ activity: { title: "Start ticket", fields: [{ label: "Work type", filled: true }] } });
 });
+
+it("exposes only the filtered current inventory to V/Win",()=>{
+ document.body.innerHTML='<main><h1>SiteCom</h1><input id="private" type="password" value="private-password" /></main>';
+ expect(window.__vndrlyAskVPageContext?.().title).toBe("SiteCom");
+ expect(JSON.stringify(window.__vndrlyAskVPageContext?.())).not.toContain("private-password");
+});
