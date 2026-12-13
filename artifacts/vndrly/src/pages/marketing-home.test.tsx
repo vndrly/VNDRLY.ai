@@ -18,7 +18,7 @@ describe("VNDRLY public homepage", () => {
     expect(screen.getByRole("heading", { name: /for partners/i })).toBeTruthy();
     expect(screen.getByRole("heading", { name: /for vendors/i })).toBeTruthy();
     expect(screen.getByRole("heading", { name: /hotlist/i })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: /vndrly site security/i })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: /vndrly sitecom/i })).toBeTruthy();
   });
 
   it("presents Work Hub after trust without exposure", () => {

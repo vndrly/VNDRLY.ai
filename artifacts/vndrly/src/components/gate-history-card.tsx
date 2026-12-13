@@ -46,7 +46,7 @@ const RANGE_OPTIONS: Array<[GateReportRange, string]> = [
   ["7d", "7 days"], ["14d", "14 days"], ["30d", "30 days"], ["90d", "90 days"], ["1y", "1 year"],
 ];
 const TYPE_OPTIONS: Array<[GateReportRecordType, string]> = [
-  ["all", "All records"], ["check_ins", "Check-ins"], ["check_outs", "Check-outs"],
+  ["all", "All records"], ["arrivals", "Incoming arrivals"], ["check_ins", "Check-ins"], ["check_outs", "Check-outs"],
   ["visitors_on_site", "Visitors on site"], ["employees_on_site", "Employees on site"],
   ["vehicles_on_site", "Vehicles on site"], ["pending", "Pending admission"], ["needs_review", "Needs review"], ["flagged", "Flagged records"],
 ];
@@ -88,7 +88,7 @@ export default function GateHistoryCard({ standalone = false, showActivity = fal
   const [querySearch,setQuerySearch]=useState(search);
   useEffect(()=>{const timer=setTimeout(()=>setQuerySearch(search),200);return()=>clearTimeout(timer);},[search]);
   const searchPending=search!==querySearch;
-  const [trafficView, setTrafficView] = useState<"arrivals" | "on_site" | "departures" | "all">(() => ["on_site", "visitors_on_site", "employees_on_site", "vehicles_on_site"].includes(recordType) ? "on_site" : recordType === "check_outs" ? "departures" : "all");
+  const [trafficView, setTrafficView] = useState<"arrivals" | "on_site" | "departures" | "all">(() => ["on_site", "visitors_on_site", "employees_on_site", "vehicles_on_site"].includes(recordType) ? "on_site" : recordType === "check_outs" ? "departures" : recordType === "arrivals" ? "arrivals" : "all");
   const [focusedRecordId, setFocusedRecordId] = useState<string | null>(initial.get("view") === "record" ? initial.get("recordId") : null);
   const [recordId, setRecordId] = useState<string | null>(initial.get("view") === "record" ? null : initial.get("recordId"));
   const [runId, setRunId] = useState<string | null>(null);
@@ -291,8 +291,8 @@ export default function GateHistoryCard({ standalone = false, showActivity = fal
               onValueChange={value => { setRange(value as GateReportRange); setFocusedRecordId(null); }}
               options={[...(customWindow ? [{ value: "custom", label: c("Requested time window", "Período solicitado") }] : []), ...RANGE_OPTIONS.map(([value, label]) => ({ value, label }))]} />
             {customWindow && <p aria-label="Requested time window" className="text-xs text-muted-foreground">{new Date(customFrom).toLocaleString("en-US", { timeZone: "America/Chicago" })} – {new Date(customTo).toLocaleString("en-US", { timeZone: "America/Chicago" })} CT</p>}
-            <GateDropdown aria-label="Record type" value={recordType} disabled={trafficView === "arrivals"}
-              onValueChange={value => { setRecordType(value as GateReportRecordType); setTrafficView(["on_site","visitors_on_site","employees_on_site","vehicles_on_site"].includes(value) ? "on_site" : value === "check_outs" ? "departures" : "all"); setFocusedRecordId(null); }}
+            <GateDropdown aria-label="Record type" value={recordType}
+              onValueChange={value => { setRecordType(value as GateReportRecordType); setTrafficView(["on_site","visitors_on_site","employees_on_site","vehicles_on_site"].includes(value) ? "on_site" : value === "check_outs" ? "departures" : value === "arrivals" ? "arrivals" : "all"); setFocusedRecordId(null); }}
               options={[...TYPE_OPTIONS.map(([value, label]) => ({ value, label })), { value: "on_site", label: "On site" }]} />
           </div>
           {<div className="space-y-3" aria-label="Gate traffic records">
@@ -345,6 +345,7 @@ export default function GateHistoryCard({ standalone = false, showActivity = fal
                 compact company={visit.company ?? undefined} plate={displayPlate(visit.plateState, visit.vehiclePlate) ?? undefined}
                 name={visit.name || c("Gate record", "Registro de acceso")} description={[visit.company, displayPlate(visit.plateState, visit.vehiclePlate)].filter(Boolean).join(" · ")}
                 onOpen={() => setRecordId(visit.id)} overdue={!departed && !pending && dwell.overdue}
+                action={canCorrectPresence && /^visit:[1-9]\d*$/.test(visit.id) && !departed && !pending ? <button type="button" className="vendor-mini-card-button" aria-label={`${c("Check out", "Registrar salida")}: ${visit.name || c("Gate record", "Registro de acceso")}`} disabled={checkingOut !== null} onClick={() => void correctPresence(visit)}>{checkingOut === visit.id ? c("Saving…", "Guardando…") : t("gatekeeper.checkOut")}</button> : undefined}
                 flags={gateRecordFlags(visit, i18n?.language?.startsWith("es"))}
                 status={departed ? c("Departures", "Salidas") : cleared ? c("Admitted", "Autorizado") : pending ? t("gatekeeper.pendingAdmit") : t("gatekeeper.onSiteTab")}
                 className={cleared ? "gate-traffic-approved" : pending ? "gate-traffic-pending" : ""}

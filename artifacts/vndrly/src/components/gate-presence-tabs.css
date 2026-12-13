@@ -751,3 +751,6 @@ html:is([data-vwin-admin="true"],[data-vwin-embedded="true"]) body:has([data-tes
 
 [data-sitecom-administration-window][data-floating] .gate-administration-card > .hub-card-heading { padding-right:42px; cursor:move; touch-action:none; user-select:none; }
 [data-sitecom-administration-window][data-floating] .gate-administration-card { border:0; border-radius:0; padding:0; background:transparent; }
+
+.gate-compact-with-action { display:flex; align-items:center; gap:8px; }
+.gate-compact-with-action > .gate-compact-record { flex:1; min-width:0; }

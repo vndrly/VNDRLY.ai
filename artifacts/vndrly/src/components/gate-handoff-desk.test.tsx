@@ -28,13 +28,13 @@ function props(overrides: Partial<GateHandoffDeskProps> = {}): GateHandoffDeskPr
   };
 }
 
-it("reviews saved facts, actions and notes through one explicit custody action", () => {
+it("reviews saved facts and notes without the retired task hopper", () => {
   const current = state();
   current.snapshot = { ...current.snapshot!, facts: [{ id: "live-fact", text: "Current live fact" }], openItems: current.items };
   const callbacks = props({ current });
   render(<GateHandoffDesk {...callbacks} />);
   expect(screen.getByText("Saved gate fact")).toBeTruthy();
-  expect(screen.getByText("Saved action")).toBeTruthy();
+  expect(screen.queryByText("Saved action")).toBeNull();
   expect(screen.getByText("Saved notes")).toBeTruthy();
   expect(screen.queryByText("Current live fact")).toBeNull();
   expect(screen.queryByText("Current action")).toBeNull();
@@ -78,9 +78,9 @@ it("keeps the shift-note composer above the watch's collapsible note list",()=>{
   const panel=screen.getByRole("region",{name:"Add shift notes"});
   expect(within(panel).getByText("changeOver.outgoingNotes")).toBeTruthy();
   expect(within(panel).getAllByRole("textbox")).toHaveLength(1);
-  expect(within(panel).getByRole("textbox",{name:"New shift note"}).getAttribute("rows")).toBe("4");
+  expect(within(panel).getByRole("textbox",{name:"New shift note"}).getAttribute("rows")).toBe("2");
   expect(within(panel).getByRole("button",{name:"Add shift note"})).toBeTruthy();
-  expect(within(panel).getByRole("button",{name:"Add photo"})).toBeTruthy();
+  expect(within(panel).getByRole("button",{name:"Attach shift note photo"})).toBeTruthy();
   expect(card.textContent?.indexOf("Add shift notes")).toBeLessThan(card.textContent!.indexOf("Shift notes"));
   expect(card.querySelectorAll(".handoff-disclosure-count")).toHaveLength(2);
 });
@@ -151,7 +151,7 @@ it("keeps an uncertain watch request recoverable without issuing a new assumptio
 it("puts reviewed assumption last and removes the independence footer",()=>{
   const view=render(<GateHandoffDesk {...props()}/>);
   expect(screen.queryByText("handoffDesk.independent")).toBeNull();
-  expect(view.container.querySelector(".gate-handoff-desk")?.lastElementChild?.id).toBe("watch-review");
+  expect(view.container.querySelector(".handoff-body-legacy")?.lastElementChild?.id).toBe("watch-review");
 });
 it("signs the handoff without adding another note entry field",async()=>{
   let current=state(),notes="Saved notes";

@@ -293,7 +293,7 @@ it("fills only five check-in fields and rejects submission of an incomplete regi
     hear("details", "Bob Vila from NewCo, tag alpha bravo charlie one two three, state Oklahoma, purpose delivery");
     hear("submit", "Submit");
     expect(open).toHaveBeenCalledOnce();
-    expect(fill).toHaveBeenCalledExactlyOnceWith({ firstName: "Bob", lastName: "Vila", company: "NewCo", vehiclePlate: "ABC123", plateState: "OK" });
+    expect(fill).toHaveBeenCalledExactlyOnceWith({ firstName: "Bob", lastName: "Vila", company: "NewCo", vehiclePlate: "ABC123", plateState: "OK", note: "• purpose delivery" });
     expect(transport.sent).not.toHaveBeenCalledWith(expect.objectContaining({type: "response.create"}));
     expect(transport.options.audioElement.muted).toBe(true);
     expect(fetch).toHaveBeenCalledOnce();
