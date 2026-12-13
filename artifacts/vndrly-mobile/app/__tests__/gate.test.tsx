@@ -1337,7 +1337,7 @@ describe("the iPhone Gate form with no connection", () => {
     submitGatekeeperVisitMock.mockResolvedValue({ ok: true, visitId: 88 });
     vi.mocked(apiFetch).mockImplementation(async path => path === "/api/visits/88" ? { id:88, firstName:"Different",lastName:"Visitor",siteLocationId:42,checkInTime:"2026-12-07T12:00:00Z" } : undefined);
     await typeCheckIn({ "gate-first-name": "Pat", "gate-last-name": "Retained", "gate-vehicle-plate": "MISMATCH" });
-    await act(async()=>{}); expect(screen.queryByTestId("gate-entry-error")).toBeNull();
+    await waitFor(()=>expect(screen.getByTestId("gate-entry-error").textContent).toMatch(/not verified|no verified receipt|not saved|could not|failed|refused|tickets.errorCheckIn/i));
     tap(firstByTestId("check-in-btn"));
     await act(async()=>{});
     expect(submitGatekeeperVisitMock).toHaveBeenCalledTimes(1);
@@ -1345,22 +1345,22 @@ describe("the iPhone Gate form with no connection", () => {
     expect(value("gate-first-name")).toBe("Pat");
   });
 
-  it("keeps a failed typed check-in draft without rendering a status message", async () => {
+  it("keeps a failed typed check-in draft with friendly inline feedback", async () => {
     submitGatekeeperVisitMock.mockRejectedValue(Object.assign(new Error("HTTP 500"), { status: 500 }));
     await typeCheckIn({ "gate-first-name": "Pat", "gate-last-name": "Retained", "gate-vehicle-plate": "ERR1" });
-    await act(async()=>{}); expect(screen.queryByTestId("gate-entry-error")).toBeNull();
+    await waitFor(()=>expect(screen.getByTestId("gate-entry-error").textContent).toMatch(/not verified|no verified receipt|not saved|could not|failed|refused|tickets.errorCheckIn/i));
 
     expect((firstByTestId("gate-first-name") as HTMLInputElement).value).toBe("Pat");
     expect(enqueueNativeOperationMock).not.toHaveBeenCalled();
     expect(Alert.alert).not.toHaveBeenCalled();
   });
 
-  it("retains the active Gate log record after checkout fails without rendering a status message", async () => {
+  it("retains the active Gate log record after checkout fails with friendly inline feedback", async () => {
     fetchGatekeeperVisitsMock.mockResolvedValue([ON_SITE]);
     gatekeeperCheckOutMock.mockRejectedValue(Object.assign(new Error("HTTP 500"), { status: 500 }));
     fetchSiteContextMock.mockResolvedValue(SITE_CTX);renderScreen();
     tap(await findFirstByTestId("gate-checkout-88"));tap(await findFirstByTestId("gate-confirm-checkout-88"));
-    await act(async()=>{}); expect(screen.queryByTestId("gate-checkout-error")).toBeNull();
+    await waitFor(()=>expect(screen.getByTestId("gate-checkout-error").textContent).toMatch(/not saved|could not|failed|tickets.errorCheckOut/i));
 
     expect(enqueueNativeOperationMock).not.toHaveBeenCalled();expect(Alert.alert).not.toHaveBeenCalled();
     expect(firstByTestId("gate-checkout-88")).toBeTruthy();
@@ -1369,7 +1369,7 @@ describe("the iPhone Gate form with no connection", () => {
   it("allows a corrected native button retry after a definitive 403 refusal", async () => {
     submitGatekeeperVisitMock.mockRejectedValueOnce(Object.assign(new Error("Synthetic gate authorization refused"), {status:403})).mockResolvedValue({ok:true,visitId:88});
     await typeCheckIn({ "gate-first-name":"Pat", "gate-last-name":"Refused", "gate-vehicle-plate":"RETRY1" });
-    await act(async()=>{}); expect(screen.queryByTestId("gate-entry-error")).toBeNull();
+    await waitFor(()=>expect(screen.getByTestId("gate-entry-error").textContent).toMatch(/not verified|no verified receipt|not saved|could not|failed|refused|tickets.errorCheckIn/i));
     expect(value("gate-first-name")).toBe("Pat");
     expect(enqueueNativeOperationMock).not.toHaveBeenCalled();
     tap(firstByTestId("check-in-btn"));
@@ -1382,10 +1382,10 @@ describe("the iPhone Gate form with no connection", () => {
     submitGatekeeperVisitMock.mockRejectedValue(new TypeError("Network request failed after commit"));
     const fields={ "gate-first-name":"Pat", "gate-last-name":"Uncertain", "gate-vehicle-plate":"REMOUNT1" };
     await typeCheckIn(fields);
-    await act(async()=>{}); expect(screen.queryByTestId("gate-entry-error")).toBeNull();
+    await waitFor(()=>expect(screen.getByTestId("gate-entry-error").textContent).toMatch(/not verified|no verified receipt|not saved|could not|failed|refused|tickets.errorCheckIn/i));
     cleanup();
     await typeCheckIn(fields);
-    await act(async()=>{}); expect(screen.queryByTestId("gate-entry-error")).toBeNull();
+    await waitFor(()=>expect(screen.getByTestId("gate-entry-error").textContent).toMatch(/not verified|no verified receipt|not saved|could not|failed|refused|tickets.errorCheckIn/i));
     expect(submitGatekeeperVisitMock).toHaveBeenCalledTimes(1);
     expect(enqueueNativeOperationMock).not.toHaveBeenCalled();
   });
@@ -1398,7 +1398,7 @@ describe("the iPhone Gate form with no connection", () => {
       return syntheticSavedVisit(path);
     });
     await typeCheckIn(fields);
-    await act(async()=>{}); expect(screen.queryByTestId("gate-entry-error")).toBeNull();
+    await waitFor(()=>expect(screen.getByTestId("gate-entry-error").textContent).toMatch(/not verified|no verified receipt|not saved|could not|failed|refused|tickets.errorCheckIn/i));
     cleanup(); available=true;
     await typeCheckIn(fields);
     await waitFor(()=>expect(value("gate-first-name")).toBe(""));
@@ -1408,7 +1408,7 @@ describe("the iPhone Gate form with no connection", () => {
   it("does not enqueue or repost when a dispatched check-in loses its response", async () => {
     submitGatekeeperVisitMock.mockRejectedValue(new TypeError("Network request failed after commit"));
     await typeCheckIn({ "gate-first-name":"Pat", "gate-last-name":"Uncertain", "gate-vehicle-plate":"LOST1" });
-    await act(async()=>{}); expect(screen.queryByTestId("gate-entry-error")).toBeNull();
+    await waitFor(()=>expect(screen.getByTestId("gate-entry-error").textContent).toMatch(/not verified|no verified receipt|not saved|could not|failed|refused|tickets.errorCheckIn/i));
     tap(firstByTestId("check-in-btn")); await act(async()=>{});
     expect(submitGatekeeperVisitMock).toHaveBeenCalledTimes(1);
     expect(enqueueNativeOperationMock).not.toHaveBeenCalled();
@@ -1537,7 +1537,7 @@ describe("AskV on the native Gate form", () => {
       });
     });
     expect(reason).toBeTruthy();
-    expect(screen.queryByTestId("gate-entry-error")).toBeNull();
+    expect(screen.getByTestId("gate-entry-error").textContent).toMatch(/not verified|no verified receipt/i);
     expect(Alert.alert).not.toHaveBeenCalled();
     expect(value("gate-first-name")).toBe("Bob");
   });

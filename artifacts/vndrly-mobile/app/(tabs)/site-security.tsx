@@ -1828,7 +1828,7 @@ function GatekeeperWorkspace() {
               </View>
             </View>
             {entryError ? (
-              null
+              <Text testID="gate-entry-error" accessibilityRole="alert" style={[styles.error, { color: "#f87171", marginHorizontal: 16, marginBottom: 8 }]}>{entryError}</Text>
             ) : null}
             <View style={{ paddingHorizontal: 16, paddingBottom: 6, gap: 8 }}>
             {voiceListening ? (
@@ -2188,6 +2188,7 @@ function GatekeeperWorkspace() {
               </View>
             </View>
             <View style={{ flex: 1, minHeight: 0, paddingHorizontal: 6, paddingBottom: 6, gap: 8 }}>
+            {checkoutError ? <Text testID="gate-checkout-error" accessibilityRole="alert" style={[styles.error, { color: "#f87171", marginHorizontal: 10 }]}>{checkoutError}</Text> : null}
             <View style={styles.logTabs} accessibilityRole="tablist">
                 {(["active", "departures"] as const).map((view) => {
                   const selected = presenceView === view;
