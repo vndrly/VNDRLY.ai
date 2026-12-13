@@ -834,12 +834,12 @@ describe("GatekeeperPage plate state", () => {
   it("keeps a failed check-in from completing its guide", async () => {
     coaching.value={enabled:true,selected:{id:"gate-vehicle-check-in",context:{siteId:42}},startHelper:vi.fn(),recordCompletion:vi.fn()};api.gateCheckIn.mockRejectedValueOnce(new Error("Visit was not saved"));
     renderPage();await screen.findByTestId("input-gate-plate");fireEvent.change(screen.getByTestId("input-gate-first-name"),{target:{value:"Jordan"}});fireEvent.change(screen.getByTestId("input-gate-last-name"),{target:{value:"Hale"}});fireEvent.change(screen.getByTestId("input-gate-plate"),{target:{value:"4412"}});await waitFor(()=>expect((screen.getByTestId("button-gate-check-in") as HTMLButtonElement).disabled).toBe(false));fireEvent.click(screen.getByTestId("button-gate-check-in"));
-    await waitFor(() => expect((screen.getByTestId("button-gate-check-in") as HTMLButtonElement).disabled).toBe(false)); expect(api.gateCheckIn).toHaveBeenCalledTimes(1); expect(screen.queryByRole("alert")).toBeNull();expect(coaching.value.recordCompletion).not.toHaveBeenCalled();
+    await waitFor(() => expect((screen.getByTestId("button-gate-check-in") as HTMLButtonElement).disabled).toBe(false)); expect(api.gateCheckIn).toHaveBeenCalledTimes(1); expect(screen.getByRole("alert").textContent).toBeTruthy();expect(coaching.value.recordCompletion).not.toHaveBeenCalled();
   });
-  it("retains the draft after a failed check-in without rendering a status message", async () => {
+  it("retains the draft after a failed check-in with friendly inline feedback", async () => {
     api.gateCheckIn.mockRejectedValueOnce(new Error("HTTP 500"));
     renderPage();await screen.findByTestId("input-gate-plate");fireEvent.change(screen.getByTestId("input-gate-first-name"),{target:{value:"Jordan"}});fireEvent.change(screen.getByTestId("input-gate-last-name"),{target:{value:"Hale"}});fireEvent.change(screen.getByTestId("input-gate-plate"),{target:{value:"4412"}});await waitFor(()=>expect((screen.getByTestId("button-gate-check-in") as HTMLButtonElement).disabled).toBe(false));fireEvent.click(screen.getByTestId("button-gate-check-in"));
-    await waitFor(() => expect((screen.getByTestId("button-gate-check-in") as HTMLButtonElement).disabled).toBe(false)); expect(api.gateCheckIn).toHaveBeenCalledTimes(1); expect(screen.queryByRole("alert")).toBeNull();
+    await waitFor(() => expect((screen.getByTestId("button-gate-check-in") as HTMLButtonElement).disabled).toBe(false)); expect(api.gateCheckIn).toHaveBeenCalledTimes(1); expect(screen.getByRole("alert").textContent).toBeTruthy();
     expect(screen.queryByText("HTTP 500")).toBeNull();
     expect((screen.getByTestId("input-gate-first-name") as HTMLInputElement).value).toBe("Jordan");
     expect((screen.getByTestId("input-gate-plate") as HTMLInputElement).value).toBe("4412");
@@ -1589,7 +1589,7 @@ describe("the Gate with no connection", () => {
     renderPage();
     await fill();
     fireEvent.click(screen.getByTestId("button-gate-check-in"));
-    await waitFor(() => expect((screen.getByTestId("button-gate-check-in") as HTMLButtonElement).disabled).toBe(false)); expect(api.gateCheckIn).not.toHaveBeenCalled(); expect(screen.queryByRole("alert")).toBeNull();
+    await waitFor(() => expect((screen.getByTestId("button-gate-check-in") as HTMLButtonElement).disabled).toBe(false)); expect(api.gateCheckIn).not.toHaveBeenCalled(); expect(screen.getByRole("alert").textContent).toBeTruthy();
     expect(screen.queryByTestId("gate-offline-saved")).toBeNull();
     expect((screen.getByTestId("input-gate-first-name") as HTMLInputElement).value).toBe("Jordan");
   });
@@ -1598,13 +1598,13 @@ describe("the Gate with no connection", () => {
     renderPage();
     await fill();
     fireEvent.click(screen.getByTestId("button-gate-check-in"));
-    await waitFor(() => expect((screen.getByTestId("button-gate-check-in") as HTMLButtonElement).disabled).toBe(false)); expect(api.gateCheckIn).toHaveBeenCalledTimes(1); expect(screen.queryByRole("alert")).toBeNull();
+    await waitFor(() => expect((screen.getByTestId("button-gate-check-in") as HTMLButtonElement).disabled).toBe(false)); expect(api.gateCheckIn).toHaveBeenCalledTimes(1); expect(screen.getByRole("alert").textContent).toBeTruthy();
     expect(offlineStore.entries).toEqual([]);
   });
   it.each([
     ["HTTP 500", "We hit a snag on our end. Please try again in a moment."],
     ["This visit cannot be checked out from this gate.", "This visit cannot be checked out from this gate."],
-  ])("keeps the visit after a failed checkout without rendering a status message (%s)", async (reason, message) => {
+  ])("keeps the visit after a failed checkout with friendly inline feedback (%s)", async (reason, message) => {
     api.list.mockResolvedValue([recentVisit({ id: 28, checkOutTime: null, admissionStatus: "admitted" })]);
     api.gateCheckOut.mockRejectedValueOnce(new Error(reason));
     renderPage();
@@ -1612,7 +1612,7 @@ describe("the Gate with no connection", () => {
     const list = await screen.findByTestId("gate-on-site-entries");
     fireEvent.click(await within(list).findByRole("button", { name: "gatekeeper.checkOut" }));
     fireEvent.click(within(list).getByRole("button", { name: "gatekeeper.voiceConfirm" }));
-    expect(screen.queryByRole("alert")).toBeNull();
+    await waitFor(()=>expect(screen.getByRole("alert").textContent).toBe(message));
     expect(document.querySelector("#gate-entry-panel")?.hasAttribute("inert")).toBe(true);
     expect(api.gateCheckOut).toHaveBeenCalledTimes(1);
     expect(offlineStore.entries).toEqual([]);

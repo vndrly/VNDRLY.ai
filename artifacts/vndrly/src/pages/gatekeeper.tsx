@@ -1822,8 +1822,7 @@ function GatekeeperWorkspace() {
                 <AskVStatusIndicator scale={1.5} />
               </div>} />
           <CardContent className="space-y-4">
-
-
+            {error && <p role="alert" data-native-entry-error className="text-sm text-red-400">{error}</p>}
             {voiceCheckInPending && (
               <div
                 className={`${CARD_INNER_TILE_CLASS} space-y-3 border-[color:var(--brand-primary)]`}
@@ -2154,6 +2153,7 @@ function GatekeeperWorkspace() {
               <AskVStatusIndicator scale={1.5} />
             </div>} />
           <CardContent className="flex min-h-0 flex-1 flex-col gap-3">
+            {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
 <div className="gate-presence-tabs" role="group" aria-label={t("gatekeeper.activityViews")}>
               <div className="gate-presence-minicards">
                 {(["active", "departures"] as const).map(view => {

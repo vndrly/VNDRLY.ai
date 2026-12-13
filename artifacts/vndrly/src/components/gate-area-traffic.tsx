@@ -80,7 +80,7 @@ export function GateAreaTraffic({siteId,gateId,view='all',history=false,showDest
   return <section data-guidance-scope={finderScope} aria-label={heading} className="space-y-3 min-w-0">
     {heading && <h3 className="text-sm font-semibold">{heading}</h3>}
     {area&&view!=="checked_out"&&showFinder&&<button data-guidance-id="find-vehicle" className="text-sm text-[var(--brand-primary)]" aria-pressed={showAll} onClick={()=>setShowAll(!showAll)}>{showAll?t('Show this gate’s queue','Mostrar lista de este acceso'):t('Find someone already on site / unexpected arrival','Buscar persona en el sitio / llegada no prevista')}</button>}
-    {showStatusMessages&&message&&<p role={messageError?'alert':'status'} data-native-entry-error={messageError||undefined}>{message}</p>}
+    {(messageError||showStatusMessages)&&message&&<p role={messageError?'alert':'status'} data-native-entry-error={messageError||undefined}>{message}</p>}
     {showStatusMessages&&query.data&&(!online||!gateId||!query.data.movementGateIds?.includes(gateId))&&<p role="status">{!online
       ? t('No connection. Secure-area movements cannot be saved until the connection returns.','Sin conexión. Los movimientos de áreas seguras no se pueden guardar hasta que vuelva la conexión.')
       : t('View only. You do not have permission to record movements at this gate.','Solo lectura. No tiene permiso para registrar movimientos en este acceso.')}</p>}
