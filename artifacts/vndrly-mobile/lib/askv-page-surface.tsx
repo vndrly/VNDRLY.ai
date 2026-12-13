@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { View, type ScrollView, type ViewStyle } from "react-native";
-import { notifyVoicePageContextChanged, registerVoicePageContext, type VoicePageContext, type VoicePageControl } from "@workspace/gate-booth";
+import { notifyVoicePageContextChanged, readVoicePageContext, registerVoicePageContext, type VoicePageContext, type VoicePageControl } from "@workspace/gate-booth";
 import { registerAskVControlResolver, type AskVControlOutcome } from "./askv-client-tools";
 
 export type AskVSurfaceControl = Omit<VoicePageControl, "section"> & { run: (value?: string) => AskVControlOutcome; review?: { key: string; summary: string } };
@@ -38,7 +38,7 @@ function runSurfaceControl(control: AskVSurfaceControl, value?: string, reviews?
     if (reviewed?.key !== control.review.key || reviewed.expiresAt < Date.now()) return "The form changed or no exact review was presented. Request a fresh review before confirming.";
   } else if (control.saves && value?.trim().toLowerCase() !== "confirmed") return SAVE_REFUSAL;
   if (control.kind === "choice") {
-    if (value === undefined) return control.run();
+    if (value === undefined) return `Choose one of: ${(control.options ?? []).join(", ")}.`;
     const option = matchOption(control.options ?? [], value);
     if (!option) return `Choose one of: ${(control.options ?? []).join(", ")}.`;
     return control.run(option);
@@ -86,7 +86,7 @@ export function AskVSurfaceProvider({ path, controlPaths, title, base, scroll, b
     const targets = [...registry.targets.entries()];
     return { id: "go-to", label: "Go to a card", kind: "choice", options: targets.map(([, target]) => target.title), run: choice => {
       const id = targets.find(([, item]) => item.title === choice)?.[0];
-      if (!id) return true;
+      if (!id) return "Choose one of the currently available cards.";
       const move = () => scroll?.current?.scrollTo({ y: Math.max(0, (registry.targets.get(id)?.y ?? 0) - 8), animated: true });
       if (beforeScrollRef.current?.()) setTimeout(move, 250); else move();
       return true;
@@ -94,7 +94,7 @@ export function AskVSurfaceProvider({ path, controlPaths, title, base, scroll, b
   };
   const read = () => {
     const sections = [...registry.sections.values()].map(section => section()).filter((section): section is AskVSurfaceSection => !!section);
-    return { sections, controls: [goTo(), ...sections.flatMap(section => (section.controls ?? []).map(control => ({ ...control, section: section.id })))] };
+    return { sections, controls: [{ ...goTo(), section: "navigation" }, ...sections.flatMap(section => (section.controls ?? []).map(control => ({ ...control, section: section.id })))] };
   };
   const snapshot = (): VoicePageContext => {
     const { sections, controls } = read();
@@ -104,7 +104,13 @@ export function AskVSurfaceProvider({ path, controlPaths, title, base, scroll, b
   };
   useEffect(() => registerVoicePageContext(snapshot), []);
   useEffect(() => registerAskVControlResolver(controlPaths, (id, value) => {
-    const control = read().controls.find(item => item.id === id);
+    const active = readVoicePageContext(path);
+    if (active?.activity?.kind === "dialog" && baseRef.current?.().activity?.kind !== "dialog") return undefined;
+    const available = read().controls;
+    const matches = available.filter(item => item.id === id || `${item.section}:${item.id}` === id);
+    if (matches.length > 1) return "More than one control matches. Use its exact section and control ID.";
+    const control = matches[0];
+    if (control?.kind === "choice" && value !== undefined && !matchOption(control.options ?? [], value)) return undefined;
     return control ? runSurfaceControl(control, value, reviews.current) : undefined;
   }), [controlPaths.join("|")]);
   useEffect(() => { registry.changed(); });

@@ -391,6 +391,7 @@ export async function executeAskVClientIntent(
           params.set("stationId", args.stationId);
         if (args.screen === "gate-map") {
           if (Number.isSafeInteger(args.staffUserId) && Number(args.staffUserId) > 0) params.set("staffUserId", String(args.staffUserId));
+          if(args.staffDeviceId!==undefined){if(!args.staffUserId||typeof args.staffDeviceId!=="string"||!/^[a-z0-9_.:-]{1,100}$/i.test(args.staffDeviceId))return fail("Choose an exact authorized staff device.");params.set("staffDeviceId",args.staffDeviceId);}
           if (typeof args.equipmentId === "string" && /^[0-9a-f-]{36}$/i.test(args.equipmentId)) params.set("equipmentId", args.equipmentId);
           if (["staff", "equipment"].includes(String(args.reveal))) params.set("reveal", String(args.reveal));
         }

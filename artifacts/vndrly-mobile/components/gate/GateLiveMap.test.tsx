@@ -448,7 +448,9 @@ it("frames the worker on first open when there is nothing else to show, but neve
 it("tells AskV whether the person she asked for is really on the map", async () => {
   m.params = { staffUserId: "2" };
   await mounted();
-  expect(readVoicePageContext("/gate/map")?.mapView).toEqual({ target: "staff:2", state: "displayed" });
+  expect(readVoicePageContext("/gate/map")?.mapView).toEqual({ target: "staff:2", state: "loading" });
+  act(()=>m.map.onCameraIdle({center:[-97.5,35.5],zoom:15}));
+  await waitFor(()=>expect(readVoicePageContext("/gate/map")?.mapView).toEqual({target:"staff:2",state:"displayed"}));
   expect(m.map.selectedPointId).toBe("staff:2");
   expect(m.map.center).toEqual([-97.5, 35.5]);
   cleanup();
@@ -479,12 +481,14 @@ it("focuses an actual device marker when AskV requests an account with two devic
   m.params = {staffUserId:"1"};
   m.data.staff[0].deviceLocations = [
     {deviceId:"phone",deviceName:"iPhone",location:recent(0),fresh:true,locationReason:"current"},
-    {deviceId:"tablet",deviceName:"iPad",location:{...recent(0),latitude:36},fresh:true,locationReason:"current"},
+    {deviceId:"tablet",deviceName:"iPad",location:{...recent(2),latitude:36},fresh:true,locationReason:"current"},
   ];
   await mounted();
   await waitFor(()=>expect(m.map.selectedPointId).toBe("staff:1:device:phone"));
   expect(m.map.center).toEqual([-97.5,35.5]);
-  expect(readVoicePageContext("/gate/map")?.mapView).toEqual({target:"staff:1",state:"displayed"});
+  expect(readVoicePageContext("/gate/map")?.mapView).toEqual({target:"staff:1",state:"loading"});
+  act(()=>m.map.onCameraIdle({center:[-97.5,35.5],zoom:15}));
+  await waitFor(()=>expect(readVoicePageContext("/gate/map")?.mapView).toEqual({target:"staff:1",state:"displayed"}));
 });
 
 

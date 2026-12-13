@@ -1,3 +1,4 @@
+import { isSiteComWorkflowCommand } from "./sitecom-voice-command";
 import { checkInNotes } from "./check-in-notes";
 import { interpretGateSpeech, normalizeSpokenPlate, platePiece, type GateSpeechFields } from "./voice-command";
 import { fillGateCheckIn, openGateCheckIn, dismissGateCheckIn, type GateVoiceDraft } from "./voice-draft";
@@ -234,6 +235,7 @@ export function createSilentGateCheckIn(plateState: PlateStateParsers) {
   let waiting: CheckInFields | null = null;
   let continuous = false;
   let requested = false;
+  let suspended = false;
   // The start of a plate heard in the previous turn, while the rest may still be coming.
   let partial: string | null = null;
   const gateOf = (draft: GateVoiceDraft) => JSON.stringify([draft.siteLocationId, draft.gateStationId]);
@@ -250,19 +252,21 @@ export function createSilentGateCheckIn(plateState: PlateStateParsers) {
   }
   return {
     attach,
-    reset() { gate = entry = waiting = null; requested = false; continuous = false; partial = null; },
+    suspend() { suspended = true; },
+    reset() { suspended = false; gate = entry = waiting = null; requested = false; continuous = false; partial = null; },
     /** Explicit engagement starts collection without inventing a spoken command. */
     engage(context: Context) {
-      if (!isGateVoicePage(context.path) || this.active(context)) return;
+      if (suspended || !isGateVoicePage(context.path) || this.active(context)) return;
       continuous = true;
       waiting = {};
       attach(context);
     },
     active(context: Context) {
       const draft = entryDraft(context);
-      return gateVoiceFormOpen(context) && (waiting !== null || (draft ? gate === gateOf(draft) : gate !== null));
+      return !suspended && gateVoiceFormOpen(context) && (waiting !== null || (draft ? gate === gateOf(draft) : gate !== null));
     },
     review(context: Context) {
+      if (suspended) return null;
       const draft = entryDraft(context);
       if (!draft) return null;
       const preview = gateCheckInReview(draft);
@@ -277,13 +281,18 @@ export function createSilentGateCheckIn(plateState: PlateStateParsers) {
     },
     /** The next field to ask for after the operator has said "check in". */
     pending(context: Context): GateCheckInField | null {
-      if (!requested || !gateVoiceFormOpen(context)) return null;
+      if (suspended || !requested || !gateVoiceFormOpen(context)) return null;
       const draft = entryDraft(context);
       if (!draft) return waiting ? missingCheckInField(waiting) : null;
       // A saved or reset form is a new entry; wait for the next "check in".
       return entry === gateCheckInBinding(draft) ? missingCheckInField(draft) : null;
     },
     hear(context: Context, transcript: string): "start" | "collect" | null {
+      if (isSiteComWorkflowCommand(transcript)) { suspended = true; return null; }
+      if (suspended) {
+        if (!gateVoiceTrigger(transcript)) return null;
+        suspended = false;
+      }
       attach(context);
       if (!gateVoiceFormOpen(context)) return null;
       const draft = entryDraft(context);

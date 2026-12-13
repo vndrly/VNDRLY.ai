@@ -3,7 +3,9 @@ import { registerGateHelper, type GateHelperContext, type GateHelperDefinition, 
 export type GateControlTarget = { targetId: string; prompt: string };
 const validSite = (context: GateHelperContext) => Number.isSafeInteger(context.siteId) && Number(context.siteId) > 0;
 function gateHref(path: string, context: GateHelperContext, calendar = false) {
+  const [pathname, existing] = path.split("?");
   const query = new URLSearchParams({
+    ...Object.fromEntries(new URLSearchParams(existing)),
     ...(validSite(context) ? { siteId: String(context.siteId) } : {}),
     ...(context.stationId ? { stationId: context.stationId } : {}),
     ...(calendar && context.shiftId ? { shiftId: context.shiftId } : {}),
@@ -11,7 +13,7 @@ function gateHref(path: string, context: GateHelperContext, calendar = false) {
     ...(!calendar && context.vehicleId != null ? { vehicleId: String(context.vehicleId) } : {}),
     ...(calendar && context.employeeUserId ? { employee: String(context.employeeUserId) } : {}),
   });
-  return `${path}${query.size ? `?${query}` : ""}`;
+  return `${pathname}${query.size ? `?${query}` : ""}`;
 }
 function definition(key: GateHelperKey, title: string, description: string, keywords: string[], access: GateHelperDefinition["access"], path: string, actionTitle: string, steps?: readonly string[]): GateHelperDefinition {
   return { key, title, description, keywords, access, create: context => ({

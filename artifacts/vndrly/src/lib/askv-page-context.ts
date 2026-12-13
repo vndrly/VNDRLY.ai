@@ -1,3 +1,4 @@
+import {readAskVSurfaceControls} from "./askv-surface-controls";
 import { staffProfileSaveOptions, staffProfileDraft } from "./askv-staff-profile-save";
 import {readAskVFormControl} from "./askv-form-controls";
 import { parseVoicePageContext, type VoicePageControl, type VoicePageContext } from "@workspace/gate-booth";
@@ -57,11 +58,12 @@ export function readAskVPageContext(path: string): VoicePageContext {
     .map(element => ({ label: name(element) || element.textContent?.trim().slice(0, 100) || "", disabled: element.disabled }));
   const log = document.querySelector<HTMLElement>("[data-testid='gate-history-page']");
   const map = document.querySelector<HTMLElement>("[data-askv-map]");
-  const mapView = map ? { target: map.dataset.mapTarget, state: map.querySelector('[data-map-error="true"]') ? "error" : map.dataset.focusState === "displayed" && !map.querySelector('[data-map-ready="true"]') ? "loading" : map.dataset.focusState } : undefined;
+  const mapCanvas=document.getElementById("gate-map-canvas-native-slot")??map;
+  const mapView = map ? { target: map.dataset.mapTarget, state: mapCanvas?.querySelector('[data-map-error="true"]') ? "error" : map.dataset.focusState === "displayed" && !mapCanvas?.querySelector('[data-map-ready="true"]') ? "loading" : map.dataset.focusState } : undefined;
   const recordsView = log ? { loading: log.dataset.loading === "true", error: log.dataset.error === "true", page: Number(log.dataset.page), total: Number(log.dataset.recordCount), records: [...log.querySelectorAll<HTMLElement>("[data-testid='gate-history-row']")].map(row => `${row.dataset.person ?? ""} | in ${row.dataset.entry ?? "unknown"} | out ${row.dataset.exit || "not recorded"}`) } : undefined;
   const card = document.querySelector<HTMLElement>("#gate-activity-native-slot")?.dataset;
   const activityView = card?.checkIns ? { scope: card.scopeLabel, window: card.activityWindow === "24h" ? "24h" : "current_watch", since: card.since, checkIns: Number(card.checkIns), checkOuts: Number(card.checkOuts), awaitingAdmission: Number(card.pendingAdmission), itemsToReview: Number(card.itemsToReview) } : undefined;
-  return parseVoicePageContext({ path, title, pageControls: readAskVWebControls().map(item => item.control), parameters: Object.fromEntries(new URLSearchParams(window.location.search)), recordsView, mapView, activityView, activity: { title: activityTitle, kind: dialog ? "dialog" : form ? "form" : "page", currentField: name(focused), fields, controls } })!;
+  return parseVoicePageContext({ path, title, pageControls: [...readAskVSurfaceControls().map(({run:_run,...control})=>control),...readAskVWebControls().map(item => item.control)], parameters: Object.fromEntries(new URLSearchParams(window.location.search)), recordsView, mapView, activityView, activity: { title: activityTitle, kind: dialog ? "dialog" : form ? "form" : "page", currentField: name(focused), fields, controls } })!;
 }
 export function subscribeAskVPageContext(listener: () => void): () => void {
   let queued = false, disposed = false;
@@ -76,6 +78,7 @@ export function subscribeAskVPageContext(listener: () => void): () => void {
   window.addEventListener("popstate", changed);
   window.addEventListener("askv:staff-controls-changed", changed);
   window.addEventListener("askv:form-controls-changed", changed);
+  window.addEventListener("askv:surface-controls-changed", changed);
   for (const event of ["input", "change", "focusin", "click"]) document.addEventListener(event, input);
-  return () => { disposed = true; observer.disconnect(); window.removeEventListener("popstate", changed); window.removeEventListener("askv:staff-controls-changed", changed); window.removeEventListener("askv:form-controls-changed", changed); for (const event of ["input", "change", "focusin", "click"]) document.removeEventListener(event, input); };
+  return () => { disposed = true; observer.disconnect(); window.removeEventListener("popstate", changed); window.removeEventListener("askv:staff-controls-changed", changed); window.removeEventListener("askv:form-controls-changed", changed); window.removeEventListener("askv:surface-controls-changed", changed); for (const event of ["input", "change", "focusin", "click"]) document.removeEventListener(event, input); };
 }

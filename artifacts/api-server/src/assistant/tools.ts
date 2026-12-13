@@ -1173,6 +1173,7 @@ export const TOOLS: Anthropic.Tool[] = [
         siteId: { type: "integer", minimum: 1, description: "Optional exact authorized Gate site ID; prefer query for a spoken site name." },
         stationId: { type: "string", format: "uuid", description: "Optional exact authorized gate ID at siteId; prefer query for a spoken gate name." },
         staffUserId: { type: "integer", minimum: 1, description: "Gate Map: exact staff user ID from query_gate_coverage_map. Reveals and focuses the same current shared location as Reveal Staff." },
+        staffDeviceId: { type:"string", maxLength:100, description:"Gate Map: optional exact device ID returned for this staff member by authorized coverage. Omit to use their newest permitted real report. Never invent a device." },
         equipmentId: { type: "string", format: "uuid", description: "Gate Map: exact equipment ID from query_map_equipment. Reveals and focuses its recorded location; preserve freshness." },
         reveal: { type: "string", enum: ["staff", "equipment"], description: "Gate Map: show all available staff or tracked equipment locations when no individual target is supplied." },
         from: { type: "string", description: "Gate Log time-window start as an ISO timestamp with timezone." },

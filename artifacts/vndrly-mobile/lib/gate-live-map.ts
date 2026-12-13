@@ -193,12 +193,12 @@ export function parseSavedMapView(raw: string | null | undefined): SavedMapView 
 }
 
 /** What AskV asked this screen to show, and whether it truly is on the map. */
-export function askVMapView(params: { staffUserId?: string; reveal?: string }, coverage: LiveCoverage | undefined, failed: boolean): { target: string; state: "loading" | "displayed" | "unavailable" | "error" } | undefined {
+export function askVMapView(params: { staffUserId?: string; staffDeviceId?:string; reveal?: string }, coverage: LiveCoverage | undefined, failed: boolean, displayed: (person: LiveStaff) => boolean = () => false): { target: string; state: "loading" | "displayed" | "unavailable" | "error" } | undefined {
   const staffId = Number(params.staffUserId) || null;
-  const target = staffId ? `staff:${staffId}` : params.reveal === "staff" ? "staff" : "";
+  const target = staffId ? `staff:${staffId}${params.staffDeviceId ? ":device:"+encodeURIComponent(params.staffDeviceId) : ""}` : params.reveal === "staff" ? "staff" : "";
   if (!target) return undefined;
   if (failed) return { target, state: "error" };
   if (!coverage) return { target, state: "loading" };
-  const shown = coverage.staff.some(person => (!staffId || person.userId === staffId) && personPosition(person));
-  return { target, state: shown ? "displayed" : "unavailable" };
+  const located = coverage.staff.filter(person => (!staffId || person.userId === staffId) && (!params.staffDeviceId || person.deviceId===params.staffDeviceId) && personPosition(person));
+  return { target, state: !located.length ? "unavailable" : located.some(displayed) ? "displayed" : "loading" };
 }

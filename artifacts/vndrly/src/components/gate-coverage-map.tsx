@@ -1,7 +1,10 @@
+import { useAskVSurfaceControls } from "@/hooks/use-askv-surface-controls";
+import {mapControlOption,mapCameraAt,waitForGateMapView} from "@workspace/gate-booth";
+import {readAskVPageContext,subscribeAskVPageContext} from "@/lib/askv-page-context";
 import {FullscreenAskV} from "./gate-map-fullscreen-askv";
 import SphereBackButton from "./sphere-back-button";
 import { GateSurfaceNotice } from "@/components/gate-surface-notice";
-import { expandDeviceStaff, deviceStaffPointId, type StaffDeviceLocation } from "@workspace/gate-booth";
+import { selectMapStaffTarget, expandDeviceStaff, deviceStaffPointId, type StaffDeviceLocation } from "@workspace/gate-booth";
 import { evaluateGpsFence } from "@workspace/gate-booth";
 import { VNDRLY_LOGO_SQUARE } from "@/lib/vndrly-brand-assets";
 import { useGetVendor, useGetPartner, getGetVendorQueryKey, getGetPartnerQueryKey, getSiteLocation, getPartner } from "@workspace/api-client-react";
@@ -172,6 +175,9 @@ export function GateCoverageMap({ showGateSelector = false, showGateSelectorCard
   const [selectedPinId, setSelectedPinId] = useState<string | null>(() => new URLSearchParams(window.location.search).get("pinId"));
   const [selectionGateId,setSelectionGateId]=useState<string|null>(() => new URLSearchParams(window.location.search).get("stationId") ?? readGateSelection(user)?.stationId ?? null);
   const navigationSearch = useSearch();
+  const [virtualMapRequest,setVirtualMapRequest]=useState<Record<string,string>|null>(null);
+  const [cameraCenter,setCameraCenter]=useState<[number,number]|null>(null);
+  useEffect(()=>setVirtualMapRequest(null),[navigationSearch]);
   const [centerOnMe,setCenterOnMe]=useState(false),[centeringMe,setCenteringMe]=useState(false);
   const [centerError,setCenterError]=useState("");
   const centerRequest=useRef(0);
@@ -338,12 +344,13 @@ export function GateCoverageMap({ showGateSelector = false, showGateSelectorCard
     },
     enabled: !!user?.vendorId,
     retry: false,
+    staleTime: 10_000,
     refetchInterval: instant ? false : 30000,
   });
   const activeWatches = useQuery({
     queryKey: ["gate-active-watches", user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId],
     queryFn: () => changeOverRequest<{ watches: { stationId: string; userId: number; name: string; startedAt: string }[] }>("/watches"),
-    enabled: Boolean(user?.userId) && !instant, retry: false, refetchInterval: 15000,
+    enabled: Boolean(user?.userId) && !instant, retry: false, staleTime: 4000, refetchInterval: 15000,
     refetchOnWindowFocus: false,
   });
   const gateLocations = useQuery({
@@ -441,33 +448,35 @@ export function GateCoverageMap({ showGateSelector = false, showGateSelectorCard
   if (ownDevice && !staff.some(person => person.userId === ownDevice.userId)) staff.push({ userId: ownDevice.userId, name: user?.displayName || (es ? "Yo" : "Me"), fresh: !ownDevice.lastKnown, lastKnown: ownDevice.lastKnown, location: ownDevice, locationReason: ownDevice.lastKnown ? "last_known_this_device" : "current_this_device", assignment: es ? "Este dispositivo" : "This device" });
   staff.sort((a,b) => a.name.localeCompare(b.name, es ? "es" : "en", { sensitivity: "base" }) || a.userId-b.userId);
   const onWatch = (person: Coverage["staff"][number]) => person.onWatch || duties.some(duty => duty.userId === person.userId);
+  useEffect(()=>setVirtualMapRequest(null),[navigationSearch]);
   const mapRequest = new URLSearchParams(navigationSearch);
+  if(virtualMapRequest){for(const key of ["staffUserId","staffDeviceId","equipmentId","reveal"])mapRequest.delete(key);for(const[key,value]of Object.entries(virtualMapRequest))mapRequest.set(key,value);}
+  const requestedStaffDeviceId=mapRequest.get("staffDeviceId");
   const requestedStaffId = Number(mapRequest.get("staffUserId")) || null;
   const requestedEquipmentId = mapRequest.get("equipmentId");
   const requestedReveal = mapRequest.get("reveal");
   const appliedMapRequest = useRef("");
   useEffect(() => {
-    const key = JSON.stringify([user?.userId, user?.activeMembershipId, navigationSearch]);
+    const key = JSON.stringify([user?.userId, user?.activeMembershipId, mapRequest.toString()]);
     if (appliedMapRequest.current === key) return;
     if (requestedStaffId || requestedReveal === "staff") {
       if (!coverage.isSuccess) return;
       appliedMapRequest.current = key;
-      if (selectorAboveMap && !staffVisible && staffHiddenAt) return;
-      if (requestedStaffId) { const person = staff.find(person => person.userId === requestedStaffId); if (person) focusStaff(person); }
+      if (requestedStaffId) { const person = selectMapStaffTarget(staff, requestedStaffId, person=>(!requestedStaffDeviceId||person.deviceId===requestedStaffDeviceId)&&hasMapLocation(person)); if (person) focusStaff(person); }
       else revealStaff(staff);
     } else if (requestedEquipmentId || requestedReveal === "equipment") {
       if (!equipmentQuery.isSuccess) return;
       appliedMapRequest.current = key;
       revealEquipment(trackedEquipment.filter(item => !requestedEquipmentId || item.id === requestedEquipmentId));
     } else appliedMapRequest.current = "";
-  }, [navigationSearch, coverage.data, equipmentQuery.data, user?.userId, user?.activeMembershipId]);
-  const mapTarget = requestedStaffId ? `staff:${requestedStaffId}` : requestedEquipmentId ? `equipment:${requestedEquipmentId}` : requestedReveal ?? "";
-  const requestedStaff = requestedStaffId ? staff.filter(person => person.userId === requestedStaffId) : staff;
+  }, [navigationSearch, virtualMapRequest, coverage.data, equipmentQuery.data, user?.userId, user?.activeMembershipId]);
+  const mapTarget = requestedStaffId ? `staff:${requestedStaffId}${requestedStaffDeviceId?":device:"+encodeURIComponent(requestedStaffDeviceId):""}` : requestedEquipmentId ? `equipment:${requestedEquipmentId}` : requestedReveal ?? "";
+  const requestedStaff = requestedStaffId ? staff.filter(person => person.userId === requestedStaffId&&(!requestedStaffDeviceId||person.deviceId===requestedStaffDeviceId)) : staff;
   const requestedEquipment = requestedEquipmentId ? trackedEquipment.filter(item => item.id === requestedEquipmentId) : trackedEquipment;
   const mapFocusState = requestedStaffId || requestedReveal === "staff"
-    ? coverage.isError ? "error" : !coverage.isSuccess ? "loading" : !requestedStaff.some(hasMapLocation) ? "unavailable" : staffVisible && (requestedStaffId ? focusedStaffId === requestedStaffId : revealedStaffIds !== null) ? "displayed" : "loading"
+    ? coverage.isError ? "error" : !coverage.isSuccess ? "loading" : !requestedStaff.some(hasMapLocation) ? "unavailable" : staffVisible && (requestedStaffId ? focusedStaffId === requestedStaffId&&(!requestedStaffDeviceId||focusedDeviceId===requestedStaffDeviceId)&&mapCameraAt(cameraCenter,requestedStaff.find(person=>person.deviceId===focusedDeviceId)?.location) : revealedStaffIds !== null) ? "displayed" : "loading"
     : requestedEquipmentId || requestedReveal === "equipment"
-      ? equipmentQuery.isError ? "error" : !equipmentQuery.isSuccess ? "loading" : instant || !requestedEquipment.some(item => item.location) ? "unavailable" : equipmentVisible && (requestedEquipmentId ? selectedEquipmentId === requestedEquipmentId : equipmentIds !== null) ? "displayed" : "loading"
+      ? equipmentQuery.isError ? "error" : !equipmentQuery.isSuccess ? "loading" : instant || !requestedEquipment.some(item => item.location) ? "unavailable" : equipmentVisible && (requestedEquipmentId ? selectedEquipmentId === requestedEquipmentId&&mapCameraAt(cameraCenter,requestedEquipment[0]?.location) : equipmentIds !== null) ? "displayed" : "loading"
       : "none";
   const groups = [
     { id: "watch", title: es ? "De guardia" : "On Watch", people: staff.filter(onWatch) },
@@ -736,6 +745,29 @@ export function GateCoverageMap({ showGateSelector = false, showGateSelectorCard
     target: instant || coverage.isError ? null : revealOpen ? "staff-visibility" : equipmentOpen ? "equipment-visibility" : "map-settings",
     prompt: instant ? "Historical view is selected. Return to Live for current equipment and automatic updates." : revealOpen ? (staffVisible ? "Staff locations are shown. A person still needs a current shared location to appear." : "Staff locations are hidden. Use SHOW in Reveal Staff.") : equipmentOpen ? (equipmentQuery.isError ? "Equipment could not load. Use Retry in the equipment menu." : equipmentVisible ? "Tracked equipment locations are shown. Read the freshness before relying on a position." : "Equipment locations are hidden. Use SHOW in Reveal Equipment.") : "Choose the map control for your task. Help follows the staff and equipment menus when you open them.",
   });
+  useAskVSurfaceControls(() => {
+    if(!user?.vendorId)return [];
+    const result=(message:string)=>({ok:true,message});
+    const toggle=(id:string,label:string,on:boolean,set:(value:boolean)=>void)=>({id,label,section:"map",kind:"toggle" as const,value:on?"on":"off",options:["on","off"],run:(value:string)=>{set(value==="on");return result(`Requested ${label}: ${value}.`);}});
+    const reveal=(request:Record<string,string>)=>{setVirtualMapRequest(request);return waitForGateMapView(`${window.location.pathname}?${new URLSearchParams(request)}`,()=>readAskVPageContext(window.location.pathname),subscribeAskVPageContext);};
+    return [
+      toggle("map-settings","Map settings",settingsOpen,value=>{setRevealOpen(false);setEquipmentOpen(false);setSettingsOpen(value);}),
+      toggle("staff-panel","Reveal Staff menu",revealOpen,value=>{setEquipmentOpen(false);setSettingsOpen(false);setRevealOpen(value);}),
+      toggle("equipment-panel","Reveal Equipment menu",equipmentOpen,value=>{setRevealOpen(false);setSettingsOpen(false);setEquipmentOpen(value);}),
+      toggle("staff-markers","Staff markers",staffVisible,chooseStaffVisibility),
+      toggle("equipment-markers","Equipment markers",equipmentVisible,setEquipmentVisible),
+      toggle("links","Links",showLinks,setShowLinks),toggle("site-locations","Site locations",showSiteLocations,setShowSiteLocations),
+      toggle("dark-mode","Dark mode",darkMode,setDarkMode),
+      toggle("full-map","Full map",expanded,value=>{if(value)setExpanded(true);else closeExpanded();}),
+      {id:"map-style",label:"Map style",section:"map",kind:"choice" as const,value:styleKind==="satellite"?"Satellite":darkMode?"Dark streets":"Streets",options:["Dark streets","Streets","Satellite"],run:(value:string)=>{setStyleKind(value==="Satellite"?"satellite":"street");if(value!=="Satellite")setDarkMode(value==="Dark streets");return result(`Requested ${value} map style.`);}},
+      {id:"reveal-person",label:"Reveal and focus an authorized staff report",section:"map",kind:"choice" as const,options:staff.filter(hasMapLocation).map(person=>mapControlOption(person.name,deviceStaffPointId(person))),run:(value:string)=>{const matches=staff.filter(person=>hasMapLocation(person)&&mapControlOption(person.name,deviceStaffPointId(person))===value);if(matches.length!==1)return {ok:false,message:"Choose one exact authorized staff/device report."};const person=matches[0];return reveal({staffUserId:String(person.userId),...(person.deviceId?{staffDeviceId:person.deviceId}:{})});}},
+      {id:"reveal-equipment",label:"Reveal and focus tracked equipment",section:"map",kind:"choice" as const,options:trackedEquipment.filter(item=>item.location).map(item=>mapControlOption(item.name,item.id)),run:(value:string)=>{const matches=trackedEquipment.filter(item=>item.location&&mapControlOption(item.name,item.id)===value);return matches.length===1?reveal({equipmentId:matches[0].id}):{ok:false,message:"Choose one exact tracked equipment report."};}},
+      {id:"show-gate",label:"Show a gate on the map",section:"map",kind:"choice" as const,options:gates.map(gate=>mapControlOption(`${gate.siteName} | ${gate.name}`,gate.id)),run:(value:string)=>{const matches=gates.filter(gate=>mapControlOption(`${gate.siteName} | ${gate.name}`,gate.id)===value);if(matches.length!==1)return {ok:false,message:"Choose one exact authorized gate."};selectMapGate(matches[0].id);return result("Selected the requested gate on the map.");}},
+      {id:"center-on-me",label:"Center on me",section:"map",kind:"button" as const,options:["activate"],disabled:centeringMe,run:()=>{recenterMe();return result("Requested this device's permitted location. Check the map for its current fix.");}},
+      {id:"fit-map",label:"Fit to coverage",section:"map",kind:"button" as const,options:["activate"],run:()=>{setSelectedEquipmentId(null);setEquipmentIds(null);setRevealedStaffIds(null);closeActivity();cancelCenterRequest();setCenterOnMe(false);setFocusedGateId(null);setFocusedStaffId(null);setSelectedPinId(null);requestCameraRevision(value=>value+1);return result("Requested the full coverage view.");}},
+      ...(embedded&&isAdmin?[toggle("administration","Administrative functions",adminOpen,setAdminOpen)]:[]),
+    ];
+  });
   if (!user?.vendorId) return null;
   const pinSites = sites.length ? sites : managementSites;
   const openDirections = (latitude: number, longitude: number) => {
@@ -855,7 +887,7 @@ export function GateCoverageMap({ showGateSelector = false, showGateSelectorCard
       {!iosMap&&!instant&&!!managementSites.length&&movingGate&&<p className="text-xs text-muted-foreground">{es?'Arrastre el pin del acceso o toque su nueva ubicación.':'Drag the gate pin or click its new location.'}<button className="ml-3 text-[var(--brand-primary)]" onClick={()=>setMovingGate(null)}>{es?'Cancelar movimiento':'Cancel move'}</button></p>}
       {fullScreenTimeRow && <div className="gate-map-fullscreen-header gate-map-fullscreen-time-row">{mapTimeControl}{gatePicker}{fullscreenAccessory ?? <FullscreenAskV/>}</div>}
         <div id="gate-map-canvas-native-slot" data-points={JSON.stringify(nativeMapPoints)} data-fit-points={JSON.stringify(nativeMapFitPoints)} data-lines={JSON.stringify(nativeMapLines)} data-circles={JSON.stringify(nativeMapCircles)} data-selected-point-id={selectedPointId ?? ""} data-pin-detail={selectedPin ? JSON.stringify({ id:selectedPin.id,label:selectedPin.label,notes:selectedPin.notes,latitude:selectedPin.latitude,longitude:selectedPin.longitude,createdAt:selectedPin.createdAt,historical:!!instant,pending:pinChanging,error:pinError,es:!!es }) : ""} data-center={JSON.stringify(focusedPoint ? [focusedPoint.longitude,focusedPoint.latitude] : null)} data-style-kind={styleKind === "street" ? darkMode ? "dark" : "street" : "satellite"} data-camera-revision={cameraRevision} data-expanded={expanded ? "1" : "0"} data-instant={instant ?? ""} data-show-links={showLinks ? "1" : "0"} data-show-site-locations={showSiteLocations ? "1" : "0"} data-staff-visible={staffVisible ? "1" : "0"} data-equipment-visible={equipmentVisible ? "1" : "0"} data-settings-open={settingsOpen ? "1" : "0"} data-reveal-open={revealOpen ? "1" : "0"} data-equipment-open={equipmentOpen ? "1" : "0"} data-dropping-gate={droppingGate ? "1" : "0"} data-dropping-pin={dropping ? "1" : "0"} data-moving-point-id={movingPin ? `pin:${movingPin.id}` : movingGate ? `gate:${movingGate}` : ""} data-management-allowed={managementSites.length ? "1" : "0"} data-site-available={sites.length ? "1" : "0"} data-web-detail-open="0" data-es={es ? "1" : "0"} className="gate-map-frame overflow-hidden rounded-xl border-2 border-[color:var(--brand-primary)]">
-          <MapboxMap fallbackCenter={companyHome} requireKnownCenter={showGateSelector && showGateSelectorCard} showSiteLocations={showSiteLocations} recoverBasemap={selectorAboveMap} className={`gate-map-canvas${darkMode ? " is-dark-mode" : ""}${iosView ? " is-ios-map" : ""}`} customZoomControls topControls={<>{settingsOpen && <MapLayerControls id="gate-map-settings" es={Boolean(es)} showLinks={showLinks} onToggleLinks={()=>setShowLinks(value=>!value)} showSiteLocations={showSiteLocations} onToggleSiteLocations={()=>setShowSiteLocations(value=>!value)} satellite={styleKind === "satellite"} onToggleSatellite={()=>setStyleKind(value=>value === "street" ? "satellite" : "street")} dark={darkMode} onToggleDark={()=>setDarkMode(value=>!value)} />}{revealOpen&&<GateMapRevealStaff people={staff} es={Boolean(es)} staffVisible={staffVisible} onToggleVisibility={toggleStaffVisibility} onReveal={revealStaff} onClose={()=>setRevealOpen(false)}/>} {equipmentOpen&&<GateMapRevealEquipment items={trackedEquipment} visible={equipmentVisible} es={Boolean(es)} historical={!!instant} error={equipmentQuery.isError?equipmentQuery.error.message:undefined} onRetry={()=>void equipmentQuery.refetch()} onToggle={()=>{setEquipmentVisible(!equipmentVisible);setEquipmentIds(null);setSelectedEquipmentId(null);}} onReveal={revealEquipment} onClose={()=>setEquipmentOpen(false)}/>}</>} lines={[...(showLinks?linkedLines:[]),...physicalLines,...phoneRouteLines]} circles={gateMapSiteBoundaryCircles(gates,brand.primary)} bottomControls={<>
+          <MapboxMap askvControlPrefix="sitecom-map" onCameraIdle={center=>setCameraCenter(previous=>previous?.[0]===center[0]&&previous?.[1]===center[1]?previous:center)} fallbackCenter={companyHome} requireKnownCenter={showGateSelector && showGateSelectorCard} showSiteLocations={showSiteLocations} recoverBasemap={selectorAboveMap} className={`gate-map-canvas${darkMode ? " is-dark-mode" : ""}${iosView ? " is-ios-map" : ""}`} customZoomControls topControls={<>{settingsOpen && <MapLayerControls id="gate-map-settings" es={Boolean(es)} showLinks={showLinks} onToggleLinks={()=>setShowLinks(value=>!value)} showSiteLocations={showSiteLocations} onToggleSiteLocations={()=>setShowSiteLocations(value=>!value)} satellite={styleKind === "satellite"} onToggleSatellite={()=>setStyleKind(value=>value === "street" ? "satellite" : "street")} dark={darkMode} onToggleDark={()=>setDarkMode(value=>!value)} />}{revealOpen&&<GateMapRevealStaff people={staff} es={Boolean(es)} staffVisible={staffVisible} onToggleVisibility={toggleStaffVisibility} onReveal={revealStaff} onClose={()=>setRevealOpen(false)}/>} {equipmentOpen&&<GateMapRevealEquipment items={trackedEquipment} visible={equipmentVisible} es={Boolean(es)} historical={!!instant} error={equipmentQuery.isError?equipmentQuery.error.message:undefined} onRetry={()=>void equipmentQuery.refetch()} onToggle={()=>{setEquipmentVisible(!equipmentVisible);setEquipmentIds(null);setSelectedEquipmentId(null);}} onReveal={revealEquipment} onClose={()=>setEquipmentOpen(false)}/>}</>} lines={[...(showLinks?linkedLines:[]),...physicalLines,...phoneRouteLines]} circles={gateMapSiteBoundaryCircles(gates,brand.primary)} bottomControls={<>
           <div className="gate-map-control-group gate-map-settings-control"><button type="button" className="gate-map-plain-control" aria-label={es?"Configuración del mapa":"Map settings"} title={es?"Configuración del mapa":"Map settings"} data-guidance-id="map-settings" aria-controls="gate-map-settings" aria-expanded={settingsOpen} onClick={()=>{setRevealOpen(false);setEquipmentOpen(false);setSettingsOpen(value=>!value);}}><SphereBackButton size={33} backStyle overlay={<Settings aria-hidden="true" />}/></button><button type="button" data-map-reveal-toggle className="gate-map-plain-control" aria-label={es?"Mostrar personal":"Reveal Staff"} title={es?"Mostrar personal":"Reveal Staff"} aria-expanded={revealOpen} onClick={()=>{setEquipmentOpen(false);setSettingsOpen(false);setRevealOpen(value=>!value);}}><SphereBackButton size={33} backStyle overlay={<Users aria-hidden="true"/>}/></button><button type="button" data-map-equipment-toggle className="gate-map-plain-control" aria-label={es?"Mostrar equipos":"Reveal Equipment"} title={es?"Mostrar equipos":"Reveal Equipment"} aria-expanded={equipmentOpen} onClick={()=>{setSettingsOpen(false);setRevealOpen(false);setEquipmentOpen(value=>!value);}}><SphereBackButton size={33} backStyle overlay={<Package aria-hidden="true"/>}/></button></div>
           <div className="gate-map-tool-center">{!instant && managementSites.length > 0 && <button type="button" className="gate-map-plain-control" aria-label={es ? "Colocar acceso" : "Drop Gate"} title={es ? "Colocar acceso" : "Drop Gate"} aria-pressed={droppingGate} style={droppingGate ? { color: brand.primary, outline: `2px solid ${brand.primary}`, borderRadius: 6 } : undefined} onClick={() => { closeActivity(); setMovingGate(null); setMovingPin(null); setDropping(false); setDroppingGate(value => !value); }}><SphereBackButton size={33} backStyle overlay={<MapPin aria-hidden="true" />}/></button>}<button type="button" className="gate-map-plain-control" aria-label={es?"Centrar en mí":"Center on Me"} title={es?"Centrar en mí":"Center on Me"} disabled={centeringMe} onClick={recenterMe}><SphereBackButton size={33} backStyle overlay={<LocateFixed aria-hidden="true" />}/></button>{!instant && sites.length > 0 && <button type="button" className="gate-map-plain-control" aria-label={es ? "Agregar pin" : "Drop Pin"} title={es ? "Agregar pin" : "Drop Pin"} aria-pressed={dropping} onClick={()=>{closeActivity();setSelectedPinId(null);setDroppingGate(false);setDropping(value=>!value);}}><SphereBackButton size={33} backStyle overlay={<MapPinned aria-hidden="true" />}/></button>}</div>
           <div className="gate-map-control-group gate-map-view-controls" role="group" aria-label="Map view">

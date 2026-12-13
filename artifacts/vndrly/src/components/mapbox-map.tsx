@@ -80,6 +80,8 @@ type Props = {
   panToSelectedPoint?: boolean;
   /** Reframe once on load and whenever the caller explicitly requests it. */
   cameraRevision?: number;
+  onCameraIdle?: (center:[number,number]) => void;
+  askvControlPrefix?:string;
   scrollZoom?: boolean;
   onPointDrag?: (id: string, latitude: number, longitude: number) => void;
   onMapClick?: (latitude: number, longitude: number) => void;
@@ -203,6 +205,8 @@ export function MapboxMap({
   selectedPointId,
   panToSelectedPoint = false,
   cameraRevision,
+  onCameraIdle,
+  askvControlPrefix,
   scrollZoom = true,
   onPointDrag,
   onMapClick,
@@ -219,6 +223,7 @@ export function MapboxMap({
   const { i18n } = useTranslation();
   const es = i18n.language?.startsWith("es");
   const [mapReady, setMapReady] = useState(false);
+  const cameraIdle = useRef(onCameraIdle);cameraIdle.current=onCameraIdle;
   const basemapFallbackTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const basemapStyleRevision = useRef(0);
   const [localSiteLocations, setLocalSiteLocations] = useState(false);
@@ -468,6 +473,7 @@ export function MapboxMap({
         else basemapFallbackTimer.current = setTimeout(recoverEmptyBasemap, 4000);
       }
       setMapReady(true);
+      const location=map.getCenter();cameraIdle.current?.([location.lng,location.lat]);
     });
     mapRef.current = map;
     userNavigated.current = false;
@@ -501,7 +507,7 @@ export function MapboxMap({
     container.addEventListener('pointerdown',startLongPress);container.addEventListener('pointermove',moveLongPress);container.addEventListener('pointerup',cancelLongPress);container.addEventListener('pointercancel',cancelLongPress);
     const updateLabels = () => updateMarkerLabels.current();
     map.on("zoom", updateLabels);
-    map.on("moveend", updateLabels);
+    map.on("moveend", () => {updateLabels();const location=map.getCenter();cameraIdle.current?.([location.lng,location.lat]);});
     return () => {
       clearTimeout(basemapFallbackTimer.current);
       viewportObserver?.disconnect();
@@ -824,8 +830,8 @@ export function MapboxMap({
       {!className?.includes("gate-map-canvas") && sitesVisible && (siteRadii.isPending || siteRadii.isError) && <p className="vndrly-site-locations-status" role="status">{siteRadii.isError ? (es ? "No se pudieron cargar los sitios." : "Site locations could not be loaded.") : (es ? "Cargando sitios…" : "Loading site locations…")}</p>}
       {topControls && <div className="vndrly-map-top-controls">{topControls}</div>}
       {customZoomControls && <div className="vndrly-map-zoom" role="group" aria-label="Map zoom">
-        <button type="button" aria-label="Zoom in" title="Zoom in" onClick={()=>{userNavigated.current=true;mapRef.current?.zoomIn();}}><Plus aria-hidden="true" /></button>
-        <button type="button" aria-label="Zoom out" title="Zoom out" onClick={()=>{userNavigated.current=true;mapRef.current?.zoomOut();}}><Minus aria-hidden="true" /></button>
+        <button type="button" id={askvControlPrefix?`${askvControlPrefix}-zoom-in`:undefined} data-askv-action="activate" data-askv-saves="false" disabled={!mapReady} aria-label="Zoom in" title="Zoom in" onClick={()=>{userNavigated.current=true;mapRef.current?.zoomIn();}}><Plus aria-hidden="true" /></button>
+        <button type="button" id={askvControlPrefix?`${askvControlPrefix}-zoom-out`:undefined} data-askv-action="activate" data-askv-saves="false" disabled={!mapReady} aria-label="Zoom out" title="Zoom out" onClick={()=>{userNavigated.current=true;mapRef.current?.zoomOut();}}><Minus aria-hidden="true" /></button>
       </div>}
       {bottomControls && <div className="vndrly-map-bottom-controls">{bottomControls}</div>}
       {anchoredPopup && createPortal(anchoredPopup.content, popupNode)}

@@ -38,7 +38,7 @@ export function createGateCheckInFocus() {
     },
     instructions(context: Context): string {
       if (!sync(context)) return "";
-      return `\nGATE CHECK-IN. The form owns spoken visitor check-in. It collects first name, last name, tag, issuing state, and company without an assistant reply. The operator submits on the form. Never ask for check-in fields, read them back, request confirmation, or invoke a visitor check-in tool for a spoken check-in on this screen.
+      return `\nGATE CHECK-IN. The form owns spoken visitor check-in. It collects first name, last name, tag, issuing state, and company without an assistant reply. The client owns readback, bounded confirmation listening, and submission; the operator can also submit on the form. Focus applies only to visitor dictation, not map commands or other workflows. Preserve the visitor draft when handling those requests. Never ask for check-in fields, read them back, request confirmation, or invoke a visitor check-in tool for a spoken check-in on this screen.
 Current Focus conversation: ${JSON.stringify({ phase })}.`;
     },
     staged(_context: Context, result: Record<string, any>): Record<string, any> {

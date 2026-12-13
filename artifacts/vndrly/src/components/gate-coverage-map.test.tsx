@@ -84,7 +84,9 @@ it("lets V reveal a named staff member through the same map selection",async()=>
  render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><GateCoverageMap/></QueryClientProvider>);
  await waitFor(()=>expect(mocks.mapProps.selectedPointId).toBe("staff:23"));
  expect(mocks.points.map(point=>point.id)).toContain("staff:23");
- expect(document.querySelector("[data-askv-map]")?.getAttribute("data-focus-state")).toBe("displayed");
+ expect(document.querySelector("[data-askv-map]")?.getAttribute("data-focus-state")).toBe("loading");
+ act(()=>mocks.mapProps.onCameraIdle([-102,32]));
+ await waitFor(()=>expect(document.querySelector("[data-askv-map]")?.getAttribute("data-focus-state")).toBe("displayed"));
 });
 it("reports unavailable staff locations without fabricating a map pin",async()=>{
  window.history.replaceState({},"","/gate/map?staffUserId=23");
@@ -98,6 +100,7 @@ it("lets V reveal recorded equipment and retains its last-known freshness",async
  mocks.equipment=[equipmentFixture];mocks.read.mockResolvedValue({at:new Date().toISOString(),gates:[],staff:[],duties:[]});
  render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><GateCoverageMap/></QueryClientProvider>);
  await waitFor(()=>expect(mocks.mapProps.selectedPointId).toBe(`equipment:${equipmentFixture.id}`));
+ act(()=>mocks.mapProps.onCameraIdle([equipmentFixture.location!.longitude,equipmentFixture.location!.latitude]));
  expect(document.querySelector("[data-askv-map]")?.getAttribute("data-focus-state")).toBe("displayed");
  expect(mocks.points.find(point=>point.id===`equipment:${equipmentFixture.id}`)?.color).toBe("#9ca3af");
  expect(document.getElementById("gate-map-canvas-native-slot")?.dataset.webDetailOpen).toBe("0");

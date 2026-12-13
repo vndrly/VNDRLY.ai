@@ -253,6 +253,7 @@ export default function GateDashboardWatchCard({
       user?.partnerId,
     ],
     queryFn: () => changeOverRequest<{ watches: Watch[] }>("/watches"),
+    staleTime: 4000,
     retry: false,
     refetchInterval: liveScope ? 5000 : 15000,
   });
