@@ -369,7 +369,7 @@ describe("office-only temporary Gate self-coverage", () => {
     ).toBe(1);
   });
 
-  it("denies another company and stale membership while preserving authorized temporary custody without a ticket", async () => {
+  it("denies another company and stale membership while opening a startup ticket for authorized temporary custody", async () => {
     const f = await fixture(false),
       other = await fixture();
     expect(
@@ -389,9 +389,7 @@ describe("office-only temporary Gate self-coverage", () => {
         allowUnprepared: true,
       }),
     ).resolves.toMatchObject({
-      ticketId: null,
-      ticketStatus: "unavailable",
-      ticketBlocker: "gate_ticket.approved_service_required",
+      ticketId: expect.any(Number),
     });
     expect(
       (
@@ -407,7 +405,7 @@ describe("office-only temporary Gate self-coverage", () => {
         ])
       ).rowCount,
     ).toBe(1);
-    expect((await pool.query("SELECT id FROM tickets WHERE created_by_id=$1",[f.user])).rowCount).toBe(0);
+    expect((await pool.query("SELECT id FROM tickets WHERE created_by_id=$1",[f.user])).rowCount).toBe(1);
     await pool.query("UPDATE users SET active_membership_id=NULL WHERE id=$1", [
       f.user,
     ]);

@@ -18,6 +18,7 @@ beforeEach(() => {
       site: { id: 10, name: "Site A" },
       account: { id: 1, role: "vendor", session_version: 2 },
     }] : [];
+    else if (sql.startsWith('WITH source AS MATERIALIZED')) data = [{gate_link_id:null,gate_link_name:null,site_ids:[10]}];
     else if (sql.startsWith('SELECT id,site_id AS "siteId",name,active,topology')) data = [{id:"gate-a",siteId:10,active:true,topology:null},{id:"gate-b",siteId:10,active:true,topology:null}];
     else if (sql === "SELECT * FROM gate_stations WHERE id=$1") data = [{ id: values[0], site_id: 10, name: "Main Gate" }];
     else if (sql.includes("FROM users WHERE id=$1")) data = [{ id: 1, role: "vendor", session_version: 2 }];

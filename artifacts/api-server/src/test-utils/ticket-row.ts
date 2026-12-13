@@ -55,6 +55,7 @@ const FIXED_NOW = new Date("2025-01-15T10:00:00.000Z");
 
 const DEFAULTS: TicketRow = {
   id: 42,
+  partnerTrackingNumber: null,
   jobOfferId: null,
   siteLocationId: 1,
   vendorId: 11,

@@ -1975,6 +1975,9 @@
     "equipment": {
       "invalid_request": "Invalid equipment request. Review the entered details.",
       "internal_error": "Equipment could not be processed. Please try again."
+    },
+    "ticket_routing": {
+      "invalid_input": "Review the ticket routing details and try again."
     }
   },
   "toasts": {

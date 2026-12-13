@@ -133,7 +133,7 @@ export function reconcileSemanticMarketplaceBackfill(snapshot: BackfillSnapshot,
     vendorWorkTypes: counts.vendorWorkTypeCount === counts.afterVendorWorkTypeCount && counts.vendorWorkTypeCount === snapshot.vendorWorkTypes.length,
     tickets: counts.ticketCount === counts.afterTicketCount,
   };
-  if (!Object.values(preserved).every(Boolean)) throw new Error("Legacy catalog or ticket counts changed during backfill");
+  if (!Object.values(preserved).every(Boolean)) throw new Error(`Legacy catalog or ticket counts changed during backfill: ${JSON.stringify({ counts, snapshot: { workTypes: snapshot.workTypes.length, vendorWorkTypes: snapshot.vendorWorkTypes.length }, preserved })}`);
   return { ...counts, preserved, lineageComplete, conflictCount: plan.conflicts.length, planned: { canonicalServices: plan.canonicalServices.length, mappings: plan.mappings.length, capabilities: plan.capabilities.length, offers: plan.offers.length } };
 }
 

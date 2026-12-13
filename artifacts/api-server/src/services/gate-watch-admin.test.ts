@@ -17,6 +17,7 @@ beforeEach(()=>{
   m.query.mockImplementation(async(sql:string,args:any[]=[])=>{
     let rows:any[]=[];
     if(sql.startsWith("SELECT row_to_json(station) AS station"))rows=[{station:{id:"gate",site_id:3,name:"Main Gate",active:true},site:{id:3,name:"Antelope Draw",partner_id:5},account:{id:args[1],role:"vendor",session_version:1,display_name:"Admin"}}];
+    else if(sql.startsWith("WITH source AS MATERIALIZED"))rows=[{gate_link_id:null,gate_link_name:null,site_ids:[3]}];
     else if(sql.startsWith("SELECT d.id,d.post_coverage"))rows=[{id:"own-duty",watch_id:currentId,started_at:new Date(),post_coverage:{vendorId:4,ticketId:99}}];
     else if(sql.startsWith("SELECT s.id,s.ticket_number"))rows=[{id:"scheduled-post",ticket_number:"99",starts_at:new Date(),ends_at:new Date(Date.now()+3600000)}];
     else if(sql.startsWith("SELECT r.status"))rows=[{status:"approved"}];

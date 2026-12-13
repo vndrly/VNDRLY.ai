@@ -132,21 +132,19 @@ describe.skipIf(!isolated)("saved account setup and first watch database workflo
     await pool.query("UPDATE partner_vendor_relationships SET status='revoked' WHERE vendor_id=$1 AND partner_id=$2",[f.vendor,f.partner]);
     expect((await summary(f.officeSession)).firstWatch).toMatchObject({action:null,message:expect.stringContaining("Gate service authorization"),context:null});
   });
-  it("keeps the saved watch when automatic ticket confirmation has no approved service",async()=>{
+  it("opens one startup ticket while partner service approval is pending and preserves it after approval",async()=>{
     const f=await fixture(),{station,shift}=await stage(f);
-    expect((await summary(f.officeSession)).firstWatch?.action?.title).toBe("Review gate service setup");
-    await expect(assume(f.workerSession,{stationId:station,operationId:randomUUID(),source:"web",expectedWatchId:null,preparationId:null,acknowledged:true,allowUnprepared:true})).resolves.toMatchObject({ticketId:null,ticketStatus:"unavailable"});
-    const pending = (await summary(f.workerSession)).firstWatch;
-    expect(pending).toMatchObject({complete:false,action:null,context:{watchId:expect.any(String),ticketId:null}});
-    expect((await pool.query("SELECT count(*)::int AS n FROM tickets WHERE vendor_id=$1",[f.vendor])).rows[0].n).toBe(0);
+    expect((await summary(f.workerSession)).firstWatch?.action?.title).toBe("Assume Watch");
+    const saved=await assume(f.workerSession,{stationId:station,operationId:randomUUID(),source:"web",expectedWatchId:null,preparationId:null,acknowledged:true,allowUnprepared:true});
+    expect(saved.ticketId).toEqual(expect.any(Number));
+    const pending=(await summary(f.workerSession)).firstWatch;
+    expect(pending).toMatchObject({complete:true,action:null,context:{watchId:expect.any(String),ticketId:saved.ticketId}});
+    expect((await pool.query("SELECT count(*)::int AS n FROM tickets WHERE vendor_id=$1",[f.vendor])).rows[0].n).toBe(1);
     await approve(f);
-    const watchId = pending!.context!.watchId!;
-    expect((await summary(f.workerSession)).firstWatch?.action).toMatchObject({recordType:"watch-ticket",recordId:watchId});
-    const {confirmAccountWatchTicket} = await import("./account-next-steps");
-    const result = await confirmAccountWatchTicket(f.workerSession,watchId,shift);
-    expect(result.ticketId).toEqual(expect.any(Number));
-    expect((await confirmAccountWatchTicket(f.workerSession,watchId,shift)).ticketId).toBe(result.ticketId);
-    expect((await summary(f.workerSession)).firstWatch).toMatchObject({complete:true,action:null,context:{watchId,ticketId:result.ticketId}});
+    const watchId=pending!.context!.watchId!;
+    const {confirmAccountWatchTicket}=await import("./account-next-steps");
+    expect((await confirmAccountWatchTicket(f.workerSession,watchId,shift)).ticketId).toBe(saved.ticketId);
+    expect((await summary(f.workerSession)).firstWatch).toMatchObject({complete:true,action:null,context:{watchId,ticketId:saved.ticketId}});
     expect((await pool.query("SELECT count(*)::int AS n FROM gate_shifts WHERE station_id=$1",[station])).rows[0].n).toBe(1);
   });
   it("waits for a future shift and preserves manually assumed coverage without starting its ticket",async()=>{

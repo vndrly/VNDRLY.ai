@@ -5136,6 +5136,9 @@
     "equipment": {
       "invalid_request": "Solicitud de equipo no válida. Revise los datos ingresados.",
       "internal_error": "No se pudo procesar el equipo. Inténtelo de nuevo."
+    },
+    "ticket_routing": {
+      "invalid_input": "Revisa los datos de envío del ticket e inténtalo de nuevo."
     }
   },
   "fieldNav": {
