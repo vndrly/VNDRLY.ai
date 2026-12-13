@@ -184,6 +184,7 @@ export * from "./listTicketsResponseType";
 export * from "./listTicketsSortBy";
 export * from "./listTicketsSortDir";
 export * from "./listTicketsStatus";
+export * from "./listTicketsWorkflowStage";
 export * from "./listUpcomingScheduleParams";
 export * from "./listVendorContactsParamsType";
 export * from "./listVendorMarketplaceCapabilities200";

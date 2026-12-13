@@ -19,6 +19,7 @@ export const workTypesTable = pgTable(
     name: text("name").notNull(),
     category: text("category").notNull(),
     description: text("description"),
+    partnerCatalogCode: text("partner_catalog_code"),
     estimatedDuration: text("estimated_duration"),
     estimatedPrice: numeric("estimated_price", { precision: 12, scale: 2 }),
     requiredCertifications: text("required_certifications").array(),

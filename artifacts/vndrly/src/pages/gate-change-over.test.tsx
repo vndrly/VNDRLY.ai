@@ -321,20 +321,30 @@ it("uses shared authorized discovery for historical gates without an extra disco
   await waitFor(() => expect(api).toHaveBeenCalledWith("/selector-options"));
   expect(api).toHaveBeenCalledWith("/selector-options");
 });
-function mount(history = false, station = false) {
+function mount(history = false, station = false, controlsTarget?: HTMLElement) {
   const cache = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
   });
   caches.push(cache);
   render(
     <QueryClientProvider client={cache}>
-      <GateChangeOverPage history={history} stationPanel={station ? {siteId:1,stationId:"gate",onDuty:duty.onShift} : undefined} />
+      <GateChangeOverPage history={history} stationPanel={station ? {siteId:1,stationId:"gate",onDuty:duty.onShift,controlsTarget} : undefined} />
     </QueryClientProvider>,
   );
   return cache;
 }
-function mountStation() { const cache=mount(false,true); fireEvent.click(screen.getByRole("button",{name:"Sign Handoff"})); return cache; }
-it("keeps the Site Security watch control disabled until the selected gate state loads", async () => {
+function mountStation() { const cache=mount(false,true); fireEvent.click(screen.getByRole("button",{name:"Prepare Handoff"})); return cache; }
+it("places watch actions in the Check-ins footer while keeping the handoff desk outside it", async () => {
+ const footer=document.createElement("div");document.body.append(footer);onTestFinished(()=>footer.remove());
+ mount(false,true,footer);
+ expect(within(footer).getByRole("button",{name:"Prepare Handoff"})).toBeTruthy();
+ expect(footer.querySelectorAll("button")).toHaveLength(2);
+ fireEvent.click(within(footer).getByRole("button",{name:"Prepare Handoff"}));
+ const desk=await screen.findByRole("region",{name:"handoffDesk.title"});
+ expect(footer.contains(desk)).toBe(false);
+ expect(screen.getByRole("button",{name:"Close handoff"})).toBeTruthy();
+});
+it("keeps the SiteCom watch control disabled until the selected gate state loads", async () => {
  const base=api.getMockImplementation()!; let resolveState!:(value:ReturnType<typeof state>)=>void;
  api.mockImplementation(path=>path==="/gate/state"?new Promise(resolve=>{resolveState=resolve;}):base(path));
  mount(false,true);
@@ -343,7 +353,7 @@ it("keeps the Site Security watch control disabled until the selected gate state
  await act(async()=>resolveState(state()));
  await readyDashboardButton("Release Watch");
 });
-it("keeps the Site Security handoff visible with a friendly state failure", async () => {
+it("keeps the SiteCom handoff visible with a friendly state failure", async () => {
  const base=api.getMockImplementation()!;api.mockImplementation(path=>path==="/gate/state"?Promise.reject(new Error("State unavailable")):base(path));
  mountStation();await screen.findByRole("region",{name:"handoffDesk.title"});
  await screen.findByText("Gate watch could not be loaded. Please retry.");
@@ -675,3 +685,31 @@ it("keeps watch, tasks, activity and handoff off the simplified Dashboard", asyn
 });
 
 async function confirmFlyout(){const action=await screen.findByRole("button",{name:"ASSUME"});await waitFor(()=>expect((action as HTMLButtonElement).disabled).toBe(false));fireEvent.click(action);}
+
+it("requires a signed handoff before release and signs the saved brief without opening review", async () => {
+ const base=api.getMockImplementation()!;let signed=false;
+ api.mockImplementation(async (path,body)=>{
+   if(path==="/gate/handoff/sign") {signed=true;return {};}
+   if(path==="/gate/state") {const value=state();return signed?{...value,preparation:{...value.preparation,summary:{...value.preparation.summary,signature:{name:"Outgoing",signedAt:"2026-12-13T00:00:00Z"}}}}:value;}
+   return base(path,body);
+ });
+ mount(false,true);
+ fireEvent.click(await readyDashboardButton("Release Watch"));
+ const sign=await readyDashboardButton("Sign Handoff");
+ expect(sign.classList.contains("gate-handoff-sign-pulse")).toBe(true);
+ expect(screen.queryByRole("region",{name:"handoffDesk.title"})).toBeNull();
+ expect(api.mock.calls.some(([path])=>path==="/gate/watch/release")).toBe(false);
+ fireEvent.click(sign);
+ await waitFor(()=>expect(api).toHaveBeenCalledWith("/gate/handoff/sign",expect.objectContaining({expectedWatchId:"watch-outgoing",expectedPreparationId:"prep",notes:"Barrier note",operationId:expect.any(String)})));
+ await readyDashboardButton("Prepare Handoff");
+ await waitFor(()=>expect(JSON.parse(document.getElementById("gate-watch-native-slot")!.dataset.current!).preparation.summary.signature).toBeTruthy());
+ expect(api.mock.calls.some(([path])=>path==="/gate/watch/release")).toBe(false);
+ fireEvent.click(await readyDashboardButton("Release Watch"));
+ await waitFor(()=>expect(api.mock.calls.some(([path])=>path==="/gate/watch/release")).toBe(true));
+});
+it("uses the composer to save notes without a separate draft field or button",async()=>{
+ mountStation();await screen.findByRole("button",{name:"Add shift note"});
+ expect(screen.queryByRole("textbox",{name:"Handoff notes"})).toBeNull();
+ expect(screen.queryByRole("button",{name:"Save draft"})).toBeNull();
+ expect(api.mock.calls.some(([path])=>path==="/gate/handoff/sign")).toBe(false);
+});

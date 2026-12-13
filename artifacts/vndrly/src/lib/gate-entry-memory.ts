@@ -72,10 +72,9 @@ export function fillFromVisit(visit: VisitorRow): GateEntryDraft {
     company: visit.company ?? "",
     vehiclePlate: (visit.vehiclePlate ?? "").toUpperCase(),
     plateState: normalizePlateState(visit.plateState),
-    purpose: visit.purpose ?? "",
-    notes: visit.notes ?? "",
-    expectedDuration:
-      visit.expectedDurationMinutes != null ? String(visit.expectedDurationMinutes) : "",
+    purpose: "",
+    notes: "",
+    expectedDuration: "",
   };
 }
 

@@ -83,7 +83,7 @@ export default function GateAppShell({
     icon: string,
   ): AppNavigationItem => ({ key, href, label, icon, kind: "standard" });
   const primary = [
-    item("gate", "/(tabs)/site-security", c("Site Security", "Seguridad del sitio"), "eye"),
+    item("gate", "/(tabs)/site-security", c("SiteCom", "SiteCom"), "eye"),
   ];
   const workHubItems = [
     item("work-hub", "/work-hub", c("Work Hub", "Panel del centro de trabajo"), "briefcase"),
@@ -119,7 +119,7 @@ export default function GateAppShell({
   const sectionSwitches: AppNavigationItem[] = [];
   const menuChoices = [
     item("menu-work-hub", "/work-hub", "Work Hub", "briefcase"),
-    item("menu-gate", GATE_HOME, c("Site Security", "Seguridad del sitio"), "eye"),
+    item("menu-gate", GATE_HOME, c("SiteCom", "SiteCom"), "eye"),
     ...(admin ? [item("menu-admin", "/vendor-dashboard", c("Admin", "Administración"), "settings"), item("menu-workflows", "/gate-admin", c("Workflows", "Flujos"), "list")] : []),
     item("menu-university", "/work-hub/library", "VNDRLY/U", "book-open"),
     item("askv", "/(tabs)/askv", "Ask V", "zap"),
@@ -172,7 +172,7 @@ export default function GateAppShell({
           }}
         >
           <SectionHeaderControls
-            title={section === "askv" ? "Ask V" : section === "work-hub" ? "Work Hub" : section === "admin" ? c("Admin", "Administración") : section === "university" ? "VNDRLY/U" : "Site Security"}
+            title={section === "askv" ? "Ask V" : section === "work-hub" ? "Work Hub" : section === "admin" ? c("Admin", "Administración") : section === "university" ? "VNDRLY/U" : "SiteCom"}
             menuLabel={c("Open workspace menu", "Abrir menú")} onOpenMenu={()=>setMenu(true)} textStyle={gateStyle.text}
             actions={<GateHeaderActions count={count} onNotifications={()=>setNotificationsOpen(true)}/>}/>
 
@@ -180,7 +180,7 @@ export default function GateAppShell({
       )}
       <GateInsetsContext.Provider value={width < 768}>
         {mapFullscreen && <StatusBar hidden barStyle="light-content" />}
-        {!mapFullscreen && !path.endsWith("/askv") && <GateAskVStatus gatePage={isGateVoicePage(nativeAskVContextPath(path))} pagePath={path} topInset={0} hidePtt={iosPageLayout && /(?:^|\/)(?:change-over|gate|gate-map|gate-history|shift-notes|work-hub|work-hub\/calendar|work-hub\/chat|work-hub\/managed-crews|work-hub\/files|work-hub\/assets|work-hub\/search|vendor-dashboard|vendor-company|field-employees|mapping|tickets|tracking(?:\/[1-9]\d*)?|vendor-catalog|gate-admin)\/?$/.test(path)} />}
+        {!mapFullscreen && !path.endsWith("/askv") && <GateAskVStatus gatePage={isGateVoicePage(nativeAskVContextPath(path))} pagePath={path} topInset={0} hidePtt={iosPageLayout && /(?:^|\/)(?:change-over|site-security|gate|gate-map|gate-history|shift-notes|work-hub|work-hub\/calendar|work-hub\/chat|work-hub\/managed-crews|work-hub\/files|work-hub\/assets|work-hub\/search|vendor-dashboard|vendor-company|field-employees|mapping|tickets|tracking(?:\/[1-9]\d*)?|vendor-catalog|gate-admin)\/?$/.test(path)} />}
         <SidebarNotificationsContext.Provider value={true}>
           <View testID="gate-fullscreen-host" style={{ flex: 1,
             // Paint the native safe areas too: transparent insets expose the page artwork.

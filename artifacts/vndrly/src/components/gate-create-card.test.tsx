@@ -18,7 +18,7 @@ beforeEach(() => {
 async function mount() {
   render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })}><GateCreateCard /></QueryClientProvider>);
   await screen.findByRole("form", { name: "Add gate" });
-  fireEvent.change(screen.getByLabelText("New gate name"), { target: { value: "West gate" } });
+  fireEvent.change(screen.getByLabelText("New Gate Location Name"), { target: { value: "West gate" } });
   await waitFor(()=>expect((screen.getByRole("button", {name:"Add destination"}) as HTMLButtonElement).disabled).toBe(false));
 }
 it("requires an actual location and does not request GPS on page load", async () => {
@@ -33,8 +33,8 @@ it("accepts an AskV gate draft and reports missing details without saving", asyn
   window.addEventListener("askv:gate-create-draft-result", receive);
   try {
     act(() => window.dispatchEvent(new CustomEvent("askv:gate-create-draft", { detail: { requestId: "draft-1", siteId: 20, name: "North gate", latitude: 35.2 } })));
-    expect((screen.getByLabelText("Site") as HTMLSelectElement).value).toBe("20");
-    expect((screen.getByLabelText("New gate name") as HTMLInputElement).value).toBe("North gate");
+    expect((screen.getByLabelText("Partner Site Locations") as HTMLSelectElement).value).toBe("20");
+    expect((screen.getByLabelText("New Gate Location Name") as HTMLInputElement).value).toBe("North gate");
     expect((screen.getByLabelText("Latitude") as HTMLInputElement).value).toBe("35.2");
     expect(results).toContainEqual({ requestId: "draft-1", ok: true, reason: undefined, state: { mode: "create", siteId: 20, missing: ["gate location"], readyToReview: false } });
     act(() => window.dispatchEvent(new CustomEvent("askv:gate-create-draft", { detail: { requestId: "draft-2", longitude: -97.4 } })));
@@ -52,8 +52,8 @@ it("rejects unavailable AskV sites and invalid coordinates without changing the 
   try {
     act(() => window.dispatchEvent(new CustomEvent("askv:gate-create-draft", { detail: { requestId: "bad-site", siteId: 999, name: "Wrong" } })));
     act(() => window.dispatchEvent(new CustomEvent("askv:gate-create-draft", { detail: { requestId: "bad-coordinates", latitude: 95 } })));
-    expect((screen.getByLabelText("Site") as HTMLSelectElement).value).toBe("10");
-    expect((screen.getByLabelText("New gate name") as HTMLInputElement).value).toBe("West gate");
+    expect((screen.getByLabelText("Partner Site Locations") as HTMLSelectElement).value).toBe("10");
+    expect((screen.getByLabelText("New Gate Location Name") as HTMLInputElement).value).toBe("West gate");
     expect(results).toEqual(expect.arrayContaining([expect.objectContaining({ requestId: "bad-site", ok: false }), expect.objectContaining({ requestId: "bad-coordinates", ok: false })]));
   } finally {
     window.removeEventListener("askv:gate-create-draft-result", receive);
@@ -91,7 +91,7 @@ it("prefills an existing gate and saves its location with its current version", 
   const modes = screen.getByRole("combobox", { name: "Administrative function" });
   expect([...modes.querySelectorAll("option")].map(option => option.textContent)).toEqual(["Create Gate", "Edit a Gate"]);
   fireEvent.change(modes, { target: { value: "edit" } });
-  await within(screen.getByLabelText("Site")).findByRole("option", { name: "Site A" });
+  await within(screen.getByLabelText("Partner Site Locations")).findByRole("option", { name: "Site A" });
   fireEvent.change(screen.getByLabelText("Choose a gate"), { target: { value: "gate-west" } });
   expect((screen.getByLabelText("Gate name") as HTMLInputElement).value).toBe("West gate");
   expect((screen.getByLabelText("Latitude") as HTMLInputElement).value).toBe("35.1");
@@ -108,7 +108,7 @@ it("uses Edit Gate for both names and locations without a separate Move mode", a
   mocks.request.mockImplementation(async path => path === "/station-management/sites" ? { sites: [{ id: 10, name: "Site A" }] } : { stations: [{ id: "gate-west", siteId: 10, name: "West gate", latitude: 35.1, longitude: -97.2, version: 4 }] });
   await mount();
   fireEvent.change(screen.getByLabelText("Administrative function"), { target: { value: "edit" } });
-  await within(screen.getByLabelText("Site")).findByRole("option", { name: "Site A" });
+  await within(screen.getByLabelText("Partner Site Locations")).findByRole("option", { name: "Site A" });
   fireEvent.change(screen.getByLabelText("Choose a gate"), { target: { value: "gate-west" } });
   expect((screen.getByLabelText("Gate name") as HTMLInputElement).readOnly).toBe(false);
   expect(screen.getByRole("button", { name: "Save Gate Changes" })).toBeTruthy();
@@ -123,7 +123,7 @@ it("removes an existing gate without requiring invented coordinates", async () =
   });
   await mount();
   fireEvent.change(screen.getByLabelText("Administrative function"), { target: { value: "edit" } });
-  await within(screen.getByLabelText("Site")).findByRole("option", { name: "Site A" });
+  await within(screen.getByLabelText("Partner Site Locations")).findByRole("option", { name: "Site A" });
   fireEvent.change(screen.getByLabelText("Choose a gate"), { target: { value: "gate-west" } });
   fireEvent.click(screen.getByRole("button", { name: "Remove Gate" }));
   expect(mocks.request.mock.calls.some(([path]) => path.endsWith("/retire"))).toBe(false);
@@ -180,7 +180,7 @@ it("discards a delayed address lookup after the site changes", async () => {
   fireEvent.change(screen.getByLabelText("Set location by"), { target: { value: "address" } });
   fireEvent.change(screen.getByLabelText("Address"), { target: { value: "Old site address" } });
   fireEvent.click(screen.getByRole("button", { name: "Find Location" }));
-  fireEvent.change(screen.getByLabelText("Site"), { target: { value: "20" } });
+  fireEvent.change(screen.getByLabelText("Partner Site Locations"), { target: { value: "20" } });
   await act(async () => resolve({ latitude: 35, longitude: -97, displayName: "Old site address" }));
   expect(screen.queryByText("Gate coordinates")).toBeNull();
   expect((screen.getByRole("button", { name: "Add gate" }) as HTMLButtonElement).disabled).toBe(true);
@@ -283,16 +283,19 @@ it("keeps every server-authorized site available for MidCon administration", asy
   user.vendorId=1054;
   mocks.request.mockImplementation(async path=>path==="/station-management/sites"?{sites:[{id:10,name:"Cactus 152"},{id:20,name:"Longhorn Superior 420"},{id:30,name:"Another authorized site"}]}:{stations:[]});
   await mount();
-  const options=within(screen.getByLabelText("Site")).getAllByRole("option");
+  const options=within(screen.getByLabelText("Partner Site Locations")).getAllByRole("option");
   expect(options.map(option=>(option as HTMLOptionElement).value)).toEqual(["10","20","30"]);
 });
 
 it("shows authorized-site loading failure without exposing the technical error", async () => {
   mocks.request.mockRejectedValue(new Error("HTTP 500"));
   render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><GateCreateCard /></QueryClientProvider>);
-  expect((await screen.findByRole("alert")).textContent).toBe("Authorized sites could not be loaded. Please try again.");
+  expect((await screen.findByRole("alert")).textContent).toContain("Authorized sites could not be loaded. Please try again.");
   expect(screen.queryByText("HTTP 500")).toBeNull();
   expect((screen.getByRole("button",{name:"Add gate"}) as HTMLButtonElement).disabled).toBe(true);
+  mocks.request.mockResolvedValue({sites:[{id:10,name:"Recovered site"}]});
+  fireEvent.click(screen.getByRole("button",{name:"Retry"}));
+  await waitFor(()=>expect(screen.queryByRole("alert")).toBeNull());
 });
 it("shows existing-gate lookup failure while preserving the chosen edit mode", async () => {
   const base=mocks.request.getMockImplementation()!;

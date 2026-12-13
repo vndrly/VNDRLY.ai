@@ -1,3 +1,4 @@
+import {reviseGateShiftNote} from "../services/gate-shift-note-revisions";
 import { readLinkedGates, saveGateSiteLink, gateConnectionHeartbeat } from "../services/gate-links";
 import { readGateTopology, saveGateTopology, readGateMovements, recordGateMovement, topologySchema, movementSchema } from "../services/gate-topology";
 import { correctGateVisit, gateVisitCorrectionSchema } from "../services/gate-visit-correction";
@@ -362,6 +363,9 @@ router.get("/gate-change-over/:stationId/notes", async (req, res) => {
     }),
   );
 });
+router.get("/gate-change-over/:stationId/notes/recent",async(req,res)=>{
+  res.json(await listGateWatchNotes(sessionFor(req),{stationId:uuid.parse(req.params.stationId)}));
+});
 router.get("/gate-change-over/:stationId/notes/watch",async(req,res)=>{
   const query=z.object({watchId:uuid}).strict().parse(req.query);
   res.json(await listGateWatchNotes(sessionFor(req),{stationId:uuid.parse(req.params.stationId),watchId:query.watchId}));
@@ -369,6 +373,10 @@ router.get("/gate-change-over/:stationId/notes/watch",async(req,res)=>{
 router.post("/gate-change-over/:stationId/notes/add",async(req,res)=>{
   const input=z.object({operationId:uuid,expectedWatchId:uuid,text:z.string().trim().min(1).max(2000),photoPaths:z.array(z.string()).max(4).optional()}).strict().parse(req.body);
   res.json(await appendGateShiftNote(sessionFor(req),{...input,stationId:uuid.parse(req.params.stationId)}));
+});
+router.post("/gate-change-over/:stationId/notes/revise",async(req,res)=>{
+  const input=z.object({operationId:uuid,expectedWatchId:uuid,expectedPreparationId:uuid.nullable(),noteId:uuid,expectedVersion:uuid,action:z.enum(["edit","delete"]),text:z.string().trim().min(1).max(2000).optional()}).strict().parse(req.body);
+  res.json(await reviseGateShiftNote(sessionFor(req),{...input,stationId:uuid.parse(req.params.stationId)}));
 });
 router.post("/gate-change-over/:stationId/handoff/discrepancy", async (req, res) => {
   const input = z.object({

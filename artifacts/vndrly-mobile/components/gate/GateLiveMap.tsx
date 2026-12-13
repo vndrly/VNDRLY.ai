@@ -148,7 +148,9 @@ export default function GateLiveMap({ embedded = false }: { embedded?: boolean }
   const [findGateOpen, setFindGateOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
   const setMapFullscreen = header?.setMapFullscreen;
-  useEffect(() => () => setMapFullscreen?.(false), [setMapFullscreen]);
+  const ownsFullscreen = useRef(expanded);
+  ownsFullscreen.current = expanded;
+  useEffect(() => () => { if (ownsFullscreen.current) setMapFullscreen?.(false); }, [setMapFullscreen]);
 
   // The website bar's layers, Reveal Staff and Reveal Equipment.
   const [showLinks, setShowLinks] = useState(true), [showSites, setShowSites] = useState(true), [dark, setDark] = useState(true);
@@ -502,7 +504,7 @@ export default function GateLiveMap({ embedded = false }: { embedded?: boolean }
       {!embedded && !expanded && <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
         <SphereBackButton onPress={() => pageBack()} size={40} accessibilityLabel={c("Back", "Atrás")} testID="gate-map-page-back" />
         <Feather name="map-pin" size={20} color={colors.primary} />
-        <Text accessibilityRole="header" style={{ flex: 1, color: colors.text, fontSize: 20, fontWeight: "700", fontFamily: "Inter_700Bold" }}>{c("Gate Map", "Mapa de accesos")}</Text>
+        <Text accessibilityRole="header" style={{ flex: 1, color: colors.text, fontSize: embedded ? 17 : 20, lineHeight: embedded ? 22 : undefined, fontWeight: "700", fontFamily: "Inter_700Bold" }}>{c("Gate Map", "Mapa de accesos")}</Text>
         {iosPageLayout ? <View style={{ flexShrink: 0 }}><AskVPttButton logo testID="gate-map-askv" /></View> : null}
       </View>}
 
@@ -514,21 +516,21 @@ export default function GateLiveMap({ embedded = false }: { embedded?: boolean }
       )}
 
       <AskVScrollTarget id="map" title="Map" style={expanded ? { flex: 1 } : undefined} onY={y => { mapY.current = y; }}>
-      <View testID="gate-live-map-card" style={expanded ? { flex: 1, backgroundColor: "#242426" } : { gap: 12, paddingTop: 16, paddingBottom: 8, paddingHorizontal: 8, borderWidth: 2, borderColor: colors.primary, borderRadius: 14, backgroundColor: "#242426" }}>
+      <View testID="gate-live-map-card" style={expanded ? { flex: 1, backgroundColor: "#242426" } : { gap: 12, paddingTop: 6, paddingBottom: 8, paddingHorizontal: 6, borderWidth: 2, borderColor: colors.primary, borderRadius: 14, backgroundColor: "#242426" }}>
       <View style={expanded ? { flex: 1 } : { height: Math.max(380, windowHeight * 0.62) - 32, gap: 6 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
         <View style={{ flex: 1 }}>
           <GateMapTimeControlNative instant={at} onChange={value => { setAt(value); setSelected(null); setDirectionsPoint(null); }} liveConnected={!!coverage && !query.isError}
-            onRefresh={() => void query.refetch()} refreshing={!!query.isFetching} es={es} primary={colors.primary} showMapTitle={!expanded} />
+            onRefresh={() => void query.refetch({cancelRefetch:false})} refreshing={!!query.isFetching} es={es} primary={colors.primary} showMapTitle={!expanded} />
         </View>
-        {embedded && <>
+        {embedded && (user?.role === "admin" || activeMembership?.role === "admin") && <>
         <SphereBackButton
           size={26.4}
           appearance="askv"
           accessibilityLabel={adminOpen ? c("Close administrative functions", "Cerrar funciones administrativas") : c("Administrative functions", "Funciones administrativas")}
           style={{ width: 26.4, height: 26.4, minWidth: 26.4, minHeight: 26.4, maxWidth: 26.4, maxHeight: 26.4, flexShrink: 0, padding: 0, borderWidth: 0, marginLeft: -2 }}
           overlay={<Feather name="settings" size={15.84} color="#fff" />}
-          onPress={() => setAdminOpen(open => !open)}
+          onPress={() => { if (expanded) toggleExpanded(false); setAdminOpen(open => !open); }}
         />
         </>}
         {expanded && mappedGates.length > 0 && action(c("Find gate", "Buscar acceso"), () => setFindGateOpen(true))}
@@ -587,7 +589,7 @@ export default function GateLiveMap({ embedded = false }: { embedded?: boolean }
             )}
             {removedPinId && <Pressable accessibilityRole="button" disabled={pinChanging} onPress={() => void changePinRemoval(removedPinId, false)} style={{ position: "absolute", bottom: 8, left: 8, backgroundColor: "#242426", padding: 8 }}><Text style={{ color: colors.primary }}>{c("Undo pin removal", "Deshacer eliminación del pin")}</Text></Pressable>}
             {selectedGate&&<View style={{position:"absolute",left:8,right:8,bottom:8,maxHeight:Math.max(180,mapSize.height-16)}}>
-             <ScrollView keyboardShouldPersistTaps="handled"><NativeGateMapPopup key={selectedGate.id} gate={selectedGate} userId={user.id} membershipId={activeMembershipId} es={es} historical={!!at} editAllowed={!at&&managementSites.some(site=>site.id===selectedGate.siteId)} manageOperatingStatus={user.role === "admin" || activeMembership?.role === "admin"} onEdit={()=>setEditGateId(selectedGate.id)} onOpenGate={()=>{rememberedGate.save(selectedGate.siteId,selectedGate.id);router.push("/gate");}}/></ScrollView>
+             <ScrollView keyboardShouldPersistTaps="handled"><NativeGateMapPopup key={selectedGate.id} gate={selectedGate} userId={user.id} membershipId={activeMembershipId} es={es} historical={!!at} editAllowed={false} manageOperatingStatus={user.role === "admin" || activeMembership?.role === "admin"} onEdit={()=>setEditGateId(selectedGate.id)} onOpenGate={()=>{rememberedGate.save(selectedGate.siteId,selectedGate.id);router.push("/gate");}}/></ScrollView>
              <Pressable accessibilityRole="button" accessibilityLabel={c("Close details","Cerrar detalles")} onPress={()=>setSelected(null)} style={{position:"absolute",right:8,top:8,width:28,height:28,alignItems:"center",justifyContent:"center"}}><Feather name="x" size={18} color="#fff"/></Pressable>
             </View>}
             {!selectedPin && !selectedGate && (selectedPerson || selectedPoint) && (
@@ -613,6 +615,8 @@ export default function GateLiveMap({ embedded = false }: { embedded?: boolean }
       </View>
       </View>
 
+      </View>
+      </AskVScrollTarget>
       {!expanded && (
         <>
           {!embedded && <AskVScrollTarget id="staff-locations" title="Staff locations">
@@ -623,17 +627,17 @@ export default function GateLiveMap({ embedded = false }: { embedded?: boolean }
             sort={callSort} onSort={setCallSort} onExpandedChange={() => {}}
             onFocus={(userId,deviceId) => { const person = coverage?.staff.find(row => row.userId === userId && row.deviceId === deviceId); if (person) revealStaff([person]); }} />
           </AskVScrollTarget>}
-          <AskVScrollTarget id="gate-activity" title="Gate activity and Site Presence">
+          <AskVScrollTarget id="gate-activity" title="Site Activity">
           <GateMapActivityPanelNative gates={gates} selectedGateId={chosen?.stationId || null} userId={user.id} membershipId={activeMembershipId} es={es}
             loadingMap={!coverage && !query.isError} mapError={!coverage && query.isError} />
           </AskVScrollTarget>
         </>
       )}
-      </View>
-      </AskVScrollTarget>
-      {!expanded && (!embedded || adminOpen) && <AskVScrollTarget id="administration" title="Administrative functions">
-        <GateMapAdministrationCard es={es} />
-      </AskVScrollTarget>}
+      {(!embedded || user?.role === "admin" || activeMembership?.role === "admin") && <View style={{display: !expanded && (!embedded || adminOpen) ? "flex" : "none"}}>
+        <AskVScrollTarget id="administration" title="Administrative functions">
+          <GateMapAdministrationCard es={es} onReveal={()=>{setAdminOpen(true);if(expanded)toggleExpanded(false);}} />
+        </AskVScrollTarget>
+      </View>}
       </ScrollView>
       {findGateOpen && <DismissibleModal visible transparent onRequestClose={() => setFindGateOpen(false)}>
         <View style={{ flex: 1, justifyContent: "center", padding: 16, backgroundColor: "#0008" }}>

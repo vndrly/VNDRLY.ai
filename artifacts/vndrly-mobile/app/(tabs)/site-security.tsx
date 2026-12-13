@@ -1,3 +1,8 @@
+import { useGateCachedRead } from "@/hooks/use-gate-cached-read";
+import { checkInNotes } from "@workspace/gate-booth";
+import { siteSecurityCardHeader } from "@/components/gate/gate-dashboard-density";
+import { thinDarkScrollbar } from "@/lib/scrollbar";
+import { GateSurfaceNotices } from "@/components/gate/GateFormNotice";
 import { useLocalSearchParams } from "expo-router";
 import AskVPttButton from "@/components/AskVPttButton";
 import { ModalPressable as Pressable, ModalTextInput as TextInput } from "@/components/ModalDraft";
@@ -32,7 +37,6 @@ import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
   Image,
-  Alert,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -43,7 +47,6 @@ import {
   View,
 } from "react-native";
 
-import AskVVoiceIndicator from "@/components/AskVVoiceIndicator";
 import BrandTitleRow from "@/components/BrandTitleRow";
 import PlateStatePicker from "@/components/PlateStatePicker";
 import ScreenSafeArea from "@/components/ScreenSafeArea";
@@ -89,7 +92,7 @@ import {
   readGatePlate,
   submitGatekeeperVisit,
 } from "@/lib/gatekeeper";
-import { captureAuthScope, isAuthScopeCurrent } from "@/lib/auth";
+import { captureAuthScope, isAuthScopeCurrent, getCachedToken } from "@/lib/auth";
 import { apiFetch } from "@/lib/api";
 import { readPendingGateCheckIn, writePendingGateCheckIn, clearPendingGateCheckIn, type PendingGateCheckIn } from "@/lib/gate-check-in-pending";
 import { captureAndUploadImage } from "@/lib/photos";
@@ -131,7 +134,7 @@ import {
 } from "@workspace/gate-booth";
 
 /** The same expected-time choices and default the website Gate page records. */
-const DEFAULT_DURATION = "240";
+const DEFAULT_DURATION = "";
 const DURATION_CHOICES = [
   { id: "under4h", minutes: 240 },
   { id: "allDay", minutes: 600 },
@@ -273,19 +276,16 @@ function GatekeeperWorkspace() {
   const [panelFullscreen, setPanelFullscreen] = useState(false);
   const [panelHeight, setPanelHeight] = useState(0);
   const setShellFullscreen = useGateHeaderActions()?.setMapFullscreen;
-  const expanded = panelFullscreen;
-  const setExpanded = setPanelFullscreen;
-  const setMapFullscreen = setShellFullscreen;
   const togglePanelFullscreen = () => {
     setPanelFullscreen(!panelFullscreen);
-    setShellFullscreen?.(!panelFullscreen);
+    setShellFullscreen?.(!panelFullscreen, true);
     gateScrollRef.current?.scrollTo?.({ y: 0, animated: false });
   };
   useEffect(() => () => setShellFullscreen?.(false), [setShellFullscreen]);
   const visibleCardRef = useRef(visibleCard);
   visibleCardRef.current = visibleCard;
   const [siteLogOpen, setSiteLogOpen] = useState(false);
-  const toggleSiteLog = () => { setSiteLogOpen(open => !open); if (panelFullscreen) setVisibleCard("log"); };
+  const toggleSiteLog = () => { setShiftHistoryOpen(false); setSiteLogOpen(open => !open); };
   const [shiftHistoryOpen, setShiftHistoryOpen] = useState(false);
   const [handoffOpen, setHandoffOpen] = useState(false);
   const routeParams = useLocalSearchParams<{ handoff?: string }>();
@@ -414,20 +414,6 @@ function GatekeeperWorkspace() {
     gateId: string;
   } | null>(null);
 
-  const activeVisits = useQuery({
-    queryKey: ["gatekeeper-visits"],
-    queryFn: () =>
-      user
-        ? assignedReadWithOfflineFallback(
-            user,
-            "gate.visits",
-            fetchGatekeeperVisits,
-            OFFLINE_SIGN_IN_MS,
-          )
-        : fetchGatekeeperVisits(),
-    refetchInterval: 30000,
-    retry: false,
-  });
   const applyPrefill = (prefill: Pick<AskVGatePrefill, "mode" | "values" | "matches" | "missing">) => {
     const values = prefill.values;
     if (
@@ -453,10 +439,7 @@ function GatekeeperWorkspace() {
       setVehiclePlate(values.vehiclePlate.toUpperCase());
     if (typeof values.plateState === "string")
       setPlateState(normalizePlateState(values.plateState));
-    if (typeof values.purpose === "string") setPurpose(values.purpose);
-    if (typeof values.notes === "string") setNotes(values.notes);
-    if (values.expectedDurationMinutes != null)
-      setDuration(String(values.expectedDurationMinutes));
+    setNotes(current=>checkInNotes(current,typeof values.notes === "string"?values.notes:undefined,typeof values.purpose === "string"?values.purpose:undefined,typeof values.expectedDurationMinutes === "number"?`Expected stay: ${values.expectedDurationMinutes} minutes`:undefined));
     setPlateStateError(null);
     setOcrStateNotice(null);
     setActiveNameField(null);
@@ -478,13 +461,8 @@ function GatekeeperWorkspace() {
   const applyPrefillRef = useRef(applyPrefill);
   applyPrefillRef.current = applyPrefill;
   useEffect(() => subscribeAskVGatePrefill((prefill) => applyPrefillRef.current(prefill)), []);
-  const recentVisits = useQuery({
-    queryKey: ["gatekeeper-recent-visits"],
-    queryFn: fetchGatekeeperRecentVisits,
-    retry: false,
-  });
   const assigned = useQuery({
-    queryKey: ["gatekeeper-assigned-sites", user?.vendorId],
+    queryKey: ["gatekeeper-assigned-sites", user?.id, activeMembershipId, user?.vendorId],
     queryFn: () => {
       const fetcher = () =>
         resolveAssignedGateSites({
@@ -556,7 +534,7 @@ function GatekeeperWorkspace() {
     setSelectedPartnerId(selectedAssignedSite.partnerId);
   }, [selectedAssignedSite, selectedPartnerId]);
   const ctxQuery = useQuery<SiteContext>({
-    queryKey: ["gatekeeper-site-context", confirmedCode],
+    queryKey: ["gatekeeper-site-context", user?.id, activeMembershipId, confirmedCode],
     queryFn: () =>
       user
         ? assignedReadWithOfflineFallback(
@@ -586,6 +564,7 @@ function GatekeeperWorkspace() {
     queryKey: [
       "gate-visit-locations",
       user?.id,
+      activeMembershipId,
       user?.vendorId,
       selectedSiteId,
     ],
@@ -621,6 +600,23 @@ function GatekeeperWorkspace() {
     (gateLocations.data?.stations.length === 1 && !gateLocationId
       ? gateLocations.data.stations[0]
       : undefined);
+  const visitScope = {siteLocationId:selectedSiteId??undefined,gateStationId:selectedGate?.id};
+  const visitCacheScope = `${selectedSiteId}.${selectedGate?.id??"all"}`;
+  const activeVisits = useQuery({
+    queryKey:["gatekeeper-visits",user?.id,activeMembershipId,selectedSiteId,selectedGate?.id],
+    queryFn:()=>user ? assignedReadWithOfflineFallback(user,`gate.visits.${visitCacheScope}`,()=>fetchGatekeeperVisits(visitScope),OFFLINE_SIGN_IN_MS) : fetchGatekeeperVisits(visitScope),
+    enabled:!!selectedSiteId,refetchInterval:30000,retry:false,
+  });
+  const recentVisits = useQuery({
+    queryKey:["gatekeeper-recent-visits",user?.id,activeMembershipId,selectedSiteId,selectedGate?.id],
+    queryFn:()=>user ? assignedReadWithOfflineFallback(user,`gate.recent.${visitCacheScope}`,()=>fetchGatekeeperRecentVisits(visitScope),OFFLINE_SIGN_IN_MS) : fetchGatekeeperRecentVisits(visitScope),
+    enabled:!!selectedSiteId,retry:false,
+  });
+  useGateCachedRead(selectedSiteId?`gate.stations.${selectedSiteId}`:null,["gate-visit-locations",user?.id,activeMembershipId,user?.vendorId,selectedSiteId]);
+  useGateCachedRead("gate.assigned",["gatekeeper-assigned-sites",user?.id,activeMembershipId,user?.vendorId]);
+  useGateCachedRead(confirmedCode?`gate.site.${confirmedCode}`:null,["gatekeeper-site-context",user?.id,activeMembershipId,confirmedCode]);
+  useGateCachedRead(selectedSiteId?`gate.visits.${visitCacheScope}`:null,["gatekeeper-visits",user?.id,activeMembershipId,selectedSiteId,selectedGate?.id]);
+  useGateCachedRead(selectedSiteId?`gate.recent.${visitCacheScope}`:null,["gatekeeper-recent-visits",user?.id,activeMembershipId,selectedSiteId,selectedGate?.id]);
   useEffect(() => {
     if (gateLocations.data)
       setGateLocationId((current) =>
@@ -749,9 +745,6 @@ function GatekeeperWorkspace() {
       setVehiclePlate((visit.vehiclePlate ?? "").toUpperCase());
       if (!plateState) setPlateState(normalizePlateState(visit.plateState));
     }
-    if (!purpose.trim()) setPurpose(visit.purpose ?? "");
-    if (duration === DEFAULT_DURATION && visit.expectedDurationMinutes)
-      setDuration(String(visit.expectedDurationMinutes));
     setActiveNameField(null);
   };
 
@@ -898,11 +891,8 @@ function GatekeeperWorkspace() {
           if (typeof values.destination === "string" && values.destination.trim()) {
             setCheckInDestination({ spoken: values.destination.trim().slice(0, 120) });
           }
-          if (typeof values.note === "string" && values.note.trim()) {
-            const note = values.note.trim();
-            const notes = current.notes.trim();
-            if (!notes.split("\n").includes(note)) next.notes = [notes, note].filter(Boolean).join("\n").slice(0, MAX_VISIT_NOTES_LENGTH);
-          }
+          next.notes=checkInNotes(current.notes,typeof values.note === "string"?values.note:undefined).slice(0,MAX_VISIT_NOTES_LENGTH);
+
           silentEntry.current = true;
           plateAutoFillRef.current = null;
           draftRef.current = next;
@@ -1098,8 +1088,9 @@ function GatekeeperWorkspace() {
         appearance="askv"
         testID={`gate-card-switch-${card}`}
         accessibilityLabel={card === "entry" ? c("Show gate activity", "Ver actividad del acceso") : c("Show check in / out", "Volver a entrada / salida")}
-        overlay={<Feather name="copy" size={12} color="#ffffff" />}
+        overlay={<Feather name="copy" size={20} color="#ffffff" />}
         onPress={() => {
+          if (siteLogOpen || shiftHistoryOpen) { setSiteLogOpen(false); setShiftHistoryOpen(false); return; }
           if (card === "log") return setVisibleCard("entry");
           const unread = (["departures", "active"] as const).find((view) => activityAttention[view]);
           if (readyToCheckOut) setPresenceView("departures");
@@ -1323,14 +1314,6 @@ function GatekeeperWorkspace() {
       values.company = prior.company;
       setCompany(prior.company);
     }
-    if (!purpose && prior.purpose) {
-      values.purpose = prior.purpose;
-      setPurpose(prior.purpose);
-    }
-    if (duration === DEFAULT_DURATION && prior.expectedDurationMinutes) {
-      values.duration = String(prior.expectedDurationMinutes);
-      setDuration(values.duration);
-    }
     if (exactKey && Object.keys(values).length > 0) {
       plateAutoFillRef.current = { matchKey: exactKey, values };
     }
@@ -1350,7 +1333,7 @@ function GatekeeperWorkspace() {
     const fail = (message: string) => {
       gateSubmitFailureRef.current = message;
       setEntryError(message);
-      if (!voice) Alert.alert(t("visitor.error"), message);
+
       return false;
     };
     const scope = captureAuthScope();
@@ -1384,12 +1367,10 @@ function GatekeeperWorkspace() {
       return fail(t("gatekeeper.selectGateLocation"));
     const destination = readCheckInDestination();
     const statedDestination =
-      destination.destinationNeedsReview && destination.destinationName
+      destination.destinationName
         ? "Destination stated: " + destination.destinationName
         : "";
-    const visitNotes = statedDestination
-      ? [notes.trim(), statedDestination].filter(Boolean).join("\n").slice(0, MAX_VISIT_NOTES_LENGTH)
-      : notes;
+    const visitNotes = checkInNotes(notes,purpose,statedDestination).slice(0,MAX_VISIT_NOTES_LENGTH);
     const fingerprint = JSON.stringify({ actor: pendingCheckInKey, firstName, lastName, company, vehiclePlate, plateState, siteId: ctx.site.id, gateStationId, purpose, notes: visitNotes, duration });
     setPlateStateError(null);
     gateSaveInFlightRef.current = true;
@@ -1409,12 +1390,9 @@ function GatekeeperWorkspace() {
       const retained = unverifiedCheckInRef.current;
       unverifiedCheckInRef.current ??= { fingerprint, flags: [] };
       if (!retained?.visitId) {
-        // Only a failed read can prove this attempt never dispatched a mutation.
-        // A lost POST response may already have committed and must never be queued again.
-        const probeAbort = new AbortController();
-        const probeLimit = setTimeout(() => probeAbort.abort(), 12_000);
-        try { await apiFetch(`/api/visits?activeOnly=true&siteLocationId=${ctx.site.id}&limit=1`, { signal: probeAbort.signal }); }
-        finally { clearTimeout(probeLimit); }
+        // Known offline sessions can queue before dispatch. A list request does not
+        // validate the save; the mutation enforces current authorization itself.
+        if (getCachedToken() === "offline" || (Platform.OS === "web" && !navigator.onLine)) throw Object.assign(new Error("Network request failed"), { code: "network.unreachable" });
         if (!isAuthScopeCurrent(scope)) throw new Error("Your active account changed. Review the check-in again.");
         if (reviewedKey && gateCheckInReview(readGateVoiceDraft())?.key !== reviewedKey) throw new Error("The check-in changed. Review it before confirming.");
         await writePendingGateCheckIn(pendingCheckInKey, unverifiedCheckInRef.current!);
@@ -1476,11 +1454,7 @@ function GatekeeperWorkspace() {
         qc.invalidateQueries({ queryKey: ["gatekeeper-visits"] }),
         qc.invalidateQueries({ queryKey: ["gatekeeper-recent-visits"] }),
       ]);
-      if (!voice)
-        Alert.alert(
-          t("gatekeeper.checkedInTitle"),
-          t("gatekeeper.checkedInBody"),
-        );
+
       return true;
     } catch (e) {
       if (!recoveryLoaded) return fail("The retained check-in could not be read. No check-in was sent.");
@@ -1523,11 +1497,7 @@ function GatekeeperWorkspace() {
       gateSavedFlagsRef.current = ["No connection, saved on this device"];
       resetForm();
       setOfflineSaves((count) => count + 1);
-      if (!voice)
-        Alert.alert(
-          t("gatekeeper.savedOnDeviceTitle"),
-          t("gatekeeper.savedOnDeviceBody"),
-        );
+
       return true;
     } finally {
       gateSaveInFlightRef.current = false;
@@ -1601,10 +1571,7 @@ function GatekeeperWorkspace() {
           ],
         }));
     } catch (error) {
-      Alert.alert(
-        t("visitor.error"),
-        error instanceof Error ? error.message : t("gateProof.unavailable"),
-      );
+
     } finally {
       setBusy(false);
     }
@@ -1612,7 +1579,7 @@ function GatekeeperWorkspace() {
   const onCheckOut = async (visitId: number) => {
     if (!operatingContext.canOperate(selectedSiteId, selectedGate?.id)) {
       setCheckoutError(t("gateOperating.readOnly"));
-      Alert.alert(t("visitor.error"), t("gateOperating.readOnly"));
+
       return;
     }
     if (gateSaveInFlightRef.current) return;
@@ -1628,7 +1595,7 @@ function GatekeeperWorkspace() {
         innerGate = true;
         await recordGateMovement({ siteId: selectedSiteId, gateId: areaGate.id, visitId, operationId: nativeUuid(), kind: "leave", destination: "site_exit" });
         setVoiceCheckoutMatches([]);
-        await qc.invalidateQueries({ queryKey: ["gate-area-traffic"] });
+        void qc.invalidateQueries({ queryKey: ["gate-area-traffic"] });
         return;
       }
       await gatekeeperCheckOut(visitId, undefined, {
@@ -1647,8 +1614,10 @@ function GatekeeperWorkspace() {
         return next;
       });
       resetForm();
-      await qc.invalidateQueries({ queryKey: ["gatekeeper-visits"] });
-      await qc.invalidateQueries({ queryKey: ["gatekeeper-recent-visits"] });
+      void Promise.allSettled([
+        qc.invalidateQueries({ queryKey: ["gatekeeper-visits"] }),
+        qc.invalidateQueries({ queryKey: ["gatekeeper-recent-visits"] }),
+      ]);
     } catch (e) {
       // Only a site exit can wait in the offline journal; an area movement is not a site exit.
       if (!innerGate && user && isOfflineWorkHubFailure(e)) {
@@ -1672,16 +1641,13 @@ function GatekeeperWorkspace() {
               plateState: visit.plateState ?? undefined,
             },
           });
-          Alert.alert(
-            t("gatekeeper.savedOnDeviceTitle"),
-            t("gatekeeper.savedOnDeviceBody"),
-          );
+
           return;
         }
       }
       const message = gateFailure(e, t("tickets.errorCheckOut"));
       setCheckoutError(message);
-      Alert.alert(t("visitor.error"), message);
+
     } finally {
       gateSaveInFlightRef.current = false;
       setBusy(false);
@@ -1731,7 +1697,7 @@ function GatekeeperWorkspace() {
     </WorkHubMiniCardButton>
   ) : null;
   const page = (
-    <ScreenSafeArea includeTopGap={!iosPageLayout && !panelFullscreen} style={[styles.flex, panelFullscreen && styles.fullscreenSurface]}>
+    <ScreenSafeArea edges={panelFullscreen ? [] : undefined} includeTopGap={!iosPageLayout && !panelFullscreen} style={[styles.flex, panelFullscreen && styles.fullscreenSurface]}>
       <GatePageNextSteps workflows={pageWorkflows} />
       <KeyboardAvoidingView
         style={styles.flex}
@@ -1831,45 +1797,40 @@ function GatekeeperWorkspace() {
               styles.card,
               { borderColor: colors.primary, backgroundColor: colors.card },
               panelFullscreen ? styles.flex : null,
-              visibleCard === "entry" ? null : styles.hiddenCard,
+              visibleCard === "entry" && !siteLogOpen && !shiftHistoryOpen && !handoffOpen ? null : styles.hiddenCard,
             ]}
           >
             <View testID="gate-entry-header" style={styles.entryHeader}>
               {cardSwap("entry")}
-              <Feather name="log-in" size={20} color={colors.primary} style={gateDashboardTitleIcon} testID="gate-entry-icon" />
-              <Text accessibilityRole="header" style={[gateDashboardCardTitle, { color: colors.foreground, width: 124, flexShrink: 0 }]}>
+              <Feather name="log-in" size={20} color={colors.primary} style={[gateDashboardTitleIcon, { marginTop: 12 }]} testID="gate-entry-icon" />
+              <Text accessibilityRole="header" style={[gateDashboardCardTitle, { color: colors.foreground, flexShrink: 1, marginTop: 11 }]}>
                 {c("Check-ins", "Entradas")}
               </Text>
               <View style={styles.entryActions}>
                 <SphereBackButton
-                  size={26.4}
+                  size={33}
                   appearance="askv"
                   testID="gate-entry-site-log"
                   accessibilityLabel={siteLogOpen ? c("Close site log", "Cerrar registro del sitio") : c("Open site log", "Abrir registro del sitio")}
-                  overlay={<Feather name="search" size={13.2} color="#fff" />}
-                  style={{ transform: [{ translateY: -6 }] }}
+                  overlay={<Feather name="search" size={16.5} color="#fff" />}
+                  style={{ marginTop: 5.5 }}
                   onPress={toggleSiteLog}
                 />
                 <SphereBackButton
-                  size={26.4}
+                  size={33}
                   appearance="askv"
                   accessibilityLabel={panelFullscreen ? c("Exit full screen", "Salir de pantalla completa") : c("Full screen", "Pantalla completa")}
-                  overlay={<Feather name={panelFullscreen ? "minimize-2" : "maximize-2"} size={13.2} color="#fff" />}
-                  style={{ transform: [{ translateY: -6 }] }}
-                  onPress={() => { setExpanded(!expanded); setMapFullscreen?.(!expanded); }}
+                  overlay={<Feather name={panelFullscreen ? "minimize-2" : "maximize-2"} size={16.5} color="#fff" />}
+                  style={{ marginTop: 5.5 }}
+                  onPress={togglePanelFullscreen}
                 />
-                <AskVPttButton testID="gate-entry-ptt" scale={1.5} />
+                <View style={{ marginLeft: 1, marginTop: -6, marginRight: -6 }}><AskVPttButton testID="gate-entry-ptt" scale={1.5} /></View>
               </View>
             </View>
             {entryError ? (
-              <Text
-                testID="gate-entry-error"
-                accessibilityRole="alert"
-                style={[styles.error, { color: colors.destructive, marginTop: 0 }]}
-              >
-                {entryError}
-              </Text>
+              null
             ) : null}
+            <View style={{ paddingHorizontal: 16, paddingBottom: 6, gap: 8 }}>
             {voiceListening ? (
               <View
                 style={[styles.voiceStatus, { borderColor: colors.primary }]}
@@ -1979,7 +1940,7 @@ function GatekeeperWorkspace() {
                     );
                   }}
                   preferredStates={orderedStatePreferences}
-                  error={plateStateError ?? undefined}
+                  error={undefined}
                 />
               </View>
             </View>
@@ -2084,40 +2045,13 @@ function GatekeeperWorkspace() {
                   placeholderTextColor={colors.mutedForeground}
                 />
               </View>
-              <View style={styles.field}>
-                <Text style={[styles.label, { color: colors.foreground }]}>
-                  {c("Expected Time", "Tiempo previsto")}
-                </Text>
-                <GateSelectField
-                  testID="gate-duration"
-                  label={c("Expected Time", "Tiempo previsto")}
-                  value={Number(duration) <= 240 ? "240" : Number(duration) <= 600 ? "600" : "720"}
-                  onChange={(value) => {
-                    forgetPlateAutoFill("duration");
-                    setDuration(value);
-                  }}
-                  options={DURATION_CHOICES.map((choice) => ({
-                    value: String(choice.minutes),
-                    label:
-                      choice.id === "under4h"
-                        ? c("Less than 4hrs", "Menos de 4 horas")
-                        : t(choice.id === "allDay" ? "gatekeeper.durationAllDay" : "gatekeeper.durationOvernight"),
-                  }))}
-                />
-              </View>
+
             </View>
             {platePhotoUrl || vehiclePhotoUrl ? (
-              <Text style={[styles.muted, { color: colors.mutedForeground }]}>
-                {t("gatekeeper.recognitionCaptureGuide")}
-              </Text>
+              null
             ) : null}
             {recognitionError && (
-              <Text
-                accessibilityLiveRegion="polite"
-                style={[styles.error, { color: colors.destructive }]}
-              >
-                {recognitionError}
-              </Text>
+              null
             )}
             {recognition && (
               <View testID="gate-recognition-review">
@@ -2147,17 +2081,7 @@ function GatekeeperWorkspace() {
               </View>
             )}
             {ocrStateNotice ? (
-              <Text
-                accessibilityLiveRegion="polite"
-                style={[styles.muted, { color: colors.mutedForeground }]}
-              >
-                {t(
-                  ocrStateNotice.selectedState === ocrStateNotice.suggestedState
-                    ? "gatekeeper.plateStateSuggested"
-                    : "gatekeeper.plateStateCorrected",
-                  { state: ocrStateNotice.selectedState },
-                )}
-              </Text>
+              null
             ) : null}
             {checkInDestinations.length > 0 || selectedDestination.destinationNeedsReview ? (
               <View>
@@ -2178,41 +2102,14 @@ function GatekeeperWorkspace() {
                   ]}
                 />
                 {selectedDestination.destinationNeedsReview ? (
-                  <Text testID="gate-destination-unmatched" style={[styles.muted, { color: colors.mutedForeground }]}>
-                    {c(
-                      `“${selectedDestination.destinationName ?? ""}” is not a secure area here. It will be saved in the notes.`,
-                      `“${selectedDestination.destinationName ?? ""}” no es un área segura aquí. Se guardará en las notas.`,
-                    )}
-                  </Text>
+                  null
                 ) : null}
               </View>
             ) : null}
             {ctxQuery.error ? (
-              <Text style={[styles.error, { color: colors.destructive }]}>
-                {t("visitor.siteLookupFailed")}
-              </Text>
+              null
             ) : null}
-            <View>
-              <Text style={[styles.label, { color: colors.foreground }]}>
-                {c("Visit reason", "Motivo de visita")}
-              </Text>
-              <GateSelectField
-                testID="gate-purpose"
-                label={c("Visit reason", "Motivo de visita")}
-                value={purpose}
-                onChange={(value) => {
-                  forgetPlateAutoFill("purpose");
-                  setPurpose(value);
-                }}
-                options={[
-                  { value: "", label: c("Select reason", "Seleccionar motivo") },
-                  ...VISIT_REASONS.map((reason) => ({ value: reason.value, label: c(reason.value, reason.es) })),
-                  ...(purpose && !VISIT_REASONS.some((reason) => reason.value === purpose)
-                    ? [{ value: purpose, label: purpose }]
-                    : []),
-                ]}
-              />
-            </View>
+
             <View>
               <Text style={[styles.label, { color: colors.foreground }]}>
                 {t("gatekeeper.notes")}
@@ -2222,16 +2119,18 @@ function GatekeeperWorkspace() {
                 accessibilityLabel={t("gatekeeper.notes")}
                 value={notes}
                 onChangeText={setNotes}
+                onBlur={()=>setNotes(value=>checkInNotes(value))}
                 multiline
                 placeholder={t("gatekeeper.notesPlaceholder")}
                 placeholderTextColor={colors.mutedForeground}
                 style={[brandField, styles.notesInput]}
               />
             </View>
-            {iosPageLayout ? <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-              <GateEntryWatchButton key={selectedGate?.id} stationId={selectedGate?.id} onOpenHandoff={() => setHandoffOpen(true)} />
-              <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 8 }}>
+            {iosPageLayout ? <View testID="gate-entry-footer" style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
+              <GateEntryWatchButton key={selectedGate?.id} stationId={selectedGate?.id} onOpenHandoff={() => { if (panelFullscreen) togglePanelFullscreen(); setHandoffOpen(true); }} />
+              <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 6 }}>
                 <WorkHubMiniCardButton
+                  style={{ paddingHorizontal: 4 }}
                   testID="gate-reset-entry"
                   accessibilityLabel={c("Reset form", "Restablecer formulario")}
                   onPress={resetForm}
@@ -2240,14 +2139,16 @@ function GatekeeperWorkspace() {
                   {c("Reset", "Restablecer")}
                 </WorkHubMiniCardButton>
                 <WorkHubMiniCardButton
+                  style={{ paddingHorizontal: 4 }}
                   testID="check-in-btn"
                   onPress={() => void onCheckIn()}
                   disabled={busy || !ctxQuery.data || !operatingContext.canOperate(selectedSiteId, selectedGate?.id)}
                 >
-                  {busy ? c("Working…", "Trabajando…") : c("Check in", "Registrar entrada")}
+                  {busy ? c("Working…", "Trabajando…") : c("Check-in", "Entrada")}
                 </WorkHubMiniCardButton>
               </View>
             </View> : null}
+            </View>
           </View>
           <View
             testID="gate-log-card"
@@ -2255,47 +2156,38 @@ function GatekeeperWorkspace() {
               styles.card,
               { borderColor: colors.primary, backgroundColor: colors.card },
               panelFullscreen && panelHeight ? { height: panelHeight } : entryCardHeight ? { height: entryCardHeight } : null,
-              visibleCard === "log" ? null : styles.hiddenCard,
+              visibleCard === "log" && !siteLogOpen && !shiftHistoryOpen && !handoffOpen ? null : styles.hiddenCard,
             ]}
           >
             <View style={styles.entryHeader}>
                 {cardSwap("log")}
-                <Feather name="log-in" size={20} color={colors.primary} style={[gateDashboardTitleIcon, { transform: [{ scaleX: -1 }] }]} />
-                <Text accessibilityRole="header" style={[gateDashboardCardTitle, { color: colors.foreground, width: 124, flexShrink: 0 }]}>
+                <Feather name="log-in" size={20} color={colors.primary} style={[gateDashboardTitleIcon, { marginTop: 12, transform: [{ scaleX: -1 }] }]} />
+                <Text accessibilityRole="header" style={[gateDashboardCardTitle, { color: colors.foreground, flexShrink: 1, marginTop: 11 }]}>
                   {c("Check-Outs", "Salidas")}
                 </Text>
               <View style={styles.entryActions}>
-                {gateAdmin ? <SphereBackButton
-                  size={26.4}
-                  appearance="askv"
-                  testID="gate-shift-history-toggle"
-                  accessibilityLabel={c("Shift history", "Historial de turno")}
-                  overlay={<Feather name="clock" size={13.2} color="#fff" />}
-                  style={{ transform: [{ translateY: -6 }] }}
-                  onPress={() => setShiftHistoryOpen(open => !open)}
-                /> : null}
+
                 <SphereBackButton
-                  size={26.4}
+                  size={33}
                   appearance="askv"
                   testID="gate-log-search-toggle"
                   accessibilityLabel={siteLogOpen ? c("Close site log", "Cerrar registro del sitio") : c("Open site log", "Abrir registro del sitio")}
-                  overlay={<Feather name="search" size={13.2} color="#fff" />}
-                  style={{ transform: [{ translateY: -6 }] }}
+                  overlay={<Feather name="search" size={16.5} color="#fff" />}
+                  style={{ marginTop: 5.5 }}
                   onPress={toggleSiteLog}
                 />
                 <SphereBackButton
-                  size={26.4}
+                  size={33}
                   appearance="askv"
                   accessibilityLabel={panelFullscreen ? c("Exit full screen", "Salir de pantalla completa") : c("Full screen", "Pantalla completa")}
-                  overlay={<Feather name={panelFullscreen ? "minimize-2" : "maximize-2"} size={13.2} color="#fff" />}
-                  style={{ transform: [{ translateY: -6 }] }}
+                  overlay={<Feather name={panelFullscreen ? "minimize-2" : "maximize-2"} size={16.5} color="#fff" />}
+                  style={{ marginTop: 5.5 }}
                   onPress={togglePanelFullscreen}
                 />
-                <AskVPttButton testID="gate-log-ptt" scale={1.5} />
+                <View style={{ marginLeft: 1, marginTop: -6, marginRight: -6 }}><AskVPttButton testID="gate-log-ptt" scale={1.5} /></View>
               </View>
             </View>
-            {panelFullscreen && siteLogOpen ? <View style={{flex:1,minHeight:0}}><GateLogScreen embedded onClose={() => setSiteLogOpen(false)} /></View> : <>
-            {checkoutError ? <Text testID="gate-checkout-error" accessibilityRole="alert" style={[styles.error, { color: colors.destructive }]}>{checkoutError}</Text> : null}
+            <View style={{ flex: 1, minHeight: 0, paddingHorizontal: 6, paddingBottom: 6, gap: 8 }}>
             <View style={styles.logTabs} accessibilityRole="tablist">
                 {(["active", "departures"] as const).map((view) => {
                   const selected = presenceView === view;
@@ -2323,10 +2215,10 @@ function GatekeeperWorkspace() {
             </View>
             <ScrollView
               testID="gate-log-list"
-              indicatorStyle="white"
+              indicatorStyle="black"
               nestedScrollEnabled
               keyboardShouldPersistTaps="handled"
-              style={[styles.logScroll, { marginTop: 2 }]}
+              style={[styles.logScroll, thinDarkScrollbar, { marginTop: 2 }]}
               contentContainerStyle={styles.logList}
             >
             <GateAreaTraffic
@@ -2457,13 +2349,14 @@ function GatekeeperWorkspace() {
               })
             )}
             </ScrollView>
-            </>}
+            <View style={{ flexDirection: "row", gap: 8, justifyContent: "flex-end", alignItems: "center" }}><WorkHubMiniCardButton onPress={refreshLog}>{c("Refresh", "Actualizar")}</WorkHubMiniCardButton>{gateAdmin ? <WorkHubMiniCardButton onPress={() => setShiftHistoryOpen(true)}>{c("Shift history", "Historial de turno")}</WorkHubMiniCardButton> : null}</View>
+            </View>
           </View>
-          {!panelFullscreen && !handoffOpen && siteLogOpen ? <GateLogScreen embedded onClose={() => setSiteLogOpen(false)} /> : null}
-          {!panelFullscreen && !handoffOpen && !siteLogOpen && shiftHistoryOpen ? <GateShiftNotesScreen embedded /> : null}
+          {handoffOpen ? <GateStationStatus key={`handoff:${selectedGate?.id ?? ""}`} stationId={selectedGate?.id} handoff fullscreen={panelFullscreen} onToggleFullscreen={togglePanelFullscreen} cardHeight={panelFullscreen ? panelHeight : entryCardHeight} onCloseHandoff={() => setHandoffOpen(false)} /> : null}
+          {!handoffOpen && siteLogOpen ? <GateLogScreen embedded masterSelection={{ siteId: selectedSiteId ?? 0, stationId: selectedGate?.id ?? "" }} minHeight={panelFullscreen ? panelHeight : entryCardHeight} switcher={cardSwap(visibleCard)} fullscreen={panelFullscreen} onToggleFullscreen={togglePanelFullscreen} onClose={() => setSiteLogOpen(false)} /> : null}
+          {!panelFullscreen && !handoffOpen && !siteLogOpen && shiftHistoryOpen ? <View style={[styles.card, { borderColor: colors.primary, backgroundColor: colors.card }]}><View style={styles.entryHeader}>{cardSwap(visibleCard)}<Text style={[gateDashboardCardTitle, { color: colors.foreground, marginTop: 11 }]}>{c("Shift history", "Historial de turno")}</Text></View><GateShiftNotesScreen embedded /></View> : null}
           {!panelFullscreen && <GateLiveMap embedded />}
-          {!panelFullscreen && handoffOpen ? <GateStationStatus key={selectedGate?.id} stationId={selectedGate?.id} handoff onCloseHandoff={() => setHandoffOpen(false)} /> : null}
-          {!panelFullscreen && <GateStationStatus key={selectedGate?.id} stationId={selectedGate?.id} />}
+          {!panelFullscreen && <GateStationStatus key={`status:${selectedGate?.id ?? ""}`} stationId={selectedGate?.id} />}
           {iosPageLayout && offlineCaptureButton ? <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>{offlineCaptureButton}</View> : null}
         </ScrollView>
       </KeyboardAvoidingView>
@@ -2499,13 +2392,13 @@ function GatekeeperWorkspace() {
       />}
     </ScreenSafeArea>
   );
-  return page;
+  return <GateSurfaceNotices.Provider value={false}><CompactSurfaceButtons.Provider value={true}>{page}</CompactSurfaceButtons.Provider></GateSurfaceNotices.Provider>;
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   fullscreenSurface: { backgroundColor: "#242426" },
-  fullscreenContainer: { flex: 1, paddingTop: 0, paddingBottom: 0 },
+  fullscreenContainer: { flexGrow: 1, paddingTop: 0, paddingBottom: 0 },
   fullscreenVoiceRow: { alignItems: "flex-end", paddingHorizontal: 8 },
   pageDetails: { gap: 12 },
   container: { gap: 12, paddingTop: iosPageLayout ? SCREEN_TOP_GAP : 20, paddingHorizontal: 2, paddingBottom: 40 },
@@ -2523,11 +2416,11 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   pageTitle: { flexShrink: 1, fontFamily: "Inter_700Bold", fontSize: 20 },
-  card: { borderWidth: 2, borderRadius: 14, gap: 10, padding: 16 },
-  entryHeader: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 },
-  entryActions: { flexDirection: "row", gap: 6, marginLeft: "auto" },
+  card: { borderWidth: 2, borderRadius: 14, gap: 0, padding: 0 },
+  entryHeader: siteSecurityCardHeader,
+  entryActions: { flexDirection: "row", alignItems: "flex-start", gap: 11, marginLeft: "auto" },
   entryPtt: { minHeight: 44, minWidth: 64, paddingHorizontal: 10, borderWidth: 1, borderRadius: 8, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
-  miniCardLabel: { color: "#ececec", fontSize: 12, fontWeight: "600" },
+  miniCardLabel: { color: "#ececec", fontFamily: "Inter_400Regular", fontSize: 12, fontWeight: "400" },
   brandField: {
     backgroundColor: "#303236",
     borderRadius: 999,
@@ -2544,11 +2437,11 @@ const styles = StyleSheet.create({
   logTitle: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 6 },
   panelActions: { flexDirection: "row", alignItems: "center", gap: 2 },
   logTabs: { flexDirection: "row", gap: 6 },
-  logTab: { flex: 1, minHeight: 40, paddingVertical: 4 },
-  logTabLabel: { color: "#ececec", fontSize: 11, fontWeight: "600" },
+  logTab: { flex: 1, minHeight: 32, paddingVertical: 0 },
+  logTabLabel: { color: "#ececec", fontFamily: "Inter_400Regular", fontSize: 12, fontWeight: "400" },
   hiddenCard: { display: "none" },
   logTabAlert: { color: "#4ade80" },
-  logTabCount: { color: "#ececec", fontSize: 14, fontWeight: "700" },
+  logTabCount: { color: "#ececec", fontFamily: "Inter_400Regular", fontSize: 12, fontWeight: "400" },
   logScroll: { flex: 1, minHeight: 0 },
   logList: { gap: 12 },
   panelIcon: { minHeight: 36, minWidth: 32, alignItems: "center", justifyContent: "center" },
@@ -2598,4 +2491,4 @@ const styles = StyleSheet.create({
   voiceConfirm: { borderRadius: 10, borderWidth: 1, gap: 10, padding: 12 },
   voiceConfirmTitle: { fontFamily: "Inter_600SemiBold", fontSize: 14 },
 });
-import WorkHubMiniCardButton from "@/components/work-hub/WorkHubMiniCardButton";
+import WorkHubMiniCardButton, { CompactSurfaceButtons } from "@/components/work-hub/WorkHubMiniCardButton";

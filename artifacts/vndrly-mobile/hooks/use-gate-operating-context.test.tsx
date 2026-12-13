@@ -1,6 +1,6 @@
 import React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 
 const read = vi.hoisted(() => vi.fn());
@@ -50,4 +50,31 @@ it("does not operate a gate the server refuses, whatever was saved", async () =>
   const refused = mount();
   await waitFor(() => expect(refused.result.current.isError).toBe(true));
   expect(refused.result.current.canOperate(42, "g-main")).toBe(false);
+});
+
+it("keeps the confirmed gate usable during a poll, then honors an explicit denial", async () => {
+  read.mockResolvedValueOnce({operatingGate:GATE,reason:null});
+  const hook=mount();
+  await waitFor(()=>expect(hook.result.current.canOperate(42,"g-main")).toBe(true));
+  let deny!:(error:Error)=>void;
+  read.mockImplementationOnce(()=>new Promise((_resolve,reject)=>{deny=reject;}));
+  let pending!:Promise<unknown>;
+  act(()=>{pending=hook.result.current.refetch();});
+  await waitFor(()=>expect(hook.result.current.isFetching).toBe(true));
+  expect(hook.result.current.canOperate(42,"g-main")).toBe(true);
+  expect((await hook.result.current.settled()).canOperate(42,"g-main")).toBe(true);
+  await act(async()=>{deny(Object.assign(new Error("Forbidden"),{status:403}));await pending;});
+  await waitFor(()=>expect(hook.result.current.canOperate(42,"g-main")).toBe(false));
+});
+
+it("fills the operating gate from encrypted cache before the initial network read settles", async () => {
+  read.mockResolvedValueOnce({operatingGate:GATE,reason:null});
+  const online=mount();await waitFor(()=>expect(online.result.current.canOperate(42,"g-main")).toBe(true));online.unmount();
+  let deny!:(e:Error)=>void;
+  read.mockImplementationOnce(()=>new Promise((_resolve,reject)=>{deny=reject;}));
+  const resumed=mount();
+  await waitFor(()=>expect(resumed.result.current.canOperate(42,"g-main")).toBe(true));
+  expect(resumed.result.current.isFetching).toBe(true);
+  deny(Object.assign(new Error("Forbidden"),{status:403}));
+  await waitFor(()=>expect(resumed.result.current.canOperate(42,"g-main")).toBe(false));
 });

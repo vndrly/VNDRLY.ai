@@ -220,7 +220,7 @@ it("reconnects when the link stops receiving without ever reporting that it clos
     expect(metricsSent()).toEqual([]);
     // The far end goes silent; the link still says it is connected.
     sending = false;
-    await later(6_000);
+    await later(27_000);
     expect(env.sessions).toHaveLength(1);
     await later(3_000);
     expect(env.sessions).toHaveLength(2);

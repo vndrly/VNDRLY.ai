@@ -11,6 +11,9 @@ export interface ActivityItemType {
   ticketId: number;
   action: string;
   description: string;
+  siteName?: string | null;
+  vendorName?: string | null;
+  workTypeName?: string | null;
   timestamp: Date;
   /** True when the underlying ticket has had no activity for 30+ days and is still in an active workflow status. */
   needsAttention: boolean;

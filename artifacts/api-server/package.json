@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "migrate:ticket-routing": "tsx scripts/migrate-ticket-routing.ts",
     "migrate:catalog-training": "tsx scripts/migrate-catalog-training.ts",
     "migrate:profile-licenses": "tsx scripts/migrate-profile-licenses.ts",
     "migrate:safety-rubric": "tsx scripts/migrate-safety-rubric.ts",

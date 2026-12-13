@@ -3,11 +3,10 @@ import React from "react";
 import { Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
-import { useColors } from "@/hooks/useColors";
 
 export type GateLogRecord = {
-  id: string;
-  name: string;
+  id: string; location?: string;
+  name: string; company?: string; plate?: string;
   description: string;
   status: string;
   overdue: boolean;
@@ -20,19 +19,20 @@ export type GateLogRecord = {
   duration: string | null;
 };
 
-export default function GateLogRecordNative({ record, onOpen, onAction }: { record: GateLogRecord; onOpen: () => void; onAction: () => void }) {
-  const { primary } = useColors();
-  return <View accessibilityLabel={record.name} style={{ borderColor: record.overdue ? "#f59e0b" : "#555", borderWidth: 1, borderRadius: 7, backgroundColor: "#242426" }}>
-    <Pressable accessibilityRole="button" accessibilityLabel={record.name} onPress={onOpen} style={{ paddingHorizontal: 12, paddingVertical: 10, gap: 4 }}>
-      <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}><Text style={[gateDashboardRowTitle, { flex: 1 }]}>{record.name}</Text><Text style={{ color: record.status === "Admitted" ? "#11c66c" : "#ececec", fontSize: 12 }}>{record.status}</Text></View>
-      {!!record.description && <Text style={{ color: "#b3b3b3", fontSize: 12 }}>{record.description}</Text>}
-      {!!record.checkedIn && <Text style={{ color: "#b3b3b3", fontSize: 12 }}>{record.checkedIn}</Text>}
-      {!!record.checkedOut && <Text style={{ color: "#b3b3b3", fontSize: 12 }}>{record.checkedOut}</Text>}
-      {!!record.duration && <Text style={{ color: "#b3b3b3", fontSize: 12 }}>{record.duration}</Text>}
-    </Pressable>
-    {(record.flags.length > 0 || record.footer || record.actionLabel) && <View style={{ borderTopWidth: 1, borderTopColor: "#3a3a3a", paddingHorizontal: 12, paddingVertical: 6, flexDirection: "row", alignItems: "center", gap: 8 }}>
-      <View style={{ flex: 1, gap: 3 }}>{record.flags.map(flag => <View key={flag.key} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}><Feather name="alert-triangle" size={13} color="#f59e0b" /><Text style={{ color: "#ececec", fontSize: 12 }}>{flag.label}</Text></View>)}{!!record.footer && <Text style={{ color: "#b3b3b3", fontSize: 12 }}>{record.footer}</Text>}</View>
-      {!!record.actionLabel && <Pressable accessibilityRole="button" disabled={record.actionDisabled} onPress={onAction} style={{ borderColor: primary, borderWidth: 1, borderRadius: 6, paddingHorizontal: 9, paddingVertical: 6, opacity: record.actionDisabled ? 0.4 : 1 }}><Text style={{ color: "#ececec", fontSize: 12 }}>{record.actionLabel}</Text></Pressable>}
+export default function GateLogRecordNative({ record, onOpen }: { record: GateLogRecord; onOpen: () => void; onAction: () => void }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={record.name} onPress={onOpen} style={{ borderColor: record.overdue ? "#f59e0b" : "#555", borderWidth: 1, borderRadius: 7, backgroundColor: "#242426", padding: 8, gap: 4 }}>
+    <View style={{ flexDirection: "row", alignItems: "baseline", flexWrap: "wrap", gap: 4 }}>
+      <Text style={[gateDashboardRowTitle, { flexShrink: 1, fontSize: 14, fontWeight: "400", fontFamily: "Inter_400Regular" }]}><Text style={{fontWeight:"700",fontFamily:"Inter_700Bold"}}>{record.name}</Text>{record.company ? ` · ${record.company}` : ""}</Text>
+      <View style={{ marginLeft: "auto", flexDirection: "row", alignItems: "center", gap: 6 }}><Text style={{ color: "#ececec", fontSize: 14, fontWeight: "700", fontFamily: "Inter_700Bold" }}>{record.plate}</Text>{record.flags.length > 0 && <Feather accessibilityLabel="Flagged visit" name="alert-triangle" size={14} color="#f59e0b" />}</View>
+    </View>
+    <View style={{ flexDirection:"row",alignItems:"baseline",gap:8 }}>
+      {!!record.checkedIn && <Text style={{color:"#b3b3b3",fontSize:13,lineHeight:18,fontFamily:"Inter_400Regular",flexShrink:1}}>{record.checkedIn}</Text>}
+      {!!record.duration && <Text style={{marginLeft:"auto",textAlign:"right",color:"#fff",fontSize:13,lineHeight:18,fontWeight:"700",fontFamily:"Inter_700Bold"}}>{record.duration}</Text>}
+    </View>
+    {(record.checkedOut || record.location) && <View style={{flexDirection:"row",alignItems:"baseline",gap:8}}>
+      {!!record.checkedOut && <Text style={{color:"#b3b3b3",fontSize:13,lineHeight:18,fontFamily:"Inter_400Regular",flexShrink:1}}>{record.checkedOut}</Text>}
+      {!!record.location && <Text style={{marginLeft:"auto",textAlign:"right",color:"#b3b3b3",fontSize:13,lineHeight:18,fontFamily:"Inter_400Regular",flexShrink:1}}>{record.location}</Text>}
     </View>}
-  </View>;
+    {!!record.footer && <Text style={{color:"#b3b3b3",fontSize:13,fontFamily:"Inter_400Regular"}}>{record.footer}</Text>}
+  </Pressable>;
 }

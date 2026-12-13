@@ -1,3 +1,4 @@
+import { withDatabaseTimings } from "@workspace/db";
 import { Router } from "express";
 import { getSessionFromRequest } from "../lib/session";
 import { GateReportError, getGateReport } from "../lib/gate-report";
@@ -136,7 +137,12 @@ router.post("/gate-report/query", async (req, res) => {
         recordId: z.string().max(80).regex(/^(visit|employee):[1-9]\d*$/).optional(),
       }),
     }).strict().parse(req.body);
-    const rows = await queryGateHistoryForSession(session, { ...body, filters: parseGateReportFilters(body.filters) });
+    const query=()=>queryGateHistoryForSession(session,{...body,filters:parseGateReportFilters(body.filters)});
+    let rows;
+    if(session.role==="admin" && req.header("x-vndrly-performance-profile")==="1"){
+      const {value,timings:t,elapsedMs}=await withDatabaseTimings(query);rows=value;
+      res.setHeader("Server-Timing",`request;dur=${elapsedMs.toFixed(2)}, db_wait;dur=${t.waitMs.toFixed(2)}, db_sql;dur=${t.sqlMs.toFixed(2)}, db_queries;desc="${t.queries}", db_queue;desc="${t.maxWaiting}"`);
+    }else rows=await query();
     res.setHeader("Cache-Control", "private, no-store");
     if (body.page !== undefined) {
       const page = Math.min(body.page, Math.max(1, Math.ceil(rows.length / 25)));

@@ -105,7 +105,7 @@ export default function GateShiftNotesScreen({ embedded = false }: { embedded?: 
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <SphereBackButton onPress={() => pageBack()} size={40} accessibilityLabel={es ? "Panel" : "Dashboard"} testID="gate-shift-notes-page-back" />
           <Feather name="clipboard" size={20} color={colors.primary} />
-          <Text accessibilityRole="header" style={{ flex: 1, color: colors.text, fontSize: 20, fontWeight: "700", fontFamily: "Inter_700Bold" }}>{title}</Text>
+          <Text accessibilityRole="header" style={{ flex: 1, color: colors.text, fontSize: embedded ? 17 : 20, lineHeight: embedded ? 22 : undefined, fontWeight: "700", fontFamily: "Inter_700Bold" }}>{title}</Text>
           {iosPageLayout ? <View style={{ flexShrink: 0 }}><AskVPttButton logo testID="gate-shift-notes-askv" /></View> : null}
         </View>
         <ScrollView ref={scrollRef} style={[{ flex: 1 }, thinDarkScrollbar]} indicatorStyle="black" contentContainerStyle={{ flexGrow: 1, gap: 12, paddingBottom: 10 }} keyboardShouldPersistTaps="handled">

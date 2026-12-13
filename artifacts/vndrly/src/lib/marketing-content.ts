@@ -15,7 +15,7 @@ export const FEATURED_SOLUTIONS = [
     ],
   },
   {
-    title: "VNDRLY Site Security",
+    title: "VNDRLY SiteCom",
     eyebrow: "Run accountable gate operations",
     description:
       "Connect gate locations, shifts, arrivals, visitors, handoffs, and history in one operational record.",

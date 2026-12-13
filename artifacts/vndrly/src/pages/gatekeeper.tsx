@@ -1,3 +1,9 @@
+import { useGateCachedRead } from "@/hooks/use-gate-cached-read";
+import { checkInNotes } from "@workspace/gate-booth";
+import {cloneElement} from "react";
+import {ClipboardCheck} from "lucide-react";
+import { SiteSecurityCardHeader } from "@/components/site-security-card-header";
+import { GateSurfaceNotices } from "@/components/gate-surface-notice";
 import { Eye } from "lucide-react";
 import GateChangeOverPage from "./gate-change-over";
 import GateShiftNotesList from "@/components/gate-shift-notes-list";
@@ -20,8 +26,8 @@ import WorkdayControls from "@/components/workday-controls";
 import "@/components/gate-dashboard.css";
 import { gateHistoryFromIso } from "@/lib/gate-history";
 import "@/components/gate-presence-tabs.css";
-import { Maximize2, Minimize2, Search } from "lucide-react";
-import { useHostFullscreen } from "@/components/map-viewport";
+import { Maximize2, Minimize2, Search, X } from "lucide-react";
+import { MapViewport } from "@/components/map-viewport";
 import GateSiteGateSelect from "@/components/gate-site-gate-select";
 import { gateDashboardSelectorLabel } from "@/lib/warwick-gate-label";
 import { GateArrivalDetails } from "@/components/gate-arrival-details";
@@ -48,7 +54,7 @@ import {
   RefreshCw,
   Shield,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, lazy, Suspense } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, lazy, Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import {
   NATIONAL_PLATE_STATE_FALLBACK,
@@ -64,7 +70,6 @@ import {
 import AmberButton from "@/components/amber-button";
 import ContentPaneBackLink from "@/components/content-pane-back-link";
 import BlueButton from "@/components/blue-button";
-import { LiveConnectionPill } from "@/components/live-connection-pill";
 import { GateMemoryInput } from "@/components/gate-memory-input";
 import { MAX_VISIT_NOTES_LENGTH, createSilentGateCheckIn, gateCheckInReview, gateCheckInDestinations, matchGateCheckInDestination, interpretGateSpeech, readGateVoiceDraft, registerGateVoiceForm, gateDraftMatches, notifyGateVoiceDraftChanged, waitForGateCapture, gateReviewReasons, plainGateError, type GateAreaTrafficResponse } from "@workspace/gate-booth";
 import { PlateStatePicker } from "@/components/plate-state-picker";
@@ -76,7 +81,6 @@ import {
 import {
   Card,
   CardContent,
-  CardHeader,
   CardTitle,
   CARD_INNER_TILE_CLASS,
 } from "@/components/ui/card";
@@ -280,7 +284,7 @@ async function deleteUnattachedEvidence(
   }).catch(() => undefined);
 }
 
-export default function GatekeeperPage(){const {user}=useAuth();return <GatekeeperWorkspace key={[user?.userId,user?.activeMembershipId,user?.vendorId,user?.partnerId].join(":")}/>;}
+export default function GatekeeperPage(){const {user}=useAuth();return <GateSurfaceNotices.Provider value={false}><GatekeeperWorkspace key={[user?.userId,user?.activeMembershipId,user?.vendorId,user?.partnerId].join(":")}/></GateSurfaceNotices.Provider>;}
 function GatekeeperWorkspace() {
   const iosGate = new URLSearchParams(window.location.search).get("gateDevice") === "ios";
   const { t, i18n } = useTranslation();
@@ -289,7 +293,7 @@ function GatekeeperWorkspace() {
   const operatingContext=useGateOperatingContext();
   const brand = useBrand();
   const activityCardRef = useRef<HTMLDivElement>(null);
-  const [activityHeight, setActivityHeight] = useState<number>();
+  const [sharedCardHeight, setSharedCardHeight] = useState<number>();
   const entryCardRef = useRef<HTMLDivElement>(null);
   const iconStyle = { color: brand.isOrgBranded ? brand.primary : "#f59e0b" };
   const queryClient = useQueryClient();
@@ -324,9 +328,10 @@ function GatekeeperWorkspace() {
   const [siteLogOpen, setSiteLogOpen] = useState(false);
   const [shiftHistoryOpen, setShiftHistoryOpen] = useState(false);
   const [handoffOpen, setHandoffOpen] = useState(false);
+  const [watchControlsTarget, setWatchControlsTarget] = useState<HTMLDivElement | null>(null);
+  const handoffChanged = useCallback((open: boolean) => { setHandoffOpen(open); if (open) setPanelFullscreen(false); }, []);
   const [watchOnDuty, setWatchOnDuty] = useState(false);
   const logHeader = useRef<HTMLDivElement>(null);
-  useHostFullscreen(panelFullscreen, () => setPanelFullscreen(false));
   useEffect(() => {
     if (!logSearchOpen) return;
     const outside = (event: PointerEvent) => {
@@ -348,7 +353,7 @@ function GatekeeperWorkspace() {
   const [detailRun, setDetailRun] = useState<{ id: string; siteId: number } | null>(null);
   const [captureImages, setCaptureImages] = useState<GateCapture["images"]>([]);
   const captureOriginal = useRef<string | null>(null);
-  const [duration, setDuration] = useState("240");
+  const [duration, setDuration] = useState("");
   const [gps, setGps] = useState<GpsLockState>("searching");
   const [origin, setOrigin] = useState<Coordinates | null>(null);
   const [platePhotoUrl, setPlatePhotoUrl] = useState<string | null>(null);
@@ -388,25 +393,17 @@ function GatekeeperWorkspace() {
     formatPlateForDisplay(state, plate, t("gatekeeper.plateStateUnconfirmed"));
 
   useEffect(() => {
-    if (!iosGate || visibleCard !== "activity") return;
-    const card = activityCardRef.current;
+    const card = entryCardRef.current;
     if (!card) return;
-    let frame = 0;
-    const update = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const viewport = window.visualViewport;
-        const bottom = (viewport?.height ?? window.innerHeight) + (viewport?.offsetTop ?? 0);
-        setActivityHeight(Math.max(44, bottom - card.getBoundingClientRect().top - 8));
-      });
+    const measure = () => {
+      const height = card.getBoundingClientRect().height;
+      if (height > 0 && !panelFullscreen && !card.closest("[hidden], [inert]")) setSharedCardHeight(height);
     };
-    update();
-    const observer = new ResizeObserver(update);
-    if (card.parentElement?.parentElement) observer.observe(card.parentElement.parentElement);
-    window.addEventListener("resize", update);
-    window.visualViewport?.addEventListener("resize", update);
-    return () => { cancelAnimationFrame(frame); observer.disconnect(); window.removeEventListener("resize", update); window.visualViewport?.removeEventListener("resize", update); };
-  }, [iosGate, visibleCard]);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, [panelFullscreen]);
 
   const [gateLocationId, setGateLocationId] = useState("");
   const rememberedGate = useGateSelection(user);
@@ -422,7 +419,7 @@ function GatekeeperWorkspace() {
   // No connection: these answer with what this computer last read, so the Gate opens and keeps recording.
   const offlineRead = <T,>(subject: string, read: () => Promise<T>) => user ? gateReadWithOfflineFallback(user, subject, read) : read();
   const assigned = useQuery({
-    queryKey: ["gatekeeper-assigned-sites", user?.vendorId],
+    queryKey: ["gatekeeper-assigned-sites", user?.userId, user?.activeMembershipId, user?.vendorId],
     queryFn: () =>
       resolveAssignedGateSites({
         vendorId: user?.vendorId ?? null,
@@ -434,7 +431,7 @@ function GatekeeperWorkspace() {
     retry: false,
   });
   const site = useQuery<SiteContext>({
-    queryKey: ["gatekeeper-site-context", confirmedCode],
+    queryKey: ["gatekeeper-site-context", user?.userId, user?.activeMembershipId, confirmedCode],
     queryFn: () => offlineRead(`gate.site:${confirmedCode!}`, () => visitsApi.getSiteContext(confirmedCode!)),
     networkMode: "always",
     enabled: !!confirmedCode,
@@ -445,7 +442,7 @@ function GatekeeperWorkspace() {
     : Number(rememberedGate?.siteId) || undefined;
   const trafficSiteId = site.data?.site.id ?? (!iosGate && !site.isError ? resolvedPrefillSiteId ?? assignedTrafficSiteId : undefined);
   const gateLocations = useQuery({
-    queryKey: ["gate-visit-locations", user?.vendorId, trafficSiteId],
+    queryKey: ["gate-visit-locations", user?.userId, user?.activeMembershipId, user?.vendorId, trafficSiteId],
     queryFn: () => offlineRead(`gate.stations:${trafficSiteId}`, () => changeOverRequest<{ stations: { id: string; name: string; latitude?: number | null; longitude?: number | null; geofenceRadiusM?: number }[] }>(`/stations?siteId=${trafficSiteId}`)),
     networkMode: "always",
     enabled: !!trafficSiteId,
@@ -472,10 +469,15 @@ function GatekeeperWorkspace() {
   });
   const recentVisits = useQuery({
     queryKey: ["gatekeeper-recent-visits",user?.userId,user?.activeMembershipId,selectedGateLocation?.id],
-    queryFn: () => listAllVisits({gateStationId:selectedGateLocation?.id}),
+    queryFn: () => offlineRead(`gate.recent:${selectedGateLocation!.id}`,()=>listAllVisits({gateStationId:selectedGateLocation?.id})),
     enabled:!!selectedGateLocation?.id,
     retry: false,
   });
+  useGateCachedRead("gate.sites",["gatekeeper-assigned-sites",user?.userId,user?.activeMembershipId,user?.vendorId]);
+  useGateCachedRead(confirmedCode?`gate.site:${confirmedCode}`:null,["gatekeeper-site-context",user?.userId,user?.activeMembershipId,confirmedCode]);
+  useGateCachedRead(trafficSiteId?`gate.stations:${trafficSiteId}`:null,["gate-visit-locations",user?.userId,user?.activeMembershipId,user?.vendorId,trafficSiteId]);
+  useGateCachedRead(selectedGateLocation?`gate.visits:${selectedGateLocation.id}`:null,["gatekeeper-visits",user?.userId,user?.activeMembershipId,selectedGateLocation?.id]);
+  useGateCachedRead(selectedGateLocation?`gate.recent:${selectedGateLocation.id}`:null,["gatekeeper-recent-visits",user?.userId,user?.activeMembershipId,selectedGateLocation?.id]);
   const [areaDestination, setAreaDestination] = useState<{ stationId?: string; id?: string; spoken?: string } | null>(null);
   const areaDestinationRef = useRef(areaDestination);
   // Start the visit list as soon as the current site and station are known, without waiting for entry-form details.
@@ -766,9 +768,8 @@ function GatekeeperWorkspace() {
         ...(typeof values.company === "string" ? { company: values.company } : {}),
         ...(typeof values.vehiclePlate === "string" ? { vehiclePlate: values.vehiclePlate.toUpperCase() } : {}),
         ...(typeof values.plateState === "string" ? { plateState: normalizePlateState(values.plateState) } : {}),
-        ...(typeof values.purpose === "string" ? { purpose: values.purpose } : {}),
-        ...(typeof values.notes === "string" ? { notes: values.notes } : {}),
-        ...(values.expectedDurationMinutes != null ? { expectedDuration: String(values.expectedDurationMinutes) } : {}),
+        purpose: "", expectedDuration: "",
+        notes: checkInNotes(current.notes,typeof values.notes === "string"?values.notes:undefined,typeof values.purpose === "string"?values.purpose:undefined,typeof values.expectedDurationMinutes === "number"?`Expected stay: ${values.expectedDurationMinutes} minutes`:undefined),
       };
       entryDraftRef.current = next;
       applyEntryDraftRef.current(next);
@@ -1122,7 +1123,7 @@ function GatekeeperWorkspace() {
   const fullscreenControl = <button type="button" className="gate-presence-refresh"
     aria-label={fullScreenText} title={fullScreenText} aria-pressed={panelFullscreen}
     onClick={() => setPanelFullscreen(current => !current)}>
-    <FullScreenIcon size={16} aria-hidden="true" />
+    <SphereBackButton size={33} backStyle overlay={<FullScreenIcon size={16.5} aria-hidden="true" />} />
   </button>;
   const activityScopeReady = Boolean(site.data && !site.isError && areaTraffic.isSuccess && (!hasSecureAreas || selectedGateLocation));
   const areaOnSite = gateActivityVisits(areaTraffic.data, selectedGateLocation?.id, "on_site");
@@ -1206,7 +1207,7 @@ function GatekeeperWorkspace() {
     setCheckInDestination(null);
     captureState.current = { pending: false, error: "", id: ++recognitionSequence.current };
     setCaptureImages([]); captureOriginal.current = null;
-    entryDraftRef.current = { firstName: "", lastName: "", company: "", vehiclePlate: "", plateState: null, purpose: "", notes: "", expectedDuration: "240" };
+    entryDraftRef.current = { firstName: "", lastName: "", company: "", vehiclePlate: "", plateState: null, purpose: "", notes: "", expectedDuration: "" };
     plateAutoFillRef.current = null;
     setFirstName("");
     setLastName("");
@@ -1215,7 +1216,7 @@ function GatekeeperWorkspace() {
     setPurpose("");
     setEntryCategory("");
     setNotes("");
-    setDuration("240");
+    setDuration("");
     setHostKey("");
     setPlateState(null);
     setPlateStateError(null);
@@ -1299,11 +1300,8 @@ function GatekeeperWorkspace() {
       if (typeof values.destination === "string" && values.destination.trim()) {
         setCheckInDestination({ spoken: values.destination.trim().slice(0, 120) });
       }
-      if (typeof values.note === "string" && values.note.trim()) {
-        const note = values.note.trim();
-        const notes = current.notes?.trim();
-        if (!notes?.split("\n").includes(note)) next.notes = [notes, note].filter(Boolean).join("\n").slice(0, MAX_VISIT_NOTES_LENGTH);
-      }
+      next.notes = checkInNotes(current.notes,typeof values.note === "string" ? values.note : undefined).slice(0,MAX_VISIT_NOTES_LENGTH);
+
       silentEntry.current = true;
       plateAutoFillRef.current = null;
       entryDraftRef.current = next;
@@ -1354,9 +1352,7 @@ function GatekeeperWorkspace() {
         company: previousPlateVisit.company ?? "",
         vehiclePlate: previousPlateVisit.vehiclePlate ?? "",
         plateState: previousPlateVisit.plateState,
-        purpose: previousPlateVisit.purpose ?? "",
-        expectedDuration:
-          previousPlateVisit.expectedDurationMinutes?.toString() ?? "240",
+
       }),
     );
   };
@@ -1461,9 +1457,9 @@ function GatekeeperWorkspace() {
       return fail(t("gatekeeper.selectGateLocation"));
     }
     const destination = readCheckInDestination();
-    const statedDestination = destination.destinationNeedsReview && destination.destinationName
+    const statedDestination = destination.destinationName
       ? "Destination stated: " + destination.destinationName : "";
-    const savedNotes = [notes.trim(), statedDestination].filter(Boolean).join("\n").slice(0, MAX_VISIT_NOTES_LENGTH);
+    const savedNotes = checkInNotes(notes,purpose,statedDestination).slice(0, MAX_VISIT_NOTES_LENGTH);
     const actor=readGateVoiceDraft()?.actorScope;
     const readSessionVersion=()=>{try{return localStorage.getItem("vndrly:v-win:session-change");}catch{return null;}};
     const sessionVersion=readSessionVersion();
@@ -1498,8 +1494,9 @@ function GatekeeperWorkspace() {
         if(!requireReadback){clearGateCheckInAttempt(attempt);resetEntry();}
         return true;
       }
-      // Only a failed read before dispatch can prove this attempt sent no save.
-      await visitsApi.list({siteLocationId:context.site.id,gateStationId:selectedGateLocation?.id,activeOnly:true,limit:1},AbortSignal.timeout(15000));
+      // A list refresh cannot validate this mutation. The save validates the session
+      // and gate itself; retain the local scope check immediately before dispatch.
+      if (!navigator.onLine || user?.offlineOnly) throw new TypeError("Failed to fetch");
       if(!stillReviewed())
         return fail("The account or check-in changed before saving. Review the current form first.");
       const minutes = Number.parseInt(duration, 10);
@@ -1616,7 +1613,7 @@ function GatekeeperWorkspace() {
         innerGate = true;
         await changeOverRequest('/movements',{siteId:site.data.site.id,gateId:areaGate.id,visitId:id,operationId:crypto.randomUUID(),kind:'leave',destination:'site_exit'});
         setVoiceCheckoutMatches([]);
-        await queryClient.invalidateQueries({queryKey:['gate-area-traffic']});
+        void queryClient.invalidateQueries({queryKey:['gate-area-traffic']});
         return;
       }
       const savedVisit = await visitsApi.gateCheckOut(
@@ -1630,12 +1627,14 @@ function GatekeeperWorkspace() {
       );
       setExitCaptures(previous=>{const next={...previous};delete next[id];return next;});
         resetEntry();
-      await queryClient.invalidateQueries({ queryKey: ["gatekeeper-visits"] });
-      await queryClient.invalidateQueries({ queryKey: ["gatekeeper-departures"] });
-      await queryClient.invalidateQueries({ queryKey: ["gate-area-traffic"] });
-      await queryClient.invalidateQueries({
-        queryKey: ["gatekeeper-recent-visits"],
-      });
+      // The server receipt completes the crossing; unrelated refreshes must not
+      // hold the next PTT interaction or turn a successful save into a failure.
+      void Promise.allSettled([
+        queryClient.invalidateQueries({ queryKey: ["gatekeeper-visits"] }),
+        queryClient.invalidateQueries({ queryKey: ["gatekeeper-departures"] }),
+        queryClient.invalidateQueries({ queryKey: ["gate-area-traffic"] }),
+        queryClient.invalidateQueries({ queryKey: ["gatekeeper-recent-visits"] }),
+      ]);
       if (savedVisit?.id && site.data?.site.id && helper?.recordCompletion) void helper.recordCompletion("gate-vehicle-check-out", { recordType: "gate-visit", recordId: savedVisit.id, siteId: site.data.site.id });
     } catch (reason) {
       // Only a site exit can wait on this computer; an area movement is not a site exit.
@@ -1731,18 +1730,15 @@ function GatekeeperWorkspace() {
     return () => window.removeEventListener("gate-native-entry-action", receive);
   }, [iosGate, displayMemorySuggestions, capture, onMemoryPick, recognitionPreview, t]);
 
-  // Render feedback in the active card so swapping to checkout (or full screen)
-  // cannot leave a failed save inside the hidden/inert entry panel.
-  const saveErrorFeedback = error ? <p role="alert" data-native-entry-error
-    style={{ color: "var(--foreground)", border: "1px solid var(--brand-primary)", borderRadius: 10, padding: "10px 12px", margin: 0 }}>
-    {plainGateError(error, t(visibleCard === "entry" ? "gatekeeper.checkInFailed" : "gatekeeper.checkOutFailed"))}
-  </p> : null;
   const cardSwitch = (card: "entry" | "activity") => <button type="button"
     data-testid={visibleCard === card ? "gate-card-switch" : undefined}
     className={`group gate-card-swap-icon${visibleCard === card && card === "entry" && (expectedAreaDepartures > 0 || expectedAreaArrivals > 0) ? " gate-arrivals-alert" : ""}`}
     aria-label={card === "entry" ? (i18n?.language?.startsWith("es") ? "Ver actividad del acceso" : "Show gate activity") : (i18n?.language?.startsWith("es") ? "Volver a entrada / salida" : "Show check in / out")}
     aria-controls={card === "entry" ? "gate-activity-panel" : "gate-entry-panel"}
     onClick={() => {
+      const height = entryCardRef.current?.getBoundingClientRect().height;
+      if (visibleCard === "entry" && height && !siteLogOpen && !panelFullscreen) setSharedCardHeight(height);
+      if (siteLogOpen || shiftHistoryOpen) { setSiteLogOpen(false); setShiftHistoryOpen(false); return; }
       if (card === "entry" && expectedAreaDepartures > 0) setPresenceView("departures");
       else if (card === "entry" && expectedAreaArrivals > 0) setPresenceView("active");
       setVisibleCard(card === "entry" ? "activity" : "entry");
@@ -1754,7 +1750,7 @@ function GatekeeperWorkspace() {
     </span>
   </button>;
   return (
-    <div className={FIELD_OPS_PAGE_CLASS} data-ios-gate={iosGate || undefined} data-site-security-overlay={handoffOpen || siteLogOpen || shiftHistoryOpen || undefined} data-gate-panel-fullscreen={panelFullscreen || undefined} data-guidance-scope={entryScope} data-testid="gatekeeper-page">
+    <MapViewport expanded={panelFullscreen} onExitFullscreen={() => setPanelFullscreen(false)}><div className={`${FIELD_OPS_PAGE_CLASS}${panelFullscreen ? " gate-portal-workspace" : ""}`} style={{ "--brand-primary": brand.primary } as React.CSSProperties} data-ios-gate={iosGate || undefined} data-site-security-overlay={handoffOpen || siteLogOpen || shiftHistoryOpen || undefined} data-gate-panel-fullscreen={panelFullscreen || undefined} data-guidance-scope={entryScope} data-testid="gatekeeper-page">
       <div id="gate-entry-header-native-slot" className="flex items-center justify-between gap-3">
         <div className="gate-page-heading flex items-center gap-3">
           <ContentPaneBackLink href="/work-hub" ariaLabel={t("common.back")} testId="button-back" vectorArrow />
@@ -1797,60 +1793,16 @@ function GatekeeperWorkspace() {
       } />
       </div>
 
-      {site.data?.site.id && selectedGateLocation?.id && <GateChangeOverPage key={`${site.data.site.id}:${selectedGateLocation.id}`} stationPanel={{ siteId: site.data.site.id, stationId: selectedGateLocation.id, onDuty: watchOnDuty, onHandoffChange: setHandoffOpen }} />}
+      {site.data?.site.id && selectedGateLocation?.id && <GateChangeOverPage key={`${site.data.site.id}:${selectedGateLocation.id}`} stationPanel={{ siteId: site.data.site.id, stationId: selectedGateLocation.id, onDuty: watchOnDuty, onHandoffChange: handoffChanged, controlsTarget: watchControlsTarget, cardHeight: sharedCardHeight, fullscreen:panelFullscreen, renderHandoffHeader:close=><SiteSecurityCardHeader leading={<div className="app-card-heading gate-entry-title flex items-center">{cloneElement(cardSwitch(visibleCard),{onClick:close,"aria-label":"Return to check-in / check-out","data-testid":"gate-handoff-switcher"})}<ClipboardCheck aria-hidden="true"/><h2>Prepare Shift Handoff</h2></div>} actions={<div className="gate-entry-actions"><button type="button" className="gate-presence-refresh" aria-label="Close handoff" onClick={close}><SphereBackButton size={33} backStyle overlay={<X size={16.5}/>}/></button>{fullscreenControl}<AskVStatusIndicator scale={1.5}/></div>}/> }} />}
 
 
       {live.flash && (
-        <div
-          id="gate-live-flash-native-slot"
-          data-native-message={live.flash.kind === "checked_in" ? t("gatekeeper.liveCheckedIn", { name: `${live.flash.firstName} ${live.flash.lastName}`.trim() }) : t("gatekeeper.liveCheckedOut", { name: `${live.flash.firstName} ${live.flash.lastName}`.trim() })}
-          data-native-detail={[live.flash.company, displayPlate(live.flash.plateState, live.flash.vehiclePlate), live.flash.siteName].filter(Boolean).join(" · ")}
-          data-native-photo={live.flash.platePhotoUrl ? evidenceUrl(live.flash.platePhotoUrl) : ""}
-          data-native-status={live.liveStatus}
-          className="flex items-center gap-4 rounded-xl border-2 border-amber-500 bg-amber-50 p-4 text-foreground shadow-md dark:bg-amber-100/80"
-          data-testid="gate-live-flash"
-          role="status"
-        >
-          {live.flash.platePhotoUrl ? (
-            <img
-              src={evidenceUrl(live.flash.platePhotoUrl)}
-              alt=""
-              className="h-16 w-24 shrink-0 rounded-md object-cover"
-            />
-          ) : (
-            <Shield className="h-10 w-10 shrink-0" style={iconStyle} />
-          )}
-          <div className="min-w-0 flex-1">
-            <p className="text-lg font-bold leading-tight">
-              {live.flash.kind === "checked_in"
-                ? t("gatekeeper.liveCheckedIn", {
-                    name: `${live.flash.firstName} ${live.flash.lastName}`.trim(),
-                  })
-                : t("gatekeeper.liveCheckedOut", {
-                    name: `${live.flash.firstName} ${live.flash.lastName}`.trim(),
-                  })}
-            </p>
-            <p className="mt-1 truncate text-sm text-muted-foreground">
-              {[
-                live.flash.company,
-                displayPlate(live.flash.plateState, live.flash.vehiclePlate),
-                live.flash.siteName,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
-          </div>
-          <LiveConnectionPill
-            status={live.liveStatus}
-            compact
-            onRefresh={() => void visits.refetch()}
-          />
-        </div>
+        null
       )}
 
       {user && <GateOfflineSaved user={user} entries={offlineEntries} disabled={busy || !canRecord} storageWarning={offlineStorageWarning} onCheckOut={entry => void checkOutSavedEntry(entry)} />}
 
-      <div className="gate-entry-content grid items-start gap-6">
+      <div className="gate-entry-content grid items-start gap-6" style={siteLogOpen || handoffOpen || shiftHistoryOpen ? { display: "none" } : undefined}>
         <div id="gate-entry-panel" hidden={handoffOpen || siteLogOpen || shiftHistoryOpen || iosGate && visibleCard !== "entry"} inert={handoffOpen || siteLogOpen || shiftHistoryOpen || !iosGate && visibleCard !== "entry"} aria-hidden={handoffOpen || siteLogOpen || shiftHistoryOpen || !iosGate && visibleCard !== "entry" ? true : undefined} data-native-plate-state={plateState ?? ""} data-native-preferred-states={JSON.stringify(orderedStatePreferences)} data-native-memory-suggestions={JSON.stringify(displayMemorySuggestions.map(item => ({ id: item.id, label: item.label, detail: item.detail ?? "" })))} data-native-memory-field={activeMemoryField ?? ""}>
         <Card
           ref={entryCardRef}
@@ -1858,37 +1810,20 @@ function GatekeeperWorkspace() {
           data-testid="gate-new-entry-card"
           data-compact-entry
           data-brand-outline="true"
-          style={{ borderColor: brand.primary }}
+          style={{ borderColor: brand.primary, height: panelFullscreen ? undefined : sharedCardHeight }}
         >
-          <CardHeader className="px-4">
-            <div className="gate-entry-heading flex flex-wrap items-center gap-2">
-              <div className="app-card-heading gate-entry-title flex items-center">
+          <SiteSecurityCardHeader leading={<div className="app-card-heading gate-entry-title flex items-center">
                 {cardSwitch("entry")}
                 {!iosGate && <LogIn aria-hidden="true" data-testid="gate-entry-icon" />}
                 <h2>{t("gatekeeper.compactEntry")}</h2>
-              </div>
-              <div className="ml-auto flex items-center gap-2 gate-entry-actions">
-                <button type="button" className="gate-presence-refresh" data-testid="button-gate-reset-entry"
-                  aria-label={i18n.language.startsWith("es") ? "Restablecer formulario" : "Reset form"}
-                  title={i18n.language.startsWith("es") ? "Restablecer formulario" : "Reset form"}
-                  disabled={busy || voiceTranscribing}
-                  onClick={() => {
-                    if (gateSaveInFlightRef.current) return;
-                    resetEntry();
-                    setError(null);
-                    setVoiceResponse(null);
-                  }}>
-                  <RefreshCw size={16} aria-hidden="true" />
-                </button>
-                <button type="button" className="gate-presence-refresh" aria-label={i18n.language.startsWith("es") ? "Abrir registro del sitio" : "Open site log"} onClick={() => { setShiftHistoryOpen(false); setSiteLogOpen(true); }}><Search size={16} aria-hidden="true" /></button>
+              </div>} actions={<div className="ml-auto flex items-center gap-2 gate-entry-actions">
+                <button type="button" className="gate-presence-refresh" aria-label={i18n.language.startsWith("es") ? "Abrir registro del sitio" : "Open site log"} onClick={() => { const height = entryCardRef.current?.getBoundingClientRect().height; if (visibleCard === "entry" && height && !panelFullscreen) setSharedCardHeight(height); setShiftHistoryOpen(false); setSiteLogOpen(true); }}><SphereBackButton size={33} backStyle overlay={<Search size={16.5} aria-hidden="true" />} /></button>
               {fullscreenControl}
-                <AskVStatusIndicator />
-              </div>
-            </div>
-          </CardHeader>
+                <AskVStatusIndicator scale={1.5} />
+              </div>} />
           <CardContent className="space-y-4">
 
-            {visibleCard === "entry" && saveErrorFeedback}
+
             {voiceCheckInPending && (
               <div
                 className={`${CARD_INNER_TILE_CLASS} space-y-3 border-[color:var(--brand-primary)]`}
@@ -1973,7 +1908,7 @@ function GatekeeperWorkspace() {
                   value={plateState}
                   onChange={selectPlateState}
                   preferredStates={orderedStatePreferences}
-                  error={plateStateError ?? undefined}
+                  error={undefined}
                 />
               ) : (
                 <div>
@@ -1994,13 +1929,11 @@ function GatekeeperWorkspace() {
                       <option key={code} value={code}>{name} ({code})</option>
                     ))}
                   </BrandedSelect>
-                  {plateStateError && <p role="alert">{plateStateError}</p>}
+
                 </div>
               )}
               </div>
-              {iosGate && <p data-native-entry-notice className="text-xs text-muted-foreground">
-                {t("gatekeeper.compactPlateHint")}
-              </p>}
+
             </div>
             <div className="gate-entry-names grid grid-cols-2 gap-3">
               <div>
@@ -2071,16 +2004,7 @@ function GatekeeperWorkspace() {
                 className={WORK_HUB_BRANDED_FIELD_CLASS}
               />
             </div>
-            <div>
-              <Label htmlFor="gate-expected-duration">{i18n?.language?.startsWith("es") ? "Tiempo previsto" : "Expected Time"}</Label>
-              <BrandedSelect id="gate-expected-duration" data-testid="input-gate-duration"
-                value={Number(duration) <= 240 ? "240" : Number(duration) <= 600 ? "600" : "720"}
-                onChange={e => { forgetPlateAutoFill("expectedDuration"); setDuration(e.target.value); }}>
-                <option value="240">{i18n?.language?.startsWith("es") ? "Menos de 4 horas" : "Less than 4hrs"}</option>
-                <option value="600">{t("gatekeeper.durationAllDay")}</option>
-                <option value="720">{t("gatekeeper.durationOvernight")}</option>
-              </BrandedSelect>
-            </div>
+
             </div>
             {showPreviousBanner && previousPlateVisit && (
               <div
@@ -2111,7 +2035,7 @@ function GatekeeperWorkspace() {
                 })}
               </p>
             )}
-            <p data-native-entry-notice className="text-sm text-muted-foreground" hidden={!platePhotoUrl && !vehiclePhotoUrl}>{t("gatekeeper.recognitionCaptureGuide")}</p>
+
             {recognition && (
               <div className="space-y-2" data-testid="gate-recognition-review">
                 {recognitionPreview && <GateRecognitionPhoto key={recognitionPreview} src={recognitionPreview} disabled={busy} onCrop={file => void capture(file, "plate", true)} />}
@@ -2121,19 +2045,13 @@ function GatekeeperWorkspace() {
               </div>
             )}
             {plateOcrStatus === "reading" && (
-              <p data-native-entry-notice className="text-sm text-muted-foreground">
-                {t("gatekeeper.plateReading")}
-              </p>
+              null
             )}
             {plateOcrStatus === "read" && ocrPlate && !recognition && (
-              <p data-native-entry-notice className="text-sm text-muted-foreground">
-                {t("gatekeeper.plateRead", { plate: ocrPlate })}
-              </p>
+              null
             )}
             {plateOcrStatus === "unreadable" && (
-              <p data-native-entry-notice className="text-sm text-muted-foreground">
-                {t("gatekeeper.plateUnreadable")}
-              </p>
+              null
             )}
             {ocrStateNotice ? (
               <></>
@@ -2146,26 +2064,16 @@ function GatekeeperWorkspace() {
                 <option value="">{i18n?.language?.startsWith('es') ? 'Sin destino especificado' : 'No destination specified'}</option>
                 {checkInDestinations.map(destination => <option key={destination.id} value={destination.id}>{destination.name}</option>)}
               </BrandedSelect>
-              {selectedDestination.destinationNeedsReview && <span data-native-entry-notice className="text-muted-foreground">{destinationNotice}</span>}
+
             </label>}
             {iosGate && site.isLoading && (
               <></>
             )}
             {site.error && (
-              <p data-native-entry-notice className="text-sm text-destructive">
-                {t("gatekeeper.siteNotFound")}
-              </p>
+              null
             )}
             <div className="gate-compact-details">
-            <div>
-              <Label htmlFor="gate-purpose">{t("gatekeeper.visitReason")}</Label>
-              <BrandedSelect id="gate-purpose" data-testid="input-gate-purpose" value={purpose} onChange={e => { forgetPlateAutoFill("purpose"); setPurpose(e.target.value); }}>
-                <option value="">{t("gatekeeper.selectReason")}</option>
-                {["Field work", "Inspection", "Delivery", "Sales call", "Other"].map((value, index) => <option key={value} value={value}>{t(`gatekeeper.visitReasons.${index}`)}</option>)}
-                {purpose && !["Field work", "Inspection", "Delivery", "Sales call", "Other"].includes(purpose) && <option value={purpose}>{purpose}</option>}
-              </BrandedSelect>
 
-            </div>
 
             <div className="gate-entry-notes col-span-full">
               <Label htmlFor="gate-notes">{t("gatekeeper.notes")}</Label>
@@ -2176,6 +2084,7 @@ function GatekeeperWorkspace() {
                 className={GATE_TALL_FIELD_CLASS}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
+                onBlur={() => setNotes(value=>checkInNotes(value))}
                 placeholder={t("gatekeeper.notesPlaceholder")}
               />
             </div>
@@ -2199,7 +2108,26 @@ function GatekeeperWorkspace() {
               capture="environment"
               onChange={(e) => void capture(e.target.files?.[0], "vehicle")}
             />
-            <button type="button" className="vendor-mini-card-button" onClick={() => void checkIn()} disabled={busy || !site.data || !canRecord} data-testid="button-gate-check-in" data-guidance-id="save-check-in">{busy ? t("gatekeeper.working") : t("gatekeeper.checkInVisitor")}</button>
+            <div className="gate-entry-footer">
+              <div ref={setWatchControlsTarget} data-testid="gate-entry-watch-actions" />
+              <div className="gate-entry-save-actions">
+                <button type="button" className="vendor-mini-card-button" data-testid="button-gate-reset-entry"
+                  aria-label={i18n.language.startsWith("es") ? "Restablecer formulario" : "Reset form"}
+                  title={i18n.language.startsWith("es") ? "Restablecer formulario" : "Reset form"}
+                  disabled={busy || voiceTranscribing}
+                  onClick={() => {
+                    if (gateSaveInFlightRef.current) return;
+                    resetEntry();
+                    setError(null);
+                    setVoiceResponse(null);
+                  }}>
+                  {t("common.reset", { defaultValue: "Reset" })}
+                </button>
+                <button type="button" className="vendor-mini-card-button" onClick={() => void checkIn()} disabled={busy || !site.data || !canRecord} data-testid="button-gate-check-in" data-guidance-id="save-check-in">
+                  {busy ? t("gatekeeper.working") : t("gatekeeper.checkInVisitor")}
+                </button>
+              </div>
+            </div>
           </CardContent>
         </Card>
         </div>
@@ -2211,12 +2139,22 @@ function GatekeeperWorkspace() {
           data-brand-outline="true"
           style={{
             borderColor: brand.primary,
-            height: iosGate ? activityHeight : undefined,
+            height: !panelFullscreen ? sharedCardHeight : undefined,
           }}
         >
-          <CardHeader ref={logHeader} className="gate-presence-header flex-row items-center justify-between gap-2 space-y-0 px-4">
-            <div className="gate-presence-title">{cardSwitch("activity")}<History aria-hidden="true" style={{ color: brand.primary }} /><h2>{i18n?.language?.startsWith("es") ? "Registro de accesos" : "Gate log"}</h2></div>
-            <div className="gate-presence-tabs" role="group" aria-label={t("gatekeeper.activityViews")}>
+          <SiteSecurityCardHeader ref={logHeader} leading={<div className="gate-presence-title">{cardSwitch("activity")}<History aria-hidden="true" style={{ color: brand.primary }} /><h2>{i18n?.language?.startsWith("es") ? "Salidas" : "Check-outs"}</h2></div>} actions={<div className="ml-auto flex items-center gap-2 gate-entry-actions">
+
+
+              {!iosGate && <button type="button" className="gate-presence-refresh"
+                aria-label={visitSearchLabel} aria-expanded={logSearchOpen}
+                title={visitSearchLabel} onClick={() => { const height = entryCardRef.current?.getBoundingClientRect().height; if (visibleCard === "entry" && height && !panelFullscreen) setSharedCardHeight(height); setShiftHistoryOpen(false); setSiteLogOpen(true); }}>
+                <SphereBackButton size={33} backStyle overlay={<Search size={16.5} aria-hidden="true" />} />
+              </button>}
+              {fullscreenControl}
+              <AskVStatusIndicator scale={1.5} />
+            </div>} />
+          <CardContent className="flex min-h-0 flex-1 flex-col gap-3">
+<div className="gate-presence-tabs" role="group" aria-label={t("gatekeeper.activityViews")}>
               <div className="gate-presence-minicards">
                 {(["active", "departures"] as const).map(view => {
                   const label = t(view === "active" ? "gatekeeper.checkedInTab" : "gatekeeper.checkedOutTab");
@@ -2237,45 +2175,17 @@ function GatekeeperWorkspace() {
                 })}
               </div>
             </div>
-            <div className="ml-auto flex items-center gap-2">
-              <button
-                type="button"
-                className="gate-presence-refresh"
-                onClick={() => { void areaTraffic.refetch(); void (presenceView === "departures" ? departures.refetch() : visits.refetch()); }}
-                disabled={presenceView === "departures" ? departures.isFetching : visits.isFetching}
-                data-testid="button-gate-refresh"
-                aria-label={t("common.refresh")}
-                title={t("common.refresh")}
-              >
-                <RefreshCw className="h-4 w-4" aria-hidden="true" />
-              </button>
-              <button type="button" className="gate-presence-refresh" aria-label={i18n.language.startsWith("es") ? "Historial de turno" : "Shift history"} onClick={() => { setSiteLogOpen(false); setShiftHistoryOpen(true); }}><History size={16} aria-hidden="true" /></button>
-              {fullscreenControl}
-              {!iosGate && <button type="button" className="gate-presence-refresh"
-                aria-label={visitSearchLabel} aria-expanded={logSearchOpen}
-                title={visitSearchLabel} onClick={() => setLogSearchOpen(current => !current)}>
-                <Search size={16} aria-hidden="true" />
-              </button>}
-              <AskVStatusIndicator />
-            </div>
-            {!iosGate && logSearchOpen && <div className="gate-presence-search">
-              <BrandedInput type="search" autoFocus value={onSiteSearch} onChange={event => {
-                setOnSiteSearch(event.target.value);
-              }} aria-label={visitSearchLabel} placeholder={visitSearchLabel} />
-            </div>}
-          </CardHeader>
-          <CardContent className="flex min-h-0 flex-1 flex-col gap-3">
-            {visibleCard === "activity" && saveErrorFeedback}
+
             <div
               className="gate-presence-list min-h-0 flex-1 space-y-3 overflow-y-auto pr-1"
               data-testid={presenceView === "departures" ? "gate-recent-departures" : "gate-on-site-entries"}
               role="region"
               aria-label={t(presenceView === "departures" ? "gatekeeper.checkedOutTab" : "gatekeeper.checkedInTab")}
             >
-            {!(areaOffline && presenceView === 'active') && <GateAreaTraffic siteId={activitySiteId} gateId={activityStationId} view={presenceView === 'active' ? 'on_site' : 'checked_out'} showDestinationControls={iosGate} showHeading={iosGate} showFinder={iosGate} showLoadingMessage={iosGate || presenceView !== "active"} search={visitSearch} preview={presenceView === "active" ? preview?.traffic : undefined} checkoutConfirmation={{visitIds:voiceCheckoutMatches.map(visit=>visit.id),confirm:id=>{setVoiceCheckoutMatches([]);void checkOut(id);},cancel:()=>setVoiceCheckoutMatches([])}} />}
+            {!(areaOffline && presenceView === 'active') && <GateAreaTraffic showStatusMessages={false} siteId={activitySiteId} gateId={activityStationId} view={presenceView === 'active' ? 'on_site' : 'checked_out'} showDestinationControls={iosGate} showHeading={iosGate} showFinder={iosGate} showLoadingMessage={iosGate || presenceView !== "active"} search={visitSearch} preview={presenceView === "active" ? preview?.traffic : undefined} checkoutConfirmation={{visitIds:voiceCheckoutMatches.map(visit=>visit.id),confirm:id=>{setVoiceCheckoutMatches([]);void checkOut(id);},cancel:()=>setVoiceCheckoutMatches([])}} />}
             {presenceView === "departures" ? (
               hasSecureAreas || departures.isLoading || site.isLoading ? <></>
-              : departures.isError ? <p role="alert">{i18n.language.startsWith("es") ? "No se pudieron cargar las salidas." : "Departures could not be loaded."}</p>
+              : departures.isError ? null
               : matchingDepartures.length === 0 ? <p className="text-sm text-muted-foreground">{t("gatekeeper.noRecentDepartures")}</p>
               : matchingDepartures.map(visit => <GateTrafficRecord key={visit.id} testId="gate-recent-departure"
                   name={`${visit.firstName} ${visit.lastName}`} description={[visit.company, displayPlate(visit.plateState, visit.vehiclePlate)].filter(Boolean).join(" · ")}
@@ -2288,7 +2198,7 @@ function GatekeeperWorkspace() {
                   {visit.checkOutNotes && <span className="whitespace-pre-wrap text-xs text-muted-foreground">{visit.checkOutNotes}</span>}
                 </GateTrafficRecord>)
             ) : <>
-            {showingVisitPreview ? null : visits.isError ? <p role="alert">{i18n.language.startsWith("es") ? "No se pudieron cargar las visitas." : "Visits could not be loaded."}</p> : visits.isLoading ? (iosGate ? <></> : null) : matchingOnSiteVisits.length === 0 ? (!hasSecureAreas || areaOffline || !visitSearch) && (
+            {showingVisitPreview ? null : visits.isError ? null : visits.isLoading ? (iosGate ? <></> : null) : matchingOnSiteVisits.length === 0 ? (!hasSecureAreas || areaOffline || !visitSearch) && (
               <p className="text-sm text-muted-foreground">{visitSearch
                 ? i18n?.language?.startsWith("es") ? "No hay visitas que coincidan." : "No matching visits."
                 : t("gatekeeper.noActive")}</p>
@@ -2315,6 +2225,20 @@ function GatekeeperWorkspace() {
             })}
             </>}
             </div>
+            <div className="gate-checkout-footer">
+              <button
+                type="button"
+                className="vendor-mini-card-button"
+                onClick={() => { void areaTraffic.refetch(); void (presenceView === "departures" ? departures.refetch() : visits.refetch()); }}
+                disabled={presenceView === "departures" ? departures.isFetching : visits.isFetching}
+                data-testid="button-gate-refresh"
+                aria-label={t("common.refresh")}
+                title={t("common.refresh")}
+              >
+                <RefreshCw size={16} aria-hidden="true" />{t("common.refresh")}
+              </button>
+              <button type="button" className="vendor-mini-card-button" onClick={() => { setSiteLogOpen(false); setShiftHistoryOpen(true); }}>Shift history</button>
+            </div>
             {iosGate && site.data ? <div className="flex shrink-0 justify-end pt-1">
               <Link className="gate-log-text-link"
                 data-guidance-id="open-log"
@@ -2327,13 +2251,13 @@ function GatekeeperWorkspace() {
             </div> : null}
           </CardContent>
         </Card>
-        <GateVisitDetails visitId={detailVisitId} onClose={() => setDetailVisitId(null)} onOpenRun={(id, siteId) => { setDetailVisitId(null); setDetailRun({ id, siteId }); }} />
-        <GateArrivalDetails siteId={detailRun?.siteId} runId={detailRun?.id ?? null} onClose={() => setDetailRun(null)} />
+        <GateVisitDetails showNotices={false} visitId={detailVisitId} onClose={() => setDetailVisitId(null)} onOpenRun={(id, siteId) => { setDetailVisitId(null); setDetailRun({ id, siteId }); }} />
+        <GateArrivalDetails showNotices={false} siteId={detailRun?.siteId} runId={detailRun?.id ?? null} onClose={() => setDetailRun(null)} />
         </div>
       </div>
-      {!panelFullscreen && !handoffOpen && siteLogOpen && <GateHistoryCard key={`${site.data?.site.id}:${selectedGateLocation?.id}`} embeddedSelection={{ siteId: String(site.data?.site.id ?? ""), stationId: selectedGateLocation?.id ?? "" }} onClose={() => setSiteLogOpen(false)} />}
-      {!panelFullscreen && !handoffOpen && !siteLogOpen && shiftHistoryOpen && <section><button type="button" className="vendor-mini-card-button" onClick={() => setShiftHistoryOpen(false)}>{i18n.language.startsWith("es") ? "Cerrar historial de turno" : "Close shift history"}</button><GateShiftNotesList key={selectedGateLocation?.id} embedded stationId={selectedGateLocation?.id} /></section>}
+      {!handoffOpen && siteLogOpen && <GateHistoryCard cardHeight={panelFullscreen ? undefined : sharedCardHeight} header={<SiteSecurityCardHeader leading={<div className="app-card-heading gate-entry-title flex items-center">{cardSwitch(visibleCard)}<History aria-hidden="true" /><h2>Site Log</h2></div>} actions={<div className="gate-entry-actions"><button type="button" className="gate-presence-refresh" aria-label="Close site log" onClick={() => setSiteLogOpen(false)}><SphereBackButton size={33} backStyle overlay={<X size={16.5} />} /></button>{fullscreenControl}<AskVStatusIndicator scale={1.5} /></div>} />} key={`${site.data?.site.id}:${selectedGateLocation?.id}`} embeddedSelection={{ siteId: String(site.data?.site.id ?? ""), stationId: selectedGateLocation?.id ?? "" }} onClose={() => setSiteLogOpen(false)} />}
+      {!panelFullscreen && !handoffOpen && !siteLogOpen && shiftHistoryOpen && <section><div className="gate-entry-heading flex items-center gap-2">{cardSwitch(visibleCard)}<h2>Shift history</h2></div><button type="button" className="vendor-mini-card-button" onClick={() => setShiftHistoryOpen(false)}>{i18n.language.startsWith("es") ? "Cerrar historial de turno" : "Close shift history"}</button><GateShiftNotesList key={selectedGateLocation?.id} embedded stationId={selectedGateLocation?.id} /></section>}
       {!panelFullscreen && <section id="site-activity"><Suspense fallback={null}><GateSiteMap embedded showActivityFooter={false} /></Suspense></section>}
-    </div>
+    </div></MapViewport>
   );
 }

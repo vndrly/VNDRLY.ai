@@ -1,3 +1,5 @@
+import { useContext } from "react";
+import { GateSurfaceNotices } from "@/components/gate-surface-notice";
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { CalendarDays, RotateCcw } from "lucide-react";
@@ -39,7 +41,8 @@ export function GateMapTimeControl({ instant, onChange, liveConnected, children,
       : es ? "Seleccione una fecha y hora válidas." : "Choose a valid date and time.");
   }
   function reset() { setNow(Date.now()); onChange(null); setDraft(""); setError(""); setCandidates([]); setOpen(false); }
-  const liveButton = <button type="button" className="gate-map-time-link gate-map-live" data-live={!instant && liveConnected} aria-pressed={!instant} onClick={reset} title={!instant && !liveConnected ? es ? "Cobertura en vivo no disponible" : "Live coverage unavailable" : undefined}><span aria-hidden="true" className="gate-map-live-dot" />{es ? "En vivo" : "Live"}</button>;
+  const showNotices = useContext(GateSurfaceNotices);
+  const liveButton = <button type="button" className="gate-map-time-link gate-map-live" data-live={!instant && liveConnected} aria-pressed={!instant} onClick={reset} title={showNotices && !instant && !liveConnected ? es ? "Cobertura en vivo no disponible" : "Live coverage unavailable" : undefined}><span aria-hidden="true" className="gate-map-live-dot" />{es ? "En vivo" : "Live"}</button>;
   const toolbar = <div className="gate-map-time-toolbar max-w-full" aria-label="Coverage time controls" data-live-by-title={liveTarget ? "" : undefined}>
     <div className="gate-map-controls" role="group" aria-label="Map controls">
       {liveTarget ? createPortal(liveButton, liveTarget) : liveButton}

@@ -1,3 +1,4 @@
+import { createMicrophoneHealthCheck } from "@/lib/askv-microphone-health";
 import { gateVoiceNavigation, waitForGateCapture } from "@workspace/gate-booth";
 import { router, usePathname } from "expo-router";
 import { AppState } from "react-native";
@@ -1082,20 +1083,14 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
         }, VOICE_PULSE_MS);
         // The connection can stay up after iOS stops the microphone, so check that audio still leaves the phone.
         if (typeof transport.microphoneProgress === "function") {
-          let last: { packetsSent: number; energy: number | null } | null = null, stalled = 0, silent = 0, heard = false;
+          const microphoneHealth = createMicrophoneHealthCheck();
           const watch = setInterval(() => {
             if (!valid(live)) { clearInterval(watch); return; }
             // A call holds the microphone: silence until it ends is expected.
-            if (interrupted.current || live.manualCommit || !recordingRef.current) { last = null; stalled = 0; silent = 0; return; }
+            if (interrupted.current || live.manualCommit || !recordingRef.current) { microphoneHealth.reset(); return; }
             void transport.microphoneProgress().then(now => {
               if (!now || !valid(live) || interrupted.current || live.manualCommit || !recordingRef.current) return;
-              if (last) {
-                stalled = now.packetsSent > last.packetsSent ? 0 : stalled + 1;
-                // Exact silence only counts after this session has heard sound, so a quiet room is left alone.
-                if (now.energy !== null && last.energy !== null) { if (now.energy > last.energy) { heard = true; silent = 0; } else silent += 1; }
-              }
-              last = now;
-              if (stalled >= 2 || (heard && silent >= 6)) { clearInterval(watch); recover(live, "microphone", "The microphone stopped. Tap AskV to retry."); }
+              if (microphoneHealth.stopped(now)) { clearInterval(watch); recover(live, "microphone", "The microphone stopped. Tap AskV to retry."); }
             }).catch(() => undefined);
           }, MICROPHONE_CHECK_MS);
         }

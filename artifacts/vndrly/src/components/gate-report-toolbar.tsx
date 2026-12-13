@@ -54,12 +54,14 @@ export function GateReportToolbar({
   filters,
   disabled = false,
   dropdown = false,
+  compact = false,
   showNotices = true,
 }: {
   reportKind: "history" | "shift_notes";
   filters: GateReportFilters | null;
   disabled?: boolean;
   dropdown?: boolean;
+  compact?: boolean;
   showNotices?: boolean;
 }) {
   const { user } = useAuth();
@@ -141,7 +143,7 @@ export function GateReportToolbar({
 
   return (
     <div className="space-y-3" data-testid={`gate-${reportKind}-report-toolbar`}>
-      {dropdown ? <div className="w-36"><GateDropdown aria-label="Export" value="" disabled={disabled || busy || !filters} onValueChange={value => {
+      {dropdown ? <div className={compact ? "w-20" : "w-36"}><GateDropdown aria-label="Export" value="" disabled={disabled || busy || !filters} onValueChange={value => {
         if (value === "email") setShowEmail(true);
         else if (value === "pdf" || value === "excel" || value === "word") void download(value);
       }} options={[{ value: "", label: busy && showNotices ? "Exporting…" : "Export", disabled: true }, ...reportFormats, { value: "email", label: "Email" }]} /></div> : <div className="grid max-w-2xl grid-cols-2 gap-2 sm:grid-cols-4">

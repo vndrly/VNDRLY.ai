@@ -1,4 +1,6 @@
 export { interpretGateSpeech, normalizeSpokenPlate, recoverGateSpeechFields, type GateSpeechFields } from "./voice-command";
+export * from "./ticket-routing";
+export * from "./ticket-routing-controller";
 export { waitForGateCapture, registerGateVoiceForm, readGateVoiceDraft, notifyGateVoiceSaved, fillGateVoiceDraft, cancelGateVoiceDraft, gateDraftMatches, notifyGateVoiceDraftChanged, subscribeGateVoiceDraft, openGateCheckIn, fillGateCheckIn, confirmGateCheckIn } from "./voice-draft";
 export { createGateCheckInFocus, gateCheckInFocusAvailable } from "./check-in-focus";
 export { askVAudioInput, createSilentGateCheckIn, gateCheckInBinding, gateCheckInReview, gateVoiceAudioInput, gateVoiceTrigger, gateCheckOutQuery, checkInQuestion, missingCheckInField, isGateVoicePage, isWatchGateDraft, gateVoiceFormOpen, isGateVoiceConfirm, isGateSaveNow, gateEntryStarted, type GateCheckInField } from "./silent-check-in";
@@ -225,3 +227,5 @@ export {
 export { gateVoiceNavigation } from "./voice-navigation";
 
 export { expandDeviceStaff, deviceStaffPointId, type StaffDeviceLocation } from './device-staff';
+
+export { checkInNotes } from "./check-in-notes";

@@ -85,6 +85,6 @@ export default function GateMapActivityPopupNative({ data, onAction, onOpenGate,
       </>}
     </>}
     {onOpenGate&&<Pressable accessibilityRole="button" onPress={onOpenGate} style={[button,{alignSelf:"flex-start"}]}><Text style={text}>{c("Open Gate","Abrir acceso")}</Text></Pressable>}
-    {data.editAllowed&&<View style={{paddingTop:5}}><Pressable accessibilityRole="button" onPress={()=>onAction("edit")} style={[button,{alignSelf:"flex-start"}]}><Text style={text}>{c("Edit Gate","Editar acceso")}</Text></Pressable></View>}
+
   </View>;
 }

@@ -1,0 +1,35 @@
+import React from "react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+const m=vi.hoisted(()=>({request:vi.fn(),invalidate:vi.fn(),get:vi.fn()}));
+vi.mock("@/hooks/use-auth",()=>({useAuth:()=>({user:{userId:1,activeMembershipId:2}})}));
+vi.mock("@tanstack/react-query",()=>({useQuery:()=>({data:{firstName:"John",lastName:"Smith",company:"Acme",vehiclePlate:"ABC123",plateState:"OK"}}),useQueryClient:()=>({invalidateQueries:m.invalidate})}));
+vi.mock("@/lib/visits-api",()=>({visitsApi:{get:m.get}}));
+vi.mock("@/lib/change-over-api",()=>({changeOverRequest:m.request}));
+vi.mock("@/components/work-hub/chrome",()=>({BrandedInput:(props:any)=><input {...props}/>,BrandedSelect:({children,...props}:any)=><select {...props}>{children}</select>}));
+import { GateVisitCorrectionEditor } from "./gate-visit-correction-editor";
+afterEach(cleanup);
+beforeEach(()=>{vi.clearAllMocks();m.request.mockResolvedValue({visitId:12});m.invalidate.mockResolvedValue(undefined);});
+const scope={siteId:9,gateId:"7996a459-049a-409f-b6a4-91b456614c98"};
+it("opens without saving, submits the selected gate's audited correction and refreshes records",async()=>{
+ render(<GateVisitCorrectionEditor visitId={12} scope={scope}/>);
+ fireEvent.click(screen.getByRole("button",{name:"Edit visit details"}));
+ expect(m.request).not.toHaveBeenCalled();
+ fireEvent.change(screen.getByLabelText("First name"),{target:{value:"Jane"}});
+ fireEvent.click(screen.getByRole("button",{name:"Save changes"}));
+ await waitFor(()=>expect(m.request).toHaveBeenCalledWith("/visit-corrections",expect.objectContaining({...scope,visitId:12,action:"edit",operationId:expect.any(String),details:{firstName:"Jane",lastName:"Smith",company:"Acme",vehiclePlate:"ABC123",plateState:"OK"}})));
+ await waitFor(()=>expect(screen.getByRole("button",{name:"Edit visit details"})).toBeTruthy());
+ expect(m.invalidate).toHaveBeenCalledWith({queryKey:["gate-history-report"]});
+});
+it("keeps an unconfirmed draft and reuses the operation key on retry",async()=>{
+ m.request.mockRejectedValueOnce(new Error("Unavailable"));
+ render(<GateVisitCorrectionEditor visitId={12} scope={scope}/>);
+ fireEvent.click(screen.getByRole("button",{name:"Edit visit details"}));
+ fireEvent.click(screen.getByRole("button",{name:"Save changes"}));
+ await waitFor(()=>expect(screen.getByRole("button",{name:"Save changes"}).hasAttribute("disabled")).toBe(false));
+ expect(screen.getByLabelText("First name")).toBeTruthy();
+ expect(m.invalidate).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByRole("button",{name:"Save changes"}));
+ await waitFor(()=>expect(m.request).toHaveBeenCalledTimes(2));
+ expect(m.request.mock.calls[0][1].operationId).toBe(m.request.mock.calls[1][1].operationId);
+});

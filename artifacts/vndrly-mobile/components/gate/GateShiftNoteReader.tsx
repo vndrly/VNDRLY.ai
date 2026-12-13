@@ -7,7 +7,7 @@ import { changeOverRequest } from "@/lib/change-over-api";
 import GateFormNotice from "./GateFormNotice";
 import { gateDashboardRowTitle } from "./gate-dashboard-density";
 
-export type GateWatchNote = { id: string; text: string; createdAt: string; authorName: string; photoPaths: string[] };
+export type GateWatchNote = { id: string; version?: string; text: string; createdAt: string; authorName: string; photoPaths: string[] };
 
 export function fetchGateWatchNotes(stationId: string, watchId: string) {
   return changeOverRequest<{ notes: GateWatchNote[] }>(`/${stationId}/notes/watch?watchId=${encodeURIComponent(watchId)}`);

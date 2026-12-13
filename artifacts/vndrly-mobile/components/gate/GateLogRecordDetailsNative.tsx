@@ -1,3 +1,8 @@
+import ModalHalftoneBackground from "@/components/ModalHalftoneBackground";
+import GateLogExportNative from "./GateLogExportNative";
+import WorkHubMiniCardButton from "../work-hub/WorkHubMiniCardButton";
+import GateVisitCorrectionEditor from "./GateVisitCorrectionEditor";
+import { gateRecordFlags, gateRecordLocation, type GateGpsEvidence } from "@/lib/gate-record-flags";
 import GateFormNotice from "./GateFormNotice";
 import React, { useState } from "react";
 import { ActivityIndicator, ScrollView, Text, View } from "react-native";
@@ -14,16 +19,17 @@ import { useAskVSection } from "@/lib/askv-page-surface";
 import type { GateLogExportFilters } from "./GateLogExportNative";
 
 type RecordDetail = {
-  id: string; name?: string; company?: string | null; vehiclePlate?: string | null; plateState?: string | null;
-  checkInTime?: string; checkOutTime?: string | null; reconciliationState?: string | null;
+  checkInGpsEvidence?: GateGpsEvidence | null; conflictReason?: string | null;
+  id: string; name?: string | null; company?: string | null; vehiclePlate?: string | null; plateState?: string | null;
+  checkInTime?: string | null; checkOutTime?: string | null; reconciliationState?: string | null;
   admissionStatus?: string | null; gateName?: string | null; exitGateName?: string | null;
-  gateAssociationSource?: string | null; checkOutGpsEvidence?: { gateName?: string } | null;
+  gateAssociationSource?: string | null; checkOutGpsEvidence?: GateGpsEvidence | null;
   expectedMinutes?: number | null; purpose?: string | null; notes?: string | null;
 };
 type CrossingImage = { objectPath: string; originalPath: string; kind: string; capturedAt: string };
 type VisitDetail = { firstName?: string; lastName?: string; company?: string | null; vehiclePlate?: string | null; plateState?: string | null; siteName?: string | null; checkInTime?: string; checkOutTime?: string | null; purpose?: string | null; notes?: string | null; gateCapture?: { images?: CrossingImage[] } | null };
 
-export default function GateLogRecordDetailsNative({ recordId, filters, onClose }: { recordId: string | null; filters: GateLogExportFilters | null; onClose: () => void }) {
+export default function GateLogRecordDetailsNative({ recordId, filters, onClose, canEdit = false, initialRecord, initialRecordUpdatedAt }: { initialRecord?: RecordDetail; initialRecordUpdatedAt?:number; canEdit?: boolean; recordId: string | null; filters: GateLogExportFilters | null; onClose: () => void }) {
   const { i18n, t } = useTranslation();
   const { user, activeMembershipId } = useAuth();
   const [photosOpen, setPhotosOpen] = useState(false);
@@ -32,10 +38,14 @@ export default function GateLogRecordDetailsNative({ recordId, filters, onClose 
   const detail = useQuery({
     queryKey: ["native-gate-log-record-detail", user?.id, activeMembershipId, recordId, filters],
     enabled: !!recordId && !!filters,
-    retry: false,
+    retry: false, staleTime:30000, refetchOnWindowFocus:false,
+    initialData:()=>initialRecord?.id===recordId ? {rows:[initialRecord]} : undefined,
+    initialDataUpdatedAt:initialRecordUpdatedAt,
     queryFn: () => apiFetch<{ rows: RecordDetail[] }>("/api/gate-report/query", { method: "POST", body: JSON.stringify({ reportKind: "history", filters: { ...filters!, recordType: "all", recordId } }) }),
   });
-  const record = detail.data?.rows.find(row => row.id === recordId);
+  const cachedRecord=initialRecord?.id===recordId ? initialRecord : undefined;
+  const fetchedRecord=detail.data?.rows.find(row=>row.id===recordId);
+  const record=(initialRecordUpdatedAt ?? 0)>detail.dataUpdatedAt ? cachedRecord ?? fetchedRecord : fetchedRecord ?? cachedRecord;
   const visitId = recordId && /^visit:[1-9]\d*$/.test(recordId) ? Number(recordId.slice(6)) : null;
   const visit = useQuery({
     queryKey: ["native-gate-log-crossing-photos", user?.id, activeMembershipId, visitId],
@@ -54,6 +64,8 @@ export default function GateLogRecordDetailsNative({ recordId, filters, onClose 
     [c("Vehicle plate", "Placa del vehículo"), plate],
     [c("Check-in", "Entrada"), time(record.checkInTime)],
     [c("Check-out", "Salida"), record.reconciliationState === "confirmed_off_site" ? c("Departure time unknown", "Hora de salida desconocida") : time(record.checkOutTime) || (record.admissionStatus === "pending" ? c("Pending admission", "Admisión pendiente") : c("On Site", "En el sitio"))],
+    [c("Check-in GPS", "GPS de entrada"), gateRecordLocation({checkInGpsEvidence:record.checkInGpsEvidence})?.title.replace(/^[^·]*· /, "")],
+    [c("Check-out GPS", "GPS de salida"), gateRecordLocation({checkOutGpsEvidence:record.checkOutGpsEvidence})?.title.replace(/^[^·]*· /, "")],
     [c("Expected minutes", "Minutos previstos"), record.expectedMinutes == null ? null : String(record.expectedMinutes)],
     [c("Purpose", "Propósito"), record.purpose],
     [c("Notes", "Notas"), record.notes],
@@ -76,14 +88,22 @@ export default function GateLogRecordDetailsNative({ recordId, filters, onClose 
       { id: "record-close", label: c("Close the record", "Cerrar el registro"), kind: "button", run: () => { close(); return true; } },
     ],
   } : null);
+  const footer=(action?:React.ReactNode)=><View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}>
+    {record && visitId !== null && <WorkHubMiniCardButton onPress={()=>setPhotosOpen(open=>!open)}>{photosOpen ? c("Back to visit","Volver a la visita") : c("View crossing photos","Ver fotos del cruce")}</WorkHubMiniCardButton>}
+    <View style={{marginLeft:"auto",flexDirection:"row",alignItems:"center",gap:8}}>{action}<WorkHubMiniCardButton onPress={close}>{c("Cancel","Cancelar")}</WorkHubMiniCardButton></View>
+  </View>;
   return <DismissibleModal contentHasCloseControl visible={!!recordId} transparent animationType="fade" onRequestClose={close} dismissLabel="close">
     <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.72)", justifyContent: "center", padding: 16 }}>
-      <ScrollView style={{ maxHeight: "88%", borderWidth: 2, borderColor: "#08b5d5", borderRadius: 12, backgroundColor: "#242426" }} contentContainerStyle={{ padding: 18, gap: 12 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><Text style={{ color: "white", fontSize: 19, fontWeight: "700", flex: 1 }}>{photosOpen ? c("Crossing photos", "Fotos del cruce") : record?.name || c("Gate record", "Registro de acceso")}</Text><Pressable accessibilityRole="button" accessibilityLabel={c("Close", "Cerrar")} onPress={photosOpen ? () => { setPhotosOpen(false); setSelectedImage(null); } : close}><Feather name="x" size={24} color="white" /></Pressable></View>
+      <ScrollView style={{ flexGrow:0, maxHeight: "88%", borderWidth: 2, borderColor: "#08b5d5", borderRadius: 12, backgroundColor: "#242426" }} contentContainerStyle={{ padding: 18, gap: 12 }}>
+        <ModalHalftoneBackground/>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><Text style={{ color: "white", fontSize:17,lineHeight:22,fontFamily:"Inter_700Bold",fontWeight: "700", flex: 1 }}>{photosOpen ? c("Crossing photos", "Fotos del cruce") : record?.name || c("Gate record", "Registro de acceso")}</Text>{record && filters && <GateLogExportNative compact filters={{...filters,recordId:record.id,recordType:"all",search:undefined}} disabled={false} title={c("Visit", "Visita")}/>}</View>
         {!photosOpen ? <>
           <></>
-          {detail.isLoading ? <></> : detail.isError ? <GateFormNotice message={c("Gate record could not be loaded. Try again.", "No se pudo cargar el registro de acceso. Inténtalo de nuevo.")} /> : !record ? <GateFormNotice message={c("This Gate record is no longer available.", "Este registro de acceso ya no está disponible.")} /> : fields.filter(([, value]) => value != null && value !== "").map(([label, value]) => <View key={label} style={{ gap: 2 }}><Text style={{ color: "#aaa", fontSize: 12 }}>{label}</Text><Text style={{ color: "white", fontSize: 14 }}>{value}</Text></View>)}
-          {record && visitId !== null && <Pressable accessibilityRole="button" onPress={() => setPhotosOpen(true)} style={{ borderWidth: 1, borderColor: "#08b5d5", borderRadius: 7, padding: 10 }}><Text style={{ color: "white" }}>{c("View crossing photos", "Ver fotos del cruce")}</Text></Pressable>}
+          <View style={{flexDirection:"row",flexWrap:"wrap",gap:8,columnGap:12}}>{fields.filter(([,value])=>value != null && value !== "").map(([label,value])=><View key={label} style={{width:label===c("Notes","Notas")?"100%":"48%",gap:2,paddingBottom:6,borderBottomWidth:1,borderBottomColor:"#ffffff26"}}><Text style={{color:"#aaa",fontSize:12,fontFamily:"Inter_400Regular"}}>{label}</Text><Text style={{color:"white",fontSize:13,lineHeight:18,fontFamily:"Inter_400Regular"}}>{value}</Text></View>)}</View>
+          {record && gateRecordFlags(record, i18n.language?.startsWith("es")).map(flag=><Text key={flag.key} style={{color:"#f59e0b",fontSize:12}}>{flag.label}{flag.title ? ` · ${flag.title}` : ""}</Text>)}
+          {canEdit && visitId !== null && filters?.stationId && <GateVisitCorrectionEditor key={visitId} visitId={visitId} scope={{siteId:filters.siteId,gateId:filters.stationId}} renderActions={footer}/>}
+          {(!canEdit || visitId === null || !filters?.stationId) && footer()}
+
         </> : <>
           {visit.isLoading ? <></> : visit.isError ? <GateFormNotice message={c("Crossing photos could not be loaded. Try again.", "No se pudieron cargar las fotos del cruce. Inténtalo de nuevo.")} /> : <>
             <Text style={{ color: "white", fontWeight: "700" }}>{[visit.data?.firstName, visit.data?.lastName].filter(Boolean).join(" ")}</Text>
@@ -92,6 +112,7 @@ export default function GateLogRecordDetailsNative({ recordId, filters, onClose 
             {selectedImage && <AuthedImage uri={`${getApiBase()}/api/storage${selectedImage.originalPath}`} style={{ height: 340, width: "100%" }} resizeMode="contain" fallback={<></>} />}
           </>}
         </>}
+        {photosOpen && footer()}
       </ScrollView>
     </View>
   </DismissibleModal>;

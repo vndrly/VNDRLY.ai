@@ -1,12 +1,19 @@
-import React from "react";
+import React, { createContext, useContext } from "react";
+
+export const GateSurfaceNotices = createContext(true);
 import { Text } from "react-native";
 import { useTranslation } from "react-i18next";
 import { plainGateError } from "@workspace/gate-booth";
 
-/** Existing form failures and server reasons stay visible without exposing transport details. */
+export function GateSurfaceNotice({ children }: { children: React.ReactNode }) {
+  return useContext(GateSurfaceNotices) ? children : null;
+}
+
+/** Other pages retain notices; SiteCom suppresses them through its provider. */
 export default function GateFormNotice({ message, status = false }: { message?: string | null; status?: boolean }) {
   const { t } = useTranslation();
-  if (!message?.trim()) return null;
+  const showNotices = useContext(GateSurfaceNotices);
+  if (!showNotices || !message?.trim()) return null;
   const fallback = t("errors.unknownError", { defaultValue: "Something went wrong. Please try again." });
   let text = plainGateError(message, fallback);
   if (/^[a-z][a-z0-9_.-]+$/.test(message)) text = t(`errors.${message}`, { defaultValue: fallback });

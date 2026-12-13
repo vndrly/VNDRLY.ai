@@ -24,7 +24,8 @@ export function connectedGateIds(gates: Array<{id:string;topology?:{parentGateId
 
 export async function gateTrafficScope(c:Client,session:SessionPayload,siteId:number,stationId:string,sourceAlreadyAuthorized=false) {
   if(!sourceAlreadyAuthorized)await requireLinkedRead(c,session,siteId);
-  const link=await linkedGateScope(c,session,siteId,sourceAlreadyAuthorized);
+  // Source authority was checked above (or supplied by the authorized caller).
+  const link=await linkedGateScope(c,session,siteId,true);
   const gates=(await c.query('SELECT id,site_id AS "siteId",name,active,topology FROM gate_stations WHERE site_id=ANY($1::int[])',[link.siteIds])).rows;
   if(!gates.some(g=>g.id===stationId&&g.siteId===siteId)) fail(404,'Gate unavailable at this site.');
   const stationIds=link.groupId?gates.map(g=>g.id):connectedGateIds(gates,stationId);

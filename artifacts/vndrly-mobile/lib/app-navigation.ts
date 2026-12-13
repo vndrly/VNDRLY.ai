@@ -113,7 +113,7 @@ export function buildAppNavigation({
       navigation.splice(
         position,
         0,
-        item("gate", "/(tabs)/site-security", "Site Security", "eye"),
+        item("gate", "/(tabs)/site-security", "SiteCom", "eye"),
       );
     }
     return navigation;
@@ -121,7 +121,7 @@ export function buildAppNavigation({
   if (isGatekeeperUser(user)) {
     const gateItems = [
       item("work-hub", "/work-hub", labels.workHub, "briefcase"),
-      item("gate", "/(tabs)/site-security", "Site Security", "eye"),
+      item("gate", "/(tabs)/site-security", "SiteCom", "eye"),
       item("askv", "/(tabs)/askv", labels.askv, "zap", "askv"),
       item("profile", "/(tabs)/profile", labels.profile, "user"),
     ];

@@ -5,6 +5,7 @@ import { changeOverRequest } from "@/lib/change-over-api";
 import { useGateSelection } from "@/lib/gate-selection";
 import { assignedReadWithOfflineFallback } from "@/lib/native-assigned-cache";
 import { OFFLINE_SIGN_IN_MS } from "@/lib/offline-sign-in";
+import { useGateCachedRead } from "./use-gate-cached-read";
 export function useGateOperatingContext(enabled = true) {
   const { user, activeMembershipId } = useAuth();
   const view = useGateSelection(user, activeMembershipId);
@@ -36,6 +37,7 @@ export function useGateOperatingContext(enabled = true) {
     refetchInterval: 10000,
     retry: false,
   });
+  useGateCachedRead(enabled?"gate.operating":null,["gate-operating-context",user?.id,activeMembershipId,user?.vendorId,user?.partnerId]);
   const operating = query.data?.operatingGate ?? null;
   useEffect(() => {
     if (enabled && operating && !view.selection)
@@ -49,19 +51,19 @@ export function useGateOperatingContext(enabled = true) {
     },
     canOperate: (siteId?: number | null, stationId?: string) =>
       enabled && !query.isError &&
-      !query.isFetching &&
+      // Keep the confirmed gate usable during background polls; writes recheck on the server.
       !!operating &&
       operating.siteId === siteId &&
       operating.stationId === stationId,
-    /** The last confirmed answer, ignoring a refresh in progress; for appearance only, never to permit a save. */
+    /** The last confirmed answer, shared by display and the server-validated save path. */
     holdsGate: (siteId?: number | null, stationId?: string) =>
       enabled && !query.isError &&
       !!operating &&
       operating.siteId === siteId &&
       operating.stationId === stationId,
-    /** A spoken submit waits out the periodic refresh instead of being refused as read-only. */
+    /** A spoken submit uses the last confirmed scope without waiting for a background poll. */
     settled: async () => {
-      const { data, isError } = query.isFetching ? await query.refetch({ cancelRefetch: false }) : query;
+      const { data, isError } = query;
       const gate = enabled && !isError ? data?.operatingGate ?? null : null;
       return {
         operating: gate,

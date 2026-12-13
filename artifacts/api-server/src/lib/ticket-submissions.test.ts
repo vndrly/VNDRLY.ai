@@ -30,7 +30,7 @@ describe("submitted proof identity", () => {
   });
   it("freezes the job and creates the next revision without copying mutable prior history", async () => {
     const rows = [
-      [{ id: 41, engagement_job_offer_id: 7, vendor_id: 2, site_location_id: 3, work_type_id: 4, notes: "Shift complete", submission_revision: 2, proof_submissions: [packet] }],
+      [{ id: 41, engagement_job_offer_id: 7, vendor_id: 2, site_location_id: 3, work_type_id: 4, notes: "Shift complete", partner_tracking_number: "0001", submission_routing: { fields: { serviceCode: "SEC-001", glCode: "6000" }, allocations: [{ afe: "AFE-72", amountCents: 20000 }] }, submission_revision: 2, proof_submissions: [packet] }],
       [{ id: 7, scope_snapshot: { afeCode: "AFE-72" }, commercial_snapshot: { unitPrice: "100" } }],
       [{ id: 1, quantity: "2", unit_price: "100", description: "Gatekeeping" }],
       [{ id: 20, content: "[photo] /proof/image.jpg" }], [], [], [], [],
@@ -44,6 +44,9 @@ describe("submitted proof identity", () => {
     const frozen = await freezeTicketSubmission(tx, 41, 9);
     expect(frozen).toMatchObject({ revision: 3, jobId: 7, afe: "AFE-72", ticketId: 41 });
     expect(frozen.ticket).not.toHaveProperty("proof_submissions");
+    expect(frozen.ticket).toMatchObject({partner_tracking_number:"0001",submission_routing:{fields:{serviceCode:"SEC-001",glCode:"6000"},allocations:[{afe:"AFE-72",amountCents:20000}]}});
+    const tampered = {...frozen,ticket:{...frozen.ticket,partner_tracking_number:"1"}};
+    expect(()=>reviewedSubmission({id:41,submission_revision:3,proof_submissions:[tampered]},3)).toThrow("integrity");
     expect(reviewedSubmission({ id: 41, submission_revision: 3, proof_submissions: [frozen] }, 3)).toEqual(frozen);
     expect(frozen.finance?.site.combinedTaxRate).toBe("0.0825");
     expect(frozen.attachmentReceipts).toEqual([{ ticketId: 41, noteId: 20, sha256: "original-sha", objectPath: "/proof/image.jpg" }]);

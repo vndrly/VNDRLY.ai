@@ -100,3 +100,49 @@
   .handoff-next-actions { flex-basis: 100%; }
   .handoff-assume > .watch-pass-control { width: 100%; }
 }
+
+.handoff-body-legacy { display:contents; }
+.gate-handoff-desk.gate-handoff-prepare { padding:0; height:100%; display:flex; flex-direction:column; gap:0; overflow:hidden; }
+.gate-handoff-prepare .handoff-body { flex:1; min-height:0; overflow-y:auto; scrollbar-width:thin; scrollbar-color:#53535a #242426; padding:0 6px; display:flex; flex-direction:column; gap:8px; font:400 13px/18px Inter,sans-serif; }
+.gate-handoff-prepare .handoff-panel { padding:8px; }
+.gate-handoff-prepare .handoff-panel h3 { font:400 14px/20px Inter,sans-serif; }
+.gate-handoff-prepare .handoff-panel h3 svg { width:20px; height:20px; }
+.gate-handoff-prepare .handoff-panel label { display:grid; gap:4px; font:400 12px/16px Inter,sans-serif; }
+.gate-handoff-prepare :is(input,select) { height:36px; min-height:36px; border:2px solid var(--brand-primary); border-radius:999px; background:#303236; font:400 14px/20px Inter,sans-serif; }
+.gate-handoff-prepare textarea { border-radius:12px; background:#303236; font:400 14px/20px Inter,sans-serif; }
+.gate-handoff-prepare :is(.handoff-review-branch > summary,.handoff-tabs button,.handoff-item-controls button) { min-height:32px; font-weight:400; }
+.handoff-prepare-footer { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 6px 6px; }
+.handoff-prepare-footer > div { display:flex; gap:8px; }
+.gate-handoff-prepare .handoff-prepare-footer button { height:32px; min-height:32px; padding:0 8px; font:400 12px/16px Inter,sans-serif; }
+.gate-handoff-prepare .site-security-card-header-leading h2 { overflow:hidden; text-overflow:ellipsis; min-width:0; }
+
+.gate-handoff-prepare .handoff-compose-panels { gap:8px; align-items:start; }
+.gate-handoff-prepare .handoff-compose-panels > .handoff-panel { padding:0 !important; border:0; background:transparent; }
+.gate-handoff-prepare .gate-hopper-add-only { border:0; padding:0; }
+.gate-handoff-prepare .gate-hopper-add-only select { order:1; }
+.gate-handoff-prepare .gate-hopper-add-only button { order:2; }
+.gate-handoff-prepare .handoff-compose-panels textarea { height:100px; min-height:100px; margin:0; resize:none; }
+
+.gate-handoff-prepare .handoff-compose-panels > .handoff-panel > h3 { min-height:20px; margin:0 0 8px; }
+
+.gate-handoff-prepare .handoff-note-composer { min-height:100px; height:100px; }
+.gate-handoff-desk .handoff-note-composer textarea.askv-composer-input { height:80px; min-height:60px; border:0 !important; background:transparent !important; border-radius:0; padding:8px 4px; }
+.handoff-note-cards { display:grid; gap:8px; margin-top:8px; }
+.handoff-note-card { display:flex; flex-direction:column; gap:4px; padding:8px; border:1px solid #414145; border-radius:8px; background:#303236; color:#ececec; text-align:left; width:100%; cursor:pointer; }
+.handoff-note-card > span { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; white-space:pre-wrap; font:400 13px/18px Inter,sans-serif; }
+.handoff-note-card small { color:#b3b3b3; font:400 12px/16px Inter,sans-serif; }
+.handoff-note-editor { display:grid; gap:8px; margin-top:8px; }
+
+.gate-handoff-prepare .handoff-compose-panels { grid-template-columns:minmax(0,1fr); }
+
+/* Handoff list rows match the current Work Hub 32px card rows. */
+.gate-handoff-desk :is(.handoff-disclosure,.handoff-review-branch) > summary { box-sizing:border-box; height:32px; min-height:32px; padding-block:5px; gap:8px; font-size:14px; line-height:20px; }
+
+.gate-handoff-desk .handoff-note-composer.askv-composer { padding:7px; }
+.gate-handoff-desk .handoff-note-composer .askv-composer-control { flex:0 0 33px; width:33px; height:33px; padding:0; }
+.gate-handoff-desk .handoff-note-composer .askv-composer-control svg { width:16.5px; height:16.5px; }
+.handoff-prepare-footer { justify-content:flex-end; }
+
+.gate-handoff-prepare .handoff-disclosure { margin:0; border-top:0; }
+.gate-handoff-prepare .handoff-disclosure > summary { border-top:1px solid #414145; }
+.gate-handoff-prepare .handoff-disclosure + .handoff-disclosure { margin-top:-8px; }

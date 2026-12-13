@@ -1,0 +1,28 @@
+vi.mock("@/components/ModalHalftoneBackground",()=>({default:()=>null}));
+import React from "react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+const m=vi.hoisted(()=>({filters:null as any,row:{id:"visit:88",name:"Driver",company:"Acme",checkInGpsEvidence:{status:"mismatch"},checkInTime:"2026-12-12T12:00:00Z"}}));
+vi.mock("@/hooks/use-auth",()=>({useAuth:()=>({user:{id:1},activeMembershipId:2})}));
+vi.mock("react-i18next",()=>({useTranslation:()=>({i18n:{language:"en"},t:(key:string)=>key})}));
+vi.mock("@tanstack/react-query",()=>({useQuery:()=>({data:{rows:[m.row]}})}));
+vi.mock("@/lib/api",()=>({apiFetch:vi.fn(),getApiBase:()=>""}));
+vi.mock("@/lib/askv-page-surface",()=>({useAskVSection:()=>{}}));
+vi.mock("@/components/DismissibleModal",()=>({default:({visible,children}:any)=>visible?<div>{children}</div>:null}));
+vi.mock("@/components/AuthedImage",()=>({default:()=>null}));
+vi.mock("./GateLogExportNative",()=>({default:({filters}:any)=>{m.filters=filters;return <button>Export Visit</button>;}}));
+vi.mock("./GateVisitCorrectionEditor",()=>({default:({renderActions}:any)=>renderActions(<button>Edit</button>)}));
+vi.mock("../work-hub/WorkHubMiniCardButton",()=>({default:({children,onPress}:any)=><button onClick={onPress}>{children}</button>}));
+import GateLogRecordDetailsNative from "./GateLogRecordDetailsNative";
+afterEach(cleanup);
+it("scopes the header export to one visit, exposes flags and groups footer controls",()=>{
+ const close=vi.fn();
+ render(<GateLogRecordDetailsNative canEdit recordId="visit:88" filters={{siteId:9,stationId:"gate-1",range:"7d",recordType:"flagged",search:"driver"}} onClose={close}/>);
+ expect(m.filters).toMatchObject({siteId:9,stationId:"gate-1",recordId:"visit:88",recordType:"all"});
+ expect(m.filters.search).toBeUndefined();
+ expect(screen.getByText(/Location Flag: Outside geofence/)).toBeTruthy();
+ expect(screen.getByRole("button",{name:"View crossing photos"})).toBeTruthy();
+ expect(screen.getByRole("button",{name:"Edit"}).parentElement).toBe(screen.getByRole("button",{name:"Cancel"}).parentElement);
+ expect(screen.queryByRole("button",{name:"Close"})).toBeNull();
+ fireEvent.click(screen.getByRole("button",{name:"Cancel"}));expect(close).toHaveBeenCalled();
+});

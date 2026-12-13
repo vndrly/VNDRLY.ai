@@ -74,7 +74,7 @@ export default function GateMapStaffLocationsCard({ groups, loading = false, loc
         run: (value?: string) => { const person = callPeople.find(row => row.name === value && row.email); if (person) void Linking.openURL(`mailto:${person.email}`); return true; } },
     ],
   }));
-  return <View accessibilityLabel={c("Staff locations", "Ubicaciones del personal")} style={{ backgroundColor: "#242426", borderColor: primary, borderWidth: 2, borderRadius: 14, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 4, zIndex: sortOpen ? 20 : 0 }}>
+  return <View accessibilityLabel={c("Staff locations", "Ubicaciones del personal")} style={{ backgroundColor: "#242426", borderColor: primary, borderWidth: 2, borderRadius: 14, paddingHorizontal: 6, paddingTop: 6, paddingBottom: 4, zIndex: sortOpen ? 20 : 0 }}>
     <View style={{ flexDirection: "row", alignItems: "center", gap: 9, paddingBottom: 10 }}><Feather name="users" size={20} color={primary} style={gateDashboardTitleIcon} /><Text accessibilityRole="header" style={gateDashboardCardTitle}>{c("Staff locations", "Ubicaciones del personal")}</Text></View>
     {groups.map(group => <View key={group.id} style={{ borderTopColor: "#3b3b3b", borderTopWidth: 1, zIndex: group.id === "call" && sortOpen ? 10 : 0 }}>
       <View style={{ flexDirection: "row", alignItems: "center", minHeight: 42, gap: 8, zIndex: 1 }}>

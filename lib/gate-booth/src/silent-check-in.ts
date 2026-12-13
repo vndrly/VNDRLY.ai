@@ -1,3 +1,4 @@
+import { checkInNotes } from "./check-in-notes";
 import { interpretGateSpeech, normalizeSpokenPlate, platePiece, type GateSpeechFields } from "./voice-command";
 import { fillGateCheckIn, openGateCheckIn, dismissGateCheckIn, type GateVoiceDraft } from "./voice-draft";
 
@@ -92,7 +93,7 @@ function entryDraft(context: Context): GateVoiceDraft | null {
 }
 
 function checkInExtras(text: string) {
-  const cues = /(?:^|[,;]\s*|\s+(?:and\s+)?)(?:(?<destination>(?:(?:his|her|their|the)\s+)?destination\s*(?:is\b|:)|(?:he(?:'s| is)|she(?:'s| is)|they(?:'re| are)|driver is)\s+(?:going|heading)\s+to\b)|(?<note>(?:add\s+(?:a\s+)?)?notes?\s*(?:are\b|is\b|:|\b))|(?<observation>(?:(?:this|the|his|her|their)\s+(?:truck|vehicle|trailer|driver|load)\s+(?:looks?|has|had|was|is|needs?|appears?|seems?)|(?:I am|I'm|we are|we're|he is|he's|she is|she's)\s+here\s+(?:to|for))\b))/gi;
+  const cues = /(?:^|[,;]\s*|\s+(?:and\s+)?)(?:(?<destination>(?:(?:his|her|their|the)\s+)?destination\s*(?:is\b|:)|(?:he(?:'s| is)|she(?:'s| is)|they(?:'re| are)|driver is)\s+(?:going|heading)\s+to\b)|(?<note>(?:add\s+(?:a\s+)?)?notes?\s*(?:are\b|is\b|:|\b))|(?<observation>(?:(?:red|white|blue|black|green|silver|gray|grey|yellow|orange)\s+(?=(?:Peterbilt|Kenworth|Mack|Freightliner|Volvo|International|Ford|Chev(?:y|rolet)|GMC|Dodge|Ram|truck|pickup|car|tractor|trailer)\b)|(?:purpose|reason|expected stay|expected time|duration|here for|here to|trailer|load)\s*(?:is\b|:)?|(?:this|the|his|her|their)\s+(?:truck|vehicle|trailer|driver|load)\s+(?:looks?|has|had|was|is|needs?|appears?|seems?)|(?:I am|I'm|we are|we're|he is|he's|she is|she's)\s+here\s+(?:to|for))\b))/gi;
   const matches = [...text.matchAll(cues)];
   let destination: string | undefined;
   const notes: string[] = [];
@@ -111,7 +112,7 @@ function checkInExtras(text: string) {
   return {
     identity: matches.length ? text.slice(0, matches[0].index).trim() : text,
     destination,
-    note: notes.length ? notes.join(" ") : undefined,
+    note: notes.length ? checkInNotes(...notes) : undefined,
   };
 }
 
@@ -288,6 +289,9 @@ export function createSilentGateCheckIn(plateState: PlateStateParsers) {
       const draft = entryDraft(context);
       const said = transcript.trim(), text = said.replace(address, ""), addressed = text !== said;
       const prefix = commandPrefix(text);
+      // Shift-note and handoff requests go to the shared assistant tools, even
+      // while visitor dictation is engaged and the note mentions a driver/plate.
+      if (!prefix && /\b(?:shift[ -]+notes?|handoff)\b/i.test(text)) return null;
       const wasRequested = requested;
       if (commandKind(prefix) === "out") { gate = entry = waiting = null; requested = false; dismissGateCheckIn(); return null; }
       if (prefix) requested = true;
@@ -320,6 +324,7 @@ export function createSilentGateCheckIn(plateState: PlateStateParsers) {
       }
       if (started) openGateCheckIn();
       const updates = fields();
+      if (!Object.keys(updates).length && gateCheckInReview(draft)?.ready && !prefix && !NOT_AN_ANSWER.test(text) && !isGateVoiceConfirm(text)) updates.note=checkInNotes(text);
       // A plate read aloud in pieces ("A B C" ... "1 2 3") arrives as separate turns. Join them.
       const found = Object.keys(updates);
       const piece = found.length === 1 && updates.vehiclePlate ? updates.vehiclePlate : found.length || prefix ? "" : platePiece(text);

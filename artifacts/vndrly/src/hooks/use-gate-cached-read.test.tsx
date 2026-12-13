@@ -1,0 +1,31 @@
+import React from "react";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { beforeEach, expect, it, vi } from "vitest";
+const m=vi.hoisted(()=>({user:{userId:7,activeMembershipId:1,vendorId:3,partnerId:null} as any,read:vi.fn()}));
+vi.mock("./use-auth",()=>({useAuth:()=>({user:m.user})}));
+vi.mock("@/lib/gate-offline-store",()=>({OFFLINE_SIGN_IN_MS:30*86400000,readGatePreviousRead:m.read}));
+import { useGateCachedRead } from "./use-gate-cached-read";
+beforeEach(()=>{m.user={userId:7,activeMembershipId:1,vendorId:3,partnerId:null};m.read.mockReset();});
+it("discards a late cache response after the actor changes",async()=>{
+  const pending=new Map<number,(value:unknown)=>void>();
+  m.read.mockImplementation((user:any)=>new Promise(resolve=>pending.set(user.userId,resolve)));
+  const client=new QueryClient();
+  const hook=renderHook(()=>useGateCachedRead("gate.operating",["scope",m.user.userId]),{wrapper:({children})=><QueryClientProvider client={client}>{children}</QueryClientProvider>});
+  m.user={...m.user,userId:8};hook.rerender();
+  await act(async()=>{pending.get(7)!({private:"old company"});});
+  expect(client.getQueryData(["scope",7])).toBeUndefined();
+  await act(async()=>{pending.get(8)!({private:"current company"});});
+  await waitFor(()=>expect(client.getQueryData(["scope",8])).toEqual({private:"current company"}));
+  hook.unmount();client.clear();
+});
+it("never replaces a fresh network response with an older cached answer",async()=>{
+  let release!:(value:unknown)=>void;
+  m.read.mockImplementation(()=>new Promise(resolve=>{release=resolve;}));
+  const client=new QueryClient();
+  const hook=renderHook(()=>useGateCachedRead("gate.operating",["scope",7]),{wrapper:({children})=><QueryClientProvider client={client}>{children}</QueryClientProvider>});
+  client.setQueryData(["scope",7],{fresh:true});
+  await act(async()=>{release({fresh:false});});
+  expect(client.getQueryData(["scope",7])).toEqual({fresh:true});
+  hook.unmount();client.clear();
+});

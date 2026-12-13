@@ -1,3 +1,4 @@
+import { askVWindowClosed, closeAskVWindow } from "@/components/gate/askv-window";
 import React from "react";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
@@ -7,6 +8,16 @@ vi.mock("@/hooks/use-brand", () => ({useBrand: () => ({primary: "#00a8b8"})}));
 vi.mock("@/components/AskVNavLogo", () => ({default: () => null}));
 import AskVPttButton from "./AskVPttButton";
 afterEach(() => {cleanup(); voice.recording = false; vi.clearAllMocks();});
+it("reserves the scaled PTT footprint so adjacent controls cannot overlap it", () => {
+ const view=render(<AskVPttButton scale={1.5} />);
+ const button=view.getByTestId("askv-ptt");
+ expect(button.style.width).toBe("72px");
+ expect(button.style.height).toBe("72px");
+ expect(button.style.transform).toBe("");
+ expect((button.firstElementChild as HTMLElement).style.transform).toContain("1.5");
+ fireEvent.click(button);
+ expect(voice.toggleRecording).toHaveBeenCalledOnce();
+});
 it("uses VWin's exact waveform, sphere inset and active ring without a text label", () => {
  const view = render(<AskVPttButton />);
  const button = view.getByRole("button", {name: "Tap to speak to V"});
@@ -25,4 +36,13 @@ it("uses VWin's exact waveform, sphere inset and active ring without a text labe
  expect(view.getByRole("button", {name: "Stop and send to V"})).toBeTruthy();
  expect(view.getByTestId("askv-voice-ring").querySelector("circle")?.getAttribute("stroke-width")).toBe("1");
  fireEvent.click(view.getByTestId("askv-ptt")); expect(voice.toggleRecording).toHaveBeenCalledTimes(2);
+});
+
+it("keeps the Ask drawer closed until the operator taps PTT", () => {
+ closeAskVWindow();
+ const view = render(<AskVPttButton />);
+ expect(askVWindowClosed()).toBe(true);
+ fireEvent.click(view.getByTestId("askv-ptt"));
+ expect(askVWindowClosed()).toBe(false);
+ expect(voice.toggleRecording).toHaveBeenCalledOnce();
 });

@@ -1712,24 +1712,23 @@ router.post("/visits/gate/check-in", async (req, res): Promise<void> => {
     res.status(409).json({ message: 'This vehicle already has an active visit. Resolve or check out that visit before checking in another driver.', code: VISIT_INVALID_INPUT });
     return;
   }
-  if(!saved.reused&&selectedArea&&selectedGate)await notifyGateCrossingException(site.id,selectedGate.id,visit.id,arrivalMovement!.operationId,visit.conflictReason??'Outer perimeter check-in missed');
+  if(!saved.reused&&selectedArea&&selectedGate)void notifyGateCrossingException(site.id,selectedGate.id,visit.id,arrivalMovement!.operationId,visit.conflictReason??'Outer perimeter check-in missed');
   if (saved.reused) {
     res.status(200).json({ ...visit, hostName, siteName: site.name });
     return;
   }
 
-  const recipients = await findPartnerVisitNotifierUserIds(site.partnerId);
   const visitorName = `${visit.firstName} ${visit.lastName}`.trim() || "An unnamed visitor";
   const companyPart = visit.company ? ` from ${visit.company}` : "";
   const purposePart = visit.purpose ? ` for ${visit.purpose}` : "";
-  void notifyUsers(recipients, {
+  void findPartnerVisitNotifierUserIds(site.partnerId).then(recipients => notifyUsers(recipients, {
     type: "visitor_checked_in",
     category: "visitor",
     title: "Visitor checked in",
     body: `${visitorName}${companyPart} just checked in at ${site.name}${purposePart}.`,
     link: `/visits/${visit.id}`,
     dedupeKey: `visitor_checked_in:${visit.id}`,
-  });
+  })).catch(err => logger.warn({err, visitId: visit.id}, "Gate check-in notification failed after save"));
 
   publishVisitEvent({
     type: "visit.checked_in",
@@ -1870,7 +1869,7 @@ router.post("/visits/gate/:id/check-out", async (req, res): Promise<void> => {
     if(current?.checkOutTime){res.json(current);return;}
     res.status(409).json({message:"This visit changed. Refresh the saved state before checkout.",code:"visit.movement_changed"});return;
   }
-  if(departure.exception)await notifyGateCrossingException(selectedGate!.siteId,selectedGate!.id,id,departure.movements.at(-1)!.operationId,departure.exception);
+  if(departure.exception)void notifyGateCrossingException(selectedGate!.siteId,selectedGate!.id,id,departure.movements.at(-1)!.operationId,departure.exception);
 
   const [siteRow] = await db
     .select({

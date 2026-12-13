@@ -4,7 +4,6 @@ import type { ChangeOverSnapshot, ChangeOverState } from "@workspace/gate-booth"
 import { changeOverRequest } from "@/lib/change-over-api";
 import { View } from "react-native";
 import GateMapActivityNative from "./GateMapActivityNative";
-import GateMapSitePresenceCard from "./GateMapSitePresenceCard";
 import { GateActivityWatchRows } from "./GateDashboardWatchCard";
 
 type Gate = { id: string; siteId: number; siteName: string };
@@ -31,7 +30,6 @@ export default function GateMapActivityPanelNative({ gates, selectedGateId, user
     return <View style={{ gap: 12 }}>
       <GateMapActivityNative status={loadingMap ? es ? "Cargando actividad…" : "Loading activity…" : es ? "Actividad no disponible." : "Activity unavailable."}
         statusTone={mapError ? "error" : "normal"} snapshot={null} historyBaseHref="/gate/history?range=24h" recordHistoryHrefs={{}} showAllLogLink={false} onExpandedChange={undefined} leading={watchLeading} />
-      <GateMapSitePresenceCard snapshot={null} loading={loadingMap} sites={[]} recordHistoryHrefs={{}} historyBaseHref="/gate/history?range=24h" />
     </View>;
   }
   const received = states.flatMap(state => state.snapshot ? [{ siteId: state.site.id, snapshot: state.snapshot }] : []);
@@ -61,6 +59,5 @@ export default function GateMapActivityPanelNative({ gates, selectedGateId, user
     <GateMapActivityNative
       status={activity.isPending && scoped.length > 0 ? es ? "Cargando actividad…" : "Loading activity…" : activity.isError ? es ? "Actividad no disponible." : "Activity unavailable." : ""}
       statusTone={activity.isError ? "error" : "normal"} snapshot={activitySnapshot} historyBaseHref={baseHref} recordHistoryHrefs={links} showAllLogLink={scoped.length === 1} onExpandedChange={undefined} leading={watchLeading} />
-    <GateMapSitePresenceCard snapshot={snapshot} loading={activity.isPending && scoped.length > 0} sites={scoped} recordHistoryHrefs={links} historyBaseHref={baseHref} />
   </View>;
 }

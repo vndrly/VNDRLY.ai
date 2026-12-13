@@ -109,6 +109,18 @@ beforeEach(() => {
 });
 
 describe("accepted Gate job billing", () => {
+  it("keeps the startup number when approved pricing arrives without an accepted job", async () => {
+    const baseQuery = state.query.getMockImplementation()!;
+    state.query.mockImplementation(async (sql: string, args: unknown[]) => {
+      if (sql.startsWith("SELECT id FROM tickets WHERE vendor_id")) return { rows: [{ id: 77 }], rowCount: 1 };
+      if (sql.startsWith("SELECT p.id,p.approved_at")) return { rows: [{ id: 22, approved_at: "2026-10-01T00:00:00Z", approved_unit_price: "150.00", precise_unit_price: null, afe: "PARTNER-AFE" }], rowCount: 1 };
+      return baseQuery(sql, args);
+    });
+    const { jobOfferId: _, ...startupInput } = input();
+    const saved = await service.configure(session, station, { ...startupInput, ticketId: 77 });
+    expect(saved).toMatchObject({ openTicketId: 77, dailyRateCents: 15000, afe: "PARTNER-AFE" });
+    expect(state.query.mock.calls.some(([sql]) => sql.startsWith("INSERT INTO tickets("))).toBe(false);
+  });
   it("resolves a linked gate to the configured post and bills coverage across both gates", async () => {
     const linked = "10000000-0000-4000-8000-000000000002";
     const baseQuery = state.query.getMockImplementation()!;
@@ -128,11 +140,11 @@ describe("accepted Gate job billing", () => {
       .toEqual([station, linked]);
   });
 
-  it("requires an accepted job for a new setup without retroassigning old data", async () => {
+  it("requires approved commercial terms before invoicing a startup without retroassigning old data", async () => {
     const { jobOfferId: _, ...legacyInput } = input();
     await expect(
       service.configure(session, station, legacyInput),
-    ).rejects.toThrow("accepted_job_required");
+    ).rejects.toThrow("approved_daily_terms_required");
     expect(
       state.query.mock.calls.some(([sql]) =>
         sql.startsWith("INSERT INTO tickets("),

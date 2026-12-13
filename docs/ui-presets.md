@@ -93,3 +93,34 @@ treatment, so "vlight" is shorthand for "the user's known-good vendor login,"
 not a light color scheme. The preset is currently scoped to the vendor login
 only — if the user later asks for vlight on a different page, ask before
 generalizing.
+
+## Site Security — form and modal reference (John, 2026-12-13)
+
+Site Security is the source of truth for form elements. When updating a page,
+reuse its Check-ins pill inputs/selects and the Visit Details modal exactly;
+do not approximate their appearance or restyle untouched pages in bulk.
+
+- Form controls: `BrandedInput` / `BrandedSelect` (`hub-branded-field`) and
+  `PlateStatePicker`; 36px height, 999px pill radius, 2px brand-primary border,
+  `#303236` background, `#ececec` text, Inter 14px normal weight.
+- Modal: shared `DialogContent` / `AppModalHeader` with `APP_MODAL_ALWAYS_DARK`
+  and `branded-modal.css` (the exact `public/images/shift-modal-halftone.svg`
+  mask at 13% brand opacity). Preserve the exact textured background, brand border,
+  logo/header, compact two-column facts and footer shown by
+  `gate-history-record-details.tsx` and `gate-record-details.css`.
+- Export: reuse `GateReportToolbar` with `dropdown compact`; 80px wide and 32px
+  tall. List export uses the full current filters; visit export adds the exact
+  `recordId` and cannot include other visits.
+- Footer: View crossing photos left; Edit/Save immediately before Cancel right;
+  32px actions, normal Inter 12px, 8px gaps. Export occupies the header's right
+  control position; this modal has no duplicate X.
+- iPhone equivalents live in `GateLogRecordDetailsNative`, `GateLogExportNative`,
+  and `GateVisitCorrectionEditor`; preserve functional parity and the same assets.
+
+Do not invent texture/gradients, replacement controls, or decorative substitutes.
+Shells and selected-visit facts render immediately from the authorized list cache;
+background reads refresh data without emptying the modal.
+
+Shift Handoff uses the same Site Security header/footer and Ask V composer (+ attachments, up arrow submits). One shift-note composer only; recorded notes from every channel appear as compact cards immediately beneath it. No Task Hopper actions or rows in the handoff. Handoff disclosure rows match Work Hub: 32px, 5px vertical padding, 20px line height, 14px label, 8px gap. Apply this source of truth as pages are updated, without restyling unrelated pages.
+
+Handoff has no Save draft button or separate Handoff notes field. Add/edit is saved by the sole composer up arrow. The composer +/up-arrow themed circles are being previewed here, 8px from its left/right borders, before adoption on other composers.

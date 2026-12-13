@@ -15,7 +15,7 @@ import {
   type FieldOpsTabDef,
 } from "@/components/field-ops-portal-shell";
 
-// Match iOS: Site Security is one consolidated workspace, not six products.
+// Match iOS: SiteCom is one consolidated workspace, not six products.
 export const GATE_PORTAL_TABS: FieldOpsTabDef[] = [
   { href: "/site-security", icon: Eye, labelKey: "gateNav.gate", testId: "tab-gate-home", match: p => p === "/site-security" || p.startsWith("/gate") || p === "/" },
   { href: "/work-hub", icon: ArrowLeft, labelKey: "gateNav.goToWorkHub", testId: "tab-gate-work-hub", match: p => p.startsWith("/work-hub") },

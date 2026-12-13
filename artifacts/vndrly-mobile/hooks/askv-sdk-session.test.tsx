@@ -1163,7 +1163,7 @@ describe("SDK-backed AskV", () => {
       expect(fake.sessions).toHaveLength(1); expect(metrics()).toEqual([]);
       // The far end goes silent; the link still says it is connected.
       sending = false;
-      await later(6_000);
+      await later(27_000);
       expect(fake.sessions).toHaveLength(1);
       await later(3_000);
       expect(fake.sessions).toHaveLength(2); expect(result.current.state).toBe("listening"); expect(result.current.error).toBeNull();

@@ -6,7 +6,7 @@ import { readVoicePageContext } from "@workspace/gate-booth";
 const recent = (minutesAgo: number) => ({ latitude: 35.5, longitude: -97.5, accuracy: 8, capturedAt: new Date(Date.now() - minutesAgo * 60000).toISOString() });
 const m = vi.hoisted(() => ({
   map: null as any, params: {} as Record<string, string>, stored: new Map<string, string>(), permission: "granted", query: { isError: false, error: null as Error | null },
-  refetch: vi.fn(), push: vi.fn(), gateDraft: null as any, data: null as any, equipment: [] as any[], shiftCard: null as any,
+  refetch: vi.fn(), push: vi.fn(), fullscreen: vi.fn(), gateDraft: null as any, data: null as any, equipment: [] as any[], shiftCard: null as any,
   resolve: null as null | ((id: string, value?: string) => unknown), controlPaths: [] as string[], workflows: [] as { id: string; title: string; prompt: string }[],
 }));
 vi.mock("expo-router", () => ({ router: { push: m.push }, useLocalSearchParams: () => m.params, useFocusEffect: (effect: () => void | (() => void)) => React.useEffect(effect, []) }));
@@ -17,7 +17,7 @@ vi.mock("@/lib/deviceId", () => ({ getDeviceId: async () => "test-local-device" 
 vi.mock("expo-crypto", () => ({ randomUUID: () => "00000000-0000-4000-8000-000000000001" }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string, options?: { defaultValue?: string }) => options?.defaultValue ?? key, i18n: { language: "en" } }) }));
 vi.mock("@/hooks/useColors", () => ({ useColors: () => ({ primary: "#00ffff", text: "white" }) }));
-vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ user: { id: 2 }, activeMembershipId: 7 }) }));
+vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ user: { id: 2 }, activeMembershipId: 7, activeMembership: { id: 7, role: "admin" } }) }));
 vi.mock("@/lib/change-over-api", () => ({ changeOverRequest: vi.fn() }));
 vi.mock("@/lib/askv-client-tools", () => ({
   subscribeAskVGateCreateDraft: (listener: any) => { m.gateDraft = listener; return () => { m.gateDraft = null; }; },
@@ -25,7 +25,7 @@ vi.mock("@/lib/askv-client-tools", () => ({
 }));
 vi.mock("@/lib/gate-selection", () => ({ useGateSelection: () => ({ selection: null, save: vi.fn() }), nativeGateSelectionKey: () => "test-gate-scope" }));
 vi.mock("@/components/AskVPttButton", () => ({ default: () => <div data-testid="askv-ptt" /> }));
-vi.mock("./GateHeaderActions", () => ({ useGateHeaderActions: () => null }));
+vi.mock("./GateHeaderActions", () => ({ useGateHeaderActions: () => ({ setMapFullscreen: m.fullscreen }) }));
 vi.mock("./GatePageNextSteps", () => ({ default: (props: any) => { m.workflows = props.workflows; return null; } }));
 vi.mock("@/components/MapboxNativeMap", () => ({ default: (props: any) => { m.map = props; return <div data-testid="map" />; } }));
 vi.mock("@/lib/api", () => ({ apiFetch: vi.fn(async () => []) }));
@@ -45,6 +45,39 @@ const coverage = () => ({
   ],
 });
 const key = "gate-live-map-v2:2:7";
+it("opens administration inline below Site Activity instead of floating over the fullscreen iOS map", async () => {
+  m.data = { ...coverage(), sites: [{ id: 9, name: "Demo site" }] };
+  render(<GateLiveMap embedded/>);
+  await screen.findByTestId("map");
+  expect(screen.queryByRole("heading", { name: "Administrative functions" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Full map" }));
+  await screen.findByRole("button", { name: "Close full map" });
+  fireEvent.click(screen.getByRole("button", { name: "Administrative functions" }));
+  expect(m.fullscreen).toHaveBeenLastCalledWith(false);
+  await screen.findByRole("heading", { name: "Administrative functions" });
+  expect(screen.queryByRole("button", { name: "Close full map" })).toBeNull();
+});
+it("reveals the initially hidden inline admin card for the first Ask V draft without saving", async () => {
+  const { changeOverRequest } = await import("@/lib/change-over-api");
+  m.data = { ...coverage(), sites:[{id:9,name:"Demo site"}] };
+  render(<GateLiveMap embedded/>);
+  await screen.findByTestId("map");
+  expect(screen.queryByRole("heading",{name:"Administrative functions"})).toBeNull();
+  let result:any;
+  await act(async()=>{result=await m.gateDraft({requestId:"first-admin-draft",target:"administration",siteId:9,name:"North booth",latitude:35.4,longitude:-97.4});});
+  expect(result.ok).toBe(true);
+  expect(await screen.findByRole("heading",{name:"Administrative functions"})).toBeTruthy();
+  expect((screen.getByLabelText("New Gate Location Name") as HTMLInputElement).value).toBe("North booth");
+  expect(changeOverRequest).not.toHaveBeenCalled();
+});
+it("does not cancel another card's fullscreen when the embedded map unmounts", async () => {
+  m.data = coverage();
+  const view = render(<GateLiveMap embedded />);
+  await waitFor(() => expect(screen.getByTestId("map")).toBeTruthy());
+  m.fullscreen.mockClear();
+  view.unmount();
+  expect(m.fullscreen).not.toHaveBeenCalled();
+});
 const mounted = async () => { render(<GateLiveMap />); await waitFor(() => expect(screen.getByTestId("map")).toBeTruthy()); };
 beforeEach(() => { m.map = null; m.params = {}; m.stored.clear(); m.permission = "granted"; m.query = { isError: false, error: null }; m.data = coverage(); m.equipment = []; vi.clearAllMocks(); });
 
@@ -142,7 +175,7 @@ it("puts the website's Administrative functions card at the bottom for site mana
   const card = screen.getByLabelText("Administrative functions");
   expect(within(card).getByText("Create gates and edit gate locations.")).toBeTruthy();
   expect(within(card).getByRole("button", { name: "Administrative function" })).toBeTruthy();
-  fireEvent.change(within(card).getByLabelText("New gate name"), { target: { value: "East gate" } });
+  fireEvent.change(within(card).getByLabelText("New Gate Location Name"), { target: { value: "East gate" } });
   fireEvent.click(within(card).getByRole("button", { name: "Set location by" }));
   fireEvent.click(screen.getByTestId("gate-admin-method-option-coordinates"));
   fireEvent.change(within(card).getByLabelText("Latitude"), { target: { value: "35.5" } });
@@ -162,7 +195,7 @@ it("lets Ask V fill the native Administrative functions card without saving", as
   await act(async () => { result = await m.gateDraft({ requestId: "r1", target: "administration", siteId: 9, name: "West gate", latitude: 35.4, longitude: -97.4 }); });
   expect(result).toEqual({ requestId: "r1", ok: true, reason: undefined, state: { mode: "create", siteId: 9, missing: [], readyToReview: true } });
   const card = screen.getByLabelText("Administrative functions");
-  expect((within(card).getByLabelText("New gate name") as HTMLInputElement).value).toBe("West gate");
+  expect((within(card).getByLabelText("New Gate Location Name") as HTMLInputElement).value).toBe("West gate");
   expect((within(card).getByLabelText("Latitude") as HTMLInputElement).value).toBe("35.4");
   expect(changeOverRequest).not.toHaveBeenCalled();
 });
@@ -225,7 +258,7 @@ it("shows every card before the map data arrives", async () => {
   expect(screen.getByLabelText("Staff locations")).toBeTruthy();
   expect(within(screen.getByLabelText("Staff locations")).queryByText("Loading…")).toBeNull();
   expect(screen.getAllByLabelText("Gate activity").length).toBeGreaterThan(0);
-  expect(screen.getByLabelText("Site Presence")).toBeTruthy();
+  expect(screen.queryByLabelText("Site Presence")).toBeNull();
 });
 
 it("never lets Ask V save from the Gate Map without a confirmed value", async () => {
@@ -326,20 +359,22 @@ it("keeps a person with an older report on the map, marked by age instead of rem
   expect(m.map.points.find((point: any) => point.id === "staff:2").fullLabel).toContain("Bo Last VNDRLY app\nLast known location: 35.50000, -97.50000");
 });
 
-it("puts the website's Staff locations, Gate activity and Site Presence cards under the map", async () => {
+it("puts the website's Staff locations and Site Activity cards under the map", async () => {
   await mounted();
   expect(screen.getByLabelText("Staff locations")).toBeTruthy();
   expect(screen.getByRole("button", { name: "On Watch" })).toBeTruthy();
   expect(within(screen.getByLabelText("Staff locations")).getByRole("button", { name: "On Call" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Everyone else" })).toBeTruthy();
   expect(screen.getAllByText("Site Activity").length).toBeGreaterThan(0);
-  expect(screen.getByLabelText("Site Presence")).toBeTruthy();
-  expect(screen.getByText("Gate-recorded on-site presence")).toBeTruthy();
+  expect(screen.queryByLabelText("Site Presence")).toBeNull();
+  expect(screen.queryByText("Gate-recorded on-site presence")).toBeNull();
 });
 
 it("shows the phone's own position from the device and never moves the camera on a refresh", async () => {
   await mounted();
   await waitFor(() => expect(m.map.userLocation).toBe(false));
+  // Wait for the asynchronous initial camera frame before measuring refresh behavior.
+  await waitFor(() => expect(m.map.viewKey).toBe("1"));
   const before = { viewKey: m.map.viewKey, center: m.map.center };
   m.data = coverage();
   m.data.staff[0].location = { ...recent(0), latitude: 35.6 };

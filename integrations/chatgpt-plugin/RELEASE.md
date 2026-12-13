@@ -129,3 +129,7 @@ Catalog per_job/lump_sum charges use quantity one. For per_hour/per_day services
 The same release simplifies the native driver's assigned-run path to one next step, explicit truck/rig condition choices, optional typed notes/photos, a single required odometer entry and explicit Start Run. Inspection reports bind the saved Detail components on web and iOS. Shared shift controls scroll on portal landing pages only; driver recovery and additional operations remain under More.
 
 Site Security parity: the former Gate product is consolidated into the iOS-style Site Security page on web and V/Win, with Check-ins/Check-outs, embedded Site Log, shift history, watch/handoff and map/Site Activity. Product presentation uses Site Security; physical gates, gatekeeper roles, saved station names, existing tool/view identifiers and permission scopes remain unchanged.
+
+## 1.23.12 — SiteCom
+
+SiteCom product branding and consolidated web/iOS/VWin workflows. Five-detail check-in guidance, searchable detail notes, shift-note handoff preparation, and startup-ticket continuity. Existing tools, app identity, grants and physical gate terminology are preserved. Ticket routing uses partner catalog bindings and recorded external receipts; provider acceptance is not delivery.

@@ -1,0 +1,36 @@
+vi.mock("@/components/ModalHalftoneBackground",()=>({default:()=>null}));
+import React from "react";
+import { afterEach, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+const m=vi.hoisted(()=>({raw:vi.fn(),api:vi.fn(),write:vi.fn(),share:vi.fn(),recipients:{recipients:[{userId:1,name:"Me",role:"office"}]}}));
+vi.mock("@/hooks/use-auth",()=>({useAuth:()=>({user:{id:1}})}));
+vi.mock("@/hooks/useColors",()=>({useColors:()=>({primary:"#08b5d5"})}));
+vi.mock("@/lib/api",()=>({apiFetchRaw:m.raw,apiFetch:m.api}));
+vi.mock("@/lib/askv-page-surface",()=>({useAskVSection:()=>{}}));
+vi.mock("@/components/DismissibleModal",()=>({default:({visible,children}:any)=>visible?<div>{children}</div>:null}));
+vi.mock("./GateFormNotice",()=>({default:()=>null}));
+vi.mock("@tanstack/react-query",()=>({useQuery:()=>({data:m.recipients})}));
+vi.mock("expo-file-system/legacy",()=>({cacheDirectory:"file:///cache/",writeAsStringAsync:m.write,EncodingType:{Base64:"base64"}}));
+vi.mock("expo-sharing",()=>({isAvailableAsync:async()=>true,shareAsync:m.share}));
+import GateLogExportNative from "./GateLogExportNative";
+const filters={siteId:9,stationId:"gate-1",range:"7d",recordType:"all"};
+afterEach(()=>{cleanup();vi.clearAllMocks();vi.unstubAllGlobals();vi.restoreAllMocks();});
+it.each(["pdf","excel","word"])("downloads %s in the web preview with the master gate filters",async format=>{
+ m.raw.mockResolvedValue({blob:async()=>new Blob(["report"])});
+ const release=vi.fn(),BrowserURL=URL;
+ vi.stubGlobal("URL",class extends BrowserURL{static createObjectURL(){return "blob:test";}static revokeObjectURL=release;});
+ vi.spyOn(HTMLAnchorElement.prototype,"click").mockImplementation(()=>{});
+ render(<GateLogExportNative compact filters={filters} disabled={false}/>);
+ fireEvent.click(screen.getByRole("button",{name:"Export Gate Log"}));
+ fireEvent.click(screen.getByRole("button",{name:format==="pdf"?"PDF":format==="excel"?"Excel":"Word"}));
+ await waitFor(()=>expect(release).toHaveBeenCalledWith("blob:test"));
+ expect(JSON.parse(m.raw.mock.calls[0][1].body)).toEqual({reportKind:"history",format,filters});
+ expect(m.write).not.toHaveBeenCalled();expect(m.share).not.toHaveBeenCalled();
+});
+it("opens the email chooser without sending a report",()=>{
+ render(<GateLogExportNative compact filters={filters} disabled={false}/>);
+ fireEvent.click(screen.getByRole("button",{name:"Export Gate Log"}));
+ fireEvent.click(screen.getByRole("button",{name:"Email"}));
+ expect(screen.getByRole("button",{name:"Send secure link"})).toBeTruthy();
+ expect(m.api).not.toHaveBeenCalled();expect(m.raw).not.toHaveBeenCalled();
+});

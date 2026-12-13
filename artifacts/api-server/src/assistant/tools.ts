@@ -935,7 +935,7 @@ export const TOOLS: Anthropic.Tool[] = [
   {
     name: "prepare_visitor_check_in",
     description:
-      "Validate a visitor check-in draft without saving. Ask only for fields returned as missing. Company, purpose, notes, duration and a plate can be omitted. The gate site supplies its host. If a supplied plate needs a state under the current policy, the tool reports it.",
+      "Validate a visitor check-in draft without saving. Ask only for fields returned as missing. Collect first name, last name, company, vehicle tag and issuing state. Put all other supplied details into notes as separate bullet lines, append without overwriting existing notes and never invent details. Do not collect purpose or duration as separate form fields. The gate site supplies its host. If a supplied plate needs a state under the current policy, the tool reports it.",
     input_schema: {
       type: "object",
       properties: {
@@ -944,14 +944,11 @@ export const TOOLS: Anthropic.Tool[] = [
         company: { type: "string" },
         vehiclePlate: { type: "string" },
         plateState: { type: "string" },
-        purpose: { type: "string" },
-        notes: { type: "string" },
-        expectedDurationMinutes: { type: "number" },
+        notes: { type: "string", description: "All supplied non-identity details as separate bullet lines. Preserve wording; append existing notes without duplication. Never infer omitted details." },
         siteLocationId: { type: "number" },
         hostType: { type: "string", enum: ["partner", "vendor"] },
         hostPartnerId: { type: "number", description: "Exact partner host chosen from this site context." },
         hostVendorId: { type: "number", description: "Exact assigned vendor host selected by the user." },
-        phone: { type: "string" }, email: { type: "string" },
         platePhotoUrl: { type: "string" }, vehiclePhotoUrl: { type: "string" },
         gateStationId: { type: "string", format: "uuid", description: "Exact authorized Gate location explicitly selected by the user; optional." },
         destinationId: { type: "string", format: "uuid", description: "Exact named destination from current authorized Gate topology." },
@@ -975,14 +972,11 @@ export const TOOLS: Anthropic.Tool[] = [
         company: { type: "string" },
         vehiclePlate: { type: "string" },
         plateState: { type: "string" },
-        purpose: { type: "string" },
-        notes: { type: "string" },
-        expectedDurationMinutes: { type: "number" },
+        notes: { type: "string", description: "All supplied non-identity details as separate bullet lines. Preserve wording; append existing notes without duplication. Never infer omitted details." },
         siteLocationId: { type: "number" },
         hostType: { type: "string", enum: ["partner", "vendor"] },
         hostPartnerId: { type: "number", description: "Exact partner host chosen from this site context." },
         hostVendorId: { type: "number", description: "Exact assigned vendor host selected by the user." },
-        phone: { type: "string" }, email: { type: "string" },
         platePhotoUrl: { type: "string" }, vehiclePhotoUrl: { type: "string" },
         gateCapture: {
           type: "object",
@@ -1171,7 +1165,7 @@ export const TOOLS: Anthropic.Tool[] = [
   },
   {
     name: "open_screen",
-    description: "Open a permitted VNDRLY page on the user's current device. Site Security is the consolidated product page; gate-dashboard and gate both open it. Map is gate-map, Site Log gate-log, Calendar work-hub-calendar. For 'open/show [site or gate name]', use gate-dashboard (or gate-map when a map is requested) and pass the spoken name in query. The server resolves partial names, partner/site/gate combinations and minor spelling differences against the current account's authorized gates. Do not require exact display wording, guess record IDs or say a site is absent before this lookup. Limited speech ambiguity such as San/Sand is supported. A genuinely ambiguous match returns candidate gates with href links: render these as clickable Markdown choices and ask one clarification. Preserve numbers exactly. Never use a fuzzy name match as authority for a mutation; resolve and confirm the exact record first. The client performs navigation and the destination checks access. Other native screens include fleet, fleet-log, fleet-map, company-operations, work-hub-attention, work-hub-safety and work-hub-my-work. Opening a page never changes its records.",
+    description: "Open a permitted VNDRLY page on the user's current device. SiteCom is the consolidated product page; gate-dashboard and gate both open it. Map is gate-map, Site Log gate-log, Calendar work-hub-calendar. For 'open/show [site or gate name]', use gate-dashboard (or gate-map when a map is requested) and pass the spoken name in query. The server resolves partial names, partner/site/gate combinations and minor spelling differences against the current account's authorized gates. Do not require exact display wording, guess record IDs or say a site is absent before this lookup. Limited speech ambiguity such as San/Sand is supported. A genuinely ambiguous match returns candidate gates with href links: render these as clickable Markdown choices and ask one clarification. Preserve numbers exactly. Never use a fuzzy name match as authority for a mutation; resolve and confirm the exact record first. The client performs navigation and the destination checks access. Other native screens include fleet, fleet-log, fleet-map, company-operations, work-hub-attention, work-hub-safety and work-hub-my-work. Opening a page never changes its records.",
     input_schema: {
       type: "object",
       properties: {

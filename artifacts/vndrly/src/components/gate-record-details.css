@@ -7,3 +7,22 @@
 .gate-crossing-photo-grid img { display:block; width:100%; max-height:160px; object-fit:contain; }
 .gate-crossing-photo-grid span { display:block; margin-top:6px; font-size:12px; }
 @media(max-width:400px) { .gate-record-facts > div,.gate-crossing-photo-grid { grid-template-columns:minmax(0,1fr); } .gate-record-facts dd { text-align:start; } }
+
+.gate-visit-details-heading { display:flex !important; flex-direction:row !important; align-items:center; justify-content:space-between; gap:12px; width:100%; }
+.gate-visit-details-heading > :first-child { min-width:0; flex:1; }
+.gate-visit-details-facts { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 16px; }
+.gate-visit-details .gate-visit-details-facts > div { display:flex; flex-direction:column; justify-content:flex-start; gap:2px; padding-bottom:6px; }
+.gate-visit-details .gate-visit-details-facts dd { text-align:left; font:400 13px/18px Inter,sans-serif; }
+.gate-visit-details .gate-visit-details-facts dt { font:400 12px/16px Inter,sans-serif; }
+.gate-visit-details-wide { grid-column:1 / -1; }
+.gate-visit-details-footer { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; }
+.gate-visit-details-footer-right { margin-left:auto; display:flex; align-items:center; gap:8px; }
+.gate-visit-details .gate-history-filter { width:auto; min-height:32px; height:32px; padding:0 8px; font:400 12px/16px Inter,sans-serif; }
+@media(max-width:420px) { .gate-visit-details-footer { flex-wrap:wrap; } }
+
+.gate-visit-details-heading :is(select,[role="combobox"]) { height:32px !important; min-height:32px !important; font:400 12px/16px Inter,sans-serif; }
+
+/* Check-ins is the form-control reference; dialogs reuse its pill fields. */
+.gate-visit-details form .hub-branded-field { height:36px; min-height:36px; padding:4px 12px; border:2px solid var(--brand-primary); border-radius:999px; background:#303236; color:#ececec; font:400 14px/20px Inter,sans-serif; }
+
+[role="dialog"].gate-visit-details form .hub-branded-field { height:36px !important; min-height:36px !important; border:2px solid var(--brand-primary) !important; border-radius:999px !important; background:#303236 !important; font:400 14px/20px Inter,sans-serif !important; }

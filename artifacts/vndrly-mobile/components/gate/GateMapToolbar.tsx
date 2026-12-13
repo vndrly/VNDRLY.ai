@@ -1,3 +1,4 @@
+import SphereBackButton from "@/components/SphereBackButton";
 import {thinDarkScrollbar} from "@/lib/scrollbar";
 import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import { BlurView } from "expo-blur";
@@ -32,12 +33,8 @@ export default function GateMapToolbar(p: {
   const c = (en: string, spanish: string) => (p.es ? spanish : en);
   const toggle = (next: Exclude<Panel, null>) => { setPanel(current => (current === next ? null : next)); if (next === "equipment") p.onEquipmentOpen(); };
   const control = (icon: Icon | "map-pinned", label: string, onPress: () => void, pressed?: boolean, mode?: boolean) => (
-    <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} accessibilityState={pressed === undefined ? undefined : mode ? { selected: pressed } : { expanded: pressed }} onPress={onPress}
-      style={{ width: 34, height: 34, alignItems: "center", justifyContent: "center", opacity: pressed === false ? 0.85 : 1, borderRadius: 6, borderWidth: mode && pressed ? 2 : 0, borderColor: p.primary }}>
-      {icon === "map-pinned"
-        ? <MaterialCommunityIcons name="map-marker-radius-outline" size={24} color={pressed ? p.primary : "#fff"} style={shadow} />
-        : <Feather name={icon} size={22} color={pressed ? p.primary : "#fff"} style={shadow} />}
-    </Pressable>
+    <SphereBackButton key={label} size={33} appearance="askv" accessibilityLabel={label} accessibilityState={pressed===undefined?undefined:mode?{selected:pressed}:{expanded:pressed}} onPress={onPress}
+      overlay={icon==="map-pinned" ? <MaterialCommunityIcons name="map-marker-radius-outline" size={16.5} color="#fff"/> : <Feather name={icon} size={16.5} color="#fff"/>}/>
   );
   const zoom = (delta: number, icon: Icon, label: string) => (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => p.onZoom(delta)}

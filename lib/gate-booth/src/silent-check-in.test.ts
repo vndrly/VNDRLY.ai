@@ -214,3 +214,27 @@ it("ends continuous collection and partial plate context when a task resets", ()
 });
 
 it("recognizes Site Security as the canonical entry page while retaining old and native aliases", () => { for (const path of ["/site-security", "/site-security?handoff=1", "/gate", "/mobile/gate"]) expect(isGateVoicePage(path)).toBe(true); expect(isGateVoicePage("/gate/map")).toBe(false); });
+
+it("passes shift-note and handoff requests to the assistant without changing the visitor draft", () => {
+ const draft: GateVoiceDraft = {siteLocationId:9,gateStationId:"gate",entryRevision:0};
+ const unregister=registerGateVoiceForm({read:()=>draft,saved:()=>{},open:()=>{},fillCheckIn:values=>Object.assign(draft,values)});
+ const capture=createSilentGateCheckIn({normalizePlateState:()=>null,parseSpokenPlateState:()=>null});
+ const context={path:"/gate",gateDraft:draft};
+ try {
+  capture.engage(context);
+  for(const text of ["Hey V, new shift note, driver John Smith from Acme left the gate open", "Add a shift note: plate ABC123 has damage", "Help prepare my handoff"]){
+   expect(capture.hear(context,text)).toBeNull();
+   expect(draft).toEqual({siteLocationId:9,gateStationId:"gate",entryRevision:0});
+  }
+ } finally {unregister();}
+});
+
+it("keeps vehicle description, purpose and stay as notes instead of identity fields",()=>{
+ const draft:GateVoiceDraft={siteLocationId:9,gateStationId:"gate",entryRevision:0,silentCheckIn:true,firstName:"John",lastName:"Smith",company:"Acme",vehiclePlate:"ABC123",plateState:"OK"};
+ const unregister=registerGateVoiceForm({read:()=>draft,saved:()=>{},fillCheckIn:values=>Object.assign(draft,values)});
+ const capture=createSilentGateCheckIn({normalizePlateState:()=>null,parseSpokenPlateState:()=>null});const context={path:"/gate",gateDraft:draft};
+ try{capture.engage(context);capture.hear(context,"Red Peterbilt, here for delivery, expected stay two hours");
+ expect(draft.note).toBe("• Red Peterbilt\n• here for delivery\n• expected stay two hours");
+ expect(draft.company).toBe("Acme");expect(draft.vehiclePlate).toBe("ABC123");
+ }finally{unregister();}
+});

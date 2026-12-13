@@ -150,7 +150,7 @@ function ScopedPanel({ request, dashboardPostId, showGateGoDemo }: { request: Ga
       const next = workflow.getSnapshot();
       if (next.errorCode || !next.setup) throw { code: next.errorCode };
       if (action === "start"
-        ? next.setup.config?.openTicketId || !next.setup.services.some(item => item.id === ticket.workTypeId && item.jobOfferId === ticket.jobOfferId)
+        ? next.setup.config?.openTicketId || !next.setup.services.some(item => item.id === ticket.workTypeId && (item.jobOfferId ?? null) === ticket.jobOfferId)
         : next.setup.config?.openTicketId !== ticket.id) throw { code: "gate_billing.ticket_review_required" };
       setSelectedTicket(ticket);
       setDialogAction(action);
@@ -161,7 +161,7 @@ function ScopedPanel({ request, dashboardPostId, showGateGoDemo }: { request: Ga
     }
   };
   const selectedService = dialogAction === "start" && selectedTicket
-    ? `${selectedTicket.workTypeId}:${selectedTicket.jobOfferId}`
+    ? `${selectedTicket.workTypeId}:${selectedTicket.jobOfferId ?? "legacy"}`
     : service;
   useEffect(() => {
     const value = state.setup?.config;
@@ -269,7 +269,7 @@ function ScopedPanel({ request, dashboardPostId, showGateGoDemo }: { request: Ga
                   <SelectValue placeholder={copy("Choose an approved service")} />
                 </SelectTrigger>
                 <SelectContent position="popper" className="w-[var(--radix-select-trigger-width)] border-[var(--brand-primary)] bg-[#242426] text-[#ececec]">
-                  {state.setup.services.filter(item => !selectedTicket || item.jobOfferId === selectedTicket.jobOfferId && item.id === selectedTicket.workTypeId).map((item) => (
+                  {state.setup.services.filter(item => !selectedTicket || (item.jobOfferId ?? null) === selectedTicket.jobOfferId && item.id === selectedTicket.workTypeId).map((item) => (
                     <SelectItem key={`${item.id}:${item.jobOfferId ?? "legacy"}`}
                       value={`${item.id}:${item.jobOfferId ?? "legacy"}`}
                       className="whitespace-normal focus:bg-[#3a3a3e] focus:text-white">
@@ -303,7 +303,7 @@ function ScopedPanel({ request, dashboardPostId, showGateGoDemo }: { request: Ga
           {!state.setup.services.length ? (
             <p>
               {copy(
-                "Select an accepted job with a partner-assigned AFE and Gate authorization.",
+                "Partner-approved daily terms and an AFE are required before invoicing. Operational startup can proceed while paperwork is pending.",
               )}
             </p>
           ) : null}

@@ -7,7 +7,7 @@ vi.mock('@expo/vector-icons',()=>({Feather:({name}:{name:string})=><span>{name}<
 vi.mock('@/hooks/useColors',()=>({useColors:()=>({primary:'#00a8b8',foreground:'#ececec',card:'#242426'})}));
 const items:AppNavigationItem[]=[
  {key:'work-hub',href:'/work-hub',label:'Work Hub',icon:'briefcase',kind:'standard'},
- {key:'gate',href:'/site-security',label:'Site Security',icon:'eye',kind:'standard'},
+ {key:'gate',href:'/site-security',label:'SiteCom',icon:'eye',kind:'standard'},
  {key:'university',href:'/work-hub/library',label:'VNDRLY/U',icon:'book-open',kind:'standard'},
 ];
 afterEach(cleanup);
@@ -48,7 +48,7 @@ it('cancels the centered selector without navigating',()=>{
  expect(select).not.toHaveBeenCalled();
 });
 
-it('shows Ask V in the trigger and selected option instead of Site Security',()=>{
+it('shows Ask V in the trigger and selected option instead of SiteCom',()=>{
  const askv:AppNavigationItem={key:'askv',href:'/(tabs)/askv',label:'Ask V',icon:'zap',kind:'standard'};
  render(<SectionDropdown label="Open workspace menu" items={[...items,askv]} activeKey="askv" onSelect={()=>{}}/>);
  expect(screen.getByTestId('section-dropdown').textContent).toContain('Ask V');

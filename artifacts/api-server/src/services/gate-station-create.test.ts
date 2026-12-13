@@ -1,3 +1,4 @@
+vi.mock("./sitecom-startup-ticket",()=>({canMobilizeSiteCom:async()=>false,ensureSiteComStartupTicket:vi.fn(async()=>({ticketId:99}))}));
 import { beforeEach, expect, it, vi } from "vitest";
 const connect = vi.hoisted(() => vi.fn());
 vi.mock("@workspace/db", () => ({ pool: { connect } }));

@@ -493,9 +493,10 @@ export class ReactNativeWebRTCTransport extends OpenAIRealtimeBase {
    * The connection stays up when iOS stops capture, so the caller compares two
    * readings. Null when the connection or its statistics are unavailable.
    */
-  async microphoneProgress(): Promise<{ packetsSent: number; energy: number | null } | null> {
+  async microphoneProgress(): Promise<{ packetsSent: number; energy: number | null; captureEnded?: boolean } | null> {
     const peerConnection = this.#peerConnection;
     if (!peerConnection || this.#status !== 'connected') return null;
+    if (this.#localStream?.getAudioTracks().some(track => track.readyState === 'ended')) return { packetsSent: 0, energy: null, captureEnded: true };
     const report = (await peerConnection.getStats()) as Map<string, Record<string, unknown>>;
     let packetsSent: number | null = null;
     let energy: number | null = null;

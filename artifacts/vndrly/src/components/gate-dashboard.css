@@ -790,3 +790,25 @@ body:has(.gate-map-fullscreen) .portal-mobile-footer { display:none!important; }
 .gate-shift-notes-card .gate-note-list-record > summary small { line-height:14px; }
 
 .gate-shift-notes-card .gate-notes-gate-content { padding-bottom:0; }
+
+.gate-map-canvas .gate-map-plain-control { width:33px; min-width:33px; height:33px; min-height:33px; padding:0; border-radius:999px; filter:none; }
+.gate-map-canvas .gate-map-plain-control svg { width:16.5px; height:16.5px; }
+.gate-map-canvas .gate-map-plain-control[aria-pressed="false"] { opacity:1; }
+
+/* Map ends at its canvas; supporting cards own their borders and spacing. */
+.gate-map-support-cards { margin-top:12px; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.gate-map-support-cards > #gate-map-activity-native-slot:last-child { grid-column:1 / -1; }
+.gate-map-support-cards .hub-home-card {
+  border:2px solid var(--brand-primary); border-radius:14px;
+  background:#242426; padding:8px; overflow:hidden;
+}
+.gate-map-support-cards .hub-card-heading { min-height:33px; padding:0; margin:0 0 8px; gap:8px; align-items:center; }
+.gate-map-support-cards .hub-card-heading h2 { font-size:17px; font-weight:700; line-height:22px; }
+.gate-map-support-cards .hub-card-heading p { font-size:12px; line-height:18px; }
+.gate-map-support-cards .hub-home-row,
+.gate-map-support-cards .gate-panel-disclosure > summary { min-height:32px; font-size:13px; }
+@media(max-width:767px) { .gate-map-support-cards { grid-template-columns:minmax(0,1fr); } }
+
+#gate-administration > .hub-home-card { grid-column:1 / -1; }
+
+.gate-map-header-actions { display:inline-flex; align-items:center; gap:8px; flex-shrink:0; }

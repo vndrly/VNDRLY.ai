@@ -41,7 +41,7 @@ export default function GateMapSitePresenceCard({ snapshot, loading, sites, reco
     ], controls: [{ id: "open-presence-record", label: c("Open a Site Presence record", "Abrir un registro de presencia"), kind: "choice", options: people.map(person => person.name),
       run: value => { const person = people.find(row => row.name === value); if (person) openRecord(person.id); return true; } }],
   }));
-  return <View accessibilityLabel={c("Site Presence", "Presencia en el sitio")} style={{ backgroundColor: "#242426", borderColor: primary, borderWidth: 2, borderRadius: 14, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12 }}>
+  return <View accessibilityLabel={c("Site Presence", "Presencia en el sitio")} style={{ backgroundColor: "#242426", borderColor: primary, borderWidth: 2, borderRadius: 14, paddingHorizontal: 6, paddingTop: 6, paddingBottom: 12 }}>
     <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 9, paddingBottom: 10 }}><Feather name="eye" size={20} color={primary} /><View style={{ flex: 1 }}><Text accessibilityRole="header" style={{ color: "#ececec", fontSize: 17, fontWeight: "700" }}>{c("Site Presence", "Presencia en el sitio")}</Text><Text style={{ color: "#b3b3b3", fontSize: 12 }}>{c("Gate-recorded on-site presence", "Presencia registrada por el acceso")}</Text></View></View>
     {loading && !snapshot ? <></> : !snapshot ? <GateFormNotice message={c("Site presence records unavailable.", "Registros no disponibles.")} /> : <>
       <Text style={{ color: "#b3b3b3", fontSize: 12, paddingBottom: 4 }}>{new Date(snapshot.generatedAt).toLocaleString()}</Text>

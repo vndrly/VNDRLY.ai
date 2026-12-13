@@ -12,7 +12,6 @@ import MyWatchSchedule from "./gate-my-watch-schedule";
 import GateRecentShiftNotes from "./gate-recent-shift-notes";
 import GateWatchTimeline from "./gate-watch-timeline";
 import GateAssumeWatchFlyout from "./gate-assume-watch-flyout";
-import GateWatchRadar from "./gate-watch-radar";
 import { GateDashboardLiveSummary } from "./gate-dashboard-live-summary";
 
 type Watch = {userId:number;name:string;stationId:string;siteName:string;gateName:string;startedAt:string;watchId?:string|null;canManage?:boolean};
@@ -50,7 +49,6 @@ export default function GateWatchSummary({ stationId, current, onAssume, onHando
   const commandFor=(w:Watch,action:"assume"|"assign",targetMembershipId?:number):AdminCommand=>({stationId:w.stationId,body:{operationId:crypto.randomUUID(),expectedShiftId:w.watchId!,action,...(targetMembershipId?{targetMembershipId}:{})}});
   const blocked=adminBusy||Boolean(pendingAdmin)||assumePending||assumeDisabled||!navigator.onLine;
   const contents = <>
-    <GateWatchRadar />
     {onCall}
     {!activityRows && <MyWatchSchedule prepare={current&&ownsWatch?<a className="gate-watch-text-action gate-watch-prepare" href="#gate-turnover" onClick={event=>event.stopPropagation()}>{c("Prepare turnover", "Preparar relevo")}</a>:undefined} />}
     {!ownsWatch&&onAssume&&<button type="button" className="gate-watch-text-action" disabled={!current||assumeDisabled} onClick={onAssume}>{c("Assume Watch","Asumir vigilancia")}</button>}

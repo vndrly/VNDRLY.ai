@@ -8,8 +8,14 @@
 import type { ListTicketsSortBy } from "./listTicketsSortBy";
 import type { ListTicketsSortDir } from "./listTicketsSortDir";
 import type { ListTicketsStatus } from "./listTicketsStatus";
+import type { ListTicketsWorkflowStage } from "./listTicketsWorkflowStage";
 
 export type ListTicketsParams = {
+  workflowStage?: ListTicketsWorkflowStage;
+  /**
+   * Include all permitted ticket history, newest activity first, without the completed-ticket age cutoff.
+   */
+  allHistory?: boolean;
   status?: ListTicketsStatus;
   siteLocationId?: number;
   vendorId?: number;

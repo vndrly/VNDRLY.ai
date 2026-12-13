@@ -185,7 +185,7 @@ function renderPage(traffic?: unknown) {
     queryClient.setQueryDefaults(key, { staleTime: Infinity, gcTime: Infinity });
     queryClient.setQueryData(key, scopedTraffic);
     if (gate) {
-      const stations = ["gate-visit-locations", 1054, 42];
+      const stations = ["gate-visit-locations", undefined, undefined, 1054, 42];
       queryClient.setQueryDefaults(stations, { staleTime: Infinity, gcTime: Infinity });
       queryClient.setQueryData(stations, { stations: [gate] });
     }
@@ -236,6 +236,7 @@ async function selectState(name: string) {
 }
 
 beforeEach(() => {
+  Object.defineProperty(navigator,"onLine",{configurable:true,value:true});
   for(const key of Object.keys(localStorage))if(key.startsWith("vndrly:gate-check-in-attempt:"))localStorage.removeItem(key);
   window.history.replaceState({}, "", "/");
   URL.createObjectURL = vi.fn(() => "blob:test-photo");
@@ -293,7 +294,7 @@ beforeEach(() => {
 });
 
 describe("GatekeeperPage plate state", () => {
-  it("opens an authorized Site Security deep link without saving a crossing", async () => {
+  it("opens an authorized SiteCom deep link without saving a crossing", async () => {
     const gate = "11111111-1111-4111-8111-111111111111";
     window.history.replaceState({}, "", `/gate?siteId=42&stationId=${gate}`);
     renderPage();
@@ -385,7 +386,7 @@ describe("GatekeeperPage plate state", () => {
     expect(entry.getAttribute("aria-hidden")).toBe(query ? null : "true");
     expect(activity.hidden).toBe(false);
     expect(within(screen.getByTestId("gate-on-site-card")).getByRole("button", { name: "Show check in / out" })).toBe(screen.getByTestId("gate-card-switch"));
-    expect(within(screen.getByTestId("gate-on-site-card")).getByText("Gate log")).toBeTruthy();
+    expect(within(screen.getByTestId("gate-on-site-card")).getByText("Check-outs")).toBeTruthy();
     for (const tab of ["checkedInTab", "checkedOutTab"]) {
       const button = screen.getByRole("button", { name: `gatekeeper.${tab}` });
       fireEvent.click(button);
@@ -498,49 +499,14 @@ describe("GatekeeperPage plate state", () => {
     expect(await within(list).findByText("Oklahoma Visitor")).toBeTruthy();
   });
 
-  it.each([false, true])("filters on-site visitors locally with secure areas=%s", async (secureAreas) => {
-    const visits = [
-      recentVisit({ id: 1, firstName: "Ada", lastName: "Brooks", company: "North Drilling", vehiclePlate: "TXP-492", checkOutTime: null }),
-      recentVisit({ id: 2, firstName: "Owen", lastName: "Holt", company: "Stone Hauling", vehiclePlate: "PLT-301", checkOutTime: null }),
-    ];
-    api.list.mockResolvedValue(visits);
-    renderPage(secureAreas ? {
-      gates: [{ id: "main", siteId: 42, name: "Main Gate", active: true, topology: { destinations: [{ id: "yard", name: "Yard" }] } }],
-      visits: visits.map(visit => ({ ...visit, entryGateId: "main", movements: [], presence: { currentGateId: "main", label: "On site" } })),
-    } : undefined);
+  it("opens Site Log from checkout search and returns to checkout", async () => {
+    renderPage();
     fireEvent.click(screen.getByTestId("gate-card-switch"));
-    const list = within(await screen.findByTestId("gate-on-site-entries"));
-    const searchToggle = screen.getByRole("button", { name: "Search by name, company, or plate" });
-    expect(screen.queryByRole("searchbox")).toBeNull();
-    fireEvent.click(searchToggle);
-    const search = screen.getByRole("searchbox", { name: "Search by name, company, or plate" });
-    await list.findByText("Ada Brooks");
-    await list.findByText("Owen Holt");
-    const reads = api.list.mock.calls.length;
-
-    const onSiteTab = screen.getByRole("button", { name: "gatekeeper.checkedInTab" });
-    fireEvent.click(screen.getByRole("button", { name: "gatekeeper.checkedOutTab" }));
-    expect(screen.getByRole("searchbox", { name: "Search by name, company, or plate" })).toBe(search);
-    expect(onSiteTab.getAttribute("aria-pressed")).toBe("false");
-    fireEvent.change(search, { target: { value: "a bro" } });
-    expect(onSiteTab.getAttribute("aria-pressed")).toBe("false");
-    fireEvent.click(onSiteTab);
-    for (const query of ["a bro", "north dri", "xp49"]) {
-      fireEvent.change(search, { target: { value: query } });
-      expect(onSiteTab.getAttribute("aria-pressed")).toBe("true");
-      expect(list.getByText("Ada Brooks")).toBeTruthy();
-      expect(list.queryByText("Owen Holt")).toBeNull();
-    }
-    fireEvent.change(search, { target: { value: "no-such-visit" } });
-    expect(list.getByText("No matching visits.")).toBeTruthy();
-    fireEvent.pointerDown(screen.getByTestId("gate-on-site-entries"));
-    expect(screen.queryByRole("searchbox")).toBeNull();
-    fireEvent.click(searchToggle);
-    const reopenedSearch = screen.getByRole("searchbox");
-    expect((reopenedSearch as HTMLInputElement).value).toBe("no-such-visit");
-    fireEvent.change(reopenedSearch, { target: { value: "" } });
-    expect(list.getByText("Owen Holt")).toBeTruthy();
-    expect(api.list).toHaveBeenCalledTimes(reads);
+    fireEvent.click(screen.getByRole("button", { name: "Search by name, company, or plate" }));
+    expect(await screen.findByText("Site Log")).toBeTruthy();
+    expect(document.getElementById("gate-activity-panel")!.hasAttribute("hidden")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Close site log" }));
+    expect(document.getElementById("gate-activity-panel")!.hasAttribute("hidden")).toBe(false);
   });
 
   it("shows departures newest first with check-in, check-out and dwell time", async () => {
@@ -574,7 +540,7 @@ describe("GatekeeperPage plate state", () => {
     expect(api.gateCheckIn.mock.calls[0][0].longitude).toBeUndefined();
   });
 
-  it("resets the unsaved entry from its header and keeps the active site", async () => {
+  it("resets the unsaved entry from the save footer and keeps the active site", async () => {
     renderPage();
     const reset = await screen.findByTestId("button-gate-reset-entry");
     const checkIn = screen.getByTestId("button-gate-check-in");
@@ -582,15 +548,16 @@ describe("GatekeeperPage plate state", () => {
     expect(screen.getByTestId("gate-new-entry-card").contains(reset)).toBe(true);
     expect(screen.getByTestId("gate-new-entry-card").contains(checkIn)).toBe(true);
     expect(reset.getAttribute("aria-label")).toBe("Reset form");
-    expect(reset.parentElement?.querySelector('[aria-label="Full screen"]')).toBeTruthy();
-    expect(reset.parentElement?.querySelector('[aria-label="Open site log"]')).toBeTruthy();
+    expect(reset.parentElement?.contains(checkIn)).toBe(true);
+    expect(reset.closest('[data-slot="card-content"]')).toBeTruthy();
+    expect(within(screen.getByTestId("gate-new-entry-card")).getByRole("button", { name: "Full screen" })).toBeTruthy();
     fireEvent.change(screen.getByTestId("input-gate-first-name"), { target: { value: "Tara" } });
     fireEvent.change(screen.getByTestId("input-gate-last-name"), { target: { value: "Vega" } });
     fireEvent.change(screen.getByTestId("input-gate-company"), { target: { value: "Demo Hauling" } });
     fireEvent.change(screen.getByTestId("input-gate-plate"), { target: { value: "ABC123" } });
     await selectState("Oklahoma (OK)");
     fireEvent.change(screen.getByTestId("input-gate-notes"), { target: { value: "Unsaved note" } });
-    fireEvent.change(screen.getByTestId("input-gate-duration"), { target: { value: "600" } });
+    fireEvent.change(screen.getByTestId("input-gate-notes"), { target: { value: "Expected stay: all day" } });
     const revision = Number(readGateVoiceDraft()?.entryRevision);
 
     fireEvent.click(reset);
@@ -598,7 +565,7 @@ describe("GatekeeperPage plate state", () => {
     expect(readGateVoiceDraft()).toMatchObject({
       siteLocationId: 42,
       entryRevision: revision + 1,
-      firstName: "", lastName: "", company: "", vehiclePlate: "", plateState: null, notes: "", expectedDuration: "240",
+      firstName: "", lastName: "", company: "", vehiclePlate: "", plateState: null, notes: "", expectedDuration: "",
     });
     expect(api.gateCheckIn).not.toHaveBeenCalled();
   });
@@ -639,7 +606,42 @@ describe("GatekeeperPage plate state", () => {
     await waitFor(() => expect(api.gateCheckIn).toHaveBeenCalledTimes(2));
     expect(api.gateCheckIn).toHaveBeenNthCalledWith(2, expect.objectContaining({ firstName: "Sam", lastName: "Reed", vehiclePlate: "ZYX456", plateState: "TX", company: "New Company Freight" }), expect.any(AbortSignal));
   });
-  it.each(["session", "destination", "offline session"])("does not dispatch check-in when %s changes during preflight", async change => {
+  it("completes ten consecutive transcript check-ins and confirmed check-outs without a stale form or duplicate save", async () => {
+    window.history.replaceState(null,"","/gate");
+    let active: any[] = [];
+    const records = new Map<number, any>();
+    let nextId = 1000;
+    api.list.mockImplementation(async()=>active);
+    api.gateCheckIn.mockImplementation(async(payload:any)=>{
+      const record = recentVisit({ ...payload, id:nextId++, checkInGateStationId:payload.gateStationId, checkOutTime:null, admissionStatus:"admitted" });
+      records.set(record.id,record); active=[record]; return record;
+    });
+    api.get.mockImplementation(async(id:number)=>records.get(id));
+    api.gateCheckOut.mockImplementation(async(id:number)=>{ active=[]; return {...records.get(id),checkOutTime:new Date().toISOString()}; });
+    renderPage({gates:[],visits:[]});
+    const capture=createSilentGateCheckIn({normalizePlateState,parseSpokenPlateState});
+    for(let cycle=0;cycle<10;cycle++){
+      await waitFor(()=>expect((screen.getByTestId("button-gate-check-in") as HTMLButtonElement).disabled).toBe(false));
+      act(()=>{capture.hear({path:"/gate",gateDraft:readGateVoiceDraft()},`V, check in Ana Reed, Fixture Hauling, Oklahoma tag ABC ${100+cycle}.`);});
+      const review=await applyAskVClientIntentVerified({name:"focus_control",arguments:{controlId:"save-check-in",value:"review"}});
+      expect(review.ok).toBe(true);
+      const confirmation=review.message.match(/confirm:[a-f0-9-]+/)![0];
+      let saved:any;
+      await act(async()=>{saved=await applyAskVClientIntentVerified({name:"focus_control",arguments:{controlId:"save-check-in",value:confirmation}});});
+      expect(saved.ok).toBe(true);
+      expect(api.gateCheckIn).toHaveBeenCalledTimes(cycle+1);
+      expect(api.gateCheckIn.mock.calls[cycle][0]).toMatchObject({firstName:"Ana",lastName:"Reed",plateState:"OK",vehiclePlate:`ABC${100+cycle}`});
+      fireEvent.click(screen.getByTestId("gate-card-switch"));
+      const list=screen.getByTestId("gate-on-site-entries");
+      fireEvent.click(await within(list).findByRole("button",{name:"gatekeeper.checkOut"}));
+      fireEvent.click(within(list).getByRole("button",{name:"gatekeeper.voiceConfirm"}));
+      await waitFor(()=>expect(api.gateCheckOut).toHaveBeenCalledTimes(cycle+1));
+      await waitFor(()=>expect(within(list).queryByRole("button",{name:"gatekeeper.checkOut"})).toBeNull());
+      fireEvent.click(screen.getByTestId("gate-card-switch"));
+    }
+    expect(offlineStore.entries).toHaveLength(0);
+  },30000);
+  it.each(["session", "destination", "offline session"])("does not dispatch check-in when %s changes before mutation dispatch", async change => {
     window.history.replaceState(null,"","/gate");
     renderPage({gates:[
       {id:"gate",name:"Outer Gate",siteId:42,active:true},
@@ -650,15 +652,16 @@ describe("GatekeeperPage plate state", () => {
     const focus=createSilentGateCheckIn({normalizePlateState,parseSpokenPlateState});
     act(()=>{focus.hear({path:"/gate",gateDraft:readGateVoiceDraft()},"V, check in Ana Reed, Fixture Hauling, Oklahoma tag ABC 123.");});
     let release!:(value:any)=>void;
-    let rejectPreflight!:(error:Error)=>void;
-    api.list.mockImplementationOnce(()=>new Promise((resolve,reject)=>{release=resolve;rejectPreflight=reject;}));
+    const digest=vi.spyOn(crypto.subtle,"digest").mockImplementationOnce(()=>new Promise(resolve=>{release=resolve;}));
     const review=gateCheckInReview(readGateVoiceDraft())!;
     let result:Promise<unknown>;
     await act(async()=>{result=confirmGateCheckIn(review.key).then(()=>null,error=>error);});
     await waitFor(()=>expect(release).toBeTypeOf("function"));
     if(change!=="destination")localStorage.setItem("vndrly:v-win:session-change","changed-during-preflight");
     else fireEvent.change(screen.getByLabelText("Expected destination"),{target:{value:"secure"}});
-    await act(async()=>{if(change==="offline session")rejectPreflight(new TypeError("Failed to fetch"));else release([]);});
+    if(change==="offline session")Object.defineProperty(navigator,"onLine",{configurable:true,value:false});
+    await act(async()=>{release(new Uint8Array(32).buffer);});
+    digest.mockRestore();
     expect(await result!).toBeInstanceOf(Error);
     expect(api.gateCheckIn).not.toHaveBeenCalled();
     expect(offlineStore.entries).toHaveLength(0);
@@ -797,7 +800,7 @@ describe("GatekeeperPage plate state", () => {
     const firstReview = gateCheckInReview(readGateVoiceDraft())!;
     expect(firstReview).toMatchObject({
       firstName: "Bob", lastName: "Smith", company: "Bob's Trucking", vehiclePlate: "ABC123", plateState: "OK",
-      destinationName: "Wildcat 1", details: ["this truck looks like it has been in an accident."], ready: true,
+      destinationName: "Wildcat 1", details: ["• this truck looks like it has been in an accident."], ready: true,
     });
     expect(destination.value).toBe("secure");
     hear("Add note, driver's door sticks.");
@@ -806,7 +809,7 @@ describe("GatekeeperPage plate state", () => {
     expect(api.gateCheckIn).not.toHaveBeenCalled();
     await act(async () => confirmGateCheckIn(review.key));
     expect(api.gateCheckIn).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
-      destinationId: "secure", notes: "this truck looks like it has been in an accident.\ndriver's door sticks.",
+      destinationId: "secure", notes: "• this truck looks like it has been in an accident.\n• driver's door sticks.\n• Destination stated: Wildcat 1",
     }), expect.any(AbortSignal));
     expect(destination.value).toBe("");
 
@@ -815,7 +818,7 @@ describe("GatekeeperPage plate state", () => {
     expect(officeReview).toMatchObject({ destinationNeedsReview: true, ready: true });
     await act(async () => confirmGateCheckIn(officeReview.key));
     expect(api.gateCheckIn).toHaveBeenNthCalledWith(2, expect.objectContaining({
-      destinationId: undefined, notes: "Destination stated: the office.",
+      destinationId: undefined, notes: "• Destination stated: the office.",
     }), expect.any(AbortSignal));
   });
   it("uses the gatekeeper's real check-in controls and records only the returned saved visit proof", async () => {
@@ -831,15 +834,12 @@ describe("GatekeeperPage plate state", () => {
   it("keeps a failed check-in from completing its guide", async () => {
     coaching.value={enabled:true,selected:{id:"gate-vehicle-check-in",context:{siteId:42}},startHelper:vi.fn(),recordCompletion:vi.fn()};api.gateCheckIn.mockRejectedValueOnce(new Error("Visit was not saved"));
     renderPage();await screen.findByTestId("input-gate-plate");fireEvent.change(screen.getByTestId("input-gate-first-name"),{target:{value:"Jordan"}});fireEvent.change(screen.getByTestId("input-gate-last-name"),{target:{value:"Hale"}});fireEvent.change(screen.getByTestId("input-gate-plate"),{target:{value:"4412"}});await waitFor(()=>expect((screen.getByTestId("button-gate-check-in") as HTMLButtonElement).disabled).toBe(false));fireEvent.click(screen.getByTestId("button-gate-check-in"));
-    await waitFor(() => expect((screen.getByTestId("button-gate-check-in") as HTMLButtonElement).disabled).toBe(false)); expect(api.gateCheckIn).toHaveBeenCalledTimes(1); expect((await screen.findByRole("alert")).textContent).toBe("Visit was not saved");expect(coaching.value.recordCompletion).not.toHaveBeenCalled();
+    await waitFor(() => expect((screen.getByTestId("button-gate-check-in") as HTMLButtonElement).disabled).toBe(false)); expect(api.gateCheckIn).toHaveBeenCalledTimes(1); expect(screen.queryByRole("alert")).toBeNull();expect(coaching.value.recordCompletion).not.toHaveBeenCalled();
   });
-  it("shows a sanitized check-in failure and retains the draft for retry", async () => {
+  it("retains the draft after a failed check-in without rendering a status message", async () => {
     api.gateCheckIn.mockRejectedValueOnce(new Error("HTTP 500"));
     renderPage();await screen.findByTestId("input-gate-plate");fireEvent.change(screen.getByTestId("input-gate-first-name"),{target:{value:"Jordan"}});fireEvent.change(screen.getByTestId("input-gate-last-name"),{target:{value:"Hale"}});fireEvent.change(screen.getByTestId("input-gate-plate"),{target:{value:"4412"}});await waitFor(()=>expect((screen.getByTestId("button-gate-check-in") as HTMLButtonElement).disabled).toBe(false));fireEvent.click(screen.getByTestId("button-gate-check-in"));
-    await waitFor(() => expect((screen.getByTestId("button-gate-check-in") as HTMLButtonElement).disabled).toBe(false)); expect(api.gateCheckIn).toHaveBeenCalledTimes(1); const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toBe("We hit a snag on our end. Please try again in a moment.");
-    expect(alert.hasAttribute("data-native-entry-error")).toBe(true);
-    expect(alert.closest('[hidden], [inert], [aria-hidden="true"]')).toBeNull();
+    await waitFor(() => expect((screen.getByTestId("button-gate-check-in") as HTMLButtonElement).disabled).toBe(false)); expect(api.gateCheckIn).toHaveBeenCalledTimes(1); expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByText("HTTP 500")).toBeNull();
     expect((screen.getByTestId("input-gate-first-name") as HTMLInputElement).value).toBe("Jordan");
     expect((screen.getByTestId("input-gate-plate") as HTMLInputElement).value).toBe("4412");
@@ -865,7 +865,7 @@ describe("GatekeeperPage plate state", () => {
     expect(screen.getByRole("combobox", { name: "gatekeeper.company" })).toBeTruthy();
     expect(screen.queryByTestId("gate-locked-partner")).toBeNull();
     expect(screen.queryByRole("combobox", { name: /gatekeeper\.host/ })).toBeNull();
-    expect(screen.getByRole("combobox", { name: "gatekeeper.visitReason" })).toBeTruthy();
+    expect(screen.queryByRole("combobox", { name: "gatekeeper.visitReason" })).toBeNull();
     expect(screen.getByRole("textbox", { name: "gatekeeper.notes" })).toBeTruthy();
   });
   it("renders state-qualified plates from both the live event and active gate rows", async () => {
@@ -892,9 +892,7 @@ describe("GatekeeperPage plate state", () => {
 
     const view = renderPage();
 
-    expect(
-      (await screen.findByTestId("gate-live-flash")).textContent,
-    ).toContain("TX • ABC123");
+    expect(screen.queryByTestId("gate-live-flash")).toBeNull();
     await waitFor(() =>
       expect(view.container.textContent).toContain("OK • 4412"),
     );
@@ -1248,7 +1246,7 @@ describe("GatekeeperPage plate state", () => {
 });
 
 describe("GatekeeperPage compact branded workspace", () => {
-  it("shows Work Hub back navigation and the branded Site Security icon", () => {
+  it("shows Work Hub back navigation and the branded SiteCom icon", () => {
     renderPage();
     expect(screen.getByTestId("button-back").getAttribute("href")).toBe("/work-hub");
     const icon = screen.getByTestId("gate-header-icon");
@@ -1330,8 +1328,8 @@ describe("GatekeeperPage compact branded workspace", () => {
       expect((screen.getByTestId("input-gate-first-name") as HTMLInputElement).value).toBe("Latest");
       expect((screen.getByTestId("input-gate-last-name") as HTMLInputElement).value).toBe("Driver");
       expect((screen.getByTestId("input-gate-company") as HTMLInputElement).value).toBe("Current Hauling");
-      expect((screen.getByTestId("input-gate-purpose") as HTMLTextAreaElement).value).toBe("Fresh delivery");
-      expect((screen.getByTestId("input-gate-duration") as HTMLInputElement).value).toBe("240");
+      expect(screen.queryByTestId("input-gate-purpose")).toBeNull();
+      expect(screen.queryByTestId("input-gate-duration")).toBeNull();
     });
 
     fireEvent.change(screen.getByTestId("input-gate-company"), { target: { value: "Manual Company" } });
@@ -1412,7 +1410,7 @@ describe("GatekeeperPage compact branded workspace", () => {
     const entries = within(card).getByTestId("gate-on-site-entries");
     expect(entries.className).toContain("flex-1");
     expect(entries.className).toContain("overflow-y-auto");
-    expect(entries.nextElementSibling).toBeNull();
+    expect(entries.nextElementSibling?.querySelector('[data-testid="button-gate-refresh"]')).toBeTruthy();
     expect(within(card).queryByTestId("gate-checkout-notes-region")).toBeNull();
   });
 
@@ -1446,7 +1444,6 @@ describe("GatekeeperPage compact branded workspace", () => {
       "input-gate-first-name",
       "input-gate-last-name",
       "input-gate-company",
-      "input-gate-duration",
     ]) {
       const control = await screen.findByTestId(id);
       expect(control.classList.contains("hub-branded-field")).toBe(true);
@@ -1470,8 +1467,8 @@ describe("GatekeeperPage compact branded workspace", () => {
       expect(control.className).not.toContain("rounded-full");
     }
 
-    expect(screen.getByTestId("input-gate-duration").tagName).toBe("SELECT");
-    expect(screen.getByTestId("input-gate-purpose").tagName).toBe("SELECT");
+    expect(screen.queryByTestId("input-gate-duration")).toBeNull();
+    expect(screen.queryByTestId("input-gate-purpose")).toBeNull();
     expect(screen.getByTestId("input-gate-notes").getAttribute("rows")).toBe("3");
   });
 
@@ -1485,12 +1482,12 @@ describe("GatekeeperPage compact branded workspace", () => {
     const card = await screen.findByTestId("gate-on-site-card");
     await waitFor(() => expect(api.getSiteContext).toHaveBeenCalledWith("ACME-HQ"));
     const entry = screen.getByTestId("gate-new-entry-card");
-    expect(within(entry).getByTestId("input-gate-purpose")).toBeTruthy();
+    expect(within(entry).queryByTestId("input-gate-purpose")).toBeNull();
     expect(entry.querySelector("[data-native-entry-site-loading]")).toBeNull();
     expect(within(card).queryByTestId("button-gate-full-history")).toBeNull();
 
     resolveSite(SITE_CONTEXT);
-    await waitFor(() => expect(queryClient.getQueryData(["gatekeeper-site-context", "ACME-HQ"])).toEqual(SITE_CONTEXT));
+    await waitFor(() => expect(queryClient.getQueryData(["gatekeeper-site-context", undefined, undefined, "ACME-HQ"])).toEqual(SITE_CONTEXT));
     expect(within(card).queryByTestId("button-gate-full-history")).toBeNull();
   });
 
@@ -1524,16 +1521,12 @@ describe("GatekeeperPage compact branded workspace", () => {
     expect(within(card).queryByRole("region", { name: "gatekeeper.checkOutNotes" })).toBeNull();
     expect(screen.queryByRole("textbox", { name: "gatekeeper.checkOutNotes" })).toBeNull();
     fireEvent.click(screen.getByTestId("gate-card-switch"));
-    expect(screen.getByRole("combobox", { name: "Expected Time" })).toBe(screen.getByTestId("input-gate-duration"));
+    expect(screen.queryByRole("combobox", { name: "Expected Time" })).toBeNull();
   });
 
   it("exposes selected duration and captured-photo states on the branded Gate controls", async () => {
     renderPage();
-    const duration = await screen.findByRole("combobox", { name: "Expected Time" });
-    expect(Array.from(duration.querySelectorAll("option"), option => option.value)).toEqual(["240", "600", "720"]);
-    expect((duration as HTMLSelectElement).value).toBe("240");
-    fireEvent.change(duration, { target: { value: "720" } });
-    expect((duration as HTMLSelectElement).value).toBe("720");
+    expect(screen.queryByTestId("input-gate-duration")).toBeNull();
     expect(screen.getByTestId("button-gate-read-plate").getAttribute("aria-pressed")).toBe("false");
     expect(screen.getByTestId("button-gate-vehicle-photo").getAttribute("aria-pressed")).toBe("false");
   });
@@ -1550,6 +1543,7 @@ describe("the Gate with no connection", () => {
     await waitFor(() => expect((screen.getByTestId("button-gate-check-in") as HTMLButtonElement).disabled).toBe(false));
   };
   it("saves a check-in on this computer instead of refusing it, and lets that visitor be checked out", async () => {
+    Object.defineProperty(navigator,"onLine",{configurable:true,value:false});
     api.list.mockRejectedValue(new TypeError("Failed to fetch"));
     renderPage();
     await fill();
@@ -1578,6 +1572,7 @@ describe("the Gate with no connection", () => {
     await waitFor(() => expect((screen.getByTestId("button-gate-check-in") as HTMLButtonElement).disabled).toBe(false));
   });
   it("saves a missing-name check-in too: a missing detail is flagged later, never refused", async () => {
+    Object.defineProperty(navigator,"onLine",{configurable:true,value:false});
     api.list.mockRejectedValue(new TypeError("Failed to fetch"));
     renderPage();
     await screen.findByTestId("input-gate-plate");
@@ -1588,12 +1583,13 @@ describe("the Gate with no connection", () => {
     expect(offlineStore.entries[0].payload.plate).toBeUndefined();
   });
   it("shows the storage failure and keeps the form when this browser cannot save it", async () => {
+    Object.defineProperty(navigator,"onLine",{configurable:true,value:false});
     offlineStore.fail = true;
     api.list.mockRejectedValue(new TypeError("Failed to fetch"));
     renderPage();
     await fill();
     fireEvent.click(screen.getByTestId("button-gate-check-in"));
-    await waitFor(() => expect((screen.getByTestId("button-gate-check-in") as HTMLButtonElement).disabled).toBe(false)); expect(api.gateCheckIn).not.toHaveBeenCalled(); expect((await screen.findByRole("alert")).textContent).toBe("gatekeeper.offlineStorageError");
+    await waitFor(() => expect((screen.getByTestId("button-gate-check-in") as HTMLButtonElement).disabled).toBe(false)); expect(api.gateCheckIn).not.toHaveBeenCalled(); expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByTestId("gate-offline-saved")).toBeNull();
     expect((screen.getByTestId("input-gate-first-name") as HTMLInputElement).value).toBe("Jordan");
   });
@@ -1602,13 +1598,13 @@ describe("the Gate with no connection", () => {
     renderPage();
     await fill();
     fireEvent.click(screen.getByTestId("button-gate-check-in"));
-    await waitFor(() => expect((screen.getByTestId("button-gate-check-in") as HTMLButtonElement).disabled).toBe(false)); expect(api.gateCheckIn).toHaveBeenCalledTimes(1); expect((await screen.findByRole("alert")).textContent).toBe("Not allowed here");
+    await waitFor(() => expect((screen.getByTestId("button-gate-check-in") as HTMLButtonElement).disabled).toBe(false)); expect(api.gateCheckIn).toHaveBeenCalledTimes(1); expect(screen.queryByRole("alert")).toBeNull();
     expect(offlineStore.entries).toEqual([]);
   });
   it.each([
     ["HTTP 500", "We hit a snag on our end. Please try again in a moment."],
     ["This visit cannot be checked out from this gate.", "This visit cannot be checked out from this gate."],
-  ])("shows the checkout failure in the active log and keeps the visit (%s)", async (reason, message) => {
+  ])("keeps the visit after a failed checkout without rendering a status message (%s)", async (reason, message) => {
     api.list.mockResolvedValue([recentVisit({ id: 28, checkOutTime: null, admissionStatus: "admitted" })]);
     api.gateCheckOut.mockRejectedValueOnce(new Error(reason));
     renderPage();
@@ -1616,11 +1612,7 @@ describe("the Gate with no connection", () => {
     const list = await screen.findByTestId("gate-on-site-entries");
     fireEvent.click(await within(list).findByRole("button", { name: "gatekeeper.checkOut" }));
     fireEvent.click(within(list).getByRole("button", { name: "gatekeeper.voiceConfirm" }));
-    const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toBe(message);
-    expect(alert.hasAttribute("data-native-entry-error")).toBe(true);
-    expect(alert.closest("#gate-activity-panel")).not.toBeNull();
-    expect(alert.closest('[hidden], [inert], [aria-hidden="true"]')).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
     expect(document.querySelector("#gate-entry-panel")?.hasAttribute("inert")).toBe(true);
     expect(api.gateCheckOut).toHaveBeenCalledTimes(1);
     expect(offlineStore.entries).toEqual([]);

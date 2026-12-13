@@ -2,7 +2,7 @@ import React from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { expect, it, vi } from "vitest";
-const mock = vi.hoisted(() => ({ ease: vi.fn(), fit: vi.fn(), setStyle: vi.fn(), zoom:9, zoomChanged:()=>{}, dragEnd:()=>{}, click: (_event: any)=>{} }));
+const mock = vi.hoisted(() => ({ popupOptions: null as any, ease: vi.fn(), fit: vi.fn(), setStyle: vi.fn(), zoom:9, zoomChanged:()=>{}, dragEnd:()=>{}, click: (_event: any)=>{} }));
 vi.mock("@/lib/maps", () => ({ loadMapboxAccessToken: async () => "test", readMapboxAccessToken: () => "test", getMapboxStyleUrl: () => "test-style" }));
 vi.mock("mapbox-gl", () => {
   class Map {
@@ -19,6 +19,7 @@ vi.mock("mapbox-gl", () => {
     fitBounds = mock.fit;
   }
   class Popup {
+    constructor(options:any) { mock.popupOptions=options; }
     node = document.createElement("div");
     getElement() { return this.node; }
     on() { return this; } off() { return this; }
@@ -205,4 +206,20 @@ it("uses a stationary touch hold for Gate Map actions while leaving mouse clicks
     vi.useRealTimers();
     view.unmount();
   }
+});
+
+it("fits Gate popup contents to the map and lets the map choose its anchor",async()=>{
+ const view=render(<QueryClientProvider client={new QueryClient()}><MapboxMap points={[{id:"gate",title:"Gate",latitude:31,longitude:-102}]} anchoredPopup={{pointId:"gate",className:"gate-map-activity-popup",maxWidth:"444px",onClose:()=>{},content:<div data-testid="fit-card">Gate details</div>}} /></QueryClientProvider>);
+ const content=await screen.findByTestId("fit-card");
+ expect(mock.popupOptions.anchor).toBeUndefined();expect(mock.popupOptions.maxWidth).toBe("232px");
+ expect(content.parentElement?.style.maxHeight).toBe("340px");expect(content.parentElement?.style.overflowY).toBe("auto");
+ view.unmount();
+});
+
+it("retains hovered gate marker contents during unchanged background refreshes",async()=>{
+ const client=new QueryClient();
+ const tree=()=> <QueryClientProvider client={client}><MapboxMap points={[{id:"gate",title:"Gate",latitude:31,longitude:-102,fullLabel:"Site\nMain gate",onHover:()=>{}}]} /></QueryClientProvider>;
+ const view=render(tree());const marker=await screen.findByRole("button",{name:"Gate"});const icon=marker.firstChild;
+ fireEvent.mouseEnter(marker);view.rerender(tree());
+ expect(marker.firstChild).toBe(icon);view.unmount();
 });

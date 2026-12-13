@@ -1,3 +1,4 @@
+import type { GateWatchNote } from "./GateShiftNoteReader";
 import {staffGroups,type LiveCoverage} from "@/lib/gate-live-map";
 import {sortGateMapStaff} from "@/lib/gate-map-staff-sort";
 import GateFormNotice from "./GateFormNotice";
@@ -8,7 +9,7 @@ import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import * as Crypto from "expo-crypto";
-import type { ChangeOverState, GateStaffingAlert, GateWatchTimeline, ShiftNotesResponse } from "@workspace/gate-booth";
+import type { ChangeOverState, GateStaffingAlert, GateWatchTimeline } from "@workspace/gate-booth";
 import { ModalPressable as Pressable, ModalTextInput as TextInput } from "@/components/ModalDraft";
 import { useAuth } from "@/hooks/use-auth";
 import { useColors } from "@/hooks/useColors";
@@ -307,10 +308,11 @@ export default function GateDashboardWatchCard({
       stationId,
     ],
     queryFn: () =>
-      changeOverRequest<ShiftNotesResponse>(`/${stationId}/notes?limit=10`),
+      changeOverRequest<{notes:GateWatchNote[]}>(`/${stationId}/notes/recent`),
     enabled: Boolean(stationId && user?.id && open.notes),
     retry: false,
     staleTime: 0,
+    refetchInterval: open.notes ? 5000 : false,
   });
   const ownsWatch = current?.shift?.operator_id === user?.id;
   const saved = async (receipt: { action: string; workerName: string }) => {
@@ -518,40 +520,7 @@ export default function GateDashboardWatchCard({
         </View>
       )}
 
-      <Disclosure
-        icon="radio"
-        title={c("Watch Radar", "Radar de vigilancia")}
-        value={radarCount}
-        open={!!open.radar}
-        onToggle={() => toggle("radar")}
-        detailGap={12}
-      >
-        {!staffing.loaded && (
-          <Text style={muted}>
-            {c(
-              "Checking current gaps and the next 24 hours…",
-              "Revisando faltas actuales y las próximas 24 horas…",
-            )}
-          </Text>
-        )}
-        {alerts.map((alert) => (
-          <StaffingAlertCard
-            key={`${staffing.generation}:${alert.id}`}
-            alert={alert}
-            paused={staffing.notificationsPaused}
-            showContacts={showContacts}
-            es={es}
-          />
-        ))}
-        {staffing.loaded && !alerts.length && (
-          <Text style={muted}>
-            {c(
-              "No current staffing gaps or unassigned watches within the next 24 hours.",
-              "No hay faltas actuales ni guardias sin asignar en las próximas 24 horas.",
-            )}
-          </Text>
-        )}
-      </Disclosure>
+
 
       {activityRows && <GateActivityOnCallRow />}
       {!activityRows && (
@@ -931,51 +900,13 @@ export default function GateDashboardWatchCard({
                 "No se pudieron cargar las notas de turno. Inténtalo de nuevo.",
               )}
             />
-          ) : !notes.data?.rows.length ? (
-            <></>
-          ) : (
-            notes.data.rows.slice(0, 10).map((note) => {
-              const color =
-                note.outgoing_user_id === user?.id
-                  ? "#4ade80"
-                  : note.viewed_at
-                    ? "#a3a3a3"
-                    : "#ececec";
-              const filed =
-                note.filed_at ?? note.created_at ?? note.acknowledged_at;
-              return (
-                <Pressable
-                  key={note.id}
-                  accessibilityRole="link"
-                  onPress={() =>
-                    router.push(
-                      notesHref({
-                        stationId,
-                        handoffId: note.id,
-                        ...(note.site_id
-                          ? { siteId: String(note.site_id) }
-                          : {}),
-                      }) as never,
-                    )
-                  }
-                  style={{
-                    gap: 3,
-                    paddingVertical: 10,
-                    borderTopWidth: 1,
-                    borderTopColor: "#3a3a3a",
-                  }}
-                >
-                  <Text style={{ color, fontSize: 13, fontWeight: "700" }}>
-                    {note.station_name ? `${note.station_name} · ` : ""}
-                    {note.outgoing_name}
-                  </Text>
-                  <Text style={{ color, fontSize: 12 }}>
-                    {c("Filed", "Archivada")} {new Date(filed).toLocaleString()}
-                  </Text>
-                </Pressable>
-              );
-            })
-          )}
+          ) : !notes.data?.notes.length ? <></> : notes.data.notes.map(note => (
+            <View key={note.id} style={{gap:4,paddingVertical:8,borderTopWidth:1,borderTopColor:"#3a3a3a"}}>
+              <Text style={{color:"#ececec",fontSize:13,fontWeight:"700"}}>{note.authorName}</Text>
+              <Text style={{color:"#b3b3b3",fontSize:12}}>{new Date(note.createdAt).toLocaleString()}</Text>
+              <Text style={{color:"#ececec",fontSize:13}}>{note.text}</Text>
+            </View>
+          ))}
           <Pressable
             accessibilityRole="link"
             onPress={() =>

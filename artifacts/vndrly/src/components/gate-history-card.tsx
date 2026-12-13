@@ -31,7 +31,7 @@ import { useCardNextSteps } from "./card-next-steps";
 import { Card, CardContent, CardHeader, CardTitle, CARD_SURFACE_CLASS } from "@/components/ui/card";
 import { FIELD_OPS_PAGE_CLASS } from "@/lib/field-ops-content-pane";
 import { changeOverRequest } from "@/lib/change-over-api";
-import { gateRecordFlags, gateDurationHHMM } from "@/lib/gate-record-flags";
+import { gateRecordFlags, gateRecordLocation, gateDurationHHMM } from "@/lib/gate-record-flags";
 import { isGateEntryCleared } from "@/lib/gate-entry-clearance";
 import { formatPlateForDisplay } from "@/lib/plate-display";
 import { visitsApi } from "@/lib/visits-api";
@@ -51,7 +51,7 @@ const TYPE_OPTIONS: Array<[GateReportRecordType, string]> = [
   ["vehicles_on_site", "Vehicles on site"], ["pending", "Pending admission"], ["needs_review", "Needs review"], ["flagged", "Flagged records"],
 ];
 
-export default function GateHistoryCard({ standalone = false, showActivity = false, embeddedSelection, onClose }: { standalone?: boolean; showActivity?: boolean; embeddedSelection?: { siteId: string; stationId: string }; onClose?: () => void }) {
+export default function GateHistoryCard({ standalone = false, showActivity = false, embeddedSelection, onClose, header, cardHeight }: { standalone?: boolean; showActivity?: boolean; embeddedSelection?: { siteId: string; stationId: string }; onClose?: () => void; header?: React.ReactNode; cardHeight?: number }) {
   const [expanded, setExpanded] = useState(false);
   const { t, i18n } = useTranslation();
   const c = (en: string, es: string) => i18n?.language?.startsWith("es") ? es : en;
@@ -85,7 +85,10 @@ export default function GateHistoryCard({ standalone = false, showActivity = fal
   const customWindow = range === "custom" && Boolean(customFrom && customTo);
   const [recordType, setRecordType] = useState<GateReportRecordType>((initial.get("recordType") as GateReportRecordType) || "all");
   const [search, setSearch] = useState(initial.get("search") ?? "");
-  const [trafficView, setTrafficView] = useState<"arrivals" | "on_site" | "departures" | "all">(() => ["on_site", "visitors_on_site", "employees_on_site", "vehicles_on_site"].includes(recordType) ? "on_site" : recordType === "check_outs" ? "departures" : recordType === "arrivals" ? "arrivals" : "all");
+  const [querySearch,setQuerySearch]=useState(search);
+  useEffect(()=>{const timer=setTimeout(()=>setQuerySearch(search),200);return()=>clearTimeout(timer);},[search]);
+  const searchPending=search!==querySearch;
+  const [trafficView, setTrafficView] = useState<"arrivals" | "on_site" | "departures" | "all">(() => ["on_site", "visitors_on_site", "employees_on_site", "vehicles_on_site"].includes(recordType) ? "on_site" : recordType === "check_outs" ? "departures" : "all");
   const [focusedRecordId, setFocusedRecordId] = useState<string | null>(initial.get("view") === "record" ? initial.get("recordId") : null);
   const [recordId, setRecordId] = useState<string | null>(initial.get("view") === "record" ? null : initial.get("recordId"));
   const [runId, setRunId] = useState<string | null>(null);
@@ -144,12 +147,12 @@ export default function GateHistoryCard({ standalone = false, showActivity = fal
   }, []);
   const discovery = useGateSelectorOptions();
   const sites = { ...discovery, data: discovery.data ? { sites: discovery.data.sites } : undefined };
-  const resolvedSiteId = siteId;
+  const resolvedSiteId = embeddedSelection?.siteId ?? siteId;
   const allSiteIds = sites.data?.sites.map(site => site.id) ?? [];
   const allGates = { ...discovery, data: discovery.data?.gates };
   const stations = { ...discovery, data: discovery.data ? { stations: discovery.data.gates.filter(gate => String(gate.siteId) === resolvedSiteId) } : undefined };
-  const resolvedStationId = stationId || (resolvedSiteId ? stations.data?.stations[0]?.id : "") || "";
-    useEffect(()=>{if(initialLinkPending.current&&sites.data&&stations.data&&stations.data.stations.some(g=>g.id===resolvedStationId)){initialLinkPending.current=false;saveGateSelection(user,Number(resolvedSiteId),resolvedStationId);}},[sites.data,stations.data,resolvedSiteId,resolvedStationId]);
+  const resolvedStationId = embeddedSelection ? embeddedSelection.stationId : stationId || (resolvedSiteId ? stations.data?.stations[0]?.id : "") || "";
+    useEffect(()=>{if(!embeddedSelection&&initialLinkPending.current&&sites.data&&stations.data&&stations.data.stations.some(g=>g.id===resolvedStationId)){initialLinkPending.current=false;saveGateSelection(user,Number(resolvedSiteId),resolvedStationId);}},[sites.data,stations.data,resolvedSiteId,resolvedStationId]);
   const activityGates = resolvedStationId ? [resolvedStationId] : [...new Map((allGates.data ?? []).map(gate => [gate.siteId, gate.id])).values()];
   const activity = useQuery({
     queryKey: ["gate-log-activity", user?.userId, user?.activeMembershipId, activityGates],
@@ -158,21 +161,25 @@ export default function GateHistoryCard({ standalone = false, showActivity = fal
   });
   const activitySnapshot = aggregateGateSnapshots(activity.data ?? []);
   const activityRange = activity.data?.some(state => state.shift) ? "current_shift" : "24h";
-  const filters = (resolvedSiteId || allSiteIds.length) ? {
+  const filters = (!embeddedSelection || Boolean(resolvedSiteId && resolvedStationId)) && (resolvedSiteId || allSiteIds.length) ? {
     siteId: Number(resolvedSiteId) || allSiteIds[0], ...(!resolvedSiteId ? { siteIds: allSiteIds } : {}),
     ...(resolvedStationId ? { stationId: resolvedStationId } : {}), range, recordType,
     ...(customWindow ? { from: customFrom, to: customTo } : {}),
-    ...(search.trim() ? { search: search.trim() } : {}),
+    ...(querySearch.trim() ? { search: querySearch.trim() } : {}),
   } : null;
   const listFilters = filters && focusedRecordId ? { ...filters, recordType: "all" as const, recordId: focusedRecordId } : filters && trafficView === "arrivals" ? { ...filters, recordType: "pending" as const } : filters;
-  const rows = useQuery({ queryKey: ["gate-history-report",user?.userId,user?.activeMembershipId, listFilters], queryFn: () => queryGateReportRows<GateHistoryRow>("history", listFilters!), enabled: Boolean(listFilters), retry: false });
+  const rows = useQuery({ queryKey: ["gate-history-report",user?.userId,user?.activeMembershipId, listFilters], queryFn: () => queryGateReportRows<GateHistoryRow>("history", listFilters!), enabled: Boolean(listFilters), staleTime:5000, refetchOnWindowFocus:false, retry: false });
   const linkedGates = useLinkedGates(Number(resolvedSiteId) || undefined);
-  const arrivals = useGateArrivals(!customWindow && !focusedRecordId && (trafficView === "arrivals" || trafficView === "all" && recordType === "all") ? Number(resolvedSiteId) || allSiteIds[0] : undefined, resolvedSiteId ? linkedGates.data?.siteIds : allSiteIds);
+  const arrivals = useGateArrivals((!embeddedSelection || Boolean(resolvedSiteId && resolvedStationId)) && !customWindow && !focusedRecordId && trafficView === "arrivals" ? Number(resolvedSiteId) || allSiteIds[0] : undefined, resolvedSiteId ? linkedGates.data?.siteIds : allSiteIds);
   const selectedRecord = useQuery({
     queryKey: ["gate-history-record", user?.userId, user?.activeMembershipId, resolvedSiteId, resolvedStationId, recordId],
     queryFn: () => queryGateReportRows<GateHistoryRow>("history", { ...filters!, recordType: "all", recordId: recordId! }),
-    enabled: Boolean(filters && recordId), retry: false,
+    enabled: Boolean(filters && recordId), retry: false, staleTime:30000, refetchOnWindowFocus:false,
+    initialData:()=>{const record=rows.data?.find(row=>row.id===recordId);return record?[record]:undefined;},
+    initialDataUpdatedAt:()=>rows.dataUpdatedAt,
   });
+  const listRecord=rows.data?.find(row=>row.id===recordId);
+  const detailRecord=rows.dataUpdatedAt>selectedRecord.dataUpdatedAt ? listRecord ?? selectedRecord.data?.[0] : selectedRecord.data?.[0] ?? listRecord;
   async function correctPresence(visit: GateHistoryRow) {
     if (checkoutLock.current || !canCorrectPresence || !/^visit:[1-9]\d*$/.test(visit.id)) return;
     checkoutLock.current = true; setCheckingOut(visit.id); setCheckoutError("");
@@ -202,8 +209,8 @@ export default function GateHistoryCard({ standalone = false, showActivity = fal
   }, [standalone, range, recordType, resolvedSiteId, resolvedStationId, search, recordId, focusedRecordId, customFrom, customTo, page]);
 
   const visibleRecords = [
-    ...[...new Map((rows.data ?? []).map(row => [row.id, row])).values()].filter(visit => focusedRecordId ? visit.id === focusedRecordId : trafficView === "arrivals" ? visit.admissionStatus === "pending" && !visit.checkOutTime && visit.reconciliationState !== "confirmed_off_site" : trafficView === "on_site" ? visit.admissionStatus !== "pending" && !visit.checkOutTime && visit.reconciliationState !== "confirmed_off_site" : true).map(visit => ({ type: "crossing" as const, visit, time: Date.parse(visit.checkOutTime || visit.checkInTime || "") || 0 })),
-    ...((!customWindow && !focusedRecordId && (trafficView === "arrivals" || trafficView === "all" && recordType === "all")) ? arrivals.data?.arrivals.filter(run => !search.trim() || [run.driverName, run.companyName, run.vehicleLabel, run.ticketNumber, run.title, run.destinationName].some(value => value?.toLowerCase().includes(search.trim().toLowerCase()))).map(run => ({ type: "arrival" as const, run, time: Date.parse(run.observedAt || "") || 0 })) ?? [] : []),
+    ...[...new Map((rows.data ?? []).map(row => [row.id, row])).values()].filter(visit => focusedRecordId ? visit.id === focusedRecordId : trafficView === "arrivals" ? visit.admissionStatus === "pending" && !visit.checkOutTime && visit.reconciliationState !== "confirmed_off_site" : trafficView === "on_site" ? visit.admissionStatus !== "pending" && !visit.checkOutTime && visit.reconciliationState !== "confirmed_off_site" : trafficView === "departures" ? Boolean(visit.checkOutTime) || visit.reconciliationState === "confirmed_off_site" : true).map(visit => ({ type: "crossing" as const, visit, time: Date.parse(visit.checkOutTime || visit.checkInTime || "") || 0 })),
+    ...((!customWindow && !focusedRecordId && trafficView === "arrivals") ? arrivals.data?.arrivals.filter(run => !search.trim() || [run.driverName, run.companyName, run.vehicleLabel, run.ticketNumber, run.title, run.destinationName].some(value => value?.toLowerCase().includes(search.trim().toLowerCase()))).map(run => ({ type: "arrival" as const, run, time: Date.parse(run.observedAt || "") || 0 })) ?? [] : []),
   ].sort((a, b) => b.time - a.time);
   useEffect(() => { const requested = pendingPage.current; pendingPage.current = null; setPage(requested ?? 0); }, [resolvedSiteId, resolvedStationId, range, recordType, trafficView, search, customFrom, customTo]);
   const pageSize = 25;
@@ -243,9 +250,9 @@ export default function GateHistoryCard({ standalone = false, showActivity = fal
   const exportControl = <div id={standalone ? "gate-log-export-native-slot" : undefined}
     data-filters={standalone ? JSON.stringify(listFilters) : undefined}
     data-disabled={standalone ? rows.isLoading ? "1" : "0" : undefined}
-    className={standalone ? "absolute right-5 top-3" : undefined}><GateReportToolbar showNotices={false} dropdown reportKind="history" filters={listFilters} disabled={rows.isLoading} /></div>;
+    className="gate-log-export-control"><GateReportToolbar showNotices={false} compact dropdown reportKind="history" filters={listFilters} disabled={rows.isLoading} /></div>;
   return (
-    <div className={expanded ? "fixed inset-0 z-50 overflow-auto bg-[#242426] p-4" : standalone ? FIELD_OPS_PAGE_CLASS : "min-w-0 space-y-6"} data-guidance-scope={logHelp.scopeId} data-testid={standalone ? "gate-history-page" : "gate-history-card"} data-site-id={resolvedSiteId} data-station-id={resolvedStationId} data-range={range} data-from={customFrom} data-to={customTo} data-page={currentPage + 1} data-record-count={visibleRecords.length} data-loading={rows.isPending || rows.isFetching} data-error={rows.isError}>
+    <div className={expanded ? "fixed inset-0 z-50 overflow-auto bg-[#242426] p-4" : standalone ? FIELD_OPS_PAGE_CLASS : "min-w-0 space-y-6"} style={embeddedSelection && cardHeight ? { height: cardHeight } : undefined} data-embedded-site-log={embeddedSelection ? "true" : undefined} data-guidance-scope={logHelp.scopeId} data-testid={standalone ? "gate-history-page" : "gate-history-card"} data-site-id={resolvedSiteId} data-station-id={resolvedStationId} data-range={range} data-from={customFrom} data-to={customTo} data-page={currentPage + 1} data-record-count={visibleRecords.length} data-loading={searchPending || rows.isPending || rows.isFetching} data-error={rows.isError}>
       {standalone && <div id="gate-log-header-native-slot" data-title={t("gatekeeper.historyTitle")} className="gate-page-heading flex items-center gap-3">
         <ContentPaneBackLink href={resolvedSiteId ? `/site-security?${new URLSearchParams({ siteId: resolvedSiteId, ...(resolvedStationId ? { stationId: resolvedStationId } : {}) })}` : "/site-security"} ariaLabel={t("gatekeeper.backToGate")} testId="button-back" className="self-center" vectorArrow />
         <History aria-hidden="true" data-testid="gate-history-header-icon" className="h-5 w-5 shrink-0 text-[var(--brand-primary)]" />
@@ -261,22 +268,21 @@ export default function GateHistoryCard({ standalone = false, showActivity = fal
           activityWindow={activityRange === "24h" ? "24h" : undefined}
           historyBaseHref={`/gate/history?${new URLSearchParams({ siteId: resolvedSiteId, stationId: resolvedStationId, range: activityRange })}`} />
       </div>}
-      {embeddedSelection && <div className="flex justify-end gap-2"><button type="button" className="vendor-mini-card-button" aria-label={expanded ? c("Close full site log", "Cerrar registro del sitio completo") : c("Full site log", "Registro del sitio completo")} onClick={() => setExpanded(value => !value)}>{expanded ? <Minimize2 size={20} /> : <Maximize2 size={20} />}</button>{onClose && <button type="button" className="vendor-mini-card-button" aria-label={c("Close site log", "Cerrar registro del sitio")} onClick={onClose}><X size={20} /></button>}</div>}
+      {embeddedSelection && !header && <div className="flex justify-end gap-2"><button type="button" className="vendor-mini-card-button" aria-label={expanded ? c("Close full site log", "Cerrar registro del sitio completo") : c("Full site log", "Registro del sitio completo")} onClick={() => setExpanded(value => !value)}>{expanded ? <Minimize2 size={20} /> : <Maximize2 size={20} />}</button>{onClose && <button type="button" className="vendor-mini-card-button" aria-label={c("Close site log", "Cerrar registro del sitio")} onClick={onClose}><X size={20} /></button>}</div>}
       <Card data-gate-log-card="" className={`min-h-[24rem] ${standalone ? "relative" : ""} ${CARD_SURFACE_CLASS}`}>
-        <div id={standalone ? "gate-log-card-heading-native-slot" : undefined} data-title={standalone ? c("Gate Log", "Registro de accesos") : undefined}>
+        {header ? header : <div id={standalone ? "gate-log-card-heading-native-slot" : undefined} data-title={standalone ? c("Gate Log", "Registro de accesos") : undefined}>
           {standalone ? <CardHeader><CardTitle role="heading" aria-level={2}>{c("Gate Log", "Registro de accesos")}</CardTitle></CardHeader> : <ContentCardHeader title={embeddedSelection ? "Site Log" : "Gate Log"} spanish={embeddedSelection ? "Registro del sitio" : "Registro de accesos"} />}
-        </div>
-        {standaloneSelectorCard && exportControl}
+        </div>}
         <CardContent className="gate-log-card-content space-y-4 p-5">
-          {!standaloneSelectorCard && <div className={standalone ? "gate-log-selector-row" : "flex flex-wrap items-end justify-between gap-3"}>
-            {selectorSlot}
-            {exportControl}
+          {embeddedSelection && !resolvedStationId && <p>Please select a gate above.</p>}
+          {!standaloneSelectorCard && !embeddedSelection && <div className={standalone ? "gate-log-selector-row" : "gate-site-log-selectors flex flex-wrap items-end justify-between gap-3"}>
+            {!embeddedSelection && selectorSlot}
           </div>}
           <div id={standalone ? "gate-log-filter-native-slot" : undefined} data-view={standalone ? trafficView : undefined} className="gate-history-filters" aria-label="Gate activity filters">
-            {([['arrivals','Arrivals'],['on_site','On Site'],['departures','Departures'],['all','All']] as const).map(([type,label]) =>
+            {([['on_site','Checked In'],['departures','Checked Out'],['all','All']] as const).map(([type,label]) =>
               <button type="button" key={type} className="gate-history-filter" aria-pressed={trafficView === type} onClick={() => {
                 setTrafficView(type); setRunId(null); setFocusedRecordId(null);
-                setRecordType(type === 'on_site' ? 'on_site' : type === 'departures' ? 'check_outs' : type === 'arrivals' ? 'arrivals' : 'all');
+                setRecordType(type === 'on_site' ? 'on_site' : type === 'departures' ? 'check_outs' : 'all');
               }}>{label}</button>)}
           </div>
           <div id={standalone ? "gate-log-query-native-slot" : undefined} data-search={standalone ? search : undefined} data-range={standalone ? range : undefined} data-record-type={standalone ? recordType : undefined} data-record-type-disabled={standalone ? trafficView === "arrivals" ? "1" : "0" : undefined} data-custom-window={standalone && customWindow ? `${new Date(customFrom).toLocaleString("en-US", { timeZone: "America/Chicago" })} – ${new Date(customTo).toLocaleString("en-US", { timeZone: "America/Chicago" })} CT` : undefined} className="gate-log-query grid gap-3 md:grid-cols-[minmax(16rem,1fr)_12rem_13rem]">
@@ -286,12 +292,13 @@ export default function GateHistoryCard({ standalone = false, showActivity = fal
               options={[...(customWindow ? [{ value: "custom", label: c("Requested time window", "Período solicitado") }] : []), ...RANGE_OPTIONS.map(([value, label]) => ({ value, label }))]} />
             {customWindow && <p aria-label="Requested time window" className="text-xs text-muted-foreground">{new Date(customFrom).toLocaleString("en-US", { timeZone: "America/Chicago" })} – {new Date(customTo).toLocaleString("en-US", { timeZone: "America/Chicago" })} CT</p>}
             <GateDropdown aria-label="Record type" value={recordType} disabled={trafficView === "arrivals"}
-              onValueChange={value => { setRecordType(value as GateReportRecordType); setFocusedRecordId(null); }}
-              options={[...TYPE_OPTIONS.map(([value, label]) => ({ value, label })), { value: "on_site", label: "On site" }, { value: "arrivals", label: "Incoming arrivals" }]} />
+              onValueChange={value => { setRecordType(value as GateReportRecordType); setTrafficView(["on_site","visitors_on_site","employees_on_site","vehicles_on_site"].includes(value) ? "on_site" : value === "check_outs" ? "departures" : "all"); setFocusedRecordId(null); }}
+              options={[...TYPE_OPTIONS.map(([value, label]) => ({ value, label })), { value: "on_site", label: "On site" }]} />
           </div>
           {<div className="space-y-3" aria-label="Gate traffic records">
             <div id={standalone ? "gate-log-status-native-slot" : undefined} data-loading={standalone ? rows.isLoading ? "1" : "0" : undefined} data-messages="[]">
             </div>
+            {filters && rows.isSuccess && !visibleRecords.length && !arrivals.isLoading && !arrivals.isError && <p>{c("No records match the selected range and filters.", "Ningún registro coincide con el período y los filtros seleccionados.")}</p>}
             <div className="gate-log-record-page" data-traffic-view={trafficView} ref={recordPageRef}>
             {pageRecords.map(item => {
               if (item.type === "arrival") {
@@ -314,6 +321,7 @@ export default function GateHistoryCard({ standalone = false, showActivity = fal
                 })}><GateArrivalCard run={run} query={arrivals} onOpen={setRunId} /></div>;
               }
               const visit = item.visit;
+              const location=gateRecordLocation(visit,i18n.language?.startsWith("es"));
               const departed = Boolean(visit.checkOutTime) || visit.reconciliationState === "confirmed_off_site";
               const pending = visit.admissionStatus === "pending" && !departed;
               const cleared = pending && isGateEntryCleared(visit);
@@ -322,42 +330,43 @@ export default function GateHistoryCard({ standalone = false, showActivity = fal
               return <div key={visit.id} data-testid="gate-history-row" data-gate-log-native-record data-record-id={visit.id} data-native-record={JSON.stringify({
                 id: visit.id,
                 name: visit.name || c("Gate record", "Registro de acceso"),
+                company: visit.company, plate: displayPlate(visit.plateState, visit.vehiclePlate), location:location?.text,
                 description: [visit.company, displayPlate(visit.plateState, visit.vehiclePlate)].filter(Boolean).join(" · "),
-                status: departed ? c("Departures", "Salidas") : cleared ? c("Admitted", "Autorizado") : pending ? t("gatekeeper.pendingAdmit") : t("gatekeeper.onSiteTab"),
+                status: departed ? c("Checked Out", "Salida registrada") : cleared ? c("Admitted", "Autorizado") : pending ? t("gatekeeper.pendingAdmit") : t("gatekeeper.onSiteTab"),
                 overdue: !departed && !pending && dwell.overdue,
                 flags: gateRecordFlags(visit, i18n?.language?.startsWith("es")),
                 footer: visit.reconciliationState === "confirmed_off_site" ? c("Checked out · departure time unknown", "Salida registrada · hora de salida desconocida") : cleared ? c("Cleared to enter · awaiting arrival", "Puede entrar · esperando llegada") : pending ? t("gatekeeper.pendingAdmit") : null,
                 actionLabel: canCorrectPresence && /^visit:[1-9]\d*$/.test(visit.id) && !departed && !pending ? checkingOut === visit.id ? c("Saving…", "Guardando…") : t("gatekeeper.checkOut") : c("View", "Ver"),
                 actionDisabled: canCorrectPresence && /^visit:[1-9]\d*$/.test(visit.id) && !departed && !pending && checkingOut !== null,
-                checkedIn: visit.checkInTime ? `${t("gatekeeper.historyCheckedIn")} · ${new Date(visit.checkInTime).toLocaleString()}` : null,
-                checkedOut: visit.checkOutTime ? `${t("gatekeeper.historyCheckedOut")} · ${new Date(visit.checkOutTime).toLocaleString()}` : null,
-                duration: departed && elapsed != null ? `${c("Time On Site", "Tiempo en el sitio")}: ${gateDurationHHMM(elapsed * 60000)}` : null,
+                checkedIn: visit.checkInTime ? `${t("gatekeeper.historyCheckedIn")} · ${new Date(visit.checkInTime).toLocaleString(undefined,{month:"numeric",day:"numeric",year:"2-digit",hour:"numeric",minute:"2-digit"})}` : null,
+                checkedOut: visit.checkOutTime ? `${t("gatekeeper.historyCheckedOut")} · ${new Date(visit.checkOutTime).toLocaleString(undefined,{month:"numeric",day:"numeric",year:"2-digit",hour:"numeric",minute:"2-digit"})}` : null,
+                duration: visit.checkInTime ? `${c("Time On Site", "Tiempo en el sitio")}: ${gateDurationHHMM(elapsed != null ? elapsed * 60000 : Date.now() - Date.parse(visit.checkInTime!))}` : null,
               })} data-person={visit.name} data-entry={visit.checkInTime} data-exit={visit.checkOutTime}><GateTrafficRecord
+                compact company={visit.company ?? undefined} plate={displayPlate(visit.plateState, visit.vehiclePlate) ?? undefined}
                 name={visit.name || c("Gate record", "Registro de acceso")} description={[visit.company, displayPlate(visit.plateState, visit.vehiclePlate)].filter(Boolean).join(" · ")}
                 onOpen={() => setRecordId(visit.id)} overdue={!departed && !pending && dwell.overdue}
                 flags={gateRecordFlags(visit, i18n?.language?.startsWith("es"))}
                 status={departed ? c("Departures", "Salidas") : cleared ? c("Admitted", "Autorizado") : pending ? t("gatekeeper.pendingAdmit") : t("gatekeeper.onSiteTab")}
                 className={cleared ? "gate-traffic-approved" : pending ? "gate-traffic-pending" : ""}
                 footer={visit.reconciliationState === "confirmed_off_site" ? c("Checked out · departure time unknown", "Salida registrada · hora de salida desconocida") : cleared ? c("Cleared to enter · awaiting arrival", "Puede entrar · esperando llegada") : pending ? t("gatekeeper.pendingAdmit") : null}
-                action={canCorrectPresence && /^visit:[1-9]\d*$/.test(visit.id) && !departed && !pending
-                  ? <button type="button" className="gate-history-filter" disabled={checkingOut !== null} onClick={() => void correctPresence(visit)} aria-label={`${c("Check out", "Registrar salida")}: ${visit.name || visit.vehiclePlate || visit.id}`} title={c("Correct a missed checkout; the actual departure time remains unknown.", "Corregir una salida omitida; la hora real de salida sigue siendo desconocida.")}>{checkingOut === visit.id ? c("Saving…", "Guardando…") : t("gatekeeper.checkOut")}</button>
-                  : <button type="button" className="gate-history-filter" aria-label={`${c("View", "Ver")}: ${visit.name || visit.id}`} onClick={() => setRecordId(visit.id)}>{c("View", "Ver")}</button>}>
-                {visit.checkInTime && <span className="text-xs text-muted-foreground">{t("gatekeeper.historyCheckedIn")} · {new Date(visit.checkInTime).toLocaleString()}</span>}
-                {visit.checkOutTime && <span className="text-xs text-muted-foreground">{t("gatekeeper.historyCheckedOut")} · {new Date(visit.checkOutTime).toLocaleString()}</span>}
-                {departed && elapsed != null && <span className="text-xs text-muted-foreground">{c("Time On Site", "Tiempo en el sitio")}: {gateDurationHHMM(elapsed * 60000)}</span>}
+>
+                {visit.checkInTime && <span className="gate-compact-time text-xs text-muted-foreground">{c("In", "Entrada")} · {new Date(visit.checkInTime).toLocaleString(undefined,{month:"numeric",day:"numeric",year:"2-digit",hour:"numeric",minute:"2-digit"})}</span>}
+                {visit.checkOutTime && <span className="gate-compact-time text-xs text-muted-foreground">{c("Out", "Salida")} · {new Date(visit.checkOutTime).toLocaleString(undefined,{month:"numeric",day:"numeric",year:"2-digit",hour:"numeric",minute:"2-digit"})}</span>}
+                {visit.checkInTime && <span className="gate-compact-duration text-xs text-muted-foreground">{c("Time On Site", "Tiempo en el sitio")}: {gateDurationHHMM(elapsed != null ? elapsed * 60000 : Date.now() - Date.parse(visit.checkInTime!))}</span>}
+                {location && <span className="gate-compact-location" title={location.title}>{location.text}</span>}
               </GateTrafficRecord></div>;
             })}
             </div>
           </div>}
-          <nav id={standalone ? "gate-log-pages-native-slot" : undefined} data-start={standalone ? visibleRecords.length ? pageStart + 1 : 0 : undefined} data-end={standalone ? Math.min(pageStart + pageSize, visibleRecords.length) : undefined} data-total={standalone ? visibleRecords.length : undefined} data-page={standalone ? currentPage : undefined} data-last-page={standalone ? lastPage : undefined} aria-label={c("Gate Log pages", "Páginas del registro de acceso")} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-t border-white/10 pt-3">
+          <nav id={standalone ? "gate-log-pages-native-slot" : undefined} data-start={standalone ? visibleRecords.length ? pageStart + 1 : 0 : undefined} data-end={standalone ? Math.min(pageStart + pageSize, visibleRecords.length) : undefined} data-total={standalone ? visibleRecords.length : undefined} data-page={standalone ? currentPage : undefined} data-last-page={standalone ? lastPage : undefined} aria-label={c("Gate Log pages", "Páginas del registro de acceso")} className="gate-log-pages grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-t border-white/10 pt-3">
             <button type="button" className="group inline-flex disabled:cursor-default disabled:opacity-35" aria-label={c("Previous records", "Registros anteriores")} disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}><SphereBackButton direction="left" size={32} /></button>
-            <span role="status" className="text-center text-sm text-muted-foreground">{visibleRecords.length ? pageStart + 1 : 0}–{Math.min(pageStart + pageSize, visibleRecords.length)} {c("of", "de")} {visibleRecords.length} {c("Records", "registros")}</span>
-            <button type="button" className="group inline-flex disabled:cursor-default disabled:opacity-35" aria-label={c("Next records", "Registros siguientes")} disabled={currentPage === lastPage} onClick={() => setPage(currentPage + 1)}><SphereBackButton direction="right" size={32} /></button>
+            <span role="status" className="gate-log-count text-center text-sm text-muted-foreground">{visibleRecords.length ? pageStart + 1 : 0}–{Math.min(pageStart + pageSize, visibleRecords.length)} {c("of", "de")} {visibleRecords.length} <span className="gate-log-count-word">{c("Records", "registros")}</span></span>
+            <div className="gate-log-page-right">{exportControl}<button type="button" className="group inline-flex disabled:cursor-default disabled:opacity-35" aria-label={c("Next records", "Registros siguientes")} disabled={currentPage === lastPage} onClick={() => setPage(currentPage + 1)}><SphereBackButton direction="right" size={32} /></button></div>
           </nav>
           <GateArrivalDetails showNotices={false} siteId={arrivals.data?.arrivals.find(row => row.runId === runId)?.siteLocationId ?? Number(resolvedSiteId)} runId={runId} onClose={() => setRunId(null)} />
         </CardContent>
       </Card>
-      <GateHistoryRecordDetails showNotices={false} open={recordId !== null} record={selectedRecord.data?.[0]} loading={selectedRecord.isLoading} failed={selectedRecord.isError} onClose={() => setRecordId(null)} />
+      <GateHistoryRecordDetails exportFilters={listFilters} showNotices={false} open={recordId !== null} correctionScope={canCorrectPresence && resolvedSiteId && resolvedStationId ? {siteId: Number(resolvedSiteId), gateId: resolvedStationId} : undefined} record={detailRecord} loading={selectedRecord.isLoading} failed={selectedRecord.isError} onClose={() => setRecordId(null)} />
     </div>
   );
 }
