@@ -307,8 +307,11 @@ export default function GateDashboardWatchCard({
       user?.partnerId,
       stationId,
     ],
-    queryFn: () =>
-      changeOverRequest<{notes:GateWatchNote[]}>(`/${stationId}/notes/recent`),
+    queryFn: async () => {
+      const result = await changeOverRequest<{notes:GateWatchNote[]}>(`/${stationId}/notes/recent`);
+      if (!result || !Array.isArray(result.notes)) throw new Error("Shift notes could not be loaded.");
+      return result;
+    },
     enabled: Boolean(stationId && user?.id && open.notes),
     retry: false,
     staleTime: 0,

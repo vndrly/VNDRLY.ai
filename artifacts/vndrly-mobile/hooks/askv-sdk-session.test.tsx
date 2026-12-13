@@ -1219,7 +1219,8 @@ describe("SDK-backed AskV", () => {
     expect(metrics()).toContainEqual(expect.objectContaining({ event: "session_end", reason: "error" }));
   });
   it("connects again when the microphone stops sending audio", async () => {
-    fake.micProgress = vi.fn(async () => ({ packetsSent: 100, energy: 1 }));
+    let energy = 0;
+    fake.micProgress = vi.fn(async () => ({ packetsSent: 100, energy: ++energy }));
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
     try {
       const { result } = renderHook(useAskVVoiceSession, { wrapper });

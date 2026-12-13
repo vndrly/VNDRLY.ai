@@ -1,9 +1,25 @@
 import {
   emptyTicketRouting,
+  TICKET_ROUTING_FIELDS,
+  TICKET_ROUTING_STAGES,
   ticketRoutingProblems,
   type TicketRoutingDocument,
   type TicketRoutingStage,
 } from "./ticket-routing";
+function routingDocument(value: unknown): value is TicketRoutingDocument {
+  if (!value || typeof value !== "object") return false;
+  const d = value as TicketRoutingDocument;
+  return Number.isInteger(d.version) && TICKET_ROUTING_STAGES.includes(d.stage)
+    && !!d.fields && TICKET_ROUTING_FIELDS.every(field => typeof d.fields[field.key] === "string")
+    && !!d.profile && Number.isInteger(d.profile.version) && Array.isArray(d.profile.requiredFields)
+    && Array.isArray(d.allocations) && Array.isArray(d.events);
+}
+function routingView(value: unknown): value is TicketRoutingView {
+  if (!value || typeof value !== "object") return false;
+  const v = value as TicketRoutingView;
+  return routingDocument(v.document) && Array.isArray(v.catalog) && Array.isArray(v.lineItems)
+    && Array.isArray(v.invoices) && Array.isArray(v.problems) && Number.isFinite(v.totalCents);
+}
 export type TicketRoutingCatalogItem = NonNullable<
   TicketRoutingDocument["serviceBinding"]
 > & { name: string; description: string | null };
@@ -73,7 +89,8 @@ export function createTicketRoutingController(
         method: command.method,
         body: JSON.stringify(command.body),
       });
-      const document = "document" in result ? result.document : result;
+      const document = result && typeof result === "object" && "document" in result ? result.document : result;
+      if (!routingDocument(document)) throw new Error("The saved routing result could not be confirmed. Retry the existing request.");
       if (disposed || generation !== sequence) return;
       const view = state.view
         ? {
@@ -140,6 +157,7 @@ export function createTicketRoutingController(
         const view = await request<TicketRoutingView>(
           `/api/tickets/${ticketId}/routing`,
         );
+        if (!routingView(view)) throw new Error("Ticket routing is unavailable. Please reload to try again.");
         if (generation === sequence) emit({ view, draft: view.document });
       } catch (cause) {
         if (generation === sequence)

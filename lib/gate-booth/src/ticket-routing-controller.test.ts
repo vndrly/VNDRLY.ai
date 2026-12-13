@@ -3,6 +3,20 @@ import { createTicketRoutingController, type TicketRoutingView } from "./ticket-
 import { emptyTicketRouting } from "./ticket-routing";
 const view = (): TicketRoutingView => ({ ticketId: 1, partnerId: 2, partnerName: "Partner", siteName: "Site", taxJurisdiction: null, document: emptyTicketRouting(), catalog: [], lineItems: [], totalCents: 0, invoiceTotalCents: null, invoices: [], problems: [] });
 describe("ticket routing command receipts", () => {
+  it("keeps the card renderable after an incomplete read and preserves an uncertain malformed save", async () => {
+    const request = vi.fn().mockResolvedValueOnce({}).mockResolvedValueOnce(view()).mockResolvedValueOnce({});
+    const c = createTicketRoutingController(1, request, () => "same-operation");
+    await c.load();
+    expect(c.getSnapshot().draft.stage).toBe("preparation");
+    expect(c.getSnapshot().view).toBeNull();
+    expect(c.getSnapshot().error).toContain("unavailable");
+    await c.load();
+    c.change(d => ({...d, fields:{...d.fields,partnerTrackingNumber:"0001"}}));
+    await c.save();
+    expect(c.getSnapshot().draft.fields.partnerTrackingNumber).toBe("0001");
+    expect(c.getSnapshot().pending?.body.operationId).toBe("same-operation");
+    expect(c.getSnapshot().error).toContain("could not be confirmed");
+  });
   it("retries the exact operation after a lost response rather than creating another mutation", async () => {
     const initial = view();
     const request = vi.fn().mockResolvedValueOnce(initial).mockRejectedValueOnce(new Error("Connection lost")).mockResolvedValueOnce({ ...initial.document, version: 2 });

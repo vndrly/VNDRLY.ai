@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { router } from "expo-router";
 import GateAskVStatus from "./GateAskVStatus";
+import {openAskVWindow} from "./askv-window";
 import { registerGateVoiceForm } from "@workspace/gate-booth";
 vi.mock("expo-router", () => ({ router: {push: vi.fn()} }));
 vi.mock("@/lib/api", () => ({getApiBase:()=>"https://example.test"}));
@@ -54,7 +55,7 @@ it("shows checkout details in the pane and routes confirmation to checkout", () 
   expect(voice.confirmCheckIn).not.toHaveBeenCalled();
  }finally{cleanup();unregister();}
 });
-beforeEach(() => { vi.clearAllMocks(); voice.checkInReview = null; voice.shiftNoteDraft = null; voice.muted = false; voice.paused = false; voice.asleep = false; voice.error = null; voice.checkInSaving = false; voice.checkInError = null; voice.state = "listening"; voice.recording = false; voice.assistant.streaming = false; voice.assistant.messages = [{ role: "assistant", content: "Review this crossing", pending: false, confirmationReference: "server-confirmation" }]; });
+beforeEach(() => { openAskVWindow(); vi.clearAllMocks(); voice.checkInReview = null; voice.shiftNoteDraft = null; voice.muted = false; voice.paused = false; voice.asleep = false; voice.error = null; voice.checkInSaving = false; voice.checkInError = null; voice.state = "listening"; voice.recording = false; voice.assistant.streaming = false; voice.assistant.messages = [{ role: "assistant", content: "Review this crossing", pending: false, confirmationReference: "server-confirmation" }]; });
 it("renders tables and tool-backed comparisons inside the top pane", () => {
  voice.assistant.messages = [{role:"assistant",content:"| Site | Visits |\n| --- | --- |\n| North | 12 |",pending:false,toolCalls:["last_year","ytd"].map((preset,index)=>({name:"query_revenue_summary",input:{preset,breakdown:"site"},output:JSON.stringify({role:"vendor",preset,breakdown:"site",periodLabel:index?"2026 YTD":"2025",rows:[{siteName:"North",amount:index?"20":"10"}]})}))}] as any;
  const view=render(<GateAskVStatus gatePage={false}/>);
@@ -194,6 +195,7 @@ it("shows the entry as soon as check in was said, and nothing for an untouched G
   voice.checkInReview = blank;
   expect(render(<GateAskVStatus />).queryByTestId("gate-askv-check-in")).toBeNull();
   cleanup();
+  openAskVWindow();
   const unregister = registerGateVoiceForm({ read: () => ({ silentCheckIn: true }), saved: () => {} });
   try {
     expect(render(<GateAskVStatus />).getByTestId("gate-askv-check-in-status").textContent).toBe("Missing: first name, last name, company, tag, state.");
