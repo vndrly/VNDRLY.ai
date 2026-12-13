@@ -1,3 +1,4 @@
+vi.mock("@/components/gate/GatePageNextSteps",()=>({default:()=>null}));
 import { getCachedToken } from "@/lib/auth";
 vi.mock("expo-image",()=>({Image:({source,...props}:any)=><img {...props} />}));
 import { openAskVWindow } from "@/components/gate/askv-window";
@@ -441,6 +442,8 @@ const SITE_CTX: SiteContext = {
   vendors: [{ id: 11, name: "Bolt Vendor" }],
 };
 
+import { GateHeaderActionsProvider } from "@/components/gate/GateHeaderActions";
+
 function renderScreen() {
   const qc = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
@@ -474,6 +477,21 @@ function isDisabled(el: HTMLElement): boolean {
 }
 
 describe("GatekeeperScreen", () => {
+  it("keeps the check-in mounted behind the fullscreen map", async()=>{
+    fetchSiteContextMock.mockResolvedValue(SITE_CTX);
+    const qc=new QueryClient({defaultOptions:{queries:{retry:false,gcTime:0}}});
+    const tree=(full:boolean)=><QueryClientProvider client={qc}><GateHeaderActionsProvider mapFullscreen={full}><GatekeeperScreen /></GateHeaderActionsProvider></QueryClientProvider>;
+    const view=render(tree(false));
+    const field=await screen.findByTestId("gate-first-name");
+    fireEvent.change(field,{target:{value:"Retained draft"}});
+    view.rerender(tree(true));
+    expect(getComputedStyle(screen.getByTestId("sitecom-background-cards")).display).toBe("none");
+    expect(screen.getByTestId("gate-first-name")).toBe(field);
+    view.rerender(tree(false));
+    expect(getComputedStyle(screen.getByTestId("sitecom-background-cards")).display).not.toBe("none");
+    expect((field as HTMLInputElement).value).toBe("Retained draft");
+  });
+
   it("submits at the selected site when device GPS is denied", async () => {
     fetchSiteContextMock.mockResolvedValue(SITE_CTX);
     submitGatekeeperVisitMock.mockResolvedValue({ ok: true, visitId: 88 });

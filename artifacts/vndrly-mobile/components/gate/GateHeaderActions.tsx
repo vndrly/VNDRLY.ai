@@ -16,10 +16,11 @@ const Context = createContext<{
   toggle: () => void;
   showAskV: () => void;
   sharedCompanion: boolean;
+  mapFullscreen: boolean;
 } | null>(null);
 export const useGateHeaderActions = () => useContext(Context);
 
-export function GateHeaderActionsProvider({ children, onMapFullscreenChange = () => {} }: { children: React.ReactNode; onMapFullscreenChange?: (expanded: boolean, bare?: boolean) => void }) {
+export function GateHeaderActionsProvider({ children, onMapFullscreenChange = () => {}, mapFullscreen = false }: { children: React.ReactNode; mapFullscreen?: boolean; onMapFullscreenChange?: (expanded: boolean, bare?: boolean) => void }) {
   const [state, update] = useState(empty);
   const action = useRef<((mode?: "askv") => void) | null>(null);
   const [sharedCompanion, setSharedCompanion] = useState(false);
@@ -30,7 +31,7 @@ export function GateHeaderActionsProvider({ children, onMapFullscreenChange = ()
   }, []);
   const toggle = useCallback(() => action.current?.(), []);
   const showAskV = useCallback(() => action.current?.("askv"), []);
-  const value = useMemo(() => ({ state, update, register, toggle, showAskV, sharedCompanion, setMapFullscreen: onMapFullscreenChange }), [state, register, toggle, showAskV, sharedCompanion, onMapFullscreenChange]);
+  const value = useMemo(() => ({ state, update, register, toggle, showAskV, sharedCompanion, mapFullscreen, setMapFullscreen: onMapFullscreenChange }), [state, register, toggle, showAskV, sharedCompanion, mapFullscreen, onMapFullscreenChange]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 
