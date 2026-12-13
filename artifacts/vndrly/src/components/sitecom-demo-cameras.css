@@ -1,0 +1,20 @@
+.sitecom-demo-cameras { flex: none; min-width: 0; padding: 12px; border: 2px solid var(--brand-primary); border-radius: 14px; background: #242426; color: #ececec; font-family: Inter, sans-serif; }
+.sitecom-demo-cameras-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.sitecom-demo-cameras-heading > svg { width: 20px; height: 20px; color: var(--brand-primary); }
+.sitecom-demo-cameras-heading h2 { margin: 0; font: 700 17px/22px Inter, sans-serif; }
+.sitecom-demo-cameras-heading > span { margin-left: auto; font-size: 12px; color: #b3b3b3; }
+.sitecom-demo-camera-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.sitecom-demo-camera { min-width: 0; }
+.sitecom-demo-camera-toolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.sitecom-demo-camera-toolbar label { flex: 1; min-width: 0; }
+.sitecom-demo-camera-toolbar select { width: 100%; height: 32px; padding: 0 8px; border: 1px solid var(--brand-primary); border-radius: 16px; background: #303034; color: #ececec; font: 400 12px Inter,sans-serif; }
+.sitecom-demo-camera-toolbar .vendor-mini-card-button { height: 32px; min-height: 32px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0 8px; font: 400 12px Inter,sans-serif; }
+.sitecom-demo-camera-toolbar button svg { width: 16px; height: 16px; }
+.sitecom-demo-camera-toolbar button[data-audio-active=true] { background: var(--brand-primary) !important; color: #fff !important; }
+.sitecom-demo-camera-picture { position: relative; aspect-ratio: 16/9; min-height: 200px; background: #111; overflow: hidden; border-radius: 8px; }
+.sitecom-youtube-player, .sitecom-youtube-player iframe { display: block; width: 100%; height: 100%; min-height: 200px; border: 0; }
+.sitecom-demo-camera-state { display: block; margin-top: 4px; font-size: 11px; color: #b3b3b3; }
+.sitecom-demo-camera-credit { display: block; margin-top: 4px; font-size: 11px; color: #b3b3b3; text-decoration: underline; }
+[data-testid=gatekeeper-page][data-gate-panel-fullscreen=true] .gate-entry-content:has(> .sitecom-demo-cameras) { flex-direction: column; }
+@media(min-width:1700px) { .sitecom-demo-camera-grid { grid-template-columns: repeat(4,minmax(0,1fr)); } }
+@media(max-width:520px) { .sitecom-demo-camera-grid { grid-template-columns: minmax(0,1fr); } }

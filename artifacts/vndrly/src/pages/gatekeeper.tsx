@@ -1,5 +1,7 @@
 import { siteComWorkflows } from "@workspace/gate-booth";
 import GateConnectionIndicator from "@/components/gate-connection-indicator";
+import SiteComDemoCameras from "@/components/sitecom-demo-cameras";
+import { siteComDemoCameras } from "@/lib/sitecom-demo-camera-sources";
 import { useGateCachedRead } from "@/hooks/use-gate-cached-read";
 import { checkInNotes } from "@workspace/gate-booth";
 import {cloneElement} from "react";
@@ -1821,6 +1823,7 @@ function GatekeeperWorkspace() {
       {user && <GateOfflineSaved user={user} entries={offlineEntries} disabled={busy || !canRecord} storageWarning={offlineStorageWarning} onCheckOut={entry => void checkOutSavedEntry(entry)} />}
 
       <div className="gate-entry-content grid items-start gap-6" style={siteLogOpen || handoffOpen || shiftHistoryOpen ? { display: "none" } : undefined}>
+        {panelFullscreen && !handoffOpen && !siteLogOpen && !shiftHistoryOpen && !iosGate && !("ReactNativeWebView" in window) && !document.documentElement.hasAttribute("data-vwin-embedded") && !document.documentElement.hasAttribute("data-vwin-admin") && <SiteComDemoCameras cameras={siteComDemoCameras} />}
         <div id="gate-entry-panel" hidden={handoffOpen || siteLogOpen || shiftHistoryOpen || iosGate && visibleCard !== "entry"} inert={handoffOpen || siteLogOpen || shiftHistoryOpen || !iosGate && visibleCard !== "entry"} aria-hidden={handoffOpen || siteLogOpen || shiftHistoryOpen || !iosGate && visibleCard !== "entry" ? true : undefined} data-native-plate-state={plateState ?? ""} data-native-preferred-states={JSON.stringify(orderedStatePreferences)} data-native-memory-suggestions={JSON.stringify(displayMemorySuggestions.map(item => ({ id: item.id, label: item.label, detail: item.detail ?? "" })))} data-native-memory-field={activeMemoryField ?? ""}>
         <Card
           ref={entryCardRef}

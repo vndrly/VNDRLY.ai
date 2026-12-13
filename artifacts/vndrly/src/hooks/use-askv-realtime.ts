@@ -1,4 +1,6 @@
 import { isSiteComWorkflowCommand } from "@workspace/gate-booth";
+import { isSiteComCameraCommand } from "@/lib/sitecom-camera-command";
+import { readAskVSurfaceControls } from "@/lib/askv-surface-controls";
 import {createConfirmationCapture,CONFIRMATION_TURN_DETECTION} from "@workspace/gate-booth";
 import { gateVoiceNavigation, checkoutSpeech, waitForGateCapture, confirmGateCheckIn, isGateVoiceConfirm, decideGateVoiceReply, checkInPrompt, checkInReceipt, CHECK_OUT_PROMPT, GATE_VOICE_DECLINED, plainGateError, plainGateFailure, askVWake, checkInProgress, isAskVPause, gateChoiceQuestion, matchGateChoice, chooseGateVoiceGate } from "@workspace/gate-booth";
 import { speakAskV, stopAskVSpeech } from "@/lib/askv-speech";
@@ -358,7 +360,7 @@ export function useAskVRealtime(options?: Options) {
   };
   /** True when the turn was a Gate crossing; "watch" while the operator's watch is still being read for it. */
   const collectCheckIn = (live: Live, text: string, interrupted = false, watchRead = false, voiceItem?: string): boolean | "watch" => {
-    if (isSiteComWorkflowCommand(text)) { live.checkIn.suspend(); live.prompts.hush(); live.confirmation?.stop(); live.promptedKey = undefined; return false; }
+    if (isSiteComWorkflowCommand(text) || isSiteComCameraCommand(text) && readAskVSurfaceControls().some(control => control.id === "demo-camera-audio")) { live.checkIn.suspend(); live.prompts.hush(); live.confirmation?.stop(); live.promptedKey = undefined; return false; }
     const answering = live.assistantTurn;
     const taken = collectTurn(live, text, interrupted, watchRead, voiceItem);
     // The form took this turn: the assistant goes quiet again.
