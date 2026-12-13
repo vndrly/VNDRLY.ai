@@ -3581,8 +3581,7 @@
     "gateWarning": "Offline Gate records are observations only. Entry authorization is NOT verified. Synchronization requires current site access and reconciliation.",
     "recordEntry": "Record observed entry for later synchronization",
     "recordExit": "Record observed exit for {{plate}}",
-    "gatePending": "Gate observation saved locally with its original time. Authorization is not verified; supervisor reconciliation follows synchronization.",
-    "offlineCapture": "Offline Gate capture"
+    "gatePending": "Gate observation saved locally with its original time. Authorization is not verified; supervisor reconciliation follows synchronization."
   },
   "nativePhotoTransfer": {
     "title": "Requested photo · ticket {{id}}",

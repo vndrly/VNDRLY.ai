@@ -57,7 +57,19 @@ vi.mock("@workspace/askv-realtime-sdk", () => ({
     handlers = new Map<string, (...args: any[]) => void>();
     close = vi.fn(); interrupt = vi.fn(); updateAgent = vi.fn(async () => {}); connect = vi.fn(async () => {});
     on = (name: string, callback: (...args: any[]) => void) => this.handlers.set(name, callback);
-    emit = (name: string, ...args: any[]) => this.handlers.get(name)?.(...args);
+    completedReadbacks = new WeakSet<Function>();
+    startedItems = new Set<string>();
+    emit = (name: string, ...args: any[]) => {
+      const event=args[0];
+      if(name==="transport_event"&&event?.type==="input_audio_buffer.speech_started"&&event.item_id)this.startedItems.add(event.item_id);
+      if(name==="transport_event"&&event?.type==="conversation.item.input_audio_transcription.completed"){
+        const call=voice.speak.mock.calls.at(-1),done=call?.[3];
+        if(typeof done==="function"&&/say yes|confirm\?/i.test(String(call?.[0]))&&!this.completedReadbacks.has(done)){this.completedReadbacks.add(done);done();}
+        if(typeof done==="function"&&/say yes|confirm\?/i.test(String(call?.[0]))&&!this.startedItems.has(event.item_id))this.handlers.get(name)?.({type:"input_audio_buffer.speech_started",item_id:event.item_id});
+        this.startedItems.delete(event.item_id);
+      }
+      return this.handlers.get(name)?.(...args);
+    };
     constructor(public agent: any, public options: any) { voice.sessions.push(this); }
   },
 }));

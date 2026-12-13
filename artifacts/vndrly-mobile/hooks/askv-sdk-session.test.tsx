@@ -60,7 +60,19 @@ vi.mock("@workspace/askv-realtime-sdk", () => ({
     close = vi.fn(); interrupt = vi.fn(); sendMessage = vi.fn(); updateAgent = vi.fn(async () => {});
     connect = vi.fn(async () => {});
     on = (name: string, callback: (...args: any[]) => void) => this.handlers.set(name, callback);
-    emit = (name: string, ...args: any[]) => this.handlers.get(name)?.(...args);
+    completedReadbacks = new WeakSet<Function>();
+    startedItems = new Set<string>();
+    emit = (name: string, ...args: any[]) => {
+      const event=args[0];
+      if(name==="transport_event"&&event?.type==="input_audio_buffer.speech_started"&&event.item_id)this.startedItems.add(event.item_id);
+      if(name==="transport_event"&&event?.type==="conversation.item.input_audio_transcription.completed"){
+        const call=fake.speak.mock.calls.at(-1),done=call?.[3];
+        if(typeof done==="function"&&/say yes|confirm\?/i.test(String(call?.[0]))&&!this.completedReadbacks.has(done)){this.completedReadbacks.add(done);done();}
+        if(typeof done==="function"&&/say yes|confirm\?/i.test(String(call?.[0]))&&!this.startedItems.has(event.item_id))this.handlers.get(name)?.({type:"input_audio_buffer.speech_started",item_id:event.item_id});
+        this.startedItems.delete(event.item_id);
+      }
+      return this.handlers.get(name)?.(...args);
+    };
     transport = { on: vi.fn(), sendEvent: vi.fn(), updateSessionConfig: vi.fn() };
     constructor(public agent: any, public options: any) { fake.sessions.push(this); }
   },
@@ -359,7 +371,7 @@ describe("SDK-backed AskV", () => {
       expect(session.options.transport.mute).toHaveBeenLastCalledWith(true);
     } finally {vi.useRealTimers();}
   });
-  it("closes an expired manual commit so a late Confirm cannot save", async () => {
+  it("expires confirmation capture so a late Confirm cannot save", async () => {
     vi.useFakeTimers(CLOCK);fake.path="/gate";
     let draft:Record<string,unknown>={voiceMode:"check-in",silentCheckIn:true,siteLocationId:9,gateStationId:"gate",entryRevision:0};
     const confirm=vi.fn(async()=>{});
@@ -373,7 +385,7 @@ describe("SDK-backed AskV", () => {
       fireEvent.click(view.getByTestId("gate-header-askv"));
       act(()=>session.emit("transport_event",{type:"input_audio_buffer.committed",item_id:"late-approval"}));
       await later(60_000);
-      expect(session.close).toHaveBeenCalledOnce();
+      expect(session.options.transport.mute).toHaveBeenLastCalledWith(true);
       act(()=>session.emit("transport_event",{type:"conversation.item.input_audio_transcription.completed",item_id:"late-approval",transcript:"Confirm."}));
       await flush();
       expect(confirm).not.toHaveBeenCalled();
@@ -592,7 +604,7 @@ describe("SDK-backed AskV", () => {
       expect(chooseGate).not.toHaveBeenCalled();
       await hear("gate", "West gate.");
       expect(chooseGate).toHaveBeenCalledExactlyOnceWith("west");
-      expect(fake.speak).toHaveBeenLastCalledWith("West Gate. Say yes to check in.", "en-US", true);
+      expect(fake.speak).toHaveBeenLastCalledWith("West Gate. Say yes to check in.", "en-US", true, expect.any(Function));
       expect(confirm).not.toHaveBeenCalled();
       await hear("again", "Yes.");
       expect(confirm).toHaveBeenCalledOnce();
@@ -622,7 +634,7 @@ describe("SDK-backed AskV", () => {
       draft = { ...draft, siteLocationId: 9 };
       await act(async () => result.current.confirmCheckIn("an older review"));
       expect(confirm).not.toHaveBeenCalled();
-      expect(fake.speak).toHaveBeenLastCalledWith(expect.stringMatching(/changed/i), "en-US", true);
+      expect(fake.speak).toHaveBeenLastCalledWith(expect.stringMatching(/changed/i), "en-US", true, expect.any(Function));
       expect(fake.typedSend).not.toHaveBeenCalled();
     } finally { unregister(); }
   });
@@ -699,7 +711,7 @@ describe("SDK-backed AskV", () => {
       // "Check out ..." while she sleeps is a Gate command: it wakes her in the same breath.
       await hear("out", "Check out Alan Webb.");
       expect(result.current.asleep).toBe(false);
-      expect(fake.speak).toHaveBeenLastCalledWith("Alan Webb. Say yes to check out.", "en-US", true);
+      expect(fake.speak).toHaveBeenLastCalledWith("Alan Webb. Say yes to check out.", "en-US", true, expect.any(Function));
       expect(posts()).toHaveLength(2);
       await hear("approve", "Yes.");
       expect(posts().at(-1)).toEqual(["/api/visits/gate/90/check-out", { gateStationId: "outer" }]);
@@ -722,7 +734,7 @@ describe("SDK-backed AskV", () => {
       await act(async () => result.current.startConversation());
       const hear = async (item_id: string, transcript: string) => { act(() => fake.sessions[0].emit("transport_event", { type: "conversation.item.input_audio_transcription.completed", item_id, transcript })); await flush(); };
       await hear("out", "Check out Alan Webb.");
-      expect(fake.speak).toHaveBeenLastCalledWith("Alan Webb. Say yes to check out.", "en-US", true);
+      expect(fake.speak).toHaveBeenLastCalledWith("Alan Webb. Say yes to check out.", "en-US", true, expect.any(Function));
       await hear("approve", "Yes.");
       expect(result.current.checkInError).toBe("Not saved: Your company is not assigned to this site.");
       expect(fake.speak).toHaveBeenLastCalledWith("Your company is not assigned to this site.", "en-US", true);

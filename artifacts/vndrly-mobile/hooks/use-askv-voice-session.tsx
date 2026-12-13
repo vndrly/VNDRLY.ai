@@ -672,7 +672,8 @@ export function AskVVoiceProvider({ children }: { children: React.ReactNode }) {
     live.confirmation?.stop();
     const key=/say yes|confirm\?/i.test(text)?confirmationKey(live):null;
     const ticket=key?live.confirmation?.prepare(key):undefined;
-    speakAskV(text,language,true,played=>{done?.();if(played===false){live.confirmation?.stop();return;}if(ticket!==undefined&&valid(live))live.confirmation?.begin(ticket);});
+    if(ticket===undefined&&!done)speakAskV(text,language,true);
+    else speakAskV(text,language,true,played=>{done?.();if(played===false){live.confirmation?.stop();return;}if(ticket!==undefined&&valid(live))live.confirmation?.begin(ticket);});
     armIdle(live);
   };
   /** Saves the open check-in as it stands. Details nobody gave are flagged, not waited for. */
