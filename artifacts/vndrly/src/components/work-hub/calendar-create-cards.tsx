@@ -1,3 +1,4 @@
+import { SiteComSelect } from "./sitecom-select";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarDays } from "lucide-react";
@@ -149,37 +150,37 @@ export default function CalendarCreateCards({ owner }: { owner: Owner | null }) 
             <h3><CalendarDays aria-hidden="true" />Create Shift/Event</h3>
             <div className="hub-schedule-fields">
             <Field label="Work type">
-              <BrandedSelect aria-label="Work type" value={form.kind} onChange={(event) => setForm({ ...form, kind: event.target.value })}>
+              <SiteComSelect aria-label="Work type" value={form.kind} onChange={(event) => setForm({ ...form, kind: event.target.value })}>
                 <option value="shift">Shift</option>
                 <option value="event">Event or meeting</option>
-              </BrandedSelect>
+              </SiteComSelect>
             </Field>
             {form.kind === "shift" && <Field label="Shift type">
-              <BrandedSelect aria-label="Shift type" value={form.shiftType} onChange={(event) => setForm({ ...form, shiftType: event.target.value })}>
+              <SiteComSelect aria-label="Shift type" value={form.shiftType} onChange={(event) => setForm({ ...form, shiftType: event.target.value })}>
                 <option value="standard">Standard shift</option>
                 <option value="gate">Gate shift</option>
-              </BrandedSelect>
+              </SiteComSelect>
             </Field>}
             </div>
             {form.kind === "shift" && form.shiftType === "gate" && <fieldset className="hub-schedule-section"><legend>Gate coverage</legend><div className="hub-schedule-fields">
               <Field label="Gate site">
-                <BrandedSelect aria-label="Gate site" value={form.siteLocationId} onChange={(event) => setForm({ ...form, siteLocationId: event.target.value, gateStationId: "" })} required>
+                <SiteComSelect aria-label="Gate site" value={form.siteLocationId} onChange={(event) => setForm({ ...form, siteLocationId: event.target.value, gateStationId: "" })} required>
                   <option value="">Choose site</option>
                   {(gateSites.data?.sites ?? []).map((site) => <option key={site.id} value={site.id}>{site.name}</option>)}
-                </BrandedSelect>
+                </SiteComSelect>
               </Field>
               <Field label="Gate station">
-                <BrandedSelect aria-label="Gate station" value={form.gateStationId} onChange={(event) => setForm({ ...form, gateStationId: event.target.value })} required>
+                <SiteComSelect aria-label="Gate station" value={form.gateStationId} onChange={(event) => setForm({ ...form, gateStationId: event.target.value })} required>
                   <option value="">Choose gate</option>
                   {(gateStations.data?.stations ?? []).map((station) => <option key={station.id} value={station.id}>{station.name}</option>)}
-                </BrandedSelect>
+                </SiteComSelect>
               </Field>
-              <Field label="Required gatekeepers"><Input aria-label="Required gatekeepers" type="number" min="1" max="20" value={form.requiredStaffCount} onChange={(event) => setForm({ ...form, requiredStaffCount: event.target.value })} required /></Field>
+              <Field label="Required site security staff"><Input aria-label="Required site security staff" type="number" min="1" max="20" value={form.requiredStaffCount} onChange={(event) => setForm({ ...form, requiredStaffCount: event.target.value })} required /></Field>
               <Field label="Work start policy">
-                <BrandedSelect aria-label="Work start policy" value={form.workStartPolicy} onChange={(event) => setForm({ ...form, workStartPolicy: event.target.value })}>
+                <SiteComSelect aria-label="Work start policy" value={form.workStartPolicy} onChange={(event) => setForm({ ...form, workStartPolicy: event.target.value })}>
                   <option value="on_site">Start work on site</option>
                   <option value="paid_travel">Paid travel starts work</option>
-                </BrandedSelect>
+                </SiteComSelect>
               </Field>
             </div></fieldset>}
             {form.kind === "event" && <Field label="Meeting Type">
@@ -193,7 +194,7 @@ export default function CalendarCreateCards({ owner }: { owner: Owner | null }) 
             </div></fieldset>
             <Picker people={people.data ?? []} crews={crews.data ?? []} userIds={form.userIds} crewIds={form.crewIds} onUsers={(userIds) => setForm({ ...form, userIds })} onCrews={(crewIds) => setForm({ ...form, crewIds })} />
             <fieldset className="hub-schedule-section"><legend>Options</legend>
-            <Field label="Calendar"><BrandedSelect aria-label="Calendar" value="company" disabled><option value="company">Internal company</option></BrandedSelect></Field>
+            <Field label="Calendar"><SiteComSelect aria-label="Calendar" value="company" disabled><option value="company">Internal company</option></SiteComSelect></Field>
             <Field label="Notes"><Textarea className="rounded-xl border-2 border-[color:var(--brand-primary)] bg-white" value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} /></Field>
             <label className="flex items-center gap-2 text-sm font-semibold"><input className="h-4 w-4 rounded border-2 border-[color:var(--brand-primary)] bg-white accent-[var(--brand-primary)]" style={{ colorScheme: "light", accentColor: "var(--brand-primary)" }} type="checkbox" checked={form.mandatory} onChange={(event) => setForm({ ...form, mandatory: event.target.checked })} />Mandatory</label>
             </fieldset>

@@ -29,6 +29,11 @@ it("uses red for missing, expired, unverified or unconfigured qualifications", (
   for (const credentials of [[], [cert("2026-11-24")], [cert("2027-05-01", false)]]) expect(mapCredentialCompliance(["H2S"], credentials, now).color).toBe("red");
   expect(mapCredentialCompliance([], [cert(null)], now).color).toBe("red");
 });
+it("never turns malformed expiration evidence or blank requirements green", () => {
+  for (const expiration of ["not-a-date","2026-02-31","","2027-99-01"])
+    expect(mapCredentialCompliance(["H2S"],[cert(expiration)],now).color).toBe("red");
+  expect(mapCredentialCompliance(["  "],[{name:"",expirationDate:null,verified:true}],now).color).toBe("red");
+});
 it("accepts a renewed credential and gives missing requirements precedence over amber", () => {
   expect(mapCredentialCompliance(["H2S"], [cert("2026-01-01"), cert("2027-05-01")], now).color).toBe("green");
   expect(mapCredentialCompliance(["H2S", "Site training"], [cert("2027-01-01")], now).color).toBe("red");

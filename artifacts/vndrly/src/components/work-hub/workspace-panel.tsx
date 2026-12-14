@@ -10,9 +10,9 @@ export function WorkspaceRow({ icon: Icon, label, value, href, onClick, expanded
   return href ? <Link href={href} className="hub-home-row" data-testid={testId}>{contents}</Link> : <button ref={pulseRef} type="button" className="hub-home-row" onClick={onClick} aria-expanded={expanded} data-testid={testId}>{contents}</button>;
 }
 
-export function WorkspacePanel({ title, titleContent, subtitle, icon: Icon, children, actions, className = "" }: { title: string; titleContent?: ReactNode; subtitle: string; icon: LucideIcon; children: ReactNode; actions?: ReactNode; className?: string }) {
+export function WorkspacePanel({ title, titleContent, subtitle, icon: Icon, children, actions, header, className = "" }: { header?:ReactNode; title: string; titleContent?: ReactNode; subtitle: string; icon: LucideIcon; children: ReactNode; actions?: ReactNode; className?: string }) {
   return <section className={`hub-home-card ${className}`} aria-label={title}>
-    <WorkspacePanelHeading title={titleContent ?? title} subtitle={subtitle} icon={Icon} actions={actions} />
+    {header ?? <WorkspacePanelHeading title={titleContent ?? title} subtitle={subtitle} icon={Icon} actions={actions} />}
     {children}
   </section>;
 }

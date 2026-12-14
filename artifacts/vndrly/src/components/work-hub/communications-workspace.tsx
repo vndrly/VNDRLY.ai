@@ -1,0 +1,15 @@
+import { lazy, Suspense } from "react";
+import { useAuth } from "@/hooks/use-auth";
+import { CollaborationWorkspace } from "@/components/work-hub/collaboration";
+import { WorkHubCalls } from "@/components/work-hub/calls";
+
+const MeetingsModule = lazy(() => import("@/pages/work-hub").then(module => ({ default: module.MeetingsModule })));
+
+export function CommunicationsWorkspace({ dashboard = false, onUnreadTotalChange }: { dashboard?: boolean; onUnreadTotalChange?: (count: number) => void }) {
+  const { user } = useAuth();
+  const scope = [user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId].join(":");
+  return <>
+    <CollaborationWorkspace key={scope} chat dashboard={dashboard} onUnreadTotalChange={onUnreadTotalChange} callsList={user ? <WorkHubCalls listOnly /> : undefined}
+      meetingsPanel={user ? <Suspense fallback={null}><MeetingsModule embedded /></Suspense> : undefined} />
+  </>;
+}

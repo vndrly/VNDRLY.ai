@@ -1,3 +1,6 @@
+import { WorkHubFullscreenProvider } from "@/components/work-hub/sitecom-fullscreen";
+import { SiteComSelect } from "@/components/work-hub/sitecom-select";
+import { SiteComMiniButton } from "@/components/sitecom-mini-button";
 import { AppModalHeader } from "@/components/app-modal-header";
 import { MeetingRequirements } from "@/components/work-hub/meeting-requirements";
 import { MeetingDateTimeRange } from "@/components/work-hub/meeting-date-time-field";
@@ -43,7 +46,7 @@ import { localDateKey } from "@/components/work-hub/calendar-views";
 import { calendarDayFromSearch, calendarWorkerFromSearch } from "@/lib/calendar-day-link";
 import { readDashboardShiftHours, readEmployeeCalendarContext } from "@/lib/dashboard-shift-hours";
 import CalendarSummaryCards from "@/components/work-hub/calendar-summary-cards";
-import SiteShiftAdministration, { CalendarCoverageGaps } from "@/components/work-hub/site-shift-administration";
+import SiteShiftAdministration from "@/components/work-hub/site-shift-administration";
 import {RequestShiftCoverage} from "@/components/work-hub/request-shift-coverage";
 import {CoverageAcknowledgments} from "@/components/work-hub/coverage-acknowledgments";
 import ProjectTimeline from "@/components/work-hub/project-timeline";
@@ -176,9 +179,11 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 function Shell({
   module,
   children,
+  titleOverride,
 }: {
   module: ModuleKey;
   children: ReactNode;
+  titleOverride?: string;
 }) {
   const [title, description] = MODULES[module];
   return (
@@ -188,7 +193,7 @@ function Shell({
     >
       <WorkHubPageHeading
         module={module}
-        title={title}
+        title={titleOverride ?? title}
         description={module === "calendar" && embeddedIosGatePage ? undefined : description}
         className="mb-6"
       />
@@ -594,7 +599,15 @@ function Channels() {
   );
 }
 
-function CalendarModule() {
+function PrivateStash() {
+  const {user}=useAuth();
+  const access=useQuery<{allowed:boolean}>({queryKey:["work-hub","private-stash",user?.userId,user?.activeMembershipId],queryFn:()=>workHubRequest("/stash"),enabled:!!user,retry:false,staleTime:0,gcTime:0});
+  if(access.isPending)return null;
+  if(!access.data?.allowed)return <Redirect to="/work-hub" replace />;
+  return <CalendarModule stash />;
+}
+
+function CalendarModule({stash=false}:{stash?:boolean}={}) {
   const { user } = useAuth();
   const search = useSearch(), employeeLink = calendarWorkerFromSearch(search), employeeView = employeeLink.requested;
   const canManage = canAdministerCalendar(user) && !employeeView;
@@ -720,27 +733,28 @@ function CalendarModule() {
   const selectedItems = filteredItems.filter((item) => dateKey(item.startsAt) === selectedDay);
   const nativeAway = embeddedIosGatePage && new URLSearchParams(search).get("gateNativeAway") === "1";
   const nativeProjectTimeline = embeddedIosGatePage && new URLSearchParams(search).get("gateNativeProjectTimeline") === "1";
-  const awayReplies = !employeeView && user?.userId && clockOwner ? nativeAway ? <NativeTodaySlot card="away" /> : (
+  const showShelved = stash || embeddedIosGatePage;
+  const awayReplies = showShelved && !employeeView && user?.userId && clockOwner ? nativeAway ? <NativeTodaySlot card="away" /> : (
     <WorkHubAwaySettings miniCard key={`${user.userId}:${user.role}:${user.activeMembershipId}:${user.vendorId}:${user.partnerId}`}
       identity={`${user.userId}:${user.role}:${user.activeMembershipId}:${user.vendorId}:${user.partnerId}`}
       actorId={user.userId} owner={clockOwner} />
   ) : null;
   return (
-    <Shell module="calendar">
-      <div className="hub-calendar-page" data-testid="work-hub-calendar-layout">
+    <Shell module="calendar" titleOverride={stash ? "John’s Stash" : undefined}>
+      <WorkHubFullscreenProvider><div className="hub-calendar-page" data-testid="work-hub-calendar-layout">
+        {!stash && <>
         {!employeeView && <WorkdayControls />}
         {!employeeView && <GateCalendarStaffingWatch search={search} />}
         {user?.vendorId && <CoverageAcknowledgments owner={{type:"vendor",id:user.vendorId}} userId={user.userId} />}
         {employeeView && <p role={employeeContext.isError || !employeeLink.userId ? "alert" : "status"}>{employeeContext.isError || !employeeLink.userId ? "Employee calendar is unavailable or your access has changed." : employeeContext.data ? `${employeeContext.data.employee.name} — employee calendar` : "Loading employee calendar…"}</p>}
         {!employeeView && <div className="hub-calendar-overview">
           <CalendarSummaryCards scheduleUnavailable={calendar.isError || calendar.isPending} channelsUnavailable={channelSummary.isError || channelSummary.isPending} shifts={filteredItems.filter((item) => item.kind === "Shift")} meetings={filteredItems.filter((item) => item.kind === "Meeting")} tasks={filteredItems.filter((item) => item.kind === "Task")} channels={channelSummary.data ?? []} />
-          <CalendarCoverageGaps />
         </div>}
         <WorkCalendar month={month} selectedDay={selectedDay} items={filteredItems}
           afterCalendar={embeddedIosGatePage ? awayReplies : undefined}
           showInlineDay={employeeView || personalGatekeeper || Boolean(linkedDay)}
-          scheduleControl={!employeeView && clockOwner ? <><GateCalendarScheduling key={`${user?.userId}:${clockOwner.type}:${clockOwner.id}`} owner={clockOwner} canDefine={canDefineGateShifts} selectedDay={selectedDay} />{!gateCompany && canManage && <button type="button" className="hub-task-mini-card" aria-expanded={scheduling} onClick={() => setScheduling(current => !current)}>Add/Edit Shifts</button>}</> : undefined}
-          taskControl={!employeeView && clockOwner && canManage ? <CalendarTaskFlyout key={`${user?.userId}:${clockOwner.type}:${clockOwner.id}`} owner={clockOwner} canAssign /> : undefined}
+          scheduleControl={!employeeView && clockOwner ? <><GateCalendarScheduling key={`${user?.userId}:${clockOwner.type}:${clockOwner.id}`} owner={clockOwner} canDefine={canDefineGateShifts} selectedDay={selectedDay} />{!gateCompany && canManage && <SiteComMiniButton icon={<CalendarDays aria-hidden="true" />} aria-label="Add/Edit Shifts" title="Add/Edit Shifts" aria-expanded={scheduling} onClick={() => setScheduling(current => !current)} />}</> : undefined}
+          taskControl={!employeeView && clockOwner && canManage ? <CalendarTaskFlyout key={`${user?.userId}:${clockOwner.type}:${clockOwner.id}`} owner={clockOwner} canAssign iconOnly /> : undefined}
           personalShifts={personalGatekeeper && !employeeView && user?.vendorId ? <RequestShiftCoverage key={`${user.userId}:${selectedDay}`} userId={user.userId} owner={{type:"vendor",id:user.vendorId}} day={selectedDay} /> : undefined}
           onSelectDay={day => { setSelectedDay(day); const date = new Date(`${day}T12:00:00`); setMonth(new Date(date.getFullYear(), date.getMonth(), 1)); }}
           onOpenDay={() => setAgendaOpen(true)}
@@ -752,29 +766,31 @@ function CalendarModule() {
         <ContentCardHeader title="Filter schedules" spanish="Filtrar horarios" />
         <CardContent className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-4">
           <BrandedInput aria-label="Filter employees, crews, or subcontractors" placeholder="Employee, crew, or subcontractor" value={calendarFilters.search} onChange={(event) => setCalendarFilters({ ...calendarFilters, search: event.target.value })} />
-          <BrandedSelect aria-label="Filter by site" value={calendarFilters.site} onChange={(event) => setCalendarFilters({ ...calendarFilters, site: event.target.value })}>
+          <SiteComSelect aria-label="Filter by site" value={calendarFilters.site} onChange={(event) => setCalendarFilters({ ...calendarFilters, site: event.target.value })}>
             <option value="all">All sites</option>
             {calendarSites.map((site) => <option key={site} value={site}>{site}</option>)}
-          </BrandedSelect>
-          <BrandedSelect aria-label="Filter by calendar item type" value={calendarFilters.kind} onChange={(event) => setCalendarFilters({ ...calendarFilters, kind: event.target.value })}>
+          </SiteComSelect>
+          <SiteComSelect aria-label="Filter by calendar item type" value={calendarFilters.kind} onChange={(event) => setCalendarFilters({ ...calendarFilters, kind: event.target.value })}>
             <option value="all">All work</option>
             <option value="Shift">Shifts</option>
             <option value="Meeting">Meetings</option>
             <option value="Task">Tasks</option><option value="Field Ticket">Field Tickets</option><option value="Fleet Run">Fleet Runs</option>
-          </BrandedSelect>
-          <BrandedSelect aria-label="Filter by status" value={calendarFilters.status} onChange={(event) => setCalendarFilters({ ...calendarFilters, status: event.target.value })}>
+          </SiteComSelect>
+          <SiteComSelect aria-label="Filter by status" value={calendarFilters.status} onChange={(event) => setCalendarFilters({ ...calendarFilters, status: event.target.value })}>
             <option value="all">All statuses</option>
             {calendarStatuses.map((status) => <option key={status} value={status}>{status.replaceAll("_", " ")}</option>)}
-          </BrandedSelect>
+          </SiteComSelect>
         </CardContent>
       </Card>
           </>}
         />
+        {!employeeView && <SiteShiftAdministration gateDefinitions={companyOperations.data?.categories.includes("gate")===true} />}
+        </>}
         <div className="hub-calendar-create-cards grid gap-4">
           {scheduling && form.calendarType === "project" && canManage && (
             <Card id="create-shift-card" className="border-2 border-[color:var(--brand-primary)] bg-white">
               <CardHeader>
-                <CardTitle><WorkHubCardTitle icon={CalendarDays}>Create shift</WorkHubCardTitle></CardTitle>
+                <CardTitle><WorkHubCardTitle icon={CalendarDays}>{stash ? "Create project milestone" : "Create shift"}</WorkHubCardTitle></CardTitle>
               </CardHeader>
               <CardContent>
                 <form
@@ -978,7 +994,7 @@ function CalendarModule() {
         <DayAgendaDialog open={agendaOpen} onOpenChange={setAgendaOpen} day={selectedDay} items={selectedItems}
           staffingOwner={canDefineGateShifts && !employeeView && clockOwner?.type === "vendor" ? clockOwner : undefined} />
         {!embeddedIosGatePage && awayReplies}
-        {!employeeView && (nativeProjectTimeline ? <NativeTodaySlot card="project-timeline" data={{
+        {showShelved && !employeeView && (nativeProjectTimeline ? <NativeTodaySlot card="project-timeline" data={{
           start: start.toISOString(), end: end.toISOString(), filters: calendarFilters,
           workerUserId: personalGatekeeper ? user?.userId : undefined,
         }} onAction={({ action }) => { if (action === "invalidate") void calendar.refetch(); }} />
@@ -988,11 +1004,10 @@ function CalendarModule() {
             setForm(current => ({ ...current, calendarType: "project" }));
             requestAnimationFrame(() => document.getElementById("create-shift-card")?.scrollIntoView({ behavior: "smooth", block: "start" }));
           }} />)}
-        {!employeeView && <div className="hub-calendar-extras">
+        {!stash && !employeeView && <div className="hub-calendar-extras">
           <WorkHubAvailability />
         </div>}
-        {!employeeView && <SiteShiftAdministration gateDefinitions={gateCompany} />}
-      </div>
+      </div></WorkHubFullscreenProvider>
     </Shell>
   );
 }
@@ -2025,6 +2040,7 @@ function WorkHubContent() {
     return <Redirect to={`/work-hub/managed-crews${params.size ? `?${params}` : ""}`} replace />;
   }
   if (!module || moduleName === "activity") return <ActivityWorkspace />;
+  if (moduleName === "stash") return <PrivateStash />;
   if (moduleName === "native-work") return <NativeOperations />;
   if (moduleName === "implementation-exports") return <WorkHubSurface legacyTheme><Shell module="settings"><ImportExportTools /></Shell></WorkHubSurface>;
   if (moduleName === "managed-crews") return <ManagedCrews personalTasks={<TasksModule assignmentsOnly />} />;

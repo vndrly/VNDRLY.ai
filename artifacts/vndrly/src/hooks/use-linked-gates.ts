@@ -9,8 +9,8 @@ export function useLinkedGates(siteId?: number, stationId?: string, reportConnec
   const { user } = useAuth(), cache = useQueryClient();
   const identity = [user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId];
   const query = useQuery({
-    queryKey: ["linked-gates", ...identity, siteId],
-    queryFn: () => changeOverRequest<LinkedGateScope>(`/linked-gates?siteId=${siteId}`),
+    queryKey: ["linked-gates", ...identity, siteId, stationId],
+    queryFn: () => changeOverRequest<LinkedGateScope>(`/linked-gates?siteId=${siteId}${stationId?`&stationId=${encodeURIComponent(stationId)}`:""}`),
     enabled: Boolean(siteId && user?.userId), retry: false, refetchInterval: 30_000,
   });
   useEffect(() => {

@@ -31,8 +31,8 @@ export function findGateHelperForQuestion(question: string) {
 
 registerGateHelper({
   key: "first-watch", title: "Set up your first gate watch", access: "gate",
-  description: "Choose a direct or contracted employee, save Gatekeeper site access, schedule and assign the shift, then Assume Watch.",
-  keywords: ["first gate watch", "add an employee", "add employee", "add a gatekeeper", "gate employee", "contracted employee", "subcontracted worker", "primera guardia", "agregar empleado"],
+  description: "Choose a direct or contracted employee, save Site Security site access, schedule and assign the shift, then Assume Watch.",
+  keywords: ["first gate watch", "add an employee", "add employee", "add a site security", "gate employee", "contracted employee", "subcontracted worker", "primera guardia", "agregar empleado"],
   create: context => {
     const site = Number.isSafeInteger(context.siteId) && Number(context.siteId) > 0;
     const query = new URLSearchParams({ ...(site ? { siteId: String(context.siteId) } : {}), ...(context.stationId ? { stationId: context.stationId } : {}), ...(context.shiftId ? { shiftId: context.shiftId } : {}), ...(context.day ? { day: context.day } : {}), ...(context.employeeUserId ? { employee: String(context.employeeUserId) } : {}) });

@@ -1836,3 +1836,35 @@ summary.hub-meeting-overview-row:is(:hover, :focus-visible) {
 .hub-chat-page[data-iphone="true"] .hub-phone-pane-back .sphere-button { flex:none; }
 
 .hub-chat-page[data-iphone="true"] [aria-label="Communications panel"]:not([data-fullscreen="true"]) { --conversation-panel-height:max(220px,calc(80dvh - 128px)); }
+
+.hub-chat-page .hub-conversation-fullscreen { padding: 0; border: 0; border-radius: 50%; background: transparent; color: white; }
+
+.hub-chat-page .hub-conversation-global-search { margin-inline-start: auto; padding: 0; border: 0; border-radius: 50%; background: transparent; color: white; flex-shrink: 0; }
+.hub-chat-page .hub-conversation-global-search + .hub-conversation-fullscreen { margin-inline-start: 4px; }
+
+/* SiteCom's shared Ask V launcher/PTT stays available above fullscreen tools. */
+.hub-chat-page .hub-conversations-panel[data-fullscreen=true] { padding-top: 80px !important; }
+.hub-chat-page .hub-conversations-panel[data-fullscreen=true] > .hub-conversation-header { top: 72px !important; }
+.hub-comms-fullscreen-assistant {
+  position: absolute; inset: 0 0 auto; height: 64px; padding: 8px 16px;
+  display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center; gap: 8px;
+  border: 0; background: #242426; z-index: 30;
+}
+.hub-comms-fullscreen-assistant h2 { display:flex; align-items:center; gap:8px; margin:0; font:700 17px/22px Inter,sans-serif; }
+.hub-comms-fullscreen-assistant h2 > svg { width:20px; height:20px; color:var(--brand-primary); }
+.hub-comms-fullscreen-assistant .gate-map-askv-toggle { border:0; background:transparent; padding:0; min-height:32px; }
+.hub-comms-fullscreen-assistant > [data-sitecom-fullscreen-ptt] { margin-inline-start:16px; }
+.hub-comms-fullscreen-assistant .gate-map-askv-drawer {
+  position:absolute; top:64px; right:8px; width:min(560px,calc(100vw - 16px));
+  max-height:35dvh; overflow:auto; border:1px solid var(--brand-primary); border-radius:8px; background:#242426;
+}
+
+/* Match SiteCom's single framed fullscreen card; no separate cyan header rails. */
+.hub-chat-page .hub-conversations-panel[data-fullscreen=true] {
+  border: 2px solid var(--brand-primary);
+  border-radius: 16px;
+  background: #242426;
+}
+.hub-chat-page .hub-conversations-panel[data-fullscreen=true] > .hub-conversation-header::after { content: none; }
+.hub-comms-fullscreen-assistant h2 { align-self: center; align-items: center !important; }
+.hub-chat-page .hub-conversations-panel[data-fullscreen=true] > .hub-comms-fullscreen-assistant { border-radius: 14px 14px 0 0; }

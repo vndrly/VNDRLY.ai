@@ -293,14 +293,13 @@ router.get("/work-hub/site-shift-plans/:siteId/schedule", async (req, res) => {
     if (owner.type !== "vendor" || session.vendorId !== owner.id)
       return res
         .status(403)
-        .json({ message: "Use the vendor workspace to assign gatekeepers." });
+        .json({ message: "Use the vendor workspace to assign staff." });
     const people = await pool.query(
-      `SELECT DISTINCT p.user_id AS id, concat_ws(' ',p.first_name,p.last_name) AS name FROM vendor_people p JOIN users u ON u.id=p.user_id
-      WHERE p.vendor_id=$1 AND p.is_active=true AND p.deleted_at IS NULL AND u.suspended_at IS NULL
-      AND EXISTS(SELECT 1 FROM user_org_memberships m WHERE m.user_id=p.user_id AND m.org_type='vendor' AND m.vendor_id=$1)
-      AND EXISTS(SELECT 1 FROM vendor_person_site_access a WHERE a.vendor_people_id=p.id AND a.site_location_id=$2 AND a.is_active=true)
-      AND (EXISTS(SELECT 1 FROM vendor_person_operational_roles r WHERE r.vendor_people_id=p.id AND r.is_active=true AND r.role IN ('gatekeeper','gate_supervisor'))
-        OR (NOT EXISTS(SELECT 1 FROM vendor_person_operational_roles r WHERE r.vendor_people_id=p.id) AND p.vendor_role IN ('gatekeeper','gate_supervisor')))
+      `SELECT DISTINCT u.id AS id,coalesce(nullif(trim(concat_ws(' ',p.first_name,p.last_name)),''),u.display_name,u.email) AS name
+      FROM user_org_memberships m JOIN users u ON u.id=m.user_id
+      LEFT JOIN vendor_people p ON p.user_id=u.id AND p.vendor_id=$1
+      WHERE m.org_type='vendor' AND m.vendor_id=$1 AND u.suspended_at IS NULL
+      AND (p.id IS NULL OR (p.is_active=true AND p.deleted_at IS NULL))
       UNION
       SELECT DISTINCT u.id AS id,concat(u.display_name,' · ',o.name) AS name
       FROM managed_subcontractor_worker_sponsorships w JOIN users u ON u.id=w.worker_user_id
@@ -374,7 +373,7 @@ router.post("/work-hub/site-shift-plans/:siteId/assign", async (req, res) => {
         (v) =>
           Boolean(v.addUserId || v.removeUserId) &&
           v.addUserId !== v.removeUserId,
-        "Choose a different replacement gatekeeper",
+        "Choose a different replacement staff member",
       );
     const input = z
       .union([
@@ -458,7 +457,7 @@ router.post("/work-hub/site-shift-plans/:siteId/assign", async (req, res) => {
           if (
             !shift ||
             shift.version !== selected.version ||
-            shift.startsAt < new Date() ||
+            shift.endsAt <= new Date() ||
             shift.recurrence ||
             ["completed", "cancelled"].includes(shift.milestoneStatus)
           )
@@ -523,7 +522,7 @@ router.post("/work-hub/site-shift-plans/:siteId/assign", async (req, res) => {
               throw Object.assign(new Error("Overlap"), { status: 409 });
             await guardGateShiftAssignments(client, session, shift.id, [
               selected.addUserId,
-            ]);
+            ], true, true);
             if (existing.some((a) => a.userId === selected.addUserId))
               await tx
                 .update(assignments)
@@ -557,7 +556,7 @@ router.post("/work-hub/site-shift-plans/:siteId/assign", async (req, res) => {
             subjectId: siteId,
             source: "web",
             operationId: envelope.operationId,
-            metadata: { changes: input.changes },
+            metadata: { changes: input.changes, assignmentScope: "company_staff" },
           },
           tx,
         );
@@ -588,7 +587,7 @@ router.post("/work-hub/site-shift-plans/:siteId/assign", async (req, res) => {
         .status(409)
         .json({
           message:
-            "The schedule changed, a shift is full, or the gatekeeper has a conflict. Refresh and review again. No assignments were saved.",
+            "The schedule changed, a shift is full, or the staff member has a conflict. Refresh and review again. No assignments were saved.",
         });
     return failure(res, error);
   }

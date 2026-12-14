@@ -60,7 +60,7 @@ function GateNotesGroup({ gate, initialOpen, search, es, identity, linkedNote, r
     </div>}
   </details>;
 }
-export default function GateShiftNotesList({ renderSnapshot, embedded = false, stationId }: { renderSnapshot?: (note: ShiftNote) => ReactNode; embedded?: boolean; stationId?: string }) {
+export default function GateShiftNotesList({ renderSnapshot, embedded = false, stationId, hideHeading = false }: { hideHeading?: boolean; renderSnapshot?: (note: ShiftNote) => ReactNode; embedded?: boolean; stationId?: string }) {
   const { user } = useAuth(), { i18n } = useTranslation();
   const es = i18n.language?.startsWith("es") ?? false, params = new URLSearchParams(useSearch());
   const linkedNote = params.get("handoffId");
@@ -122,7 +122,7 @@ export default function GateShiftNotesList({ renderSnapshot, embedded = false, s
     </section>}
     <section id="gate-shift-notes-header-native-slot" data-sites={JSON.stringify(sites)} data-gates={JSON.stringify(gates.map(gate => ({ id: gate.id, name: gate.name, siteId: gate.siteId, siteName: gate.siteName })))} data-site-id={selectedGate?.siteId ?? 0} data-gate-id={selectedGate?.id ?? ""} data-gate-name={selectedGate?.name ?? ""} data-filters={JSON.stringify(filters)} data-search={search} data-loading={discovery.isPending ? "1" : "0"} data-error={discovery.isError ? "1" : "0"} data-card-layout className="hub-home-card gate-shift-notes-card" aria-label={es ? "Notas de turno" : "Shift Notes"}>
       <header data-card-header-row className="gate-shift-notes-header">
-        <CardHeading as="h2" className="flex items-center gap-2"><ClipboardList aria-hidden="true" className="h-5 w-5 text-[var(--brand-primary)]" />{es ? "Notas de turno" : "Shift Notes"}</CardHeading>
+        {!hideHeading && <CardHeading as="h2" className="flex items-center gap-2"><ClipboardList aria-hidden="true" className="h-5 w-5 text-[var(--brand-primary)]" />{es ? "Notas de turno" : "Shift Notes"}</CardHeading>}
         {embeddedIosGatePage && gateSelector}
         <div className="gate-shift-notes-export" title={selectedGate ? `${es ? "Exportar" : "Export"}: ${selectedGate.siteName} · ${es ? "Todos los accesos · Últimos 30 días" : "All gates · Last 30 days"}` : es ? "Exportar todos los sitios · Últimos 30 días" : "Export all sites · Last 30 days"}>
           <GateReportToolbar showNotices={false} dropdown reportKind="shift_notes" filters={filters} disabled={!filters} />

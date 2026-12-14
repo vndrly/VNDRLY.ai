@@ -153,3 +153,33 @@ main:has(.work-hub-home), .dark main:has(.work-hub-home) { background: #3a3d42 !
 .work-hub-home [data-gate-native-task-group] .hub-home-row { min-height: 32px; padding-block: 4px; }
 .work-hub-home .hub-panel-actions { flex-shrink: 0; }
 .work-hub-home .hub-task-mini-card { min-height: 32px; padding: 4px 12px; border-radius: 8px; font-size: 12px; }
+
+/* The dashboard hosts the original Communications workspace and its controls. */
+.hub-home-columns > .hub-communications-page { grid-column: 1 / -1; padding: 0; min-width: 0; }
+.hub-dashboard-comms-search-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.hub-dashboard-comms-search-row > .hub-home-search { flex: 1; min-width: 0; margin: 0; }
+.hub-dashboard-comms-search-row > .hub-new-message-total { flex-shrink: 0; white-space: nowrap; }
+
+/* Let the overview content meet the master edges without moving its menu. */
+.work-hub-home .hub-chat-page .hub-conversations-panel:has(.hub-conversation-browser-frame) {
+  padding-inline: 0 !important;
+  padding-block-end: 0 !important;
+}
+
+/* Share the master border line rather than drawing an inset second border. */
+.work-hub-home .hub-chat-page .hub-conversations-panel .hub-conversation-browser-frame {
+  margin-inline: -2px;
+  margin-bottom: -2px;
+  width: calc(100% + 4px);
+  height: calc(100% + 2px);
+}
+
+/* SiteCom page-header geometry: vector Back, plain 20px icon, 24px title. */
+.work-hub-dashboard-heading { display:grid; grid-template-columns:auto 20px minmax(0,1fr) auto; align-items:center; gap:8px; min-width:0; margin:0; }
+.work-hub-dashboard-heading > [data-page-back] { align-self:center; }
+.work-hub-dashboard-heading > svg { width:20px; height:20px; color:var(--brand-primary); }
+.work-hub-dashboard-heading > h1 { margin:0; font:700 24px/1.2 Inter,sans-serif; letter-spacing:-0.025em; }
+
+/* SiteCom uses 12px vertical separation between workspace cards. */
+.work-hub-home > .hub-home-columns { margin:0; }
+.work-hub-dashboard-heading > .hub-new-message-total { justify-self:end; }

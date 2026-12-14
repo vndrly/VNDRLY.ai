@@ -201,7 +201,7 @@ export default function GateChangeOverPage({
   history = false, stationPanel,
 }: {
   history?: boolean;
-  stationPanel?: { siteId: number; stationId: string; onDuty?: boolean; onHandoffChange?: (open: boolean) => void; controlsTarget?: HTMLElement | null; cardHeight?: number; fullscreen?:boolean; renderHandoffHeader?:(close:()=>void)=>ReactNode };
+  stationPanel?: { siteId: number; stationId: string; onDuty?: boolean; onHandoffChange?: (open: boolean) => void; controlsTarget?: HTMLElement | null; cardHeight?: number; fullscreen?:boolean; handoffRequest?:number; renderHandoffHeader?:(close:()=>void)=>ReactNode };
 }) {
   const { user } = useAuth();
   const selectionKey = !history && user?.userId
@@ -210,7 +210,7 @@ export default function GateChangeOverPage({
   return <GateChangeOverContent key={selectionKey ?? String(history)} history={history} selectionKey={selectionKey} stationPanel={stationPanel} />;
 }
 
-function GateChangeOverContent({ history, selectionKey, stationPanel }: { history: boolean; selectionKey?: string; stationPanel?: { siteId: number; stationId: string; onDuty?: boolean; onHandoffChange?: (open: boolean) => void; controlsTarget?: HTMLElement | null; cardHeight?: number; fullscreen?:boolean; renderHandoffHeader?:(close:()=>void)=>ReactNode } }) {
+function GateChangeOverContent({ history, selectionKey, stationPanel }: { history: boolean; selectionKey?: string; stationPanel?: { siteId: number; stationId: string; onDuty?: boolean; onHandoffChange?: (open: boolean) => void; controlsTarget?: HTMLElement | null; cardHeight?: number; fullscreen?:boolean; handoffRequest?:number; renderHandoffHeader?:(close:()=>void)=>ReactNode } }) {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const spanish = i18n?.language?.startsWith("es");
@@ -239,6 +239,7 @@ function GateChangeOverContent({ history, selectionKey, stationPanel }: { histor
   const quickSignBusy = useRef(false);
   const [handoffOpen, setHandoffOpen] = useState(() => Boolean(stationPanel && new URLSearchParams(window.location.search).get("handoff") === "1"));
   // Keep the shared card slot occupied in the same paint as the child swap.
+
   // A passive effect leaves one frame with neither card when closing handoff.
   useLayoutEffect(() => { stationPanel?.onHandoffChange?.(handoffOpen); }, [handoffOpen, stationPanel?.onHandoffChange]);
   useLayoutEffect(() => () => stationPanel?.onHandoffChange?.(false), [stationPanel?.onHandoffChange]);
@@ -316,7 +317,7 @@ function GateChangeOverContent({ history, selectionKey, stationPanel }: { histor
   const gpsStatus=gpsFence.milesToSite==null?"unavailable":gpsFence.insideFence?"verified":"mismatch";
   const state = useQuery({
     queryKey: ["change-over-state", ...gateScope, stationId],
-    queryFn: () => request<ChangeOverState>(`/${stationId}/state`),
+    queryFn: () => request<ChangeOverState>(`/${stationId}/state?purpose=assume`),
     enabled: Boolean(stationId) && !history,
     retry: false,
     refetchInterval: 5000,
@@ -359,6 +360,7 @@ function GateChangeOverContent({ history, selectionKey, stationPanel }: { histor
   const prep = current?.preparation;
   const revision = current?.snapshot?.revision ?? "";
   const ownShift = current?.shift?.operator_id === user?.userId;
+  useEffect(()=>{ if(stationPanel?.handoffRequest && ownShift) setHandoffOpen(true); },[stationPanel?.handoffRequest]);
   const needsSignature = handoffRequired && ownShift && !current?.preparation?.summary.signature;
   useEffect(() => { setHandoffRequired(false); quickSignCommand.current = null; }, [stationId, current?.shift?.id, user?.userId]);
   useEffect(() => {
@@ -419,6 +421,7 @@ function GateChangeOverContent({ history, selectionKey, stationPanel }: { histor
     await cache.invalidateQueries({ queryKey: ["gate-watch-own-duty"] });
     await cache.invalidateQueries({ queryKey: ["gate-watch-timeline"] });
     await cache.invalidateQueries({ queryKey: ["gate-active-watches"] });
+    await Promise.all(["gate-site-gate-options","gate-selector-options-v1","gate-coverage-map","linked-gates"].map(key=>cache.invalidateQueries({queryKey:[key]})));
     await state.refetch();
   };
   const recoverAbandonedWatch = async () => {
@@ -518,7 +521,8 @@ function GateChangeOverContent({ history, selectionKey, stationPanel }: { histor
           openWatch();
         }
       })}>{ownShift ? (spanish ? "Liberar guardia" : "Release Watch") : (spanish ? "Asumir guardia" : "Assume Watch")}</button>
-      <button type="button" className={`vendor-mini-card-button${needsSignature ? " gate-handoff-sign-pulse" : ""}`} data-handoff-sign-required={needsSignature || undefined} disabled={!stationId || busy || pendingWatch || Boolean(needsSignature && (!current || !online || state.isError))} onClick={() => {
+      <button type="button" className={`vendor-mini-card-button${needsSignature ? " gate-handoff-sign-pulse" : ""}`} data-handoff-sign-required={needsSignature || undefined} disabled={!stationId || !ownShift || busy || pendingWatch || !online || state.isError} onClick={() => {
+        if (!ownShift) return;
         if (!needsSignature) { setHandoffOpen(true); return; }
         if (!current?.shift || quickSignBusy.current || busy || !online || pendingWatch || state.isError) return;
         quickSignBusy.current = true;
@@ -537,7 +541,7 @@ function GateChangeOverContent({ history, selectionKey, stationPanel }: { histor
         });
       }}>{needsSignature ? (spanish ? "Firmar relevo" : "Sign Handoff") : (spanish ? "Preparar relevo" : "Prepare Handoff")}</button>
     </div>;
-  if (stationPanel) return <section className="gate-station-panel space-y-3" style={stationPanel.controlsTarget && !handoffOpen ? { display: "contents" } : undefined} aria-label="Gate watch and handoff">
+  if (stationPanel) return <section data-gate-workspace-card={handoffOpen ? "handoff" : undefined} className="gate-station-panel space-y-3" style={stationPanel.controlsTarget && !handoffOpen ? { display: "contents" } : undefined} aria-label="Gate watch and handoff">
     <div id="gate-watch-native-slot" data-station-id={stationId} data-phase={current ? "ready" : "pending"} data-current={JSON.stringify(current)} />
     {stationPanel.controlsTarget ? createPortal(stationControls, stationPanel.controlsTarget) : stationControls}
     {(error || state.isError) && <GateSurfaceNotice><p role="alert">{error || (spanish ? "No se pudo cargar la guardia." : "Gate watch could not be loaded. Please retry.")}</p></GateSurfaceNotice>}

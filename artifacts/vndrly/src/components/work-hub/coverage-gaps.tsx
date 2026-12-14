@@ -1,3 +1,4 @@
+import { SiteComSelect } from "./sitecom-select";
 import { navigate } from "wouter/use-browser-location";
 import { CardHeading } from "@/components/ui/card-heading";
 import { useState } from "react";
@@ -96,7 +97,7 @@ export function CoverageGaps({ owner }: { owner: WorkHubOwner }) {
                 shift: null,
                 title: site.name,
                 detail:
-                  "No dated shifts in this range. Define and schedule coverage before assigning a gatekeeper.",
+                  "No dated shifts in this range. Define and schedule coverage before assigning staff.",
                 required: 0,
               },
             ],
@@ -184,7 +185,7 @@ export function CoverageGaps({ owner }: { owner: WorkHubOwner }) {
       });
       reset();
       setCategory("Awaiting acknowledgment");
-      setMessage("Assigned — awaiting gatekeeper acknowledgment.");
+      setMessage("Assigned — awaiting site security acknowledgment.");
       await query.refetch();
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "Save not confirmed.");
@@ -223,7 +224,7 @@ export function CoverageGaps({ owner }: { owner: WorkHubOwner }) {
                 return (
                   <section className="hub-task-group" key={c}>
                     <WorkspaceRow icon={CalendarDays} label={c}
-                      value={query.isError ? "Unavailable" : query.data ? `${rows.length} total` : embeddedIosGatePage ? undefined : "Loading…"}
+                      value={query.isError ? "Unavailable" : query.data ? String(rows.length) : embeddedIosGatePage ? undefined : "Loading…"}
                       expanded={category === c} onClick={() => { if (!attempt&&!decisionAttempt) setCategory(category === c ? null : c); }} />
                     {category === c && <div className="hub-inline-panel hub-task-list" role="region" aria-label={`${c} details`}>
                     {!rows.length && query.isSuccess && (
@@ -238,7 +239,7 @@ export function CoverageGaps({ owner }: { owner: WorkHubOwner }) {
                         </div>
                         <span className="hub-coverage-summary" title={gapSummary(g)}>{gapSummary(g)}</span>
                       </div>
-                      {selectedId === g.id && chosen && <Dialog.Root open={flyoutOpen} onOpenChange={open=>{if(!open)closeFlyout();}}><VendorEditFlyout title="(Re)Assign Coverage" className="coverage-assignment-flyout" logoSrc={brand.logoSquareUrl||brand.logoUrl||undefined} logoAlt={`${brand.name} logo`} onClose={closeFlyout} dismissDisabled={saving}>
+                      {selectedId === g.id && chosen && <Dialog.Root open={flyoutOpen} onOpenChange={open=>{if(!open)closeFlyout();}}><VendorEditFlyout title="(Re)Assign Coverage" className="coverage-assignment-flyout hub-calendar-dialog" logoSrc={brand.logoSquareUrl||brand.logoUrl||undefined} logoAlt={`${brand.name} logo`} onClose={closeFlyout} dismissDisabled={saving}>
                       <div data-card-layout id={`coverage-editor-${g.id}`} className="hub-gap-editor hub-shift-panel" role="region" aria-label={`Assign coverage for ${g.title}`}>
                         <CardHeading as="h3">{g.title}</CardHeading>
                         {g.shift&&<p>{gapSummary(g)} · {g.shift.timezone}</p>}
@@ -261,19 +262,19 @@ export function CoverageGaps({ owner }: { owner: WorkHubOwner }) {
                             </div>
                             <p className="hub-gap-scope">{kind==='temporary'?'This shift only':'Recurring assignment from this shift onward'}</p>
                             <div className="hub-gap-worker">
-                              <label htmlFor={`coverage-worker-${g.id}`}>Select Gatekeeper</label>
-                              <BrandedSelect id={`coverage-worker-${g.id}`} aria-label="Coverage replacement gatekeeper" value={worker} disabled={Boolean(attempt)||candidates.isFetching||!candidates.isSuccess} className={people.find(p=>p.id===Number(worker))?.pickupExtraShifts ? "hub-pickup-priority" : undefined} onChange={e=>{setWorker(e.target.value);setReview(false);}}>
-                                <option value="">Select a gatekeeper</option>
+                              <label htmlFor={`coverage-worker-${g.id}`}>Select Site Security</label>
+                              <SiteComSelect id={`coverage-worker-${g.id}`} aria-label="Coverage replacement site security" value={worker} disabled={Boolean(attempt)||candidates.isFetching||!candidates.isSuccess} className={people.find(p=>p.id===Number(worker))?.pickupExtraShifts ? "hub-pickup-priority" : undefined} onChange={e=>{setWorker(e.target.value);setReview(false);}}>
+                                <option value="">Select a Site Security staff member</option>
                                 {people.map(p=><option key={p.id} value={p.id} className={p.pickupExtraShifts?'hub-pickup-priority':undefined}>{p.name}{p.scheduleConflict ? ' — scheduled elsewhere' : ''}</option>)}
-                              </BrandedSelect>
+                              </SiteComSelect>
                             </div>
                           </div>
-                          {candidates.isFetching && <p role="status">Loading gatekeepers…</p>}
-                          {candidates.isError && <p role="alert">Gatekeepers could not load. <button type="button" onClick={()=>void candidates.refetch()}>Retry</button></p>}
-                          {candidates.isSuccess&&!candidates.isFetching&&!people.length && <p role="status">No gatekeepers fit this schedule.</p>}
-                          {(!!conflicts.length || people.find(p=>p.id===Number(worker))?.scheduleConflict) && <p role="alert">This gatekeeper has a schedule conflict.</p>}
+                          {candidates.isFetching && <p role="status">Loading site security staff…</p>}
+                          {candidates.isError && <p role="alert">Site Security staff could not load. <button type="button" onClick={()=>void candidates.refetch()}>Retry</button></p>}
+                          {candidates.isSuccess&&!candidates.isFetching&&!people.length && <p role="status">No site security staff fit this schedule.</p>}
+                          {(!!conflicts.length || people.find(p=>p.id===Number(worker))?.scheduleConflict) && <p role="alert">This site security has a schedule conflict.</p>}
                           {review && chosen.originalUserId && <div className="hub-gap-transfer" role="group" aria-label="Confirm shift transfer">
-                            <p>This shift is assigned to {g.shift.assigneeNames?.[String(chosen.originalUserId)] ?? schedule?.people.find(p=>p.id===chosen.originalUserId)?.name ?? 'another gatekeeper'}. Transfer responsibility to {people.find(p=>p.id===Number(worker))?.name}?</p>
+                            <p>This shift is assigned to {g.shift.assigneeNames?.[String(chosen.originalUserId)] ?? schedule?.people.find(p=>p.id===chosen.originalUserId)?.name ?? 'another site security'}. Transfer responsibility to {people.find(p=>p.id===Number(worker))?.name}?</p>
                             <PngPillButton color="brand" disabled={Boolean(attempt)||saving} onClick={()=>setReview(false)}>Cancel</PngPillButton>
                             <PngPillButton color="brand" disabled={!canReview||query.data?.readOnly||saving} onClick={()=>void save()}>{saving?'Saving…':attempt?'Retry transfer':'Yes Reassign Shift'}</PngPillButton>
                           </div>}

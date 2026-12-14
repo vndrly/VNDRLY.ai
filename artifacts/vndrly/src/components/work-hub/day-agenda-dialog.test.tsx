@@ -34,7 +34,7 @@ describe("DayAgendaDialog", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Fill" }));
     expect(screen.queryByText("Gate 1 AM")).toBeNull();
     expect(screen.getByText("Gate 2 PM")).toBeTruthy();
-    fireEvent.change(await screen.findByLabelText("Gatekeeper"), { target: { value: "7" } });
+    fireEvent.change(await screen.findByLabelText("Site Security"), { target: { value: "7" } });
     fireEvent.click(screen.getByRole("button", { name: "Assign 1 shift" }));
     await waitFor(() => expect(screen.getByText("Assignment saved.")).toBeTruthy());
     const [, options] = vi.mocked(workHubRequest).mock.calls.find(([path]) => path.endsWith("/assign"))!;
@@ -49,7 +49,7 @@ describe("DayAgendaDialog", () => {
     const buttons = await screen.findAllByRole("button", { name: "Fill" });
     expect(buttons).toHaveLength(2);
     fireEvent.click(buttons[1]);
-    fireEvent.change(await screen.findByLabelText("Gatekeeper"), { target: { value: "7" } });
+    fireEvent.change(await screen.findByLabelText("Site Security"), { target: { value: "7" } });
     fireEvent.click(screen.getByRole("button", { name: "Assign 1 shift" }));
     await screen.findByText("Assignment saved.");
     const [, options] = vi.mocked(workHubRequest).mock.calls.find(([path]) => path === "/shifts")!;

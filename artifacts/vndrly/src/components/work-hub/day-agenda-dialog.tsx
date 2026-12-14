@@ -119,7 +119,7 @@ export default function DayAgendaDialog({
   );
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <VendorEditFlyout title="Day Agenda" logoSrc={brand.logoSquareUrl || brand.logoUrl || undefined} logoAlt={`${brand.name} logo`} onClose={() => onOpenChange(false)}>
+      <VendorEditFlyout className="hub-calendar-dialog" title="Day Agenda" logoSrc={brand.logoSquareUrl || brand.logoUrl || undefined} logoAlt={`${brand.name} logo`} onClose={() => onOpenChange(false)}>
         <div className="grid gap-3">
           <p className="font-semibold">{label}</p>
           <details><summary className="cursor-pointer">Filter agenda</summary>{settings}</details>
@@ -140,15 +140,15 @@ export default function DayAgendaDialog({
               <div className="flex items-start justify-between gap-3"><strong>{item.title}</strong><time className="text-sm">{shift ? `${shift.starts}–${shift.ends}` : new Date(item.startsAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</time></div>
               {item.recordedShift && <p className="text-sm">Recorded hours: {formatRecordedHours(item.recordedMilliseconds)}</p>}
               </a>
-              {shift && <p className="text-sm">{shift.assignees.length}/{shift.required} assigned{shift.assignees.length > 0 && ` · ${shift.assignees.map(id => shift.assigneeNames?.[id] ?? `Gatekeeper ${id}`).join(", ")}`}</p>}
-              {vacant && staffingOwner && !schedule?.readOnly && <button type="button" className="hub-task-mini-card justify-self-start" title="Choose a gatekeeper for this shift" aria-expanded={fillId === item.id} onClick={() => { setSaved(false); setFillId(fillId === item.id ? null : item.id); }}>Fill</button>}
+              {shift && <p className="text-sm">{shift.assignees.length}/{shift.required} assigned{shift.assignees.length > 0 && ` · ${shift.assignees.map(id => shift.assigneeNames?.[id] ?? `Site Security ${id}`).join(", ")}`}</p>}
+              {vacant && staffingOwner && !schedule?.readOnly && <button type="button" className="hub-task-mini-card justify-self-start" title="Choose a site security for this shift" aria-expanded={fillId === item.id} onClick={() => { setSaved(false); setFillId(fillId === item.id ? null : item.id); }}>Fill</button>}
               {fillId === item.id && shift && staffingOwner && <CalendarFillShift key={item.id} owner={staffingOwner} siteId={siteId} shift={{ ...shift, gateStationId: item.gateStationId }} onSaved={() => { setFillId(null); setSaved(true); }} />}
             </article>;
           })}
           {extraShifts.map(({ shift, siteId, unscheduled }) => (
             <article key={shift.id} className="grid gap-2 rounded-xl border border-[color:var(--brand-primary)] p-4">
               <div className="flex justify-between gap-3"><strong>{shift.title}</strong><time>{shift.starts}–{shift.ends}</time></div>
-              <p>{shift.assignees.length ? shift.assignees.map(id => shift.assigneeNames?.[id] ?? `Gatekeeper ${id}`).join(", ") : "Open shift"}</p>
+              <p>{shift.assignees.length ? shift.assignees.map(id => shift.assigneeNames?.[id] ?? `Site Security ${id}`).join(", ") : "Open shift"}</p>
               {staffingOwner && !staffing[siteIds.indexOf(siteId)]?.data?.readOnly && shift.assignees.length < shift.required &&
                 <button type="button" className="hub-task-mini-card justify-self-start" aria-expanded={fillId === shift.id} onClick={() => { setSaved(false); setFillId(fillId === shift.id ? null : shift.id); }}>Fill</button>}
               {fillId === shift.id && staffingOwner && <CalendarFillShift key={shift.id} owner={staffingOwner} siteId={siteId} shift={shift} unscheduled={unscheduled} onSaved={() => { setFillId(null); setSaved(true); }} />}

@@ -14,7 +14,6 @@ import { trainingProgressMethod } from "@/lib/training-progress-experiment";
 import { Redirect, Switch, Route, Router as WouterRouter, useLocation, useRoute, useSearch } from "wouter";
 import { lazy, Suspense, useEffect } from "react";
 const ConversationBridge = lazy(() => import("@/pages/conversation-bridge"));
-const WorkHubCommunicationsPage = lazy(() => import("@/pages/work-hub-communications"));
 const WorkHubLibraryPage = lazy(() => import("@/pages/work-hub-library"));
 const PayrollPage = lazy(() => import("@/pages/payroll"));
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
@@ -298,7 +297,8 @@ function PersistentWorkHub({ renderProgressMethod }: { renderProgressMethod: boo
           const channel = new URLSearchParams(window.location.search).get("channel");
           return <Redirect to={channel ? `/work-hub/chat?channel=${encodeURIComponent(channel)}` : embeddedGatePage ? "/work-hub/chat?view=channels" : "/field-employees#manage-groups"} replace />;
         }}</Route>
-        <Route path="/work-hub/chat"><WorkHubCommunicationsPage /></Route>
+        <Route path="/work-hub/chat"><Redirect to={`/work-hub${window.location.search}`} replace /></Route>
+        <Route path="/work-hub/stash"><WorkHubPage /></Route>
         <Route path="/work-hub/:module"><WorkHubPage /></Route>
         <Route path="/work-hub">{renderProgressMethod ? <WorkHubHomePage /> : <WorkHubLandingPage />}</Route>
   </Switch></Suspense></Layout>;
@@ -348,14 +348,7 @@ function AuthenticatedRouter() {
   const gateWorker = Boolean(user && !officeAccess && ((user.role === "vendor" && ["gatekeeper", "gate_supervisor"].includes(user.vendorRole ?? "")) || isManagedSubcontractor(user)));
 
   if (location === "/work-hub/chat" && (isLoading || user)) {
-    if (!embeddedGatePage && (isLoading || organizationBrandLoading)) {
-      return (
-        <div style={{ display: "grid", minHeight: "100dvh", placeItems: "center" }}>
-          <Spinner width={32} height={32} />
-        </div>
-      );
-    }
-    return <div inert={isLoading}><Layout><Suspense fallback={null}><WorkHubCommunicationsPage /></Suspense></Layout></div>;
+    return <Redirect to={`/work-hub${window.location.search}`} replace />;
   }
 
   if (!renderProgressMethod && embeddedIosGatePage && location === "/work-hub" && (isLoading || user)) {

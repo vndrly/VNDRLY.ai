@@ -1,14 +1,15 @@
+import ContentPaneBackLink from "@/components/content-pane-back-link";
+import { BriefcaseBusiness } from "lucide-react";
+import { CommunicationsWorkspace } from "./communications-workspace";
 import { useAccounts, useInboxCounts } from "./connector-client";
 import { usePollCampaigns } from "./use-poll-campaigns";
-import { ProviderLogo } from "./provider-logo";
-import { WorkspaceDisclosure } from "./workspace-panel";
-import { Mail, Hash, ClipboardList } from "lucide-react";
+import { Hash, ClipboardList } from "lucide-react";
 import WorkdayControls from "@/components/workday-controls";
 import { useEffect, useState } from "react";
-import { Link, useLocation } from "wouter";
+import { useLocation } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Bell, CalendarDays, MessageCircle, MessageSquare, Phone } from "lucide-react";
+import { Bell, CalendarDays, MessageSquare, Phone } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useBrand } from "@/hooks/use-brand";
 import { ownerForUser, workHubRequest } from "@/lib/work-hub-client";
@@ -16,8 +17,7 @@ import { readWorkHubHome } from "@/lib/work-hub-startup-reads";
 import { embeddedIosGatePage } from "@/lib/gate-dashboard-session";
 import { subscribeSharedEventStream } from "@/lib/shared-notification-stream";
 import { notificationReadUrl } from "@/lib/notifications-api";
-import { WorkHubPageHeading, WorkHubSurface } from "./chrome";
-import { WorkspacePanel as HomeCard } from "./workspace-panel";
+import { WorkHubSurface } from "./chrome";
 import DashboardTasks from "./dashboard-tasks";
 import CalendarTaskFlyout from "./calendar-task-flyout";
 import NativeTodaySlot from "./native-today-slot";
@@ -42,6 +42,7 @@ export function EmbeddedWorkHubHome() {
 /** Uses the same authenticated sources as the existing modules; no company-wide data is inferred. */
 export function WorkHubHome() {
   const { user } = useAuth(), { i18n } = useTranslation();
+  const [communicationsUnread, setCommunicationsUnread] = useState<number | null>(null);
   const es = i18n.language.startsWith("es"), c = (en: string, spanish: string) => es ? spanish : en;
   const qc = useQueryClient();
   const brand = useBrand(), [failedLogos, setFailedLogos] = useState<string[]>([]);
@@ -57,15 +58,15 @@ export function WorkHubHome() {
   const identity = [user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId];
   const eventStreamIdentity = user ? identity.join(":") : null;
   const dashboardRead = nativeToday ? readWorkHubHome : workHubRequest;
-  const home = useQuery<Row>({ queryKey: ["work-hub", "home", ...identity], queryFn: () => dashboardRead("/home"), enabled: !!user, refetchInterval: 15000 });
-  const channels = useQuery<Row[]>({ queryKey: ["work-hub", "/channels", ...identity], queryFn: () => dashboardRead("/channels"), enabled: !!user, refetchInterval: 15000 });
-  const notices = useQuery({ queryKey: ["work-hub-home-notices", ...identity], queryFn: () => read<Row[] | { items: Row[]; nextCursor?: string }>("/api/notifications?limit=100"), enabled: !!user, refetchInterval: 30000 });
-  const accounts = useAccounts(!nativeWorkday || Boolean(user));
+  const home = useQuery<Row>({ queryKey: ["work-hub", "home", ...identity], queryFn: () => dashboardRead("/home"), enabled: !!user && nativeCommunications, refetchInterval: 15000 });
+  const channels = useQuery<Row[]>({ queryKey: ["work-hub", "/channels", ...identity], queryFn: () => dashboardRead("/channels"), enabled: !!user && nativeCommunications, refetchInterval: 15000 });
+  const notices = useQuery({ queryKey: ["work-hub-home-notices", ...identity], queryFn: () => read<Row[] | { items: Row[]; nextCursor?: string }>("/api/notifications?limit=100"), enabled: !!user && nativeCommunications, refetchInterval: 30000 });
+  const accounts = useAccounts(nativeCommunications && Boolean(user));
   const emailAccounts = accounts.data?.accounts.filter(account => account.status === "connected" && ["gmail", "outlook"].includes(account.provider)) ?? [];
-  const inbox = useInboxCounts(emailAccounts, !nativeWorkday);
-  const calls = useQuery<Row[]>({ queryKey: ["work-hub", "calls", ...identity], queryFn: () => dashboardRead("/calls"), enabled: !!user, refetchInterval: 30000 });
-  const voicemail = useQuery<Row[]>({ queryKey: ["work-hub", "voicemail", ...identity], queryFn: () => dashboardRead("/voicemail"), enabled: !!user, refetchInterval: 30000 });
-  const polls = usePollCampaigns();
+  const inbox = useInboxCounts(nativeCommunications ? emailAccounts : [], false);
+  const calls = useQuery<Row[]>({ queryKey: ["work-hub", "calls", ...identity], queryFn: () => dashboardRead("/calls"), enabled: !!user && nativeCommunications, refetchInterval: 30000 });
+  const voicemail = useQuery<Row[]>({ queryKey: ["work-hub", "voicemail", ...identity], queryFn: () => dashboardRead("/voicemail"), enabled: !!user && nativeCommunications, refetchInterval: 30000 });
+  const polls = usePollCampaigns(nativeCommunications);
 
   useEffect(() => {
     if (!eventStreamIdentity || typeof EventSource === "undefined") return;
@@ -99,7 +100,12 @@ export function WorkHubHome() {
 
 
   return <section className="work-hub-home" aria-label="Work Hub workspace" data-testid="work-hub-activity">
-    {!nativeWorkday && <WorkHubPageHeading module="activity" title="Workhub Dashboard" backFallbackHref="/" compact />}
+    {!nativeWorkday && <header className="work-hub-dashboard-heading">
+      <ContentPaneBackLink href="/" ariaLabel={c("Back", "Atrás")} vectorArrow />
+      <BriefcaseBusiness aria-hidden="true" />
+      <h1>Workhub Dashboard</h1>
+      <span className="hub-new-message-total" aria-live="polite"><MessageSquare aria-hidden="true" /><strong>{communicationsUnread ?? "…"} New Messages</strong></span>
+    </header>}
     {!nativeWorkday && <WorkdayControls watchControl={companyLogo ? <img className="shift-card-logo" src={companyLogo} alt={brand.name ?? ""} onError={() => setFailedLogos((failed) => [...failed, companyLogo])} /> : undefined} />}
     {home.isError && <>{!(typeof window !== "undefined" && /^\/work-hub\/?$/.test(window.location.pathname)) && <p role="alert">{c("Work Hub summaries are unavailable. Open a row to check its records.", "Los resúmenes no están disponibles. Abra una fila para consultar sus registros.")}</p>}</>}
     <div className="hub-home-columns" key={JSON.stringify(identity)}>
@@ -107,16 +113,7 @@ export function WorkHubHome() {
       {nativeCommunications ? <NativeTodaySlot card="communications" title={communicationsTitle} subtitle={communicationsSubtitle} onNavigate={navigate}
         rows={[...communicationSections.map(({ icon, ...row }) => ({ ...row, key: row.key === "chat" ? "chats" : row.key })),
           { key: "emails", label: emailLabel, value: emailValue }, ...emailRows]} />
-      : <HomeCard title={communicationsTitle} subtitle={communicationsSubtitle} icon={MessageCircle}>
-        {communicationSections.map(({ key, label, icon, value, href, viewAll, empty, items }) => <WorkspaceDisclosure key={key} icon={icon} label={label} value={value}>
-          {items.map(item => <Link className="hub-record" key={item.key} href={item.href}>{item.title}</Link>)}
-          {empty && <p>{empty}</p>}
-          <Link className="hub-text-link" href={href}>{viewAll}</Link>
-        </WorkspaceDisclosure>)}
-        <WorkspaceDisclosure icon={Mail} label={emailLabel} value={emailValue}>
-          {emailRows.map(account => <Link className="hub-home-row" key={account.key} href={account.href}><ProviderLogo provider={account.provider} /><span className="hub-row-label">{account.label}</span><span className="hub-row-value">{account.value}</span></Link>)}
-        </WorkspaceDisclosure>
-      </HomeCard>}
+      : <CommunicationsWorkspace dashboard onUnreadTotalChange={setCommunicationsUnread} />}
       {nativeTasks ? <NativeWorkHubCardSource card="tasks"><DashboardTasks taskPath="/work-hub/managed-crews" startupRead={dashboardRead} /></NativeWorkHubCardSource> : <DashboardTasks actions={canManage && owner ? <CalendarTaskFlyout key={JSON.stringify(identity)} owner={owner} canAssign triggerLabel={c("Create task", "Crear tarea")} /> : undefined} />}
     </div>
 

@@ -1,0 +1,70 @@
+/* Calendar's complete surface contract, including content portaled outside Work Hub.
+   Values follow SiteCom's gate-presence-tabs.css and existing shared modal chrome. */
+.hub-calendar-page,.hub-calendar-dialog { font-family:var(--app-font-sans,Inter,sans-serif);font-size:14px;line-height:20px;color:#ececec;color-scheme:dark; }
+.portal-layout[data-work-hub=true] .hub-calendar-page .hub-work-calendar { padding:12px;border-radius:14px;align-content:start; }
+.hub-calendar-page :is(.app-card-heading,h2,h3),.hub-calendar-dialog :is(.app-card-heading,h2,h3,[data-slot=dialog-title]) { font:700 17px/22px var(--app-font-sans,Inter,sans-serif) !important; }
+.hub-calendar-page .app-card-heading > svg,.hub-calendar-dialog .app-card-heading > svg { width:20px;height:20px;align-self:center;flex:none; }
+.hub-calendar-page fieldset { min-inline-size:0;min-width:0;margin:0;padding:0;border:0; }
+.hub-calendar-page :is(.hub-shift-panel,.hub-home-card) { box-sizing:border-box;min-width:0; }
+.hub-calendar-page :is(.hub-assignment-table,.hub-gap-list) { font:400 14px/20px Inter,sans-serif; }
+.hub-calendar-page .hub-assignment-table :is(th,td) { padding:8px;border:0; }
+.hub-calendar-page .hub-assignment-table th { font-weight:700; }
+.hub-calendar-page .hub-assignment-table small { font:400 12px/18px Inter,sans-serif; }
+.hub-calendar-page :is(.hub-task-mini-card,.vendor-mini-card-button) { box-sizing:border-box;height:32px;min-height:32px;max-height:32px;padding-block:0;font:400 12px/16px Inter,sans-serif; }
+.hub-calendar-page .hub-calendar-day-panel > summary { min-height:32px;padding:6px 0; }
+.hub-calendar-page .hub-calendar-day-panels { gap:8px; }
+.hub-calendar-page .hub-calendar-filters [data-slot=card-content] { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 12px 12px; }
+.hub-calendar-page .hub-calendar-filters :is(input,select) { box-sizing:border-box;min-width:0;width:100%;height:36px;font:400 14px/20px Inter,sans-serif;border:1px solid var(--brand-primary);border-radius:9999px;background:#303034 !important;padding:4px 12px; }
+.hub-calendar-dialog { box-sizing:border-box;max-width:calc(100vw - 24px);max-height:calc(100dvh - 32px);overflow:hidden; }
+.hub-calendar-dialog.vendor-edit-flyout { padding:12px;gap:8px; }
+.hub-calendar-dialog .platform-agreement-header { min-height:44px;gap:8px;align-items:center;padding:0; }
+.hub-calendar-dialog .platform-agreement-logo { width:44px;height:44px; }
+.hub-calendar-dialog.vendor-edit-flyout .vendor-edit-flyout-body { padding:0 !important;min-width:0; }
+.hub-calendar-dialog .hub-gap-editor.hub-shift-panel { padding:0 !important;border:0;background:transparent; }
+.hub-calendar-dialog input:not([type=checkbox]):not([type=radio]) { border-radius:9999px !important; }
+.hub-calendar-dialog .hub-schedule-attendees-list { gap:0; }
+.hub-calendar-dialog :is(.hub-schedule-form,.hub-schedule-form + .hub-schedule-form) { display:grid;gap:8px;padding:0;border:0;min-width:0; }
+.hub-calendar-dialog fieldset { min-inline-size:0;min-width:0;margin:0;padding:0;border:0; }
+.hub-calendar-dialog form > fieldset { display:grid;gap:8px; }
+.hub-calendar-dialog legend { padding:0;margin:0 0 8px;color:#b3b3b3;font:400 12px/16px Inter,sans-serif; }
+.hub-calendar-dialog label { min-width:0;margin:0;font:400 14px/20px Inter,sans-serif !important; }
+.hub-calendar-dialog label:has(> :is(input:not([type=checkbox]):not([type=radio]),textarea,select,.hub-branded-select-wrap)) { display:grid;gap:4px; }
+.hub-calendar-dialog label:has(> :is(input[type=checkbox],[role=checkbox])) { display:flex;align-items:center;gap:8px;min-height:32px; }
+.hub-calendar-dialog :is(input:not([type=checkbox]):not([type=radio]),textarea,select) { box-sizing:border-box;max-width:100%;background:#303034 !important;color:#ececec !important;border:1px solid var(--brand-primary) !important;box-shadow:none; }
+.hub-calendar-dialog textarea { display:block;width:100%;min-height:72px;resize:vertical;padding:8px 12px;border-radius:12px !important;font:400 14px/20px Inter,sans-serif; }
+.hub-calendar-dialog :is(input[type=checkbox],[role=checkbox]) { flex:none;width:18px !important;height:18px !important;min-height:18px !important;padding:0 !important;accent-color:var(--brand-primary); }
+.hub-calendar-dialog :is(input,textarea,select,button):disabled { opacity:.5;cursor:default; }
+.hub-calendar-dialog :is(.hub-schedule-fields,.hub-assignment-dates) { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px; }
+.hub-calendar-dialog :is(.gate-definition-days,.hub-schedule-weekdays) { display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px; }
+.hub-calendar-dialog .gate-definition-days label { display:flex;align-items:center;justify-content:center;gap:4px;min-height:32px; }
+.hub-calendar-dialog .gate-definition-gates { display:grid;gap:0;max-height:160px;overflow:auto; }
+.hub-calendar-dialog :is(.gate-definition-gates,.hub-schedule-attendees-list) label { min-height:32px; }
+.hub-calendar-dialog :is(.hub-task-flyout-hint,p) { margin:0;font-size:12px;line-height:18px;color:#b3b3b3; }
+.hub-calendar-dialog :is(.hub-schedule-section,.hub-schedule-attendees) { margin:0;padding:8px 0 0;border:0;border-top:1px solid #3a3a3a;border-radius:0;background:transparent; }
+.hub-calendar-dialog :is(.gate-definition-actions,.hub-gap-actions,.hub-schedule-crew-switch) { display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0; }
+.hub-calendar-dialog .gate-definition-actions,.hub-calendar-dialog .hub-gap-actions { justify-content:flex-end; }
+.hub-calendar-dialog :is(.vendor-mini-card-button,button:not([role=checkbox]):not([role=switch]):not([role=combobox]):not([data-modal-plain-control]):not(.sitecom-mini-button)) { box-sizing:border-box;min-height:32px !important;height:32px !important;max-height:32px;padding-block:0 !important;font:400 12px/16px Inter,sans-serif !important; }
+.hub-calendar-dialog button :is(span,strong) { font-family:inherit;font-size:12px;font-weight:400; }
+.hub-calendar-dialog .modal-safe-footer { padding:8px 0 0;margin:0; }
+.hub-calendar-dialog [data-testid=modal-body] { min-height:0;overflow:auto;padding:12px;gap:8px; }
+.hub-calendar-summary-list { display:grid;gap:8px;list-style:none;margin:0;padding:0; }
+.hub-calendar-summary-list li { margin:0;padding:0;list-style:none; }
+.hub-calendar-summary-list a { display:grid;gap:4px;border:1px solid var(--brand-primary);border-radius:12px;padding:12px;background:#242426;color:#ececec;text-decoration:none;overflow-wrap:anywhere; }
+.hub-calendar-summary-list a > strong { font:700 14px/20px Inter,sans-serif; }
+.hub-calendar-summary-list a > span { font:400 12px/18px Inter,sans-serif;color:#b3b3b3; }
+.hub-calendar-summary-dialog [role=group] { display:flex;flex-wrap:wrap;gap:8px; }
+.hub-calendar-summary-dialog [role=group] button { border:1px solid var(--brand-primary);border-radius:8px;padding-inline:8px;background:#303034;color:#ececec; }
+.hub-calendar-summary-dialog [role=group] button[aria-pressed=true] { background:var(--brand-primary);color:#242426; }
+.hub-calendar-dialog [data-testid=day-agenda-content] { display:grid;gap:8px; }
+.hub-calendar-dialog [data-testid=day-agenda-item] { display:grid;gap:8px;border:2px solid var(--brand-primary);border-radius:14px;padding:12px;background:#242426;color:#ececec; }
+.hub-calendar-dialog [data-testid=day-agenda-item] a { display:grid;gap:4px;color:inherit;text-decoration:none; }
+.hub-calendar-dialog [data-testid=day-agenda-item] a > div { display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px; }
+.hub-calendar-dialog [data-testid=day-agenda-item] time { font:400 12px/18px Inter,sans-serif; }
+.hub-calendar-dialog [data-testid=day-agenda-item] strong { font:700 17px/22px Inter,sans-serif; }
+@media(max-width:430px) {
+ .hub-calendar-page .hub-calendar-filters [data-slot=card-content] { grid-template-columns:minmax(0,1fr); }
+ .hub-calendar-dialog .gate-definition-days label { flex-direction:column;gap:4px; }
+ .hub-calendar-dialog .hub-schedule-fields { grid-template-columns:minmax(0,1fr); }
+ .hub-calendar-dialog .hub-assignment-dates { grid-template-columns:minmax(0,1fr); }
+ .hub-calendar-dialog .platform-agreement-header h2 { overflow-wrap:anywhere; }
+}

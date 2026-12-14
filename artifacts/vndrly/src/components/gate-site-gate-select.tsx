@@ -33,7 +33,7 @@ export default function GateSiteGateSelect({ sites: suppliedSites, siteId, gate,
   const sites = sharedGateMenu ? discovery.data?.sites ?? [] : suppliedSites;
   const { t, i18n } = useTranslation();
   const es = i18n?.language?.startsWith("es"), gradientId = useId();
-  const reportConnection = /^\/gate(?:\/change-over)?\/?$/.test(window.location.pathname);
+  const reportConnection = /^\/(?:site-security|gate(?:\/change-over)?)\/?$/.test(window.location.pathname);
   const link = useLinkedGates(siteId, gate?.id, reportConnection);
   // Saved linkage remains visible even when inactive gates are omitted from the live feed.
   const linked = !stationOnly && Boolean(link.data?.groupId);

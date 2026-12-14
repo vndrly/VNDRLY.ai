@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import type { Pool } from "pg";
 import { PgDialect } from "drizzle-orm/pg-core";
-import { authorizeGateSchedulingSite, gateAssignmentTransactionClient, lockShiftSchedulingRows, executeGateShiftAssignment, executeGateShiftClaim, readGateShiftAssignment, readShiftCreationOperation } from "./gate-shift-assignment";
+import { guardGateShiftAssignments, authorizeGateSchedulingSite, gateAssignmentTransactionClient, lockShiftSchedulingRows, executeGateShiftAssignment, executeGateShiftClaim, readGateShiftAssignment, readShiftCreationOperation } from "./gate-shift-assignment";
 import { readGateStaffingCandidatesForClient } from "../assistant/gate-staffing-candidates";
 
 const authority = vi.hoisted(() => ({ current: true }));
@@ -134,4 +134,12 @@ it.each([{ value: [] }, { value: [133] }, { value: [133, 134] }, { value: null }
   const client = gateAssignmentTransactionClient({ execute } as never);
   expect(await client.query("SELECT id FROM users WHERE id=ANY($1::integer[]) OR $1::integer[] IS NULL OR id=ANY($1::integer[])", [value])).toMatchObject({ rows: [{ id: 133 }], rowCount: 1 });
   expect(execute).toHaveBeenCalledOnce();
+});
+
+it("allows company-staff evidence only for the explicit supervisor assignment path",async()=>{
+ const f=fixture();
+ await guardGateShiftAssignments({query:f.query} as never,session,shiftId,[18],true,true);
+ expect(vi.mocked(readGateStaffingCandidatesForClient).mock.calls.at(-1)?.slice(-3)).toEqual([true,"approved",true]);
+ await guardGateShiftAssignments({query:f.query} as never,session,shiftId,[18]);
+ expect(vi.mocked(readGateStaffingCandidatesForClient).mock.calls.at(-1)?.slice(-3)).toEqual([true,"approved",false]);
 });

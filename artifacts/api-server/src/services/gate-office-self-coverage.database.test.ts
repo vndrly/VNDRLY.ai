@@ -23,6 +23,7 @@ vi.mock("../lib/visit-events", () => ({
 vi.mock("./gate-notification-events", () => ({ notifyGateSiteEvent: vi.fn() }));
 import {
   assumeGateWatch,
+  changeOverTransaction,
   getChangeOverState,
   requireChangeOverAccess,
   requireGateStationManagementAccess,
@@ -33,6 +34,10 @@ import {
 import visits from "../routes/visits";
 import changes from "../routes/gateChangeOver";
 import { gateWatchTicketReadiness } from "./gate-watch-ticket";
+import { ensureSiteComStartupTicket } from "./sitecom-startup-ticket";
+import { readLinkedGates } from "./gate-links";
+import { captureRecordedCrossing } from "../cameras/crossing-capture";
+import { getObjectStore } from "../lib/objectStore";
 
 const app = express().use(express.json(), cookieParser(), visits, changes);
 app.use((error: any, _req: any, res: any, _next: any) =>
@@ -154,6 +159,44 @@ async function fixture(approved = true) {
 
 describe("office-only temporary Gate self-coverage", () => {
   beforeAll(() => assertFreshLocalTestDatabaseEnvironment(process.env));
+  it("activates an inactive post and shares only explicitly linked operational tickets", async () => {
+    const f = await fixture();
+    await pool.query("UPDATE gate_stations SET active=false WHERE id=$1", [f.station]);
+    await getChangeOverState(f.session, f.station, { forSelfAssume: true });
+    const saved = await assumeGateWatch(f.session, { stationId:f.station, operationId:randomUUID(), source:"web", expectedWatchId:null, acknowledged:true, allowUnprepared:true });
+    expect((await pool.query("SELECT active FROM gate_stations WHERE id=$1",[f.station])).rows[0].active).toBe(true);
+    expect(saved.ticketId).toEqual(expect.any(Number));
+    const visit=(await pool.query("INSERT INTO site_visits(site_location_id,gate_station_id,first_name,last_name,host_type,host_partner_id,admission_status,gate_capture) VALUES($1,$2,'Test','Crossing','partner',$3,'admitted',$4::jsonb) RETURNING id",[f.sites[0],f.station,f.partner,JSON.stringify({images:[],ticketId:saved.ticketId,receivedAt:new Date().toISOString(),recordedByUserId:f.user})])).rows[0].id;
+    expect(await captureRecordedCrossing(f.session,{visitId:visit,stationId:f.station,direction:"entry"})).toMatchObject({status:"unavailable"});
+    expect((await pool.query("SELECT gate_capture FROM site_visits WHERE id=$1",[visit])).rows[0].gate_capture).toMatchObject({ticketId:saved.ticketId,images:[],automaticCapture:{entry:{status:"unavailable"}}});
+    await expect(captureRecordedCrossing(f.session,{visitId:visit,stationId:f.station,direction:"exit"})).rejects.toMatchObject({code:"capture.crossing_required"});
+    const gateway=(await pool.query("INSERT INTO camera_gateways(site_location_id,name,token_hash,status,last_seen_at,playback_base_url,created_by_user_id) VALUES($1,'Isolated camera','test','online',now(),'https://gateway.example.invalid',$2) RETURNING id",[f.sites[0],f.user])).rows[0].id;
+    const device=(await pool.query("INSERT INTO camera_devices(gateway_id,stable_key,kind,name,adapter,status) VALUES($1,'test','camera','Isolated camera','onvif','online') RETURNING id",[gateway])).rows[0].id;
+    const channel=(await pool.query("INSERT INTO camera_channels(device_id,stable_key,name,status) VALUES($1,'test','Isolated frame','online') RETURNING id",[device])).rows[0].id;
+    const store=vi.spyOn(getObjectStore(),"putObject").mockResolvedValue(undefined);
+    const requestFrame=vi.fn(async(_url:unknown,options?:RequestInit)=>{
+      const signed=JSON.parse(String(options?.body));
+      return new Response(JSON.stringify({channelId:channel,capturedAt:signed.occurredAt,contentType:"image/jpeg",imageBase64:Buffer.concat([Buffer.from([255,216,255]),Buffer.alloc(30)]).toString("base64")}),{headers:{"content-type":"application/json"}});
+    });
+    vi.stubEnv("SITECOM_CAPTURE_BINDINGS",JSON.stringify({[f.station]:{entry:channel}}));vi.stubEnv("CAMERA_CAPTURE_SIGNING_SECRET","isolated-test-only");vi.stubGlobal("fetch",requestFrame);
+    try {
+      const first=await captureRecordedCrossing(f.session,{visitId:visit,stationId:f.station,direction:"entry"});
+      expect(first.status).toBe("captured");
+      expect(await captureRecordedCrossing(f.session,{visitId:visit,stationId:f.station,direction:"entry"})).toMatchObject({captureId:first.captureId,objectPath:first.objectPath});
+      expect(store).toHaveBeenCalledOnce();expect(requestFrame).toHaveBeenCalledOnce();
+      const proof=(await pool.query("SELECT gate_capture FROM site_visits WHERE id=$1",[visit])).rows[0].gate_capture;
+      expect(proof.ticketId).toBe(saved.ticketId);expect(proof.images).toHaveLength(1);expect(proof.images[0]).toMatchObject({channelId:channel,phase:"entry",sha256:first.sha256});
+    } finally {store.mockRestore();vi.unstubAllEnvs();vi.unstubAllGlobals();}
+    await pool.query("UPDATE gate_stations SET topology=$2::jsonb WHERE id=$1",[f.otherStation,JSON.stringify({parentGateId:f.station})]);
+    const visible = await readLinkedGates(f.session,f.sites[0],pool,f.station);
+    expect(visible.groupId).toBeTruthy();
+    expect(visible.gates.map(gate=>gate.id).sort()).toEqual([f.station,f.otherStation].sort());
+    const linked = await changeOverTransaction(c=>ensureSiteComStartupTicket(c,f.session,f.otherStation,f.sites[0]));
+    expect(linked.ticketId).toBe(saved.ticketId);
+    const independent = (await pool.query("INSERT INTO gate_stations(site_id,name) VALUES($1,'Independent post') RETURNING id",[f.sites[0]])).rows[0].id;
+    const separate = await changeOverTransaction(c=>ensureSiteComStartupTicket(c,f.session,independent,f.sites[0]));
+    expect(separate.ticketId).not.toBe(saved.ticketId);
+  });
   it("requires a narrow review and explicit assumption, saves the normal ticket, and revokes only temporary Gate authority on release", async () => {
     const f = await fixture();
     await expect(

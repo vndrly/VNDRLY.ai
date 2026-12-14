@@ -7,12 +7,17 @@ const key = (value: string) => value.trim().toLowerCase().replace(/[\s_-]+/g, " 
 export function mapCredentialCompliance(required: string[], credentials: Credential[], at = new Date()) {
   const today = at.toISOString().slice(0, 10);
   const soon = new Date(Date.parse(`${today}T00:00:00Z`) + 60 * 86400000).toISOString().slice(0, 10);
-  const requirements = [...new Set(required.filter(Boolean))];
+  const requirements = [...new Set(required.map(name => name.trim()).filter(Boolean))];
   if (!requirements.length) return { color: "red" as const, reasons: ["Qualification requirements not recorded"] };
   const failures: string[] = [], warnings: string[] = [];
   for (const name of requirements) {
     const matches = credentials.filter(item => key(item.name) === key(name) && item.verified);
-    const current = matches.filter(item => !item.expirationDate || item.expirationDate >= today);
+    const current = matches.filter(item => {
+      if (item.expirationDate === null) return true;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(item.expirationDate)) return false;
+      const timestamp = Date.parse(item.expirationDate + "T00:00:00Z");
+      return Number.isFinite(timestamp) && new Date(timestamp).toISOString().slice(0,10) === item.expirationDate && item.expirationDate >= today;
+    });
     if (!current.length) failures.push(`${name}: missing, unverified or expired`);
     else if (!current.some(item => !item.expirationDate || item.expirationDate > soon)) warnings.push(`${name}: expires within 60 days`);
   }
@@ -43,8 +48,11 @@ export async function readMapCredentialCompliance(client: Pick<PoolClient, "quer
         FROM employee_certifications WHERE employee_id IN (SELECT id FROM people) AND deleted_at IS NULL AND created_at <= $3),'[]'::jsonb) AS certificates,
       coalesce((SELECT jsonb_agg(jsonb_build_object('details',details,'verified',to_jsonb(license)->>'verified_at' IS NOT NULL))
         FROM employee_licenses license WHERE employee_id IN (SELECT id FROM people) AND deleted_at IS NULL AND created_at <= $3),'[]'::jsonb) AS licenses`, [vendorId, userId, at]);
-  const row = rows[0] ?? { required: [], certificates: [], licenses: [] };
-  const credentials: Credential[] = row.certificates;
+  return evaluateMapQualificationEvidence(rows[0] ?? { required: [], certificates: [], licenses: [] }, at);
+}
+
+export function evaluateMapQualificationEvidence(row: {required:string[];certificates:Credential[];licenses:Array<{details:Record<string,any>;verified:boolean}>;awards?:Array<{programId:string;progress:any}>;gate_duty?:boolean}, at:Date) {
+  const credentials: Credential[] = [...row.certificates];
   for (const award of row.awards ?? []) {
     const credential = award.progress?.credential;
     const profile = award.progress?.profileRecord;
@@ -56,11 +64,11 @@ export async function readMapCredentialCompliance(client: Pick<PoolClient, "quer
     if (award.programId === 'VUC116') names.push('VUC116-GATEKEEPING');
     for (const name of names) if (name) credentials.push({ name, expirationDate: expirationDate?.slice(0, 10) ?? null, verified: true });
   }
-  if (row.gate_duty && !row.required.length) row.required = ['VUC116-GATEKEEPING'];
+  const required = row.gate_duty && !row.required.length ? ['VUC116-GATEKEEPING'] : row.required;
   for (const license of row.licenses) {
     const details = license.details;
     const names = details.type === "driver" ? ["Driver license", "Driver license / CDL", ...(/\bCDL\b/i.test(details.licenseClass ?? "") ? ["CDL"] : [])] : [details.type, PROFILE_LICENSE_TYPES.find(item => item.id === details.type)?.name];
     for (const name of names.filter(Boolean)) credentials.push({ name, expirationDate: details.noExpiration ? null : details.expirationDate || "0000-00-00", verified: license.verified });
   }
-  return mapCredentialCompliance(row.required, credentials, at);
+  return mapCredentialCompliance(required, credentials, at);
 }

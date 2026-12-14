@@ -7,7 +7,7 @@ import { VendorEditFlyout } from "./vendor-edit-flyout";
 import { Input } from "./ui/input";
 import { BrandedSelect } from "./work-hub/chrome";
 import { Label } from "./ui/label";
-import { STAFF_ROLE_DEFINITIONS } from "@/lib/staff-profile";
+import { siteSecurityRoleLabel, STAFF_ROLE_DEFINITIONS } from "@/lib/staff-profile";
 import { catalogStaffRoles, loadStaffRoleCatalog, staffRoleCatalogKey, type CompanyStaffRoleCatalog } from "@/lib/staff-role-catalog";
 import "./define-staff-roles.css";
 
@@ -37,13 +37,13 @@ export default function DefineStaffRoles({ vendorId, operations, logoSrc, compan
     <CardHeader><CardTitle><UserCheck size={20} />Define Roles</CardTitle>{query.data?.canEdit && <button type="button" className="vendor-mini-card-button" onClick={() => { choose(""); setOpen(true); }}>Add/Edit Roles</button>}</CardHeader>
     <CardContent>
       {query.isPending ? null : query.error ? <p role="alert">{query.error.message} <button type="button" onClick={() => void query.refetch()}>Retry</button></p> : <>
-        <details><summary>Staff positions ({roles.length})</summary><div className="staff-role-directory">{roles.map(role => <button key={role.id} type="button" disabled={!query.data?.canEdit} onClick={() => { choose(role.id); setOpen(true); }}>{role.label}</button>)}</div></details>
-        {platform.length > 0 && <details><summary>VNDRLY operational roles ({platform.length})</summary><p className="staff-role-platform">{platform.map(role => role.label).join(" · ")}</p></details>}
+        <details><summary>Staff positions ({roles.length})</summary><div className="staff-role-directory">{roles.map(role => <button key={role.id} type="button" disabled={!query.data?.canEdit} onClick={() => { choose(role.id); setOpen(true); }}>{siteSecurityRoleLabel(role.label)}</button>)}</div></details>
+        {platform.length > 0 && <details><summary>VNDRLY operational roles ({platform.length})</summary><p className="staff-role-platform">{platform.map(role => siteSecurityRoleLabel(role.label)).join(" · ")}</p></details>}
       </>}
     </CardContent>
     <Dialog open={open} onOpenChange={value => { if (!busy) setOpen(value); }}><VendorEditFlyout className="staff-role-editor" title="Add/Edit Roles" logoSrc={logoSrc} logoAlt={`${companyName ?? "Company"} logo`} onClose={() => { if (!busy) setOpen(false); }}>
       <form className="staff-role-form" onSubmit={save}>
-        <div><Label htmlFor="staff-role-existing">Staff position</Label><BrandedSelect id="staff-role-existing" value={selected} onChange={event => choose(event.target.value)}><option value="">Create new role</option>{roles.map(role => <option key={role.id} value={role.id}>{role.label}</option>)}</BrandedSelect></div>
+        <div><Label htmlFor="staff-role-existing">Staff position</Label><BrandedSelect id="staff-role-existing" value={selected} onChange={event => choose(event.target.value)}><option value="">Create new role</option>{roles.map(role => <option key={role.id} value={role.id}>{siteSecurityRoleLabel(role.label)}</option>)}</BrandedSelect></div>
         <div><Label htmlFor="staff-role-name">Role name</Label><Input id="staff-role-name" required maxLength={80} value={label} onChange={event => setLabel(event.target.value)} /></div>
         <div><Label htmlFor="staff-role-group">Group</Label><Input id="staff-role-group" required maxLength={80} list="staff-role-groups" value={group} onChange={event => setGroup(event.target.value)} /><datalist id="staff-role-groups">{[...new Set(roles.map(role => role.group))].map(value => <option key={value} value={value} />)}</datalist></div>
         {error && <p role="alert">{error}</p>}

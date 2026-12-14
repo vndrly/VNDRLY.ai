@@ -9,8 +9,8 @@ const ROLE_OPTIONS: Array<{ value: EmployeeOperationalRole; label: string }> = [
   { value: "office", label: "Office tools" },
   { value: "field_employee", label: "Field work" },
   { value: "foreman", label: "Foreman actions" },
-  { value: "gatekeeper", label: "Gate actions" },
-  { value: "gate_supervisor", label: "Gate supervision" },
+  { value: "gatekeeper", label: "Site Security actions" },
+  { value: "gate_supervisor", label: "Site Security supervision" },
 ];
 
 export default function EmployeeAccessEditor({

@@ -1,4 +1,5 @@
 import {reviseGateShiftNote} from "../services/gate-shift-note-revisions";
+import { captureRecordedCrossing } from "../cameras/crossing-capture";
 import { readLinkedGates, saveGateSiteLink, gateConnectionHeartbeat } from "../services/gate-links";
 import { readGateTopology, saveGateTopology, readGateMovements, recordGateMovement, topologySchema, movementSchema } from "../services/gate-topology";
 import { correctGateVisit, gateVisitCorrectionSchema } from "../services/gate-visit-correction";
@@ -203,7 +204,11 @@ router.get("/gate-change-over/map", async (req, res) => {
   res.json({ gates });
 });
 router.get("/gate-change-over/linked-gates", async (req, res) => {
-  res.json(await readLinkedGates(sessionFor(req), siteId.parse(req.query.siteId)));
+  res.json(await readLinkedGates(sessionFor(req), siteId.parse(req.query.siteId), undefined, uuid.optional().parse(req.query.stationId)));
+});
+router.post("/gate-change-over/:stationId/captures/:visitId",async(req,res)=>{
+  const body=z.object({direction:z.enum(["entry","exit"])}).strict().parse(req.body);
+  res.json(await captureRecordedCrossing(sessionFor(req),{stationId:uuid.parse(req.params.stationId),visitId:siteId.parse(req.params.visitId),...body}));
 });
 router.post("/gate-change-over/site-link", async (req, res) => {
   const input = z.object({siteId, targetSiteId: siteId.optional(), name: text.max(100).optional()}).strict().parse(req.body);

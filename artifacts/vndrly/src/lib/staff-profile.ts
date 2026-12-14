@@ -1,3 +1,7 @@
+/** Display names preserve the existing permission and staff-type identifiers. */
+export function siteSecurityRoleLabel(value: string): string {
+  return value.replace(/\bGate Supervisor\b/g, "Site Security Supervisor").replace(/\bGatekeepers\b/g, "Site Security staff").replace(/\bGatekeeper\b|\bGatekeeping\b|\bGate Attendant\b/gi, "Site Security");
+}
 export type EmployeeOperationalRole = "office" | "field_employee" | "foreman" | "gatekeeper" | "gate_supervisor";
 
 export const STAFF_TYPES = ["Office Staff", "Field Employee", "Driver", "Gatekeeper"] as const;

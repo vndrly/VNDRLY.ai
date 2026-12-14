@@ -8,8 +8,9 @@ vi.mock("./gate-notification-events", () => ({ notifyGateSiteEvent: vi.fn() }));
 import { assumeGateWatch } from "./gate-change-over";
 
 beforeEach(() => { vi.clearAllMocks(); });
-function fixture(receipt: unknown = null) {
+function fixture(receipt: unknown = null, active = true) {
   const query = vi.fn(async (sql: string) => {
+    if (sql.startsWith("SELECT id,active FROM gate_stations")) return {rows:[{id:"gate",active}]};
     if (sql.startsWith("SELECT row_to_json")) return { rows: [{ station: { id: "gate", site_id: 5, active: true }, site: { id: 5, partner_id: 3 }, account: { display_name: "Worker" } }] };
     if (sql.startsWith("SELECT * FROM gate_stations")) return { rows: [{ id: "gate", site_id: 5, active: true }] };
     if (sql.startsWith("SELECT id, role, session_version")) return { rows: [{ id: 8, role: "admin", session_version: 1, suspended_at: null }] };
@@ -55,4 +56,21 @@ it.each([{ userId: 8, role: "admin", sv: 1 }, { userId: 8, role: "partner", part
   expect(result).toMatchObject({ id: "duty", ticketId: null, ticketStatus: "unavailable", ticketBlocker: "gate_ticket.vendor_context_required" });
   expect(mocks.ensure).not.toHaveBeenCalled();
   expect(client.query).toHaveBeenLastCalledWith("COMMIT");
+});
+
+it("activates an inactive authorized gate and commits its watch and ticket together",async()=>{
+ const client=fixture(null,false);
+ await expect(assumeGateWatch(session,input)).resolves.toMatchObject({ticketId:99});
+ expect(client.query).toHaveBeenCalledWith("UPDATE gate_stations SET active=true,version=version+1 WHERE id=$1",["gate"]);
+ expect(client.query).toHaveBeenLastCalledWith("COMMIT");
+});
+it("does not reactivate a subsequently closed gate when replaying an old receipt",async()=>{
+ const client=fixture({stationId:"gate",vendorId:7,partnerId:null,ticketId:99,command:JSON.stringify(input)},false);
+ await assumeGateWatch(session,input);
+ expect(client.query.mock.calls.some(([sql])=>sql.startsWith("UPDATE gate_stations SET active=true"))).toBe(false);
+});
+it("rolls back gate activation and custody if opening its ticket fails",async()=>{
+ const client=fixture(null,false);mocks.ensure.mockRejectedValueOnce(Error("ticket failed"));
+ await expect(assumeGateWatch(session,input)).rejects.toThrow("ticket failed");
+ expect(client.query).toHaveBeenLastCalledWith("ROLLBACK");
 });

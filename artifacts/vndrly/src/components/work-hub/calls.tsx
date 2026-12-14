@@ -536,7 +536,7 @@ export function WorkHubCalls({ embedded = false, listOnly = false, dialOnly = fa
                   speedDial={settings.data?.speedDial ?? []}
                   speedDialBusy={!settings.data || change.isPending}
                   onToggleSpeedDial={saveSpeedDialContact}
-                  sameCompanyFieldEmployeeLabel={user?.vendorId === MIDCON_VENDOR_ID ? "Gatekeeper" : undefined}
+                  sameCompanyFieldEmployeeLabel={user?.vendorId === MIDCON_VENDOR_ID ? "Site Security" : undefined}
                 />
                 <WorkHubMiniCardButton disabled={!person || dial.isPending} onClick={() => { allowCallAudio(); dial.mutate(Number(person)); }}>
                   Call

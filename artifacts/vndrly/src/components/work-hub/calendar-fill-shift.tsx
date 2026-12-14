@@ -1,3 +1,4 @@
+import { SiteComSelect } from "./sitecom-select";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { commandEnvelope, workHubRequest, type WorkHubOwner } from "@/lib/work-hub-client";
@@ -77,17 +78,17 @@ export default function CalendarFillShift({ owner, siteId, shift, unscheduled = 
 
   return <div className="grid gap-2 border-t border-white/20 pt-3">
     <fieldset className="grid gap-2" disabled={Boolean(pending)}>
-      <label className="grid gap-1">Gatekeeper
-        <BrandedSelect value={person} onChange={event => setPerson(event.target.value)}>
-          <option value="">Choose a gatekeeper</option>
+      <label className="grid gap-1">Site Security
+        <SiteComSelect value={person} onChange={event => setPerson(event.target.value)}>
+          <option value="">Choose a Site Security staff member</option>
           {query.data?.people.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
-        </BrandedSelect>
+        </SiteComSelect>
       </label>
       <label className="grid gap-1">Assignment
-        <BrandedSelect value={weekly ? "weekly" : "once"} onChange={event => setWeekly(event.target.value === "weekly")}>
+        <SiteComSelect value={weekly ? "weekly" : "once"} onChange={event => setWeekly(event.target.value === "weekly")}>
           <option value="once">This shift only</option>
           {shift.gateStationId && !unscheduled && <option value="weekly">Weekly schedule</option>}
-        </BrandedSelect>
+        </SiteComSelect>
       </label>
       {weekly && <label className="grid gap-1">Through
         <BrandedInput type="date" min={shift.date} value={through} onChange={event => setThrough(event.target.value)} />
@@ -96,10 +97,10 @@ export default function CalendarFillShift({ owner, siteId, shift, unscheduled = 
     {weekly && <p>Fills matching open shifts already scheduled on this weekday through the selected date.</p>}
     {!rangeValid && <p role="alert">Choose a date range of up to 93 days.</p>}
     {query.isError && <p role="alert">The roster could not load. <button type="button" onClick={() => void query.refetch()}>Retry</button></p>}
-    {query.isFetching && <p role="status">Checking schedule and gatekeepers…</p>}
+    {query.isFetching && <p role="status">Checking schedule and site security staff…</p>}
     {slotTaken && <p role="alert">A shift was already scheduled for this time.</p>}
-    {query.data && !query.data.people.length && <p>No eligible gatekeepers are listed for this site.</p>}
-    {!!conflicts.length && <p role="alert">This gatekeeper has an overlapping shift.</p>}
+    {query.data && !query.data.people.length && <p>No eligible site security staff are listed for this site.</p>}
+    {!!conflicts.length && <p role="alert">This site security has an overlapping shift.</p>}
     {error && <p role="alert">{error}</p>}
     <button type="button" className="hub-task-mini-card" disabled={saving || (!pending && !canSave)} onClick={() => void save()}>
       {saving ? "Saving…" : pending ? "Retry assignment" : `Assign ${shifts.length || ""} ${shifts.length === 1 ? "shift" : "shifts"}`}

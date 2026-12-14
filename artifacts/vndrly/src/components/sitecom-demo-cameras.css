@@ -5,8 +5,10 @@
 .sitecom-demo-cameras-heading > span { margin-left: auto; font-size: 12px; color: #b3b3b3; }
 .sitecom-demo-camera-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
 .sitecom-demo-camera { min-width: 0; }
-.sitecom-demo-camera-toolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-.sitecom-demo-camera-toolbar label { flex: 1; min-width: 0; }
+.sitecom-demo-camera-toolbar { display: flex; align-items: flex-end; gap: 8px; margin-bottom: 8px; }
+.sitecom-demo-camera-toolbar label { display:grid;gap:4px;flex: 1; min-width: 0; margin:0; }
+.sitecom-demo-camera-toolbar > .sitecom-mini-button { margin-bottom:1.5px; }
+.sitecom-demo-camera-toolbar .sitecom-camera-select { width:100%;height:36px !important;min-height:36px;border:1px solid var(--brand-primary);border-radius:999px;background:#303034;color:#ececec;font:400 12px Inter,sans-serif; }
 .sitecom-demo-camera-toolbar select { width: 100%; height: 32px; padding: 0 8px; border: 1px solid var(--brand-primary); border-radius: 16px; background: #303034; color: #ececec; font: 400 12px Inter,sans-serif; }
 .sitecom-demo-camera-toolbar .vendor-mini-card-button { height: 32px; min-height: 32px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0 8px; font: 400 12px Inter,sans-serif; }
 .sitecom-demo-camera-toolbar button svg { width: 16px; height: 16px; }

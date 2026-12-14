@@ -1,9 +1,17 @@
+import {canViewSiteComAdministration} from "@/lib/sitecom-administration-access";
+import { SiteSecurityCardHeader } from "@/components/site-security-card-header";
+import { FullscreenAskV } from "@/components/gate-map-fullscreen-askv";
+import { SiteComFullscreen } from "./sitecom-fullscreen";
+import { SiteComMiniButton } from "@/components/sitecom-mini-button";
+import { SiteComSelect } from "./sitecom-select";
+import { GateDropdown } from "@/components/gate-dropdown";
+import "@/components/sitecom-surface.css";
 import { CardHeading } from "@/components/ui/card-heading";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useListVendors, useListPartners } from "@workspace/api-client-react";
 import { siteShiftPlanSchema, shiftMinutes, type SiteShiftPlan, type SiteShiftRow } from "@workspace/api-zod";
-import { Settings2, MapPin, Clock3, Users, AlertTriangle } from "lucide-react";
+import { Settings2, MapPin, Clock3, Users, AlertTriangle, Eye, Maximize2, Minimize2 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { commandEnvelope, isWorkHubAdmin, ownerForUser, workHubRequest, type WorkHubOwner } from "@/lib/work-hub-client";
 import { PngPillButton } from "@/components/png-pill-rollover";
@@ -20,23 +28,47 @@ const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const initial: SiteShiftPlan = { mode: "part_time", shifts: [{ startsAtLocal: "08:00", endsAtLocal: "16:00", requiredCount: 1, weekdays: [1, 2, 3, 4, 5] }] };
 const time = (minutes: number) => `${String(Math.floor(minutes / 60) % 24).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 
-export default function SiteShiftAdministration({ gateDefinitions = false }: { gateDefinitions?: boolean } = {}) {
+export default function SiteShiftAdministration({ gateDefinitions = false, initialSiteId }: { gateDefinitions?: boolean; initialSiteId?:number } = {}) {
   const { user } = useAuth();
-  const [mode, setMode] = useState<AdministrationMode>(gateDefinitions ? "assign" : "define");
+  const [expanded,setExpanded]=useState(false);
+  const [fullscreenError,setFullscreenError]=useState("");
+  // Same click-time request and failure behavior as SiteCom's map button.
+  const toggleExpanded=async()=>{
+    if(expanded){setExpanded(false);return;}
+    setFullscreenError("");
+    const native=(window as Window & {ReactNativeWebView?:unknown}).ReactNativeWebView;
+    if(!native){
+      try{
+        if(!document.documentElement.requestFullscreen)throw new Error("unsupported");
+        await document.documentElement.requestFullscreen();
+      }catch{
+        setFullscreenError("This browser does not allow true fullscreen. Open the calendar in a browser that supports fullscreen.");
+        return;
+      }
+    }
+    setExpanded(true);
+  };
+  useEffect(()=>{if(!expanded)return;const escape=(event:KeyboardEvent)=>{if(event.key==="Escape")setExpanded(false);};window.addEventListener("keydown",escape);return()=>window.removeEventListener("keydown",escape);},[expanded]);
+  const [mode, setMode] = useState<AdministrationMode>("assign");
   useEffect(() => { if (gateDefinitions) setMode(current => current === "define" ? "assign" : current); }, [gateDefinitions]);
-  if (!isWorkHubAdmin(user)) return null;
+  if (!canViewSiteComAdministration(user,gateDefinitions)) return null;
   const owner = ownerForUser(user);
-  return <WorkspacePanel title="Administrative functions" subtitle="Weekly site staffing" icon={Settings2} actions={<BrandedSelect aria-label="Administrative function" value={mode} onChange={event => setMode(event.target.value as AdministrationMode)}>{!gateDefinitions && <option value="define">Set/Edit a recurring shift</option>}<option value="assign">Assign a recurring shift</option></BrandedSelect>}>
-    {owner ? <SitePlanner key={`${user?.userId}:${user?.activeMembershipId}:${owner.type}:${owner.id}:${mode}`} owner={owner} mode={mode} gateOnly={gateDefinitions} /> : user?.role === "admin" ? <AdminCompanyPlanner mode={mode} /> : <p className="p-4">Select a company workspace to manage its site shifts.</p>}
-  </WorkspacePanel>;
+  const control=<SiteComMiniButton className="sitecom-fullscreen-control gate-presence-refresh" aria-label={expanded ? "Exit Administrative functions fullscreen" : "Expand Administrative functions to full screen"} title={expanded?"Exit full screen":"Full screen"} icon={expanded ? <Minimize2/> : <Maximize2/>} aria-pressed={expanded} onClick={()=>void toggleExpanded()} />;
+  return <SiteComFullscreen expanded={expanded} onExit={()=>setExpanded(false)} title="Administrative functions" icon={Settings2}><WorkspacePanel title="Administrative functions" subtitle="" icon={Settings2} className="hub-administration-card" header={<SiteSecurityCardHeader leading={<div className="app-card-heading gate-entry-title"><Settings2 aria-hidden="true"/><h2>Administrative functions</h2></div>} actions={<div className="gate-entry-actions">{expanded&&<FullscreenAskV/>}{control}</div>}/>}>
+    <CardHeading as="h3" className="hub-administration-sitecom-title"><Eye aria-hidden="true" />SiteCom</CardHeading>
+    <CalendarCoverageGaps embedded />
+    {fullscreenError&&<p role="alert">{fullscreenError}</p>}
+
+    {owner ? <SitePlanner key={`${user?.userId}:${user?.activeMembershipId}:${owner.type}:${owner.id}:${mode}`} owner={owner} mode={mode} gateOnly={gateDefinitions} initialSiteId={initialSiteId} /> : user?.role === "admin" ? <AdminCompanyPlanner mode={mode} /> : <p className="p-4">Select a company workspace to manage its site shifts.</p>}
+  </WorkspacePanel></SiteComFullscreen>;
 }
 
-export function CalendarCoverageGaps() {
+export function CalendarCoverageGaps({ embedded = false }: { embedded?: boolean } = {}) {
   const { user } = useAuth();
   if (!isWorkHubAdmin(user)) return null;
   const owner = ownerForUser(user);
   if (embeddedIosGatePage && new URLSearchParams(window.location.search).get("gateNativeCoverage") === "1") return <NativeTodaySlot card="coverage" />;
-  return <WorkspacePanel title="Coverage Gaps" subtitle="Unfilled shifts and coverage requests across all sites" icon={AlertTriangle}>
+  return <WorkspacePanel className={embedded ? "hub-coverage-embedded" : ""} title="Coverage Gaps" subtitle="Unfilled shifts and coverage requests across all sites" icon={AlertTriangle}>
     {owner ? <CoverageGaps key={`${user?.userId}:${user?.activeMembershipId}:${owner.type}:${owner.id}`} owner={owner} /> : user?.role === "admin" ? <AdminCompanyPlanner mode="gaps" /> : <p>Select a company workspace to review coverage.</p>}
   </WorkspacePanel>;
 }
@@ -44,12 +76,12 @@ function AdminCompanyPlanner({ mode }: { mode: AdministrationMode }) {
   const vendors = useListVendors(), partners = useListPartners();
   const [selection, setSelection] = useState("");
   const [type, id] = selection.split(":");
-  return <><div className="hub-shift-admin"><section className="hub-shift-panel"><label>Company<BrandedSelect aria-label="Company" value={selection} onChange={event => setSelection(event.target.value)}><option value="">Select a company</option>
+  return <><div className="hub-shift-admin"><section className="hub-shift-panel"><label>Company<SiteComSelect aria-label="Company" value={selection} onChange={event => setSelection(event.target.value)}><option value="">Select a company</option>
     {partners.data?.map(company => <option key={`partner:${company.id}`} value={`partner:${company.id}`}>Partner · {company.name}</option>)}
     {vendors.data?.map(company => <option key={`vendor:${company.id}`} value={`vendor:${company.id}`}>Vendor · {company.name}</option>)}
-  </BrandedSelect></label></section></div>{selection && <SitePlanner key={`${selection}:${mode}`} owner={{ type: type as WorkHubOwner["type"], id: Number(id) }} mode={mode} />}</>;
+  </SiteComSelect></label></section></div>{selection && <SitePlanner key={`${selection}:${mode}`} owner={{ type: type as WorkHubOwner["type"], id: Number(id) }} mode={mode} />}</>;
 }
-function SitePlanner({ owner, mode, gateOnly = false }: { owner: WorkHubOwner; mode: AdministrationMode; gateOnly?: boolean }) {
+function SitePlanner({ owner, mode, gateOnly = false, initialSiteId }: { owner: WorkHubOwner; mode: AdministrationMode; gateOnly?: boolean; initialSiteId?:number }) {
   const { user } = useAuth();
   const scopedSites = useQuery({ queryKey: ["work-hub", "staffing-sites", user?.userId, user?.activeMembershipId, owner.type, owner.id, gateOnly], retry: false,
     queryFn: async () => {
@@ -64,21 +96,22 @@ function SitePlanner({ owner, mode, gateOnly = false }: { owner: WorkHubOwner; m
     },
   });
   const availableSites = scopedSites.data ?? [];
-  const [selectedSiteId, setSiteId] = useState("");
+  const selectionKey = `work-hub:staffing-site:${user?.userId}:${owner.type}:${owner.id}`;
+  const [selectedSiteId, updateSiteId] = useState(() => sessionStorage.getItem(selectionKey) ?? "");
+  const setSiteId = (value:string) => { updateSiteId(value); sessionStorage.setItem(selectionKey,value); };
   const siteId = availableSites.some(site => String(site.id) === selectedSiteId) ? selectedSiteId : "";
-  const linkedSite = new URLSearchParams(window.location.search).get("siteId");
+  const linkedSite = new URLSearchParams(window.location.search).get("siteId") ?? (initialSiteId ? String(initialSiteId) : null);
   useEffect(() => { if (linkedSite && availableSites.some(site => String(site.id) === linkedSite)) setSiteId(linkedSite); }, [linkedSite, scopedSites.data]);
   if (mode === "gaps") return <CoverageGaps owner={owner} />;
-  return <div className="hub-shift-admin">
-    <section data-card-layout className="hub-shift-panel"><CardHeading as="h3"><MapPin aria-hidden="true" />Site</CardHeading>
-      <label>Site location<BrandedSelect aria-label="Site location" value={siteId} onChange={event => setSiteId(event.target.value)}><option value="">Select a site</option>{availableSites.map(site => <option key={site.id} value={site.id}>{site.name}</option>)}</BrandedSelect></label>
+  const siteChooser = <>
+      <label>Site location<GateDropdown aria-label="Site location" value={siteId} onValueChange={setSiteId} options={[{value:"",label:"Select a site"}, ...availableSites.map(site=>({value:String(site.id),label:site.name}))]} /></label>
       {scopedSites.isPending && <p role="status">Loading sites…</p>}
-      {scopedSites.isError && <p role="alert">{scopedSites.data ? "Sites could not refresh. Showing the last loaded list." : "Sites could not load."} <button type="button" disabled={scopedSites.isFetching} onClick={() => void scopedSites.refetch()}>Retry</button></p>}
-      {scopedSites.isSuccess && !availableSites.length && <p role="status">No sites are currently available for this company.</p>}
-      <p>Times use the site’s local clock. Selected days are the days each shift starts. An end time earlier than the start ends the following day.</p>
-    </section>
-    {siteId ? mode === "define" ? <PlanEditor key={siteId} siteId={Number(siteId)} owner={owner} /> : <ShiftAssignments key={`${siteId}:${mode}`} siteId={Number(siteId)} owner={owner} mode={mode} /> : <section data-card-layout className="hub-shift-panel"><CardHeading as="h3"><Clock3 aria-hidden="true" />Coverage &amp; shifts</CardHeading><p>Choose a site to {mode === "define" ? "define or edit its weekly staffing" : mode === "assign" ? "assign its recurring shifts" : "review its coverage gaps"}.</p></section>}
+      {scopedSites.isError && <p role="alert">Sites could not load. <button type="button" onClick={()=>void scopedSites.refetch()}>Retry</button></p>}
+    </>;
+  return <div className="hub-shift-admin hub-assignment-layout">
+    {mode === "define" && siteId ? <>{siteChooser}<PlanEditor key={siteId} siteId={Number(siteId)} owner={owner}/></> : <ShiftAssignments key={`${siteId}:${mode}`} siteId={Number(siteId)||0} owner={owner} mode="assign" siteChooser={siteChooser} />}
   </div>;
+
 }
 function PlanEditor({ owner, siteId }: { owner: WorkHubOwner; siteId: number }) {
   const [plan, setPlan] = useState<SiteShiftPlan>(initial), [revision, setRevision] = useState<string | null>(null);
@@ -122,13 +155,13 @@ function PlanEditor({ owner, siteId }: { owner: WorkHubOwner; siteId: number }) 
   }
   return <>
     <section data-card-layout className="hub-shift-panel"><CardHeading as="h3"><Clock3 aria-hidden="true" />Coverage pattern</CardHeading>
-      {plan.shifts.some(row => row.patternName) && <label>Saved shift patterns<BrandedSelect aria-label="Saved shift patterns" defaultValue="" onChange={event => document.getElementById(`site-shift-${siteId}-${event.target.value}`)?.scrollIntoView({ behavior: "smooth", block: "center" })}><option value="">Choose a saved pattern</option>{plan.shifts.map((row, index) => row.patternName && <option key={index} value={index}>{row.patternName}</option>)}</BrandedSelect></label>}
+      {plan.shifts.some(row => row.patternName) && <label>Saved shift patterns<SiteComSelect aria-label="Saved shift patterns" defaultValue="" onChange={event => document.getElementById(`site-shift-${siteId}-${event.target.value}`)?.scrollIntoView({ behavior: "smooth", block: "center" })}><option value="">Choose a saved pattern</option>{plan.shifts.map((row, index) => row.patternName && <option key={index} value={index}>{row.patternName}</option>)}</SiteComSelect></label>}
       {query.isPending && <p role="status">Loading saved shifts…</p>}
       {query.isError && <p role="alert">Saved shift definitions are unavailable. You can preview the form below, but saving stays disabled until the scheduling API is available.</p>}
       {query.data && !loaded && <PngPillButton color="blue" onClick={load}>{query.data.shifts.length ? "Edit saved shifts" : "Define shifts"}</PngPillButton>}
       <fieldset disabled={busy || Boolean(attempt)}>
-        <label>Coverage<BrandedSelect aria-label="Coverage" value={plan.mode} onChange={event => event.target.value === "24_hour" ? distribute(3) : setPlan({ ...plan, mode: "part_time" })}><option value="part_time">Part-time / selected hours</option><option value="24_hour">24-hour staffing</option></BrandedSelect></label>
-        {plan.mode === "24_hour" && <label>Shifts per coverage day<BrandedSelect aria-label="Shifts per coverage day" value={plan.shifts.length} onChange={event => distribute(Number(event.target.value))}>{Array.from({ length: 4 }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}</BrandedSelect></label>}
+        <label>Coverage<SiteComSelect aria-label="Coverage" value={plan.mode} onChange={event => event.target.value === "24_hour" ? distribute(3) : setPlan({ ...plan, mode: "part_time" })}><option value="part_time">Part-time / selected hours</option><option value="24_hour">24-hour staffing</option></SiteComSelect></label>
+        {plan.mode === "24_hour" && <label>Shifts per coverage day<SiteComSelect aria-label="Shifts per coverage day" value={plan.shifts.length} onChange={event => distribute(Number(event.target.value))}>{Array.from({ length: 4 }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}</SiteComSelect></label>}
         <p>{plan.mode === "24_hour" ? "Changing the shift count splits 24 hours evenly from the first start time. Adjust each shift below." : "Add the time windows and number of people needed at this site."}</p>
       </fieldset>
     </section>
