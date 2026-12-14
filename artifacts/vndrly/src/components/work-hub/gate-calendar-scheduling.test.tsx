@@ -151,3 +151,5 @@ describe("Gate calendar scheduling", () => {
     expect(vi.mocked(workHubRequest).mock.calls.some(([,options]) => options?.method === "POST")).toBe(false);
   });
 });
+
+vi.mock("@/components/gate-dropdown", () => ({ GateDropdown: ({options,value,onValueChange,exactWidth,showStatus,...props}:any) => <select {...props} value={value} onChange={event=>onValueChange(event.target.value)}>{options.map((option:any)=><option key={option.value} value={option.value} disabled={option.disabled}>{option.label}</option>)}</select> }));

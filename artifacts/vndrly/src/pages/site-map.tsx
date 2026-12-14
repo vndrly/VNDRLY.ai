@@ -57,7 +57,10 @@ type ActiveTicket = {
   siteCode: string | null;
 };
 
+type Qualification = {color:"green"|"amber"|"red"|"unknown";reasons:string[];evaluatedAt:string};
+
 type NearbyEmployee = {
+  qualification?:Qualification;
   employeeId: number;
   employeeName: string;
   vendorId: number | null;
@@ -317,6 +320,7 @@ export default function SiteMapPage() {
         heading: e.heading ?? null,
         speedMps: e.speedMps,
         recordedAt: e.recordedAt,
+        qualification:e.qualification,
         activeTicket: {
           ticketId: e.ticketId,
           lifecycleState: e.lifecycleState,
@@ -415,6 +419,8 @@ export default function SiteMapPage() {
     }
 
     for (const emp of employees) {
+      const evaluated = Date.parse(emp.qualification?.evaluatedAt ?? "");
+      const qualification = !error && Number.isFinite(evaluated) && Date.now()-evaluated <= 120000 && Date.now()-evaluated >= -30000 ? emp.qualification : undefined;
       const lowBattery = emp.batteryLevel != null && emp.batteryLevel <= LOW_BATTERY_THRESHOLD;
       const eta = formatEta(emp.distanceMeters, emp.speedMps);
       points.push({
@@ -422,6 +428,7 @@ export default function SiteMapPage() {
         latitude: emp.latitude,
         longitude: emp.longitude,
         color: lowBattery ? "#dc2626" : employeeColor(emp),
+        qualification:{color:qualification?.color ?? "unknown",label:t("fieldWorkspace.qualifications")+": "+t(`fieldWorkspace.qualification_${qualification?.color ?? "unknown"}`)+(qualification?.reasons.length ? " · "+qualification.reasons.join("; ") : "")},
         label: lowBattery ? "!" : "C",
         title: emp.employeeName,
         popupHtml: `
@@ -434,13 +441,14 @@ export default function SiteMapPage() {
             <div class="text-xs">${escapeHtml(formatSpeed(emp.speedMps))}</div>
             ${eta ? `<div class="text-xs font-medium">${escapeHtml(t("siteMap.eta", "ETA"))}: ${escapeHtml(eta)}</div>` : ""}
             <div class="text-xs text-muted-foreground">${escapeHtml(t("siteMap.lastSeen", "Last seen"))}: ${escapeHtml(timeAgo(emp.recordedAt))}</div>
+            <div class="text-xs">${escapeHtml(t("fieldWorkspace.qualifications"))}: ${escapeHtml(t(`fieldWorkspace.qualification_${qualification?.color ?? "unknown"}`))}${qualification?.reasons.length ? " · "+escapeHtml(qualification.reasons.join("; ")) : ""}</div>
             ${emp.batteryLevel != null ? `<div class="text-xs ${lowBattery ? "text-red-600 font-medium" : "text-muted-foreground"}">${Math.round(emp.batteryLevel * 100)}%</div>` : ""}
           </div>`,
       });
     }
 
     return points;
-  }, [activeVisitors, brand.logoSquareUrl, brand.logoUrl, data, employees, geofenceSites, mapCenter, radiusMiles, selectedSite, t, viewMode]);
+  }, [activeVisitors, brand.logoSquareUrl, brand.logoUrl, data, employees, error, geofenceSites, mapCenter, radiusMiles, selectedSite, t, viewMode]);
 
   const mapCircles = useMemo<MapboxCircle[]>(
     () =>

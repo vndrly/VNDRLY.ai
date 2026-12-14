@@ -3,9 +3,34 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import WorkCalendar, { monthCalendarDays } from "./work-calendar";
 import { localDateKey } from "./calendar-views";
+vi.mock("@/components/gate-map-fullscreen-askv",()=>({FullscreenAskV:()=>null}));
 
 const props = { month: new Date(2026, 9, 1), selectedDay: "2026-10-22", items: [], onSelectDay: vi.fn(), onOpenDay: vi.fn(), scheduling: false, loading: false, unavailable: false, filters: <input aria-label="Employee filter" /> };
 describe("iOS-style web work calendar", () => {
+  it("stays inline when the browser denies true fullscreen",async()=>{
+    const previous=document.documentElement.requestFullscreen;
+    const request=vi.fn().mockRejectedValue(new Error("denied"));
+    document.documentElement.requestFullscreen=request;
+    try{
+      render(<WorkCalendar {...props}/>);
+      fireEvent.click(screen.getByRole("button",{name:"Expand Calendar to full screen"}));
+      expect(await screen.findByRole("alert")).toBeTruthy();
+      expect(request).toHaveBeenCalledOnce();
+      expect(screen.getByRole("button",{name:"Expand Calendar to full screen"}).getAttribute("aria-pressed")).toBe("false");
+      expect(document.querySelector('.work-hub-fullscreen-context')).toBeNull();
+    }finally{document.documentElement.requestFullscreen=previous;}
+  });
+  it("requests true fullscreen directly from the button before expanding",async()=>{
+    const previous=document.documentElement.requestFullscreen;
+    const request=vi.fn().mockResolvedValue(undefined);
+    document.documentElement.requestFullscreen=request;
+    try{
+      render(<WorkCalendar {...props}/>);
+      fireEvent.click(screen.getByRole("button",{name:"Expand Calendar to full screen"}));
+      expect(request).toHaveBeenCalledOnce();
+      expect(await screen.findByRole("button",{name:"Exit Calendar fullscreen"})).toBeTruthy();
+    }finally{document.documentElement.requestFullscreen=previous;}
+  });
   it('uses the gatekeeper shift row instead of a counted Shifts group',()=>{
     render(<WorkCalendar {...props} personalShifts={<p>No shift today</p>}/>);
     expect(screen.getByText('No shift today')).toBeTruthy();

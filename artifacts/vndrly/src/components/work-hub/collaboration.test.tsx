@@ -274,6 +274,12 @@ describe("Work Hub conversations", () => {
     expect(conversationUnreadTotals(channels, [], notifications, Date.now(), { emails: 952, calls: 3, polls: 1 }).total).toBe(959);
     expect(conversationUnreadTotals(channels, [], notifications, Date.now(), { emails: 951, calls: 2, polls: 0 }).total).toBe(956);
   });
+  it("uses the notification list badge count, including demo rows and archived exclusions", () => {
+    expect(conversationUnreadTotals([], [], [], Date.now(), { calls: 7, notifications: 9 }))
+      .toMatchObject({ Notifications: 9, total: 16 });
+    expect(conversationUnreadTotals([], [], [{ isRead: false }], Date.now(), { notifications: 0 }))
+      .toMatchObject({ Notifications: 0, total: 0 });
+  });
   it("shows separate total and unread badge with all overview categories collapsed", async () => {
     mocks.listNotifications.mockResolvedValue([{ id: 1, isRead: false }, { id: 2, isRead: false }]);
     mount();
@@ -488,11 +494,11 @@ describe("Work Hub conversations", () => {
     expect(screen.getByRole("main", { name: "Selected conversation workspace" }).contains(chooser)).toBe(true);
     expect(chooser.className).toContain("hub-conversation-chooser-card");
     expect(chooser.querySelector(".hub-conversation-chooser-scroll")).toBeTruthy();
-    expect(screen.queryByLabelText("Find conversations")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Show conversation search" }));
-    expect(chooser.contains(screen.getByLabelText("Find conversations"))).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "Hide conversation search" }));
-    expect(screen.queryByLabelText("Find conversations")).toBeNull();
+    expect(screen.queryByLabelText("Search Work Hub")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Show Work Hub search" }));
+    expect(chooser.contains(screen.getByLabelText("Search Work Hub"))).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Hide Work Hub search" }));
+    expect(screen.queryByLabelText("Search Work Hub")).toBeNull();
     expect(screen.queryByRole("option", { name: "All" })).toBeNull();
     const polls = screen.getByText("Polls");
     const channels = screen.getByText("Channels");
@@ -1268,14 +1274,15 @@ describe("Work Hub conversations", () => {
       choices: [{ label: "Diner" }, { label: "Tacos" }, { label: "BBQ" }],
     });
   });
-  it("filters conversations with Search and persists a favorite", async () => {
+  it("searches Work Hub without filtering away conversations and preserves favorites", async () => {
     mountSelected();
     await screen.findByText("Original message");
     fireEvent.click(screen.getByRole("button", { name: "Home" }));
     await screen.findByText("Dispatch");
-    fireEvent.click(screen.getByRole("button", { name: "Show conversation search" }));
-    fireEvent.change(screen.getByLabelText("Find conversations"), { target: { value: "Operations" } });
-    expect(screen.queryByText("Dispatch")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Show Work Hub search" }));
+    fireEvent.change(screen.getByLabelText("Search Work Hub"), { target: { value: "Operations" } });
+    expect(screen.getByText("Dispatch")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Submit search" })).toBeTruthy();
     fireEvent.click(screen.getByLabelText("Favorite Operations"));
     expect(mocks.save).toHaveBeenCalledWith({ favorites: ["c1"] });
   });
@@ -1435,8 +1442,8 @@ describe("Work Hub conversations", () => {
     expect(chatHeading.closest("header")?.querySelector("svg")?.getAttribute("class")).not.toContain("shadow");
     fireEvent.click(screen.getByRole("button", { name: "Home" }));
     expect(screen.getByRole("region", { name: "Conversation chooser" }).className).toContain("hub-conversation-chooser-card");
-    fireEvent.click(screen.getByRole("button", { name: "Show conversation search" }));
-    expect(screen.getByLabelText("Find conversations").className).toContain("hub-conversation-search-input");
+    fireEvent.click(screen.getByRole("button", { name: "Show Work Hub search" }));
+    expect(screen.getByLabelText("Search Work Hub").closest("form")?.className).toContain("hub-home-search");
   });
   it("keeps the Company Chat empty-state icon branded and its heading black", async () => {
     mocks.request.mockImplementation(async (path: string) => {
@@ -1541,7 +1548,8 @@ describe("Work Hub conversations", () => {
   });});
 
 describe("Work Hub home chrome", () => {
-  it("matches the iPhone dashboard panel order without the retired Today section", async () => {
+  it("hosts the original Communications workspace before Tasks with search in its menu", async () => {
+    window.history.replaceState(null, "", "/work-hub");
     mocks.request.mockImplementation(async (path: string) => path.startsWith("/home") ? { announcements: [], tasks: [], shifts: [], meetings: [] } : []);
     render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ActivityWorkspace /></QueryClientProvider>);
     expect(screen.getByRole("heading", { name: "Workhub Dashboard" })).toBeTruthy();
@@ -1550,7 +1558,9 @@ describe("Work Hub home chrome", () => {
     const extras = screen.getByRole("region", { name: "Tasks" });
     expect(communications.compareDocumentPosition(extras) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Work Hub snapshot" })).toBeNull();
-    expect(screen.queryByRole("region", { name: "Needs Attention" })).toBeNull();
+    expect(within(communications).getByRole("region", { name: "Conversation chooser" })).toBeTruthy();
+    expect(within(communications).queryByRole("searchbox", { name: "Search Work Hub" })).toBeNull();
+    expect(within(communications).getByRole("button", { name: "Show Work Hub search" })).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Latest activity" })).toBeNull();
     expect(screen.queryByRole("search", { name: "Search activity" })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Needs Attention/ })).toBeNull();
@@ -1559,6 +1569,7 @@ describe("Work Hub home chrome", () => {
 
 describe("Work Hub activity attention surface", () => {
   it("refreshes attention data when the Work Hub event stream changes", async () => {
+    window.history.replaceState(null, "", "/work-hub");
     class FakeEventSource {
       static current: FakeEventSource | null = null;
       private listeners = new Map<string, EventListener>();
@@ -1568,12 +1579,13 @@ describe("Work Hub activity attention surface", () => {
       close() {}
     }
     vi.stubGlobal("EventSource", FakeEventSource);
-    let homeReads = 0;
-    mocks.request.mockImplementation(async (path: string) => { if (path === "/repository/progress") return { certifications: [] }; if (path === "/repository/safety-summary") return { score: 0, maximum: 110, bonus: 0, incomplete: true }; if (path === "/home") { homeReads += 1; return { announcements: [], tasks: [], shifts: [], meetings: [] }; } return []; });
+    let channelReads = 0;
+    mocks.request.mockImplementation(async (path: string) => { if (path === "/repository/progress") return { certifications: [] }; if (path === "/repository/safety-summary") return { score: 0, maximum: 110, bonus: 0, incomplete: true }; if (path.startsWith("/channels?")) { channelReads += 1; return []; } return []; });
     const view = render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ActivityWorkspace /></QueryClientProvider>);
-    await waitFor(() => expect(homeReads).toBe(1));
+    await waitFor(() => expect(channelReads).toBeGreaterThan(0));
+    const initialReads = channelReads;
     FakeEventSource.current?.emit("message");
-    await waitFor(() => expect(homeReads).toBeGreaterThan(1));
+    await waitFor(() => expect(channelReads).toBeGreaterThan(initialReads));
     view.unmount();
     vi.unstubAllGlobals();
   });

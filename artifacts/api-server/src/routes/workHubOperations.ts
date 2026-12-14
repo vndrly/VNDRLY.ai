@@ -1,3 +1,4 @@
+import { canViewPrivateStash } from "../work-hub/private-stash";
 import { canManageChecklistTemplates } from "../work-hub/checklist-template-access";
 import { meetingInvitationBody } from "../work-hub/meeting-invitation-body";
 import { calendarResponseReceiptSchema, matchesCalendarResponseReceipt } from "../services/calendar-response";
@@ -411,6 +412,17 @@ router.use("/work-hub", async (_req, res, next) => {
 router.use("/work-hub/meetings", workHubMeetingReplayRouter);
 router.use("/work-hub/meetings", workHubMeetingsRouter);
 router.use(gateShiftAssignmentsRouter);
+
+router.get("/work-hub/stash", async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  const saved = actor(req);
+  if (!saved) { res.status(401).json({ error: "Authentication required" }); return; }
+  const session = await validateAssistantSession(saved, db);
+  if (!session.userId) { res.status(401).json({error:"Authentication required"}); return; }
+  const [identity] = await db.select({email:usersTable.email,username:usersTable.username}).from(usersTable).where(eq(usersTable.id,session.userId)).limit(1);
+  if (!identity || !canViewPrivateStash(identity,session)) { res.status(404).json({error:"Not found"}); return; }
+  res.json({allowed:true,features:[{id:"away-replies",title:"Away replies"},{id:"project-timeline",title:"Project timeline"}]});
+});
 
 router.get("/work-hub/audit", async (req, res) => {
   const session = actor(req);

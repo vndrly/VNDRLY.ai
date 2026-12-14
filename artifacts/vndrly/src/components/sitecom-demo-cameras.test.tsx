@@ -4,6 +4,9 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import SiteComDemoCameras, { type DemoCamera } from "./sitecom-demo-cameras";
 import { executeAskVSurfaceControl, readAskVSurfaceControls } from "@/lib/askv-surface-controls";
 
+vi.mock("@/hooks/use-askv-voice-session",()=>({useAskVVoiceSession:()=>({recording:false,state:"idle"})}));
+vi.mock("@/lib/sitecom-truck-demo-audio",()=>({createTruckDemoAudio:()=>({start:vi.fn().mockResolvedValue(undefined),stop:vi.fn(),setPlaying:vi.fn(),dispose:vi.fn().mockResolvedValue(undefined)})}));
+vi.mock("./gate-dropdown",()=>({GateDropdown:(props:any)=><select aria-label={props["aria-label"]} value={props.value} onChange={event=>props.onValueChange(event.target.value)}>{props.options.map((o:any)=><option key={o.value} value={o.value}>{o.label}</option>)}</select>}));
 const { players } = vi.hoisted(() => ({ players: new Map<string, { muted: boolean; failed: boolean }>() }));
 vi.mock("./sitecom-youtube-video", async () => {
   const { useEffect } = await import("react");
@@ -34,10 +37,10 @@ describe("recorded camera views", () => {
   it("transfers audio exclusively, brands only the playing audio button, and supports mute all", async () => {
     render(<SiteComDemoCameras cameras={cameras} />);
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Listen to Camera 1" })));
-    expect([...players.values()].map(player => player.muted)).toEqual([false, true, true, true]);
+    expect([...players.values()].map(player => player.muted)).toEqual([true, true, true, true]);
     expect(screen.getByRole("button", { name: "Mute Camera 1" }).getAttribute("data-audio-active")).toBe("true");
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Listen to Camera 3" })));
-    expect([...players.values()].map(player => player.muted)).toEqual([true, true, false, true]);
+    expect([...players.values()].map(player => player.muted)).toEqual([true, true, true, true]);
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Mute Camera 3" })));
     expect([...players.values()].every(player => player.muted)).toBe(true);
   });

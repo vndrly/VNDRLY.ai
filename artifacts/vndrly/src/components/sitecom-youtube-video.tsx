@@ -1,13 +1,13 @@
 import { useEffect, useRef } from "react";
 import { loadYouTubeDemoAPI, type DemoPlayer } from "@/lib/youtube-demo-player";
 
-export default function SiteComYouTubeVideo({ id, title, attach, audioAllowed, onAudio, onState, onError }: {
+export default function SiteComYouTubeVideo({ id, title, attach, onState, onError }: {
   id: string; title: string; attach: (player: DemoPlayer | null) => void;
-  audioAllowed: () => boolean; onAudio: (audible: boolean) => void; onState: (playing: boolean) => void; onError: (message: string) => void;
+  onState: (playing: boolean) => void; onError: (message: string) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
-  const callbacks = useRef({ attach, audioAllowed, onAudio, onState, onError });
-  callbacks.current = { attach, audioAllowed, onAudio, onState, onError };
+  const callbacks = useRef({ attach, onState, onError });
+  callbacks.current = { attach, onState, onError };
   useEffect(() => {
     let closed = false, player: DemoPlayer | undefined, timer: number | undefined;
     const mount = document.createElement("div");
@@ -25,15 +25,8 @@ export default function SiteComYouTubeVideo({ id, title, attach, audioAllowed, o
             if (frame) { frame.title = `${title} recorded demo`; frame.referrerPolicy = "strict-origin-when-cross-origin"; }
             callbacks.current.attach(event.target);
             event.target.playVideo();
-            // Enforce exclusive audio even if a viewer uses YouTube's own volume control.
-            let wasAudible = false;
-            timer = window.setInterval(() => {
-              if (closed || !player) return;
-              const allowed = callbacks.current.audioAllowed();
-              if (!allowed && !player.isMuted()) player.mute();
-              const audible = allowed && !player.isMuted() && player.getPlayerState() === 1;
-              if (audible !== wasAudible) { wasAudible = audible; callbacks.current.onAudio(audible); }
-            }, 100);
+            // Source music is never used in the truck-sound demonstration.
+            timer = window.setInterval(() => { if (!closed && player && !player.isMuted()) player.mute(); }, 100);
           },
           onStateChange: event => { if (!closed) callbacks.current.onState(event.data === 1); },
           onError: () => { if (!closed) callbacks.current.onError("Video unavailable — open source to check availability"); },

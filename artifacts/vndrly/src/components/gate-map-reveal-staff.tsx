@@ -19,7 +19,7 @@ export function GateMapRevealStaff({people,es,staffVisible,onToggleVisibility,on
     {key:"all",title:c("All","Todos"),rows:people},
     {key:"admin",title:c("Administrative Team","Equipo administrativo"),rows:people.filter(person=>admin(person)&&!person.vendorManaged)},
     {key:"office",title:c("Office Staff","Personal de oficina"),rows:people.filter(person=>!admin(person)&&!person.vendorManaged&&["office","both"].includes(person.role??""))},
-    {key:"gate",title:c("Gatekeepers","Guardias"),rows:people.filter(person=>!person.vendorManaged&&["gatekeeper","gate_supervisor"].includes(person.role??""))},
+    {key:"gate",title:c("Site Security staff","Guardias"),rows:people.filter(person=>!person.vendorManaged&&["gatekeeper","gate_supervisor"].includes(person.role??""))},
   ];
   const groups=[...new Map(people.flatMap(person=>person.groups??[]).map(group=>[group.id,group])).values()].sort((a,b)=>a.name.localeCompare(b.name));
   const personList=(rows:RevealStaffPerson[])=> <ul>{rows.map(person=><li key={deviceStaffPointId(person)}><button type="button" disabled={!hasMapLocation(person)} onClick={()=>onReveal([person])}>{person.name}<small>{!hasMapLocation(person) ? c("Location unavailable","Ubicación no disponible") : person.demonstration ? c("Sample location","Ubicación de ejemplo") : person.lastKnown ? c("Last known location","Última ubicación conocida") : c("Location current","Ubicación actual")}{hasMapLocation(person) && person.location?.capturedAt ? ` · ${new Date(person.location.capturedAt).toLocaleTimeString()}` : ""}</small></button></li>)}{!rows.length&&<li className="gate-map-reveal-empty">{c("No staff in this category","Sin personal en esta categoría")}</li>}</ul>;

@@ -2,6 +2,7 @@ import type { PoolClient } from "pg";
 import {drizzle} from "drizzle-orm/node-postgres";
 import type {SessionPayload} from "../lib/session";
 import {createTicketWithHistory} from "../lib/create-ticket";
+import {gateTrafficScope} from "./gate-links";
 
 const serviceName="SiteCom — Gate Setup and Watch";
 export const siteComTicketKey=(stationId:string)=>`sitecom-post:${stationId}`;
@@ -9,11 +10,17 @@ export const siteComTicketKey=(stationId:string)=>`sitecom-post:${stationId}`;
  * Caller has authorized this gate and holds its transaction lock. No price or approval is invented. */
 export async function ensureSiteComStartupTicket(client:PoolClient,session:SessionPayload,stationId:string,siteId:number,workTypeId?:number,job?:{id:number;canonical_service_id:number|null;vendor_capability_id:number|null;vendor_partner_service_offer_id:number|null}) {
  if(!session.vendorId||!session.userId)throw new Error("A responsible vendor is required for the SiteCom ticket.");
- await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",[`sitecom-ticket:${session.vendorId}:${stationId}`]);
+ const scope=await gateTrafficScope(client,session,siteId,stationId,true);
+ const shared=Boolean(scope.groupId)||scope.stationIds.length>1;
+ const scopeId=shared ? scope.groupId??[...scope.stationIds].sort()[0] : stationId;
+ await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",[`sitecom-ticket:${session.vendorId}:${scopeId}`]);
  const relationship=(await client.query(`SELECT r.status FROM partner_vendor_relationships r JOIN site_locations s ON s.partner_id=r.partner_id WHERE s.id=$1 AND r.vendor_id=$2 FOR SHARE OF r`,[siteId,session.vendorId])).rows[0];
  if(["revoked","restricted"].includes(relationship?.status))throw new Error("Commercial authority for this partner has been revoked or restricted.");
- const key=siteComTicketKey(stationId);
- const prior=(await client.query(`SELECT id,work_type_id FROM tickets WHERE vendor_id=$1 AND site_location_id=$2 AND (engagement_ticket_key=$3 OR engagement_ticket_key LIKE $3||':%') AND closed_at IS NULL AND status NOT IN ('cancelled','denied','completed','approved','awaiting_payment','funds_dispersed') ORDER BY id DESC LIMIT 1 FOR UPDATE`,[session.vendorId,siteId,key])).rows[0];
+ const key=siteComTicketKey(scopeId);
+ // Explicit topology/site links share their existing operational ticket. Merely
+ // being on the same site does not merge independent gate tickets.
+ const keys=[...new Set([key,...(shared?scope.stationIds.map(siteComTicketKey):[])])];
+ const prior=(await client.query(`SELECT id,work_type_id FROM tickets WHERE vendor_id=$1 AND site_location_id=ANY($2::int[]) AND EXISTS(SELECT 1 FROM unnest($3::text[]) candidate(key) WHERE engagement_ticket_key=candidate.key OR engagement_ticket_key LIKE candidate.key||':%') AND closed_at IS NULL AND status NOT IN ('cancelled','denied','completed','approved','awaiting_payment','funds_dispersed') ORDER BY id LIMIT 1 FOR UPDATE`,[session.vendorId,shared?scope.siteIds:[siteId],keys])).rows[0];
  if(prior)return {ticketId:Number(prior.id),workTypeId:Number(prior.work_type_id)};
  let serviceId=workTypeId;
  if(!serviceId){
@@ -21,7 +28,7 @@ export async function ensureSiteComStartupTicket(client:PoolClient,session:Sessi
   if(assigned.length===1)serviceId=Number(assigned[0].work_type_id);
  }
  if(!serviceId){
-  await client.query("INSERT INTO work_types(name,category,description) VALUES($1,'Gate Operations','Gate setup and continuous watch; commercial terms and partner review follow operational startup.') ON CONFLICT DO NOTHING",[serviceName]);
+  await client.query("INSERT INTO work_types(name,category,description) VALUES($1,'Site Security','Gate setup and continuous watch; commercial terms and partner review follow operational startup.') ON CONFLICT DO NOTHING",[serviceName]);
   const service=(await client.query("SELECT id FROM work_types WHERE lower(btrim(name))=lower($1) AND partner_id IS NULL",[serviceName])).rows[0];
   if(!service)throw new Error("SiteCom startup service could not be recorded.");
   serviceId=Number(service.id);

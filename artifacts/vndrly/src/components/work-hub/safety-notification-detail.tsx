@@ -18,7 +18,7 @@ export default function SafetyNotificationDetail({ eventId, sample, reportedAt, 
   const [demo, setDemo] = useState<Incident>(() => ({ number: "DEMO-SAFETY-001", location: "Demo site · Pad 12 walkway",
     reporter: "Sample site supervisor", reportedAt, description: "A slip was reported on the walkway. The area was secured for assessment.",
     status: "open", clearedAt: null, clearedBy: null, canClear: true,
-    notes: [{ id: 1, body: "Sample restriction: walkway cordoned off pending inspection. The supervisor must verify corrective actions before reopening.", author: "Sample gatekeeper", createdAt: reportedAt }],
+    notes: [{ id: 1, body: "Sample restriction: walkway cordoned off pending inspection. The supervisor must verify corrective actions before reopening.", author: "Sample site security", createdAt: reportedAt }],
   }));
   const query = useQuery({ queryKey: ["safety-notification-detail", user?.userId, user?.activeMembershipId, eventId],
     enabled: !sample && !!eventId, retry: false,

@@ -7,7 +7,7 @@
 .next-steps-nav:focus-visible,.next-steps-panel button:focus-visible{outline:2px solid var(--brand-primary);outline-offset:3px}
 .next-steps-panel{position:fixed;z-index:70;right:1rem;top:4.5rem;--next-steps-avatar-gutter:clamp(3rem,18vw,7rem);width:min(27rem,calc(100vw - 2rem - var(--next-steps-avatar-gutter)));max-height:calc(100dvh - 5.5rem);display:flex;flex-direction:column;border:2px solid var(--brand-primary);border-radius:.75rem;background:#232323;color:#f2f2f2;box-shadow:0 12px 38px #0006;isolation:isolate}
 .next-steps-panel-header{display:flex;align-items:flex-start;justify-content:space-between;gap:.75rem;padding:1rem;border-bottom:1px solid #ffffff26}
-.next-steps-panel h2{font-size:1.125rem;font-weight:700;outline:none}
+.next-steps-panel h2{font:700 17px/22px Inter,sans-serif;outline:none;margin:0}
 .next-steps-panel h3{font-size:.95rem;font-weight:650}
 .next-steps-panel-header p,.next-steps-context,.next-steps-helper-note{font-size:.75rem;color:#b8bcc2}
 .next-steps-icon-button{padding:.25rem;border-radius:.25rem}
@@ -22,7 +22,7 @@
 .next-steps-workflow>svg{height:1rem;width:1rem;flex-shrink:0;color:var(--brand-primary)}
 .next-steps-context{padding:0 .25rem .3rem}
 .next-steps-helper{display:flex;flex-direction:column;gap:.8rem}
-.next-steps-panel .vendor-mini-card-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:7px 10px;border:1px solid var(--brand-primary);border-radius:8px;background:#2b2b2f;color:#ececec;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.next-steps-panel .vendor-mini-card-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:32px;min-height:32px;padding:0 8px;border:1px solid var(--brand-primary);border-radius:8px;background:#2b2b2f;color:#ececec;font:400 12px Inter,sans-serif;cursor:pointer}
 .next-steps-panel .vendor-mini-card-button:hover{background:#353539;color:var(--brand-primary)}
 .next-steps-panel .vendor-mini-card-button:disabled{opacity:.5;cursor:wait}
 .next-steps-back{display:inline-flex;align-items:center;gap:.4rem;align-self:flex-start;color:var(--brand-primary);font-size:.8rem;min-height:2rem}
@@ -56,3 +56,13 @@
   [data-overlay-tool] { max-height: 65dvh; overflow-y: auto; overscroll-behavior: contain; padding-bottom: max(.75rem, env(safe-area-inset-bottom)); }
   [data-overlay-tool] [data-guidance-surface] { border-top: 1px solid #ffffff30; }
 }
+
+/* SiteCom reference: the helper uses the same dark card and branded fields. */
+.next-steps-panel { border-radius:14px;background:#242426;font-family:Inter,sans-serif; }
+.next-steps-panel-header { padding:12px;gap:8px;align-items:center; }
+.next-steps-panel-body { padding:12px; }
+.next-steps-panel input[aria-label="Search workflows"] { display:block;width:100%;height:36px;min-height:36px;border:1px solid var(--brand-primary);border-radius:999px;padding:0 12px;background:#303034;color:#ececec;font:400 12px Inter,sans-serif;margin:8px 0;outline:none; }
+.next-steps-panel :is(ul,ol):not(.next-steps-roadmap) { list-style:none;margin:0;padding:0; }
+.next-steps-panel h3 { font:700 14px/20px Inter,sans-serif; }
+.next-steps-panel-header h2 + p { margin:4px 0 0; }
+.next-steps-panel .vendor-mini-card-button * { font:inherit; }

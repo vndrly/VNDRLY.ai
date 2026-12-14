@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultStaffAccess, staffTypeFor, staffRolesFor, staffAccessFor, staffRoleOptions, staffPrimaryRole, accessForStaffRoles } from "./staff-profile";
+import { siteSecurityRoleLabel, defaultStaffAccess, staffTypeFor, staffRolesFor, staffAccessFor, staffRoleOptions, staffPrimaryRole, accessForStaffRoles } from "./staff-profile";
 describe("staff profiles", () => {
   it('limits position choices to office duties and the company operations',()=>{
     const gate=staffRoleOptions(['gate']).map(role=>role.label);
@@ -44,4 +44,11 @@ describe("staff profiles", () => {
   it("does not leave an old duplicated permission tag after a role is removed", () => {
     expect(staffRolesFor("Gatekeeper", [], ["gate_supervisor", "Visitor Notifications"])).toEqual(["Gatekeeper", "Visitor Notifications"]);
   });
+});
+
+it("displays legacy staff roles as Site Security without changing saved access identifiers",()=>{
+ expect(siteSecurityRoleLabel("Gatekeeper")).toBe("Site Security");
+ expect(siteSecurityRoleLabel("Gate Supervisor")).toBe("Site Security Supervisor");
+ expect(defaultStaffAccess("Gatekeeper")).toEqual(["gatekeeper"]);
+ expect(accessForStaffRoles(["Gatekeeper"],[],[])).toEqual(["gatekeeper"]);
 });

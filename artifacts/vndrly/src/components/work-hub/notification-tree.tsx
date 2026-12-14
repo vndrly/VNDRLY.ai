@@ -664,7 +664,7 @@ function TicketNotificationActions({ notification, preview, userRole, markRead, 
   );
 }
 
-export function NotificationTree({ standalone = false, initialSelectedId }: { standalone?: boolean; initialSelectedId?: number }) {
+export function NotificationTree({ standalone = false, initialSelectedId, onUnreadChange }: { standalone?: boolean; initialSelectedId?: number; onUnreadChange?: (count: number) => void }) {
   const Container = standalone ? "section" : "details";
   const Heading = standalone ? "h2" : "summary";
   const { t } = useTranslation();
@@ -790,6 +790,7 @@ export function NotificationTree({ standalone = false, initialSelectedId }: { st
       items: grouped.get(category) ?? [],
     }));
   const unreadTotal = (rows ?? []).filter((notification) => !notification.isRead).length;
+  useEffect(() => { onUnreadChange?.(unreadTotal); }, [onUnreadChange, unreadTotal]);
   const markRead = useMutation({
     mutationFn: (id: number) => notificationsApi.markRead(id),
     onSuccess: async () => {

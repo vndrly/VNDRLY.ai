@@ -1,3 +1,6 @@
+import { SiteComSelect } from "./sitecom-select";
+import { SiteComMiniButton } from "@/components/sitecom-mini-button";
+import "@/components/sitecom-surface.css";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckSquare2 } from "lucide-react";
@@ -16,7 +19,7 @@ type Row = Record<string, any>;
 type Owner = { type: "vendor" | "partner"; id: number };
 const emptyTask = () => ({ title: "", description: "", dueAt: "", priority: "normal", userIds: [] as number[], crewIds: [] as string[] });
 
-export default function CalendarTaskFlyout({ owner, canAssign, triggerLabel = "Add Task" }: { owner: Owner; canAssign: boolean; triggerLabel?: string }) {
+export default function CalendarTaskFlyout({ owner, canAssign, triggerLabel = "Add Task", iconOnly = false }: { owner: Owner; canAssign: boolean; triggerLabel?: string; iconOnly?: boolean }) {
   const [open, setOpen] = useState(false);
   const [task, setTask] = useState(emptyTask);
   const qc = useQueryClient(), brand = useBrand();
@@ -44,15 +47,15 @@ export default function CalendarTaskFlyout({ owner, canAssign, triggerLabel = "A
   });
   const close = () => { if (!createTask.isPending) { setOpen(false); setTask(emptyTask()); createTask.reset(); } };
   return <>
-    <button type="button" className="hub-task-mini-card" onClick={() => setOpen(true)}><CheckSquare2 size={16} aria-hidden="true" />{triggerLabel}</button>
+    {iconOnly ? <SiteComMiniButton icon={<CheckSquare2 aria-hidden="true" />} aria-label={triggerLabel} title={triggerLabel} onClick={() => setOpen(true)} /> : <button type="button" className="hub-task-mini-card" onClick={() => setOpen(true)}><CheckSquare2 size={16} aria-hidden="true" />{triggerLabel}</button>}
     <Dialog open={open} onOpenChange={value => value ? setOpen(true) : close()}>
-      <VendorEditFlyout title="Add Task" logoSrc={brand.logoSquareUrl || brand.logoUrl || undefined} logoAlt={`${brand.name} logo`} onClose={close} dismissDisabled={createTask.isPending}>
+      <VendorEditFlyout className="hub-calendar-dialog" title="Add Task" logoSrc={brand.logoSquareUrl || brand.logoUrl || undefined} logoAlt={`${brand.name} logo`} onClose={close} dismissDisabled={createTask.isPending}>
         <form aria-label="Create Task" className="hub-schedule-form hub-task-flyout-form grid gap-3" onSubmit={event => { event.preventDefault(); createTask.mutate(); }}>
           <label className="grid gap-1">Title<Input required maxLength={200} value={task.title} onChange={event => setTask({ ...task, title: event.target.value })} /></label>
           <label className="grid gap-1">Description<Textarea maxLength={20000} value={task.description} onChange={event => setTask({ ...task, description: event.target.value })} /></label>
           <div className="hub-schedule-fields">
             <label className="grid gap-1">Due (optional)<FormattedDateTimeInput value={task.dueAt} onChange={event => setTask({ ...task, dueAt: event.target.value })} /></label>
-            <label className="grid gap-1">Priority<BrandedSelect value={task.priority} onChange={event => setTask({ ...task, priority: event.target.value })}>{["low", "normal", "high", "urgent"].map(value => <option key={value} value={value}>{value[0].toUpperCase() + value.slice(1)}</option>)}</BrandedSelect></label>
+            <label className="grid gap-1">Priority<SiteComSelect aria-label="Priority" value={task.priority} onChange={event => setTask({ ...task, priority: event.target.value })}>{["low", "normal", "high", "urgent"].map(value => <option key={value} value={value}>{value[0].toUpperCase() + value.slice(1)}</option>)}</SiteComSelect></label>
           </div>
           <p className="hub-task-flyout-hint">{canAssign ? "Assignment is optional. Leave crews and individuals unselected to add this task to the Unassigned Task Hopper." : "Your task will be added to the Unassigned Task Hopper for your company."}</p>
           {canAssign && <details className="hub-task-assignees"><summary>Assign crew or individuals (optional)</summary>

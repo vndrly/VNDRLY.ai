@@ -4,6 +4,13 @@ import { toolsForRealtime, VOICE_WORKFLOWS } from "./tool-packs";
 import { DATA_TOOL_NAMES } from "./tool-names";
 
 describe("AskV realtime tool packs", () => {
+  it("retains shelved scheduling and away tools on the private stash", () => {
+    const names = toolsForRealtime({role:"vendor",membershipRole:"admin",path:"/work-hub/stash"}).map(tool=>tool.name);
+    expect(names).toContain("query_work_hub_away_responder");
+    expect(names).toContain("manage_work_hub_away_responder");
+    expect(names).toContain("get_work_hub_calendar");
+  });
+
   it("makes the existing ACL-scoped people directory reachable from workforce without replacing collaboration",()=>{
     for (const workflow of ["workforce","collaboration"] as const) {
       expect(toolsForRealtime({role:"vendor",membershipRole:"admin",workflow,path:"/neutral"}).find(tool=>tool.name==="find_work_hub_people")).toMatchObject({mutating:false,confirmation:"none"});
@@ -249,3 +256,4 @@ describe("AskV realtime tool packs", () => {
     for(const name of ["list_work_hub_channels","list_work_hub_channel_members","send_work_hub_message"]){expect(chat).toContain(name);}
   });
 });
+

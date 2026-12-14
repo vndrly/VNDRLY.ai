@@ -38,7 +38,7 @@ export function GateStaffingAlertCard({ alert, paused = false, allowAcknowledge 
     <h3 className="mt-1 font-bold">{alert.title}</h3>
     <p>{alert.siteName} · {alert.gateName}</p>
     <p><time dateTime={alert.startsAt}>{time(alert.startsAt)}</time> — <time dateTime={alert.endsAt}>{time(alert.endsAt)}</time> · {alert.timezone}</p>
-    {critical ? <p className="mt-2">{c(`${alert.actualCount} of ${alert.requiredCount} required gatekeepers are on watch. ${Math.max(0, alert.requiredCount - alert.actualCount)} more needed.`, `${alert.actualCount} de ${alert.requiredCount} guardias requeridos están de vigilancia. Faltan ${Math.max(0, alert.requiredCount - alert.actualCount)}.`)}</p>
+    {critical ? <p className="mt-2">{c(`${alert.actualCount} of ${alert.requiredCount} required site security staff are on watch. ${Math.max(0, alert.requiredCount - alert.actualCount)} more needed.`, `${alert.actualCount} de ${alert.requiredCount} guardias requeridos están de vigilancia. Faltan ${Math.max(0, alert.requiredCount - alert.actualCount)}.`)}</p>
       : <p className="mt-2">{alert.kind === "watch_radar" ? c("No one is assigned. Arrange coverage before this watch starts.", "No hay nadie asignado. Organiza la cobertura antes de que comience esta guardia.") : c("This scheduled watch still needs confirmation.", "Esta guardia programada aún necesita confirmación.")}</p>}
     {alert.status === "acknowledged" && <p role="status" className="mt-2 font-semibold">
       {c(`Acknowledged by ${alert.acknowledgedBy?.name ?? "a company admin"}`, `Reconocido por ${alert.acknowledgedBy?.name ?? "un administrador"}`)}{alert.acknowledgedAt && <> · <time dateTime={alert.acknowledgedAt}>{time(alert.acknowledgedAt)}</time></>}

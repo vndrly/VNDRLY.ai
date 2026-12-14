@@ -318,8 +318,9 @@ export function toolsForRealtime(args: {
     }
     allowed.delete("query_work_hub");
     allowed.delete("propose_work_hub_action");
-    const families =
-      workHubToolFamilyForPath(path) === "command" &&
+    const families = /\/work-hub\/stash(?:[/?#]|$)/i.test(path)
+      ? ["scheduling" as const, "collaboration" as const]
+      : workHubToolFamilyForPath(path) === "command" &&
       /\/work-hub\/askv(?:[/?#]|$)/i.test(path)
         ? ["command" as const]
         : [workHubToolFamilyForPath(path)];

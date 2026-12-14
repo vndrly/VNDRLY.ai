@@ -138,6 +138,7 @@ export const DEEP_LINK_SCREENS: ReadonlyArray<DeepLinkScreenDef> = [
   { screen: "work-hub", pattern: "/work-hub" },
   { screen: "work-hub-channels", pattern: "/work-hub/channels" },
   { screen: "work-hub-calendar", pattern: "/work-hub/calendar" },
+  { screen: "work-hub-stash", pattern: "/work-hub/stash" },
   { screen: "work-hub-files", pattern: "/work-hub/files" },
   { screen: "work-hub-tasks", pattern: "/work-hub/tasks" },
   { screen: "work-hub-meetings", pattern: "/work-hub/meetings" },

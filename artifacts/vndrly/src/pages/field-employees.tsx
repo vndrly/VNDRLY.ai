@@ -3,7 +3,7 @@ import { Subscriptions } from "@/components/implementation-a/subscriptions";
 import DefineStaffRoles from "@/components/define-staff-roles";
 import { WORKFORCE_GROUPS, workforceCategories, workforceDisplayRoles } from "@/lib/vendor-workforce-groups";
 import StaffProfileDialog, { type StaffProfilePerson } from "@/components/staff-profile-dialog";
-import type { StaffType } from "@/lib/staff-profile";
+import { siteSecurityRoleLabel, type StaffType } from "@/lib/staff-profile";
 import "./employees-page.css";
 import "./vendor-profile.css";
 import StaffingSummaryList from "@/components/staffing-summary-list";
@@ -441,7 +441,7 @@ export default function FieldEmployees() {
   const contactIds = new Set((officeEmployees ?? []).map(person => person.id));
   const staffingOfficePeople = sortedOffice.filter(person => !person.roles?.includes("Administrative Team"));
   const staffingCategories = workforceCards.flatMap<{ category: "field" | "fleet" | "gate"; key: string; title: string; entryRole: string; people: PersonRow[] }>(group => group.category === "gate" ? [
-    { ...group, key: "gate_supervisor", title: "Gate Supervisors", entryRole: "Gate Supervisor", people: group.people.filter(person => workforceDisplayRoles("gate", person, accessByPersonId.get(person.id)?.operationalRoles).includes("gate_supervisor")) },
+    { ...group, key: "gate_supervisor", title: "Site Security Supervisors", entryRole: "Gate Supervisor", people: group.people.filter(person => workforceDisplayRoles("gate", person, accessByPersonId.get(person.id)?.operationalRoles).includes("gate_supervisor")) },
     { ...group, key: "gate", entryRole: "Gatekeeper", people: group.people.filter(person => !workforceDisplayRoles("gate", person, accessByPersonId.get(person.id)?.operationalRoles).includes("gate_supervisor")) },
   ] : [{ ...group, key: group.category, entryRole: group.category === "fleet" ? "Driver" : "Field Worker" }]);
   const staffingRemoveControl = (person: { id: number; firstName: string; lastName: string }, source: "contact" | "employee") => <AlertDialog>
@@ -508,7 +508,7 @@ export default function FieldEmployees() {
     );
     return (
     <TableRow key={p.id} data-testid={`row-${kind}-${p.id}`}>
-      <TableCell className="font-medium">{p.jobTitle || "-"}</TableCell>
+      <TableCell className="font-medium">{siteSecurityRoleLabel(p.jobTitle || "-")}</TableCell>
       <TableCell className="font-medium">
         {(kind === "field" || kind === "fleet") ? (
           canEditPerson(p) ? (
@@ -684,7 +684,7 @@ export default function FieldEmployees() {
                 <TableBody>
                   {partnerContacts.map((c) => (
                     <TableRow key={c.id} className="group cursor-pointer hover:bg-muted/50" onClick={() => openEditPartnerContact(c)} data-testid={`row-partner-contact-${c.id}`}>
-                      <TableCell className="font-medium">{c.jobTitle || "-"}</TableCell>
+                      <TableCell className="font-medium">{siteSecurityRoleLabel(c.jobTitle || "-")}</TableCell>
                       <TableCell className="font-medium">
                         <div className="flex items-center gap-2 transition-colors group-hover:[color:var(--brand-primary)]">{c.photoUrl ? <img src={c.photoUrl} alt="" className="w-6 h-6 rounded-full object-cover border border-gray-200" /> : <UserCheck className="w-4 h-4" style={iconStyle} />}{c.name}</div>
                       </TableCell>
@@ -759,7 +759,7 @@ export default function FieldEmployees() {
         {expandedWorkforceGroups.staff && <CardContent className="p-0">
           <StaffingSummaryList emptyText="No office staff added yet" people={staffingOfficePeople.map(person => ({
             id: person.id, name: `${person.firstName} ${person.lastName}`, email: person.email, phone: person.phone,
-            role: person.jobTitle || "Office Staff", onOpen: () => { if (isVendor) openStaffProfile(person); },
+            role: siteSecurityRoleLabel(person.jobTitle || "Office Staff"), onOpen: () => { if (isVendor) openStaffProfile(person); },
             enrollment: <StaffEnrollmentControl vendorId={vendorId} personKey={`person:${person.id}`} name={`${person.firstName} ${person.lastName}`} email={person.email} canManage={isVendor} />,
             remove: staffingRemoveControl(person, "contact"),
           }))} />
@@ -770,7 +770,7 @@ export default function FieldEmployees() {
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle><UserCheck style={{ color: "var(--brand-primary)" }} />{group.title}</CardTitle>
           {isVendor && (
-            <button type="button" className="vendor-staffing-add-link" data-testid={`button-add-${group.key}-employee`} data-askv-action="activate" data-askv-saves="false" onClick={() => addStaff(group.category === "gate" ? "Gatekeeper" : group.category === "fleet" ? "Driver" : "Field Employee", group.entryRole)}><Plus className="w-4 h-4" />Add {group.entryRole}</button>
+            <button type="button" className="vendor-staffing-add-link" data-testid={`button-add-${group.key}-employee`} data-askv-action="activate" data-askv-saves="false" onClick={() => addStaff(group.category === "gate" ? "Gatekeeper" : group.category === "fleet" ? "Driver" : "Field Employee", group.entryRole)}><Plus className="w-4 h-4" />Add {siteSecurityRoleLabel(group.entryRole)}</button>
           )}
           <WorkforceGroupToggle label={`${group.title} (${group.people.length})`} open={!!expandedWorkforceGroups[group.key]} onToggle={() => toggleWorkforceGroup(group.key)}>
             ({group.people.length})
@@ -779,7 +779,7 @@ export default function FieldEmployees() {
         {expandedWorkforceGroups[group.key] && <CardContent className="p-0">
           <StaffingSummaryList showEmptyColumns={group.key === "gate_supervisor"} emptyText={`No ${group.title.toLowerCase()} yet`} people={group.people.map(person => ({
             id: person.id, name: `${person.firstName} ${person.lastName}`, email: person.email, phone: person.phone,
-            role: person.jobTitle || group.entryRole,
+            role: siteSecurityRoleLabel(person.jobTitle || group.entryRole),
             onOpen: () => openStaffProfile(person),
             enrollment: <StaffEnrollmentControl vendorId={vendorId} personKey={`person:${person.id}`} name={`${person.firstName} ${person.lastName}`} email={person.email} />,
             remove: staffingRemoveControl(person, contactIds.has(person.id) ? "contact" : "employee"),
@@ -817,7 +817,7 @@ export default function FieldEmployees() {
           {workforceCards.map(group => <Card key={group.category} data-testid={`employees-workforce-${group.category}`}>
             <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
               <CardTitle className="flex items-center gap-2"><UserCheck className="w-5 h-5" style={iconStyle} />{group.title} ({group.people.length})</CardTitle>
-              {vendorId && <button type="button" className="vendor-mini-card-button" onClick={() => { setStaffTarget(null); setStaffCompanyId(vendorId); setStaffDefaultType(group.category === "gate" ? "Gatekeeper" : group.category === "fleet" ? "Driver" : "Field Employee"); setStaffOpen(true); }}>Add {group.category === "gate" ? "Gatekeeper" : group.category === "fleet" ? "Driver" : "Field Employee"}</button>}
+              {vendorId && <button type="button" className="vendor-mini-card-button" onClick={() => { setStaffTarget(null); setStaffCompanyId(vendorId); setStaffDefaultType(group.category === "gate" ? "Gatekeeper" : group.category === "fleet" ? "Driver" : "Field Employee"); setStaffOpen(true); }}>Add {group.category === "gate" ? "Site Security" : group.category === "fleet" ? "Driver" : "Field Employee"}</button>}
             </CardHeader>
             <CardContent className="p-0">
               {group.people.length ? <Table>{renderHeader(group.category === "gate" ? officeCols : fieldCols, group.category === "gate" ? gateSort : fieldSort, group.category === "gate" ? setGateSort : setFieldSort)}<TableBody>{group.people.map(person => renderRow(person, group.category))}</TableBody></Table> : <p className="p-6 text-sm text-muted-foreground">No {group.title.toLowerCase()} yet</p>}
@@ -852,7 +852,7 @@ export default function FieldEmployees() {
                     <TableBody>
                       {(removedRows ?? []).map((p) => (
                         <TableRow key={`removed-${p.id}`} data-testid={`row-removed-${p.id}`}>
-                          <TableCell className="font-medium">{p.jobTitle || "-"}</TableCell>
+                          <TableCell className="font-medium">{siteSecurityRoleLabel(p.jobTitle || "-")}</TableCell>
                           <TableCell className="font-medium">{p.firstName} {p.lastName}</TableCell>
                           <TableCell>{p.vendorName || "-"}</TableCell>
                           <TableCell>{p.email}</TableCell>

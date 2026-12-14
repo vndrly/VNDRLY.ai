@@ -247,7 +247,7 @@ async function stationForOfficeSelfAssume(client:Queryable,session:SessionPayloa
       AND m.org_type='vendor' AND m.vendor_id=$5
     JOIN vendor_people p ON p.id=m.vendor_people_id AND p.user_id=u.id AND p.vendor_id=m.vendor_id
       AND p.is_active=true AND p.deleted_at IS NULL
-    WHERE g.id=$1 AND g.active=true AND site.is_active IS DISTINCT FROM false AND site.hidden IS DISTINCT FROM true
+    WHERE g.id=$1 AND site.is_active IS DISTINCT FROM false AND site.hidden IS DISTINCT FROM true
       AND (p.vendor_role IN ('office','both') OR EXISTS(SELECT 1 FROM vendor_person_operational_roles r
         WHERE r.vendor_people_id=p.id AND r.is_active=true AND r.role='office'))
       AND EXISTS(SELECT 1 FROM site_work_assignments a WHERE a.site_location_id=site.id AND a.vendor_id=m.vendor_id AND a.is_gate_contractor=true)`,
@@ -1671,7 +1671,6 @@ export async function assumeGateWatch(session: SessionPayload, input: {
       ? await stationForOfficeSelfAssume(c,session,input.stationId)
       : await stationAccess(c, session, input.stationId);
     const stationActive = await lockStation(c, input.stationId);
-    if (stationActive === false) return fail(409, "station_inactive", "This gate is inactive");
     // Check receipts before the current watch: a retry must not assume a later watch.
     const receipt = await watchReceipt(c, session, input.stationId, input.operationId);
     if (receipt) {
@@ -1681,6 +1680,12 @@ export async function assumeGateWatch(session: SessionPayload, input: {
       }
       if (receipt.incoming_user_id && (receipt.original_preparation_id ?? receipt.preparation_id) !== input.preparationId) return fail(409, "operation_conflict", "Operation already used");
       return receipt;
+    }
+    // Explicit self-assumption mobilizes this authorized post atomically with custody.
+    // Any later validation/ticket failure rolls activation back with the transaction.
+    if (stationActive === false) {
+      await c.query("UPDATE gate_stations SET active=true,version=version+1 WHERE id=$1", [input.stationId]);
+      await c.query("INSERT INTO gate_shift_actions(station_id,actor_id,item_id,kind,text) VALUES($1,$2,$3,'gate_activated','Gate activated by explicit watch assumption.')", [input.stationId, session.userId, input.operationId]);
     }
     const own = (await c.query("SELECT * FROM gate_duty_sessions WHERE station_id=$1 AND user_id=$2 AND ended_at IS NULL", [input.stationId, session.userId])).rows[0];
     if (own?.post_coverage?.vendorId && own.post_coverage.vendorId !== session.vendorId)

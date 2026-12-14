@@ -31,7 +31,7 @@ function ProfileContents() {
   const membership = user?.availableMemberships.find(m => m.id === user.activeMembershipId);
   const me = useQuery({ queryKey: ["gate-profile", user?.userId, user?.activeMembershipId], enabled: Boolean(user),
     queryFn: ({ signal }) => profileRequest<{ employeeId: number | null; firstName: string; lastName: string; email: string; vendorName?: string; jobTitle?: string; profilePhotoPath?: string | null; photoUrl?: string | null }>("/field/me", { signal }) });
-  const roles: Record<string,string> = { admin: c("Administrative Team", "Equipo administrativo"), office: c("Office Staff", "Personal de oficina"), gate_supervisor: c("Gate Supervisor", "Supervisor de acceso"), gatekeeper: c("Gatekeeper", "Guardia de acceso") };
+  const roles: Record<string,string> = { admin: c("Administrative Team", "Equipo administrativo"), office: c("Office Staff", "Personal de oficina"), gate_supervisor: c("Site Security Supervisor", "Supervisor de acceso"), gatekeeper: c("Site Security", "Guardia de acceso") };
   const role = user?.role === "admin" ? "admin" : user?.vendorRole || membership?.role || "";
   async function run(action: () => Promise<unknown>) {
     setError(""); setBusy(true);

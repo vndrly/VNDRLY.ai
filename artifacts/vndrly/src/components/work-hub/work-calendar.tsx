@@ -1,12 +1,16 @@
+import { SiteSecurityCardHeader } from "@/components/site-security-card-header";
+import { FullscreenAskV } from "@/components/gate-map-fullscreen-askv";
+import { SiteComFullscreen } from "./sitecom-fullscreen";
+import { SiteComMiniButton } from "@/components/sitecom-mini-button";
 import { CardHeading } from "@/components/ui/card-heading";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { WorkHubMiniCardButton } from "@/components/work-hub/chrome";
 import SphereBackButton from "@/components/sphere-back-button";
 import { localDateKey } from "./calendar-views";
 import { formatRecordedHours } from "@/lib/dashboard-shift-hours";
 import { embeddedIosGatePage } from "@/lib/gate-dashboard-session";
 import "./work-calendar.css";
-import { CalendarDays, Clock3, CalendarClock, CheckSquare2, ClipboardList, Truck } from "lucide-react";
+import { CalendarDays, Clock3, CalendarClock, CheckSquare2, ClipboardList, Truck, Maximize2, Minimize2 } from "lucide-react";
 import { WorkspacePanel } from "./workspace-panel";
 import NativeWorkHubCardSource from "./native-work-hub-card-source";
 
@@ -35,6 +39,24 @@ export default function WorkCalendar({ month, selectedDay, items, onSelectDay, o
   afterCalendar?: ReactNode;
   showInlineDay?: boolean;
 }) {
+  const [expanded,setExpanded]=useState(false);
+  const [fullscreenError,setFullscreenError]=useState("");
+  // Same click-time request and failure behavior as SiteCom's map button.
+  const toggleExpanded=async()=>{
+    if(expanded){setExpanded(false);return;}
+    setFullscreenError("");
+    const native=(window as Window & {ReactNativeWebView?:unknown}).ReactNativeWebView;
+    if(!native){
+      try{
+        if(!document.documentElement.requestFullscreen)throw new Error("unsupported");
+        await document.documentElement.requestFullscreen();
+      }catch{
+        setFullscreenError("This browser does not allow true fullscreen. Open the calendar in a browser that supports fullscreen.");
+        return;
+      }
+    }
+    setExpanded(true);
+  };
   const selected = items.filter(item => dayKey(item.startsAt) === selectedDay);
   const move = (offset: number) => onSelectDay(localDateKey(new Date(month.getFullYear(), month.getMonth() + offset, 1)));
   const groups = [
@@ -45,7 +67,9 @@ export default function WorkCalendar({ month, selectedDay, items, onSelectDay, o
     { kind: "Fleet Run", title: "Fleet runs", icon: Truck },
   ].map(group => ({ ...group, rows: selected.filter(item => item.kind === group.kind) })).filter(group => group.rows.length && !(personalShifts && group.kind==='Shift'));
   const calendar = <section className="hub-work-calendar" aria-label="Work calendar">
-    <div className="hub-calendar-heading"><CardHeading as="h2">Work calendar</CardHeading><div className="flex flex-wrap items-center gap-2">{taskControl}{scheduleControl ?? (onSchedule && <WorkHubMiniCardButton data-tone="brand" aria-expanded={scheduling} onClick={onSchedule}>{scheduling ? "Close scheduling" : "Schedule"}</WorkHubMiniCardButton>)}</div></div>
+    <SiteSecurityCardHeader className="hub-calendar-heading" leading={<div className="app-card-heading gate-entry-title"><CalendarDays aria-hidden="true"/><h2>Work calendar</h2></div>} actions={<div className="gate-entry-actions"><div className="hub-calendar-schedule-actions">{taskControl}{scheduleControl ?? (onSchedule && <WorkHubMiniCardButton data-tone="brand" aria-expanded={scheduling} onClick={onSchedule}>{scheduling ? "Close scheduling" : "Schedule"}</WorkHubMiniCardButton>)}</div><div className="hub-calendar-fullscreen-actions">{expanded&&<FullscreenAskV/>}<SiteComMiniButton className="sitecom-fullscreen-control gate-presence-refresh" aria-label={expanded?"Exit Calendar fullscreen":"Expand Calendar to full screen"} title={expanded?"Exit full screen":"Full screen"} icon={expanded?<Minimize2 aria-hidden="true"/>:<Maximize2 aria-hidden="true"/>} aria-pressed={expanded} onClick={()=>void toggleExpanded()}/></div></div>}/>
+
+    {fullscreenError&&<p role="alert">{fullscreenError}</p>}
     <div className="hub-month-navigation">
       <button type="button" className="group inline-flex min-h-11 min-w-11 items-center justify-center justify-self-start rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)]" aria-label="Previous month" onClick={() => move(-1)}><SphereBackButton size={40} direction="left" backStyle /></button>
       <h3 aria-live="polite">{month.toLocaleDateString(undefined, { month: "long", year: "numeric" })}</h3>
@@ -64,7 +88,7 @@ export default function WorkCalendar({ month, selectedDay, items, onSelectDay, o
     <details className="hub-calendar-filters"><summary>Filter schedules</summary>{filters}</details>
   </section>;
   const native = embeddedIosGatePage && new URLSearchParams(window.location.search).get("gateNativeCalendar") === "1";
-  return <>
+  return <SiteComFullscreen expanded={expanded} onExit={()=>setExpanded(false)} title="Calendar" icon={CalendarDays}>
     {native ? <NativeWorkHubCardSource card="calendar">{calendar}</NativeWorkHubCardSource> : calendar}
     {afterCalendar}
   {showInlineDay && <div className="hub-calendar-selected-day" aria-live="polite">
@@ -86,5 +110,6 @@ export default function WorkCalendar({ month, selectedDay, items, onSelectDay, o
     </article>)}</div>
     </details>)}</div>
     </WorkspacePanel>
-  </div>}</>;
+  </div>}
+  </SiteComFullscreen>;
 }

@@ -1,6 +1,7 @@
 export interface DemoPlayer {
   mute(): void; unMute(): void; isMuted(): boolean;
   playVideo(): void; pauseVideo(): void; getPlayerState(): number; destroy(): void;
+  getCurrentTime?(): number;
 }
 export interface YouTubeAPI {
   Player: new (element: HTMLElement, options: {
