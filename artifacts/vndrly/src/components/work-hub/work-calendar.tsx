@@ -1,5 +1,5 @@
 import { SiteSecurityCardHeader } from "@/components/site-security-card-header";
-import { FullscreenAskV } from "@/components/gate-map-fullscreen-askv";
+import CalendarHeaderControls from "./calendar-header-controls";
 import { SiteComFullscreen } from "./sitecom-fullscreen";
 import { SiteComMiniButton } from "@/components/sitecom-mini-button";
 import { CardHeading } from "@/components/ui/card-heading";
@@ -40,6 +40,7 @@ export default function WorkCalendar({ month, selectedDay, items, onSelectDay, o
   showInlineDay?: boolean;
 }) {
   const [expanded,setExpanded]=useState(false);
+  const [filtersOpen,setFiltersOpen]=useState(false);
   const [fullscreenError,setFullscreenError]=useState("");
   // Same click-time request and failure behavior as SiteCom's map button.
   const toggleExpanded=async()=>{
@@ -67,7 +68,7 @@ export default function WorkCalendar({ month, selectedDay, items, onSelectDay, o
     { kind: "Fleet Run", title: "Fleet runs", icon: Truck },
   ].map(group => ({ ...group, rows: selected.filter(item => item.kind === group.kind) })).filter(group => group.rows.length && !(personalShifts && group.kind==='Shift'));
   const calendar = <section className="hub-work-calendar" aria-label="Work calendar">
-    <SiteSecurityCardHeader className="hub-calendar-heading" leading={<div className="app-card-heading gate-entry-title"><CalendarDays aria-hidden="true"/><h2>Work calendar</h2></div>} actions={<div className="gate-entry-actions"><div className="hub-calendar-schedule-actions">{taskControl}{scheduleControl ?? (onSchedule && <WorkHubMiniCardButton data-tone="brand" aria-expanded={scheduling} onClick={onSchedule}>{scheduling ? "Close scheduling" : "Schedule"}</WorkHubMiniCardButton>)}</div><div className="hub-calendar-fullscreen-actions">{expanded&&<FullscreenAskV/>}<SiteComMiniButton className="sitecom-fullscreen-control gate-presence-refresh" aria-label={expanded?"Exit Calendar fullscreen":"Expand Calendar to full screen"} title={expanded?"Exit full screen":"Full screen"} icon={expanded?<Minimize2 aria-hidden="true"/>:<Maximize2 aria-hidden="true"/>} aria-pressed={expanded} onClick={()=>void toggleExpanded()}/></div></div>}/>
+    <SiteSecurityCardHeader className={`hub-calendar-heading${expanded ? " hub-calendar-heading-expanded" : ""}`} leading={<div className="app-card-heading gate-entry-title"><CalendarDays aria-hidden="true"/><h2>Work calendar</h2></div>} actions={<CalendarHeaderControls expanded={expanded}>{taskControl}{scheduleControl ?? (onSchedule && <WorkHubMiniCardButton data-tone="brand" aria-expanded={scheduling} onClick={onSchedule}>{scheduling ? "Close scheduling" : "Schedule"}</WorkHubMiniCardButton>)}<SiteComMiniButton className="sitecom-fullscreen-control gate-presence-refresh" aria-label={expanded?"Exit Calendar fullscreen":"Expand Calendar to full screen"} title={expanded?"Exit full screen":"Full screen"} icon={expanded?<Minimize2 aria-hidden="true"/>:<Maximize2 aria-hidden="true"/>} aria-pressed={expanded} onClick={()=>void toggleExpanded()}/></CalendarHeaderControls>}/>
 
     {fullscreenError&&<p role="alert">{fullscreenError}</p>}
     <div className="hub-month-navigation">
@@ -85,7 +86,7 @@ export default function WorkCalendar({ month, selectedDay, items, onSelectDay, o
         </button>;
       })}
     </div>
-    <details className="hub-calendar-filters"><summary>Filter schedules</summary>{filters}</details>
+    <div className="hub-calendar-filters"><button type="button" aria-expanded={filtersOpen} onClick={()=>setFiltersOpen(open=>!open)}><span aria-hidden="true">{filtersOpen ? "▾" : "▸"}</span> Filter schedules</button>{filtersOpen && filters}</div>
   </section>;
   const native = embeddedIosGatePage && new URLSearchParams(window.location.search).get("gateNativeCalendar") === "1";
   return <SiteComFullscreen expanded={expanded} onExit={()=>setExpanded(false)} title="Calendar" icon={CalendarDays}>

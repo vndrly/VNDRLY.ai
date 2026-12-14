@@ -62,6 +62,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, Redirect, useLocation, useSearch } from "wouter";
 import {
   CalendarDays,
+  Eye,
   CheckSquare2,
   FileText,
   Link2,
@@ -645,6 +646,7 @@ function CalendarModule({stash=false}:{stash?:boolean}={}) {
       ),
   });
   const operations = useOperationalCalendar(start.toISOString(), end.toISOString(), !employeeView && !personalGatekeeper);
+  const filterPeople = useQuery<Row[]>({queryKey:["work-hub","calendar-filter-people",...context],queryFn:()=>workHubRequest("/people"),enabled:!employeeView && !personalGatekeeper,retry:false});
   const recordedHours = useQuery({
     queryKey: ["work-hub", "calendar-recorded-shifts", ...context, clockWorkerId, start.toISOString(), end.toISOString()],
     queryFn: ({ signal }) => readDashboardShiftHours({ userId: clockWorkerId!, owner: clockOwner!, start: start.toISOString(), end: end.toISOString() }, path => workHubRequest(path, { signal, cache: "no-store" })),
@@ -680,6 +682,7 @@ function CalendarModule({stash=false}:{stash?:boolean}={}) {
   });
   const [calendarFilters, setCalendarFilters] = useState({
     search: "",
+    employee: "all",
     site: "all",
     kind: "all",
     status: "all",
@@ -687,7 +690,7 @@ function CalendarModule({stash=false}:{stash?:boolean}={}) {
   const items = useMemo(
     () =>
       [
-        ...(calendarReady ? recordedHours.data?.shifts ?? [] : []).map(shift => ({ id: `workday-${shift.id}`, workdayId: shift.id, ...(employeeView ? { workerUserId: clockWorkerId } : {}), recordedShift: true, title: employeeView ? `${employeeContext.data?.employee.name} — recorded shift` : "My recorded shift", kind: "Shift", startsAt: shift.startedAt, endsAt: shift.endedAt, timezone: shift.timezone, status: shift.state, recordedMilliseconds: shift.milliseconds })),
+        ...(calendarReady ? recordedHours.data?.shifts ?? [] : []).map(shift => ({ id: `workday-${shift.id}`, workdayId: shift.id, workerUserId: clockWorkerId, employeeName: employeeView ? employeeContext.data?.employee.name : user?.displayName, recordedShift: true, title: employeeView ? `${employeeContext.data?.employee.name} — recorded shift` : "My recorded shift", kind: "Shift", startsAt: shift.startedAt, endsAt: shift.endedAt, timezone: shift.timezone, status: shift.state, recordedMilliseconds: shift.milliseconds })),
         ...(!employeeView && !personalGatekeeper ? operations.data?.items ?? [] : []).map(item => ({ ...item, kind: item.kind === "field_ticket" ? "Field Ticket" : "Fleet Run" })),
         ...(calendarReady ? calendar.data?.shifts ?? [] : []).map((x: Row) => ({
           ...x.item,
@@ -706,13 +709,13 @@ function CalendarModule({stash=false}:{stash?:boolean}={}) {
           kind: "Meeting",
         })),
       ].sort((a, b) => String(a.startsAt).localeCompare(String(b.startsAt))),
-    [calendar.data, operations.data, recordedHours.data, calendarReady, employeeView, personalGatekeeper, clockWorkerId, employeeContext.data],
+    [calendar.data, operations.data, recordedHours.data, calendarReady, employeeView, personalGatekeeper, clockWorkerId, employeeContext.data, user?.displayName],
   );
   const filteredItems = useMemo(() => {
     const needle = calendarFilters.search.trim().toLowerCase();
     return items.filter((item) => {
       const site = String(item.siteName ?? item.locationName ?? "");
-      const status = String(item.milestoneStatus ?? item.status ?? "");
+      const status = String(item.scheduleStatus ?? item.status ?? item.milestoneStatus ?? "");
       const searchable = [
         item.title,
         item.projectName,
@@ -722,13 +725,15 @@ function CalendarModule({stash=false}:{stash?:boolean}={}) {
         site,
       ].filter(Boolean).join(" ").toLowerCase();
       return (!needle || searchable.includes(needle))
+        && (calendarFilters.employee === "all" || item.assigneeUserIds?.includes(Number(calendarFilters.employee)) || item.assigneeUserId === Number(calendarFilters.employee) || item.workerUserId === Number(calendarFilters.employee))
         && (calendarFilters.site === "all" || site === calendarFilters.site)
         && (calendarFilters.kind === "all" || item.kind === calendarFilters.kind)
-        && (calendarFilters.status === "all" || status === calendarFilters.status);
+        && (calendarFilters.status === "all" || status === calendarFilters.status || item.assignmentStatuses?.includes(calendarFilters.status));
     });
   }, [calendarFilters, items]);
   const calendarSites = Array.from(new Set(items.map((item) => String(item.siteName ?? item.locationName ?? "")).filter(Boolean))).sort();
-  const calendarStatuses = Array.from(new Set(items.map((item) => String(item.milestoneStatus ?? item.status ?? "")).filter(Boolean))).sort();
+  const calendarEmployees = [...new Map([...(filterPeople.data ?? []).map((person:Row)=>({userId:person.id,name:person.displayName ?? person.name ?? person.email})),...items.flatMap(item => item.assignees ?? (item.assigneeUserId && item.employeeName ? [{userId:item.assigneeUserId,name:item.employeeName}] : []))].filter((person:Row)=>person.userId && person.name).map((person: Row)=>[String(person.userId),person])).values()].sort((a:Row,b:Row)=>String(a.name).localeCompare(String(b.name))) as Row[];
+  const calendarStatuses = Array.from(new Set(items.flatMap((item) => [String(item.scheduleStatus ?? item.status ?? item.milestoneStatus ?? ""), ...(item.assignmentStatuses ?? [])]).filter(Boolean))).sort();
   const dateKey = (value: unknown) => value ? localDateKey(new Date(String(value))) : "";
   const selectedItems = filteredItems.filter((item) => dateKey(item.startsAt) === selectedDay);
   const nativeAway = embeddedIosGatePage && new URLSearchParams(search).get("gateNativeAway") === "1";
@@ -753,7 +758,7 @@ function CalendarModule({stash=false}:{stash?:boolean}={}) {
         <WorkCalendar month={month} selectedDay={selectedDay} items={filteredItems}
           afterCalendar={embeddedIosGatePage ? awayReplies : undefined}
           showInlineDay={employeeView || personalGatekeeper || Boolean(linkedDay)}
-          scheduleControl={!employeeView && clockOwner ? <><GateCalendarScheduling key={`${user?.userId}:${clockOwner.type}:${clockOwner.id}`} owner={clockOwner} canDefine={canDefineGateShifts} selectedDay={selectedDay} />{!gateCompany && canManage && <SiteComMiniButton icon={<CalendarDays aria-hidden="true" />} aria-label="Add/Edit Shifts" title="Add/Edit Shifts" aria-expanded={scheduling} onClick={() => setScheduling(current => !current)} />}</> : undefined}
+          scheduleControl={!employeeView && clockOwner ? <><GateCalendarScheduling key={`${user?.userId}:${clockOwner.type}:${clockOwner.id}`} owner={clockOwner} canDefine={canDefineGateShifts} selectedDay={selectedDay} />{!gateCompany && canManage && <SiteComMiniButton icon={<Eye aria-hidden="true" />} aria-label="Shift scheduler" title="Shift scheduler" aria-expanded={scheduling} onClick={() => setScheduling(current => !current)} />}</> : undefined}
           taskControl={!employeeView && clockOwner && canManage ? <CalendarTaskFlyout key={`${user?.userId}:${clockOwner.type}:${clockOwner.id}`} owner={clockOwner} canAssign iconOnly /> : undefined}
           personalShifts={personalGatekeeper && !employeeView && user?.vendorId ? <RequestShiftCoverage key={`${user.userId}:${selectedDay}`} userId={user.userId} owner={{type:"vendor",id:user.vendorId}} day={selectedDay} /> : undefined}
           onSelectDay={day => { setSelectedDay(day); const date = new Date(`${day}T12:00:00`); setMonth(new Date(date.getFullYear(), date.getMonth(), 1)); }}
@@ -766,6 +771,10 @@ function CalendarModule({stash=false}:{stash?:boolean}={}) {
         <ContentCardHeader title="Filter schedules" spanish="Filtrar horarios" />
         <CardContent className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-4">
           <BrandedInput aria-label="Filter employees, crews, or subcontractors" placeholder="Employee, crew, or subcontractor" value={calendarFilters.search} onChange={(event) => setCalendarFilters({ ...calendarFilters, search: event.target.value })} />
+          <SiteComSelect aria-label="Filter by employee" value={calendarFilters.employee} onChange={event=>setCalendarFilters({...calendarFilters,employee:event.target.value})}>
+            <option value="all">All employees</option>
+            {calendarEmployees.map(person=><option key={person.userId} value={person.userId}>{person.name}</option>)}
+          </SiteComSelect>
           <SiteComSelect aria-label="Filter by site" value={calendarFilters.site} onChange={(event) => setCalendarFilters({ ...calendarFilters, site: event.target.value })}>
             <option value="all">All sites</option>
             {calendarSites.map((site) => <option key={site} value={site}>{site}</option>)}
@@ -784,8 +793,8 @@ function CalendarModule({stash=false}:{stash?:boolean}={}) {
       </Card>
           </>}
         />
-        {!employeeView && <SiteShiftAdministration gateDefinitions={companyOperations.data?.categories.includes("gate")===true} />}
         </>}
+        {stash && !employeeView && <SiteShiftAdministration gateDefinitions={companyOperations.data?.categories.includes("gate")===true} />}
         <div className="hub-calendar-create-cards grid gap-4">
           {scheduling && form.calendarType === "project" && canManage && (
             <Card id="create-shift-card" className="border-2 border-[color:var(--brand-primary)] bg-white">

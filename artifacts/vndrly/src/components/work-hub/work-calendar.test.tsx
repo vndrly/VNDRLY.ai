@@ -7,6 +7,16 @@ vi.mock("@/components/gate-map-fullscreen-askv",()=>({FullscreenAskV:()=>null}))
 
 const props = { month: new Date(2026, 9, 1), selectedDay: "2026-10-22", items: [], onSelectDay: vi.fn(), onOpenDay: vi.fn(), scheduling: false, loading: false, unavailable: false, filters: <input aria-label="Employee filter" /> };
 describe("iOS-style web work calendar", () => {
+  it("opens and closes schedule filters from the full row button",()=>{
+    render(<WorkCalendar {...props}/>);
+    const toggle=screen.getByRole("button",{name:"Filter schedules"});
+    expect(screen.queryByLabelText("Employee filter")).toBeNull();
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByLabelText("Employee filter")).toBeTruthy();
+    fireEvent.click(toggle);
+    expect(screen.queryByLabelText("Employee filter")).toBeNull();
+  });
   it("stays inline when the browser denies true fullscreen",async()=>{
     const previous=document.documentElement.requestFullscreen;
     const request=vi.fn().mockRejectedValue(new Error("denied"));
@@ -109,8 +119,9 @@ describe("iOS-style web work calendar", () => {
     view.rerender(<WorkCalendar {...props} onSchedule={onSchedule} />);
     fireEvent.click(screen.getByRole("button", { name: "Schedule" }));
     expect(onSchedule).toHaveBeenCalledOnce();
-    const details = screen.getByText("Filter schedules").closest("details")!;
-    expect(details.open).toBe(false);
-    expect(within(details).getByLabelText("Employee filter")).toBeTruthy();
+    const filters = screen.getByRole("button", {name:"Filter schedules"});
+    expect(filters.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(filters);
+    expect(screen.getByLabelText("Employee filter")).toBeTruthy();
   });
 });

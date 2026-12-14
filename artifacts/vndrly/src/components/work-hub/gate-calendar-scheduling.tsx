@@ -4,7 +4,7 @@ import "@/components/sitecom-surface.css";
 import { Link } from "wouter";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, CalendarPlus } from "lucide-react";
+import { Eye, CalendarPlus } from "lucide-react";
 import { useBrand } from "@/hooks/use-brand";
 import { Dialog } from "@/components/ui/dialog";
 import { VendorEditFlyout } from "@/components/vendor-edit-flyout";
@@ -61,7 +61,7 @@ export default function GateCalendarScheduling({ owner, canDefine = true, select
   usePageWorkflows(["gate-shift-scheduling"], guideContext, canDefine);
   const guideScope = gateGuideScope("shift-definition", guideContext);
   const guided = canDefine && (gateGuideMatches(helper?.selected, "gate-shift-scheduling", guideContext) || gateGuideMatches(helper?.selected, "first-watch", guideContext));
-  useGuidedTarget({ scopeId: `${guideScope}:launcher`, targetId: "open-shifts", prompt: "Open Add/Edit Shifts to review the saved gate's schedule. Scheduling does not start a watch." }, guided && !open, 20);
+  useGuidedTarget({ scopeId: `${guideScope}:launcher`, targetId: "open-shifts", prompt: "Open Shift scheduler to review the saved gate's schedule. Scheduling does not start a watch." }, guided && !open, 20);
   const options = useQuery<GateCalendarOptions>({ queryKey: ["work-hub", "gate-shift-definitions", owner.id], queryFn: () => workHubRequest(`/gate-shift-definitions?vendorId=${owner.id}`), enabled: open === "define", refetchInterval: open === "define" ? 15_000 : false, retry: false });
   const requestedGate = linkedStation ?? helper?.selected?.context?.stationId;
   const guidanceGate = requestedGate ? options.data?.gates.find(gate => gate.id === requestedGate) : options.data?.gates.length === 1 ? options.data.gates[0] : undefined;
@@ -115,10 +115,10 @@ export default function GateCalendarScheduling({ owner, canDefine = true, select
   const submit = <button data-guidance-id="save-shift" className="vendor-mini-card-button" type="submit" disabled={busy || open === "define" && (options.isPending || options.isError || !definition.stationIds.length || (singleShift ? !shiftDate || definition.stationIds.length !== 1 : !definition.weekdays.length))}>{mutation.isPending ? "Saving…" : open === "define" ? saved ? "Save Shift" : singleShift ? "Create Single Shift" : "Create Shift" : "Add Event"}</button>;
   const formClass = "hub-schedule-form hub-task-flyout-form grid gap-3";
   return <>
-    {canDefine && <span data-guidance-scope={`${guideScope}:launcher`}><SiteComMiniButton data-guidance-id="open-shifts" icon={<CalendarDays aria-hidden="true" />} aria-label="Add/Edit Shifts" title="Add/Edit Shifts" onClick={() => launch("define")} /></span>}
+    {canDefine && <span data-guidance-scope={`${guideScope}:launcher`}><SiteComMiniButton data-guidance-id="open-shifts" icon={<Eye aria-hidden="true" />} aria-label="Shift scheduler" title="Shift scheduler" onClick={() => launch("define")} /></span>}
     <SiteComMiniButton icon={<CalendarPlus aria-hidden="true" />} aria-label="Add Event" title="Add Event" onClick={() => launch("event")} />
-    <Dialog open={!!open} onOpenChange={value => { if (!value) close(); }}><VendorEditFlyout className="hub-calendar-dialog" title={open === "define" ? "Add/Edit Shifts" : "Add Event"} logoSrc={brand.logoSquareUrl || brand.logoUrl || undefined} logoAlt={`${brand.name} logo`} onClose={close} dismissDisabled={busy}>
-      <form data-guidance-scope={guideScope} aria-label={open === "define" ? "Add/Edit Shifts" : "Add Event"} className={formClass} onSubmit={e => { e.preventDefault(); mutation.mutate(); }}>
+    <Dialog open={!!open} onOpenChange={value => { if (!value) close(); }}><VendorEditFlyout className="hub-calendar-dialog" title={open === "define" ? "Shift scheduler" : "Add Event"} logoSrc={brand.logoSquareUrl || brand.logoUrl || undefined} logoAlt={`${brand.name} logo`} onClose={close} dismissDisabled={busy}>
+      <form data-guidance-scope={guideScope} aria-label={open === "define" ? "Shift scheduler" : "Add Event"} className={formClass} onSubmit={e => { e.preventDefault(); mutation.mutate(); }}>
       <fieldset disabled={busy} className="grid gap-3">
         {open === "define" ? <>
           <label className="grid gap-1">Shift<SiteComSelect aria-label="Shift" data-guidance-id="choose-shift" value={selected} onChange={e => choose(e.target.value)} disabled={options.isPending || options.isError}><option value="">Create New Shift</option>{options.data?.definitions.map(item => <option key={item.id} value={item.id}>{gateLabels.get(item.stationId) ?? (item.siteName + " | " + item.gateName)} · {clockLabel(item.startsAtLocal)}–{clockLabel(item.endsAtLocal)}</option>)}</SiteComSelect></label>

@@ -313,7 +313,7 @@ function AuthenticatedRouter() {
     // Start the selected page's code alongside session verification, rather
     // than only after auth has finished and the sidebar is already painted.
     const load = location === "/work-hub/profile" ? loadGateProfile
-      : location === "/work-hub/calendar" ? loadWorkHubPage
+      : ["/work-hub/calendar", "/work-hub/stash"].includes(location) ? loadWorkHubPage
       : location === "/work-hub" ? loadWorkHubLanding : undefined;
     if (load) void load().catch(() => undefined);
   }, [location]);
@@ -324,7 +324,7 @@ function AuthenticatedRouter() {
     let cancelled = false;
     let frame = 0;
     const selected = location === "/work-hub/profile" ? loadGateProfile()
-      : location === "/work-hub/calendar" ? loadWorkHubPage() : loadWorkHubLanding();
+      : ["/work-hub/calendar", "/work-hub/stash"].includes(location) ? loadWorkHubPage() : loadWorkHubLanding();
     void selected.then(() => {
       // Let the requested screen paint before warming its neighbours, so
       // preloading cannot itself compete with that first visible screen.

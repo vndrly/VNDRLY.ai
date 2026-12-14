@@ -68,3 +68,18 @@
  .hub-calendar-dialog .hub-assignment-dates { grid-template-columns:minmax(0,1fr); }
  .hub-calendar-dialog .platform-agreement-header h2 { overflow-wrap:anywhere; }
 }
+.hub-calendar-page [data-testid="calendar-operational-filters"] input { box-sizing:border-box;height:36px!important;min-height:36px!important;max-height:36px;padding-block:0!important;align-self:start; }
+.work-hub-surface .hub-calendar-control-row { display:flex;align-items:flex-start;gap:8px;flex-wrap:nowrap; }
+.work-hub-surface .hub-calendar-button-group { display:flex;align-items:center;gap:8px;flex-wrap:nowrap;flex-shrink:0; }
+.work-hub-surface .hub-calendar-button-group .sitecom-mini-button { margin-top:0!important;margin-bottom:0!important; }
+.work-hub-surface .hub-calendar-button-group > [data-guidance-scope] { display:flex;align-items:center; }
+.work-hub-surface .hub-calendar-askv-logo { margin-right:auto;padding:0;border:0;background:transparent;flex:none; }
+.work-hub-surface .hub-calendar-ptt { display:flex;align-items:center;flex:none;margin-left:8px;margin-top:-5.6px; }
+.work-hub-surface .hub-calendar-heading-expanded .site-security-card-header-row { display:flex!important;flex-direction:column-reverse;align-items:stretch;gap:8px; }
+.work-hub-surface .hub-calendar-heading-expanded .site-security-card-header-controls { width:100%;margin:0;display:block!important; }
+.work-hub-surface .hub-calendar-heading-expanded .site-security-card-header-leading { width:100%; }
+@media(max-width:600px) {
+ .work-hub-surface .hub-calendar-heading:not(.hub-calendar-heading-expanded) .site-security-card-header-row { display:flex;flex-wrap:wrap;align-items:center;gap:8px; }
+ .work-hub-surface .hub-calendar-heading:not(.hub-calendar-heading-expanded) .site-security-card-header-controls { display:block;margin-left:auto; }
+}
+body:has(.work-hub-fullscreen-context .hub-calendar-heading-expanded) [data-testid="assistant-panel"] { z-index:120!important; }
