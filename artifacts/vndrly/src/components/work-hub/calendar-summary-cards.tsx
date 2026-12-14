@@ -62,7 +62,6 @@ export default function CalendarSummaryCards({ shifts = [], meetings = [], tasks
     { key: "shift", title: "My next shift", value: nextShiftValue, detail: nextShift?.startsAt ? when(nextShift.startsAt) : "No upcoming shifts", href: "/work-hub/calendar", icon: Users, items: upcomingShifts.map((item) => ({ id: String(item.id), title: item.title ?? "Scheduled shift", detail: `${when(item.startsAt)} – ${when(item.endsAt)}${item.siteName ? ` · ${item.siteName}` : ""}`, href: "/work-hub/calendar", timestamp: timestamp(item.startsAt) })) },
     { key: "meeting", title: "Next meeting", value: upcomingMeetings[0]?.title ?? "Nothing scheduled", detail: upcomingMeetings[0]?.startsAt ? when(upcomingMeetings[0].startsAt) : "No upcoming meetings", href: "/work-hub/chat?view=meetings", icon: CalendarClock, items: upcomingMeetings.map((item) => ({ id: String(item.id), title: item.title ?? "Meeting", detail: `${when(item.startsAt)}${item.participantCount ? ` · ${item.participantCount} participants` : ""}`, href: `/work-hub/chat?view=meetings&meeting=${item.id}`, timestamp: timestamp(item.startsAt) })) },
     { key: "task", title: "Tasks due soon", value: dueTasks[0]?.title ?? "No task due", detail: dueTasks[0]?.dueAt || dueTasks[0]?.startsAt ? when(dueTasks[0].dueAt ?? dueTasks[0].startsAt) : "No open tasks", href: "/work-hub/tasks", icon: CheckSquare2, items: dueTasks.map((item) => ({ id: String(item.id), title: `${taskUrgency(item) ? "Urgent · " : ""}${item.title ?? "Task"}`, detail: `${when(item.dueAt ?? item.startsAt)} · ${String(item.status ?? "open").replaceAll("_", " ")}`, href: `/work-hub/tasks?task=${item.id}`, timestamp: timestamp(item.dueAt ?? item.startsAt) })) },
-    { key: "messages", title: "Unread conversations", value: String(unreadChannels.reduce((sum, item) => sum + Number(item.unreadCount ?? 0), 0)), detail: "Company and group chats", href: "/work-hub/chat", icon: MessageSquare, items: unreadChannels.map((item) => ({ id: String(item.id), title: item.name ?? item.channelName ?? "Conversation", detail: `${Number(item.unreadCount)} unread`, href: `/work-hub/chat?channel=${item.id}`, timestamp: timestamp(item.lastMessageAt ?? item.updatedAt) })) },
   ];
 
   const range = open ? (ranges[open.key] ?? "next") : "next";
@@ -96,7 +95,7 @@ export default function CalendarSummaryCards({ shifts = [], meetings = [], tasks
   ) : null;
 
   return <>
-    <WorkspacePanel title={es ? "De un vistazo" : "At a glance"} subtitle={es ? "Turnos, reuniones, tareas y conversaciones" : "Shifts, meetings, tasks, and conversations"} icon={CalendarClock}>
+    <WorkspacePanel title={es ? "De un vistazo" : "At a glance"} subtitle={es ? "Turnos, reuniones y tareas" : "Shifts, meetings, and tasks"} icon={CalendarClock}>
       {summaries.map((summary) => {
         const unavailable = summary.key === "messages" ? channelsUnavailable : scheduleUnavailable;
         if (summary.key === "messages") return <div key={summary.key}>

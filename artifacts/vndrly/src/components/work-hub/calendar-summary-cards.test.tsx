@@ -23,9 +23,9 @@ function renderCards(props: React.ComponentProps<typeof CalendarSummaryCards> = 
 }
 
 describe("CalendarSummaryCards flyouts", () => {
-  it("keeps all four cards while distinguishing failed sources from empty schedules", () => {
+  it("keeps the three schedule rows while distinguishing failed sources from empty schedules", () => {
     renderCards({ scheduleUnavailable: true, channelsUnavailable: true });
-    expect(screen.getAllByText("Unavailable")).toHaveLength(4);
+    expect(screen.getAllByText("Unavailable")).toHaveLength(3);
     fireEvent.click(screen.getByRole("button", { name: "Open My next shift" }));
     expect(screen.getByRole("status").textContent).toContain("This source could not load");
     expect(screen.queryByText("No matching records right now.")).toBeNull();
@@ -74,28 +74,8 @@ describe("CalendarSummaryCards flyouts", () => {
 
     expect(screen.getAllByTestId("calendar-summary-item")[0]?.textContent).toContain("Urgent · Safety task");
   });
-  it("expands unread chats with individual counters and collapses without marking them read", () => {
-    renderCards({ channels: [{ id: "crew", name: "Gate crew", unreadCount: 4 }, { id: "office", name: "Office", unreadCount: 2 }, { id: "read", name: "Already read", unreadCount: 0 }] });
-    const toggle = screen.getByRole("button", { name: /Unread conversations\s*6/ });
-    expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    expect(screen.queryByRole("link", { name: /Gate crew/ })).toBeNull();
-    fireEvent.click(toggle);
-    expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    const chat = screen.getByRole("button", { name: /Gate crew\s*4 unread messages/ });
-    expect(chat.getAttribute("aria-expanded")).toBe("false");
-    expect(screen.getByRole("button", { name: /Office\s*2 unread messages/ })).toBeTruthy();
-    expect(screen.queryByText("Already read")).toBeNull();
-    expect(screen.queryByRole("dialog")).toBeNull();
-    fireEvent.click(toggle);
-    expect(screen.queryByRole("link", { name: /Gate crew/ })).toBeNull();
-  });
-  it("shows an empty unread list distinctly from a failed source", () => {
-    const view = renderCards();
-    fireEvent.click(screen.getByRole("button", { name: /Unread conversations\s*0/ }));
-    expect(screen.getByRole("status").textContent).toBe("No unread conversations.");
-    view.unmount();
-    renderCards({ channelsUnavailable: true });
-    fireEvent.click(screen.getByRole("button", { name: /Unread conversations\s*Unavailable/ }));
-    expect(screen.getByRole("status").textContent).toBe("Communications could not load.");
+  it("omits unread conversations from At a glance", () => {
+    renderCards({channels:[{id:"crew",name:"Gate crew",unreadCount:4}]});
+    expect(screen.queryByText("Unread conversations")).toBeNull();
   });
 });
