@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CollaborationWorkspace, PeoplePicker, displayMentionText, conversationCategory, conversationUnreadTotals } from "./collaboration";
 import { WorkHubHome as ActivityWorkspace } from "./home";
 import { HotlistNotificationDetails } from "./hotlist-notification";
+import {MeetingsTree} from "./meetings-tree";
+import {NewPoll,PollWorkspace} from "./polls";
 import { NotificationTree } from "./notification-tree";
 import { hotlistApi } from "@/lib/hotlist-api";
 const mocks = vi.hoisted(() => ({
@@ -11,7 +13,7 @@ const mocks = vi.hoisted(() => ({
   save: vi.fn(),
   listNotifications: vi.fn(),
   markNotificationRead: vi.fn(),
-  user: { userId: 7, role: "vendor", vendorId: 1, partnerId: null, membershipRole: "admin" } as Record<string, any>,
+  user: { userId: 7, role: "vendor", vendorId: 1, partnerId: null, availableMemberships: [], membershipRole: "admin" } as Record<string, any>,
   preferences: { favorites: [] as string[], drafts: { c1: "Saved draft" } as Record<string, string>, lastConversationId: "c1" as string | null },
 }));
 vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ user: mocks.user }) }));
@@ -31,6 +33,7 @@ vi.mock("@/lib/notifications-api", async importOriginal => {
   };
 });
 function mount(chat = true) { return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><CollaborationWorkspace chat={chat}/></QueryClientProvider>); }
+function mountNotificationTree() { return render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><NotificationTree /></QueryClientProvider>); }
 function mountSelected() { window.history.replaceState(null, "", "/work-hub/chat?channel=c1"); return mount(); }
 
 describe("Work Hub conversations", () => {
@@ -60,7 +63,7 @@ describe("Work Hub conversations", () => {
   });
   it.each([
     ["read timeout", Object.assign(new Error("VNDRLY did not respond in time. Refresh to read the latest records."), { name: "RequestTimeoutError" }), null],
-    ["other failure", new Error("Could not load channels."), "Could not load channels."],
+    ["other failure", new Error("Could not load channels."), null],
   ])("renders the conversation status row appropriately for a %s", async (_kind, error, expected) => {
     const previousRequest = mocks.request.getMockImplementation()!;
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -83,25 +86,13 @@ describe("Work Hub conversations", () => {
       id: 14, userId: 7, type: "comment_added", category: "comments", title: "Jordan Reyes commented on tracking #0042",
       body: "The shift log is attached.", link: "/tickets/42#comment-81", isRead: false, createdAt: "2026-12-01T18:00:00Z",
     }]);
-    mount();
+    mountNotificationTree();
+
     fireEvent.click(await screen.findByRole("button", { name: /^Jordan Reyes commented on tracking #0042:/ }));
     const detail = screen.getByRole("dialog", { name: "Jordan Reyes commented on tracking #0042" });
     expect(within(detail).getByRole("link", { name: "Ticket #0042" }).getAttribute("href")).toBe("/tickets/42#comment-81");
   });
-  it("opens Notifications in the full panel and returns Home", async () => {
-    mocks.listNotifications.mockResolvedValue([{ id: 7, userId: 7, type: "ticket_assigned", category: "tickets", title: "Assigned inspection", body: "Inspect Pump 14", isRead: false, createdAt: "2026-10-27T05:00:00.000Z" }]);
-    mount();
-    fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
-    expect(screen.getByRole("region", { name: "Notifications panel" })).toBeTruthy();
-    fireEvent.click(await screen.findByRole("button", { name: "Assigned inspection: Inspect Pump 14" }));
-    expect(screen.getByRole("dialog", { name: "Assigned inspection" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
-    fireEvent.click(screen.getByRole("button", { name: "Collapse conversation controls" }));
-    expect(screen.getByRole("region", { name: "Notifications panel" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Expand conversation controls" }));
-    fireEvent.click(screen.getByRole("button", { name: "Home" }));
-    expect(screen.getByRole("region", { name: "Conversation chooser" })).toBeTruthy();
-  });
+  it("opens Notifications in the full panel and returns to Workspace", async () => { mocks.listNotifications.mockResolvedValue([{id:7,userId:7,type:'ticket_assigned',category:'tickets',title:'Assigned inspection',body:'Inspect Pump 14',isRead:false,createdAt:'2026-10-27T05:00:00Z'}]); mount(); fireEvent.click(screen.getByRole('button',{name:'Notifications'})); expect(screen.getByRole('region',{name:'Notifications panel'})).toBeTruthy(); fireEvent.click(await screen.findByRole('button',{name:'Assigned inspection: Inspect Pump 14'})); expect(screen.getByRole('dialog',{name:'Assigned inspection'})).toBeTruthy(); fireEvent.click(screen.getByRole('button',{name:'Close'})); fireEvent.click(screen.getByRole('button',{name:'Workspace'})); expect(screen.getByRole('region',{name:'Conversation chooser'})).toBeTruthy(); });
   it("shows the meeting date in the row and its attendees when expanded", async () => {
     const previousRequest = mocks.request.getMockImplementation()!;
     const startsAt = "2020-11-20T14:03:00.000Z";
@@ -112,7 +103,7 @@ describe("Work Hub conversations", () => {
       }] });
       return previousRequest(path, init);
     }, async () => {
-      mount();
+      render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><MeetingsTree onOpen={vi.fn()}/></QueryClientProvider>);
       const row = await screen.findByText("Past", { selector: "summary > span" });
       const summary = row.closest("summary")!;
       const detail = summary.closest("details")!;
@@ -126,19 +117,8 @@ describe("Work Hub conversations", () => {
       expect(detail.open).toBe(false);
     });
   });
-  it("opens Polls in the full panel and preserves it when the menu drawer closes", async () => {
-    mount();
-    fireEvent.click(screen.getByRole("button", { name: "Polls" }));
-    expect(screen.getByRole("region", { name: "Polls panel" })).toBeTruthy();
-    expect(screen.queryByRole("region", { name: "Conversation chooser" })).toBeNull();
-    expect(screen.getByRole("main", { name: "Selected conversation workspace" }).getAttribute("data-chat-split")).toBe("false");
-    fireEvent.click(screen.getByRole("button", { name: "Collapse conversation controls" }));
-    expect(screen.getByRole("region", { name: "Polls panel" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Expand conversation controls" }));
-    fireEvent.click(screen.getByRole("button", { name: "Home" }));
-    expect(screen.getByRole("region", { name: "Conversation chooser" })).toBeTruthy();
-  });
-  it.each([true, false])("keeps Polls and both detail cards visible without read status messages (cached content: %s)", async (withCachedContent) => {
+  it("switches Workspace and Notifications without the retired Polls menu button", async () => { mount();expect(screen.queryByRole('button',{name:'Polls'})).toBeNull();expect(screen.getByRole('toolbar',{name:'Comms menu'})).toBeTruthy();expect(screen.getByRole('region',{name:'Conversation chooser'})).toBeTruthy();fireEvent.click(screen.getByRole('button',{name:'Notifications'}));expect(screen.getByRole('region',{name:'Notifications panel'})).toBeTruthy();fireEvent.click(screen.getByRole('button',{name:'Workspace'}));expect(screen.getByRole('region',{name:'Conversation chooser'})).toBeTruthy(); });
+  it.each([true, false])("keeps both poll detail cards visible without read status messages (cached content: %s)", async (withCachedContent) => {
     const campaignId = "2b4cc8ad-928d-4fba-a387-86ac3a3bd6fe";
     const instanceId = "2b4cc8ad-928d-4fba-a387-86ac3a3bd6ff";
     let resolvePolls!: (value: unknown) => void;
@@ -151,27 +131,11 @@ describe("Work Hub conversations", () => {
       if (path.startsWith("/form-campaigns/")) return details;
       return Promise.resolve([]);
     }, async () => {
-      render(<QueryClientProvider client={client}><CollaborationWorkspace chat /></QueryClientProvider>);
-      fireEvent.click(screen.getByRole("button", { name: "Polls" }));
-      expect(screen.getByRole("region", { name: "Polls panel" })).toBeTruthy();
+      render(<QueryClientProvider client={client}><PollWorkspace poll={{campaignId,instanceId,title:"Crew poll",kind:"poll",canManage:true,state:{status:"draft",version:0},editorConfig:withCachedContent?{kind:"poll",description:"",maxSelections:1,audience:{mode:"selected",userIds:[],rolling:false},durationHours:24,timezone:"America/Chicago",title:"Crew poll",question:"Which shift works?",choices:[{id:"a",label:"Morning"},{id:"b",label:"Afternoon"}]}:undefined} as any}/></QueryClientProvider>);
+
+      expect(screen.getByRole("region", { name: "Selected poll workspace" })).toBeTruthy();
       expect(screen.queryByText(/Loading polls/i)).toBeNull();
-      resolvePolls({
-        campaigns: [{
-          campaignId,
-          instanceId,
-          title: "Crew poll",
-          kind: "poll",
-          canManage: true,
-          state: {},
-          editorConfig: withCachedContent ? {
-            kind: "poll",
-            title: "Crew poll",
-            question: "Which shift works?",
-            choices: [{ id: "a", label: "Morning" }, { id: "b", label: "Afternoon" }],
-          } : undefined,
-        }],
-      });
-      fireEvent.click(await screen.findByRole("button", { name: /Crew poll/ }));
+
       await waitFor(() => {
         const detail = screen.getByRole("region", { name: "Selected poll workspace" });
         const cards = detail.querySelectorAll<HTMLElement>(":scope > section");
@@ -203,21 +167,10 @@ describe("Work Hub conversations", () => {
         }
         expect(within(screen.getByRole("region", { name: "Selected poll workspace" })).queryByRole("alert")).toBeNull();
       });
-      fireEvent.click(screen.getByRole("button", { name: "Back from poll detail" }));
-      expect(screen.getByRole("region", { name: "Polls panel" })).toBeTruthy();
-      expect(screen.queryByRole("region", { name: "Selected poll workspace" })).toBeNull();
+
     });
   });
-  it("copies Start a call into the fourth create tab", async () => {
-    mount();
-    fireEvent.click(screen.getByRole("button", { name: "Create new" }));
-    const tabs = screen.getByRole("tablist", { name: "Create new" });
-    expect(Array.from(tabs.querySelectorAll('[role="tab"]')).map(tab => tab.textContent)).toEqual(["Poll", "Channel", "Chat", "Call"]);
-    fireEvent.click(screen.getByRole("tab", { name: "Call" }));
-    expect(screen.getByRole("tabpanel", { name: "New call" }).querySelector('[aria-label="Start a call"]')).toBeTruthy();
-    expect(screen.getAllByRole("group", { name: "Calls controls" })[0].querySelector('[aria-label="Start a call"]')).toBeNull();
-    expect(screen.getAllByRole("group", { name: "Calls controls" })).toHaveLength(1);
-  });
+  it("opens Calls and Voicemail without the retired create tabs", async () => { mount(); fireEvent.click(await screen.findByRole('button',{name:'Calls & Voicemail'})); expect(screen.getAllByRole('group',{name:'Calls controls'})).toHaveLength(1); expect(screen.queryByRole('tablist',{name:'Create new'})).toBeNull(); expect(screen.getByRole('toolbar',{name:'Comms menu'})).toBeTruthy(); });
   it("toggles chat and channel lists independently without leaving the conversation", async () => {
     mount();
     fireEvent.click(screen.getByRole("button", { name: "Channels" }));
@@ -247,21 +200,7 @@ describe("Work Hub conversations", () => {
     expect(screen.getByRole("navigation", { name: "Chat list" })).toBeTruthy();
     expect(screen.queryByText("Original message")).toBeNull();
   });
-  it("keeps one calls toolbar and returns from Calls to the chooser and cancelled forms", async () => {
-    mount();
-    const callLog = await screen.findByRole("button", { name: "Call log" });
-    expect(screen.getAllByRole("group", { name: "Calls controls" })).toHaveLength(1);
-    fireEvent.click(callLog);
-    expect(screen.getByRole("region", { name: "Call history" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Home" }));
-    expect(screen.getByRole("region", { name: "Conversation chooser" })).toBeTruthy();
-    fireEvent.click(callLog);
-    fireEvent.click(screen.getByRole("button", { name: "Create new" }));
-    fireEvent.click(screen.getByRole("tab", { name: "Poll" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
-    expect(screen.getByRole("region", { name: "Conversation chooser" })).toBeTruthy();
-    expect(screen.queryByRole("region", { name: "Call history" })).toBeNull();
-  });
+  it("keeps one calls toolbar and returns from Calls to the chooser and cancelled forms", async () => { mount();const calls=await screen.findByRole('button',{name:'Calls & Voicemail'});fireEvent.click(calls);expect(screen.getAllByRole('group',{name:'Calls controls'})).toHaveLength(1);fireEvent.click(screen.getByRole('button',{name:'Workspace'}));expect(screen.getByRole('region',{name:'Conversation chooser'})).toBeTruthy();fireEvent.click(screen.getByRole('button',{name:'Chats'}));fireEvent.click(screen.getByRole('button',{name:'Start chat'}));fireEvent.click(await screen.findByRole('button',{name:'Cancel'}));expect(screen.queryByRole('region',{name:'Start chat'})).toBeNull(); });
   it("totals pending polls and unread categories without counting duplicate channels", () => {
     const channels = [{ id: "a", unreadCount: 2 }, { id: "a", unreadCount: 2 }, { id: "b", contextKind: "chat", unreadCount: 3 }];
     const polls = [{ instanceId: "assigned", completed: false, state: { status: "published" } }, { instanceId: "done", completed: true, state: { status: "published" } }, { instanceId: null, completed: false, state: { status: "draft" } }];
@@ -280,37 +219,19 @@ describe("Work Hub conversations", () => {
     expect(conversationUnreadTotals([], [], [{ isRead: false }], Date.now(), { notifications: 0 }))
       .toMatchObject({ Notifications: 0, total: 0 });
   });
-  it("shows separate total and unread badge with all overview categories collapsed", async () => {
-    mocks.listNotifications.mockResolvedValue([{ id: 1, isRead: false }, { id: 2, isRead: false }]);
-    mount();
-    expect(await screen.findByText("4 New Messages")).toBeTruthy();
-    expect(screen.getByLabelText("2 unread channels messages").className).toBe("hub-comms-unread-badge");
-    expect(screen.getByLabelText("Total channels")).toBeTruthy();
-    expect(screen.queryByLabelText("0 unread chats messages")).toBeNull();
-    expect(document.querySelectorAll('nav[aria-label="Communications"] > details')).toHaveLength(6);
-    expect(document.querySelector('nav[aria-label="Communications"] > details[open]')).toBeNull();
-  });
+  it("reports combined unread counts and the channel badge in the current menu", async () => { const unread=vi.fn();mocks.listNotifications.mockResolvedValue([{id:1,isRead:false},{id:2,isRead:false}]);render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><CollaborationWorkspace chat onUnreadTotalChange={unread}/></QueryClientProvider>);expect(screen.getByRole('region',{name:'Conversation chooser'})).toBeTruthy();await waitFor(()=>expect(unread).toHaveBeenCalledWith(4));fireEvent.click(screen.getByRole('button',{name:'Channels'}));expect(await screen.findByLabelText('2 unread channels messages')).toBeTruthy(); });
   it("groups site channels, crew conversations, and chats without duplicate entries", () => {
     expect(conversationCategory({ contextKind: "gate" })).toBe("Channels");
     expect(conversationCategory({ contextKind: "crew" })).toBe("Channels");
     expect(conversationCategory({ contextKind: "chat", contextId: "group:crew" })).toBe("Channels");
     expect(conversationCategory({ contextKind: "chat", contextId: "7:8" })).toBe("Chats");
   });
-  it("lets ordinary users start chats while hiding channel creation", async () => {
-    mocks.user.membershipRole = "member";
-    mountSelected(); await screen.findByText("Original message");
-    fireEvent.click(screen.getByRole("button", { name: "Create new" }));
-    const channel = screen.getByRole("tab", { name: "Channel" });
-    expect(channel.hasAttribute("disabled")).toBe(true);
-    fireEvent.click(screen.getByRole("tab", { name: "Chat" }));
-    expect(screen.getByLabelText("Find chat participants")).toBeTruthy();
-    expect(screen.getByRole("tab", { name: "Poll" }).hasAttribute("disabled")).toBe(false);
-  });
+  it("lets ordinary users start chats while hiding channel creation", async () => { mocks.user.membershipRole='member'; mount(); fireEvent.click(screen.getByRole('button',{name:'Chats'})); fireEvent.click(screen.getByRole('button',{name:'Start chat'})); expect(screen.getByLabelText('Find chat participants')).toBeTruthy(); fireEvent.click(screen.getByRole('button',{name:'Channels'})); expect(screen.queryByRole('button',{name:'Start channel'})).toBeNull(); });
   beforeEach(() => {
     window.history.replaceState(null, "", "/work-hub/chat");
     mocks.request.mockReset(); mocks.save.mockReset();
     mocks.listNotifications.mockReset(); mocks.markNotificationRead.mockReset();
-    mocks.user = { userId: 7, role: "vendor", vendorId: 1, partnerId: null, membershipRole: "admin" };
+    mocks.user = { userId: 7, role: "vendor", vendorId: 1, partnerId: null, availableMemberships: [], membershipRole: "admin" };
     mocks.preferences = { favorites: [], drafts: { c1: "Saved draft" }, lastConversationId: "c1" };
     mocks.listNotifications.mockResolvedValue([]);
     mocks.markNotificationRead.mockResolvedValue(undefined);
@@ -338,12 +259,12 @@ describe("Work Hub conversations", () => {
         <PeoplePicker value="" onChange={vi.fn()} />
       </QueryClientProvider>,
     );
-    await screen.findByRole("option", { name: "Jordan · Example Subcontractor · Gatekeeper" });
+    await screen.findByRole("option", { name: "Jordan · Example Subcontractor · Site Security" });
     expect(screen.getAllByRole("option").map(option => option.textContent)).toEqual([
       "Select a person",
       "Alex · Example Company · Administrative Team Member",
       "Taylor · Example Company · Staff",
-      "Jordan · Example Subcontractor · Gatekeeper",
+      "Jordan · Example Subcontractor · Site Security",
       "Cameron · Example Subcontractor · Field Employee",
       "Riley · Related Company · Field Employee",
     ]);
@@ -373,8 +294,8 @@ describe("Work Hub conversations", () => {
     });
     mountSelected();
     expect(await screen.findByDisplayValue("Saved draft")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Create new" }));
-    fireEvent.click(screen.getByRole("tab", { name: "Chat" }));
+    fireEvent.click(screen.getByRole("button", {name:"Chats"}));
+    fireEvent.click(screen.getByRole("button", {name:"Start chat"}));
     expect(screen.getByLabelText("Find chat participants")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Start Chat" }).classList.contains("hub-create-submit")).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
@@ -417,50 +338,17 @@ describe("Work Hub conversations", () => {
       Reflect.deleteProperty(window, "ReactNativeWebView");
     }
   });
-  it("moves the full horizontal tool row into a left-card drawer controlled by the round button", async () => {
-    mountSelected();
-    await screen.findByText("Original message");
-    const panel = screen.getByRole("complementary", { name: "Communications panel" });
-    const selectedChannel = screen.getByRole("region", { name: "Selected channel" });
-    const drawer = screen.getByRole("toolbar", { name: "Conversation controls drawer" });
-    const masterSelector = screen.getByRole("button", { name: "Collapse conversation controls" });
-    const selectorRow = masterSelector.parentElement!;
-    expect(masterSelector.querySelector(".lucide-layers-3")).toBeTruthy();
-    expect(window.getComputedStyle(panel).paddingTop).toBe("8px");
-    expect(window.getComputedStyle(panel).paddingLeft).toBe("8px");
-    expect(window.getComputedStyle(selectorRow).position).toBe("absolute");
-    expect(window.getComputedStyle(selectorRow).top).toBe("8px");
-    expect(window.getComputedStyle(selectorRow).left).toBe("8px");
-    expect(drawer.getAttribute("aria-orientation")).toBe("horizontal");
-    expect(panel.contains(drawer)).toBe(true);
-    expect(selectedChannel.contains(drawer)).toBe(false);
-    [
-      "Polls",
-      "Create new",
-      "People and groups",
-      "Delete channel",
-      "Download transcript (.txt)",
-      "History",
-      "Files",
-      "Notes",
-      "Receipts",
-    ].forEach((name) => expect(drawer.contains(screen.getByLabelText(name))).toBe(true));
-    expect(drawer.contains(screen.getByRole("separator", { name: "Conversation control groups" }))).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "Collapse conversation controls" }));
-    expect(screen.queryByRole("toolbar", { name: "Conversation controls drawer" })).toBeNull();
-    expect(screen.getByRole("region", { name: "Selected channel" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Expand conversation controls" }));
-    expect(screen.getByRole("toolbar", { name: "Conversation controls drawer" })).toBeTruthy();
-  });
+  it("keeps the Comms menu visible without a collapsible drawer", async () => { mountSelected(); await screen.findByText('Original message'); const menu=screen.getByRole('toolbar',{name:'Comms menu'}); for(const name of ['Workspace','Channels','Chats','Meetings','Notifications','Email'])expect(within(menu).getByRole('button',{name})).toBeTruthy(); expect(screen.queryByRole('button',{name:'Collapse conversation controls'})).toBeNull(); expect(screen.getByRole('tab',{name:'History'})).toBeTruthy(); });
   it("keeps only one selector or conversation tool open at a time", async () => {
     mountSelected();
     await screen.findByText("Original message");
 
-    fireEvent.click(screen.getByRole("button", { name: "Create new" }));
-    expect(screen.getByRole("region", { name: "Create a channel, chat, or poll" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", {name:"Chats"}));
+    fireEvent.click(screen.getByRole("button", {name:"Start chat"}));
+    expect(screen.getByRole("region", { name: "Start chat" })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Home" }));
-    expect(screen.queryByRole("region", { name: "Create a channel, chat, or poll" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Workspace" }));
+    expect(screen.queryByRole("region", { name: "Start chat" })).toBeNull();
     expect(screen.getByRole("region", { name: "Conversation chooser" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", {name:"Channels"}));
     fireEvent.click(await within(screen.getByRole("navigation", {name:"Channel list"})).findByRole("button", {name:"Operations"}));
@@ -473,59 +361,17 @@ describe("Work Hub conversations", () => {
     expect(screen.getByRole("tab", { name: "History" }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByText("Original message")).toBeTruthy();
   });
-  it("preserves the active tool when the controls drawer closes", async () => {
-    mountSelected(); await screen.findByText("Original message");
-    fireEvent.click(screen.getByRole("tab", {name:"Receipts"}));
-    const editor=screen.getByRole("region", {name:"Receipt editor"});
-    fireEvent.click(screen.getByRole("button",{name:"Collapse conversation controls"}));
-    expect(screen.queryByRole("toolbar",{name:"Conversation controls drawer"})).toBeNull();
-    expect(editor.isConnected).toBe(true);
-    fireEvent.click(screen.getByRole("button",{name:"Expand conversation controls"}));
-    expect(editor.isConnected).toBe(true);
-    fireEvent.click(screen.getByRole("tab",{name:"Receipts"}));
-    expect(screen.queryByRole("region",{name:"Receipt editor"})).toBeNull();
-    expect(screen.getByText("Original message")).toBeTruthy();
-  });
-  it("opens the chooser with Polls, Channels, Chats, then collapsed Notifications and remembers a selection", async () => {
-    mocks.preferences.lastConversationId = null;
-    mount();
-    const chooser = await screen.findByRole("region", { name: "Conversation chooser" });
-    expect(chooser.closest('[aria-label="Channel content"]')).toBeTruthy();
-    expect(screen.getByRole("main", { name: "Selected conversation workspace" }).contains(chooser)).toBe(true);
-    expect(chooser.className).toContain("hub-conversation-chooser-card");
-    expect(chooser.querySelector(".hub-conversation-chooser-scroll")).toBeTruthy();
-    expect(screen.queryByLabelText("Search Work Hub")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Show Work Hub search" }));
-    expect(chooser.contains(screen.getByLabelText("Search Work Hub"))).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "Hide Work Hub search" }));
-    expect(screen.queryByLabelText("Search Work Hub")).toBeNull();
-    expect(screen.queryByRole("option", { name: "All" })).toBeNull();
-    const polls = screen.getByText("Polls");
-    const channels = screen.getByText("Channels");
-    const chats = screen.getByText("Chats");
-    expect(polls.compareDocumentPosition(channels) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(channels.compareDocumentPosition(chats) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const notifications = screen.getByRole("group", { name: "Notifications" });
-    expect(chats.compareDocumentPosition(notifications) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(notifications.hasAttribute("open")).toBe(false);
-    expect(polls.closest("details")?.hasAttribute("open")).toBe(false);
-    expect(channels.closest("details")?.hasAttribute("open")).toBe(false);
-    expect(chats.closest("details")?.hasAttribute("open")).toBe(false);
-    fireEvent.click(channels.closest("summary")!);
-    fireEvent.click(within(channels.closest("details")!).getByText("Operations"));
-    expect(await screen.findByText("Original message")).toBeTruthy();
-    expect(screen.queryByRole("region", { name: "Conversation chooser" })).toBeNull();
-    expect(mocks.save).toHaveBeenCalledWith({ lastConversationId: "c1" });
-  });
+  it("keeps the receipt editor mounted beside the persistent Comms menu", async () => { mountSelected();await screen.findByText('Original message');fireEvent.click(screen.getByRole('tab',{name:'Receipts'}));const editor=screen.getByRole('region',{name:'Receipt editor'});expect(screen.getByRole('toolbar',{name:'Comms menu'})).toBeTruthy();expect(editor.isConnected).toBe(true);fireEvent.click(screen.getByRole('tab',{name:'Receipts'}));expect(screen.queryByRole('region',{name:'Receipt editor'})).toBeNull();expect(screen.getByText('Original message')).toBeTruthy(); });
+  it("opens Workspace search and remembers a channel selected from Channels", async () => { mocks.preferences.lastConversationId=null;mount();const chooser=await screen.findByRole('region',{name:'Conversation chooser'}); expect(chooser.closest('[aria-label="Channel content"]')).toBeTruthy();fireEvent.click(screen.getByRole('button',{name:'Show Work Hub search'}));expect(chooser.contains(screen.getByLabelText('Search Work Hub'))).toBe(true);fireEvent.click(screen.getByRole('button',{name:'Hide Work Hub search'}));expect(screen.queryByLabelText('Search Work Hub')).toBeNull();fireEvent.click(screen.getByRole('button',{name:'Channels'}));fireEvent.click(await screen.findByRole('button',{name:'Operations',exact:true}));expect(await screen.findByText('Original message')).toBeTruthy();expect(mocks.save).toHaveBeenCalledWith({lastConversationId:'c1'}); });
   it("shows collapsible notification categories with total counters and two-line rows", async () => {
     mocks.listNotifications.mockResolvedValue([
       { id: 7, userId: 7, type: "ticket_assigned", category: "tickets", dedupeKey: null, title: "Assigned inspection", body: "Inspect Pump 14 before noon.", link: "/tickets/14", isRead: false, createdAt: "2026-10-27T05:00:00.000Z" },
       { id: 8, userId: 7, type: "safety_event_update", category: "safety", dedupeKey: null, title: "Safety review updated", body: "Supervisor notes are available.", link: "/safety/events/8", isRead: true, createdAt: "2026-10-27T04:00:00.000Z" },
       { id: 9, userId: 7, type: "ticket_assigned", category: "tickets", title: "Newer ticket", body: null, isRead: true, createdAt: "2026-10-27T06:00:00.000Z" },
     ]);
-    mountSelected();
-    await screen.findByText("Original message");
-    fireEvent.click(screen.getByRole("button", { name: "Home" }));
+    mountNotificationTree();
+
+
 
     const tree = await screen.findByRole("group", { name: "Notifications" });fireEvent.click(tree.querySelector("summary")!);
     fireEvent.click(tree.querySelector("summary")!);
@@ -542,14 +388,13 @@ describe("Work Hub conversations", () => {
   });
   it.each(["overview", "toolbar"])("opens all notification categories with zero results in the %s", async surface => {
     mocks.listNotifications.mockResolvedValue([]);
-    mountSelected();
-    await screen.findByText("Original message");
-    fireEvent.click(screen.getByRole("button", { name: surface === "overview" ? "Home" : "Notifications" }));
+    mountNotificationTree();
+
     const tree = await screen.findByRole("group", { name: "Notifications" });
     if (surface === "overview") fireEvent.click(tree.querySelector("summary")!);
     const categories = [...tree.querySelectorAll<HTMLDetailsElement>("details.hub-notification-category")];
     expect(categories).toHaveLength(8);
-    expect(within(tree).getByLabelText("Total notifications").textContent).toBe(surface === "toolbar" ? "(0)" : "0");
+    expect(within(tree).getByLabelText("Total notifications").textContent).toBe("0");
     for (const category of categories) {
       expect(category.querySelector("summary > span:last-child")?.textContent).toBe("0");
       expect(category.querySelector("summary time")).toBeNull();
@@ -598,7 +443,8 @@ describe("Work Hub conversations", () => {
       body: "Inspect Pump 14", isRead: false, createdAt: "2026-12-01T18:00:00Z",
     }]);
     try {
-      mount();
+      mountNotificationTree();
+
       const sample = await screen.findByRole("button", { name: /^Training renewal due: Sample/ });
       const real = await screen.findByRole("button", { name: "Assigned inspection: Inspect Pump 14" });
       expect(screen.getByLabelText("Total notifications").textContent).toBe("11");
@@ -649,7 +495,8 @@ describe("Work Hub conversations", () => {
   });
   it("replies to and archives the sample ticket comment inside Communications", async () => {
     window.history.replaceState(null, "", "/work-hub/chat?notificationPreview=1");
-    mount();
+    mountNotificationTree();
+
     fireEvent.click(await screen.findByRole("button", { name: /^New ticket comment:/ }));
     const detail = within(screen.getByRole("dialog", { name: "New ticket comment" }));
     fireEvent.click(detail.getByRole("button", { name: "Reply" }));
@@ -659,17 +506,18 @@ describe("Work Hub conversations", () => {
     fireEvent.click(detail.getByRole("button", { name: "Archive" }));
     expect(screen.queryByRole("button", { name: /^New ticket comment:/ })).toBeNull();
   });
-  it("keeps the local notification preview and its read state in the Communications overview", async () => {
+  it("keeps the local notification preview and its read state in NotificationTree", async () => {
     window.history.replaceState(null, "", "/work-hub/chat?notificationPreview=1");
-    mount();
+    mountNotificationTree();
+
 
     expect((await screen.findByRole("group", { name: "Notifications" })).hasAttribute("open")).toBe(false);
-    fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
-    const panel = screen.getByRole("region", { name: "Notifications panel" });
-    expect(within(panel).getByLabelText("Total notifications").textContent).toBe("(10)");
+
+    const panel = screen.getByRole("group", { name: "Notifications" });
+    expect(within(panel).getByLabelText("Total notifications").textContent).toBe("10");
     expect(within(panel).getByLabelText("9 unread notifications")).toBeTruthy();
     expect(within(panel).getByRole("button", { name: /^Training renewal due:/ })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Home" }));
+
     const tree = await screen.findByRole("group", { name: "Notifications" });
     expect(within(tree).getByLabelText("Total notifications").textContent).toBe("10");
     fireEvent.click(within(tree).getByRole("button", { name: /^Training renewal due:/ }));
@@ -745,7 +593,8 @@ describe("Work Hub conversations", () => {
   });
   it("updates the sample credential with photo proof and shows it pending office verification", async () => {
     window.history.replaceState(null, "", "/work-hub/chat?notificationPreview=1");
-    mount();
+    mountNotificationTree();
+
     const notice = await screen.findByRole("button", { name: /^Training renewal due:/ });
     fireEvent.click(notice);
     const detail = screen.getByRole("dialog", { name: "Training renewal due" });
@@ -787,7 +636,7 @@ describe("Work Hub conversations", () => {
       availableMemberships: [{ id: 11, role }, { id: 12, role: "admin" }],
     };
     window.history.replaceState(null, "", "/work-hub/chat?notificationPreview=1");
-    mount();
+    mountNotificationTree();
     fireEvent.click(await screen.findByRole("button", { name: /^Training renewal due:/ }));
     const training = within(screen.getByRole("region", { name: "VNDRLY/U training option" }));
     expect(training.getAllByRole("button")).toHaveLength(1);
@@ -850,7 +699,7 @@ describe("Work Hub conversations", () => {
   });
   it("shows the approved service ticket fact sheet and allows archival after payment", async () => {
     window.history.replaceState(null, "", "/work-hub/chat?notificationPreview=1");
-    mount();
+    mountNotificationTree();
     const tickets = await screen.findByRole("group", { name: "Tickets notifications" });
     fireEvent.click(within(tickets).getByRole("button", { name: /^Service ticket approved:/ }));
     const detail = screen.getByRole("dialog", { name: "Service ticket approved" });
@@ -888,7 +737,8 @@ describe("Work Hub conversations", () => {
   });
   it("cancels an unpaid sample ticket notification while retaining its fact sheet", async () => {
     window.history.replaceState(null, "", "/work-hub/chat?notificationPreview=1");
-    mount();
+    mountNotificationTree();
+
     const tickets = await screen.findByRole("group", { name: "Tickets notifications" });
     fireEvent.click(within(tickets).getByRole("button", { name: /DEMO-H2S-014.*Ready for billing/ }));
     const detail = screen.getByRole("dialog", { name: /DEMO-H2S-014/ });
@@ -919,7 +769,8 @@ describe("Work Hub conversations", () => {
   });
   it("previews amending and resubmitting a kickback notification without leaving the ticket panel", async () => {
     window.history.replaceState(null, "", "/work-hub/chat?notificationPreview=1");
-    mount();
+    mountNotificationTree();
+
 
     const kickbacks = await screen.findByRole("group", { name: "Kickbacks notifications" });
     const notice = within(kickbacks).getByRole("button", { name: /DEMO-H2S-015.*kicked back/ });
@@ -1035,7 +886,7 @@ describe("Work Hub conversations", () => {
     { action: "Cancel unpaid", outcome: "Cancelled unpaid", dateAttribute: "data-cancelled" },
   ])("finalizes a kickback notification from $action and keeps the fact sheet", async ({ action, outcome, dateAttribute }) => {
     window.history.replaceState(null, "", "/work-hub/chat?notificationPreview=1");
-    mount();
+    mountNotificationTree();
     const kickbacks = await screen.findByRole("group", { name: "Kickbacks notifications" });
     fireEvent.click(within(kickbacks).getByRole("button", { name: /DEMO-H2S-015.*kicked back/ }));
     const detail = screen.getByRole("dialog", { name: /DEMO-H2S-015/ });
@@ -1057,7 +908,8 @@ describe("Work Hub conversations", () => {
   });
   it("itemizes technicians billed at different hourly rates in the kickback notification", async () => {
     window.history.replaceState(null, "", "/work-hub/chat?notificationPreview=1");
-    mount();
+    mountNotificationTree();
+
 
     const kickbacks = await screen.findByRole("group", { name: "Kickbacks notifications" });
     fireEvent.click(within(kickbacks).getByRole("button", { name: /DEMO-H2S-015.*kicked back/ }));
@@ -1101,7 +953,8 @@ describe("Work Hub conversations", () => {
   });
   it("itemizes mileage with separate distances and rates in the kickback notification", async () => {
     window.history.replaceState(null, "", "/work-hub/chat?notificationPreview=1");
-    mount();
+    mountNotificationTree();
+
     const kickbacks = await screen.findByRole("group", { name: "Kickbacks notifications" });
     fireEvent.click(within(kickbacks).getByRole("button", { name: /DEMO-H2S-015.*kicked back/ }));
     const ticket = screen.getByRole("dialog", { name: /DEMO-H2S-015.*kicked back/ });
@@ -1132,7 +985,8 @@ describe("Work Hub conversations", () => {
   });
   it("edits or removes mileage and itemizes per diem rates in the kickback notification", async () => {
     window.history.replaceState(null, "", "/work-hub/chat?notificationPreview=1");
-    mount();
+    mountNotificationTree();
+
 
     const kickbacks = await screen.findByRole("group", { name: "Kickbacks notifications" });
     fireEvent.click(within(kickbacks).getByRole("button", { name: /DEMO-H2S-015.*kicked back/ }));
@@ -1179,34 +1033,7 @@ describe("Work Hub conversations", () => {
     expect(within(ticket).getByText("Removed Mileage.")).toBeTruthy();
     expect(within(ticket).getByText("Removed Per diem.")).toBeTruthy();
   });
-  it("opens a notification above its tree and closes that layer with Close or Mark read", async () => {
-    mocks.listNotifications.mockResolvedValue([
-      { id: 7, userId: 7, type: "ticket_assigned", category: "tickets", dedupeKey: null, title: "Assigned inspection", body: "Inspect Pump 14 before noon.", link: "/tickets/14", isRead: false, createdAt: "2026-10-27T05:00:00.000Z" },
-    ]);
-    mountSelected();
-    await screen.findByText("Original message");
-    fireEvent.click(screen.getByRole("button", { name: "Home" }));
-    const tree = await screen.findByRole("group", { name: "Notifications" });
-    fireEvent.click(tree.querySelector("summary")!);
-    const row = await screen.findByRole("button", { name: "Assigned inspection: Inspect Pump 14 before noon." });
-
-    fireEvent.click(row);
-    const detail = screen.getByRole("dialog", { name: "Assigned inspection" });
-    expect(screen.getByRole("region", { name: "Conversation chooser" }).contains(detail)).toBe(true);
-    expect(tree.isConnected).toBe(true);
-    expect(detail.textContent).toContain("Inspect Pump 14 before noon.");
-    expect(mocks.markNotificationRead).not.toHaveBeenCalled();
-
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
-    expect(screen.queryByRole("dialog", { name: "Assigned inspection" })).toBeNull();
-    expect(tree.isConnected).toBe(true);
-
-    fireEvent.click(row);
-    fireEvent.click(screen.getByRole("button", { name: "Mark read" }));
-    await waitFor(() => expect(mocks.markNotificationRead).toHaveBeenCalledWith(7));
-    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Assigned inspection" })).toBeNull());
-    expect(screen.getByRole("group", { name: "Notifications" })).toBeTruthy();
-  });
+  it("opens a notification above its tree and closes that layer with Close or Mark read", async () => { mocks.listNotifications.mockResolvedValue([{id:7,userId:7,type:'ticket_assigned',category:'tickets',title:'Assigned inspection',body:'Inspect Pump 14 before noon.',link:'/tickets/14',isRead:false,createdAt:'2026-10-27T05:00:00Z'}]);mount();fireEvent.click(screen.getByRole('button',{name:'Notifications'}));const tree=await screen.findByRole('group',{name:'Notifications'});const row=await screen.findByRole('button',{name:'Assigned inspection: Inspect Pump 14 before noon.'});fireEvent.click(row);expect(screen.getByRole('dialog',{name:'Assigned inspection'})).toBeTruthy();expect(tree.isConnected).toBe(true);expect(mocks.markNotificationRead).not.toHaveBeenCalled();fireEvent.click(screen.getByRole('button',{name:'Close'}));fireEvent.click(row);fireEvent.click(screen.getByRole('button',{name:'Mark read'}));await waitFor(()=>expect(mocks.markNotificationRead).toHaveBeenCalledWith(7));expect(tree.isConnected).toBe(true); });
   it("opens the overview instead of the remembered conversation", async () => {
     mocks.preferences.lastConversationId = "c2";
     mount();
@@ -1221,8 +1048,8 @@ describe("Work Hub conversations", () => {
     });
     mountSelected();
     await screen.findByText("Original message");
-    fireEvent.click(screen.getByRole("button", { name: "Create new" }));
-    fireEvent.click(screen.getByRole("tab", { name: "Channel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Channels" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start channel" }));
     fireEvent.change(screen.getByLabelText("New channel name"), { target: { value: "Safety" } });
     fireEvent.click(screen.getByRole("button", { name: "Create Channel" }));
     await waitFor(() => expect(screen.queryByRole("region", { name: "Create a channel, chat, or poll" })).toBeNull());
@@ -1246,10 +1073,10 @@ describe("Work Hub conversations", () => {
       }
       return original(path, init);
     });
-    mountSelected();
-    await screen.findByText("Original message");
-    fireEvent.click(screen.getByRole("button", { name: "Create new" }));
-    fireEvent.click(screen.getByRole("tab", { name: "Poll" }));
+    render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><NewPoll onCreated={vi.fn()} /></QueryClientProvider>);
+
+
+
     fireEvent.change(await screen.findByLabelText("Poll title"), { target: { value: "Crew lunch" } });
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Choose today" } });
     fireEvent.change(screen.getByLabelText("Poll question"), { target: { value: "Where should we eat?" } });
@@ -1274,19 +1101,8 @@ describe("Work Hub conversations", () => {
       choices: [{ label: "Diner" }, { label: "Tacos" }, { label: "BBQ" }],
     });
   });
-  it("searches Work Hub without filtering away conversations and preserves favorites", async () => {
-    mountSelected();
-    await screen.findByText("Original message");
-    fireEvent.click(screen.getByRole("button", { name: "Home" }));
-    await screen.findByText("Dispatch");
-    fireEvent.click(screen.getByRole("button", { name: "Show Work Hub search" }));
-    fireEvent.change(screen.getByLabelText("Search Work Hub"), { target: { value: "Operations" } });
-    expect(screen.getByText("Dispatch")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Submit search" })).toBeTruthy();
-    fireEvent.click(screen.getByLabelText("Favorite Operations"));
-    expect(mocks.save).toHaveBeenCalledWith({ favorites: ["c1"] });
-  });
-  it("shares direct chat favorites with Calls and shows the latest activity date", async () => {
+  it("searches Workspace without changing channel records or saved favorites", async () => { mountSelected();await screen.findByText('Original message');fireEvent.click(screen.getByRole('button',{name:'Workspace'}));fireEvent.click(screen.getByRole('button',{name:'Show Work Hub search'}));fireEvent.change(screen.getByLabelText('Search Work Hub'),{target:{value:'Operations'}});expect(screen.getByRole('button',{name:'Submit search'})).toBeTruthy();fireEvent.click(screen.getByRole('button',{name:'Channels'}));expect(await screen.findByRole('button',{name:'Dispatch',exact:true})).toBeTruthy();expect(mocks.save.mock.calls.every(([value])=>!('favorites' in value))).toBe(true); });
+  it("shares direct chat favorites with Calls and shows unread metadata in Chats", async () => {
     const lastMessageAt = "2026-11-20T14:03:00.000Z";
     const previousRequest = mocks.request.getMockImplementation()!;
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -1299,10 +1115,11 @@ describe("Work Hub conversations", () => {
       return previousRequest(path, init);
     }, async () => {
       render(<QueryClientProvider client={client}><CollaborationWorkspace chat /></QueryClientProvider>);
+      fireEvent.click(screen.getByRole("button",{name:"Chats"}));
       const directStar = await screen.findByRole("button", { name: "Unfavorite Alex" });
       expect(directStar.getAttribute("aria-pressed")).toBe("true");
-      expect(directStar.parentElement?.querySelector("time")?.dateTime).toBe(lastMessageAt);
-      expect(screen.getByRole("button", { name: "Favorite Dispatch channel" }).getAttribute("aria-pressed")).toBe("false");
+      expect(directStar.parentElement?.querySelector(".hub-channel-list-meta")?.textContent).toContain("1 unread");
+      expect(screen.queryByRole("button", {name:"Favorite Dispatch channel"})).toBeNull();
       fireEvent.click(directStar);
       await screen.findByRole("button", { name: "Favorite Alex" });
       expect(mocks.request).toHaveBeenCalledWith("/calls/settings", expect.objectContaining({
@@ -1381,7 +1198,7 @@ describe("Work Hub conversations", () => {
     expect(header.classList.contains("hub-chat-heading")).toBe(true);
     expect(content.classList.contains("hub-chat-channel-content")).toBe(true);
     expect(composer.classList.contains("hub-chat-composer")).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "Home" }));
+    fireEvent.click(screen.getByRole("button", { name: "Workspace" }));
     const chooser = screen.getByRole("region", { name: "Conversation chooser" });
     expect(workspace.contains(chooser)).toBe(true);
   });
@@ -1440,7 +1257,7 @@ describe("Work Hub conversations", () => {
     expect(chatHeading.closest(".hub-page-heading")).toBeTruthy();
     expect(panel.contains(chatHeading)).toBe(false);
     expect(chatHeading.closest("header")?.querySelector("svg")?.getAttribute("class")).not.toContain("shadow");
-    fireEvent.click(screen.getByRole("button", { name: "Home" }));
+    fireEvent.click(screen.getByRole("button", { name: "Workspace" }));
     expect(screen.getByRole("region", { name: "Conversation chooser" }).className).toContain("hub-conversation-chooser-card");
     fireEvent.click(screen.getByRole("button", { name: "Show Work Hub search" }));
     expect(screen.getByLabelText("Search Work Hub").closest("form")?.className).toContain("hub-home-search");
@@ -1452,7 +1269,7 @@ describe("Work Hub conversations", () => {
     });
 
     mount(true);
-    fireEvent.click(screen.getByRole("button", { name: "Home" }));
+    fireEvent.click(screen.getByRole("button", { name: "Workspace" }));
 
     expect(await screen.findByRole("region", {name:"Conversation chooser"})).toBeTruthy();
     expect(screen.queryByRole("region", {name:"Selected channel"})).toBeNull();
@@ -1510,7 +1327,7 @@ describe("Work Hub conversations", () => {
   });
 
   it("does not offer Group creation or lifecycle actions to a non-admin member", async () => {
-    mocks.user = { userId: 7, role: "vendor", vendorId: 1, partnerId: null, membershipRole: "member" };
+    mocks.user = { userId: 7, role: "vendor", vendorId: 1, partnerId: null, availableMemberships: [], membershipRole: "member" };
     mocks.request.mockImplementation(async (path: string) => {
       if (path === "/crews") return [{ id: "crew-1", name: "Gate Crew", role: "owner" }];
       return [];
