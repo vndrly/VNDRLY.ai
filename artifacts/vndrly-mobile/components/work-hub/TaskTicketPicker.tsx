@@ -6,7 +6,7 @@ import { captureAuthScope } from "@/lib/auth";
 import { formatTicketTrackingNumber } from "@workspace/db/format";
 import WorkHubMiniCardButton from "./WorkHubMiniCardButton";
 import { StaffingCheck, StaffingInput, StaffingNote } from "./CalendarStaffingControls";
-import type { TaskTicketSelection, TicketService } from "../../../vndrly/src/components/work-hub/task-ticket-picker";
+import type { TaskTicketSelection, TicketService } from "../../../vndrly/src/lib/task-ticket-model";
 
 export type { TaskTicketSelection };
 export default function TaskTicketPicker({ owner, value, onChange, disabled = false }: {

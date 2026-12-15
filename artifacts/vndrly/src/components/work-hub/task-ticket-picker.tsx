@@ -4,8 +4,8 @@ import { workHubRequest } from "@/lib/work-hub-client";
 import { BrandedInput, WorkHubMiniCardButton } from "./chrome";
 import { formatTicketTrackingNumber } from "@workspace/db/format";
 
-export type TaskTicketSelection = { ticketId: number; serviceIds: number[] };
-export type TicketService = { id: number; code: string | null; name: string; description: string | null };
+import type { TaskTicketSelection, TicketService } from "@/lib/task-ticket-model";
+export type { TaskTicketSelection, TicketService } from "@/lib/task-ticket-model";
 export function TaskTicketPicker({ owner, value, onChange }: { owner: { type: "vendor" | "partner"; id: number }; value: TaskTicketSelection | null; onChange: (value: TaskTicketSelection | null) => void }) {
   const [number, setNumber] = useState("");
   const [search, setSearch] = useState("");

@@ -2,19 +2,14 @@ import React from 'react';
 import {useAuth} from '@/hooks/use-auth';
 import {catalogTitle} from '@/lib/catalog-title';
 import {certificationProgramById} from '@workspace/api-zod/certification-program-links';
-import {z} from 'zod/v4';
+import {onlineAssessmentSchema} from '@/lib/online-assessment';
 import {useLibrary} from './use-library';
 import {workHubRequest} from '@/lib/work-hub-client';
 import {ProfileActionButton} from '@/components/gate-profile-chrome';
-const schema=z.object({available:z.boolean(),assigned:z.boolean(),instructionComplete:z.boolean().optional(),passingPercent:z.number().optional(),questionCount:z.number().optional(),
- attempt:z.object({id:z.string(),submittedAt:z.string().nullable(),answers:z.record(z.string(),z.number()),score:z.number().nullable(),passed:z.boolean().nullable()}).nullable().optional(),
- credential:z.object({id:z.string(),awardedAt:z.string(),programId:z.string()}).nullable().optional(),
- questions:z.array(z.object({id:z.string(),prompt:z.string(),options:z.array(z.string()),correct:z.number().optional(),explanation:z.string().optional()})).default([]),
-});
 export default function OnlineCertificationExam({id}:{id:string}){
  const {user}=useAuth();
  const title=catalogTitle(certificationProgramById(id)?.title??id);
- const api=useLibrary(`/api/work-hub/catalog/programs/${id}/exam`,v=>schema.parse(v));
+ const api=useLibrary(`/api/work-hub/catalog/programs/${id}/exam`,v=>onlineAssessmentSchema.parse(v));
  const [busy,setBusy]=React.useState(false),[notice,setNotice]=React.useState(''),[open,setOpen]=React.useState(false);
  const scope=React.useRef(`${api.contextKey}:${id}`);scope.current=`${api.contextKey}:${id}`;
  React.useEffect(()=>{setOpen(false);setNotice('');setBusy(false);},[id,api.contextKey]);

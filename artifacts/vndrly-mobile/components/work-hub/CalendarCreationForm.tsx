@@ -10,6 +10,7 @@ import { apiFetch } from "@/lib/api";
 import { captureAuthScope } from "@/lib/auth";
 import { router } from "expo-router";
 import TaskTicketPicker, { type TaskTicketSelection } from "./TaskTicketPicker";
+import TaskDueField from "./TaskDueField";
 import { localMeetingTime } from "@/lib/meeting-scheduling";
 import { mobileCommandEnvelope, type mobileOwner } from "@/lib/work-hub-mobile";
 import { StaffingCheck, StaffingDateField, StaffingInput, StaffingNote, StaffingSelect } from "./CalendarStaffingControls";
@@ -97,14 +98,13 @@ export default function CalendarCreationForm({ kind, owner, selectedDay, onClose
       <Text accessibilityRole="header" style={gateDashboardCardTitle}>Add {kind}</Text>
       <StaffingInput label="Title" value={title} onChange={setTitle} maxLength={200} disabled={locked} />
       <StaffingInput label={task ? "Description" : "Notes"} value={notes} onChange={setNotes} maxLength={20000} disabled={locked} />
-      <View style={{ flexDirection: "row", gap: 12 }}>
+      {task ? <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-end" }}><TaskDueField value={startDay ? `${startDay}T${startTime || "00:00"}` : ""} onChange={value => { const [day, time] = value.split("T"); setStartDay(day ?? ""); setStartTime(time ?? ""); }} disabled={locked} /><View style={{ flex: 1 }}><StaffingSelect label="Priority" value={priority} options={priorities} onChange={setPriority} disabled={locked} /></View></View> : <View style={{ flexDirection: "row", gap: 12 }}>
         <View style={{ flex: 1 }}><StaffingDateField label={task ? "Due date" : "Start date"} caption={task ? "Due date (optional)" : "Start date"}
           mode="date" value={startDay} onChange={setStartDay} disabled={locked} /></View>
         <View style={{ flex: 1 }}><StaffingDateField label={task ? "Due time" : "Start time"} caption={task ? "Due time" : "Start time"}
           mode="time" value={startTime} onChange={setStartTime} disabled={locked} /></View>
-      </View>
-      {task ? <StaffingSelect label="Priority" value={priority} options={priorities} onChange={setPriority} disabled={locked} />
-        : <View style={{ flexDirection: "row", gap: 12 }}>
+      </View>}
+      {!task && <View style={{ flexDirection: "row", gap: 12 }}>
           <View style={{ flex: 1 }}><StaffingDateField label="End date" caption="End date" mode="date" value={endDay} onChange={setEndDay} disabled={locked} /></View>
           <View style={{ flex: 1 }}><StaffingDateField label="End time" caption="End time" mode="time" value={endTime} onChange={setEndTime} disabled={locked} /></View>
         </View>}

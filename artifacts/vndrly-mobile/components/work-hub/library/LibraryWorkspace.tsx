@@ -10,6 +10,8 @@ import { useTranslation } from "react-i18next";
 import { useColors } from "@/hooks/useColors";
 import { useFormCampaigns } from "@/lib/use-form-campaigns";
 import LibraryMiniCardButton from "./LibraryMiniCardButton";
+import SphereBackButton from "@/components/SphereBackButton";
+import WorkHubIcon from "../WorkHubIcon";
 import VndrlyUCatalog from './VndrlyUCatalog';
 import {subscribeLibraryTab} from '@/lib/library-tab-navigation';
 const resumeCourseSchema=z.object({course:z.object({title:z.string(),href:z.string(),lastWorkedAt:z.string()}).nullable()});
@@ -147,8 +149,8 @@ export default function LibraryWorkspace({
   return (
     <View style={pageScroll ? undefined : { flex: 1, minHeight: 0 }}>
       <View style={{ ...card, ...(pageScroll ? {} : { flex: 1, minHeight: 0 }) }}>
-        <View style={{ position: "relative", flexDirection: "row", alignItems: "flex-start" }}>
-        <View style={{ flex: 1, flexDirection: "row", flexWrap: "wrap", justifyContent: "center", paddingHorizontal:40, gap: 8 }}>
+        <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
+        <View style={{ flex: 1, minWidth: 0, flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {(canManage
             ? ["library", "training", "bundles", "augmented", "assignments"]
             : ["toComplete", "bundles", "assignments"]
@@ -170,7 +172,7 @@ export default function LibraryWorkspace({
             </LibraryMiniCardButton>
           ))}
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={t("workHubLibrary.refresh")} onPress={() => void relevant.reload()} style={{position:"absolute",right:0,top:0,width:40,height:40,alignItems:"center",justifyContent:"center",backgroundColor:"transparent",borderWidth:0}}><Text style={{color:colors.primary,fontSize:22}}>↻</Text></Pressable>
+        <SphereBackButton size={33} accessibilityLabel={t("workHubLibrary.refresh")} onPress={() => void relevant.reload()} overlay={<WorkHubIcon name="refresh-cw" color="#fff" />} />
         </View>
         {tab === "assignments" && <View testID="assignment-scope" style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8}}>
           <LibraryMiniCardButton disabled={!resumeCourse.data?.course} accessibilityLabel={!resumeCourse.loading && !resumeCourse.data?.course ? t("workHubLibrary.noResumableCourse") : t("workHubLibrary.continueCourse")} onPress={()=>{if(resumeCourse.data?.course)router.push(resumeCourse.data.course.href as never);}}>{t("workHubLibrary.continueCourse")}</LibraryMiniCardButton>
@@ -197,9 +199,9 @@ export default function LibraryWorkspace({
           }}
         />}
         {tab === "training" && <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}><Text style={label}>{t("workHubLibrary.managedTraining")}</Text><View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginLeft: "auto" }}><Text style={label}>{t("workHubLibrary.allTraining")}</Text><Switch accessibilityLabel={t("workHubLibrary.myServices")} value={myServices} onValueChange={setMyServices} /><Text style={label}>{t("workHubLibrary.myServices")}</Text></View></View>}
-        {canManage && (tab === "training" || tab === "bundles") && (
+        {(tab === "training" || tab === "bundles") && (
           <View style={{flexDirection:"row",flexWrap:"wrap",alignItems:"center",gap:8}}>
-            {tab === "bundles" && <LibraryMiniCardButton onPress={() => router.push("/work-hub/bundle/new" as never)}>{t("workHubLibrary.newBundle")}</LibraryMiniCardButton>}
+            {canManage && tab === "bundles" && <LibraryMiniCardButton onPress={() => router.push("/work-hub/bundle/new" as never)}>{t("workHubLibrary.newBundle")}</LibraryMiniCardButton>}
             {tab === "bundles" && <View style={{marginLeft:"auto",flexDirection:"row",gap:8}}><LibraryMiniCardButton solid={mine} onPress={()=>setMine(true)}>Mine</LibraryMiniCardButton><LibraryMiniCardButton solid={!mine} onPress={()=>setMine(false)}>All</LibraryMiniCardButton></View>}
           </View>
         )}

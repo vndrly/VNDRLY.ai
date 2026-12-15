@@ -1,4 +1,5 @@
 import TicketWorkPanels from "@/components/TicketWorkPanels";
+import TicketLinkedTasks from "@/components/TicketLinkedTasks";
 import { ModalPressable as Pressable, ModalTextInput as TextInput } from "@/components/ModalDraft";
 import { pageSideInset } from "@/lib/screen-insets";
 import DismissibleModal from "@/components/DismissibleModal";
@@ -3892,6 +3893,7 @@ export default function TicketDetailScreen() {
 
       </TicketWorkSection>
       <TicketWorkSection title={t("fieldWorkspace.charges")} initiallyOpen>
+      <TicketLinkedTasks ticketId={ticketId} />
       <Text style={[styles.section, { color: colors.foreground }]}>
         {t("tickets.partsAndLabor")}
       </Text>

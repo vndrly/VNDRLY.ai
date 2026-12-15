@@ -9,7 +9,10 @@ import * as Location from "expo-location";
 import * as ImagePicker from "expo-image-picker";
 import type { EquipmentItem, EquipmentType, EquipmentActivity, EquipmentOptions, EquipmentOperation } from "@workspace/api-zod";
 import { CreateEquipmentSchema, EquipmentOperationSchema, UpdateEquipmentSchema, EquipmentItemSchema, EquipmentOptionsSchema } from "@workspace/api-zod";
-import TogglePillButton from "./TogglePillButton";
+import BaseTogglePillButton, { type TogglePillButtonProps } from "./TogglePillButton";
+import SphereBackButton from "./SphereBackButton";
+import WorkHubIcon from "./work-hub/WorkHubIcon";
+import { gateDashboardCardTitle } from "./gate/gate-dashboard-density";
 import WorkHubMiniCardButton from "./work-hub/WorkHubMiniCardButton";
 import FleetChoiceField from "./FleetChoiceField";
 import { useColors } from "@/hooks/useColors";
@@ -21,6 +24,9 @@ import { equipmentActivities, equipmentLabel, equipmentTypes, useEquipmentData }
 import { equipmentPhotoPath } from "@/lib/equipment-photo";
 
 type Pending = { path: string; method: "POST" | "PATCH"; body: string };
+function TogglePillButton(props: TogglePillButtonProps) {
+  return <BaseTogglePillButton {...props} height={32} textStyle={[props.textStyle, { fontFamily: "Inter_400Regular", fontSize: 12, fontWeight: "400" }]} />;
+}
 function EquipmentPhoto({ uri }: { uri: string }) {
   const [token, setToken] = useState<string | null>(null);
   useEffect(() => { let alive = true; const scope = captureAuthScope(); void getToken().then(value => { if (alive && isAuthScopeCurrent(scope)) setToken(value); }); return () => { alive = false; }; }, [uri]);
@@ -70,7 +76,7 @@ export default function EquipmentWorkbench({ initialAssetId, onSaved }: { initia
   const locate = () => void run(async (current, scope) => { if (!selected) return; const permission = await Location.requestForegroundPermissionsAsync(); if (!current()) return; if (permission.status !== "granted") throw new Error(c("Location permission denied.", "Permiso de ubicación denegado.")); const point = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }); if (!current()) return; const body = EquipmentOperationSchema.parse({ operationId: Crypto.randomUUID(), expectedVersion: selected.version, action: "location", activity, location: { latitude: point.coords.latitude, longitude: point.coords.longitude, observedAt: new Date(point.timestamp).toISOString(), source: "device", label: c("Reported from this phone", "Reportado desde este teléfono") } }); const attempt: Pending = { path: `/api/equipment/${selected.id}/operations`, method: "POST", body: JSON.stringify(body) }; pendingRef.current = attempt; setPending(attempt); try { await apiFetch(attempt.path, { method: attempt.method, body: attempt.body }, scope); if (current()) { pendingRef.current = null; setPending(null); await query.refetch(); setNotice(c("Location recorded.", "Ubicación registrada.")); } } catch (e) { const status = (e as { status?: number }).status; if (current() && status && status < 500) { pendingRef.current = null; setPending(null); } throw e; } });
   const card = { borderWidth: 2, borderColor: colors.primary, borderRadius: 14, backgroundColor: colors.card, padding: 16, gap: 10 } as const;
   const text = { color: colors.text }, muted = { color: colors.mutedForeground }, row = { flexDirection: "row", flexWrap: "wrap", gap: 8 } as const;
-  const input = (label: string, value: string, change: (value: string) => void) => <TextInput accessibilityLabel={label} placeholder={label} placeholderTextColor={colors.mutedForeground} value={value} editable={!locked} onChangeText={change} style={{ color: colors.text, borderWidth: 1, borderColor: colors.primary, borderRadius: 8, padding: 12, minHeight: 44 }} />;
+  const input = (label: string, value: string, change: (value: string) => void) => <View style={{ gap: 4 }}><Text style={text}>{label}</Text><TextInput accessibilityLabel={label} value={value} editable={!locked} onChangeText={change} style={{ color: colors.text, borderWidth: 1, borderColor: colors.primary, borderRadius: 22, paddingHorizontal: 12, minHeight: 36 }} /></View>;
   const choice = (label: string, value: string, values: { id: string | number; label: string }[], change: (value: string) => void) => <FleetChoiceField label={label} value={value} disabled={locked} options={[{ id: "", label: c("Unassigned", "Sin asignar") }, ...values.map(item => ({ ...item, id: String(item.id) }))]} onChange={change} />;
   const takePhoto = c("Take photo", "Tomar foto"), choosePhoto = c("Photo library", "Fototeca"), cancelPhoto = c("Cancel", "Cancelar");
   const choosePhotoSource = () => {
@@ -94,10 +100,11 @@ export default function EquipmentWorkbench({ initialAssetId, onSaved }: { initia
   return <View style={card}>
     <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 8 }}>
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        <Text accessibilityRole="header" style={{ ...text, fontWeight: "700", fontSize: 18 }}>{c("Equipment", "Equipo")}</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><WorkHubIcon name="box" color={colors.primary} /><Text accessibilityRole="header" style={gateDashboardCardTitle}>{c("Equipment", "Equipo")}</Text></View>
         <Text style={muted}>{c("Shared Inventory · Field & Gate", "Inventario compartido · Campo y Acceso")}</Text>
       </View>
       <WorkHubMiniCardButton disabled={locked} onPress={() => { setSelectedId(""); setCreate(true); setName(""); setLegalOwner(""); setEquipmentType("other"); setTrack(false); setPhotos([]); setEvidencePhotos([]); }}>{c("Add Equipment", "Agregar equipo")}</WorkHubMiniCardButton>
+      <SphereBackButton size={33} accessibilityLabel={c("Refresh equipment", "Actualizar equipo")} disabled={busy} onPress={() => { void query.refetch(); }} overlay={<WorkHubIcon name="refresh-cw" color="#fff" />} />
     </View>
 
 
@@ -107,7 +114,7 @@ export default function EquipmentWorkbench({ initialAssetId, onSaved }: { initia
     {items.filter(item => `${item.name} ${item.profile.equipmentType}`.toLowerCase().includes(search.toLowerCase())).map(item => <Pressable accessibilityRole="button" accessibilityLabel={`${c("Open equipment", "Abrir equipo")} ${item.name}`} key={item.id} disabled={locked} onPress={() => { setSelectedId(item.id); setCreate(false); setError(""); }} style={{ paddingVertical: 12, borderTopWidth: 1, borderColor: colors.border }}><Text style={{ ...text, fontWeight: "700" }}>{item.name}</Text><Text style={muted}>{equipmentLabel(item.profile.equipmentType, es)} · {equipmentLabel(item.profile.activity, es)} · {item.currentHolderDisplayName || c("Unassigned", "Sin asignar")}</Text></Pressable>)}
     <DismissibleModal draftValue={{name,legalOwner,equipmentType,track,photos,evidencePhotos,person,ticket,task,parent,activity,condition,expectedReturn,note}} dismissDisabled={locked} visible={create || !!selected} transparent animationType="fade" onRequestClose={() => { if (!locked) { setCreate(false); setSelectedId(""); } }}>
       <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 16, backgroundColor: "rgba(0,0,0,0.65)" }}><View accessibilityViewIsModal style={{ ...card, width: "100%", maxWidth: 600, maxHeight: "90%" }}>
-        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}><Text accessibilityRole="header" style={{ ...text, fontWeight: "700", fontSize: 18 }}>{create ? c("Add new equipment", "Agregar equipo nuevo") : selected?.name}</Text><TogglePillButton disabled={locked} onPress={() => { setCreate(false); setSelectedId(""); }}>{c("Close", "Cerrar")}</TogglePillButton></View>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}><Text accessibilityRole="header" style={gateDashboardCardTitle}>{create ? c("Add new equipment", "Agregar equipo nuevo") : selected?.name}</Text><TogglePillButton disabled={locked} onPress={() => { setCreate(false); setSelectedId(""); }}>{c("Close", "Cerrar")}</TogglePillButton></View>
         <ScrollView contentContainerStyle={{ gap: 12 }} keyboardShouldPersistTaps="handled">
           
           {pending && <TogglePillButton disabled={busy} onPress={() => send(pendingRef.current!)}>{c("Retry saved operation", "Reintentar operación guardada")}</TogglePillButton>}

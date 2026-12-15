@@ -21,7 +21,9 @@ const nodes = {
   "chevron-left": [["path",{"d":"m15 18-6-6 6-6","key":"1wnfg3"}]],
   "chevron-right": [["path",{"d":"m9 18 6-6-6-6","key":"mthhwq"}]],
   "eye": [["path",{"d":"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0","key":"1nclc0"}],["circle",{"cx":"12","cy":"12","r":"3","key":"1v7zrd"}]],
-  "calendar-plus": [["path",{"d":"M16 19h6","key":"xwg31i"}],["path",{"d":"M16 2v4","key":"4m81vk"}],["path",{"d":"M19 16v6","key":"tddt3s"}],["path",{"d":"M21 12.598V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8.5","key":"1glfrc"}],["path",{"d":"M3 10h18","key":"8toen8"}],["path",{"d":"M8 2v4","key":"1cmpym"}]]
+  "calendar-plus": [["path",{"d":"M16 19h6","key":"xwg31i"}],["path",{"d":"M16 2v4","key":"4m81vk"}],["path",{"d":"M19 16v6","key":"tddt3s"}],["path",{"d":"M21 12.598V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8.5","key":"1glfrc"}],["path",{"d":"M3 10h18","key":"8toen8"}],["path",{"d":"M8 2v4","key":"1cmpym"}]],
+  "box": [["path",{"d":"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z","key":"hh9hay"}],["path",{"d":"m3.3 7 8.7 5 8.7-5","key":"g66t2b"}],["path",{"d":"M12 22V12","key":"d0xqtd"}]],
+  "graduation-cap": [["path",{"d":"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z","key":"j76jl0"}],["path",{"d":"M22 10v6","key":"1lu8f3"}],["path",{"d":"M6 12.5V16a6 3 0 0 0 12 0v-3.5","key":"1r8lef"}]]
 } as const;
 const elements = { path: Path, rect: Rect, circle: Circle, line: Line, polyline: Polyline, polygon: Polygon };
 export type WorkHubIconName = keyof typeof nodes;
