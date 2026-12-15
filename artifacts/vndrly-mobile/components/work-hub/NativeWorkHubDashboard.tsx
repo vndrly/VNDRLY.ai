@@ -19,7 +19,7 @@ export default function NativeWorkHubDashboard() {
   const { width } = useWindowDimensions();
   const [viewportWidth, setViewportWidth] = useState<number>();
   const wide = (viewportWidth ?? width) >= 768;
-  const column = wide ? { flex: 1, minWidth: 0 } : undefined;
+  const column = wide || fullscreen?.active ? { flex: 1, minWidth: 0 } : undefined;
   const row = { flexDirection: wide ? "row" : "column", gap: 12 } as const;
 
   return <StandardDashboardCompactContext.Provider value={wide}><View testID="work-hub-native-dashboard" onLayout={event => setViewportWidth(event.nativeEvent.layout.width)}

@@ -1613,7 +1613,7 @@ function GatekeeperWorkspace() {
   const crossingRecord = (visit: ActiveVisit): GateLogRecord => ({
     id: `visit:${visit.id}`, name: `${visit.firstName ?? ""} ${visit.lastName ?? ""}`.trim(),
     company: visit.company ?? undefined,
-    plate: formatPlateForDisplay(visit.plateState, visit.vehiclePlate, t("gatekeeper.plateStateUnconfirmed")),
+    plate: formatPlateForDisplay(visit.plateState, visit.vehiclePlate, t("gatekeeper.plateStateUnconfirmed")) ?? undefined,
     description: "", status: visit.checkOutTime ? c("Checked Out", "Salida registrada") : c("Checked In", "Entrada registrada"),
     overdue: !visit.checkOutTime && onSiteDwell(visit).overdue,
     flags: gateRecordFlags({ ...visit, expectedMinutes: visit.expectedDurationMinutes }, i18n.language.startsWith("es")), footer: null,
