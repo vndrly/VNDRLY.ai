@@ -982,6 +982,7 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
           !embedded && (minimized ? "h-16" : "h-[min(86vh,768px)]"),
         )}
         data-testid="assistant-panel"
+        data-guidance-surface
         data-askv-modal={!embedded || undefined}
         hideClose
       >
