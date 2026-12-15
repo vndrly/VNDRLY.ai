@@ -1,3 +1,4 @@
+vi.mock("@/components/gate/GateLogRecordDetailsNative", () => ({ default: () => null }));
 vi.mock("@/components/gate/GatePageNextSteps",()=>({default:()=>null}));
 import { getCachedToken } from "@/lib/auth";
 vi.mock("expo-image",()=>({Image:({source,...props}:any)=><img {...props} />}));
@@ -1407,6 +1408,7 @@ describe("the iPhone Gate form with no connection", () => {
     await waitFor(()=>expect(screen.getByTestId("gate-entry-error").textContent).toMatch(/not verified|no verified receipt|not saved|could not|failed|refused|tickets.errorCheckIn/i));
     expect(value("gate-first-name")).toBe("Pat");
     expect(enqueueNativeOperationMock).not.toHaveBeenCalled();
+    await waitFor(() => expect(isDisabled(firstByTestId("check-in-btn"))).toBe(false));
     tap(firstByTestId("check-in-btn"));
     await waitFor(()=>expect(submitGatekeeperVisitMock).toHaveBeenCalledTimes(2));
     await waitFor(()=>expect(value("gate-first-name")).toBe(""));

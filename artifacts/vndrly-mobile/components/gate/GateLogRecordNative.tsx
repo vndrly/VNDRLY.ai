@@ -19,8 +19,8 @@ export type GateLogRecord = {
   duration: string | null;
 };
 
-export default function GateLogRecordNative({ record, onOpen }: { record: GateLogRecord; onOpen: () => void; onAction: () => void }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={record.name} onPress={onOpen} style={{ borderColor: record.overdue ? "#f59e0b" : "#555", borderWidth: 1, borderRadius: 7, backgroundColor: "#242426", padding: 8, gap: 4 }}>
+export default function GateLogRecordNative({ record, onOpen, embedded = false }: { record: GateLogRecord; onOpen: () => void; onAction: () => void; embedded?: boolean }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={record.name} onPress={onOpen} style={{ borderColor: record.overdue ? "#f59e0b" : "#555", borderWidth: embedded ? 0 : 1, borderRadius: embedded ? 0 : 7, backgroundColor: embedded ? "#303034" : "#242426", paddingVertical: 8, paddingHorizontal: embedded ? 12 : 8, gap: 4 }}>
     <View style={{ flexDirection: "row", alignItems: "baseline", flexWrap: "wrap", gap: 4 }}>
       <Text style={[gateDashboardRowTitle, { flexShrink: 1, fontSize: 14, fontWeight: "400", fontFamily: "Inter_400Regular" }]}><Text style={{fontWeight:"700",fontFamily:"Inter_700Bold"}}>{record.name}</Text>{record.company ? ` · ${record.company}` : ""}</Text>
       <View style={{ marginLeft: "auto", flexDirection: "row", alignItems: "center", gap: 6 }}><Text style={{ color: "#ececec", fontSize: 14, fontWeight: "700", fontFamily: "Inter_700Bold" }}>{record.plate}</Text>{record.flags.length > 0 && <Feather accessibilityLabel="Flagged visit" name="alert-triangle" size={14} color="#f59e0b" />}</View>
