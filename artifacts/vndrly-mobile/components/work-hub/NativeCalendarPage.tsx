@@ -29,6 +29,7 @@ import CalendarNextScheduled from "./CalendarNextScheduled";
 import WorkHubIcon from "./WorkHubIcon";
 import SphereBackButton from "@/components/SphereBackButton";
 import { useWorkHubFullscreen } from "./WorkHubFullscreen";
+import FullscreenAssistant from "./FullscreenAssistant";
 import CalendarPageBack from "./CalendarPageBack";
 import CalendarProjectTimelineCard from "./CalendarProjectTimelineCard";
 import CalendarStaffingCard from "./CalendarStaffingCard";
@@ -113,6 +114,7 @@ function CalendarPage({ params, linked, dashboard }: { params: Parameters; linke
     ? parseGateStaffingCalendarParams({ siteId: String(focusedRecord.siteLocationId), stationId: focusedRecord.gateStationId,
       shiftId: String(focusedRecord.id), date: focusedRecord.startsAt ? localCalendarDay(new Date(focusedRecord.startsAt)) : selected })
     : null;
+  const ActionContainer = expanded ? FullscreenAssistant : React.Fragment;
   return <CalendarContainer dashboard={dashboard} expanded={expanded}>
     <View style={{ gap: 12, ...(expanded ? { flex: 1 } : {}) }} onLayout={event => setMeasuredWidth(event.nativeEvent.layout.width)}>
       {!dashboard && <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
@@ -145,12 +147,12 @@ function CalendarPage({ params, linked, dashboard }: { params: Parameters; linke
       <CalendarMonthCard expanded={expanded} month={month} selected={selected} items={items} allItems={state.items} filters={filters}
         nextScheduled={dashboard ? <CalendarNextScheduled items={items} unavailable={state.calendar.isPending || state.calendar.isError} /> : undefined}
         onFilters={setFilters} onMonth={next => { setMonth(next); setSelected(localCalendarDay(next)); }} onDay={openDay}
-        actions={<>
+        actions={<ActionContainer>
           {!employee.requested && state.owner && state.manages && <SphereBackButton size={33} accessibilityLabel="Add Task" overlay={<WorkHubIcon name="square-check" color="#fff" />} onPress={() => setCreate("Task")} />}
           {canSchedule && state.owner && <SphereBackButton size={33} accessibilityLabel="Shift scheduler" overlay={<WorkHubIcon name="eye" color="#fff" />} onPress={() => setShowShift(true)} />}
           {!employee.requested && state.owner && <SphereBackButton size={33} accessibilityLabel="Add Event" overlay={<WorkHubIcon name="calendar-plus" color="#fff" />} onPress={() => setCreate("Event")} />}
           {dashboard && frame && <SphereBackButton size={33} accessibilityLabel={expanded ? "Exit Calendar full screen" : "Expand Calendar to full screen"} accessibilityState={{ selected: expanded }} overlay={<WorkHubIcon name={expanded ? "minimize-2" : "maximize-2"} color="#fff" />} onPress={() => frame.setActive(expanded ? null : "calendar")} />}
-        </>} />
+        </ActionContainer>} />
       {(employee.requested || !dashboard && state.personal || initialDay || linkedRecord) && <View style={{ gap: 8 }}>
         <StaffingNote>{dayDate(selected).toLocaleDateString(undefined, { dateStyle: "full" })} · {dayItems.length} scheduled records</StaffingNote>
         {!employee.requested && state.personal && user?.id && user.vendorId &&

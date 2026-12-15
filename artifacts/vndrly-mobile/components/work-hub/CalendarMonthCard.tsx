@@ -79,7 +79,7 @@ export default function CalendarMonthCard({ month, selected, items, allItems, fi
 
 const styles = StyleSheet.create({
   card: { borderWidth: 2, borderRadius: 16, padding: 16, gap: 12, backgroundColor: "#242426" },
-  heading: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap", gap: 8 },
+  heading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 },
   title: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 32 },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "center" },
   month: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },

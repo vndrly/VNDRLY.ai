@@ -14,7 +14,7 @@ export default function AskVPttButton({ logo = false, layout = "adjacent", testI
   const voice = useAskVVoiceSession(), brand = useBrand();
   const disabled = voice.finishingUtterance || voice.state === "connecting" || voice.state === "thinking";
   const label = voice.recording ? "Stop and send to V" : "Tap to speak to V";
-  const press = () => { openAskVWindow(); void voice.toggleRecording(); };
+  const press = () => { openAskVWindow(); onOpen?.(); void voice.toggleRecording(); };
   const button = <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label}
     accessibilityHint="Tap to start. Tap again to stop and send." accessibilityState={{ selected: voice.recording, disabled }}
     disabled={disabled} onPress={press}

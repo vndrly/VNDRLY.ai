@@ -9,6 +9,6 @@ export function WorkHubFullscreenProvider({ children }: React.PropsWithChildren)
   const [active, setActive] = useState<Card | null>(null);
   const { height } = useWindowDimensions();
   const shell = useGateHeaderActions()?.setMapFullscreen;
-  useEffect(() => { if (!active) return; shell?.(true); return () => shell?.(false); }, [active, shell]);
+  useEffect(() => { if (!active) return; shell?.(true, true); return () => shell?.(false); }, [active, shell]);
   return <Context.Provider value={{ active, setActive, height }}>{children}</Context.Provider>;
 }

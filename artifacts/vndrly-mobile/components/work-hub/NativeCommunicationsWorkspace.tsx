@@ -19,6 +19,7 @@ import NativeWorkHubCommunications from "@/components/work-hub/NativeWorkHubComm
 import { useColors } from "@/hooks/useColors";
 import { iosPageLayout } from "@/lib/ios-page-layout";
 import { useWorkHubFullscreen } from "./WorkHubFullscreen";
+import FullscreenAssistant from "./FullscreenAssistant";
 
 type Section = "polls" | "channels" | "chat" | "connected" | "calls" | "notifications" | "meetings" | "attention";
 function inlineSection(view: unknown): Section | undefined {
@@ -55,7 +56,7 @@ export function CommunicationsOverview({ initialSection, initialChannel, inline 
   useEffect(() => {
     if (!fullscreen) return;
     if (inline && frame) { frame.setActive("comms"); return () => frame.setActive(null); }
-    setShellFullscreen?.(true);
+    setShellFullscreen?.(true, true);
     return () => setShellFullscreen?.(false);
   }, [fullscreen, inline, frame?.setActive, setShellFullscreen]);
   const home = () => { setSection(undefined); setChannel(undefined); setSearch(""); };
@@ -85,7 +86,7 @@ export function CommunicationsOverview({ initialSection, initialChannel, inline 
     <NativeWorkHubCommunications onNavigate={open} attentionOnly={section === "attention"} overviewCounters search={search} fullscreen={fullscreen} conversationOnly={conversationOnly}
       panel={({ channels, polls }) => !section ? <NativeAutoflows /> : section === "meetings" ? <CommunicationsMeetingsPanel/> : section === "connected" ? <CommunicationsEmailPanel accountId={accountId}/> : section === "calls" ? <WorkHubCalls embedded/> : section === "notifications" ? <View style={{flex:1,minHeight:0}}><NotificationsScreen embedded onBack={home}/></View> : section === "polls" ? <CommunicationsPollsPanel polls={polls} search={search} onSearch={setSearch} /> :
         <CommunicationsConversationsPanel section={section === "attention" ? "chat" : section} channels={channels} selected={channel} onSelect={setChannel} search={search} fullscreen={fullscreen} layout={chatLayout} />}
-      controls={<CommunicationsDrawer section={section} open={open} onHome={home} fullscreen={fullscreen} onFullscreen={() => setFullscreen(value => !value)} search={search} onSearch={setSearch} />} />
+      controls={<>{fullscreen && <FullscreenAssistant title="Communications" />}<CommunicationsDrawer section={section} open={open} onHome={home} fullscreen={fullscreen} onFullscreen={() => setFullscreen(value => !value)} search={search} onSearch={setSearch} /></>} />
 
   </ScrollView>;
 }

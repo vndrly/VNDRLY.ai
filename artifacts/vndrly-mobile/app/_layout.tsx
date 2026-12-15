@@ -22,7 +22,7 @@ import {
   QueryClient,
   QueryClientProvider,
 } from "@tanstack/react-query";
-import { Slot, router, usePathname, useSegments } from "expo-router";
+import { Navigator, Slot, router, usePathname, useSegments } from "expo-router";
 import {
   rememberMeetingDestination,
   pendingMeetingDestination,
@@ -402,7 +402,7 @@ function AuthGate() {
   }
 
   return (
-    <>
+    <Navigator>
       {hasAuth && role !== "guest" ? (
         <GateAppShell>
           <Slot />
@@ -410,7 +410,7 @@ function AuthGate() {
       ) : (
         <Slot />
       )}
-    </>
+    </Navigator>
   );
 }
 
