@@ -162,7 +162,7 @@ it("shows seven overview totals and overlays unread badges independently", async
   };
   vi.mocked(apiFetch).mockImplementation(async path => responses[path]);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(<QueryClientProvider client={client}><NativeWorkHubCommunications overviewCounters /></QueryClientProvider>);
+  render(<QueryClientProvider client={client}><NativeWorkHubCommunications overviewCounters onNavigate={vi.fn()} /></QueryClientProvider>);
 
   await waitFor(() => {
     for (const label of ["Polls 1", "Channels 1", "Chats 1", "Calls 3", "Meetings 1", "Notifications 2", "Emails 130"]) {
