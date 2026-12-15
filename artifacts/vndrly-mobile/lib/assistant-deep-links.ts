@@ -182,6 +182,7 @@ function resolveWebPath(pathAndQuery: string): AssistantLinkTarget | null {
 
   const pathOnly = trimmed.split(/[?#]/)[0] ?? trimmed;
   if (pathOnly === "/work-hub") return { type: "route", path: "/(tabs)/work-hub" };
+  if (["/work-hub/managed-crews", "/work-hub/tasks-forms"].includes(pathOnly)) return { type: "route", path: `/admin/tasks-crews${trimmed.slice(pathOnly.length)}` };
   if (pathOnly.startsWith("/work-hub/")) {
     const params = new URLSearchParams(trimmed.split("?")[1] ?? "");
     const item = params.get("item") ?? params.get("assetId");

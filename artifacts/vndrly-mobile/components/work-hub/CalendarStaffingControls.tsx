@@ -38,15 +38,15 @@ export function StaffingSelect({ label, options, value, onChange, disabled }: {
   </View>;
 }
 
-export function StaffingInput({ label, caption = label, value, onChange, disabled, numeric, maxLength }: {
-  label: string; caption?: string; value: string; onChange: (value: string) => void; disabled?: boolean; numeric?: boolean; maxLength?: number;
+export function StaffingInput({ label, caption = label, value, onChange, disabled, numeric, maxLength, multiline }: {
+  label: string; caption?: string; value: string; onChange: (value: string) => void; disabled?: boolean; numeric?: boolean; maxLength?: number; multiline?: boolean;
 }) {
   const { primary } = useColors();
   return <View style={styles.field}>
     <Text style={gateDashboardRowTitle}>{caption}</Text>
     <TextInput accessibilityLabel={label} value={value} onChangeText={onChange}
-      editable={!disabled} maxLength={maxLength} keyboardType={numeric ? "number-pad" : "default"}
-      style={[styles.input, { borderColor: primary, opacity: disabled ? 0.55 : 1 }]} />
+      editable={!disabled} multiline={multiline} maxLength={maxLength} keyboardType={numeric ? "number-pad" : "default"}
+      style={[styles.input, multiline && { minHeight: 64, textAlignVertical: "top", borderRadius: 12 }, { borderColor: primary, opacity: disabled ? 0.55 : 1 }]} />
   </View>;
 }
 

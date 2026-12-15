@@ -1,7 +1,10 @@
 import React, { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
-import { ScrollView, Text, View } from "react-native";
+import { Image, ScrollView, Text, View } from "react-native";
+import { ModalPressable as Pressable } from "@/components/ModalDraft";
+import { useBrand } from "@/hooks/use-brand";
+import { VNDRLY_LOGO_SQUARE } from "@/lib/vndrly-brand-assets";
 import DismissibleModal from "@/components/DismissibleModal";
 import ProfileMiniCardButton from "@/components/ProfileMiniCardButton";
 import { gateDashboardCardTitle } from "@/components/gate/gate-dashboard-density";
@@ -26,6 +29,7 @@ export default function CalendarCreationForm({ kind, owner, selectedDay, onClose
   kind: "Task" | "Event"; owner: Owner; selectedDay: string; onClose: () => void; onSaved: () => void;
 }) {
   const { primary } = useColors();
+  const brand = useBrand();
   const scope = useRef(captureAuthScope()).current;
   const [title, setTitle] = useState("");
   const [notes, setNotes] = useState("");
@@ -92,12 +96,13 @@ export default function CalendarCreationForm({ kind, owner, selectedDay, onClose
     }
   }
   const locked = busy || commands.current.length > 0;
-  return <DismissibleModal visible transparent onRequestClose={onClose} dismissDisabled={busy}
-    hasUnsavedChanges={Boolean(title || notes || startDay || startTime || attachTicket || people.length || crews.length || commands.current.length)}>
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
-      <Text accessibilityRole="header" style={gateDashboardCardTitle}>Add {kind}</Text>
+  return <DismissibleModal visible transparent transparentSurface contentHasCloseControl onRequestClose={onClose} dismissDisabled={busy}
+    hasUnsavedChanges={Boolean(title || notes || startDay || startTime || priority !== "normal" || attachTicket || people.length || crews.length || commands.current.length)}>
+    <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 16, backgroundColor: "#0008" }}><View style={{ width: "100%", maxWidth: 640, maxHeight: "90%", borderWidth: 2, borderColor: primary, borderRadius: 14, backgroundColor: "#242426", overflow: "hidden" }}>
+    <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Image accessibilityLabel={`${brand.name} logo`} source={brand.logoSquareUrl || brand.logoUrl ? { uri: (brand.logoSquareUrl || brand.logoUrl)! } : VNDRLY_LOGO_SQUARE} style={{ width: 44, height: 44 }} resizeMode="contain" /><Text accessibilityRole="header" style={[gateDashboardCardTitle, { flex: 1 }]}>Add {kind}</Text><Pressable accessibilityRole="button" accessibilityLabel={`Close Add ${kind}`} disabled={busy} onPress={onClose} style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#ececec", fontSize: 22 }}>×</Text></Pressable></View>
       <StaffingInput label="Title" value={title} onChange={setTitle} maxLength={200} disabled={locked} />
-      <StaffingInput label={task ? "Description" : "Notes"} value={notes} onChange={setNotes} maxLength={20000} disabled={locked} />
+      <StaffingInput label={task ? "Description" : "Notes"} value={notes} onChange={setNotes} multiline maxLength={20000} disabled={locked} />
       {task ? <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-end" }}><TaskDueField value={startDay ? `${startDay}T${startTime || "00:00"}` : ""} onChange={value => { const [day, time] = value.split("T"); setStartDay(day ?? ""); setStartTime(time ?? ""); }} disabled={locked} /><View style={{ flex: 1 }}><StaffingSelect label="Priority" value={priority} options={priorities} onChange={setPriority} disabled={locked} /></View></View> : <View style={{ flexDirection: "row", gap: 12 }}>
         <View style={{ flex: 1 }}><StaffingDateField label={task ? "Due date" : "Start date"} caption={task ? "Due date (optional)" : "Start date"}
           mode="date" value={startDay} onChange={setStartDay} disabled={locked} /></View>
@@ -120,7 +125,7 @@ export default function CalendarCreationForm({ kind, owner, selectedDay, onClose
           disabled={locked} onPress={() => setPeople(current => toggle(current, person.id))} />)}
       </>}
       {!!message && <StaffingNote error>{message}</StaffingNote>}
-      {task && <><StaffingCheck label="Attach to ticket" caption="Attach to ticket" checked={attachTicket} disabled={locked} onPress={() => { setAttachTicket(value => !value); setTicket(null); }} />
+      {task && <><View style={{ alignItems: "flex-start" }}><StaffingCheck label="Attach to ticket" caption="Attach to ticket" checked={attachTicket} disabled={locked} onPress={() => { setAttachTicket(value => !value); setTicket(null); }} /></View>
         {attachTicket && <TaskTicketPicker owner={owner} value={ticket} onChange={setTicket} disabled={locked} />}</>}
       <View style={{ flexDirection: "row", justifyContent: "flex-end", alignItems: "center", gap: 8, borderTopWidth: 1, borderTopColor: "#3a3a3a", paddingTop: 12 }}>
       <ProfileMiniCardButton borderColor={primary} disabled={!title.trim() || (task && attachTicket && !ticket?.serviceIds.length)} loading={busy} onPress={() => void save()}>
@@ -129,5 +134,6 @@ export default function CalendarCreationForm({ kind, owner, selectedDay, onClose
       <ProfileMiniCardButton borderColor={primary} disabled={busy} onPress={onClose}>Cancel</ProfileMiniCardButton>
       </View>
     </ScrollView>
+    </View></View>
   </DismissibleModal>;
 }

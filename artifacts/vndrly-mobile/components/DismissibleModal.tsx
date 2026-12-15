@@ -14,12 +14,14 @@ type Props = Omit<ModalProps, "onRequestClose"> & {
   draftValue?: unknown;
   /** The caller supplies its own accessible close control inside the content. */
   contentHasCloseControl?: boolean;
+  /** The caller draws its own framed flyout and backdrop. */
+  transparentSurface?: boolean;
 };
 
 const ModalSteps = createContext<{ register: (id: string, content: React.ReactNode, dismiss: () => void) => () => void } | null>(null);
 
 /** Persistent exits belong to the modal viewport, outside the caller's scrolling content. */
-export default function DismissibleModal({ children, onRequestClose, dismissLabel = "cancel", dismissDisabled = false, hasUnsavedChanges = false, draftValue, contentHasCloseControl = false, ...props }: Props) {
+export default function DismissibleModal({ children, onRequestClose, dismissLabel = "cancel", dismissDisabled = false, hasUnsavedChanges = false, draftValue, contentHasCloseControl = false, transparentSurface = false, ...props }: Props) {
   const parent = useContext(ModalSteps), id = useId();
   const visible = props.visible !== false;
   const [steps, setSteps] = useState(new Map<string, {content:React.ReactNode; dismiss:()=>void}>());
@@ -48,7 +50,7 @@ export default function DismissibleModal({ children, onRequestClose, dismissLabe
   const draft = useMemo(() => ({mark: (key:string, dirty:boolean) => { if (dirty) dirtyFields.current.add(key); else dirtyFields.current.delete(key); }, touch: () => { initial.current ??= snapshot.current; }, dismiss: (action:()=>void) => attemptRef.current(action)}), []);
   const dismiss = () => attempt(onRequestClose);
   const frame = <ModalDraftContext.Provider value={draft}><ModalSteps.Provider value={parent ?? coordinator}>
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={[styles.viewport, contentHasCloseControl && { paddingTop: insets?.top ?? 0, paddingBottom: insets?.bottom ?? 0 }]}>
+    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={[styles.viewport, transparentSurface && { backgroundColor: "transparent" }, contentHasCloseControl && { paddingTop: insets?.top ?? 0, paddingBottom: insets?.bottom ?? 0 }]}>
       {!contentHasCloseControl && <View style={[styles.header, { paddingTop: insets?.top ?? 0 }]}>
         <Pressable accessibilityRole="button" accessibilityLabel={dismissLabel === "signOut" ? label : t("common.close", { defaultValue: "Close" })}
           disabled={dismissDisabled} onPress={dismiss} testID="modal-safe-close"
@@ -66,7 +68,7 @@ export default function DismissibleModal({ children, onRequestClose, dismissLabe
   const activeStep = [...steps.keys()].at(-1);
   return <Modal {...props} visible={visible && owner === id} onRequestClose={activeStep ? steps.get(activeStep)?.dismiss : dismiss} allowSwipeDismissal={false}>
     <View style={{flex:1}} accessibilityViewIsModal>
-      <View style={[styles.viewport, activeStep && {display:"none"}]} pointerEvents={activeStep ? "none" : "auto"} accessibilityElementsHidden={Boolean(activeStep)} importantForAccessibility={activeStep ? "no-hide-descendants" : "auto"}>{frame}</View>
+      <View style={[styles.viewport, transparentSurface && { backgroundColor: "transparent" }, activeStep && {display:"none"}]} pointerEvents={activeStep ? "none" : "auto"} accessibilityElementsHidden={Boolean(activeStep)} importantForAccessibility={activeStep ? "no-hide-descendants" : "auto"}>{frame}</View>
       {[...steps].map(([key, content]) => <View key={key} style={[StyleSheet.absoluteFill, key !== activeStep && {display:"none"}]} pointerEvents={key === activeStep ? "auto" : "none"} accessibilityElementsHidden={key !== activeStep}>{content.content}</View>)}
     </View>
   </Modal>;

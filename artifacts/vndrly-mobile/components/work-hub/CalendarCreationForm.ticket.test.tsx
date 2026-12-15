@@ -6,6 +6,7 @@ const m = vi.hoisted(() => ({ api: vi.fn(), navigate: vi.fn() }));
 vi.mock("expo-router", () => ({ router: { push: m.navigate } }));
 vi.mock("expo-crypto", () => ({ randomUUID: () => "10000000-0000-4000-8000-000000000003" }));
 vi.mock("@/hooks/useColors", () => ({ useColors: () => ({ primary: "#00bcd4" }) }));
+vi.mock("@/hooks/use-brand", () => ({ useBrand: () => ({ name: "Synthetic company", logoUrl: null, logoSquareUrl: null }) }));
 vi.mock("@/lib/auth", () => ({ captureAuthScope: () => ({ generation: 1 }) }));
 vi.mock("@/lib/api", () => ({ apiFetch: (...args: unknown[]) => m.api(...args) }));
 vi.mock("react-native", async original => ({ ...await original<typeof import("react-native")>(), View: ({ children }: any) => <div>{children}</div>, Text: ({ children }: any) => <span>{children}</span>, ScrollView: ({ children }: any) => <div>{children}</div> }));

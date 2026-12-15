@@ -24,6 +24,9 @@ describe("parseTicketIdFromHref", () => {
 });
 
 describe("resolveAssistantLink", () => {
+  it.each(["/admin/tasks-crews", "/work-hub/managed-crews", "/work-hub/tasks-forms"])("opens company task administration from %s", href => {
+    expect(resolveAssistantLink(href)).toEqual({ type: "route", path: "/admin/tasks-crews" });
+  });
   it("opens Gate daily billing in the native screen from its web or assistant link", () => {
     expect(resolveAssistantLink("/gate/history/billing")).toEqual({type:"route",path:"/gate-billing"});
     expect(resolveAssistantLink("vndrly-deep-link:gate-billing")).toEqual({type:"route",path:"/gate-billing"});

@@ -2,6 +2,7 @@ import path from "node:path";
 import Module from "node:module";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+vi.mock("@/components/work-hub/NativeAutoflows", () => ({ NativeAutoflowsProvider: ({ children }: { children: React.ReactNode }) => children }));
 vi.mock("@/lib/notificationBadge", () => ({ useUnreadNotificationCount: () => 0, syncAppIconBadge: vi.fn() }));
 // This shell test exercises layout, not native task/storage registration.
 // Dedicated Fleet module tests cover the real account and permission callbacks.
@@ -65,6 +66,7 @@ vi.mock("expo-router", () => {
     Tabs,
     Stack,
     Slot,
+    Navigator: ({ children }: { children: React.ReactNode }) => children,
     router: { push: vi.fn(), replace: vi.fn(), back: vi.fn() },
     useFocusEffect,
     usePathname: () => "/(tabs)",
