@@ -1,3 +1,7 @@
+# VNDRLY plugin 1.23.13
+
+Matches the Work Hub Autoflows workspace, assigned My Tasks, Admin Tasks & Crews, existing-ticket service contributions, work calendar, Inventory, and VNDRLY/U H2S training changes across web, iOS and V/Win. Existing plugin identity, MCP tools, embedded views, skills, branding and grants are retained. Submission and public review status require separate evidence.
+
 # VNDRLY plugin 1.23.11
 
 Matches the companion iOS, web and V/Win parity release: Workhub Dashboard, Site Security watch/handoff, embedded map and Site Log, functional Site Activity rows, and authentication-scoped Admin caching. Existing MCP endpoint, tools, embedded views, skills, branding, package identity and grants are retained. Submission and public review status require separate evidence.
