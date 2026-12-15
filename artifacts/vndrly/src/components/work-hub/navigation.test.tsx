@@ -70,6 +70,8 @@ describe("Work Hub navigation", () => {
 
     expect(screen.queryByRole("button", { name: "More" })).toBeNull();
     expect(screen.queryAllByRole("button", { name: /^(Pin|Unpin|Move)/ })).toHaveLength(0);
-    expect(screen.getByTestId("nav-search")).toBeTruthy();
+    expect(screen.queryByTestId("nav-search")).toBeNull();
+    expect(screen.queryByTestId("nav-managedCrews")).toBeNull();
+    expect(screen.queryByTestId("nav-askv")).toBeNull();
   });
 });

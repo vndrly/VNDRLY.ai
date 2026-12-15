@@ -78,6 +78,7 @@ describe("production modal inventory", () => {
       "components/mini-card-dialog-content.tsx",
       "components/notification-send-to-dialog.tsx",
       "components/notifications-modal.tsx",
+      "components/work-hub/email-connection-wizard.tsx",
       "components/work-hub/visitor-notification-detail.tsx",
     ]);
     for (const file of bareDialogFiles) {
@@ -87,6 +88,12 @@ describe("production modal inventory", () => {
         expect(source).toContain('className="hub-visitor-photo-header"');
         expect(source).toContain("<DialogTitle>{photo.label}</DialogTitle>");
         expect(source).toContain('<ModalDismissButton label="Close"');
+      } else if (relativePath(file) === "components/work-hub/email-connection-wizard.tsx") {
+        // The compact email wizard supplies its labeled heading and description directly.
+        expect(source).toContain('className="hub-email-connection-heading"');
+        expect(source).toContain("<DialogTitle>");
+        expect(source).toContain("<DialogDescription>");
+        expect(source).toContain("<Button onClick={() => { setOpen(false); reset(); }}>Close</Button>");
       } else {
         expect(source, relativePath(file)).toContain("<AppModalHeader");
       }

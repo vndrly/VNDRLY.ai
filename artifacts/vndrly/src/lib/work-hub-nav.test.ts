@@ -12,14 +12,14 @@ describe("Work Hub navigation", () => {
   it("provides the focused modules to every authenticated role", () => {
     for (const role of ["admin", "partner", "vendor", "field_employee"]) {
       expect(getWorkHubNavItems(role).map((item) => item.key)).toEqual([
-        "activity", "managedCrews", "assets", "files", "askv", "search",
+        "activity", "assets", "files",
       ]);
     }
   });
 
-  it("places Tasks below Work Hub without a standalone Calendar entry", () => {
+  it("keeps Inventory below Work Hub and omits retired Work Hub destinations", () => {
     expect(getWorkHubNavItems(undefined, "MidCon Solutions").slice(1, 2).map(({ key, label }) => ({ key, label }))).toEqual([
-      { key: "managedCrews", label: "Tasks & Crews" },
+      { key: "assets", label: "Inventory" },
     ]);
   });
 

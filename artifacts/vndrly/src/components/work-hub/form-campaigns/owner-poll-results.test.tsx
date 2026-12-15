@@ -56,7 +56,7 @@ it("does not render poll results for a security policy even when poll detail fal
   expect(screen.queryByText(/Option B:/)).toBeNull();
   expect(screen.getByText("Acknowledgment receipts")).toBeTruthy();
   expect(screen.getByText(/acknowledged/)).toBeTruthy();
-  expect(screen.getByText("Briefing history")).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Save and publish" })).toBeTruthy();
+  expect(screen.queryByText("Briefing history")).toBeNull();
+  expect(screen.getByRole("button", { name: "Save & Publish" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Review publication" })).toBeNull();
 });

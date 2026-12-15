@@ -21,7 +21,7 @@ describe("EmployeeAccessEditor", () => {
         onChange={onChange}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Gate supervision" }));
+    fireEvent.click(screen.getByRole("button", { name: "Site Security supervision" }));
     expect(onChange).toHaveBeenCalledWith({
       operationalRoles: ["office", "gatekeeper", "gate_supervisor"],
       siteLocationIds: [22],

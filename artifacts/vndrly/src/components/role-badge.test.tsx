@@ -4,7 +4,7 @@ vi.mock("@/hooks/use-brand",()=>({useBrand:()=>({primary:"#4A8FAF",name:"Test Co
 vi.mock("react-i18next",()=>({useTranslation:()=>({t:(_key:string,options:{defaultValue:string})=>options.defaultValue})}));
 import RoleBadge from "./role-badge";
 import EmployeeRolePill from "./employee-role-pill";
-it.each([["office","Office Staff"],["field","Field"],["both","Both"],["foreman","Foreman"],["gatekeeper","Gatekeeper"],["member","Office Staff"],["ap","Accounts Payable"],["field_employee","Field Employee"]])("keeps %s readable as a noninteractive status indicator",(role,label)=>{
+it.each([["office","Office Staff"],["field","Field"],["both","Both"],["foreman","Foreman"],["gatekeeper","Site Security"],["member","Office Staff"],["ap","Accounts Payable"],["field_employee","Field Employee"]])("keeps %s readable as a noninteractive status indicator",(role,label)=>{
  render(<RoleBadge role={role}/>);expect(screen.getByRole("status").textContent).toBe(label);expect(screen.queryByRole("button")).toBeNull();expect(screen.queryByRole("img")).toBeNull();
 });
 it("keeps Admin as an amber authority indicator",()=>{
