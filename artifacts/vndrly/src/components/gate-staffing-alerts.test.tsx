@@ -51,7 +51,16 @@ beforeEach(() => {
     return response([]);
   }));
 });
-afterEach(() => { cleanup(); caches.splice(0).forEach(cache => cache.clear()); vi.unstubAllGlobals(); vi.useRealTimers(); });
+afterEach(async () => {
+  cleanup();
+  caches.splice(0).forEach(cache => cache.clear());
+  // Radix restores focus in a deferred unmount callback. Drain it while this
+  // jsdom realm is alive, before globals or timers belong to the next file.
+  if (vi.isFakeTimers()) await vi.runOnlyPendingTimersAsync();
+  else await new Promise(resolve => setTimeout(resolve, 0));
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 function mount(calendarSearch?: string) {
   const cache = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   caches.push(cache);
