@@ -100,10 +100,11 @@ vi.mock("@/components/gate/GateLiveMap", () => ({default: () => null}));
 // The shift switch has its own suite; the Gate tab only places it.
 vi.mock("@/components/WorkdayControls", () => ({ default: ({ watchControl }: { watchControl?: React.ReactNode }) => watchControl ?? null }));
 
+const askVPrefill = vi.hoisted(() => ({ listener: null as null | ((value: any) => void) }));
 const askVControls = vi.hoisted(() => new Map<string, () => boolean>());
 vi.mock("@/lib/askv-client-tools", () => ({
   registerAskVControlResolver: () => () => undefined,
-  subscribeAskVGatePrefill: () => () => undefined,
+  subscribeAskVGatePrefill: (listener: (value: any) => void) => { askVPrefill.listener = listener; return () => { askVPrefill.listener = null; }; },
   subscribeAskVDataChanged: () => () => undefined,
   registerAskVControlAliases: (_paths: string[], id: string, focus: () => boolean) => {
     askVControls.set(id, focus);
@@ -1510,6 +1511,19 @@ describe("the iPhone Gate form with no connection", () => {
     await typeCheckIn({ "gate-first-name": "Pat", "gate-last-name": "Offline", "gate-vehicle-plate": "NG1" });
     await act(async()=>{}); expect(Alert.alert).not.toHaveBeenCalled();
     expect((firstByTestId("gate-first-name") as HTMLInputElement).value).toBe("Pat");
+  });
+
+  it("retains a V checkout review while the newly opened Gate visits are loading", async () => {
+    let finish!: (rows: typeof ON_SITE[]) => void;
+    fetchGatekeeperVisitsMock.mockReturnValue(new Promise(resolve => { finish = resolve; }));
+    fetchSiteContextMock.mockResolvedValue(SITE_CTX);
+    renderScreen();
+    await findFirstByTestId("gate-first-name");
+    act(() => askVPrefill.listener!({ mode: "check-out", values: {}, matches: [{ id: 88 }], missing: [] }));
+    expect(gatekeeperCheckOutMock).not.toHaveBeenCalled();
+    await act(async () => finish([ON_SITE]));
+    expect(await findFirstByTestId("gate-confirm-checkout-88")).toBeTruthy();
+    expect(gatekeeperCheckOutMock).not.toHaveBeenCalled();
   });
 
   it("says an expired session in the same short words as the website", async () => {

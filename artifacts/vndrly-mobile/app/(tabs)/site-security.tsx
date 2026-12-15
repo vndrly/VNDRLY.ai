@@ -415,6 +415,7 @@ function GatekeeperWorkspace() {
   const [voiceCheckoutMatches, setVoiceCheckoutMatches] = useState<
     ActiveVisit[]
   >([]);
+  const [pendingCheckoutReview, setPendingCheckoutReview] = useState<{ scope: ReturnType<typeof captureAuthScope>; ids: number[] } | null>(null);
   const checkoutReviewRef = useRef<ActiveVisit | undefined>(undefined);
   checkoutReviewRef.current = voiceCheckoutMatches.length === 1 ? voiceCheckoutMatches[0] : undefined;
   useEffect(() => notifyGateVoiceDraftChanged(), [voiceCheckoutMatches]);
@@ -462,11 +463,13 @@ function GatekeeperWorkspace() {
       setVisibleCard("log");
       setPresenceView("active");
       const ids = new Set(prefill.matches.map((match) => match.id));
+      setPendingCheckoutReview({ scope: captureAuthScope(), ids: [...ids] });
       setVoiceCheckInPending(false);
       setVoiceCheckoutMatches(
         (activeVisits.data ?? []).filter((visit) => ids.has(visit.id)),
       );
     } else {
+      setPendingCheckoutReview(null);
       setVisibleCard("entry");
       setVoiceCheckoutMatches([]);
       setVoiceCheckInPending(prefill.missing.length === 0);
@@ -625,6 +628,14 @@ function GatekeeperWorkspace() {
     queryFn:()=>user ? assignedReadWithOfflineFallback(user,`gate.visits.${visitCacheScope}`,()=>fetchGatekeeperVisits(visitScope),OFFLINE_SIGN_IN_MS) : fetchGatekeeperVisits(visitScope),
     enabled:!!selectedSiteId,refetchInterval:30000,retry:false,
   });
+  useEffect(() => {
+    if (!pendingCheckoutReview || !activeVisits.isSuccess) return;
+    if (isAuthScopeCurrent(pendingCheckoutReview.scope)) {
+      const ids = new Set(pendingCheckoutReview.ids);
+      setVoiceCheckoutMatches((activeVisits.data ?? []).filter(visit => ids.has(visit.id)));
+    }
+    setPendingCheckoutReview(null);
+  }, [pendingCheckoutReview, activeVisits.isSuccess, activeVisits.data]);
   const recentVisits = useQuery({
     queryKey:["gatekeeper-recent-visits",user?.id,activeMembershipId,selectedSiteId,selectedGate?.id],
     queryFn:()=>user ? assignedReadWithOfflineFallback(user,`gate.recent.${visitCacheScope}`,()=>fetchGatekeeperRecentVisits(visitScope),OFFLINE_SIGN_IN_MS) : fetchGatekeeperRecentVisits(visitScope),
