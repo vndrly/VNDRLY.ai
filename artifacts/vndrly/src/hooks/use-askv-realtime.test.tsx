@@ -20,7 +20,7 @@ vi.mock("@/lib/askv-tool-location", () => ({ addAskVToolLocation: async (_name: 
 import { useAskVRealtime } from "./use-askv-realtime";
 import { selectAskVMicrophone, getAskVMicrophoneState } from "@/lib/askv-microphone";
 import { observeAskVAudio } from "@/lib/askv-audio-waveform";
-import { speakAskV } from "@/lib/askv-speech";
+import { speakAskV, stopAskVSpeech } from "@/lib/askv-speech";
 vi.mock("@/lib/askv-speech", () => ({ speakAskV: vi.fn(), stopAskVSpeech: vi.fn() }));
 vi.mock("@/lib/askv-audio-waveform", () => ({ observeAskVAudio: vi.fn(() => vi.fn()) }));
 import { registerGateVoiceForm, readGateVoiceDraft } from "@workspace/gate-booth";
@@ -37,6 +37,73 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 const completedReadbacks=new WeakSet<Function>();
+it("hands a non-crossing PTT request to the modal once without realtime speech",async()=>{
+ const request=vi.fn(async()=>undefined);
+ const {result,unmount}=renderHook(()=>useAskVRealtime({onHeaderRequest:request}));
+ try {
+  await act(async()=>result.current.startConversation(undefined,"/gate"));
+  act(()=>env.handlers.transport_event({type:"conversation.item.input_audio_transcription.completed",item_id:"header-general",transcript:"What are my unread notifications?"}));
+  expect(request).toHaveBeenCalledExactlyOnceWith("What are my unread notifications?");
+  expect(env.sessions[0].sendMessage).not.toHaveBeenCalled();
+  expect(env.sessions[0].options.transport.options.audioElement.muted).toBe(true);
+  expect(env.sessions[0].options.transport.sent.mock.calls.some((call:any[])=>call[0].type==="response.create")).toBe(false);
+ } finally {unmount();}
+});
+it("keeps a crossing in header PTT and passes a separate question to the modal",async()=>{
+ let draft:Record<string,unknown>={siteLocationId:9,gateStationId:"gate",entryRevision:0};
+ const off=registerGateVoiceForm({read:()=>draft,saved:vi.fn(),open:()=>{draft={...draft,silentCheckIn:true};},fillCheckIn:values=>{draft={...draft,...values};}});
+ const request=vi.fn(async()=>undefined),gateTurn=vi.fn(),reply=vi.fn();
+ const {result,unmount}=renderHook(()=>useAskVRealtime({onHeaderRequest:request,onHeaderGateTurn:gateTurn,onHeaderGateReply:reply}));
+ try {
+  await act(async()=>result.current.startConversation(undefined,"/gate"));
+  act(()=>completedSpeech({type:"conversation.item.input_audio_transcription.completed",item_id:"crossing",transcript:"Check in Ana Reed, Fixture Hauling, Oklahoma tag ABC123."}));
+  expect(request).not.toHaveBeenCalled();expect(gateTurn).toHaveBeenCalled();expect(reply).toHaveBeenCalled();
+  act(()=>completedSpeech({type:"conversation.item.input_audio_transcription.completed",item_id:"separate",transcript:"Compare my hours for the last two months"}));
+  expect(request).toHaveBeenCalledExactlyOnceWith("Compare my hours for the last two months");
+  expect(draft.company).toBe("Fixture Hauling");
+ } finally {unmount();off();}
+});
+it("delegates modal speech and typing to the same executor without realtime answers or swallowed Gate turns",async()=>{
+ const request=vi.fn(async()=>undefined);
+ const {result,unmount}=renderHook(()=>useAskVRealtime({automaticTurns:true,onModalRequest:request}));
+ try {
+  await act(async()=>result.current.startConversation(undefined,"/gate"));
+  await act(async()=>env.handlers.transport_event({type:"conversation.item.input_audio_transcription.completed",item_id:"generic",transcript:"Find my recent records"}));
+  expect(request).toHaveBeenCalledWith("Find my recent records");
+  act(()=>result.current.sendText("An unrelated question"));
+  expect(request).toHaveBeenCalledWith("An unrelated question");
+  env.sessions[0].options.transport.sendEvent({type:"response.create"});
+  expect(env.sessions[0].sendMessage).not.toHaveBeenCalled();
+  expect(env.sessions[0].options.transport.sent.mock.calls.some((call:any[])=>call[0].type==="response.create")).toBe(false);
+ } finally {unmount();}
+});
+it("stops modal readback on barge-in and keeps the spoken check-in correction", async () => {
+ let draft:Record<string,unknown>={siteLocationId:9,gateStationId:"gate",entryRevision:0};
+ const saved=vi.fn();
+ const off=registerGateVoiceForm({read:()=>draft,saved,open:()=>{draft={...draft,silentCheckIn:true};},fillCheckIn:values=>{draft={...draft,...values};}});
+ const {result,unmount}=renderHook(()=>useAskVRealtime({automaticTurns:true}));
+ try {
+  await act(async()=>result.current.startConversation(undefined,"/gate"));
+  act(()=>env.handlers.transport_event({type:"input_audio_buffer.speech_started",item_id:"first"}));
+  await act(async()=>env.handlers.transport_event({type:"conversation.item.input_audio_transcription.completed",item_id:"first",transcript:"Check in Ana Reed, Fixture Hauling, Oklahoma tag ABC123."}));
+  expect(draft).toMatchObject({firstName:"Ana",lastName:"Reed",company:"Fixture Hauling",vehiclePlate:"ABC123"});
+  expect(speakAskV).toHaveBeenCalled();
+  vi.mocked(stopAskVSpeech).mockClear();
+  act(()=>env.handlers.transport_event({type:"input_audio_buffer.speech_started",item_id:"correction"}));
+  expect(stopAskVSpeech).toHaveBeenCalledOnce();
+  expect(env.sessions[0].interrupt).toHaveBeenCalled();
+  await act(async()=>env.handlers.transport_event({type:"conversation.item.input_audio_transcription.completed",item_id:"correction",transcript:"Company is Acme Hauling."}));
+  expect(draft).toMatchObject({firstName:"Ana",lastName:"Reed",company:"Acme Hauling",vehiclePlate:"ABC123"});
+  expect(env.sessions[0].options.transport.sent.mock.calls.some((call:any[])=>call[0].type==="input_audio_buffer.clear")).toBe(false);
+  expect(saved).not.toHaveBeenCalled();
+ } finally {unmount();off();}
+});
+it("enables automatic semantic turns only when requested", async () => {
+  const { result, unmount } = renderHook(() => useAskVRealtime({ automaticTurns: true }));
+  await act(async () => result.current.startConversation(undefined, "/work-hub"));
+  expect(env.sessions[0].options.config.audio.input.turnDetection).toEqual({ type: "semantic_vad", eagerness: "low", createResponse: false, interruptResponse: true });
+  unmount();
+});
 function completedSpeech(event:any){const done=vi.mocked(speakAskV).mock.calls.at(-1)?.[2];if(done&&!completedReadbacks.has(done)){completedReadbacks.add(done);done();}env.handlers.transport_event({type:"input_audio_buffer.speech_started",item_id:event.item_id});env.handlers.transport_event(event);}
 
 it("mutes generated checkout narration and speaks only staged and saved receipts", async () => {

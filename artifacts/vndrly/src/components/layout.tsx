@@ -1,6 +1,6 @@
 import "@/components/work-hub/formatting.css";
 import "@/pages/vendor-profile.css";
-import { embeddedGatePage } from "@/lib/gate-dashboard-session";
+import { embeddedGatePage, embeddedIosGatePage } from "@/lib/gate-dashboard-session";
 import EmbeddedWorkspace from "@/components/work-hub/embedded-workspace";
 import { fleetCopy } from "@/lib/fleet-copy";
 import { Link, useLocation } from "wouter";
@@ -280,7 +280,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const navItems = inFleet && canEnterFleet ? fleetNavItems : inWorkHub ? getWorkHubNavItems(user?.role).map((item) => ({ ...item, icon: workHubIcons[item.key as keyof typeof workHubIcons] })) : standardNavItems;
   const vendorSidebar = user?.role === "vendor" && !inWorkHub && !inFleet;
   const {preferences:hubPreferences}=useHubPreferences(inWorkHub);
-  const phoneNavItems=inWorkHub?[...orderWorkHubItems(navItems,hubPreferences.order).flatMap(item=>{const source=navItems.find(nav=>nav.key===item.key);return source&&hubPreferences.pinned.includes(item.key)?[source]:[];}),{key:"profile",href:"/work-hub/profile",label:t("gateNav.profile"),icon:User}]:navItems;
+  const phoneNavItems=inWorkHub?[...orderWorkHubItems(navItems,hubPreferences.order).flatMap(item=>{const source=navItems.find(nav=>nav.key===item.key);return source&&hubPreferences.pinned.includes(item.key)?[source]:[];}),...(embeddedIosGatePage?[{key:"profile",href:"/work-hub/profile",label:t("gateNav.profile"),icon:User}]:[])]:navItems;
   const { data: vendor } = useGetVendor(user?.vendorId ?? 0, { query: { enabled: user?.role === "vendor" && !!user.vendorId, queryKey: getGetVendorQueryKey(user?.vendorId ?? 0) } });
   const { data: partner } = useGetPartner(user?.partnerId ?? 0, { query: { enabled: user?.role === "partner" && !!user.partnerId, queryKey: getGetPartnerQueryKey(user?.partnerId ?? 0) } });
   const { data: vendorRatings } = useGetVendorRatings(user?.vendorId ?? 0, {

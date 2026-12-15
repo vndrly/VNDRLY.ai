@@ -3,6 +3,7 @@ import {readTicketGateProof} from "../services/ticket-gate-proof";
 import {effectiveFinancialAmountSql} from "../lib/effective-financial-line";
 import { ticketAfeSql } from "../lib/ticket-afe";
 import { freezeTicketSubmission, reviewedSubmission, TicketSubmissionError } from "../lib/ticket-submissions";
+import { assertTicketApprovalRouteComplete } from "../lib/ticket-approval-gate";
 import { assertRequiredWorkClear } from "../work-hub/required-work-guard";
 import { Router, type IRouter } from "express";
 import type {} from "pino-http";
@@ -1269,7 +1270,7 @@ router.post("/tickets", async (req, res): Promise<void> => {
 
   if (parsed.data.fieldEmployeeId != null) {
     const [service] = await db.select({name:workTypesTable.name,category:workTypesTable.category}).from(workTypesTable).where(eq(workTypesTable.id,parsed.data.workTypeId));
-    const gateService=service?.name.toLowerCase()==='gatekeeping'||service?.category.toLowerCase()==='gate';
+    const gateService=['gatekeeping','site security'].includes(service?.name.trim().toLowerCase()??'')||['gate','gate operations','site security'].includes(service?.category.trim().toLowerCase()??'');
     const [target] = await db.select({id:vendorPeopleTable.id}).from(vendorPeopleTable).where(and(
       eq(vendorPeopleTable.id,parsed.data.fieldEmployeeId),eq(vendorPeopleTable.vendorId,parsed.data.vendorId),
       eq(vendorPeopleTable.isActive,true),isNull(vendorPeopleTable.deletedAt),
@@ -2561,6 +2562,7 @@ router.post("/tickets/:id/approve", async (req, res): Promise<void> => {
       throw new TicketSubmissionError("ticket.proof_required", "Submit the job's proof sheet before approving this ticket.");
     if (proof && !["submitted", "approved"].includes(locked.status))
       throw new TicketSubmissionError("ticket.not_submitted", "The vendor must submit the revised proof sheet before approval.");
+    if (locked.status !== "approved") await assertTicketApprovalRouteComplete(tx, locked, proof?.digest, proof?.approvalRoutes);
     const [u] = await tx
       .update(ticketsTable)
       // Stamp approvedAt at the same moment we flip status. This is the

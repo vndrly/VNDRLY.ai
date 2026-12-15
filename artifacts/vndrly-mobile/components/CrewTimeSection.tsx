@@ -153,6 +153,7 @@ export default function CrewTimeSection({
   const { t } = useTranslation();
   const [sessions, setSessions] = useState<Session[]>([]);
   const [summary, setSummary] = useState<LaborSummary | null>(null);
+  const [loadWarning,setLoadWarning]=useState<string|null>(null);
   const [crew, setCrew] = useState<FieldEmployee[]>([]);
   const [managedAttendance, setManagedAttendance] = useState<
     Array<{
@@ -205,10 +206,10 @@ export default function CrewTimeSection({
 
   const refresh = useCallback(async () => {
     try {
-      const [s, sm, r, managed] = await Promise.all([
+      const [s, sm, r, managed] = await Promise.allSettled([
         apiFetch<Session[]>(`/api/tickets/${ticketId}/crew-sessions`),
         apiFetch<LaborSummary>(`/api/tickets/${ticketId}/labor-summary`),
-        apiFetch<RosterEntry[]>(`/api/tickets/${ticketId}/crew-roster`).catch(() => [] as RosterEntry[]),
+        apiFetch<RosterEntry[]>(`/api/tickets/${ticketId}/crew-roster`),
         apiFetch<
           Array<{
             id: string;
@@ -217,12 +218,17 @@ export default function CrewTimeSection({
             checkInAt: string;
             checkOutAt: string | null;
           }>
-        >(`/api/tickets/${ticketId}/managed-crew-attendance`).catch(() => [])]);
-      setSessions(s);
-      setSummary(sm);
-      setRoster(r);
-      setManagedAttendance(Array.isArray(managed) ? managed : []);
-    } catch {}
+        >(`/api/tickets/${ticketId}/managed-crew-attendance`)]);
+      if(s.status==="fulfilled")setSessions(s.value);
+      if(r.status==="fulfilled")setRoster(r.value);
+      if(managed.status==="fulfilled")setManagedAttendance(managed.value);
+      setSummary(sm.status==="fulfilled"?sm.value:null);
+      const failures=[s,sm,r,managed].filter(result=>result.status==="rejected");
+      setLoadWarning(sm.status==="rejected" && sm.reason?.data?.code==="manual_billing_required" ? "fieldWorkspace.manualBilling" : failures.length?"fieldWorkspace.crewLoadError":null);
+      if(failures.some(result=>result.status==="rejected" && [401,403].includes(result.reason?.status))) {
+        setSessions([]);setRoster([]);setManagedAttendance([]);setSummary(null);
+      }
+    } catch {setLoadWarning("fieldWorkspace.crewLoadError");}
   }, [ticketId]);
 
   // Task #524: dedicated re-fetch for the vendor crew list. Task #521 made
@@ -589,6 +595,7 @@ export default function CrewTimeSection({
       </View>
 
       {/* Crew on Site roster — first thing in the card */}
+      {loadWarning && <Text accessibilityRole="alert" style={{color:colors.mutedForeground}}>{t(loadWarning)}</Text>}
       <View style={{ marginTop: 8 }} testID="section-crew-on-site">
         <Text style={{ fontSize: 11, fontWeight: "600", letterSpacing: 0.5, color: colors.mutedForeground, textTransform: "uppercase", marginBottom: 6 }}>
           {t("crew.crewOnSite")}

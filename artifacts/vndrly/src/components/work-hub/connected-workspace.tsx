@@ -3,9 +3,10 @@ import { mailNavigationFolders } from "./curated-mail-folders";
 import { CommsUnreadIcon } from "./comms-unread-icon";
 import { readMailState, writeMailState, replyAllRecipients } from "./mail-local-state";
 import SphereBackButton from "@/components/sphere-back-button";
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { SiteComMiniButton } from "@/components/sitecom-mini-button";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Mail, SquarePen, RefreshCw, Search, Reply, ReplyAll, Forward, MailOpen, Archive, Trash2, Star, Plus, Eye, EyeOff } from "lucide-react";
+import { Mail, SquarePen, RefreshCw, Search, Reply, ReplyAll, Forward, MailOpen, Archive, Trash2, Star, Plus, Eye, EyeOff, ChevronDown, ChevronRight } from "lucide-react";
 import { BrandedInput, BrandedSelect, WorkHubMiniCardButton as Button } from "./chrome";
 import { ProviderLogo } from "./provider-logo";
 import {
@@ -229,7 +230,7 @@ function FolderRow({
             aria-expanded={open}
             onClick={() => setOpen((v) => !v)}
           >
-            {open ? "▾" : "▸"}
+            {open ? <ChevronDown aria-hidden="true" /> : <ChevronRight aria-hidden="true" />}
           </button>
         ) : <span className="hub-email-folder-spacer" aria-hidden="true" />)}
         <button
@@ -319,18 +320,12 @@ function EmailPanel({
   selection: Selection;
   onSelect: (s: Selection) => void;
 }) {
+  const inboxSummary = useInboxCounts(accounts, false);
   const nativeIos = new URLSearchParams(window.location.search).get("gateDevice") === "ios";
   const nativePhone = isIPhoneCommunications();
   const phoneListScroll = useRef<HTMLDivElement>(null);
   const phoneFoldersScroll = useRef<HTMLElement>(null);
   const phoneListOffset = useRef(0);
-  const [folderWidths, setFolderWidths] = useState({ compact: 128, fullscreen: 180 });
-  const widthMode = compact ? "compact" : "fullscreen";
-  const folderWidth = folderWidths[widthMode];
-  const setFolderWidth = (width: number) => setFolderWidths(previous => ({ ...previous, [widthMode]: width }));
-  const splitRef = useRef<HTMLDivElement>(null);
-  const resizeStart = useRef<{x:number; width:number} | undefined>(undefined);
-  const resizeFolders = (width:number) => setFolderWidth(Math.max(120, Math.min(width, Math.min(400, (splitRef.current?.clientWidth || 720) - 280))));
   const { account } = selection,
     folder = selection.folder ?? { id: account.provider === "gmail" ? "INBOX" : "inbox", name: "Inbox" },
     scope = useConnectorScope(),
@@ -519,6 +514,9 @@ function EmailPanel({
     <>
       {!compose && (
       <div className="hub-email-header relative flex min-w-0 flex-wrap items-center gap-2">
+        <h2 className="hub-comms-section-title hub-email-panel-heading" aria-label="Email panel summary">
+          <CommsUnreadIcon count={inboxSummary.unread} label="emails"><Mail className="h-4 w-4 text-[color:var(--brand-primary)]" aria-hidden="true" /></CommsUnreadIcon>
+          Email</h2>
 
         {selected && m && !compose && (
           <div role="group" aria-label="Message actions" className="flex items-center gap-2">
@@ -533,16 +531,17 @@ function EmailPanel({
             ]).map(({label,Icon,run})=><button key={label} type="button" className="hub-conversation-tool shrink-0" aria-label={label} title={label} onClick={run}><Icon className="size-4" aria-hidden="true" /></button>)}
           </div>
         )}
-        <button type="button" className="hub-conversation-tool shrink-0" aria-label="Toggle email search" title="Search email" aria-expanded={searchOpen} onClick={() => {
+        {!selected && <label className="hub-email-header-select flex items-center gap-2"><input type="checkbox" aria-label="Select all visible messages" disabled={busy || !rows.length} checked={!!rows.length && rows.every(row=>checked.has(row.id))} ref={node=>{if(node)node.indeterminate=rows.some(row=>checked.has(row.id))&&!rows.every(row=>checked.has(row.id));}} onChange={e=>setChecked(e.target.checked?new Set(rows.map(row=>row.id)):new Set())}/><span>Select all</span></label>}
+        <SiteComMiniButton icon={<Search className="size-4" aria-hidden="true" />} aria-label="Toggle email search" title="Search email" aria-expanded={searchOpen} onClick={() => {
           if (searchOpen) closeSearch();
           else { setSearchOpen(true); setSelected(undefined); setCompose(undefined); }
-        }}><Search className="size-4" aria-hidden="true" /></button>
-        <button type="button" className="hub-conversation-tool shrink-0" aria-label="Compose" title="Compose" onClick={() => setCompose({})}><SquarePen className="size-4" aria-hidden="true" /></button>
-        <button type="button" className="hub-conversation-tool shrink-0" aria-label="Refresh email" title="Refresh email" onClick={() => {
+        }} />
+        <SiteComMiniButton icon={<SquarePen className="size-4" aria-hidden="true" />} aria-label="Compose" title="Compose New" onClick={() => setCompose({})} />
+        <SiteComMiniButton icon={<RefreshCw className="size-4" aria-hidden="true" />} aria-label="Refresh email" title="Refresh email" onClick={() => {
           setPrevious([]);
           setCursor(undefined); setPage(0); setPages([undefined]);
           void cache.invalidateQueries({ queryKey: ["comms-mail", scope, account.id] });
-        }}><RefreshCw className="size-4" aria-hidden="true" /></button>
+        }} />
       </div>
       )}
                 {searchOpen && folder && !compose && !selected && (
@@ -581,18 +580,10 @@ function EmailPanel({
           }}
         />
       ) : (
-        <div ref={splitRef} className="hub-email-split" data-native-ios={nativeIos} data-phone-pane={nativePhone ? selected ? "detail" : phonePane : undefined} style={{"--email-folder-width": `${folderWidth}px`} as CSSProperties}>
+        <div className="hub-email-split" data-native-ios={nativeIos} data-phone-pane={nativePhone ? selected ? "detail" : phonePane : undefined}>
           <nav aria-label="Email folders" className="hub-email-folder-sidebar" ref={phoneFoldersScroll} onScroll={event => {if(nativePhone && phoneFoldersOffset)phoneFoldersOffset.current=event.currentTarget.scrollTop;}}>
             <MailAccountsNavigation accounts={accounts} selection={selection} onSelect={onSelect} />
           </nav>
-          <div role="separator" aria-label="Resize email folders" aria-orientation="vertical" aria-valuemin={120} aria-valuemax={400} aria-valuenow={folderWidth} tabIndex={0} className="hub-email-divider"
-            onPointerDown={event=>{if(event.button !== 0) return; resizeStart.current={x:event.clientX,width:folderWidth};event.currentTarget.setPointerCapture(event.pointerId);event.preventDefault();}}
-            onPointerMove={event=>{if(resizeStart.current) resizeFolders(resizeStart.current.width + event.clientX-resizeStart.current.x);}}
-            onPointerUp={event=>{resizeStart.current=undefined;if(event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);}}
-            onPointerCancel={()=>{resizeStart.current=undefined;}}
-            onLostPointerCapture={()=>{resizeStart.current=undefined;}}
-            onKeyDown={event=>{if(event.key==="ArrowLeft" || event.key==="ArrowRight"){event.preventDefault();resizeFolders(folderWidth+(event.key==="ArrowRight"?16:-16));}}}
-          />
           <div className="hub-email-message-pane min-w-0" data-list-view={!selected}>
             {nativePhone && !selected && <button type="button" className="group hub-phone-pane-back" aria-label="Back to email folders" onClick={onFoldersBack}><SphereBackButton size={28} /><span>Folders</span></button>}
             {selected ? (
@@ -649,11 +640,10 @@ function EmailPanel({
               <>
                 <ErrorText error={list.error} />
                 {list.isLoading && !previous.length && <p data-communications-notice>Loading email…</p>}
-                <div className="hub-email-selection-row flex items-center gap-2" aria-label="Bulk email actions">
-                  <label className="flex items-center gap-2"><input type="checkbox" aria-label="Select all visible messages" disabled={busy || !rows.length} checked={!!rows.length && rows.every(row=>checked.has(row.id))} ref={node=>{if(node)node.indeterminate=rows.some(row=>checked.has(row.id))&&!rows.every(row=>checked.has(row.id));}} onChange={e=>setChecked(e.target.checked?new Set(rows.map(row=>row.id)):new Set())}/><span>Select all</span></label>
+                {!!checked.size && <div className="hub-email-selection-row flex items-center gap-2" aria-label="Bulk email actions">
 
                   {!!checked.size && <><span>{checked.size} selected</span><select aria-label="Move selected messages to" value={destination} onChange={e=>setDestination(e.target.value)} disabled={busy}><option value="">Choose folder</option>{destinations.data?.items.filter(f=>f.id!==folder.id).map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select><button type="button" disabled={busy || !destination} onClick={()=>void manage(rows.filter(r=>checked.has(r.id)).map(r=>r.id),"move",destination)}>Move selected</button><button type="button" className="hub-conversation-tool" title="Delete selected messages" aria-label="Delete selected messages" disabled={busy} onClick={()=>void manage(rows.filter(r=>checked.has(r.id)).map(r=>r.id),"trash")}><Trash2 className="size-4"/></button></>}
-                </div>
+                </div>}
                 <div className="hub-email-list-scroll" ref={phoneListScroll} onScroll={event => {if(nativePhone)phoneListOffset.current=event.currentTarget.scrollTop;}}>
                 {rows.map(row=>(
                   <div key={row.id} className="hub-email-message-row flex items-start gap-2 py-3 border-b border-white/15">

@@ -14,7 +14,6 @@ import { trainingProgressMethod } from "@/lib/training-progress-experiment";
 import { Redirect, Switch, Route, Router as WouterRouter, useLocation, useRoute, useSearch } from "wouter";
 import { lazy, Suspense, useEffect } from "react";
 const ConversationBridge = lazy(() => import("@/pages/conversation-bridge"));
-const WorkHubCommunicationsPage = lazy(() => import("@/pages/work-hub-communications"));
 const WorkHubLibraryPage = lazy(() => import("@/pages/work-hub-library"));
 const PayrollPage = lazy(() => import("@/pages/payroll"));
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
@@ -277,6 +276,7 @@ function AdminRoutes() {
 
 function PersistentWorkHub({ renderProgressMethod }: { renderProgressMethod: boolean }) {
   return <Layout><Suspense fallback={<RouteFallback />}><Switch>
+        <Route path="/work-hub/calendar"><Redirect to={`/work-hub${window.location.search}`} replace /></Route>
         <Route path="/work-hub/settings"><Redirect to="/admin/import-export" /></Route>
         <Route path="/work-hub/subscriptions"><Redirect to="/field-employees#employee-subscriptions" /></Route>
         <Route path="/work-hub/administration/displays"><OperationsDisplayDirectory embedded /></Route>
@@ -291,14 +291,16 @@ function PersistentWorkHub({ renderProgressMethod }: { renderProgressMethod: boo
         <Route path="/work-hub/training/:instanceId">{params=><WorkHubLibraryPage kind="training" id={params.instanceId}/>}</Route>
         <Route path="/work-hub/checklist/:instanceId">{params=><WorkHubLibraryPage kind="checklist" id={params.instanceId}/>}</Route>
         <Route path="/work-hub/library"><WorkHubLibraryPage/></Route>
-        <Route path="/work-hub/profile"><div className="gate-portal-workspace"><GateProfile /></div></Route>
-        <Route path="/work-hub/profile/edit"><div className="gate-portal-workspace"><FieldEditProfile /></div></Route>
+        <Route path="/work-hub/profile">{embeddedIosGatePage ? <div className="gate-portal-workspace"><GateProfile /></div> : <Redirect to={`/work-hub${window.location.search}${window.location.hash || "#profile-settings"}`} replace />}</Route>
+        <Route path="/work-hub/profile/edit">{embeddedIosGatePage ? <div className="gate-portal-workspace"><FieldEditProfile /></div> : <Redirect to="/work-hub#profile-settings" replace />}</Route>
         <Route path="/work-hub/operations-health"><Redirect to="/work-hub" replace /></Route>
         <Route path="/work-hub/channels">{() => {
           const channel = new URLSearchParams(window.location.search).get("channel");
           return <Redirect to={channel ? `/work-hub/chat?channel=${encodeURIComponent(channel)}` : embeddedGatePage ? "/work-hub/chat?view=channels" : "/field-employees#manage-groups"} replace />;
         }}</Route>
-        <Route path="/work-hub/chat"><WorkHubCommunicationsPage /></Route>
+        <Route path="/work-hub/chat"><Redirect to={`/work-hub${window.location.search}`} replace /></Route>
+        <Route path="/work-hub/field-ops"><FieldHome /></Route>
+        <Route path="/work-hub/stash"><WorkHubPage /></Route>
         <Route path="/work-hub/:module"><WorkHubPage /></Route>
         <Route path="/work-hub">{renderProgressMethod ? <WorkHubHomePage /> : <WorkHubLandingPage />}</Route>
   </Switch></Suspense></Layout>;
@@ -313,7 +315,7 @@ function AuthenticatedRouter() {
     // Start the selected page's code alongside session verification, rather
     // than only after auth has finished and the sidebar is already painted.
     const load = location === "/work-hub/profile" ? loadGateProfile
-      : location === "/work-hub/calendar" ? loadWorkHubPage
+      : ["/work-hub/calendar", "/work-hub/stash"].includes(location) ? loadWorkHubPage
       : location === "/work-hub" ? loadWorkHubLanding : undefined;
     if (load) void load().catch(() => undefined);
   }, [location]);
@@ -324,7 +326,7 @@ function AuthenticatedRouter() {
     let cancelled = false;
     let frame = 0;
     const selected = location === "/work-hub/profile" ? loadGateProfile()
-      : location === "/work-hub/calendar" ? loadWorkHubPage() : loadWorkHubLanding();
+      : ["/work-hub/calendar", "/work-hub/stash"].includes(location) ? loadWorkHubPage() : loadWorkHubLanding();
     void selected.then(() => {
       // Let the requested screen paint before warming its neighbours, so
       // preloading cannot itself compete with that first visible screen.
@@ -348,14 +350,7 @@ function AuthenticatedRouter() {
   const gateWorker = Boolean(user && !officeAccess && ((user.role === "vendor" && ["gatekeeper", "gate_supervisor"].includes(user.vendorRole ?? "")) || isManagedSubcontractor(user)));
 
   if (location === "/work-hub/chat" && (isLoading || user)) {
-    if (!embeddedGatePage && (isLoading || organizationBrandLoading)) {
-      return (
-        <div style={{ display: "grid", minHeight: "100dvh", placeItems: "center" }}>
-          <Spinner width={32} height={32} />
-        </div>
-      );
-    }
-    return <div inert={isLoading}><Layout><Suspense fallback={null}><WorkHubCommunicationsPage /></Suspense></Layout></div>;
+    return <Redirect to={`/work-hub${window.location.search}`} replace />;
   }
 
   if (!renderProgressMethod && embeddedIosGatePage && location === "/work-hub" && (isLoading || user)) {

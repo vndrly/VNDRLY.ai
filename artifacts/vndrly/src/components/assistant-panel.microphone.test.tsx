@@ -183,8 +183,8 @@ it('omits settings and shows New, Archived, archive-current and PDF controls', (
   expect(screen.getByRole('combobox', {name: 'Archived conversations'})).toBeTruthy();
   expect(screen.getByRole('button', {name: 'Archive current conversation'})).toBeTruthy();
   expect(screen.getByRole('button', {name: 'Download conversation PDF'})).toBeTruthy();
-  expect(screen.getAllByRole('button', { name: 'Start recording for V' })).toHaveLength(1);
-  expect(within(screen.getByTestId('assistant-brand-controls')).getAllByRole('button', { name: 'Start recording for V' })).toHaveLength(1);
+  expect(screen.getAllByRole('button', { name: 'Start voice conversation' })).toHaveLength(1);
+  expect(within(screen.getByTestId('assistant-brand-controls')).getAllByRole('button', { name: 'Start voice conversation' })).toHaveLength(1);
 });
 
 it('opens the exact archive read-only without replacing the current chat or replaying its confirmation', async () => {

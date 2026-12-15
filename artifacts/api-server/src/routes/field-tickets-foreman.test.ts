@@ -280,6 +280,7 @@ describe("POST /api/field/tickets — adjacent ticket foreman attribution", () =
       longitude: 0,
       siteRadiusMeters: 50,
     };
+    selectQueue.push({id:700}); // existing on-site job supports adjacent arrival
     const r = await request(app)
       .post("/api/field/tickets")
       .set("Cookie", fieldCookie)

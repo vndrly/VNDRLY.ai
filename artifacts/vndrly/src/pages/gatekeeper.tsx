@@ -1,4 +1,7 @@
+import { GateSiteActivity } from "@/components/gate-site-activity";
 import { siteComWorkflows } from "@workspace/gate-booth";
+import { SiteComMiniButton } from "@/components/sitecom-mini-button";
+import "@/components/sitecom-surface.css";
 import GateConnectionIndicator from "@/components/gate-connection-indicator";
 import SiteComDemoCameras from "@/components/sitecom-demo-cameras";
 import { siteComDemoCameras } from "@/lib/sitecom-demo-camera-sources";
@@ -36,7 +39,7 @@ import GateSiteGateSelect from "@/components/gate-site-gate-select";
 import { gateDashboardSelectorLabel } from "@/lib/warwick-gate-label";
 import { GateArrivalDetails } from "@/components/gate-arrival-details";
 import { GateVisitDetails } from "@/components/gate-visit-details";
-import { gateRecordFlags, gateDurationHHMM } from "@/lib/gate-record-flags";
+import { gateRecordFlags, gateRecordLocation, gateDurationHHMM } from "@/lib/gate-record-flags";
 import { GateTrafficRecord } from "@/components/gate-traffic-record";
 import { GateVisitActions } from "@/components/gate-visit-actions";
 import { Link } from "wouter";
@@ -332,8 +335,10 @@ function GatekeeperWorkspace() {
   const [siteLogOpen, setSiteLogOpen] = useState(false);
   const [shiftHistoryOpen, setShiftHistoryOpen] = useState(false);
   const [handoffOpen, setHandoffOpen] = useState(false);
+  const [siteActivityOpen, setSiteActivityOpen] = useState(false);
+  const [handoffRequest, setHandoffRequest] = useState(0);
   const [watchControlsTarget, setWatchControlsTarget] = useState<HTMLDivElement | null>(null);
-  const handoffChanged = useCallback((open: boolean) => { setHandoffOpen(open); if (open) setPanelFullscreen(false); }, []);
+  const handoffChanged = useCallback((open: boolean) => { setHandoffOpen(open); if (open) { setSiteActivityOpen(false); setSiteLogOpen(false); setShiftHistoryOpen(false); } }, []);
   const [watchOnDuty, setWatchOnDuty] = useState(false);
   const logHeader = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -1758,7 +1763,7 @@ function GatekeeperWorkspace() {
     onClick={() => {
       const height = entryCardRef.current?.getBoundingClientRect().height;
       if (visibleCard === "entry" && height && !siteLogOpen && !panelFullscreen) setSharedCardHeight(height);
-      if (siteLogOpen || shiftHistoryOpen) { setSiteLogOpen(false); setShiftHistoryOpen(false); return; }
+      if (siteLogOpen || shiftHistoryOpen || siteActivityOpen) { setSiteLogOpen(false); setShiftHistoryOpen(false); setSiteActivityOpen(false); return; }
       if (card === "entry" && expectedAreaDepartures > 0) setPresenceView("departures");
       else if (card === "entry" && expectedAreaArrivals > 0) setPresenceView("active");
       setVisibleCard(card === "entry" ? "activity" : "entry");
@@ -1770,7 +1775,7 @@ function GatekeeperWorkspace() {
     </span>
   </button>;
   return (
-    <MapViewport expanded={panelFullscreen} onExitFullscreen={() => setPanelFullscreen(false)}><div className={`${FIELD_OPS_PAGE_CLASS}${panelFullscreen ? " gate-portal-workspace" : ""}`} style={{ "--brand-primary": brand.primary } as React.CSSProperties} data-ios-gate={iosGate || undefined} data-site-security-overlay={handoffOpen || siteLogOpen || shiftHistoryOpen || undefined} data-gate-panel-fullscreen={panelFullscreen || undefined} data-guidance-scope={entryScope} data-testid="gatekeeper-page">
+    <MapViewport expanded={panelFullscreen} onExitFullscreen={() => setPanelFullscreen(false)}><div className={`${FIELD_OPS_PAGE_CLASS}${panelFullscreen ? " gate-portal-workspace" : ""}`} style={{ "--brand-primary": brand.primary } as React.CSSProperties} data-ios-gate={iosGate || undefined} data-site-security-overlay={handoffOpen || siteLogOpen || shiftHistoryOpen || siteActivityOpen || undefined} data-gate-panel-fullscreen={panelFullscreen || undefined} data-guidance-scope={entryScope} data-testid="gatekeeper-page">
       <div id="gate-entry-header-native-slot" className="flex items-center justify-between gap-3">
         <div className="gate-page-heading flex items-center gap-3">
           <ContentPaneBackLink href="/work-hub" ariaLabel={t("common.back")} testId="button-back" vectorArrow />
@@ -1813,7 +1818,7 @@ function GatekeeperWorkspace() {
       } />
       </div>
 
-      {site.data?.site.id && selectedGateLocation?.id && <GateChangeOverPage key={`${site.data.site.id}:${selectedGateLocation.id}`} stationPanel={{ siteId: site.data.site.id, stationId: selectedGateLocation.id, onDuty: watchOnDuty, onHandoffChange: handoffChanged, controlsTarget: watchControlsTarget, cardHeight: sharedCardHeight, fullscreen:panelFullscreen, renderHandoffHeader:close=><SiteSecurityCardHeader leading={<div className="app-card-heading gate-entry-title flex items-center">{cloneElement(cardSwitch(visibleCard),{onClick:close,"aria-label":"Return to check-in / check-out","data-testid":"gate-handoff-switcher"})}<ClipboardCheck aria-hidden="true"/><h2>Prepare Shift Handoff</h2></div>} actions={<div className="gate-entry-actions"><button type="button" className="gate-presence-refresh" aria-label="Close handoff" onClick={close}><SphereBackButton size={33} backStyle overlay={<X size={16.5}/>}/></button>{fullscreenControl}<AskVStatusIndicator scale={1.5}/></div>}/> }} />}
+      {site.data?.site.id && selectedGateLocation?.id && <GateChangeOverPage key={`${site.data.site.id}:${selectedGateLocation.id}`} stationPanel={{ siteId: site.data.site.id, stationId: selectedGateLocation.id, onDuty: watchOnDuty, onHandoffChange: handoffChanged, controlsTarget: watchControlsTarget, cardHeight: sharedCardHeight, fullscreen:panelFullscreen, handoffRequest, renderHandoffHeader:close=><SiteSecurityCardHeader leading={<div className="app-card-heading gate-entry-title flex items-center">{cloneElement(cardSwitch(visibleCard),{onClick:close,"aria-label":"Return to check-in / check-out","data-testid":"gate-handoff-switcher"})}<ClipboardCheck aria-hidden="true"/><h2>Prepare Shift Handoff</h2></div>} actions={<div className="gate-entry-actions"><button type="button" className="gate-presence-refresh" aria-label="Close handoff" onClick={close}><SphereBackButton size={33} backStyle overlay={<X size={16.5}/>}/></button>{fullscreenControl}<AskVStatusIndicator scale={1.5}/></div>}/> }} />}
 
 
       {live.flash && (
@@ -1822,9 +1827,9 @@ function GatekeeperWorkspace() {
 
       {user && <GateOfflineSaved user={user} entries={offlineEntries} disabled={busy || !canRecord} storageWarning={offlineStorageWarning} onCheckOut={entry => void checkOutSavedEntry(entry)} />}
 
-      <div className="gate-entry-content grid items-start gap-6" style={siteLogOpen || handoffOpen || shiftHistoryOpen ? { display: "none" } : undefined}>
-        {panelFullscreen && !handoffOpen && !siteLogOpen && !shiftHistoryOpen && !iosGate && !("ReactNativeWebView" in window) && !document.documentElement.hasAttribute("data-vwin-embedded") && !document.documentElement.hasAttribute("data-vwin-admin") && <SiteComDemoCameras cameras={siteComDemoCameras} />}
-        <div id="gate-entry-panel" hidden={handoffOpen || siteLogOpen || shiftHistoryOpen || iosGate && visibleCard !== "entry"} inert={handoffOpen || siteLogOpen || shiftHistoryOpen || !iosGate && visibleCard !== "entry"} aria-hidden={handoffOpen || siteLogOpen || shiftHistoryOpen || !iosGate && visibleCard !== "entry" ? true : undefined} data-native-plate-state={plateState ?? ""} data-native-preferred-states={JSON.stringify(orderedStatePreferences)} data-native-memory-suggestions={JSON.stringify(displayMemorySuggestions.map(item => ({ id: item.id, label: item.label, detail: item.detail ?? "" })))} data-native-memory-field={activeMemoryField ?? ""}>
+      <div className="gate-entry-content grid items-start gap-6" style={siteLogOpen || handoffOpen || shiftHistoryOpen || siteActivityOpen ? { display: "none" } : undefined}>
+        {panelFullscreen && !handoffOpen && !siteLogOpen && !shiftHistoryOpen && !siteActivityOpen && !iosGate && !("ReactNativeWebView" in window) && !document.documentElement.hasAttribute("data-vwin-embedded") && !document.documentElement.hasAttribute("data-vwin-admin") && <SiteComDemoCameras cameras={siteComDemoCameras} />}
+        <div id="gate-entry-panel" hidden={handoffOpen || siteLogOpen || shiftHistoryOpen || siteActivityOpen || iosGate && visibleCard !== "entry"} inert={handoffOpen || siteLogOpen || shiftHistoryOpen || siteActivityOpen || !iosGate && visibleCard !== "entry"} aria-hidden={handoffOpen || siteLogOpen || shiftHistoryOpen || siteActivityOpen || !iosGate && visibleCard !== "entry" ? true : undefined} data-native-plate-state={plateState ?? ""} data-native-preferred-states={JSON.stringify(orderedStatePreferences)} data-native-memory-suggestions={JSON.stringify(displayMemorySuggestions.map(item => ({ id: item.id, label: item.label, detail: item.detail ?? "" })))} data-native-memory-field={activeMemoryField ?? ""}>
         <Card
           ref={entryCardRef}
           className="!border-[color:var(--brand-primary)]"
@@ -1838,6 +1843,7 @@ function GatekeeperWorkspace() {
                 {!iosGate && <LogIn aria-hidden="true" data-testid="gate-entry-icon" />}
                 <h2>{t("gatekeeper.compactEntry")}</h2>
               </div>} actions={<div className="ml-auto flex items-center gap-2 gate-entry-actions">
+                <SiteComMiniButton icon={<Eye aria-hidden="true"/>} aria-label="Open Site Activity" title="Site Activity" onClick={()=>{const height=entryCardRef.current?.getBoundingClientRect().height;if(height&&!panelFullscreen)setSharedCardHeight(height);setSiteLogOpen(false);setShiftHistoryOpen(false);setSiteActivityOpen(true);}}/>
                 <button type="button" className="gate-presence-refresh" aria-label={i18n.language.startsWith("es") ? "Abrir registro del sitio" : "Open site log"} onClick={() => { const height = entryCardRef.current?.getBoundingClientRect().height; if (visibleCard === "entry" && height && !panelFullscreen) setSharedCardHeight(height); setShiftHistoryOpen(false); setSiteLogOpen(true); }}><SphereBackButton size={33} backStyle overlay={<Search size={16.5} aria-hidden="true" />} /></button>
               {fullscreenControl}
                 <AskVStatusIndicator scale={1.5} />
@@ -2153,7 +2159,7 @@ function GatekeeperWorkspace() {
           </CardContent>
         </Card>
         </div>
-        <div id="gate-activity-panel" hidden={handoffOpen || siteLogOpen || shiftHistoryOpen || visibleCard !== "activity"} className="min-w-0 space-y-3">
+        <div id="gate-activity-panel" hidden={handoffOpen || siteLogOpen || shiftHistoryOpen || siteActivityOpen || visibleCard !== "activity"} className="min-w-0 space-y-3">
         <Card
           className="flex min-h-0 flex-col overflow-hidden !border-[color:var(--brand-primary)]"
           ref={activityCardRef}
@@ -2164,7 +2170,7 @@ function GatekeeperWorkspace() {
             height: !panelFullscreen ? sharedCardHeight : undefined,
           }}
         >
-          <SiteSecurityCardHeader ref={logHeader} leading={<div className="gate-presence-title">{cardSwitch("activity")}<History aria-hidden="true" style={{ color: brand.primary }} /><h2>{i18n?.language?.startsWith("es") ? "Salidas" : "Check-outs"}</h2></div>} actions={<div className="ml-auto flex items-center gap-2 gate-entry-actions">
+          <SiteSecurityCardHeader ref={logHeader} leading={<div className="gate-presence-title">{cardSwitch("activity")}<LogIn data-testid="gate-checkout-icon" aria-hidden="true" style={{ color: brand.primary, transform:"scaleX(-1)" }} /><h2>{i18n?.language?.startsWith("es") ? "Salidas" : "Check-outs"}</h2></div>} actions={<div className="ml-auto flex items-center gap-2 gate-entry-actions"><SiteComMiniButton icon={<Eye aria-hidden="true"/>} aria-label="Open Site Activity" title="Site Activity" onClick={()=>{setSiteLogOpen(false);setShiftHistoryOpen(false);setSiteActivityOpen(true);}}/>
 
 
               {!iosGate && <button type="button" className="gate-presence-refresh"
@@ -2211,13 +2217,15 @@ function GatekeeperWorkspace() {
               : departures.isError ? null
               : matchingDepartures.length === 0 ? <p className="text-sm text-muted-foreground">{t("gatekeeper.noRecentDepartures")}</p>
               : matchingDepartures.map(visit => <GateTrafficRecord key={visit.id} testId="gate-recent-departure"
+                  compact actionsBelow company={visit.company ?? undefined} plate={displayPlate(visit.plateState,visit.vehiclePlate) ?? undefined}
                   name={`${visit.firstName} ${visit.lastName}`} description={[visit.company, displayPlate(visit.plateState, visit.vehiclePlate)].filter(Boolean).join(" · ")}
                   status={t("gatekeeper.checkedOutTab")} onOpen={() => setDetailVisitId(visit.id)}
                   flags={gateRecordFlags({ ...visit, expectedMinutes: visit.expectedDurationMinutes }, i18n?.language?.startsWith("es"))}
                   action={<><Link className="gate-history-filter" aria-label={`View: ${visit.firstName} ${visit.lastName}`} href={`/gate/history?siteId=${visit.siteLocationId}&recordType=check_outs&recordId=visit%3A${visit.id}`}>{i18n?.language?.startsWith("es") ? "Ver" : "View"}</Link>{visitActions(visit, true)}</>}>
-                  <span className="text-xs text-muted-foreground">{t("gatekeeper.historyCheckedIn")} · {new Date(visit.checkInTime).toLocaleString()}</span>
-                  <span className="text-xs text-muted-foreground">{t("gatekeeper.historyCheckedOut")} · {new Date(visit.checkOutTime!).toLocaleString()}</span>
-                  <span className="text-xs text-muted-foreground">{i18n?.language?.startsWith("es") ? "Tiempo en el sitio" : "Time On Site"}: {gateDurationHHMM(Date.parse(visit.checkOutTime!) - Date.parse(visit.checkInTime))}</span>
+                  <span className="gate-compact-time">In · {new Date(visit.checkInTime).toLocaleString(undefined,{month:"numeric",day:"numeric",year:"2-digit",hour:"numeric",minute:"2-digit"})}</span>
+                  <span className="gate-compact-time">Out · {new Date(visit.checkOutTime!).toLocaleString(undefined,{month:"numeric",day:"numeric",year:"2-digit",hour:"numeric",minute:"2-digit"})}</span>
+                  <span className="gate-compact-duration">{i18n?.language?.startsWith("es") ? "Tiempo en el sitio" : "Time On Site"}: {gateDurationHHMM(Date.parse(visit.checkOutTime!) - Date.parse(visit.checkInTime))}</span>
+                  {gateRecordLocation(visit) && <span className="gate-compact-location">{gateRecordLocation(visit)!.text}</span>}
                   {visit.checkOutNotes && <span className="whitespace-pre-wrap text-xs text-muted-foreground">{visit.checkOutNotes}</span>}
                 </GateTrafficRecord>)
             ) : <>
@@ -2232,6 +2240,7 @@ function GatekeeperWorkspace() {
                 <button type="button" className="vendor-mini-card-button" disabled={busy} onClick={()=>setVoiceCheckoutMatches([])}>{t("common.cancel")}</button>
               </> : <button type="button" className="vendor-mini-card-button" onClick={() => setVoiceCheckoutMatches([visit])} disabled={busy || !canRecord}>{t("gatekeeper.checkOut")}</button>;
               return <GateTrafficRecord key={visit.id} name={`${visit.firstName} ${visit.lastName}`}
+                compact actionsBelow company={visit.company ?? undefined} plate={displayPlate(visit.plateState,visit.vehiclePlate) ?? undefined}
                 description={[visit.company, displayPlate(visit.plateState, visit.vehiclePlate), visit.siteName].filter(Boolean).join(" · ")}
                 status={t("gatekeeper.checkedInTab")} overdue={dwell.overdue} onOpen={() => setDetailVisitId(visit.id)}
                 className={live.flash?.visitId === visit.id ? "ring-2 ring-amber-500" : ""}
@@ -2242,7 +2251,9 @@ function GatekeeperWorkspace() {
                     <div className="gate-presence-row-actions">{visitActions(visit)}{checkoutActions}</div>
                   )}
                 </>}>
-                <span className="text-xs text-muted-foreground">{t("gatekeeper.historyCheckedIn")} · {new Date(visit.checkInTime).toLocaleString()}</span>
+                <span className="gate-compact-time">In · {new Date(visit.checkInTime).toLocaleString(undefined,{month:"numeric",day:"numeric",year:"2-digit",hour:"numeric",minute:"2-digit"})}</span>
+                <span className="gate-compact-duration">{i18n.language.startsWith("es") ? "Tiempo en el sitio" : "Time On Site"}: {gateDurationHHMM(Date.now()-Date.parse(visit.checkInTime))}</span>
+                {gateRecordLocation(visit) && <span className="gate-compact-location">{gateRecordLocation(visit)!.text}</span>}
                 {(visit.reconciliationState === "observed" || visit.reconciliationState === "needs_review" || visit.reconciliationState === "needs_supervisor_review") && <span className="text-xs text-amber-400" data-testid={`gate-reconciliation-status-${visit.id}`}>{t(visit.reconciliationState === "observed" ? "gatekeeper.reconciliationObserved" : "gatekeeper.reconciliationReview")}</span>}
               </GateTrafficRecord>;
             })}
@@ -2279,8 +2290,9 @@ function GatekeeperWorkspace() {
         </div>
       </div>
       {!handoffOpen && siteLogOpen && <GateHistoryCard cardHeight={panelFullscreen ? undefined : sharedCardHeight} header={<SiteSecurityCardHeader leading={<div className="app-card-heading gate-entry-title flex items-center">{cardSwitch(visibleCard)}<History aria-hidden="true" /><h2>Site Log</h2></div>} actions={<div className="gate-entry-actions"><button type="button" className="gate-presence-refresh" aria-label="Close site log" onClick={() => setSiteLogOpen(false)}><SphereBackButton size={33} backStyle overlay={<X size={16.5} />} /></button>{fullscreenControl}<AskVStatusIndicator scale={1.5} /></div>} />} key={`${site.data?.site.id}:${selectedGateLocation?.id}`} embeddedSelection={{ siteId: String(site.data?.site.id ?? ""), stationId: selectedGateLocation?.id ?? "" }} onClose={() => setSiteLogOpen(false)} />}
-      {!panelFullscreen && !handoffOpen && !siteLogOpen && shiftHistoryOpen && <section><div className="gate-entry-heading flex items-center gap-2">{cardSwitch(visibleCard)}<h2>Shift history</h2></div><button type="button" className="vendor-mini-card-button" onClick={() => setShiftHistoryOpen(false)}>{i18n.language.startsWith("es") ? "Cerrar historial de turno" : "Close shift history"}</button><GateShiftNotesList key={selectedGateLocation?.id} embedded stationId={selectedGateLocation?.id} /></section>}
-      {!panelFullscreen && <section id="site-activity"><Suspense fallback={null}><GateSiteMap embedded showActivityFooter={false} /></Suspense></section>}
+      {!handoffOpen && !siteLogOpen && shiftHistoryOpen && <section className="sitecom-workspace-card" data-gate-workspace-card="shift-history" data-testid="gate-shift-history-panel" style={{height:panelFullscreen ? undefined : sharedCardHeight}}><SiteSecurityCardHeader leading={<div className="app-card-heading gate-entry-title flex items-center">{cardSwitch(visibleCard)}<History aria-hidden="true"/><h2>Shift history</h2></div>} actions={<div className="gate-entry-actions">{fullscreenControl}<AskVStatusIndicator scale={1.5}/></div>}/><div className="sitecom-workspace-body"><GateShiftNotesList key={selectedGateLocation?.id} embedded hideHeading stationId={selectedGateLocation?.id} /></div></section>}
+      {siteActivityOpen && <section className="sitecom-workspace-card" data-gate-workspace-card="site-activity" data-testid="gate-site-activity-panel" style={{height:panelFullscreen ? undefined : sharedCardHeight}}><SiteSecurityCardHeader leading={<div className="app-card-heading gate-entry-title flex items-center">{cardSwitch(visibleCard)}<Eye aria-hidden="true"/><h2>Site Activity</h2></div>} actions={<div className="gate-entry-actions"><button type="button" className="gate-presence-refresh" aria-label="Close Site Activity" onClick={()=>setSiteActivityOpen(false)}><SphereBackButton size={33} backStyle overlay={<X size={16.5}/>} /></button>{fullscreenControl}<AskVStatusIndicator scale={1.5}/></div>}/><div className="sitecom-workspace-body"><GateSiteActivity stationId={selectedGateLocation?.id ?? ""} onHandoff={()=>setHandoffRequest(value=>value+1)}/></div></section>}
+      <section id="site-activity" hidden={panelFullscreen}><Suspense fallback={null}><GateSiteMap embedded showActivityFooter={false} showActivityPanel={false} suspended={panelFullscreen || siteActivityOpen || siteLogOpen || shiftHistoryOpen || handoffOpen} onHandoff={()=>setHandoffRequest(value=>value+1)} /></Suspense></section>
     </div></MapViewport>
   );
 }

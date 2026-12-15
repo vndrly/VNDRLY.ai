@@ -427,3 +427,19 @@ it("keeps page-owned helper controls inside the manual menu and removes them whe
  fireEvent.click(screen.getByRole("button",{name:"Close Next Steps"}));
  expect(screen.queryByText("Page-owned helper controls")).toBeNull();
 });
+
+it("exposes workflows across pages to the Comms Autoflows queue and retains V context after navigation", async () => {
+  mocks.location = "/work-hub";
+  mocks.summary.workflows = [{ id: "gate-watch-handoff", kind: "gate-operation", title: "Resolve saved handoff", priority: 1, action: { title: "Review handoff", href: "/gate/change-over?stationId=11111111-1111-4111-8111-111111111111" }, message: "Unresolved shift notes", context: { stationId: "11111111-1111-4111-8111-111111111111" } }];
+  function QueueProbe() {
+    const next = useNextSteps();
+    return <><button onClick={() => next?.continueWorkflow(next.workflows[0])}>Enter queued workflow</button><output data-testid="queue-records">{JSON.stringify(next?.workflows)}</output><output data-testid="queue-context">{JSON.stringify(next?.assistantContext)}</output></>;
+  }
+  const view = render(<QueryClientProvider client={cache}><NextStepsProvider><QueueProbe /></NextStepsProvider></QueryClientProvider>);
+  await waitFor(() => expect(screen.getByTestId("queue-records").textContent).toContain("gate-watch-handoff"));
+  fireEvent.click(screen.getByRole("button", { name: "Enter queued workflow" }));
+  expect(mocks.navigate).toHaveBeenCalledWith("/gate/change-over?stationId=11111111-1111-4111-8111-111111111111");
+  mocks.location = "/gate/change-over";
+  view.rerender(<QueryClientProvider client={cache}><NextStepsProvider><QueueProbe /></NextStepsProvider></QueryClientProvider>);
+  await waitFor(() => expect(JSON.parse(screen.getByTestId("queue-context").textContent!).active.context.stationId).toBe("11111111-1111-4111-8111-111111111111"));
+});

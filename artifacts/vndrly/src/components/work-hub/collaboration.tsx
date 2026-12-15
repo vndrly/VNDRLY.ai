@@ -1,13 +1,14 @@
+import { CommsAutoflows } from "./comms-autoflows";
+import { FullscreenAskV } from "@/components/gate-map-fullscreen-askv";
+import CommunicationsHomeSearch from "./communications-home-search";
 import { isIPhoneCommunications } from "@/lib/communications-device";
 import { MeetingsTree } from "./meetings-tree";
 import { CommsUnreadIcon, useCommsSeen } from "./comms-unread-icon";
-import { NeedsAttention, type AttentionItem } from "./needs-attention";
+import { type AttentionItem } from "./needs-attention";
 import { useAccounts, useInboxCounts, useConnectorScope } from "./connector-client";
 import { ConnectedWorkspace, ConnectorTree } from "./connected-workspace";
 import type { Selection as ConnectedSelection } from "./connector-client";
 import { CardHeading } from "@/components/ui/card-heading";
-import { SavedPollsCard } from "./saved-polls-card";
-import { NewPoll, PollWorkspace } from "./polls";
 import { PollActionButton } from "./form-campaigns";
 import { NoteEditor } from "./note-editor";
 import { NoteMessage } from "./note-message";
@@ -30,7 +31,7 @@ import "./collaboration.css";
 import { Fragment, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearch, useLocation } from "wouter";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Maximize2, Minimize2, Mail, CalendarDays, Home, MessageSquare, Hash, Star, Search, Users, Folder, StickyNote, ReceiptText, Trash2, ChevronRight, Check, Reply, Pencil, Vote, Plus, Layers3, BellRing, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Maximize2, Minimize2, Mail, CalendarDays, Radio, ListTodo, MessageSquare, Hash, Star, Search, Users, Folder, StickyNote, ReceiptText, Trash2, ChevronRight, Check, Reply, Pencil, Vote, Plus, BellRing, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useBrand } from "@/hooks/use-brand";
 import {
@@ -46,6 +47,7 @@ import {
 
 import { ProfileActionButton } from "@/components/gate-profile-chrome";
 import SphereBackButton from "@/components/sphere-back-button";
+import { SiteComMiniButton } from "@/components/sitecom-mini-button";
 import { useHostFullscreen } from "@/components/map-viewport";
 import MiniCardDialogContent from "@/components/mini-card-dialog-content";
 import { Dialog } from "@/components/ui/dialog";
@@ -63,13 +65,13 @@ export function conversationCategory(channel: Row): "Channels" | "Chats" {
   if (channel.contextKind === "crew" || String(channel.contextId ?? "").startsWith("group:")) return "Channels";
   return channel.contextKind === "chat" ? "Chats" : "Channels";
 }
-export function conversationUnreadTotals(channels: Row[], polls: Row[], notifications: Row[], now = Date.now(), additional: { calls?: number; emails?: number; polls?: number } = {}) {
+export function conversationUnreadTotals(channels: Row[], polls: Row[], notifications: Row[], now = Date.now(), additional: { calls?: number; emails?: number; polls?: number; notifications?: number } = {}) {
   const unique = [...new Map(channels.map(channel => [channel.id, channel])).values()];
   const unread = (category: string) => unique.filter(channel => conversationCategory(channel) === category).reduce((sum, channel) => sum + Math.max(0, Number(channel.unreadCount) || 0), 0);
   const counts = {
     Channels: unread("Channels"), Chats: unread("Chats"),
     Polls: polls.filter(poll => poll.instanceId && !poll.completed && poll.state.status === "published" && (!poll.state.deadline || Date.parse(poll.state.deadline) > now)).length,
-    Notifications: notifications.filter(notification => !notification.isRead).length,
+    Notifications: additional.notifications ?? notifications.filter(notification => !notification.isRead).length,
   };
   return { ...counts, total: counts.Channels + counts.Chats + (additional.polls ?? counts.Polls) + counts.Notifications + (additional.calls ?? 0) + (additional.emails ?? 0) };
 }
@@ -104,8 +106,8 @@ const personRoleLabels: Record<string, string> = {
   ap: "Accounts Payable",
   field_employee: "Field Employee",
   foreman: "Foreman",
-  gatekeeper: "Gatekeeper",
-  gate_supervisor: "Gate Supervisor",
+  gatekeeper: "Site Security",
+  gate_supervisor: "Site Security Supervisor",
   managed_company_manager: "Company Manager",
   asset_manager: "Asset Manager",
   safety_manager: "Safety Manager",
@@ -167,7 +169,7 @@ export function PeoplePicker({
 
 const WorkHubFiles = lazy(() => import("./files").then(module => ({ default: module.WorkHubFiles })));
 
-export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, callsList, meetingsPanel, conversationEmbedded = false, abovePanel }: { abovePanel?:ReactNode; chat?: boolean; groupsEmbedded?: boolean; callsList?: ReactNode; meetingsPanel?: ReactNode; conversationEmbedded?: boolean }) {
+export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, callsList, meetingsPanel, conversationEmbedded = false, dashboard = false, onUnreadTotalChange, abovePanel }: { onUnreadTotalChange?: (count: number) => void; dashboard?: boolean; abovePanel?:ReactNode; chat?: boolean; groupsEmbedded?: boolean; callsList?: ReactNode; meetingsPanel?: ReactNode; conversationEmbedded?: boolean }) {
   const [,navigateAttention]=useLocation();
   const [attentionNotification,setAttentionNotification]=useState<number | undefined>();
   function openAttention(item:AttentionItem){
@@ -180,8 +182,9 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
   }
   const [callsActive, setCallsActive] = useState(() => new URLSearchParams(window.location.search).get("view") === "calls");
   const [meetingsActive, setMeetingsActive] = useState(() => new URLSearchParams(window.location.search).get("view") === "meetings");
-  const [pollsActive, setPollsActive] = useState(() => new URLSearchParams(window.location.search).get("view") === "polls");
+  const [pollsActive, setPollsActive] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+  const [dedicatedCreate, setDedicatedCreate] = useState(false);
   const pollsOnly = pollsActive && !createOpen;
   const [notificationsActive, setNotificationsActive] = useState(false);
   const connectorScope = useConnectorScope();
@@ -193,16 +196,6 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
   const nativePhone = isIPhoneCommunications();
   const [phoneConversationOpen,setPhoneConversationOpen] = useState(() => Boolean(new URLSearchParams(window.location.search).get("channel")));
   const [sidebarVisible, setSidebarVisible] = useState({ Channels: true, Chats: true });
-  const categoryList = useRef<HTMLElement | null>(null);
-  const [categoryRequest, setCategoryRequest] = useState<{ name: string } | null>(null);
-  useEffect(() => {
-    if (!categoryRequest || !categoryList.current) return;
-    const entries = categoryList.current.querySelectorAll<HTMLDetailsElement>(":scope > details, :scope > div > details");
-    for (const entry of entries) {
-      const label = Array.from(entry.querySelector(":scope > summary")?.childNodes ?? []).filter(node => node.nodeType === Node.TEXT_NODE).map(node => node.textContent).join("").trim();
-      entry.open = label.startsWith(categoryRequest.name);
-    }
-  }, [categoryRequest]);
   const { user } = useAuth();
   const brand = useBrand();
   const owner = ownerForUser(user);
@@ -284,7 +277,7 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
   const [editing, setEditing] = useState<Row | null>(null);
   const [createPanel, setCreatePanel] = useState<"channel" | "chat" | "poll" | "call">("chat");
   const [chooserOpen, setChooserOpen] = useState(!linkedChannelId);
-  const [controlsExpanded, setControlsExpanded] = useState(true);
+  const controlsExpanded = true;
   const [commsExpanded, setCommsExpanded] = useState(false);
   useHostFullscreen(commsExpanded, () => setCommsExpanded(false));
   useEffect(() => {
@@ -300,6 +293,7 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
   const notifications = useQuery({ queryKey: ["notifications", "list", user?.userId], queryFn: () => notificationsApi.list(), enabled: chat && !!user && !pollsOnly, refetchInterval: 15_000, retry: false });
   const pollSeen = useCommsSeen(String(user?.userId), "polls");
   const [callUnread, setCallUnread] = useState(0);
+  const [notificationUnread, setNotificationUnread] = useState<number | null>(null);
   const connectedAccounts = useAccounts(!!user);
   const linkedAccount = connectedAccounts.data?.accounts.find(item => item.id === new URLSearchParams(searchParams).get("accountId"));
   useEffect(() => {
@@ -310,7 +304,7 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
     setConnectedActive(view === "connected");
     setConnectedSelection(account ? { account, kind: "email" } : null);
     setMeetingsActive(view === "meetings"); setCallsActive(view === "calls");
-    setPollsActive(view === "polls"); setNotificationsActive(view === "notifications");
+    setPollsActive(false); setNotificationsActive(view === "notifications");
     const sampleId=Number(params.get("sampleNotification"));if(view === "notifications" && Number.isSafeInteger(sampleId) && sampleId < 0)setAttentionNotification(sampleId);
     setCreateOpen(false); setChooserOpen(false); setSelectedPollId("");
     if (view === "channels" || view === "chat") setWorkspaceCategory(view === "channels" ? "Channels" : "Chats");
@@ -318,7 +312,8 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
   const inboxCounts = useInboxCounts(connectedAccounts.data?.accounts ?? [], false);
   const activePolls = (pollCampaigns.polls ?? []).filter(p => activeOverviewPoll(p));
   const pollUnread = activePolls.filter(p => p.instanceId && !pollSeen.seen.includes(p.campaignId)).length;
-  const unreadCounts = conversationUnreadTotals(channels.data ?? [], pollCampaigns.polls ?? [], notifications.data ?? [], Date.now(), { calls: callUnread, emails: inboxCounts.unread, polls: pollUnread });
+  const unreadCounts = conversationUnreadTotals(channels.data ?? [], pollCampaigns.polls ?? [], notifications.data ?? [], Date.now(), { calls: callUnread, emails: inboxCounts.unread, polls: pollUnread, notifications: notificationUnread ?? undefined });
+  useEffect(() => { onUnreadTotalChange?.(unreadCounts.total); }, [onUnreadTotalChange, unreadCounts.total]);
   useEffect(() => {
     if (linkedChannelId) setChooserOpen(false);
   }, [linkedChannelId]);
@@ -680,8 +675,8 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
     );
   }
   return (
-    <section className={`hub-chat-page hub-communications-page${conversationEmbedded ? " hub-native-conversation" : ""}`} data-iphone={nativePhone} data-phone-conversation={nativePhone && !connectedActive && !chooserOpen && !meetingsActive && !pollsActive && !notificationsActive && !selectedPollId && !callsActive && !createOpen ? phoneConversationOpen ? "detail" : "list" : undefined} data-testid={chat ? "work-hub-chat" : "work-hub-channels"}>
-      <WorkHubPageHeading module="chat" title="Communications" compact actions={<span className="hub-new-message-total"  aria-live="polite"><MessageSquare aria-hidden="true" /><strong>{unreadCounts.total} New Messages</strong></span>} />
+    <section aria-label={dashboard ? "Communications" : undefined} className={`hub-chat-page hub-communications-page${conversationEmbedded ? " hub-native-conversation" : ""}`} data-iphone={nativePhone} data-phone-conversation={nativePhone && !connectedActive && !chooserOpen && !meetingsActive && !pollsActive && !notificationsActive && !selectedPollId && !callsActive && !createOpen ? phoneConversationOpen ? "detail" : "list" : undefined} data-testid={chat ? "work-hub-chat" : "work-hub-channels"}>
+      {!dashboard && <WorkHubPageHeading module="chat" title="Communications" compact actions={<span className="hub-new-message-total" aria-live="polite"><MessageSquare aria-hidden="true" /><strong>{unreadCounts.total} New Messages</strong></span>} />}
       {abovePanel}
       <div className="hub-conversation-layout" data-controls-collapsed={!controlsExpanded}>
       <aside
@@ -691,54 +686,40 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
         className="hub-conversations-panel"
         style={{ paddingTop: "8px", paddingLeft: "8px", paddingBottom: connectedActive && (!connectedSelection || connectedSelection.kind === "email") ? undefined : "9.6px" }}
       >
+        {commsExpanded && <header className="hub-comms-fullscreen-assistant" aria-label="Communications fullscreen header">
+          <CardHeading as="h2" icon={<Radio aria-hidden="true" />}>Communications</CardHeading>
+          <FullscreenAskV />
+        </header>}
         <div
           className="hub-conversation-header"
           style={{ position: "absolute", top: "8px", left: "8px", right: "16px", zIndex: 20 }}
         >
-          <button
-            type="button"
-            className="hub-conversation-drawer-toggle"
-            aria-expanded={controlsExpanded}
-            aria-label={controlsExpanded ? "Collapse conversation controls" : "Expand conversation controls"}
-            title={controlsExpanded ? "Collapse conversation controls" : "Expand conversation controls"}
-            onClick={() => {
-              setControlsExpanded((expanded) => !expanded);
-            }}
-          >
-            <SphereBackButton size={40} overlay={<Layers3 className="lucide-layers-3 hub-icon-medium" />} />
-          </button>
+          <h2 className="hub-comms-card-title"><Radio aria-hidden="true" />Comms</h2>
           {(
             <div
               role="toolbar"
-              style={{ display: controlsExpanded ? undefined : "none" }}
-              aria-label="Conversation controls drawer"
+              
+              aria-label="Comms menu"
+              data-active-panel={connectedActive ? "Email" : callsActive ? "Calls & Voicemail" : meetingsActive ? "Meetings" : notificationsActive ? "Notifications" : chooserOpen ? "Workspace" : workspaceCategory}
               aria-orientation="horizontal"
-              className="hub-conversation-drawer"
+              className="hub-conversation-drawer hub-comms-menu"
             >
               <div className="hub-conversation-toolbar-group">
-                <button type="button" className="hub-conversation-tool hub-category-tool" aria-label="Home" title="Home"
+                <button type="button" className="hub-conversation-tool hub-category-tool" aria-label="Workspace" title="Workspace"
                   onClick={() => {
                     setConnectedActive(false); setCallsActive(false); setMeetingsActive(false);
-                    setPollsActive(false); setNotificationsActive(false);
-                    setSelectedPollId("");
-                    setSelected("");
-                    setSearch("");
-                    setCreateOpen(false);
-                    setTab("conversation");
-                    setChooserOpen(true);
-                    setCategoryRequest({ name: "Home" });
-                  }}>
-                  <Home className="hub-icon-medium" aria-hidden="true" />
-                </button>
-                <button type="button" className="hub-conversation-tool hub-category-tool" aria-label="Email" title="Email" onClick={() => selectConnected(nativePhone && connectedSelection?.kind === "email" ? connectedSelection : null)}><Mail className="hub-icon-medium" /></button>
-                {([["Polls", Vote], ["Channels", Hash], ["Chats", MessageSquare], ["Meetings", CalendarDays], ["Notifications", BellRing]] as const).map(([name, Icon]) => (
+                    setPollsActive(false); setNotificationsActive(false); setSelectedPollId("");
+                    setSelected(""); setSearch(""); setCreateOpen(false);
+                    setTab("conversation"); setChooserOpen(true);
+                  }}><ListTodo className="hub-icon-medium" aria-hidden="true" /></button>
+                {([["Channels", Hash], ["Chats", MessageSquare], ["Meetings", CalendarDays], ["Notifications", BellRing]] as const).map(([name, Icon]) => (
                   <Fragment key={name}>
                   {chat && name === "Meetings" && <div id="conversation-calls-toolbar" className="flex items-center" />}
                   <button type="button" className="hub-conversation-tool hub-category-tool" aria-label={name} title={name}
                     onClick={() => {
                       setConnectedActive(false); setCallsActive(false); setMeetingsActive(false);
                       setMeetingsActive(name === "Meetings");
-                      setPollsActive(name === "Polls");
+                      setPollsActive(false);
                       setNotificationsActive(name === "Notifications");
                       setSelectedPollId("");
                       setChooserOpen(false);
@@ -749,36 +730,13 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
                       }
                       setCreateOpen(false);
                       setTab("conversation");
-                      setCategoryRequest({ name });
                     }}>
                     <Icon className="hub-icon-medium" aria-hidden="true" />
                   </button>
                   </Fragment>
                 ))}
-                <button
-                  type="button"
-                  className="hub-conversation-tool hub-category-tool"
-                  aria-label="Create new"
-                  title="Create new"
-                  aria-expanded={createOpen}
-                  onClick={() => {
-                    setConnectedActive(false); setCallsActive(false); setMeetingsActive(false);
-                    setCreateOpen((open) => !open);
-                    setChooserOpen(false);
-                    setTab("conversation");
-                  }}
-                >
-                  <Plus className="hub-icon-medium" aria-hidden="true" />
-                </button>
-                {chooserOpen && (
-                  <button type="button" className="hub-conversation-tool hub-category-tool"
-                    aria-label={overviewSearchOpen ? "Hide conversation search" : "Show conversation search"}
-                    title={overviewSearchOpen ? "Hide search" : "Show search"}
-                    aria-expanded={overviewSearchOpen} aria-controls="comms-overview-search"
-                    onClick={() => { setOverviewSearchOpen(open => !open); if (overviewSearchOpen) setSearch(""); }}>
-                    <Search className="hub-icon-medium" aria-hidden="true" />
-                  </button>
-                )}                {active && (
+                <button type="button" className="hub-conversation-tool hub-category-tool" aria-label="Email" title="Email" onClick={() => selectConnected(nativePhone && connectedSelection?.kind === "email" ? connectedSelection : null)}><Mail className="hub-icon-medium" /></button>
+{active && (
                   <button
                     type="button"
                     role="tab"
@@ -848,10 +806,18 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
                   </div>
                 </>
               )}
+
             </div>
           )}
-          <button type="button" className="hub-conversation-tool hub-conversation-fullscreen" aria-label={commsExpanded ? "Exit full screen" : "Expand Communications to full screen"} title={commsExpanded ? "Exit full screen" : "Expand Communications to full screen"} aria-pressed={commsExpanded} onClick={() => setCommsExpanded(value => !value)}>
-            {commsExpanded ? <Minimize2 className="hub-icon-medium" /> : <Maximize2 className="hub-icon-medium" />}
+          {chooserOpen && <button type="button" className="hub-conversation-tool hub-conversation-global-search group"
+            aria-label={overviewSearchOpen ? "Hide Work Hub search" : "Show Work Hub search"}
+            title={overviewSearchOpen ? "Hide Work Hub search" : "Search Work Hub"}
+            aria-expanded={overviewSearchOpen} aria-controls="comms-overview-search"
+            onClick={() => setOverviewSearchOpen(open => !open)}>
+            <SphereBackButton size={32} backStyle overlay={<Search className="hub-icon-medium" />} />
+          </button>}
+          <button type="button" className="hub-conversation-tool hub-conversation-fullscreen group" aria-label={commsExpanded ? "Exit full screen" : "Expand Communications to full screen"} title={commsExpanded ? "Exit full screen" : "Expand Communications to full screen"} aria-pressed={commsExpanded} onClick={() => setCommsExpanded(value => !value)}>
+            <SphereBackButton size={32} backStyle overlay={commsExpanded ? <Minimize2 className="hub-icon-medium" /> : <Maximize2 className="hub-icon-medium" />} />
           </button>
         </div>
         {!chat && (
@@ -1003,14 +969,14 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
         {createOpen && (
         <section
           role="region"
-          aria-label="Create a channel, chat, or poll"
+          aria-label={dedicatedCreate ? `Start ${createPanel}` : "Create a channel, chat, or poll"}
           className="hub-create-panel"
         >
           <div className="hub-create-heading">
-            <p className="text-sm font-semibold">Create New</p>
+            <p className="text-sm font-semibold">{dedicatedCreate ? createPanel === "channel" ? "Start channel" : "Start chat" : "Create New"}</p>
           </div>
-          <div className="hub-create-tabs" role="tablist" aria-label="Create new">
-            {(["poll", "channel", "chat", "call"] as const).map((kind) => {
+          {!dedicatedCreate && <div className="hub-create-tabs" role="tablist" aria-label="Create new">
+            {(["channel", "chat", "call"] as const).map((kind) => {
               const disabled = kind === "channel" && !canCreateChannels;
               return (
                 <ProfileActionButton
@@ -1027,7 +993,7 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
                 </ProfileActionButton>
               );
             })}
-          </div>
+          </div>}
           <div
             role="tabpanel"
             aria-label={`New ${createPanel}`}
@@ -1037,24 +1003,18 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
             {createPanel === "channel" && canCreateChannels && (
               <NewChannel onCreated={id => { setWorkspaceCategory("Channels"); selectConversation(id); }} onCancel={() => {
                 setCreateOpen(false);
-                setChooserOpen(true);
+                setChooserOpen(!dedicatedCreate);
                 setTab("conversation");
               }} />
             )}
             {createPanel === "chat" && (
               <NewChat onCreated={id => { setWorkspaceCategory("Chats"); selectConversation(id); }} onCancel={() => {
                 setCreateOpen(false);
-                setChooserOpen(true);
+                setChooserOpen(!dedicatedCreate);
                 setTab("conversation");
               }} />
             )}
-            {createPanel === "poll" && (
-              <Suspense fallback={null}><NewPoll
-                onCancel={() => { setCreateOpen(false); setChooserOpen(true); }}
-                onCreated={selectPoll}
-              /></Suspense>
-            )}
-            {createPanel === "chat" && invitations.data
+            {!dedicatedCreate && createPanel === "chat" && invitations.data
               ?.filter(
                 (invitation) =>
                   invitation.status === "pending" &&
@@ -1092,7 +1052,28 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
         style={{ visibility: createOpen ? "hidden" : undefined }}
       >
         {!connectedActive && !chooserOpen && !meetingsActive && !pollsActive && !notificationsActive && !selectedPollId && !callsActive && (nativePhone || sidebarVisible[workspaceCategory]) && <nav aria-label={workspaceCategory === "Channels" ? "Channel list" : "Chat list"} className="hub-chat-sidebar">
-          <h2 className="mb-3">{workspaceCategory}</h2>
+          {(
+            <div className="hub-email-header hub-chats-header relative flex min-w-0 flex-wrap items-center gap-2">
+              <h2 className="hub-comms-section-title" aria-label={`${workspaceCategory} panel summary`}>
+                <CommsUnreadIcon count={unreadCounts[workspaceCategory]} label={`${workspaceCategory.toLowerCase()} messages`}>{workspaceCategory === "Chats" ? <MessageSquare className="h-4 w-4 text-[color:var(--brand-primary)]" aria-hidden="true" /> : <Hash className="h-4 w-4 text-[color:var(--brand-primary)]" aria-hidden="true" />}</CommsUnreadIcon>
+                {workspaceCategory}
+              </h2>
+              {(workspaceCategory === "Chats" || (canAdministerChannels && canCreateChannels)) && (
+                <SiteComMiniButton
+                  icon={<Plus className="size-4" aria-hidden="true" />}
+                  className="hub-channel-create-button"
+                  aria-label={workspaceCategory === "Channels" ? "Start channel" : "Start chat"}
+                  title={workspaceCategory === "Channels" ? "Start channel" : "Start chat"}
+                  onClick={() => {
+                    setCreatePanel(workspaceCategory === "Channels" ? "channel" : "chat");
+                    setDedicatedCreate(true);
+                    setConnectedActive(false); setCallsActive(false); setMeetingsActive(false);
+                    setChooserOpen(false); setCreateOpen(true); setTab("conversation");
+                  }}
+                />
+              )}
+            </div>
+          )}
           <ConnectorTree kind={workspaceCategory === "Chats" ? "chats" : "channels"} onSelect={selectConnected} />
           <BrandedInput aria-label={`Search ${workspaceCategory.toLowerCase()}`} placeholder={`Search ${workspaceCategory.toLowerCase()}`} value={search} onChange={event => setSearch(event.target.value)} />
           {visible?.filter(c => conversationCategory(c) === workspaceCategory).map(c => (
@@ -1107,7 +1088,7 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
                 onClick={() => selectConversation(c.id)}
               >
                 <Hash aria-hidden="true" />
-                <span className="hub-conversation-list-copy"><span className="hub-conversation-list-title"><span>{c.name}</span><small>{Number(c.unreadCount ?? 0)} unread</small></span><small className="hub-conversation-last-poster">{c.lastMessageAuthorName || "No messages yet"}</small></span>
+                <span className="hub-conversation-list-copy"><span className="hub-conversation-list-title"><span>{c.name}</span></span><span className="hub-channel-list-meta"><small className="hub-conversation-last-poster">{c.lastMessageAuthorName || "No messages yet"}</small><small>{Number(c.unreadCount ?? 0)} unread</small></span></span>
               </button>
             ) : (
               <div key={c.id} className="hub-chat-sidebar-row">
@@ -1120,7 +1101,7 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
                   aria-current={active === c.id ? "true" : undefined}
                   onClick={() => selectConversation(c.id)}
                 >
-                  <span className="hub-conversation-list-copy"><span className="hub-conversation-list-title"><span>{c.name}</span><small>{Number(c.unreadCount ?? 0)} unread</small></span><small className="hub-conversation-last-poster">{c.lastMessageAuthorName || "No messages yet"}</small></span>
+                  <span className="hub-conversation-list-copy"><span className="hub-conversation-list-title"><span>{c.name}</span></span><span className="hub-channel-list-meta"><small className="hub-conversation-last-poster">{c.lastMessageAuthorName || "No messages yet"}</small><small>{Number(c.unreadCount ?? 0)} unread</small></span></span>
                 </button>
               </div>
             )
@@ -1130,111 +1111,16 @@ export function CollaborationWorkspace({ chat = false, groupsEmbedded = false, c
         <div className="hub-conversation-active" style={{ display: callsActive || meetingsActive ? "none" : undefined }}>
         {connectedActive ? <ConnectedWorkspace compact={!commsExpanded} selection={connectedSelection} onSelect={selectConnected} onBack={() => { setConnectedActive(false); if(nativePhone && connectedSelection && connectedSelection.kind !== "email") {setChooserOpen(false);setPhoneConversationOpen(false);setWorkspaceCategory(connectedSelection.kind === "channels" ? "Channels" : "Chats");}else setChooserOpen(true); }} /> : notificationsActive && !chooserOpen ? (
           <section aria-label="Notifications panel" className="hub-notifications-pane">
-            <NotificationTree standalone initialSelectedId={attentionNotification} />
-          </section>
-        ) : pollsActive && !chooserOpen && !selectedPollId ? (
-          <section aria-label="Polls panel" className="hub-poll-workspace hub-saved-polls">
-            <SavedPollsCard polls={visiblePolls} search={search} onSearch={setSearch} onSelect={selectPoll}>
-              <HubError error={pollCampaigns.query.error} />
-              {pollCampaigns.polls !== undefined && visiblePolls.length === 0 && <p data-communications-notice className="hub-saved-poll-status">No saved polls or policies in this view.</p>}
-            </SavedPollsCard>
+            <NotificationTree standalone initialSelectedId={attentionNotification} onUnreadChange={setNotificationUnread} />
           </section>
         ) : chooserOpen ? (
           <section aria-label="Channel content" data-work-hub-card className="hub-conversation-browser-frame">
         <section role="region" aria-label="Conversation chooser" className="hub-conversation-chooser-card">
-          <div className="hub-conversation-chooser-scroll">
-            {overviewSearchOpen && <div id="comms-overview-search" className="relative">
-              <Input className="hub-conversation-search-input" aria-label="Find conversations" placeholder="Find a conversation" value={search} onChange={event => setSearch(event.target.value)} />
-            </div>}
-        {!chat && (
-          <BrandedSelect
-            aria-label="Crew"
-            value={crew}
-            onChange={(e) => {
-              const crewId = e.target.value;
-              const selectedCrew = crews.data?.find((item) => item.id === crewId) ?? null;
-              setCrew(crewId);
-              setSelected("");
-              setCrewEditor(selectedCrew);
-              setCrewName(selectedCrew?.name ?? "");
-            }}
-          >
-            <option value="">All channels</option>
-            {crews.data?.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </BrandedSelect>
-        )}
-        <HubError error={channels.error ?? crews.error} />
-        <nav ref={categoryList} aria-label="Communications">
-          <details className="hub-conversation-category">
-            <summary>
-              <CommsUnreadIcon count={pollUnread} label="polls"><Vote className="hub-poll-overview-icon" aria-hidden="true" /></CommsUnreadIcon>
-              Polls
-              <span aria-label="Total polls">{activePolls.length}</span>
-            </summary>
-            <div className="hub-overview-poll-cards">
-              {pollCampaigns.polls && overviewPolls.length === 0 && <p data-communications-notice className="hub-saved-poll-status">No active polls or policies in this view.</p>}
-              {overviewPolls.map(poll => <PollOverviewRow key={poll.campaignId} poll={poll} />)}
-            </div>
-          </details>
-          {(["Channels", "Chats"] as const).map(category => {
-            const entries = visible?.filter(c => conversationCategory(c) === category) ?? [];
-            const Icon = category === "Chats" ? MessageSquare : Hash;
-            return <details key={category} className="hub-conversation-category">
-              <summary><CommsUnreadIcon count={unreadCounts[category]} label={category.toLowerCase()+" messages"}><Icon className="h-4 w-4 text-[color:var(--brand-primary)]" aria-hidden="true" /></CommsUnreadIcon>{category}<span aria-label={`Total ${category.toLowerCase()}`}>{(channels.data ?? []).filter(c => conversationCategory(c) === category).length}</span></summary>
-              <ConnectorTree kind={category === "Chats" ? "chats" : "channels"} onSelect={selectConnected} />
-              {entries.length === 0 && <p data-communications-notice className="pb-3 text-xs text-muted-foreground">No {category.toLowerCase()} in this view.</p>}
-              {entries.map((c) => (
-            <div
-              key={c.id}
-              data-selected={!selectedPollId && active === c.id}
-              data-unread={Boolean(c.unreadCount)}
-              className="hub-chat-conversation hub-overview-conversation"
-            >
-              <span className="hub-overview-conversation-status">
-                {c.unreadCount ? "Unread" : "Read"}
-              </span>
-              <button
-                className="hub-overview-conversation-link"
-                onClick={() => selectConversation(c.id)}
-              >
-                <span className="hub-overview-conversation-title">
-                  <Icon className="hub-icon-small" aria-label={category === "Chats" ? "Chat" : "Channel"} />
-                  {c.name}
-                </span>
-                <span className="hub-overview-conversation-draft">
-                  {(drafts[c.id] ?? preferences.drafts[c.id])
-                    ? "Draft saved"
-                    : c.unreadCount
-                      ? `${c.unreadCount} unread messages`
-                      : (c.lastMessageBody ?? "Open conversation")}
-                </span>
-              </button>
-              {renderFavorite(c)}
-              {c.lastMessageAt && (
-                <time className="hub-overview-conversation-time" dateTime={c.lastMessageAt}>
-                  {formatCallTime(c.lastMessageAt)}
-                </time>
-              )}
-            </div>
-              ))}
-            </details>;
-          })}
-          {callsList}
-          <MeetingsTree onOpen={id => openAttention({id:`meeting:${id}`,kind:"meeting",title:"",reason:"",score:0,time:0,source:{id}})} />
-          <NotificationTree />
-          <ConnectorTree kind="email" onSelect={selectConnected} />
-        </nav>
-        <NeedsAttention channels={channels.data ?? []} polls={pollCampaigns.polls ?? []} notifications={notifications.data ?? []} search={search} onOpen={openAttention} onEmail={selectConnected}/>
-        </div>
+          {overviewSearchOpen && <div id="comms-overview-search"><CommunicationsHomeSearch /></div>}
+          <CommsAutoflows />
         </section>
 
           </section>
-        ) : selectedPollId ? (
-          <PollWorkspace key={selectedPollId} campaignId={selectedPollId} poll={selectedPoll} backAction={pollBackAction} onSelect={selectPoll} onDeleted={closePoll} />
         ) : active ? (
           <div className="hub-communications-window" style={{ borderWidth: 0 }}>
             <section

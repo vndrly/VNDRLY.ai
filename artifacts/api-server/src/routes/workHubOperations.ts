@@ -1,4 +1,9 @@
+import { taskTicketPlanPayload, taskWorkContributionPayload } from "../work-hub/task-ticket-payload";
+import { canViewPrivateStash } from "../work-hub/private-stash";
 import { canManageChecklistTemplates } from "../work-hub/checklist-template-access";
+import { ApprovalFlowError, approvalFlowStatus, approvalStepForActor } from "../work-hub/approval-flow";
+import { lockTicketApprovalSubject } from "../work-hub/ticket-approval-subject";
+import { readTicketApprovalRoute } from "../work-hub/ticket-approval-read";
 import { meetingInvitationBody } from "../work-hub/meeting-invitation-body";
 import { calendarResponseReceiptSchema, matchesCalendarResponseReceipt } from "../services/calendar-response";
 import { calendarSnapshotFingerprint, calendarSnapshotSchema } from "../services/calendar-reschedule";
@@ -128,7 +133,8 @@ import {coverageOwners} from "../work-hub/coverage-rules";
 import workHubMeetingReplayRouter from "./workHubMeetingReplay";
 import { assertOwnerMatchesChannel, assertOwnerUsers } from "../work-hub/owner-users";
 import { canManageTaskAssignments, currentTaskAssignmentSession, taskAssignmentPeople } from "../work-hub/task-assignment";
-import { assertCanLinkTask, assertTaskHasNoTicket, assertTicketAcceptsTaskLink, readTaskLinkTicket, recordTaskTicketAttribution, taskTicketAttributionPayload, taskTicketEventType, taskTicketNumber } from "../work-hub/task-ticket-attribution";
+import { recordTicketTransition } from "../lib/ticket-transitions";
+import { readTaskTicketCatalog, attachTaskTicketPlan, recordTaskWorkContribution, assertCanLinkTask, assertTaskHasNoTicket, assertTicketAcceptsTaskLink, readTaskLinkTicket, recordTaskTicketAttribution, taskTicketAttributionPayload, taskTicketEventType, taskTicketNumber } from "../work-hub/task-ticket-attribution";
 import { taskCreationAccess, isUnassignedTaskCompletion } from "../work-hub/task-hopper-policy";
 import {
   recordTrackingException,
@@ -275,6 +281,7 @@ class MeetingAvailabilityConflictError extends Error {
   }
 }
 function failure(res: Response, error: unknown): void {
+  if (error instanceof ApprovalFlowError) { sendApiError(res, error.status, error.code, error.message); return; }
   if(error instanceof CampaignError){sendApiError(res,error.status,"work_hub.invalid_operation",error.message);return;}
   if (error instanceof GateShiftAssignmentError) { sendApiError(res, error.status, error.code, "Review current Gate assignment eligibility"); return; }
   if (error instanceof Error && /^(gate_assignment|gate_candidates)\./.test(error.message)) { sendApiError(res, 409, "work_hub.invalid_operation", error.message); return; }
@@ -411,6 +418,17 @@ router.use("/work-hub", async (_req, res, next) => {
 router.use("/work-hub/meetings", workHubMeetingReplayRouter);
 router.use("/work-hub/meetings", workHubMeetingsRouter);
 router.use(gateShiftAssignmentsRouter);
+
+router.get("/work-hub/stash", async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  const saved = actor(req);
+  if (!saved) { res.status(401).json({ error: "Authentication required" }); return; }
+  const session = await validateAssistantSession(saved, db);
+  if (!session.userId) { res.status(401).json({error:"Authentication required"}); return; }
+  const [identity] = await db.select({email:usersTable.email,username:usersTable.username}).from(usersTable).where(eq(usersTable.id,session.userId)).limit(1);
+  if (!identity || !canViewPrivateStash(identity,session)) { res.status(404).json({error:"Not found"}); return; }
+  res.json({allowed:true,features:[{id:"away-replies",title:"Away replies"},{id:"project-timeline",title:"Project timeline"}]});
+});
 
 router.get("/work-hub/audit", async (req, res) => {
   const session = actor(req);
@@ -890,6 +908,10 @@ router.get("/work-hub/required-actions", async (req, res) => {
       .select({
         request: workHubApprovalRequestsTable,
         step: workHubApprovalStepsTable,
+        ready: sql<boolean>`${workHubApprovalRequestsTable.status}='pending' AND ${workHubApprovalStepsTable.decision} IS NULL AND (${workHubApprovalRequestsTable.mode}='parallel' OR NOT EXISTS (
+          SELECT 1 FROM work_hub_approval_steps earlier WHERE earlier.request_id=${workHubApprovalRequestsTable.id} AND earlier.step_order<${workHubApprovalStepsTable.stepOrder} AND earlier.decision IS DISTINCT FROM 'approved'))`,
+        definition: sql`(SELECT a.metadata FROM work_hub_audit_log a WHERE a.subject_type='approval' AND a.subject_id=${workHubApprovalRequestsTable.id}::text AND a.action='approval.requested'
+          AND a.owner_org_type=${workHubApprovalRequestsTable.ownerOrgType} AND a.owner_org_id=${workHubApprovalRequestsTable.ownerOrgId} ORDER BY a.created_at,a.id LIMIT 1)`,
       })
       .from(workHubApprovalStepsTable)
       .innerJoin(
@@ -903,6 +925,11 @@ router.get("/work-hub/required-actions", async (req, res) => {
         and(
           eq(workHubApprovalStepsTable.approverUserId, session.userId),
           ownerFilterFor(session, workHubApprovalRequestsTable),
+          sql`(${workHubApprovalRequestsTable.subjectType}<>'ticket' OR EXISTS (
+            SELECT 1 FROM tickets current_ticket WHERE current_ticket.id::text=${workHubApprovalRequestsTable.subjectId}
+              AND GREATEST(1,current_ticket.submission_revision)=${workHubApprovalRequestsTable.subjectVersion}
+              AND (current_ticket.status='submitted' OR (current_ticket.submission_revision=0 AND current_ticket.status IN ('pending_review','completed')))
+          ))`,
         ),
       )
       .orderBy(desc(workHubApprovalRequestsTable.createdAt)),
@@ -1333,6 +1360,29 @@ router.post("/work-hub/forms/:id/submit", async (req, res) => {
   }
 });
 
+router.get("/work-hub/tickets/:ticketId/approval-route", async (req, res) => {
+  const saved = actor(req);
+  if (!saved) return sendApiError(res, 401, "auth.unauthenticated", "Authentication required");
+  try {
+    const session = await currentTaskAssignmentSession(saved);
+    const owner = { type: z.enum(["vendor", "partner"]).parse(req.query.ownerType), id: z.coerce.number().int().positive().parse(req.query.ownerId) };
+    if (!sessionCanSeeOwner(session as Actor, owner.type, owner.id)) throw new WorkHubAccessError("not_found");
+    if (session.role !== "admin") await assertOwnerUsers(owner, [session.userId!]);
+    const ticketId = z.coerce.number().int().positive().parse(req.params.ticketId);
+    if (["field_employee", "foreman"].includes(session.role ?? "")) {
+      const { loadFieldTicketAccessRow, fieldEmployeeCanAccessTicket } = await import("../lib/field-ticket-access");
+      const ticket = await loadFieldTicketAccessRow(ticketId);
+      const { vendorPeopleTable } = await import("@workspace/db");
+      const [person] = await db.select({ id: vendorPeopleTable.id }).from(vendorPeopleTable).where(and(eq(vendorPeopleTable.userId, session.userId!), eq(vendorPeopleTable.vendorId, session.vendorId!))).limit(1);
+      if (!ticket || !person || !session.vendorId || !(await fieldEmployeeCanAccessTicket(ticketId, { id: person.id, userId: session.userId!, vendorId: session.vendorId }, ticket))) throw new WorkHubAccessError("not_found");
+    }
+    const route = await readTicketApprovalRoute(db, owner, ticketId);
+    const canConfigure = canManageTaskAssignments(session);
+    res.setHeader("Cache-Control", "no-store");
+    return res.json({ ...route, owner, canConfigure, people: canConfigure ? await taskAssignmentPeople(owner) : [] });
+  } catch (error) { return failure(res, error); }
+});
+
 router.post("/work-hub/admin/approvals", async (req, res) => {
   const session = actor(req);
   if (!session)
@@ -1344,15 +1394,28 @@ router.post("/work-hub/admin/approvals", async (req, res) => {
     );
   try {
     const envelope = workHubCommandEnvelopeSchema.parse(req.body);
-    await ownAccess(session, envelope.owner, "task.assign", envelope.context);
+    const currentSession = await currentTaskAssignmentSession(session);
+    if (!canManageTaskAssignments(currentSession)) throw new WorkHubAccessError("forbidden");
+    await ownAccess(currentSession as Actor, envelope.owner, "task.assign", envelope.context);
     const payload = approvalRequestPayload.parse(envelope.payload);
-    const approvers = [...new Set(payload.approverUserIds)];
+    const stages = (payload.stages ?? [...new Set(payload.approverUserIds)].map((approverUserId, index) => ({ key: String(index + 1), label: `Approval ${index + 1}`, approverUserId })))
+      .map((stage, index) => ({ ...stage, stepOrder: payload.mode === "parallel" && !payload.stages ? 1 : index + 1 }));
+    const approvers = [...new Set(stages.map(stage => stage.approverUserId))];
     await assertOwnerUsers(envelope.owner, approvers);
     const result = await executeWorkHubCommand(
       { userId: session.userId, source: clientSource(req) },
       "approval.create",
       envelope,
       async (tx) => {
+        await assertOwnerUsers(envelope.owner, approvers, tx);
+        const proof = await lockTicketApprovalSubject(tx, envelope.owner, payload);
+        if (payload.subjectType === "ticket") {
+          const [existingRoute] = await tx.select({ id: workHubApprovalRequestsTable.id }).from(workHubApprovalRequestsTable).where(and(
+            eq(workHubApprovalRequestsTable.ownerOrgType, envelope.owner.type), eq(workHubApprovalRequestsTable.ownerOrgId, envelope.owner.id),
+            eq(workHubApprovalRequestsTable.subjectType, "ticket"), eq(workHubApprovalRequestsTable.subjectId, payload.subjectId), eq(workHubApprovalRequestsTable.subjectVersion, payload.subjectVersion),
+          )).limit(1);
+          if (existingRoute) throw new ApprovalFlowError("This company already has an approval route for this revision. Preserve its sign-offs and review the existing request.");
+        }
         const [request] = await tx
           .insert(workHubApprovalRequestsTable)
           .values({
@@ -1366,11 +1429,7 @@ router.post("/work-hub/admin/approvals", async (req, res) => {
           })
           .returning();
         await tx.insert(workHubApprovalStepsTable).values(
-          approvers.map((approverUserId, index) => ({
-            requestId: request.id,
-            stepOrder: payload.mode === "parallel" ? 1 : index + 1,
-            approverUserId,
-          })),
+          stages.map(({ approverUserId, stepOrder }) => ({ requestId: request.id, stepOrder, approverUserId })),
         );
         await appendWorkHubAudit(
           {
@@ -1382,6 +1441,7 @@ router.post("/work-hub/admin/approvals", async (req, res) => {
             newVersion: 1,
             source: clientSource(req),
             operationId: envelope.operationId,
+            metadata: { routeVersion: 1, stages, mode: payload.mode, subjectType: payload.subjectType, subjectId: payload.subjectId, subjectVersion: payload.subjectVersion, proofDigest: proof?.digest ?? null },
           },
           tx,
         );
@@ -1415,6 +1475,8 @@ router.post("/work-hub/admin/approvals/:id/decide", async (req, res) => {
   try {
     const envelope = workHubCommandEnvelopeSchema.parse(req.body);
     const payload = approvalDecisionPayload.parse(envelope.payload);
+    const currentSession = await currentTaskAssignmentSession(session);
+    await ownAccess(currentSession as Actor, envelope.owner, "channel.read", envelope.context);
     const [request] = await db
       .select()
       .from(workHubApprovalRequestsTable)
@@ -1431,24 +1493,29 @@ router.post("/work-hub/admin/approvals/:id/decide", async (req, res) => {
       request.ownerOrgId !== envelope.owner.id
     )
       throw new WorkHubAccessError("not_found");
-    const [step] = await db
-      .select()
-      .from(workHubApprovalStepsTable)
-      .where(
-        and(
-          eq(workHubApprovalStepsTable.requestId, request.id),
-          eq(workHubApprovalStepsTable.approverUserId, session.userId),
-          isNull(workHubApprovalStepsTable.decision),
-        ),
-      )
-      .orderBy(asc(workHubApprovalStepsTable.stepOrder))
-      .limit(1);
-    if (!step) throw new WorkHubAccessError("forbidden");
     const result = await executeWorkHubCommand(
       { userId: session.userId, source: clientSource(req) },
       "approval.decide",
       envelope,
       async (tx) => {
+        const proof = await lockTicketApprovalSubject(tx, envelope.owner, request);
+        await assertOwnerUsers(envelope.owner, [session.userId], tx);
+        const [current] = await tx.select().from(workHubApprovalRequestsTable)
+          .where(eq(workHubApprovalRequestsTable.id, request.id)).for("update");
+        if (!current || current.ownerOrgType !== envelope.owner.type || current.ownerOrgId !== envelope.owner.id)
+          throw new WorkHubAccessError("not_found");
+        const steps = await tx.select().from(workHubApprovalStepsTable)
+          .where(eq(workHubApprovalStepsTable.requestId, request.id)).orderBy(asc(workHubApprovalStepsTable.stepOrder));
+        const step = approvalStepForActor(current, steps, session.userId, payload.stepId);
+        const [definition] = await tx.select({ metadata: workHubAuditLogTable.metadata }).from(workHubAuditLogTable).where(and(
+          eq(workHubAuditLogTable.subjectType, "approval"), eq(workHubAuditLogTable.subjectId, current.id), eq(workHubAuditLogTable.action, "approval.requested"),
+          eq(workHubAuditLogTable.ownerOrgType, envelope.owner.type), eq(workHubAuditLogTable.ownerOrgId, envelope.owner.id),
+        )).orderBy(asc(workHubAuditLogTable.createdAt)).limit(1);
+        if (proof && definition?.metadata?.routeVersion === 1 && definition.metadata.proofDigest !== proof.digest)
+          throw new ApprovalFlowError("The proof packet no longer matches this approval route. Submit a corrected revision.");
+        const [signer] = await tx.select({ name: usersTable.displayName }).from(usersTable).where(eq(usersTable.id, session.userId)).limit(1);
+        if (payload.decision === "rejected" && !payload.comment?.trim())
+          throw new ApprovalFlowError("Explain what needs correction before returning this request.");
         await tx
           .update(workHubApprovalStepsTable)
           .set({
@@ -1457,26 +1524,20 @@ router.post("/work-hub/admin/approvals/:id/decide", async (req, res) => {
             decidedAt: new Date(),
           })
           .where(eq(workHubApprovalStepsTable.id, step.id));
-        const remaining = await tx
-          .select()
-          .from(workHubApprovalStepsTable)
-          .where(
-            and(
-              eq(workHubApprovalStepsTable.requestId, request.id),
-              isNull(workHubApprovalStepsTable.decision),
-            ),
-          );
-        const status =
-          payload.decision === "rejected"
-            ? "rejected"
-            : remaining.length === 0
-              ? "approved"
-              : "pending";
+        const status = approvalFlowStatus(steps.map(row => row.id === step.id ? { ...row, decision: payload.decision } : row));
         const [updated] = await tx
           .update(workHubApprovalRequestsTable)
           .set({ status })
           .where(eq(workHubApprovalRequestsTable.id, request.id))
           .returning();
+        if (payload.decision === "rejected" && current.subjectType === "ticket") {
+          const ticketId = Number(current.subjectId);
+          const [ticket] = await tx.select({ status: ticketsTable.status }).from(ticketsTable).where(eq(ticketsTable.id, ticketId));
+          await tx.update(ticketsTable).set({ status: "kicked_back", lifecycleState: "off_site", kickbackReason: payload.comment! })
+            .where(eq(ticketsTable.id, ticketId));
+          await recordTicketTransition({ tx, ticketId, fromStatus: ticket.status, toStatus: "kicked_back", actorUserId: session.userId,
+            actorRole: currentSession.role ?? null, reason: `Approval revision ${current.subjectVersion}: ${payload.comment}` });
+        }
         await appendWorkHubAudit(
           {
             actorUserId: session.userId,
@@ -1486,6 +1547,7 @@ router.post("/work-hub/admin/approvals/:id/decide", async (req, res) => {
             subjectId: request.id,
             source: clientSource(req),
             operationId: envelope.operationId,
+            metadata: { stepId: step.id, stepOrder: step.stepOrder, subjectVersion: current.subjectVersion, proofDigest: proof?.digest ?? null, approverUserId: session.userId, signerName: signer?.name ?? null },
           },
           tx,
         );
@@ -1547,9 +1609,11 @@ router.post("/work-hub/tasks", async (req, res) => {
           actorUserId: session.userId,
           eventType: "created",
         });
-        return task;
+        if (payload.ticket) await attachTaskTicketPlan(tx, session as typeof session & { userId: number }, task, payload.ticket);
+        return { ...task, ...(payload.ticket ? { ticket: payload.ticket } : {}) };
       },
     );
+    if (payload.ticket && JSON.stringify(result.resource.ticket) !== JSON.stringify(payload.ticket)) throw new ChangeOverError(409, "work_hub.operation_conflict", "This request was already used for a different ticket attachment.");
     if (payload.assigneeUserId && !result.replayed)
       await notifyUsers([payload.assigneeUserId], {
         type: "work_hub_task_assigned",
@@ -1578,6 +1642,36 @@ router.get("/work-hub/tasks/:id/assignment-options", async (req, res) => {
     return res.json({ owner, people: await taskAssignmentPeople(owner) });
   } catch (error) { return failure(res, error); }
 });
+router.get("/work-hub/task-ticket-options", async (req, res) => {
+  const saved = actor(req);
+  if (!saved) return sendApiError(res, 401, "auth.unauthenticated", "Authentication required");
+  res.setHeader("Cache-Control", "no-store");
+  try {
+    const session = await currentTaskAssignmentSession(saved);
+    const owner = z.object({ type: z.enum(["vendor", "partner"]), id: z.coerce.number().int().positive() }).parse({ type: req.query.ownerType, id: req.query.ownerId });
+    if (!sessionCanSeeOwner(session, owner.type, owner.id)) throw new WorkHubAccessError("not_found");
+    return res.json(await readTaskTicketCatalog(db, session, owner, taskTicketNumber.parse(req.query.number)));
+  } catch (error) { return failure(res, error); }
+});
+router.post("/work-hub/tasks/:id/work-contributions", async (req, res) => {
+  const saved = actor(req);
+  if (!saved) return sendApiError(res, 401, "auth.unauthenticated", "Authentication required");
+  try {
+    const session = { ...await currentTaskAssignmentSession(saved), userId: saved.userId };
+    const taskId = z.uuid().parse(req.params.id);
+    const envelope = workHubCommandEnvelopeSchema.parse(req.body);
+    const payload = taskWorkContributionPayload.parse(envelope.payload);
+    const result = await executeWorkHubCommand({ userId: saved.userId, source: clientSource(req) }, "task.work-contribution", envelope,
+      tx => recordTaskWorkContribution(tx, session, taskId, envelope.owner, envelope.expectedVersion, payload), async tx => {
+        const [task] = await tx.select().from(workHubTasksTable).where(eq(workHubTasksTable.id, taskId)).limit(1);
+        assertCanLinkTask(session, task);
+        if (task.ownerOrgType !== envelope.owner.type || task.ownerOrgId !== envelope.owner.id) throw new WorkHubAccessError("not_found");
+      });
+    if (result.resource.taskId !== taskId || Object.entries(payload).some(([key, value]) => result.resource[key as keyof typeof result.resource] !== value)) throw new ChangeOverError(409, "work_hub.operation_conflict", "This request was already used for different work.");
+    return res.json(result);
+  } catch (error) { return failure(res, error); }
+});
+
 router.get("/work-hub/tasks/:id/ticket-link", async (req, res) => {
   const saved = actor(req);
   if (!saved) return sendApiError(res, 401, "auth.unauthenticated", "Authentication required");
@@ -1610,7 +1704,7 @@ router.post("/work-hub/tasks/:id/ticket-link", async (req, res) => {
       if (task.ownerOrgType !== envelope.owner.type || task.ownerOrgId !== envelope.owner.id) throw new WorkHubAccessError("not_found");
       await readTaskLinkTicket(tx, session, task, payload.ticketId);
     });
-    if (result.resource.taskId !== taskId || result.resource.ticketId !== payload.ticketId || result.resource.minutesWorked !== payload.minutesWorked) {
+    if (result.resource.taskId !== taskId || result.resource.ticketId !== payload.ticketId || result.resource.minutesWorked !== payload.minutesWorked || JSON.stringify(result.resource.serviceIds) !== JSON.stringify(payload.serviceIds)) {
       throw new ChangeOverError(409, "work_hub.operation_conflict", "This link request was already used for another attribution.");
     }
     return res.json(result);
@@ -1926,6 +2020,7 @@ router.get("/work-hub/calendar", async (req, res) => {
       .from(workHubMeetingOccurrencesTable)
       .innerJoin(workHubMeetingsTable, eq(workHubMeetingsTable.id, workHubMeetingOccurrencesTable.meetingId))
       .where(and(meetingOwner,
+        req.query.excludeCalls === "true" ? sql`not exists (select 1 from work_hub_calls call where call.occurrence_id = ${workHubMeetingOccurrencesTable.id})` : undefined,
         sql`exists (select 1 from ${workHubMeetingParticipantsTable} mp where mp.occurrence_id = ${workHubMeetingOccurrencesTable.id} and mp.user_id = ${session.userId} and mp.removed_at is null)`,
         gte(workHubMeetingOccurrencesTable.startsAt, start), lte(workHubMeetingOccurrencesTable.startsAt, end)))
       .orderBy(desc(workHubMeetingOccurrencesTable.startsAt));
@@ -2094,6 +2189,23 @@ router.get("/work-hub/calendar", async (req, res) => {
   const taskGates = taskGateIds.length ? await db.select({ id: gateStationsTable.id, gateName: gateStationsTable.name, siteName: siteLocationsTable.name })
     .from(gateStationsTable).innerJoin(siteLocationsTable, eq(siteLocationsTable.id, gateStationsTable.siteId)).where(inArray(gateStationsTable.id, taskGateIds)) : [];
   const taskGateNames = new Map(taskGates.map(gate => [gate.id, gate]));
+  const calendarSiteIds = [...new Set(shifts.map(item => item.siteLocationId).filter((id): id is number => id != null))];
+  const calendarShiftIds = shifts.map(item => item.id);
+  const [calendarSites, assigneeRows] = await Promise.all([
+    calendarSiteIds.length ? db.select({id:siteLocationsTable.id,name:siteLocationsTable.name}).from(siteLocationsTable).where(inArray(siteLocationsTable.id,calendarSiteIds)) : [],
+    calendarShiftIds.length ? db.select({shiftId:workHubShiftAssignmentsTable.shiftId,userId:usersTable.id,name:usersTable.displayName,status:workHubShiftAssignmentsTable.status})
+      .from(workHubShiftAssignmentsTable).innerJoin(usersTable,eq(usersTable.id,workHubShiftAssignmentsTable.userId))
+      .where(and(inArray(workHubShiftAssignmentsTable.shiftId,calendarShiftIds),sql`${workHubShiftAssignmentsTable.status} not in ('cancelled','declined')`)) : [],
+  ]);
+  const calendarAssignees = assigneeRows as {shiftId:string;userId:number;name:string;status:string}[];
+  const calendarSiteNames = new Map(calendarSites.map(site=>[site.id,site.name]));
+  const shiftFilterFields = (item: typeof shifts[number]) => {
+    const people=calendarAssignees.filter(person=>person.shiftId===item.id);
+    return {siteName:item.siteLocationId ? calendarSiteNames.get(item.siteLocationId) ?? null : null,
+      assignees:people.map(person=>({userId:person.userId,name:person.name})),assigneeUserIds:people.map(person=>person.userId),employeeName:people.map(person=>person.name).join(", "),
+      assignmentStatuses:[...new Set(people.map(person=>person.status))],
+      scheduleStatus:item.calendarType === "project" ? item.milestoneStatus : people.length ? "assigned" : "unassigned"};
+  };
   return res.json({
     shifts: (await Promise.all(shifts.map(async (item) => {
       if (!session.managedSubcontractor || item.createdById !== session.userId) return item;
@@ -2104,9 +2216,11 @@ router.get("/work-hub/calendar", async (req, res) => {
       authority: "work_hub_shift",
       item: canViewProjectFinancials ? {
         ...item,
+        ...shiftFilterFields(item),
         ownerDisplayName: item.ownerUserId ? ownerDisplayNames.get(item.ownerUserId) ?? null : null,
       } : {
         ...item,
+        ...shiftFilterFields(item),
         ownerDisplayName: item.ownerUserId ? ownerDisplayNames.get(item.ownerUserId) ?? null : null,
         budgetAmount: null,
         budgetUsedAmount: null,

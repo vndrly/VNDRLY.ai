@@ -1,3 +1,4 @@
+import { siteSecurityRoleLabel } from "@/lib/staff-profile";
 import ImagePill from "@/components/image-pill";
 import { PILL_HEIGHT_PX } from "@/lib/pill-doctrine";
 import { cn } from "@/lib/utils";
@@ -24,7 +25,7 @@ export default function CompanyRolePill({
       className={cn("min-w-0", className)}
       data-testid={testId}
     >
-      {children}
+      {typeof children === "string" ? siteSecurityRoleLabel(children) : children}
     </ImagePill>
   );
 }

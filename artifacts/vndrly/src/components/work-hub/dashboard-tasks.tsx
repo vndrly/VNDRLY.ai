@@ -69,7 +69,7 @@ export default function DashboardTasks({ liveScope, taskPath = "/work-hub/tasks"
     if (selectedTaskId) navigate(taskHref(), { replace: true });
     setPanel(activePanel === next ? null : next);
   };
-  return <WorkspacePanel title={c("Tasks", "Tareas")} subtitle={c("A task is an unticketed work assignment", "Una tarea es una asignación de trabajo sin ticket")} icon={CheckSquare2} actions={actions}>
+  return <WorkspacePanel title={c("Tasks", "Tareas")} subtitle={c("Work assignments, standalone or linked to an existing ticket", "Asignaciones de trabajo, independientes o vinculadas a un ticket existente")} icon={CheckSquare2} actions={actions}>
     {rows.map(row => {
       const needsHopper = row.key === "unassigned" || row.key === "stale";
       const selfScope = summary.data?.scope === "self" || summary.data === null && tasks.data?.scope === "self";

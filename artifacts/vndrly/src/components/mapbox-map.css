@@ -105,3 +105,7 @@
 
 .vndrly-site-locations-toggle { position:absolute; bottom:12px; left:12px; z-index:5; background:#222a32e6; border:1px solid var(--brand-primary); border-radius:8px; padding:6px 10px; color:white; }
 .vndrly-site-locations-status { position:absolute; bottom:50px; left:12px; z-index:5; background:#222a32e6; padding:6px; color:white; font-size:12px; }
+.vndrly-mapbox-marker-qualification { position:absolute;right:-3px;top:-3px;width:11px;height:11px;border:2px solid #242426;border-radius:50%;background:#70747c;box-shadow:0 0 0 1px #ffffff80; }
+.vndrly-mapbox-marker-qualification[data-state=green] { background:#15803d; }
+.vndrly-mapbox-marker-qualification[data-state=amber] { background:#f59e0b; }
+.vndrly-mapbox-marker-qualification[data-state=red] { background:#dc2626; }

@@ -39,6 +39,7 @@ import AfePill from "@/components/afe-pill";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import VendorCapabilityEditor from "@/components/service-marketplace/VendorCapabilityEditor";
+import PartnerCatalogImport from "@/components/service-marketplace/PartnerCatalogImport";
 import VendorJobOfferInbox from "@/components/service-marketplace/VendorJobOfferInbox";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -52,6 +53,8 @@ type WorkTypeRow = {
   partnerName: string;
   name: string;
   category: string | null;
+  description?: string | null;
+  aliases?: string[];
   selected: boolean;
   unitPrice: string | null;
   unit: Unit | null;
@@ -265,7 +268,7 @@ export default function VendorCatalog() {
       partnerFilter === "__all__" ? null : Number(partnerFilter);
     return all.filter((wt) => {
       if (needle) {
-        const hay = `${wt.name} ${wt.category ?? ""}`.toLowerCase();
+        const hay = `${wt.name} ${wt.category ?? ""} ${wt.description ?? ""} ${(wt.aliases ?? []).join(" ")}`.toLowerCase();
         if (!hay.includes(needle)) return false;
       }
       if (partnerId !== null) {
@@ -326,7 +329,7 @@ export default function VendorCatalog() {
       if (!partnerWtIds.has(wt.id)) return false;
       if (selectedIds.has(wt.id)) return false;
       if (needle) {
-        const hay = `${wt.name} ${wt.category ?? ""}`.toLowerCase();
+        const hay = `${wt.name} ${wt.category ?? ""} ${wt.description ?? ""} ${(wt.aliases ?? []).join(" ")}`.toLowerCase();
         if (!hay.includes(needle)) return false;
       }
       return true;
@@ -432,7 +435,7 @@ export default function VendorCatalog() {
       {import.meta.env.VITE_SEMANTIC_SERVICE_MARKETPLACE_ENABLED === "true" &&
         (user?.role === "admin" || user?.availableMemberships?.some(membership =>
           membership.id === user.activeMembershipId && membership.orgType === "vendor" && membership.orgId === vendorId && membership.role === "admin")) &&
-        <div key={vendorId} className="space-y-4"><VendorJobOfferInbox vendorId={vendorId} /><VendorCapabilityEditor vendorId={vendorId} /></div>}
+        <div key={vendorId} className="space-y-4"><VendorJobOfferInbox vendorId={vendorId} /><PartnerCatalogImport vendorId={vendorId} /><VendorCapabilityEditor vendorId={vendorId} /></div>}
       {missingPriceCount > 0 ? (
         <p
           className="text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3"

@@ -11,11 +11,13 @@ import {
   PhoneIncoming,
   PhoneOutgoing,
   Play,
+  Plus,
   Star,
   Trash2,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { BrandedCheckbox } from "@/components/branded-checkbox";
+import { SiteComMiniButton } from "@/components/sitecom-mini-button";
 import { useMeetingSession } from "@/components/meeting-session-provider";
 import {
   createWorkHubOperationId,
@@ -536,7 +538,7 @@ export function WorkHubCalls({ embedded = false, listOnly = false, dialOnly = fa
                   speedDial={settings.data?.speedDial ?? []}
                   speedDialBusy={!settings.data || change.isPending}
                   onToggleSpeedDial={saveSpeedDialContact}
-                  sameCompanyFieldEmployeeLabel={user?.vendorId === MIDCON_VENDOR_ID ? "Gatekeeper" : undefined}
+                  sameCompanyFieldEmployeeLabel={user?.vendorId === MIDCON_VENDOR_ID ? "Site Security" : undefined}
                 />
                 <WorkHubMiniCardButton disabled={!person || dial.isPending} onClick={() => { allowCallAudio(); dial.mutate(Number(person)); }}>
                   Call
@@ -549,7 +551,7 @@ export function WorkHubCalls({ embedded = false, listOnly = false, dialOnly = fa
           {([
             ["log", "Call log", PhoneIncoming],
           ] as const).map(([value, label, Icon]) => (
-            <button key={value} type="button" className={callToolClass} aria-label={label} title={label}
+            <button key={value} type="button" className={callToolClass} aria-label={toolbarTarget ? "Calls & Voicemail" : label} title={toolbarTarget ? "Calls & Voicemail" : label}
               aria-pressed={panel === value} onClick={() => { setPanel(value); onActivate?.(); }}>
               <Icon className="size-5" aria-hidden="true" />
             </button>
@@ -736,7 +738,10 @@ export function WorkHubCalls({ embedded = false, listOnly = false, dialOnly = fa
           className={embedded && toolbarTargetId ? "w-full min-w-0 space-y-4" : `w-full min-w-0 space-y-4 p-4 ${WORK_HUB_SUBCARD_CLASS}`}
         >
           <div className="hub-call-log-header flex flex-wrap items-center gap-3">
-            <h3><WorkHubCardTitle icon={PhoneIncoming}>Call log</WorkHubCardTitle></h3>
+            <h2 className="hub-comms-section-title">
+              <CommsUnreadIcon count={unreadCount} label="missed calls and voicemails"><PhoneIncoming className="h-4 w-4 text-[color:var(--brand-primary)]" aria-hidden="true" /></CommsUnreadIcon>
+              Call log
+            </h2>
             <label className="hub-call-availability">
               <BrandedCheckbox aria-label="Available" checked={available}
                 disabled={!settings.data || availabilityChange.isPending}
@@ -744,11 +749,9 @@ export function WorkHubCalls({ embedded = false, listOnly = false, dialOnly = fa
               Available
             </label>
             <div className="hub-call-log-header-actions ml-auto flex shrink-0 items-center gap-3">
-            {nativePhone ? <WorkHubMiniCardButton onClick={() => setPanel("dial")}>New call</WorkHubMiniCardButton> : <Popover>
+            {nativePhone ? <SiteComMiniButton icon={<Plus aria-hidden="true" />} aria-label="Start a call" title="Start a call" onClick={() => setPanel("dial")} /> : <Popover>
               <PopoverTrigger asChild>
-                <button type="button" className={callToolClass} aria-label="Start a call" title="Start a call">
-                  <Phone className="size-5" aria-hidden="true" />
-                </button>
+                <SiteComMiniButton icon={<Plus aria-hidden="true" />} aria-label="Start a call" title="Start a call" />
               </PopoverTrigger>
               <PopoverContent align="end" side="bottom" collisionBoundary={toolbarTarget?.closest('[aria-label="Communications panel"]') ?? undefined} collisionPadding={12} onOpenAutoFocus={event => event.preventDefault()} className="hub-start-call-flyout w-[min(23rem,calc(100vw-1.5rem))] p-3">
                 {startCallControls}

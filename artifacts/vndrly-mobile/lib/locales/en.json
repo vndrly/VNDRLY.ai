@@ -1,4 +1,48 @@
 {
+  "fieldWorkspace": {
+    "manualBilling": "Crew time is recorded separately. These commercial terms require manual billing; no hourly customer charge has been calculated.",
+    "crewLoadError": "Some crew or billing information could not be refreshed. Refresh before relying on these records.",
+
+    "views": "Workspace view",
+    "companyJobs": "Company jobs",
+    "crewJobs": "My crew jobs",
+
+    "workRecord": "Work record",
+    "details": "Job details & visits",
+    "crew": "Crew & time",
+    "charges": "Materials & charges",
+    "proof": "Submission proof",
+    "audit": "History & corrections",
+    "finishReview": "Finish & review",
+    "coordination": "Team coordination",
+
+    "qualification_green": "Current and verified",
+    "qualification_amber": "Expiring soon",
+    "qualification_red": "Requirement not met",
+    "qualification_unknown": "Not established",
+
+    "title": "Field Ops",
+    "jobs": "Jobs",
+    "job": "Job #{{id}}",
+    "newJob": "New job",
+    "qualifications": "Qualifications",
+    "resume": "Resume job",
+    "refresh": "Refresh jobs",
+    "fullscreen": "Fullscreen",
+    "exitFullscreen": "Exit fullscreen",
+    "queues": "Job queues",
+    "working": "Working",
+    "assigned": "Assigned",
+    "attention": "Needs attention",
+    "review": "In review",
+    "history": "Recent history",
+    "search": "Search jobs, sites or services",
+    "loadError": "Unable to refresh jobs. Previously loaded records may be out of date.",
+    "retry": "Retry",
+    "loading": "Loading work…",
+    "empty": "No jobs in this view.",
+    "serviceUnknown": "Service not recorded"
+  },
   "gateOffline": {
     "title": "Offline Gate log",
     "open": "Offline log · {{count}} pending",

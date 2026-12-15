@@ -15,6 +15,7 @@ import {
 import * as accounts from "../work-hub/connectors/accounts";
 import * as mail from "../work-hub/connectors/mail";
 import * as chat from "../work-hub/connectors/chat";
+import { calendarEvents } from "../work-hub/connectors/calendar";
 const router: IRouter = Router();
 const limiter = createRateLimiter({
   resourcePrefix: "COMMS_CONNECTOR",
@@ -134,6 +135,12 @@ const account = (
   s: TeamsSession,
   run: Parameters<typeof accounts.withAccount>[2],
 ) => accounts.withAccount(s, id.parse(r.params.id), run);
+route("get", "/accounts/:id/calendar", async (r, s) => {
+  const range = z.object({ start: z.iso.datetime({ offset: true }), end: z.iso.datetime({ offset: true }) }).parse(r.query);
+  const span = Date.parse(range.end) - Date.parse(range.start);
+  if (span <= 0 || span > 63 * 86400000) throw new ConnectorError("invalid_calendar_range", 400);
+  return account(r, s, (provider, token) => calendarEvents(provider, token, range.start, range.end));
+});
 route("get", "/accounts/:id/inbox-summary", async (r, s) =>
   account(r, s, (p, t) => mail.inboxSummary(p, t, resource.optional().parse(r.query.folder))),
 );

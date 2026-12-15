@@ -25,7 +25,7 @@ it("saves the reviewed poll before an explicit publish", async () => {
   fireEvent.change(screen.getByLabelText("Expiration"), { target: { value: "8" } });
   fireEvent.click(screen.getByRole("button", { name: "Review" }));
   await screen.findByRole("button", { name: "Publish" });
-  expect(screen.getByRole("dialog", { name: "Review poll or policy" })).toBeTruthy();
+  expect(screen.getByRole("dialog", { name: "Review poll" })).toBeTruthy();
   expect(screen.queryByRole("textbox", { name: "Poll question" })).toBeNull();
   expect(done).not.toHaveBeenCalled();
   expect(mock.send).toHaveBeenCalledTimes(1);
@@ -35,15 +35,13 @@ it("saves the reviewed poll before an explicit publish", async () => {
   await waitFor(() => expect(done).toHaveBeenCalledWith(id));
   expect(mock.send).toHaveBeenNthCalledWith(2, { path: `/form-campaigns/${id}/publish`, payload: {}, version: 1 });
 });
-it("keeps a reviewed policy as a draft when saved", async () => {
-  const done = mount();
-  fireEvent.click(screen.getByRole("button", { name: "Policy" }));
-  fireEvent.change(screen.getByLabelText("Policy title"), { target: { value: "Site policy" } });
-  fireEvent.change(screen.getByLabelText("Policy wording"), { target: { value: "Wear PPE on site." } });
-  fireEvent.click(screen.getByRole("button", { name: "Review" }));
-  expect(await screen.findByText("Wear PPE on site.")).toBeTruthy();
-  expect(mock.send).toHaveBeenCalledTimes(1);
-  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+it("keeps policies out of the poll creator and saves a poll draft", async () => {
+  const done = mount(); fill();
+  expect(screen.queryByRole("button", {name:"Policy"})).toBeNull();
+  expect(screen.queryByLabelText("Policy wording")).toBeNull();
+  fireEvent.click(screen.getByRole("button", {name:"Review"}));
+  await screen.findByRole("button", {name:"Save"});
+  fireEvent.click(screen.getByRole("button", {name:"Save"}));
   await waitFor(() => expect(done).toHaveBeenCalledWith(id));
   expect(mock.send).toHaveBeenCalledTimes(1);
 });

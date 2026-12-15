@@ -1,3 +1,4 @@
+import { siteSecurityRoleLabel } from "@/lib/staff-profile";
 import { useTranslation } from "react-i18next";
 import ImagePill, { type ImagePillColor } from "@/components/image-pill";
 import { brandImagePillSrc } from "@/components/png-pill-rollover";
@@ -46,7 +47,7 @@ export default function RoleBadge({ role, className, height = PILL_HEIGHT_PX, "d
   // active company, including the field/office wrappers and team menus.
   const isAdmin = role === "admin";
   const brandSrc = brandImagePillSrc(brand.primary, brand.name);
-  const label = t(cfg.labelKey, { defaultValue: cfg.fallback });
+  const label = siteSecurityRoleLabel(t(cfg.labelKey, { defaultValue: cfg.fallback }));
   return (
     <ImagePill
       color={isAdmin ? cfg.color : brandSrc === PILL_IDLE ? "grey" : "blue"}

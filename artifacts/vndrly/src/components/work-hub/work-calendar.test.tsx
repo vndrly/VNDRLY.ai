@@ -3,9 +3,55 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import WorkCalendar, { monthCalendarDays } from "./work-calendar";
 import { localDateKey } from "./calendar-views";
+vi.mock("@/components/gate-map-fullscreen-askv",()=>({FullscreenAskV:()=>null}));
 
 const props = { month: new Date(2026, 9, 1), selectedDay: "2026-10-22", items: [], onSelectDay: vi.fn(), onOpenDay: vi.fn(), scheduling: false, loading: false, unavailable: false, filters: <input aria-label="Employee filter" /> };
 describe("iOS-style web work calendar", () => {
+  it("keeps personal events separate, preserves all-day dates and never opens company agenda", () => {
+    const open = vi.fn();
+    render(<WorkCalendar {...props} personal onOpenDay={open} items={[{id:"personal",kind:"Meeting",title:"Personal appointment",startsAt:"2026-10-22",endsAt:"2026-10-24",allDay:true}]} calendarToggle={<button>Switch to Company</button>}/>);
+    expect(screen.getByRole("heading", {name:"Personal calendar"})).toBeTruthy();
+    expect(screen.queryByRole("button",{name:"Filter schedules"})).toBeNull();
+    fireEvent.click(screen.getByRole("button",{name:/Friday, October 23, 2026, 1 scheduled records/}));
+    expect(open).not.toHaveBeenCalled();
+    expect(screen.getByRole("button",{name:/Saturday, October 24, 2026, 0 scheduled records/})).toBeTruthy();
+    expect(screen.queryByRole("button",{name:"Personal appointment"})).toBeNull();
+    expect(screen.getByText(/Meeting · All day/)).toBeTruthy();
+  });
+  it("opens and closes schedule filters from the full row button",()=>{
+    render(<WorkCalendar {...props}/>);
+    const toggle=screen.getByRole("button",{name:"Filter schedules"});
+    expect(screen.queryByLabelText("Employee filter")).toBeNull();
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByLabelText("Employee filter")).toBeTruthy();
+    fireEvent.click(toggle);
+    expect(screen.queryByLabelText("Employee filter")).toBeNull();
+  });
+  it("stays inline when the browser denies true fullscreen",async()=>{
+    const previous=document.documentElement.requestFullscreen;
+    const request=vi.fn().mockRejectedValue(new Error("denied"));
+    document.documentElement.requestFullscreen=request;
+    try{
+      render(<WorkCalendar {...props}/>);
+      fireEvent.click(screen.getByRole("button",{name:"Expand Calendar to full screen"}));
+      expect(await screen.findByRole("alert")).toBeTruthy();
+      expect(request).toHaveBeenCalledOnce();
+      expect(screen.getByRole("button",{name:"Expand Calendar to full screen"}).getAttribute("aria-pressed")).toBe("false");
+      expect(document.querySelector('.work-hub-fullscreen-context')).toBeNull();
+    }finally{document.documentElement.requestFullscreen=previous;}
+  });
+  it("requests true fullscreen directly from the button before expanding",async()=>{
+    const previous=document.documentElement.requestFullscreen;
+    const request=vi.fn().mockResolvedValue(undefined);
+    document.documentElement.requestFullscreen=request;
+    try{
+      render(<WorkCalendar {...props}/>);
+      fireEvent.click(screen.getByRole("button",{name:"Expand Calendar to full screen"}));
+      expect(request).toHaveBeenCalledOnce();
+      expect(await screen.findByRole("button",{name:"Exit Calendar fullscreen"})).toBeTruthy();
+    }finally{document.documentElement.requestFullscreen=previous;}
+  });
   it('uses the gatekeeper shift row instead of a counted Shifts group',()=>{
     render(<WorkCalendar {...props} personalShifts={<p>No shift today</p>}/>);
     expect(screen.getByText('No shift today')).toBeTruthy();
@@ -39,11 +85,11 @@ describe("iOS-style web work calendar", () => {
     expect(screen.getByRole("button", { name: /Thursday, October 22, 2026, 1 scheduled records/ }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByText(/End time unspecified/)).toBeTruthy();
   });
-  it("does not describe a failed schedule source as an empty day", () => {
-    render(<WorkCalendar {...props} unavailable />);
-    expect(screen.getByRole("status").textContent).toContain("Some schedules could not load");
+  it("omits schedule loading and status messages", () => {
+    render(<WorkCalendar {...props} unavailable loading />);
+    expect(screen.queryByRole("status")).toBeNull();
     expect(screen.queryByText("No scheduled records for this day.")).toBeNull();
-    expect(screen.getByText(/No records available/)).toBeTruthy();
+    expect(screen.queryByText(/No records available/)).toBeNull();
   });
   it("shows actual recorded shift hours without treating an open shift as clocked out", () => {
     render(<WorkCalendar {...props} items={[{ id: "workday-1", workdayId: "clock-1", recordedShift: true, title: "My recorded shift", kind: "Shift", startsAt: new Date(2026, 9, 22, 9).toISOString(), endsAt: null, recordedMilliseconds: 9900000, status: "on_shift" }]} />);
@@ -84,8 +130,9 @@ describe("iOS-style web work calendar", () => {
     view.rerender(<WorkCalendar {...props} onSchedule={onSchedule} />);
     fireEvent.click(screen.getByRole("button", { name: "Schedule" }));
     expect(onSchedule).toHaveBeenCalledOnce();
-    const details = screen.getByText("Filter schedules").closest("details")!;
-    expect(details.open).toBe(false);
-    expect(within(details).getByLabelText("Employee filter")).toBeTruthy();
+    const filters = screen.getByRole("button", {name:"Filter schedules"});
+    expect(filters.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(filters);
+    expect(screen.getByLabelText("Employee filter")).toBeTruthy();
   });
 });

@@ -3,7 +3,7 @@ import { db, vendorPeopleTable, ticketsTable } from "@workspace/db";
 
 export async function ticketStaffContext(ticketId: number) {
   const row = (await db.execute(sql`SELECT t.vendor_id AS "vendorId", t.site_location_id AS "siteId",
-    (lower(w.name)='gatekeeping' OR lower(w.category)='gate') AS "isGate"
+    (lower(btrim(w.name)) IN ('gatekeeping','site security') OR lower(btrim(w.category)) IN ('gate','gate operations','site security')) AS "isGate"
     FROM tickets t JOIN work_types w ON w.id=t.work_type_id WHERE t.id=${ticketId}`)).rows[0];
   return row as {vendorId:number;siteId:number;isGate:boolean} | undefined;
 }

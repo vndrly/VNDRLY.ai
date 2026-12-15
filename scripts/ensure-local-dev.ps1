@@ -90,7 +90,7 @@ function Assert-ServiceCheckout {
       $visited += $currentId
       $process = $processes | Where-Object ProcessId -eq $currentId | Select-Object -First 1
       if (-not $process) { break }
-      if ($process.CommandLine -like "*$Repo*" -and $process.CommandLine -match 'run-(api|vite|expo)-local\.mjs') { $matched = $true; break }
+      if ($process.CommandLine.Replace('\','/') -like "*$($Repo.Replace('\','/'))*" -and $process.CommandLine -match 'run-(api|vite|expo)-local\.mjs') { $matched = $true; break }
       $currentId = $process.ParentProcessId
     }
     if (-not $matched) { throw "Port $Port is served by another checkout. Run pnpm wake with recovery before treating it as current." }

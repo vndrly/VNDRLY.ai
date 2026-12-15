@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
-import { Layers } from "lucide-react";
+import { FileText, Layers } from "lucide-react";
 import { useRepository } from "./repository-client";
 import { FolderPicker } from "./repository-folders";
 import OptionSwitch from "./library/option-switch";
@@ -44,7 +44,7 @@ export function RepositoryFileDetails({
         aria-describedby={undefined}
       >
         <SheetHeader>
-          <SheetTitle>File details</SheetTitle>
+          <SheetTitle><FileText aria-hidden="true"/>File details</SheetTitle>
           <SheetDescription>{document.data.name}</SheetDescription>
         </SheetHeader>
         <dl className="space-y-2">

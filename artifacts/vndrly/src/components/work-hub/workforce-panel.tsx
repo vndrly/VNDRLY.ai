@@ -604,7 +604,7 @@ function Workforce({
                   "Employees at your managed sites",
                   "Empleados de sus sitios administrados",
                 )
-              : c("Company gatekeepers", "Personal de acceso de la empresa")}
+              : c("Company site security staff", "Personal de acceso de la empresa")}
           {(unknownCall?.length ?? 0) > 0
             ? ` · ${unknownCall!.length} ${unknown.toLowerCase()}`
             : ""}
@@ -883,7 +883,7 @@ function CoverageGap({
           {candidates.isSuccess && !candidates.data.candidates.length && (
             <p>
               {c(
-                "No eligible company gatekeepers were returned.",
+                "No eligible company site security staff were returned.",
                 "No se recibieron empleados de acceso elegibles.",
               )}
             </p>

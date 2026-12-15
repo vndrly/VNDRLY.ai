@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MeetingSnapshot } from "@/lib/meeting-types";
+// Video room lifecycle and speaker selection are covered by meeting-video.test.tsx.
+vi.mock("./meeting-video", () => ({ MeetingVideo: () => null }));
 const mocks = vi.hoisted(() => ({ snapshot: {} as MeetingSnapshot, request: vi.fn(), invalidate: vi.fn(), primary: "#00adb5", spanish: false, audio: { joined: true, muted: true, transcriptionActive: false, transcriptionError: null as string | null, stopTranscription: vi.fn(), retryTranscription: vi.fn() } }));
 vi.mock("@tanstack/react-query", () => ({ useQuery: () => ({ data: mocks.snapshot }), useQueryClient: () => ({ invalidateQueries: mocks.invalidate }) }));
 vi.mock("@/hooks/use-brand", () => ({ useBrand: () => ({ primary: mocks.primary, name: "MidCon Solutions" }) }));

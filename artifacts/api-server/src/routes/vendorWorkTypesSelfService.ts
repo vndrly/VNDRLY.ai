@@ -5,7 +5,7 @@ import {
   type Response,
   type NextFunction,
 } from "express";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import {
   db,
   vendorsTable,
@@ -119,6 +119,10 @@ router.get(
         id: workTypesTable.id,
         name: workTypesTable.name,
         category: workTypesTable.category,
+        description: workTypesTable.description,
+        aliases: sql<string[]>`ARRAY(SELECT DISTINCT a.alias FROM service_mappings m
+          JOIN canonical_service_aliases a ON a.canonical_service_id=m.canonical_service_id AND a.active=true
+          WHERE m.subject_type='partner_work_type' AND m.subject_id=${workTypesTable.id} AND m.status='active' AND m.superseded_at IS NULL ORDER BY a.alias)`,
         partnerId: workTypesTable.partnerId,
         partnerName: partnersTable.name,
       })

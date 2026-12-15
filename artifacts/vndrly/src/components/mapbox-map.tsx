@@ -31,6 +31,7 @@ export type MapboxPoint = {
   markerOffset?: [number, number];
   lastKnown?: boolean;
   personMarker?: boolean;
+  qualification?: {color:"green"|"amber"|"red"|"unknown";label:string};
   title?: string;
   popupHtml?: string;
   popupOnHover?: boolean;
@@ -239,7 +240,8 @@ export function MapboxMap({
       return siteRadiusCircles(data);
     },
   });
-  const displayedCircles = useMemo(() => [...circles, ...(sitesVisible ? siteRadii.data ?? [] : [])], [circles, sitesVisible, siteRadii.data]);
+  const neutralDarkMap = styleKind === "dark" && Boolean(className?.includes("gate-map-canvas"));
+  const displayedCircles = useMemo(() => [...circles, ...(sitesVisible ? siteRadii.data ?? [] : [])].map(circle => neutralDarkMap ? { ...circle, opacity: 0 } : circle), [circles, sitesVisible, siteRadii.data, neutralDarkMap]);
   const configuration = useQuery({
     queryKey: ["public-map-configuration"],
     queryFn: loadMapboxAccessToken,
@@ -638,11 +640,20 @@ export function MapboxMap({
       const content = mapboxMarkerContent(point);
       // Keep the hovered marker's DOM intact during data refreshes. Replacing it
       // synthesizes leave/enter events and repeatedly tears down its detail card.
-      const contentKey = JSON.stringify([content,point.title,point.label,point.fullLabel,point.popupHtml,point.popupClassName,point.companyHeader,point.watchStanders,point.watchLabel,point.flashing,touchHoldForMapClick]);
+      const contentKey = JSON.stringify([content,point.title,point.label,point.fullLabel,point.popupHtml,point.popupClassName,point.companyHeader,point.watchStanders,point.watchLabel,point.flashing,point.qualification,touchHoldForMapClick]);
       if (el.dataset.markerContent === contentKey) continue;
       el.dataset.markerContent = contentKey;
       el.setAttribute("aria-label", point.title ?? point.label ?? "Map marker");
       el.innerHTML = content;
+      if (point.qualification) {
+        const dot=document.createElement("span");
+        dot.className="vndrly-mapbox-marker-qualification";
+        dot.dataset.state=point.qualification.color;
+        dot.title=point.qualification.label;
+        dot.setAttribute("aria-label",point.qualification.label);
+        el.appendChild(dot);
+        el.setAttribute("aria-label",(point.title ?? point.label ?? "Map marker")+". "+point.qualification.label);
+      }
       if (point.fullLabel) {
         const leader=document.createElementNS("http://www.w3.org/2000/svg","svg");
         leader.classList.add("vndrly-mapbox-marker-label-leader");leader.setAttribute("aria-hidden","true");

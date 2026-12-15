@@ -254,6 +254,10 @@ function resolveImplementationACapabilityRequest(name: string, input: Input): Wo
     return transitions[action] ? request("POST", `${base}/${transitions[action]}`, payload) : unsupported("ticket action");
   }
   if(name==="query_my_workday")return z.object({}).strict().safeParse(input).success?request("GET","/work-hub/workday"):{error:"Workday reads accept no other-worker target"};
+  if(name==="query_my_work_history") {
+    const parsed=z.object({start:z.iso.datetime({offset:true}).optional(),end:z.iso.datetime({offset:true}).optional()}).strict().safeParse(input);
+    return parsed.success?request("GET",queryPath("/work-hub/workday/history",parsed.data)):{error:"History uses your signed-in identity; supply only optional start/end timestamps."};
+  }
   if(name==="manage_my_workday"){const {confirmed:_confirmed,...business}=input;const parsed=WorkdayAssistantInputSchema.safeParse(business);return parsed.success?request("POST","/work-hub/workday/assistant-events",parsed.data):{error:"Supply only your confirmed action, exact current shift and timezone; worker identity and capture time are server-owned"};}
   if(name==='query_work_hub_availability') return z.object({}).strict().safeParse(input).success ? request('GET','/work-hub/availability') : {error:'Personal availability accepts no other-user target.'};
   if(name==='manage_work_hub_availability') { const {confirmed:_confirmed,...business}=input;const parsed=WorkHubAvailabilityInputSchema.safeParse(business);return parsed.success?request('POST','/work-hub/availability',parsed.data):{error:'Supply the exact personal availability fingerprint and reviewed interval.'}; }
@@ -790,6 +794,16 @@ export function resolveWorkHubToolRequest(
     case "set_work_hub_preferences":
       return request("PUT", "/work-hub/preferences", payload);
 
+    case "get_task_ticket_options":
+      return request("GET", queryPath("/work-hub/task-ticket-options", { number: input.number, ownerType: input.ownerType, ownerId: input.ownerId }));
+    case "get_ticket_task_work":
+      return request("GET", `/tickets/${Number(input.ticketId)}/linked-tasks`);
+    case "manage_task_ticket_work":
+      target = required(input.taskId, "task id");
+      if (typeof target !== "string") return target;
+      if (input.action === "attach") return request("POST", `/work-hub/tasks/${target}/ticket-link`, envelope(input));
+      if (input.action === "record") return request("POST", `/work-hub/tasks/${target}/work-contributions`, envelope(input));
+      return unsupported("task ticket work");
     case "list_work_hub_tasks":
       return request("GET", queryPath("/work-hub/tasks", {
         paginated: "1",
@@ -844,6 +858,21 @@ export function resolveWorkHubToolRequest(
       return typeof target === "string"
         ? request("POST", `/work-hub/${kind}/${target}/${kind === "forms" ? "submit" : "respond"}`, envelope(input))
         : target;
+    }
+    case "get_ticket_preparation":
+    case "save_ticket_preparation":
+    case "record_ticket_routing_event": {
+      const parsed = z.coerce.number().int().positive().safeParse(input.ticketId);
+      if (!parsed.success) return { error: "Supply an exact authorized ticket ID." };
+      const path = `/tickets/${parsed.data}/routing`;
+      if (name === "get_ticket_preparation") return request("GET", path);
+      if (!z.uuid().safeParse(input.operationId).success || !z.number().int().nonnegative().safeParse(input.expectedVersion).success)
+        return { error: "Read the current preparation document and supply its exact version and a UUID operation ID." };
+      return request(name === "save_ticket_preparation" ? "PUT" : "POST", path + (name === "record_ticket_routing_event" ? "/events" : ""), { ...payload, operationId: input.operationId, expectedVersion: input.expectedVersion });
+    }
+    case "get_ticket_approval_route": {
+      const parsed = z.object({ ticketId: z.coerce.number().int().positive(), owner: z.object({ type: z.enum(["vendor", "partner"]), id: z.number().int().positive() }) }).safeParse(input);
+      return parsed.success ? request("GET", queryPath(`/work-hub/tickets/${parsed.data.ticketId}/approval-route`, { ownerType: parsed.data.owner.type, ownerId: parsed.data.owner.id })) : { error: "Supply a current ticket ID and its authorized company owner." };
     }
     case "manage_work_hub_approval":
       if (input.action === "request")
@@ -1323,7 +1352,7 @@ export function bindWorkHubToolScope(
   if (FLEET_INVENTORY_TOOLS.some(tool => tool.name === toolName)) return input;
   if (NATIVE_OPERATIONS_TOOL_ENTRIES.some(entry => entry.tool.name === toolName) || ["save_fleet_ticket_plan", "save_fleet_destination", "finalize_fleet_ticket", "query_fleet_billing_options"].includes(toolName ?? "")) return input;
   if (["query_fleet_home", "query_fleet_yard_orders", "query_fleet_custody", "query_fleet_yard_operation", "query_fleet_custody_operation", "query_fleet_compliance_score", "manage_fleet_yard_order", "record_fleet_custody"].includes(toolName ?? "")) return input;
-  if (["query_my_workday","manage_my_workday","query_work_hub_availability","manage_work_hub_availability","query_fleet_driver_availability", "record_fleet_driver_availability"].includes(toolName ?? "")) return input;
+  if (["query_my_work_history","query_my_workday","manage_my_workday","query_work_hub_availability","manage_work_hub_availability","query_fleet_driver_availability", "record_fleet_driver_availability"].includes(toolName ?? "")) return input;
   // These exact reads and strict commands derive account authority only from the authenticated canonical
   // endpoint. Preserve their strict model arguments, including rejecting any
   // caller-supplied owner/context instead of silently discarding those fields.

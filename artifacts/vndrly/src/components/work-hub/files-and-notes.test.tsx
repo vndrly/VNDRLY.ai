@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FilesAndNotes } from "./files-and-notes";
 const mocks = vi.hoisted(() => ({ request: vi.fn() }));
-vi.mock("./files", () => ({ WorkHubFiles: () => <div>Working file library</div> }));
+vi.mock("./files", () => ({ WorkHubFiles: ({sourceView,trainingMaterials}:any) => <div>{sourceView ? `Files from ${sourceView}` : trainingMaterials ? "Training files" : "Working file library"}</div> }));
 vi.mock("./collaboration", () => ({ HubError: ({ error }: any) => error ? <p role="alert">{error.message}</p> : null }));
 vi.mock("@/components/brand-pill-button", () => ({ default: ({ children, tone: _tone, ...props }: any) => <button {...props}>{children}</button> }));
 vi.mock("@/components/png-pill-rollover", () => ({
@@ -22,22 +22,17 @@ describe("Files and channel notes", () => {
       return [{ id: "note", title: "Safety briefing", body: "Original", version: 4, updatedAt: "2026-09-09T12:00:00Z" }];
     });
   });
-  it("keeps channel notes accessible alongside the new file library and uses their owner's versioned contract", async () => {
-    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><FilesAndNotes/></QueryClientProvider>);
-    expect(screen.getByRole("heading", { name: "File Library" }).closest("section")).toBeNull();
-    expect(document.querySelector("section[data-work-hub-card]")?.className).toContain("rounded-xl");
-    expect(screen.getByRole("tab", { name: "File library" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByText("Working file library")).toBeTruthy();
-    fireEvent.click(screen.getByRole("tab", { name: "Channel notes" }));
-    expect(screen.getByRole("tab", { name: "Channel notes" }).getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(await screen.findByRole("button", { name: "Edit note" }));
-    fireEvent.change(screen.getByLabelText("Note text"), { target: { value: "Updated briefing" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save note" }));
-    await waitFor(() => expect(mocks.request).toHaveBeenCalledWith("/channels/shared/notes/note", expect.objectContaining({ method: "PATCH" })));
-    const call = mocks.request.mock.calls.find(([path, init]) => path === "/channels/shared/notes/note" && init)!;
-    expect(JSON.parse(call[1].body)).toMatchObject({ owner: { type: "partner", id: 88 }, expectedVersion: 4, payload: { title: "Safety briefing", body: "Updated briefing" } });
+  it("offers source file views and training instead of notes and equipment", () => {
+    render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><FilesAndNotes/></QueryClientProvider>);
+    expect(screen.queryByRole("tab",{name:"Channel notes"})).toBeNull();
+    expect(screen.queryByRole("tab",{name:"Equipment"})).toBeNull();
+    fireEvent.click(screen.getByRole("tab",{name:"From Channels"}));
+    expect(screen.getByText("Files from channel")).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab",{name:"From Meetings"}));
+    expect(screen.getByText("Files from meeting")).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab",{name:"Training Materials"}));
+    expect(screen.getByText("Training files")).toBeTruthy();
   });
-
   it("shows recorded upload attribution and leaves unavailable metadata blank", async () => {
     mocks.request.mockResolvedValueOnce([
       { id: "first", fileName: "inspection.pdf", uploaderName: "Example Uploader", contentType: "application/pdf", byteSize: 0, finalizedAt: "2026-09-09T12:00:00Z" },

@@ -121,7 +121,8 @@ export function CrewTimeSection({ ticketId, vendorId, canEdit, canEditRoster }: 
     },
   });
   const sessions: (Omit<CrewSession,"id"> & {id:number|string;readOnly?:boolean;managedUserId?:number})[] = [...sessionRows,...managedAttendance];
-  const { data: summary } = useGetLaborSummary(ticketId, { query: { queryKey: getGetLaborSummaryQueryKey(ticketId) } });
+  const summaryQuery = useGetLaborSummary(ticketId, { query: { queryKey: getGetLaborSummaryQueryKey(ticketId) } });
+  const summary = summaryQuery.isError ? undefined : summaryQuery.data;
   // Task #519: source from the shared helper so a stale page from a
   // previously-active vendor membership can't briefly leak in. We still
   // re-filter by the ticket's vendorId because the helper only narrows its
@@ -236,6 +237,7 @@ export function CrewTimeSection({ ticketId, vendorId, canEdit, canEditRoster }: 
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
+        {summaryQuery.isError && <p role="alert">{t(getApiErrorCodeFrom(summaryQuery.error)==="manual_billing_required"?"fieldWorkspace.manualBilling":"fieldWorkspace.crewLoadError")}</p>}
         {/* Crew on Site roster — first thing in the card */}
         <div className="space-y-2" data-testid="section-crew-on-site">
           <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">

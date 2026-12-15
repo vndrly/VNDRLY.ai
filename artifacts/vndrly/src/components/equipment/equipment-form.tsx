@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Plus } from "lucide-react";
+import { Package, Plus } from "lucide-react";
 import { EquipmentItemSchema, type EquipmentItem, type EquipmentOptions, type EquipmentType, type EquipmentActivity } from "@workspace/api-zod";
 import { Dialog } from "@/components/ui/dialog";
 import { VendorEditFlyout } from "@/components/vendor-edit-flyout";
@@ -45,7 +45,7 @@ export function EquipmentForm({item,action,items,identity,onClose,onSaved,fileLi
   }
   setBusy(true);request.current=new AbortController();const saved=EquipmentItemSchema.parse(await equipmentRequest(attempt.current.path,{method:attempt.current.method,body:attempt.current.body,signal:request.current.signal}));if(!current.current)return;await onSaved(saved);if(current.current)onClose();
  }catch(e){if(current.current)setError((e as Error).message);}finally{if(current.current)setBusy(false);}}
- return <Dialog open onOpenChange={open=>{if(!open)close();}}><VendorEditFlyout className={`equipment-editor${compactAdd ? " file-library-equipment-flyout" : ""}`} dismissDisabled={busy} title={titles[action]} logoSrc={brand.logoSquareUrl||brand.logoUrl||undefined} logoAlt={`${brand.name} logo`} onClose={close}>
+ return <Dialog open onOpenChange={open=>{if(!open)close();}}><VendorEditFlyout className={`equipment-editor${compactAdd ? " file-library-equipment-flyout" : ""}`} dismissDisabled={busy} title={titles[action]} titleIcon={fileLibrary ? <Package aria-hidden="true"/> : undefined} logoSrc={brand.logoSquareUrl||brand.logoUrl||undefined} logoAlt={`${brand.name} logo`} onClose={close}>
  <form className="equipment-form" aria-label={titles[action]} onSubmit={e=>{e.preventDefault();void save();}}>
  {item&&<strong>{item.name}</strong>}
  <fieldset disabled={busy||!!attempt.current}>

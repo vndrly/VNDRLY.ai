@@ -1,12 +1,16 @@
 import { expect, it } from "vitest";
 import {
   campaignDeadline,
+  policyGraceDeadline,
   campaignCanSubmit,
   validateCampaignResponse,
   campaignResultsVisible,
   requireCampaignPublicationContent,
 } from "./form-campaign-policy";
 const now = new Date("2026-10-14T13:00:00Z");
+it("gives a newly assigned employee a full grace period after an older policy was published",()=>{
+  expect(policyGraceDeadline("2026-10-01T00:00:00Z",new Date("2026-12-01T00:00:00Z"))?.toISOString()).toBe("2026-12-31T00:00:00.000Z");
+});
 it("uses thirty elapsed days for acknowledgements and twenty-four hours for polls", () => {
   expect(campaignDeadline({ kind: "acknowledgement" }, now).toISOString()).toBe(
     "2026-11-13T13:00:00.000Z",

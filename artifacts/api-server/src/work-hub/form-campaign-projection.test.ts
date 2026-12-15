@@ -1,4 +1,9 @@
 import { expect, it } from "vitest";
+it("distinguishes unsigned employees within grace from overdue employees",()=>{
+  const rows=projectCampaignReceipts({kind:"acknowledgement",anonymous:false},{publishedAt:"2026-10-01T00:00:00Z"},[{id:"old",assigneeUserId:7,createdAt:new Date("2026-10-01T00:00:00Z")},{id:"new",assigneeUserId:7,createdAt:new Date("2026-12-01T00:00:00Z")}],people,new Map(),false,new Date("2026-12-14T00:00:00Z"));
+  expect(rows?.map(r=>r.overdue)).toEqual([true,false]);
+  expect(rows?.[1].acceptanceDueAt).toBe("2026-12-31T00:00:00.000Z");
+});
 import {
   projectCampaignReceipts,
   publicCampaignState,

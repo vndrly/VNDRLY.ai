@@ -27,11 +27,14 @@ on the viewer's connection. Provider ads, playback restrictions, availability an
 autoplay policy remain under YouTube's control. Recorded surveillance software
 chrome inside the original videos is part of the source footage.
 
-Only the selected camera may supply audio. The other players are muted before
-unmuting the selected one; player state is checked before V reports audio enabled.
-A blocked attempt returns a failure and mutes every player. An API guard mutes
-non-selected players if their embedded volume controls are used. Clicking the
-selected audio button mutes all. The active button uses the company brand color.
+All original YouTube audio stays muted, including when embedded volume controls
+are used. John approved simulated truck/engine audio for the selected demo view.
+One browser-generated sound engine follows the selected player's playback clock
+approximately; it is not authentic crossing audio or evidence. Playback pauses,
+V's PTT/speech, leaving fullscreen and muting stop or duck the simulated sound.
+A blocked audio start returns a failure. Clicking the selected circular audio
+button mutes all. The active button uses the company brand color; the panel
+explicitly labels the sound as simulated.
 
 V uses the existing permissioned screen-control registry, not new backend tools:
 `demo-camera-view-1` through `demo-camera-view-4` expose the exact six choices,

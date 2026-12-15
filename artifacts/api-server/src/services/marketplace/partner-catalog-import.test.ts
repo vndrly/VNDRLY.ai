@@ -28,11 +28,32 @@ beforeEach(() => { state.existing = []; state.previous = []; state.inserts = [];
 it("parses source codes, quoted commas and multiline descriptions without inventing services", () => {
   const result = parsePartnerCatalog(encode(csv));
   expect(result.rows).toHaveLength(1);
-  expect(result.rows[0]).toMatchObject({ row: 2, code: "G-1", name: "Gatekeeping", description: "Visitor logs, checks\nand entry", unit: "per_day" });
+  expect(result.rows[0]).toMatchObject({ row: 2, code: "G-1", name: "Site Security", description: "Visitor logs, checks\nand entry", unit: "per_day" });
+  expect(result.rows[0].original.name).toBe("Gatekeeping");
   expect(result.hash).toMatch(/^[a-f0-9]{64}$/);
 });
-it.each(['title\nGatekeeping', 'name,name\nA,B', 'name\n"Unclosed', 'name,unit\nGatekeeping', 'name\n"Gate"bad'])('rejects malformed source: %s', text => {
+it.each(['unknown\nGatekeeping', 'name,name\nA,B', 'name\n"Unclosed', 'name,unit\nGatekeeping', 'name\n"Gate"bad'])('rejects malformed source: %s', text => {
   expect(() => parsePartnerCatalog(encode(text))).toThrow();
+});
+it("accepts supplier template headings while preserving each identifier and original comments", () => {
+  const source = 'Service Category,Service Description,Part # / Item ID,Purchase Category,Item Master,Detail Comments,Units\nSafety,Gas monitoring,00012,H2S-01,IM.003,Portable monitoring only,DAY';
+  const row = parsePartnerCatalog(encode(source)).rows[0];
+  expect(row).toMatchObject({ code: "H2S-01", name: "Gas monitoring", category: "Safety", description: "Portable monitoring only", unit: "DAY",
+    identifiers: { supplierPartNumber: "00012", purchaseCategory: "H2S-01", itemMaster: "IM.003" } });
+  expect(row.original["part # / item id"]).toBe("00012");
+});
+it("does not mistake supplier codes for buyer codes or merge ambiguous headings", () => {
+  expect(parsePartnerCatalog(encode('Part #,Description,Service Description\n0001,Scope,Monitoring')).rows[0]).toMatchObject({ code: "", name: "Monitoring", description: "Scope", identifiers: { supplierPartNumber: "0001" } });
+  expect(() => parsePartnerCatalog(encode('Name,Title\nWelding,Monitoring'))).toThrow();
+  expect(() => parsePartnerCatalog(encode('name,MAJOR ACCOUNT,MINOR ACCOUNT\nSafety,9910,114'))).toThrow();
+});
+it("accepts the OpenContract Part # and Description layout without requiring rates", () => {
+  expect(parsePartnerCatalog(encode('Part #,Description,Units\n001.02,Truck standby,HR')).rows[0]).toMatchObject({ name: "Truck standby", description: "Truck standby", unit: "HR", code: "", identifiers: { supplierPartNumber: "001.02" } });
+});
+it("flags reused buyer codes across different names both in saved catalogs and the source file", () => {
+  const rows = parsePartnerCatalog(encode('code,name\n001,Monitoring\n001,Welding\n002,Monitoring')).rows;
+  expect(planPartnerCatalog(rows, []).map(row => row.outcome)).toEqual(["new", "conflict", "conflict"]);
+  expect(planPartnerCatalog(rows.slice(0, 1), [{ id: 9, name: "Welding", code: "001", category: "Uncategorized", description: null }])[0].outcome).toBe("conflict");
 });
 it("distinguishes exact normalized duplicates from different or unverified service scope", () => {
   const rows = parsePartnerCatalog(encode('name,category,description,unit\n Gatekeeping ,Security,Entry logs,\ngatekeeping,Security,Entry logs,\nGatekeeping,Security,Armed patrol,\nGatekeeping,Security,Entry logs,per_day')).rows;
@@ -49,7 +70,7 @@ it("atomically preserves original bytes, hash and source-row linkage alongside n
   const sourceBase64 = encode(csv);
   const report = await importPartnerCatalog(9, 7, "partner", { fileName: "source.csv", sourceBase64, mode: "import" });
   expect(report).toMatchObject({ created: 1, importId: 901, rows: [{ code: "G-1", unit: "per_day", workTypeId: 101, outcome: "created" }] });
-  expect(state.inserts[0]).toMatchObject({ table: "work_types", value: { partnerId: 9, name: "Gatekeeping" } });
+  expect(state.inserts[0]).toMatchObject({ table: "work_types", value: { partnerId: 9, name: "Site Security" } });
   const audit = state.inserts[1].value;
   expect(audit).toMatchObject({ partnerId: 9, targetType: "partner-catalog-import", toolInput: { sourceBase64, sourceHash: report.sourceHash } });
   expect(Buffer.from(audit.toolInput.sourceBase64, "base64")).toEqual(Buffer.from(csv));

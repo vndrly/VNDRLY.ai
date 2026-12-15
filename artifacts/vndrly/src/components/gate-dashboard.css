@@ -510,8 +510,8 @@ main:has(.gate-dashboard), main:has([data-testid="gatekeeper-page"]) {
 .gate-map-pin-confirm > div { display:flex;gap:16px; }
 .gate-map-canvas .vndrly-map-top-controls { position:absolute;left:8px;top:50px;z-index:3;max-width:calc(100% - 68px); }
 .gate-map-layer-controls { display:grid;gap:2px;padding:4px 6px;border:2px solid var(--brand-primary);background:var(--gate-map-control-background);backdrop-filter:blur(5px);border-radius:8px;color:white; }
-.gate-map-layer-toggles { display:grid;gap:0; }
-.gate-map-layer-toggles .workday-status-switch { display:grid;grid-template-columns:1fr 44px;min-height:30px;gap:10px;font-size:11px;color:white;text-shadow:0 1px 3px #000; }
+.gate-map-layer-toggles { display:grid;grid-template-columns:max-content 44px;gap:0 10px; }
+.gate-map-layer-toggles .workday-status-switch { display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:center;min-height:30px;gap:10px;padding-inline:0;font-size:11px;color:white;text-shadow:0 1px 3px #000; }
 .gate-map-layer-toggles .workday-switch-label { white-space:nowrap; }
 .gate-map-layer-toggles .workday-switch-track { width:44px;height:24px;padding:3px; }
 .gate-map-layer-toggles .workday-switch-dot { width:18px;height:18px; }

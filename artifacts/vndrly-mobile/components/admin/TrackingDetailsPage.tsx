@@ -196,7 +196,7 @@ export default function TrackingDetailsPage({ ticketId }: { ticketId: number }) 
     if (actors.length && !actors.includes(entry.actorRole || "system")) return false;
     return true;
   });
-  const gatekeeping = ticket?.workTypeName?.toLowerCase() === "gatekeeping";
+  const gatekeeping = ["gatekeeping", "site security"].includes(ticket?.workTypeName?.trim().toLowerCase() ?? "");
   const employeeLabel = gatekeeping
     ? t("ticketDetail.gateEmployee", { defaultValue: "Gate Employee:" })
     : t("ticketDetail.fieldEmployee", { defaultValue: "Field Employee:" });

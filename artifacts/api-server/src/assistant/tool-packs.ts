@@ -70,6 +70,11 @@ const GATE_SCREEN_TOOLS = new Set([
 ]);
 
 const TICKET_SCREEN_TOOLS = new Set([
+  "get_ticket_preparation",
+  "save_ticket_preparation",
+  "record_ticket_routing_event",
+  "get_ticket_approval_route",
+  "manage_work_hub_approval",
   "schedule_ticket_crew",
   "set_ticket_flag",
   "acknowledge_ticket_assignment",
@@ -196,6 +201,7 @@ const WORKFLOW_TOOLS: Record<Exclude<VoiceWorkflow, "auto">, Set<string>> = {
     "lookup_accounting_connection",
   ]),
   reports: new Set([
+    "query_my_work_history",
     "query_gate_report",
     "query_sales_tax_by_state",
     "query_nec1099_summary",
@@ -318,12 +324,13 @@ export function toolsForRealtime(args: {
     }
     allowed.delete("query_work_hub");
     allowed.delete("propose_work_hub_action");
-    const families =
-      workHubToolFamilyForPath(path) === "command" &&
+    const families = /\/work-hub\/stash(?:[/?#]|$)/i.test(path)
+      ? ["scheduling" as const, "collaboration" as const]
+      : workHubToolFamilyForPath(path) === "command" &&
       /\/work-hub\/askv(?:[/?#]|$)/i.test(path)
         ? ["command" as const]
         : [workHubToolFamilyForPath(path)];
-    if (/\/work-hub\/askv(?:[/?#]|$)/i.test(path)) {
+    if (/\/work-hub(?:\/?(?:[?#].*)?|\/askv(?:[/?#].*)?)$/i.test(path)) {
       for (const name of WORKFLOW_TOOLS.market) allowed.add(name);
     }
     for (const family of families) {
@@ -351,6 +358,9 @@ export function toolsForRealtime(args: {
         "find_work_hub_people",
         "list_work_hub_crews",
         "get_work_hub_crew_members",
+        "get_task_ticket_options",
+        "get_ticket_task_work",
+        "manage_task_ticket_work",
         "list_work_hub_tasks",
         "manage_work_hub_task",
       ]) allowed.add(name);

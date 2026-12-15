@@ -1,7 +1,8 @@
 import { AskVGateHelperOffer } from "@/components/askv-gate-helper-offer";
+import { SiteComMiniButton } from "@/components/sitecom-mini-button";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "wouter";
-import { Archive, Trash2, Loader2, Download, CheckCircle2, Circle, Plus, ArrowUp, X, ThumbsUp, ThumbsDown, Send, Mail, Mic, Copy, Minus, Maximize2 } from "lucide-react";
+import { Archive, Trash2, Loader2, Download, CheckCircle2, Circle, Plus, ArrowUp, X, ThumbsUp, ThumbsDown, Send, Mic, Copy, Minus, Maximize2 } from "lucide-react";
 import "./assistant-panel.css";
 
 import SphereBackButton from "@/components/sphere-back-button";
@@ -32,6 +33,7 @@ import {
 } from "@/hooks/use-assistant";
 import { AssistantMarkdown } from "@/components/assistant-markdown";
 import { VWinResults } from "@/components/v-win-results";
+import { AskVHoursChart } from "@/components/askv-hours-chart";
 import {
   detectSignupBrowserLanguage,
   parseAssistantPageContext,
@@ -40,7 +42,6 @@ import NotificationSendToDialog, {
   type AssistantShareContext,
 } from "@/components/notification-send-to-dialog";
 import { parseTicketIdFromHref } from "@/lib/ticket-send-to-api";
-import { buildAssistantShareMailtoUrl } from "@/lib/notification-mailto";
 import { speakAskV, stopAskVSpeech } from "@/lib/askv-speech";
 import { transcribeAskVRecording } from "@/lib/askv-transcribe";
 import { readAskVTextOnly, writeAskVTextOnly } from "@/lib/askv-voice-preferences";
@@ -207,6 +208,7 @@ function HeaderIconButton({
   lightSurface?: boolean;
   brandedDark?: boolean;
 }) {
+  if (!brandedDark && !lightSurface) return <SiteComMiniButton icon={children} onClick={onClick} disabled={disabled} data-testid={testId} title={title} aria-label={title} aria-pressed={pressed} />;
   return (
     <button
       type="button"
@@ -237,29 +239,6 @@ function AskVPageToolbar({ title, settings }: AppModalHeaderProps) {
 
 function AskVPanelHeader({ embedded, ...props }: AppModalHeaderProps & { embedded: boolean }) {
   return embedded ? <AskVPageToolbar {...props} /> : <AppModalHeader {...props} />;
-}
-
-function HeaderIconLink({
-  children,
-  href,
-  testId,
-  title,
-}: {
-  children: React.ReactNode;
-  href: string;
-  testId?: string;
-  title?: string;
-}) {
-  return (
-    <a
-      href={href}
-      data-testid={testId}
-      title={title}
-      className={headerIconClassName}
-    >
-      {children}
-    </a>
-  );
 }
 
 function pickAskVRecordingMimeType(): string | undefined {
@@ -329,6 +308,11 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
     voiceSession.setPanelOpen?.(open);
     return () => voiceSession.setPanelOpen?.(false);
   }, [open, signupMode, tokenMode, voiceSession.setPanelOpen]);
+  useEffect(() => {
+    if (embedded || tokenMode || signupMode) return;
+    voiceSession.setModalVoice?.(open);
+    return () => voiceSession.setModalVoice?.(false);
+  }, [open, embedded, tokenMode, signupMode, voiceSession.setModalVoice]);
   const {
     messages: currentMessages,
     conversationId,
@@ -765,7 +749,14 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
   }, [cleanupVoiceStream]);
 
   const handleVoiceClick = () => {
-    if (sharedAssistant) { void voiceSession.toggleRecording(); return; }
+    if (sharedAssistant) {
+      if (!embedded) {
+        if (!["stopped", "error", "muted"].includes(voiceSession.state)) voiceSession.stop();
+        else if (voiceSession.muted) voiceSession.setMuted(false);
+        else void voiceSession.startConversation();
+      } else void voiceSession.toggleRecording();
+      return;
+    }
     if (voiceRecording) {
       stopVoiceRecording();
     } else {
@@ -932,11 +923,6 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
     });
   };
 
-  const mailtoForMessage = (messageIndex: number, message: AssistantMessage) =>
-    buildAssistantShareMailtoUrl({
-      ...resolveAssistantShareParts(messageIndex, message),
-      typeLabel: t("notifications.sendToAskVPreviewLabel"),
-    });
   const copyMessage = (message: AssistantMessage) => {
     if (!message.content.trim()) return;
     void navigator.clipboard.writeText(message.content);
@@ -977,6 +963,7 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
     <Dialog open={open} onOpenChange={onOpenChange} modal={false}>
       <DialogContent
         bare
+        dismissLabel="Close"
         hideOverlay
         style={{ zIndex: 80, ...(dragPosition && !embedded ? {left:dragPosition.left,top:dragPosition.top,right:"auto",transform:"none"} : {}) }}
         onPointerDown={event => { if ((event.target as Element).closest('[data-testid="assistant-header"]')) beginDrag(event); }}
@@ -995,6 +982,7 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
           !embedded && (minimized ? "h-16" : "h-[min(86vh,768px)]"),
         )}
         data-testid="assistant-panel"
+        data-askv-modal={!embedded || undefined}
         hideClose
       >
         <AskVPanelHeader
@@ -1004,7 +992,7 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
           logo={{ testId: "assistant-header-logo" }}
           title={
             <div className="flex items-center gap-2" data-testid="assistant-brand-controls">
-              {!embedded && !tokenMode && !signupMode && askVUserId != null && <AskVPaneControls closePanel={() => onOpenChange(false)} />}
+              {!embedded && !tokenMode && !signupMode && askVUserId != null && <AskVPaneControls conversational closePanel={() => onOpenChange(false)} />}
               <DialogTitle className={windowMode ? "v-win-title" : "sr-only"}>{windowMode ? "V/WIN" : "Consult V"}</DialogTitle>
               <DialogDescription className="sr-only">
                 Conversational assistant for VNDRLY. Ask questions about
@@ -1070,15 +1058,7 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
                 >
                   <Plus className="w-4 h-4" />
                 </HeaderIconButton>
-                {!tokenMode && !signupMode && <>
-                  <select className="askv-archive-select" aria-label="Archived conversations" title="Archived conversations" data-testid="assistant-archives" value={archivedView?.id ?? ""} disabled={streaming || archiveBusy} onFocus={() => void refreshArchive().catch(() => setVoiceError("Could not load saved archives."))} onChange={event => void handleOpenArchive(Number(event.target.value))}>
-                    <option value="">Archived</option>
-                    {archivedConversations.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
-                  </select>
-                  <HeaderIconButton brandedDark={embedded} onClick={() => void handleArchive()} disabled={streaming || archiveBusy || !!archivedView || !conversationId || !currentMessages.length} testId="assistant-archive" title="Archive current conversation">
-                    <Archive className="w-4 h-4" />
-                  </HeaderIconButton>
-                </>}
+
                 <HeaderIconButton
                   brandedDark={embedded}
                   onClick={() => void handleExport()}
@@ -1099,26 +1079,15 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
                     <Trash2 className="w-4 h-4" />
                   </HeaderIconButton>
                 )}
-              </>
-            )}
-            {!embedded && (
-              <>
-                <HeaderIconButton
-                  brandedDark={embedded}
-                  onClick={() => setMinimized((value) => !value)}
-                  testId="assistant-minimize"
-                  title={minimized ? "Restore AskV" : "Minimize AskV"}
-                >
-                  {minimized ? <Maximize2 className="w-4 h-4" /> : <Minus className="w-4 h-4" />}
-                </HeaderIconButton>
-                <HeaderIconButton
-                  brandedDark={embedded}
-                  onClick={handleClose}
-                  testId="assistant-close"
-                  title="Close"
-                >
-                  <X className="w-4 h-4" />
-                </HeaderIconButton>
+                {!tokenMode && !signupMode && <>
+                  <HeaderIconButton brandedDark={embedded} onClick={() => void handleArchive()} disabled={streaming || archiveBusy || !!archivedView || !conversationId || !currentMessages.length} testId="assistant-archive" title="Archive current conversation">
+                    <Archive className="w-4 h-4" />
+                  </HeaderIconButton>
+                  <select className="askv-archive-select" aria-label="Archived conversations" title="Archived conversations" data-testid="assistant-archives" value={archivedView?.id ?? ""} disabled={streaming || archiveBusy} onFocus={() => void refreshArchive().catch(() => setVoiceError("Could not load saved archives."))} onChange={event => void handleOpenArchive(Number(event.target.value))}>
+                    <option value="">Archived</option>
+                    {archivedConversations.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+                  </select>
+                </>}
               </>
             )}
             </div>
@@ -1188,6 +1157,7 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
                   m.content || (windowMode && m.toolCalls?.length) ? (
                     <>
                       <AssistantMarkdown text={m.content} windowMode={windowMode} />
+                      <AskVHoursChart calls={m.toolCalls} />
                       {windowMode && <VWinResults calls={m.toolCalls} />}
                       {!archivedView && m.confirmationReference && messageIndex === messages.length - 1 && !m.pending && (
                         <div className="mt-2 flex gap-2">
@@ -1231,21 +1201,6 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
                             >
                               <Copy className="w-4 h-4" />
                             </HeaderIconButton>
-                            <HeaderIconButton
-                  lightSurface={false}
-                              onClick={() => openSendToForMessage(messageIndex, m)}
-                              testId={`assistant-send-to-${m.serverId}`}
-                              title="Send to"
-                            >
-                              <Send className="w-4 h-4" />
-                            </HeaderIconButton>
-                            <HeaderIconLink
-                              href={mailtoForMessage(messageIndex, m)}
-                              testId={`assistant-share-email-${m.serverId}`}
-                              title={t("notifications.shareViaEmail")}
-                            >
-                              <Mail className="w-4 h-4" />
-                            </HeaderIconLink>
                           </div>
                         )}
                     </>
@@ -1309,21 +1264,16 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
             const files = Array.from(event.target.files ?? []); event.target.value = ""; void attachFiles(files);
           }} />
           <div className="askv-composer" data-testid="assistant-composer">
-            {!tokenMode && !signupMode && <button type="button" className="askv-composer-control" aria-label="Attach screenshots, pictures or documents" title="Attach files (up to four, 5 MB each)" data-testid="assistant-add-attachment" disabled={archiveBusy || restoringWindow || streaming || uploading || transcribing || voiceRecording} onClick={() => attachmentInput.current?.click()}>
-              {uploading ? <Loader2 size={22} className="animate-spin" /> : <Plus size={24} />}
-            </button>}
-            {windowMode && showVoiceInput && <button
+            {!tokenMode && !signupMode && <SiteComMiniButton icon={uploading ? <Loader2 className="animate-spin" /> : <Plus />} aria-label="Attach screenshots, pictures or documents" title="Attach files (up to four, 5 MB each)" data-testid="assistant-add-attachment" disabled={archiveBusy || restoringWindow || streaming || uploading || transcribing || voiceRecording} onClick={() => attachmentInput.current?.click()} />}
+            {windowMode && showVoiceInput && <SiteComMiniButton icon={<Mic aria-hidden="true" />}
               type="button"
-              className="group v-win-sphere-control"
               onClick={handleVoiceClick}
               disabled={restoringWindow || streaming || transcribing}
               data-testid="assistant-voice"
               title={voiceRecording ? "Stop recording" : transcribing ? "Transcribing" : "Speak to V"}
               aria-label={voiceRecording ? "Stop recording" : transcribing ? "Transcribing" : "Speak to V"}
               aria-pressed={voiceRecording}
-            >
-              <SphereBackButton size={40} backStyle overlay={<Mic size={20} aria-hidden="true" />} />
-            </button>}
+            />}
             <Textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -1341,12 +1291,10 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
               }}
             />
             {!windowMode && showVoiceInput && (
-              <BrandPillButton
+              <SiteComMiniButton icon={transcribing ? <Loader2 className="animate-spin" /> : <Mic className={voiceRecording ? "animate-pulse" : undefined} />}
                 type="button"
                 onClick={handleVoiceClick}
                 disabled={restoringWindow || streaming || transcribing}
-                hoverSrc={sendHoverPillSrc}
-                className="min-w-[40px] shrink-0 px-2"
                 data-testid="assistant-voice"
                 title={
                   voiceRecording
@@ -1356,28 +1304,16 @@ export function AssistantPanel({ open, onOpenChange, tokenMode, signupMode, embe
                       : "Speak to AskV"
                 }
                 aria-pressed={voiceRecording}
-              >
-                {transcribing && !windowMode ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Mic className={cn("w-4 h-4", voiceRecording && "animate-pulse text-red-100")} />
-                )}
-              </BrandPillButton>
+              />
             )}
-            <button
+            <SiteComMiniButton
+              icon={streaming && !windowMode ? <Loader2 className="animate-spin" /> : <ArrowUp />}
               type="submit"
               disabled={archiveBusy || restoringWindow || streaming || uploading || transcribing || voiceRecording || (!input.trim() && !attachments.length)}
-              className="askv-composer-control"
               data-testid="assistant-send"
               title="Send message"
               aria-label="Send message"
-            >
-              {streaming && !windowMode ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <ArrowUp size={24} />
-              )}
-            </button>
+            />
           </div>
         </form>
       </DialogContent>

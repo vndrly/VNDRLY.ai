@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { embeddedIosGatePage } from "@/lib/gate-dashboard-session";
 import { canUseOfficeNavigation } from "@/lib/office-navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
@@ -64,14 +65,14 @@ export function WorkHubNavigation({ onNavigate, footer }: { onNavigate?: () => v
     getWorkHubNavItems(undefined, brand.name),
     preferences.order,
   );
-  const profileLink = (
+  const profileLink = embeddedIosGatePage ? (
       <Link href="/work-hub/profile" onClick={onNavigate} className="block" data-testid="nav-profile" aria-current={location.startsWith("/work-hub/profile") ? "page" : undefined}>
         <SidebarButton isActive={location.startsWith("/work-hub/profile")}>
           <User className="h-4 w-4 shrink-0" strokeWidth={1.6} />
           <span>{t("gateNav.profile")}</span>
         </SidebarButton>
       </Link>
-  );
+  ) : null;
   const render = (item: (typeof items)[number]) => {
     const Icon = workHubIcons[item.key as keyof typeof workHubIcons];
     const selected =

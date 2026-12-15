@@ -1,3 +1,4 @@
+@import "./calendar-surface.css";
 /* Work Hub only: use the approved Gate shell spacing and charcoal surfaces. */
 .portal-layout[data-work-hub=true] .portal-layout-content { min-width:0; }
 .portal-layout[data-work-hub=true] .portal-phone-main {
@@ -63,7 +64,7 @@
   display:flex; align-items:center; justify-content:center;
 }
 .portal-layout[data-work-hub=true] .work-hub-home .shift-card-logo {
-  width:auto; height:100%; max-width:100%; max-height:100%; object-fit:contain;
+  width:auto; height:72.25%; max-width:72.25%; max-height:72.25%; object-fit:contain;
 }
 .portal-layout[data-work-hub=true] .managed-crews-page > section { display:grid; gap:12px; }
 .portal-layout[data-work-hub=true] .managed-crews-page > section > * { margin-block:0; }
@@ -331,7 +332,6 @@
 
 .portal-layout[data-work-hub=true] .hub-calendar-page > .hub-calendar-extras:empty { display:none; }
 
-.portal-layout[data-work-hub=true] .hub-work-calendar .hub-calendar-heading > div { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
 
 .portal-layout[data-work-hub=true] .hub-work-calendar .hub-month-navigation { width:100%; padding-inline:0; box-sizing:border-box; }
 .portal-layout[data-work-hub=true] .hub-work-calendar .hub-month-navigation > button { display:flex; align-items:center; justify-content:center; box-sizing:border-box; width:40px; min-width:40px; height:40px; min-height:40px; padding:0; margin:0; }
@@ -617,4 +617,198 @@
 .portal-layout[data-work-hub=true] .hub-search-date button:focus-visible { outline: 2px solid var(--brand-primary); border-radius: 4px; }
 @media (max-width: 540px) {
   .portal-layout[data-work-hub=true] .hub-search-fields > .hub-branded-select-wrap { grid-column: 1; }
+}
+
+/* SiteCom-style calendar header: title and companion controls share one row. */
+
+
+/* Administrative scheduling uses the same compact fields and spacing as SiteCom. */
+.portal-layout[data-work-hub=true] .hub-calendar-page .hub-shift-admin { gap:12px; align-items:start; padding-bottom:0; }
+.portal-layout[data-work-hub=true] .hub-calendar-page .hub-shift-panel { padding:12px; border-radius:14px; }
+.portal-layout[data-work-hub=true] .hub-calendar-page .hub-shift-panel h3 { font:700 17px/22px Inter,sans-serif; margin:0 0 12px; }
+.portal-layout[data-work-hub=true] .hub-calendar-page .hub-shift-panel h3 > svg { width:20px; height:20px; }
+.portal-layout[data-work-hub=true] .hub-calendar-page .hub-shift-panel label { font:400 14px/20px Inter,sans-serif; gap:4px; }
+.portal-layout[data-work-hub=true] .hub-calendar-page .hub-shift-panel :is(input:not([type=checkbox]),select,.gate-dropdown-trigger) { height:36px; min-height:36px; border:2px solid var(--brand-primary); border-radius:999px; background:#303236; color:#ececec; font:400 14px/20px Inter,sans-serif; padding:4px 12px; }
+.portal-layout[data-work-hub=true] .hub-calendar-page .hub-shift-panel .gate-dropdown-trigger { padding-right:36px; width:100%; }
+.portal-layout[data-work-hub=true] .hub-calendar-page .hub-shift-panel .gate-dropdown-trigger > svg { position:absolute; right:12px; top:50%; transform:translateY(-50%); }
+.portal-layout[data-work-hub=true] .hub-calendar-page .hub-shift-panel .vendor-mini-card-button { height:32px; min-height:32px; font:400 12px Inter,sans-serif; }
+
+.portal-layout[data-work-hub=true] .hub-calendar-page section[aria-label='Administrative functions'] .hub-panel-actions > span { display:block; width:240px; max-width:100%; }
+
+.portal-layout[data-work-hub=true] .hub-calendar-page section[aria-label='Administrative functions'] .gate-dropdown-trigger { position:relative; width:100%; padding-right:36px; }
+.portal-layout[data-work-hub=true] .hub-calendar-page section[aria-label='Administrative functions'] .gate-dropdown-trigger > svg { position:absolute; right:12px; top:50%; transform:translateY(-50%); width:16px; height:16px; }
+
+/* Coverage is the first full-width section inside Administrative functions. */
+.portal-layout[data-work-hub=true] .hub-calendar-page .hub-administration-card > .hub-coverage-embedded {
+  width:calc(100% + 24px); max-width:none; margin:0 -12px; padding:12px;
+  border:0 !important; border-radius:0; box-shadow:none; background:transparent;
+}
+.portal-layout[data-work-hub=true] .hub-calendar-page .hub-administration-controls {
+  display:flex; justify-content:flex-end; margin:12px 0;
+}
+.portal-layout[data-work-hub=true] .hub-calendar-page .hub-administration-controls > span {
+  display:block; width:240px; max-width:100%;
+}
+
+.portal-layout[data-work-hub=true] .hub-calendar-page .hub-administration-card > .hub-shift-admin { margin-top:12px; }
+.portal-layout[data-work-hub=true] .hub-calendar-page .hub-shift-panel .hub-assignment-recurring { flex-direction:row; align-items:center; gap:8px; margin:0 0 12px; }
+.portal-layout[data-work-hub=true] .hub-calendar-page .hub-assignment-recurring input { width:16px; height:16px; accent-color:var(--brand-primary); }
+
+.portal-layout[data-work-hub=true] .hub-calendar-page .hub-administration-card > .hub-coverage-embedded { padding-bottom:0; }
+.portal-layout[data-work-hub=true] .hub-calendar-page .hub-coverage-inline { padding:0; margin:0; }
+.portal-layout[data-work-hub=true] .hub-calendar-page .hub-coverage-list .hub-home-row { display:grid; grid-template-columns:18px minmax(0,1fr) max-content 18px; gap:8px; }
+.portal-layout[data-work-hub=true] .hub-calendar-page .hub-coverage-list .hub-row-value { max-width:none; text-align:right; font-variant-numeric:tabular-nums; }
+.portal-layout[data-work-hub=true] .hub-calendar-page .hub-administration-card > .hub-shift-admin { margin-top:8px; }
+.portal-layout[data-work-hub=true] .hub-calendar-page .gate-dropdown-trigger { position:relative; width:100%; height:36px; min-height:36px; padding:4px 36px 4px 12px; border:1px solid var(--brand-primary); border-radius:999px; background:#303236; font:400 14px/20px Inter,sans-serif; }
+.portal-layout[data-work-hub=true] .hub-calendar-page .gate-dropdown-trigger > svg { position:absolute;right:12px;top:50%;transform:translateY(-50%); }
+
+/* Calendar and its portal surfaces share SiteCom's complete form typography. */
+.portal-layout[data-work-hub=true] .hub-calendar-page .hub-shift-panel { padding:12px !important; }
+.portal-layout[data-work-hub=true] .hub-calendar-page .hub-coverage-content { padding:0 !important; }
+.portal-layout[data-work-hub=true] .hub-calendar-page :is(.hub-home-card h2,.hub-shift-panel h3,.hub-work-calendar .app-card-heading) { font:700 17px/22px Inter,sans-serif !important; }
+.portal-layout[data-work-hub=true] .hub-calendar-page .hub-assignment-recurring input { width:16px !important; min-width:16px !important; height:16px !important; }
+.hub-calendar-dialog { font-family:Inter,sans-serif; color:#ececec; color-scheme:dark; }
+.hub-calendar-dialog .vendor-edit-flyout-body { padding:12px !important; }
+.hub-calendar-dialog :is(h2,h3,[data-slot=dialog-title]) { font:700 17px/22px Inter,sans-serif !important; }
+.hub-calendar-dialog label { font:400 14px/20px Inter,sans-serif !important; }
+.hub-calendar-dialog :is(button:not([role=combobox]):not([role=checkbox]):not([role=switch]):not([data-modal-plain-control]):not(.sitecom-mini-button),.vendor-mini-card-button) { min-height:32px !important; height:32px !important; font:400 12px/16px Inter,sans-serif !important; }
+.hub-calendar-dialog :is(input:not([type=checkbox]):not([type=radio]),.gate-dropdown-trigger) { box-sizing:border-box; width:100%; min-height:36px !important; height:36px !important; padding:4px 12px !important; border:1px solid var(--brand-primary); border-radius:999px; background:#303236; color:#ececec; font:400 14px/20px Inter,sans-serif !important; }
+.hub-calendar-dialog .gate-dropdown-trigger { position:relative; padding-right:36px !important; }
+.hub-calendar-dialog .gate-dropdown-trigger > svg { position:absolute; right:12px; top:50%; transform:translateY(-50%); }
+.hub-calendar-dialog textarea { font:400 14px/20px Inter,sans-serif; padding:8px 12px; border:1px solid var(--brand-primary); border-radius:12px; background:#303236; color:#ececec; }
+.hub-calendar-dialog :is(input[type=checkbox],input[type=radio]) { width:16px; height:16px; accent-color:var(--brand-primary); }
+
+/* Exact live SiteCom picker appearance; do not mix in Radix menu styling. */
+.portal-layout[data-work-hub=true] .hub-calendar-page .hub-branded-select,
+.hub-calendar-dialog .hub-branded-select {
+  height:36px !important; min-height:36px !important; border:1px solid var(--brand-primary) !important;
+  border-radius:9999px !important; background:#303034 !important; color:#ececec !important;
+  padding:4px 32px 4px 12px !important; font:400 14px/20px Inter,sans-serif !important;
+}
+.portal-layout[data-work-hub=true] .hub-calendar-page .hub-branded-select::picker(select),
+.hub-calendar-dialog .hub-branded-select::picker(select) {
+  inline-size:anchor-size(width); min-inline-size:0; background:#303034; border:1px solid var(--brand-primary);
+  border-radius:8px; padding:4px; font:400 14px/20px Inter,sans-serif;
+}
+.portal-layout[data-work-hub=true] .hub-calendar-page .hub-branded-select option,
+.hub-calendar-dialog .hub-branded-select option { font:400 14px/20px Inter,sans-serif; }
+/* Keep the same table and inputs, reflow each shift below its label on phones. */
+.hub-assignment-table { container-type:inline-size; }
+@container (max-width:640px) {
+ .hub-assignment-table table { display:block; width:100%; }
+ .hub-assignment-table thead { display:none; }
+ .hub-assignment-table tbody { display:grid; gap:12px; }
+ .hub-assignment-table tbody tr { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:8px 0; }
+ .hub-assignment-table tbody th { grid-column:1 / -1; min-width:0 !important; padding:0 !important; text-align:left; }
+ .hub-assignment-table tbody td { display:flex; flex-direction:column; align-items:center; gap:8px; padding:0 !important; border:0; min-width:0; }
+ .hub-assignment-table tbody td::before { content:attr(data-weekday); font:400 12px/16px Inter,sans-serif; color:#ececec; }
+ .hub-assignment-table tbody input[type=checkbox] { margin:0; width:18px; height:18px; }
+}
+
+/* Calendar spacing map: SiteCom content inset 12px, adjacent controls 8px. */
+.portal-layout[data-work-hub=true] .hub-calendar-page {
+ --calendar-card-inset:12px;
+ --calendar-control-gap:8px;
+}
+.portal-layout[data-work-hub=true] .hub-calendar-page .hub-administration-card {
+ padding:var(--calendar-card-inset) !important;
+}
+.portal-layout[data-work-hub=true] .hub-calendar-page .hub-administration-card > .hub-shift-admin {
+ margin-bottom:0 !important; padding-bottom:0 !important;
+}
+.portal-layout[data-work-hub=true] .hub-calendar-page .hub-administration-card .hub-shift-rows {
+ margin-bottom:0 !important;
+}
+
+@media(max-width:700px) {
+ .portal-layout[data-work-hub=true] .hub-calendar-page { padding-bottom:calc(80px + env(safe-area-inset-bottom,0px)); }
+}
+
+/* Assignment surfaces reuse one layout in page, container and fullscreen. */
+.portal-layout[data-work-hub=true] .hub-calendar-page .hub-assignment-layout { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.hub-staff-checkbox-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px; }
+.portal-layout[data-work-hub=true] .hub-calendar-page .hub-staff-checkbox-grid label { display:flex;flex-direction:row;align-items:center;gap:8px;margin:0;min-height:32px;font:400 14px/20px Inter,sans-serif; }
+.hub-staff-checkbox-grid input[type=checkbox] { flex:none; width:18px;height:18px;accent-color:var(--brand-primary); }
+.hub-staff-checkbox-grid span { min-width:0;overflow-wrap:anywhere; }
+@media(max-width:700px) {
+ .portal-layout[data-work-hub=true] .hub-calendar-page .hub-assignment-layout { grid-template-columns:minmax(0,1fr); }
+ .hub-staff-checkbox-grid { grid-template-columns:minmax(0,1fr); }
+ .hub-administration-fullscreen > .hub-card-heading h2 { padding-right:0;max-width:160px; }
+}
+
+/* Compact assignment form: heading/recurring, site, dates, staff. */
+.portal-layout[data-work-hub=true] .hub-calendar-page .hub-assignment-layout { grid-template-columns:minmax(0,1fr); }
+.hub-assignment-heading { display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px; }
+.portal-layout[data-work-hub=true] .hub-calendar-page .hub-assignment-heading h3 { margin:0 !important; }
+.portal-layout[data-work-hub=true] .hub-calendar-page .hub-assignment-heading .hub-assignment-recurring { margin:0;flex:none;white-space:nowrap; }
+.portal-layout[data-work-hub=true] .hub-calendar-page .hub-shift-assignment-setup .hub-assignment-dates { width:min(100%,360px); margin-left:auto; }
+.portal-layout[data-work-hub=true] .hub-calendar-page .hub-shift-assignment-setup > label { margin-bottom:8px; }
+@media(max-width:420px) {
+ .hub-assignment-heading { flex-wrap:wrap; }
+ .portal-layout[data-work-hub=true] .hub-calendar-page .hub-assignment-heading .hub-assignment-recurring { margin-left:auto; }
+}
+
+.hub-administration-sitecom-title { display:flex;align-items:center;gap:8px;margin:0 0 8px;font:700 17px/22px Inter,sans-serif; }
+.hub-administration-sitecom-title > svg { width:20px;height:20px;color:var(--brand-primary); }
+
+.portal-layout[data-work-hub=true] .hub-administration-card > .hub-card-heading { padding-bottom:8px; }
+.portal-layout[data-work-hub=true] .hub-administration-card > .hub-administration-sitecom-title { margin:0 !important; padding:0 !important; }
+.portal-layout[data-work-hub=true] .hub-calendar-page .hub-administration-card > .hub-coverage-embedded { padding-top:8px; }
+
+/* Work Hub copies the SiteCom card viewport declarations; the source is untouched. */
+.work-hub-inline-context,.work-hub-fullscreen-frame,.work-hub-frame-body { display:contents; }
+.work-hub-fullscreen-context {
+ position:fixed !important;inset:0;z-index:100;display:flex !important;flex-direction:column;padding:0;margin:0;max-width:none;
+ background:var(--vwin-controls-background,#242426);height:100dvh;overflow:hidden;color:#ececec;
+}
+.work-hub-fullscreen-context > .hub-calendar-page { display:flex;flex-direction:column;flex:1;min-height:0;padding:0 !important;margin:0 !important; }
+.work-hub-fullscreen-context > .hub-calendar-page > :not([data-work-hub-frame-active=true]):not(:has([data-work-hub-frame-active=true])) { display:none !important; }
+.work-hub-fullscreen-frame:has([data-work-hub-frame-active=true]):not([data-work-hub-frame-active=true]) > .work-hub-frame-body > :not([data-work-hub-frame-active=true]):not(:has([data-work-hub-frame-active=true])) { display:none !important; }
+.work-hub-fullscreen-context [data-work-hub-frame-active=true] { display:flex;flex-direction:column;flex:1;min-height:0;overflow:auto; }
+.work-hub-fullscreen-context [data-work-hub-frame-active=true] > .work-hub-frame-body { display:flex;flex-direction:column;flex:1;min-height:0;gap:12px; }
+.work-hub-fullscreen-context [data-work-hub-frame-active=true] > .work-hub-frame-body > :is(.hub-home-card,.hub-work-calendar) { flex:1;margin:0; }
+/* Exact two-group SiteCom header rules, scoped to the Work Hub copies. */
+.work-hub-surface .site-security-card-header { padding:6px !important; }
+.work-hub-surface .site-security-card-header-row { display:flex;flex-flow:row nowrap;align-items:flex-start;gap:8px;width:100%; }
+.work-hub-surface .site-security-card-header-leading { flex:0 1 auto;min-width:0; }
+.work-hub-surface .site-security-card-header-leading > .gate-entry-title { display:flex !important;flex-flow:row nowrap;align-items:center !important;gap:8px;min-height:44px;margin:0; }
+.work-hub-surface .site-security-card-header-leading h2 { margin:0 !important;font:700 17px/22px Inter,sans-serif;white-space:nowrap; }
+.work-hub-surface .site-security-card-header-leading svg { width:20px;height:20px;flex-shrink:0;color:var(--brand-primary); }
+.work-hub-surface .site-security-card-header-controls { margin-left:auto;flex:0 0 auto; }
+.work-hub-surface .site-security-card-header-controls > .gate-entry-actions { display:flex;flex-flow:row nowrap;align-items:flex-start;gap:8px;margin:0; }
+.work-hub-surface .site-security-card-header-controls .gate-map-askv-toggle { border:0;background:transparent;padding:0; }
+.work-hub-surface .site-security-card-header-controls [data-sitecom-fullscreen-ptt] { margin-left:16px; }
+.work-hub-surface .site-security-card-header-controls .gate-map-askv-drawer { position:fixed;top:64px;right:8px;z-index:110;max-width:calc(100vw - 16px);width:420px;background:#242426; }
+.sitecom-fullscreen-control,.sitecom-fullscreen-control:is(:focus,:focus-visible,:active) { outline:none !important;box-shadow:none !important;border:0 !important; }
+
+.work-hub-surface .hub-administration-sitecom-title { display:flex;align-items:center;gap:8px;margin:0 !important;padding:0;font:700 17px/22px Inter,sans-serif; }
+.work-hub-surface .hub-administration-sitecom-title > svg { width:20px;height:20px;color:var(--brand-primary); }
+.work-hub-surface .hub-administration-card > .hub-coverage-embedded { padding-top:8px; }
+.gate-map-calendar-container { width:100%;min-width:0; }
+.gate-map-calendar-container > .work-hub-inline-context .hub-calendar-page { display:grid;gap:12px;padding:0; }
+
+.portal-layout.work-hub-inline-context { display:contents !important; }
+
+.hub-calendar-schedule-actions,.hub-calendar-fullscreen-actions { display:flex;align-items:flex-start;gap:8px; }
+@media(max-width:600px){
+ .work-hub-surface .hub-calendar-heading .site-security-card-header-row { display:grid;grid-template-columns:minmax(0,1fr) auto; }
+ .work-hub-surface .hub-calendar-heading .site-security-card-header-controls,.work-hub-surface .hub-calendar-heading .gate-entry-actions { display:contents; }
+ .hub-calendar-heading .site-security-card-header-leading { grid-column:1;grid-row:1; }
+ .hub-calendar-heading .hub-calendar-fullscreen-actions { grid-column:2;grid-row:1; }
+ .hub-calendar-heading .hub-calendar-schedule-actions { grid-column:1/-1;grid-row:2;justify-content:flex-end; }
+ .work-hub-surface .hub-administration-card .site-security-card-header-leading h2 { white-space:normal; }
+}
+
+.portal-layout[data-work-hub=true] .hub-work-calendar { grid-template-columns:minmax(0,1fr); }
+.portal-layout[data-work-hub=true] .hub-work-calendar .hub-calendar-heading { display:block;min-width:0;width:100%; }
+
+/* Administrative heading shares the card inset and a compact, aligned title row. */
+.work-hub-surface .hub-administration-card > .site-security-card-header { padding:0 0 8px !important; }
+.work-hub-surface .hub-administration-card .site-security-card-header-leading > .gate-entry-title { min-height:32px; }
+.work-hub-surface .hub-administration-card .gate-entry-title > svg { align-self:center !important; }
+.work-hub-surface .hub-administration-card .site-security-card-header-leading h2 { min-width:0; }
+@media(max-width:600px) {
+ .work-hub-surface .hub-administration-card .site-security-card-header-row { flex-wrap:wrap; }
+ .work-hub-surface .hub-administration-card .site-security-card-header-leading { flex:1 1 180px; }
+ .work-hub-surface .hub-administration-card .site-security-card-header-controls { max-width:100%; }
 }

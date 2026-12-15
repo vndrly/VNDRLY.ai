@@ -61,6 +61,7 @@ export const DEEP_LINK_SCREENS = [
   "work-hub",
   "work-hub-channels",
   "work-hub-calendar",
+  "work-hub-stash",
   "work-hub-files",
   "work-hub-tasks",
   "work-hub-meetings",
@@ -796,7 +797,7 @@ export const TOOLS: Anthropic.Tool[] = [
   {
     name: "get_crude_oil_price",
     description:
-      "Returns the latest West Texas Intermediate (WTI) light sweet crude oil price in USD per barrel from EIA data via Alpha Vantage. Use for 'price of a barrel of crude', 'WTI price', 'oil price today'. Requires ALPHA_VANTAGE_API_KEY. Free tier returns daily (default), weekly, or monthly snapshots — not a live NYMEX futures tick.",
+      "Returns the latest published West Texas Intermediate (WTI) light sweet crude price in USD per barrel using the same EIA daily spot feed as the market ticker, with Alpha Vantage as an alternate. Use for 'price of a barrel of crude', 'light sweet crude', 'WTI price', 'oil price today'. Call this tool rather than claiming you cannot access prices. State the returned observation date and that it is a daily spot price, not a live NYMEX futures tick. Weekly/monthly snapshots use Alpha Vantage.",
     input_schema: {
       type: "object",
       properties: {
@@ -1165,7 +1166,7 @@ export const TOOLS: Anthropic.Tool[] = [
   },
   {
     name: "open_screen",
-    description: "Open a permitted VNDRLY page on the user's current device. SiteCom is the consolidated product page; gate-dashboard and gate both open it. Map is gate-map, Site Log gate-log, Calendar work-hub-calendar. For 'open/show [site or gate name]', use gate-dashboard (or gate-map when a map is requested) and pass the spoken name in query. The server resolves partial names, partner/site/gate combinations and minor spelling differences against the current account's authorized gates. Do not require exact display wording, guess record IDs or say a site is absent before this lookup. Limited speech ambiguity such as San/Sand is supported. A genuinely ambiguous match returns candidate gates with href links: render these as clickable Markdown choices and ask one clarification. Preserve numbers exactly. Never use a fuzzy name match as authority for a mutation; resolve and confirm the exact record first. The client performs navigation and the destination checks access. Other native screens include fleet, fleet-log, fleet-map, company-operations, work-hub-attention, work-hub-safety and work-hub-my-work. Opening a page never changes its records.",
+    description: "Open a permitted VNDRLY page on the user's current device. SiteCom is the consolidated product page; gate-dashboard and gate both open it. Map is gate-map, Site Log gate-log, Calendar work-hub-calendar. For 'open/show [site or gate name]', use gate-dashboard (or gate-map when a map is requested) and pass the spoken name in query. The server resolves partial names, partner/site/gate combinations and minor spelling differences against the current account's authorized gates. Do not require exact display wording, guess record IDs or say a site is absent before this lookup. Limited speech ambiguity such as San/Sand is supported. A genuinely ambiguous match returns candidate gates with href links: render these as clickable Markdown choices and ask one clarification. Preserve numbers exactly. Never use a fuzzy name match as authority for a mutation; resolve and confirm the exact record first. The client performs navigation and the destination checks access. Other native screens include fleet, fleet-log, fleet-map, company-operations, work-hub-attention, work-hub-safety and work-hub-my-work. Opening a page never changes its records. work-hub-stash is John’s private shelved-feature page, server-restricted to john@elerick.com. Open it only when John explicitly asks for his stash; never proactively offer or open it.",
     input_schema: {
       type: "object",
       properties: {

@@ -6,6 +6,10 @@ type Config = {
   resultsTiming?: string;
 };
 type State = { status: string; deadline?: string | null };
+export function policyGraceDeadline(publishedAt?: string | null, assignedAt?: Date | string | null) {
+  const dates = [publishedAt, assignedAt].filter(Boolean).map(value => new Date(value!).getTime()).filter(Number.isFinite);
+  return dates.length ? new Date(Math.max(...dates) + 30 * 86400000) : null;
+}
 export function campaignDeadline(config: Config, publishedAt: Date): Date {
   return new Date(
     publishedAt.getTime() +

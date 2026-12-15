@@ -91,7 +91,7 @@ export async function authorizeGateSchedulingSite(client: Client, session: Sessi
 
 /** Locks the exact existing evidence and parent FK rows before checking eligibility or saving. */
 export async function guardGateShiftAssignments(
-  client: Client, session: SessionPayload, shiftId: string, userIds: number[], supervisor = true,
+  client: Client, session: SessionPayload, shiftId: string, userIds: number[], supervisor = true, companyStaff = false,
 ) {
   if (userIds.length > 20) throw new GateShiftAssignmentError("work_hub.invalid_operation", 400);
   await client.query("SET LOCAL lock_timeout='5s'");
@@ -130,7 +130,7 @@ export async function guardGateShiftAssignments(
     );
     if (fleetConflict.rows.length) throw new GateShiftAssignmentError("work_hub.assignment_conflict");
   }
-  const evidence = await readGateStaffingCandidatesForClient(shiftId, session, client, requireChangeOverAccess, new Date(), userIds, supervisor);
+  const evidence = await readGateStaffingCandidatesForClient(shiftId, session, client, requireChangeOverAccess, new Date(), userIds, supervisor, "approved", companyStaff && supervisor);
   assertGateShiftAssignmentPolicy(fresh.qualification_codes, userIds, evidence.candidates);
   if (evidence.shiftVersion !== fresh.version) throw new GateShiftAssignmentError("work_hub.version_conflict");
   return { shift: fresh, evidence };

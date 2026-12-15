@@ -17,6 +17,8 @@ function fixture() {
   const relationship = { status: "approved" };
   let saved: Record<string, unknown> | null = null;
   const query = vi.fn(async (sql: string, params?: unknown[]) => {
+    if(sql.startsWith("SELECT id,partner_id,gate_link_id"))return {rows:[{id:5,partner_id:3,gate_link_id:null}]};
+    if(sql.startsWith('SELECT id,site_id AS "siteId",name,active,topology'))return {rows:[{id:"station",siteId:5,active:true,topology:null}]};
     if(sql.startsWith("UPDATE tickets SET engagement_ticket_key")||sql.startsWith("SELECT id FROM tickets WHERE id::text"))return {rows:[]};
     if(sql.startsWith("SELECT pg_advisory")||sql.startsWith("INSERT INTO work_types")||sql.startsWith("INSERT INTO vendor_work_types")||sql.startsWith("INSERT INTO site_work_assignments"))return {rows:[]};
     if(sql.startsWith("SELECT id,work_type_id FROM tickets"))return {rows:[]};

@@ -1,4 +1,3 @@
-import { Map as MapIcon, Satellite } from "lucide-react";
 import WorkdayStatusSwitch from "./workday-status-switch";
 
 type Props = {
@@ -16,11 +15,7 @@ export function MapLayerControls(p: Props) {
     <div className="gate-map-layer-toggles">
       <WorkdayStatusSwitch active={p.showLinks} label={p.es ? "Vínculos" : "Links"} onClick={p.onToggleLinks} />
       <WorkdayStatusSwitch active={p.showSiteLocations} label={p.es ? "Ubicaciones de sitios" : "Site Locations"} onClick={p.onToggleSiteLocations} />
-      <div className="gate-map-control-group" role="group" aria-label="Map style">
-        <button type="button" role="switch" className="gate-map-style-toggle" aria-label={`${street} / ${satellite}`} aria-checked={p.satellite} title={`${street} / ${satellite}: ${p.satellite ? satellite : street}`} onClick={p.onToggleSatellite}>
-          <MapIcon aria-hidden="true" className={!p.satellite ? "is-selected" : undefined} /><span className="gate-map-style-track" aria-hidden="true"><span /></span><Satellite aria-hidden="true" className={p.satellite ? "is-selected" : undefined} />
-        </button>
-      </div>
+      <WorkdayStatusSwitch active={p.satellite} label={p.satellite ? satellite : street} accessibilityLabel={`${street} / ${satellite}`} onClick={p.onToggleSatellite} />
       <WorkdayStatusSwitch active={p.dark} label={p.es ? "Modo oscuro" : "Dark Mode"} onClick={p.onToggleDark} />
     </div>
   </div>;

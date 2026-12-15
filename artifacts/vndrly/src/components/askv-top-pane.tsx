@@ -74,8 +74,15 @@ export function AskVCompanion() {
     const id=crypto.randomUUID();pendingNative.current=id;setNativeSending(true);setSendError("");
     native.postMessage(JSON.stringify({type:"gate-companion-send",id,channel:new URLSearchParams(window.location.search).get("gateVoiceChannel"),text,confirmationReference}));
   }
+  const [workflowPrompt, setWorkflowPrompt] = useState("");
   const mode = useGuidanceMode();
-  useEffect(() => { const reveal = (event: Event) => { setOpen(true); if ((event as CustomEvent).detail?.modal) setMore(true); }; window.addEventListener("vndrly-guidance-askv", reveal); return () => window.removeEventListener("vndrly-guidance-askv", reveal); }, []);
+  useEffect(() => {
+    if (!workflowPrompt) return;
+    setWorkflowPrompt("");
+    voice.setModalVoice?.(true);
+    void voice.sendText(workflowPrompt).catch(() => setSendError("Could not start workflow guidance. Try again in Ask V."));
+  }, [workflowPrompt, voice.sendText, voice.setModalVoice]);
+  useEffect(() => { const reveal = (event: Event) => { setOpen(true); if ((event as CustomEvent).detail?.modal) setMore(true); if ((event as CustomEvent).detail?.workflowPrompt) setWorkflowPrompt((event as CustomEvent).detail.workflowPrompt); }; window.addEventListener("vndrly-guidance-askv", reveal); return () => window.removeEventListener("vndrly-guidance-askv", reveal); }, []);
   useEffect(() => { const close = () => {setOpen(false);setMore(false);voice.closePanel();};window.addEventListener("vndrly-guidance-close",close);return()=>window.removeEventListener("vndrly-guidance-close",close); }, [voice.closePanel]);
   useEffect(() => {window.dispatchEvent(new CustomEvent("vndrly-guidance-visible",{detail:open && mode === "askv"}));}, [open,mode]);
   const assistant = voice.assistant;
@@ -108,7 +115,8 @@ export function AskVCompanion() {
     else if (wasAsleep.current && live) { selectGuidance("askv"); setOpen(true); }
     wasAsleep.current = Boolean(voice.asleep);
   }, [voice.asleep]);
-  const reply = focused && latestReply?.id === focusReply.current ? undefined : latestReply?.content;
+  const reply = voice.headerGateActive !== undefined ? (voice.headerGateActive ? voice.headerGateReply : undefined)
+    : focused && latestReply?.id === focusReply.current ? undefined : latestReply?.content;
   // Voice and form activity do not grant permission to display a companion panel.
   // Only the shared AskV button's explicit open event reveals this surface.
   const previousPage = useRef(page);
@@ -139,7 +147,7 @@ export function AskVCompanion() {
     return () => observer.disconnect();
   }, []);
   const target = mapPanel?.target ?? conversationSlot;
-  const visible = mapPanel ? mapPanel.open : Boolean(open || voice.recording);
+  const visible = !more && !voice.modalOpen && (mapPanel ? mapPanel.open : Boolean(open || voice.recording));
   return <>
     {visible && target && createPortal(<section data-guidance-surface className={mapPanel ? "gate-map-askv-content" : "flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 py-1 text-gray-100"} style={{ backgroundColor: ASKV_PANE_BG }} data-testid="askv-top-conversation" aria-label="AskV">
       <div className="askv-four-line-dialogue" role="log" aria-live="polite">
@@ -151,7 +159,7 @@ export function AskVCompanion() {
           <span>{review.company}</span>{" · "}<span>{[review.plateState, review.vehiclePlate].filter(Boolean).join(" ")}</span>
           {reviewStatus && <div data-testid="askv-check-in-status">{reviewStatus}</div>}
         </div>}
-        <div data-testid="askv-top-reply" aria-label={c("AskV reply", "Respuesta de AskV")}><AssistantMarkdown text={message} /></div>
+        <div data-testid="askv-top-reply" aria-label={c("AskV reply", "Respuesta de AskV")}><AssistantMarkdown text={!mapPanel && voice.headerGateActive===false ? c("Use PTT for check-ins and check-outs.","Usa PTT para registrar entradas y salidas.") : message} /></div>
       </div>
       {review && entryOpen && <button type="button" onClick={() => void voice.sendText("confirm")}>{c("Confirm?", "¿Confirmar?")}</button>}
       {!mapPanel && <><button type="button" className="vendor-mini-card-button askv-pane-action" onClick={() => setMore(true)}>{c("MORE", "MÁS")}</button><button type="button" className="vendor-mini-card-button askv-pane-action" onClick={() => {setMore(false);setOpen(false);voice.closePanel();}} aria-label={c("Close AskV", "Cerrar AskV")}>CLOSE</button></>}
@@ -171,9 +179,8 @@ export function AskVCompanion() {
       </form>}
       {!focused && nativeState?.confirmationReference && <button type="button" className="min-h-11" disabled={nativeSending || nativeState.busy} onClick={() => nativeSend(undefined,nativeState.confirmationReference)}>{c("Confirm current request", "Confirmar solicitud actual")}</button>}
       {!mapPanel && !focused && !nativeState && <AskVGateHelperOffer question={latestUser?.content ?? ""} workflowOffer={latestReply?.gateWorkflowOffer} setupProgress={latestReply?.gateSetupProgress} toolCalls={latestReply?.toolCalls} />}
-      {!mapPanel && more && <Suspense fallback={null}><AssistantPanel open onOpenChange={setMore} /></Suspense>}
     </section>, target)}
-
+    {!mapPanel && more && <Suspense fallback={null}><AssistantPanel open onOpenChange={next=>{setMore(next);if(!next)setOpen(false);}} /></Suspense>}
   </>;
 }
 

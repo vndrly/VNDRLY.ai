@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 import { sql, type SQL } from "drizzle-orm";
+import type { TicketApprovalRoutes } from "@workspace/gate-booth/ticket-routing";
+import { snapshotTicketApprovalRoutes, prepareTicketApprovalRequests } from "./ticket-approval-preparation";
 
 type Executor = { execute(query: SQL): Promise<{ rows: Record<string, any>[] }> };
 export class TicketSubmissionError extends Error {
@@ -8,6 +10,8 @@ export class TicketSubmissionError extends Error {
 export type TicketSubmission = {
   revision: number; submittedAt: string; submittedById: number;
   ticketId: number; jobId: number | null; afe: string | null;
+  approvalRoutes?: TicketApprovalRoutes;
+  approvalProfileVersion?: number | null;
   ticket: Record<string, any>; job: Record<string, any> | null;
   lineItems: Record<string, any>[]; notes: Record<string, any>[];
   checkIns: Record<string, any>[]; gps: Record<string, any>[];
@@ -99,7 +103,7 @@ export async function freezeTicketSubmission(tx: Executor, ticketId: number, act
     'billing', CASE WHEN b.id IS NULL THEN NULL ELSE jsonb_build_object('cadence',b.cadence,'paymentTermsDays',b.payment_terms_days,
       'remitToAddress',b.remit_to_address,'remitToName',b.remit_to_name,'mileageAutoSuggest',b.mileage_auto_suggest,
       'mileageRate',b.mileage_rate,'overtimeMultiplier',b.overtime_multiplier,'lateFeeRule',b.late_fee_rule,
-      'defaultIncomeCategoryOverrides',b.default_income_category_overrides) END
+      'defaultIncomeCategoryOverrides',b.default_income_category_overrides,'ticketRoutingProfile',b.ticket_routing_profile) END
     ) AS finance
     FROM site_locations s JOIN vendors v ON v.id=${ticket.vendor_id} JOIN partners p ON p.id=s.partner_id
     LEFT JOIN work_types w ON w.id=${ticket.work_type_id}
@@ -111,12 +115,14 @@ export async function freezeTicketSubmission(tx: Executor, ticketId: number, act
   if (!finance) throw new TicketSubmissionError("ticket.billing_context_missing", "The job's billing context is unavailable. Reload before submitting.");
   // Normalize dates to JSON strings once so storage and the returned digest agree.
   const { proof_submissions: _history, ...ticketEvidence } = ticket;
+  const approvalProfile = await snapshotTicketApprovalRoutes(tx, ticket, finance.billing?.ticketRoutingProfile ?? null);
   const content = JSON.parse(JSON.stringify({ revision: Number(ticket.submission_revision ?? 0) + 1,
     submittedAt: new Date().toISOString(), submittedById: actorUserId,
-    ticketId, jobId, afe, ticket: ticketEvidence, job, lineItems, notes, checkIns, assignmentRates, gps, gate, finance, attachmentReceipts,
+    ticketId, jobId, afe, ticket: ticketEvidence, job, lineItems, notes, checkIns, assignmentRates, gps, gate, finance, attachmentReceipts, ...approvalProfile,
   })) as Omit<TicketSubmission, "digest">;
   const packet: TicketSubmission = { ...content, digest: submissionDigest(content) };
   await tx.execute(sql`UPDATE tickets SET submission_revision=${packet.revision}, approved_submission_revision=NULL,
     proof_submissions=COALESCE(proof_submissions,'[]'::jsonb) || ${JSON.stringify([packet])}::jsonb WHERE id=${ticketId}`);
+  await prepareTicketApprovalRequests(tx, ticket, packet);
   return packet;
 }

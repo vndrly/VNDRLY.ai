@@ -1,4 +1,5 @@
-import { Radio } from "lucide-react";
+import { CalendarDays, Radio } from "lucide-react";
+import { CommsUnreadIcon } from "./comms-unread-icon";
 import { AppModalHeader } from "@/components/app-modal-header";
 import { BrandedCheckbox } from "@/components/branded-checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -158,10 +159,15 @@ export function LiveMeetingsPanel({
   });
   if (owner?.type !== "vendor") return null;
   return (
+    <>
+    {showBroadcastIcon && <h2 className="hub-comms-section-title">
+      <CommsUnreadIcon label="meetings"><CalendarDays className="h-4 w-4 text-[color:var(--brand-primary)]" aria-hidden="true" /></CommsUnreadIcon>
+      Meetings
+    </h2>}
     <Popover open={start} onOpenChange={setStart}><section className="hub-live-meetings">
       <header className="hub-meeting-list-header">
         <h2>
-          {showBroadcastIcon && <Radio className="hub-meeting-live-icon" aria-hidden="true" />}
+          {showBroadcastIcon && <CommsUnreadIcon label="live meetings"><Radio className="hub-meeting-live-icon" aria-hidden="true" /></CommsUnreadIcon>}
           <span>{t("liveMeetings.liveNow", { defaultValue: "Live now" })}</span>
         </h2>
         <div className="hub-meeting-actions">
@@ -327,6 +333,7 @@ export function LiveMeetingsPanel({
             </div>
       </PopoverContent>
     </section></Popover>
+    </>
   );
 }
 export function LiveMeetingLobby({

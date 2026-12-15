@@ -62,7 +62,7 @@ export function MeetingsTree({onOpen, standalone = false}: { onOpen: (id: string
  const listKey = ["comms-meeting-invitations", user?.userId, user?.activeMembershipId, user?.vendorId, user?.partnerId] as const;
  const attempts = useRef(new Map<string, { fingerprint: string; operationId: string }>());
  const list=useQuery({queryKey:listKey,enabled:!!user,
- queryFn:()=>workHubRequest<{meetings:MeetingEntry[]}>("/calendar?kind=meetings&start=1970-01-01T00:00:00.000Z&end=2100-01-01T00:00:00.000Z"),staleTime:30000,refetchInterval:60000});
+ queryFn:()=>workHubRequest<{meetings:MeetingEntry[]}>("/calendar?kind=meetings&excludeCalls=true&start=1970-01-01T00:00:00.000Z&end=2100-01-01T00:00:00.000Z"),staleTime:30000,refetchInterval:60000});
  const acknowledgement = useMutation({
    mutationFn: async (id: string) => {
      const snapshot = WorkHubCalendarResponseObservationSchema.parse(

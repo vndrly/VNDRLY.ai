@@ -136,8 +136,10 @@ export const FormCampaignReceiptSchema = z.object({
 
 export const FormCampaignSummarySchema = z.object({
   campaignId: z.uuid(),
+  assignedAt: z.string().nullable().optional(),
   createdAt: z.string().optional(),
   title: z.string(),
+  description: z.string().optional(),
   kind: z.enum(["acknowledgement", "poll", "form"]),
   state: FormCampaignStateSchema,
   canManage: z.boolean(),
@@ -251,6 +253,8 @@ export const FormCampaignProgressSchema = z.object({
         email: z.string().nullable(),
         excluded: z.boolean(),
         submittedAt: z.iso.datetime().nullable(),
+        acceptanceDueAt: z.iso.datetime().nullable().optional(),
+        overdue: z.boolean().optional(),
         late: z.boolean(),
         values: z.record(z.string(), z.unknown()).nullable().optional(),
       }),

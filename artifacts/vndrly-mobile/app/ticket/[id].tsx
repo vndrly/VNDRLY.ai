@@ -1,3 +1,4 @@
+import TicketWorkPanels from "@/components/TicketWorkPanels";
 import { ModalPressable as Pressable, ModalTextInput as TextInput } from "@/components/ModalDraft";
 import { pageSideInset } from "@/lib/screen-insets";
 import DismissibleModal from "@/components/DismissibleModal";
@@ -3359,7 +3360,17 @@ export default function TicketDetailScreen() {
         </View>
       </DismissibleModal>
 
-      <TicketWorkSection title="Visits & evidence" initiallyOpen={false}>
+      <TicketWorkPanels key={`${ticketId}:${currentUser?.id}:${currentUser?.activeMembershipId}`} title={t("fieldWorkspace.workRecord")}>
+      <TicketWorkSection title={t("fieldWorkspace.workRecord")}>      {(isEditable || photoPending) && currentUser ? (<TicketMiniCardButton onPress={addPhotoNote} disabled={photoInFlight} height={40} testID="button-ticket-photo-association">
+        <Text style={{ color: "#ffffff" }}>{t(photoPending ? "ticketPhoto.retry" : "ticketPhoto.capture")}</Text>
+      </TicketMiniCardButton> ): null}
+      {photoPending ? (<Text style={{ color: colors.mutedForeground }}>{t("ticketPhoto.pending")}</Text> ): null}
+      <CommentsPanel source="ticket" parentId={Number(ticketId)} />
+      {offlineSnapshotAt ? (<Text accessibilityRole="alert" style={{ color: colors.text }}>{t("nativeTicketPhoto.offline", { time: new Date(offlineSnapshotAt).toLocaleString() })}</Text> ): null}
+      {requestedPhotoBackgroundAvailable() ? (<NativeTicketPhoto ticketId={Number(ticketId)} /> ): null}
+
+      </TicketWorkSection>
+      <TicketWorkSection title={t("fieldWorkspace.details")} initiallyOpen={false}>
       {currentUser && ["vendor","partner","admin"].includes(currentUser.role) && <TicketRoutingCard key={`routing:${currentUser.id}:${currentUser.activeMembershipId}:${ticketId}`} ticketId={ticketId} actorKey={`${currentUser.id}:${currentUser.activeMembershipId}`} role={currentUser.role}/>}
       <TicketTrackingDetails
             key={`${currentUser?.id}:${currentUser?.role}:${currentUser?.vendorId}:${currentUser?.partnerId}:${currentUser?.activeMembershipId}:${ticketId}`}
@@ -3443,7 +3454,7 @@ export default function TicketDetailScreen() {
       </View>
 
       </TicketWorkSection>
-      <TicketWorkSection title="Team coordination" initiallyOpen={false}>
+      <TicketWorkSection title={t("fieldWorkspace.coordination")} initiallyOpen={false}>
       <TicketNudgePanel
         ticketId={ticket.id}
         ticketStatus={ticket.status}
@@ -3487,7 +3498,7 @@ export default function TicketDetailScreen() {
       ) : null}
 
       </TicketWorkSection>
-      <TicketWorkSection title="Crew & labor" initiallyOpen>
+      <TicketWorkSection title={t("fieldWorkspace.crew")} initiallyOpen>
       <CrewTimeSection
         ticketId={ticket.id}
         vendorId={ticket.vendorId ?? currentUser?.vendorId ?? null}
@@ -3507,7 +3518,7 @@ export default function TicketDetailScreen() {
       />
 
       </TicketWorkSection>
-      <TicketWorkSection title="Ticket history & corrections" initiallyOpen={false}>
+      <TicketWorkSection title={t("fieldWorkspace.audit")} initiallyOpen={false}>
       {transitions.length > 0 ? (
         <View>
           <Text style={[styles.section, { color: colors.foreground }]}>
@@ -3880,7 +3891,7 @@ export default function TicketDetailScreen() {
       )}
 
       </TicketWorkSection>
-      <TicketWorkSection title="Materials & charges" initiallyOpen>
+      <TicketWorkSection title={t("fieldWorkspace.charges")} initiallyOpen>
       <Text style={[styles.section, { color: colors.foreground }]}>
         {t("tickets.partsAndLabor")}
       </Text>
@@ -4086,13 +4097,6 @@ export default function TicketDetailScreen() {
       </View>
       ) : null}
 
-      {(isEditable || photoPending) && currentUser ? (<TicketMiniCardButton onPress={addPhotoNote} disabled={photoInFlight} height={40} testID="button-ticket-photo-association">
-        <Text style={{ color: "#ffffff" }}>{t(photoPending ? "ticketPhoto.retry" : "ticketPhoto.capture")}</Text>
-      </TicketMiniCardButton> ): null}
-      {photoPending ? (<Text style={{ color: colors.mutedForeground }}>{t("ticketPhoto.pending")}</Text> ): null}
-      <CommentsPanel source="ticket" parentId={Number(ticketId)} />
-      {offlineSnapshotAt ? (<Text accessibilityRole="alert" style={{ color: colors.text }}>{t("nativeTicketPhoto.offline", { time: new Date(offlineSnapshotAt).toLocaleString() })}</Text> ): null}
-      {requestedPhotoBackgroundAvailable() ? (<NativeTicketPhoto ticketId={Number(ticketId)} /> ): null}
 
       <View
         style={[
@@ -4168,6 +4172,7 @@ export default function TicketDetailScreen() {
       </View>
 
       </TicketWorkSection>
+      </TicketWorkPanels>
       {ticket.siteLocationId ? (
         <TicketMiniCardButton
           onPress={() =>

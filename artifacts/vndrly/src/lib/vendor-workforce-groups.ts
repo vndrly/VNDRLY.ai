@@ -1,7 +1,7 @@
 export const WORKFORCE_GROUPS = [
   { category: "field", title: "Field Crew", role: "field", duty: "Field Worker" },
   { category: "fleet", title: "Drivers", role: "field", duty: "Driver" },
-  { category: "gate", title: "Gatekeepers", role: "gatekeeper", duty: null },
+  { category: "gate", title: "Site Security staff", role: "gatekeeper", duty: null },
 ] as const;
 
 /** Membership management is separate from operational employee rosters. */

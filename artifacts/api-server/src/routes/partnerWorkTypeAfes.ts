@@ -1,3 +1,4 @@
+import { siteSecurityServiceNames } from "../lib/service-names";
 import { Router, type IRouter, type Request, type Response, type NextFunction } from "express";
 import { eq, and, or, isNull, sql, desc } from "drizzle-orm";
 import {
@@ -308,7 +309,7 @@ router.post(
       return;
     }
 
-    const body = insertWorkTypeSchema.safeParse(req.body);
+    const body = insertWorkTypeSchema.safeParse(siteSecurityServiceNames(req.body));
     if (!body.success) {
       sendValidationFailed(res, body.error);
       return;
@@ -345,7 +346,7 @@ router.put("/partners/:partnerId/work-types/:workTypeId", requireSession, async 
   }
   const auth = await requirePartnerAdmin(req, partnerId);
   if (!auth.ok) { sendApiError(res, auth.status, auth.code, auth.error); return; }
-  const body = insertWorkTypeSchema.omit({ partnerId: true }).partial().safeParse(req.body);
+  const body = insertWorkTypeSchema.omit({ partnerId: true }).partial().safeParse(siteSecurityServiceNames(req.body));
   if (!body.success) { sendValidationFailed(res, body.error); return; }
   try {
     const [updated] = await db.update(workTypesTable).set(body.data)

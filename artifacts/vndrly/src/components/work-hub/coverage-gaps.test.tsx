@@ -166,12 +166,12 @@ describe("coverage board", () => {
     });
     mount(<CoverageGaps owner={{type:'vendor',id:5}}/>);
     const category=await screen.findByRole('button',{name:/Shift requested off/});
-    await waitFor(()=>expect(category.textContent).toContain('1 total'));
+    await waitFor(()=>expect(category.querySelector('.hub-row-value')?.textContent).toBe('1'));
     fireEvent.click(category);fireEvent.click(screen.getByRole('button',{name:/Main Gate Day/}));
-    expect(screen.queryByLabelText('Coverage replacement gatekeeper')).toBeNull();
+    expect(screen.queryByLabelText('Coverage replacement site security')).toBeNull();
     fireEvent.click(screen.getByRole('button',{name:action}));
-    if(action==='Approve')await screen.findByLabelText('Coverage replacement gatekeeper');
-    else await waitFor(()=>expect(category.textContent).toContain('0 total'));
+    if(action==='Approve')await screen.findByLabelText('Coverage replacement site security');
+    else await waitFor(()=>expect(category.querySelector('.hub-row-value')?.textContent).toBe('0'));
     const writes=state.request.mock.calls.filter(c=>c[1]?.method);
     expect(writes).toHaveLength(1);expect(writes[0][0]).toBe('/site-shift-plans/decide-shift-off');
   });
@@ -190,15 +190,15 @@ describe("coverage board", () => {
     });
     mount(<CoverageGaps owner={{type:'vendor',id:5}}/>);
     const category=await screen.findByRole('button',{name:/Awaiting acknowledgment/});
-    await waitFor(()=>expect(category.textContent).toContain('1 total'));
+    await waitFor(()=>expect(category.querySelector('.hub-row-value')?.textContent).toBe('1'));
     fireEvent.click(category);
     fireEvent.click(screen.getByRole('button',{name:/Main Gate Day/}));
     expect(screen.getByRole('button',{name:'Call'})).toBeTruthy();
     expect(screen.getByRole('button',{name:'Chat'})).toBeTruthy();
-    expect(screen.queryByLabelText('Coverage replacement gatekeeper')).toBeNull();
+    expect(screen.queryByLabelText('Coverage replacement site security')).toBeNull();
     fireEvent.click(screen.getByRole('button',{name:'Reassign'}));
     await screen.findByRole('option',{name:'Replacement'});
-    fireEvent.change(screen.getByLabelText('Coverage replacement gatekeeper'),{target:{value:'8'}});
+    fireEvent.change(screen.getByLabelText('Coverage replacement site security'),{target:{value:'8'}});
     fireEvent.click(screen.getByRole('button',{name:'(Re)Assign'}));
     expect(screen.getByRole('button',{name:'Yes Reassign Shift'})).toBeTruthy();
     expect(screen.queryByText('TEMP covers this shift only.')).toBeNull();
@@ -226,7 +226,7 @@ describe("coverage board", () => {
     });
     mount(<CoverageGaps owner={{type:"vendor",id:5}}/>);
     const category=await screen.findByRole("button",{name:/New \/ Unassigned Recurring Shifts/});
-    await waitFor(()=>expect(category.textContent).toContain("2 total"));
+    await waitFor(()=>expect(category.textContent).toContain("2"));
     expect(screen.queryByText(/1 open/)).toBeNull();
     fireEvent.click(category);
     expect(screen.getByText(/1 open/)).toBeTruthy();
@@ -264,7 +264,7 @@ describe("coverage board", () => {
   it('opens the top-line assignment link and cancels with X or Cancel without saving',async()=>{
     setup(false,true);
     const category=await screen.findByRole('button',{name:/New \/ Unassigned Recurring Shifts/});
-    await waitFor(()=>expect(category.textContent).toContain('1 total'));
+    await waitFor(()=>expect(category.querySelector('.hub-row-value')?.textContent).toBe('1'));
     fireEvent.click(category);
     const link=screen.getByRole('button',{name:'(Re)Assign'});
     expect(link.parentElement?.className).toBe('hub-coverage-entry-heading');
@@ -285,7 +285,7 @@ describe("coverage board", () => {
   it("assigns an empty shift directly with one mocked save and no review step", async () => {
     setup(false, true);
     const category = await screen.findByRole("button", {name:/New \/ Unassigned Recurring Shifts/});
-    await waitFor(()=>expect(category.textContent).toContain("1 total"));
+    await waitFor(()=>expect(category.textContent).toContain("1"));
     fireEvent.click(category);
     fireEvent.click(await screen.findByRole("button", {name:/Main Gate Day/}));
     const assign = screen.getByRole("button", {name:"(Re)Assign"}) as HTMLButtonElement;
@@ -294,7 +294,7 @@ describe("coverage board", () => {
     expect(screen.getByRole("region",{name:/Assign coverage for/})).toBeTruthy();
     fireEvent.click(screen.getByRole("button",{name:"TEMP"}));
     await screen.findByRole("option", {name:"Replacement"});
-    fireEvent.change(screen.getByLabelText("Coverage replacement gatekeeper"), {target:{value:"8"}});
+    fireEvent.change(screen.getByLabelText("Coverage replacement site security"), {target:{value:"8"}});
     expect(screen.queryByText("Review coverage")).toBeNull();
     expect(state.request.mock.calls.every(c=>!c[1]?.method)).toBe(true);
     fireEvent.click(assign);
@@ -305,7 +305,7 @@ describe("coverage board", () => {
   it("shows flyout controls with green names and prevents read-only saves", async () => {
     setup();
     const category = await screen.findByRole("button", {name:/Shift requested off/});
-    await waitFor(()=>expect(category.textContent).toContain("1 total"));
+    await waitFor(()=>expect(category.textContent).toContain("1"));
     expect(category.getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByLabelText("Coverage category")).toBeNull();
     expect(screen.queryByRole("button", {name:/Main Gate Day/})).toBeNull();
@@ -322,7 +322,7 @@ describe("coverage board", () => {
     expect(screen.queryByRole("option", {name:"Original"})).toBeNull();
     expect(screen.getAllByRole("option").slice(-2).map(o=>o.textContent)).toEqual(["Replacement","Other"]);
     await screen.findByRole("option", {name:"Replacement"});
-    fireEvent.change(screen.getByLabelText("Coverage replacement gatekeeper"), {
+    fireEvent.change(screen.getByLabelText("Coverage replacement site security"), {
       target: { value: "8" },
     });
     fireEvent.click(screen.getByRole("button",{name:"(Re)Assign"}));
@@ -342,12 +342,12 @@ describe("coverage board", () => {
       }),
     );
     await screen.findByRole("option", {name:"Replacement"});
-    fireEvent.change(screen.getByLabelText("Coverage replacement gatekeeper"), {
+    fireEvent.change(screen.getByLabelText("Coverage replacement site security"), {
       target: { value: "8" },
     });
     fireEvent.click(screen.getByRole("button", {name:"PERM"}));
     await screen.findByRole("option", {name:"Replacement"});
-    fireEvent.change(screen.getByLabelText("Coverage replacement gatekeeper"), {target:{value:"8"}});
+    fireEvent.change(screen.getByLabelText("Coverage replacement site security"), {target:{value:"8"}});
     expect(state.request.mock.calls.every((c) => !c[1]?.method)).toBe(true);
     fireEvent.click(screen.getByRole("button",{name:"(Re)Assign"}));
     expect(state.request.mock.calls.every(c=>!c[1]?.method)).toBe(true);

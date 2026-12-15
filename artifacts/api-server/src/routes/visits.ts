@@ -1,4 +1,5 @@
 import { ChangeOverError, requireGateOperatingContext } from "../services/gate-change-over";
+import { captureRecordedCrossing } from "../cameras/crossing-capture";
 import { gateCaptureInput } from "../lib/gate-capture";
 import { createGateArrivalsService } from "../services/gate-arrivals";
 import { readWithFastAlpr } from "../lib/fastalpr";
@@ -1717,6 +1718,9 @@ router.post("/visits/gate/check-in", async (req, res): Promise<void> => {
     res.status(200).json({ ...visit, hostName, siteName: site.name });
     return;
   }
+  // A committed crossing triggers the real-camera socket. No provider is an
+  // explicit evidence gap; capture failure never undoes the physical visit.
+  if(selectedGate&&!selectedArea)void captureRecordedCrossing(session,{visitId:visit.id,stationId:selectedGate.id,direction:"entry"}).catch(err=>logger.warn({err,visitId:visit.id},"Automatic entry capture unavailable"));
 
   const visitorName = `${visit.firstName} ${visit.lastName}`.trim() || "An unnamed visitor";
   const companyPart = visit.company ? ` from ${visit.company}` : "";
@@ -1870,6 +1874,7 @@ router.post("/visits/gate/:id/check-out", async (req, res): Promise<void> => {
     res.status(409).json({message:"This visit changed. Refresh the saved state before checkout.",code:"visit.movement_changed"});return;
   }
   if(departure.exception)void notifyGateCrossingException(selectedGate!.siteId,selectedGate!.id,id,departure.movements.at(-1)!.operationId,departure.exception);
+  if(selectedGate)void captureRecordedCrossing(session,{visitId:updated.id,stationId:selectedGate.id,direction:"exit"}).catch(err=>logger.warn({err,visitId:updated.id},"Automatic exit capture unavailable"));
 
   const [siteRow] = await db
     .select({

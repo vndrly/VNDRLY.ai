@@ -54,6 +54,8 @@ html[data-native-calendar-scroll] [data-overlay-task][role="dialog"][data-state=
 .hub-calendar-record-link { color: var(--brand-primary); font-size: 13px; justify-self: start; min-height: 32px; display: inline-flex; align-items: center; }
 .hub-calendar-filters { border-top: 1px solid #3a3a3a; padding-top: 8px; }
 .hub-calendar-filters summary { cursor: pointer; font-size: 13px; min-height: 32px; padding: 6px 0; }
+.hub-calendar-filters > button { display:flex;align-items:center;gap:4px;width:100%;min-height:32px;padding:6px 0;text-align:left;font:400 12px/20px Inter,sans-serif;cursor:pointer; }
+.hub-calendar-filters > button:focus-visible { outline:2px solid var(--brand-primary);outline-offset:2px; }
 .hub-calendar-page .bg-white { background-color: #242426; }
 .hub-calendar-page .text-black { color: #ececec; }
 .hub-calendar-page [data-slot=card-title] span { color: #ececec; }

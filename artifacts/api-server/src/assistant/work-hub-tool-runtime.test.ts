@@ -547,6 +547,12 @@ describe("resolveWorkHubToolRequest", () => {
     });
   });
 
+  it("reads the exact ticket approval route and preserves assigned step identity on decisions", () => {
+    expect(resolveWorkHubToolRequest("get_ticket_approval_route", { ticketId: 42, owner: { type: "partner", id: 7 } })).toMatchObject({ method: "GET", path: "/work-hub/tickets/42/approval-route?ownerType=partner&ownerId=7" });
+    expect(resolveWorkHubToolRequest("get_ticket_approval_route", { ticketId: "../other", owner: { type: "partner", id: 7 } })).toHaveProperty("error");
+    expect(resolveWorkHubToolRequest("manage_work_hub_approval", { ...command, action: "approve", approvalId: "7be22c7d-4638-4144-bb18-0d2a66996a43", payload: { stepId: "3c23827f-f18c-4517-aecd-c855aba5f518" } })).toMatchObject({ body: { payload: { decision: "approved", stepId: "3c23827f-f18c-4517-aecd-c855aba5f518" } } });
+  });
+
   it("asks meeting questions only from an authorized saved source", () => {
     expect(resolveWorkHubToolRequest("ask_work_hub_meeting", {
       ...command,
@@ -821,4 +827,14 @@ it("routes library, bundle and own training operations with exact IDs and confir
  expect(resolveExecutableWorkHubToolRequest("respond_library_assignment",{...command,instanceId,mode:"attempt",payload:{answers:{q:["a"]}},expectedVersion:0},false,{userId:7,role:"field_employee",vendorId:42,membershipRole:"field_employee"})).toHaveProperty("requiresConfirmation",true);
  expect(resolveWorkHubToolRequest("get_library_assignment",{instanceId:"../foreign"})).toHaveProperty("error");
  expect(resolveWorkHubToolRequest("manage_library_bundle",{...command,itemId,action:"onboarding",payload:{enabled:true},expectedVersion:0})).toMatchObject({path:`/work-hub/bundles/${itemId}/onboarding-rule`});
+});
+
+it("gives V the existing-ticket lookup and confirmed task contribution actions",()=>{
+  const taskId="11111111-1111-4111-8111-111111111111";
+  expect(resolveWorkHubToolRequest("get_task_ticket_options",{number:"42",ownerType:"vendor",ownerId:4})).toMatchObject({method:"GET",path:"/work-hub/task-ticket-options?number=42&ownerType=vendor&ownerId=4"});
+  expect(resolveWorkHubToolRequest("get_ticket_task_work",{ticketId:42})).toMatchObject({method:"GET",path:"/tickets/42/linked-tasks"});
+  const payload={serviceId:8,workedOn:"2026-12-14",minutesWorked:60,notes:"User supplied work"};
+  const input={...command,taskId,expectedVersion:3,action:"record",payload};
+  expect(resolveExecutableWorkHubToolRequest("manage_task_ticket_work",input,false)).toHaveProperty("requiresConfirmation",true);
+  expect(resolveExecutableWorkHubToolRequest("manage_task_ticket_work",input,true)).toMatchObject({method:"POST",path:`/work-hub/tasks/${taskId}/work-contributions`,body:{payload,expectedVersion:3}});
 });

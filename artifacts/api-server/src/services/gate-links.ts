@@ -71,7 +71,7 @@ export async function linkedGateScope(
         JOIN site_locations candidate ON (source.gate_link_id IS NULL AND candidate.id=source.id)
           OR (source.gate_link_id IS NOT NULL AND candidate.gate_link_id=source.gate_link_id
             AND candidate.partner_id=source.partner_id AND candidate.is_active IS DISTINCT FROM false AND candidate.hidden IS DISTINCT FROM true)
-        WHERE EXISTS(SELECT 1 FROM site_work_assignments assignment
+        WHERE candidate.id=source.id OR EXISTS(SELECT 1 FROM site_work_assignments assignment
           WHERE assignment.site_location_id=candidate.id AND assignment.vendor_id=$2 AND assignment.is_gate_contractor=true)
       )
       SELECT source.gate_link_id,source.gate_link_name,array_agg(visible.id ORDER BY visible.id) AS site_ids
@@ -127,12 +127,13 @@ export async function readLinkedGates(
   session: SessionPayload,
   siteId: number,
   client: Client = pool,
+  stationId?: string,
 ) {
   await requireLinkedRead(client, session, siteId);
   const scope = await linkedGateScope(client, session, siteId);
   const gates = (
     await client.query(
-      `SELECT g.id,g.site_id AS "siteId",g.name,s.name AS "siteName",g.active,
+      `SELECT g.id,g.site_id AS "siteId",g.name,s.name AS "siteName",g.active,g.topology,
     g.connection->>'seenAt' AS "lastSeenAt",
     CASE WHEN g.connection IS NULL THEN 'unknown'
       WHEN g.active=true AND (g.connection->>'seenAt')::timestamptz >= now()-interval '90 seconds'
@@ -145,6 +146,11 @@ export async function readLinkedGates(
       [scope.siteIds],
     )
   ).rows;
+  if (stationId) {
+    if (!gates.some(gate=>gate.id===stationId && gate.siteId===siteId)) fail(404,"Gate unavailable at this site.");
+    const ids=scope.groupId ? gates.map(gate=>gate.id) : connectedGateIds(gates,stationId);
+    return {...scope, groupId:scope.groupId??(ids.length>1?[...ids].sort()[0]:null), gates:gates.filter(gate=>ids.includes(gate.id)), observedAt:new Date().toISOString()};
+  }
   return { ...scope, gates, observedAt: new Date().toISOString() };
 }
 

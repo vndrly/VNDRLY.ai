@@ -19,7 +19,7 @@ export function FullscreenAskV() {
     <button type="button" className="gate-map-askv-toggle" aria-label="Open Ask V" aria-controls={drawerId} aria-expanded={open} onClick={() => setOpen(value => !value)}>
       <AskVFloatingLauncherMark />
     </button>
-    <div onClickCapture={()=>setOpen(true)}><AskVStatusIndicator scale={1.4}/></div>
+    <div data-sitecom-fullscreen-ptt onClickCapture={()=>setOpen(true)}><AskVStatusIndicator scale={1.4}/></div>
     <div id={drawerId} ref={target} hidden={!open} className="gate-map-askv-drawer" />
   </>;
 }

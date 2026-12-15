@@ -191,7 +191,7 @@ it("uses the independent Outlook sign-in and email-only permissions", () => {
   expect(url.origin + url.pathname).toBe("https://login.microsoftonline.com/common/oauth2/v2.0/authorize");
   expect(url.searchParams.get("client_id")).toBe("outlook-only-client");
   expect(url.searchParams.get("redirect_uri")).toBe("https://vndrly.ai/api/work-hub/connectors/outlook/callback");
-  expect(url.searchParams.get("scope")?.split(" ")).toEqual(["offline_access", "User.Read", "Mail.ReadWrite", "Mail.Send"]);
+  expect(url.searchParams.get("scope")?.split(" ")).toEqual(["offline_access", "User.Read", "Mail.ReadWrite", "Mail.Send", "Calendars.Read"]);
   expect(url.searchParams.get("prompt")).toBe("select_account");
   expect(url.searchParams.get("state")).toBe("bound-state");
   expect(url.searchParams.get("code_challenge_method")).toBe("S256");

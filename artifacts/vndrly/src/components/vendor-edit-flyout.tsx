@@ -7,8 +7,8 @@ import { APP_MODAL_ALWAYS_DARK } from "./app-modal-tokens";
 
 import "./platform-eula-modal.css";
 
-export function VendorEditFlyout({ title, description, logoSrc, logoAlt, onClose, children, headerAction, showHeaderImage = false, showDefaultFooter = true, dismissDisabled = false, protectDraft = true, className = "" }: { title: string; description?: string; logoSrc?: string; logoAlt: string; onClose: () => void; children: ReactNode; headerAction?: ReactNode; showHeaderImage?: boolean; showDefaultFooter?: boolean; dismissDisabled?: boolean; protectDraft?: boolean; className?: string }) {
-  const heading = <Dialog.Title>{title}</Dialog.Title>;
+export function VendorEditFlyout({ title, titleIcon, description, logoSrc, logoAlt, onClose, children, headerAction, footerAction, showHeaderImage = false, showDefaultFooter = true, dismissDisabled = false, protectDraft = true, className = "" }: { title: string; titleIcon?: ReactNode; description?: string; logoSrc?: string; logoAlt: string; onClose: () => void; children: ReactNode; headerAction?: ReactNode; footerAction?: ReactNode; showHeaderImage?: boolean; showDefaultFooter?: boolean; dismissDisabled?: boolean; protectDraft?: boolean; className?: string }) {
+  const heading = <Dialog.Title>{titleIcon}{title}</Dialog.Title>;
   return <Dialog.Portal>
     <Dialog.Overlay className="platform-agreement-backdrop" />
     <Dialog.Content protectDraft={protectDraft} dismissDisabled={dismissDisabled} className={`platform-agreement-flyout vendor-edit-flyout ${className}`} {...(!description && { "aria-describedby": undefined })}>
@@ -22,7 +22,7 @@ export function VendorEditFlyout({ title, description, logoSrc, logoAlt, onClose
         <button type="button" disabled={dismissDisabled} data-modal-plain-control className="platform-agreement-close" aria-label={`Close ${title.toLowerCase()}`} onClick={onClose}><X size={18} /></button>
       </header>
       <div className="vendor-edit-flyout-body">{children}</div>
-      {showDefaultFooter && !hasDismissAction(children) && <footer className="modal-safe-footer"><ModalDismissButton disabled={dismissDisabled} onClick={onClose} /></footer>}
+      {showDefaultFooter && !hasDismissAction(children) && <footer className="modal-safe-footer">{footerAction}<ModalDismissButton disabled={dismissDisabled} onClick={onClose} /></footer>}
     </Dialog.Content>
   </Dialog.Portal>;
 }

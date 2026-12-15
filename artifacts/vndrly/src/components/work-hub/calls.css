@@ -38,12 +38,13 @@
 .hub-calls-body { padding:6px 12px 12px; box-sizing:border-box; }
 .hub-conversations-panel[data-fullscreen=true] .hub-calls-body { padding-top:24px; }
 .hub-calls-body > [aria-label="Call history"] { display:grid; gap:12px; min-width:0; }
-.hub-call-log-header { display:grid; grid-template-columns:minmax(0,1fr) 180px 118px; grid-template-rows:22px; align-items:center; gap:0; min-height:22px; height:22px; }
-.hub-call-log-header h3 { margin:0; font-size:16px; line-height:22px; }
+.hub-call-log-header { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; min-height:36px; height:auto; }
+.hub-calls-body > [aria-label="Call history"] > * { margin-block:0; }
+.portal-layout[data-work-hub=true] .hub-chat-page .hub-call-log-header > h3 { margin:0 !important; padding:0; font-family:Inter,sans-serif; font-size:17px; font-weight:700; line-height:22px; }
 .hub-call-log-header > button { display:inline-flex; align-items:center; gap:6px; min-height:36px; background:transparent; border:0; font-size:14px; }
 .hub-call-log-header > button > svg { width:16px; height:16px; }
 .hub-call-log-header-actions { display:flex; align-items:center; gap:12px; margin-left:auto; padding-right:12px; }
-.hub-call-log-header .hub-call-availability { display:inline-flex; align-items:center; gap:6px; margin-left:0; padding-left:12px; min-height:36px; font-size:14px; }
+.hub-call-log-header .hub-call-availability { display:inline-flex; align-items:center; gap:6px; margin-left:0; padding-left:0; min-height:36px; font-size:12px; }
 .hub-call-availability [role=checkbox] { display:grid; place-content:center; width:16px; height:16px; min-height:16px; flex:none; margin:0; padding:0; border:1px solid var(--brand-primary); border-radius:4px; background:transparent; color:white; }
 .hub-call-availability [role=checkbox][data-state=checked] { background:var(--brand-primary); }
 .hub-call-availability [role=checkbox] svg { display:block; width:14px; height:14px; }
@@ -292,3 +293,35 @@
     transform: translateY(-50%);
   }
 }
+
+/* SiteCom popup rhythm; the contact list owns scrolling, not nested outer panels. */
+body .hub-start-call-flyout[role=dialog] { display:flex; flex-direction:column; box-sizing:border-box; padding:12px !important; max-height:min(560px,var(--radix-popover-content-available-height,80dvh)); overflow:hidden; border:2px solid var(--brand-primary); border-radius:14px; background:#242426; color:#ececec; font:400 12px/18px Inter,sans-serif; }
+body .hub-start-call-flyout .hub-start-call-controls { display:flex; flex-direction:column; gap:12px; min-width:0; min-height:0; width:100%; }
+body .hub-start-call-flyout .hub-start-call-controls > * { margin-block:0 !important; }
+body .hub-start-call-flyout .hub-start-call-heading { flex:none; gap:8px; padding-bottom:8px; border-bottom:1px solid #454548; }
+body .hub-start-call-flyout .hub-start-call-heading h3 { margin:0 !important; font:700 17px/22px Inter,sans-serif; }
+body .hub-start-call-flyout .hub-start-call-heading .app-card-heading { font:inherit; gap:8px; }
+body .hub-start-call-flyout .hub-start-call-heading .app-card-heading > svg { width:20px; height:20px; }
+body .hub-start-call-flyout .hub-start-call-form { display:flex; flex-direction:column; align-items:stretch; gap:8px; min-height:0; overflow:hidden; }
+body .hub-start-call-flyout .hub-start-call-form > button { align-self:flex-end; flex:none; height:32px !important; min-height:32px !important; padding:0 12px; font:400 12px/16px Inter,sans-serif; }
+body .hub-start-call-flyout [data-call-contact-picker] { display:flex; flex-direction:column; min-height:0; }
+body .hub-start-call-flyout [data-call-contact-picker] > div:first-child { flex:none; }
+body .hub-start-call-flyout [data-call-contact-picker] input { height:36px; font:400 12px/18px Inter,sans-serif; }
+body .hub-start-call-flyout [data-call-contact-picker] > .app-select-menu { position:static !important; flex:1; min-height:0; margin:4px 0 0; border:0; border-top:1px solid #454548; border-radius:0; box-shadow:none; background:#242426; color:#ececec; }
+body .hub-start-call-flyout [role=grid] { max-height:min(320px,40dvh); padding:4px 0; scrollbar-width:thin; scrollbar-color:#626268 #242426; }
+body .hub-start-call-flyout [role=row] { gap:8px; padding:4px 0; min-height:40px; border-bottom:1px solid #454548; }
+body .hub-start-call-flyout [role=gridcell]:first-child > button { padding:0 4px; min-height:32px; font:400 12px/16px Inter,sans-serif; }
+body .hub-start-call-flyout [role=gridcell]:first-child > button > span { font:400 12px/16px Inter,sans-serif; }
+body .hub-start-call-flyout [role=gridcell]:last-child > button { width:32px; height:32px; min-height:32px; }
+body .hub-start-call-flyout button:focus-visible { outline:2px solid var(--brand-primary); outline-offset:-2px; }
+body .hub-start-call-flyout button:disabled { opacity:.45; }
+body .hub-start-call-flyout .hub-start-call-controls { flex:1; flex-wrap:nowrap !important; }
+body .hub-start-call-flyout .hub-start-call-form { flex:1; flex-wrap:nowrap !important; width:100%; }
+body .hub-start-call-flyout [data-call-contact-picker] { flex:1; width:100%; flex-wrap:nowrap !important; }
+body .hub-start-call-flyout [data-call-contact-picker] > .app-select-menu { display:flex; flex-direction:column; overflow:hidden !important; }
+body .hub-start-call-flyout [role=grid] { flex:1; min-height:0; overflow-y:auto !important; }
+body .hub-start-call-flyout [role=row] { height:auto !important; min-height:40px; }
+body .hub-start-call-flyout [role=gridcell]:first-child > button { height:auto !important; min-height:32px; }
+body .hub-start-call-flyout [data-call-contact-picker] input[role=combobox] { height:36px !important; min-height:36px !important; padding:0 36px 0 12px !important; line-height:20px; }
+body .hub-start-call-flyout [data-call-contact-picker] input + button { top:50% !important; bottom:auto !important; transform:translateY(-50%); width:36px !important; height:36px !important; min-height:36px !important; padding:0 !important; display:grid; place-items:center; }
+body .hub-start-call-flyout [data-call-contact-picker] input + button svg { position:static; margin:0; transform:none; }

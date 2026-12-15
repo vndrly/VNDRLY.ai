@@ -1,7 +1,7 @@
 import { registerAskVFormControl, executeAskVFormControl } from "@/lib/askv-form-controls";
 import { workHubRequest } from "@/lib/work-hub-client";
 import { CardHeading } from "@/components/ui/card-heading";
-import { FileText, Vote } from "lucide-react";
+import { Check, FileText, Vote } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { isWorkHubAdmin } from "@/lib/work-hub-client";
 import React, { useEffect, useId, useRef, useState } from "react";
@@ -68,7 +68,11 @@ export function CampaignEditor({
   allowPolls = true,
   backgroundReads = false,
   revision = false,
+  policyOnly = false,
+  pollOnly = false,
 }: {
+  policyOnly?: boolean;
+  pollOnly?: boolean;
   allowPolls?: boolean;
   backgroundReads?: boolean;
   revision?: boolean;
@@ -133,6 +137,7 @@ export function CampaignEditor({
   };
   const inspect = async () => {
     try {
+      if (policyOnly && (!config.policyText.trim() && !config.policyAttachmentId)) throw Error("Enter policy wording or choose an attachment.");
       const choices =
         config.kind === "poll"
           ? choiceText
@@ -141,7 +146,7 @@ export function CampaignEditor({
               .filter(Boolean)
               .map((label, i) => ({ id: String.fromCharCode(97 + i), label }))
           : [];
-      const next = FormCampaignConfigSchema.parse({ ...config, choices });
+      const next = FormCampaignConfigSchema.parse({ ...config, choices, ...(policyOnly ? { kind: "acknowledgement", policyVersion: config.policyVersion.trim() || "1", durationHours: 720, anonymous: false, allowVoteChanges: false, choices: [] } : {}) });
       if (backgroundReads && next.kind === "poll") {
         setError("");
         setReview(next);
@@ -188,7 +193,7 @@ export function CampaignEditor({
     { value: "acknowledgement", label: t("formCampaignLabels.c007") },
     ...(allowPolls ? [{ value: "poll", label: t("formCampaignLabels.c008") }] : []),
     { value: "form", label: t("formCampaignLabels.c009") },
-  ];
+  ].filter(option => policyOnly ? option.value === "acknowledgement" : pollOnly ? option.value === "poll" : true);
   const selectKind = (value: string) => {
     const kind = value as FormCampaignConfig["kind"];
     edit({
@@ -343,19 +348,21 @@ export function CampaignEditor({
       }}
     >
       <DialogContent
-        hideClose={allowPolls}
-        footerAction={allowPolls ? (review ? previewActions : reviewButton) : undefined}
-        className={allowPolls ? "hub-poll-editor-dialog hub-form-dialog" : "hub-form-dialog max-w-2xl max-h-[90vh] overflow-y-auto"}
+        hideClose={allowPolls || policyOnly}
+        dismissLabel={policyOnly ? "Close" : undefined}
+        footerAction={allowPolls || policyOnly ? (review ? previewActions : reviewButton) : undefined}
+        className={policyOnly ? "hub-policy-editor-dialog hub-form-dialog max-w-2xl max-h-[90vh] overflow-y-auto" : allowPolls ? "hub-poll-editor-dialog hub-form-dialog" : "hub-form-dialog max-w-2xl max-h-[90vh] overflow-y-auto"}
       >
         <DialogHeader className={allowPolls && !review ? "hub-poll-editor-header" : undefined}>
-          <DialogTitle className={config.kind === "poll" ? "hub-poll-modal-title" : undefined}>
+          <DialogTitle className={policyOnly ? "hub-policy-editor-title" : config.kind === "poll" ? "hub-poll-modal-title" : undefined}>
+            {policyOnly && <FileText aria-hidden/>}
             {config.kind === "acknowledgement" ? (id ? "Edit policy" : "Create policy") : revision ? "Edit poll" : config.kind === "poll"
               ? t("formCampaignLabels.createNewPoll")
               : allowPolls
                 ? t("formCampaignLabels.c001")
                 : i18n.language.startsWith("es") ? "Crear política" : "Create policy"}
           </DialogTitle>
-          {allowPolls && !review && kindSelector}
+          {allowPolls && !review && !policyOnly && !pollOnly && kindSelector}
         </DialogHeader>
         {revision && <p className="hub-poll-revision-note">Published responses are preserved. Save your changes as a revised draft, then publish the revision when ready.</p>}
         {review ? (
@@ -382,7 +389,7 @@ export function CampaignEditor({
                 </ul>
               </div>
             )}
-            {review.kind === "acknowledgement" && <><p>Version {review.policyVersion}</p><p className="whitespace-pre-wrap">{review.policyText}</p>{review.policyAttachmentId && <p>Attached policy file</p>}</>}
+            {review.kind === "acknowledgement" && <><p className="whitespace-pre-wrap">{review.policyText}</p>{review.policyAttachmentId && <p>Attached policy file</p>}</>}
             <p>
               {review.audience.mode === "all_active"
                 ? t("formCampaignLabels.e003")
@@ -390,11 +397,11 @@ export function CampaignEditor({
               · {review.durationHours ?? (review.kind === "poll" ? 24 : 720)}{" "}
               {t("formCampaignLabels.c002")}
             </p>
-            {!allowPolls && review.kind !== "poll" && previewActions}
+            {!allowPolls && !policyOnly && review.kind !== "poll" && previewActions}
           </section>
         ) : (
           <section className={allowPolls ? "hub-poll-editor" : "space-y-3"}>
-            {!allowPolls && kindSelector}
+            {!allowPolls && !policyOnly && !pollOnly && kindSelector}
             {config.kind === "form" && (
               <select
                 aria-label={t("formCampaignLabels.c010")}
@@ -432,13 +439,8 @@ export function CampaignEditor({
             )}
             {config.kind === "acknowledgement" ? (
               <>
-                <EditorInput
-                  aria-label={t("formCampaignLabels.c015")}
-                  placeholder="Version 1.0"
-                  value={config.policyVersion}
-                  onChange={(e) => edit({ policyVersion: e.target.value })}
-                />
                 <EditorTextarea
+                  className={policyOnly ? "hub-policy-text-input" : undefined}
                   aria-label={t("formCampaignLabels.c016")}
                   placeholder={t("formCampaignLabels.c017")}
                   value={config.policyText}
@@ -486,7 +488,7 @@ export function CampaignEditor({
                 )}
               </>
             ) : null}
-            <label className="hub-poll-editor-field">
+            {policyOnly ? <p>Employees have 30 days to sign. Overdue policies remain available to sign.</p> : <label className="hub-poll-editor-field">
               {t("formCampaignLabels.c023")}
               <EditorInput
                 id="poll-duration" data-askv-draft="true" aria-label={t("formCampaignLabels.c024")}
@@ -498,13 +500,13 @@ export function CampaignEditor({
                   edit({ durationHours: Number(e.target.value) })
                 }
               />
-            </label>
-            <GateDropdown
+            </label>}
+            {!policyOnly && <GateDropdown
               data-testid="poll-timezone" aria-label={t("formCampaignLabels.c025")}
               value={config.timezone}
               onValueChange={value => edit({ timezone: value })}
               options={timezoneOptions}
-            />
+            />}
             {checkbox(
               t("formCampaignLabels.e007"),
               config.audience.mode === "all_active",
@@ -565,10 +567,10 @@ export function CampaignEditor({
               />
             )}
             {checkbox(
-              t("formCampaignLabels.e010"),
+              policyOnly ? "Notify me daily about policy acknowledgments" : t("formCampaignLabels.e010"),
               config.briefing.enabled,
               (value) =>
-                edit({ briefing: { ...config.briefing, enabled: value } }),
+                edit({ briefing: { ...config.briefing, enabled: value, ...(policyOnly ? { push: false } : {}) } }),
             )}
             {config.briefing.enabled && (
               <>
@@ -583,7 +585,7 @@ export function CampaignEditor({
                     edit({ briefing: { ...config.briefing, hour, minute } });
                   }}
                 />
-                {checkbox(
+                {!policyOnly && checkbox(
                   t("formCampaignLabels.e011"),
                   config.briefing.push,
                   (value) =>
@@ -628,7 +630,7 @@ export function CampaignEditor({
                 )}
               </>
             )}
-            {!allowPolls && config.kind !== "poll" && reviewButton}
+            {!allowPolls && !policyOnly && config.kind !== "poll" && reviewButton}
           </section>
         )}
         {error && <p role="alert">{error}</p>}
@@ -647,7 +649,8 @@ export function CampaignEditor({
     </Dialog>
   );
 }
-export function EmployeeForm({ id, hideLoadingText = false, fallbackTitle, pollSummary, onSubmitted, hideResults = false, plainClosedChoices = false }: {
+export function EmployeeForm({ id, hideLoadingText = false, fallbackTitle, pollSummary, onSubmitted, hideResults = false, plainClosedChoices = false, policySigning = false }: {
+  policySigning?: boolean;
   id: string;
   hideLoadingText?: boolean;
   fallbackTitle?: string;
@@ -687,7 +690,7 @@ export function EmployeeForm({ id, hideLoadingText = false, fallbackTitle, pollS
   if (!api.data && !pollSummary)
     return (
       <section className={card}>
-        {fallbackTitle && <CardHeading as="h3" icon={<Vote aria-hidden="true" />}>{fallbackTitle}</CardHeading>}
+        {fallbackTitle && <CardHeading as="h3" icon={policySigning ? <FileText aria-hidden="true" /> : <Vote aria-hidden="true" />}>{fallbackTitle}</CardHeading>}
         <ErrorNotice api={api} hideReadError={hideLoadingText} />
         {!hideLoadingText && <p>{t("formCampaignLabels.c033")}</p>}
       </section>
@@ -703,7 +706,8 @@ export function EmployeeForm({ id, hideLoadingText = false, fallbackTitle, pollS
     closedChoices = plainClosedChoices && (d?.state.status === "closed" || remaining === 0);
   return (
     <section className={pollSummary ? "hub-home-card hub-poll-detail-card" : card}>
-      <CardHeading as="h3" className={pollSummary ? "hub-poll-detail-title" : "font-bold text-lg"} icon={poll ? <Vote aria-hidden="true" /> : undefined}>{pollSummary?.title ?? c?.title}</CardHeading>
+      <CardHeading as="h3" className={pollSummary ? "hub-poll-detail-title" : "font-bold text-lg"} icon={policySigning ? <FileText aria-hidden="true" /> : poll ? <Vote aria-hidden="true" /> : undefined}>{pollSummary?.title ?? c?.title}</CardHeading>
+      <div className={policySigning ? "hub-policy-reading-body" : "contents"}>
       <p>{c?.description ?? "—"}</p>
       {poll && (
         <p className={pollSummary ? "hub-poll-question" : "text-base font-semibold"}>{c?.question ?? "—"}</p>
@@ -765,10 +769,7 @@ export function EmployeeForm({ id, hideLoadingText = false, fallbackTitle, pollS
         </>
       ) : c?.kind === "acknowledgement" ? (
         <>
-          <p>
-            {t("formCampaignLabels.c015")}
-            {c.policyVersion}
-          </p>
+
           <p className="whitespace-pre-wrap">{c.policyText}</p>
           {d?.attachment && (
             <ActionButton
@@ -800,12 +801,12 @@ export function EmployeeForm({ id, hideLoadingText = false, fallbackTitle, pollS
           <label>
             <input
               type="checkbox"
-              aria-label={t("formCampaignLabels.c035")}
+              aria-label={policySigning ? "I have read and agree to this company policy" : t("formCampaignLabels.c035")}
               checked={ack}
               onChange={(e) => setAck(e.target.checked)}
               disabled={!canSubmit || api.mutation.isPending || api.uncertain}
             />{" "}
-            {t("formCampaignLabels.c036")}
+            {policySigning ? "I have read and agree to this company policy" : t("formCampaignLabels.c036")}
           </label>
         </>
       ) : (
@@ -843,9 +844,9 @@ export function EmployeeForm({ id, hideLoadingText = false, fallbackTitle, pollS
       )}
       {d?.response && (
         <p>
-          {t("formCampaignLabels.c038")}
+          {policySigning ? "Signed: " : t("formCampaignLabels.c038")}
           {new Date(d.response.submittedAt).toLocaleString()}
-          {t("formCampaignLabels.c039")} {d.response.version}
+          {!policySigning && <>{t("formCampaignLabels.c039")} {d.response.version}</>}
         </p>
       )}
       {(canSubmit || (poll && !d)) && (
@@ -873,7 +874,7 @@ export function EmployeeForm({ id, hideLoadingText = false, fallbackTitle, pollS
             }, { onSuccess: onSubmitted })
           }
         >
-          {d?.response
+          {policySigning ? "Sign policy" : d?.response
             ? t("formCampaignLabels.e018")
             : poll
               ? t("formCampaignLabels.e019")
@@ -882,6 +883,7 @@ export function EmployeeForm({ id, hideLoadingText = false, fallbackTitle, pollS
                 : t("formCampaignLabels.e021")}
         </ActionButton>
       )}
+      </div>
       <ErrorNotice api={api} hideReadError={hideLoadingText} />
       {!hideResults && (d?.totals || (poll && !d)) && (
         <div>
@@ -909,6 +911,7 @@ export function OwnerProgress({
   cachedPoll,
   fallbackPoll = false,
   pollDetail = false,
+  policyView = false,
 }: {
   id: string;
   hideLoadingText?: boolean;
@@ -917,10 +920,11 @@ export function OwnerProgress({
   onDeleted?: () => void;
   backAction?: React.ReactNode;
   fallbackTitle?: string;
-  fallbackState?: { status: string; version: number; deadline?: string | null };
-  cachedPoll?: { config: FormCampaignConfig; state: { status: string; version: number; deadline?: string | null } };
+  fallbackState?: { status: string; version: number; archived?: boolean; publishedAt?: string | null; deadline?: string | null };
+  cachedPoll?: { config: FormCampaignConfig; state: { status: string; version: number; archived?: boolean; publishedAt?: string | null; deadline?: string | null } };
   fallbackPoll?: boolean;
   pollDetail?: boolean;
+  policyView?: boolean;
 }) {
   const { t } = useTranslation();
   const ActionButton = pollDetail ? PollActionButton : ProfileActionButton;
@@ -982,8 +986,8 @@ export function OwnerProgress({
   if (!state && !pollDetail)
     return (
       <section className={card}>
-        {fallbackTitle && <CardHeading as="h3" className="font-bold text-lg" icon={<Vote aria-hidden="true" />}>{fallbackTitle}</CardHeading>}
-        {!hideLoadingText && (
+        {fallbackTitle && <CardHeading as="h3" className="font-bold text-lg" icon={policyView ? <FileText aria-hidden="true" /> : <Vote aria-hidden="true" />}>{fallbackTitle}</CardHeading>}
+        {!hideLoadingText && !policyView && (
           <a className="underline" href={`/api/work-hub/form-campaigns/${id}/export`} download>
             {t("formCampaignLabels.c041")}
           </a>
@@ -1000,42 +1004,43 @@ export function OwnerProgress({
   const leadingResultId = leaders?.length === 1 ? leaders[0].id : undefined;
   return (
     <section className={pollDetail ? "hub-home-card hub-poll-detail-card hub-campaign-owner-card" : `${card} hub-campaign-owner-card`}>
+      <div className={config?.kind === "acknowledgement" ? "hub-policy-owner-heading" : undefined}>
       <CardHeading as="h3" className={pollDetail ? "hub-poll-detail-title" : "font-bold text-lg"} icon={config?.kind === "acknowledgement" ? <FileText aria-hidden="true" /> : config?.kind === "poll" || fallbackTitle ? <Vote aria-hidden="true" /> : undefined}>{config?.title ?? fallbackTitle}</CardHeading>
-      <p>{config?.description ?? (pollDetail ? "—" : undefined)}</p>
+
+      </div>
+      {config?.kind === "acknowledgement" && <p className="hub-policy-status-line">{state?.archived ? "Archived" : state?.status === "draft" ? "Unpublished Draft" : "Published"}{state?.publishedAt && ` · ${new Date(state.publishedAt).toLocaleDateString()}`}</p>}
+      {!policyView && config?.description && <p>{config.description}</p>}
       {config?.kind === "poll" && <p className={pollDetail ? "hub-poll-question" : "font-semibold"}>{config.question ?? "—"}</p>}
-      <p>
+      {config?.kind !== "acknowledgement" && <p>
         {state?.status ?? "—"} ·{" "}
         {state?.deadline
           ? new Date(state.deadline).toLocaleString()
           : state ? t("formCampaignLabels.e022") : "—"}
-      </p>
+      </p>}
       {(onReuse || onDeleted || backAction) && (
         <div className="hub-poll-detail-actions">
           {onReuse && <ActionButton disabled={!config} onClick={() => config && onReuse(config)}>Reuse</ActionButton>}
           {onReuse && state?.status !== "draft" && <ActionButton disabled={!config} onClick={() => config && onReuse(config)}>Customize</ActionButton>}
-          {onDeleted && <ActionButton disabled={!state || api.mutation.isPending || api.uncertain} onClick={() => state && api.send({ path: `/form-campaigns/${id}/archive`, payload: {}, version: state.version }, { onSuccess: onDeleted })}>Delete</ActionButton>}
+          {onDeleted && config?.kind !== "acknowledgement" && <ActionButton disabled={!state || api.mutation.isPending || api.uncertain} onClick={() => state && api.send({ path: `/form-campaigns/${id}/archive`, payload: {}, version: state.version }, { onSuccess: onDeleted })}>Delete</ActionButton>}
           {config?.kind === "poll" && state?.status === "published" && <ActionButton disabled={api.mutation.isPending || api.uncertain} onClick={() => api.send({ path: `/form-campaigns/${id}/end`, payload: {}, version: state.version })}>End poll</ActionButton>}
           {backAction}
         </div>
       )}
+      {config?.kind === "acknowledgement" && <div className="hub-policy-receipts-heading"><h4>Acknowledgment receipts</h4>{config?.kind === "acknowledgement" && onDeleted && <ActionButton disabled={!state || api.mutation.isPending || api.uncertain} onClick={() => state && api.send({ path: `/form-campaigns/${id}/archive`, payload: {}, version: state.version }, { onSuccess: onDeleted })}>Archive</ActionButton>}</div>}
       <p>
         <span>{d?.counts.responded ?? "—"} / {d?.counts.eligible ?? "—"} {config?.kind === "acknowledgement" ? "acknowledged" : t("formCampaignLabels.c043")}</span>{" "}
         <span>{d?.counts.pending ?? "—"} {t("formCampaignLabels.c044")}</span>{" "}
         <span>{d?.counts.overdue ?? "—"} {t("formCampaignLabels.c045")}</span>{" "}
         <span>{d?.counts.excluded ?? "—"} {t("formCampaignLabels.c046")}</span>
       </p>
-      {(state?.status === "draft" || (pollDetail && !state)) && (
+      {config?.kind !== "acknowledgement" && (state?.status === "draft" || (pollDetail && !state)) && (
         <div className="hub-poll-detail-actions">
           {onEdit && (
             <ActionButton disabled={!config || !state} onClick={() => config && state && onEdit(config, state.version)}>
               {t("formCampaignLabels.c047")}
             </ActionButton>
           )}
-          {config?.kind === "acknowledgement" ? <ActionButton
-            color="brand"
-            disabled={!state || api.mutation.isPending || api.uncertain}
-            onClick={() => state && api.send({ path: `/form-campaigns/${id}/publish`, payload: {}, version: state.version })}
-          >Save and publish</ActionButton> : <ActionButton
+          {<ActionButton
             color="brand"
             id={`poll-publication-review-${id}`}
             aria-expanded={review}
@@ -1117,16 +1122,18 @@ export function OwnerProgress({
       )}
       {!config?.anonymous && (d?.receipts || pollDetail || fallbackTitle) && (
         <div>
-          <h4>{config?.kind === "acknowledgement" ? "Acknowledgment receipts" : t("formCampaignLabels.c054")}</h4>
+          {config?.kind !== "acknowledgement" && <h4>{t("formCampaignLabels.c054")}</h4>}
           {pollDetail && !d && <p>—</p>}
-          {d?.receipts?.map((r) => (
+          {config?.kind === "acknowledgement" && <div className="hub-policy-receipts-scroll"><table className="hub-policy-receipts-table"><thead><tr><th scope="col" className="hub-policy-complied-column"><span className="sr-only">Complied</span></th><th scope="col">Employee</th><th scope="col">Status</th><th scope="col">Due date</th><th scope="col">Signed date</th></tr></thead><tbody>{d?.receipts?.map(r=><tr key={r.instanceId}><td className="hub-policy-complied-column">{r.submittedAt && !r.excluded ? <Check className="hub-policy-complied-check" role="img" aria-label="Complied"/> : <span className="sr-only">{r.excluded ? "Excluded" : "Not yet complied"}</span>}</td><td>{r.name}</td><td>{r.excluded ? "Excluded" : r.submittedAt ? r.late ? "Signed late" : "Signed" : r.overdue ? "Overdue · Unsigned" : "Within grace period · Unsigned"}</td><td>{r.acceptanceDueAt ? new Date(r.acceptanceDueAt).toLocaleDateString() : "—"}</td><td>{r.submittedAt ? new Date(r.submittedAt).toLocaleString() : "—"}</td></tr>)}</tbody></table>{!d?.receipts?.length&&<p>No acknowledgment receipts yet.</p>}</div>}
+          {config?.kind !== "acknowledgement" && d?.receipts?.map((r) => (
             <p key={r.instanceId}>
               {r.name} ·{" "}
               {r.excluded
                 ? "Excluded"
                 : r.submittedAt
                   ? `${r.late ? t("formCampaignLabels.e023") : ""}${new Date(r.submittedAt).toLocaleString()}`
-                  : "Outstanding"}
+                  : config?.kind === "acknowledgement" ? r.overdue ? "Overdue · Unsigned" : "Within grace period · Unsigned" : "Outstanding"}
+              {config?.kind === "acknowledgement" && r.acceptanceDueAt && !r.submittedAt && ` · Sign by ${new Date(r.acceptanceDueAt).toLocaleDateString()}`}
               {config?.kind === "form" &&
                 r.values &&
                 Object.entries(r.values).map(([field, value]) => (
@@ -1142,8 +1149,8 @@ export function OwnerProgress({
         </div>
       )}
       {config?.anonymous && <p>{t("formCampaignLabels.c055")}</p>}
-      <div>
-        <h4>{config?.kind === "acknowledgement" ? "Briefing history" : t("formCampaignLabels.c056")}</h4>
+      {config?.kind !== "acknowledgement" && <div>
+        <h4>{t("formCampaignLabels.c056")}</h4>
         {pollDetail && !d && <p>—</p>}
         {d?.briefings.map((b) => (
           <p key={b.id}>
@@ -1151,7 +1158,29 @@ export function OwnerProgress({
             {b.deliveryStatus}
           </p>
         ))}
-      </div>
+      </div>}
+      {config?.kind === "acknowledgement" && (state?.status === "draft" || (pollDetail && !state)) && (
+        <div className={config?.kind === "acknowledgement" ? "hub-poll-detail-actions hub-policy-footer" : "hub-poll-detail-actions"}>
+          {onEdit && (
+            <ActionButton disabled={!config || !state} onClick={() => config && state && onEdit(config, state.version)}>
+              {t("formCampaignLabels.c047")}
+            </ActionButton>
+          )}
+          {config?.kind === "acknowledgement" ? <ActionButton
+            color="brand"
+            disabled={!state || api.mutation.isPending || api.uncertain}
+            onClick={() => state && api.send({ path: `/form-campaigns/${id}/publish`, payload: {}, version: state.version })}
+          >Save &amp; Publish</ActionButton> : <ActionButton
+            color="brand"
+            id={`poll-publication-review-${id}`}
+            aria-expanded={review}
+            aria-controls={review ? publicationReviewId : undefined}
+            onClick={() => setReview(open => !open)}
+          >
+            {t("formCampaignLabels.c048")}
+          </ActionButton>}
+        </div>
+      )}
     </section>
   );
 }

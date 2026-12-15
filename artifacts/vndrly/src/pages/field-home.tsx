@@ -1,169 +1,114 @@
-import { useCachedJson } from "@/hooks/use-cached-json";
-import { PngPillButton } from "@/components/png-pill-rollover";
-import { useEffect, useState } from "react";
-import { useLocation } from "wouter";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Plus, ChevronRight, MapPin, Clock, HardHat } from "lucide-react";
+import { Bell, ClipboardList, Copy, Maximize2, Minimize2, Plus, RefreshCw, Search, ShieldCheck, Wrench } from "lucide-react";
+import { FIELD_WORK_QUEUES, filterFieldWork, type FieldWorkQueue, type FieldWorkTicket } from "@workspace/ticket-status-meta";
+import { useCachedJson } from "@/hooks/use-cached-json";
+import { useAuth } from "@/hooks/use-auth";
 import TicketStatusBadge from "@/components/ticket-status-badge";
-import { useBrand } from "@/hooks/use-brand";
-import { usePortalBase } from "@/lib/portal-base";
-import ContentPaneBackLink from "@/components/content-pane-back-link";
-import { FIELD_OPS_PAGE_CLASS } from "@/lib/field-ops-content-pane";
+import { SiteComMiniButton } from "@/components/sitecom-mini-button";
+import { TicketMiniCardButton } from "@/components/ticket-mini-card-button";
+import AskVStatusIndicator from "@/components/askv-status-indicator";
+import { useNextSteps } from "@/components/next-steps";
+import { GateDropdown } from "@/components/gate-dropdown";
+import { useNotificationsModal } from "@/components/notifications-modal-context";
+import { isForemanPersona, PortalBaseProvider } from "@/lib/portal-base";
+import "./field-workspace.css";
 
+const TicketDetail = lazy(() => import("./ticket-detail"));
+const FieldNewTicket = lazy(() => import("./field-new-ticket"));
+const FieldCompliance = lazy(() => import("./field-compliance"));
+const FieldSchedule = lazy(() => import("./field-schedule"));
+const CrewMap = lazy(() => import("./foreman-crew-map"));
+const SafetyInbox = lazy(() => import("./safety-inbox"));
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
-
-interface FieldMe {
-  employeeId: number;
-  firstName: string;
-  lastName: string;
-  email: string;
-  vendorId: number;
-  vendorName: string;
-}
-
-interface OpenTicket {
-  id: number;
-  status: string;
-  checkInTime: string | null;
-  siteName: string | null;
-  partnerName: string | null;
-  workTypeName: string | null;
-  fieldEmployeeName?: string | null;
-  createdAt: string;
-}
-
-function elapsed(start: string | null, notCheckedInLabel: string) {
-  if (!start) return notCheckedInLabel;
-  const ms = Date.now() - new Date(start).getTime();
-  const totalMin = Math.floor(ms / 60000);
-  const days = Math.floor(totalMin / (60 * 24));
-  const hrs = Math.floor((totalMin % (60 * 24)) / 60);
-  const mins = totalMin % 60;
-  if (days > 0) return `${days}d ${hrs}h`;
-  if (hrs > 0) return `${hrs}h ${mins}m`;
-  return `${mins}m`;
-}
-
-function formatCheckIn(iso: string | null, locale: string, todayLabel: string, yesterdayLabel: string, notYetLabel: string) {
-  if (!iso) return notYetLabel;
-  const d = new Date(iso);
-  const now = new Date();
-  const sameDay = d.toDateString() === now.toDateString();
-  const yesterday = new Date(now); yesterday.setDate(now.getDate() - 1);
-  const time = d.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
-  if (sameDay) return `${todayLabel} · ${time}`;
-  if (d.toDateString() === yesterday.toDateString()) return `${yesterdayLabel} · ${time}`;
-  return d.toLocaleDateString(locale, { month: "short", day: "numeric" }) + " · " + time;
-}
+type Panel = "jobs" | "new" | "job" | "qualifications" | "schedule" | "crew" | "safety";
 
 export default function FieldHome() {
-  const { t, i18n } = useTranslation();
-  const [, navigate] = useLocation();
-  const portalBase = usePortalBase();
-  const brand = useBrand();
-  const { data: me } = useCachedJson<FieldMe>(`${BASE}/api/field/me`);
-  const { data: tickets = [] } = useCachedJson<OpenTicket[]>(`${BASE}/api/field/open-tickets`);
-
-  const vendorLabel = me?.vendorName || t("fieldHome.vendorFallback");
-
-  return (
-    <div className={FIELD_OPS_PAGE_CLASS} data-testid="field-home">
-      <div className="flex items-center gap-3">
-        <ContentPaneBackLink href={portalBase} />
-        <div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">{t("fieldHome.whatDoing")}</h1>
-        <p className="text-muted-foreground text-sm mt-1">{t("fieldHome.whatDoingSub")}</p>
-        </div>
+  const {user}=useAuth();
+  return <FieldWorkspace key={JSON.stringify([user?.userId,user?.activeMembershipId,user?.vendorId,user?.partnerId])}/>;
+}
+function FieldWorkspace() {
+  const { t } = useTranslation();
+  const { user } = useAuth();
+  const [panel, setPanel] = useState<Panel>("jobs");
+  const [selectedQueue, setQueue] = useState<FieldWorkQueue | null>(null);
+  const [search, setSearch] = useState("");
+  const [ticketId, setTicketId] = useState<number>();
+  const [fullscreen, setFullscreen] = useState(false);
+  const [newOpened, setNewOpened] = useState(false);
+  const [qualificationsOpened, setQualificationsOpened] = useState(false);
+  const [visited,setVisited]=useState(()=>new Set<Panel>(["jobs"]));
+  const [companyWide,setCompanyWide]=useState(false);
+  const foreman=isForemanPersona(user);
+  const notifications=useNotificationsModal();
+  const query = useCachedJson<FieldWorkTicket[]>(`${BASE}/api/field/open-tickets${foreman && companyWide ? "?vendorWide=1" : ""}`);
+  const tickets = query.data ?? [];
+  const queue = selectedQueue ?? FIELD_WORK_QUEUES.find(key => filterFieldWork(tickets,key).length > 0) ?? "working";
+  const rows = filterFieldWork(tickets, queue, search);
+  const title = panel === "new" ? t("fieldWorkspace.newJob") : panel === "job" ? t("fieldWorkspace.job", {id:ticketId})
+    : panel === "qualifications" ? t("fieldWorkspace.qualifications") : panel==="schedule" ? t("mySchedule.title") : panel==="crew" ? t("fieldWorkspace.crew") : panel==="safety" ? t("foremanHome.safetyReports") : t("fieldWorkspace.title");
+  useEffect(() => {
+    if (!fullscreen) return;
+    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") setFullscreen(false); };
+    document.addEventListener("keydown", escape);
+    return () => document.removeEventListener("keydown", escape);
+  }, [fullscreen]);
+  const openJob = (id: number) => { setTicketId(id); setPanel("job"); };
+  const canCreate = user?.role === "field_employee";
+  const registerHelp = useNextSteps()?.registerPageHelp;
+  useEffect(() => {
+    if (!registerHelp) return;
+    return registerHelp("field-workspace", [
+      ...FIELD_WORK_QUEUES.map(key => ({id:`field-${key}`,title:t(`fieldWorkspace.${key}`),start:()=>{setQueue(key);setPanel("jobs");}})),
+      ...(canCreate ? [{id:"field-create",title:t("fieldWorkspace.newJob"),start:()=>{setNewOpened(true);setPanel("new");}},
+        {id:"field-qualifications",title:t("fieldWorkspace.qualifications"),start:()=>{setQualificationsOpened(true);setPanel("qualifications");}}] : []),
+    ]);
+  },[registerHelp,canCreate,t]);
+  return <section className="field-workspace" data-fullscreen={fullscreen} data-testid="field-home" aria-label={t("fieldWorkspace.title")}>
+    <header className="field-workspace-heading">
+      <SiteComMiniButton icon={<Copy />} aria-label={t("fieldWorkspace.jobs")} onClick={() => setPanel("jobs")} />
+      <h1><Wrench aria-hidden="true" />{title}</h1>
+      <div className="field-workspace-view"><GateDropdown exactWidth aria-label={t("fieldWorkspace.views")} value={panel} onValueChange={value=>{
+        const next=value as Panel;setVisited(prior=>new Set([...prior,next]));setPanel(next);
+        if(next==="new")setNewOpened(true);if(next==="qualifications")setQualificationsOpened(true);
+      }} options={[{value:"jobs",label:t("fieldWorkspace.jobs")},{value:"schedule",label:t("mySchedule.title")},
+        ...(ticketId!=null?[{value:"job",label:t("fieldWorkspace.resume")}]:[]),
+        ...(canCreate?[{value:"new",label:t("fieldWorkspace.newJob")},{value:"qualifications",label:t("fieldWorkspace.qualifications")}]:[]),
+        ...(foreman?[{value:"crew",label:t("fieldWorkspace.crew")},{value:"safety",label:t("foremanHome.safetyReports")}]:[])]}/></div>
+      <div className="field-workspace-controls">
+        {ticketId != null && panel !== "job" && <TicketMiniCardButton onClick={() => setPanel("job")}>{t("fieldWorkspace.resume")}</TicketMiniCardButton>}
+        {canCreate && <SiteComMiniButton icon={<Plus />} aria-label={t("fieldWorkspace.newJob")} onClick={() => {setNewOpened(true);setPanel("new");}} />}
+        {canCreate && <SiteComMiniButton icon={<ShieldCheck />} aria-label={t("fieldWorkspace.qualifications")} onClick={() => {setQualificationsOpened(true);setPanel("qualifications");}} />}
+        <SiteComMiniButton icon={<RefreshCw />} disabled={query.isFetching} aria-label={t("fieldWorkspace.refresh")} onClick={() => void query.refetch()} />
+        {foreman && <SiteComMiniButton icon={<Bell/>} aria-label={t("foremanHome.alerts")} onClick={()=>notifications?.openNotifications()}/>}
+        <SiteComMiniButton icon={fullscreen ? <Minimize2 /> : <Maximize2 />} aria-label={t(fullscreen ? "fieldWorkspace.exitFullscreen" : "fieldWorkspace.fullscreen")} aria-pressed={fullscreen} onClick={() => setFullscreen(value => !value)} />
+        <div className="field-workspace-ptt"><AskVStatusIndicator scale={1.25}/></div>
       </div>
-
-      <div className="pb-4">
-        <PngPillButton
-          color="blue"
-          onClick={() => navigate(`${portalBase}/new-ticket`)}
-          data-testid="button-new-ticket"
-          className="w-full"
-        >
-          <Plus className="w-4 h-4" />
-          {t("fieldHome.startNewJob")}
-        </PngPillButton>
-        <p className="text-[11px] text-muted-foreground mt-1.5">{t("fieldHome.startNewJobSub")}</p>
+    </header>
+    <div className="field-workspace-body" hidden={panel !== "jobs"}>
+      {foreman && <TicketMiniCardButton aria-pressed={companyWide} onClick={()=>setCompanyWide(value=>!value)}>{t(companyWide?"fieldWorkspace.companyJobs":"fieldWorkspace.crewJobs")}</TicketMiniCardButton>}
+      <div className="field-workspace-queues" role="group" aria-label={t("fieldWorkspace.queues")}>
+        {FIELD_WORK_QUEUES.map(key => <TicketMiniCardButton key={key} aria-pressed={queue === key} onClick={() => setQueue(key)}>
+          {t(`fieldWorkspace.${key}`)} <span>{filterFieldWork(tickets,key).length}</span>
+        </TicketMiniCardButton>)}
       </div>
-
-      <div className="pb-2 flex items-center justify-between">
-        <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{t("fieldHome.continueExisting")}</h3>
-        <span className="text-[11px] text-muted-foreground">{t("fieldHome.openCount", { count: tickets.length })}</span>
-      </div>
-
-      {tickets.length === 0 ? (
-        <div className="pb-8">
-          <div className="rounded-xl border-2 border-dashed border-border bg-card p-6 text-center text-sm text-muted-foreground">
-            {t("fieldHome.emptyJobsPrefix", { vendor: vendorLabel })} <span className="font-semibold text-amber-600">{t("fieldHome.startNewJob")}</span> {t("fieldHome.emptyJobsSuffix")}
-          </div>
-        </div>
-      ) : (
-        <div className="space-y-3 pb-8">
-          {tickets.map((ticket) => {
-            const ownerName = (ticket as any).fieldEmployeeFirstName
-              ? `${(ticket as any).fieldEmployeeFirstName} ${(ticket as any).fieldEmployeeLastName ?? ""}`.trim()
-              : t("fieldHome.unassigned");
-            const checkInWhen = formatCheckIn(
-              ticket.checkInTime,
-              i18n.language,
-              t("fieldHome.today"),
-              t("fieldHome.yesterday"),
-              t("fieldHome.notCheckedInYet"),
-            );
-            const elapsedStr = elapsed(ticket.checkInTime, t("fieldHome.notCheckedIn"));
-            return (
-              <button
-                key={ticket.id}
-                onClick={() => navigate(`/tickets/${ticket.id}`)}
-                className="w-full text-left rounded-xl bg-card p-4 border transition-shadow"
-                style={{
-                  borderColor: `${brand.primary}55`,
-                  borderLeftWidth: 4,
-                  borderLeftColor: brand.primary,
-                }}
-                data-testid={`button-open-ticket-${ticket.id}`}
-              >
-                <div className="flex items-start gap-3">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <p className="text-sm font-bold text-foreground truncate">#{ticket.id}</p>
-                      <TicketStatusBadge status={ticket.status} />
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-0.5 truncate">{ticket.workTypeName || "—"}</p>
-                    <div className="flex items-center gap-1 mt-1.5 text-[11px] text-muted-foreground">
-                      <MapPin className="w-3 h-3" />
-                      <span className="truncate">{ticket.siteName} · {ticket.partnerName}</span>
-                    </div>
-                    <div className="flex items-center gap-1 mt-1 text-[11px] text-muted-foreground">
-                      <HardHat className="w-3 h-3" />
-                      <span className="truncate">{ownerName}</span>
-                    </div>
-                    <div className="flex items-center gap-1 mt-1 text-[11px] text-muted-foreground/80">
-                      <Clock className="w-3 h-3" />
-                      <span>{t("fieldHome.checkedIn", { when: checkInWhen, elapsed: elapsedStr })}</span>
-                    </div>
-                  </div>
-                  <ChevronRight className="w-4 h-4 text-muted-foreground/50 mt-1" />
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      <div className="pt-4 pb-8">
-        <button
-          type="button"
-          onClick={() => navigate("/account/location")}
-          className="w-full text-left text-sm text-muted-foreground hover:text-[color:var(--brand-primary)] underline transition-colors"
-          data-testid="link-account-location"
-        >
-          {t("fieldHome.manageLocation")}
-        </button>
-      </div>
+      <label className="field-workspace-search"><Search aria-hidden="true" /><input aria-label={t("fieldWorkspace.search")} placeholder={t("fieldWorkspace.search")} value={search} onChange={event => setSearch(event.target.value)} /></label>
+      {query.isError && <p role="alert">{t("fieldWorkspace.loadError")} <TicketMiniCardButton onClick={() => void query.refetch()}>{t("fieldWorkspace.retry")}</TicketMiniCardButton></p>}
+      {query.isError && !query.data ? null : query.isPending ? <p role="status">{t("fieldWorkspace.loading")}</p> : rows.length === 0 ? <p>{t("fieldWorkspace.empty")}</p> :
+        <div className="field-workspace-job-list">{rows.map(ticket => <button type="button" key={ticket.id} className="field-workspace-job-row" onClick={() => openJob(ticket.id)}>
+          <ClipboardList aria-hidden="true" />
+          <span><strong>#{ticket.id} · {ticket.workTypeName || t("fieldWorkspace.serviceUnknown")}</strong><small>{[ticket.siteName,ticket.partnerName].filter(Boolean).join(" · ")}</small>
+            <small>{[ticket.fieldEmployeeFirstName,ticket.fieldEmployeeLastName].filter(Boolean).join(" ")}</small></span>
+          <TicketStatusBadge status={ticket.status} />
+        </button>)}</div>}
     </div>
-  );
+    <Suspense fallback={<p role="status">{t("fieldWorkspace.loading")}</p>}>
+      {newOpened && <div className="field-workspace-body" hidden={panel !== "new"}><FieldNewTicket embedded onCreated={id => {setNewOpened(false);openJob(id);void query.refetch();}} /></div>}
+      {ticketId != null && <div className="field-workspace-body" hidden={panel !== "job"}><TicketDetail key={ticketId} id={ticketId} embedded /></div>}
+      {qualificationsOpened && <div className="field-workspace-body" hidden={panel !== "qualifications"}><FieldCompliance /></div>}
+      {visited.has("schedule") && <div className="field-workspace-body" hidden={panel!=="schedule"}><PortalBaseProvider base={foreman?"/foreman":"/field"}><FieldSchedule/></PortalBaseProvider></div>}
+      {visited.has("crew") && <div className="field-workspace-body" hidden={panel!=="crew"}><CrewMap/></div>}
+      {visited.has("safety") && <div className="field-workspace-body" hidden={panel!=="safety"}><SafetyInbox/></div>}
+    </Suspense>
+  </section>;
 }

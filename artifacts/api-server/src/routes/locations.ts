@@ -1,3 +1,4 @@
+import { withFieldMapQualifications } from "../services/field-map-qualifications";
 import { withNativeLocationCollection } from "../services/native-operations";
 import { revokeOwnDeviceConsent } from "../services/device-consent-rebinding";
 import { NativeOperationError } from "../services/native-operations-policy";
@@ -1444,7 +1445,7 @@ router.get(
         nearbyCount: nearbyCountBySite.get(s.id) ?? 0,
         radiusMeters: resolveSiteMapRadiusMeters(s.siteRadiusMeters),
       })),
-      employees,
+      employees: await withFieldMapQualifications(employees),
     });
   },
 );
@@ -1728,7 +1729,7 @@ router.get(
           site.siteRadiusMeters == null ? null : Number(site.siteRadiusMeters),
       },
       radiusMeters,
-      employees,
+      employees: await withFieldMapQualifications(employees),
     });
   },
 );

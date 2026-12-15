@@ -1,4 +1,6 @@
 import { meetingCompanyPolicyAuthorization } from "../work-hub/meeting-company-policy";
+import { liveKitMeetingVideoToken } from "../work-hub/livekit-call";
+import { meetingHasSeat } from "../work-hub/meeting-runtime";
 import { scheduleMeetingRecap } from "../work-hub/meeting-live-recap-worker";
 import type { LiveRecap } from "../work-hub/meeting-live-recap";
 import { meetingInvitationBody } from "../work-hub/meeting-invitation-body";
@@ -264,8 +266,22 @@ router.post("/:occurrenceId/consent", route(async (req, _res, tx, ctx) => {
   return { ...consent, ...participationState({ authorizationAcceptedAt: payload.response === "accepted" ? consent.respondedAt : null }), rejoinRequired: false };
 }));
 
+router.post("/:occurrenceId/video", route(async (_req, _res, tx, ctx) => {
+  active(ctx);
+  await requireParticipation(tx, ctx);
+  if (!presentUserIds(ctx.runtime).includes(ctx.session.userId)) throw new MeetingError(403, "Join this meeting before connecting video");
+  try { return await liveKitMeetingVideoToken(ctx.session.userId, ctx.id); }
+  catch (error) {
+    if (error instanceof Error && error.message === "livekit.unconfigured") throw new MeetingError(503, "Meeting video is not configured");
+    throw error;
+  }
+}));
+
 router.post("/:occurrenceId/join", route(async (req, _res, tx, ctx) => {
   active(ctx);
+  if (!meetingHasSeat(ctx.runtime, ctx.session.userId)) {
+    throw new MeetingError(409, "This meeting has reached its 18-person limit. Try again when someone leaves.", "meeting.full");
+  }
   const connection = await meetingConnection(req, ctx);
   const { audioStandby } = z.object({ audioStandby: z.boolean().optional() }).parse(req.body ?? {});
   const now = Date.now();
@@ -1332,6 +1348,7 @@ router.post("/:occurrenceId/participants/:userId/check-in", route(async (req, _r
   const userId = z.coerce.number().int().positive().parse(req.params.userId);
   const target = ctx.all.find((participant) => participant.userId === userId && !participant.removedAt);
   if (!target) throw new MeetingError(404, "Invited attendee not found");
+  if (!meetingHasSeat(ctx.runtime, userId)) throw new MeetingError(409, "This meeting has reached its 18-person limit.", "meeting.full");
   const admittedUserIds = meetingAdmittedUserIds(ctx.runtime);
   const [attending] = await tx.select({ id: attendance.id }).from(attendance).where(and(eq(attendance.occurrenceId, ctx.id), eq(attendance.userId, userId), isNull(attendance.leftAt))).limit(1);
   if (!attending) await tx.insert(attendance).values({ occurrenceId: ctx.id, userId });

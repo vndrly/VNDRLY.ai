@@ -288,7 +288,10 @@ export default function VendorCapabilityEditor({
                   key={item.id}
                   className="flex items-center gap-3 border rounded p-3"
                 >
-                  <span className="flex-1">{item.name}</span>
+                  <span className="flex-1">{item.name}
+                    {typeof item.evidence?.catalogSource === "object" && item.evidence.catalogSource !== null && "code" in item.evidence.catalogSource && typeof item.evidence.catalogSource.code === "string" && item.evidence.catalogSource.code &&
+                      <small className="block text-xs">{t("partnerCatalogImport.supplierPartNumber")}: {item.evidence.catalogSource.code} · {item.defaultUnit}</small>}
+                  </span>
                   <PngPillButton
                     color="blue"
                     disabled={busy}

@@ -81,7 +81,7 @@ export function classifyCoverage(
         originalUserId: userId,
         requestId: requests.find((r) => r.userId === userId)?.id,
         detail: inactive
-          ? "Needs gatekeeper — previous gatekeeper is no longer active."
+          ? "Needs site security — previous site security is no longer active."
           : "Assigned worker is on hold or has recorded unavailability.",
       });
     }
@@ -92,7 +92,7 @@ export function classifyCoverage(
         id: `vacancy:${shift.id}`,
         category: "New / Unassigned Recurring Shifts",
         required: needed,
-        detail: `Needs gatekeeper — ${needed} unassigned position(s).`,
+        detail: `Needs site security — ${needed} unassigned position(s).`,
       });
     const incidents = (facts.incidents ?? []).filter(i => i.shiftId === shift.id);
     const soon = Date.parse(shift.startsAt) <= now + 24 * 60 * 60 * 1000;

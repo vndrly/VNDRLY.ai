@@ -46,7 +46,7 @@ describe("Work Hub home", () => {
   });
   it("matches the iOS dashboard with communications and tasks, leaving shifts and Today on their own pages", async () => {
     mount();
-    expect(await screen.findByRole("heading", {name:"Communications"})).toBeTruthy();
+    expect(await screen.findByRole("region", {name:"Communications"})).toBeTruthy();
     expect(screen.getByRole("heading", {name:"Tasks"})).toBeTruthy();
     expect(screen.queryByRole("heading", {name:"Today"})).toBeNull();
     expect(screen.queryByRole("heading", {name:"Shifts"})).toBeNull();
@@ -269,16 +269,19 @@ describe("Work Hub home", () => {
     expect(screen.queryByRole("region", { name: "Employee shift hours" })).toBeNull();
   });
   afterEach(() => vi.unstubAllGlobals());
-  it("shows the iOS groups and opens real assigned gate work without exposing Fleet", async () => {
+  it("opens the original Communications card inline without exposing Fleet", async () => {
     mount();
     expect(await screen.findByRole("heading", { name: "Workhub Dashboard" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Today" })).toBeNull();
-    expect(screen.getByRole("heading", { name: "Communications" })).toBeTruthy();
-    const chats = await screen.findByRole("button", { name: /^Chats/ });
-    expect(chats.getAttribute("aria-expanded")).toBe("false");
-    fireEvent.click(chats);
-    expect(chats.getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByRole("link", { name: "View all Chats" }).getAttribute("href")).toBe("/work-hub/chat?view=chat");
+    expect(screen.getByRole("region", { name: "Communications" })).toBeTruthy();
+    const chats = screen.getByRole("region", { name: "Communications" }).querySelector("nav[aria-label=Communications] > details:nth-child(3)")!;
+    expect(chats.hasAttribute("open")).toBe(false);
+    fireEvent.click(chats.querySelector("summary")!);
+    expect(chats.hasAttribute("open")).toBe(true);
+    expect(screen.getByRole("region", { name: "Conversation chooser" })).toBeTruthy();
+    expect(screen.queryByRole("searchbox", { name: "Search Work Hub" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Show Work Hub search" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Expand Communications to full screen" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Exports" })).toBeNull();
     expect(screen.queryByText("Fleet Ops")).toBeNull();
     expect(mocks.fetch.mock.calls.some(([path]) => String(path).includes("/fleet/"))).toBe(false);
@@ -306,7 +309,7 @@ describe("Work Hub home", () => {
     expect(within(await screen.findByRole("region", { name: "Workday" })).queryByRole("img")).toBeNull();
   });
   it("does not fetch Gate summaries on the simplified Work Hub dashboard", async () => {
-    mount(); await screen.findByRole("heading", {name:"Communications"});
+    mount(); await screen.findByRole("region", {name:"Communications"});
     expect(mocks.fetch.mock.calls.some(([path])=>String(path).includes("/gate-change-over/"))).toBe(false);
   });
 });

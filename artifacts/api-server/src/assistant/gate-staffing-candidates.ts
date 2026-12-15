@@ -99,6 +99,7 @@ export async function readGateStaffingCandidatesForClient(
   selectedUserIds?: number[],
   supervisor = true,
   contractMode: "approved" | "designated_preview" = "approved",
+  companyStaff = false,
 ) {
   const input = GATE_STAFFING_CANDIDATE_INPUT.parse({ shiftId });
   if (
@@ -157,6 +158,13 @@ export async function readGateStaffingCandidatesForClient(
         OR (NOT EXISTS(SELECT 1 FROM vendor_person_operational_roles r WHERE r.vendor_people_id=p.id) AND p.vendor_role IN ('gatekeeper','gate_supervisor')))
       AND ($3::integer[] IS NULL OR p.user_id=ANY($3::integer[]))
       UNION ALL
+      SELECT p.id,u.id AS user_id,coalesce(nullif(p.first_name,''),u.display_name) AS first_name,coalesce(p.last_name,'') AS last_name,false AS pickup_shifts,NULL::uuid AS sponsorship_id
+      FROM user_org_memberships m JOIN users u ON u.id=m.user_id
+      LEFT JOIN vendor_people p ON p.user_id=u.id AND p.vendor_id=$1
+      WHERE $4::boolean AND m.org_type='vendor' AND m.vendor_id=$1 AND u.suspended_at IS NULL
+      AND (p.id IS NULL OR (p.is_active=true AND p.deleted_at IS NULL))
+      AND ($3::integer[] IS NULL OR u.id=ANY($3::integer[]))
+      UNION ALL
       SELECT NULL::int AS id,u.id AS user_id,u.display_name AS first_name,concat(' · ',o.name) AS last_name,false AS pickup_shifts,w.id AS sponsorship_id
       FROM managed_subcontractor_worker_sponsorships w JOIN users u ON u.id=w.worker_user_id
       JOIN managed_subcontractor_organizations o ON o.id=w.managed_organization_id
@@ -166,7 +174,7 @@ export async function readGateStaffingCandidatesForClient(
       AND EXISTS(SELECT 1 FROM managed_subcontractor_role_grants g WHERE g.sponsorship_id=w.id AND g.site_id=$2 AND g.status='active' AND g.role IN ('gatekeeper','gate_supervisor'))
       AND ($3::integer[] IS NULL OR u.id=ANY($3::integer[]))
       ) roster ORDER BY user_id,id NULLS LAST) unique_roster ORDER BY first_name,user_id LIMIT 26`,
-    [session.vendorId, shift.site_id, selectedUserIds ?? null],
+    [session.vendorId, shift.site_id, selectedUserIds ?? null, companyStaff && supervisor],
   );
   const candidates = [];
   for (const rawPerson of people.rows.slice(0, 25)) {

@@ -14,6 +14,10 @@ import {
 } from "@workspace/gate-booth";
 import { resolveEffectiveFinancialLine } from "../lib/effective-financial-line";
 import { parseExactDecimal } from "@workspace/db/format";
+import { ticketApprovalRoutesSchema } from "../lib/ticket-approval-profile";
+import { assertTicketApprovalRouteComplete } from "../lib/ticket-approval-gate";
+import { reviewedSubmission, TicketSubmissionError } from "../lib/ticket-submissions";
+import { PgDialect } from "drizzle-orm/pg-core";
 
 const text = z.string().trim().max(240);
 const fieldNames = TICKET_ROUTING_FIELDS.map((f) => f.key) as [
@@ -31,6 +35,7 @@ export const routingProfileSchema = z
     destination: z.string().trim().max(2000),
     requiredFields: z.array(z.enum(fieldNames)).max(12),
     signatureRequired: z.boolean(),
+    approvalRoutes: ticketApprovalRoutesSchema.optional(),
     taxJurisdictionRequired: z.boolean().optional(),
     paymentTermsDays: z.number().int().min(0).max(365).nullable(),
     paymentClock: z.enum(["invoice_date", "received", "approved"]),
@@ -127,7 +132,7 @@ async function load(
     );
   const row = (
     await c.query(
-      `SELECT t.id,t.vendor_id,t.site_location_id,t.partner_tracking_number,t.submission_routing,t.proof_submissions,t.status,t.work_type_id,t.canonical_service_id,t.vendor_capability_id,t.vendor_partner_service_offer_id,
+      `SELECT t.id,t.vendor_id,t.site_location_id,t.partner_tracking_number,t.submission_routing,t.proof_submissions,t.submission_revision,t.status,t.work_type_id,t.canonical_service_id,t.vendor_capability_id,t.vendor_partner_service_offer_id,
  site.partner_id,site.name AS site_name,site.afe,site.tax_jurisdiction_label,site.tax_jurisdiction_resolved_at,p.name AS partner_name,
  billing.ticket_routing_profile, (($4='admin' AND u.role='admin') OR EXISTS(SELECT 1 FROM user_org_memberships admin_membership WHERE admin_membership.user_id=u.id AND admin_membership.id=$7 AND admin_membership.role='admin' AND ((admin_membership.org_type='vendor' AND admin_membership.vendor_id=t.vendor_id AND $4='vendor') OR (admin_membership.org_type='partner' AND admin_membership.partner_id=site.partner_id AND $4='partner')))) AS can_save_partner_defaults FROM tickets t JOIN site_locations site ON site.id=t.site_location_id
  JOIN partners p ON p.id=site.partner_id JOIN users u ON u.id=$2 AND u.session_version=$3 AND u.suspended_at IS NULL
@@ -373,6 +378,14 @@ export async function editTicketRouting(
         "version_changed",
         "Ticket routing changed. Reload before saving.",
       );
+    const approvalRoutesChanged = !isDeepStrictEqual(input.profile.approvalRoutes ?? {}, d.profile.approvalRoutes ?? {});
+    if (approvalRoutesChanged && !row.can_save_partner_defaults)
+      return fail(403, "forbidden", "A company administrator must configure approval roles.");
+    if (s.role !== "admin") {
+      const other = s.role === "partner" ? "vendor" : "partner";
+      if (!isDeepStrictEqual(input.profile.approvalRoutes?.[other] ?? null, d.profile.approvalRoutes?.[other] ?? null))
+        return fail(403, "forbidden", "Each company controls its own approval roles.");
+    }
     const referenceOnly =
       TICKET_ROUTING_FIELDS.every(
         (f) =>
@@ -482,9 +495,16 @@ export async function editTicketRouting(
         ...next.profile,
         version: (savedProfile?.version ?? 0) + 1,
       };
+      // A ticket may have an older policy snapshot. Saving this company's
+      // defaults must never replace the other company's newer sign-off rules.
+      const defaultProfile = { ...next.profile };
+      if (s.role !== "admin") {
+        const other = s.role === "partner" ? "vendor" : "partner";
+        defaultProfile.approvalRoutes = { ...next.profile.approvalRoutes, [other]: savedProfile?.approvalRoutes?.[other] };
+      }
       await c.query(
         "INSERT INTO vendor_partner_billing_settings(vendor_id,partner_id,ticket_routing_profile) VALUES($1,$2,$3::jsonb) ON CONFLICT(vendor_id,partner_id) DO UPDATE SET ticket_routing_profile=excluded.ticket_routing_profile,updated_at=now()",
-        [row.vendor_id, row.partner_id, JSON.stringify(next.profile)],
+        [row.vendor_id, row.partner_id, JSON.stringify(defaultProfile)],
       );
     }
     return store(c, s, row, input.operationId, input, next);
@@ -546,6 +566,18 @@ export async function transitionTicketRouting(
         "reason_required",
         "Record the reason a correction is needed.",
       );
+    if (["ticket_approved", "invoice_approved"].includes(input.stage)) {
+      try {
+        const proof = reviewedSubmission(row, row.submission_revision);
+        await assertTicketApprovalRouteComplete({ execute: async query => {
+          const compiled = new PgDialect().sqlToQuery(query);
+          return c.query(compiled.sql, compiled.params);
+        } }, row, proof?.digest, proof?.approvalRoutes);
+      } catch (error) {
+        if (error instanceof TicketSubmissionError) return fail(409, "incomplete", error.message);
+        throw error;
+      }
+    }
     const finance = await financialContext(c, id);
     if (["ready", "sent", "invoice_submitted"].includes(input.stage)) {
       const errors = ticketRoutingProblems(
