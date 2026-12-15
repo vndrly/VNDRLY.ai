@@ -8,6 +8,8 @@ import { gateDashboardCardTitle } from "@/components/gate/gate-dashboard-density
 import { useColors } from "@/hooks/useColors";
 import { apiFetch } from "@/lib/api";
 import { captureAuthScope } from "@/lib/auth";
+import { router } from "expo-router";
+import TaskTicketPicker, { type TaskTicketSelection } from "./TaskTicketPicker";
 import { localMeetingTime } from "@/lib/meeting-scheduling";
 import { mobileCommandEnvelope, type mobileOwner } from "@/lib/work-hub-mobile";
 import { StaffingCheck, StaffingDateField, StaffingInput, StaffingNote, StaffingSelect } from "./CalendarStaffingControls";
@@ -31,6 +33,8 @@ export default function CalendarCreationForm({ kind, owner, selectedDay, onClose
   const [startTime, setStartTime] = useState("");
   const [endTime, setEndTime] = useState("");
   const [priority, setPriority] = useState("normal");
+  const [attachTicket, setAttachTicket] = useState(false);
+  const [ticket, setTicket] = useState<TaskTicketSelection | null>(null);
   const [people, setPeople] = useState<number[]>([]);
   const [crews, setCrews] = useState<string[]>([]);
   const [showPeople, setShowPeople] = useState(kind === "Event");
@@ -57,6 +61,7 @@ export default function CalendarCreationForm({ kind, owner, selectedDay, onClose
     setMessage("");
     try {
       if (!commands.current.length) {
+        if (task && attachTicket && !ticket?.serviceIds.length) throw new Error("Find a ticket and select its services.");
         const start = localMeetingTime(startDay, startTime);
         const end = localMeetingTime(endDay, endTime);
         if ((!task && (!start || !end || end <= start)) || (task && (startDay || startTime) && !start)) {
@@ -65,7 +70,7 @@ export default function CalendarCreationForm({ kind, owner, selectedDay, onClose
         const crewMembers = await Promise.all(crews.map(id => apiFetch<{ userId: number }[]>(`/api/work-hub/crews/${encodeURIComponent(id)}/members`, {}, scope)));
         const recipients = [...new Set([...people, ...crewMembers.flat().map(row => row.userId).filter(Boolean)])];
         const payloads = task
-          ? (recipients.length ? recipients : [null]).map(assigneeUserId => ({ title: title.trim(), description: notes, priority, dueAt: start, assigneeUserId }))
+          ? (recipients.length ? recipients : [null]).map(assigneeUserId => ({ title: title.trim(), description: notes, priority, dueAt: start, assigneeUserId, ...(attachTicket && ticket ? { ticket } : {}) }))
           : [{ title: title.trim(), agenda: notes, startsAt: start, endsAt: end, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
             participantUserIds: recipients, recordingAllowed: false, calendarEvent: true }];
         commands.current = payloads.map(payload => mobileCommandEnvelope(owner, payload, undefined, { kind: "organization", id: owner.id }, randomUUID()));
@@ -77,6 +82,7 @@ export default function CalendarCreationForm({ kind, owner, selectedDay, onClose
       }
       onSaved();
       onClose();
+      if (task && attachTicket && ticket) router.push(`/ticket/${ticket.ticketId}` as never);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "The save could not be confirmed.");
     } finally {
@@ -86,7 +92,7 @@ export default function CalendarCreationForm({ kind, owner, selectedDay, onClose
   }
   const locked = busy || commands.current.length > 0;
   return <DismissibleModal visible transparent onRequestClose={onClose} dismissDisabled={busy}
-    hasUnsavedChanges={Boolean(title || notes || people.length || crews.length || commands.current.length)}>
+    hasUnsavedChanges={Boolean(title || notes || startDay || startTime || attachTicket || people.length || crews.length || commands.current.length)}>
     <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
       <Text accessibilityRole="header" style={gateDashboardCardTitle}>Add {kind}</Text>
       <StaffingInput label="Title" value={title} onChange={setTitle} maxLength={200} disabled={locked} />
@@ -114,9 +120,14 @@ export default function CalendarCreationForm({ kind, owner, selectedDay, onClose
           disabled={locked} onPress={() => setPeople(current => toggle(current, person.id))} />)}
       </>}
       {!!message && <StaffingNote error>{message}</StaffingNote>}
-      <ProfileMiniCardButton borderColor={primary} disabled={!title.trim()} loading={busy} onPress={() => void save()}>
+      {task && <><StaffingCheck label="Attach to ticket" caption="Attach to ticket" checked={attachTicket} disabled={locked} onPress={() => { setAttachTicket(value => !value); setTicket(null); }} />
+        {attachTicket && <TaskTicketPicker owner={owner} value={ticket} onChange={setTicket} disabled={locked} />}</>}
+      <View style={{ flexDirection: "row", justifyContent: "flex-end", alignItems: "center", gap: 8, borderTopWidth: 1, borderTopColor: "#3a3a3a", paddingTop: 12 }}>
+      <ProfileMiniCardButton borderColor={primary} disabled={!title.trim() || (task && attachTicket && !ticket?.serviceIds.length)} loading={busy} onPress={() => void save()}>
         {commands.current.length ? "Retry save" : `Add ${kind}`}
       </ProfileMiniCardButton>
+      <ProfileMiniCardButton borderColor={primary} disabled={busy} onPress={onClose}>Cancel</ProfileMiniCardButton>
+      </View>
     </ScrollView>
   </DismissibleModal>;
 }

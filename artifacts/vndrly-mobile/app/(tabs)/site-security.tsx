@@ -19,6 +19,7 @@ import { useGateHeaderActions } from "@/components/gate/GateHeaderActions";
 import { useAskVVoiceSession } from "@/hooks/use-askv-voice-session";
 import GatePageNextSteps, { type GatePageWorkflow } from "@/components/gate/GatePageNextSteps";
 import GateLiveMap from "@/components/gate/GateLiveMap";
+import GateSiteActivity from "@/components/gate/GateSiteActivity";
 import GateLogScreen from "@/components/gate/GateLogScreen";
 import GateShiftNotesScreen from "@/components/gate/GateShiftNotesScreen";
 import GateStationStatus, { GateEntryWatchButton } from "@/components/gate/GateStationStatus";
@@ -275,6 +276,7 @@ function GatekeeperWorkspace() {
 
   const [presenceView, setPresenceView] = useState<"active" | "departures">("active");
   const [visibleCard, setVisibleCard] = useState<"entry" | "log">("entry");
+  const [siteActivityOpen, setSiteActivityOpen] = useState(false);
   const [panelFullscreen, setPanelFullscreen] = useState(false);
   const [panelHeight, setPanelHeight] = useState(0);
   const shellHeader = useGateHeaderActions();
@@ -1106,7 +1108,7 @@ function GatekeeperWorkspace() {
         accessibilityLabel={card === "entry" ? c("Show gate activity", "Ver actividad del acceso") : c("Show check in / out", "Volver a entrada / salida")}
         overlay={<Feather name="copy" size={20} color="#ffffff" />}
         onPress={() => {
-          if (siteLogOpen || shiftHistoryOpen) { setSiteLogOpen(false); setShiftHistoryOpen(false); return; }
+          if (siteLogOpen || shiftHistoryOpen || siteActivityOpen) { setSiteLogOpen(false); setShiftHistoryOpen(false); setSiteActivityOpen(false); return; }
           if (card === "log") return setVisibleCard("entry");
           const unread = (["departures", "active"] as const).find((view) => activityAttention[view]);
           if (readyToCheckOut) setPresenceView("departures");
@@ -1805,7 +1807,7 @@ function GatekeeperWorkspace() {
               styles.card,
               { borderColor: colors.primary, backgroundColor: colors.card },
               panelFullscreen ? styles.flex : null,
-              visibleCard === "entry" && !siteLogOpen && !shiftHistoryOpen && !handoffOpen ? null : styles.hiddenCard,
+              visibleCard === "entry" && !siteLogOpen && !shiftHistoryOpen && !handoffOpen && !siteActivityOpen ? null : styles.hiddenCard,
             ]}
           >
             <View testID="gate-entry-header" style={styles.entryHeader}>
@@ -1815,6 +1817,7 @@ function GatekeeperWorkspace() {
                 {c("Check-ins", "Entradas")}
               </Text>
               <View style={styles.entryActions}>
+                <SphereBackButton size={33} appearance="askv" accessibilityLabel="Open Site Activity" overlay={<Feather name="eye" size={20} color="#fff" />} style={{ marginTop: 5.5 }} onPress={() => { setSiteLogOpen(false); setShiftHistoryOpen(false); setSiteActivityOpen(true); }} />
                 <SphereBackButton
                   size={33}
                   appearance="askv"
@@ -1832,7 +1835,7 @@ function GatekeeperWorkspace() {
                   style={{ marginTop: 5.5 }}
                   onPress={togglePanelFullscreen}
                 />
-                <View style={{ marginLeft: 12, marginTop: -6, marginRight: -6 }}><AskVPttButton testID="gate-entry-ptt" scale={1.5} /></View>
+                <View style={{ marginLeft: 16, marginTop: -6 }}><AskVPttButton testID="gate-entry-ptt" scale={1.5} /></View>
               </View>
             </View>
             {entryError ? (
@@ -2164,7 +2167,7 @@ function GatekeeperWorkspace() {
               styles.card,
               { borderColor: colors.primary, backgroundColor: colors.card },
               panelFullscreen && panelHeight ? { height: panelHeight } : entryCardHeight ? { height: entryCardHeight } : null,
-              visibleCard === "log" && !siteLogOpen && !shiftHistoryOpen && !handoffOpen ? null : styles.hiddenCard,
+              visibleCard === "log" && !siteLogOpen && !shiftHistoryOpen && !handoffOpen && !siteActivityOpen ? null : styles.hiddenCard,
             ]}
           >
             <View style={styles.entryHeader}>
@@ -2174,7 +2177,7 @@ function GatekeeperWorkspace() {
                   {c("Check-Outs", "Salidas")}
                 </Text>
               <View style={styles.entryActions}>
-
+                <SphereBackButton size={33} appearance="askv" accessibilityLabel="Open Site Activity" overlay={<Feather name="eye" size={20} color="#fff" />} style={{ marginTop: 5.5 }} onPress={() => { setSiteLogOpen(false); setShiftHistoryOpen(false); setSiteActivityOpen(true); }} />
                 <SphereBackButton
                   size={33}
                   appearance="askv"
@@ -2192,7 +2195,6 @@ function GatekeeperWorkspace() {
                   style={{ marginTop: 5.5 }}
                   onPress={togglePanelFullscreen}
                 />
-                <View style={{ marginLeft: 12, marginTop: -6, marginRight: -6 }}><AskVPttButton testID="gate-log-ptt" scale={1.5} /></View>
               </View>
             </View>
             <View style={{ flex: 1, minHeight: 0, paddingHorizontal: 6, paddingBottom: 6, gap: 8 }}>
@@ -2361,11 +2363,23 @@ function GatekeeperWorkspace() {
             <View style={{ flexDirection: "row", gap: 8, justifyContent: "flex-end", alignItems: "center" }}><WorkHubMiniCardButton onPress={refreshLog}>{c("Refresh", "Actualizar")}</WorkHubMiniCardButton>{gateAdmin ? <WorkHubMiniCardButton onPress={() => setShiftHistoryOpen(true)}>{c("Shift history", "Historial de turno")}</WorkHubMiniCardButton> : null}</View>
             </View>
           </View>
+          {siteActivityOpen && <View testID="gate-site-activity-panel" style={[styles.card, { borderColor: colors.primary, backgroundColor: colors.card, height: panelFullscreen ? panelHeight : entryCardHeight }]}>
+            <View style={styles.entryHeader}>
+              {cardSwap(visibleCard)}
+              <Feather name="eye" size={20} color={colors.primary} style={[gateDashboardTitleIcon, { marginTop: 12 }]} />
+              <Text accessibilityRole="header" style={[gateDashboardCardTitle, { color: colors.foreground, marginTop: 11 }]}>{c("Site Activity", "Actividad del sitio")}</Text>
+              <View style={styles.entryActions}>
+                <SphereBackButton size={33} accessibilityLabel="Close Site Activity" onPress={() => setSiteActivityOpen(false)} overlay={<Feather name="x" size={20} color="#fff" />} />
+                <SphereBackButton size={33} accessibilityLabel={panelFullscreen ? "Exit full screen" : "Full screen"} onPress={togglePanelFullscreen} overlay={<Feather name={panelFullscreen ? "minimize-2" : "maximize-2"} size={20} color="#fff" />} />
+              </View>
+            </View>
+            <ScrollView nestedScrollEnabled style={{ flex: 1, minHeight: 0 }}><GateSiteActivity stationId={selectedGate?.id ?? ""} /></ScrollView>
+          </View>}
           {handoffOpen ? <GateStationStatus key={`handoff:${selectedGate?.id ?? ""}`} stationId={selectedGate?.id} handoff fullscreen={panelFullscreen} onToggleFullscreen={togglePanelFullscreen} cardHeight={panelFullscreen ? panelHeight : entryCardHeight} onCloseHandoff={() => setHandoffOpen(false)} /> : null}
           {!handoffOpen && siteLogOpen ? <GateLogScreen embedded masterSelection={{ siteId: selectedSiteId ?? 0, stationId: selectedGate?.id ?? "" }} minHeight={panelFullscreen ? panelHeight : entryCardHeight} switcher={cardSwap(visibleCard)} fullscreen={panelFullscreen} onToggleFullscreen={togglePanelFullscreen} onClose={() => setSiteLogOpen(false)} /> : null}
           {!panelFullscreen && !handoffOpen && !siteLogOpen && shiftHistoryOpen ? <View style={[styles.card, { borderColor: colors.primary, backgroundColor: colors.card }]}><View style={styles.entryHeader}>{cardSwap(visibleCard)}<Text style={[gateDashboardCardTitle, { color: colors.foreground, marginTop: 11 }]}>{c("Shift history", "Historial de turno")}</Text></View><GateShiftNotesScreen embedded /></View> : null}
           </View>
-          {!panelFullscreen && <GateLiveMap embedded onFullscreenChange={setEmbeddedMapFullscreen} />}
+          {!panelFullscreen && <GateLiveMap embedded showActivityPanel={false} onFullscreenChange={setEmbeddedMapFullscreen} />}
           {!panelFullscreen && !mapFullscreen && <GateStationStatus key={`status:${selectedGate?.id ?? ""}`} stationId={selectedGate?.id} />}
 
         </ScrollView>

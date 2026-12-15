@@ -18,7 +18,7 @@ it("closes a guidance pane after sending without treating its conversation contr
  const confirm=vi.spyOn(window,'confirm').mockReturnValue(false),close=vi.fn();
  render(<Dialog open modal={false} onOpenChange={close}><DialogContent data-guidance-surface hideClose dismissLabel="Close"><DialogTitle>Consult V</DialogTitle><textarea aria-label="V message"/><select aria-label="Conversation"><option value="new">New</option><option value="saved">Saved</option></select></DialogContent></Dialog>);
  const input=screen.getByLabelText('V message');fireEvent.focus(input);fireEvent.change(input,{target:{value:'Check in a vehicle'}});fireEvent.change(input,{target:{value:''}});fireEvent.change(screen.getByLabelText('Conversation'),{target:{value:'saved'}});
- fireEvent.click(screen.getByRole('button',{name:'Close',exact:true}));expect(close).toHaveBeenCalledWith(false);expect(confirm).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByRole('button',{name:'Close'}));expect(close).toHaveBeenCalledWith(false);expect(confirm).not.toHaveBeenCalled();
 });
 it("protects drafts in custom map flyouts when their own close button is used",()=>{
  const confirm=vi.spyOn(window,'confirm').mockReturnValue(false),close=vi.fn();

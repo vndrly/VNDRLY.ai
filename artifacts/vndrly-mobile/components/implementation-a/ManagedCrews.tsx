@@ -4,7 +4,7 @@ import {View,Text,Modal,ScrollView,TextInput,Pressable,Switch} from 'react-nativ
 import {useColors} from '@/hooks/useColors';
 import {useAuth} from '@/hooks/use-auth';
 import {useFormCampaigns} from '@/lib/use-form-campaigns';
-import TaskAssignment from '@/components/work-hub/TaskAssignment';
+import CreateTaskButton from '@/components/work-hub/CreateTaskButton';
 import HomeDashboardTasks from '@/components/work-hub/HomeDashboardTasks';
 import MyTasksCard from '@/components/work-hub/MyTasksCard';
 type Row=Record<string,any>;
@@ -26,7 +26,7 @@ export function ManagedCrews(){
  return <View testID="native-managed-crews-cards" style={{gap:12}}>
  <View style={card}>{heading('Current work crews',crews.data?.canManage&&<View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{button('Create crew',()=>setPanel('crew'))}{button('Crew alerts',()=>setPanel('announce'))}</View>)}
  <View style={{gap:10,paddingLeft:28}}>{crews.data?.crews.filter(c=>!c.expired).map(c=><View key={c.id} style={{borderWidth:1,borderColor:'#45484b',borderRadius:12,padding:12,flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:10}}><View style={{flex:1,minWidth:180}}><Text style={{...text,fontWeight:'700'}}>{c.name}</Text><Text style={{color:'#b3b3b3',fontSize:13}}>{c.members?.map((m:Row)=>m.name).join(', ')}</Text><Text style={{color:'#b3b3b3',fontSize:12}}>{c.noExpiry?'Does not expire':c.expiresAt?`Expires ${new Date(c.expiresAt).toLocaleDateString()}`:''}</Text></View>{crews.data?.canManage&&button('Assign job',()=>{setSelectedCrew(c);setPanel('job');})}</View>)}</View></View>
- <HomeDashboardTasks webCard action={canManage?<TaskAssignment tasksOnly miniCardTrigger onSaved={()=>tasks.reload()}/>:undefined}/>
+ <HomeDashboardTasks webCard action={canManage?<CreateTaskButton onSaved={()=>tasks.reload()}/>:undefined}/>
  <MyTasksCard/>
  <View style={card}>{heading('My Checklists',canManage&&button('Modify',()=>setPanel('modify')))}<View style={{flexDirection:'row',flexWrap:'wrap',gap:10}}>{required.data?.checklists?.map(({instance,template})=><View key={instance.id} style={{borderWidth:1,borderColor:colors.primary,borderRadius:12,padding:12,gap:4,flexGrow:1,minWidth:220}}><Text style={{color:'#b3b3b3',fontSize:12,textTransform:'uppercase'}}>Checklist · {instance.status}</Text><Text style={{...text,fontWeight:'700',fontSize:16}}>{template.name}</Text><Text style={{color:'#b3b3b3',fontSize:12}}>{instance.snapshot?.length??0} items · Due {instance.dueAt?new Date(instance.dueAt).toLocaleString():'Not set'}</Text>{instance.status!=='completed'&&button('Complete checklist',()=>void run(async()=>{await required.send(`/api/work-hub/checklists/${encodeURIComponent(instance.id)}/respond`,{responses:Object.fromEntries((instance.snapshot??[]).map((field:Row)=>[field.id,true])),complete:true});await required.reload();}))}</View>)}</View></View>
  

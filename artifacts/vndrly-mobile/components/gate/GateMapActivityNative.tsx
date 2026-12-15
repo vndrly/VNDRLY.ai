@@ -20,7 +20,7 @@ const appRows: { key: AppMetric; icon: React.ComponentProps<typeof Feather>["nam
 
 type ActivityProps = React.ComponentProps<typeof GateDashboardActivityCard>;
 
-export default function GateMapActivityNative({ status, statusTone, snapshot, historyBaseHref, recordHistoryHrefs, showAllLogLink, onExpandedChange, leading }: {
+export default function GateMapActivityNative({ status, statusTone, snapshot, historyBaseHref, recordHistoryHrefs, showAllLogLink, onExpandedChange, leading, contentOnly = false }: {
   status: string;
   statusTone: "normal" | "error";
   snapshot: ActivityProps["snapshot"];
@@ -29,6 +29,7 @@ export default function GateMapActivityNative({ status, statusTone, snapshot, hi
   showAllLogLink: boolean;
   onExpandedChange: ActivityProps["onExpandedChange"];
   leading?: React.ReactNode;
+  contentOnly?: boolean;
 }) {
   const showNotices=useContext(GateSurfaceNotices);
   const visibleStatus=showNotices ? status : "";
@@ -52,8 +53,8 @@ export default function GateMapActivityNative({ status, statusTone, snapshot, hi
   };
   useAskVSection(() => visibleStatus ? { id: "gate-activity-status", title: es ? "Actividad del acceso" : "Gate activity", lines: [visibleStatus] } : null);
   const statusText = visibleStatus ? <Text accessibilityRole={statusTone === "error" ? "alert" : "text"} style={{ color: statusTone === "error" ? "#f87171" : "#b3b3b3", fontSize: 12, marginBottom: 5 }}>{visibleStatus}</Text> : null;
-  return <View accessibilityLabel={es ? "Actividad del acceso" : "Gate activity"} style={{ backgroundColor: "#242426", borderColor: primary, borderWidth: 2, borderRadius: 14, padding: 8 }}>
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 33, paddingBottom: 8 }}><Feather name="eye" size={20} color={primary} style={gateDashboardTitleIcon} /><Text accessibilityRole="header" style={gateDashboardCardTitle}>{es ? "Actividad del acceso" : "Site Activity"}</Text></View>
+  return <View accessibilityLabel={es ? "Actividad del acceso" : "Gate activity"} style={{ backgroundColor: "#242426", borderColor: primary, borderWidth: contentOnly ? 0 : 2, borderRadius: contentOnly ? 0 : 14, padding: 8 }}>
+    {!contentOnly && <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 33, paddingBottom: 8 }}><Feather name="eye" size={20} color={primary} style={gateDashboardTitleIcon} /><Text accessibilityRole="header" style={gateDashboardCardTitle}>{es ? "Actividad del acceso" : "Site Activity"}</Text></View>}
     {statusText}
     {leading}
     {appRows.map(({ key, icon, recordType }) => {

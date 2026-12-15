@@ -60,7 +60,7 @@ const miles = (a: [number, number], b: { latitude: number; longitude: number }) 
  * The Gate Map as a native screen: the map, the worker's own position and the camera live in the app,
  * so nothing here is lost when iOS reloads an embedded page.
  */
-export default function GateLiveMap({ embedded = false, onFullscreenChange }: { embedded?: boolean; onFullscreenChange?: (expanded: boolean) => void } = {}) {
+export default function GateLiveMap({ embedded = false, showActivityPanel = true, onFullscreenChange }: { embedded?: boolean; showActivityPanel?: boolean; onFullscreenChange?: (expanded: boolean) => void } = {}) {
   const brand=useBrand();
   const colors = useColors(), { i18n } = useTranslation(), es = !!i18n.language?.startsWith("es");
   const c = (en: string, spanish: string) => (es ? spanish : en);
@@ -656,10 +656,10 @@ export default function GateLiveMap({ embedded = false, onFullscreenChange }: { 
             sort={callSort} onSort={setCallSort} onExpandedChange={() => {}}
             onFocus={(userId,deviceId) => { const person = coverage?.staff.find(row => row.userId === userId && row.deviceId === deviceId); if (person) revealStaff([person]); }} />
           </AskVScrollTarget>}
-          <AskVScrollTarget id="gate-activity" title="Site Activity">
+          {showActivityPanel && <AskVScrollTarget id="gate-activity" title="Site Activity">
           <GateMapActivityPanelNative gates={gates} selectedGateId={chosen?.stationId || null} userId={user.id} membershipId={activeMembershipId} es={es}
             loadingMap={!coverage && !query.isError} mapError={!coverage && query.isError} />
-          </AskVScrollTarget>
+          </AskVScrollTarget>}
         </>
       )}
       {(!embedded || user?.role === "admin" || activeMembership?.role === "admin") && <View style={{display: !expanded && (!embedded || adminOpen) ? "flex" : "none"}}>

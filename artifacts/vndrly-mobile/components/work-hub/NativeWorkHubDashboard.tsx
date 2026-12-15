@@ -5,7 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { StandardDashboardCompactContext } from "@/components/gate/gate-dashboard-density";
 import { CommunicationsOverview } from "./NativeCommunicationsWorkspace";
 import HomeDashboardTasks from "./HomeDashboardTasks";
-import TaskAssignment from "./TaskAssignment";
+import CreateTaskButton from "./CreateTaskButton";
 import MyTasksCard from "./MyTasksCard";
 import NativeCalendarPage from "./NativeCalendarPage";
 import { useWorkHubFullscreen } from "./WorkHubFullscreen";
@@ -34,7 +34,7 @@ export default function NativeWorkHubDashboard() {
       <View style={column}><MyTasksCard /></View>
     </View>
     <View style={[row, fullscreen?.active && { display: "none" }]}>
-      <View style={column}><HomeDashboardTasks webCard action={canManage?<TaskAssignment tasksOnly miniCardTrigger onSaved={()=>cache.invalidateQueries({queryKey:["work-hub"]})}/>:undefined}/></View>
+      <View style={column}><HomeDashboardTasks webCard action={canManage?<CreateTaskButton onSaved={()=>cache.invalidateQueries({queryKey:["work-hub"]})}/>:undefined}/></View>
     </View>
   </View></StandardDashboardCompactContext.Provider>;
 }

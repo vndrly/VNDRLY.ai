@@ -1,10 +1,18 @@
 import React, { useState } from "react";
 import { ScrollView, View } from "react-native";
-import { ModalPressable as Pressable, ModalTextInput as TextInput } from "@/components/ModalDraft";
+import { ModalPressable as Pressable } from "@/components/ModalDraft";
 import { useColors } from "@/hooks/useColors";
 import SphereBackButton from "@/components/SphereBackButton";
 import WorkHubIcon, { type WorkHubIconName } from "./WorkHubIcon";
 import { Text } from "react-native";
+import { router } from "expo-router";
+import { WorkHubSearch, type WorkHubSearchDestination } from "./WorkHubSearch";
+
+function openSearchResult(destination: WorkHubSearchDestination) {
+  if (destination.module === "search-item" && destination.section && destination.itemId) router.push(`/work-hub/search-item/${encodeURIComponent(destination.section)}/${encodeURIComponent(destination.itemId)}` as never);
+  else if (destination.module === "meeting" && destination.occurrenceId) router.push(`/work-hub/meeting/${encodeURIComponent(destination.occurrenceId)}` as never);
+  else if (destination.module === "files-notes" && destination.assetId) router.push(`/work-hub/files-notes?section=inventory&assetId=${encodeURIComponent(destination.assetId)}` as never);
+}
 
 const sections: readonly [string, WorkHubIconName, string][] = [
   ["channels", "hash", "Channels"], ["chat", "message-square", "Chats"],
@@ -30,6 +38,6 @@ export default function CommunicationsDrawer({ open, onHome, fullscreen, onFulls
       {tool("list-todo", "Workspace", () => select(), !section)}
       {sections.map(([view, icon, label]) => tool(icon, label, () => select(view), section === view))}
     </View></ScrollView>
-    {searching && <TextInput accessibilityLabel="Search Work Hub" placeholder="Search Work Hub" value={search} onChangeText={onSearch} style={{ borderWidth: 1, borderColor: primary, borderRadius: 18, color: "#ececec", fontFamily: "Inter_400Regular", height: 36, paddingHorizontal: 12 }} />}
+    {searching && <WorkHubSearch embedded quiet onOpen={openSearchResult} />}
   </View>;
 }

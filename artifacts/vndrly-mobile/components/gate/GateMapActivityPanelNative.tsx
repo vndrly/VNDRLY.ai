@@ -9,8 +9,8 @@ import { GateActivityWatchRows } from "./GateDashboardWatchCard";
 type Gate = { id: string; siteId: number; siteName: string };
 
 /** The website Gate Map's activity panel (gate-map-activity-panel.tsx): the chosen gate, or every site once. */
-export default function GateMapActivityPanelNative({ gates, selectedGateId, userId, membershipId, es, loadingMap, mapError, leading }: {
-  gates: Gate[]; selectedGateId: string | null; userId: number; membershipId?: number | null; es: boolean; loadingMap: boolean; mapError: boolean; leading?: React.ReactNode;
+export default function GateMapActivityPanelNative({ gates, selectedGateId, userId, membershipId, es, loadingMap, mapError, leading, contentOnly = false }: {
+  gates: Gate[]; selectedGateId: string | null; userId: number; membershipId?: number | null; es: boolean; loadingMap: boolean; mapError: boolean; leading?: React.ReactNode; contentOnly?: boolean;
 }) {
   // Fetch each authorized site, then count each explicit parallel group once.
   const selected = gates.find(gate => gate.id === selectedGateId);
@@ -28,7 +28,7 @@ export default function GateMapActivityPanelNative({ gates, selectedGateId, user
   </>;
   if (loadingMap || mapError) {
     return <View style={{ gap: 12 }}>
-      <GateMapActivityNative status={loadingMap ? es ? "Cargando actividad…" : "Loading activity…" : es ? "Actividad no disponible." : "Activity unavailable."}
+      <GateMapActivityNative contentOnly={contentOnly} status={loadingMap ? es ? "Cargando actividad…" : "Loading activity…" : es ? "Actividad no disponible." : "Activity unavailable."}
         statusTone={mapError ? "error" : "normal"} snapshot={null} historyBaseHref="/gate/history?range=24h" recordHistoryHrefs={{}} showAllLogLink={false} onExpandedChange={undefined} leading={watchLeading} />
     </View>;
   }
@@ -56,7 +56,7 @@ export default function GateMapActivityPanelNative({ gates, selectedGateId, user
   const links = Object.fromEntries(states.flatMap(state => [...(state.snapshot?.records ?? []), ...(state.snapshot?.outstanding ?? [])].map(record => [record.id, historyHref(state)] as const)));
   const baseHref = states[0] ? historyHref(states[0]) : "/gate/history?range=24h";
   return <View style={{ gap: 12 }}>
-    <GateMapActivityNative
+    <GateMapActivityNative contentOnly={contentOnly}
       status={activity.isPending && scoped.length > 0 ? es ? "Cargando actividad…" : "Loading activity…" : activity.isError ? es ? "Actividad no disponible." : "Activity unavailable." : ""}
       statusTone={activity.isError ? "error" : "normal"} snapshot={activitySnapshot} historyBaseHref={baseHref} recordHistoryHrefs={links} showAllLogLink={scoped.length === 1} onExpandedChange={undefined} leading={watchLeading} />
   </View>;
