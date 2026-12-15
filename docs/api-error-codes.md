@@ -120,6 +120,13 @@ the `tickets.ts` table above.
 
 ## Codes emitted by `artifacts/api-server/src/routes/field.ts`
 
+Field-create operation receipts also return dotted codes under `errors.field_ticket`:
+`operation_invalid` (400, invalid operation ID), `operation_not_found` (404,
+no saved receipt), `operation_conflict` (409, different job input), and
+`adjacent_job_required` (409, resume an active job before adding adjacent work).
+The last response retains the legacy `adjacent_job_required` error alias; both
+forms have English and Spanish messages on web and mobile.
+
 All three codes are shared with the office `POST /api/tickets` path
 (see the `tickets.ts` table above) and reuse the same `errors.<code>`
 locale entries. They're listed again here so the field self-create

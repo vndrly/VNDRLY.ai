@@ -150,6 +150,13 @@ export function isVoiceWorkflow(value: unknown): value is VoiceWorkflow {
     (VOICE_WORKFLOWS as readonly string[]).includes(value)
   );
 }
+// Ticket preparation lives in the ticket pack; template authoring lives in
+// administration. Keep task execution small enough for realtime selection.
+const TASK_SPECIALIST_TOOLS = new Set([
+  "get_ticket_approval_route", "get_ticket_preparation", "save_ticket_preparation", "record_ticket_routing_event",
+  "manage_work_hub_form_template", "manage_work_hub_checklist_template",
+]);
+const TASK_EXECUTION_TOOLS = [...WORK_HUB_TOOL_NAMES_BY_FAMILY.tasks].filter(name => !TASK_SPECIALIST_TOOLS.has(name));
 const WORKFLOW_TOOLS: Record<Exclude<VoiceWorkflow, "auto">, Set<string>> = {
   assets: new Set(ASSET_CAPABILITY_TOOLS.map(tool => tool.name)),
   workforce: new Set([...WORKFORCE_CAPABILITY_TOOLS, ...INVITATION_CAPABILITY_TOOLS].map(tool => tool.name).concat("find_work_hub_people",...STAFF_PROFILE_TOOL_NAMES)),
@@ -162,12 +169,12 @@ const WORKFLOW_TOOLS: Record<Exclude<VoiceWorkflow, "auto">, Set<string>> = {
   fleet_commercial: new Set([...FLEET_COMMERCIAL_TOOLS, ...FLEET_AUXILIARY_TOOLS, ...FLEET_COMMERCIAL_READ_TOOLS].map(tool => tool.name)),
   finance_actions: new Set(["record_ticket_payment", "reverse_ticket_payment_record", ...WORK_HUB_TOOL_NAMES_BY_FAMILY.finance]),
   collaboration: new Set(WORK_HUB_TOOL_NAMES_BY_FAMILY.collaboration),
-  tasks: new Set(WORK_HUB_TOOL_NAMES_BY_FAMILY.tasks),
+  tasks: new Set(TASK_EXECUTION_TOOLS),
   scheduling: new Set(WORK_HUB_TOOL_NAMES_BY_FAMILY.scheduling),
   calls: new Set(WORK_HUB_TOOL_NAMES_BY_FAMILY.calls),
   meetings: new Set(WORK_HUB_TOOL_NAMES_BY_FAMILY.meetings),
   files: new Set(WORK_HUB_TOOL_NAMES_BY_FAMILY.files),
-  administration: new Set([...WORK_HUB_TOOL_NAMES_BY_FAMILY.administration,...STAFF_PROFILE_TOOL_NAMES]),
+  administration: new Set([...WORK_HUB_TOOL_NAMES_BY_FAMILY.administration,...STAFF_PROFILE_TOOL_NAMES, "manage_work_hub_form_template", "manage_work_hub_checklist_template"]),
   gate: GATE_SCREEN_TOOLS,
   gate_notes: new Set(["query_operating_gate", "query_gate_stations", "query_gate_change_over", "query_shift_notes", "query_gate_log", "manage_gate_shift", "query_all_gates_activity", "query_gate_staffing_alerts", "query_gate_recovery_operators"]),
   locations: new Set(["query_gate_coverage_map", "query_map_equipment", "lookup_crew_member_status", "lookup_map_origin", "estimate_driving_route", "launch_maps"]),
@@ -334,7 +341,7 @@ export function toolsForRealtime(args: {
       for (const name of WORKFLOW_TOOLS.market) allowed.add(name);
     }
     for (const family of families) {
-      for (const name of WORK_HUB_TOOL_NAMES_BY_FAMILY[family]) {
+      for (const name of family === "tasks" ? TASK_EXECUTION_TOOLS : WORK_HUB_TOOL_NAMES_BY_FAMILY[family]) {
         allowed.add(name);
       }
     }

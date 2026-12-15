@@ -77,7 +77,11 @@ describe.skipIf(!isolated)('MidCon authorized gatekeepers · PostgreSQL and HTTP
   expect(response.status).toBe(403);
  });
  it('early turnaround clears the expected inner arrival and retains its audit note',async()=>{
-  const id=await checkIn('Turnaround');expect((await checkout(id)).status).toBe(200);const saved=await row(id);expect(saved.checkOutTime).toBeTruthy();expect(saved.presence.expectedGateId).toBeNull();expect(saved.movements.at(-1).note).toBe('Exited before inner arrival');expect((await move(id,inner,'enter')).status).toBe(409);
+  const id=await checkIn('Turnaround');
+  // Entry capture completes asynchronously, including its unavailable result.
+  // Exercise turnaround after that evidence is saved; the next test covers races.
+  await expect.poll(async()=>Boolean((await pool.query('SELECT gate_capture FROM site_visits WHERE id=$1',[id])).rows[0]?.gate_capture?.automaticCapture?.entry)).toBe(true);
+  const exit=await checkout(id);expect(exit.status,JSON.stringify(exit.body)).toBe(200);const saved=await row(id);expect(saved.checkOutTime).toBeTruthy();expect(saved.presence.expectedGateId).toBeNull();expect(saved.movements.at(-1).note).toBe('Exited before inner arrival');expect((await move(id,inner,'enter')).status).toBe(409);
  });
  it('serializes inner arrival and outer checkout and audits missed secure departure',async()=>{
   for(let attempt=0;attempt<4;attempt++){

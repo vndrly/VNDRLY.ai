@@ -1023,6 +1023,7 @@
     "cameraUnavailablePickSite": "La cámara no está disponible en esta versión. Elija un sitio por nombre."
   },
   "errors": {
+    "adjacent_job_required": "Reanuda un trabajo activo en este sitio antes de añadir trabajo adyacente, o inicia este trabajo con su propia llegada.",
     "account_not_found": "No se encontró la cuenta.",
     "employee_profile_required": "Crea tu perfil de cumplimiento de la empresa antes de editar los datos del empleado.",
     "staffing_alert": {
@@ -1772,6 +1773,10 @@
       "send_failed": "No se pudo enviar el correo de verificación. Inténtelo de nuevo."
     },
     "field_ticket": {
+      "operation_invalid": "Esta operación de trabajo no es válida. Actualiza e inténtalo de nuevo.",
+      "operation_not_found": "No se encontró un trabajo guardado para esta operación.",
+      "operation_conflict": "Esta operación corresponde a otros detalles de trabajo. Actualiza el trabajo guardado antes de continuar.",
+      "adjacent_job_required": "Reanuda un trabajo activo en este sitio antes de añadir trabajo adyacente, o inicia este trabajo con su propia llegada.",
       "site_not_found": "No encontramos ese sitio.",
       "site_vendor_mismatch": "Tu proveedor no está asignado para trabajar en este sitio.",
       "work_type_not_allowed": "Tu proveedor no está aprobado para este tipo de trabajo en este sitio.",

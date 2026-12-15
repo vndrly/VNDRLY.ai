@@ -11,6 +11,7 @@ describe.skipIf(!isolated)("Field job creation against isolated PostgreSQL",()=>
   let pool:typeof import("@workspace/db").pool,app:express.Express;
   beforeAll(async()=>{
     assertFreshLocalTestDatabaseEnvironment(process.env);
+    await import("../../scripts/migrate-catalog-training");
     ({pool}=await import("@workspace/db"));
     const {default:route}=await import("./field");
     app=express().use(express.json(),cookieParser());

@@ -4234,6 +4234,7 @@
     "mismatch": "Passwords do not match."
   },
   "errors": {
+    "adjacent_job_required": "Resume an active job at this site before adding adjacent work, or start this job with its own arrival.",
     "account_not_found": "Account not found.",
     "employee_profile_required": "Create your company compliance profile before editing employee details.",
     "staffing_alert": {
@@ -4962,6 +4963,10 @@
       "outer_checkout_required": "Your property visit is still open. Ask the outer site security to record checkout."
     },
     "field_ticket": {
+      "operation_invalid": "This job operation is invalid. Refresh and try again.",
+      "operation_not_found": "No saved job was found for this operation.",
+      "operation_conflict": "This operation belongs to different job details. Refresh the saved job before continuing.",
+      "adjacent_job_required": "Resume an active job at this site before adding adjacent work, or start this job with its own arrival.",
       "site_not_found": "We couldn't find that site.",
       "site_vendor_mismatch": "Your vendor isn't assigned to work at this site.",
       "work_type_not_allowed": "Your vendor isn't approved for this work type at this site.",
