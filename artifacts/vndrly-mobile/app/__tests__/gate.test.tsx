@@ -1471,7 +1471,8 @@ describe("the iPhone Gate form with no connection", () => {
     expect(enqueueNativeOperationMock.mock.calls[0][1].payload).toMatchObject({ direction: "entry", plate: "NG2", reportedVisitor: { firstName: "", lastName: "" } });
   });
 
-  it("saves a check-out on the device even when the visitor has no tag", async () => {
+  it("saves a known offline check-out on the device even when the visitor has no tag", async () => {
+    vi.mocked(getCachedToken).mockReturnValue("offline");
     fetchGatekeeperVisitsMock.mockResolvedValue([ON_SITE]);
     gatekeeperCheckOutMock.mockRejectedValue(noConnection());
     fetchSiteContextMock.mockResolvedValue(SITE_CTX);
@@ -1482,6 +1483,24 @@ describe("the iPhone Gate form with no connection", () => {
     await waitFor(() => expect(enqueueNativeOperationMock).toHaveBeenCalledTimes(1));
     expect(enqueueNativeOperationMock.mock.calls[0][1].payload).toMatchObject({ siteLocationId: 42, direction: "exit", originalVisitId: 88 });
     await act(async()=>{}); expect(Alert.alert).not.toHaveBeenCalled();
+  });
+
+  it("retains an uncertain check-out across remount and never queues or repeats its dispatch", async () => {
+    fetchGatekeeperVisitsMock.mockResolvedValue([ON_SITE]);
+    gatekeeperCheckOutMock.mockRejectedValue(noConnection());
+    fetchSiteContextMock.mockResolvedValue(SITE_CTX);
+    renderScreen();
+    tap(await findFirstByTestId("gate-checkout-88"));
+    tap(await findFirstByTestId("gate-confirm-checkout-88"));
+    await waitFor(() => expect(screen.getByTestId("gate-checkout-error").textContent).toMatch(/not verified/));
+    expect(gatekeeperCheckOutMock).toHaveBeenCalledTimes(1);
+    expect(enqueueNativeOperationMock).not.toHaveBeenCalled();
+    cleanup(); renderScreen();
+    tap(await findFirstByTestId("gate-checkout-88"));
+    tap(await findFirstByTestId("gate-confirm-checkout-88"));
+    await waitFor(() => expect(screen.getByTestId("gate-checkout-error").textContent).toMatch(/not verified/));
+    expect(gatekeeperCheckOutMock).toHaveBeenCalledTimes(1);
+    expect(enqueueNativeOperationMock).not.toHaveBeenCalled();
   });
 
   it("does not claim a save when the device itself could not keep it", async () => {
@@ -1763,13 +1782,13 @@ describe("V on the native iPhone Gate tab", () => {
     tap(log.querySelector('[aria-label="Exit full screen"]') as HTMLElement);
     expect(screen.queryByTestId("gate-fullscreen-askv")).toBeNull();
   });
-  it("opens handoff from fullscreen and restores the page shell", async () => {
+  it("opens and closes handoff without leaving fullscreen", async () => {
     await openGateWithV({ shell: true });
     tap(firstByTestId("gate-entry-header").querySelector('[aria-label="Full screen"]') as HTMLElement);
     expect(screen.getByTestId("gate-fullscreen-host").style.position).toBe("absolute");
     tap(firstByTestId("gate-entry-open-handoff"));
     expect(await screen.findByTestId("gate-anchored-handoff")).toBeTruthy();
-    expect(screen.getByTestId("gate-fullscreen-host").style.position).not.toBe("absolute");
+    expect(screen.getByTestId("gate-fullscreen-host").style.position).toBe("absolute");
     tap(screen.getByRole("button", { name: "Close handoff" }));
     expect(screen.queryByTestId("gate-anchored-handoff")).toBeNull();
   });

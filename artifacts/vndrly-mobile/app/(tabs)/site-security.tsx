@@ -1604,7 +1604,9 @@ function GatekeeperWorkspace() {
     setCheckoutError(null);
     gateSaveInFlightRef.current = true;
     setBusy(true);
-    let innerGate = false;
+    let innerGate = false, dispatched = false;
+    const checkoutScope = captureAuthScope();
+    const pendingCheckoutKey = `${pendingCheckInKey}.checkout.${visitId}.${selectedSiteId}.${selectedGate?.id ?? "none"}`;
     try {
       const visit = (activeVisits.data ?? []).find((row) => row.id === visitId);
       // An inner gate records the vehicle leaving its secure area; the outer gate records it leaving the site.
@@ -1616,7 +1618,20 @@ function GatekeeperWorkspace() {
         void qc.invalidateQueries({ queryKey: ["gate-area-traffic"] });
         return;
       }
-      await gatekeeperCheckOut(visitId, undefined, {
+      const pending = await readPendingGateCheckIn(pendingCheckoutKey);
+      if (!isAuthScopeCurrent(checkoutScope)) return;
+      if (pending) {
+        dispatched = true;
+        const saved = await apiFetch<ActiveVisit & { checkOutTime?: string | null }>(`/api/visits/${visitId}`, {}, checkoutScope);
+        if (saved.id !== visitId || saved.siteLocationId !== selectedSiteId || !saved.checkOutTime)
+          throw new Error("Check-out not verified. Inspect the original Gate record before retrying; no duplicate was queued or sent.");
+      } else {
+        if (getCachedToken() === "offline" || (Platform.OS === "web" && !navigator.onLine))
+          throw Object.assign(new Error("Network request failed"), { code: "network.unreachable" });
+        await writePendingGateCheckIn(pendingCheckoutKey, { fingerprint: pendingCheckoutKey, visitId, flags: [] });
+        if (!isAuthScopeCurrent(checkoutScope)) return;
+        dispatched = true;
+        await gatekeeperCheckOut(visitId, undefined, {
         coordinates: origin,
         gateStationId:
           visit?.siteLocationId === selectedSiteId
@@ -1625,7 +1640,10 @@ function GatekeeperWorkspace() {
         gateCapture: exitCaptures[visitId]?.length
           ? { images: exitCaptures[visitId] }
           : undefined,
-      });
+        });
+      }
+      if (!isAuthScopeCurrent(checkoutScope)) return;
+      await clearPendingGateCheckIn(pendingCheckoutKey);
       setExitCaptures((previous) => {
         const next = { ...previous };
         delete next[visitId];
@@ -1637,8 +1655,18 @@ function GatekeeperWorkspace() {
         qc.invalidateQueries({ queryKey: ["gatekeeper-recent-visits"] }),
       ]);
     } catch (e) {
-      // Only a site exit can wait in the offline journal; an area movement is not a site exit.
-      if (!innerGate && user && isOfflineWorkHubFailure(e)) {
+      if (!isAuthScopeCurrent(checkoutScope)) return;
+      const status = (e as { status?: number })?.status;
+      if (dispatched && typeof status === "number" && status >= 400) {
+        await clearPendingGateCheckIn(pendingCheckoutKey);
+        dispatched = false;
+      } else if (dispatched) {
+        setCheckoutError("Check-out not verified. Inspect the original Gate record before retrying; no duplicate was queued or sent.");
+        return;
+      }
+      // Queue only crossings known to be offline before dispatch. A lost receipt
+      // must recover the original record, rather than replay a possibly saved exit.
+      if (!innerGate && user && !dispatched && isOfflineWorkHubFailure(e)) {
         const visit = (activeVisits.data ?? []).find(
           (row) => row.id === visitId,
         );
