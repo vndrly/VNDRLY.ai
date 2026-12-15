@@ -61,6 +61,22 @@ export function compareNextSteps(a: NextStepWorkflow, b: NextStepWorkflow) {
     || a.id.localeCompare(b.id);
 }
 
+/** Shared by web, iOS and V/WIN: one queue and one V handoff instruction. */
+export function availableNextStepWorkflows(summary: AccountNextStepsSummary | undefined, offered: NextStepWorkflow[] = []) {
+  const workflows = [...new Map([...nextStepGroups(summary).flatMap(group => group.workflows), ...offered].map(workflow => [workflow.id, workflow])).values()];
+  const mastery = summary?.helperProgress;
+  const savedIds = new Set(summary?.workflows?.map(item => item.id));
+  const staffingShift = workflows.find(item => item.id === "gate-staffing-recovery" && item.action)?.context?.shiftId;
+  return workflows.filter(item => item.action && (savedIds.has(item.id) || (mastery?.independentCompletions[item.id] ?? 0) < (mastery?.independentThreshold ?? 3)))
+    .filter(item => !staffingShift || item.id !== "gate-shift-scheduling" || item.context?.shiftId !== staffingShift)
+    .sort(compareNextSteps);
+}
+
+export function autoflowGuidancePrompt(workflow: NextStepWorkflow) {
+  if (!workflow.action) return "";
+  return `Guide me through the existing workflow "${workflow.title}". Workflow ID: ${workflow.id}. Open action: ${workflow.action.title}. ${workflow.message ?? workflow.description ?? ""} Saved record context: ${JSON.stringify(workflow.context ?? {})}. Use the active saved workflow context and tools to check its current state, explain why it needs attention, and guide the next required step. Preserve existing values and ask before submitting changes. Do not mark it complete without verifying the saved result.`;
+}
+
 /** The returned unfinished records are the only source of workflows and counts. */
 export function nextStepGroups(summary: AccountNextStepsSummary | undefined): NextStepGroup[] {
   if (!summary) return [];

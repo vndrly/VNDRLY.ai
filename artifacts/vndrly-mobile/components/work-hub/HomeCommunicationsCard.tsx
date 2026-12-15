@@ -71,7 +71,7 @@ export default function HomeCommunicationsCard({ title, subtitle, rows, height, 
     style={[{ backgroundColor: "#242426", borderColor: primary, borderWidth: 2, borderRadius: 16, minHeight: height },
       Boolean(panel)&&{flex:1,minHeight:0}, fullscreen && { flexGrow: 1, borderWidth: 0, borderRadius: 0 }]}>
     <View style={{ paddingHorizontal: 16, paddingTop: 16,...(panel?{flex:1,minHeight:0}:{}) }} onLayout={onHeight ? event => onHeight(event.nativeEvent.layout.height + 4) : undefined}>
-    {!conversationOnly && <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, paddingBottom: 12 }}>
+    {!conversationOnly && !controls && <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, paddingBottom: 12 }}>
       <View style={{ height: gateDashboardCardTitle.lineHeight, justifyContent: "center" }}><CommunicationIcon kind="heading" size={20} color={primary} /></View>
       <View style={{ flex: 1 }}>
         <Text accessibilityRole="header" style={gateDashboardCardTitle}>{title}</Text>

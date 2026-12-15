@@ -12,16 +12,22 @@ import { useBrand } from "@/hooks/use-brand";
 import { iosPageLayout } from "@/lib/ios-page-layout";
 import { SCREEN_TOP_GAP } from "@/lib/screen-insets";
 import { gateDashboardTitleIcon } from "@/components/gate/gate-dashboard-density";
+import { WorkHubFullscreenProvider, useWorkHubFullscreen } from "@/components/work-hub/WorkHubFullscreen";
 
 export default function Page() {
+  if (!iosPageLayout) return <GateWebPage path="/work-hub" />;
+  return <WorkHubFullscreenProvider><NativeWorkHubPage /></WorkHubFullscreenProvider>;
+}
+
+function NativeWorkHubPage() {
   const brand = useBrand();
   const { i18n } = useTranslation();
-  if (!iosPageLayout) return <GateWebPage path="/work-hub" />;
+  const fullscreen = useWorkHubFullscreen()?.active;
 
   const es = i18n.language?.startsWith("es");
   return (
-    <ScrollView testID="work-hub-page-scroll" style={{ flex: 1, backgroundColor: "#3a3d42" }} keyboardShouldPersistTaps="handled">
-      <View style={{ backgroundColor: "#3a3d42", paddingHorizontal: 2, paddingTop: SCREEN_TOP_GAP, gap: 12 }}>
+    <ScrollView testID="work-hub-page-scroll" scrollEnabled={!fullscreen} style={{ flex: 1, backgroundColor: "#3a3d42" }} keyboardShouldPersistTaps="handled">
+      <View style={{ display: fullscreen ? "none" : "flex", backgroundColor: "#3a3d42", paddingHorizontal: 2, paddingTop: SCREEN_TOP_GAP, gap: 12 }}>
         <View testID="work-hub-native-header" style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 10 }}>
             <SphereBackButton size={40} accessibilityLabel={es ? "Atrás" : "Back"} onPress={() => router.canGoBack() ? router.back() : router.replace("/")} />

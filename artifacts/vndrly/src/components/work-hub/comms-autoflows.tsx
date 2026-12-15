@@ -3,7 +3,7 @@ import { useNextSteps } from "@/components/next-steps";
 import { selectGuidance } from "@/components/guidance-surface";
 import { SiteComMiniButton } from "@/components/sitecom-mini-button";
 import { WorkHubMiniCardButton } from "./chrome";
-import type { NextStepWorkflow } from "@/lib/next-steps-model";
+import { autoflowGuidancePrompt, type NextStepWorkflow } from "@/lib/next-steps-model";
 import "./comms-autoflows.css";
 
 /** The same saved workflow queue used by Next Steps, without a second completion store. */
@@ -17,7 +17,7 @@ export function CommsAutoflows() {
     selectGuidance("askv");
     window.dispatchEvent(new CustomEvent("vndrly-guidance-askv", { detail: {
       modal: true,
-      workflowPrompt: `Guide me through the existing workflow "${workflow.title}". Workflow ID: ${workflow.id}. Open action: ${workflow.action.title}. ${workflow.message ?? workflow.description ?? ""} Saved record context: ${JSON.stringify(workflow.context ?? {})}. Use the active saved workflow context and tools to check its current state, explain why it needs attention, and guide the next required step. Preserve existing values and ask before submitting changes. Do not mark it complete without verifying the saved result.`,
+      workflowPrompt: autoflowGuidancePrompt(workflow),
     } }));
   }
   return <section className="hub-autoflows" aria-label="Autoflows">

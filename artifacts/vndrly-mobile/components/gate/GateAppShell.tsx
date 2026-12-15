@@ -93,14 +93,9 @@ export default function GateAppShell({
   ];
   const workHubItems = [
     item("work-hub", "/work-hub", c("Work Hub", "Panel del centro de trabajo"), "briefcase"),
-    item("profile", "/work-hub/profile", c("Profile", "Perfil"), "user"),
-    item("calendar", "/work-hub/calendar", c("Calendar", "Calendario"), "calendar"),
-    item("chat", "/work-hub/chat", c("Communications", "Comunicaciones"), "message-square"),
-    item("managedCrews", "/work-hub/managed-crews", c("Tasks & Crews", "Tareas y cuadrillas"), "users"),
-    item("assets", "/work-hub/assets", c("Inventory", "Inventario"), "package"),
     item("files", "/work-hub/files", c("File Library", "Biblioteca de archivos"), "folder"),
-    item("askv", "/work-hub/askv", "AskV", "zap"),
-    item("search", "/work-hub/search", c("Search", "Buscar"), "search"),
+    item("assets", "/work-hub/assets", c("Inventory", "Inventario"), "package"),
+    item("library", "/work-hub/library", "VNDRLY/U", "book-open"),
   ];
   const membershipAdmin = user?.availableMemberships?.some(membership => membership.id === activeMembershipId && membership.role === "admin");
   const admin = user?.role === "admin" || user?.vendorRole === "admin" || membershipAdmin;

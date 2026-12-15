@@ -29,12 +29,13 @@ export default function LibraryMiniCardButton({
       onPress={onPress}
       testID={testID}
       style={({ pressed }) => ({
-        minHeight: 40,
-        maxHeight: 40,
+        height: 32,
+        minHeight: 32,
+        maxHeight: 32,
         minWidth: 0,
         maxWidth: "100%",
         paddingHorizontal: 12,
-        paddingVertical: 8,
+        paddingVertical: 0,
         alignSelf: "flex-start",
         alignItems: "center",
         justifyContent: "center",
@@ -46,7 +47,7 @@ export default function LibraryMiniCardButton({
         opacity: disabled ? 0.5 : 1,
       })}
     >
-      <View style={{ minWidth: 0 }}><Text style={{ color: solid ? colors.primary : "#ececec", fontSize: 12, fontWeight: "600" }}>{children}</Text></View>
+      <View style={{ minWidth: 0 }}><Text style={{ color: solid ? colors.primary : "#ececec", fontFamily: "Inter_400Regular", fontSize: 12, fontWeight: "400" }}>{children}</Text></View>
     </Pressable>
   );
 }

@@ -102,6 +102,7 @@ export function isGateReleasePath(path: string): boolean {
     && Number.isSafeInteger(Number(parts[1]));
   if (parts[0] === "tracking") return /^\/tracking\/[1-9]\d*$/.test(path.split(/[?#]/,1)[0])
     && parts.length === 2 && Number.isSafeInteger(Number(parts[1]));
+  if (parts[0] === "admin") return parts.length === 2 && parts[1] === "tasks-crews";
   if (!pages.has(parts[0])) return false;
   if (parts[0] === "safety-event") return parts.length === 2;
   if (parts[0] !== "work-hub") return parts.length === 1;

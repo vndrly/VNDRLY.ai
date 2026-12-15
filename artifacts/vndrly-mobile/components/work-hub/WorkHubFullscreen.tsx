@@ -1,0 +1,14 @@
+import React, { createContext, useContext, useEffect, useState } from "react";
+import { useWindowDimensions } from "react-native";
+import { useGateHeaderActions } from "@/components/gate/GateHeaderActions";
+
+type Card = "comms" | "calendar";
+const Context = createContext<{ active: Card | null; setActive: (card: Card | null) => void; height: number } | null>(null);
+export const useWorkHubFullscreen = () => useContext(Context);
+export function WorkHubFullscreenProvider({ children }: React.PropsWithChildren) {
+  const [active, setActive] = useState<Card | null>(null);
+  const { height } = useWindowDimensions();
+  const shell = useGateHeaderActions()?.setMapFullscreen;
+  useEffect(() => { if (!active) return; shell?.(true); return () => shell?.(false); }, [active, shell]);
+  return <Context.Provider value={{ active, setActive, height }}>{children}</Context.Provider>;
+}

@@ -25,6 +25,10 @@ import { CalendarCoverageAcknowledgments, CalendarRequestShiftOff } from "./Cale
 import CalendarCreationForm from "./CalendarCreationForm";
 import CalendarGateDefinitions from "./CalendarGateDefinitions";
 import CalendarMonthCard from "./CalendarMonthCard";
+import CalendarNextScheduled from "./CalendarNextScheduled";
+import WorkHubIcon from "./WorkHubIcon";
+import SphereBackButton from "@/components/SphereBackButton";
+import { useWorkHubFullscreen } from "./WorkHubFullscreen";
 import CalendarPageBack from "./CalendarPageBack";
 import CalendarProjectTimelineCard from "./CalendarProjectTimelineCard";
 import CalendarStaffingCard from "./CalendarStaffingCard";
@@ -37,7 +41,7 @@ const dayDate = (value: string) => new Date(`${value}T12:00:00`);
 const formatDate = (value?: string | null) => value ? new Date(value).toLocaleString() : "No date";
 const colors = { text: "#ececec", background: "#3a3d42" };
 
-export default function NativeCalendarPage() {
+export default function NativeCalendarPage({ dashboard = false }: { dashboard?: boolean } = {}) {
   const params = useLocalSearchParams<Parameters>();
   const { user, activeMembershipId } = useAuth();
   const linked = new URLSearchParams();
@@ -45,11 +49,17 @@ export default function NativeCalendarPage() {
     if (typeof value === "string") linked.set(key, value);
     else if (Array.isArray(value)) for (const item of value) linked.append(key, item);
   }
-  return <CalendarPage key={JSON.stringify([user?.id, activeMembershipId, linked.toString()])} params={params} linked={linked.toString()} />;
+  return <CalendarPage key={JSON.stringify([user?.id, activeMembershipId, linked.toString()])} params={params} linked={linked.toString()} dashboard={dashboard} />;
 }
 
-function CalendarPage({ params, linked }: { params: Parameters; linked: string }) {
+function CalendarContainer({ dashboard, expanded, children }: React.PropsWithChildren<{ dashboard: boolean; expanded: boolean }>) {
+  return dashboard ? <View testID="native-work-hub-calendar" style={expanded ? { flex: 1 } : undefined}>{children}</View> : <ScrollView testID="native-work-hub-calendar" style={{ flex: 1, backgroundColor: colors.background }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 2, paddingTop: 12, paddingBottom: 12 }}>{children}</ScrollView>;
+}
+
+function CalendarPage({ params, linked, dashboard }: { params: Parameters; linked: string; dashboard: boolean }) {
   const { primary } = useColors();
+  const frame = useWorkHubFullscreen();
+  const expanded = dashboard && frame?.active === "calendar";
   const { user } = useAuth();
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -103,25 +113,24 @@ function CalendarPage({ params, linked }: { params: Parameters; linked: string }
     ? parseGateStaffingCalendarParams({ siteId: String(focusedRecord.siteLocationId), stationId: focusedRecord.gateStationId,
       shiftId: String(focusedRecord.id), date: focusedRecord.startsAt ? localCalendarDay(new Date(focusedRecord.startsAt)) : selected })
     : null;
-  return <ScrollView testID="native-work-hub-calendar" style={{ flex: 1, backgroundColor: colors.background }}
-    keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 2, paddingTop: 12, paddingBottom: 12 }}>
-    <View style={{ gap: 12 }} onLayout={event => setMeasuredWidth(event.nativeEvent.layout.width)}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+  return <CalendarContainer dashboard={dashboard} expanded={expanded}>
+    <View style={{ gap: 12, ...(expanded ? { flex: 1 } : {}) }} onLayout={event => setMeasuredWidth(event.nativeEvent.layout.width)}>
+      {!dashboard && <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
         <CalendarPageBack inline />
         <Feather name="calendar" size={20} color={primary} />
         <Text accessibilityRole="header" numberOfLines={1} style={{ flex: 1, color: colors.text, fontSize: 20, fontWeight: "700" }}>
           {t("tabs.calendar", { defaultValue: "Calendar" })}
         </Text>
         <View style={{ flexShrink: 0 }}><AskVPttButton logo testID="calendar-askv" /></View>
-      </View>
-      {!employee.requested && <WorkdayControls webCard showSyncLabels={false} />}
+      </View>}
+      {!dashboard && !employee.requested && <WorkdayControls webCard showSyncLabels={false} />}
       {linkedStaffing && !employee.requested && <GateStaffingCalendarShift context={linkedStaffing} />}
-      {user?.id && user.vendorId && <CalendarCoverageAcknowledgments owner={{ type: "vendor", id: user.vendorId }} userId={user.id} />}
+      {!dashboard && user?.id && user.vendorId && <CalendarCoverageAcknowledgments owner={{ type: "vendor", id: user.vendorId }} userId={user.id} />}
       {employee.requested && <StaffingNote error={!state.authorized && (!employee.userId || state.employee.isError)}>
         {state.employee.data?.employee.name ? `${state.employee.data.employee.name} — employee calendar`
           : state.employee.isPending && employee.userId ? "" : "Employee calendar is unavailable or your access has changed."}
       </StaffingNote>}
-      {!employee.requested && <View style={{ flexDirection: wide ? "row" : "column", alignItems: "flex-start", gap: 12 }}>
+      {!dashboard && !employee.requested && <View style={{ flexDirection: wide ? "row" : "column", alignItems: "flex-start", gap: 12 }}>
         <View style={{ width: state.admin && wide ? (width - 12) / 2 : width }}>
           <CalendarAtAGlance items={items} channels={state.channels.data ?? []}
             scheduleUnavailable={state.calendar.isPending || state.calendar.isError} channelsUnavailable={state.channels.isPending || state.channels.isError}
@@ -129,31 +138,30 @@ function CalendarPage({ params, linked }: { params: Parameters; linked: string }
         </View>
         {state.admin && <CalendarCoverageCard width={wide ? (width - 12) / 2 : width} compact={wide} onHeight={noLayout} />}
       </View>}
-      {state.unavailable && <View style={{ gap: 4 }}>
+      {!dashboard && state.unavailable && <View style={{ gap: 4 }}>
         <StaffingNote error>Some schedules could not load. Counts reflect available records.</StaffingNote>
         <ProfileMiniCardButton borderColor={primary} onPress={() => void refresh()}>Retry</ProfileMiniCardButton>
       </View>}
-      <CalendarMonthCard month={month} selected={selected} items={items} allItems={state.items} filters={filters}
+      <CalendarMonthCard expanded={expanded} month={month} selected={selected} items={items} allItems={state.items} filters={filters}
+        nextScheduled={dashboard ? <CalendarNextScheduled items={items} unavailable={state.calendar.isPending || state.calendar.isError} /> : undefined}
         onFilters={setFilters} onMonth={next => { setMonth(next); setSelected(localCalendarDay(next)); }} onDay={openDay}
         actions={<>
-          {!employee.requested && state.owner && state.manages && <ProfileMiniCardButton inHeader borderColor={primary}
-            icon={<Feather name="check-square" size={14} color={primary} />} onPress={() => setCreate("Task")}>Add Task</ProfileMiniCardButton>}
-          {canSchedule && state.owner && <ProfileMiniCardButton inHeader borderColor={primary}
-            icon={<Feather name="calendar" size={14} color={primary} />} onPress={() => setShowShift(true)}>Add/Edit Shifts</ProfileMiniCardButton>}
-          {!employee.requested && state.owner && <ProfileMiniCardButton inHeader borderColor={primary}
-            icon={<Feather name="calendar" size={14} color={primary} />} onPress={() => setCreate("Event")}>Add Event</ProfileMiniCardButton>}
+          {!employee.requested && state.owner && state.manages && <SphereBackButton size={33} accessibilityLabel="Add Task" overlay={<WorkHubIcon name="square-check" color="#fff" />} onPress={() => setCreate("Task")} />}
+          {canSchedule && state.owner && <SphereBackButton size={33} accessibilityLabel="Shift scheduler" overlay={<WorkHubIcon name="eye" color="#fff" />} onPress={() => setShowShift(true)} />}
+          {!employee.requested && state.owner && <SphereBackButton size={33} accessibilityLabel="Add Event" overlay={<WorkHubIcon name="calendar-plus" color="#fff" />} onPress={() => setCreate("Event")} />}
+          {dashboard && frame && <SphereBackButton size={33} accessibilityLabel={expanded ? "Exit Calendar full screen" : "Expand Calendar to full screen"} accessibilityState={{ selected: expanded }} overlay={<WorkHubIcon name={expanded ? "minimize-2" : "maximize-2"} color="#fff" />} onPress={() => frame.setActive(expanded ? null : "calendar")} />}
         </>} />
-      {(employee.requested || state.personal || initialDay || linkedRecord) && <View style={{ gap: 8 }}>
+      {(employee.requested || !dashboard && state.personal || initialDay || linkedRecord) && <View style={{ gap: 8 }}>
         <StaffingNote>{dayDate(selected).toLocaleDateString(undefined, { dateStyle: "full" })} · {dayItems.length} scheduled records</StaffingNote>
         {!employee.requested && state.personal && user?.id && user.vendorId &&
           <CalendarRequestShiftOff key={selected} day={selected} owner={{ type: "vendor", id: user.vendorId }} userId={user.id} />}
         {dayItems.map(record => <WorkspaceRow key={`${record.kind}:${record.id}`} icon="calendar"
           label={record.title ?? record.kind} value={record.kind} onPress={() => openRecord(record)} />)}
       </View>}
-      {!employee.requested && <CalendarAwayRepliesCard width={width} onHeight={noLayout} />}
-      {!employee.requested && <CalendarProjectTimelineCard width={width}
+      {!dashboard && !employee.requested && <CalendarAwayRepliesCard width={width} onHeight={noLayout} />}
+      {!dashboard && !employee.requested && <CalendarProjectTimelineCard width={width}
         context={{ ...range, filters, workerUserId: state.workerId }} onHeight={noLayout} onCreated={() => void refresh()} />}
-      {!employee.requested && state.admin && <CalendarStaffingCard width={width} onHeight={noLayout}
+      {!dashboard && !employee.requested && state.admin && <CalendarStaffingCard width={width} onHeight={noLayout}
         context={{ gateOnly: state.gateOnly, siteId: params.siteId, shiftId: params.shiftId, day: initialDay ?? undefined, employee: params.employee }} />}
     </View>
     {create && state.owner && <CalendarCreationForm kind={create} owner={state.owner} selectedDay={selected}
@@ -188,5 +196,5 @@ function CalendarPage({ params, linked }: { params: Parameters; linked: string }
         </>}
       </ScrollView>
     </DismissibleModal>}
-  </ScrollView>;
+  </CalendarContainer>;
 }

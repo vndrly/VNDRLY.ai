@@ -1,4 +1,5 @@
 import GateAppShell from "@/components/gate/GateAppShell";
+import { NativeAutoflowsProvider } from "@/components/work-hub/NativeAutoflows";
 import FirstLoginLanguage from "@/components/FirstLoginLanguage";
 import { isFleetPushNotification } from "@/lib/fleet-push-notification";
 import { takeGateHandoffDestination } from "@/lib/gate-handoff-return";
@@ -447,6 +448,7 @@ function RootLayout() {
             <AskVVoiceProvider>
               <BrandProvider>
                 <GestureHandlerRootView style={{ flex: 1 }}>
+                  <NativeAutoflowsProvider>
                   <SafeKeyboardProvider>
                     <VndrlyPageBackground>
                       <MeetingCompanionProvider>
@@ -458,6 +460,7 @@ function RootLayout() {
                       </MeetingCompanionProvider>
                     </VndrlyPageBackground>
                   </SafeKeyboardProvider>
+                  </NativeAutoflowsProvider>
                 </GestureHandlerRootView>
               </BrandProvider>
             </AskVVoiceProvider>

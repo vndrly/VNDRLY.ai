@@ -11,6 +11,7 @@ import { mobileCommandEnvelope } from "@/lib/work-hub-mobile";
 
 export type HomeTask = {
   id: string; title: string; status: string; version?: number;
+  description?: string | null; priority?: string; dueAt?: string | null;
   assigneeUserId?: number | null; assigneeName?: string | null;
   createdAt: string; assignedAt?: string | null; completedAt?: string | null;
   siteName?: string; gateName?: string;

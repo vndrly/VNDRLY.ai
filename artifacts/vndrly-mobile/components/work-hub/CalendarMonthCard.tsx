@@ -9,16 +9,17 @@ import { calendarKinds, type CalendarRecord } from "@/lib/use-calendar-page";
 import type { ProjectTimelineContext } from "@/lib/calendar-project-timeline";
 import { localCalendarDay } from "../../../vndrly/src/lib/calendar-day-link";
 import { StaffingInput, StaffingSelect } from "./CalendarStaffingControls";
+import WorkHubIcon from "./WorkHubIcon";
 
 type Filters = ProjectTimelineContext["filters"];
 type Props = {
   month: Date; selected: string; items: CalendarRecord[]; allItems: CalendarRecord[]; filters: Filters;
-  onFilters: (filters: Filters) => void; onMonth: (month: Date) => void; onDay: (day: string) => void; actions: ReactNode;
+  onFilters: (filters: Filters) => void; onMonth: (month: Date) => void; onDay: (day: string) => void; actions: ReactNode; nextScheduled?: ReactNode; expanded?: boolean;
 };
 const option = (value: string, label = value) => ({ value, label });
 const recordDay = (item: CalendarRecord) => item.startsAt ? localCalendarDay(new Date(item.startsAt)) : "";
 
-export default function CalendarMonthCard({ month, selected, items, allItems, filters, onFilters, onMonth, onDay, actions }: Props) {
+export default function CalendarMonthCard({ month, selected, items, allItems, filters, onFilters, onMonth, onDay, actions, nextScheduled, expanded }: Props) {
   const { primary } = useColors();
   const [filterOpen, setFilterOpen] = useState(false);
   const range = calendarMonthRange(month);
@@ -35,20 +36,20 @@ export default function CalendarMonthCard({ month, selected, items, allItems, fi
   }
   const sites = [...new Set(allItems.map(item => item.siteName ?? item.locationName).filter((site): site is string => Boolean(site)))].sort();
   const statuses = [...new Set(allItems.map(item => item.milestoneStatus ?? item.status).filter((status): status is string => Boolean(status)))].sort();
-  return <View testID="native-calendar-month" style={[styles.card, { borderColor: primary }]}>
+  return <View testID="native-calendar-month" style={[styles.card, { borderColor: primary }, expanded && { flex: 1 }]}>
     <View style={styles.heading}>
-      <View style={styles.title}><Feather name="calendar" size={19} color={primary} />
+      <View style={styles.title}><WorkHubIcon name="calendar-days" color={primary} />
         <Text accessibilityRole="header" style={gateDashboardCardTitle}>Work calendar</Text>
       </View>
       <View style={styles.actions}>{actions}</View>
     </View>
     <View style={styles.month}>
-      <SphereBackButton size={40} accessibilityLabel="Previous month" onPress={() => onMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))} />
+      <SphereBackButton size={33} overlay={<WorkHubIcon name="chevron-left" color="#fff" />} accessibilityLabel="Previous month" onPress={() => onMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))} />
       <Text accessibilityRole="header" style={styles.monthTitle}>{month.toLocaleDateString(undefined, { month: "long", year: "numeric" })}</Text>
-      <SphereBackButton size={40} direction="right" accessibilityLabel="Next month" onPress={() => onMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))} />
+      <SphereBackButton size={33} overlay={<WorkHubIcon name="chevron-right" color="#fff" />} direction="right" accessibilityLabel="Next month" onPress={() => onMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))} />
     </View>
-    <View style={styles.grid} accessibilityLabel="Calendar days">
-      {Array.from({ length: 6 }, (_, week) => <View style={styles.week} key={week}>
+    <View style={[styles.grid, expanded && { flex: 1 }]} accessibilityLabel="Calendar days">
+      {Array.from({ length: 6 }, (_, week) => <View style={[styles.week, expanded && { flex: 1 }]} key={week}>
         {cells.slice(week * 7, week * 7 + 7).map(day => {
           const key = localCalendarDay(day), count = counts.get(key) ?? 0, active = key === selected;
           return <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: active }}
@@ -60,6 +61,7 @@ export default function CalendarMonthCard({ month, selected, items, allItems, fi
         })}
       </View>)}
     </View>
+    {nextScheduled}
     <Pressable accessibilityRole="button" accessibilityState={{ expanded: filterOpen }} onPress={() => setFilterOpen(value => !value)} style={styles.filters}>
       <Text style={styles.text}>Filter schedules</Text><Feather name={filterOpen ? "chevron-down" : "chevron-right"} size={16} color="#b3b3b3" />
     </Pressable>

@@ -11,7 +11,7 @@ import { PngPillButton as TogglePillButton } from "@/components/png-pill-rollove
 import { NextStepsAvatar } from "./next-steps-avatar";
 import { useAccountNextSteps } from "@/hooks/use-account-next-steps";
 import { useAuth } from "@/hooks/use-auth";
-import { actionableNextSteps, compareNextSteps, firstWatchLocationLabel, guidedEmployeeHref, nextStepGroups, groupGateWorkflows, type AccountNextStepsSummary, type NextStepWorkflow } from "@/lib/next-steps-model";
+import { actionableNextSteps, availableNextStepWorkflows, firstWatchLocationLabel, guidedEmployeeHref, nextStepGroups, groupGateWorkflows, type AccountNextStepsSummary, type NextStepWorkflow } from "@/lib/next-steps-model";
 import { gateHelperDefinition, gateHelpersRevision, subscribeGateHelpers, type GateHelperKey, type GateHelperContext, type GateHelperStep, type GateCompletionProof } from "@/lib/gate-helper-registry";
 import { GuidedTargetProvider, GuidedHelperPortal, GuidanceTargetStatus, useGuidedTarget } from "./guided-target";
 import "./next-steps.css";
@@ -101,13 +101,7 @@ export function NextStepsProvider({ children }: { children: ReactNode }) {
   const [, setOffersRevision] = useState(0);
   const offeredWorkflows = [...offers.current.values()].filter(entry => entry.scope === account.scope).flatMap(entry => entry.workflows).filter(workflow => gateHelperDefinition(workflow.id as GateHelperKey));
   const workflows = [...new Map([...nextStepGroups(account.query.data).flatMap(group => group.workflows), ...offeredWorkflows].map(workflow => [workflow.id, workflow])).values()];
-  // The menu is a small queue of workflows with an action the user can take now.
-  const mastery = account.query.data?.helperProgress;
-  const savedIds = new Set(account.query.data?.workflows?.map(item => item.id));
-  const staffingShift = workflows.find(item => item.id === "gate-staffing-recovery" && item.action)?.context?.shiftId;
-  const available = workflows.filter(item => item.action && (savedIds.has(item.id) || (mastery?.independentCompletions[item.id] ?? 0) < (mastery?.independentThreshold ?? 3)))
-    .filter(item => !staffingShift || item.id !== "gate-shift-scheduling" || item.context?.shiftId !== staffingShift)
-    .sort(compareNextSteps);
+  const available = availableNextStepWorkflows(account.query.data, offeredWorkflows);
   const menuWorkflows = available.filter(workflow => {
     const href = workflow.action?.href;
     if (!href?.startsWith("/") || href.startsWith("//")) return false;

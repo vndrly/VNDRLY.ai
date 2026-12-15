@@ -8,6 +8,7 @@ export function vendorAdminNavigation({admin,office,vendorId,c}:{admin:boolean;o
     item("field-employees", "/field-employees", c("Employees", "Empleados"), "users"),
     item("mapping", "/mapping", c("Mapping", "Mapeo"), "map"),
     item("tickets", "/tickets", c("Ticket Tracking", "Seguimiento de tickets"), "file-text"),
+    item("tasks-crews", "/admin/tasks-crews", c("Tasks & Crews", "Tareas y cuadrillas"), "users"),
     ...(office ? [
       item("billing", "/billing-payroll?section=billing", c("Billing", "Facturación"), "file-text"),
       item("payroll", "/billing-payroll?section=payroll", c("Payroll", "Nómina"), "dollar-sign"),

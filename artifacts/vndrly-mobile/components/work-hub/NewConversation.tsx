@@ -48,7 +48,7 @@ export default function NewConversation({ kind, onCreated, onCancel }: { kind: "
   };
   const input = { color: colors.text, borderWidth: 1, borderColor: colors.primary, borderRadius: 8, padding: 12, minHeight: 44 };
   return <View style={{ gap: 12 }}>
-    <Text style={{ color: colors.text, fontSize: 20, fontWeight: "700" }}>{kind === "channel" ? "New channel" : "New chat"}</Text>
+    <Text accessibilityRole="header" style={{ color: colors.text, fontFamily: "Inter_700Bold", fontSize: 17, lineHeight: 22, fontWeight: "700" }}>{kind === "channel" ? "New channel" : "New chat"}</Text>
     <TextInput accessibilityLabel={kind === "channel" ? "New channel name" : "Chat name (optional)"} placeholder={kind === "channel" ? "Channel name" : "Chat name (optional)"} value={name} editable={!busy} onChangeText={value => { setName(value); changed(); }} style={input} />
     {kind === "channel" && <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
       {(["organization", "private"] as const).map(value => <ProfileMiniCardButton key={value} inHeader borderColor={colors.primary} selected={visibility === value} disabled={busy} onPress={() => { setVisibility(value); changed(); }}>{value === "organization" ? "Everyone in the company" : "Private channel"}</ProfileMiniCardButton>)}

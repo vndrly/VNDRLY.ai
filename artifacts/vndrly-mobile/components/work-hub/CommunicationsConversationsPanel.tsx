@@ -6,6 +6,8 @@ import WorkHubConversation from "@/components/WorkHubConversation";
 import { useColors } from "@/hooks/useColors";
 import { WorkspaceRow } from "./WorkspacePanel";
 import { isDirectChat, type CommunicationsChannel } from "./NativeWorkHubCommunications";
+import StartConversationButton from "./StartConversationButton";
+import WorkHubIcon from "./WorkHubIcon";
 
 export default function CommunicationsConversationsPanel({ section, channels, selected, onSelect, search, fullscreen = false, layout }: {
   section: "channels" | "chat";
@@ -46,7 +48,9 @@ export default function CommunicationsConversationsPanel({ section, channels, se
 
   const list = <>
     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-      <Text accessibilityRole="header" style={{ color: "#ececec", fontSize: 17, fontWeight: "700" }}>{title}</Text>
+      <WorkHubIcon name={isChat ? "message-square" : "hash"} color={primary} />
+      <Text accessibilityRole="header" style={{ flex: 1, color: "#ececec", fontFamily: "Inter_700Bold", fontSize: 17, lineHeight: 22, fontWeight: "700" }}>{title}</Text>
+      <StartConversationButton kind={isChat ? "chat" : "channel"} onCreated={onSelect} />
       {fullscreen && layout !== "portrait" && <Pressable accessibilityRole="button" accessibilityLabel={toggleLabel} accessibilityState={{ expanded: listVisible }} onPress={() => setHiddenList(listVisible ? section : undefined)}>
         {({ hovered }: { pressed: boolean; hovered?: boolean }) => <Text style={{ color: hovered ? primary : "#ececec" }}>{toggleLabel}</Text>}
       </Pressable>}
