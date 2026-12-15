@@ -9,7 +9,7 @@ describe("Edit Profile action heights", () => {
   );
 
   it.each(["button-save-profile", "button-change-password"])(
-    "uses the 44-pixel touch target for %s",
+    "uses the 32-pixel touch target for %s",
     (testId) => {
       const buttonStart = source.lastIndexOf(
         "<ProfileMiniCardButton",
@@ -19,7 +19,7 @@ describe("Edit Profile action heights", () => {
       const buttonSource = source.slice(buttonStart, buttonEnd);
 
       expect(buttonSource).toContain(testId);
-      expect(readFileSync(resolve(__dirname, "../../components/ProfileMiniCardButton.tsx"), "utf8")).toContain("minHeight: 44");
+      expect(readFileSync(resolve(__dirname, "../../components/ProfileMiniCardButton.tsx"), "utf8")).toContain("minHeight: 32");
     },
   );
 });

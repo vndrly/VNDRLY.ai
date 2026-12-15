@@ -1,3 +1,6 @@
+vi.mock("./StartConversationButton", () => ({ default: () => null }));
+vi.mock("./FullscreenAssistant", () => ({ default: ({ children, title }: any) => <div>{title}{children}</div> }));
+vi.mock("@/components/work-hub/NativeAutoflows", () => ({ default: () => <div data-testid="autoflows-workspace">Workspace</div> }));
 import React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -42,9 +45,9 @@ vi.mock("@/hooks/use-auth", () => ({
     activeMembership: { role: "member" },
   }),
 }));
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ i18n: { language: "en" } }) }));
+vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: "en" } }) }));
 vi.mock("@/lib/api", () => ({ apiFetch: vi.fn() }));
-vi.mock("react-native-svg", () => ({ default: () => null, Circle: () => null, Path: () => null, Rect: () => null }));
+vi.mock("react-native-svg", () => ({ default: () => null, Circle: () => null, Path: () => null, Rect: () => null, Line: () => null, Polyline: () => null, Polygon: () => null, Ellipse: () => null }));
 vi.mock("@/components/ModalDraft", () => ({
   ModalPressable: ({ children, accessibilityLabel, onPress }: React.PropsWithChildren<{ accessibilityLabel: string; onPress?: () => void }>) =>
     <button aria-label={accessibilityLabel} onClick={onPress}>{children}</button>,
@@ -122,11 +125,10 @@ it("renders the iOS Communications page with pending and failed sources while ot
   const view = render(<QueryClientProvider client={client}><CommunicationsPage /></QueryClientProvider>);
 
   expect(screen.getByTestId("ios-communications-overview")).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Channels …" })).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Polls …" })).toBeTruthy();
+  expect(screen.getByTestId("autoflows-workspace")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Channels" })).toBeTruthy();
   expect(screen.queryByTitle("Communications workspace")).toBeNull();
-  fireEvent.click(await screen.findByRole("button", { name: "Calls 1" }));
-  fireEvent.click(screen.getByRole("button", { name: "Caller" }));
+  fireEvent.click(screen.getByRole("button", { name: "Calls & Voicemail" }));
   expect(screen.getByText("Native calls")).toBeTruthy();
 
   navigation.params = { view: "calls" };
@@ -160,7 +162,7 @@ it("shows seven overview totals and overlays unread badges independently", async
   };
   vi.mocked(apiFetch).mockImplementation(async path => responses[path]);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(<QueryClientProvider client={client}><CommunicationsPage /></QueryClientProvider>);
+  render(<QueryClientProvider client={client}><NativeWorkHubCommunications overviewCounters /></QueryClientProvider>);
 
   await waitFor(() => {
     for (const label of ["Polls 1", "Channels 1", "Chats 1", "Calls 3", "Meetings 1", "Notifications 2", "Emails 130"]) {
@@ -173,69 +175,39 @@ it("shows seven overview totals and overlays unread badges independently", async
   expect(screen.queryByTestId("communications-unread-meetings")).toBeNull();
 });
 
-it("collapses the native controls, filters conversations and toggles full screen without waiting for data", () => {
-  vi.mocked(apiFetch).mockImplementation(() => new Promise(() => {}));
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(<QueryClientProvider client={client}><CommunicationsPage /></QueryClientProvider>);
-
-  const drawer = screen.getByTestId("communications-drawer");
-  const menuBar = drawer.firstElementChild as HTMLElement;
-  const communicationsCard = screen.getByTestId("work-hub-native-communications");
-  expect(getComputedStyle(communicationsCard).borderTopWidth).toBe("2px");
-  expect(getComputedStyle(menuBar).borderBottomWidth).not.toBe("2px");
-  expect(drawer.compareDocumentPosition(screen.getByRole("button", { name: "Polls …" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Collapse conversation controls" }));
-  expect(screen.queryByRole("toolbar")).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Expand Communications to full screen" }));
-  expect(navigation.fullscreen).toHaveBeenLastCalledWith(true);
-  expect(screen.queryByTestId("in-page-header")).toBeNull();
-  expect(screen.queryByRole("button", { name: "Open workspace" })).toBeNull();
-  expect(getComputedStyle(communicationsCard).flexGrow).toBe("1");
-  expect(getComputedStyle(communicationsCard).borderTopWidth).toBe("0px");
-  expect(getComputedStyle(menuBar).borderBottomWidth).toBe("2px");
-  fireEvent.click(screen.getByRole("button", { name: "Exit full screen" }));
-  expect(navigation.fullscreen).toHaveBeenLastCalledWith(false);
-  expect(getComputedStyle(communicationsCard).borderTopWidth).toBe("2px");
-  expect(getComputedStyle(menuBar).borderBottomWidth).not.toBe("2px");
-  expect(screen.getByTestId("in-page-header")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Expand conversation controls" }));
-  fireEvent.click(screen.getByRole("button", { name: "Show conversation search" }));
-  fireEvent.change(screen.getByRole("textbox", { name: "Find conversations" }), { target: { value: "Chats" } });
-  expect(screen.queryByRole("button", { name: "Polls …" })).toBeNull();
-  expect(screen.getByRole("button", { name: "Chats …" })).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Home" }));
-  expect(screen.getByRole("button", { name: "Polls …" })).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Chats" }));
-  expect(screen.queryByRole("button", { name: "Hide chat list" })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Expand Communications to full screen" }));
-  const hideChats = screen.getByRole("button", { name: "Hide chat list" });
-  expect(hideChats.parentElement?.textContent).toContain("Chats");
-  fireEvent.click(hideChats);
-  fireEvent.click(screen.getByRole("button", { name: "Show chat list" }));
-  expect(screen.getByRole("button", { name: "Hide chat list" })).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Exit full screen" }));
-  fireEvent.click(screen.getByRole("button", { name: "Calls" }));
-  expect(screen.getByText("Native calls")).toBeTruthy();
+it("keeps the same Communications card through fullscreen and returns to Workspace", () => {
+ vi.mocked(apiFetch).mockImplementation(() => new Promise(() => {}));
+ const client = new QueryClient({defaultOptions:{queries:{retry:false}}});
+ render(<QueryClientProvider client={client}><CommunicationsPage /></QueryClientProvider>);
+ const card=screen.getByTestId("work-hub-native-communications");
+ expect(screen.getByTestId("autoflows-workspace")).toBeTruthy();
+ fireEvent.click(screen.getByRole("button",{name:"Expand Communications to full screen"}));
+ expect(navigation.fullscreen).toHaveBeenLastCalledWith(true,true);
+ expect(screen.getByTestId("work-hub-native-communications")).toBe(card);
+ expect(getComputedStyle(card).borderTopWidth).toBe("2px");
+ expect(screen.queryByTestId("in-page-header")).toBeNull();
+ fireEvent.click(screen.getByRole("button",{name:"Exit full screen"}));
+ expect(navigation.fullscreen).toHaveBeenLastCalledWith(false);
+ expect(screen.getByTestId("in-page-header")).toBeTruthy();
+ fireEvent.click(screen.getByRole("button",{name:"Calls & Voicemail"}));
+ expect(screen.getByText("Native calls")).toBeTruthy();
+ fireEvent.click(screen.getByRole("button",{name:"Workspace"}));
+ expect(screen.getByTestId("autoflows-workspace")).toBeTruthy();
 });
 
-it("opens Polls from the drawer and View all without leaving the Communications card", async () => {
-  navigation.push.mockClear();
-  vi.mocked(apiFetch).mockImplementation(() => new Promise(() => {}));
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(<QueryClientProvider client={client}><CommunicationsPage /></QueryClientProvider>);
-  const card = screen.getByTestId("work-hub-native-communications");
-  const drawer = screen.getByTestId("communications-drawer");
-
-  fireEvent.click(screen.getByRole("button", { name: "Polls" }));
-  expect(card.contains(await screen.findByTestId("communications-polls-panel"))).toBe(true);
-  expect(screen.getByTestId("communications-drawer")).toBe(drawer);
-  expect(screen.queryByRole("button", { name: "Channels …" })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Home" }));
-  expect(screen.queryByTestId("communications-polls-panel")).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Polls …" }));
-  fireEvent.click(screen.getByRole("button", { name: "View all Polls" }));
-  expect(card.contains(await screen.findByTestId("communications-polls-panel"))).toBe(true);
-  expect(navigation.push).not.toHaveBeenCalled();
+it("opens the existing Polls deep link inside Communications and returns to Workspace", async () => {
+ navigation.push.mockClear();navigation.params={view:"polls"};
+ vi.mocked(apiFetch).mockImplementation(()=>new Promise(()=>{}));
+ const client=new QueryClient({defaultOptions:{queries:{retry:false}}});
+ try {
+ render(<QueryClientProvider client={client}><CommunicationsPage/></QueryClientProvider>);
+ const card=screen.getByTestId("work-hub-native-communications");
+ expect(card.contains(await screen.findByTestId("communications-polls-panel"))).toBe(true);
+ fireEvent.click(screen.getByRole("button",{name:"Workspace"}));
+ expect(screen.queryByTestId("communications-polls-panel")).toBeNull();
+ expect(screen.getByTestId("autoflows-workspace")).toBeTruthy();
+ expect(navigation.push).not.toHaveBeenCalled();
+ } finally {navigation.params={};}
 });
 
 it("shows one native chat pane in both iPhone orientations", async () => {
@@ -282,9 +254,8 @@ it.each([
   expect(screen.queryByRole("button", { name: "Polls …" })).toBeNull();
   fireEvent.click(await screen.findByRole("button", { name: entry }));
   expect(screen.getByText(`${entry} messages`)).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Home" }));
-  fireEvent.click(screen.getByRole("button", { name: `${name} 1` }));
-  fireEvent.click(screen.getByRole("button", { name: `View all ${name}` }));
+  fireEvent.click(screen.getByRole("button", { name: "Workspace" }));
+  fireEvent.click(screen.getByRole("button", { name }));
   expect(card.contains(await screen.findByTestId(`communications-${category}-panel`))).toBe(true);
   expect(navigation.push).not.toHaveBeenCalled();
 });

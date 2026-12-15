@@ -24,8 +24,8 @@ describe("Edit Profile email", () => {
     expect(es.editProfile.email).toBe("Correo electrónico");
   });
 
-  it("keeps both form actions at the 44-pixel touch target", () => {
-    expect(fs.readFileSync(path.resolve(__dirname, "../../components/ProfileMiniCardButton.tsx"), "utf8")).toContain("minHeight: 44");
+  it("keeps both form actions at the 32-pixel touch target", () => {
+    expect(fs.readFileSync(path.resolve(__dirname, "../../components/ProfileMiniCardButton.tsx"), "utf8")).toContain("minHeight: 32");
     expect(source).not.toContain("height={30}");
   });
 

@@ -1,3 +1,6 @@
+vi.mock("./StartConversationButton", () => ({ default: () => null }));
+vi.mock("@/lib/api", () => ({ apiFetch: vi.fn() }));
+vi.mock("@/lib/i18n", () => ({}));
 import React, { useState } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";

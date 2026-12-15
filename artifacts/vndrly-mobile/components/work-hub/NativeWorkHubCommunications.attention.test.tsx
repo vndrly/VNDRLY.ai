@@ -1,3 +1,5 @@
+vi.mock("expo-router", () => ({ router: { push: vi.fn() } }));
+vi.mock("@/components/work-hub/NativeAutoflows", () => ({ default: () => <div data-testid="autoflows-workspace">Workspace</div> }));
 import React from 'react';
 import {render,screen,fireEvent,cleanup,waitFor} from '@testing-library/react';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
@@ -8,7 +10,7 @@ vi.mock('@/lib/api',()=>({apiFetch:api}));
 vi.mock('@/hooks/use-work-hub-home',()=>({useWorkHubHomeSources:()=>({user:{id:7,vendorId:1},identity:[7,1],home:{data:{meetings:[]}},notices:{data:[],isPending:false,isError:false}})}));
 vi.mock('@/hooks/use-auth',()=>({useAuth:()=>({user:{id:7,vendorId:1},activeMembership:null})}));
 vi.mock('@/hooks/useColors',()=>({useColors:()=>({primary:'#00a8b8'})}));
-vi.mock('react-native-svg',()=>({default:({children}:any)=><svg>{children}</svg>,Path:()=>null,Rect:()=>null}));
+vi.mock('react-native-svg',()=>({default:({children}:any)=><svg>{children}</svg>,Path:()=>null,Rect:()=>null,Circle:()=>null,Line:()=>null,Polyline:()=>null,Polygon:()=>null,Ellipse:()=>null}));
 import CommunicationsDrawer from './CommunicationsDrawer';
 import NativeWorkHubCommunications from './NativeWorkHubCommunications';
 afterEach(()=>{cleanup();api.mockReset();});
@@ -29,14 +31,12 @@ it('restores actionable attention after Emails using existing read-only sources'
  client.clear();
 });
 
-it('orders the native toolbar as Notifications, Emails, Needs Attention and opens attention in place',()=>{
- const client=new QueryClient();const open=vi.fn();
- render(<QueryClientProvider client={client}><CommunicationsDrawer open={open} onHome={()=>{}} fullscreen={false} onFullscreen={()=>{}} search="" onSearch={()=>{}}/></QueryClientProvider>);
- const notifications=screen.getByRole('button',{name:'Notifications'});
- const emails=screen.getByRole('button',{name:'Emails'});
- const attention=screen.getByRole('button',{name:'Needs Attention'});
- expect(notifications.compareDocumentPosition(emails)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
- expect(emails.compareDocumentPosition(attention)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
- fireEvent.click(attention);
- expect(open).toHaveBeenCalledWith('/work-hub/chat?view=attention');client.clear();
+it('keeps the seven approved Comms sections and returns to Workspace in place',()=>{
+ const client=new QueryClient();const open=vi.fn(),home=vi.fn();
+ render(<QueryClientProvider client={client}><CommunicationsDrawer open={open} onHome={home} fullscreen={false} onFullscreen={()=>{}} search="" onSearch={()=>{}}/></QueryClientProvider>);
+ expect(screen.getByRole('toolbar',{name:'Comms menu'}).querySelectorAll('button').length).toBe(7);
+ fireEvent.click(screen.getByRole('button',{name:'Email'}));
+ expect(open).toHaveBeenCalledWith('/work-hub/chat?view=connected');
+ fireEvent.click(screen.getByRole('button',{name:'Workspace'}));
+ expect(home).toHaveBeenCalledTimes(1);client.clear();
 });
