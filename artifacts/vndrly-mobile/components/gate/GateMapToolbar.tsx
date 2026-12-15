@@ -4,7 +4,8 @@ import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import { BlurView } from "expo-blur";
 import { router } from "expo-router";
 import React, { useState } from "react";
-import { ScrollView, Switch, Text, View, useWindowDimensions } from "react-native";
+import { ScrollView, Text, View, useWindowDimensions } from "react-native";
+import WorkdayStatusSwitch from "@/components/WorkdayStatusSwitch";
 import type { EquipmentItem } from "@workspace/api-zod";
 import { ModalPressable as Pressable } from "@/components/ModalDraft";
 import { equipmentActivities, equipmentLabel, equipmentTypes } from "@/lib/equipment";
@@ -130,10 +131,7 @@ export default function GateMapToolbar(p: {
   });
 
   const switchRow = (label: string, value: boolean, onChange: () => void) => (
-    <View key={label} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 32, gap: 10 }}>
-      <Text style={{ color: "#fff", fontSize: 12 }}>{label}</Text>
-      <Switch accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ true: p.primary, false: "#55585c" }} thumbColor="#fff" />
-    </View>
+    <WorkdayStatusSwitch key={label} label={label} active={value} onPress={onChange} webCard />
   );
 
   return (
@@ -142,17 +140,17 @@ export default function GateMapToolbar(p: {
         <BlurView intensity={20} tint="dark" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
         <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: p.dark ? "rgba(23,33,43,.25)" : "rgba(23,33,43,.5)" }} />
         <View style={{ flex: 1, flexDirection: "row", alignItems: "center", paddingHorizontal: 10 }}>
-          <View style={{ flex: 1, flexDirection: "row", gap: 2 }}>
+          <View style={{ flex: 1, flexDirection: "row", gap: 8 }}>
             {control("settings", c("Map settings", "Configuración del mapa"), () => toggle("settings"), panel === "settings")}
             {control("users", c("Reveal Staff", "Mostrar personal"), () => toggle("staff"), panel === "staff")}
             {control("package", c("Reveal Equipment", "Mostrar equipos"), () => toggle("equipment"), panel === "equipment")}
           </View>
-          <View style={{ flexDirection: "row", gap: 2 }}>
+          <View style={{ flexDirection: "row", gap: 8 }}>
             {p.canDropGate && control("map-pin", c("Drop Gate", "Colocar acceso"), () => { setPanel(null); p.onDropGate(); }, p.droppingGate, true)}
             {control("crosshair", c("Center on me", "Centrar en mí"), p.onCenterMe)}
             {p.canDropPin && control("map-pinned", c("Drop Pin", "Agregar pin"), () => { setPanel(null); p.onDropPin(); }, p.droppingPin, true)}
           </View>
-          <View style={{ flex: 1, flexDirection: "row", justifyContent: "flex-end", gap: 2 }}>
+          <View style={{ flex: 1, flexDirection: "row", justifyContent: "flex-end", gap: 8 }}>
             {control(p.expanded ? "minimize-2" : "maximize-2", p.expanded ? c("Close full map", "Cerrar mapa completo") : c("Full map", "Mapa completo"), p.onToggleExpanded)}
             {control("maximize", c("Fit everyone", "Ajustar a todos"), () => { setPanel(null); p.onFit(); })}
           </View>
@@ -175,10 +173,7 @@ export default function GateMapToolbar(p: {
         <View accessibilityLabel={c("Map settings", "Configuración del mapa")} style={[card, { width: Math.min(220, width - 32), padding: 8, borderRadius: 8 }]}>
           {switchRow(c("Links", "Vínculos"), p.showLinks, p.onToggleLinks)}
           {switchRow(c("Site Locations", "Ubicaciones de sitios"), p.showSites, p.onToggleSites)}
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 32 }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><Feather name="map" size={16} color={p.satellite ? "#b3b3b3" : "#fff"} /><Text style={{ color: "#fff", fontSize: 12 }}>{c("Street / Satellite", "Calles / Satélite")}</Text></View>
-            <Switch accessibilityLabel={c("Street / Satellite", "Calles / Satélite")} value={p.satellite} onValueChange={p.onToggleSatellite} trackColor={{ true: p.primary, false: p.primary }} thumbColor="#fff" />
-          </View>
+          <WorkdayStatusSwitch label={p.satellite ? c("Satellite", "Satélite") : c("Street", "Calles")} accessibilityLabel={c("Street / Satellite", "Calles / Satélite")} active={p.satellite} onPress={p.onToggleSatellite} webCard />
           {switchRow(c("Dark Mode", "Modo oscuro"), p.dark, p.onToggleDark)}
         </View>
       )}

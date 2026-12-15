@@ -63,8 +63,8 @@ export default function CalendarCreationForm({ kind, owner, selectedDay, onClose
     try {
       if (!commands.current.length) {
         if (task && attachTicket && !ticket?.serviceIds.length) throw new Error("Find a ticket and select its services.");
-        const start = localMeetingTime(startDay, startTime);
-        const end = localMeetingTime(endDay, endTime);
+        const start = task && !startDay && !startTime ? null : localMeetingTime(startDay, startTime);
+        const end = task ? null : localMeetingTime(endDay, endTime);
         if ((!task && (!start || !end || end <= start)) || (task && (startDay || startTime) && !start)) {
           throw new Error(task ? "Enter a valid due date and time." : "Enter a valid start and a later end.");
         }

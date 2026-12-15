@@ -27,6 +27,8 @@ internal sealed partial class WorkHubDesk
             case "/groups":case "/admin/subscriptions":case "/work-hub/subscriptions":return "/field-employees";
             case "/flagged":return "/flagged-tickets";
             case "/gate-log":case "/visitors":return "/gate/history";
+            case "/work-hub/managed-crews":case "/work-hub/tasks-forms":return "/admin/tasks-crews";
+            case "/work-hub/search":case "/work-hub/askv":case "/work-hub/calendar":return "/work-hub";
             default:return path;
         }
     }
@@ -67,6 +69,7 @@ internal sealed partial class WorkHubDesk
         AddWorkspacePage(menu,"Employees","/field-employees","Admin");
         AddWorkspacePage(menu,"Mapping","/mapping","Admin");
         AddWorkspacePage(menu,"Ticket Tracking","/tickets","Admin");
+        AddWorkspacePage(menu,"Tasks & Crews","/admin/tasks-crews","Admin");
         AddWorkspacePage(menu,"Billing & Payroll","/admin/billing-payroll","Admin");
         AddWorkspacePage(menu,"Analytics","/analytics/vendor/"+vendor,"Admin");
         AddWorkspacePage(menu,"Import & Export","/admin/import-export","Admin");

@@ -165,7 +165,7 @@ internal sealed partial class WorkHubDesk
         Bind("GateWorkspaceShortcut", () => OpenWebWorkspace("/site-security", "Gate"));
         gateWorkHubShortcut = Find<Button>("GateWorkHubShortcut");
         Bind("GateWorkHubShortcut", () => OpenWebWorkspace("/work-hub", "Work Hub"));
-        Bind("HeaderCalendarShortcut", () => LoadCalendar(displayedRange));
+        Bind("HeaderCalendarShortcut", () => OpenWebWorkspace("/work-hub", "Work Hub"));
         Bind("OfficeWorkspaceShortcut", () => CurrentPagesArea() == "Admin"
             ? OpenWebWorkspace("/work-hub", "Work Hub")
             : CanOpenAdminWorkspace() ? OpenWebWorkspace("/?workspace=standard", "Admin") : Task.FromResult<object>(null));
@@ -1181,15 +1181,13 @@ internal sealed partial class WorkHubDesk
             }
             if (screen == "work-hub-calendar")
             {
-                var summary = await LoadCalendar(displayedRange);
-                return new { ok = summary != null, message = summary };
+                return await OpenWebWorkspace("/work-hub", "Work Hub");
             }
             if (screen == "work-hub-channels" || screen == "work-hub-meetings")
             {
                 if (WorkHubApi.Number(arguments, "id") > 0 || WorkHubApi.Text(arguments, "itemId").Length > 0)
                     return await OpenWebWorkspace(WorkHubApi.Text(arguments, "path"));
-                await OpenCommunications(screen == "work-hub-channels" ? "channels" : "meetings");
-                return new { ok = communicationsPanel.IsVisible, message = commsStatus.Text };
+                return await OpenWebWorkspace(screen == "work-hub-channels" ? "/work-hub/chat?view=channels" : "/work-hub/chat?view=meetings", "Work Hub");
             }
             if (screen == "gate-map" || screen == "gate-dashboard" || screen == "gate-log")
             {

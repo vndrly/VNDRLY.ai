@@ -58,6 +58,6 @@ export default function GateMapActivityPanelNative({ gates, selectedGateId, user
   return <View style={{ gap: 12 }}>
     <GateMapActivityNative contentOnly={contentOnly}
       status={activity.isPending && scoped.length > 0 ? es ? "Cargando actividad…" : "Loading activity…" : activity.isError ? es ? "Actividad no disponible." : "Activity unavailable." : ""}
-      statusTone={activity.isError ? "error" : "normal"} snapshot={activitySnapshot} historyBaseHref={baseHref} recordHistoryHrefs={links} showAllLogLink={scoped.length === 1} onExpandedChange={undefined} leading={watchLeading} />
+      statusTone={activity.isError ? "error" : "normal"} snapshot={snapshot} historyBaseHref={baseHref} recordHistoryHrefs={links} showAllLogLink={scoped.length === 1} onExpandedChange={undefined} leading={watchLeading} />
   </View>;
 }

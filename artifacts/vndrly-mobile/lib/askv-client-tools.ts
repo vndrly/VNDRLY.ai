@@ -54,7 +54,7 @@ function runControl(path: string, id: string, value?: string): AskVControlOutcom
 let recentControlDestination: { path: string; scope: ReturnType<typeof captureAuthScope>; expires: number } | null = null;
 function controlPath(path: string): string {
   const route = (path.split(/[?#]/, 1)[0] || "/").replace(/^\/\(tabs\)/, "") || "/";
-  return /^\/work-hub\/(?:tasks|tasks-forms)$/.test(route) ? "/work-hub/managed-crews" : route;
+  return /^\/work-hub\/(?:tasks|tasks-forms|managed-crews)$/.test(route) ? "/admin/tasks-crews" : route;
 }
 function noteControlDestination(path: string): void {
   recentControlDestination = { path: controlPath(path), scope: captureAuthScope(), expires: Date.now() + 10_000 };

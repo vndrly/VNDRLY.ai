@@ -293,7 +293,7 @@ function GatekeeperWorkspace() {
   const visibleCardRef = useRef(visibleCard);
   visibleCardRef.current = visibleCard;
   const [siteLogOpen, setSiteLogOpen] = useState(false);
-  const toggleSiteLog = () => { setShiftHistoryOpen(false); setSiteLogOpen(open => !open); };
+  const toggleSiteLog = () => { setSiteActivityOpen(false); setShiftHistoryOpen(false); setSiteLogOpen(open => !open); };
   const [shiftHistoryOpen, setShiftHistoryOpen] = useState(false);
   const [handoffOpen, setHandoffOpen] = useState(false);
   const routeParams = useLocalSearchParams<{ handoff?: string }>();
@@ -2138,7 +2138,7 @@ function GatekeeperWorkspace() {
               />
             </View>
             {iosPageLayout ? <View testID="gate-entry-footer" style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-              <GateEntryWatchButton key={selectedGate?.id} stationId={selectedGate?.id} onOpenHandoff={() => { if (panelFullscreen) togglePanelFullscreen(); setHandoffOpen(true); }} />
+              <GateEntryWatchButton key={selectedGate?.id} stationId={selectedGate?.id} onOpenHandoff={() => { setSiteActivityOpen(false); setHandoffOpen(true); }} />
               <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 8 }}>
                 <WorkHubMiniCardButton
                   style={{ paddingHorizontal: 4 }}
@@ -2195,6 +2195,7 @@ function GatekeeperWorkspace() {
                   style={{ marginTop: 5.5 }}
                   onPress={togglePanelFullscreen}
                 />
+                <View style={{ marginLeft: 16, marginTop: -6 }}><AskVPttButton testID="gate-log-ptt" scale={1.5} /></View>
               </View>
             </View>
             <View style={{ flex: 1, minHeight: 0, paddingHorizontal: 6, paddingBottom: 6, gap: 8 }}>
@@ -2371,6 +2372,7 @@ function GatekeeperWorkspace() {
               <View style={styles.entryActions}>
                 <SphereBackButton size={33} accessibilityLabel="Close Site Activity" onPress={() => setSiteActivityOpen(false)} overlay={<Feather name="x" size={20} color="#fff" />} />
                 <SphereBackButton size={33} accessibilityLabel={panelFullscreen ? "Exit full screen" : "Full screen"} onPress={togglePanelFullscreen} overlay={<Feather name={panelFullscreen ? "minimize-2" : "maximize-2"} size={20} color="#fff" />} />
+                <View style={{ marginLeft: 16, marginTop: -6 }}><AskVPttButton testID="gate-activity-ptt" scale={1.5} /></View>
               </View>
             </View>
             <ScrollView nestedScrollEnabled style={{ flex: 1, minHeight: 0 }}><GateSiteActivity stationId={selectedGate?.id ?? ""} /></ScrollView>
@@ -2417,9 +2419,10 @@ function GatekeeperWorkspace() {
     </ScreenSafeArea>
   );
   return <AskVSurfaceProvider path="/gate" title="SiteCom" scroll={gateScrollRef} controlPaths={["/gate", "/site-security", "/work-hub/site-security"]}><AskVSection read={() => ({id:"sitecom-page",title:"SiteCom",lines:["Check-in, map, activity, watch, handoff and incident workflows"],controls:[
-      {id:"show-check-in",label:"Show check-in",kind:"button",run:()=>{setVisibleCard("entry");setHandoffOpen(false);setSiteLogOpen(false);return true;}},
-      {id:"show-log",label:"Show check-out and Gate Log",kind:"button",run:()=>{setSiteLogOpen(true);setHandoffOpen(false);return true;}},
-      {id:"show-handoff",label:"Open watch and handoff",kind:"button",run:()=>{setHandoffOpen(true);setSiteLogOpen(false);return true;}},
+      {id:"show-check-in",label:"Show check-in",kind:"button",run:()=>{setVisibleCard("entry");setHandoffOpen(false);setSiteLogOpen(false);setSiteActivityOpen(false);return true;}},
+      {id:"show-log",label:"Show check-out and Gate Log",kind:"button",run:()=>{setSiteLogOpen(true);setHandoffOpen(false);setSiteActivityOpen(false);return true;}},
+      {id:"show-site-activity",label:"Open Site Activity",kind:"button",run:()=>{setSiteActivityOpen(true);setHandoffOpen(false);setSiteLogOpen(false);setShiftHistoryOpen(false);return true;}},
+      {id:"show-handoff",label:"Open watch and handoff",kind:"button",run:()=>{setHandoffOpen(true);setSiteLogOpen(false);setSiteActivityOpen(false);return true;}},
       {id:"report-incident",label:"Open incident report",kind:"button",run:()=>{openIncident();return true;}},
     ]})} /><GateSurfaceNotices.Provider value={false}><CompactSurfaceButtons.Provider value={true}>{page}</CompactSurfaceButtons.Provider></GateSurfaceNotices.Provider></AskVSurfaceProvider>;
 }

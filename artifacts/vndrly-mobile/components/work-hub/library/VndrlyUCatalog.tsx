@@ -9,6 +9,8 @@ import {useFormCampaigns} from '@/lib/use-form-campaigns';
 import TrainingBody from './TrainingBody';
 import {useTranslation} from 'react-i18next';
 import courseDescriptions from '../../../../vndrly/src/lib/catalog-course-descriptions.json';
+import WorkHubIcon from '../WorkHubIcon';
+import {gateDashboardCardTitle} from '@/components/gate/gate-dashboard-density';
 const schema=z.object({programs:z.array(z.object({id:z.string(),title:z.string(),equivalentCertification:z.string().nullable(),courseIds:z.array(z.string())})),courses:z.array(z.object({id:z.string(),title:z.string()}))});
 const courseSchema=z.object({title:z.string(),lessons:z.array(z.object({id:z.string(),title:z.string(),body:z.string()}))});
 export const catalogCourseProgressSchema=z.object({courses:z.array(z.object({id:z.string(),percent:z.number().min(0).max(100).optional(),completedAt:z.string().nullable().optional()}))});
@@ -27,11 +29,11 @@ export function CatalogCourseRow({id,title,quiet=false,completionPercent}:{id:st
  const description=(courseDescriptions as Record<string,string>)[id];
  return <View style={{minWidth:0,padding:16,gap:12,borderWidth:2,borderColor:colors.primary,borderRadius:14,backgroundColor:colors.card}}>
   <View style={{flexDirection:'row',alignItems:'flex-start',justifyContent:'space-between',gap:12}}>
-  <Text style={{color:colors.text,flex:1,fontSize:14,lineHeight:20,fontWeight:'700'}}>{title}</Text>
+  <WorkHubIcon name="graduation-cap" color={colors.primary}/><Text style={[gateDashboardCardTitle,{flex:1,minWidth:0}]}>{title}</Text>
   {typeof completionPercent==='number'&&<Text accessibilityLabel={t('workHubLibrary.assignmentProgress',{percent:completionPercent})} style={{color:colors.text,fontSize:14,lineHeight:20,fontWeight:'600'}}>{completionPercent}%</Text>}
   </View>
   <Text style={{color:colors.text,fontSize:14,lineHeight:20}}>{description||id}</Text>
-  <Pressable accessibilityRole="button" accessibilityLabel={`${t('workHubLibrary.view')}: ${title}`} accessibilityState={{expanded:open}} onPress={()=>setOpen(!open)} style={{alignSelf:'flex-start',minHeight:40,paddingHorizontal:12,paddingVertical:8,justifyContent:'center',borderWidth:1,borderColor:colors.primary,borderRadius:8}}><Text style={{color:colors.text,fontSize:12,fontWeight:'600'}}>{t('workHubLibrary.view')}</Text></Pressable>
+  <Pressable accessibilityRole="button" accessibilityLabel={`${t('workHubLibrary.view')}: ${title}`} accessibilityState={{expanded:open}} onPress={()=>setOpen(!open)} style={{alignSelf:'flex-start',height:32,minHeight:32,paddingHorizontal:12,justifyContent:'center',borderWidth:1,borderColor:colors.primary,borderRadius:8}}><Text style={{color:colors.text,fontFamily:'Inter_400Regular',fontSize:12,fontWeight:'400'}}>{t('workHubLibrary.view')}</Text></Pressable>
   {open&&<CatalogCourse id={id} quiet={quiet}/>}
  </View>;
 }
@@ -53,7 +55,7 @@ export default function VndrlyUCatalog({kind,search='',mine=false,quiet=false,co
  const action=record?.complete&&(expired||soon)?'Renew':!record?.complete&&(record?.percent??0)>0?'Continue':approved&&!record?.complete?'Start':record?.complete?'Start':'Request';
  const started=p.id==='VUC001'?record?.courses?.filter(c=>(c.percent??0)>0||!!c.completedAt).length:undefined;
  return <View key={p.id} testID={'certification-card-'+p.id} onLayout={event=>{const height=event.nativeEvent.layout.height;setProgramHeights(previous=>previous[p.id]===height?previous:{...previous,[p.id]:height});}} style={{minWidth:0,padding:12,borderWidth:2,borderColor:accent,borderRadius:14,gap:8,backgroundColor:'#242426'}}>
- <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8}}><Pressable accessibilityRole="link" onPress={()=>openProgram(p.id)} style={{flex:1}}><Text style={{color:colors.text,fontWeight:'700'}}>{record?.complete&&<Text style={{color:accent}}>✓ </Text>}{p.title}</Text></Pressable> <Pressable accessibilityRole="button" accessibilityLabel={action} onPress={()=>{if(action==='Request')void apiFetch('/api/work-hub/catalog/training/requests',{method:'POST',body:JSON.stringify({targetId:p.id})});else openProgram(p.id);}} style={{alignSelf:'flex-start',flexShrink:0,borderWidth:1,borderColor:accent,borderRadius:7,paddingHorizontal:10,paddingVertical:6}}><Text style={{color:colors.text}}>{action}</Text></Pressable></View>
+ <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8}}><Pressable accessibilityRole="link" onPress={()=>openProgram(p.id)} style={{flex:1,minWidth:0,flexDirection:'row',alignItems:'center',gap:8}}><WorkHubIcon name="graduation-cap" color={accent}/><Text style={[gateDashboardCardTitle,{flex:1,minWidth:0}]}>{record?.complete&&<Text style={{color:accent}}>✓ </Text>}{p.title}</Text></Pressable> <Pressable accessibilityRole="button" accessibilityLabel={action} onPress={()=>{if(action==='Request')void apiFetch('/api/work-hub/catalog/training/requests',{method:'POST',body:JSON.stringify({targetId:p.id})});else openProgram(p.id);}} style={{alignSelf:'flex-start',flexShrink:0,height:32,minHeight:32,justifyContent:'center',borderWidth:1,borderColor:accent,borderRadius:7,paddingHorizontal:10}}><Text style={{color:colors.text,fontFamily:'Inter_400Regular',fontSize:12,fontWeight:'400'}}>{action}</Text></Pressable></View>
  {started!=null&&<Text style={{color:colors.text}}>{started} of {p.courseIds.length} courses started</Text>}
  {p.equivalentCertification&&<Text style={{color:colors.text}}>Equivalent certification: {p.equivalentCertification}</Text>}<Text style={{color:colors.text}}>{p.courseIds.length} constituent courses</Text>
  {record?.complete&&<View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}><Text style={{color:accent,fontWeight:'700'}}>{expired?'Expired':soon?'Expiring soon':Number.isFinite(expires)?'Current':'No expiration recorded'}</Text>{record.awardedAt&&<Text style={{color:colors.text}}>Awarded: {date(record.awardedAt)}</Text>}{record.expiresAt&&<Text style={{color:accent}}>Expires: {date(record.expiresAt)}</Text>}{record.certNumber&&<Text style={{color:colors.text}}>Certificate: {record.certNumber}</Text>}</View>}

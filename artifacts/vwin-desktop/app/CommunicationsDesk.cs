@@ -272,8 +272,7 @@ internal sealed partial class WorkHubDesk
             if (calendarChanged && SystemParameters.ClientAreaAnimation) PulseUnreadControl(headerCalendarShortcut);
             await Task.WhenAll(CheckCommunicationsUnread(), CheckCalendarChanges(),WarmCommunicationsCache());
         };
-        Bind("OpenCommunications", () => communicationsPanel.IsVisible && !WebWorkspaceOpen && !StaffingIsOpen
-            ? Task.FromResult(false) : OpenCommunications("chats"));
+        Bind("OpenCommunications", () => OpenWebWorkspace("/work-hub/chat", "Work Hub"));
         Bind("CommsChannels", () => OpenCommunications("channels"));
         Bind("CommsChats", () => OpenCommunications("chats"));
         Bind("CommsEmail", () => OpenCommunications("email"));

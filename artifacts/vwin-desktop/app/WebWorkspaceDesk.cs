@@ -64,12 +64,12 @@ internal sealed partial class WorkHubDesk
         // Admin uses the controlled web pages, including their exact cards and workflows.
         if (!loadMenuOnly && NativeAdminPath(url.AbsolutePath)) area = "Admin";
         if (!loadMenuOnly) CloseAdmin();
-        var nativeMode = NativeCommunicationsMode(url.AbsolutePath);
-        if (nativeMode != null)
+        // Comms uses the same React cards and workflows as Work Hub.
+        // The native call companion remains available for active/incoming calls.
+        if (url.AbsolutePath == "/admin/tasks-crews")
         {
-            CloseWebWorkspace();
-            await OpenCommunications(nativeMode);
-            return new { ok = communicationsPanel.IsVisible, message = commsStatus.Text };
+            if (!CanOpenAdminWorkspace()) return new { ok = false, message = "This Admin route is unavailable in the current company." };
+            area = "Admin";
         }
         var session = desktopSession;
         if (session == null) return new { ok = false, message = "Sign in to VNDRLY." };
@@ -130,16 +130,6 @@ internal sealed partial class WorkHubDesk
                         ReturnFromEmbeddedSignIn();
                         return;
                     }
-                    var mode = NativeCommunicationsMode(destination.AbsolutePath);
-                    if (mode != null)
-                    {
-                        args.Cancel = true;
-                        window.Dispatcher.InvokeAsync(async () => await Run(async () =>
-                        {
-                            CloseWebWorkspace();
-                            await OpenCommunications(mode);
-                        }));
-                    }
                 };
                 browser.AddWebResourceRequestedFilter(WebOrigin.AbsoluteUri + "api/*", CoreWebView2WebResourceContext.All);
                 browser.WebResourceRequested += (sender, args) =>
@@ -177,8 +167,15 @@ internal sealed partial class WorkHubDesk
                 browser.NewWindowRequested += (sender, args) => { args.Handled = true; };
                 browser.PermissionRequested += (sender, args) =>
                 {
-                    if (args.PermissionKind == CoreWebView2PermissionKind.Microphone)
-                        args.State = CoreWebView2PermissionState.Deny;
+                    if (args.PermissionKind == CoreWebView2PermissionKind.Microphone || args.PermissionKind == CoreWebView2PermissionKind.Camera)
+                    {
+                        Uri source;
+                        // Let WebView/Windows request consent for the trusted Comms surface.
+                        // Never grant capture automatically or to an external origin.
+                        var communications = Uri.TryCreate(args.Uri, UriKind.Absolute, out source) && IsVndrlyWebUri(source) &&
+                            webView.Source != null && IsVndrlyWebUri(webView.Source) && webView.Source.AbsolutePath.StartsWith("/work-hub", StringComparison.Ordinal);
+                        args.State = communications ? CoreWebView2PermissionState.Default : CoreWebView2PermissionState.Deny;
+                    }
                 };
                 // Reuse the exact same host brushes supplied to native Admin cards.
                 var webTheme = new JavaScriptSerializer().Serialize(new { card = AdminThemeColor("WindowControlsBackground"), border = AdminThemeColor("CompanyBrandBrush") });
@@ -316,17 +313,8 @@ internal sealed partial class WorkHubDesk
     {
         var menu = CreateWorkspacePagesMenu(anchor);
         AddWorkspacePage(menu,"Work Hub","/work-hub","Work Hub");
-        AddWorkspacePage(menu,"Profile","/work-hub/profile","Work Hub");
-        AddWorkspacePage(menu,"Calendar","/work-hub/calendar","Work Hub");
-        AddWorkspacePage(menu,"Communications","/work-hub/chat","Work Hub");
-        if (CanOpenAdminWorkspace())
-        {
-            AddWorkspacePage(menu,"Tasks & Crews","/work-hub/managed-crews","Work Hub");
-            AddWorkspacePage(menu,"Inventory","/work-hub/assets","Work Hub");
-        }
+        AddWorkspacePage(menu,"Inventory","/work-hub/assets","Work Hub");
         AddWorkspacePage(menu,"File Library","/work-hub/files","Work Hub");
-        if (CanOpenAdminWorkspace()) AddWorkspacePage(menu,"Search","/work-hub/search","Work Hub");
-        AddWorkspacePage(menu,"AskV","/work-hub/askv","Work Hub");
         AddWorkspacePage(menu,"VNDRLY/U","/work-hub/library","Work Hub");
         anchor.ContextMenu = menu;
         menu.IsOpen = true;

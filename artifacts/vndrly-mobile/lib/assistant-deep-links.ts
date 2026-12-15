@@ -64,6 +64,8 @@ const MOBILE_ROUTE_BY_SCREEN: Record<string, string> = {
 };
 
 const MOBILE_ROUTE_BY_WEB_PATH: Record<string, string> = {
+  "/admin/tasks-crews": "/admin/tasks-crews",
+  "/work-hub/managed-crews": "/admin/tasks-crews",
   "/gate/history/billing": "/gate-billing",
   "/gate": "/(tabs)/gate",
   "/gate/shift-notes": "/gate/shift-notes",
